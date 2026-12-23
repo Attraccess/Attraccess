@@ -6,12 +6,13 @@ import { EmailForm } from './index';
 import { QueryWrapper } from '../../../test-utils/wrappers';
 
 const mutateAsync = vi.fn();
+const identity = vi.hoisted(() => ({ options: {} as object, refetch: vi.fn() }));
 
-vi.mock('@attraccess/react-query-client', () => ({
-  ApiError: class ApiError extends Error {},
+vi.mock('@attraccess/react-query-client', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@attraccess/react-query-client')>()),
   useChangeMyEmail: () => ({ mutateAsync, isPending: false }),
   useGetCurrent: () => ({ data: { email: 'current@example.com' }, isLoading: false }),
-  useGetCurrentKey: 'current-user',
+  useGetIdentityCheckOptions: () => ({ data: identity.options, isError: false, refetch: identity.refetch }),
 }));
 
 vi.mock('@attraccess/plugins-frontend-ui', async (importOriginal) => ({
@@ -51,10 +52,15 @@ vi.mock('@heroui/react', async (importOriginal) => ({
   ),
 }));
 
-vi.mock('../../../components/toastProvider', () => ({ useToastMessage: () => ({ success: vi.fn(), error: vi.fn() }) }));
+vi.mock('../../../components/toastProvider', () => ({
+  useToastMessage: () => ({ success: vi.fn(), apiError: vi.fn() }),
+}));
 
 describe('EmailForm', () => {
-  beforeEach(() => mutateAsync.mockReset());
+  beforeEach(() => {
+    mutateAsync.mockReset();
+    identity.options = { requirement: 'not_required', methods: [], twoFactorCodeRequired: false };
+  });
 
   it('requires confirmation before changing the email address', async () => {
     const user = userEvent.setup();
@@ -68,14 +74,35 @@ describe('EmailForm', () => {
     expect(await screen.findByText('Sign-in warning')).toBeInTheDocument();
     expect(mutateAsync).not.toHaveBeenCalled();
 
-    // A failed request keeps the dialog open; only success closes it.
+    // A refusal closes the dialog too: what has to be corrected is in the form behind it.
     mutateAsync.mockRejectedValueOnce(new Error('request failed'));
     await user.click(screen.getByRole('button', { name: 'Change email' }));
     expect(mutateAsync).toHaveBeenCalledWith({ body: { email: 'new@example.com' } });
-    expect(screen.getByRole('alertdialog')).toBeInTheDocument();
-
-    mutateAsync.mockResolvedValueOnce(undefined);
-    await user.click(screen.getByRole('button', { name: 'Change email' }));
     await waitFor(() => expect(screen.queryByRole('alertdialog')).toBeNull());
+    expect(screen.getAllByRole('textbox')[1]).toBeInTheDocument();
+  });
+
+  it('cannot save the address the account already has', async () => {
+    const user = userEvent.setup();
+    render(<EmailForm />, { wrapper: QueryWrapper });
+    await user.type(screen.getAllByRole('textbox')[1], 'Current@example.com ');
+    expect(screen.getByRole('button', { name: 'Save' })).toBeDisabled();
+  });
+
+  it('sends the password with the change, and cannot save without it', async () => {
+    identity.options = { requirement: 'required', methods: ['password'], twoFactorCodeRequired: false };
+    mutateAsync.mockResolvedValue(undefined);
+    const user = userEvent.setup();
+    const { container } = render(<EmailForm />, { wrapper: QueryWrapper });
+    await user.type(screen.getAllByRole('textbox')[1], 'new@example.com');
+    expect(screen.getByRole('button', { name: 'Save' })).toBeDisabled();
+
+    await user.type(container.querySelector('input[autocomplete="current-password"]') as HTMLInputElement, 'old');
+    await user.click(screen.getByRole('button', { name: 'Save' }));
+    await user.click(await screen.findByRole('button', { name: 'Change email' }));
+
+    expect(mutateAsync).toHaveBeenCalledWith({
+      body: { email: 'new@example.com', identityCheck: { method: 'password', currentPassword: 'old' } },
+    });
   });
 });

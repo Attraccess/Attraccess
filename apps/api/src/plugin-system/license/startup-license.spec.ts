@@ -96,6 +96,18 @@ describe('evaluateStartupLicense', () => {
     });
     await expect(evaluate()).resolves.toEqual({ valid: true, modules: ['wago'] });
     expect(verifyLicense).toHaveBeenCalledWith('managed-key', 'public', expect.anything());
+    // Production builds verify with the production key only.
+    expect(verifyLicense).toHaveBeenCalledTimes(1);
+  });
+
+  it('never reads the TEST keys of `pnpm serve --license` outside development builds', async () => {
+    await store().setPlainSetting(APP_PARENT, APP_KEYS.developmentLicenseKeys, JSON.stringify(['test-key']));
+    (verifyLicense as jest.Mock).mockResolvedValue({
+      valid: true,
+      payload: { cfg: { modules: { wago: true }, usageLimits: {} } },
+    });
+    await expect(evaluate()).resolves.toEqual({ valid: false, modules: [] });
+    expect(verifyLicense).not.toHaveBeenCalled();
   });
 
   it('reports no modules for an invalid (for example expired) key and closes the connection', async () => {

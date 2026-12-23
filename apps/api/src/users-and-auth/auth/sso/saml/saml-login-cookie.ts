@@ -5,6 +5,7 @@ import { CookieOptions, Request, Response } from 'express';
 import { AppConfigType } from '../../../../config/app.config';
 import { SAML_LOGIN_LIFETIME_MS, SamlLoginState } from './saml.types';
 import { SignedCookieValue } from '../signed-cookie-value';
+import type { SsoIdentityCheckBinding } from '../../identity-check/sso-identity-check-request';
 
 /**
  * The cookie that binds a SAML sign-in to the browser that started it.
@@ -32,7 +33,12 @@ export class SamlLoginCookie {
   }
 
   /** Starts a sign-in: a fresh AuthnRequest ID and RelayState handle, remembered in this browser's cookie. */
-  start(response: Response, providerId: number, redirectTo: string): SamlLoginState {
+  start(
+    response: Response,
+    providerId: number,
+    redirectTo: string,
+    identityCheck?: SsoIdentityCheckBinding,
+  ): SamlLoginState {
     const state: SamlLoginState = {
       providerId,
       // node-saml's own format: an XML ID must not start with a digit.
@@ -40,6 +46,7 @@ export class SamlLoginCookie {
       relayState: crypto.randomBytes(32).toString('base64url'),
       redirectTo,
       expiresAt: Date.now() + SAML_LOGIN_LIFETIME_MS,
+      ...(identityCheck ? { identityCheck } : {}),
     };
     response.cookie(SamlLoginCookie.NAME, this.cookieValue.sign(state), {
       ...SamlLoginCookie.OPTIONS,

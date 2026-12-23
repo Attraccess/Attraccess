@@ -5,6 +5,7 @@ import { ChangeUsernameForm } from './components/changeUsername/index';
 import { ChangeNameForm } from './components/changeName';
 import { formatUserDisplayName, hasUserName } from '@attraccess/shared';
 import { ChangeEmailForm } from './components/changeEmail/index';
+import { OwnAccountLink } from './components/ownAccountLink';
 import { Chip, Separator, Spinner } from '@heroui/react';
 import { EffectivePermissionsSection } from './components/EffectivePermissionsSection';
 import { useSsoProviders } from '../useSsoProviders';
@@ -142,7 +143,7 @@ export function UserDetails({ id, roleIdToAssign }: { id: number; roleIdToAssign
           <div className="flex flex-col gap-6">
             <ChangeNameForm userId={user.id} />
             <ChangeUsernameForm userId={user.id} />
-            <ChangeEmailForm userId={user.id} />
+            {isSelf ? <OwnAccountLink section="profile" /> : <ChangeEmailForm userId={user.id} />}
           </div>
         </FlatSection>
 
@@ -151,7 +152,11 @@ export function UserDetails({ id, roleIdToAssign }: { id: number; roleIdToAssign
           title={t('security.title')}
           data-cy="user-details-security-section"
         >
-          <SetPasswordForm userId={user.id} username={user.username} />
+          {isSelf ? (
+            <OwnAccountLink section="password" />
+          ) : (
+            <SetPasswordForm userId={user.id} username={user.username} />
+          )}
         </FlatSection>
 
         <FlatSection

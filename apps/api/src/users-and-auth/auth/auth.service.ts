@@ -19,6 +19,8 @@ import { MetricsService } from '../../metrics/metrics.service';
 
 import { UsersService } from '../users/users.service';
 
+import { SessionService } from './session.service';
+
 import { PasswordPolicyService } from '../password-policy/password-policy.service';
 
 import { CREDENTIAL_STORE, CredentialStore } from './credentials/credential-store.port';
@@ -33,6 +35,13 @@ import { LocalLoginForSSOForbiddenException } from './errors/localLoginForSSOFor
 import { UserEmailNotVerifiedException } from './errors/userEmailNotVerified.exception';
 
 import { UserDisabledException } from './errors/userDisabled.exception';
+
+export interface ChangePasswordOptions {
+  /** The session that stays signed in; without it every session of the user ends. */
+  keepSessionId?: string;
+  /** Runs once the password is replaced, before the sessions end: a failing session store must not hide the change. */
+  onReplaced?: () => Promise<void>;
+}
 
 export interface LocalPasswordAuthenticationOptions {
   password: string;
@@ -75,6 +84,7 @@ export class AuthService {
     protected readonly tokenHashService: TokenHashService,
     protected readonly metricsService: MetricsService,
     protected readonly passwordPolicy: PasswordPolicyService,
+    protected readonly sessionService: SessionService,
   ) {
     this.logger.debug('AuthService initialized');
   }
@@ -116,7 +126,21 @@ export class AuthService {
     return token;
   }
 
-  async changePassword(user: NotificationRecipient, password: string): Promise<void> {
+  /** Whether the user can prove themselves with a local password. */
+  async hasLocalPassword(userId: number): Promise<boolean> {
+    return Boolean(await this.credentials.findLocalPasswordHash(userId));
+  }
+
+  /**
+   * Replaces the password, voids a pending reset link and ends the user's sessions. API tokens and MCP grants stay
+   * valid. Run it inside the account's attempt lock, so no sign-in is still comparing the old password, and
+   * send {@link notifyPasswordChanged} after the lock: a slow mail server must not hold up the next sign-in.
+   */
+  async changePassword(
+    user: NotificationRecipient,
+    password: string,
+    { keepSessionId, onReplaced }: ChangePasswordOptions = {},
+  ): Promise<void> {
     const isSSOUser = await this.usersService.isSSOUser(user.id);
     if (isSSOUser) {
       throw new ForbiddenException('You cannot change the password of an SSO user');
@@ -128,7 +152,16 @@ export class AuthService {
     const { historySize } = await this.passwordPolicy.getPolicy();
     await this.credentials.replaceLocalPassword(user.id, passwordHash, { rememberPrevious: historySize });
 
-    // Notify user about password change
+    try {
+      await onReplaced?.();
+    } finally {
+      await this.usersService.updateOne(user.id, { passwordResetToken: null, passwordResetTokenExpiresAt: null });
+      await this.sessionService.revokeAllUserSessions(user.id, keepSessionId);
+    }
+  }
+
+  /** Tells the user by email that their password changed. */
+  async notifyPasswordChanged(user: NotificationRecipient): Promise<void> {
     await this.emailService.sendPasswordChangedEmail(user);
   }
 

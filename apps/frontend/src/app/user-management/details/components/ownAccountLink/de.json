@@ -1,0 +1,10 @@
+{
+  "profile": {
+    "hint": "Das ist Ihr eigenes Konto. Ihre E-Mail-Adresse ändern Sie auf Ihrer Kontoseite.",
+    "link": "Meine E-Mail-Adresse ändern"
+  },
+  "password": {
+    "hint": "Das ist Ihr eigenes Konto. Ihr Passwort ändern Sie auf Ihrer Kontoseite.",
+    "link": "Mein Passwort ändern"
+  }
+}

@@ -13,6 +13,7 @@ import { AuthAuditLogger } from '../../rate-limiting/auth-audit.logger';
 import { BruteForceProtectionService } from '../../rate-limiting/brute-force.service';
 import { UsersService } from '../../users/users.service';
 import { AuthService } from '../auth.service';
+import { SESSION_STORE } from '../session-store/session-store';
 import { SessionService } from '../session.service';
 import { SSOLinkTokenService } from './link-token.service';
 import { OidcCookieStateStore } from './oidc/oidc-cookie-state-store';
@@ -50,6 +51,9 @@ export function registerSsoControllerFixture() {
   };
 
   const authAudit = { log: jest.fn() };
+
+  /** Holds SSO identity checks; sign-in never touches it. */
+  const sessionStore = { putEphemeralState: jest.fn(), takeLogoutState: jest.fn(), getEphemeralState: jest.fn() };
 
   const ssoAudit = identityAudit;
 
@@ -227,6 +231,7 @@ export function registerSsoControllerFixture() {
         { provide: AUDIT_RECORDER, useValue: identityAudit },
         { provide: BruteForceProtectionService, useValue: bruteForce },
         { provide: AuthAuditLogger, useValue: authAudit },
+        { provide: SESSION_STORE, useValue: sessionStore },
         SSOOIDCGuard,
         ...SSO_CONTROLLER_SERVICES,
       ],
@@ -262,6 +267,9 @@ export function registerSsoControllerFixture() {
     },
     get bruteForce() {
       return bruteForce;
+    },
+    get sessionStore() {
+      return sessionStore;
     },
     get authAudit() {
       return authAudit;

@@ -1,4 +1,16 @@
-import { Body, Controller, Delete, Get, Param, ParseIntPipe, Patch, Post, Req, Res } from '@nestjs/common';
+import {
+  Body,
+  Controller,
+  Delete,
+  Get,
+  Param,
+  ParseIntPipe,
+  Patch,
+  Post,
+  Req,
+  Res,
+  UseInterceptors,
+} from '@nestjs/common';
 import { Request, Response } from 'express';
 import { ApiOkResponse, ApiOperation, ApiResponse, ApiTags } from '@nestjs/swagger';
 import { AuthenticatedRequest, SessionAuth } from '@attraccess/plugins-backend-sdk';
@@ -13,6 +25,12 @@ import {
   toPasskeyResponse,
 } from './passkey.dto';
 import { SessionService } from '../session.service';
+import type { SessionAuthenticatedRequest } from '../session-request';
+import { identityCheckCallerOf } from '../identity-check/identity-check-caller';
+import { SelfIdentityCheckBodyDto } from '../identity-check/self-identity-check.dto';
+import { SelfIdentityCheckService } from '../identity-check/self-identity-check.service';
+import { requestOrigin } from './request-origin';
+import { RetryAfterInterceptor } from '../../rate-limiting/retry-after.interceptor';
 import { CreateSessionResponse } from '../auth.types';
 import { toUserDto } from '../../users/dtos/user.dto';
 import { CookieConfigService } from '../../../common/services/cookie-config.service';
@@ -26,6 +44,7 @@ export class PasskeyController {
     private readonly passkeyService: PasskeyService,
     private readonly sessionService: SessionService,
     private readonly cookieConfigService: CookieConfigService,
+    private readonly identityCheck: SelfIdentityCheckService,
   ) {}
 
   @SessionAuth()
@@ -38,9 +57,21 @@ export class PasskeyController {
 
   @SessionAuth()
   @Post('/passkey/register/options')
-  @ApiOperation({ summary: 'Start registering a new passkey', operationId: 'getPasskeyRegistrationOptions' })
+  @UseInterceptors(RetryAfterInterceptor)
+  @ApiOperation({
+    summary: 'Start registering a new passkey; needs an identity check',
+    operationId: 'getPasskeyRegistrationOptions',
+  })
+  @ApiResponse({ status: 403, description: 'The identity check is missing or failed' })
+  @ApiResponse({ status: 409, description: 'NoLocalPassword: the account has no sign-in method, set a password first' })
+  @ApiResponse({ status: 423, description: 'AccountLocked: too many failed identity checks' })
   @ApiOkResponse({ description: 'The WebAuthn credential creation options', type: PasskeyOptionsResponseDto })
-  async registrationOptions(@Req() request: AuthenticatedRequest): Promise<PasskeyOptionsResponseDto> {
+  async registrationOptions(
+    @Req() request: SessionAuthenticatedRequest,
+    @Body() body?: SelfIdentityCheckBodyDto,
+  ): Promise<PasskeyOptionsResponseDto> {
+    // The registration challenge is bound to the user, so finishing the registration needs no second check.
+    await this.identityCheck.assertConfirmed(identityCheckCallerOf(request), body?.identityCheck);
     const options = await this.passkeyService.createRegistrationOptions(request.user, requestOrigin(request));
     return { options: options as unknown as Record<string, unknown> };
   }
@@ -135,24 +166,5 @@ export class PasskeyController {
       setRetryAfter(request.res as Response, error);
       throw error;
     }
-  }
-}
-
-/** The browser origin the ceremony runs in. Sent on every POST; the referer is a dev-proxy fallback. */
-function requestOrigin(request: { headers: Request['headers'] }): string | undefined {
-  const origin = request.headers.origin;
-  if (origin && origin !== 'null') {
-    return origin;
-  }
-
-  const referer = request.headers.referer;
-  if (!referer) {
-    return undefined;
-  }
-
-  try {
-    return new URL(referer).origin;
-  } catch {
-    return undefined;
   }
 }

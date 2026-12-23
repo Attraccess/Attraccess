@@ -6,6 +6,13 @@ import { LicenseDataDto } from './dtos/license.dto';
 import { SettingsService } from '../settings/settings.service';
 import { LicenseRefusalCode } from '@attraccess/application-models';
 import { buildLicensoDeviceId } from '@attraccess/license-server-protocol';
+import {
+  ACCEPTS_TEST_LICENSES,
+  acceptedLicensePublicKeys,
+  readDevelopmentLicenseKeys,
+  TEST_LICENSES_BUILD_WARNING,
+  type LicensePublicKeys,
+} from './test-licenses.gate';
 
 export interface LicenseErrorDetails {
   /** The modules the license lacks ({@link LicenseRefusalCode.ModuleMissing}). */
@@ -69,8 +76,12 @@ export const NON_PROFIT_LICENSE_KEY =
 
 export const NON_PROFIT_LICENSE_KIND = 'nonProfit';
 export const COMMERCIAL_LICENSE_KIND = 'commercial';
-export type LicenseKeySource = 'manual' | 'managed';
-export type LicenseKeyKind = typeof NON_PROFIT_LICENSE_KIND | typeof COMMERCIAL_LICENSE_KIND;
+/** A key signed with the public TEST key; only development builds accept it (see test-licenses.gate.ts). */
+export const DEVELOPMENT_LICENSE_KIND = 'development';
+/** `development`: stored by `pnpm serve --license`, read only by development builds. */
+export type LicenseKeySource = 'manual' | 'managed' | 'development';
+export type LicenseKeyKind =
+  typeof NON_PROFIT_LICENSE_KIND | typeof COMMERCIAL_LICENSE_KIND | typeof DEVELOPMENT_LICENSE_KIND;
 
 export const LICENSE_VERIFICATION_FAILED = 'LICENSE_VERIFICATION_FAILED';
 export const LICENSE_KEY_NOT_CONFIGURED = 'LICENSE_KEY_NOT_CONFIGURED';
@@ -95,19 +106,29 @@ export function licenseKeyId(licenseKey: string): string {
   return createHash('sha256').update(licenseKey).digest('hex').slice(0, 12);
 }
 
-export function licenseKeyKind(licenseKey: string): LicenseKeyKind {
+/** What a key is by its text alone; whether it is a `development` key shows only when it is verified. */
+export function licenseKeyKind(licenseKey: string): typeof NON_PROFIT_LICENSE_KIND | typeof COMMERCIAL_LICENSE_KIND {
   return licenseKey === NON_PROFIT_LICENSE_KEY ? NON_PROFIT_LICENSE_KIND : COMMERCIAL_LICENSE_KIND;
 }
+
+/** Licenso's reason for a key signed with another key; it checks the signature before the expiry and the device id. */
+const BAD_SIGNATURE = 'Bad signature';
+/** A TEST-signed key that fails the TEST key only on these is still a (stale) `development` key. */
+const DEVELOPMENT_KEY_REASONS = new Set(['Expired', 'Device mismatch']);
 
 /**
  * Verifies one key against the device id (see {@link resolveLicenseKeys}). Never throws: a key that cannot be verified
  * is an invalid key, so it cannot take the other keys down with it. The non-profit key grants core modules only, never
  * plugin modules.
+ *
+ * The production key is checked first. Only a key with a bad signature is checked again with the TEST key, and only
+ * when `publicKeys` has one (development builds, see test-licenses.gate.ts); a key that is TEST-signed is of kind
+ * `development` and carries the TEST check's result.
  */
 export async function resolveLicenseKey(
   licenseKey: string,
   deviceId: string,
-  licensoPublicKey: string,
+  publicKeys: LicensePublicKeys,
   logger?: Logger,
 ): Promise<ResolvedLicenseKey> {
   const id = licenseKeyId(licenseKey);
@@ -123,9 +144,9 @@ export async function resolveLicenseKey(
     };
   }
 
-  const invalid = (reason: string, expiresAt?: string): ResolvedLicenseKey => ({
+  const invalid = (reason: string, expiresAt?: string, keyKind: LicenseKeyKind = kind): ResolvedLicenseKey => ({
     id,
-    kind,
+    kind: keyKind,
     valid: false,
     reason,
     modules: [],
@@ -136,14 +157,22 @@ export async function resolveLicenseKey(
   try {
     // Lazy-load ESM dependency to keep Jest/CommonJS happy in tests
     const { verifyLicense } = await import('@licenso/client');
-    const licenseData = await verifyLicense(licenseKey, licensoPublicKey, deviceId);
+    let licenseData = await verifyLicense(licenseKey, publicKeys.production, deviceId);
+    let keyKind: LicenseKeyKind = kind;
+    if (!licenseData.valid && licenseData.reason === BAD_SIGNATURE && publicKeys.development) {
+      const asTestKey = await verifyLicense(licenseKey, publicKeys.development, deviceId);
+      if (asTestKey.valid || DEVELOPMENT_KEY_REASONS.has(asTestKey.reason ?? '')) {
+        licenseData = asTestKey;
+        keyKind = DEVELOPMENT_LICENSE_KIND;
+      }
+    }
     const expiresAt = expiryOf(licenseData.payload?.exp);
     if (!licenseData.valid) {
-      return invalid(safeReason(licenseData.reason), expiresAt);
+      return invalid(safeReason(licenseData.reason), expiresAt, keyKind);
     }
     return {
       id,
-      kind,
+      kind: keyKind,
       valid: true,
       modules: Object.entries(licenseData.payload.cfg.modules)
         .filter(([, value]) => value === true)
@@ -162,13 +191,13 @@ export async function resolveLicenseKey(
 export async function resolveLicenseKeys(
   licenseKeys: string[],
   getUrl: () => Promise<string | null>,
-  licensoPublicKey: string,
+  publicKeys: LicensePublicKeys,
   logger?: Logger,
 ): Promise<ResolvedLicenseKey[]> {
   // The device id matters only to Licenso keys; the community key needs no settings read.
   const needsDeviceId = licenseKeys.some((key) => licenseKeyKind(key) === COMMERCIAL_LICENSE_KIND);
   const deviceId = needsDeviceId ? buildLicensoDeviceId(await getUrl()) : '';
-  return Promise.all(licenseKeys.map((key) => resolveLicenseKey(key, deviceId, licensoPublicKey, logger)));
+  return Promise.all(licenseKeys.map((key) => resolveLicenseKey(key, deviceId, publicKeys, logger)));
 }
 
 /**
@@ -221,10 +250,10 @@ export function mergeLicenses(keys: ResolvedLicenseKey[]): LicenseDataDto {
 export async function resolveLicenseData(
   licenseKeys: string[],
   getUrl: () => Promise<string | null>,
-  licensoPublicKey: string,
+  publicKeys: LicensePublicKeys,
   logger?: Logger,
 ): Promise<LicenseDataDto> {
-  return mergeLicenses(await resolveLicenseKeys(licenseKeys, getUrl, licensoPublicKey, logger));
+  return mergeLicenses(await resolveLicenseKeys(licenseKeys, getUrl, publicKeys, logger));
 }
 
 /** A limit of 0 or -1 means unlimited. A missing limit is not looked up here: it is no statement (see {@link mergeLicenses}), and the effective limit of a name no key sets is unlimited. */
@@ -256,13 +285,29 @@ function memoValidUntil(states: ResolvedLicenseKey[], now: number): number {
   return Math.min(now + LICENSE_STATE_MEMO_MAX_MS, ...flips);
 }
 
+/** Whether a valid TEST key counts in the license now: only such a key grants anything, so only it shows the banner. */
+export function usesDevelopmentLicense(states: ResolvedLicenseKey[]): boolean {
+  return states.some((state) => state.kind === DEVELOPMENT_LICENSE_KIND && state.valid);
+}
+
+/** The startup warning for an active TEST key: what it grants and until when. */
+export function developmentKeyWarning(key: ResolvedLicenseKey): string {
+  const limits = Object.entries(key.usageLimits)
+    .map(([name, value]) => `${name} ${value}`)
+    .join(', ');
+  return (
+    `TEST license ${key.id} is active (development build only): modules ${key.modules.join(', ') || 'none'}` +
+    `${limits ? `; limits ${limits}` : ''}; expires ${key.expiresAt ?? 'never'}.`
+  );
+}
+
 @Injectable()
 export class LicenseService {
   private readonly logger = new Logger(LicenseService.name);
   /**
    * The last verification of the stored keys. Every guarded request asks for the license, and each key costs an Ed25519
    * verification in plain JavaScript; the stored keys rarely change. The cache key covers the keys, the device id and
-   * the public key, so any change to them is seen at once.
+   * the accepted public keys, so any change to them is seen at once.
    */
   private memo: { key: string; states: ResolvedLicenseKey[]; validUntil: number } | null = null;
 
@@ -275,47 +320,63 @@ export class LicenseService {
     return mergeLicenses(await this.getLicenseKeyStates());
   }
 
-  /** Every stored key verified on its own: the manual keys in the order they were added, then the managed ones. */
+  /**
+   * Every stored key verified on its own: the manual keys in the order they were added, then the managed ones, then
+   * (development builds only) the TEST keys of `pnpm serve --license`.
+   */
   public async getLicenseKeyStates(): Promise<ResolvedLicenseKey[]> {
-    const [manual, managed] = await Promise.all([
+    const [manual, managed, development] = await Promise.all([
       this.settingsService.getLicenseKeys(),
       this.settingsService.getManagedLicenseKeyState(),
+      readDevelopmentLicenseKeys(() => this.settingsService.getDevelopmentLicenseKeys()),
     ]);
     const managedKeys = managed?.keys ?? [];
-    const states = await this.resolveStoredKeys([...manual, ...managedKeys.map((entry) => entry.key)]);
-    return states.map((state, index) =>
-      index < manual.length
-        ? { ...state, source: 'manual' as const }
-        : { ...state, source: 'managed' as const, licenseId: managedKeys[index - manual.length].lid },
-    );
+    const states = await this.resolveStoredKeys([...manual, ...managedKeys.map((entry) => entry.key), ...development]);
+    return states.map((state, index) => {
+      if (index < manual.length) return { ...state, source: 'manual' as const };
+      const managedIndex = index - manual.length;
+      if (managedIndex < managedKeys.length) {
+        return { ...state, source: 'managed' as const, licenseId: managedKeys[managedIndex].lid };
+      }
+      return { ...state, source: 'development' as const };
+    });
+  }
+
+  /**
+   * Whether the license in effect includes a valid TEST key (the public `developmentLicense` flag of `/info`, shown to
+   * everyone as a banner). Always `false` in builds that do not accept TEST keys.
+   */
+  public async usesDevelopmentLicense(): Promise<boolean> {
+    if (!ACCEPTS_TEST_LICENSES) return false;
+    return usesDevelopmentLicense(await this.getLicenseKeyStates());
   }
 
   /** What `licenseKeys` would grant if they were stored. */
   public async resolveKeys(licenseKeys: string[]): Promise<ResolvedLicenseKey[]> {
-    return resolveLicenseKeys(licenseKeys, () => this.settingsService.getUrl(), this.publicKey(), this.logger);
+    return resolveLicenseKeys(licenseKeys, () => this.settingsService.getUrl(), this.publicKeys(), this.logger);
   }
 
   /** {@link resolveKeys} for the stored keys, reused while nothing it depends on changed (see {@link memo}). */
   private async resolveStoredKeys(licenseKeys: string[]): Promise<ResolvedLicenseKey[]> {
-    const publicKey = this.publicKey();
+    const publicKeys = this.publicKeys();
     const url = await this.settingsService.getUrl();
     const deviceId = buildLicensoDeviceId(url);
     const key = createHash('sha256')
-      .update(JSON.stringify([publicKey, deviceId, licenseKeys]))
+      .update(JSON.stringify([publicKeys.production, publicKeys.development ?? null, deviceId, licenseKeys]))
       .digest('hex');
     const memo = this.memo;
     if (memo && memo.key === key && Date.now() < memo.validUntil) return memo.states.map((state) => ({ ...state }));
-    const states = await resolveLicenseKeys(licenseKeys, async () => url, publicKey, this.logger);
+    const states = await resolveLicenseKeys(licenseKeys, async () => url, publicKeys, this.logger);
     this.memo = { key, states, validUntil: memoValidUntil(states, Date.now()) };
     return states.map((state) => ({ ...state }));
   }
 
-  private publicKey(): string {
+  private publicKeys(): LicensePublicKeys {
     const appConfig = this.configService.get<AppConfigType>('app');
     if (!appConfig) {
       throw new LicenseError('Application configuration not loaded');
     }
-    return appConfig.LICENSO_PUBLIC_KEY;
+    return acceptedLicensePublicKeys(appConfig);
   }
 
   /**
@@ -323,13 +384,25 @@ export class LicenseService {
    * and without any key the API starts unlicensed.
    */
   public async verifyStoredKeysAtStartup(): Promise<void> {
+    if (ACCEPTS_TEST_LICENSES) this.logger.warn(TEST_LICENSES_BUILD_WARNING);
     const states = await this.getLicenseKeyStates();
+    for (const key of states) {
+      if (key.kind === DEVELOPMENT_LICENSE_KIND && key.valid) this.logger.warn(developmentKeyWarning(key));
+    }
     if (states.length === 0) {
       this.logger.warn('No license key configured yet. Skipping initial license validation.');
       return;
     }
     for (const key of states) {
-      if (!key.valid) this.logger.warn(`License key ${key.id} is not valid (${key.reason}) and grants nothing.`);
+      if (!key.valid) {
+        this.logger.warn(
+          `License key ${key.id} is not valid (${key.reason}) and grants nothing.` +
+            (key.source === 'development'
+              ? ' It is the TEST key of `pnpm serve --license`: rerun with --license=<…> for a new one, or remove it' +
+                ' with `pnpm dev:license --license=none`.'
+              : ''),
+        );
+      }
     }
     const merged = mergeLicenses(states);
     if (!merged.valid) {

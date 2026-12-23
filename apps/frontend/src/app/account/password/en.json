@@ -1,0 +1,13 @@
+{
+  "newPassword": "New password",
+  "confirmPassword": "Confirm new password",
+  "effects": "Your other devices are signed out. This device stays signed in. API tokens and connected AI apps keep working.",
+  "save": "Change password",
+  "success": {
+    "title": "Password changed",
+    "description": "Your other devices were signed out."
+  },
+  "ssoHint": "You sign in with your company account. Change your password there.",
+  "noPasswordHint": "Your account has no password yet. Sign out and use \"Forgot password?\" on the sign-in page to set one, or ask an administrator to set one.",
+  "loadFailed": "Could not load your sign-in settings. Please reload the page."
+}

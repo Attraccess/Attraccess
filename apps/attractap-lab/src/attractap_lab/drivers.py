@@ -370,15 +370,17 @@ class ReaderPowerDriver(Driver, PowerProtocol):
 @target_factory.reg_driver
 @attr.s(eq=False)
 class SwitchPowerDriver(Driver, PowerProtocol):
-    """Switch a reader through a network USB power switch the lab host controls.
+    """Switch a reader's USB power from the lab host.
 
     For readers without a power button, like the Touch V2: cutting the power for
     ``delay`` (10 s) is what frees its CH32 I/O expander when that holds I2C SCL
-    low. A Tasmota USB switch sits between the hub and the reader. Only the lab
-    host knows its password, so the driver runs ``attractap-lab-reader-switch``
-    there, over the SSH connection labgrid uses for the reader's port; the
-    host's sudo rule runs it as root (README "Reader power"). The reader's
-    serial port appearing or disappearing confirms each switch.
+    low. The power runs through either a port of a USB hub with per-port power
+    switching or a Tasmota USB switch in the reader's cable. Only the lab host
+    may switch either (root for the hub, a root-only password for the switch),
+    so the driver runs ``attractap-lab-reader-switch`` there, over the SSH
+    connection labgrid uses for the reader's port; the host's sudo rule runs it
+    as root (README "Reader power"). The reader's serial port appearing or
+    disappearing confirms each switch.
 
     ``get()`` reports that port, like ReaderPowerDriver, so callers can treat
     both drivers alike and need no SSH round trip to ask.
@@ -438,4 +440,4 @@ class SwitchPowerDriver(Driver, PowerProtocol):
         except NoResourceFoundError:
             raise TimeoutError(
                 f"The reader's port did not {'appear' if on else 'disappear'} within {self.timeout:g}s "
-                f"of switching its power {action}; is the switch in its USB cable?") from None
+                f"of switching its power {action}; is the reader on the configured hub port or switch?") from None
