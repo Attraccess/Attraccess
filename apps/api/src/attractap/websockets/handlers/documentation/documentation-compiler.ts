@@ -152,7 +152,7 @@ class ChapterBuilder {
         case 'blockquote':
           return this.quote((token as Tokens.Blockquote).tokens);
         case 'code':
-          return codeBlocks(readerText((token as Tokens.Code).text));
+          return this.code(token as Tokens.Code);
         case 'table':
           return this.table(token as Tokens.Table);
         // Rules, blank lines, link definitions and embedded HTML have nothing to show.
@@ -160,6 +160,11 @@ class ChapterBuilder {
           return [];
       }
     });
+  }
+
+  /** In a list item, marked keeps the blank lines that follow indented code. */
+  private code({ text, codeBlockStyle }: Tokens.Code): LinkedBlock[] {
+    return codeBlocks(readerText(codeBlockStyle === 'indented' ? text.replace(/\n+$/, '') : text));
   }
 
   private list(list: Tokens.List, depth: number): LinkedBlock[] {
