@@ -81,6 +81,7 @@ describe('Fresh PostgreSQL install (e2e)', () => {
       'MqttServerDropManagementPort1797900000000',
       'DeviceWithoutTypeAndModel1797900000001',
       'FlowEditLease1798000000000',
+      'RetrainingEmailConditionals1798100000000',
     ]);
     expect(postgresBackend.migrationTrack.tableName).toBe('migrations');
     const [{ count }] = await source.query(
