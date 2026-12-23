@@ -51,6 +51,16 @@ export function failureNextStep(session: CommissioningSession): 'cleanup' | 'new
   return session.deliveryRetryable === false ? 'newSession' : 'retry';
 }
 
+/** The automatic claim failed, but the server repeats it by itself until the enrollment expires. */
+export function isClaimRetryPending(session: CommissioningSession, now = Date.now()) {
+  return (
+    session.state === 'awaiting_discovery' &&
+    session.failureReason === 'Automatic claim failed.' &&
+    Boolean(session.enrollmentExpiresAt) &&
+    Date.parse(session.enrollmentExpiresAt ?? '') > now
+  );
+}
+
 /** A delivered runtime whose enrollment ran out before the controller connected can be enrolled again. */
 export function canRestartEnrollment(session: CommissioningSession, now = Date.now()) {
   return (
