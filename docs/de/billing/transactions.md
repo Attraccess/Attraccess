@@ -28,7 +28,7 @@ flowchart LR
   accTitle: Zustände einer Transaktion
   start[Sitzung startet, Aufladung beginnt] --> pending[Ausstehend]
   pending -- Sitzung beendet, bezahlt --> completed[Erfolgreich]
-  pending -- Zahlung fehlgeschlagen --> failed[Fehlgeschlagen]
+  pending -- Zahlung fehlgeschlagen oder nicht abgeschlossen --> failed[Fehlgeschlagen]
   completed -- Geld zurückgegeben --> refund[Erstattung als neue Transaktion]
 ```
 
