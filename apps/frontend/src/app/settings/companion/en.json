@@ -86,5 +86,5 @@
     "confirm": "Delete",
     "cancel": "Cancel"
   },
-  "refreshError": "The devices could not be read again. The values are not current."
+  "refreshError": "The devices could not be reloaded. The list may be out of date."
 }

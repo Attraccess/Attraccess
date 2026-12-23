@@ -86,5 +86,5 @@
     "confirm": "Löschen",
     "cancel": "Abbrechen"
   },
-  "refreshError": "Die Geräte konnten nicht erneut gelesen werden. Die Werte sind nicht aktuell."
+  "refreshError": "Die Geräte konnten nicht neu geladen werden. Die Liste ist möglicherweise nicht aktuell."
 }
