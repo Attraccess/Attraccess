@@ -16,7 +16,7 @@ Ein Plugin, das mit Hardware spricht, bietet seine Geräte Attraccess an. Sie er
 | Fragt ein Gerät nach einem Wert, wenn es dazu aufgefordert wird                | Zeitlimits, „nicht verfügbar“, Zähler                                                |
 | Führt eine Aktion einmal aus und sagt, wie es ausging                          | Fehlereinstellungen, mehrere Teile auf einmal, das Ergebnis im Flow                  |
 
-Attraccess speichert nichts von dem, was ein Anbieter sagt. Gespeicherte Flow-Knoten verweisen nur über Schlüssel darauf.
+Attraccess speichert nichts von dem, was ein Anbieter sagt, außer den [Bildern](#bilder), die er liefert. Gespeicherte Flow-Knoten verweisen nur über Schlüssel darauf.
 
 ## Einen Anbieter registrieren
 
@@ -112,7 +112,7 @@ const provider: DeviceProvider = {
 - `product` und `logo` sind frei wählbare Schlüssel, eindeutig innerhalb Ihres Anbieters, höchstens 200 Zeichen lang. Geräte mit demselben Schlüssel teilen sich das Bild. Schreiben Sie kein Geheimnis in einen Schlüssel.
 - `picture()` gibt höchstens 5 MB als PNG, JPEG oder WebP zurück, oder `null`, wenn es kein Bild gibt. Attraccess fragt im Hintergrund, einmal je Schlüssel, verkleinert das Bild auf 256 px, behält es und liefert es selbst aus. `signal` wird nach 30 Sekunden abgebrochen.
 - Nach `null` fragt es nach einer Woche erneut, nach einem Fehler zuerst nach einer Stunde und dann seltener. Eine neue Version Ihres Plugins wird erneut gefragt; das alte Bild bleibt, bis eine Antwort da ist.
-- Liefern Sie Bytes, die Teil Ihres Backends sind (zum Beispiel eine Base64-Konstante) oder die das Backend selbst lädt, keine URL einer Frontend-Datei.
+- Liefern Sie Bytes, die Teil Ihres Backends sind (zum Beispiel eine Base64-Konstante) oder die das Backend selbst lädt, keine URL einer Frontend-Datei. Die Einstellung **Produktbilder herunterladen** gilt nur für zigbee2mqtt.io; lädt Ihr Plugin Bilder von einer Website, weisen Sie die Administratoren darauf hin.
 - Ein eigenes Bild eines Administrators für ein Gerät hat immer Vorrang.
 
 ## Der Anbieter

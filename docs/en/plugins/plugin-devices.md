@@ -16,7 +16,7 @@ A plugin that talks to hardware offers its devices to Attraccess. They then appe
 | Asks a device for a value when told to                      | Time limits, "not available", metering                                    |
 | Does an action once and says how it went                    | Failure settings, several parts at once, the result in the flow           |
 
-Attraccess stores nothing a provider says. Saved flow nodes only refer to it by keys.
+Attraccess stores nothing a provider says, except the [pictures](#pictures) it hands over. Saved flow nodes only refer to it by keys.
 
 ## Register a provider
 
@@ -112,7 +112,7 @@ const provider: DeviceProvider = {
 - `product` and `logo` are keys of your choice, unique within your provider, at most 200 characters. Devices with the same key share the picture. Do not put a secret into a key.
 - `picture()` returns at most 5 MB of PNG, JPEG or WebP, or `null` when there is none. Attraccess asks in the background, once per key, shrinks the picture to 256 px, keeps it and serves it itself. `signal` is aborted after 30 seconds.
 - After `null` it asks again after a week, after an error first after an hour and then less often. A new version of your plugin is asked again; the old picture stays until there is an answer.
-- Hand over bytes that are part of your backend (for example a base64 constant) or that the backend loads itself, not a URL of a frontend file.
+- Hand over bytes that are part of your backend (for example a base64 constant) or that the backend loads itself, not a URL of a frontend file. The setting **Download product pictures** applies only to zigbee2mqtt.io; if your plugin loads pictures from a site, tell the administrator.
 - An administrator's own picture for a device always comes first.
 
 ## The provider
