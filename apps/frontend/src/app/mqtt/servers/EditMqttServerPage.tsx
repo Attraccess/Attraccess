@@ -7,7 +7,7 @@ import {
 } from '@attraccess/react-query-client';
 import { Form, Spinner } from '@heroui/react';
 import { useQueryClient } from '@tanstack/react-query';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { useToastMessage } from '../../../components/toastProvider';
 import { useAuth } from '../../../hooks/useAuth';
@@ -20,6 +20,7 @@ import { AdvancedFields } from './form/AdvancedFields';
 import { isClientIdFormValid } from './form/clientIdForm';
 import { ConnectionCard } from './form/ConnectionCard';
 import { EditorSection } from './form/EditorSection';
+import { focusFirstInvalid } from './form/focusFirstInvalid';
 import { LoginCard } from './form/LoginCard';
 import { TlsCard } from './form/TlsCard';
 import {
@@ -58,6 +59,7 @@ export function EditMqttServerPage() {
   const [values, setValues] = useState<MqttServerFormValues>(EMPTY_SERVER_FORM);
   const [clearPassword, setClearPassword] = useState(false);
   const [showErrors, setShowErrors] = useState(false);
+  const form = useRef<HTMLFormElement>(null);
 
   const { data: server, isLoading, isError } = useMqttServersGetOneById({ path: { id } });
   const test = useConnectionTest({ values, serverId: id, clearPassword });
@@ -107,7 +109,7 @@ export function EditMqttServerPage() {
     // Enter in a field while a save runs would send it twice.
     if (update.isPending) return;
     setShowErrors(true);
-    if (!isConnectionFormValid(values) || !isClientIdFormValid(values)) return;
+    if (!isConnectionFormValid(values) || !isClientIdFormValid(values)) return focusFirstInvalid(form.current);
     // Omission keeps the saved secret; an explicit empty string clears it.
     const body = toServerBody(values);
     if (clearPassword) body.password = '';
@@ -116,7 +118,9 @@ export function EditMqttServerPage() {
 
   const handleTest = () => {
     setShowErrors(true);
-    if (!values.host.trim() || !isValidPort(values.port) || !isClientIdFormValid(values)) return;
+    if (!values.host.trim() || !isValidPort(values.port) || !isClientIdFormValid(values)) {
+      return focusFirstInvalid(form.current);
+    }
     void test.run();
   };
 
@@ -182,6 +186,7 @@ export function EditMqttServerPage() {
       {/* Enter in a field saves, as before the makeover. The SCADA feed and the explorer stay outside: they are not
           part of the server and have fields of their own. */}
       <Form
+        ref={form}
         id={FORM_ID}
         validationBehavior="aria"
         onSubmit={(event) => {

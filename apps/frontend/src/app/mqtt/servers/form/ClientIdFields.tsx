@@ -32,7 +32,7 @@ export function ClientIdFields({ values, onChange, showErrors, dataCyPrefix }: R
   const usesServerNames = mode === MqttClientIdMode.PER_SERVER || mode === MqttClientIdMode.WITH_SERVER_NAME;
 
   return (
-    <div className="flex flex-col gap-3 w-full">
+    <div className="flex flex-col gap-3 w-full text-foreground">
       <span id={LABEL_ID} className="text-sm font-medium">
         {t('clientId.label')}
       </span>
@@ -88,7 +88,11 @@ export function ClientIdFields({ values, onChange, showErrors, dataCyPrefix }: R
       )}
 
       {mode === MqttClientIdMode.SHARED && <StatusAlert status="warning">{t('clientId.sharedHint')}</StatusAlert>}
-      {usesServerNames && <StatusAlert status="accent">{t('clientId.serverNamesHint')}</StatusAlert>}
+      {usesServerNames && (
+        <StatusAlert status="accent">
+          <span className="wrap-anywhere">{t('clientId.serverNamesHint')}</span>
+        </StatusAlert>
+      )}
     </div>
   );
 }

@@ -277,6 +277,8 @@ describe('EditMqttServerPage', () => {
       await press('Save');
       expect(mocks.update).not.toHaveBeenCalled();
       expect(await screen.findByText('Enter a client ID.')).toBeInTheDocument();
+      // It may be below the fold.
+      await waitFor(() => expect(field('Client ID')).toHaveFocus());
 
       await userEvent.type(field('Client ID'), 'workshop');
       await press('Save');
@@ -307,13 +309,17 @@ describe('EditMqttServerPage', () => {
       expect(screen.queryByRole('button', { name: 'api-1' })).toBeNull();
       await press('api-2');
       expect(screen.queryByRole('button', { name: 'api-2' })).toBeNull();
+      expect(screen.getAllByRole('textbox', { name: 'Client ID' })[1]).toHaveFocus();
       await userEvent.type(screen.getAllByRole('textbox', { name: 'Client ID' })[1], 'one');
       expect(screen.getByText('Another server already uses this ID.')).toBeInTheDocument();
       await press('Save');
       expect(mocks.update).not.toHaveBeenCalled();
 
       await press('Remove api-2');
+      expect(screen.getByRole('button', { name: 'Add another server' })).toHaveFocus();
       await press('Add another server');
+      expect(screen.getAllByRole('textbox', { name: 'Server name' })[1]).toHaveFocus();
+      expect(screen.getByRole('button', { name: 'Remove this entry' })).toBeInTheDocument();
       await userEvent.type(screen.getAllByRole('textbox', { name: 'Server name' })[1], 'backup');
       await userEvent.type(screen.getAllByRole('textbox', { name: 'Client ID' })[1], 'two');
       await press('Save');

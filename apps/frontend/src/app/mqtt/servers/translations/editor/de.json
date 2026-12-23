@@ -90,6 +90,7 @@
       "clientId": "Client-ID",
       "add": "Weiteren Server hinzufügen",
       "remove": "{{name}} entfernen",
+      "unnamed": "Diesen Eintrag",
       "missing": "Laufen gerade ohne Eintrag, mit einer automatischen ID. Wählen Sie einen aus, um ihn hinzuzufügen:",
       "required": {
         "serverName": "Geben Sie den Namen des Servers ein.",
