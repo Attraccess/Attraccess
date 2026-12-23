@@ -11,6 +11,7 @@ import {
   type OperationId,
   type OperationResponse,
 } from '@attraccess/matter-contract';
+import type { ConnectionErrorCause } from '../../shared/connection-error';
 import { BACKOFF_CAP_MS, STABLE_AFTER_MS, backoffDelay } from './backoff';
 import {
   SidecarClientError,
@@ -18,6 +19,7 @@ import {
   type ClientErrorKind,
   SidecarMisconfiguredError,
   SidecarUnavailableError,
+  redactSecrets,
 } from './errors';
 import {
   SidecarEventStream,
@@ -46,6 +48,8 @@ export type ConnectionStatus = {
     message: string;
     correlationId: string | null;
     details?: Record<string, unknown>;
+    cause?: ConnectionErrorCause;
+    detail?: string | null;
   } | null;
   nextRetryAt: string | null;
   sidecar: SidecarVersionInfo | null;
@@ -211,7 +215,7 @@ export class SidecarConnection {
   }
 
   /** The saved settings cannot be used (such as an undecryptable credential). Degraded until they are replaced. */
-  misconfigure(message: string): void {
+  misconfigure(message: string, cause?: ConnectionErrorCause, detail: string | null = null): void {
     if (this.stopped) return;
     this.teardown();
     this.generation += 1;
@@ -219,7 +223,7 @@ export class SidecarConnection {
     this.sidecar = null;
     this.capabilities = null;
     this.nextRetryAt = null;
-    this.lastError = { code: 'invalid_credential', message, correlationId: null };
+    this.lastError = { code: 'invalid_credential', message, correlationId: null, ...this.shown(cause, detail) };
     this.setState('degraded', 'misconfigured', null);
   }
 
@@ -250,6 +254,7 @@ export class SidecarConnection {
       if (!hostVersion) {
         throw new SidecarIncompatibleError('The Attraccess host version is unavailable. Upgrade Attraccess.', {
           details: { reason: 'host version unavailable', supported: COMPATIBILITY_TABLE },
+          errorCause: 'host_version_unavailable',
         });
       }
       const expectedSidecar = expectedSidecarVersion(pluginVersion);
@@ -294,7 +299,10 @@ export class SidecarConnection {
       throw new SidecarIncompatibleError(
         'Attraccess, the Matter plugin and the Matter sidecar are not a supported combination. ' +
           'Upgrade or downgrade one of them to a supported combination.',
-        { details: { received: { wireVersion: version.wireVersion, ...received }, supported: COMPATIBILITY_TABLE } },
+        {
+          details: { received: { wireVersion: version.wireVersion, ...received }, supported: COMPATIBILITY_TABLE },
+          errorCause: 'unsupported_combination',
+        },
       );
     }
   }
@@ -373,6 +381,7 @@ export class SidecarConnection {
       code: failure.code,
       message: this.scrub(failure.message),
       correlationId: failure.correlationId,
+      ...this.shown(failure.errorCause, failure.technicalDetail),
       ...(failure.kind === 'incompatible' && failure.details ? { details: failure.details } : {}),
     };
     const detail = (failure.details as { reason?: unknown } | undefined)?.reason;
@@ -414,7 +423,14 @@ export class SidecarConnection {
     this.options.logger.warn(`unexpected error in the Matter connection: ${this.scrub(text)}`);
     return new SidecarMisconfiguredError('The Matter connection could not be set up because of an unexpected error.', {
       code: 'internal_error',
+      errorCause: 'unexpected',
     });
+  }
+
+  /** The part of `lastError` the page translates; `detail` is scrubbed like the message. */
+  private shown(cause: ConnectionErrorCause | undefined, detail: string | null) {
+    if (!cause) return {};
+    return { cause, detail: detail === null ? null : this.scrub(redactSecrets(detail)) };
   }
 
   /** The token never reaches a message; this is the last line of defence should one ever echo it. */

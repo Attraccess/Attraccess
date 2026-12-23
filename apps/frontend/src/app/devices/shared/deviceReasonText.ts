@@ -68,6 +68,66 @@ const REASONS: Readonly<Record<string, DeviceTextDto>> = {
     en: 'Another Attraccess instance runs Matter',
     de: 'Eine andere Attraccess-Instanz betreibt Matter',
   },
+  // Why the Matter plugin refuses a command, in the words of its own page.
+  permission_denied: {
+    en: 'You are not allowed to send direct commands',
+    de: 'Sie dürfen keine direkten Befehle senden',
+  },
+  command_id_conflict: {
+    en: 'This command ID was already used for another command',
+    de: 'Diese Befehls-ID wurde schon für einen anderen Befehl verwendet',
+  },
+  unknown_device: { en: 'This device no longer exists', de: 'Dieses Gerät gibt es nicht mehr' },
+  unknown_endpoint: { en: 'This part no longer exists', de: 'Dieses Teil gibt es nicht mehr' },
+  unknown_command: { en: 'This part has no such command', de: 'Dieses Teil kennt den Befehl nicht' },
+  invalid_arguments: { en: 'The value is not valid for this command', de: 'Der Wert passt nicht zu diesem Befehl' },
+  device_faulted: {
+    en: 'The device reports a fault (for example a jammed lock). Clear it at the device first.',
+    de: 'Das Gerät meldet eine Störung (zum Beispiel ein verklemmtes Schloss). Beheben Sie sie zuerst am Gerät.',
+  },
+  device_stale: {
+    en: 'The device has not reported for longer than expected',
+    de: 'Das Gerät hat sich länger als erwartet nicht gemeldet',
+  },
+  sidecar_unavailable: { en: 'The Matter sidecar is not connected', de: 'Der Matter-Sidecar ist nicht verbunden' },
+  sidecar_incompatible: {
+    en: 'This Matter sidecar cannot execute commands',
+    de: 'Dieser Matter-Sidecar kann keine Befehle ausführen',
+  },
+  confirmation_required: { en: 'This command needs a confirmation', de: 'Dieser Befehl braucht eine Bestätigung' },
+  pin_required: {
+    en: 'This lock requires a PIN for remote operation. Attraccess does not send PINs; turn the requirement off in the lock’s own app.',
+    de: 'Dieses Schloss verlangt für die Fernbedienung eine PIN. Attraccess sendet keine PINs; schalten Sie die Anforderung in der App des Schlosses ab.',
+  },
+  command_in_flight: {
+    en: 'Another command for this part has not finished yet',
+    de: 'Ein anderer Befehl für dieses Teil ist noch nicht abgeschlossen',
+  },
+  state_unknown: {
+    en: 'The current state is not known, so Toggle is not possible. Use “Read now” first.',
+    de: 'Der aktuelle Zustand ist unbekannt, daher ist Umschalten nicht möglich. Nutzen Sie zuerst „Jetzt auslesen“.',
+  },
+  // How a command ended. Shown beside the outcome, so they do not repeat it, and shared with other plugins.
+  not_sent: { en: 'The command never reached the device', de: 'Der Befehl hat das Gerät nie erreicht' },
+  contradicted: {
+    en: 'The device reports another value than requested',
+    de: 'Das Gerät meldet einen anderen als den angeforderten Wert',
+  },
+  unconfirmed: { en: 'The command is not repeated', de: 'Der Befehl wird nicht wiederholt' },
+  rejected: { en: 'The device gave no reason', de: 'Das Gerät hat keinen Grund genannt' },
+  interrupted: {
+    en: 'Attraccess restarted while the command was under way',
+    de: 'Attraccess wurde neu gestartet, während der Befehl lief',
+  },
+  sidecar_lost_before_acceptance: {
+    en: 'The connection to the Matter sidecar was lost before an answer',
+    de: 'Die Verbindung zum Matter-Sidecar brach vor einer Antwort ab',
+  },
+  sidecar_lost_after_acceptance: {
+    en: 'The connection to the Matter sidecar was lost after the command was accepted',
+    de: 'Die Verbindung zum Matter-Sidecar brach ab, nachdem der Befehl angenommen war',
+  },
+  unexpected_error: { en: 'An unexpected error occurred', de: 'Ein unerwarteter Fehler ist aufgetreten' },
   lock_jammed: { en: 'The lock is jammed', de: 'Das Schloss klemmt' },
   door_jammed: { en: 'The door is jammed', de: 'Die Tür klemmt' },
   subscription_established: { en: 'The device reports to Attraccess', de: 'Das Gerät meldet sich bei Attraccess' },

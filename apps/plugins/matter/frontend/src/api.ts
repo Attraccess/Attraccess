@@ -21,6 +21,9 @@ export interface ConnectionStatus {
     code: string;
     message: string;
     correlationId: string | null;
+    /** A stable key the page translates, see `ConnectionErrorCause`; older backends send none. */
+    cause?: string;
+    detail?: string | null;
     details?: { received?: Record<string, unknown>; supported?: SupportedCombination[] };
   } | null;
   nextRetryAt: string | null;

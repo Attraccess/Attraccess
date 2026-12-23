@@ -356,7 +356,11 @@ describe('Matter connection settings API', () => {
       throw new Error('bad key');
     };
     await harness.service.onModuleInit();
-    expect(harness.controller.status()).toMatchObject({ state: 'degraded', reason: 'misconfigured' });
+    expect(harness.controller.status()).toMatchObject({
+      state: 'degraded',
+      reason: 'misconfigured',
+      lastError: { cause: 'credential_unreadable', detail: null },
+    });
   });
 
   it('keeps the plugin loaded when the database read fails', async () => {
@@ -462,8 +466,11 @@ describe('connection provided by the deployment (ATT-1000)', () => {
     });
     service = harness.service;
     await harness.service.onModuleInit();
-    expect(harness.controller.status()).toMatchObject({ state: 'degraded', reason: 'misconfigured' });
-    expect(JSON.stringify(harness.controller.status())).toContain('MATTER_SIDECAR_URL');
+    expect(harness.controller.status()).toMatchObject({
+      state: 'degraded',
+      reason: 'misconfigured',
+      lastError: { cause: 'deployment_settings', detail: expect.stringMatching(/^MATTER_SIDECAR_URL: plain http/) },
+    });
     const view = await harness.controller.get();
     expect(view).toMatchObject({ source: 'deployment', credentialConfigured: false, deploymentTrust: null });
     expect(view.deploymentProblem).toContain('MATTER_SIDECAR_URL: plain http is only allowed to a loopback address');

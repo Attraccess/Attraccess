@@ -37,6 +37,38 @@ describe('plugin screen fixtures', () => {
   });
 });
 
+describe('timeline drag', () => {
+  const bar = (extra: Record<string, unknown>) =>
+    validatePluginScreen({
+      key: 'time',
+      title: 'Reserve',
+      body: {
+        t: 'timeline',
+        id: 'bar',
+        spanMinutes: 720,
+        cells: 'f'.repeat(48),
+        selected: [60, 120],
+        ticks: [{ at: 0, label: '08:00' }],
+        legend: [{ kind: 'free', label: 'Free' }],
+        ...extra,
+      },
+    });
+  const dragOf = (result: ReturnType<typeof validatePluginScreen>) =>
+    result.ok ? (result.value.content.body as { drag?: string }).drag : `reject:${result.reason}`;
+
+  it.each(['move', 'end'])('keeps drag %s', (drag) => {
+    expect(dragOf(bar({ drag }))).toBe(drag);
+  });
+
+  it('leaves drag out when the plugin does', () => {
+    expect(dragOf(bar({}))).toBeUndefined();
+  });
+
+  it.each(['resize', 1, null, ''])('refuses drag %p', (drag) => {
+    expect(dragOf(bar({ drag }))).toBe('reject:bad-enum');
+  });
+});
+
 describe('validatePluginScreen', () => {
   const screen = (extra: Record<string, unknown> = {}) => ({
     key: 'first',

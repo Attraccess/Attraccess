@@ -10,6 +10,7 @@ import de from './de.json';
 import { useVerifyEmail, useResendVerificationEmail, useGetCurrentKey, ApiError } from '@attraccess/react-query-client';
 import { useQueryClient } from '@tanstack/react-query';
 import { getTranslationKeyForApiError } from '../../utils/apiError';
+import { getRetryAfterSeconds } from '../../utils/retryAfterSeconds';
 
 export function VerifyEmail() {
   const query = useUrlQuery();
@@ -17,6 +18,7 @@ export function VerifyEmail() {
   const [error, setError] = useState<string | null>(null);
   const [isSuccess, setIsSuccess] = useState(false);
   const [resendEmail, setResendEmail] = useState('');
+  const [resendError, setResendError] = useState<string | null>(null);
   const [resendSuccess, setResendSuccess] = useState(false);
   const { t, tExists } = useTranslations({ en, de });
 
@@ -42,13 +44,14 @@ export function VerifyEmail() {
         baseTranslationKey: 'apiErrors',
         fallbackKey: 'unexpectedError',
       });
-      const translation = t(key, { error: errorMessage });
+      const translation = t(key, { error: errorMessage, retryAfterSeconds: getRetryAfterSeconds(error as ApiError) });
       setError(translation);
     },
   });
 
   const resendVerification = useResendVerificationEmail(undefined, {
     onSuccess: () => {
+      setResendError(null);
       setResendSuccess(true);
     },
     onError: (error) => {
@@ -59,8 +62,8 @@ export function VerifyEmail() {
         baseTranslationKey: 'apiErrors',
         fallbackKey: 'unexpectedError',
       });
-      const translation = t(key, { error: errorMessage });
-      setError(translation);
+      const translation = t(key, { error: errorMessage, retryAfterSeconds: getRetryAfterSeconds(error as ApiError) });
+      setResendError(translation);
     },
   });
 
@@ -95,8 +98,7 @@ export function VerifyEmail() {
         cancelled = true;
       };
     } else {
-      // This effect reruns on every render; keep a resend error that is already showing.
-      setError((current) => current ?? t('apiErrors.invalidLink'));
+      setError(t('apiErrors.invalidLink'));
     }
   }, [activateEmail, token, email, t]);
 
@@ -136,7 +138,7 @@ export function VerifyEmail() {
         </Alert>
 
         {resendSuccess ? (
-          <Alert status="success" data-testid="resend-success-alert">
+          <Alert status="success" role="status" data-testid="resend-success-alert">
             <AlertContent>
               <AlertTitle>{t('resend.successTitle')}</AlertTitle>
               <AlertDescription>{t('resend.successMessage')}</AlertDescription>
@@ -145,10 +147,24 @@ export function VerifyEmail() {
         ) : (
           <div className="space-y-2">
             <p className="text-sm text-gray-600 dark:text-gray-400">{t('resend.prompt')}</p>
-            <TextField value={resendEmail} onChange={setResendEmail}>
+            <TextField
+              value={resendEmail}
+              onChange={(value) => {
+                setResendEmail(value);
+                setResendError(null);
+              }}
+            >
               <Label>{t('resend.emailLabel')}</Label>
               <Input type="email" data-testid="resend-email-input" />
             </TextField>
+            {resendError && (
+              <Alert status="danger" role="alert" data-testid="resend-error-alert">
+                <AlertContent>
+                  <AlertTitle>{t('error.errorTitle')}</AlertTitle>
+                  <AlertDescription>{resendError}</AlertDescription>
+                </AlertContent>
+              </Alert>
+            )}
             <Button
               variant="secondary"
               className="w-full"
@@ -157,6 +173,7 @@ export function VerifyEmail() {
                 if (!isValidEmail(trimmed)) {
                   return;
                 }
+                setResendError(null);
                 resendVerification.mutate({ body: { email: trimmed } });
               }}
               isPending={resendVerification.isPending}

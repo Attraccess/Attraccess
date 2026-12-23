@@ -510,5 +510,61 @@ describe('ProjectsService', () => {
       await expect(fixture.service.acceptInvitation(9, 7)).rejects.toBeInstanceOf(NotFoundException);
       expect(fixture.invitationStore.recordResponse).not.toHaveBeenCalled();
     });
+
+    describe('limits', () => {
+      const refusal = { response: { statusCode: 429, message: 'TooManyAuthAttempts', retryAfterSeconds: 3600 } };
+
+      beforeEach(() => {
+        jest.spyOn(Date, 'now').mockReturnValue(1_000_000);
+        fixture.projectAccessService.ensureOwner.mockResolvedValue(project());
+        fixture.projects.findMembership.mockResolvedValue(null);
+        fixture.invitationStore.findPending.mockResolvedValue(null);
+        fixture.invitationStore.findInvitee.mockImplementation(async (id: number) => ({ id }));
+        fixture.invitationStore.create.mockResolvedValue({ id: 7 });
+        fixture.invitationStore.findById.mockResolvedValue(
+          invitation({ project: project(), invitedUser: { id: 9 } } as Partial<ProjectInvitationRecord>),
+        );
+      });
+      afterEach(() => jest.restoreAllMocks());
+
+      it('refuses the 6th invitation of a user within an hour, created or resent, before anything is written', async () => {
+        for (let i = 0; i < 3; i += 1) await fixture.service.createProjectInvitation(2, 3, 9);
+        await fixture.service.resendProjectInvitation(2, 3, 7);
+        await fixture.service.resendProjectInvitation(4, 3, 7);
+        fixture.audit.record.mockClear();
+        fixture.invitationStore.create.mockClear();
+        fixture.invitationStore.touch.mockClear();
+
+        await expect(fixture.service.createProjectInvitation(2, 3, 9)).rejects.toMatchObject(refusal);
+        await expect(fixture.service.resendProjectInvitation(5, 3, 7, 'api_token', 1)).rejects.toMatchObject(refusal);
+
+        expect(fixture.invitationStore.create).not.toHaveBeenCalled();
+        expect(fixture.invitationStore.touch).not.toHaveBeenCalled();
+        expect(fixture.audit.record).not.toHaveBeenCalled();
+      });
+
+      it('refuses the 21st invitation of an inviter within an hour, and refused ones cost nothing', async () => {
+        for (let i = 0; i < 5; i += 1) await fixture.service.createProjectInvitation(2, 3, 9);
+        for (let i = 0; i < 5; i += 1) {
+          await expect(fixture.service.createProjectInvitation(2, 3, 9)).rejects.toMatchObject(refusal);
+        }
+        for (let i = 0; i < 15; i += 1) await fixture.service.createProjectInvitation(2, 3, 100 + i);
+
+        // Refused for the inviter, so the invited user is not counted either.
+        for (let i = 0; i < 5; i += 1) {
+          await expect(fixture.service.createProjectInvitation(2, 3, 200)).rejects.toMatchObject(refusal);
+        }
+        await expect(fixture.service.createProjectInvitation(6, 3, 200)).resolves.toBeDefined();
+      });
+
+      it('does not count an invitation that is refused anyway', async () => {
+        fixture.invitationStore.findPending.mockResolvedValue({ id: 7 });
+        for (let i = 0; i < 25; i += 1) {
+          await expect(fixture.service.createProjectInvitation(2, 3, 9)).rejects.toThrow('pending invitation');
+        }
+        fixture.invitationStore.findPending.mockResolvedValue(null);
+        await expect(fixture.service.createProjectInvitation(2, 3, 9)).resolves.toBeDefined();
+      });
+    });
   });
 });

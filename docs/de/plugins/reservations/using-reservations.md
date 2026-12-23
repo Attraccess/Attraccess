@@ -24,10 +24,10 @@
    die sie bucht, zum Beispiel **10:00 reservieren**. Ist an dem Tag nichts frei, sagt der Dialog es; wählen Sie dann
    einen anderen Tag oder eine kürzere Dauer.
 5. Für eine andere Zeit an diesem Tag wählen Sie **Andere Zeit an diesem Tag**. Wählen Sie Beginn und Dauer. Ein Balken
-   zeigt die freien und belegten Zeiten des Tages. Beginn und Dauer folgen dem Zeitraster der Ressource (zum Beispiel
-   15 Minuten); nur freie Zeiten sind auswählbar. **Zurück zu den Vorschlägen** führt zu den Vorschlägen des Tages.
-   Sie können eine Notiz hinzufügen. Der Dialog zeigt außerdem die Check-in-Regeln und ob die Buchung genehmigt werden
-   muss.
+   zeigt die freien und belegten Zeiten des Tages; klicken Sie darauf oder ziehen Sie die gewählte Zeit am Balken
+   entlang, um den Beginn zu verschieben. Beginn und Dauer folgen dem Zeitraster der Ressource (zum Beispiel 15
+   Minuten); nur freie Zeiten sind auswählbar. **Zurück zu den Vorschlägen** führt zu den Vorschlägen des Tages. Sie
+   können eine Notiz hinzufügen. Der Dialog zeigt außerdem die Check-in-Regeln und ob die Buchung genehmigt werden muss.
 6. Bestätigen Sie. Die Buchung ist sofort **bestätigt**, oder **ausstehend**, wenn die Ressource eine Genehmigung
    verlangt.
 

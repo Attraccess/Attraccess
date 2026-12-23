@@ -14,6 +14,7 @@ import {
 } from '@nestjs/common';
 
 import { ApiTags, ApiConsumes, ApiOperation, ApiResponse } from '@nestjs/swagger';
+import { RetryAfterInterceptor } from '../users-and-auth/rate-limiting/retry-after.interceptor';
 import { FileStorageService } from '../common/services/file-storage.service';
 
 import { ProjectAccessService, type ProjectWithAccess } from './project-access.service';
@@ -293,6 +294,8 @@ export class ProjectsController {
   @Auth()
   @ApiOperation({ summary: 'Create a project invitation', operationId: 'createProjectInvitation' })
   @ApiResponse({ status: 201, type: ProjectInvitationDto })
+  @ApiResponse({ status: 429, description: 'Too many invitations sent by this user or to the invited user.' })
+  @UseInterceptors(RetryAfterInterceptor)
   async createInvitation(
     @Req() req: AuthenticatedRequest,
     @Param('id', ParseIntPipe) id: number,
@@ -314,6 +317,8 @@ export class ProjectsController {
   @Auth()
   @ApiOperation({ summary: 'Resend a project invitation', operationId: 'resendProjectInvitation' })
   @ApiResponse({ status: 200, type: ProjectInvitationDto })
+  @ApiResponse({ status: 429, description: 'Too many invitations sent by this user or to the invited user.' })
+  @UseInterceptors(RetryAfterInterceptor)
   async resendInvitation(
     @Req() req: AuthenticatedRequest,
     @Param('id', ParseIntPipe) id: number,

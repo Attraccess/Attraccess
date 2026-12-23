@@ -71,6 +71,10 @@ If you have forgotten your password:
 4. Check your email for a password reset link
 5. Click the link and set a new password
 
+Attraccess always shows the same message, whether or not an account exists for the address. After several requests in a short time no further emails are sent for a while. The newest link you received stays valid for 24 hours, so use that one.
+
+If you sign in through your organization (SSO), you get no reset email. Change your password there instead.
+
 > [!WARNING]
 > If you do not receive the email, check your spam folder. If the problem persists, contact your administrator.
 

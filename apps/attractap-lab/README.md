@@ -670,6 +670,20 @@ HIL_BLE=1 BLE_PERIPHERAL_ADDRESS=AA:BB:CC:DD:EE:FF apps/attractap-lab/hil/run.sh
 Throughput, notification rates and the internal heap before and after the first BLE init land in `ble-*.json`
 in the artifacts directory.
 
+### Reservations day bar (opt-in)
+
+`hil/test_z_reservations.py` slides a booking along the day bar of the reservations plugin on the real panel. It is
+not part of the CI matrix and skips unless `HIL_RESERVATIONS=1`. With it, `run.sh` builds the reservations plugin of
+this checkout and installs it into the API it starts, with a TEST license for its module (`pnpm serve --license=reservations`). carol books an hour tomorrow
+through the plugin's REST API, opens it on the reader and changes its time: a finger slides along the bar
+(`ui.touch.swipe`), and the wiretap must show exactly one `UI_ACTION` on the bar, with the minute where the finger
+let go, answered by a screen whose booking has its middle there. A plain tap afterwards must still pick. The screens
+land in `reservations-*.png`.
+
+```sh
+HIL_RESERVATIONS=1 NO_OTA_BUILD=1 apps/attractap-lab/hil/run.sh -k reservations
+```
+
 ### Reader over wss:// (opt-in)
 
 By default the reader reaches the lab API over plain `ws://`. A production reader

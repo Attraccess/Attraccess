@@ -61,6 +61,10 @@ once instead of waiting for the next attempt. A warning about an unencrypted con
 machine) appears in the same place. Over such a connection Matter does not run (see the
 [operator guide](plugins/matter/operator.md#tls-or-loopback-is-required)).
 
+**Last error** on the status card says in your language what failed, with the technical part below it (**Technical
+detail**, for example `ECONNREFUSED`, `HTTP 502` or the sidecar's own message) and the correlation ID to find it in the
+logs.
+
 Devices are read live from the sidecar. When the sidecar cannot answer, or Matter is paused, the tabs of the device say
 that the device is not available (with **Retry**). They never show old data. If a Matter piece ever crashes, Attraccess
 contains it; the rest of the application keeps working.
@@ -128,8 +132,10 @@ says so instead of showing an empty history. It also appears below **Details** w
 
 **Settings** has the core's **General** card with the **name** (the device's NodeLabel, at most 32 bytes; umlauts and
 other non-ASCII letters count as two or more) and the Matter card **Fabric and sharing**. The name field is offered where
-the device allows writing its label. The new name is written to the device. **Delete** in the header (it needs `matter.devices.commission` and `resources.update`) removes the
-device from the fabric like **Remove from fabric** below.
+the device allows writing its label. The new name is written to the device, so renaming needs a device that is
+reachable: otherwise the card says why the name was not saved, and you can save again once the device is back. After a
+time-out, check the name before you try again, since the write may still have arrived. **Delete** in the header (it needs
+`matter.devices.commission` and `resources.update`) removes the device from the fabric like **Remove from fabric** below.
 
 ### Removing and sharing
 

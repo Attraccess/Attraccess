@@ -9,7 +9,7 @@ import type {
   DeviceText,
   PluginContext,
 } from '@attraccess/plugins-backend-sdk';
-import type { NodeStateSnapshot } from '@attraccess/matter-contract';
+import { MAX_NODE_LABEL_BYTES, type NodeStateSnapshot } from '@attraccess/matter-contract';
 import { BadRequestException, Inject, Injectable, type OnModuleDestroy, type OnModuleInit } from '@nestjs/common';
 import { MatterNodeRemovalService } from '../commissioning/removal.service';
 import { MatterConnectionService } from '../connection/connection.service';
@@ -53,6 +53,12 @@ const NOT_READY: Record<Interruption, DeviceText> = {
     en: 'Another Attraccess instance runs Matter.',
     de: 'Eine andere Attraccess-Instanz betreibt Matter.',
   },
+};
+
+/** The only way a name from the device page fails `labelSchema`. */
+const NAME_TOO_LONG: DeviceText = {
+  en: `The name is too long for the device: at most ${MAX_NODE_LABEL_BYTES} bytes (umlauts and other non-ASCII letters count as two or more).`,
+  de: `Der Name ist zu lang für das Gerät: höchstens ${MAX_NODE_LABEL_BYTES} Bytes (Umlaute und andere Sonderzeichen zählen als zwei oder mehr Bytes).`,
 };
 
 @Injectable()
@@ -149,7 +155,14 @@ export class MatterDeviceProviderService implements DeviceProvider, OnModuleInit
   async rename(deviceId: string, name: string): Promise<void> {
     // The same check as the plugin's own endpoint: trimmed, and short enough for the device. Nothing is written otherwise.
     const parsed = labelSchema.safeParse({ endpointId: 0, label: name });
-    if (!parsed.success) throw new BadRequestException(parsed.error.issues.map(({ message }) => `name: ${message}`));
+    if (!parsed.success) {
+      throw new BadRequestException({
+        statusCode: 400,
+        error: 'Bad Request',
+        message: parsed.error.issues.map(({ message }) => `name: ${message}`),
+        text: NAME_TOO_LONG,
+      });
+    }
     // The device's own name (NodeLabel of its first part); the host audits who renamed it.
     await this.labels.write(deviceId, parsed.data, null);
   }

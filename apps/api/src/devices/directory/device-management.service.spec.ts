@@ -149,6 +149,19 @@ describe('the device management service', () => {
     expect(provider.executed).toHaveLength(1);
   });
 
+  it('tells a device that is not there or cannot be read in both languages', async () => {
+    const rename = (of: typeof device) => service.rename(of, 'New', actor, none);
+    await expect(rename({ ...device, deviceId: 'nope' })).rejects.toMatchObject({
+      status: 404,
+      response: { message: 'There is no such device.', text: { de: 'Dieses Gerät gibt es nicht.' } },
+    });
+    jest.spyOn(provider, 'describe').mockRejectedValue(new Error('down'));
+    await expect(rename(device)).rejects.toMatchObject({
+      status: 502,
+      response: { message: 'The devices of this provider cannot be reached now.', text: { de: expect.any(String) } },
+    });
+  });
+
   it('says so when the device or action does not exist', async () => {
     await expect(
       service.runAction({ ...device, deviceId: 'nope' }, { part: 'main', action: 'on', arguments: {} }, actor, none),

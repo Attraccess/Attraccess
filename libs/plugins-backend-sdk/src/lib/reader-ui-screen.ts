@@ -37,6 +37,9 @@ export const READER_UI_TIMELINE_CELLS: Record<ReaderUiTimelineKind, string> = {
 };
 export const READER_UI_TIMELINE_LEGEND = ['free', 'reserved', 'maintenance', 'own', 'selected', 'previous'] as const;
 export type ReaderUiTimelineLegend = (typeof READER_UI_TIMELINE_LEGEND)[number];
+/** What sliding a finger along a timeline does: `move` the whole chosen time, or only its `end`. */
+export const READER_UI_TIMELINE_DRAG = ['move', 'end'] as const;
+export type ReaderUiTimelineDrag = (typeof READER_UI_TIMELINE_DRAG)[number];
 
 /** Marks of a calendar day: `-` cannot be chosen, `m` mostly free, `s` some times left. */
 export const READER_UI_CALENDAR_MARKS = '-ms';
@@ -58,7 +61,12 @@ export interface ReaderUiCalendarNode {
   legend: { mostly: string; some: string; today: string; unavailable: string };
 }
 
-/** One day as a bar. A tap sends the id and the tapped minute, counted from the start of the bar, as `value`. */
+/**
+ * One day as a bar. A tap sends the id and the tapped minute, counted from the start of the bar, as `value`. With
+ * `drag`, a finger can also slide along the bar: the reader shows the chosen time under the finger while it slides and
+ * sends the minute under the finger once, when it lets go (`0` to `spanMinutes`). Readers without slide support ignore
+ * `drag` and keep the taps.
+ */
 export interface ReaderUiTimelineNode {
   t: 'timeline';
   id: string;
@@ -70,6 +78,11 @@ export interface ReaderUiTimelineNode {
   selected?: [number, number];
   /** The time a change replaces, drawn dashed. */
   previous?: [number, number];
+  /**
+   * Lets a finger slide along the bar, see {@link READER_UI_TIMELINE_DRAG}. `move` keeps the length of `selected` with
+   * its middle under the finger; `end` keeps its start and moves the end. Left out: taps only.
+   */
+  drag?: ReaderUiTimelineDrag;
   ticks: { at: number; label: string }[];
   legend: { kind: ReaderUiTimelineLegend; label: string }[];
 }

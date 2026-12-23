@@ -95,7 +95,45 @@ namespace ui
             const int clamped = x < 0 ? 0 : x >= width ? width - 1 : x;
             return static_cast<int>(static_cast<int32_t>(clamped) * spanMinutes / width);
         }
+
+        // A press becomes a slide once the finger moved this far, more sideways than up or down. Less than the
+        // distance at which LVGL starts to scroll the page (10 px).
+        static constexpr int SLIDE_SLOP = 6;
+        static bool startsSlide(int dx, int dy)
+        {
+            const int sideways = dx < 0 ? -dx : dx, upDown = dy < 0 ? -dy : dy;
+            return sideways >= SLIDE_SLOP && sideways > upDown;
+        }
+
+        // Minute under a sliding finger: left or right of the bar counts as its ends, so 0 to `spanMinutes`.
+        int slideMinute(int x) const
+        {
+            const int clamped = x < 0 ? 0 : x > width ? width : x;
+            return static_cast<int>(static_cast<int32_t>(clamped) * spanMinutes / width);
+        }
     };
+
+    // The chosen time while a finger slides at `minute`. `Move` keeps its length with the middle under the finger,
+    // within the bar; `End` keeps the start and puts the end under the finger, never before the start. Without a
+    // chosen time there is no block, only the line under the finger (`shown` false).
+    struct SlideBlock
+    {
+        bool shown;
+        int from, to;
+    };
+
+    inline SlideBlock slidePreview(TimelineDrag drag, const TimelineRange &selected, int spanMinutes, int minute)
+    {
+        if (drag == TimelineDrag::None || !selected.set) return {false, 0, 0};
+        if (minute < 0) minute = 0;
+        if (minute > spanMinutes) minute = spanMinutes;
+        if (drag == TimelineDrag::End) return {true, selected.from, minute < selected.from ? selected.from : minute};
+        const int length = selected.to - selected.from;
+        int from = minute - length / 2;
+        if (from > spanMinutes - length) from = spanMinutes - length;
+        if (from < 0) from = 0;
+        return {true, from, from + length};
+    }
 
     // Places legend entries of the given widths in centred or left-aligned lines. Returns the number of lines.
     inline int layoutLegend(const int *widths, int count, int gap, int width, bool centred, int *x, int *line)

@@ -57,7 +57,7 @@ export function InviteProjectMemberModal(props: Readonly<InviteProjectMemberModa
     ]);
   }, [projectId, queryClient]);
 
-  const { mutateAsync: createInvitation, isPending } = useCreateProjectInvitation(undefined, {
+  const { mutate: createInvitation, isPending } = useCreateProjectInvitation(undefined, {
     onSuccess: (invitation) => {
       toast.success({
         title: t('success.title'),
@@ -81,11 +81,11 @@ export function InviteProjectMemberModal(props: Readonly<InviteProjectMemberModa
 
   const roleOptions = useMemo(() => Object.values(ProjectMemberRole), []);
 
-  const onInvite = useCallback(async () => {
+  const onInvite = useCallback(() => {
     if (!selectedUser) {
       return;
     }
-    await createInvitation({ path: { id: projectId }, body: { invitedUserId: selectedUser.id, role } });
+    createInvitation({ path: { id: projectId }, body: { invitedUserId: selectedUser.id, role } });
   }, [createInvitation, projectId, role, selectedUser]);
 
   const handleOpenChange = useCallback(

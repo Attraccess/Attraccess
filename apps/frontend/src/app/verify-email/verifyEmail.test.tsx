@@ -40,7 +40,8 @@ vi.mock('@attraccess/plugins-frontend-ui', async (importOriginal) => ({
                 value && typeof value === 'object' ? (value as Record<string, unknown>)[part] : undefined,
               translations,
             );
-        const t = (key: string) => lookup(key) ?? key;
+        const t = (key: string, data: Record<string, unknown> = {}) =>
+          String(lookup(key) ?? key).replace(/{{(\w+)}}/g, (_match, name: string) => String(data[name]));
         const tExists = (key: string) => lookup(key) !== undefined;
         return { t, tExists };
       },
@@ -68,13 +69,6 @@ vi.mock('@attraccess/react-query-client', () => ({
   },
   useGetCurrentKey: 'useGetCurrentKey',
   ApiError: class ApiError extends Error {},
-}));
-
-vi.mock('../../utils/apiError', () => ({
-  getTranslationKeyForApiError: ({ fallbackKey }: { fallbackKey: string }) => ({
-    key: `apiErrors.${fallbackKey}`,
-    errorMessage: 'error',
-  }),
 }));
 
 function renderWithRoute(initialEntry: string, strict = false) {
@@ -244,7 +238,11 @@ describe('VerifyEmail', () => {
     expect(resendMutateMock).toHaveBeenCalledWith({ body: { email: 'test@example.com' } });
   });
 
-  it('shows success alert after resend succeeds', async () => {
+  it.each([
+    ['en', 'Link requested', 'If an account with that email exists'],
+    ['de', 'Link angefordert', 'Wenn ein Konto mit dieser E-Mail-Adresse existiert'],
+  ] as const)('answers a resend neutrally in %s', async (language, title, message) => {
+    locale.current = language;
     const user = userEvent.setup();
     renderWithRoute('/verify-email?email=test%40example.com&token=bad');
     act(() => verifyOnError?.(new Error('bad')));
@@ -257,9 +255,23 @@ describe('VerifyEmail', () => {
     act(() => resendOnSuccess?.());
 
     await waitFor(() => {
-      expect(screen.getByTestId('resend-success-alert')).toBeInTheDocument();
-      expect(screen.getByText(en.resend.successTitle)).toBeInTheDocument();
+      expect(screen.getByRole('status')).toHaveTextContent(title);
+      expect(screen.getByRole('status')).toHaveTextContent(message);
     });
+  });
+
+  it.each([
+    ['en', 'Too many attempts. Please wait 42 seconds before trying again.'],
+    ['de', 'Zu viele Versuche. Bitte warten Sie 42 Sekunden, bevor Sie es erneut versuchen.'],
+  ] as const)('translates the rate limit of a resend in %s', async (language, message) => {
+    locale.current = language;
+    renderWithRoute('/verify-email');
+    await screen.findByTestId('resend-verification-button');
+
+    const error = Object.assign(new Error('x'), { body: { message: 'TooManyAuthAttempts', retryAfterSeconds: 42 } });
+    act(() => resendOnError?.(error));
+
+    expect(screen.getByText(message)).toBeInTheDocument();
   });
 
   it('does not call verifyEmail when URL has no params', () => {
@@ -280,7 +292,7 @@ describe('VerifyEmail', () => {
     },
   );
 
-  it('offers no verify retry for an incomplete link and keeps a failed resend error visible', async () => {
+  it('offers no verify retry for an incomplete link and shows a failed resend error next to it', async () => {
     const user = userEvent.setup();
     renderWithRoute('/verify-email');
 
@@ -290,10 +302,15 @@ describe('VerifyEmail', () => {
     expect(screen.queryByRole('button', { name: 'Verify email again' })).toBeNull();
 
     act(() => resendOnError?.(new Error('down')));
-    await user.type(screen.getByTestId('resend-email-input'), 'a');
-
     expect(screen.getByText(en.apiErrors.unexpectedError)).toBeInTheDocument();
-    expect(screen.queryByText(en.apiErrors.invalidLink)).toBeNull();
+    expect(screen.getByText(en.apiErrors.invalidLink)).toBeInTheDocument();
+
+    await user.type(screen.getByTestId('resend-email-input'), 'a');
+    expect(screen.queryByText(en.apiErrors.unexpectedError)).toBeNull();
+
+    act(() => resendOnSuccess?.());
+    expect(screen.getByText(en.resend.successTitle)).toBeInTheDocument();
+    expect(screen.queryByText(en.apiErrors.unexpectedError)).toBeNull();
   });
 
   it('shows Try Again and Back to sign in buttons on error', async () => {

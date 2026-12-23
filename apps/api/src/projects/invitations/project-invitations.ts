@@ -16,6 +16,9 @@ import { AuditRecorder } from '../../audit/recorder/audit-event';
 import { EmailService } from '../../email/email.service';
 import { NotificationDispatchService } from '../../notifications/notification-dispatch.service';
 
+import { KeyedFixedWindowLimiter } from '../../common/rate-limiting/keyed-fixed-window-limiter';
+import { TooManyAuthAttemptsException } from '../../users-and-auth/rate-limiting/exceptions';
+
 import { ProjectAccessService } from '../project-access.service';
 import type { ProjectInvitationStore, ProjectStore } from '../project.port';
 import type { AuthenticationMethod } from '@attraccess/application-models';
@@ -24,6 +27,14 @@ import type { AuthenticationMethod } from '@attraccess/application-models';
 type MailUser = Parameters<EmailService['sendProjectInvitationEmail']>[0];
 type MailProject = Parameters<EmailService['sendProjectInvitationEmail']>[1];
 type MailInvitation = Parameters<EmailService['sendProjectInvitationEmail']>[2];
+
+const HOUR_MS = 3_600_000;
+
+/** Invitations sent or resent, across all projects. Each one mails the invited user. */
+const INVITATION_LIMITS = {
+  inviter: { limit: 20, windowMs: HOUR_MS },
+  invitedUser: { limit: 5, windowMs: HOUR_MS },
+};
 
 /** Audit details of an invitation. */
 export function invitationDetails(invitation: ProjectInvitationRecord): Record<string, string | number> {
@@ -37,6 +48,8 @@ export function invitationDetails(invitation: ProjectInvitationRecord): Record<s
 
 /** Invitations to projects: sending, listing, accepting, declining and revoking them. */
 export class ProjectInvitations {
+  private readonly limiter = new KeyedFixedWindowLimiter(INVITATION_LIMITS);
+
   constructor(
     private readonly audit: AuditRecorder,
     private readonly projectAccessService: ProjectAccessService,
@@ -45,6 +58,15 @@ export class ProjectInvitations {
     private readonly notifications: NotificationDispatchService,
     private readonly emailService: EmailService,
   ) {}
+
+  /** Counts one invitation for both users, or refuses it with 429 before anything is written, audited or sent. */
+  private countInvitation(inviterId: number, invitedUserId: number): void {
+    const result = this.limiter.take([
+      { name: 'inviter', key: String(inviterId) },
+      { name: 'invitedUser', key: String(invitedUserId) },
+    ]);
+    if (result.allowed === false) throw new TooManyAuthAttemptsException(result.retryAfterSeconds);
+  }
 
   public async listPendingInvitationsForUser(userId: number): Promise<ProjectInvitationRecord[]> {
     return await this.invitations.listPendingForUser(userId);
@@ -192,6 +214,7 @@ export class ProjectInvitations {
       throw new BadRequestException('User already has a pending invitation');
     }
 
+    this.countInvitation(ownerId, invitedUserId);
     const invitation = await this.invitations.create({
       projectId,
       inviterId: ownerId,
@@ -229,6 +252,7 @@ export class ProjectInvitations {
       throw new BadRequestException('Only pending invitations can be resent');
     }
 
+    this.countInvitation(ownerId, invitation.invitedUserId);
     await this.invitations.touch(invitation.id, new Date());
     await this.audit.record({
       domain: 'project',

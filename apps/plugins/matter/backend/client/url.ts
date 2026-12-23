@@ -19,10 +19,16 @@ export function parseEndpoint(url: string): SidecarEndpoint {
   try {
     parsed = new URL(url);
   } catch {
-    throw new SidecarMisconfiguredError('The sidecar URL is not a valid URL.', { code: 'invalid_url' });
+    throw new SidecarMisconfiguredError('The sidecar URL is not a valid URL.', {
+      code: 'invalid_url',
+      errorCause: 'url_invalid',
+    });
   }
   if (parsed.protocol !== 'http:' && parsed.protocol !== 'https:') {
-    throw new SidecarMisconfiguredError('The sidecar URL must use http or https.', { code: 'invalid_url' });
+    throw new SidecarMisconfiguredError('The sidecar URL must use http or https.', {
+      code: 'invalid_url',
+      errorCause: 'url_protocol',
+    });
   }
   return {
     secure: parsed.protocol === 'https:',

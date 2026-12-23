@@ -1,3 +1,4 @@
+import { MailRequestLimitService } from '../rate-limiting/mail-request-limit.service';
 import { AUDIT_RECORDER } from '../../audit/recorder/audit-event';
 import { Test, TestingModule } from '@nestjs/testing';
 import { SETTINGS_ROWS } from '../../settings/settings-rows.port';
@@ -84,6 +85,7 @@ describe('Register flow + password policy (integration)', () => {
       providers: [
         { provide: AUDIT_RECORDER, useValue: { record: jest.fn() } },
         UserRegistrationService,
+        MailRequestLimitService,
         SignupDomainService,
         PasswordPolicyService,
         { provide: HibpClient, useValue: { check: hibpCheck } },
@@ -190,6 +192,7 @@ describe('Register flow + password policy (integration)', () => {
       providers: [
         { provide: AUDIT_RECORDER, useValue: { record: jest.fn() } },
         UserRegistrationService,
+        MailRequestLimitService,
         SignupDomainService,
         PasswordPolicyService,
         { provide: HibpClient, useValue: { check: hibpCheck } },

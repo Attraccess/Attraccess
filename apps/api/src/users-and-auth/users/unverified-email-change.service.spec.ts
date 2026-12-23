@@ -1,3 +1,4 @@
+import { MailRequestLimitService } from '../rate-limiting/mail-request-limit.service';
 import {
   BadRequestException,
   ForbiddenException,
@@ -53,6 +54,7 @@ describe('UnverifiedEmailChangeService', () => {
       bruteForce as never,
       twoFactorService as never,
       audit as never,
+      new MailRequestLimitService(),
     );
   });
 

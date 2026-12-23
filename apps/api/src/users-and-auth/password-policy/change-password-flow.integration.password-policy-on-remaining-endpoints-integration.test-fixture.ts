@@ -1,3 +1,4 @@
+import { MailRequestLimitService } from '../rate-limiting/mail-request-limit.service';
 import { AUDIT_RECORDER } from '../../audit/recorder/audit-event';
 import { RecoveryNoticesService } from '../auth/two-factor-recovery/recovery-notices.service';
 import { TWO_FACTOR_RECOVERY_STORE } from '../auth/two-factor-recovery/two-factor-recovery-store.port';
@@ -114,6 +115,7 @@ async function buildController(opts: BuildOpts = {}) {
       { provide: RecoveryNoticesService, useValue: { passwordResetBlocked: jest.fn() } },
       UserPasswordService,
       UserRegistrationService,
+      MailRequestLimitService,
       SignupDomainService,
       PasswordPolicyService,
       {
