@@ -51,9 +51,17 @@ export class SsoProviderDeletionController {
   })
   @ApiResponse({ status: 200, description: 'The SSO provider has been deleted' })
   @ApiResponse({ status: 400, description: 'Invalid roleHandling' })
-  @ApiResponse({ status: 403, description: `${FORBIDDEN}, or the roles may not be deleted by you` })
+  @ApiResponse({
+    status: 403,
+    description:
+      'Forbidden - Insufficient permissions. The message `MISSING_ROLE_MANAGEMENT` or `ROLES_EXCEED_OWN_PERMISSIONS` ' +
+      `says you may not delete the roles. ${LICENSE_REFUSAL_RESPONSE_DESCRIPTION}`,
+  })
   @ApiResponse({ status: 404, description: 'Provider not found' })
-  @ApiResponse({ status: 409, description: 'Users hold roles from the provider and roleHandling is missing' })
+  @ApiResponse({
+    status: 409,
+    description: 'SSO_ROLE_HANDLING_REQUIRED: users hold roles from the provider and roleHandling is missing',
+  })
   async deleteOne(
     @Param('id', ParseIntPipe) id: number,
     @Req() request: AuthenticatedRequest,
