@@ -156,7 +156,7 @@ jobs:
   # The release gate: check-npm-plugins needs this job and the image builds need that one, so what blocks it blocks
   # everything the release publishes. Every check must have succeeded: GitHub reports a timed-out job as cancelled,
   # which `!failure()` lets through, so each check is named. Only the lab tests may be skipped (HIL variable off).
-  # It does not test the plugins again: they passed in `plugins` for this commit.
+  # This job does not test the plugins again: they passed in `plugins` for this commit.
   publish-plugins:
     needs: [lint, typecheck, test, build, plugins, build-companion, build-attractap-firmware, attractap-lab-hil]
     if: >-

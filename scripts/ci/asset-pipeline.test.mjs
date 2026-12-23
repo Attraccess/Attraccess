@@ -104,10 +104,11 @@ test('every main pipeline tests all deliverables and bundles artifacts built in 
     ]) {
       const sharded = jobs[job].strategy?.matrix?.shard;
       const command = `node scripts/ci/ci-test-projects.mjs --group=${group}${sharded ? ' --shard=${{ matrix.shard }}' : ''}`;
-      assert.ok(
-        jobs[job].steps.some((step) => step.run === command),
-        `${name}: ${job} runs ${command}`,
-      );
+      const step = jobs[job].steps.find((s) => s.run === command);
+      assert.ok(step, `${name}: ${job} runs ${command}`);
+      // A skipped or ignored test step would leave the job green although nothing was tested.
+      assert.equal(step.if, undefined, `${name}: ${job} always tests`);
+      assert.equal(step['continue-on-error'], undefined, `${name}: ${job} fails with its tests`);
       if (sharded) assert.deepEqual(sharded, shardNames(group), `${name}: ${job} runs every ${group} shard`);
     }
     assert.ok(jobs.plugins.steps.some((step) => step.uses === './.github/actions/setup-browser-tests'));
@@ -127,6 +128,8 @@ test('every main pipeline tests all deliverables and bundles artifacts built in 
     );
   }
   const { jobs } = workflow('release');
+  assert.deepEqual(jobs.test.strategy, { 'fail-fast': false, matrix: { shard: shardNames('core') } });
+  assert.equal(jobs.plugins.strategy, undefined, 'release: plugins is not sharded');
   assert.ok(jobs.balena.needs.includes('build-attractap-firmware'));
   assert.ok(jobs.balena.steps.some((step) => step.uses === './.github/actions/download-attractap-firmware'));
 });
@@ -432,7 +435,11 @@ test('release publishes plugins on latest; no workflow publishes from the pushed
     assert.ok(release.jobs[image].needs.includes('publish-plugins'), image);
     assert.ok(release.jobs[image].needs.includes('check-npm-plugins'), image);
     // A check reported as cancelled (for example timed out) would get past `!failure()`.
-    assert.match(release.jobs[image].if, / && needs\.check-npm-plugins\.result == 'success'$/, image);
+    assert.equal(
+      release.jobs[image].if,
+      "always() && !failure() && !cancelled() && needs.attractap-lab-hil.result != 'cancelled' && needs.check-npm-plugins.result == 'success'",
+      image,
+    );
   }
   for (const file of fs.readdirSync('.github/workflows')) {
     const text = fs.readFileSync(`.github/workflows/${file}`, 'utf8');
@@ -515,10 +522,6 @@ test('release checks the plugins next to the lab tests and publishes only after 
     for (const need of ['attractap-lab-hil', 'plugins', 'publish-plugins', 'check-npm-plugins']) {
       assert.ok(jobs[name].needs.includes(need), `${name} needs ${need}`);
     }
-    assert.match(
-      jobs[name].if,
-      /^always\(\) && !failure\(\) && !cancelled\(\) && needs\.attractap-lab-hil\.result != 'cancelled'/,
-    );
   }
 
   // The release waits longer for readers another lab run holds; the lab workflow still has no concurrency group,
@@ -550,7 +553,14 @@ test('release publishes nothing unless every check job succeeded', () => {
   // Everything that does not publish is a check, so a job added later cannot be forgotten.
   const publishing = ['publish-plugins', 'check-npm-plugins', 'containerize', 'balena'];
   const checks = Object.keys(jobs).filter((name) => !publishing.includes(name));
-  assert.deepEqual([...publisher.needs].sort(), checks.sort());
+  assert.deepEqual(
+    [...publisher.needs].sort(),
+    checks.sort(),
+    'publish-plugins must need every check job (list a job that publishes in `publishing`)',
+  );
+  for (const name of publishing.filter((job) => job !== 'publish-plugins')) {
+    assert.ok(jobs[name].needs?.includes('publish-plugins'), `${name} publishes only after the gate`);
+  }
   // A timed-out job is `cancelled`, which `!failure()` lets through: each check must be required as `success`.
   // Only the lab tests may be skipped.
   assert.ok(!publisher.if.includes('||'), 'every clause of the gate must hold');
@@ -560,9 +570,6 @@ test('release publishes nothing unless every check job succeeded', () => {
   }
   assert.ok(clauses.includes("needs.attractap-lab-hil.result != 'cancelled'"));
   assert.ok(clauses.includes('!failure()'), 'failed lab tests block');
-
-  assert.deepEqual(jobs.test.strategy, { 'fail-fast': false, matrix: { shard: shardNames('core') } });
-  assert.equal(jobs.plugins.strategy, undefined);
 });
 
 test('manual Balena releases wait for every core and plugin shard', () => {
@@ -576,6 +583,7 @@ test('manual Balena releases wait for every core and plugin shard', () => {
     const step = jobs[job].steps.find((s) => s.run === command);
     assert.ok(step, `${job} runs ${command}`);
     assert.equal(step.if, undefined);
+    assert.equal(step['continue-on-error'], undefined);
     assert.ok(jobs.balena.needs.includes(job), `balena needs ${job}`);
   }
   // Without a condition of its own, GitHub runs balena only when every needed job succeeded.
