@@ -1,10 +1,11 @@
 name: Build Companion Binaries
 
-# Reusable workflow — called by docker-nightly-latest, release, pull-requests,
-# balena-manual, and companion. Builds the three platform packages in parallel
-# (Linux and macOS on Linux runners, Windows on a Windows runner) and uploads
-# them as artifacts named companion-{platform}-<run_id>. The macOS ZIPs are
-# ad-hoc signed with rcodesign, not notarized. No macOS runner is used.
+# Reusable workflow — called by docker-nightly-latest, release,
+# main-deliverables-cache, pull-requests, balena-manual, and companion. Builds
+# the three platform packages in parallel (Linux and macOS on Linux runners,
+# Windows on a Windows runner) and uploads them as artifacts named
+# companion-{platform}-<run_id>. The macOS ZIPs are ad-hoc signed with
+# rcodesign, not notarized. No macOS runner is used.
 # Callers pass the secrets listed below by name. Every caller that writes the Nx
 # cache or publishes a binary passes the WINDOWS_* signing secrets: the cache key
 # of companion:build does not know whether the build was signed. Pull request

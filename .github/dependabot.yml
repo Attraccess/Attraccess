@@ -19,6 +19,7 @@ updates:
         update-types:
           - 'minor'
           - 'patch'
+  # Renovate's github-actions manager is off (renovate.json), so only Dependabot updates the pinned actions.
   - package-ecosystem: 'github-actions'
     # '/' covers the workflows; the composite actions need their own directories.
     directories:

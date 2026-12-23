@@ -24,6 +24,8 @@ name: Attractap lab hardware tests
 #   ATTRACTAP_LAB_WAIT_MINUTES      How long to wait for a busy reader (default 30; the
 #                                   wait-minutes input overrides it, the release waits longer)
 # Secrets: TS_OAUTH_CLIENT_ID, TS_AUDIENCE, LAB_SSH_PRIVATE_KEY, LAB_SSH_KNOWN_HOSTS.
+# They exist only in the `attractap-lab` environment, but every caller must still pass each one by name: a secret that
+# is not passed arrives empty.
 
 on:
   workflow_call:
