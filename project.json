@@ -33,6 +33,9 @@
       "inputs": [
         "default",
         "^production",
+        "{workspaceRoot}/nx.json",
+        "{workspaceRoot}/{apps,libs,tools}/**/project.json",
+        "{workspaceRoot}/{apps,libs,tools}/**/tsconfig*.json",
         "{workspaceRoot}/apps/attractap/firmware/tools/check-version*.mjs",
         "{workspaceRoot}/package.json",
         "{workspaceRoot}/pnpm-lock.yaml",
