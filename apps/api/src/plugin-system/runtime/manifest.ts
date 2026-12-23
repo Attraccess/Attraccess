@@ -57,14 +57,13 @@ export class PluginMainBackend {
 
 export class PluginMainMigrations {
   @ApiProperty({
-    description: "The directory holding the plugin's bundled database migrations",
+    description: "The directory that held the plugin's bundled database migrations in Attraccess 1.x",
     example: 'dist',
   })
   directory: string;
 
   @ApiProperty({
-    description:
-      'The entry point exporting the migration classes, relative to the migrations directory. The module exports TypeORM migration classes (named exports or a default-exported array).',
+    description: 'The entry point of these migrations, relative to the migrations directory.',
     example: 'migrations.js',
   })
   entryPoint: string;
@@ -91,7 +90,7 @@ export class PluginMain {
 
   @ApiProperty({
     description:
-      "The plugin's database migrations entry. When present, the host runs the exported up-migrations on load (boot) and the down-migrations on uninstall, tracked in a plugin-scoped migrations table.",
+      'The database migrations entry of plugins for Attraccess 1.x. A plugin that still has it is refused. A plugin declares its tables and their versioned migrations with definePluginStorage() and registers them as PluginBackendModule.storage; the host then creates the tables, runs the migrations and backs up and removes the data.',
     type: PluginMainMigrations,
     required: false,
   })

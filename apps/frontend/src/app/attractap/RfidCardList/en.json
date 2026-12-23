@@ -48,7 +48,7 @@
   "enroll": "Enroll RFID Card",
   "enrollModal": {
     "title": "Enroll RFID Card",
-    "description": "To enroll a new RFID Card, choose a connected Attractap in the list below. Then click on the button \"Enroll new RFID Card\" and follow the instructions on the Attractap.",
+    "description": "To enroll a new RFID Card, choose a connected Attractap in the list below. Then click \"Enroll\" and follow the instructions on the Attractap.",
     "readerLabel": "Select Attractap",
     "readerPlaceholder": "Select an Attractap",
     "cancel": "Cancel",

@@ -3,6 +3,12 @@
     "required": "{{{field}}} is missing",
     "invalid": "{{{field}}}: {{{message}}}"
   },
+  "processingState": {
+    "processing": "Processing",
+    "completed": "Completed",
+    "failed": "Failed",
+    "idle": "Idle"
+  },
   "preview": {
     "configuration": "Configuration",
     "loading": "Loading summary…",

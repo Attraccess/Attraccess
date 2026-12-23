@@ -87,10 +87,6 @@
     "title": "Refund amount higher than transaction amount",
     "description": "The refund exceeds the amount still refundable (the transaction amount minus earlier refunds)."
   },
-  "password must be longer than or equal to 8 characters": {
-    "title": "Password too short",
-    "description": "Password must be at least 8 characters long."
-  },
   "Invalid username format": {
     "title": "Invalid username",
     "description": "Only letters, numbers, underscores, hyphens, and dots are allowed."

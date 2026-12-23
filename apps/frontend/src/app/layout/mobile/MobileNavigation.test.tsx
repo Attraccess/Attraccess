@@ -411,7 +411,7 @@ describe('"More" sheet', () => {
         .getAllByRole('link')
         .map((link) => link.textContent);
     const [mainList] = within(dialog).getAllByRole('list');
-    expect(tiles(mainList)).toEqual(['RFID-Cards', 'Billing', 'CSV Export', 'Users', 'Settings', 'Reservations']);
+    expect(tiles(mainList)).toEqual(['RFID Cards', 'Billing', 'CSV Export', 'Users', 'Settings', 'Reservations']);
     expect(
       within(dialog)
         .getAllByRole('heading', { level: 2 })

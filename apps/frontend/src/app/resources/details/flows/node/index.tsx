@@ -258,15 +258,7 @@ export function AttraccessNode(props: Props) {
                           )}
                         />
                       </TooltipTrigger>
-                      <TooltipContent>
-                        {processingState === ProcessingState.PROCESSING
-                          ? 'Processing'
-                          : processingState === ProcessingState.COMPLETED
-                            ? 'Completed'
-                            : processingState === ProcessingState.FAILED
-                              ? 'Failed'
-                              : 'Idle'}
-                      </TooltipContent>
+                      <TooltipContent>{t(`processingState.${processingState}`)}</TooltipContent>
                     </Tooltip>
                   )}
                 </div>

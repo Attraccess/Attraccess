@@ -16,7 +16,6 @@
     "create": "Create admin account"
   },
   "validationError": {
-    "passwordTooShort": "Password must be at least 8 characters long.",
     "passwordsDoNotMatch": "The passwords do not match."
   },
   "creating": "Creating account..."

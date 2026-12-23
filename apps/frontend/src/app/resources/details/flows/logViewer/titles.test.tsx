@@ -56,7 +56,7 @@ async function open() {
     </MemoryRouter>,
   );
   fireEvent.click(screen.getByText('View logs'));
-  await screen.findByRole('button', { name: /node.processing.started/ });
+  await screen.findByRole('button', { name: /Step started|Schritt gestartet/ });
 }
 
 function run(nodeId?: string) {
@@ -90,11 +90,17 @@ function run(nodeId?: string) {
   ];
 }
 
+const LOG_TYPES = {
+  en: { flowStarted: 'Flow started', started: 'Step started', completed: 'Step completed' },
+  de: { flowStarted: 'Flow gestartet', started: 'Schritt gestartet', completed: 'Schritt abgeschlossen' },
+};
+
 function expectTitle(title: string) {
+  const types = LOG_TYPES[useTranslationState.getState().language as 'en' | 'de'];
   expect(screen.getByRole('heading', { name: title })).toBeTruthy();
-  expect(screen.getByRole('button', { name: `${title} -> node.processing.started` })).toBeTruthy();
-  expect(screen.getByRole('button', { name: `${title} -> node.processing.completed` })).toBeTruthy();
-  expect(screen.getByRole('button', { name: 'Flow -> flow.start' })).toBeTruthy();
+  expect(screen.getByRole('button', { name: `${title} -> ${types.started}` })).toBeTruthy();
+  expect(screen.getByRole('button', { name: `${title} -> ${types.completed}` })).toBeTruthy();
+  expect(screen.getByRole('button', { name: `Flow -> ${types.flowStarted}` })).toBeTruthy();
   expect(screen.queryByText(/!!!/)).toBeNull();
 }
 
@@ -134,6 +140,13 @@ describe.each(['en', 'de'] as const)('%s node titles', (language) => {
       expectTitle('plugin.unknown.node');
     },
   );
+
+  it('keeps the raw name of an event type it does not know', async () => {
+    run();
+    state.logs.push({ ...state.logs[1], id: 4, type: 'node.rested' });
+    await open();
+    expect(screen.getByRole('button', { name: 'Flow -> node.rested' })).toBeTruthy();
+  });
 
   it.each([undefined, 'deleted-node'])('keeps the generic Flow title for absent nodes (%s)', async (nodeId) => {
     run(nodeId);

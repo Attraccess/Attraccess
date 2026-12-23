@@ -3,6 +3,12 @@
     "required": "{{{field}}} fehlt",
     "invalid": "{{{field}}}: {{{message}}}"
   },
+  "processingState": {
+    "processing": "Wird ausgeführt",
+    "completed": "Abgeschlossen",
+    "failed": "Fehlgeschlagen",
+    "idle": "Wartet"
+  },
   "preview": {
     "configuration": "Konfiguration",
     "loading": "Zusammenfassung wird geladen…",
@@ -641,7 +647,7 @@
         "billing": {
           "calculation": {
             "set-additional-items": {
-              "title": "Abrechnungs Position hinzufügen",
+              "title": "Abrechnungsposition hinzufügen",
               "description": "Fügt der Abrechnung der Sitzung eine zusätzliche Position hinzu, zum Beispiel eine Materialpauschale.",
               "inputs": {
                 "input": "Eingabe"

@@ -48,7 +48,7 @@
   "enroll": "RFID-Karte registrieren",
   "enrollModal": {
     "title": "RFID-Karte registrieren",
-    "description": "Um eine neue RFID-Karte zu registrieren, wählen Sie einen verbundenen Attractap aus der Liste unten aus. Klicken Sie dann auf die Schaltfläche \"Neue RFID-Karte registrieren\" und folgen dann den Anweisungen auf dem Attractap.",
+    "description": "Um eine neue RFID-Karte zu registrieren, wählen Sie einen verbundenen Attractap aus der Liste unten aus. Klicken Sie dann auf \"Registrieren\" und folgen Sie den Anweisungen auf dem Attractap.",
     "readerLabel": "Attractap auswählen",
     "readerPlaceholder": "Wählen Sie einen Attractap aus",
     "cancel": "Abbrechen",
