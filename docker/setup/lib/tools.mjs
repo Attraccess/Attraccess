@@ -1,7 +1,18 @@
 // The logins of Grafana, Nginx Proxy Manager and RabbitMQ, and the places that use the RabbitMQ login.
 import { execFileSync } from 'node:child_process';
 import { pbkdf2Sync } from 'node:crypto';
-import { chmodSync, chownSync, existsSync, readFileSync, renameSync, statSync, writeFileSync } from 'node:fs';
+import {
+  chmodSync,
+  chownSync,
+  existsSync,
+  mkdtempSync,
+  readFileSync,
+  renameSync,
+  rmSync,
+  statSync,
+  writeFileSync,
+} from 'node:fs';
+import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
 import { setTimeout as sleep } from 'node:timers/promises';
@@ -20,26 +31,56 @@ function withSqlite(file, work) {
   }
 }
 
+const hasTable = (database, name) => Boolean(database.prepare('SELECT 1 FROM sqlite_master WHERE name = ?').get(name));
+
+/** As Grafana hashes it (pkg/util/encoding.go, EncodePassword). */
+const grafanaHash = (password, salt) => pbkdf2Sync(password, salt, 10_000, 50, 'sha256').toString('hex');
+
+function writeGrafanaLogin(database, { id, login, salt }, password) {
+  database.prepare('UPDATE user SET login = ?, password = ? WHERE id = ?').run(login, grafanaHash(password, salt), id);
+  // Whoever signed in with the earlier password is signed out.
+  if (hasTable(database, 'user_auth_token')) {
+    database.prepare('DELETE FROM user_auth_token WHERE user_id = ?').run(id);
+  }
+}
+
 /**
- * Sets the password of the Grafana administrator while Grafana waits: 'set', 'missing' (other users exist) or 'empty'
- * (no user yet: Grafana creates it with the new password). When the variable names another user than before, the
- * default administrator becomes that user and keeps no earlier password.
+ * Sets the password of the Grafana administrator while Grafana waits: 'set', 'missing' (other users exist), 'taken'
+ * (the name belongs to a user who is no server administrator) or 'empty' (no user yet: Grafana creates it with the new
+ * password). When the variable names another user than before, the default administrator becomes that user and keeps no
+ * earlier password.
  */
 export function setGrafanaPassword(file, user, password) {
   return withSqlite(file, (database) => {
-    const table = database.prepare("SELECT 1 FROM sqlite_master WHERE name = 'user'").get();
-    if (!table || database.prepare('SELECT count(*) AS n FROM user').get().n === 0) return 'empty';
+    if (!hasTable(database, 'user') || database.prepare('SELECT count(*) AS n FROM user').get().n === 0) return 'empty';
     const find = database.prepare('SELECT id, salt FROM user WHERE login = ? AND is_admin = 1');
-    const row = find.get(user) ?? find.get(DEFAULT_GRAFANA_USER);
-    if (!row) return 'missing';
-    // As Grafana hashes it (pkg/util/encoding.go, EncodePassword).
-    const hash = pbkdf2Sync(password, row.salt, 10_000, 50, 'sha256').toString('hex');
-    database.prepare('UPDATE user SET login = ?, password = ? WHERE id = ?').run(user, hash, row.id);
-    // Whoever signed in with the earlier password is signed out.
-    if (database.prepare("SELECT 1 FROM sqlite_master WHERE name = 'user_auth_token'").get()) {
-      database.prepare('DELETE FROM user_auth_token WHERE user_id = ?').run(row.id);
+    let row = find.get(user);
+    if (!row) {
+      // Grafana allows a login only once.
+      if (database.prepare('SELECT 1 FROM user WHERE login = ?').get(user)) return 'taken';
+      row = find.get(DEFAULT_GRAFANA_USER);
     }
+    if (!row) return 'missing';
+    writeGrafanaLogin(database, { ...row, login: user }, password);
     return 'set';
+  });
+}
+
+/**
+ * Gives the new password to every other server administrator of Grafana who still has an earlier one, for example the
+ * default administrator under another name. Returns their logins.
+ */
+export function replaceEarlierGrafanaPasswords(file, password, earlier) {
+  return withSqlite(file, (database) => {
+    if (!hasTable(database, 'user')) return [];
+    return database
+      .prepare('SELECT id, login, salt, password FROM user WHERE is_admin = 1')
+      .all()
+      .filter((row) => earlier.some((value) => grafanaHash(value, row.salt) === row.password))
+      .map((row) => {
+        writeGrafanaLogin(database, row, password);
+        return row.login;
+      });
   });
 }
 
@@ -52,6 +93,25 @@ export function bcryptHash(password) {
     .replace(/^\$2y\$/, '$2b$');
 }
 
+/** True when the bcrypt hash belongs to the password. */
+export function bcryptMatches(password, hash) {
+  const folder = mkdtempSync(join(tmpdir(), 'setup-'));
+  try {
+    const file = join(folder, 'hash');
+    writeFileSync(file, `x:${hash.replace(/^\$2[ab]\$/, '$2y$')}\n`, { mode: 0o600 });
+    execFileSync('htpasswd', ['-vi', file, 'x'], { input: password, stdio: ['pipe', 'ignore', 'ignore'] });
+    return true;
+  } catch (error) {
+    // 3: the password does not match.
+    if (error.status === 3) return false;
+    throw error;
+  } finally {
+    rmSync(folder, { recursive: true, force: true });
+  }
+}
+
+const PROXY_PASSWORD = "type = 'password' AND is_deleted = 0";
+
 /**
  * Sets the password of the Nginx Proxy Manager administrator while it waits: 'set', 'missing' (other users exist) or
  * 'empty' (no user yet: {@link createProxyAdmin} creates it). The default administrator takes a new address over, as
@@ -59,10 +119,8 @@ export function bcryptHash(password) {
  */
 export function setProxyPassword(file, email, password, hash = bcryptHash) {
   return withSqlite(file, (database) => {
-    const tables = database.prepare("SELECT count(*) AS n FROM sqlite_master WHERE name IN ('user', 'auth')").get();
-    if (tables.n < 2 || database.prepare('SELECT count(*) AS n FROM user WHERE is_deleted = 0').get().n === 0) {
-      return 'empty';
-    }
+    if (!hasTable(database, 'user') || !hasTable(database, 'auth')) return 'empty';
+    if (database.prepare('SELECT count(*) AS n FROM user WHERE is_deleted = 0').get().n === 0) return 'empty';
     const find = database.prepare('SELECT id FROM user WHERE lower(email) = lower(?) AND is_deleted = 0');
     let user = find.get(email);
     if (!user) {
@@ -70,10 +128,32 @@ export function setProxyPassword(file, email, password, hash = bcryptHash) {
       if (!user) return 'missing';
       database.prepare('UPDATE user SET email = ? WHERE id = ?').run(email, user.id);
     }
-    database
-      .prepare("UPDATE auth SET secret = ? WHERE user_id = ? AND type = 'password' AND is_deleted = 0")
-      .run(hash(password), user.id);
+    database.prepare(`UPDATE auth SET secret = ? WHERE user_id = ? AND ${PROXY_PASSWORD}`).run(hash(password), user.id);
     return 'set';
+  });
+}
+
+/** As {@link replaceEarlierGrafanaPasswords}, for the users of Nginx Proxy Manager. Returns their addresses. */
+export function replaceEarlierProxyPasswords(
+  file,
+  password,
+  earlier,
+  { hash = bcryptHash, matches = bcryptMatches } = {},
+) {
+  return withSqlite(file, (database) => {
+    if (!hasTable(database, 'user') || !hasTable(database, 'auth')) return [];
+    return database
+      .prepare(
+        `SELECT user_id AS id, (SELECT email FROM user WHERE id = user_id) AS email, secret FROM auth WHERE ${PROXY_PASSWORD}`,
+      )
+      .all()
+      .filter((row) => row.secret && earlier.some((value) => matches(value, row.secret)))
+      .map((row) => {
+        database
+          .prepare(`UPDATE auth SET secret = ? WHERE user_id = ? AND ${PROXY_PASSWORD}`)
+          .run(hash(password), row.id);
+        return row.email;
+      });
   });
 }
 
@@ -83,6 +163,9 @@ const json = (body) => ({
   body: JSON.stringify(body),
   signal: AbortSignal.timeout(10_000),
 });
+
+/** The tool is up and refused; waiting longer does not help. */
+class Refusal extends Error {}
 
 /** Creates the first user of Nginx Proxy Manager; its API allows that without a login only while there is none. */
 export async function createProxyAdmin(baseUrl, email, password) {
@@ -101,7 +184,10 @@ export async function createProxyAdmin(baseUrl, email, password) {
       auth: { type: 'password', secret: password },
     }),
   );
-  if (!response.ok) throw new Error(`creating the administrator failed with status ${response.status}`);
+  if (!response.ok) {
+    const hint = response.status === 400 ? '; INITIAL_ADMIN_EMAIL has to be an email address' : '';
+    throw new Refusal(`creating the administrator failed with status ${response.status}${hint}`);
+  }
   return true;
 }
 
@@ -145,6 +231,7 @@ export async function checkLogin(name, { baseUrl, user, password }) {
 export async function waitForLogin(name, target, { refusals = 24, wait = 5000, timeout = 10 * 60_000, log }) {
   const until = Date.now() + timeout;
   let refused = 0;
+  let reported = false;
   for (; Date.now() < until && refused < refusals; await sleep(wait)) {
     try {
       if (name === 'proxy' && (await createProxyAdmin(target.baseUrl, target.user, target.password))) {
@@ -152,8 +239,12 @@ export async function waitForLogin(name, target, { refusals = 24, wait = 5000, t
       }
       if (await checkLogin(name, target)) return 'works';
       refused++;
-    } catch {
-      // Not up yet.
+    } catch (error) {
+      // Anything else: not up yet.
+      if (error instanceof Refusal && !reported) {
+        reported = true;
+        log(`WARNING: Nginx Proxy Manager has no administrator yet (${error.message}); trying again`);
+      }
     }
   }
   return refused > 0 ? 'refused' : 'silent';

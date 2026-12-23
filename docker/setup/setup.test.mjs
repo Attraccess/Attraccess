@@ -287,6 +287,36 @@ test('an update replaces the earlier passwords and names the variables to delete
   assert.ok(device.accepts(derivePassword(secret, 'postgres')));
 });
 
+test('a damaged file of a tool holds back that tool only, and a later start catches up', async (t) => {
+  const device = await createDevice(t, { verifier: scramVerifier('change-me'), converted: false });
+  addEarlierData(device);
+  const grafana = device.at('volumes', 'grafana', 'grafana.db');
+  const intact = readFileSync(grafana);
+  writeFileSync(grafana, 'no database at all, but long enough to be read as one'.repeat(20));
+
+  const { code, output } = await device.start({});
+  assert.equal(code, 1);
+  assert.match(output, /STOPPED: .* could not be changed: grafana \(ERR_SQLITE_ERROR\)/);
+  assert.match(output, /proxy: the login works/);
+  assert.ok(existsSync(device.service('attraccess', 'inputs')));
+  assert.equal(existsSync(device.service('grafana', 'inputs')), false);
+
+  writeFileSync(grafana, intact);
+  const again = await device.start({});
+  assert.equal(again.code, 0, again.output);
+  assert.match(again.output, /grafana: the login works/);
+});
+
+test('names a damaged file of the main secret', async (t) => {
+  const device = await createDevice(t);
+  mkdirSync(device.at('main-secret'));
+  writeFileSync(device.at('main-secret', 'main-secret'), 'damaged');
+  const { code, output } = await device.start(NEW_DEVICE);
+  assert.equal(code, 1);
+  assert.match(output, /STOPPED: The main secret file in .* is damaged/);
+  assert.doesNotMatch(output, /unexpected/);
+});
+
 test('a device that went back to its earlier release is updated again', async (t) => {
   const earlier = { verifier: scramVerifier('change-me'), converted: false };
   const device = await createDevice(t, earlier);

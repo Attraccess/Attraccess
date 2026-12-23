@@ -4,6 +4,7 @@ import { chownSync, mkdirSync } from 'node:fs';
 import {
   ensureMainSecret,
   keyringOf,
+  MainSecretError,
   readMainSecret,
   readPreviousSecrets,
   rememberPreviousSecret,
@@ -26,6 +27,8 @@ import {
   checkLogin,
   ensureProxyAdmin,
   RABBITMQ_SCRIPT,
+  replaceEarlierGrafanaPasswords,
+  replaceEarlierProxyPasswords,
   setGrafanaPassword,
   setProxyPassword,
   updateMqttServers,
@@ -41,11 +44,13 @@ import {
   EARLIER_POSTGRES_PASSWORD,
   EARLIER_SECRET_VARIABLES,
   EARLIER_SESSION_SECRET,
+  EARLIER_TOOL_PASSWORDS,
   envFile,
   grafanaUser,
   inputsOf,
   loginsOf,
   ownDatabaseUrl,
+  PASSWORD_VARIABLES,
   proxyEmail,
   RABBITMQ_USER,
   read,
@@ -201,32 +206,80 @@ function release(service, values) {
   releaseService(paths, service, envFile(values), inputsOf(env, SERVICE_VARIABLES[service]));
 }
 
-/** Logins that live in files of their service: changed while the service still waits for its values. */
+/** Passwords a tool may still have from before: of an earlier release, a variable or an earlier main secret. */
+function earlierPasswords(name, password) {
+  const values = [
+    EARLIER_TOOL_PASSWORDS[name],
+    read(env, PASSWORD_VARIABLES[name]),
+    ...readPreviousSecrets(paths.mainSecret)
+      .filter(({ kind }) => kind === 'main')
+      .map((entry) => derivePassword(entry.secret, name)),
+  ];
+  return [...new Set(values)].filter((value) => value && value !== password);
+}
+
+const replacedMessage = (tool, users) =>
+  `${tool}: ${users.map((user) => `"${user}"`).join(', ')} still had an earlier password and now has the one that ` +
+  '"attraccess-passwords" shows';
+
+/**
+ * Logins that live in files of their service: changed while the service still waits for its values. Returns the services
+ * whose file could not be changed, as { service: error code }: they get no values, so none runs on an earlier password.
+ */
 function setUpFiles({ resolved, domain, environments }) {
   const waits = (service) =>
     isWaiting(paths, service, envFile(environments[service]), inputsOf(env, SERVICE_VARIABLES[service]));
   const device = inspectDevice(paths);
-  if (device.grafana && waits('grafana')) {
-    const user = grafanaUser(env);
-    if (setGrafanaPassword(paths.grafanaDatabase, user, resolved.passwords.grafana) === 'missing') {
-      log(
-        `WARNING: Grafana has no administrator "${user}" any more. None was created; use the login you set up there, ` +
-          'or set GF_SECURITY_ADMIN_USER to its name.',
-      );
+  const failed = {};
+  const change = (service, work) => {
+    if (!waits(service)) return;
+    try {
+      work();
+    } catch (error) {
+      failed[service] = error.code ?? error.name;
     }
-  }
-  if (device.proxy && waits('proxy')) {
-    const email = proxyEmail(env);
-    if (setProxyPassword(paths.proxyDatabase, email, resolved.passwords.proxy) === 'missing') {
-      log(
-        `WARNING: Nginx Proxy Manager has no user "${email}" any more. None was created. Proxy hosts are only created ` +
-          'automatically with that user; set INITIAL_ADMIN_EMAIL and INITIAL_ADMIN_PASSWORD to your login to use it.',
-      );
+  };
+  if (device.grafana) change('grafana', () => setUpGrafana(resolved.passwords.grafana));
+  if (device.proxy) change('proxy', () => setUpProxy(resolved.passwords.proxy));
+  change('zigbee2mqtt', () => {
+    if (updateZigbee2mqtt(paths.zigbee, RABBITMQ_USER, resolved.passwords.rabbitmq, domain)) {
+      log('Zigbee2MQTT uses the new RabbitMQ password');
     }
+  });
+  return failed;
+}
+
+function setUpGrafana(password) {
+  const user = grafanaUser(env);
+  const result = setGrafanaPassword(paths.grafanaDatabase, user, password);
+  if (result === 'taken') {
+    log(
+      `WARNING: the Grafana user "${user}" is no server administrator, so its login was not changed. Set ` +
+        'GF_SECURITY_ADMIN_USER to a server administrator, or delete the variable.',
+    );
   }
-  if (waits('zigbee2mqtt') && updateZigbee2mqtt(paths.zigbee, RABBITMQ_USER, resolved.passwords.rabbitmq, domain)) {
-    log('Zigbee2MQTT uses the new RabbitMQ password');
+  if (result === 'missing') {
+    log(
+      `WARNING: Grafana has no administrator "${user}" any more. None was created; use the login you set up there, ` +
+        'or set GF_SECURITY_ADMIN_USER to its name.',
+    );
   }
+  const earlier = earlierPasswords('grafana', password);
+  const replaced = replaceEarlierGrafanaPasswords(paths.grafanaDatabase, password, earlier);
+  if (replaced.length > 0) log(replacedMessage('Grafana', replaced));
+}
+
+function setUpProxy(password) {
+  const email = proxyEmail(env);
+  if (setProxyPassword(paths.proxyDatabase, email, password) === 'missing') {
+    log(
+      `WARNING: Nginx Proxy Manager has no user "${email}" any more. None was created. Proxy hosts are only created ` +
+        'automatically with that user; set INITIAL_ADMIN_EMAIL and INITIAL_ADMIN_PASSWORD to your login to use it.',
+    );
+  }
+  const earlier = earlierPasswords('proxy', password);
+  const replaced = replaceEarlierProxyPasswords(paths.proxyDatabase, password, earlier);
+  if (replaced.length > 0) log(replacedMessage('Nginx Proxy Manager', replaced));
 }
 
 async function setUpAttraccess({ resolved, secret, domain }) {
@@ -278,25 +331,27 @@ async function isEarlierData(databaseUrl) {
 const proxyTarget = () => ({ baseUrl: env.SETUP_PROXY_URL || 'http://proxy:81', user: proxyEmail(env) });
 
 /** After the services started: a real login everywhere. Problems are reported, they never stop Attraccess. */
-async function verify({ resolved, updating }) {
+async function verify({ resolved, updating, failed }) {
   const targets = {
-    proxy: { ...proxyTarget(), earlier: 'password' },
-    grafana: { baseUrl: env.SETUP_GRAFANA_URL || 'http://grafana:3001', user: grafanaUser(env), earlier: 'attraccess' },
-    rabbitmq: { baseUrl: env.SETUP_RABBITMQ_URL || 'http://rabbitmq:15672', user: RABBITMQ_USER, earlier: 'password' },
+    proxy: proxyTarget(),
+    grafana: { baseUrl: env.SETUP_GRAFANA_URL || 'http://grafana:3001', user: grafanaUser(env) },
+    rabbitmq: { baseUrl: env.SETUP_RABBITMQ_URL || 'http://rabbitmq:15672', user: RABBITMQ_USER },
   };
   await Promise.all(
-    Object.entries(targets).map(async ([name, target]) => {
-      const password = resolved.passwords[name];
-      const login = await waitForLogin(name, { ...target, password }, { refusals: ALLOWED_REFUSALS[name], log });
-      if (login === 'works') {
-        log(`${name}: the login works`);
-        if (updating) await expectEarlierRefused(name, target, password);
-      } else if (login === 'silent') {
-        log(`WARNING: ${name}: no answer within 10 minutes, so its login was not checked. See the log of ${name}.`);
-      } else {
-        log(`WARNING: ${name}: the login of this device does not work. ${refusedLoginAdvice(name, target.user)}`);
-      }
-    }),
+    Object.entries(targets)
+      .filter(([name]) => !failed[name])
+      .map(async ([name, target]) => {
+        const password = resolved.passwords[name];
+        const login = await waitForLogin(name, { ...target, password }, { refusals: ALLOWED_REFUSALS[name], log });
+        if (login === 'works') {
+          log(`${name}: the login works`);
+          if (updating) await expectEarlierRefused(name, target, password);
+        } else if (login === 'silent') {
+          log(`WARNING: ${name}: no answer within 10 minutes, so its login was not checked. See the log of ${name}.`);
+        } else {
+          log(`WARNING: ${name}: the login of this device does not work. ${refusedLoginAdvice(name, target.user)}`);
+        }
+      }),
   );
 }
 
@@ -304,8 +359,9 @@ async function verify({ resolved, updating }) {
 const ALLOWED_REFUSALS = { grafana: 3 };
 
 async function expectEarlierRefused(name, target, password) {
-  if (target.earlier === password) return;
-  const works = await checkLogin(name, { ...target, password: target.earlier }).catch(() => false);
+  const earlier = EARLIER_TOOL_PASSWORDS[name];
+  if (earlier === password) return;
+  const works = await checkLogin(name, { ...target, password: earlier }).catch(() => false);
   if (works) log(`WARNING: ${name}: the earlier password still works`);
 }
 
@@ -328,7 +384,7 @@ async function main() {
   await setUpDatabase({ ...current, state: state ?? {} });
   const environments = serviceEnvironments(env, { ...resolved, domain, leftover: leftoverNames });
   current.environments = environments;
-  setUpFiles(current);
+  const failed = setUpFiles(current);
   await setUpAttraccess(current);
 
   writeServiceFile(paths, 'rabbitmq', 'keep-password.sh', RABBITMQ_SCRIPT);
@@ -343,23 +399,31 @@ async function main() {
   // The state comes first: a marker without it would make the replaced variables look like overrides.
   writeState(paths, { postgresPassword: resolved.passwords.postgres, backupPassword, leftover });
   markManaged(paths, secret);
-  for (const [service, values] of Object.entries(environments)) release(service, values);
-  log('every service has its values');
+  for (const [service, values] of Object.entries(environments)) if (!failed[service]) release(service, values);
+  if (Object.keys(failed).length === 0) log('every service has its values');
   if (leftoverNames.length > 0) {
     log(
       `these variables are no longer needed, delete them: ${leftoverNames.join(', ')}. They may be device or fleet ` +
         `variables; a fleet variable only when every device of the fleet is updated. More: ${UPDATE_DOCS_URL}`,
     );
   }
-  await verify(current);
+  await verify({ ...current, failed });
   if (wentBack) log('this device had gone back to an earlier release: restart all services once more');
-  await ensureProxyAdmin(proxyTarget(), resolved.passwords.proxy, { log });
+  if (!failed.proxy) await ensureProxyAdmin(proxyTarget(), resolved.passwords.proxy, { log });
+  if (Object.keys(failed).length > 0) {
+    // Ends with an error, so the setup tries again.
+    const list = Object.entries(failed).map(([service, code]) => `${service} (${code})`);
+    throw new SetupError(
+      `the password in the files of these services could not be changed: ${list.join(', ')}. They stay stopped until ` +
+        'that works, Attraccess and the others run. Look for a full disk or a damaged file.',
+    );
+  }
   log('done');
 }
 
 main().catch((error) => {
   // Only messages of this setup: an error of a tool may quote its input.
-  if (error instanceof SetupError) log(`STOPPED: ${error.message}`);
+  if (error instanceof SetupError || error instanceof MainSecretError) log(`STOPPED: ${error.message}`);
   else
     log(
       `STOPPED by an unexpected error (${error.code ?? error.name}) at ${(error.stack ?? '')

@@ -6,6 +6,7 @@ export interface PreviousSecret {
   readonly kind: 'session-secret' | 'main';
   readonly secret: string;
 }
+export class MainSecretError extends Error {}
 export const MAIN_SECRET_FILE: string;
 export const PREVIOUS_SECRETS_FILE: string;
 export const TOKEN_VERSION: 'v1';

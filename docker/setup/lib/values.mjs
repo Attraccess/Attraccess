@@ -68,6 +68,8 @@ const EXAMPLE_VALUES = new Set([
 ]);
 export const EARLIER_POSTGRES_PASSWORD = 'change-me';
 export const EARLIER_SESSION_SECRET = 'super-secret';
+/** What the tools of earlier releases used without a variable. */
+export const EARLIER_TOOL_PASSWORDS = { grafana: 'attraccess', proxy: 'password', rabbitmq: 'password' };
 
 /** Empty counts as unset. */
 export function read(env, name) {

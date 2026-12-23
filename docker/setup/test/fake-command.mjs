@@ -57,6 +57,10 @@ const commands = {
     }
     writeFileSync(args.find((arg) => arg.startsWith('--file=')).slice('--file='.length), verifier);
   },
-  htpasswd: () => console.log(`x:$2y$${createHash('sha256').update(input).digest('hex')}`),
+  htpasswd() {
+    const line = `x:$2y$${createHash('sha256').update(input).digest('hex')}`;
+    if (args[0] !== '-vi') console.log(line);
+    else if (readFileSync(args[1], 'utf8').trim() !== line) process.exit(3);
+  },
 };
 commands[command]();

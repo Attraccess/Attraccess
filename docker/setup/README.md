@@ -33,7 +33,8 @@ To make every service wait for a new setup, delete the `inputs` files and restar
    secret, a device that still uses SQLite. A problem stops here with a message; the container tries again.
 2. Read or create the main secret. A device that has had one never gets a new one.
 3. Database: find the password that works, keep a dump in `backup-state/before-update` (updates only), set the new one.
-4. Grafana, Nginx Proxy Manager and Zigbee2MQTT: change the login in their files while they still wait.
+4. Grafana, Nginx Proxy Manager and Zigbee2MQTT: change the login in their files while they still wait. A service whose
+   file cannot be changed gets no values; the others start, and the setup tries again.
 5. MQTT servers in Attraccess that use the RabbitMQ administrator of this device get its new password.
 6. Write the state and release the services. RabbitMQ changes its own password through `keep-password.sh`.
 7. Check every login. Problems are logged and never stop Attraccess.
@@ -50,7 +51,8 @@ update again. The main secret stays.
   never gets it: the setup creates the first user through the API.
 - The labels in `lib/values.mjs` are fixed. Another label means another password on every device.
 - An administrator that no longer exists is reported and never created again. When a variable names a new one, the default
-  administrator (`admin`, `admin@attraccess.org`) becomes that user, so no earlier password stays valid.
+  administrator (`admin`, `admin@attraccess.org`) becomes that user. Every other administrator that still has an earlier
+  password gets the new one too.
 
 ## Tests
 

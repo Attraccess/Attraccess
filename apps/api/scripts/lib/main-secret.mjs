@@ -40,6 +40,9 @@ export function createMainSecret() {
   return randomBytes(32).toString('base64url');
 }
 
+/** A file of the main secret that cannot be used. The message names files and folders, never a value. */
+export class MainSecretError extends Error {}
+
 /** The stored main secret, or null when there is none. Throws for a damaged file: it must never be replaced silently. */
 export function readMainSecret(directory) {
   let content;
@@ -47,7 +50,7 @@ export function readMainSecret(directory) {
     content = readFileSync(join(directory, MAIN_SECRET_FILE), 'utf8').trim();
   } catch (error) {
     if (error.code === 'ENOENT') return null;
-    throw new Error(
+    throw new MainSecretError(
       `The main secret in ${directory} cannot be read (${error.code ?? 'unknown error'}). More: ${DOCS_URL}`,
       {
         cause: error,
@@ -55,7 +58,7 @@ export function readMainSecret(directory) {
     );
   }
   if (!MAIN_SECRET_FORMAT.test(content)) {
-    throw new Error(
+    throw new MainSecretError(
       `The main secret file in ${directory} is damaged. Restore it from a backup; do not delete it while the database holds data. More: ${DOCS_URL}`,
     );
   }
@@ -101,7 +104,7 @@ function writeTemporary(directory, name, content) {
   try {
     handle = openSync(path, 'wx', 0o600);
   } catch (error) {
-    throw new Error(
+    throw new MainSecretError(
       `The main secret cannot be stored in ${directory} (${error.code ?? 'unknown error'}). The folder must be ` +
         `writable for the user Attraccess runs as (${process.getuid?.() ?? 'unknown'}).`,
       { cause: error },
@@ -159,7 +162,7 @@ export function readPreviousSecrets(directory) {
     return Array.isArray(entries) ? entries.filter((entry) => entry?.kind && entry?.secret) : [];
   } catch (error) {
     if (error.code === 'ENOENT') return [];
-    throw new Error(
+    throw new MainSecretError(
       `${PREVIOUS_SECRETS_FILE} in ${directory} cannot be read. It has to be valid JSON (a " or \\ inside a secret is ` +
         'written as \\" or \\\\), and the user Attraccess runs as has to be allowed to read it.',
       { cause: error },

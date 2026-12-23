@@ -15,11 +15,13 @@ import {
   releaseService,
   writeState,
 } from './lib/device.mjs';
-import { scramVerifier, sql } from './lib/postgres.mjs';
+import { connectionOf, scramVerifier, sql } from './lib/postgres.mjs';
 import {
   checkLogin,
   createProxyAdmin,
   ensureProxyAdmin,
+  replaceEarlierGrafanaPasswords,
+  replaceEarlierProxyPasswords,
   setGrafanaPassword,
   setProxyPassword,
   updateZigbee2mqtt,
@@ -85,6 +87,73 @@ test('sets the password of the Grafana administrator, and only of that user', (t
   assert.equal(setGrafanaPassword(file, 'gone', 'new'), 'missing');
 });
 
+const grafanaHash = (password) => pbkdf2Sync(password, 'salt', 10_000, 50, 'sha256').toString('hex');
+
+test('leaves a Grafana user alone who is no administrator but has the chosen name', (t) => {
+  const file = sqlite(
+    t,
+    `CREATE TABLE user (id INTEGER, login TEXT UNIQUE, salt TEXT, password TEXT, is_admin INTEGER);
+     INSERT INTO user VALUES (1, 'admin', 'salt', 'old', 1), (2, 'jan', 'salt', 'own', 0);`,
+  );
+  assert.equal(setGrafanaPassword(file, 'jan', 'new'), 'taken');
+  assert.deepEqual(
+    rows(file, 'SELECT login, password FROM user ORDER BY id').map((row) => Object.values(row)),
+    [
+      ['admin', 'old'],
+      ['jan', 'own'],
+    ],
+  );
+});
+
+test('no other administrator of Grafana keeps an earlier password', (t) => {
+  const file = sqlite(
+    t,
+    `CREATE TABLE user (id INTEGER, login TEXT, salt TEXT, password TEXT, is_admin INTEGER);
+     INSERT INTO user VALUES (1, 'boss', 'salt', '${grafanaHash('attraccess')}', 1),
+       (2, 'own', 'salt', '${grafanaHash('own')}', 1), (3, 'member', 'salt', '${grafanaHash('attraccess')}', 0);
+     CREATE TABLE user_auth_token (id INTEGER, user_id INTEGER);
+     INSERT INTO user_auth_token VALUES (1, 1), (2, 2);`,
+  );
+  assert.deepEqual(replaceEarlierGrafanaPasswords(file, 'new', ['attraccess', 'variable']), ['boss']);
+  assert.deepEqual(
+    rows(file, 'SELECT password FROM user ORDER BY id').map((row) => row.password),
+    [grafanaHash('new'), grafanaHash('own'), grafanaHash('attraccess')],
+  );
+  assert.deepEqual(
+    rows(file, 'SELECT user_id FROM user_auth_token').map((row) => row.user_id),
+    [2],
+  );
+  assert.deepEqual(replaceEarlierGrafanaPasswords(sqlite(t, 'CREATE TABLE x (y)'), 'new', ['attraccess']), []);
+});
+
+test('no other user of the proxy keeps an earlier password', (t) => {
+  const file = sqlite(
+    t,
+    `CREATE TABLE user (id INTEGER, email TEXT, is_deleted INTEGER);
+     CREATE TABLE auth (user_id INTEGER, type TEXT, secret TEXT, is_deleted INTEGER);
+     INSERT INTO user VALUES (1, 'admin@attraccess.org', 0), (2, 'boss@example.org', 0);
+     INSERT INTO auth VALUES (1, 'password', 'hash of password', 0), (2, 'password', 'hash of own', 0);`,
+  );
+  const bcrypt = {
+    hash: (password) => `hash of ${password}`,
+    matches: (password, secret) => secret === `hash of ${password}`,
+  };
+  assert.deepEqual(replaceEarlierProxyPasswords(file, 'new', ['password'], bcrypt), ['admin@attraccess.org']);
+  assert.deepEqual(
+    rows(file, 'SELECT secret FROM auth ORDER BY user_id').map((row) => row.secret),
+    ['hash of new', 'hash of own'],
+  );
+  assert.deepEqual(replaceEarlierProxyPasswords(sqlite(t, 'CREATE TABLE x (y)'), 'new', ['password'], bcrypt), []);
+});
+
+test('keeps the database password out of the command line, wherever the address has it', () => {
+  for (const address of ['postgres://u:s%40cret@db/x?a=1', 'postgres://u:other@db/x?a=1&password=s%40cret']) {
+    const { url, environment } = connectionOf(address);
+    assert.equal(url, 'postgres://u@db/x?a=1');
+    assert.equal(environment.PGPASSWORD, 's@cret');
+  }
+});
+
 test('a Grafana that has not created its administrator yet is not missing one', (t) => {
   const unfinished = [
     'CREATE TABLE migration_log (id INTEGER)',
@@ -147,6 +216,17 @@ test('keeps trying to create the proxy administrator until the service answers',
   assert.equal(requests.filter(({ url }) => url === '/api/users').length, 1);
   assert.match(lines[0], /may have no administrator yet/);
   assert.deepEqual(lines.slice(1), ['created the administrator of Nginx Proxy Manager']);
+});
+
+test('says at once when the proxy refuses the address of the administrator', async (t) => {
+  const { baseUrl } = await server(t, ({ url }) =>
+    url === '/api/users' ? { status: 400 } : { json: { setup: false } },
+  );
+  const lines = [];
+  const target = { baseUrl, user: 'admin', password: 'secret' };
+  await waitForLogin('proxy', target, { wait: 5, timeout: 300, log: (line) => lines.push(line) });
+  assert.equal(lines.length, 1);
+  assert.match(lines[0], /status 400; INITIAL_ADMIN_EMAIL has to be an email address/);
 });
 
 test('tells a wrong login from a service that is not up', async (t) => {
