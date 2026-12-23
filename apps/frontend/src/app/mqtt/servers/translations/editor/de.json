@@ -37,8 +37,6 @@
     "passwordSaved": "Leer lassen, um das gespeicherte Passwort zu behalten, oder tippen, um es zu ersetzen. Gespeicherte Passwörter werden nie angezeigt. Nach einer Änderung der Adresse oder der TLS-Einstellungen geben Sie das Passwort ein, um diese zu testen.",
     "clearPassword": "Gespeichertes Passwort löschen",
     "clearPasswordDescription": "Entfernt das gespeicherte Passwort, sobald Sie den Server speichern. Deaktivieren Sie die Option, um stattdessen ein neues einzugeben.",
-    "clientId": "Client-ID (optional)",
-    "clientIdPlaceholder": "attraccess-client",
     "publishQos": "Standard-QoS beim Veröffentlichen",
     "publishRetain": "Veröffentlichte Nachrichten standardmäßig behalten (Retain)",
     "subscribeQos": "Standard-QoS beim Abonnieren",
@@ -56,6 +54,52 @@
     "tlsInsecure": "Zertifikatsprüfung überspringen",
     "tlsInsecureWarningTitle": "Unsichere Konfiguration",
     "tlsInsecureWarning": "Die Zertifikatsprüfung ist für diesen Server deaktiviert. Die Verbindung ist verschlüsselt, aber nicht gegen Man-in-the-Middle-Angriffe geschützt. Verwenden Sie dies nur in einem vertrauenswürdigen Netzwerk."
+  },
+  "clientId": {
+    "label": "Client-ID",
+    "placeholder": "attraccess",
+    "required": "Geben Sie eine Client-ID ein.",
+    "modes": {
+      "automatic": {
+        "title": "Automatisch",
+        "description": "Jeder Server bekommt eine eigene zufällige ID, bei jedem Start eine neue. Passt für die meisten Broker."
+      },
+      "shared": {
+        "title": "Gleiche ID für alle Server",
+        "description": "Jeder Server verwendet genau die ID, die Sie eingeben."
+      },
+      "per_server": {
+        "title": "Eigene ID für jeden Server",
+        "description": "Sie legen die ID jedes Servers anhand seines Namens fest. Ein Server ohne Eintrag verwendet eine automatische ID."
+      },
+      "with_server_name": {
+        "title": "ID plus Servername",
+        "description": "Die ID, die Sie eingeben, mit dem Namen des Servers davor oder dahinter."
+      }
+    },
+    "sharedHint": "Mit dieser ID kann immer nur ein Server verbunden sein: Der Broker trennt die anderen. Wählen Sie eine andere Option, wenn Sie mehrere Attraccess-Server betreiben.",
+    "serverNamesHint": "Servernamen müssen sich unterscheiden und nach einem Neustart gleich bleiben. Setzen Sie ATTRACCESS_INSTANCE_NAME auf jedem Attraccess-Server; ohne diese Variable besteht der Name aus Hostname und Port.",
+    "position": {
+      "label": "Position des Servernamens",
+      "after": "Nach der ID",
+      "before": "Vor der ID"
+    },
+    "preview": "Client-IDs der gerade laufenden Server:",
+    "entry": {
+      "serverName": "Servername",
+      "clientId": "Client-ID",
+      "add": "Weiteren Server hinzufügen",
+      "remove": "{{name}} entfernen",
+      "missing": "Laufen gerade ohne Eintrag, mit einer automatischen ID. Wählen Sie einen aus, um ihn hinzuzufügen:",
+      "required": {
+        "serverName": "Geben Sie den Namen des Servers ein.",
+        "clientId": "Geben Sie eine Client-ID ein."
+      },
+      "duplicate": {
+        "serverName": "Dieser Server steht schon in der Liste.",
+        "clientId": "Ein anderer Server verwendet diese ID schon."
+      }
+    }
   },
   "test": {
     "button": "Verbindung testen",

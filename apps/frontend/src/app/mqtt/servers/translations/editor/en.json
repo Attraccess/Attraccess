@@ -37,8 +37,6 @@
     "passwordSaved": "Leave empty to keep the saved password, or type to replace it. Saved passwords are never displayed. After changing the address or TLS settings, type the password to test them.",
     "clearPassword": "Clear saved password",
     "clearPasswordDescription": "Removes the saved password when you save the server. Uncheck to enter a replacement instead.",
-    "clientId": "Client ID (Optional)",
-    "clientIdPlaceholder": "attraccess-client",
     "publishQos": "Default publish QoS",
     "publishRetain": "Retain published messages by default",
     "subscribeQos": "Default subscription QoS",
@@ -56,6 +54,52 @@
     "tlsInsecure": "Skip certificate verification",
     "tlsInsecureWarningTitle": "Unsafe configuration",
     "tlsInsecureWarning": "Certificate verification is disabled for this server. The connection is encrypted but not protected against man-in-the-middle attacks. Only use this on a trusted network."
+  },
+  "clientId": {
+    "label": "Client ID",
+    "placeholder": "attraccess",
+    "required": "Enter a client ID.",
+    "modes": {
+      "automatic": {
+        "title": "Automatic",
+        "description": "Every server gets its own random ID, a new one at each start. Fits most brokers."
+      },
+      "shared": {
+        "title": "Same ID for all servers",
+        "description": "Every server uses exactly the ID you enter."
+      },
+      "per_server": {
+        "title": "Own ID for each server",
+        "description": "You list the ID of each server by its name. A server without an entry uses an automatic ID."
+      },
+      "with_server_name": {
+        "title": "ID plus server name",
+        "description": "The ID you enter, with the server's name before or after it."
+      }
+    },
+    "sharedHint": "Only one server can be connected with this ID at a time: the broker disconnects the others. Choose another option when you run several Attraccess servers.",
+    "serverNamesHint": "Server names must be different and stay the same after a restart. Set ATTRACCESS_INSTANCE_NAME on every Attraccess server; without it the name is the host name and port.",
+    "position": {
+      "label": "Position of the server name",
+      "after": "After the ID",
+      "before": "Before the ID"
+    },
+    "preview": "Client IDs of the servers running now:",
+    "entry": {
+      "serverName": "Server name",
+      "clientId": "Client ID",
+      "add": "Add another server",
+      "remove": "Remove {{name}}",
+      "missing": "Running now without an entry, with an automatic ID. Select one to add it:",
+      "required": {
+        "serverName": "Enter the server's name.",
+        "clientId": "Enter a client ID."
+      },
+      "duplicate": {
+        "serverName": "This server is already in the list.",
+        "clientId": "Another server already uses this ID."
+      }
+    }
   },
   "test": {
     "button": "Test connection",

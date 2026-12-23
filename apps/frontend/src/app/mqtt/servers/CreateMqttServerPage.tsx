@@ -7,6 +7,7 @@ import { useNavigate } from 'react-router-dom';
 import { useToastMessage } from '../../../components/toastProvider';
 import { getApiErrorMessage } from '../../../utils/apiError';
 import { AdvancedFields } from './form/AdvancedFields';
+import { isClientIdFormValid } from './form/clientIdForm';
 import { ConnectionCard } from './form/ConnectionCard';
 import { EditorSection } from './form/EditorSection';
 import { LoginCard } from './form/LoginCard';
@@ -35,6 +36,7 @@ export function CreateMqttServerPage() {
   const queryClient = useQueryClient();
   const [step, setStep] = useState(0);
   const [showErrors, setShowErrors] = useState(false);
+  const [showClientIdErrors, setShowClientIdErrors] = useState(false);
   const [values, setValues] = useState<MqttServerFormValues>(EMPTY_SERVER_FORM);
   const test = useConnectionTest({ values });
 
@@ -72,6 +74,8 @@ export function CreateMqttServerPage() {
       return;
     }
     if (step === 1) {
+      setShowClientIdErrors(true);
+      if (!isClientIdFormValid(values)) return;
       setStep(2);
       void test.run();
     }
@@ -126,8 +130,13 @@ export function CreateMqttServerPage() {
         {step === 1 && (
           <>
             <LoginCard values={values} onChange={patch} dataCyPrefix={PREFIX} />
-            <EditorSection id="advanced" title={t('sections.advanced')} data-cy={`${PREFIX}-advanced-section`}>
-              <AdvancedFields values={values} onChange={patch} dataCyPrefix={PREFIX} />
+            <EditorSection
+              id="advanced"
+              title={t('sections.advanced')}
+              hasError={showClientIdErrors && !isClientIdFormValid(values)}
+              data-cy={`${PREFIX}-advanced-section`}
+            >
+              <AdvancedFields values={values} onChange={patch} showErrors={showClientIdErrors} dataCyPrefix={PREFIX} />
             </EditorSection>
           </>
         )}

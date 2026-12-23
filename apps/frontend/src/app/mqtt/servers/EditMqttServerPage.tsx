@@ -17,6 +17,7 @@ import { MqttMessageExplorer } from '../explorer/MqttMessageExplorer';
 import { MQTT_EXPLORER_PERMISSION } from '../explorer/permission';
 import { MQTT_SERVER_DETAIL_SLOT, MqttServerSlotContext } from '../mqtt.slots';
 import { AdvancedFields } from './form/AdvancedFields';
+import { isClientIdFormValid } from './form/clientIdForm';
 import { ConnectionCard } from './form/ConnectionCard';
 import { EditorSection } from './form/EditorSection';
 import { LoginCard } from './form/LoginCard';
@@ -69,6 +70,9 @@ export function EditMqttServerPage() {
       host: server.host,
       port: server.port,
       clientId: server.clientId ?? '',
+      clientIdMode: server.clientIdMode,
+      clientIdNamePosition: server.clientIdNamePosition,
+      clientIdsByServer: server.clientIdsByServer,
       username: server.username ?? '',
       password: '',
       useTls: server.useTls,
@@ -103,7 +107,7 @@ export function EditMqttServerPage() {
     // Enter in a field while a save runs would send it twice.
     if (update.isPending) return;
     setShowErrors(true);
-    if (!isConnectionFormValid(values)) return;
+    if (!isConnectionFormValid(values) || !isClientIdFormValid(values)) return;
     // Omission keeps the saved secret; an explicit empty string clears it.
     const body = toServerBody(values);
     if (clearPassword) body.password = '';
@@ -112,7 +116,7 @@ export function EditMqttServerPage() {
 
   const handleTest = () => {
     setShowErrors(true);
-    if (!values.host.trim() || !isValidPort(values.port)) return;
+    if (!values.host.trim() || !isValidPort(values.port) || !isClientIdFormValid(values)) return;
     void test.run();
   };
 
@@ -198,8 +202,13 @@ export function EditMqttServerPage() {
         />
         <TlsCard values={values} onChange={patch} dataCyPrefix={PREFIX} />
 
-        <EditorSection id="advanced" title={t('sections.advanced')} data-cy={`${PREFIX}-advanced-section`}>
-          <AdvancedFields values={values} onChange={patch} dataCyPrefix={PREFIX} />
+        <EditorSection
+          id="advanced"
+          title={t('sections.advanced')}
+          hasError={showErrors && !isClientIdFormValid(values)}
+          data-cy={`${PREFIX}-advanced-section`}
+        >
+          <AdvancedFields values={values} onChange={patch} showErrors={showErrors} dataCyPrefix={PREFIX} />
         </EditorSection>
       </Form>
 

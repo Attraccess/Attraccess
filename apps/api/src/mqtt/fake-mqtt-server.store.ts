@@ -28,7 +28,10 @@ export class FakeMqttServerStore implements MqttServerStore {
     const server = {
       username: null,
       password: null,
+      clientIdMode: input.clientId ? 'shared' : 'automatic',
       clientId: null,
+      clientIdNamePosition: 'after',
+      clientIdsByServer: [],
       useTls: false,
       caCert: null,
       tlsInsecure: false,

@@ -3,6 +3,7 @@ import { EventEmitter2 } from '@nestjs/event-emitter';
 import type { MqttServerRecord } from '@attraccess/application-models';
 import { MQTT_SERVER_STORE, type MqttServerStore } from '../mqtt-server-store.port';
 import { CreateMqttServerDto, UpdateMqttServerDto } from './dtos/mqtt-server.dto';
+import { clientIdSettings } from './client-id-settings';
 import { EncryptionService } from '../../encryption/encryption.service';
 import { MetricsService } from '../../metrics/metrics.service';
 import { MqttServerChangedEvent } from '../mqtt-server-changed.event';
@@ -15,14 +16,18 @@ import { AUDIT_RECORDER, AuditActor, AuditDetails, AuditRecorder } from '../../a
  * builds on it.
  */
 function connectionSettings(server: MqttServerRecord): string {
-  const { host, port, username, password, clientId, useTls, caCert, tlsServername, tlsInsecure } = server;
-  const { defaultSubscribeQos } = server;
+  const { host, port, username, password, useTls, caCert, tlsServername, tlsInsecure } = server;
+  const { clientIdMode, clientId, clientIdNamePosition, clientIdsByServer, defaultSubscribeQos } = server;
   return JSON.stringify([
     host,
     port,
     username,
     password,
+    clientIdMode,
     clientId,
+    clientIdNamePosition,
+    // Entry by entry: a stored entry's keys come back in another order.
+    clientIdsByServer.map((entry) => [entry.serverName, entry.clientId]),
     useTls,
     caCert,
     tlsServername,
@@ -93,6 +98,7 @@ export class MqttServerService {
   async create(createMqttServerDto: CreateMqttServerDto, actor: AuditActor): Promise<MqttServerRecord> {
     const saved = await this.servers.createServer({
       ...createMqttServerDto,
+      ...clientIdSettings(createMqttServerDto),
       password: createMqttServerDto.password ? this.encryptionService.encrypt(createMqttServerDto.password) : null,
     });
     this.metricsService.mqttServersTotal.inc();
@@ -113,13 +119,15 @@ export class MqttServerService {
     const connectionBefore = connectionSettings(server);
 
     // The server with the new values; its password is still decrypted here.
-    const merged: MqttServerRecord = { ...server, ...definedFields(updateMqttServerDto) };
+    const clientIds = clientIdSettings(updateMqttServerDto, server);
+    const merged: MqttServerRecord = { ...server, ...definedFields(updateMqttServerDto), ...clientIds };
     const connectionChanged = connectionSettings(merged) !== connectionBefore;
     await this.updateChecks.assertAllowed(merged);
 
     const { password } = updateMqttServerDto;
     const saved = await this.servers.updateServer(id, {
       ...definedFields(updateMqttServerDto),
+      ...clientIds,
       // No password in the request: the stored value stays as it is. An empty one clears it.
       password: password === undefined ? undefined : password ? this.encryptionService.encrypt(password) : null,
     });

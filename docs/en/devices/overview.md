@@ -99,7 +99,7 @@ Everything about devices needs **Manage Resources** (`resources.update`): the De
 
 Only one Attraccess instance per source of devices starts flows from device changes and events, so a change starts a flow once and not once per instance. If that instance stops, another one takes over within a few seconds. It starts with the values of that moment: what changed in between starts nothing.
 
-Two things still need a single API instance: [Companion PCs](devices/companion.md) are connected to one instance only, and an MQTT server with a fixed client ID accepts only one connection with that ID. Run one instance when you use them.
+[Companion PCs](devices/companion.md) still need a single API instance, because they are connected to one instance only. So does an MQTT server set to **Same ID for all servers**; the other [client ID options](devices/mqtt/server-setup.md#client-id) work with several instances.
 
 ## See Also
 

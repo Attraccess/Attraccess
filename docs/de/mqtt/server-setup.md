@@ -40,6 +40,19 @@ Wählen Sie einen Server in der Liste, um ihn zu bearbeiten. Die Seite gruppiert
 
 Ein gespeichertes Passwort wird nie angezeigt. Lassen Sie das Feld leer, um es zu behalten, tippen Sie ein neues, um es zu ersetzen, oder setzen Sie den Haken bei **Gespeichertes Passwort löschen**, um es zu entfernen.
 
+## Client-ID
+
+Ein Broker hält je Client-ID nur eine Verbindung. Unter **Erweitert** wählen Sie, welche ID jeder laufende Attraccess-Server (API-Instanz) verwendet:
+
+| Option                         | Client-ID                                                                                                                                             |
+| ------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Automatisch** (Standard)     | Eine zufällige ID je Server, bei jedem Start eine neue, z. B. `attraccess-3f9c1a7b2e04`                                                               |
+| **Gleiche ID für alle Server** | Genau die ID, die Sie eingeben. Es kann immer nur ein Server verbunden sein, also nur für eine einzelne API-Instanz geeignet                          |
+| **Eigene ID für jeden Server** | Die ID, die Sie je Servername eintragen. Das Formular schlägt die gerade laufenden Server vor. Ein Server ohne Eintrag verwendet eine automatische ID |
+| **ID plus Servername**         | Die ID, die Sie eingeben, mit dem Servernamen davor oder dahinter, z. B. `werkstatt-api-1`. Das Formular zeigt eine Vorschau                          |
+
+Wählen Sie eine der letzten drei Optionen, wenn der Broker nur bestimmte Client-IDs zulässt. Der Servername ist [`ATTRACCESS_INSTANCE_NAME`](installation/environment-variables.md), ohne diese Variable Hostname und Port. Geben Sie für die letzten beiden Optionen jedem Server einen Namen, der sich von den anderen unterscheidet und nach einem Neustart gleich bleibt.
+
 ## Verbindung testen
 
 **Verbindung testen** prüft die Einstellungen Schritt für Schritt, gespeichert oder nicht:
@@ -57,7 +70,7 @@ Ein fehlgeschlagener Test nennt den Schritt, der scheiterte, und zeigt den Fehle
 > Schlägt der Test fehl, prüfen Sie Hostname, Port und Zugangsdaten und ob Ihre Firewall den Datenverkehr auf dem MQTT-Port erlaubt.
 
 > [!NOTE]
-> Ein Broker, der nur bestimmte Client-IDs zulässt, kann den Test ablehnen, obwohl der Server funktioniert. Der Test verbindet sich mit der eingegebenen Client-ID plus Suffix `-test-` und einem Zufallsteil, damit er nie die echte Verbindung des Servers übernimmt. Erlauben Sie dieses Muster am Broker oder ignorieren Sie das Anmelde-Ergebnis.
+> Ein Broker, der nur bestimmte Client-IDs zulässt, kann den Test ablehnen, obwohl der Server funktioniert. Der Test verbindet sich mit der Client-ID dieses Servers plus Suffix `-test-` und einem Zufallsteil, damit er nie die echte Verbindung des Servers übernimmt. Erlauben Sie dieses Muster am Broker oder ignorieren Sie das Anmelde-Ergebnis.
 
 > [!TIP]
 > Der Server allein tut noch nichts. [Fügen Sie als Nächstes ein MQTT-Gerät hinzu](devices/mqtt-devices.md) für das, was mit ihm verbunden ist.

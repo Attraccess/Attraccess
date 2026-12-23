@@ -99,7 +99,7 @@ Alles rund um Geräte braucht **Ressourcen verwalten** (`resources.update`): die
 
 Je Quelle von Geräten startet nur eine Attraccess-Instanz Flows aus Änderungen und Ereignissen. So startet eine Änderung einen Flow einmal und nicht einmal je Instanz. Fällt diese Instanz aus, übernimmt innerhalb weniger Sekunden eine andere. Sie beginnt mit den Werten dieses Moments: Was sich dazwischen geändert hat, startet nichts.
 
-Zwei Dinge brauchen weiterhin eine einzige API-Instanz: [Companion-PCs](devices/companion.md) sind nur mit einer Instanz verbunden, und ein MQTT-Server mit fester Client-ID nimmt mit dieser ID nur eine Verbindung an. Betreiben Sie eine Instanz, wenn Sie das nutzen.
+[Companion-PCs](devices/companion.md) brauchen weiterhin eine einzige API-Instanz, weil sie nur mit einer Instanz verbunden sind. Das gilt auch für einen MQTT-Server mit **Gleiche ID für alle Server**; die anderen [Client-ID-Optionen](mqtt/server-setup.md#client-id) funktionieren mit mehreren Instanzen.
 
 ## Siehe auch
 

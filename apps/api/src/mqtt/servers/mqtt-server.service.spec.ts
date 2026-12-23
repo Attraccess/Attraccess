@@ -69,6 +69,24 @@ describe('MqttServerService change events', () => {
     expect(emit).toHaveBeenCalledWith(MqttServerChangedEvent.EVENT_NAME, new MqttServerChangedEvent(1));
   });
 
+  it.each([
+    { clientIdMode: 'with_server_name' as const },
+    { clientIdMode: 'per_server' as const, clientIdsByServer: [{ serverName: 'api-1', clientId: 'one' }] },
+  ])('announces another client id mode: $clientIdMode', async (change) => {
+    await service.update(1, { clientId: 'workshop' }, ACTOR);
+    emit.mockClear();
+    await service.update(1, change, ACTOR);
+    expect(emit).toHaveBeenCalledTimes(1);
+  });
+
+  it('announces nothing when the same list comes back with its keys in another order', async () => {
+    const clientIdMode = 'per_server' as const;
+    await service.update(1, { clientIdMode, clientIdsByServer: [{ serverName: 'api-1', clientId: 'one' }] }, ACTOR);
+    emit.mockClear();
+    await service.update(1, { clientIdMode, clientIdsByServer: [{ clientId: 'one', serverName: 'api-1' }] }, ACTOR);
+    expect(emit).not.toHaveBeenCalled();
+  });
+
   it('saves, announces and records nothing when a check refuses the edit', async () => {
     const save = jest.spyOn(store, 'updateServer');
     const check = jest.fn().mockRejectedValue(new Error('refused'));

@@ -40,6 +40,19 @@ Select a server in the list to edit it. The page groups the settings in cards: *
 
 A saved password is never shown. Leave the field empty to keep it, type a new one to replace it, or tick **Clear saved password** to remove it.
 
+## Client ID
+
+A broker keeps only one connection per client ID. Under **Advanced** you choose which ID each running Attraccess server (API instance) uses:
+
+| Option                      | Client ID                                                                                                                     |
+| --------------------------- | ----------------------------------------------------------------------------------------------------------------------------- |
+| **Automatic** (default)     | A random ID per server, new at each start, such as `attraccess-3f9c1a7b2e04`                                                  |
+| **Same ID for all servers** | Exactly the ID you enter. Only one server can be connected at a time, so use it only with a single API instance               |
+| **Own ID for each server**  | The ID you list for each server name. The form offers the servers running now. A server without an entry uses an automatic ID |
+| **ID plus server name**     | The ID you enter with the server name before or after it, such as `workshop-api-1`. The form shows a preview                  |
+
+Choose one of the last three when the broker only admits certain client IDs. The server name is [`ATTRACCESS_INSTANCE_NAME`](installation/environment-variables.md), or the host name and port without it. For the last two options, give every server a name that differs from the others and stays the same after a restart.
+
 ## Testing the Connection
 
 **Test connection** checks the settings step by step, whether or not they are saved:
@@ -57,7 +70,7 @@ A failed test names the step that failed and shows the error, such as `ECONNREFU
 > If the test fails, check that the hostname, port and credentials are correct and that your firewall allows traffic on the MQTT port.
 
 > [!NOTE]
-> A broker that only accepts certain client IDs can refuse the test even though the server works. The test connects with the client ID you entered plus a `-test-` suffix and a random part, so that it never takes over the server's real connection. Allow that pattern on the broker, or ignore the login result.
+> A broker that only accepts certain client IDs can refuse the test even though the server works. The test connects with the client ID this server uses plus a `-test-` suffix and a random part, so that it never takes over the server's real connection. Allow that pattern on the broker, or ignore the login result.
 
 > [!TIP]
 > The server alone does nothing yet. Next, [add an MQTT device](devices/mqtt-devices.md) for what is connected to it.
