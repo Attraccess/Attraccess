@@ -5,6 +5,7 @@ import { EmptyState } from '../EmptyState';
 import { TableDataLoadingIndicator } from '../loading-indicator';
 import { DataTableLoadError } from './DataTableLoadError';
 import { DataTableNoMatch } from './DataTableNoMatch';
+import { DataTableVisibleArea } from './DataTableVisibleArea';
 import type { DataTableErrorState } from './types';
 
 interface DataTableEmptyContentProps {
@@ -27,7 +28,13 @@ interface DataTableEmptyContentProps {
 export function DataTableEmptyContent(props: Readonly<DataTableEmptyContentProps>) {
   const { isLoading, loadingLabel, error, isFiltered, onClearFilter, emptyContent, emptyMessage } = props;
   if (isLoading) return <TableDataLoadingIndicator label={loadingLabel} />;
-  if (error) return <DataTableLoadError error={error} dataCy={props['data-cy']} />;
+  if (error)
+    return (
+      // A table can be wider than a phone screen; centred on the whole table, the message would be cut off.
+      <DataTableVisibleArea>
+        <DataTableLoadError error={error} data-cy={props['data-cy']} />
+      </DataTableVisibleArea>
+    );
   if (isFiltered)
     return (
       <DataTableNoMatch

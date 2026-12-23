@@ -1889,6 +1889,7 @@ Plugins wie der Kern aussehen und sich verhalten, statt eigene Kopien mitzubring
 | `ConfirmableButton`                                     | Button, der vor seiner Aktion in einem `StatusDialog` um Bestätigung bittet       |
 | `TableRowActions`, `TableActionsColumnHeader`           | Aktionen einer Tabellenzeile: ⋮-Menü in der letzten Spalte „Aktionen“             |
 | `DataTable`, `useTableUrlState`, `useServerTableQuery`  | Jede Tabelle: sortierbare Spalten, Suche, Filter, Seiten, Leer- und Fehlerzustand |
+| `useDataTableQuery`, `DataTableLoadError`               | Lade- und Fehlerzustand einer Tabelle, deren Zeilen Sie selbst halten             |
 | `SelectableCardList`                                    | Elemente aus einem Raster von Karten auswählen, ohne Radio oder Checkbox          |
 | `DeleteConfirmationModal`                               | **Veraltet**: nutzen Sie `ConfirmableButton`                                      |
 | `StandardModal`, `StandardDrawer`                       | Umfangreichere Modals und Drawer (Formulare, Listen)                              |
@@ -2137,6 +2138,26 @@ Die Zeilen kommen standardmäßig aus `data` der Antwort, die Gesamtzahl aus
 Selektor, der weitere Werte liest, mit `useCallback` stabil, sonst ändern sich
 die Zeilen bei jedem Rendern. Jede Prop der Tabelle lässt sich nach dem Spread
 überschreiben, etwa `emptyMessage`.
+
+Eine Tabelle, deren Zeilen Sie selbst halten, bekommt denselben Fehlerzustand
+von `useDataTableQuery(query, { errorMessage, resetKey })`: Der Hook nimmt das Ergebnis
+der Abfrage und liefert `isLoading` und `error` für `DataTable`. Der Fehler und
+seine Schaltfläche zum Wiederholen bleiben stehen, während ein neuer Versuch
+oder Poll läuft, und verschwinden, sobald Daten da sind oder sich `resetKey`
+(wonach die Abfrage fragt) ändert. Solange Daten angezeigt werden, ist `error`
+null; dass eine Aktualisierung fehlschlug, sagen Sie selbst, etwa mit
+`<StatusAlert status="warning" role="alert" title={…} />` über der Tabelle; durch
+`role` lesen Screenreader die Meldung vor. `DataTableLoadError` zeigt denselben
+Fehler außerhalb einer Tabelle. Den Hook, `DataTableLoadError` und `role` an
+`StatusAlert` gibt es seit Attraccess 2.1.0; geben Sie diese Version als Minimum
+an.
+
+```tsx
+const query = useListServers<Server[]>();
+const state = useDataTableQuery(query);
+
+<DataTable {...state} aria-label={t('servers')} columns={columns} rows={query.data} />;
+```
 
 Die Exporte `StandardModal` und `StandardDrawer` aus
 `@attraccess/plugins-frontend-sdk` sind **veraltet** (Re-Exports der obigen

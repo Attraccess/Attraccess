@@ -5,12 +5,14 @@ import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { ReactNode } from 'react';
 import { withoutPlaceholderData } from '../../../../test-utils/withoutPlaceholderData';
 import { SummaryCard } from './index';
+import { failedQuery } from '../../../../test-utils/failedQuery';
 const state = vi.hoisted(() => ({
   configuration: { currency: 'EUR', minorUnit: 2 } as { currency: string; minorUnit: number } | undefined,
   userId: 7 as number | undefined,
   balance: 12345,
   loading: false,
   transactionsLoading: false,
+  transactionsFailure: undefined as object | undefined,
   transactions: [] as {
     id: number;
     amount: number;
@@ -67,6 +69,7 @@ vi.mock('@attraccess/react-query-client', () => ({
   },
   useGetBillingTransactions: (...args: unknown[]) => {
     state.transactionsQuery(...withoutPlaceholderData(args));
+    if (state.transactionsFailure) return state.transactionsFailure;
     return state.transactionsLoading ? { data: undefined, isLoading: true } : { data: { data: state.transactions } };
   },
 }));
@@ -103,6 +106,7 @@ beforeEach(() => {
   state.balance = 12345;
   state.loading = false;
   state.transactionsLoading = false;
+  state.transactionsFailure = undefined;
   state.transactions = [];
   state.refundUserIds = [];
   state.detailsUserIds = [];
@@ -241,4 +245,14 @@ it('shows a spinner instead of the empty state while the transactions load', () 
   open();
   expect(screen.getByLabelText('transactions.table.loading')).toBeTruthy();
   expect(screen.queryByText('transactions.table.empty')).toBeNull();
+});
+
+it('shows that the transactions could not be loaded, with a retry', () => {
+  const failure = failedQuery();
+  state.transactionsFailure = failure;
+  open();
+  expect(screen.getByText('transactions.loadError')).toBeTruthy();
+  expect(screen.queryByText('transactions.table.empty')).toBeNull();
+  fireEvent.click(screen.getByRole('button', { name: 'Retry' }));
+  expect(failure.refetch).toHaveBeenCalled();
 });

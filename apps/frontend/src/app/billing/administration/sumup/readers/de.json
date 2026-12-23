@@ -18,5 +18,6 @@
     "actions": {
       "deleteReader": "Löschen"
     }
-  }
+  },
+  "refreshError": "Die Lesegeräte konnten nicht neu geladen werden. Die Liste ist möglicherweise nicht aktuell."
 }

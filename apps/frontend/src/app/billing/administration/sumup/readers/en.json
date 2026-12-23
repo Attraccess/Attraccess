@@ -18,5 +18,6 @@
     "actions": {
       "deleteReader": "Delete"
     }
-  }
+  },
+  "refreshError": "The readers could not be reloaded. The list may be out of date."
 }

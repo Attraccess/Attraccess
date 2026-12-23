@@ -8,7 +8,7 @@ import {
   Trash2Icon,
   UserIcon,
 } from 'lucide-react';
-import { ConfirmableButton, PageHeader, useTranslations } from '@attraccess/plugins-frontend-ui';
+import { ConfirmableButton, PageHeader, useDataTableQuery, useTranslations } from '@attraccess/plugins-frontend-ui';
 import { useSearchParams } from 'react-router-dom';
 import en from './en.json';
 import de from './de.json';
@@ -46,11 +46,10 @@ export default function AccountPage() {
   const canUseApiTokens = Boolean(me && hasPermission('users.api-tokens.manage'));
   const mcpConnection = useMcpConnection(canUseApiTokens);
   // Connected AI apps stay revocable even where this address offers no way to connect a new one.
-  const { data: mcpGrants } = useListMcpOAuthGrants<McpOAuthGrantDto[]>({}, undefined, {
-    retry: false,
-    enabled: Boolean(me),
-  });
-  const showMcp = Boolean(mcpConnection) || (mcpGrants?.length ?? 0) > 0;
+  const mcpGrantsQuery = useListMcpOAuthGrants<McpOAuthGrantDto[]>({}, undefined, { enabled: Boolean(me) });
+  // Grants that could not be loaded may exist too, so the topic stays for its error and Retry.
+  const { error: mcpGrantsError } = useDataTableQuery(mcpGrantsQuery);
+  const showMcp = Boolean(mcpConnection) || (mcpGrantsQuery.data?.length ?? 0) > 0 || mcpGrantsError !== null;
 
   const { mutateAsync: requestDelete, isPending: isRequestingDelete } = useRequestDeleteAccount(undefined, {
     onSuccess: () => {
