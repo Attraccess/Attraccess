@@ -68,8 +68,9 @@ async function setUpCertificate(context, domain, token, now = Date.now()) {
     if (!token) return undefined;
     const last = entry.attempts.at(-1);
     if (last && !entry.lastError && now < Date.parse(last) + REQUEST_DURATION) return undefined;
-    const newToken = Boolean(entry.token) && !matchesFingerprint(token, entry.token);
-    if (now < nextAttemptAt(entry.attempts, newToken)) return undefined;
+    if (now < nextAttemptAt(entry.attempts, true)) return undefined;
+    const waits = now < nextAttemptAt(entry.attempts);
+    if (waits && (!entry.token || matchesFingerprint(token, entry.token))) return undefined;
     // Fails early on a wrong token or zone, without using up a request at Let's Encrypt.
     locateRecord(await createHetznerClient({ token }).listZones(), domain);
     delete entry.lastError;

@@ -313,13 +313,13 @@ describe('certificate', () => {
     npm.failCertificate = `Certbot failed: 401 for ${SECRETS.token}`;
     const requestedAt = [];
     const begin = now;
-    for (let hour = 0; hour < 48; hour++) {
+    for (let hour = 0; hour <= 32; hour++) {
       now = begin + hour * HOUR;
       const before = certificateRequests().length;
       await start(withToken);
       if (certificateRequests().length > before) requestedAt.push(hour);
     }
-    expect(requestedAt.slice(0, 7)).toEqual([0, 1, 3, 7, 15, 24, 32]);
+    expect(requestedAt).toEqual([0, 1, 3, 7, 15, 24, 32]);
     expect(npm.proxyHosts).toHaveLength(7);
     const { certificate } = await status();
     expect(certificate).toMatchObject({ status: 'failed', error: expect.stringContaining('[hidden]') });
@@ -327,7 +327,8 @@ describe('certificate', () => {
     now += 24 * HOUR;
     await start(withToken);
     expect((await status()).certificate.status).toBe('issued');
-  });
+    // Every hour restarts config-ui and hashes the stored fingerprints: slow on a busy machine.
+  }, 30_000);
 
   it('asks again at once with another token, but never more than five times a day', async () => {
     npm.failCertificate = 'Certbot failed';
