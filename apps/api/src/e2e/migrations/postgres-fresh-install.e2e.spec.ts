@@ -82,6 +82,7 @@ describe('Fresh PostgreSQL install (e2e)', () => {
       'FlowEditLease1798000000000',
       'CompanionAutoLogoff1798100000000',
       'MqttClientIdModes1798200000000',
+      'ListSortCollation1798300000000',
     ]);
     expect(postgresBackend.migrationTrack.tableName).toBe('migrations');
     const [{ count }] = await source.query(

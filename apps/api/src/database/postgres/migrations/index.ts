@@ -45,6 +45,7 @@ import { DeviceWithoutTypeAndModel1797900000001 } from './1797900000001-device-w
 import { FlowEditLease1798000000000 } from './1798000000000-flow-edit-lease';
 import { CompanionAutoLogoff1798100000000 } from './1798100000000-companion-auto-logoff';
 import { MqttClientIdModes1798200000000 } from './1798200000000-mqtt-client-id-modes';
+import { ListSortCollation1798300000000 } from './1798300000000-list-sort-collation';
 
 /** The released PostgreSQL migration track, in order. Later schema changes are appended here as new migrations. */
 export const postgresMigrations = [
@@ -95,4 +96,5 @@ export const postgresMigrations = [
   FlowEditLease1798000000000,
   CompanionAutoLogoff1798100000000,
   MqttClientIdModes1798200000000,
+  ListSortCollation1798300000000,
 ];

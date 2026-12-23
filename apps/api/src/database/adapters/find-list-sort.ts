@@ -15,6 +15,8 @@ export interface NullableListSortProperty<TProperty extends string> {
  *
  * Declare a nullable property as `{ property, nullable: true }`. A plain property is NOT NULL and gets no
  * `NULLS LAST`, so PostgreSQL can still walk a btree index backwards for a descending sort.
+ *
+ * Not for free text: `find()` cannot order by a collation. Use `applyListSort` for that.
  */
 export function findListSortOrder<TEntity extends ObjectLiteral, TField extends string>(
   sort: ListSort<TField>,
