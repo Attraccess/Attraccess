@@ -4,10 +4,8 @@
   "mainButton": "Passwort-Reset-Link senden",
   "success": {
     "title": "Passwort-Zurücksetzung angefordert",
-    "description": "Überprüfen Sie bitte Ihr E-Mail-Postfach"
+    "description": "Wenn zu dieser Adresse ein Konto mit Passwort existiert, erhalten Sie eine E-Mail mit einem Link. Bitte prüfen Sie auch Ihren Spam-Ordner. Bitte warten Sie nach mehreren Anfragen eine Weile und verwenden Sie den neuesten Link, den Sie erhalten haben."
   },
-  "error": {
-    "title": "Passwort zurücksetzen"
-  },
-  "emailLabel": "E-Mail-Adresse"
+  "emailLabel": "E-Mail-Adresse",
+  "invalidEmail": "Geben Sie eine gültige E-Mail-Adresse ein."
 }

@@ -1,3 +1,4 @@
+import { MailRequestLimitService } from '../rate-limiting/mail-request-limit.service';
 import { createMock } from '@golevelup/ts-jest';
 import { ForbiddenException } from '@nestjs/common';
 import {
@@ -113,6 +114,7 @@ function buildStack(db: DataSource) {
     passwordPolicy,
     recoveryStore,
     createMock<RecoveryNoticesService>(),
+    new MailRequestLimitService(),
     createMock<BruteForceProtectionService>({ runAccountAttempt: async (_userId, attempt) => attempt() }),
   );
   return { users, auth, passwords, emailService };

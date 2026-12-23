@@ -71,6 +71,10 @@ Wenn Sie Ihr Passwort vergessen haben:
 4. Prüfen Sie Ihre E-Mails auf einen Link zum Zurücksetzen des Passworts
 5. Klicken Sie auf den Link und legen Sie ein neues Passwort fest
 
+Attraccess zeigt immer dieselbe Meldung, egal ob zu der Adresse ein Konto existiert. Nach mehreren Anfragen in kurzer Zeit werden eine Weile keine weiteren E-Mails gesendet. Der neueste Link, den Sie erhalten haben, bleibt 24 Stunden gültig. Verwenden Sie diesen.
+
+Wenn Sie sich über Ihre Organisation anmelden (SSO), erhalten Sie keine E-Mail zum Zurücksetzen. Ändern Sie Ihr Passwort stattdessen dort.
+
 > [!WARNING]
 > Wenn Sie die E-Mail nicht erhalten, prüfen Sie Ihren Spam-Ordner. Wenn das Problem weiterhin besteht, wenden Sie sich an Ihren Administrator.
 

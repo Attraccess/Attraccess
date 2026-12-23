@@ -3,7 +3,7 @@
   "emailLabel": "E-Mail-Adresse",
   "button": "Verifizierungs-E-Mail erneut senden",
   "confirmationButton": "E-Mail erneut senden",
-  "successTitle": "E-Mail gesendet!",
-  "successMessage": "Wenn ein Konto mit dieser E-Mail existiert und noch nicht verifiziert ist, wurde ein neuer Verifizierungslink gesendet.",
-  "successMessageKnownAddress": "Wir haben einen neuen Aktivierungslink an {{email}} gesendet."
+  "successTitle": "Link angefordert",
+  "successMessage": "Wenn ein Konto mit dieser E-Mail existiert und noch nicht verifiziert ist, ist ein neuer Verifizierungslink unterwegs. Bitte warten Sie nach mehreren Anfragen eine Weile und verwenden Sie den neuesten Link, den Sie erhalten haben.",
+  "successMessageKnownAddress": "Wenn das Konto für {{email}} noch nicht aktiviert ist, ist ein neuer Aktivierungslink unterwegs. Bitte warten Sie nach mehreren Anfragen eine Weile und verwenden Sie den neuesten Link, den Sie erhalten haben."
 }

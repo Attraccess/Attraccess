@@ -1,3 +1,4 @@
+import { MailRequestLimitService } from '../rate-limiting/mail-request-limit.service';
 import { AUDIT_RECORDER } from '../../audit/recorder/audit-event';
 import { SETTINGS_ROWS } from '../../settings/settings-rows.port';
 import { Test, TestingModule } from '@nestjs/testing';
@@ -26,6 +27,7 @@ export function registerUserRegistrationServiceFixture() {
       providers: [
         { provide: AUDIT_RECORDER, useValue: audit },
         UserRegistrationService,
+        MailRequestLimitService,
         // Real SignupDomainService so the domain-whitelist check is genuinely exercised
         SignupDomainService,
         {

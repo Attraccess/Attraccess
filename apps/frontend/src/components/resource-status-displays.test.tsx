@@ -17,6 +17,7 @@ vi.mock('@attraccess/plugins-frontend-ui', async (importOriginal) => ({
     AttraccessUser: ({ user }: { user: { username: string } }) => <span>{user.username}</span>,
   }))()),
 }));
+vi.mock('../hooks/useAuth', () => ({ useAuth: () => ({ hasPermission: () => true }) }));
 vi.mock('@attraccess/react-query-client', () => ({
   useResourceIntroducersGetNames: () => ({ data: state.introducers, isLoading: state.loading }),
   useResourceRetrainingGetStatus: () => ({ data: state.status }),

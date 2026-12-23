@@ -9,6 +9,7 @@ describe('OwnAccountService', () => {
     origin: { actor: { id: 7, authenticationMethod: 'session' as const }, request: {} },
   };
   const user = { id: 7, email: 'next@example.com' };
+  const actor = { id: 7, effectivePermissions: new Set(['users.update']) } as never;
   const users = { findOne: jest.fn(), changeEmail: jest.fn() };
   const passwords = { changeOwnPassword: jest.fn(), notifyOwnPasswordChanged: jest.fn() };
   const passwordCheck = { run: jest.fn() };
@@ -71,7 +72,10 @@ describe('OwnAccountService', () => {
 
   it('changes the email after the identity check and audits the field only', async () => {
     const check = { method: 'password' } as never;
-    await expect(service.changeEmail(caller, { email: 'next@example.com', identityCheck: check })).resolves.toBe(user);
+    await expect(service.changeEmail(caller, { email: 'next@example.com', identityCheck: check }, actor)).resolves.toBe(
+      user,
+    );
+    expect(users.changeEmail).toHaveBeenCalledWith(7, 'next@example.com', actor);
     expect(identityCheck.assertConfirmed).toHaveBeenCalledWith(caller, check);
     expect(audit.record).toHaveBeenCalledWith(
       expect.objectContaining({ action: 'identity.user_updated', details: { field: 'email' } }),
@@ -81,7 +85,7 @@ describe('OwnAccountService', () => {
 
   it('audits nothing when the address stays the same', async () => {
     users.findOne.mockResolvedValue(user);
-    await expect(service.changeEmail(caller, { email: 'next@example.com' })).resolves.toBe(user);
+    await expect(service.changeEmail(caller, { email: 'next@example.com' }, actor)).resolves.toBe(user);
     expect(audit.record).not.toHaveBeenCalled();
   });
 
@@ -90,7 +94,7 @@ describe('OwnAccountService', () => {
     passwordCheck.run.mockRejectedValue(refusal);
     identityCheck.assertConfirmed.mockRejectedValue(refusal);
     await expect(service.changePassword(caller, passwordBody)).rejects.toBe(refusal);
-    await expect(service.changeEmail(caller, { email: 'next@example.com' })).rejects.toBe(refusal);
+    await expect(service.changeEmail(caller, { email: 'next@example.com' }, actor)).rejects.toBe(refusal);
     expect(passwords.changeOwnPassword).not.toHaveBeenCalled();
     expect(users.changeEmail).not.toHaveBeenCalled();
     expect(audit.record).not.toHaveBeenCalled();

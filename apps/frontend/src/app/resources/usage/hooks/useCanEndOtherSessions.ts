@@ -1,6 +1,7 @@
 import { useCallback } from 'react';
-import { ResourceUsage, useResourceIntroducersGetNames } from '@attraccess/react-query-client';
+import { ResourceUsage } from '@attraccess/react-query-client';
 import { useAuth } from '../../../../hooks/useAuth';
+import { useResourceIntroducerNames } from '../../../../hooks/useResourceIntroducerNames';
 
 /**
  * Who may end another person's session on a resource. Mirrors the server rule in endSession:
@@ -10,7 +11,7 @@ import { useAuth } from '../../../../hooks/useAuth';
 export function useCanEndOtherSessions(resourceId: number) {
   const { hasPermission, user } = useAuth();
   // The names list holds direct and group introducers and maintainers, the same set the server checks.
-  const { data: introducersAndMaintainers } = useResourceIntroducersGetNames({ path: { resourceId } });
+  const { data: introducersAndMaintainers } = useResourceIntroducerNames(resourceId);
 
   const canEndAnySession =
     hasPermission('resources.update') ||
