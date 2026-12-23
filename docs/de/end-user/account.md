@@ -68,7 +68,7 @@ Bevor Sie Ihre E-Mail-Adresse ändern oder einen Passkey hinzufügen, fragt Attr
 - **Passkey**, wenn Sie schon einen haben
 - **Firmenanmeldung**: Sie melden sich noch einmal bei Ihrer Organisation an und kommen zurück. Dann haben Sie 10 Minuten für die Änderung und füllen die Felder erneut aus.
 
-Nach mehreren falschen Versuchen ist Ihr Konto [eine Weile gesperrt](settings/security.md#drosselung-und-kontosperre).
+Nach mehreren falschen Versuchen ist Ihr Konto [eine Weile gesperrt](settings/security.md#drosselung-und-kontosperre). Ein Administrator kann es früher entsperren.
 
 ## Benachrichtigungen
 

@@ -17,7 +17,7 @@ You see only the sections you may open. Most need the permission **Manage System
 | **Messaging**            | [Message limits](#messaging-limits-and-push-keys) and the keys for push notifications                                 |
 | **About**                | Version, available update and key figures of this instance                                                            |
 | **Security**             | Two-factor requirement, registration, password rules, [network restriction](settings/security.md#network-restriction) |
-| **Reader security**      | [Security of the card readers](attractap/reader-security.md)                                                          |
+| **Attractap security**   | [Security of the card readers](attractap/reader-security.md)                                                          |
 | **Roles**                | [Roles and their permissions](user-management/permissions.md)                                                         |
 | **Single sign-on**       | [Sign-in with an account from elsewhere](user-management/sso-overview.md) (needs **Manage SSO**)                      |
 | **Monitoring**           | Key and switches for [technical monitoring](monitoring/setup.md)                                                      |

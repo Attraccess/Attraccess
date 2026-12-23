@@ -68,7 +68,7 @@ Before you change your email address or add a passkey, Attraccess asks once more
 - **Passkey**, if you already have one
 - **Company sign-in**: you sign in at your organization again and come back. Then you have 10 minutes for the change, and you fill in the fields again.
 
-After several wrong attempts your account is [locked for a while](settings/security.md#auth-rate-limiting-and-account-lockout).
+After several wrong attempts your account is [locked for a while](settings/security.md#auth-rate-limiting-and-account-lockout). An administrator can unlock it sooner.
 
 ## Notifications
 
@@ -80,7 +80,7 @@ Open **Date and time** to choose how dates and times are written. **Use app lang
 
 ## Your RFID cards
 
-You find your cards under **RFID-Cards** in the sidebar, on a phone under **More**. The entry is only there if your workshop uses card readers.
+You find your cards under **RFID Cards** in the sidebar, on a phone under **More**. The entry is only there if your workshop uses card readers.
 
 - **New card:** select **Enroll RFID Card**, choose a reader and hold the card to it
 - **Lost card:** select **Deactivate** right away. Nobody can use it any more

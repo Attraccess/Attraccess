@@ -24,7 +24,7 @@ flowchart LR
 
 ![Der Marktplatz mit offiziellen und Community-Plugins](../../_media/app/de/plugins-marketplace.webp)
 
-**Offizielle** Plugins pflegt Attraccess oder hat sie freigegeben. **Community**-Plugins stammen von anderen: Prüfen Sie, wer sie herausgibt.
+**Offizielle** Plugins pflegt Attraccess oder hat sie freigegeben. **Community**-Plugins stammen von anderen: Prüfen Sie, wer sie herausgibt. Ein Plugin aus einer ZIP-Datei steht als **Aus Datei installiert** in der Liste: Attraccess kann nicht prüfen, woher es kommt.
 
 Widersprechen sich Plugins oder brauchen sie eine andere Attraccess-Version, nennt der Dialog den Grund und installiert nichts.
 
@@ -157,7 +157,7 @@ Sehen Sie unter **Einstellungen → Plugins** auf den **Status**:
 | **Abgelehnt**            | Es wurde für eine andere Attraccess-Version gebaut.            | Installieren Sie eine passende Version, oder entfernen Sie es. |
 | **Nur Frontend**         | Es ergänzt nur Seiten; auf dem Server gibt es nichts zu laden. | Nichts.                                                        |
 
-- **Alle Plugins sind aus:** Die Seite meldet, dass Plugins deaktiviert sind. Entfernen Sie `DISABLE_PLUGINS` aus den [Umgebungsvariablen](installation/environment-variables.md#plugins) und starten Sie neu.
+- **Alle Plugins sind aus:** Die Seite meldet, dass Plugins deaktiviert sind. Entfernen Sie `DISABLE_PLUGINS=true` aus den [Umgebungsvariablen](installation/environment-variables.md#plugins) und starten Sie neu.
 - **„Installation blocked: …“:** Es wurde nichts installiert, weil das Plugin nicht zu Ihrer Attraccess-Version passt. Wählen Sie eine andere Version.
 
 ### Ein Plugin, das beim Start fehlschlägt

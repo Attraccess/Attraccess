@@ -33,7 +33,7 @@ More about the models: [Hardware](attractap/hardware.md).
 3. [Choose its machines and doors](attractap/setup.md#step-3-assign-resources-to-the-reader).
 4. Show your members how to [register their card](attractap/rfid-cards.md) and [use the reader](attractap/using-the-reader.md).
 
-You find your readers in Attraccess under **Devices** > **Attractap Readers**:
+You find your readers in Attraccess under **Devices** > **Attractap (RFID terminal)**:
 
 ![The list of readers with name, model, firmware version and last connection](../../_media/app/en/attractap-readers.webp)
 

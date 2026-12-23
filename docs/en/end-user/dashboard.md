@@ -42,16 +42,16 @@ Every change is saved at once. **Done** brings you back to the normal view.
 
 You only see widgets for pages you may open. The default size is in bold.
 
-| Widget              | Shows                                                                 | Sizes                    |
-| ------------------- | --------------------------------------------------------------------- | ------------------------ |
-| **Messages**        | Your latest conversations and how many messages are unread            | Small, **Medium**, Large |
-| **My sessions**     | Your running sessions, with **Stop**                                  | Small, **Medium**, Large |
-| **Recently used**   | The machines you used last, with **Start** where you may start now    | Small, **Medium**, Large |
-| **Find a resource** | A search for machines and doors                                       | **Medium**, Large        |
-| **In use now**      | Which machines are in use and, if you may see it, by whom             | Small, **Medium**, Large |
-| **Balance**         | Your balance; in medium also your last 3 bookings                     | **Small**, Medium        |
-| **Users**           | A search for users and **Invite user**, for administrators            | **Medium**, Large        |
-| **Reader health**   | Card readers that have not connected for 24 hours, for administrators | **Small**, Medium        |
+| Widget               | Shows                                                                 | Sizes                    |
+| -------------------- | --------------------------------------------------------------------- | ------------------------ |
+| **Messages**         | Your latest conversations and how many messages are unread            | Small, **Medium**, Large |
+| **My sessions**      | Your running sessions, with **Stop**                                  | Small, **Medium**, Large |
+| **Recently used**    | The machines you used last, with **Start** where you may start now    | Small, **Medium**, Large |
+| **Find a resource**  | A search for machines and doors                                       | **Medium**, Large        |
+| **In use now**       | Which machines are in use and, if you may see it, by whom             | Small, **Medium**, Large |
+| **Balance**          | Your balance; in medium also your last 3 bookings                     | **Small**, Medium        |
+| **Users**            | A search for users and **Invite user**, for administrators            | **Medium**, Large        |
+| **Attractap status** | Card readers that have not connected for 24 hours, for administrators | **Small**, Medium        |
 
 Plugins can add their own widgets, for example **Upcoming reservations**.
 

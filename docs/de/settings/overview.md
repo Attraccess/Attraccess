@@ -17,7 +17,7 @@ Sie sehen nur die Bereiche, die Sie öffnen dürfen. Die meisten brauchen die Be
 | **Nachrichten**              | [Grenzen für Nachrichten](#grenzen-für-nachrichten-und-push-schlüssel) und die Schlüssel für Push-Benachrichtigungen              |
 | **Über**                     | Version, verfügbares Update und Kennzahlen dieser Instanz                                                                         |
 | **Sicherheit**               | Zwei-Faktor-Pflicht, Registrierung, Passwortregeln, [Netzwerkbeschränkung](settings/security.md#netzwerkbeschränkung)             |
-| **Reader-Sicherheit**        | [Sicherheit der Kartenleser](attractap/reader-security.md)                                                                        |
+| **Attractap-Sicherheit**     | [Sicherheit der Kartenleser](attractap/reader-security.md)                                                                        |
 | **Rollen**                   | [Rollen und ihre Berechtigungen](user-management/permissions.md)                                                                  |
 | **Single Sign-on**           | [Anmeldung mit einem Konto von anderswo](user-management/sso-overview.md) (braucht **SSO verwalten**)                             |
 | **Überwachung**              | Schlüssel und Schalter für die [technische Überwachung](monitoring/setup.md)                                                      |

@@ -104,7 +104,7 @@ Die Konsole lesen Sie mit `docker compose logs -f attraccess`. Eine Protokolldat
 | -------------------------- | ------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `SESSION_COOKIE_MAX_AGE`   | `604800000`         | Wie lange jemand angemeldet bleibt, in Millisekunden (7 Tage)                                                                                                                                             |
 | `VALKEY_URL`               | –                   | Adresse eines Valkey- oder Redis-Servers für Sitzungen, z. B. `redis://valkey:6379` (`rediss://` mit Verschlüsselung). Ohne sie liegen Sitzungen in der Datenbank. Coolify und balena setzen sie für Sie. |
-| `ATTRACCESS_INSTANCE_NAME` | `<hostname>:<PORT>` | Name dieser Instanz, nur mit `VALKEY_URL` verwendet. Jede Instanz braucht einen eigenen, der nach einem Neustart gleich bleibt. Kein `\|` darin.                                                          |
+| `ATTRACCESS_INSTANCE_NAME` | `<hostname>:<PORT>` | Name dieser Instanz, verwendet mit `VALKEY_URL` und in [MQTT-Client-IDs](mqtt/server-setup.md#client-id). Jede Instanz braucht einen eigenen, der nach einem Neustart gleich bleibt. Kein `\|` darin.     |
 
 Die meisten Installationen betreiben Attraccess einmal und brauchen nichts davon. Wenn Sie **mehrere Instanzen** hinter einem Load Balancer betreiben:
 
@@ -126,17 +126,19 @@ Attraccess kann neue Passwörter mit [bekannten Datenlecks](settings/security.md
 
 ## Plugins
 
-| Variable                      | Standard                 | Beschreibung                                                                                                                                                          |
-| ----------------------------- | ------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `PLUGIN_DIR`                  | `<STORAGE_ROOT>/plugins` | Ordner für die installierten Plugins                                                                                                                                  |
-| `DISABLE_PLUGINS`             | aus                      | Jeder Wert startet Attraccess ohne Plugins, zum Beispiel um ein defektes zu finden                                                                                    |
-| `RESTART_BY_EXIT`             | aus                      | Jeder Wert: Nach einer Plugin- oder Lizenzänderung beendet sich Attraccess, und Docker oder systemd muss es wieder starten. Sonst startet Attraccess sich selbst neu. |
-| `ATTRACCESS_PLUGIN_CHANNEL`   | `latest`                 | `latest` für veröffentlichte Plugins, `next` für Nightly-Builds. Nightly-Images nutzen `next`. Siehe [Release-Kanäle](plugins/installing-plugins.md#release-kanäle).  |
-| `READER_UI_HOOK_TIMEOUT_MS`   | `1500`                   | Wie lange ein Reader auf ein Plugin wartet, bevor er weitermacht, in Millisekunden. Höchstens 3.000.                                                                  |
-| `READER_UI_BREAKER_THRESHOLD` | `5`                      | Nach so vielen Fehlern hintereinander wird ein Plugin eine Weile nicht mehr nach seinen Reader-Anzeigen gefragt                                                       |
+| Variable                      | Standard                 | Beschreibung                                                                                                                                                         |
+| ----------------------------- | ------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `PLUGIN_DIR`                  | `<STORAGE_ROOT>/plugins` | Ordner für die installierten Plugins                                                                                                                                 |
+| `DISABLE_PLUGINS`             | `false`                  | `true` startet Attraccess ohne Plugins, zum Beispiel um ein defektes zu finden                                                                                       |
+| `RESTART_BY_EXIT`             | `false`                  | `true`: Nach einer Plugin- oder Lizenzänderung beendet sich Attraccess, und Docker oder systemd muss es wieder starten. Sonst startet Attraccess sich selbst neu.    |
+| `ATTRACCESS_PLUGIN_CHANNEL`   | `latest`                 | `latest` für veröffentlichte Plugins, `next` für Nightly-Builds. Nightly-Images nutzen `next`. Siehe [Release-Kanäle](plugins/installing-plugins.md#release-kanäle). |
+| `READER_UI_HOOK_TIMEOUT_MS`   | `1500`                   | Wie lange ein Reader auf ein Plugin wartet, bevor er weitermacht, in Millisekunden. Höchstens 3.000.                                                                 |
+| `READER_UI_BREAKER_THRESHOLD` | `5`                      | Nach so vielen Fehlern hintereinander wird ein Plugin eine Weile nicht mehr nach seinen Reader-Anzeigen gefragt                                                      |
+
+`DISABLE_PLUGINS` und `RESTART_BY_EXIT` nehmen `true` oder `false` an. Bei jedem anderen Wort startet Attraccess nicht und nennt die Variable im Log.
 
 > [!WARNING]
-> Bei `DISABLE_PLUGINS`, `RESTART_BY_EXIT` und `SSL_GENERATE_SELF_SIGNED_CERTIFICATES` bedeutet **jeder** Wert „an“, auch `false`. Zum Ausschalten entfernen Sie die Zeile.
+> Bei `SSL_GENERATE_SELF_SIGNED_CERTIFICATES` bedeutet **jeder** Wert „an“, auch `false`. Zum Ausschalten entfernen Sie die Zeile.
 
 ## Lizenzserver und Telemetrie
 

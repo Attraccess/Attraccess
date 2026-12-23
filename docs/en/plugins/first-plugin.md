@@ -89,6 +89,7 @@ sequenceDiagram
 **The backend** adds the address. Attraccess puts `/api` in front, so `hello-world` and `greetings` become `/api/hello-world/greetings`:
 
 ```ts
+@Auth()
 @Controller('hello-world')
 class HelloWorldController {
   constructor(@Inject(HelloWorldService) private readonly service: HelloWorldService) {}
@@ -115,7 +116,7 @@ getRoutes(): RouteConfig[] {
 ```
 
 > [!WARNING]
-> `authRequired` protects only the page. The address in the example has no check of its own, so anybody who can reach the server can read the greetings. Put `@Auth()` from `@attraccess/plugins-backend-sdk` on every controller of a real plugin.
+> `authRequired` protects only the page. The address is protected by `@Auth()` from `@attraccess/plugins-backend-sdk`: without it, anybody who can reach the server could read the greetings. Put it on every controller of your plugin.
 
 ## Make your first change
 

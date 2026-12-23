@@ -24,7 +24,7 @@ Gibt es an der Maschine einen Kartenleser, können Sie auch Ihre Karte verwenden
 | ![Ressourcenliste auf dem Smartphone mit Suchfeld und Status jeder Maschine](../../_media/app/de/end-user-resources.webp) | ![Filter mit den Schaltern für Maschinen, die Sie benutzen, und Maschinen, für die Sie eingewiesen sind](../../_media/app/de/end-user-resources-filter.webp) |
 
 > [!TIP]
-> **Fehlt eine Maschine oder ist die Liste leer?** Zuerst zeigt die Liste nur Maschinen, für die Sie schon eingewiesen sind. Wählen Sie die Filter-Schaltfläche neben dem Suchfeld und schalten Sie **ich bin bereits Eingewiesen / Berechtigt** aus.
+> **Fehlt eine Maschine oder ist die Liste leer?** Zuerst zeigt die Liste nur Maschinen, für die Sie schon eingewiesen sind. Ist sie leer, wählen Sie **Alle Maschinen anzeigen**. Sonst wählen Sie die Filter-Schaltfläche neben dem Suchfeld und schalten Sie **ich bin bereits Eingewiesen / Berechtigt** aus.
 
 **Klebt ein QR-Code an der Maschine?** Scannen Sie ihn mit der Kamera Ihres Smartphones oder mit der QR-Schaltfläche neben dem Suchfeld. Er führt Sie direkt zur Maschine. Manche Codes starten oder beenden die Sitzung sofort.
 

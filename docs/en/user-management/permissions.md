@@ -80,16 +80,16 @@ The key is the technical name. You need it for the API and find it in the audit 
 
 ### Users
 
-| Permission                     | Allows                                                                                                                                                               | Key                       |
-| ------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------- |
-| **Read Users**                 | See the user list and the page of each user                                                                                                                          | `users.read`              |
-| **Create Users**               | Invite people                                                                                                                                                        | `users.create`            |
-| **Update Users**               | Edit and disable accounts. Password and email only for people with [no more permissions than you](user-management/overview.md#users-with-more-permissions-than-you). | `users.update`            |
-| **Delete Users**               | Delete accounts, with the same limit                                                                                                                                 | `users.delete`            |
-| **Manage User Roles**          | Give and take away roles                                                                                                                                             | `users.roles.manage`      |
-| **Manage API Tokens**          | Create and revoke your own API tokens                                                                                                                                | `users.api-tokens.manage` |
-| **Manage User RFID Cards**     | Manage the cards of everyone                                                                                                                                         | `users.rfid-cards.manage` |
-| **Recover Two-Factor Sign-In** | [Help people](user-management/two-factor-auth.md#administrator-recovery) who lost their authenticator app                                                            | `users.two-factor.reset`  |
+| Permission                     | Allows                                                                                                                                                                                  | Key                       |
+| ------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------- |
+| **Read Users**                 | See the user list and the page of each user                                                                                                                                             | `users.read`              |
+| **Create Users**               | Invite people                                                                                                                                                                           | `users.create`            |
+| **Update Users**               | Edit, disable and unlock accounts. Password, email and unlocking only for people with [no more permissions than you](user-management/overview.md#users-with-more-permissions-than-you). | `users.update`            |
+| **Delete Users**               | Delete accounts, with the same limit                                                                                                                                                    | `users.delete`            |
+| **Manage User Roles**          | Give and take away roles                                                                                                                                                                | `users.roles.manage`      |
+| **Manage API Tokens**          | Create and revoke your own API tokens                                                                                                                                                   | `users.api-tokens.manage` |
+| **Manage User RFID Cards**     | Manage the cards of everyone                                                                                                                                                            | `users.rfid-cards.manage` |
+| **Recover Two-Factor Sign-In** | [Help people](user-management/two-factor-auth.md#administrator-recovery) who lost their authenticator app                                                                               | `users.two-factor.reset`  |
 
 ### System and Billing
 

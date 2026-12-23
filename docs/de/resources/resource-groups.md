@@ -23,9 +23,6 @@ Um Gruppen zu verwalten, benötigen Sie die Berechtigung **Ressourcen bearbeiten
 4. Wenn Einweisungen für diese Gruppe ablaufen sollen, füllen Sie die **Nachschulungspflicht** aus. Sie funktioniert wie unter [Nachschulung](resources/introductions.md#nachschulung) beschrieben.
 5. Klicken Sie auf **Gruppe erstellen**.
 
-> [!NOTE]
-> Legen Sie die Nachschulungspflicht jetzt fest. Auf der Seite der Gruppe können Sie sie später nicht einstellen.
-
 ## Ressource zu Gruppe hinzufügen
 
 1. Öffnen Sie die Ressource und dann **Einstellungen** → **Gruppen**.
@@ -46,7 +43,7 @@ Wenn Sie eine Ressource hinzufügen oder entfernen, ändert sich sofort:
 
 ![Die Seite einer Gruppe mit Name, Sichtbarkeit und Personen](../../_media/app/de/resources-group-page.webp)
 
-- **Details:** Name und Beschreibung. Klicken Sie auf **Änderungen speichern**.
+- **Details:** Name, Beschreibung und [Nachschulungspflicht](resources/introductions.md#nachschulung). Klicken Sie auf **Änderungen speichern**.
 - **Personen & Berechtigungen:** Weisen Sie Personen für die ganze Gruppe ein oder ernennen Sie Einweiser und Wartende. Das funktioniert wie auf dem [Tab Personen einer Ressource](resources/introductions.md#einweisung-erteilen).
 
 ### Eine Gruppe ausblenden

@@ -6,7 +6,7 @@ Find your problem in the headings. The first part is for everybody, the second f
 
 ## I see no machines
 
-At first the list shows only machines you are already introduced to. On **Resources**, select the filter button next to the search field and switch off **I am already introduced / authorized**.
+At first the list shows only machines you are already introduced to. If it says **You are not introduced to any machine yet**, select **Show all machines**. Otherwise, on **Resources**, select the filter button next to the search field and switch off **I am already introduced / authorized**.
 
 If it still says **Nothing here yet**, your workshop shows machines only after an introduction. Ask your workshop staff.
 
@@ -34,13 +34,13 @@ The page of the machine says why:
 - **Forgot your password?** Select **Forgot password?** on the sign-in page. See [Logging In](end-user/login.md#forgot-your-password)
 - **No phone for the code?** Use a [recovery code](end-user/login.md#sign-in-with-a-recovery-code)
 - **Email address not verified?** Open the link in the email from Attraccess, or select **Resend verification email**
-- **Too many attempts?** Wait a few minutes and try again
+- **Too many attempts?** Wait a few minutes and try again, or ask an administrator to unlock your account
 
 If nothing helps, an administrator can set a new password for you.
 
 ## My card is not recognized
 
-1. Open **RFID-Cards** in the sidebar, on a phone under **More**
+1. Open **RFID Cards** in the sidebar, on a phone under **More**
 2. Is the card in the list? If not, add it with **Enroll RFID Card**
 3. Is it switched off? Select **Activate**. Only one of your cards works at a time
 

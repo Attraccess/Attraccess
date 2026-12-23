@@ -87,10 +87,12 @@ https://your-attraccess-instance/api
 | `GET /api/users/me/identity-check` | Session only                         | What the user can prove themselves with: `password`, `passkey` or `sso`. Registering a passkey takes the same `identityCheck`. |
 | `POST /api/users/:id/password`     | `users.update`, not an MCP tool      | Your own ID answers `400 ChangeOwnPasswordUseSelfEndpoint`.                                                                    |
 | `PATCH /api/users/:id/email`       | `users.update`, not an MCP tool      | Your own ID answers `400 ChangeOwnEmailUseSelfEndpoint`.                                                                       |
+| `GET /api/users/:id/lockout`       | `users.update`                       | `lockedUntil`: when the lock after too many wrong passwords ends, or `null`.                                                   |
+| `POST /api/users/:id/unlock`       | `users.update`, not an MCP tool      | Lifts that lock on every instance.                                                                                             |
 | `DELETE /api/users/:id`            | `users.delete`                       |                                                                                                                                |
 | `/api/auth/two-factor/policy`      | Session and `system.settings.manage` | Reads (`GET`) and changes (`POST`) the two-factor policy.                                                                      |
 
-The three routes with an `:id` answer `403 UserPermissionsExceedYourOwn` when the user has a permission the caller lacks. An API token is measured by its own allow-list: with only `users.update`, it cannot set the password of a user who holds `resources.read`. Failed identity checks answer `403`, never `401`; a locked account answers `423` with `Retry-After`.
+The routes with an `:id` that change something answer `403 UserPermissionsExceedYourOwn` when the user has a permission the caller lacks. An API token is measured by its own allow-list: with only `users.update`, it cannot set the password of a user who holds `resources.read`. Failed identity checks answer `403`, never `401`; a locked account answers `423` with `Retry-After`.
 
 ## Session duration and extension
 
