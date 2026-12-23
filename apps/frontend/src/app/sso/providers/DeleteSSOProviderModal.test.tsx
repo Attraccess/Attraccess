@@ -218,13 +218,14 @@ describe('DeleteSSOProviderModal', () => {
     await userEvent.click(remove());
     await userEvent.click(confirm());
 
-    expect(await screen.findByText(/grant permissions you do not have/)).toBeInTheDocument();
+    expect(await screen.findByRole('alert')).toHaveTextContent('grant permissions you do not have');
     expect(remove()).not.toBeChecked();
     expect(confirm()).toBeDisabled();
     expect(mocks.error).not.toHaveBeenCalled();
   });
 
-  it('reports a refusal that the reloaded dialog does not explain', async () => {
+  it('reports a refusal that has nothing to do with deleting the roles', async () => {
+    mocks.impact.mockResolvedValue(impact(3, { deleteRolesRefusal: 'MISSING_ROLE_MANAGEMENT' }));
     mocks.mutateAsync.mockRejectedValueOnce(failure('Forbidden', 403));
     open();
 

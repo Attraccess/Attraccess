@@ -99,8 +99,11 @@ export function DeleteSSOProviderModal({ provider, onClose }: Readonly<Props>) {
         return;
       }
       if (licenseRefusal(error)) return;
-      // the roles or the user's own permissions changed meanwhile: the reloaded dialog says why it is refused
-      if (status === 403 && (await impact.refetch()).data?.deleteRolesRefusal) return;
+      if (status === 403 && choice === 'delete') {
+        // the roles or the user's own permissions changed meanwhile: the reloaded dialog says why it is refused
+        const reloaded = await impact.refetch();
+        if (reloaded.isSuccess && reloaded.data.deleteRolesRefusal) return;
+      }
       showError({
         title: t('errorGeneric'),
         description: error instanceof Error ? error.message : t('failedToDelete'),
@@ -155,9 +158,10 @@ export function DeleteSSOProviderModal({ provider, onClose }: Readonly<Props>) {
                   <p data-cy="sso-provider-delete-affected">
                     {t('deleteModal.affected', { count: data.affectedUserCount })}
                   </p>
-                  {/* not inside the disabled option, which would dim the reason until it cannot be read */}
+                  {/* Not inside the disabled option, which would dim the reason until it cannot be read. Announced when it
+                      takes back a choice; otherwise it is read together with that option. */}
                   {data.deleteRolesRefusal ? (
-                    <Alert status="warning">
+                    <Alert status="warning" role={handling === 'delete' ? 'alert' : undefined}>
                       <Alert.Indicator />
                       <Alert.Content>
                         <Alert.Description id={refusalId}>
