@@ -110,7 +110,7 @@ Zum Abschalten entfernen Sie die Zeile oder setzen sie auf `false`.
 
 Starten Sie Attraccess nach jeder Erneuerung des Zertifikats neu: Es liest die Dateien nur beim Start.
 
-Startet Attraccess nicht, nennen die letzten Zeilen von `docker compose logs attraccess` die Variable, die Datei und das Problem.
+Startet Attraccess nicht, nennt `docker compose logs attraccess` die Variable und das Problem. Suchen Sie die letzte Zeile, die `Error:` enthält.
 
 ## Siehe auch
 

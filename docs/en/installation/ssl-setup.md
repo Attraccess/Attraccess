@@ -110,7 +110,7 @@ To switch it off, remove the line or set it to `false`.
 
 Restart Attraccess after every renewal of the certificate: it reads the files only at the start.
 
-If Attraccess does not start, the last lines of `docker compose logs attraccess` name the variable, the file and the problem.
+If Attraccess does not start, `docker compose logs attraccess` names the variable and the problem. Look for the last line that contains `Error:`.
 
 ## See Also
 
