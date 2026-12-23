@@ -34,6 +34,7 @@
         "default",
         "^production",
         "{workspaceRoot}/apps/attractap/firmware/tools/check-version*.mjs",
+        "{workspaceRoot}/tools/config-ui/entrypoint.sh",
         "{workspaceRoot}/package.json",
         "{workspaceRoot}/pnpm-lock.yaml",
         "{workspaceRoot}/apps/frontend/public/logo.png",
@@ -93,7 +94,7 @@
       "options": {
         "command": "node scripts/checks/check-balena-compose.mjs"
       },
-      "inputs": ["default", "{workspaceRoot}/pnpm-lock.yaml"],
+      "inputs": ["default", "{workspaceRoot}/pnpm-lock.yaml", "{workspaceRoot}/tools/config-ui/entrypoint.sh"],
       "outputs": []
     },
     "check-matter-compose": {
