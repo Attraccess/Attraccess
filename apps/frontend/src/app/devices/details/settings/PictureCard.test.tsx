@@ -109,4 +109,10 @@ describe('PictureCard', () => {
     rerender(card(pictureOf(['product'])));
     await vi.waitFor(() => expect(screen.getByRole('button', { name: 'picture.upload' })).toHaveFocus());
   });
+
+  it('leaves the focus alone when the own picture was removed elsewhere', () => {
+    const { rerender } = show('upload');
+    rerender(card(pictureOf([])));
+    expect(document.body).toHaveFocus();
+  });
 });

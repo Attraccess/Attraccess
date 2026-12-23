@@ -11,7 +11,7 @@ const pending: DevicePictureDto = { provider: 'mqtt', product: 'ZNCZ02LM', logo:
 const fetched: DevicePictureDto = {
   ...pending,
   pending: false,
-  images: [{ source: 'product', url: '/cdn/product.webp' }],
+  images: [{ source: 'product' as DevicePictureDto['images'][number]['source'], url: '/cdn/product.webp' }],
 };
 const get = vi.fn<typeof fetch>();
 client.setConfig({ baseUrl: 'http://attraccess', fetch: get });
@@ -61,6 +61,10 @@ it.each([
   await pass(60);
   expect(get.mock.calls.length - first).toBeLessThanOrEqual(4);
   expect(get.mock.calls.length).toBeGreaterThan(first);
+  await pass(20 * 60);
+  const last = get.mock.calls.length;
+  await pass(20 * 60);
+  expect(get).toHaveBeenCalledTimes(last);
 });
 
 it('asks nothing for a picture that is there', async () => {

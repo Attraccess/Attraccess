@@ -44,10 +44,11 @@ export function PictureCard({ device, picture: known }: Readonly<PictureCardProp
   const isOwn = picture.images[0]?.source === 'upload';
 
   // "Remove" goes away with the picture: keyboard focus that was on it stays in the card (see also `FocusAfterClose`).
-  const wasOwn = useRef(isOwn);
+  const isRemovedHere = useRef(false);
   useLayoutEffect(() => {
-    if (wasOwn.current && !isOwn && document.activeElement === document.body) uploadButton.current?.focus();
-    wasOwn.current = isOwn;
+    if (isOwn || !isRemovedHere.current) return;
+    isRemovedHere.current = false;
+    if (document.activeElement === document.body) uploadButton.current?.focus();
   }, [isOwn]);
 
   /** The server names a refused file only by an error class, so the reason is told by the status. */
@@ -76,6 +77,7 @@ export function PictureCard({ device, picture: known }: Readonly<PictureCardProp
   const removeOwn = async () => {
     try {
       await remove.mutateAsync({ path });
+      isRemovedHere.current = true;
       toast.success({ title: t('picture.removed') });
       void refresh();
     } catch (error) {

@@ -2,6 +2,8 @@ import { useDevicesGetPicture, type DevicePictureDto } from '@attraccess/react-q
 
 const FIRST_ASK_MS = 2_000;
 const LAST_ASK_MS = 15_000;
+/** After about ten minutes nobody is fetching it any more, as when the server was restarted meanwhile. */
+const MOST_ASKS = 45;
 
 /** Every time a little later: most pictures are there at once, but a site that does not answer can take minutes. */
 const askAgainIn = (asked: number) => Math.min(FIRST_ASK_MS * 1.25 ** asked, LAST_ASK_MS);
@@ -23,8 +25,10 @@ export function useAwaitedPicture(picture: DevicePictureDto | undefined): Device
     undefined,
     {
       enabled: isAwaited,
-      refetchInterval: ({ state }) =>
-        state.data?.pending === false ? false : askAgainIn(state.dataUpdateCount + state.errorUpdateCount),
+      refetchInterval: ({ state }) => {
+        const asked = state.dataUpdateCount + state.errorUpdateCount;
+        return state.data?.pending === false || asked >= MOST_ASKS ? false : askAgainIn(asked);
+      },
     },
   );
   return isAwaited ? (data ?? picture) : picture;
