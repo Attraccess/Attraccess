@@ -130,6 +130,14 @@ describe('ServerAccessCard', () => {
     expect(state.save).toHaveBeenCalledWith({ body: { server: { sessionCookieMaxAgeMs: 30 * DAY } } });
   });
 
+  it('saves another change while a lifetime from an earlier version is outside the limits', async () => {
+    (state.settings as { server: { sessionCookieMaxAgeMs: number } }).server.sessionCookieMaxAgeMs = 1000;
+    render(<Harness />);
+    await userEvent.type(proxies(), '1');
+    await userEvent.click(saveButton());
+    expect(state.save).toHaveBeenCalledWith({ body: { server: { trustProxy: '1' } } });
+  });
+
   it('checks the MCP clients before saving them', async () => {
     render(<Harness />);
     fireEvent.change(clients(), { target: { value: '{' } });

@@ -51,10 +51,12 @@ export function useServerAccessDrafts(): ServerAccessDrafts {
   const shown = saved && ({ ...saved, ...draft } as ServerSettingsDto);
   const changes = changedServerSettings(saved, draft);
   const isDirty = Object.keys(changes).length > 0;
-  const isTrustProxyInvalid = !isValidTrustProxy(shown?.trustProxy ?? '');
+  // Only edited values: one copied from an earlier version may lie outside the limits and must not block other changes.
+  const isTrustProxyInvalid = !isValidTrustProxy(changes.trustProxy ?? '');
   const isCookieAgeInvalid =
-    shown !== undefined && !isWithinLimits('sessionCookieMaxAgeMs', shown.sessionCookieMaxAgeMs);
-  const mcpProblem = mcpClientsProblem(shown?.mcpOauthClients ?? '');
+    changes.sessionCookieMaxAgeMs !== undefined &&
+    !isWithinLimits('sessionCookieMaxAgeMs', changes.sessionCookieMaxAgeMs);
+  const mcpProblem = mcpClientsProblem(changes.mcpOauthClients ?? '');
 
   const discard = () => {
     setDraft({});

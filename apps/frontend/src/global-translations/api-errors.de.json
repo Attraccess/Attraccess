@@ -256,8 +256,8 @@
     "description": "Dieser Benutzer hat noch aktive Nutzungssitzungen. Beenden Sie diese, bevor das Konto gelöscht wird."
   },
   "This website is not approved to make changes": {
-    "title": "Website nicht freigegeben",
-    "description": "Änderungen von dieser Website werden abgelehnt. Öffnen Sie Attraccess über die übliche Adresse. Falls Sie das schon tun, bitten Sie eine Administratorin oder einen Administrator, die freigegebenen Websites unter Einstellungen → Sicherheit zu prüfen."
+    "title": "Website nicht zugelassen",
+    "description": "Änderungen von dieser Website werden abgelehnt. Öffnen Sie Attraccess über die übliche Adresse. Falls Sie das schon tun, bitten Sie eine Administratorin oder einen Administrator, die zugelassenen Websites unter Einstellungen → Sicherheit zu prüfen."
   },
   "READER_OFFLINE": {
     "title": "Reader nicht verbunden",

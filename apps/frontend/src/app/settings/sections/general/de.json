@@ -1,6 +1,6 @@
 {
   "title": "Allgemein",
-  "description": "Die URLs, unter denen diese Instanz erreichbar ist, Bild-Uploads, ihre Lizenzschlüssel und die Verbindung zum Lizenzserver sowie wer die Maschinenliste und wer die Ressourcennutzung sehen darf.",
+  "description": "Die URLs, unter denen diese Instanz erreichbar ist, Bild-Uploads, ihre Lizenzschlüssel und die Verbindung zum Lizenzserver sowie wer die Maschinenliste und wer die Ressourcennutzung sehen darf. Änderungen gelten ohne Neustart; weitere Server-Instanzen übernehmen sie innerhalb von etwa einer Minute.",
   "loading": "Einstellungen werden geladen...",
   "inputs": {
     "url": {
@@ -20,7 +20,7 @@
     },
     "frontendUrl": {
       "label": "Separate Adresse der Weboberfläche",
-      "description": "Nur nötig, wenn die Weboberfläche unter einer anderen Adresse als der Anwendungs-URL ausgeliefert wird. Lassen Sie das Feld sonst leer. Änderungen auf dieser Seite gelten ohne Neustart; weitere Server-Instanzen übernehmen sie innerhalb von etwa einer Minute.",
+      "description": "Nur nötig, wenn die Weboberfläche unter einer anderen Adresse als der Anwendungs-URL ausgeliefert wird. Lassen Sie das Feld sonst leer.",
       "errors": {
         "invalid": "Geben Sie eine vollständige URL an, inklusive http:// oder https://."
       }

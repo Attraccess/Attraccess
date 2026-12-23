@@ -23,7 +23,7 @@ General settings for the Attraccess instance:
 | **Application URL**         | The URL where users access Attraccess. Email links are built from it.                                                                                                                                                                                                                                   |
 | **Public Internet URL**     | Public URL for external callbacks, such as payment providers. Only needed if it differs from the application URL.                                                                                                                                                                                       |
 | **License keys**            | Your Attraccess license keys. See [License keys](#license-keys).                                                                                                                                                                                                                                        |
-| **License server**          | The connection that brings licenses to this instance, and the telemetry note. See [License server](#license-server).                                                                                                                                                                                    |
+| **License server**          | Whether this instance connects to the license server and sends telemetry, and the state of the connection. See [License server](#license-server).                                                                                                                                                       |
 | **Default system language** | German or English as the fallback for translated content. A supported user preference or browser language takes precedence. Attractap uses the cardholder’s supported language during a session and the system fallback otherwise. Selected during first-time setup; administrators can change it here. |
 
 > [!TIP]
@@ -63,7 +63,7 @@ A key that becomes invalid or expires grants nothing and is marked in the list; 
 
 ### License server
 
-Next to the keys, the **License server** card shows the connection (**Registering**, **Connected**, **Connected, checking hourly** or **Unreachable**), the time of the last sync, the instance ID, the version of the key list and the last error, if any. **Sync now** (with the same permission) asks the server immediately. Here you also switch the connection to the license server and the daily telemetry report on and off. The card links to [what is sent and how to opt out](installation/license-server.md). Everything keeps working while the server is unreachable.
+Next to the keys, the **License server** card shows the connection (**Registering**, **Connected**, **Connected, checking hourly** or **Unreachable**), the time of the last sync, the instance ID, the version of the key list and the last error, if any. **Sync now** (with the same permission) asks the server immediately. Two switches above the card turn the connection (**Connect to the license server**) and the daily report (**Send telemetry**) on and off, with a link to [what is sent and how to opt out](installation/license-server.md). Everything keeps working while the server is unreachable.
 
 ## Machine List Visibility
 

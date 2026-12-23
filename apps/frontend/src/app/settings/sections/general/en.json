@@ -1,6 +1,6 @@
 {
   "title": "General",
-  "description": "The URLs this instance is reached at, image uploads, its license keys and license server connection, who can see the machine list, and who can see resource activity.",
+  "description": "The URLs this instance is reached at, image uploads, its license keys and license server connection, who can see the machine list, and who can see resource activity. Changes apply without a restart; other server instances follow within about a minute.",
   "loading": "Loading settings...",
   "inputs": {
     "url": {
@@ -20,7 +20,7 @@
     },
     "frontendUrl": {
       "label": "Separate frontend address",
-      "description": "Only needed when the web interface is served from a different address than the application URL. Leave empty otherwise. Changes on this page apply without a restart; other server instances follow within about a minute.",
+      "description": "Only needed when the web interface is served from a different address than the application URL. Leave empty otherwise.",
       "errors": {
         "invalid": "Enter a full URL, including http:// or https://."
       }

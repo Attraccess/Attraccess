@@ -60,11 +60,12 @@ export function ServerAccessCard({ drafts }: Readonly<ServerAccessCardProps>) {
           </div>
         </SettingsRow>
 
-        <SettingsRow stacked label={t('trustProxy.label')} hint={t('trustProxy.hint')}>
+        <SettingsRow stacked hintId="trust-proxy-hint" label={t('trustProxy.label')} hint={t('trustProxy.hint')}>
           <div className="flex w-full flex-col gap-2">
             <TextField
               fullWidth
               aria-label={t('trustProxy.label')}
+              aria-describedby="trust-proxy-hint"
               value={shown.trustProxy}
               maxLength={4096}
               isDisabled={isSaving}
@@ -91,10 +92,11 @@ export function ServerAccessCard({ drafts }: Readonly<ServerAccessCardProps>) {
           }
         />
 
-        <SettingsRow stacked label={t('mcpClients.label')} hint={t('mcpClients.hint')}>
+        <SettingsRow stacked hintId="mcp-clients-hint" label={t('mcpClients.label')} hint={t('mcpClients.hint')}>
           <TextField
             fullWidth
             aria-label={t('mcpClients.label')}
+            aria-describedby="mcp-clients-hint"
             value={shown.mcpOauthClients}
             maxLength={65536}
             isDisabled={isSaving}

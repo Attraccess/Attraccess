@@ -6,6 +6,7 @@ import {
   NumberFieldIncrementButton,
   NumberFieldInput,
 } from '@heroui/react';
+import { useId } from 'react';
 import { SettingsRow } from './SettingsRow';
 
 interface SettingsNumberRowProps {
@@ -30,10 +31,12 @@ export function SettingsNumberRow({
   isDisabled,
   onChange,
 }: Readonly<SettingsNumberRowProps>) {
+  const hintId = useId();
   return (
-    <SettingsRow label={label} hint={hint}>
+    <SettingsRow label={label} hint={hint} hintId={hintId}>
       <NumberField
         aria-label={label}
+        aria-describedby={hintId}
         value={value}
         minValue={0}
         maxValue={maxValue}

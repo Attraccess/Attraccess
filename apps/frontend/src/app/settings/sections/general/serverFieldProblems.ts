@@ -4,12 +4,16 @@ import { isHttpUrl } from '../../../../utils/isHttpUrl';
 
 export type ServerField = 'frontendUrl' | 'maxFileSizeBytes' | 'imageCacheMaxAgeDays';
 
-/** The server fields of Settings → General the API would refuse. */
-export function serverFieldProblems(server: Pick<ServerSettingsDto, ServerField>): ServerField[] {
+/**
+ * The edited server fields of Settings → General the API would refuse. Only those: a value copied from an earlier version
+ * may lie outside the limits and must not block other changes.
+ */
+export function serverFieldProblems(changes: Partial<Pick<ServerSettingsDto, ServerField>>): ServerField[] {
   const problems: ServerField[] = [];
-  if (server.frontendUrl && !isHttpUrl(server.frontendUrl)) problems.push('frontendUrl');
+  if (changes.frontendUrl && !isHttpUrl(changes.frontendUrl)) problems.push('frontendUrl');
   for (const key of ['maxFileSizeBytes', 'imageCacheMaxAgeDays'] as const) {
-    if (!isWithinLimits(key, server[key])) problems.push(key);
+    const value = changes[key];
+    if (value !== undefined && !isWithinLimits(key, value)) problems.push(key);
   }
   return problems;
 }

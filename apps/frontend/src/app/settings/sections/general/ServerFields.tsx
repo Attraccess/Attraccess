@@ -25,11 +25,17 @@ export function ServerFields({ saved, draft, problems, isDisabled, onChange }: R
   const error = (field: ServerField) => (problems.includes(field) ? t(`inputs.${field}.errors.invalid`) : null);
   return (
     <>
-      <SettingsRow stacked label={t('inputs.frontendUrl.label')} hint={t('inputs.frontendUrl.description')}>
+      <SettingsRow
+        stacked
+        hintId="frontend-url-hint"
+        label={t('inputs.frontendUrl.label')}
+        hint={t('inputs.frontendUrl.description')}
+      >
         <TextField
           isDisabled={isDisabled}
           className="w-full"
           aria-label={t('inputs.frontendUrl.label')}
+          aria-describedby="frontend-url-hint"
           value={frontendUrl ?? ''}
           isInvalid={problems.includes('frontendUrl')}
           onChange={(next) => onChange({ frontendUrl: next })}

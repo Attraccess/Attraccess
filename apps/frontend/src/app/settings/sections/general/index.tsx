@@ -157,7 +157,7 @@ export function GeneralSection() {
   const savedServer = settings?.server;
   const serverChanges = changedServerSettings(savedServer, withTrimmedFrontendUrl(serverDraft));
   const isServerDirty = Object.keys(serverChanges).length > 0;
-  const serverProblems = savedServer ? serverFieldProblems({ ...savedServer, ...serverChanges }) : [];
+  const serverProblems = serverFieldProblems(serverChanges);
   const changeServer = (change: UpdateServerSettingsDto) => setServerDraft((current) => ({ ...current, ...change }));
   const isDirty = isAppDirty || isServerDirty || isVisibilityDirty;
 

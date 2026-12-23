@@ -1,3 +1,4 @@
+import { useId } from 'react';
 import { Link } from '@heroui/react';
 import { LabeledSwitch, useTranslations } from '@attraccess/plugins-frontend-ui';
 import type { UpdateServerSettingsDto } from '@attraccess/react-query-client';
@@ -23,11 +24,13 @@ export function LicenseServerSwitches({
   onChange,
 }: Readonly<LicenseServerSwitchesProps>) {
   const { t } = useTranslations({ en, de });
+  const hintId = useId();
   return (
     <>
-      <SettingsRow label={t('licenseServer.label')} hint={t('licenseServer.hint')}>
+      <SettingsRow label={t('licenseServer.label')} hint={t('licenseServer.hint')} hintId={`${hintId}-connect`}>
         <LabeledSwitch
           aria-label={t('licenseServer.label')}
+          aria-describedby={`${hintId}-connect`}
           isSelected={licenseServerEnabled}
           isDisabled={isDisabled}
           onChange={(next) => onChange({ licenseServerEnabled: next })}
@@ -35,6 +38,7 @@ export function LicenseServerSwitches({
       </SettingsRow>
       <SettingsRow
         label={t('telemetry.label')}
+        hintId={`${hintId}-telemetry`}
         hint={
           <>
             {t('telemetry.hint')}{' '}
@@ -47,6 +51,7 @@ export function LicenseServerSwitches({
       >
         <LabeledSwitch
           aria-label={t('telemetry.label')}
+          aria-describedby={`${hintId}-telemetry`}
           isSelected={licenseServerEnabled && telemetryEnabled}
           isDisabled={isDisabled || !licenseServerEnabled}
           onChange={(next) => onChange({ telemetryEnabled: next })}

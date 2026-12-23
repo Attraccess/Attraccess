@@ -164,4 +164,12 @@ describe('GeneralSection: server settings', () => {
       expect(field).toBeDisabled();
     }
   });
+
+  it('saves another change while a value from an earlier version is outside the limits', async () => {
+    state.server.maxFileSizeBytes = 200 * MB;
+    render(<GeneralSection />);
+    await userEvent.click(telemetry());
+    await save();
+    expect(state.save).toHaveBeenCalledWith({ body: { server: { telemetryEnabled: false } } });
+  });
 });
