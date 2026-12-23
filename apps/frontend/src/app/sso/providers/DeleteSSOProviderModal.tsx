@@ -118,10 +118,10 @@ export function DeleteSSOProviderModal({ provider, onClose }: Readonly<Props>) {
                   <Alert.Indicator />
                   <Alert.Content>
                     <Alert.Description>{t('deleteModal.loadFailed')}</Alert.Description>
+                    <Button size="sm" variant="secondary" onPress={() => impact.refetch()} className="mt-2">
+                      {t('deleteModal.retry')}
+                    </Button>
                   </Alert.Content>
-                  <Button size="sm" variant="secondary" onPress={() => impact.refetch()}>
-                    {t('deleteModal.retry')}
-                  </Button>
                 </Alert>
               ) : null}
 
