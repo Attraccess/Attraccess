@@ -157,7 +157,7 @@ int main(int argc, char **argv)
                 FirmwareI18n::refreshTree(guard.root, english ? "de" : "en");
                 FirmwareI18n::refreshTree(guard.root, language);
                 auto *prompt = requireObject(guard.root, &lv_label_class,
-                                            english ? "Hold card to reader..." : "Karte ans Lesegerät halten...");
+                                            english ? "Hold card to Attractap..." : "Karte an den Attractap halten...");
                 renderer.capture(english ? "demo-scan-cancel-english" : "demo-scan-cancel-german");
                 auto *cancel = lv_obj_get_parent(requireObject(lv_obj_get_parent(prompt), &lv_label_class,
                                                              english ? "Cancel" : "Abbrechen"));
@@ -165,7 +165,7 @@ int main(int argc, char **argv)
                 expect(!demo.isWaitingForCard() && scansCancelled == cancelled + 1,
                        "Cancel closes the scan and invokes the production NFC cancellation callback once");
                 expect(findObject(guard.root, &lv_label_class,
-                                  english ? "Hold card to reader..." : "Karte ans Lesegerät halten...") == nullptr,
+                                  english ? "Hold card to Attractap..." : "Karte an den Attractap halten...") == nullptr,
                        "Cancelled scan overlay is removed and Add card is reachable again");
             }
             // Production role-picker callback receives a supplied UID.
@@ -232,10 +232,10 @@ int main(int argc, char **argv)
             EnrollmentScreen card;
             card.init();
             ScreenGuard screen(card.getScreen(), &card);
-            requireObject(screen.root, &lv_label_class, "Karte an den Leser halten");
+            requireObject(screen.root, &lv_label_class, "Karte an den Attractap halten");
             Fixtures::activeLanguage = "en";
             card.loop();
-            requireObject(screen.root, &lv_label_class, "Hold card to reader");
+            requireObject(screen.root, &lv_label_class, "Hold card to Attractap");
             requireObject(screen.root, &lv_label_class, "Register new card");
             renderer.capture("enrollment-english-waiting");
             card.setStatus(EnrollmentScreen::STATUS_WRITING);

@@ -21,7 +21,7 @@ void testPendingApproval(SdlDisplay &display, const std::filesystem::path &scree
     show();
     assert(lv_screen_active() == screen.getScreen());
     assert(findLabel(lv_screen_active(), "K7P-3Q"));
-    assert(findLabel(lv_screen_active(), "Dieses Lesegerät in Attraccess freigeben"));
+    assert(findLabel(lv_screen_active(), "Diesen Attractap in Attraccess freigeben"));
     assert(screen.isQrVisible());
     lv_obj_t *qr = screen.getQrCode();
     screenshot(screenshots, "pairing-pending-approval.png");
