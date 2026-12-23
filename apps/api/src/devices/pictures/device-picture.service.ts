@@ -2,7 +2,7 @@
 // is not stored yet is fetched in the background, one instance at a time, and kept.
 import { MQTT_DEVICE_PROVIDER } from '@attraccess/application-models';
 import type { DevicePictureKind, DeviceProvider } from '@attraccess/plugins-backend-sdk';
-import { Inject, Injectable, Logger } from '@nestjs/common';
+import { Inject, Injectable, Logger, type OnApplicationBootstrap } from '@nestjs/common';
 import { limitConcurrency } from '../../common/images/uploaded-image';
 import { FileStorageService } from '../../common/services/file-storage.service';
 import type { FileUpload } from '../../common/types/file-upload.types';
@@ -38,7 +38,8 @@ export const PICTURE_MAX_BYTES = 5 * 1024 * 1024;
 /** How long a provider may take to hand over one picture. */
 export const PICTURE_TIMEOUT_MS = 30_000;
 const CLAIM_MS = 2 * PICTURE_TIMEOUT_MS;
-const PER_PROVIDER = 2;
+/** Logos have slots of their own: those Attraccess ships must not queue behind downloads that hang. */
+const PER_PROVIDER_AND_KIND = 2;
 const HOUR = 60 * 60 * 1000;
 const WEEK = 7 * 24 * HOUR;
 
@@ -69,7 +70,7 @@ const idOf = ({ provider, kind, key }: PictureKey) => JSON.stringify([provider, 
 const deviceIdOf = ({ provider, deviceId }: UploadKey) => JSON.stringify([provider, deviceId]);
 
 @Injectable()
-export class DevicePictureService {
+export class DevicePictureService implements OnApplicationBootstrap {
   private readonly logger = new Logger(DevicePictureService.name);
   private readonly limits = new Map<string, ReturnType<typeof limitConcurrency>>();
   private readonly fetching = new Map<string, Promise<void>>();
@@ -80,6 +81,18 @@ export class DevicePictureService {
     @Inject(DEVICE_PICTURE_STORE) private readonly store: DevicePictureStore,
     @Inject(PICTURE_DOWNLOADS) private readonly downloads: PictureDownloads,
   ) {}
+
+  onApplicationBootstrap(): void {
+    // Not awaited: it must not hold up the start.
+    void this.forgetLost().catch((error) => this.logger.warn(`Stored pictures could not be checked: ${error}`));
+  }
+
+  /** Forgets the pictures whose file is gone, as after a restore of the database alone, so they are fetched again. */
+  async forgetLost(): Promise<void> {
+    for (const { filename, ...key } of await this.store.stored()) {
+      if (!(await this.files.exists(SHARED_DIRECTORY, filename))) await this.store.forget(key, filename);
+    }
+  }
 
   /**
    * The pictures of each subject, in the order given. `fetch`: ask the providers, in the background, for what is
@@ -166,8 +179,9 @@ export class DevicePictureService {
     const id = idOf(key);
     if (this.fetching.has(id)) return;
     // Each provider has slots of its own: one that hangs holds up only itself.
-    const limit = this.limits.get(key.provider) ?? limitConcurrency(PER_PROVIDER);
-    this.limits.set(key.provider, limit);
+    const slots = JSON.stringify([key.provider, key.kind]);
+    const limit = this.limits.get(slots) ?? limitConcurrency(PER_PROVIDER_AND_KIND);
+    this.limits.set(slots, limit);
     const work = limit(() => this.fetch(key, registered))
       .catch((error) => this.logger.warn(`The ${key.kind} picture of "${key.provider}" could not be stored: ${error}`))
       .finally(() => this.fetching.delete(id));
@@ -196,7 +210,10 @@ export class DevicePictureService {
       const retryAt = new Date(Date.now() + retryAfter(failures));
       answer = { status: 'error', filename: held.filename, version, failures, retryAt };
     }
-    await this.store.answer(key, answer);
+    await this.store.answer(key, answer).catch(async (error) => {
+      if (answer.filename && answer.filename !== held.filename) await this.discard(SHARED_DIRECTORY, answer.filename);
+      throw error;
+    });
     if (held.filename && held.filename !== answer.filename) await this.discard(SHARED_DIRECTORY, held.filename);
   }
 

@@ -1,5 +1,5 @@
 // The picture service of a test: an in-memory store and real files in a temporary directory.
-import { mkdtempSync } from 'node:fs';
+import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import type { ConfigService } from '@nestjs/config';
@@ -51,6 +51,20 @@ export class FakeDevicePictureStore implements DevicePictureStore {
     if (row) Object.assign(row, answer, { claimedUntil: null });
   }
 
+  async stored(): Promise<(PictureKey & { filename: string })[]> {
+    return [...this.rows.values()].flatMap(({ provider, kind, key, filename }) =>
+      filename ? [{ provider, kind, key, filename }] : [],
+    );
+  }
+
+  async forget(key: PictureKey, filename: string): Promise<void> {
+    if (this.rows.get(idOf(key))?.filename === filename) this.rows.delete(idOf(key));
+  }
+
+  async uploadsOf(provider: string): Promise<PictureUpload[]> {
+    return [...this.uploaded.values()].filter((upload) => upload.provider === provider);
+  }
+
   async uploads(keys: readonly UploadKey[]): Promise<PictureUpload[]> {
     return keys.flatMap((key) => this.uploaded.get(deviceIdOf(key)) ?? []);
   }
@@ -68,8 +82,12 @@ export class FakeDevicePictureStore implements DevicePictureStore {
   }
 }
 
+const roots: string[] = [];
+afterAll(() => roots.splice(0).forEach((root) => rmSync(root, { recursive: true, force: true })));
+
 export function testPictures(registry: DeviceProviderRegistry) {
   const root = mkdtempSync(join(tmpdir(), 'device-pictures-'));
+  roots.push(root);
   const storage = {
     cdn: { root, serveRoot: '/cdn' },
     maxFileSize: 1024 * 1024,

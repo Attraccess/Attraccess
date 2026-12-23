@@ -1,9 +1,11 @@
 import type { DevicePictureRequest, DeviceProvider } from '@attraccess/plugins-backend-sdk';
-import { readdirSync } from 'node:fs';
+import { readdirSync, rmSync } from 'node:fs';
 import { join } from 'node:path';
 import sharp from 'sharp';
 import { DeviceProviderRegistry } from '../provider-registry.service';
+import { PICTURE_TIMEOUT_MS } from './device-picture.service';
 import { testPictures } from './device-picture.test-fixture';
+import { DeviceUploadCleanupService } from './device-upload-cleanup.service';
 
 const HOUR = 60 * 60 * 1000;
 
@@ -77,12 +79,48 @@ describe('DevicePictureService', () => {
 
   it('does not wait for a provider that never answers, and shows the logo of another meanwhile', async () => {
     register('shop');
-    answer = ({ kind }) => (kind === 'logo' ? Promise.resolve(png) : new Promise(() => undefined));
+    // Three products hang, more than are asked for at once: the logo does not queue behind them.
+    let finish: () => void = () => undefined;
+    const hanging = new Promise<null>((resolve) => (finish = () => resolve(null)));
+    answer = ({ kind }) => (kind === 'logo' ? Promise.resolve(png) : hanging);
+    await pictures.service.views(['a', 'b', 'c'].map((product) => device({ picture: { product } })));
     await look();
-    await new Promise((resolve) => setTimeout(resolve, 200));
+    for (const end = Date.now() + 4_000; sources(await look()).length === 0 && Date.now() < end;)
+      await new Promise((resolve) => setTimeout(resolve, 20));
     const view = await look();
     expect(sources(view)).toEqual(['logo']);
     expect(view.pending).toBe(true);
+    finish();
+    await pictures.service.settled();
+  });
+
+  it('gives up on a provider that never answers and tells it so', async () => {
+    register('shop');
+    jest.useFakeTimers({ doNotFake: ['setImmediate', 'nextTick'] });
+    let given: AbortSignal | undefined;
+    answer = ({ signal }) => {
+      given = signal;
+      return new Promise(() => undefined);
+    };
+    await look(device({ picture: { product: 'saw' } }));
+    await jest.advanceTimersByTimeAsync(PICTURE_TIMEOUT_MS);
+    await pictures.service.settled();
+    expect(given?.aborted).toBe(true);
+    expect([...pictures.store.rows.values()]).toMatchObject([{ status: 'error', failures: 1, claimedUntil: null }]);
+  });
+
+  it('waits longer after every failure, at most a week', async () => {
+    register('shop');
+    answer = async () => Promise.reject(new Error('offline'));
+    const subject = device({ picture: { product: 'saw' } });
+    const hours: number[] = [];
+    for (let failure = 0; failure < 9; failure++) {
+      await lookAgain(subject);
+      const [row] = pictures.store.rows.values();
+      hours.push(Math.round(((row.retryAt?.getTime() ?? 0) - Date.now()) / HOUR));
+      row.retryAt = new Date(Date.now() - 1);
+    }
+    expect(hours).toEqual([1, 2, 4, 8, 16, 32, 64, 128, 168]);
   });
 
   it.each([
@@ -121,6 +159,43 @@ describe('DevicePictureService', () => {
     expect(asked).toHaveLength(4);
   });
 
+  it('replaces the picture by the one of a new version and deletes the old file', async () => {
+    const registration = register('shop');
+    const before = await lookAgain();
+    registration.unregister();
+    register('shop', '2.0.0');
+    const after = await lookAgain();
+    expect(sources(after)).toEqual(['product', 'logo']);
+    expect(after.images).not.toEqual(before.images);
+    expect(readdirSync(join(pictures.root, 'device-pictures', 'shared'))).toHaveLength(2);
+  });
+
+  it('fetches a picture again whose file is gone, once that was noticed at a start', async () => {
+    register('shop');
+    const before = await lookAgain();
+    await pictures.service.forgetLost();
+    expect((await look()).images).toEqual(before.images);
+    rmSync(join(pictures.root, 'device-pictures', 'shared', before.images[1].url.split('/').at(-1) as string));
+    await pictures.service.forgetLost();
+    expect(sources(await look())).toEqual(['product']);
+    expect(sources(await lookAgain())).toEqual(['product', 'logo']);
+    expect(asked.sort()).toEqual(['shop:logo:acme', 'shop:logo:acme', 'shop:product:saw']);
+  });
+
+  it('does not start a download that waited while the setting was turned off', async () => {
+    register('mqtt', '');
+    const subject = { provider: 'mqtt', deviceId: '1', picture: { product: 'ZNCZ02LM' } };
+    const claim = pictures.store.claim.bind(pictures.store);
+    jest.spyOn(pictures.store, 'claim').mockImplementation((...given) => {
+      pictures.downloads.allowed = false;
+      return claim(...given);
+    });
+    await look(subject as never);
+    await pictures.service.settled();
+    expect(asked).toEqual([]);
+    expect([...pictures.store.rows.values()]).toMatchObject([{ status: 'pending', claimedUntil: null }]);
+  });
+
   it('downloads nothing while the setting is off, and keeps what it has', async () => {
     register('mqtt', '');
     const subject = { provider: 'mqtt', deviceId: '1', picture: { product: 'ZNCZ02LM', logo: 'zigbee2mqtt' } };
@@ -145,6 +220,52 @@ describe('DevicePictureService', () => {
     expect(await pictures.service.removeUpload(device())).toBe(false);
     expect(readdirSync(join(pictures.root, 'device-pictures', 'uploads'))).toHaveLength(0);
     expect(sources(await look())).toEqual(['product', 'logo']);
+  });
+
+  describe('uploads of devices that were deleted elsewhere', () => {
+    let describeDevice: () => Promise<unknown>;
+    let registration: ReturnType<DeviceProviderRegistry['register']>;
+    let cleanup: DeviceUploadCleanupService;
+    const left = async () => (await pictures.store.uploadsOf('shop')).length;
+
+    beforeEach(async () => {
+      jest.useFakeTimers({ doNotFake: ['setImmediate', 'nextTick'] });
+      registration = registry.register('shop', { describe: () => describeDevice() } as unknown as DeviceProvider);
+      registration.setReady(true);
+      cleanup = new DeviceUploadCleanupService(registry, pictures.service, pictures.store);
+      cleanup.onModuleInit();
+      await pictures.store.saveUpload({ provider: 'shop', deviceId: '1', filename: 'own.webp' });
+      await pictures.store.saveUpload({ provider: 'other', deviceId: '1', filename: 'other.webp' });
+    });
+    afterEach(() => cleanup.onModuleDestroy());
+
+    it('are deleted after the provider told a change and says the device is gone', async () => {
+      describeDevice = async () => null;
+      registration.changed();
+      registration.changed();
+      await jest.advanceTimersByTimeAsync(59_000);
+      expect(await left()).toBe(1);
+      await jest.advanceTimersByTimeAsync(1_000);
+      expect(await left()).toBe(0);
+      expect(await pictures.store.uploadsOf('other')).toHaveLength(1);
+    });
+
+    it.each([
+      [
+        'has the device',
+        async () => ({ id: '1', name: 'Saw', parts: [], health: { state: 'reachable' } }),
+        () => undefined,
+      ],
+      ['cannot say', async () => Promise.reject(new Error('offline')), () => undefined],
+      ['is not ready', async () => null, () => registration.setReady(false)],
+      ['is gone, like a disabled plugin', async () => null, () => registration.unregister()],
+    ])('stay while the provider %s', async (_name, answered, before) => {
+      describeDevice = answered;
+      registration.changed();
+      before();
+      await jest.advanceTimersByTimeAsync(120_000);
+      expect(await left()).toBe(1);
+    });
   });
 
   it('ignores names it cannot use, and a provider without pictures', async () => {

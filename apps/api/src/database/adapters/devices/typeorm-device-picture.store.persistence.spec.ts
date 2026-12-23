@@ -51,6 +51,25 @@ describe('TypeOrmDevicePictureStore on real PostgreSQL', () => {
     expect(await store.entries([])).toEqual([]);
   });
 
+  it('forgets a picture only while it has the file that is gone', async () => {
+    await store.claim(plug, at(0), at(60));
+    await store.claim(logo, at(0), at(60));
+    await store.answer(plug, { status: 'ok', filename: 'a.webp', version: '', failures: 0, retryAt: null });
+    expect(await store.stored()).toEqual([{ ...plug, filename: 'a.webp' }]);
+    await store.forget(plug, 'older.webp');
+    expect(await store.entries([plug])).toHaveLength(1);
+    await store.forget(plug, 'a.webp');
+    expect(await store.entries([plug])).toEqual([]);
+  });
+
+  it('takes two first uploads for one device at the same time', async () => {
+    const device = { provider: 'http', deviceId: 'a' };
+    const names = ['first.webp', 'second.webp'];
+    const replaced = await Promise.all(names.map((filename) => store.saveUpload({ ...device, filename })));
+    const [kept] = await store.uploadsOf('http');
+    expect(replaced.filter(Boolean)).toEqual(names.filter((name) => name !== kept.filename));
+  });
+
   it('keeps one upload per device and says which file it replaced or removed', async () => {
     const device = { provider: 'http', deviceId: 'a' };
     const other = { provider: 'http', deviceId: 'b' };

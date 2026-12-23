@@ -1,7 +1,7 @@
 import { DevicePicture, DevicePictureUpload } from '@attraccess/database-entities';
 import { Injectable } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
-import type { Repository } from 'typeorm';
+import { IsNull, Not, type Repository } from 'typeorm';
 import type {
   DevicePictureStore,
   PictureAnswer,
@@ -42,6 +42,22 @@ export class TypeOrmDevicePictureStore implements DevicePictureStore {
     await this.pictures.update({ provider, kind, key }, { ...answer, claimedUntil: null });
   }
 
+  async stored(): Promise<(PictureKey & { filename: string })[]> {
+    const rows = await this.pictures.find({
+      select: { provider: true, kind: true, key: true, filename: true },
+      where: { filename: Not(IsNull()) },
+    });
+    return rows.map(({ provider, kind, key, filename }) => ({ provider, kind, key, filename: filename as string }));
+  }
+
+  async forget({ provider, kind, key }: PictureKey, filename: string): Promise<void> {
+    await this.pictures.delete({ provider, kind, key, filename });
+  }
+
+  async uploadsOf(provider: string): Promise<PictureUpload[]> {
+    return this.uploaded.find({ where: { provider } });
+  }
+
   async uploads(keys: readonly UploadKey[]): Promise<PictureUpload[]> {
     if (keys.length === 0) return [];
     return this.uploaded.find({ where: keys.map(({ provider, deviceId }) => ({ provider, deviceId })) });
@@ -50,6 +66,15 @@ export class TypeOrmDevicePictureStore implements DevicePictureStore {
   async saveUpload({ provider, deviceId, filename }: PictureUpload): Promise<string | null> {
     return this.uploaded.manager.transaction(async (manager) => {
       const uploads = manager.getRepository(DevicePictureUpload);
+      // Two first uploads at the same time: the later one waits here for the other and then replaces it.
+      const added = await uploads
+        .createQueryBuilder()
+        .insert()
+        .values({ provider, deviceId, filename })
+        .orIgnore()
+        .returning('filename')
+        .execute();
+      if ((added.raw as unknown[]).length > 0) return null;
       const before = await uploads.findOne({ where: { provider, deviceId }, lock: { mode: 'pessimistic_write' } });
       await uploads.save({ provider, deviceId, filename });
       return before?.filename ?? null;

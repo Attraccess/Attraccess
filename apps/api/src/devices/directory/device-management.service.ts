@@ -13,6 +13,7 @@ import {
   HttpException,
   Inject,
   Injectable,
+  Logger,
   NotFoundException,
 } from '@nestjs/common';
 import { AUDIT_RECORDER, type AuditActor, type AuditRecorder } from '../../audit/recorder/audit-event';
@@ -68,6 +69,8 @@ type ProviderPermission = keyof NonNullable<DeviceProvider['permissions']>;
 
 @Injectable()
 export class DeviceManagementService {
+  private readonly logger = new Logger(DeviceManagementService.name);
+
   constructor(
     private readonly registry: DeviceProviderRegistry,
     private readonly lookup: DeviceLookupService,
@@ -178,7 +181,11 @@ export class DeviceManagementService {
       await this.viaProvider(device, (provider) => provider.remove?.(device.deviceId));
       await this.record('device.deleted', device, description.name, actor, {});
     }
-    await this.pictures.removeUpload(device);
+    // The device is gone either way; an upload that is left behind goes with the next run of
+    // `DeviceUploadCleanupService`.
+    await this.pictures
+      .removeUpload({ provider: device.provider, deviceId: description.id })
+      .catch((error) => this.logger.warn(`The picture of a deleted device was not deleted: ${error}`));
   }
 
   private async viaProvider(

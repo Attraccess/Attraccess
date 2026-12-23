@@ -28,6 +28,7 @@ describe('the device management service', () => {
   let service: DeviceManagementService;
   let removed: string[];
   let renamed: [string, string][];
+  let pictures: ReturnType<typeof testPictures>;
 
   beforeEach(() => {
     const registry = new DeviceProviderRegistry();
@@ -65,6 +66,7 @@ describe('the device management service', () => {
     };
     registry.register('fake', provider).setReady(true);
     audit = { record: jest.fn().mockResolvedValue(undefined) };
+    pictures = testPictures(registry);
     service = new DeviceManagementService(
       registry,
       new DeviceLookupService(registry),
@@ -73,12 +75,37 @@ describe('the device management service', () => {
       new DeviceViewService(watch),
       {} as never,
       {} as never,
-      testPictures(registry).service,
+      pictures.service,
       audit as never,
     );
   });
 
   afterEach(() => watch.onModuleDestroy());
+
+  describe('the uploaded picture', () => {
+    const upload = () => pictures.store.saveUpload({ ...device, filename: 'own.webp' });
+
+    it('goes with the device', async () => {
+      await upload();
+      await service.remove(device, actor, none);
+      expect(await pictures.store.uploads([device])).toEqual([]);
+    });
+
+    it('stays when the device cannot be deleted', async () => {
+      await upload();
+      (provider as unknown as { remove: unknown }).remove = async () => {
+        throw new Error('the sidecar broke');
+      };
+      await expect(service.remove(device, actor, none)).rejects.toBeInstanceOf(BadGatewayException);
+      expect(await pictures.store.uploads([device])).toHaveLength(1);
+    });
+
+    it('does not make a deletion fail that worked', async () => {
+      jest.spyOn(pictures.store, 'removeUpload').mockRejectedValue(new Error('no database'));
+      await expect(service.remove(device, actor, none)).resolves.toBeUndefined();
+      expect(removed).toEqual([device.deviceId]);
+    });
+  });
 
   it('runs an action as a test and writes it to the audit log', async () => {
     const result = await service.runAction(

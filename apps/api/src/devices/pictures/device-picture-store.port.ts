@@ -37,7 +37,12 @@ export interface DevicePictureStore {
   claim(key: PictureKey, now: Date, until: Date): Promise<PictureEntry | null>;
   release(key: PictureKey): Promise<void>;
   answer(key: PictureKey, answer: PictureAnswer): Promise<void>;
+  /** Every picture there is a file of. */
+  stored(): Promise<(PictureKey & { filename: string })[]>;
+  /** Drops the entry, unless it has another file by now. */
+  forget(key: PictureKey, filename: string): Promise<void>;
   uploads(keys: readonly UploadKey[]): Promise<PictureUpload[]>;
+  uploadsOf(provider: string): Promise<PictureUpload[]>;
   /** Returns the file that was replaced, if any. */
   saveUpload(upload: PictureUpload): Promise<string | null>;
   /** Returns the file of the removed upload, or null when there was none. */

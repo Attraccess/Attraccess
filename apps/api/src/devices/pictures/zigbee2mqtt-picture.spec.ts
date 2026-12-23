@@ -36,6 +36,12 @@ describe('zigbee2mqttPicture', () => {
     expect(await zigbee2mqttPicture('unknown', signal)).toBeNull();
   });
 
+  it.each([302, 403, 500])('takes an answer with %s for no answer, not for "there is none"', async (status) => {
+    get.mockResolvedValue(answer(200));
+    await zigbee2mqttPicture('ZNCZ02LM', signal);
+    expect(get.mock.calls[0][1]?.validateStatus?.(status)).toBe(false);
+  });
+
   it('throws when it cannot be found out', async () => {
     get.mockRejectedValue(new Error('offline'));
     await expect(zigbee2mqttPicture('ZNCZ02LM', signal)).rejects.toThrow('offline');

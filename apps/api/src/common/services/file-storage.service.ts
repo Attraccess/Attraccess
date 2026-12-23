@@ -13,6 +13,7 @@ import {
   imageProcessingSlot,
   isAcceptedImageFormat,
   JPEG_QUALITY,
+  MAX_INPUT_PIXELS,
   MAX_STORED_IMAGE_PIXELS,
   openUploadedImage,
 } from '../images/uploaded-image';
@@ -106,15 +107,23 @@ export class FileStorageService implements OnModuleInit {
    * {@link MAX_STORED_IMAGE_PIXELS}.
    */
   private reencodeImage(input: Buffer): Promise<{ buffer: Buffer; extension: string }> {
+    return this.reencoded(input, MAX_STORED_IMAGE_PIXELS, (format) => REENCODING[format]);
+  }
+
+  private reencoded(
+    input: Buffer,
+    maxPixels: number,
+    encodingOf: (format: AcceptedImageFormat) => { extension: string; encode: (image: Sharp) => Sharp },
+  ): Promise<{ buffer: Buffer; extension: string }> {
     return imageProcessingSlot(async () => {
       try {
-        const source = openUploadedImage(input, MAX_STORED_IMAGE_PIXELS);
+        const source = openUploadedImage(input, maxPixels);
         const { format } = await source.metadata();
         if (!isAcceptedImageFormat(format)) {
           throw new FileUploadValidationError('The file is not a JPEG, PNG or WebP image.');
         }
         // No withMetadata(): sharp then drops EXIF, XMP, IPTC and ICC data. rotate() applies the orientation first.
-        const { extension, encode } = REENCODING[format];
+        const { extension, encode } = encodingOf(format);
         const encoded = encode(source.rotate()).timeout({ seconds: IMAGE_ENCODE_TIMEOUT_SECONDS });
         return { buffer: await encoded.toBuffer(), extension };
       } catch (error) {
@@ -127,15 +136,18 @@ export class FileStorageService implements OnModuleInit {
   async saveFile(file: FileUpload, subDirectory: string): Promise<string> {
     await this.validateFile(file);
 
+    return this.store(subDirectory, () => this.reencodeImage(file.buffer));
+  }
+
+  private async store(
+    subDirectory: string,
+    encoded: () => Promise<{ buffer: Buffer; extension: string }>,
+  ): Promise<string> {
     const targetDir = this.resolveInStorage(subDirectory);
-    const image = await this.reencodeImage(file.buffer);
-    const secureFilename = this.generateUniqueFilename(image.extension);
-
+    const { buffer, extension } = await encoded();
+    const secureFilename = this.generateUniqueFilename(extension);
     await fs.mkdir(targetDir, { recursive: true, mode: 0o755 });
-
-    const filePath = this.resolveInStorage(subDirectory, secureFilename);
-    await fs.writeFile(filePath, image.buffer, { mode: 0o644 });
-
+    await fs.writeFile(this.resolveInStorage(subDirectory, secureFilename), buffer, { mode: 0o644 });
     return secureFilename;
   }
 
@@ -144,34 +156,24 @@ export class FileStorageService implements OnModuleInit {
    * metadata. Takes the same formats as {@link saveFile}, but any phone photo: only the small copy is kept.
    */
   async saveThumbnail(input: Buffer, subDirectory: string, maxEdge: number): Promise<string> {
-    const targetDir = this.resolveInStorage(subDirectory);
-    const buffer = await imageProcessingSlot(async () => {
-      try {
-        const source = openUploadedImage(input);
-        if (!isAcceptedImageFormat((await source.metadata()).format)) {
-          throw new FileUploadValidationError('The file is not a JPEG, PNG or WebP image.');
-        }
-        return await source
-          .rotate()
-          .resize({ width: maxEdge, height: maxEdge, fit: 'inside', withoutEnlargement: true })
-          .webp()
-          .timeout({ seconds: IMAGE_ENCODE_TIMEOUT_SECONDS })
-          .toBuffer();
-      } catch (error) {
-        if (error instanceof FileUploadValidationError) throw error;
-        throw new FileUploadValidationError('The file is not a readable JPEG, PNG or WebP image.');
-      }
-    });
-    const filename = this.generateUniqueFilename('.webp');
-    await fs.mkdir(targetDir, { recursive: true, mode: 0o755 });
-    await fs.writeFile(this.resolveInStorage(subDirectory, filename), buffer, { mode: 0o644 });
-    return filename;
+    const small = (source: Sharp) =>
+      source.resize({ width: maxEdge, height: maxEdge, fit: 'inside', withoutEnlargement: true }).webp();
+    return this.store(subDirectory, () =>
+      this.reencoded(input, MAX_INPUT_PIXELS, () => ({ extension: '.webp', encode: small })),
+    );
   }
 
   /** An uploaded file, checked like {@link saveFile} checks it, stored as a thumbnail. */
   async saveUploadedThumbnail(file: FileUpload, subDirectory: string, maxEdge: number): Promise<string> {
     await this.validateFile(file);
     return this.saveThumbnail(file.buffer, subDirectory, maxEdge);
+  }
+
+  async exists(subDirectory: string, filename: string): Promise<boolean> {
+    return fs.access(this.resolveInStorage(subDirectory, filename)).then(
+      () => true,
+      () => false,
+    );
   }
 
   async deleteFile(subDirectory: string, filename: string): Promise<void> {

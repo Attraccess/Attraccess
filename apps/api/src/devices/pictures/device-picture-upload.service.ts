@@ -21,14 +21,17 @@ export class DevicePictureUploadService {
     const { description, missing } = await this.lookup.find(device);
     if (missing === 'device_missing') throw new NotFoundException('There is no such device.');
     if (!description) throw new BadGatewayException('The devices of this provider cannot be reached now.');
-    await this.pictures.upload(device, file);
-    await this.record('device.picture_uploaded', device, description.name, actor);
+    // The ID as the provider writes it: the one in the address may be spelled differently.
+    const known = { provider: device.provider, deviceId: description.id };
+    await this.pictures.upload(known, file);
+    await this.record('device.picture_uploaded', known, description.name, actor);
   }
 
   async remove(device: UploadKey, actor: AuditActor): Promise<void> {
-    if (!(await this.pictures.removeUpload(device))) return;
     const { description } = await this.lookup.find(device);
-    await this.record('device.picture_removed', device, description?.name ?? device.deviceId, actor);
+    const known = { provider: device.provider, deviceId: description?.id ?? device.deviceId };
+    if (!(await this.pictures.removeUpload(known))) return;
+    await this.record('device.picture_removed', known, description?.name ?? known.deviceId, actor);
   }
 
   private record(

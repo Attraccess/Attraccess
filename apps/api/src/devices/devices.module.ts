@@ -34,6 +34,7 @@ import { ResourceDevicesController } from './directory/resource-devices.controll
 import { ResourceDevicesService } from './directory/resource-devices.service';
 import { DevicePictureController } from './pictures/device-picture.controller';
 import { DevicePictureUploadService } from './pictures/device-picture-upload.service';
+import { DeviceUploadCleanupService } from './pictures/device-upload-cleanup.service';
 import { DevicePictureService, PICTURE_DOWNLOADS, type PictureDownloads } from './pictures/device-picture.service';
 import { DeviceEvaluatorService } from './device-evaluator.service';
 import { DeviceWatchService } from './device-watch.service';
@@ -93,6 +94,7 @@ import { DeviceProviderRegistry } from './provider-registry.service';
     MqttDevicePictureLookupService,
     DevicePictureService,
     DevicePictureUploadService,
+    DeviceUploadCleanupService,
     {
       provide: PICTURE_DOWNLOADS,
       useFactory: (settings: SettingsService): PictureDownloads => ({
