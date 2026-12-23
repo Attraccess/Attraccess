@@ -1,5 +1,6 @@
 'use strict';
 
+const { createHash } = require('crypto');
 const { createHetznerClient, locateRecord } = require('./hetzner-client');
 const { saveState } = require('./proxy-state');
 
@@ -12,10 +13,11 @@ const KEPT_ATTEMPTS = 10;
 // Nginx Proxy Manager goes on with a request when config-ui restarts meanwhile.
 const REQUEST_DURATION = 20 * 60_000;
 
-function nextAttemptAt(attempts) {
+function nextAttemptAt(attempts, newToken = false) {
   if (attempts.length === 0) return 0;
   const times = attempts.map((attempt) => Date.parse(attempt));
-  const wait = Math.min(HOUR * 2 ** (times.length - 1), MAX_WAIT);
+  // With another token the reason of the failure may be gone: only the daily limit counts then.
+  const wait = newToken ? 0 : Math.min(HOUR * 2 ** (times.length - 1), MAX_WAIT);
   const dailyLimit = times.length >= MAX_PER_DAY ? times.at(-MAX_PER_DAY) + DAY : 0;
   return Math.max(times.at(-1) + wait, dailyLimit);
 }
@@ -31,8 +33,12 @@ function findUsable(certificates, domain, now) {
   );
 }
 
+// Tells a new token from the one of the last attempt without storing either.
+const fingerprintOf = (token) => createHash('sha256').update(token).digest('hex').slice(0, 16);
+
 async function request({ client, state, log }, domain, token, entry, now) {
   entry.attempts = [...entry.attempts, new Date(now).toISOString()].slice(-KEPT_ATTEMPTS);
+  entry.token = fingerprintOf(token);
   saveState(state);
   log(`requesting a certificate for ${domain} and *.${domain} from Let's Encrypt; this can take a few minutes`);
   return client.createCertificate({
@@ -65,7 +71,8 @@ async function setUpCertificate(context, domain, token, now = Date.now()) {
     if (!token) return undefined;
     const last = entry.attempts.at(-1);
     if (last && !entry.lastError && now < Date.parse(last) + REQUEST_DURATION) return undefined;
-    if (now < nextAttemptAt(entry.attempts)) return undefined;
+    const newToken = Boolean(entry.token) && entry.token !== fingerprintOf(token);
+    if (now < nextAttemptAt(entry.attempts, newToken)) return undefined;
     // Fails early on a wrong token or zone, without using up a request at Let's Encrypt.
     locateRecord(await createHetznerClient({ token }).listZones(), domain);
     delete entry.lastError;

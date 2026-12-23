@@ -20,7 +20,11 @@ function formatTime(value) {
 }
 
 function describeHost(host) {
-  if (host.status === 'created') return host.https ? 'Created, with HTTPS' : 'Created';
+  if (host.status === 'created') return host.https ? 'Created, with HTTPS' : 'Created, without HTTPS';
+  if (host.status === 'changed') {
+    return 'Changed in Nginx Proxy Manager, ' + (host.https ? 'with HTTPS' : 'without HTTPS');
+  }
+  if (host.status === 'deleted') return 'Deleted in Nginx Proxy Manager';
   if (host.status === 'existing') return 'Was already set up';
   return 'Not created yet';
 }
@@ -30,7 +34,7 @@ function describeCertificate(certificate) {
   if (certificate.status === 'manual') return 'Add one by hand in Nginx Proxy Manager';
   if (certificate.status === 'deleted') return 'Deleted in Nginx Proxy Manager';
   if (certificate.status === 'failed') {
-    return certificate.error + ' Next attempt: ' + formatTime(certificate.nextAttempt);
+    return certificate.error.replace(/[.\s]*$/, '. ') + 'Next attempt: ' + formatTime(certificate.nextAttempt);
   }
   return certificate.status === 'requesting' ? 'Being requested' : 'Not requested yet';
 }

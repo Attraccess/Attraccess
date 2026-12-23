@@ -18,6 +18,7 @@ let timer = null;
 let failures = 0;
 let lastSuccess = null;
 let lastError = null;
+let liveHosts = null;
 
 function readConfig() {
   return {
@@ -53,13 +54,21 @@ async function setUp() {
       `the proxy hosts for ${domain} are set up without HTTPS. Add a certificate by hand in Nginx Proxy Manager, or set HETZNER_API_TOKEN when Hetzner hosts the DNS zone.`,
     );
   }
+  liveHosts = await client.listProxyHosts();
 }
 
 // Returns the delay until the next run.
 async function runCycle() {
   try {
     await setUp();
-    if (failures > 0) logger.logChange('Nginx Proxy Manager is set up');
+    const { status, nextAttempt } = describeCertificate(state, config.domain, config.hetznerToken);
+    if (failures > 0) {
+      logger.logChange(
+        status === 'failed'
+          ? `the proxy hosts are set up, but without a certificate; next attempt after ${nextAttempt}`
+          : 'Nginx Proxy Manager is set up',
+      );
+    }
     failures = 0;
     lastSuccess = new Date().toISOString();
     lastError = null;
@@ -83,7 +92,7 @@ function describe() {
   return {
     enabled: true,
     domain: config.domain,
-    hosts: describeHosts(known, config.domain),
+    hosts: describeHosts(known, config.domain, liveHosts),
     certificate: describeCertificate(known, config.domain, config.hetznerToken),
     lastSuccess,
     lastError,

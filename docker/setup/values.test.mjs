@@ -4,6 +4,7 @@ import { test } from 'node:test';
 import {
   baseDomainOf,
   derivePassword,
+  EARLIER_SECRET_VARIABLES,
   envFile,
   inputsOf,
   loginsOf,
@@ -89,6 +90,35 @@ test('hashes the variables like the start commands of the services do', () => {
   const shell = `env | grep -E '^(${names.join('|')})=.' | LC_ALL=C sort | { sha256sum || shasum -a 256; } 2>/dev/null`;
   const expected = execFileSync('sh', ['-c', shell], { env: { ...env, PATH: process.env.PATH }, encoding: 'utf8' });
   assert.equal(inputsOf(env, names), expected);
+});
+
+test('a service waits for every variable that changes its values', () => {
+  const variables = {
+    ...Object.fromEntries(EARLIER_SECRET_VARIABLES.map((name) => [name, `a value for ${name}`.replaceAll(' ', '-')])),
+    ATTRACCESS_BASE_DOMAIN: 'other.example.org',
+    DATABASE_URL: 'postgres://a:b@elsewhere/x',
+    DNS_LOCAL_DOMAIN: 'lan',
+    GF_SECURITY_ADMIN_USER: 'me',
+    GF_SERVER_ROOT_URL: 'https://g.example.org/',
+    HETZNER_RECORD_NAME: 'record.example.org',
+    INITIAL_ADMIN_EMAIL: 'me@example.org',
+    MATTER_SIDECAR_AUTH_TOKEN: 'm'.repeat(32),
+    POSTGRES_DB: 'db',
+    POSTGRES_USER: 'user',
+  };
+  const filesWith = (env) =>
+    serviceEnvironments(env, {
+      ...resolvePasswords(env, SECRET),
+      domain: baseDomainOf(env) ?? 'a.example.org',
+      leftover: [],
+    });
+  const before = filesWith({});
+  for (const [name, value] of Object.entries(variables)) {
+    for (const [service, values] of Object.entries(filesWith({ [name]: value }))) {
+      if (envFile(values) === envFile(before[service])) continue;
+      assert.ok(SERVICE_VARIABLES[service].includes(name), `${service} depends on ${name}`);
+    }
+  }
 });
 
 test('an environment file survives every character', () => {

@@ -45,6 +45,7 @@ import {
   inputsOf,
   loginsOf,
   ownDatabaseUrl,
+  PASSWORD_VARIABLES,
   proxyEmail,
   RABBITMQ_USER,
   read,
@@ -258,15 +259,22 @@ async function verify({ resolved, updating }) {
         log(`${name}: the login works`);
         if (updating) await expectEarlierRefused(name, target, password);
       } else {
-        log(`WARNING: ${name}: the login of this device does not work. See "attraccess-passwords" in config-ui.`);
+        log(
+          `WARNING: ${name}: the login of this device does not work. If the password was changed there, set ` +
+            `${PASSWORD_VARIABLES[name]} to the one you want: the device then uses it.`,
+        );
       }
     }),
   );
 }
 
+/** Grafana locks a user after five wrong logins in five minutes, and the owner may have changed the password there. */
+const ALLOWED_REFUSALS = { grafana: 3 };
+
 async function waitForLogin(name, target) {
   const until = Date.now() + 10 * 60_000;
-  for (let refused = 0; Date.now() < until && refused < 24; await sleep(5000)) {
+  const allowed = ALLOWED_REFUSALS[name] ?? 24;
+  for (let refused = 0; Date.now() < until && refused < allowed; await sleep(5000)) {
     try {
       if (name === 'proxy' && (await createProxyAdmin(target.baseUrl, target.user, target.password))) {
         log('created the administrator of Nginx Proxy Manager');

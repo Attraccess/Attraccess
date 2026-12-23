@@ -43,7 +43,7 @@ it('shows each address and the last error', async () => {
   const tables = await show({ proxy: proxyWith({ status: 'manual' }) });
   expect(tables['proxy-status']).toEqual([
     ['lab.test', 'Created, with HTTPS'],
-    ['grafana.lab.test', 'Created'],
+    ['grafana.lab.test', 'Created, without HTTPS'],
     ['mail.lab.test', 'Was already set up'],
     ['zigbee.lab.test', 'Not created yet'],
     ['Certificate', 'Add one by hand in Nginx Proxy Manager'],

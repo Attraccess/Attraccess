@@ -3,7 +3,7 @@ set -e
 
 SECRETS_DIR="${SERVICE_SECRETS_DIR:-/service-secrets}"
 # The variables the setup service used for our values. Must match the list in the setup service.
-INPUTS='^(CONFIG_UI_PASSWORD|DNS_LOCAL_DOMAIN|ATTRACCESS_BASE_DOMAIN|HETZNER_RECORD_NAME|BACKUP_PASSWORD)=.'
+INPUTS='^(CONFIG_UI_PASSWORD|DNS_LOCAL_DOMAIN|ATTRACCESS_BASE_DOMAIN|HETZNER_RECORD_NAME|BACKUP_PASSWORD|INITIAL_ADMIN_EMAIL|INITIAL_ADMIN_PASSWORD)=.'
 
 inputs_applied() {
   env | grep -E "$INPUTS" | LC_ALL=C sort | sha256sum | cmp -s - "$SECRETS_DIR/config-ui/inputs"

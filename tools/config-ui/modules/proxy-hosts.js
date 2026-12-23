@@ -136,11 +136,24 @@ async function attachCertificate({ client, state, log }, baseDomain, certificate
   }
 }
 
-function describeHosts(state, baseDomain) {
+// A host as this device left it: the certificate came after the host was created.
+const asLeft = ({ payload, certificateId }) =>
+  certificateId ? { ...payload, certificate_id: certificateId, ssl_forced: true, http2_support: true } : payload;
+
+function statusOf(entry, host) {
+  if (entry?.status !== 'created') return entry?.status || 'missing';
+  if (!host) return 'deleted';
+  return isUnchanged(host, asLeft(entry)) ? 'created' : 'changed';
+}
+
+// `liveHosts` are the proxy hosts at the last check: the operator may have changed or deleted ours.
+function describeHosts(state, baseDomain, liveHosts) {
   return SERVICES.map((service) => {
     const domain = domainOf(service, baseDomain);
     const entry = state.hosts[domain];
-    return { domain, status: entry?.status || 'missing', https: Boolean(entry?.certificateId) };
+    if (!liveHosts) return { domain, status: entry?.status || 'missing', https: Boolean(entry?.certificateId) };
+    const host = liveHosts.find(({ id }) => id === entry?.id);
+    return { domain, status: statusOf(entry, host), https: Boolean(host?.certificate_id) };
   });
 }
 

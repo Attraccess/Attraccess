@@ -104,6 +104,9 @@ export async function checkLogin(name, { baseUrl, user, password }) {
  */
 export const RABBITMQ_SCRIPT = `#!/bin/sh
 # Written by the setup service of the balena stack.
+# As the user of the server, and only once it wrote its cookie: as root this would create a cookie the server cannot read.
+rabbitmqctl() { gosu rabbitmq rabbitmqctl "$@"; }
+until [ -s /var/lib/rabbitmq/.erlang.cookie ]; do sleep 1; done
 login() { printf '%s\\n' "$RABBITMQ_DEFAULT_PASS" | rabbitmqctl -q "$@" "$RABBITMQ_DEFAULT_USER" >/dev/null 2>&1; }
 # await_startup fails at once while the node is not there yet.
 until rabbitmqctl -q await_startup --timeout 600 >/dev/null 2>&1; do sleep 2; done

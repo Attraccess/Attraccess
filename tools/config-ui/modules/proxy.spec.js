@@ -49,7 +49,9 @@ beforeEach(async () => {
   npm = await startFakeNpm({ password: SECRETS.admin });
   zones = [{ id: 1, name: 'lab.test' }];
   hetznerApi = await startFakeServer(({ headers }) =>
-    headers.authorization === `Bearer ${SECRETS.token}` ? [200, { zones, meta: {} }] : [401, { error: {} }],
+    headers.authorization === `Bearer ${hetznerApi.accepted ?? SECRETS.token}`
+      ? [200, { zones, meta: {} }]
+      : [401, { error: {} }],
   );
 });
 
@@ -85,6 +87,19 @@ describe('proxy hosts', () => {
     await proxy.runCycle();
     expect(npm.server.writes()).toHaveLength(writes);
     expect((await status()).lastError).toBeNull();
+  });
+
+  it('shows what the operator changed or deleted', async () => {
+    await start();
+    npm.remove('mail.lab.test');
+    npm.host('grafana.lab.test').forward_port = 9;
+    npm.host('proxy.lab.test').certificate_id = 77;
+    await proxy.runCycle();
+    const hosts = Object.fromEntries((await status()).hosts.map(({ domain, ...host }) => [domain, host]));
+    expect(hosts['lab.test']).toEqual({ status: 'created', https: false });
+    expect(hosts['mail.lab.test']).toEqual({ status: 'deleted', https: false });
+    expect(hosts['grafana.lab.test']).toEqual({ status: 'changed', https: false });
+    expect(hosts['proxy.lab.test']).toEqual({ status: 'changed', https: true });
   });
 
   it('reaches config-ui through a custom location, because its name is only in the hosts file', async () => {
@@ -273,6 +288,7 @@ describe('certificate', () => {
     expect(npm.host('grafana.lab.test').certificate_id).toBe(0);
     expect(npm.host('proxy.lab.test').certificate_id).toBe(77);
     expect((await status()).certificate).toEqual({ status: 'issued', expiresOn: '2999-01-01T00:00:00.000Z' });
+    expect((await status()).hosts[0]).toEqual({ domain: 'lab.test', status: 'created', https: true });
 
     npm.host('lab.test').certificate_id = 0;
     npm.host('lab.test').ssl_forced = false;
@@ -311,6 +327,20 @@ describe('certificate', () => {
     now += 24 * HOUR;
     await start(withToken);
     expect((await status()).certificate.status).toBe('issued');
+  });
+
+  it('asks again at once with another token, but never more than five times a day', async () => {
+    npm.failCertificate = 'Certbot failed';
+    await start(withToken);
+    expect(logs.at(-1)).toContain('Certbot failed');
+    await proxy.runCycle();
+    expect(logs.at(-1)).toContain('but without a certificate; next attempt after');
+    for (let token = 0; token < 6; token++) {
+      hetznerApi.accepted = `another-token-${token}`;
+      await start({ HETZNER_API_TOKEN: hetznerApi.accepted });
+    }
+    expect(certificateRequests()).toHaveLength(5);
+    expect(fs.readFileSync(stateFile(), 'utf-8')).not.toContain('another-token');
   });
 
   it('does not use up a request when Hetzner rejects the token or has no such zone', async () => {
