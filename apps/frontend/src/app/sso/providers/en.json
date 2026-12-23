@@ -2,6 +2,7 @@
   "addNewProvider": "Add New Provider",
   "id": "ID",
   "name": "Name",
+  "namePlaceholder": "e.g. Company OIDC",
   "type": "Type",
   "configuration": "Configuration",
   "loading": "Loading...",

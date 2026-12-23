@@ -16,14 +16,14 @@ vi.mock('@attraccess/plugins-frontend-ui', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@attraccess/plugins-frontend-ui')>()),
   ...(await (() => ({
     useUrlQuery: () => new URLSearchParams('token=test&userId=1'),
-    useTranslations: () => ({
+    useTranslations: (texts: Record<'en' | 'de', object>) => ({
       t: (key: string) =>
         key
           .split('.')
           .reduce<unknown>(
             (value, part) =>
               value && typeof value === 'object' ? (value as Record<string, unknown>)[part] : undefined,
-            state.locale === 'en' ? en : de,
+            texts[state.locale],
           ) as string,
     }),
   }))()),
@@ -65,7 +65,7 @@ describe('ResetPassword completion labels', () => {
     state.success = false;
     render(<ResetPassword />);
 
-    expect(screen.getByText('Loading...')).toBeInTheDocument();
+    expect(screen.getByText(locale === 'en' ? 'Loading...' : 'Wird geladen…')).toBeInTheDocument();
     expect(screen.queryByRole('button')).not.toBeInTheDocument();
   });
 

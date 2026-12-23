@@ -130,7 +130,7 @@ it('allows retry after connection or flashing failure without reporting completi
   state.flash.mockResolvedValueOnce({ success: false, error: { type: 'FLASH_FAILED' } });
   fireEvent.click(screen.getByRole('button', { name: 'Retry Installation' }));
   expect(await screen.findByText('Installation failed')).toBeTruthy();
-  expect(screen.getByText('Unknown error occurred')).toBeTruthy();
+  expect(screen.getByText('An unknown error occurred.')).toBeTruthy();
   expect(completed).not.toHaveBeenCalled();
   expect(state.success).not.toHaveBeenCalled();
 });

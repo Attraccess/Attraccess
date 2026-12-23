@@ -55,8 +55,8 @@ it('adds, edits, and removes dictionary entries', async () => {
     <Editor schema={{ type: 'object', title: 'Headers', additionalProperties: { type: 'string' } }} initial={{}} />,
   );
   await user.click(screen.getByRole('button', { name: 'Add' }));
-  await user.type(screen.getByPlaceholderText('Header name'), 'X-Device');
-  await user.type(screen.getByPlaceholderText('Header value'), 'cc100');
+  await user.type(screen.getByPlaceholderText('nodes.genericConfig.object.keyPlaceholder'), 'X-Device');
+  await user.type(screen.getByPlaceholderText('nodes.genericConfig.object.valuePlaceholder'), 'cc100');
   expect(screen.getByLabelText('Saved value')).toHaveTextContent('{"X-Device":"cc100"}');
   await user.click(screen.getByRole('button', { name: 'nodes.genericConfig.object.remove' }));
   expect(screen.getByLabelText('Saved value')).toHaveTextContent('{}');
@@ -70,7 +70,7 @@ it('renames dictionary entries in place without moving focus to a sibling', asyn
       initial={{ First: 'one', Second: 'two' }}
     />,
   );
-  const [firstHeader, secondHeader] = screen.getAllByPlaceholderText('Header name');
+  const [firstHeader, secondHeader] = screen.getAllByPlaceholderText('nodes.genericConfig.object.keyPlaceholder');
   await user.clear(firstHeader);
   await user.type(firstHeader, 'X-First');
   expect(firstHeader).toHaveFocus();
@@ -86,7 +86,7 @@ it('rejects dictionary key renames that would overwrite a sibling value', () => 
       initial={{ First: 'one', Second: 'two' }}
     />,
   );
-  const [firstHeader] = screen.getAllByPlaceholderText('Header name');
+  const [firstHeader] = screen.getAllByPlaceholderText('nodes.genericConfig.object.keyPlaceholder');
   fireEvent.change(firstHeader, { target: { value: 'Second' } });
   expect(firstHeader).toHaveValue('First');
   expect(screen.getByLabelText('Saved value')).toHaveTextContent('{"First":"one","Second":"two"}');

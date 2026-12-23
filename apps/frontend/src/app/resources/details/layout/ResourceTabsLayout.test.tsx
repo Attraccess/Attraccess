@@ -140,7 +140,7 @@ it('pins, opens QR actions and confirms resource deletion with cache refresh', a
   expect(state.invalidate).toHaveBeenCalledWith({ queryKey: ['resources'] });
   expect(state.success).toHaveBeenCalledWith({
     title: 'Resource deleted',
-    description: 'Printer has been successfully deleted',
+    description: 'Printer has been deleted.',
   });
 });
 it('limits ordinary viewers to overview and history and hides management actions', () => {

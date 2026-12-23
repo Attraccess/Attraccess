@@ -74,7 +74,7 @@ export function OIDCConfigForm({ form }: OIDCConfigFormProps) {
                       {t('autoDiscovery.label')}
                     </DropdownTrigger>
                     <DropdownPopover>
-                      <DropdownMenu aria-label="OIDC auto discovery options">
+                      <DropdownMenu aria-label={t('autoDiscovery.label')}>
                         <DropdownItem
                           key="authentik"
                           id="authentik"

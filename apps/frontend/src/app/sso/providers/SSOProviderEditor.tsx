@@ -57,7 +57,7 @@ export const SSOProviderEditor = () => {
             onChange={(v) => setFormValues((prev) => ({ ...prev, name: v }))}
           >
             <Label>{t('name')}</Label>
-            <Input placeholder="e.g. Company OIDC" data-cy="sso-provider-form-name-input" />
+            <Input placeholder={t('namePlaceholder')} data-cy="sso-provider-form-name-input" />
           </TextField>
 
           <div className="flex flex-col gap-1">

@@ -3,9 +3,6 @@
   "actions": {
     "refreshStatus": "Status aktualisieren"
   },
-  "updating": {
-    "label": "Daten werden aktualisiert..."
-  },
   "status": {
     "connected": {
       "title": "Attraccess verbunden",

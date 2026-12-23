@@ -105,15 +105,15 @@ function ResourceTabsLayoutInner({ resourceId, children }: { resourceId: number;
     try {
       await deleteResource.mutateAsync({ path: { id: resourceId } });
       success({
-        title: 'Resource deleted',
-        description: `${resource?.name} has been successfully deleted`,
+        title: t('actions.deleteSuccess.title'),
+        description: t('actions.deleteSuccess.description', { name: resource?.name }),
       });
       queryClient.invalidateQueries({ queryKey: [useGetAllResourcesKey] });
       navigate('/resources');
     } catch (err) {
       showError({
-        title: 'Failed to delete resource',
-        description: 'An error occurred while deleting the resource. Please try again.',
+        title: t('actions.deleteError.title'),
+        description: t('actions.deleteError.description'),
       });
       throw err;
     }

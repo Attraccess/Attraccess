@@ -62,7 +62,9 @@
         "hint": "An expression, for example {{example}}. It is filled in when the flow runs."
       },
       "object": {
-        "remove": "Remove entry"
+        "remove": "Remove entry",
+        "keyPlaceholder": "Header name",
+        "valuePlaceholder": "Header value"
       }
     },
     "input": {

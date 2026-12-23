@@ -32,6 +32,14 @@
     "deleteConfirm": {
       "title": "Delete {{name}}?",
       "message": "This deletes the resource. This action cannot be undone."
+    },
+    "deleteSuccess": {
+      "title": "Resource deleted",
+      "description": "{{name}} has been deleted."
+    },
+    "deleteError": {
+      "title": "Failed to delete resource",
+      "description": "An error occurred while deleting the resource. Please try again."
     }
   },
   "loading": "Loading resource"

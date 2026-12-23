@@ -18,7 +18,8 @@
     "FIRMWARE_READ_FAILED": "Firmware konnte nicht gelesen werden",
     "RESET_FAILED": "Neustart des Attractaps fehlgeschlagen",
     "CHIP_MISMATCH": "Falscher Chip für diese Firmware",
-    "UNKNOWN_ERROR": "Unbekannter Fehler"
+    "UNKNOWN_ERROR": "Unbekannter Fehler",
+    "unknown": "Ein unbekannter Fehler ist aufgetreten."
   },
   "downloading": {
     "label": "Firmware wird heruntergeladen..."

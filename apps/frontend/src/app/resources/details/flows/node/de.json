@@ -62,7 +62,9 @@
         "hint": "Ein Ausdruck, zum Beispiel {{example}}. Er wird beim Ausführen des Flows ausgefüllt."
       },
       "object": {
-        "remove": "Eintrag entfernen"
+        "remove": "Eintrag entfernen",
+        "keyPlaceholder": "Header-Name",
+        "valuePlaceholder": "Header-Wert"
       }
     },
     "input": {

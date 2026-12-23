@@ -2,6 +2,7 @@
   "addNewProvider": "Neuen Anbieter hinzufügen",
   "id": "ID",
   "name": "Name",
+  "namePlaceholder": "z. B. Firmen-OIDC",
   "type": "Typ",
   "configuration": "Konfiguration",
   "loading": "Wird geladen...",
