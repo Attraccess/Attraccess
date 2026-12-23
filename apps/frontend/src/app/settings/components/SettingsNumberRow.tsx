@@ -39,7 +39,8 @@ export function SettingsNumberRow({
         aria-describedby={hintId}
         value={value}
         minValue={0}
-        maxValue={maxValue}
+        // The field shows no more than its limit, so a larger stored value would look like the limit itself.
+        maxValue={Math.max(maxValue, value || 0)}
         isDisabled={isDisabled}
         isInvalid={Boolean(error)}
         validationBehavior="aria"

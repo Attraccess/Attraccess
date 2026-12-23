@@ -7,6 +7,7 @@ import { GeneralSection } from './index';
 const state = vi.hoisted(() => ({
   server: {} as Record<string, unknown>,
   isSaving: false,
+  loadFailed: false,
   save: vi.fn(),
   onSuccess: undefined as undefined | ((data: unknown) => void),
   invalidate: vi.fn(),
@@ -17,7 +18,9 @@ vi.mock('@attraccess/react-query-client', () => ({
   ResourceActivityVisibility: { ALL: 'all', INTRODUCED: 'introduced' },
   ResourceListVisibility: { AUTHENTICATED: 'authenticated', PERMITTED_ONLY: 'permitted-only' },
   useGetSystemSettings: () => ({
-    data: { app: { url: 'https://example.org', publicInternetUrl: null, defaultLanguage: 'en' }, server: state.server },
+    data: state.loadFailed
+      ? undefined
+      : { app: { url: 'https://example.org', publicInternetUrl: null, defaultLanguage: 'en' }, server: state.server },
     isLoading: false,
   }),
   useUpdateSystemSettings: (_client: unknown, options: { onSuccess: (data: unknown) => void }) => {
@@ -54,6 +57,7 @@ describe('GeneralSection: server settings', () => {
   beforeEach(() => {
     vi.clearAllMocks();
     state.isSaving = false;
+    state.loadFailed = false;
     state.save.mockImplementation(async (request) => state.onSuccess?.({ saved: request.body }));
     state.server = {
       frontendUrl: 'https://old.example.org',
@@ -140,5 +144,21 @@ describe('GeneralSection: server settings', () => {
     await retype(cacheDays(), '30');
     await save();
     expect(state.save).toHaveBeenCalledWith({ body: { server: { imageCacheMaxAgeDays: 30 } } });
+  });
+
+  it('shows a stored value above the limit as it is and saves the limit instead', async () => {
+    state.server.maxFileSizeBytes = 200 * MB;
+    render(<GeneralSection />);
+    expect(uploadSize()).toHaveValue('200');
+    await retype(uploadSize(), '100');
+    await save();
+    expect(state.save).toHaveBeenCalledWith({ body: { server: { maxFileSizeBytes: 100 * MB } } });
+  });
+
+  it('says so instead of showing empty fields when the settings cannot be loaded', () => {
+    state.loadFailed = true;
+    render(<GeneralSection />);
+    expect(screen.getByText('The settings could not be loaded. Reload the page to try again.')).toBeInTheDocument();
+    expect(screen.queryByRole('textbox')).toBeNull();
   });
 });

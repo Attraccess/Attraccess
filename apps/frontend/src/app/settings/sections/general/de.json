@@ -2,6 +2,7 @@
   "title": "Allgemein",
   "description": "Die URLs, unter denen diese Instanz erreichbar ist, Bild-Uploads, ihre Lizenzschlüssel sowie wer die Maschinenliste und wer die Ressourcennutzung sehen darf. Änderungen gelten ohne Neustart; weitere Server-Instanzen übernehmen sie innerhalb von etwa einer Minute.",
   "loading": "Einstellungen werden geladen...",
+  "loadFailed": "Die Einstellungen konnten nicht geladen werden. Laden Sie die Seite neu und versuchen Sie es erneut.",
   "inputs": {
     "url": {
       "label": "Anwendungs-URL",
