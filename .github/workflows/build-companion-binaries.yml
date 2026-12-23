@@ -6,9 +6,10 @@ name: Build Companion Binaries
 # them as artifacts named companion-{platform}-<run_id>. The macOS ZIPs are
 # ad-hoc signed with rcodesign, not notarized. No macOS runner is used.
 # Callers pass the secrets listed below by name. Every caller that writes the Nx
-# cache or ships a binary passes the WINDOWS_* signing secrets: the cache key of
-# companion:build does not know whether the build was signed. Pull request
-# callers pass only the read-only cache token.
+# cache or publishes a binary passes the WINDOWS_* signing secrets: the cache key
+# of companion:build does not know whether the build was signed. Pull request
+# callers and the manual companion run, which publishes nothing, pass only the
+# read-only cache token.
 
 on:
   workflow_call:

@@ -219,7 +219,7 @@ This skips the local hook but **CI still validates** all commits in the PR range
 
 ### Companion App Code Signing
 
-The reusable `.github/workflows/build-companion-binaries.yml` workflow (called by the PR, nightly, release and other build workflows, see its header) signs the Windows binary whenever these secrets are set and the caller passes them. Pull request builds are not passed them; the nightly, release, main cache and manual Balena builds are:
+The reusable `.github/workflows/build-companion-binaries.yml` workflow (called by the PR, nightly, release and other build workflows, see its header) signs the Windows binary whenever these secrets are set and the caller passes them. Pull request builds and the manual **Companion App** workflow, whose artifacts are not published, are not passed them; the nightly, release, main cache and manual Balena builds are:
 
 | Secret                  | Description                                                                    |
 | ----------------------- | ------------------------------------------------------------------------------ |
