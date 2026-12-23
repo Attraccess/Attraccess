@@ -62,6 +62,36 @@ describe('license server configuration', () => {
   });
 });
 
+describe.each(['DISABLE_PLUGINS', 'RESTART_BY_EXIT'] as const)('%s', (name) => {
+  const parse = (value?: string) => AppEnvSchema.parse({ AUTH_SESSION_SECRET: 'test-secret', [name]: value })[name];
+
+  it.each([
+    ['false', false],
+    ['0', false],
+    ['true', true],
+    ['1', true],
+  ])('reads %s as %s', (value, expected) => {
+    expect(parse(value)).toBe(expected);
+  });
+
+  it.each([undefined, '', '   '])('is off when the value is %j', (value) => {
+    expect(parse(value)).toBe(false);
+  });
+
+  it('stops the start on any other text and names the setting', () => {
+    const originalEnv = process.env;
+    const consoleError = jest.spyOn(console, 'error').mockImplementation(() => undefined);
+    process.env = { ...originalEnv, AUTH_SESSION_SECRET: 'test-secret', [name]: 'maybe' };
+    try {
+      expect(() => appConfig()).toThrow();
+      expect(consoleError).toHaveBeenCalledWith(expect.any(String), expect.stringContaining(`${name}: `));
+    } finally {
+      process.env = originalEnv;
+      consoleError.mockRestore();
+    }
+  });
+});
+
 describe('plugin channel configuration', () => {
   const parse = (value?: string) =>
     AppEnvSchema.parse({ AUTH_SESSION_SECRET: 'test-secret', ATTRACCESS_PLUGIN_CHANNEL: value });

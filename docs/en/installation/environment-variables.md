@@ -159,12 +159,14 @@ The license key and the email (SMTP) server are not environment variables. Enter
 
 ## Plugins
 
-| Variable                    | Default                | Description                                |
-| --------------------------- | ---------------------- | ------------------------------------------ |
-| `PLUGIN_DIR`                | `/app/storage/plugins` | Directory for plugins                      |
-| `DISABLE_PLUGINS`           | `false`                | Disable the plugin system                  |
-| `RESTART_BY_EXIT`           | `false`                | Automatically restart on crash             |
-| `ATTRACCESS_PLUGIN_CHANNEL` | `latest`               | Plugin release channel: `latest` or `next` |
+| Variable                    | Default                | Description                                                                             |
+| --------------------------- | ---------------------- | --------------------------------------------------------------------------------------- |
+| `PLUGIN_DIR`                | `/app/storage/plugins` | Directory for plugins                                                                   |
+| `DISABLE_PLUGINS`           | `false`                | Disable the plugin system                                                               |
+| `RESTART_BY_EXIT`           | `false`                | After a plugin or license change, stop and let Docker or systemd start Attraccess again |
+| `ATTRACCESS_PLUGIN_CHANNEL` | `latest`               | Plugin release channel: `latest` or `next`                                              |
+
+`DISABLE_PLUGINS` and `RESTART_BY_EXIT` accept `true` or `1` for on and `false` or `0` for off. Empty or missing means off; any other text stops the API at startup with a message that names the setting.
 
 `ATTRACCESS_PLUGIN_CHANNEL` is the npm dist-tag the marketplace and plugin installs use by default: `latest` (released plugin versions) or `next` (nightly builds). Official release images use `latest`; the nightly images (`nightly-<sha>`, `nightly-latest`) set `next`, so a nightly host installs the nightly plugin builds and offers newer ones. The channel does not turn [automatic updates](plugins/installing-plugins.md#automatic-updates) on. Set the variable to override the image default; any other value stops the API at startup with a configuration error. See [Installing Plugins](plugins/installing-plugins.md#release-channels).
 
