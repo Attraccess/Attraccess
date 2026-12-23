@@ -221,17 +221,17 @@ graph, so your controllers and providers behave like first-class parts of the
 API.
 
 ```ts
+import { Auth } from '@attraccess/plugins-backend-sdk';
 import type { PluginBackendModule, PluginContext, SystemEvent } from '@attraccess/plugins-backend-sdk';
 import { Controller, DynamicModule, Get, Inject, Injectable, OnModuleInit } from '@nestjs/common';
 
-// The host hands each plugin its PluginContext under this token. Recreate it
-// locally (do not import the value) so the artifact has no runtime dependency on
-// the SDK root: Symbol.for() resolves against the process-global registry, so
-// this is the exact same symbol the host uses.
+// The host hands each plugin its PluginContext under this token. Symbol.for()
+// resolves against the process-global registry, so this is the exact same symbol
+// the host uses.
 const PLUGIN_CONTEXT = Symbol.for('attraccess.plugin.context');
 
 // SystemEvent is imported as a TYPE only (erased at build time); supply the enum
-// value as a string-literal cast to keep the artifact SDK-free at runtime.
+// value as a string-literal cast.
 const RESOURCE_USAGE_STARTED = 'RESOURCE_USAGE_STARTED' as SystemEvent;
 
 @Injectable()
@@ -253,6 +253,8 @@ class HelloWorldService implements OnModuleInit {
   }
 }
 
+// The host has no global sign-in check: without @Auth() this route is open to everybody.
+@Auth()
 @Controller('hello-world')
 class HelloWorldController {
   constructor(private readonly service: HelloWorldService) {}
