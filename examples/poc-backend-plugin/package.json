@@ -9,8 +9,8 @@
     "build": "node build.mjs"
   },
   "peerDependencies": {
-    "@nestjs/common": "^11.0.0",
-    "@nestjs/event-emitter": "^3.0.0"
+    "@nestjs/common": "^12.0.0",
+    "@nestjs/event-emitter": "^12.0.0"
   },
   "devDependencies": {
     "@attraccess/plugins-backend-sdk": "^2.0.0-0",

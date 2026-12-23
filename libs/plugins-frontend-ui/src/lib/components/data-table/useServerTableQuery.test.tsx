@@ -24,7 +24,7 @@ interface MachinePage {
   total: number;
 }
 
-/** The client options of a generated list hook, as `@hey-api` generates them. */
+/** The client options of a generated list hook, as the API client generator writes them. */
 interface ListMachinesOptions {
   path: { siteId: number };
   query?: {

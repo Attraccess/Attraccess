@@ -1,6 +1,6 @@
 // jest.mock calls are hoisted by ts-jest before any module loads,
 // so placing them before the imports they depend on is correct here.
-/* eslint-disable import/first */
+/* eslint-disable import-x/first */
 jest.mock('electron', () => ({
   systemPreferences: {
     isTrustedAccessibilityClient: jest.fn().mockReturnValue(true),
@@ -15,7 +15,7 @@ jest.mock('fs/promises', () => ({
 
 import * as fsp from 'fs/promises';
 import { hasAccessibilityPermission, installLaunchAgent, isLaunchAgentInstalled } from './macos-lock';
-/* eslint-enable import/first */
+/* eslint-enable import-x/first */
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 const mockWriteFile = fsp.writeFile as unknown as jest.Mock<any>;

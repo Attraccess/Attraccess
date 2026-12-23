@@ -2,8 +2,8 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   getViewportForBounds,
   useReactFlow,
-  useStore,
-  useStoreApi,
+  useReactFlowStoreApi,
+  useViewportStore,
   type FitViewOptions,
   type OnMove,
 } from '@xyflow/react';
@@ -11,9 +11,15 @@ import {
 /** Room between the toolbar and the topmost card: the card's input handles stick out into it. */
 const GAP = 12;
 
-/** React Flow's default padding, with the toolbar's room at the top. */
+/**
+ * React Flow 12 fitted the view with a padding ratio of 0.1, about 4.545 % per side. Version 13 reads a number as pixels
+ * and defaults to 5 %, so every fit passes this to keep the zoom level.
+ */
+const PADDING = '4.545%';
+
+/** That padding, with the toolbar's room at the top. */
 const paddingBelow = (top: number): FitViewOptions['padding'] =>
-  top ? { top: `${top}px`, right: 0.1, bottom: 0.1, left: 0.1 } : 0.1;
+  top ? { top: `${top}px`, right: PADDING, bottom: PADDING, left: PADDING } : PADDING;
 
 /**
  * Fit view options that keep cards clear of the toolbar, which wraps to as many rows as the canvas needs: put
@@ -24,9 +30,9 @@ const paddingBelow = (top: number): FitViewOptions['padding'] =>
 export function useToolbarFitPadding() {
   const [top, setTop] = useState(0);
   const { fitView, getNodesBounds } = useReactFlow();
-  const store = useStoreApi();
-  const width = useStore((state) => state.width);
-  const height = useStore((state) => state.height);
+  const { viewportStore, nodesStore, optionsStore } = useReactFlowStoreApi();
+  const width = useViewportStore((state) => state.width);
+  const height = useViewportStore((state) => state.height);
 
   const toolbarRef = useCallback((element: HTMLDivElement | null) => {
     if (!element) return;
@@ -49,13 +55,15 @@ export function useToolbarFitPadding() {
         isFitted.current = false;
         return;
       }
-      const { nodeLookup, width, height, minZoom, maxZoom } = store.getState();
+      const { nodeLookup } = nodesStore.getState();
+      const { width, height } = viewportStore.getState();
+      const { minZoom, maxZoom } = optionsStore.getState();
       const bounds = getNodesBounds([...nodeLookup.keys()]);
       const fit = getViewportForBounds(bounds, width, height, minZoom, maxZoom, paddingBelow(fittedTop.current));
       isFitted.current =
         Math.abs(fit.x - view.x) < 1 && Math.abs(fit.y - view.y) < 1 && Math.abs(fit.zoom - view.zoom) < 0.001;
     },
-    [store, getNodesBounds],
+    [viewportStore, nodesStore, optionsStore, getNodesBounds],
   );
 
   useEffect(() => {

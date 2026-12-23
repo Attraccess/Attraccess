@@ -5,8 +5,8 @@
     "forceConsistentCasingInFileNames": true,
     "strict": true,
     "noImplicitOverride": true,
-    "noFallthroughCasesInSwitch": true,
-    "noPropertyAccessFromIndexSignature": true
+    // noPropertyAccessFromIndexSignature stays off: the client that codegen 4 writes to src/lib does not pass it.
+    "noFallthroughCasesInSwitch": true
   },
   "files": [],
   "include": [],

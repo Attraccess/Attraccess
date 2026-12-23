@@ -140,6 +140,18 @@ Rules for this repository:
   are committed under them or any other submodule appears.
 - Commit a new pointer only for a commit that exists in the private repository.
 
+## TypeScript 6 and 7
+
+Two TypeScript packages are installed side by side:
+
+- `@typescript/native` is an alias of `typescript` 7. It provides the `tsc` command, which every typecheck runs. No
+  code imports it, but it is needed.
+- `typescript` is an alias of `@typescript/typescript6`, which keeps the JavaScript compiler API that version 7 no
+  longer has. Nx, ts-jest, typescript-eslint and our own check scripts load it.
+
+Do not point `typescript` at version 7 before all of these work with its new API. An Nx target that caches a `tsc`
+run lists both names in `externalDependencies`.
+
 ## Commit Messages
 
 This repository enforces [Conventional Commits](https://www.conventionalcommits.org/en/v1.0.0/) on every commit (locally via the `commit-msg` Husky hook) and on every pull request title (in CI).

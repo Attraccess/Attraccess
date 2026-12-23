@@ -1,5 +1,5 @@
 import { ApiError, throwApiErrors } from './api-error';
-import type { Client } from './lib/requests/client/index.js';
+import type { Client } from './lib/requests/runtime.gen.js';
 
 type ErrorInterceptor = (error: unknown, response?: Response, request?: Request) => unknown;
 

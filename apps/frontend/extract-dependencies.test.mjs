@@ -133,3 +133,21 @@ test('writes a sorted dependency inventory combining production and development 
     rmSync(directory, { recursive: true, force: true });
   }
 });
+
+test('lists an npm alias as the package it installs', async () => {
+  const requests = [];
+  mock.method(globalThis, 'fetch', async (url) => {
+    requests.push(url);
+    return { ok: true, json: async () => ({ author: 'Someone', license: 'MIT', homepage: 'https://example.org' }) };
+  });
+  const scoped = await processDependency('typescript', 'npm:@typescript/typescript6@^6.0.2');
+  const plain = await processDependency('@typescript/native', 'npm:typescript@7.1.2');
+  assert.deepEqual(
+    [scoped.name, scoped.version, plain.name, plain.version],
+    ['@typescript/typescript6', '^6.0.2', 'typescript', '7.1.2'],
+  );
+  assert.deepEqual(requests, [
+    'https://registry.npmjs.org/%40typescript%2Ftypescript6',
+    'https://registry.npmjs.org/typescript',
+  ]);
+});

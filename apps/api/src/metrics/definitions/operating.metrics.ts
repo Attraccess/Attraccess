@@ -1,6 +1,6 @@
 // Prometheus metric definitions for the machine operating timeline (ATT-1024)
 // FEATURE: Metrics — operating-signal transitions, current state, and data-quality failures
-import { Counter, Gauge, Registry } from 'prom-client';
+import { Counter, Gauge, Registry } from '@prometheus-io/client';
 
 export interface OperatingMetricsDefinitions {
   transitionsTotal: Counter<'state' | 'result'>;

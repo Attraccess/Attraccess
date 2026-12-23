@@ -283,7 +283,10 @@ export function ProjectUsageCharts({ projectId }: ProjectUsageChartsProps) {
                       <CartesianGrid stroke="var(--border)" strokeDasharray="3 3" />
                       <XAxis dataKey="resourceName" stroke="var(--muted)" />
                       <YAxis stroke="var(--muted)" tickFormatter={formatHours} />
-                      <Tooltip content={renderTopResourcesTooltip} cursor={{ fill: 'var(--surface-secondary)' }} />
+                      <Tooltip
+                        content={renderTopResourcesTooltip}
+                        cursor={{ fill: 'var(--surface-secondary)', stroke: 'none' }}
+                      />
                       <Legend labelStyle={{ color: 'var(--foreground)' }} inactiveColor="var(--muted)" />
                       <Bar
                         dataKey="sessions"

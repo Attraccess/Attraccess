@@ -1,6 +1,6 @@
 // Prometheus metric definitions for the WebSocket subsystem
 // FEATURE: Metrics — WS message duration, count, and connection lifetime
-import { Counter, Histogram, Registry } from 'prom-client';
+import { Counter, Histogram, Registry } from '@prometheus-io/client';
 
 export const ATTRACTAP_GATEWAY_LABEL = 'attractap';
 

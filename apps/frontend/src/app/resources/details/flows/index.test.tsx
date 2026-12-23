@@ -420,6 +420,8 @@ it('adds catalog and dropped nodes, switches canvas mode and lays out the graph'
   state.fit.mockClear();
   fireEvent.click(document.querySelector('svg.lucide-layout-grid')?.closest('button') as HTMLButtonElement);
   expect(state.fit).toHaveBeenCalledWith(state.fitViewOptions);
+  // Version 13 of React Flow has other defaults for these; the editor keeps those of version 12.
+  expect(state.flowProps).toMatchObject({ elevateEdgesOnSelect: false, forceColorMode: 'light' });
   expect(state.nodes.every((node) => Number.isFinite(node.position.x))).toBe(true);
 });
 

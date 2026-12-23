@@ -83,6 +83,7 @@ describe('compileDocumentation', () => {
 
   it('keeps the lines of code', () => {
     expect(blocksOf('```\nG21\n  G90 &amp;\n```')).toEqual([{ t: 'c', x: 'G21\n  G90 &amp;' }]);
+    expect(blocksOf('- Start\n\n      G21\n\n- Ende')).toContainEqual({ t: 'c', x: 'G21' });
   });
 
   it('keeps tables of up to four columns and makes blocks of wider ones', () => {
@@ -167,10 +168,11 @@ describe('compileDocumentation', () => {
   });
 
   describe('text made to be too much', () => {
-    it('gives up on text the parser needs minutes for', () => {
+    it('gives up on text that takes longer than allowed', () => {
       const start = Date.now();
       const options = { appUrl: null, untitled: 'Info' };
-      expect(compileDocumentationWithin(300, '[a]('.repeat(5_000), options)).toBeNull();
+      // The parser needs many seconds for this, far more than it gets here.
+      expect(compileDocumentationWithin(50, '*a _'.repeat(15_000), options)).toBeNull();
       expect(Date.now() - start).toBeLessThan(5_000);
       expect(compileDocumentationWithin(5_000, '# A', options)?.pages).toHaveLength(1);
     });

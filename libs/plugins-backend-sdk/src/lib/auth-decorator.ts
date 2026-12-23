@@ -42,8 +42,8 @@ export interface AuthRequirementExtension {
 }
 
 /**
- * Emits the requirement into the OpenAPI document. `@nestjs/swagger` keeps a key that is already set on a method
- * when the same decorator is applied to its class, so a method-level value wins, exactly like
+ * Emits the requirement into the OpenAPI document. `@nestjs/swagger` merges a class's extensions into each of its
+ * operations and lets a method's own key win, so a method-level value wins, exactly like
  * `EffectivePermissionsGuard`'s `getAllAndOverride`.
  */
 export function AuthRequirement(requirement: AuthRequirementExtension) {

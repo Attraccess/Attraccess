@@ -26,6 +26,7 @@ const state = vi.hoisted(() => ({
   // last props per series dataKey / axis id, so the configured chart series and axes can be checked
   lines: {} as Record<string, Record<string, unknown>>,
   bars: {} as Record<string, Record<string, unknown>>,
+  cursors: [] as unknown[],
   yAxes: {} as Record<string, { tickFormatter?: (value: number) => string }>,
 }));
 vi.mock('@attraccess/plugins-frontend-ui', async (importOriginal) => ({
@@ -52,8 +53,9 @@ vi.mock('recharts', () => ({
     state.barData = data;
     return <section aria-label="top-resources">{children}</section>;
   },
-  Tooltip: ({ content }: { content: (props: unknown) => ReactNode }) =>
-    content({
+  Tooltip: ({ content, cursor }: { content: (props: unknown) => ReactNode; cursor?: unknown }) => {
+    state.cursors.push(cursor);
+    return content({
       active: state.active,
       label: 'Selected point',
       payload: [
@@ -61,7 +63,8 @@ vi.mock('recharts', () => ({
         { dataKey: 'personHours', name: 'Duration', value: 12.345 },
         { name: 'Missing', value: null },
       ],
-    }),
+    });
+  },
   CartesianGrid: () => null,
   XAxis: () => null,
   YAxis: (props: { yAxisId?: string; tickFormatter?: (value: number) => string }) => {
@@ -88,6 +91,7 @@ beforeEach(() => {
   state.barData = [];
   state.lines = {};
   state.bars = {};
+  state.cursors = [];
   state.yAxes = {};
 });
 afterEach(cleanup);
@@ -118,6 +122,8 @@ it('converts minor currency units, preserves invalid date labels and displays re
     { date: 'Unknown', personHours: 0, machineHours: 0, sessions: 0, spend: 0 },
   ]);
   expect(state.barData).toEqual([{ ...state.data.topResources[0], personHours: 100 / 60, machineHours: 0.75 }]);
+  // Without a stroke of its own, recharts frames the hovered band in light grey.
+  expect(state.cursors[1]).toEqual({ fill: 'var(--surface-secondary)', stroke: 'none' });
   // resource, sessions, person hours, machine hours, spend
   const row = screen.getByText('Lathe').closest('tr');
   expect(Array.from(row?.querySelectorAll('th, td') ?? [], (cell) => cell.textContent)).toEqual([

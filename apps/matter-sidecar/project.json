@@ -64,7 +64,7 @@
         "{workspaceRoot}/tsconfig.base.json",
         "{workspaceRoot}/libs/matter-contract/src/**/*",
         {
-          "externalDependencies": ["typescript"]
+          "externalDependencies": ["typescript", "@typescript/native"]
         }
       ],
       "options": {

@@ -12,11 +12,12 @@ const flow = vi.hoisted(() => ({
 vi.mock('@xyflow/react', async (importOriginal) => {
   const reactFlow = { fitView: flow.fitView, getNodesBounds: () => flow.bounds };
   const store = { getState: () => flow.store };
+  const stores = { viewportStore: store, nodesStore: store, optionsStore: store };
   return {
     getViewportForBounds: (await importOriginal<typeof import('@xyflow/react')>()).getViewportForBounds,
     useReactFlow: () => reactFlow,
-    useStoreApi: () => store,
-    useStore: (select: (state: typeof flow.store) => unknown) => select(flow.store),
+    useReactFlowStoreApi: () => stores,
+    useViewportStore: (select: (state: typeof flow.store) => unknown) => select(flow.store),
   };
 });
 
@@ -51,7 +52,8 @@ function Toolbar() {
   hook = useToolbarFitPadding();
   return <div ref={hook.toolbarRef} data-testid="toolbar" />;
 }
-const padding = (top: number) => ({ top: `${top}px`, right: 0.1, bottom: 0.1, left: 0.1 }) as const;
+const side = '4.545%';
+const padding = (top: number) => ({ top: `${top}px`, right: side, bottom: side, left: side }) as const;
 /** The view React Flow ends on when it fits the whole flow with this much room at the top. */
 const fitted = (top: number): Viewport =>
   getViewportForBounds(flow.bounds, flow.store.width, flow.store.height, 0.02, 2, padding(top));
@@ -59,7 +61,7 @@ const fitted = (top: number): Viewport =>
 it('keeps the default padding while the toolbar has no size', () => {
   toolbarHeight = 0;
   render(<Toolbar />);
-  expect(hook.fitViewOptions).toEqual({ padding: 0.1 });
+  expect(hook.fitViewOptions).toEqual({ padding: side });
 });
 
 it('reserves the toolbar and a gap at the top, following its height', () => {

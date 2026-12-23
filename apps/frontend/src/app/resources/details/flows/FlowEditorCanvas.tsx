@@ -149,10 +149,12 @@ export function FlowEditorCanvas(props: Readonly<Props>) {
               selectionMode={SelectionMode.Partial}
               deleteKeyCode={readOnly ? null : DELETE_KEYS}
               multiSelectionKeyCode="Shift"
-              colorMode={resolvedTheme}
+              forceColorMode={resolvedTheme}
               fitView
               fitViewOptions={fitViewOptions}
               onMove={onMove}
+              // Version 13 raises selected edges by default; version 12 did not.
+              elevateEdgesOnSelect={false}
               // ponytail: fixed floor, derive it from the graph bounding box if 0.02 ever bites.
               // React Flow's default minZoom of 0.5 clamps fitView on flows taller than the pane,
               // which then centres on the bounding box and parks the viewport in a gap between

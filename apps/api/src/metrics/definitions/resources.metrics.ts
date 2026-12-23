@@ -1,4 +1,4 @@
-import { Counter, Gauge, Histogram, Registry } from 'prom-client';
+import { Counter, Gauge, Histogram, Registry } from '@prometheus-io/client';
 export function createResourcesMetrics(registry: Registry) {
   const resourcesTotal = new Gauge({
     name: 'attraccess_resources_total',
