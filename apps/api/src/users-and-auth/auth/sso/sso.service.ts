@@ -157,10 +157,12 @@ export class SSOService {
   ): Promise<void> {
     await this.assertSsoLicensed();
     await this.getProviderById(id);
-    await this.store.remove(id, releaseRoles, (removed, released) => {
+    const released = await this.store.remove(id, releaseRoles, (removed, released) => {
       this.decryptProviderSecrets(removed);
       return ssoProviderAuditEvent('deleted', actor, removed, released);
     });
+    // deleted by someone else meanwhile: this caller's choice for the roles was not applied
+    if (!released) throw new SSOProviderNotFoundException();
   }
 
   /** A license refusal is a 403 with its code, not a 500. */

@@ -334,6 +334,12 @@ describe('SsoService', () => {
       await expect(fixture.service.deleteProvider(999, ACTOR, releaseRoles)).rejects.toThrow(NotFoundException);
       expect(fixture.store.remove).not.toHaveBeenCalled();
     });
+
+    it('should throw NotFoundException when someone else deleted the provider meanwhile', async () => {
+      fixture.store.remove.mockResolvedValueOnce(null);
+
+      await expect(fixture.service.deleteProvider(1, ACTOR, releaseRoles)).rejects.toThrow(NotFoundException);
+    });
   });
 
   describe('SAML configuration helpers', () => {
