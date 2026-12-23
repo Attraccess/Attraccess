@@ -1,5 +1,5 @@
 import type { AuthenticatedSessionUser, UserAccount } from '@attraccess/application-models';
-import { Inject, Injectable, OnModuleInit, Optional } from '@nestjs/common';
+import { Inject, Injectable, OnModuleInit } from '@nestjs/common';
 import { ClusterService } from '../../cluster/cluster.service';
 import { FixedWindowCounterStore } from '../../common/rate-limiting/fixed-window-counter';
 import { SettingsService } from '../../settings/settings.service';
@@ -40,12 +40,12 @@ export class BruteForceProtectionService implements OnModuleInit {
     @Inject(ACCOUNT_LOCKOUT_STORE)
     private readonly lockoutStore: AccountLockoutStore,
     private readonly settingsService: SettingsService,
-    @Optional() private readonly cluster?: ClusterService,
+    private readonly cluster: ClusterService,
   ) {}
 
   onModuleInit(): void {
     // The counters are per instance: an unlock on one instance has to reach the one that counted the failures.
-    if (!this.cluster?.enabled) return;
+    if (!this.cluster.enabled) return;
     this.cluster.bus.on(ACCOUNT_UNLOCKED_MESSAGE, (account) => this.forgetFailures(account as UnlockedAccount));
   }
 
@@ -167,7 +167,7 @@ export class BruteForceProtectionService implements OnModuleInit {
     const account: UnlockedAccount = { userId: user.id, loginNames: [user.username, user.email] };
     await this.lockoutStore.clearLockout(user.id);
     this.forgetFailures(account);
-    if (this.cluster?.enabled) await this.cluster.bus.broadcast(ACCOUNT_UNLOCKED_MESSAGE, account);
+    if (this.cluster.enabled) await this.cluster.bus.broadcast(ACCOUNT_UNLOCKED_MESSAGE, account);
   }
 
   private forgetFailures({ userId, loginNames }: UnlockedAccount): void {

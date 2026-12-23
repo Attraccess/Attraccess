@@ -13,6 +13,7 @@ import sessionConfig from '../config/session.config';
 import storageConfigObject from '../config/storage.config';
 import valkeyConfig from '../config/valkey.config';
 import { MetricsModule } from '../metrics/metrics.module';
+import { ClusterModule } from '../cluster/cluster.module';
 import { ValkeyClientService, ValkeyModule } from '../valkey/valkey.module';
 import { AuthController } from './auth/auth.controller';
 import { SsoLogoutService } from './auth/sso/sso-logout.service';
@@ -32,6 +33,7 @@ const infrastructure = (): NonNullable<ModuleMetadata['imports']> => [
   testTypeOrmModule(),
   MetricsModule,
   ValkeyModule,
+  ClusterModule,
 ];
 
 // Valkey is external infrastructure: never connect, even when VALKEY_URL is set locally.

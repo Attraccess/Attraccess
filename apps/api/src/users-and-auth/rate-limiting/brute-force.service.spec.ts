@@ -1,3 +1,4 @@
+import { ClusterService } from '../../cluster/cluster.service';
 import { Test } from '@nestjs/testing';
 import { BruteForceProtectionService } from './brute-force.service';
 import { ACCOUNT_LOCKOUT_STORE, type AccountLockoutStore } from './account-lockout.port';
@@ -27,6 +28,7 @@ describe('BruteForceProtectionService', () => {
     const moduleRef = await Test.createTestingModule({
       providers: [
         BruteForceProtectionService,
+        { provide: ClusterService, useValue: ClusterService.local() },
         { provide: ACCOUNT_LOCKOUT_STORE, useValue: lockout },
         { provide: SettingsService, useValue: settings },
       ],

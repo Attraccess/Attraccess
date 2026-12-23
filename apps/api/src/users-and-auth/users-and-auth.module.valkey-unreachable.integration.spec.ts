@@ -1,3 +1,4 @@
+import { ClusterModule } from '../cluster/cluster.module';
 import { User } from '@attraccess/database-entities';
 import { AuthenticationType } from '@attraccess/application-models';
 import { Logger } from '@nestjs/common';
@@ -60,6 +61,7 @@ describe('UsersAndAuthModule with Valkey configured but unreachable', () => {
         ValkeyModule,
         AuditModule,
         SecurityModule,
+        ClusterModule,
         UsersAndAuthModule,
       ],
     }).compile();

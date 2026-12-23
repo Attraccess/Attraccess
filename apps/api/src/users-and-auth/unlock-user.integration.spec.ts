@@ -1,3 +1,4 @@
+import { ClusterModule } from '../cluster/cluster.module';
 import { AuditLog, User } from '@attraccess/database-entities';
 import { AuthenticationType } from '@attraccess/application-models';
 import { Logger, ValidationPipe } from '@nestjs/common';
@@ -72,6 +73,7 @@ describe('unlocking a user', () => {
         ValkeyModule,
         AuditModule,
         SecurityModule,
+        ClusterModule,
         UsersAndAuthModule,
       ],
     }).compile();
