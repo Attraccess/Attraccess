@@ -1,9 +1,10 @@
-import { useState, type Dispatch, type SetStateAction, type ReactNode } from 'react';
+import { useContext, useState, type Dispatch, type Ref, type SetStateAction, type ReactNode } from 'react';
 import { cleanup, render, act, fireEvent, screen, waitFor } from '@testing-library/react';
 import { createMemoryRouter, RouterProvider, useLocation } from 'react-router-dom';
 import type { Node, Edge } from '@xyflow/react';
 import { afterEach, beforeEach, vi, expect, it } from 'vitest';
 import { FlowEditor } from './FlowEditor';
+import { FitViewOptionsContext } from './canvas/fitViewOptionsContext';
 import { FlowEditSessionContext, type FlowEditSessionContextType } from './editSession/flowEditSessionContext';
 const state = vi.hoisted(() => ({
   original: undefined as
@@ -22,6 +23,12 @@ const state = vi.hoisted(() => ({
   invalidate: vi.fn(),
   refresh: vi.fn(),
   fit: vi.fn(),
+  fitViewOptions: { padding: 0.3 },
+  toolbarRef: vi.fn(),
+  onMove: vi.fn(),
+  controls: {} as object,
+  querySelection: {} as object,
+  explorerFitOptions: undefined as unknown,
   internalNode: vi.fn(),
   add: vi.fn(),
   copy: vi.fn(),
@@ -76,6 +83,7 @@ vi.mock('../../../../hooks/useAuth', () => ({
 vi.mock('./mqttExplorer', () => ({
   FlowMqttExplorer: (props: { isOpen: boolean; onClose: () => void; mqttNodes: unknown[] }) => {
     state.explorer(props);
+    state.explorerFitOptions = useContext(FitViewOptionsContext);
     return props.isOpen ? (
       <aside data-testid="mqtt-explorer">
         <button onClick={props.onClose}>Close explorer</button>
@@ -142,9 +150,19 @@ vi.mock('@xyflow/react', () => ({
     state.flowProps = props;
     return <div data-testid="canvas">{children}</div>;
   },
-  Panel: ({ children }: { children: ReactNode }) => children,
-  Controls: () => null,
+  Panel: ({ children, ref }: { children: ReactNode; ref: Ref<HTMLDivElement> }) => <div ref={ref}>{children}</div>,
+  Controls: (props: object) => {
+    state.controls = props;
+    return null;
+  },
   Background: () => null,
+}));
+vi.mock('./canvas/useToolbarFitPadding', () => ({
+  useToolbarFitPadding: () => ({
+    toolbarRef: state.toolbarRef,
+    onMove: state.onMove,
+    fitViewOptions: state.fitViewOptions,
+  }),
 }));
 vi.mock('./context/index', async () => {
   // One shared flow state for every consumer, like the real provider.
@@ -189,7 +207,12 @@ vi.mock('./nodeCatalog', () => ({
   ),
 }));
 vi.mock('./edgeWithDeleteButton', () => ({ EdgeWithDeleteButton: () => null }));
-vi.mock('./FlowNodeQuerySelection', () => ({ FlowNodeQuerySelection: () => null }));
+vi.mock('./FlowNodeQuerySelection', () => ({
+  FlowNodeQuerySelection: (props: object) => {
+    state.querySelection = props;
+    return null;
+  },
+}));
 vi.mock('./logViewer', () => ({
   LogViewer: ({
     children,
@@ -373,6 +396,12 @@ it('adds catalog and dropped nodes, switches canvas mode and lays out the graph'
   show();
   fireEvent.click(screen.getByText('Insert trigger'));
   expect(state.add).toHaveBeenCalledWith(expect.objectContaining({ type: 'trigger', position: { x: 400, y: 0 } }));
+  expect(state.fit).toHaveBeenLastCalledWith({
+    ...state.fitViewOptions,
+    nodes: [expect.objectContaining({ type: 'trigger' })],
+    duration: 1000,
+    maxZoom: 0.9,
+  });
   act(() =>
     state.flowProps.onDrop({
       preventDefault: vi.fn(),
@@ -388,9 +417,20 @@ it('adds catalog and dropped nodes, switches canvas mode and lays out the graph'
   expect(state.flowProps.panOnDrag).toBe(true);
   fireEvent.click(screen.getByRole('button', { name: 'actions.modeSelect' }));
   expect(state.flowProps.selectionOnDrag).toBe(true);
+  state.fit.mockClear();
   fireEvent.click(document.querySelector('svg.lucide-layout-grid')?.closest('button') as HTMLButtonElement);
-  expect(state.fit).toHaveBeenCalled();
+  expect(state.fit).toHaveBeenCalledWith(state.fitViewOptions);
   expect(state.nodes.every((node) => Number.isFinite(node.position.x))).toBe(true);
+});
+
+it('gives the room the toolbar needs to everything that fits the view', () => {
+  show();
+  expect(state.toolbarRef).toHaveBeenCalledWith(expect.any(HTMLElement));
+  const { fitViewOptions } = state;
+  expect(state.flowProps).toMatchObject({ fitView: true, fitViewOptions, onMove: state.onMove, minZoom: 0.02 });
+  expect(state.controls).toMatchObject({ fitViewOptions });
+  expect(state.querySelection).toMatchObject({ fitViewOptions });
+  expect(state.explorerFitOptions).toBe(fitViewOptions);
 });
 
 it('auto-aligns using measured handles and preserves positions, data and connections through save and reload', () => {

@@ -27,6 +27,8 @@ import { EdgeWithDeleteButton } from './edgeWithDeleteButton';
 import { useCanvasInteractionMode } from './canvas/useCanvasInteractionMode';
 import { useFlowKeyboardShortcuts } from './canvas/useFlowKeyboardShortcuts';
 import { useFlowLayoutActions } from './canvas/useFlowLayoutActions';
+import { useToolbarFitPadding } from './canvas/useToolbarFitPadding';
+import { FitViewOptionsContext } from './canvas/fitViewOptionsContext';
 import { useFlowNodeDrop } from './canvas/useFlowNodeDrop';
 import { useFlowRunFeedback } from './canvas/useFlowRunFeedback';
 import { useFlowContext } from './context/index';
@@ -46,6 +48,8 @@ import editSessionEn from './editSession/en.json';
 
 const edgeTypes = { 'attraccess-edge': EdgeWithDeleteButton };
 const DELETE_KEYS = ['Backspace', 'Delete'];
+// Every edge draws again when this object is a new one.
+const defaultEdgeOptions = { style: { strokeWidth: 4 } };
 
 interface Props {
   /** The saved nodes, undefined until they are loaded. */
@@ -76,7 +80,8 @@ export function FlowEditorCanvas(props: Readonly<Props>) {
   // does not know yet. So the canvas mounts once the schemas are in; until then the loading overlay covers it.
   const nodeSchemasPending = !useNodeSchemasSettled(owner);
   const showLoading = isFlowLoading || nodeSchemasPending;
-  const { layout, addStartNode } = useFlowLayoutActions();
+  const { toolbarRef, onMove, fitViewOptions } = useToolbarFitPadding();
+  const { layout, addStartNode } = useFlowLayoutActions(fitViewOptions);
   const { onDragOver, onDropNode } = useFlowNodeDrop();
   const { flowIsRunning, confettiEnabled, setConfettiEnabled } = useFlowRunFeedback();
   const { interactionMode, setInteractionMode, panOnDrag, selectionOnDrag } = useCanvasInteractionMode();
@@ -116,6 +121,8 @@ export function FlowEditorCanvas(props: Readonly<Props>) {
           }}
         >
           {!nodeSchemasPending && (
+            // The rectangle of a box selection lies below the cards: above them it hides them and takes the clicks of
+            // the edges' delete buttons.
             <ReactFlow
               className="[--xy-background-color:var(--background)] [--xy-background-pattern-color:var(--border)]
               [--xy-edge-stroke:var(--muted)] [--xy-edge-stroke-selected:var(--accent)]
@@ -124,7 +131,8 @@ export function FlowEditorCanvas(props: Readonly<Props>) {
               [--xy-controls-button-background-color:var(--surface)] [--xy-controls-button-background-color-hover:var(--surface-secondary)]
               [--xy-controls-button-color:var(--foreground)] [--xy-controls-button-color-hover:var(--foreground)]
               [--xy-controls-button-border-color:var(--border)] [--xy-controls-box-shadow:var(--surface-shadow)]
-              [--xy-selection-background-color:var(--accent-soft)] [--xy-selection-border:1px_dotted_var(--accent)]"
+              [--xy-selection-background-color:var(--accent-soft)] [--xy-selection-border:1px_dotted_var(--accent)]
+              [&_.react-flow\_\_nodesselection]:z-[1]!"
               nodes={nodes}
               edges={edgesWithCorrectType}
               onNodesChange={onNodesChange}
@@ -143,20 +151,27 @@ export function FlowEditorCanvas(props: Readonly<Props>) {
               multiSelectionKeyCode="Shift"
               colorMode={resolvedTheme}
               fitView
+              fitViewOptions={fitViewOptions}
+              onMove={onMove}
               // ponytail: fixed floor, derive it from the graph bounding box if 0.02 ever bites.
               // React Flow's default minZoom of 0.5 clamps fitView on flows taller than the pane,
               // which then centres on the bounding box and parks the viewport in a gap between
               // nodes - the canvas looks empty even though every node is rendered.
               minZoom={0.02}
-              defaultEdgeOptions={{ style: { strokeWidth: 4 } }}
+              defaultEdgeOptions={defaultEdgeOptions}
               nodeTypes={flowNodeTypes}
               edgeTypes={edgeTypes}
             >
-              <Controls />
-              <FlowNodeQuerySelection key={flowOwnerKey(owner)} nodes={nodes} setNodes={setNodes} />
+              <Controls fitViewOptions={fitViewOptions} />
+              <FlowNodeQuerySelection
+                key={flowOwnerKey(owner)}
+                nodes={nodes}
+                setNodes={setNodes}
+                fitViewOptions={fitViewOptions}
+              />
               <Background variant={BackgroundVariant.Dots} gap={12} size={1} />
 
-              <Panel position="top-right" className="flex flex-row flex-wrap gap-2">
+              <Panel ref={toolbarRef} position="top-right" className="flex flex-row flex-wrap gap-2">
                 <ButtonGroup>
                   <Button
                     isIconOnly
@@ -281,16 +296,18 @@ export function FlowEditorCanvas(props: Readonly<Props>) {
           )}
         </div>
         {showMqttExplorer && (
-          <FlowMqttExplorer
-            isOpen={mqttExplorerOpen}
-            onClose={closeMqttExplorer}
-            mqttNodes={mqttNodes}
-            returnFocusRef={mqttExplorerToggleRef}
-            nodesReady={
-              !devicesPending &&
-              editorHoldsFlowNodes({ isError: isFlowError, savedNodes, editorNodeCount: nodes.length })
-            }
-          />
+          <FitViewOptionsContext.Provider value={fitViewOptions}>
+            <FlowMqttExplorer
+              isOpen={mqttExplorerOpen}
+              onClose={closeMqttExplorer}
+              mqttNodes={mqttNodes}
+              returnFocusRef={mqttExplorerToggleRef}
+              nodesReady={
+                !devicesPending &&
+                editorHoldsFlowNodes({ isError: isFlowError, savedNodes, editorNodeCount: nodes.length })
+              }
+            />
+          </FitViewOptionsContext.Provider>
         )}
       </div>
     </div>
