@@ -64,7 +64,10 @@ export abstract class WagoCommissioningProgress extends WagoCommissioningTranspo
     };
   }
 
-  /** With `startup`, only sessions that did not change since startup are retired. */
+  /**
+   * With `startup`, only older sessions that did not change since startup are retired: a restart must not revoke a
+   * setup that was begun after the completed one.
+   */
   protected async retireSupersededSessions(
     hardwareId: string,
     completedSessionId: number,
@@ -82,7 +85,9 @@ export abstract class WagoCommissioningProgress extends WagoCommissioningTranspo
         sessions
           .filter(
             (session) =>
-              session.id !== completedSessionId && session.state !== 'completed' && session.state !== 'revoked',
+              (startup ? session.id < completedSessionId : session.id !== completedSessionId) &&
+              session.state !== 'completed' &&
+              session.state !== 'revoked',
           )
           .map((session) =>
             this.withDeliveryLock(session.id, async () => {
@@ -128,7 +133,8 @@ export abstract class WagoCommissioningProgress extends WagoCommissioningTranspo
 
   private async reconcileCompletedSession({ id, hardwareId }: WagoCommissioningSession): Promise<void> {
     // Nothing to retire: do not take a lease that another operation may need.
-    if (!(await this.sessions.count({ hardwareId, state: { notIn: ['completed', 'revoked'] } }))) return;
+    const older = { hardwareId, id: { lt: id }, state: { notIn: ['completed' as const, 'revoked' as const] } };
+    if (!(await this.sessions.count(older))) return;
     await this.withControllerLock(
       id,
       async () => {

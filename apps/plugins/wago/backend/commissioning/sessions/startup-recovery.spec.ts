@@ -94,8 +94,8 @@ async function harness(...sessions: Record<string, unknown>[]) {
   };
 }
 
-const completed = { id: 1, hardwareId: 'cc100-busy', state: 'completed', pairingCode: null };
-const superseded = { id: 2, hardwareId: 'cc100-busy', state: 'awaiting_delivery' };
+const completed = { id: 2, hardwareId: 'cc100-busy', state: 'completed', pairingCode: null };
+const superseded = { id: 1, hardwareId: 'cc100-busy', state: 'awaiting_delivery' };
 const interrupted = { id: 1, hardwareId: 'cc100-busy', state: 'delivering', enrollmentId: 7 };
 const waiting = {
   id: 3,
@@ -125,11 +125,35 @@ describe('WAGO commissioning startup recovery', () => {
     await h.boot();
     expect(h.wago.claim).toHaveBeenCalledWith(4, 'Test', verifier, 2, expect.any(Function));
     await jest.advanceTimersByTimeAsync(3 * RETRY);
-    expect((await h.stored(2))?.state).toBe('awaiting_delivery');
+    expect((await h.stored(1))?.state).toBe('awaiting_delivery');
     await h.release();
     await jest.advanceTimersByTimeAsync(RETRY);
-    expect((await h.stored(2))?.state).toBe('revoked');
+    expect((await h.stored(1))?.state).toBe('revoked');
     expect(h.context.logger.warn.mock.calls).toEqual([]);
+    expect(jest.getTimerCount()).toBe(0);
+  });
+
+  it('retires the older setup of a controller and keeps a newer one with its enrollment', async () => {
+    const h = await harness(
+      { ...superseded, enrollmentId: 6 },
+      completed,
+      { ...superseded, id: 3, enrollmentId: 7 },
+      { ...completed, id: 4 },
+      { ...superseded, id: 5, enrollmentId: 8 },
+    );
+    await h.boot();
+    expect((await h.stored(1))?.state).toBe('revoked');
+    expect((await h.stored(3))?.state).toBe('revoked');
+    expect(await h.stored(5)).toMatchObject({ state: 'awaiting_delivery', enrollmentId: 8 });
+    expect(h.wago.revokeEnrollmentById).not.toHaveBeenCalledWith(8, expect.anything());
+    expect(jest.getTimerCount()).toBe(0);
+  });
+
+  it('takes no lease when only newer setups exist', async () => {
+    const h = await harness(completed, { ...superseded, id: 3, hostKeyFingerprint: FREE_KEY });
+    await h.hold();
+    await h.boot();
+    expect((await h.stored(3))?.state).toBe('awaiting_delivery');
     expect(jest.getTimerCount()).toBe(0);
   });
 
@@ -166,10 +190,10 @@ describe('WAGO commissioning startup recovery', () => {
     await h.boot();
     expect(h.wago.claim).toHaveBeenCalledTimes(1);
     await jest.advanceTimersByTimeAsync(RETRY);
-    expect((await h.stored(2))?.state).toBe('awaiting_delivery');
+    expect((await h.stored(1))?.state).toBe('awaiting_delivery');
     pending = false;
     await jest.advanceTimersByTimeAsync(RETRY);
-    expect((await h.stored(2))?.state).toBe('revoked');
+    expect((await h.stored(1))?.state).toBe('revoked');
     expect(h.context.logger.warn.mock.calls).toEqual([]);
   });
 
@@ -248,14 +272,14 @@ describe('WAGO commissioning startup recovery', () => {
     await h.boot();
     jest.advanceTimersByTime(1);
     const now = new Date().toISOString();
-    await h.storage.tables.commissioningSessions.update({ id: 2 }, { updatedAt: now });
+    await h.storage.tables.commissioningSessions.update({ id: 1 }, { updatedAt: now });
     await h.storage.tables.commissioningSessions.update({ id: 4 }, { updatedAt: now });
     await h.storage.tables.commissioningSessions.insert(
       sessionRow({ id: 5, hardwareId: 'cc100-busy', createdAt: now, updatedAt: now }),
     );
     await h.release();
     await jest.advanceTimersByTimeAsync(RETRY);
-    expect((await h.stored(2))?.state).toBe('awaiting_delivery');
+    expect((await h.stored(1))?.state).toBe('awaiting_delivery');
     expect((await h.stored(4))?.state).toBe('delivering');
     expect((await h.stored(5))?.state).toBe('awaiting_delivery');
     expect(h.wago.revokeEnrollmentById).not.toHaveBeenCalled();
@@ -274,7 +298,7 @@ describe('WAGO commissioning startup recovery', () => {
     expect(jest.getTimerCount()).toBe(0);
     expect(h.spied.commissioningSessions.get).not.toHaveBeenCalled();
     expect(h.spied.commissioningSessions.count).not.toHaveBeenCalled();
-    expect((await h.stored(2))?.state).toBe('awaiting_delivery');
+    expect((await h.stored(1))?.state).toBe('awaiting_delivery');
   });
 
   it('ends a running replay after the claim in flight when the module is destroyed', async () => {
@@ -306,7 +330,7 @@ describe('WAGO commissioning startup recovery', () => {
   });
 
   it('starts although an operation of this process holds a controller that needs recovery', async () => {
-    const h = await harness(interrupted, { ...completed, id: 5 }, superseded);
+    const h = await harness(interrupted, { ...completed, id: 5 }, { ...superseded, id: 2 });
     h.service['sessions'] = h.spied.commissioningSessions as never;
     let finish!: () => void;
     const operation = h.service['withControllerLock'](1, () => new Promise<void>((resolve) => (finish = resolve)));
@@ -347,12 +371,12 @@ describe('WAGO commissioning startup recovery', () => {
     const h = await harness(completed, { ...superseded, enrollmentId: 7 });
     h.wago.revokeEnrollmentById.mockRejectedValueOnce(new Error('unlabelled-secret'));
     await h.boot();
-    expect(await h.stored(2)).toMatchObject({ state: 'awaiting_delivery', enrollmentId: 7 });
+    expect(await h.stored(1)).toMatchObject({ state: 'awaiting_delivery', enrollmentId: 7 });
     h.failWrite(2);
     await jest.advanceTimersByTimeAsync(RETRY);
-    expect(await h.stored(2)).toMatchObject({ state: 'awaiting_delivery', enrollmentId: null });
+    expect(await h.stored(1)).toMatchObject({ state: 'awaiting_delivery', enrollmentId: null });
     await jest.advanceTimersByTimeAsync(RETRY);
-    expect((await h.stored(2))?.state).toBe('revoked');
+    expect((await h.stored(1))?.state).toBe('revoked');
     expect(h.context.logger.warn.mock.calls).toEqual([[INCOMPLETE]]);
     expect(jest.getTimerCount()).toBe(0);
   });
@@ -387,7 +411,7 @@ describe('WAGO commissioning startup recovery', () => {
     const h = await harness(...sessions);
     await h.hold();
     await h.boot();
-    await h.storage.tables.commissioningSessions.delete({ id: 1 });
+    await h.storage.tables.commissioningSessions.delete({ id: sessions[0].id });
     await h.release();
     await jest.advanceTimersByTimeAsync(RETRY);
     expect(h.context.logger.warn.mock.calls).toEqual([]);
