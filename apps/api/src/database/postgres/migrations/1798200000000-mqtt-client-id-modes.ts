@@ -8,7 +8,9 @@ export class MqttClientIdModes1798200000000 implements MigrationInterface {
     await queryRunner.query(`ALTER TABLE "mqtt_server" ADD "clientIdMode" text NOT NULL DEFAULT 'automatic'`);
     await queryRunner.query(`ALTER TABLE "mqtt_server" ADD "clientIdNamePosition" text NOT NULL DEFAULT 'after'`);
     await queryRunner.query(`ALTER TABLE "mqtt_server" ADD "clientIdsByServer" jsonb NOT NULL DEFAULT '[]'`);
-    await queryRunner.query(`UPDATE "mqtt_server" SET "clientIdMode" = 'shared' WHERE "clientId" <> ''`);
+    // The web form saved "no client ID" as an empty text.
+    await queryRunner.query(`UPDATE "mqtt_server" SET "clientId" = NULL WHERE trim("clientId") = ''`);
+    await queryRunner.query(`UPDATE "mqtt_server" SET "clientIdMode" = 'shared' WHERE "clientId" IS NOT NULL`);
   }
 
   public async down(queryRunner: QueryRunner): Promise<void> {

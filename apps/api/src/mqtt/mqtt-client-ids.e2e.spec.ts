@@ -80,8 +80,8 @@ describe('MQTT client IDs of several API instances on Mosquitto (e2e)', () => {
   );
 
   it('lets only one be connected with the same ID for all servers', async () => {
-    const first = await connect('api-1', { clientId: 'workshop' });
-    await connect('api-2', { clientId: 'workshop' });
+    const first = await connect('api-1', { clientIdMode: 'shared', clientId: 'workshop' });
+    await connect('api-2', { clientIdMode: 'shared', clientId: 'workshop' });
     await watch();
     expect(first.drops.length).toBeGreaterThan(0);
   }, 30_000);

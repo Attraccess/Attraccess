@@ -91,7 +91,7 @@
       "add": "Add another server",
       "remove": "Remove {{name}}",
       "unnamed": "this entry",
-      "missing": "Running now without an entry, with an automatic ID. Select one to add it:",
+      "missing": "These servers are running without an entry and use an automatic ID. Select one to add it:",
       "required": {
         "serverName": "Enter the server's name.",
         "clientId": "Enter a client ID."

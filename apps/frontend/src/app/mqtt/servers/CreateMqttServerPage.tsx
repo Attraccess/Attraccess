@@ -37,7 +37,8 @@ export function CreateMqttServerPage() {
   const queryClient = useQueryClient();
   const [step, setStep] = useState(0);
   const [showErrors, setShowErrors] = useState(false);
-  const [showClientIdErrors, setShowClientIdErrors] = useState(false);
+  const [clientIdAttempts, setClientIdAttempts] = useState(0);
+  const showClientIdErrors = clientIdAttempts > 0;
   const [values, setValues] = useState<MqttServerFormValues>(EMPTY_SERVER_FORM);
   const test = useConnectionTest({ values });
   const form = useRef<HTMLFormElement>(null);
@@ -76,7 +77,7 @@ export function CreateMqttServerPage() {
       return;
     }
     if (step === 1) {
-      setShowClientIdErrors(true);
+      setClientIdAttempts((count) => count + 1);
       if (!isClientIdFormValid(values)) return focusFirstInvalid(form.current);
       setStep(2);
       void test.run();
@@ -137,6 +138,7 @@ export function CreateMqttServerPage() {
               id="advanced"
               title={t('sections.advanced')}
               hasError={showClientIdErrors && !isClientIdFormValid(values)}
+              attempt={clientIdAttempts}
               data-cy={`${PREFIX}-advanced-section`}
             >
               <AdvancedFields values={values} onChange={patch} showErrors={showClientIdErrors} dataCyPrefix={PREFIX} />

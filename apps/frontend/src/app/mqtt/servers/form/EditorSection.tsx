@@ -18,8 +18,10 @@ export interface EditorSectionProps {
    * feed form, the advanced fields) survive collapsing.
    */
   unmountWhenClosed?: boolean;
-  /** Something inside needs attention: opens the section when this becomes true. */
+  /** Something inside needs attention: opens the section when this becomes true, and on every refused save after. */
   hasError?: boolean;
+  /** Counts the refused saves. */
+  attempt?: number;
   'data-cy'?: string;
 }
 
@@ -30,12 +32,13 @@ export function EditorSection({
   children,
   unmountWhenClosed = false,
   hasError = false,
+  attempt = 0,
   'data-cy': dataCy,
 }: Readonly<EditorSectionProps>) {
   const [expanded, setExpanded] = useState<Set<string | number>>(new Set());
   useEffect(() => {
     if (hasError) setExpanded(new Set([id]));
-  }, [hasError, id]);
+  }, [hasError, attempt, id]);
   const showContent = !unmountWhenClosed || expanded.has(id);
 
   return (

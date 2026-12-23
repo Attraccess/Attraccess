@@ -91,7 +91,7 @@
       "add": "Weiteren Server hinzufügen",
       "remove": "{{name}} entfernen",
       "unnamed": "Diesen Eintrag",
-      "missing": "Laufen gerade ohne Eintrag, mit einer automatischen ID. Wählen Sie einen aus, um ihn hinzuzufügen:",
+      "missing": "Diese Server laufen gerade ohne Eintrag und verwenden eine automatische ID. Wählen Sie einen aus, um ihn hinzuzufügen:",
       "required": {
         "serverName": "Geben Sie den Namen des Servers ein.",
         "clientId": "Geben Sie eine Client-ID ein."

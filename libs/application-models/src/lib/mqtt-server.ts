@@ -10,6 +10,15 @@ export type MqttClientIdMode = (typeof MQTT_CLIENT_ID_MODES)[number];
 export const MQTT_CLIENT_ID_NAME_POSITIONS = ['before', 'after'] as const;
 export type MqttClientIdNamePosition = (typeof MQTT_CLIENT_ID_NAME_POSITIONS)[number];
 
+/** The client ID in mode `with_server_name`; the web form previews it, so an administrator can allow it at the broker. */
+export function mqttClientIdWithServerName(
+  clientId: string,
+  serverName: string,
+  position: `${MqttClientIdNamePosition}`,
+): string {
+  return position === 'before' ? `${serverName}-${clientId}` : `${clientId}-${serverName}`;
+}
+
 /** The client ID of one server in mode `per_server`. */
 export interface MqttServerClientId {
   serverName: string;

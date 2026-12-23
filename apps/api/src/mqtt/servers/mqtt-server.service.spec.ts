@@ -100,6 +100,27 @@ describe('MqttServerService change events', () => {
     expect(emit).toHaveBeenCalledTimes(1);
   });
 
+  it('announces an edited list and another name position while the mode stays', async () => {
+    const entry = (clientId: string) => [{ serverName: 'api-1', clientId }];
+    await service.update(1, { clientIdMode: 'per_server', clientIdsByServer: entry('one') }, ACTOR);
+    emit.mockClear();
+    await service.update(1, { clientIdsByServer: entry('two') }, ACTOR);
+    expect(emit).toHaveBeenCalledTimes(1);
+
+    await service.update(1, { clientIdMode: 'with_server_name', clientId: 'workshop' }, ACTOR);
+    emit.mockClear();
+    await service.update(1, { clientIdNamePosition: 'before' }, ACTOR);
+    expect(emit).toHaveBeenCalledTimes(1);
+  });
+
+  it('checks an edit with the client ID that a new mode leaves, not the saved one', async () => {
+    await service.update(1, { clientId: 'workshop' }, ACTOR);
+    const check = jest.fn().mockResolvedValue(undefined);
+    checks.register(check);
+    await service.update(1, { clientIdMode: 'automatic' }, ACTOR);
+    expect(check).toHaveBeenCalledWith(expect.objectContaining({ clientIdMode: 'automatic', clientId: null }));
+  });
+
   it('announces nothing when the same list comes back with its keys in another order', async () => {
     const clientIdMode = 'per_server' as const;
     await service.update(1, { clientIdMode, clientIdsByServer: [{ serverName: 'api-1', clientId: 'one' }] }, ACTOR);

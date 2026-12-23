@@ -1,4 +1,4 @@
-import { MqttClientIdMode, MqttClientIdNamePosition, type MqttServerClientId } from '@attraccess/react-query-client';
+import { MqttClientIdMode, type MqttServerClientId } from '@attraccess/react-query-client';
 import type { MqttServerFormValues } from './serverForm';
 
 type ClientIdBody = Pick<
@@ -26,15 +26,6 @@ export function clientIdBody(values: MqttServerFormValues): ClientIdBody {
     clientIdNamePosition: values.clientIdNamePosition,
     clientIdsByServer: entries.map((entry) => ({ ...entry, serverName: entry.serverName.trim() })),
   };
-}
-
-/** The client ID a server gets in the mode "ID plus server name", as the API builds it. */
-export function clientIdWithServerName(
-  clientId: string,
-  serverName: string,
-  position: MqttClientIdNamePosition | undefined,
-): string {
-  return position === MqttClientIdNamePosition.BEFORE ? `${serverName}-${clientId}` : `${clientId}-${serverName}`;
 }
 
 /** Checks each row: both fields filled, and no name and no client ID a row above already has. */

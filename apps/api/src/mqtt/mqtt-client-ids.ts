@@ -1,4 +1,4 @@
-import type { MqttServerRecord } from '@attraccess/application-models';
+import { mqttClientIdWithServerName, type MqttServerRecord } from '@attraccess/application-models';
 import { Injectable, Logger, Optional } from '@nestjs/common';
 import { randomBytes } from 'node:crypto';
 import { instanceNameOf } from '../cluster/cluster-instances';
@@ -59,10 +59,7 @@ export class MqttClientIds {
       case 'per_server':
         return clientIdsByServer.find(({ serverName }) => serverName === this.instanceName)?.clientId ?? null;
       case 'with_server_name':
-        if (!clientId) return null;
-        return clientIdNamePosition === 'before'
-          ? `${this.instanceName}-${clientId}`
-          : `${clientId}-${this.instanceName}`;
+        return clientId ? mqttClientIdWithServerName(clientId, this.instanceName, clientIdNamePosition) : null;
       case 'automatic':
         return null;
     }

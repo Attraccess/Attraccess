@@ -1,6 +1,6 @@
+import { mqttClientIdWithServerName } from '@attraccess/application-models';
 import { MqttClientIdNamePosition } from '@attraccess/react-query-client';
 import { Select } from '../../../../components/select/index';
-import { clientIdWithServerName } from './clientIdForm';
 import type { MqttServerFormValues } from './serverForm';
 import { useEditorTranslations } from './useEditorTranslations';
 
@@ -47,7 +47,7 @@ export function ClientIdNameFields({
           <ul>
             {runningServers.map((name) => (
               <li key={name} className="font-mono wrap-anywhere">
-                {clientIdWithServerName(clientId, name, position)}
+                {mqttClientIdWithServerName(clientId, name, position)}
               </li>
             ))}
           </ul>

@@ -280,6 +280,13 @@ describe('EditMqttServerPage', () => {
       // It may be below the fold.
       await waitFor(() => expect(field('Client ID')).toHaveFocus());
 
+      // Closed again, a second refused save opens it again.
+      await openAdvanced();
+      expect(screen.getByRole('button', { name: 'Advanced' })).toHaveAttribute('aria-expanded', 'false');
+      await press('Save');
+      expect(screen.getByRole('button', { name: 'Advanced' })).toHaveAttribute('aria-expanded', 'true');
+      await waitFor(() => expect(field('Client ID')).toHaveFocus());
+
       await userEvent.type(field('Client ID'), 'workshop');
       await press('Save');
       expect(lastUpdateBody()).toMatchObject({ clientIdMode: 'shared', clientId: 'workshop' });

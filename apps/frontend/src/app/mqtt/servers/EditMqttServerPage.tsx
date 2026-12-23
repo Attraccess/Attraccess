@@ -58,7 +58,9 @@ export function EditMqttServerPage() {
 
   const [values, setValues] = useState<MqttServerFormValues>(EMPTY_SERVER_FORM);
   const [clearPassword, setClearPassword] = useState(false);
-  const [showErrors, setShowErrors] = useState(false);
+  // Saves and tests tried so far; from the first one on, the fields show what is wrong.
+  const [attempts, setAttempts] = useState(0);
+  const showErrors = attempts > 0;
   const form = useRef<HTMLFormElement>(null);
 
   const { data: server, isLoading, isError } = useMqttServersGetOneById({ path: { id } });
@@ -108,7 +110,7 @@ export function EditMqttServerPage() {
   const handleSave = () => {
     // Enter in a field while a save runs would send it twice.
     if (update.isPending) return;
-    setShowErrors(true);
+    setAttempts((count) => count + 1);
     if (!isConnectionFormValid(values) || !isClientIdFormValid(values)) return focusFirstInvalid(form.current);
     // Omission keeps the saved secret; an explicit empty string clears it.
     const body = toServerBody(values);
@@ -117,7 +119,7 @@ export function EditMqttServerPage() {
   };
 
   const handleTest = () => {
-    setShowErrors(true);
+    setAttempts((count) => count + 1);
     if (!values.host.trim() || !isValidPort(values.port) || !isClientIdFormValid(values)) {
       return focusFirstInvalid(form.current);
     }
@@ -211,6 +213,7 @@ export function EditMqttServerPage() {
           id="advanced"
           title={t('sections.advanced')}
           hasError={showErrors && !isClientIdFormValid(values)}
+          attempt={attempts}
           data-cy={`${PREFIX}-advanced-section`}
         >
           <AdvancedFields values={values} onChange={patch} showErrors={showErrors} dataCyPrefix={PREFIX} />
