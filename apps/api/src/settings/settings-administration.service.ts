@@ -44,24 +44,13 @@ import { parseStaticClients } from '../mcp/mcp-oauth-rules';
 /** An audit entry takes up to 256 characters. */
 const shortened = (value: string): string => (value.length > 250 ? `${value.slice(0, 249)}…` : value);
 
-/**
- * Both lists when they fit into an entry, otherwise what was removed and added, so the end of a long list counts too.
- * The entry is shown in the language of the reader, so it has a sign and a count instead of words.
- */
-function listChange(before: string[], after: string[]): [string, string] {
-  const full: [string, string] = [before.join(', '), after.join(', ')];
+/** Both lists when they fit into an entry, otherwise what was removed and added, so the end of a long list counts too. */
+function listChange(before: string[], after: string[], separator: string): [string, string] {
+  const full: [string, string] = [before.join(separator), after.join(separator)];
   if (full[0] === full[1] || full.every((value) => value.length <= 250)) return full;
-  const part = (sign: string, entries: string[]) =>
-    shortened(entries.length > 0 ? `${sign}${entries.length}: ${entries.join(', ')}` : `${sign}0`);
   return [
-    part(
-      '-',
-      before.filter((entry) => !after.includes(entry)),
-    ),
-    part(
-      '+',
-      after.filter((entry) => !before.includes(entry)),
-    ),
+    shortened(`removed: ${before.filter((entry) => !after.includes(entry)).join(separator)}`),
+    shortened(`added: ${after.filter((entry) => !before.includes(entry)).join(separator)}`),
   ];
 }
 
@@ -103,8 +92,8 @@ export function systemSettingChanges(
       safeAuditOrigin(before.server.frontendUrl ?? ''),
       safeAuditOrigin(after.server.frontendUrl ?? ''),
     ],
-    ['server.trustedOrigins', ...listChange(before.server.trustedOrigins, after.server.trustedOrigins)],
-    ['server.trustProxy', ...listChange(proxiesOf(before.server), proxiesOf(after.server))],
+    ['server.trustedOrigins', ...listChange(before.server.trustedOrigins, after.server.trustedOrigins, ',')],
+    ['server.trustProxy', ...listChange(proxiesOf(before.server), proxiesOf(after.server), ', ')],
     ['server.sessionCookieMaxAgeMs', before.server.sessionCookieMaxAgeMs, after.server.sessionCookieMaxAgeMs],
     ['server.maxFileSizeBytes', before.server.maxFileSizeBytes, after.server.maxFileSizeBytes],
     ['server.imageCacheMaxAgeDays', before.server.imageCacheMaxAgeDays, after.server.imageCacheMaxAgeDays],
