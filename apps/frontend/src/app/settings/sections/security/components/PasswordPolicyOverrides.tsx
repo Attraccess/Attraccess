@@ -81,7 +81,7 @@ export function PasswordPolicyOverrides({ policy, overrides, isLoading, error }:
     <>
       <SettingsRow stacked label={t('overrides.title')} hint={t('overrides.subtitle')}>
         {/* One row per overridable role, in role order. */}
-        <div data-testid="policy-overrides-table">
+        <div className="w-full" data-testid="policy-overrides-table">
           <DataTable<OverrideRow>
             aria-label={t('overrides.title')}
             columns={columns}
