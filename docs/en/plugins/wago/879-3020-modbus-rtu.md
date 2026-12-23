@@ -25,6 +25,9 @@ Meter terminals 7 and 8 are the RS-485 connection. Follow the meter and CC100
 terminal markings for polarity and the manual's bus termination requirements.
 Use the meter's actual settings if they have been changed.
 
+> [!WARNING]
+> The meter is connected to mains voltage. Have a qualified electrician do that wiring, with the supply isolated.
+
 ## Runtime release
 
 Install a release declaring hardware profile
@@ -95,9 +98,12 @@ only these 10 readings are enabled:
 The total current (shown as **Current**, `0x500a`) is not in this set: it can read 0 A even with a load
 connected. Use **L1 current**, **L2 current** and **L3 current** instead.
 
-A meter added with an earlier version of the WAGO plugin keeps the total current enabled. To switch it off:
+A meter added with an earlier version of the WAGO plugin keeps the total current enabled. A flow, guard or feedback
+that uses it can then see "no load" while a load is running, so change it to another reading. To switch the total
+current off:
 
-1. Change flows, guards and feedback that use it to the phase currents.
+1. In flows, check all three phase currents instead. A guard or feedback uses only one reading, and one phase current
+   does not show a load on the other phases: use **Active power** there.
 2. Open the meter's settings and turn off **Current**.
 3. Select **Done**, then **Apply to controller**.
 
@@ -172,8 +178,9 @@ every RTU request the runtime also starts a Python process and opens the serial 
 (`cc100-runtime/src/modbus/transport/serial.ts`). Expect about 0.6 to 0.8 s from one request to the next,
 including the time to publish the values. At that rate the 4 requests of one meter take about 3 s, and the 40
 requests of ten meters roughly half a minute. A new round starts only when the previous one has ended, so
-readings then arrive less often than the default 5 s poll interval. For ten meters, set **Read every (seconds)**
-to a value from 30 to 60; above 90 s, readings are shown as stale between two polls. The full-map row is a best
+readings then arrive less often than the default 5 s poll interval. From two meters on, set **Read every (seconds)**
+to at least 4 s per meter on the port, for example 45 to 60 for ten meters. Above 90 s, readings are shown as stale
+between two polls. The full-map row is a best
 case: when a combined request returns a Modbus exception, the runtime reads that block again one register at a
 time (`cc100-runtime/src/modbus/routing/adapter.ts`), which adds a request, and a process start, per register.
 Enable only the readings you use before enabling the full map on many meters. The enabled-channel limit (256,

@@ -1,10 +1,10 @@
 # CC100 Digital Hardware Contract
 
 Status: implemented, **not production-ready and not qualified for physical use**.
-Records of single hardware tests are in ticket ATT-987;
-they do not validate this whole contract. Software evidence applies only to its
-recorded source snapshot, not later security revisions. Do not operate production
-equipment with this artifact. No runtime behavior is safety-rated.
+Records of single hardware tests are in ticket ATT-987; they do not validate this
+whole contract. Software evidence applies only to its recorded source snapshot, not
+later security revisions. Do not operate production equipment with this artifact.
+No runtime behavior is safety-rated.
 
 ## Installer Contract
 
@@ -272,7 +272,8 @@ device trees (see [Variants](#variants)); neither has been tested on hardware. T
 On a `751-9301` (FW31, runtime 0.3.x, November 2026), reboot, duplicate commands and the
 disconnect policies during a network cut and a broker block were exercised once. When the
 runtime itself stopped for about 165 s, an output with a 120 s watchdog was still on after
-the restart; the later fix covers an orderly stop, not a crash, and has automated tests only. The watchdog deadline across a
-runtime stop, pulse completion/retry and guards/feedback remain to be exercised on isolated
-test loads. Confirm minimum persistent permissions and exclusive ownership, and record image
-digest and hardware evidence before a supported release.
+the restart; the later fix covers an orderly stop, not a crash, and has automated tests
+only. The watchdog deadline across a runtime stop, pulse completion/retry and
+guards/feedback remain to be exercised on isolated test loads. Confirm minimum persistent
+permissions and exclusive ownership, and record image digest and hardware evidence before
+a supported release.

@@ -9,7 +9,7 @@ Use this guide to commission a WAGO CC100 `751-9301`, `751-9401`, `751-9402` or 
 
 ## Safety boundary
 
-The CC100 runtime is not safety rated. It is not an emergency stop, personnel-protection function, or replacement for certified safety circuits. Keep safety circuits independent of the controller and have a qualified person verify the physical assembly before you test it.
+The CC100 runtime is not safety rated. It is not an emergency stop, personnel-protection function, or replacement for certified safety circuits. Keep safety circuits independent of the controller and have a qualified person verify the physical assembly before you connect equipment or put it into operation.
 
 ## What Attraccess does and does not do
 
@@ -74,6 +74,7 @@ The release packager accepts an uncompressed Docker archive via `--image-archive
 3. If the controller's key is not yet trusted, compare it with a trusted record under **Verify with a trusted SSH fingerprint**. Alternatively, connect only that controller to an isolated service network, verify its physical CC100 label, and select **Use this controller**. This pins the first key and must not be used on a shared LAN. The fingerprint names its key type, for example `ECDSA SHA256:…`; compare type and value. Attraccess pins one Ed25519, ECDSA or RSA (at least 2048 bits) key; see the [threat model](plugins/wago/threat-model.md#_7-commissioning-over-ssh). If the controller still serves WAGO's public factory host key, the wizard says so and offers only **Use this controller**; installation then replaces the key itself (see [Factory host keys](#factory-host-keys)).
 4. Attraccess does not back up or restore existing applications. Save anything you need yourself, put connected equipment in a safe state, and select **Install runtime**. This action authorizes that installation attempt, including CODESYS disablement. No additional approval checkbox is required. Factory SSH access is used unless you select **Use a different SSH login**. Custom passwords are cleared after submission or closing.
 5. Follow installation progress or return later: a setup that is not finished is listed on the same add page under **Setups in progress and waiting controllers** (**Continue setup**, **Details**), and, once the controller is enrolled, in the **Controller** card on its **Settings** tab (**Setup progress**). **Technical details and activity** contains optional inspection and saved diagnostics. Once claimed, select **Configure inputs and outputs** to open the controller's device page on the **Configuration · WAGO** tab, the **Inputs & outputs** front panel. It shows the CC100 terminals and Modbus devices with their live states, and you name and configure them there before selecting **Apply to controller**.
+6. Check that each configured input and output is the terminal you expect before you connect equipment to it.
 
 Before preparation changes the controller, Attraccess checks the managed SSH prerequisites. CC100 firmware 31 and 32 provide `passwd`, `useradd`, `groupadd`, and `sudo`; managed SSH does not require `chpasswd`, `getent`, or `visudo`. Provisioning uses local account files and verifies the scoped sudo policy before rotating root access. Failed setup records a fixed stage and a resolution without retaining raw SSH output or credentials.
 
@@ -87,7 +88,7 @@ CODESYS disablement is configured to persist across reboot. Host supervision rec
 
 After runtime delivery, the controller uses a restricted enrollment credential to announce through the selected local MQTT broker. Attraccess sends permanent controller-scoped credentials. Publication of that claim is not proof that the runtime has reconnected or that the enrollment credential has been revoked.
 
-The session remains **Verification required**. The UI separately checks a fresh permanent heartbeat, enrollment revocation, applied Desired/Reported Configuration and a fresh matching runtime `state.readiness` probe. A stale or mismatched probe is not ready. Management status is read from its saved security transaction.
+The session remains **Checking setup**. The UI separately checks a fresh permanent heartbeat, enrollment revocation, applied Desired/Reported Configuration and a fresh matching runtime `state.readiness` probe. A stale or mismatched probe is not ready. Management status is read from its saved security transaction.
 
 Keep controller and application clocks synchronized with NTP. Incoming telemetry,
 flow reads/waits, runtime readiness and heartbeat-based credential rotation allow

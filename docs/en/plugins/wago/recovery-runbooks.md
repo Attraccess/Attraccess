@@ -83,7 +83,7 @@ until someone updates them by hand.
 1. Managed controller: let reconciliation run, or watch the **Software update** status. At most two updates run at once.
 2. A failed update rolls back to the retained predecessor. Check the **Controller** card on the controller's **Settings** tab for the classified reason.
 3. From switch-over until the server confirms the new image, commands are refused and outputs follow their disconnect policies; failed shutdowns keep readiness false and are retried.
-4. Unmanaged controller: remove it and commission it again with the guided workflow (it is not migrated automatically), or follow the manual image steps in [runtime: roll back an image](plugins/wago/cc100-runtime.md#roll-back-an-image-or-configuration) with the new digest. Keep the previous digest and state volume until the new image is accepted.
+4. Unmanaged controller: remove it and commission it again with the guided workflow (it is not migrated automatically).
 5. Roll back a configuration by publishing the previous snapshot as a new revision. Never edit `state.json`.
 6. Mixed versions: an older runtime keeps working with a newer server, and the other way round; drop counters appear only for runtimes advertising `bounded-messages-v1`.
 7. Update runtimes older than `0.3.0` before relying on rejection reports. They publish rejection reports of any size, and the server ignores any controller message over 64 KiB or nested deeper than 8 levels. A very large rejection from such a runtime leaves the revision shown as published with no rejection.

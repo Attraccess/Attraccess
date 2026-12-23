@@ -88,7 +88,8 @@ published with no rejection. Update the runtime first
 Each built-in 879-3020 meter added on the **Inputs & outputs** page creates 131 physical points and 131 channels, of
 which 10 recommended readings are enabled ([default readings](plugins/wago/879-3020-modbus-rtu.md#default-readings-and-enabling-more)).
 Ten such meters on one CC100 make 1,310 points and channels with 100 enabled, within both limits; a configuration
-with all 131 readings enabled on two meters is refused. Disabled channels need a runtime that advertises
+with all 131 readings enabled on two meters is refused. Several meters on one RS-485 port need a longer read interval
+than the default ([bus time](plugins/wago/879-3020-modbus-rtu.md#bus-time-for-ten-meters)). Disabled channels need a runtime that advertises
 `channel-enabled-v1`; the server does not publish a configuration with disabled channels to an older runtime.
 
 ## Runbooks

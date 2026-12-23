@@ -21,8 +21,8 @@ Shared-Memory-Gerät `/dev/ONBOARD_IO` an (siehe
 
 ## Ablösung vom 2026-09-06: destruktive Inbetriebnahme
 
-Die Produktentscheidung vom **2026-09-06** löst die unten aufgeführten Anforderungen zur Erhaltung
-und Wiederherstellung früherer Workloads ab. Die Inbetriebnahme übernimmt den CC100: Vorhandene
+Die Produktentscheidung vom **2026-09-06** löst die frühere Anforderung ab, vorhandene Workloads
+zu erhalten und wiederherzustellen. Die Inbetriebnahme übernimmt den CC100: Vorhandene
 Anwendungen und Workloads funktionieren möglicherweise nicht mehr oder werden gelöscht. Attraccess
 erhält vorhandene CODESYS-Programme, remanente SPS-Daten (Retain-Daten), andere Workloads
 oder deren Host-Einstellungen nicht, erstellt keine Sicherungskopie davon und stellt sie nicht wieder her. Es gibt eine einzige Bestätigung der destruktiven
@@ -43,8 +43,7 @@ SSH, prüfsummengeprüfte Offline-Artefakte, TLS-Registrierung, frische Zugangsd
 Wiederholung und die Wiederherstellung des Verwaltungszugangs bleiben erforderlich. Die vollständige
 Härtung der Verwaltung ist davon getrennt; eine erfolgreiche Installation stellt sie nicht her.
 
-Die folgenden Abschnitte bleiben als Entscheidungshistorie erhalten. Ihre alten Erhaltungsschranken und
-pauschalen Aussagen, die Docker-/E/A-Vorbereitung sei nicht implementiert, sind überholt und keine
+Die folgenden Abschnitte bleiben als Entscheidungshistorie erhalten. Sie sind keine
 Anweisungen für den aktuellen Betreiber-Ablauf. Prüfungen der Quellkompatibilität bleiben erforderlich;
 die Produktentscheidung bedeutet nicht, dass beliebige Firmware oder unbekannte Komponentenversionen
 unterstützt werden.

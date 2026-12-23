@@ -338,6 +338,8 @@ Bestätigen Sie nach der Rückkehr des CC100, dass Docker aktiv ist und die Lauf
 
 ### Image oder Konfiguration zurücksetzen
 
+Der folgende Befehl gilt nur für die historische Baseline `9e0a1c47`. Aktuelle Laufzeiten starten mit `WAGO_IO_PATHS` nicht; verwenden Sie für sie die geführte Inbetriebnahme.
+
 Behalten Sie den vorherigen Image-Digest und das persistente Volume, bis der Ersatz akzeptiert wurde.
 
 ```sh

@@ -21,8 +21,8 @@ shared-memory device `/dev/ONBOARD_IO` (see
 
 ## 2026-09-06 supersession: destructive commissioning
 
-The product decision on **2026-09-06** supersedes the prior-workload preservation
-and restoration requirements recorded below. Commissioning takes over the CC100:
+The product decision on **2026-09-06** supersedes the earlier requirement
+to preserve and restore prior workloads. Commissioning takes over the CC100:
 existing applications and workloads may stop working or be erased. Attraccess
 does not preserve, back up, or restore preexisting CODESYS programs, retained PLC
 data, other workloads, or their host settings. There is one destructive-install
@@ -42,9 +42,7 @@ or re-enable CODESYS. Integrity journals, pinned SSH, checksum-checked offline a
 fresh credentials/consent on retry, and management-access recovery remain required. Full management
 hardening is separate; a successful installation does not provide it.
 
-The sections below remain as decision history. Their old preservation gates and blanket statements that
-Docker/I/O preparation is unimplemented are superseded, not instructions for the current operator
-workflow. Source compatibility checks remain necessary; the product decision does not mean that arbitrary
+The sections below remain as decision history and are not instructions for the current operator workflow. Source compatibility checks remain necessary; the product decision does not mean that arbitrary
 firmware or unknown component versions are supported.
 
 ### Security follow-up on 2026-09-06

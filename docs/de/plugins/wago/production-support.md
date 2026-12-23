@@ -92,7 +92,8 @@ Aktualisieren Sie zuerst die Laufzeit
 Jedes auf der Seite **Ein- & Ausgänge** hinzugefügte integrierte 879-3020-Messgerät erzeugt 131 physische Punkte und 131
 Kanäle, von denen 10 empfohlene Messwerte aktiviert sind ([Standard-Messwerte](plugins/wago/879-3020-modbus-rtu.md#standard-messwerte-und-weitere-aktivieren)).
 Zehn solche Messgeräte an einem CC100 ergeben 1.310 Punkte und Kanäle, davon 100 aktiviert, und liegen damit innerhalb
-beider Grenzen; eine Konfiguration mit allen 131 aktivierten Messwerten an zwei Messgeräten wird abgelehnt. Deaktivierte
+beider Grenzen; eine Konfiguration mit allen 131 aktivierten Messwerten an zwei Messgeräten wird abgelehnt. Mehrere Messgeräte an einem
+RS-485-Anschluss brauchen ein längeres Abfrageintervall als den Standard ([Buszeit](plugins/wago/879-3020-modbus-rtu.md#buszeit-für-zehn-messgeräte)). Deaktivierte
 Kanäle erfordern eine Laufzeit, die `channel-enabled-v1` meldet; der Server veröffentlicht keine Konfiguration mit
 deaktivierten Kanälen an eine ältere Laufzeit.
 

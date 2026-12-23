@@ -340,7 +340,7 @@ Docker startup and before the runtime hook, leaving runtime enablement absent if
 recovery cannot be proved. Retained MQTT samples, the old boot's stream, loaded
 images alone, and recompressed identical images cannot establish update success.
 
-The remote bootstrap-restoration action is not a local recovery route. Before you deploy the controller, identify the physical or vendor recovery interface you can use and check that the root password shown by Attraccess works there. When both managed SSH and the server are unavailable, do not assume that root SSH, WBM or a serial console remains available.
+The remote bootstrap-restoration action is not a local recovery route. Before you put the controller into productive use, identify the physical or vendor recovery interface you can use and check that the root password shown by Attraccess works there. When both managed SSH and the server are unavailable, do not assume that root SSH, WBM or a serial console remains available.
 
 The first usable beta targets CC100 `751-9301`, `751-9401`, `751-9402` and `751-9403` on firmware **31** or **32** (see [supported controller variants](plugins/wago/cc100-commissioning.md#supported-controller-variants)). Broader firmware references below are hardware background, not additional supported baselines. Guided commissioning uses a locally checksum-checked offline bundle, not a controller-side registry pull or mandatory WBM setup. It names its container `attraccess-wago` and bind-mounts the controller directory `/var/lib/attraccess-wago` there. As of **2026-09-06**, commissioning is destructive: existing applications/data may stop working or be erased, with no preservation, backup or restoration of preexisting CODESYS or other workloads by Attraccess. It always stops and permanently disables CODESYS and verifies this before I/O. Supported Docker setup and persistent narrow I/O permissions belong to the installer. See the current [platform contract](plugins/wago/commissioning-platform.md).
 
@@ -605,6 +605,8 @@ If it repeats, stop it and preserve logs before changing the image or configurat
 After the CC100 returns, confirm Docker is active and the runtime publishes a new heartbeat. For guided commissioning, verify that the boot hook kept CODESYS disabled and verified narrow register access before starting Attraccess; failed checks must leave it stopped. Verify retained state and Reported Configuration before testing I/O. The persistent volume retains the accepted snapshot and bounded command history; it is not a preexisting-workload backup and does not replay acknowledged commands or pulses.
 
 ### Roll back an image or configuration
+
+The command below is only for the historical baseline `9e0a1c47`. Current runtimes refuse to start with `WAGO_IO_PATHS`; use guided commissioning for them.
 
 Keep the prior image digest and persistent volume until the replacement has been accepted.
 

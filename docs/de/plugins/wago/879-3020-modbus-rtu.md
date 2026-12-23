@@ -25,6 +25,10 @@ Die Klemmen 7 und 8 des Messgeräts sind der RS-485-Anschluss. Beachten Sie für
 des Messgeräts und des CC100 sowie die Anforderungen des Handbuchs an den Busabschluss.
 Verwenden Sie die tatsächlichen Einstellungen des Messgeräts, wenn diese geändert wurden.
 
+> [!WARNING]
+> Das Messgerät ist an Netzspannung angeschlossen. Lassen Sie diese Verdrahtung von einer Elektrofachkraft bei
+> freigeschalteter Versorgung ausführen.
+
 ## Laufzeit-Release
 
 Installieren Sie ein Release, das das Hardwareprofil
@@ -102,9 +106,11 @@ mit angeschlossener Last 0 A anzeigen. Verwenden Sie stattdessen **Stromstärke 
 und **Stromstärke L3**.
 
 Ein Messgerät, das mit einer früheren Version des WAGO-Plugins hinzugefügt wurde, behält den Gesamtstrom
-aktiviert. So schalten Sie ihn aus:
+aktiviert. Ein Flow, eine Freigabebedingung oder eine Rückmeldung, die ihn verwendet, kann dann „keine Last“ sehen,
+obwohl eine Last läuft. Stellen Sie sie deshalb auf einen anderen Messwert um. So schalten Sie den Gesamtstrom aus:
 
-1. Stellen Sie Flows, Freigabebedingungen und Rückmeldungen, die ihn verwenden, auf die Phasenströme um.
+1. Prüfen Sie in Flows stattdessen alle drei Phasenströme. Eine Freigabebedingung oder Rückmeldung verwendet nur einen
+   Messwert, und ein einzelner Phasenstrom zeigt keine Last auf den anderen Phasen: Verwenden Sie dort **Wirkleistung**.
 2. Öffnen Sie die Einstellungen des Messgeräts und schalten Sie **Stromstärke** aus.
 3. Wählen Sie **Fertig** und dann **Auf Controller anwenden**.
 
@@ -182,8 +188,9 @@ serielle Schnittstelle (`cc100-runtime/src/modbus/transport/serial.ts`). Rechnen
 einer Anfrage zur nächsten, einschließlich der Zeit zum Veröffentlichen der Werte. In diesem Tempo dauern die 4
 Anfragen eines Messgeräts etwa 3 s und die 40 Anfragen von zehn Messgeräten rund eine halbe Minute. Eine neue
 Runde beginnt erst, wenn die vorherige beendet ist; Messwerte treffen dann seltener ein als im
-Standard-Abfrageintervall von 5 s. Stellen Sie für zehn Messgeräte **Abfrageintervall (Sekunden)** auf einen
-Wert von 30 bis 60; über 90 s gelten Messwerte zwischen zwei Abfragen als veraltet. Die Zeile mit der
+Standard-Abfrageintervall von 5 s. Stellen Sie **Abfrageintervall (Sekunden)** ab zwei Messgeräten auf
+mindestens 4 s pro Messgerät am Anschluss, zum Beispiel auf 45 bis 60 für zehn Messgeräte. Über 90 s gelten Messwerte
+zwischen zwei Abfragen als veraltet. Die Zeile mit der
 vollständigen Zuordnung ist der günstigste Fall: Wenn eine zusammengefasste Anfrage eine Modbus-Ausnahme
 zurückgibt, liest die Laufzeit diesen Block erneut, Register für Register
 (`cc100-runtime/src/modbus/routing/adapter.ts`), was pro Register eine Anfrage und einen Prozessstart zusätzlich
