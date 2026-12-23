@@ -17,6 +17,7 @@ vi.mock('../../context/flowContext', () => ({
 vi.mock('@attraccess/react-query-client', async (importOriginal) => ({
   ResourceFlowNodeType: (await importOriginal<typeof import('@attraccess/react-query-client')>()).ResourceFlowNodeType,
   useGetBillingConfiguration: () => ({ data: { minorUnit: 2 } }),
+  useDevicesGetPicture: () => ({}),
   useResolveGlobalFlowNodeSchema: () => ({ mutateAsync: mocks.resolveGlobalNodeSchema }),
   useResolveNodeSchema: () => ({
     mutateAsync: mocks.resolveNodeSchema,
