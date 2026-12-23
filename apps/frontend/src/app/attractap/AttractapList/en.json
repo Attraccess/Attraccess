@@ -8,7 +8,7 @@
     }
   },
   "error": {
-    "fetchReaders": "Could not fetch Attractaps",
+    "fetchReaders": "Could not load the Attractaps",
     "deleteReader": "Could not delete the Attractap"
   },
   "table": {
@@ -42,5 +42,5 @@
   "disconnected": "Disconnected",
   "pairFirst": "Pair the new reader in the Not paired list before you set it up.",
   "bleBridge": "Bluetooth bridge",
-  "refreshError": "The readers could not be reloaded. The list may be out of date."
+  "refreshError": "The Attractaps could not be reloaded. The list may be out of date."
 }

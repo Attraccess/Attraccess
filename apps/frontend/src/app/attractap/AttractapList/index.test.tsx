@@ -6,7 +6,7 @@ import { useGetLicenseInformation } from '@attraccess/react-query-client';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { AttractapList } from './index';
 
-import { failedQuery } from '../../../test-utils/failedQuery';
+import { failedQuery, retryingQuery } from '../../../test-utils/failedQuery';
 const data = vi.hoisted(() => ({
   readers: [] as unknown[],
   toPair: [] as unknown[],
@@ -352,13 +352,23 @@ describe('AttractapList load failure', () => {
     expect(data.toast.error).not.toHaveBeenCalled();
     // A license refusal is still explained in a toast.
     expect(data.toast.licenseRefusal).toHaveBeenCalledWith(failure.error);
-    data.readersFailure = undefined;
+  });
+
+  it('keeps the error in both tables while a poll fetches again', () => {
+    data.readersFailure = failedQuery();
+    const view = render(<AttractapList />);
+    data.readersFailure = retryingQuery();
+    view.rerender(<AttractapList />);
+    expect(screen.getAllByText('fetchReaders')).toHaveLength(2);
+    for (const retry of screen.getAllByRole('button', { name: 'Retry' }))
+      expect(retry).toHaveAttribute('data-pending', 'true');
   });
 
   it('warns once when a refresh of an empty list failed', () => {
     data.readersFailure = failedQuery({ data: [] });
     render(<AttractapList />);
     expect(screen.getAllByText('refreshError')).toHaveLength(1);
+    expect(screen.getByRole('alert')).toHaveTextContent('refreshError');
     expect(screen.queryByText('fetchReaders')).toBeNull();
   });
 });
