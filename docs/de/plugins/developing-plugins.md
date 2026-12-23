@@ -1018,7 +1018,8 @@ Ihrem Titel und der restlichen Anmeldezeit.
 - **Komponenten** für Bildschirme, zusätzlich zu denen für Slots: `button`, `calendar` (ein Monat; ein Tipp sendet den
   Tag als `value`) und `timeline` (ein Tag als Balken; ein Tipp sendet die Minute ab seinem Beginn). Mit `drag` (`move`
   oder `end`) kann ein Finger ab Firmware 2.30.0 auch am Balken entlang gleiten: Der Reader verschiebt `selected` unter
-  dem Finger (`move` behält die Länge mit der Mitte unter dem Finger, `end` behält den Beginn) und sendet beim Loslassen
+  dem Finger (`move` behält die Länge mit der Mitte unter dem Finger, innerhalb des Balkens; `end` behält den Beginn; ohne
+  `selected` folgt nur eine Linie dem Finger) und sendet beim Loslassen
   einen Tipp mit der Minute unter dem Finger als `value` (`0` bis `spanMinutes`). Ältere Firmware ignoriert `drag`.
   Texte haben zusätzlich die Stile `large` und `display`, eine Ausrichtung und einen Ton. `actions` ist eine Zeile mit
   bis zu zwei Schaltflächen am unteren Rand.

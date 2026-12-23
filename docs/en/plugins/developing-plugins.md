@@ -1320,7 +1320,8 @@ resource page. The host draws the header with **Back**, your title and the remai
 - **Components** for screens, on top of those for slots: `button`, `calendar` (one month; a tap sends the day as
   `value`) and `timeline` (one day as a bar; a tap sends the minute from its start). With `drag` (`move` or `end`) a
   finger can also slide along the bar from firmware 2.30.0: the reader moves `selected` under the finger (`move` keeps
-  its length with the middle under the finger, `end` keeps its start) and sends one tap when the finger lets go, with
+  its length with the middle under the finger, within the bar; `end` keeps its start; without `selected` only a line
+  follows the finger) and sends one tap when the finger lets go, with
   the minute under it as `value` (`0` to `spanMinutes`). Older firmware ignores `drag`. Texts also have the styles
   `large` and `display`, an alignment and a tone. `actions` is a row of up to two buttons at the bottom.
 - **Button variants:** `primary`, `secondary`, `danger` and, on the resource page, `auto`: primary while the page has no
