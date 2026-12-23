@@ -11,7 +11,7 @@ import { Trash2Icon, UploadIcon } from 'lucide-react';
 import { useLayoutEffect, useRef } from 'react';
 import { FocusAfterClose } from '../../../../components/FocusAfterClose';
 import { useToastMessage } from '../../../../components/toastProvider';
-import { getApiErrorMessage } from '../../../../utils/apiError';
+import { deviceErrorText } from '../../shared/deviceErrorText';
 import { DeviceThumbnail } from '../../shared/DeviceThumbnail';
 import { useAwaitedPicture } from '../../shared/useAwaitedPicture';
 import { useRefreshDevices } from '../../shared/useRefreshDevices';
@@ -30,7 +30,7 @@ function sourceKey(picture: PictureCardProps['picture']): string {
 
 /** "Picture": what stands for the device and where it comes from; an own picture can be uploaded for this device. */
 export function PictureCard({ device, picture: known }: Readonly<PictureCardProps>) {
-  const { t } = useDetailsTranslations();
+  const { t, language } = useDetailsTranslations();
   const toast = useToastMessage();
   const refresh = useRefreshDevices();
   const input = useRef<HTMLInputElement>(null);
@@ -54,7 +54,7 @@ export function PictureCard({ device, picture: known }: Readonly<PictureCardProp
     const { status } = error as ApiError;
     if (status === 413) return t('picture.tooLarge');
     if (status === 400) return t('picture.unusable');
-    return getApiErrorMessage(error as ApiError | Error);
+    return deviceErrorText(error, t('picture.forbidden'), language);
   };
   const failed = (title: string, error: unknown) => toast.error({ title, description: reason(error) });
 

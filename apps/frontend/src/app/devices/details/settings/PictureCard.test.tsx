@@ -26,13 +26,13 @@ vi.mock('../../../../components/toastProvider', () => ({
 
 type Source = DevicePictureDto['images'][number]['source'];
 const pictureOf = (sources: readonly string[], pending = false): DevicePictureDto => ({
-  provider: 'mqtt',
+  provider: 'acme',
   product: null,
   logo: null,
   pending,
   images: sources.map((source) => ({ source: source as Source, url: `/cdn/${source}.webp` })),
 });
-const card = (picture: DevicePictureDto) => <PictureCard device={{ provider: 'mqtt', id: 'a' }} picture={picture} />;
+const card = (picture: DevicePictureDto) => <PictureCard device={{ provider: 'acme', id: 'a' }} picture={picture} />;
 const show = (...sources: string[]) => render(card(pictureOf(sources)));
 const source = () => document.querySelector('[data-cy="device-picture-source"]');
 
@@ -77,12 +77,13 @@ describe('PictureCard', () => {
     const file = new File(['x'], 'plug.png', { type: 'image/png' });
     fireEvent.change(document.querySelector('input[type="file"]') as HTMLInputElement, { target: { files: [file] } });
     await vi.waitFor(() => expect(calls.refresh).toHaveBeenCalled());
-    expect(calls.upload).toHaveBeenCalledWith({ path: { provider: 'mqtt', deviceId: 'a' }, body: { file } });
+    expect(calls.upload).toHaveBeenCalledWith({ path: { provider: 'acme', deviceId: 'a' }, body: { file } });
   });
 
   it.each([
     [413, 'picture.tooLarge'],
     [400, 'picture.unusable'],
+    [403, 'picture.forbidden'],
     [502, 'The devices of this provider cannot be reached now.'],
   ])('says why an upload answered with %s failed', async (status, reason) => {
     calls.upload.mockRejectedValueOnce(
@@ -105,7 +106,7 @@ describe('PictureCard', () => {
     await userEvent.click(screen.getByRole('button', { name: 'picture.remove' }));
     expect(calls.remove).not.toHaveBeenCalled();
     await userEvent.click(document.querySelector('[data-cy="device-picture-remove-confirm"]') as HTMLElement);
-    expect(calls.remove).toHaveBeenCalledWith({ path: { provider: 'mqtt', deviceId: 'a' } });
+    expect(calls.remove).toHaveBeenCalledWith({ path: { provider: 'acme', deviceId: 'a' } });
     rerender(card(pictureOf(['product'])));
     await vi.waitFor(() => expect(screen.getByRole('button', { name: 'picture.upload' })).toHaveFocus());
   });

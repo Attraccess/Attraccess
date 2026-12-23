@@ -48,10 +48,11 @@
     "saved": "Bild gespeichert",
     "saveError": "Das Bild konnte nicht gespeichert werden",
     "tooLarge": "Die Datei ist zu groß. Wählen Sie ein kleineres Bild.",
+    "forbidden": "Sie dürfen das Bild dieses Geräts nicht ändern.",
     "unusable": "Wählen Sie ein JPEG-, PNG- oder WebP-Bild mit höchstens 50 Megapixeln.",
     "removed": "Bild entfernt",
     "removeError": "Das Bild konnte nicht entfernt werden",
     "removeTitle": "Dieses Bild entfernen?",
-    "removeText": "Das Gerät zeigt dann wieder das Produktbild, das Logo oder das neutrale Symbol."
+    "removeText": "Das Gerät zeigt dann wieder sein Produktbild oder Logo, oder ein neutrales Symbol, wenn es beides nicht hat."
   }
 }

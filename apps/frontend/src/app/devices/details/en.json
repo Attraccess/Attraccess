@@ -48,10 +48,11 @@
     "saved": "Picture saved",
     "saveError": "The picture could not be saved",
     "tooLarge": "The file is too large. Choose a smaller picture.",
+    "forbidden": "You are not allowed to change the picture of this device.",
     "unusable": "Choose a JPEG, PNG or WebP picture of at most 50 megapixels.",
     "removed": "Picture removed",
     "removeError": "The picture could not be removed",
     "removeTitle": "Remove this picture?",
-    "removeText": "The device then shows the product picture, the logo or the neutral icon again."
+    "removeText": "The device then shows its product picture or logo again, or a neutral icon if it has neither."
   }
 }

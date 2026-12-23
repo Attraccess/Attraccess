@@ -7,9 +7,9 @@ import { DeviceThumbnail } from './DeviceThumbnail';
 vi.mock('../../../api', () => ({ filenameToUrl: (url: string) => `http://attraccess${url}` }));
 
 const picture = {
-  provider: 'mqtt',
-  product: 'ZNCZ02LM',
-  logo: 'zigbee2mqtt',
+  provider: 'acme',
+  product: 'saw',
+  logo: 'acme',
   pending: false,
   images: [
     { source: 'product', url: '/cdn/product.webp' },

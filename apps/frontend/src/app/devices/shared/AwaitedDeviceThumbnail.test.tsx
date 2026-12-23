@@ -7,7 +7,7 @@ import { AwaitedDeviceThumbnail } from './AwaitedDeviceThumbnail';
 
 vi.mock('../../../api', () => ({ filenameToUrl: (url: string) => url }));
 
-const pending: DevicePictureDto = { provider: 'mqtt', product: 'ZNCZ02LM', logo: null, pending: true, images: [] };
+const pending: DevicePictureDto = { provider: 'acme', product: 'saw', logo: null, pending: true, images: [] };
 const fetched: DevicePictureDto = {
   ...pending,
   pending: false,
