@@ -1,142 +1,150 @@
 # Introductions
 
-<!-- llms-description: Explains introductions (safety briefings that grant access to a resource), their roles, and how to grant, revoke and manage them. -->
+<!-- llms-description: How people get the right to use a machine: giving and revoking introductions, introducers, mass introductions, supervised use and retraining. -->
 
-An introduction is a safety briefing that grants a user access to a resource. Before a user can start a usage session, they must be introduced to the resource (or to a group that contains the resource).
+An introduction is your confirmation that somebody knows how to use a machine safely. Without one, people cannot start a session.
 
-## How Introductions Work
-
-Introductions follow a simple model:
-
-- **Introducers** are trusted users who can grant or revoke access for others
-- **Users** receive an introduction and can then use the resource
-
-A user who has not been introduced cannot start a usage session on the resource.
-
-Some resources can also allow or require **supervised usage**. In a supervised session, the user starts the session while a qualified **supervisor** is present. Only an introducer for the resource, including an applicable resource group introducer, may supervise. Supervision is useful for training, first attempts, or resources where policy requires a second person to be present.
-
-## Roles
-
-| Role                 | Can Do                                                                                    |
-| -------------------- | ----------------------------------------------------------------------------------------- |
-| **User**             | Use the resource after receiving an introduction                                          |
-| **Maintainer**       | Use and control the resource, and manage its maintenance — but cannot grant introductions |
-| **Introducer**       | Everything a maintainer can do, plus grant and revoke introductions for other users       |
-| **Resource Manager** | All of the above, plus manage introducers/maintainers and resource settings               |
-
-For supervised sessions, the supervisor is an introducer who confirms the session and remains responsible for supervising it. A maintainer or resource manager can supervise only when they are also an introducer.
-
-> [!NOTE]
-> **Introducer vs Maintainer:** Both can operate the machine and put it into (or take it out of) maintenance. The difference is that only an **introducer** can grant introductions to other users. Use **maintainer** for people who service the machine but should not decide who else gets access.
+```mermaid
+flowchart TD
+  accTitle: From not introduced to may use the machine
+  A[Not introduced] -->|asks| B[Introducer explains the machine]
+  B -->|gives the introduction| C[May use the machine]
+  A -->|works under supervision| D[Enough supervised sessions]
+  D -->|automatically| C
+  C -->|retraining is due| B
+```
 
 ## Granting an Introduction
 
-You need the **Introducer** or **Resource Manager** role for the resource.
+You need to be an introducer of the resource or have the **Manage Resource Access** permission.
 
-1. Open the [detail page](resources/resource-details.md) of the resource
-2. Open the **People** tab
-3. Click **Add Introduction**
-4. Search for and select the user
-5. Optionally add a comment (e.g. "Completed safety training on 2025-01-15")
-6. Confirm
+1. Open the resource and its **People** tab.
+2. Click **Grant introduction**.
+3. Choose the **User**. Add a comment if you like, for example "Safety briefing on 15 March".
+4. Click **Confirm**. The person is notified.
 
-<!-- TODO: Screenshot of granting an introduction -->
+![The People tab: everybody who may use the machine, with their role and how they were introduced](../../_media/app/en/resources-people.webp)
 
-At an Attractap Touch reader you can also [introduce a person by card, or several people one after the other](attractap/using-the-reader.md#give-introductions-at-the-reader).
+You can also [give introductions at an Attractap Touch reader](attractap/using-the-reader.md#give-introductions-at-the-reader) with the person's card.
 
-## Asking for an introduction
+## Introducing a Whole Group of People
 
-Open the [detail page](resources/resource-details.md) of a resource you are not introduced to. The action card lists the introducers and offers **Ask …** (one introducer) or **Ask the introducers** (several). Attraccess opens a conversation under **Messages** with a first message ready; you can change it before sending.
+After a safety briefing for many people, let them sign themselves in with their phones:
 
-- With **one introducer** it is your ordinary one-to-one conversation with that person.
-- With **several** it is a group conversation with you and all of them. It belongs to you and this resource: asking again reuses it, and introducers appointed since are added.
+1. On the **People** tab, click **Grant introduction** and choose **Mass introduction (QR code)**.
+2. If people should also be able to use their card, turn on the reader option and choose a reader.
+3. Click **Start** and show the screen to everybody, for example on a projector.
+4. Everybody scans the QR code, signs in and enters the six-digit code. Their names appear in the list.
+5. Click **End mass introduction** when everybody has joined.
 
-You can also [ask at an Attractap Touch reader](attractap/using-the-reader.md#ask-for-an-introduction). The message always goes to all introducers and lands in the same conversation.
+![A running mass introduction with the QR code, the six-digit code and the remaining time](../../_media/app/en/resources-mass-introduction.webp)
 
-Only the participants can read a conversation. Everyone in a group sees who wrote each message and is notified like for any other message. You cannot create other groups, leave one or rename it.
+The QR code works for 15 minutes. The six-digit code changes every 15 seconds, so only people in the room can join. You are recorded as the introducer.
+
+## Asking for an Introduction
+
+People without an introduction see **You need an introduction first** on the page of the machine, with the names of the introducers. **Ask …** or **Ask the introducers** opens a conversation with a message that is ready to send. **Read the safety rules first** opens the [documentation](resources/documentation.md).
+
+![The page of a machine for somebody without an introduction, with the button to ask the introducer](../../_media/app/en/resources-introduction-needed.webp)
+
+If there are several introducers, they all share one conversation with that person. Only its members can read it. People can also [ask at a Touch reader](attractap/using-the-reader.md#ask-for-an-introduction).
+
+## Roles
+
+|                                  | Introduced person | Maintainer | Introducer |      Resource Manager      |
+| -------------------------------- | :---------------: | :--------: | :--------: | :------------------------: |
+| Use the machine                  |        Yes        |    Yes     |    Yes     |            Yes             |
+| Put it into maintenance          |                   |    Yes     |    Yes     |            Yes             |
+| End another person's session     |                   |    Yes     |    Yes     |            Yes             |
+| Give and revoke introductions    |                   |            |    Yes     |            Yes             |
+| Supervise others                 |                   |            |    Yes     | Only if also an introducer |
+| Name introducers and maintainers |                   |            |            |            Yes             |
+
+Introducers and maintainers are named for one resource or for a [group](resources/resource-groups.md). To name one:
+
+1. Open the **People** tab.
+2. Click **Appoint as introducer** or **Appoint as maintainer**.
+3. Choose the person and click **Confirm**.
+
+## Introductions for a Group
+
+You can introduce people to a whole [resource group](resources/resource-groups.md), for example all 3D printers. They may then use every resource in it, including those you add later. On the **People** tab of a resource **Introduced via …** marks these people.
+
+> [!NOTE]
+> If you take a resource out of the group, people who were introduced only through the group can no longer use it.
 
 ## Revoking an Introduction
 
-1. Open the resource detail page
-2. Open the **People** tab
-3. Find the user in the list
-4. Click **Revoke**
-5. Optionally add a comment explaining the reason
-6. Confirm
+1. On the **People** tab, open the **⋮** menu in the person's row.
+2. Choose **Revoke introduction**, or **Revoke direct introduction** if the person also has one through a group.
+3. Add a comment if you like and confirm.
 
 > [!WARNING]
-> Revoking an introduction immediately removes the user's ability to start new sessions on the resource. If the user currently has an active session, it will not be interrupted.
+> The person cannot start new sessions from now on. A session that is already running continues.
 
-## Managing Introducers and Maintainers
-
-Resource managers can promote users to the introducer or maintainer role:
-
-1. Open the resource detail page
-2. Open the **People** tab
-3. Click **Appoint as introducer** (full rights) or **Appoint as maintainer** (maintenance and machine control only)
-4. Select the user
-
-The role each person holds is shown in the **Role** column, and you can filter the list by introducers or maintainers. Revoking a role removes that person's permissions immediately.
-
-## Group Introductions
-
-Instead of introducing users to each resource individually, you can introduce them to a [resource group](resources/resource-groups.md). A group introduction grants access to **all resources** in that group.
-
-This is useful when you have multiple similar resources, for example all 3D printers or all laser cutters.
-
-> [!NOTE]
-> If a user is introduced through a group, they will keep access to all resources in the group until the group introduction is revoked. Removing a resource from the group will also remove that user's access to the removed resource (if it was granted through the group only).
+The same menu has **Re-grant introduction**, **Revoke introducer status** and **Revoke maintainer status**. **View history** shows who gave or revoked the introduction, when, and the comment.
 
 ## Supervision Mode
 
-Resource managers can choose how introductions and supervision interact for each resource:
+Some machines are too dangerous to use alone, and others are best learned with somebody next to you. For both, you can ask for a second person in the room. Set this under **Settings** → **Supervision**.
 
-| Mode                      | Meaning                                                                                                                       |
-| ------------------------- | ----------------------------------------------------------------------------------------------------------------------------- |
-| **Introduction required** | Only introduced users may start a session. This is the default behavior.                                                      |
-| **Supervision allowed**   | Introduced users may start alone. Users without an introduction may start a supervised session while a supervisor is present. |
-| **Supervision required**  | Every session requires a present supervisor, even for introduced users.                                                       |
+![The supervision settings with the three modes and the automatic introduction](../../_media/app/en/resources-supervision.webp)
 
-On a machine with [parallel sessions](resources/creating-resources.md#max-parallel-sessions), a supervised session is one session (the supervisee's) with a linked supervisor. The supervisor does not count towards the limit, can supervise any number of sessions on the same machine, and can run their own session alongside. The supervisee must not already have a session on that machine, and a reader can be prepared for a supervised session while there is room for one more session.
+| Mode                      | Introduced people | Everybody else              |
+| ------------------------- | ----------------- | --------------------------- |
+| **Introduction required** | May start alone   | Cannot start                |
+| **Supervision allowed**   | May start alone   | May start with a supervisor |
+| **Supervision required**  | Need a supervisor | Need a supervisor           |
 
-Supervised sessions are recorded in the usage history with the supervisor. This makes it visible who supervised the session and helps distinguish supervised training or trial usage from regular solo usage.
+Only an introducer of the resource or its group can supervise. A supervised session starts like this:
 
-## Auto-promotion to Introduction
+```mermaid
+sequenceDiagram
+  accTitle: How a supervised session starts
+  participant P as Person
+  participant A as Attraccess
+  participant I as Introducer
+  P->>A: Starts the machine
+  A->>P: Who supervises you?
+  P->>A: Chooses an introducer or a reader
+  A->>I: Asks for approval
+  I->>A: Approves, or taps their card at the reader
+  A->>P: Session starts
+```
 
-A resource can automatically grant an introduction after a user has completed enough supervised sessions. Resource managers configure:
+The introducer has 30 seconds to approve. After that, the person can ask again. The history shows who supervised each session.
 
-- **Supervised sessions until introduction**: the number of completed supervised sessions required before the user is introduced automatically
-- **Grant introduction for**: whether the automatic introduction applies to this resource or to a selected resource group
+### Automatic Introduction
 
-If the target is **this resource**, only supervised sessions on this resource count. If the target is **a resource group**, supervised sessions across resources in that group count toward the threshold, and the user receives a group introduction when the threshold is reached.
+After enough supervised sessions, people can be introduced automatically:
 
-Auto-promotion can be disabled by leaving the threshold empty.
+1. Open **Settings** → **Supervision**.
+2. Enter a number under **Supervised sessions until introduction**. Empty turns this off.
+3. Under **Grant introduction for**, choose **This resource** or **A resource group**. For a group, supervised sessions on all its resources count.
+4. Click **Save changes**.
 
-## Audit Trail
+## Retraining
 
-Every introduction change is logged with:
+People forget what they don't use, and some rules demand regular training. So you can let introductions run out, for example once a year or when somebody has not used the machine for a long time. Open **Settings** → **Retraining**:
 
-| Field         | Description              |
-| ------------- | ------------------------ |
-| **Timestamp** | When the action occurred |
-| **User**      | Who performed the action |
-| **Action**    | Grant or revoke          |
-| **Comment**   | Optional reason or note  |
+![The retraining settings: days since training, days of inactivity and whether access is blocked](../../_media/app/en/resources-retraining.webp)
 
-This audit trail is visible on the resource detail page and helps track who granted or revoked access and when.
+- **Retrain after (days since training)** counts from the last introduction.
+- **Retrain after inactivity (days)** counts from the last use.
+- If you fill in both, whichever comes first applies. Leave both empty if introductions should not run out.
+
+When retraining is due, the person gets one email, and the machine shows **Retraining due**. They can still use it, unless you turn on **Block access until retrained**.
+
+After the retraining, an introducer opens the **⋮** menu in the person's row and chooses **Re-grant introduction**. The time then starts again.
+
+Introducers, maintainers and people with **Update Resources** are not blocked. A person who also has a second, still valid introduction is not blocked either. For introductions through a group, the [retraining rule of the group](resources/resource-groups.md#creating-a-group) counts.
 
 ## Who Can See the Lists
 
-Reading access information requires signing in:
-
-- The **full lists** (introductions, introducers, maintainers and history of a resource) are visible to users with **Update Resources** (`resources.update`) or **Manage Resource Access** (`resources.access.manage`), and to introducers of the resource or of one of its groups. This is the same rule as the **People** tab.
-- **Introducer checks** (whether a user is an introducer) answer only about yourself. Users with **Update Resources** or **Manage Resource Access** can ask about anyone; everyone else gets `403`.
-- **Names only:** everyone with **Read Resources** (`resources.read`) can see the usernames and roles (introducer or maintainer) of a resource's introducers, including those inherited from groups. People who are not introduced yet use this to find out who to ask. Under the [machine list visibility](settings/overview.md#machine-list-visibility) **Only people introduced to a machine**, this works only for machines you can see; for a hidden machine the request answers `404`. Machines that allow or require supervised use stay visible to everyone. Email addresses are not included.
-
-Who sees which resource is in use is a separate [system setting](settings/overview.md#resource-activity-visibility).
+- The **People** tab is visible to introducers of the resource or its groups and to people with **Update Resources** or **Manage Resource Access**.
+- Everybody who can see a resource can also see the names of its introducers and maintainers, so they know whom to ask. Email addresses are not shown.
 
 ## See Also
 
-- [Detail Page](resources/resource-details.md)
-- [Resource Groups](resources/resource-groups.md)
-- [Usage Tracking](resources/usage-tracking.md)
+- [Sessions and history](resources/usage-tracking.md)
+- [Machine list visibility](settings/overview.md#machine-list-visibility)

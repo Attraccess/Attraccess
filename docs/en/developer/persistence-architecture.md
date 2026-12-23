@@ -2,32 +2,42 @@
 
 <!-- llms-description: Who owns database access in Attraccess: neutral models, PostgreSQL schema, backend seam, ports and adapters, the enforced import boundary and ownership per feature area. -->
 
-Attraccess separates business logic, HTTP/WebSocket/MQTT/device contracts and plugin APIs from the database engine.
-PostgreSQL is the only runtime backend. SQLite is import-only: its frozen migrations and a read adapter exist solely to
-move an old installation's data into PostgreSQL once (see
-[Updating](installation/updating.md#moving-from-sqlite-to-postgresql)). This page describes the structure that keeps
-another relational backend possible by writing adapters, schema and configuration, without rewriting feature rules or
-public contracts.
+Attraccess keeps its rules apart from its database. Code that decides something, such as "may this person start this machine?", never talks to PostgreSQL itself. It asks a **port**, an interface that says what to load or save. An **adapter** behind the port does the actual work.
 
-> [!NOTE]
-> The separation is introduced incrementally. This page states what is done and which code still depends on the
-> ORM (see [Ownership by feature area](#ownership-by-feature-area)).
+```mermaid
+flowchart LR
+  accTitle: How a request reaches the database
+  R[Route<br>HTTP, WebSocket, MQTT] --> F[Feature code<br>the rules] --> P{{Port<br>an interface}}
+  A[Adapter<br>TypeORM] -.->|implements| P
+  A --> D[(PostgreSQL)]
+```
+
+This has two advantages: rules can be tested without a database, and another database needs new adapters but no new rules.
+
+PostgreSQL is the only database Attraccess runs on. SQLite is import-only: its frozen migrations and a read adapter move the data of an old installation into PostgreSQL once (see [Updating](installation/updating.md#moving-from-sqlite-to-postgresql)).
+
+**In a hurry?** To add a feature that stores something:
+
+1. Define the port next to your feature, for example `apps/api/src/dashboard/dashboard-pin-store.port.ts`. It uses only models from `libs/application-models`.
+2. Write the adapter in `apps/api/src/database/adapters/<area>`.
+3. Bind both in the feature's `*.module.ts`.
+4. Run `pnpm lint:files`. It fails when feature code touches the database directly.
 
 ## The layers
 
 | Layer                                            | Location                                                                    | May import `typeorm`, drivers, entities? |
 | ------------------------------------------------ | --------------------------------------------------------------------------- | ---------------------------------------- |
 | Neutral models, enums, constants                 | `libs/application-models` (`@attraccess/application-models`)                | No, never                                |
-| Application, domain, HTTP/WebSocket transport    | `apps/api/src/**` (except `database/`)                                      | No (see the baseline below)              |
+| Application, domain, HTTP/WebSocket transport    | `apps/api/src/**` (except `database/`)                                      | No                                       |
 | Backend seam, ports, error categories            | `apps/api/src/database/backend`, `persistence-errors.ts`, `unit-of-work.ts` | Seam only: types, no queries             |
 | PostgreSQL adapter                               | `apps/api/src/database/postgres`                                            | Yes                                      |
 | SQLite import (frozen track, read adapter)       | `apps/api/src/database/sqlite`                                              | Yes, import only                         |
 | TypeORM schema (entities, columns, indexes)      | `libs/database-entities`                                                    | Yes                                      |
 | Released SQLite migrations (frozen, import only) | `apps/api/src/database/migrations`                                          | Yes, frozen                              |
 
-`libs/database-entities` imports from `libs/application-models`, never the other way round. The enums, singleton ids
-and the SSO session context type that used to live in the entity files now live in the neutral library. The entity
-library re-exports them only because released migrations still import them from there and must not be edited.
+`libs/database-entities` imports from `libs/application-models`, never the other way round. The entity
+library re-exports the neutral enums, singleton ids and the SSO session context type only because released migrations
+import them from there and must not be edited.
 
 ## Backend selection
 
@@ -72,22 +82,16 @@ domain and transport code reaches persistence through ports alone. The startup m
 points, `main.ts` and `main.bootstrap.ts`.
 
 PostgreSQL is the only runtime database. `apps/api/src/database/sqlite/**` exists for the one-way SQLite import: only
-the PostgreSQL migration that imports a SQLite file and tests may use it, composition files and entry points may not. The removed
-SQLite runtime (the process-wide write queue and file lock, `runSerializedTransaction`, the SQLite backend, unit of
-work and connection factory) may not return in any file, the persistence folders and tests included; the check reports
-those findings separately and never accepts them on the baseline. The neutral seam files in `apps/api/src/database`
-(`unit-of-work.ts`, `persistence-errors.ts`, `backend/database-backend.ts`) are checked like application code. The
-plugin SDK has no engine subpath any more: plugins cannot import TypeORM, a driver or an entity at all.
+the PostgreSQL migration that imports a SQLite file and tests may use it, composition files and entry points may not. A SQLite runtime (a process-wide write queue or file lock,
+`runSerializedTransaction`, a SQLite backend, unit of work or connection factory) is refused in every file, tests included. The neutral seam files in `apps/api/src/database`
+(`unit-of-work.ts`, `persistence-errors.ts`, `backend/database-backend.ts`) are checked like application code. Plugins cannot import TypeORM, a driver or an entity at all.
 
-Existing users are recorded per file in `scripts/checks/persistence-boundaries.baseline.json`. The baseline can only shrink:
-a new violation fails, and so does a file that no longer needs its entry until the entry is lowered with
-`node scripts/checks/check-persistence-boundaries.mjs --update`. The frontend and the neutral libraries can never be listed.
+The list of exceptions, `scripts/checks/persistence-boundaries.baseline.json`, is empty and stays empty: a new violation fails.
 Allowed locations: `libs/database-entities`, the engine and adapter folders under `apps/api/src/database`, migration folders and real-engine tests (`*.persistence.spec.ts`, `*.integration.spec.ts`, `*.e2e.spec.ts`, `apps/api/src/{e2e,test,__test__,test-utils}`, plugin `acceptance/`). Unit specs that fake repositories stay checked.
 
 ## Ownership by feature area
 
-Every area persists through the TypeORM schema in `libs/database-entities`, but only adapters touch it. The boundary
-check has an empty baseline: no application, domain or transport file imports `typeorm`, the drivers, the entity
+Every area persists through the TypeORM schema in `libs/database-entities`, but only adapters touch it. No application, domain or transport file imports `typeorm`, the drivers, the entity
 library or adapter internals. "Port" names the application-owned persistence contract; "Adapter" is where its implementation lives (`apps/api/src/database/adapters/<area>`).
 
 | Feature area                                                           | Application code                                                | Port                                                                                                             | Adapter                                                 |
@@ -107,7 +111,7 @@ library or adapter internals. "Port" names the application-owned persistence con
 | Audit                                                                  | `audit`                                                         | `AuditStore`                                                                                                     | `adapters/audit` (durable acknowledgement)              |
 | Attractap readers, credentials, cards, crash reports, secure boot      | `attractap`                                                     | `ATTRACTAP_*` stores                                                                                             | `adapters/attractap`                                    |
 | Companion devices, MQTT servers                                        | `companion`, `mqtt`                                             | `CompanionDeviceStore`, `MqttServerStore`                                                                        | `adapters/companion`, `adapters/mqtt`                   |
-| HTTP and MQTT devices, flows by device                                 | `devices`                                                       | `CustomDeviceStore`, `DeviceFlowLookup`, `DeviceEvaluationLock`                                                  | `adapters/devices`                                      |
+| HTTP and MQTT devices, flows by device                                 | `devices`                                                       | `DeviceStore`, `DeviceFlowLookup`, `DeviceEvaluationLock`                                                        | `adapters/devices`                                      |
 | Messaging, notifications, push, email, templates                       | `messaging`, `notifications`, `push`, `email*`                  | conversation, notification, push, template and recipient stores                                                  | `adapters/messaging`, `notifications`, `push`, `email`  |
 | Settings, analytics, CSV export, metrics                               | `settings`, `analytics`, `metrics`                              | `SettingsRows`, `AnalyticsReader`, `CsvExportTemplateStore`, metrics readers                                     | `adapters/settings`, `analytics`, `metrics`             |
 | Projects, system statistics                                            | `projects`, `version`                                           | `ProjectStore`, `ProjectInvitationStore`, `SystemStatsStore`                                                     | `adapters/projects`, `adapters/system`                  |
@@ -124,56 +128,21 @@ declares tables in a neutral schema and uses the record port; the host's **plugi
 the neutral migrations to the active engine (see [Plugin Storage](plugins/plugin-storage.md) and
 [Migrating Plugins to SDK 2.0](plugins/migrating-to-2.md)).
 
-### Known remaining seams
+### Known limits
 
-These are accepted limits of this change, not hidden work:
+- Ports take only a `TransactionScope`. Four adapters open their own ORM transaction (SSO provider store, maintenance
+  schedule store, email template store, maintenance snapshot reader) and hand it on as `LegacyEngineTransactionScope`
+  (`adapters/common/legacy-engine-transaction.ts`). No port names that type.
+- The record port for plugins has no joins. A plugin reads several of its own tables with several calls.
+- Transactions of one plugin wait for each other (a per-plugin advisory lock, across instances too). Core work and other
+  plugins run in parallel.
+- Tests against a real database may use the ORM (see the allowed locations above).
 
-- Real-engine tests and fixtures may use the ORM (see the allowed locations above).
-- Ports take only a `TransactionScope`. Four adapters still open their own ORM transaction (SSO provider store,
-  maintenance schedule store, email template store, maintenance snapshot reader) and hand it to collaborators wrapped as
-  `LegacyEngineTransactionScope` (`adapters/common/legacy-engine-transaction.ts`); no port names that type. Moving
-  these adapters onto the unit of work removes it.
-- Adapters unwrap a scope with a few small helpers (`TransactionHandles`, `TransactionContextResolver`,
-  `EntityManagerResolver`, `managerFor`). All resolve through the one global unit of work and can be merged into one.
-- The built-in plugins use only the record port, so they run on any engine that has a plugin-storage adapter. The port
-  has no joins; plugins read over several of their own tables with several calls.
-- Plugin transactions are not queued per host process. A per-plugin advisory lock orders the transactions of one plugin
-  (across instances too); core work and other plugins run in parallel.
-- Some lifecycle test fixtures build older schemas with `synchronize` on purpose, to test upgrades and recovery from a
-  schema before the integrity migrations.
-- Swagger schemas that documented secret or never-populated fields are now accurate (see below).
+## API contract
 
-## Contract preservation
-
-HTTP and WebSocket responses keep their shape. When a service stops returning ORM entities it maps explicitly to a DTO.
-Swagger and AsyncAPI are regenerated with `api:export-swagger` and `api:export-asyncapi` and compared; generated
-clients are not committed.
-
-### Intentional differences from the previous Swagger
-
-Compared with the contract before this change, AsyncAPI is identical and the HTTP contract differs only here:
-
-- `AuthenticationDetail` no longer documents `password`, `totpSecret` and `totpEnabledAt`, and `MqttServer` no longer
-  documents `password`. These secrets were never returned; the schema now says so.
-- `GET /companion-devices/{id}` answers with `CompanionDeviceDetailDto`. The old response spread the entity and included
-  the token hash; it no longer does. `CompanionDevice.resources` lists only the fields that were meaningful.
-- `Form` no longer documents `submissions` and `resource`, and `ResourceFlowNode` no longer documents `resource`; the API
-  never populated them. Form fields use `FormFieldResponseDto`.
-- Users embedded in responses for other users (introducers, introductions, maintenance, projects, messaging, billing
-  initiators, usage sessions) use `UserSummaryDto` (`id`, `username`, `firstName`, `lastName`, `isDeleted`) instead
-  of the full `User` schema.
-- A few properties switch between `type: object` and `allOf`/`$ref` with the same referenced schema.
-- `LoadedPluginManifest.permissions` lists `PLUGIN_STORAGE` instead of `DATABASE_ACCESS` (SDK 2.0).
-- `LoadedPluginManifest` has a new boolean `refused` (additive): the host refused the plugin at discovery, so it cannot
-  be retried, only replaced or deleted. The admin UI hides **Retry** for it and offers **Remove**.
-- `RenameCompanionDeviceDto` now documents its required `name`; the old schema was an empty object and the global
-  whitelisting pipe stripped the field, so the rename answered 500.
-
-Two undocumented response details also changed; Swagger never described them and no client reads them:
-
-- `PATCH` of an Attractap reader no longer embeds the billing configurations, introducers and introducer users of its
-  resources.
-- Introduction grant responses no longer carry `{ id }` stubs of their relations.
+A service never returns ORM entities. It maps them to a DTO, so a change of the schema does not change an answer by
+accident. The contract is generated: `api:export-swagger` for HTTP and `api:export-asyncapi` for WebSockets. Generated
+files and clients are not committed.
 
 ### Comparing the contract of two commits
 
@@ -193,7 +162,7 @@ pnpm nx run api:export-asyncapi    # dist/apps/api/asyncapi.json
 node scripts/dev/compare-api-contracts.mjs /tmp/base/swagger.json dist/apps/api-swagger/swagger.json
 ```
 
-An empty report means the refactoring left the HTTP and WebSocket contract unchanged.
+An empty report means that clients notice nothing.
 
 ### Tooling follows the selected backend
 

@@ -64,6 +64,20 @@
 .markdown-section img {
   border-radius: 6px;
 }
+/* Screenshots of the web app are mostly white, so they need an edge to stand out from the page. */
+.markdown-section img[src*='_media/app/'] {
+  border: 1px solid var(--table-cell-border-color);
+  box-shadow: 0 2px 10px rgb(0 0 0 / 8%);
+}
+.markdown-section .diagram {
+  margin: 1.5em 0;
+  overflow-x: auto;
+  text-align: center;
+}
+.markdown-section .diagram svg {
+  max-width: 100%;
+  height: auto;
+}
 .markdown-section blockquote {
   color: var(--blockquote-color);
   border-left-color: var(--blockquote-border-color);
@@ -110,7 +124,7 @@ html[data-theme='dark'] .sidebar-toggle {
   background: var(--sidebar-background) !important;
 }
 html[data-theme='dark'] .search input {
-  background: var(--search-input-background) !important;
+  background-color: var(--search-input-background) !important;
   border-color: var(--search-input-border-color) !important;
   color: var(--base-color) !important;
 }

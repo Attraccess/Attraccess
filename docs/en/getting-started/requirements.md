@@ -2,51 +2,51 @@
 
 <!-- llms-description: Lists the server, network, client and optional component requirements for running Attraccess as a Docker container. -->
 
-## Server Requirements
+Attraccess runs on a small server in your space or on the internet. Members only need a web browser.
 
-Attraccess is deployed as a Docker container. You need a server with:
+```mermaid
+flowchart LR
+  accTitle: What Attraccess consists of
+  P["Phone or computer"] --> A["Attraccess on your server"]
+  R["Card reader (optional)"] --> A
+  A --> D["Database, included"]
+  A --> M["Your mail server"]
+```
 
-| Requirement          | Minimum                             | Recommended               |
-| -------------------- | ----------------------------------- | ------------------------- |
-| **Operating System** | Linux, macOS or Windows with Docker | Linux (Debian/Ubuntu)     |
-| **CPU**              | 1 core                              | 2 cores                   |
-| **RAM**              | 512 MB                              | 1 GB                      |
-| **Disk Space**       | 1 GB                                | 5 GB (depending on usage) |
-| **Docker**           | Docker 20.10+                       | Latest version            |
-| **Docker Compose**   | v2.0+                               | Latest version            |
+## Server
 
-> [!NOTE]
-> Attraccess stores its data in PostgreSQL. The Docker Compose files start a PostgreSQL service for you (`postgres:18.7-alpine`); with your own setup you need a PostgreSQL server that Attraccess can reach through `DATABASE_URL`.
+| What               | Minimum                             | Better                   |
+| ------------------ | ----------------------------------- | ------------------------ |
+| **System**         | Linux, macOS or Windows with Docker | Linux (Debian or Ubuntu) |
+| **Processor**      | 1 core                              | 2 cores                  |
+| **Memory**         | 512 MB                              | 1 GB                     |
+| **Disk**           | 1 GB                                | 5 GB                     |
+| **Docker**         | 20.10                               | Newest version           |
+| **Docker Compose** | 2.0                                 | Newest version           |
 
-## Network Requirements
+The database (PostgreSQL) is part of our [Docker Compose files](installation/docker-compose.md). You can also use your own.
 
-| Requirement | Details                                        |
-| ----------- | ---------------------------------------------- |
-| **Port**    | 3000 (default, configurable)                   |
-| **HTTPS**   | Recommended for production (via reverse proxy) |
-| **Domain**  | Recommended for SSO and public access          |
+## Network
 
-## Client Requirements
+| What            | Needed for                                                                                               |
+| --------------- | -------------------------------------------------------------------------------------------------------- |
+| **Port 3000**   | Opening Attraccess. You can choose another port.                                                         |
+| **HTTPS**       | Everyday use, single sign-on, passkeys and the app on phones: see [SSL Setup](installation/ssl-setup.md) |
+| **Own domain**  | Access from outside your network                                                                         |
+| **Mail server** | Confirmations, invitations and password resets: see [Email](setup/smtp-email.md)                         |
 
-Attraccess runs in any modern web browser:
+## Browser
 
-- Google Chrome (version 90+)
-- Mozilla Firefox (version 90+)
-- Microsoft Edge (version 90+)
-- Safari (version 14+)
+A current version of Chrome, Edge, Firefox or Safari, on a computer, tablet or phone. Attraccess can also be [installed like an app](end-user/mobile-pwa.md).
 
-The application is designed as a Progressive Web App (PWA) and also works on mobile devices.
+## Optional
 
-## Optional Components
-
-| Component                 | Purpose                                              |
-| ------------------------- | ---------------------------------------------------- |
-| **SMTP Server**           | Email delivery (registration, notifications)         |
-| **Reverse Proxy**         | SSL termination, e.g. Nginx Proxy Manager or Traefik |
-| **MQTT Broker**           | IoT integration (e.g. RabbitMQ, Mosquitto)           |
-| **Attractap RFID Reader** | Physical RFID access control                         |
+| What            | For                                                                  |
+| --------------- | -------------------------------------------------------------------- |
+| **Attractap**   | [Card readers](attractap/overview.md) at machines and doors          |
+| **MQTT broker** | [Switching machines](devices/overview.md) and receiving measurements |
 
 ## Next Steps
 
-- [Quick Start](getting-started/quick-start.md) – Get Attraccess running immediately
-- [Docker Compose Installation](installation/docker-compose.md) – Detailed installation guide
+- [Quick Start](getting-started/quick-start.md)
+- [Installation with Docker Compose](installation/docker-compose.md)

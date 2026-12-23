@@ -5,114 +5,125 @@
 The documentation pages are plain Markdown files. English pages live under https://docs.attraccess.com/en/, German pages under https://docs.attraccess.com/de/. The documentation site is https://docs.attraccess.com/.
 
 ## English
-- [Home](https://docs.attraccess.com/en/home.md): Landing page of the Attraccess documentation: what Attraccess is, who the docs are for, a quick start and a feature overview.
+- [Home](https://docs.attraccess.com/en/home.md): Landing page of the Attraccess documentation: what Attraccess does, how its parts play together, and where each kind of reader starts.
+
+## English: Using Attraccess
+- [Overview](https://docs.attraccess.com/en/end-user/overview.md): Starting page for everybody who uses machines with Attraccess: the way from your account to your first session, and where to find help.
+- [Logging In](https://docs.attraccess.com/en/end-user/login.md): How to sign in with a password, passkey, company account or authenticator code, create an account and reset a forgotten password.
+- [My Account](https://docs.attraccess.com/en/end-user/account.md): How to change your name, email, password and date format, set up two-factor authentication and passkeys, manage your RFID cards and delete your account.
+- [Using Resources](https://docs.attraccess.com/en/end-user/using-resources.md): How to find a machine, get introduced, start, extend and end a session, use it under supervision, pay, open doors and report a problem.
+- [Messages & Notifications](https://docs.attraccess.com/en/end-user/messages.md): How to write to introducers and other users, find your notifications, and choose which ones reach you by email, push or in the app.
+- [Dashboard](https://docs.attraccess.com/en/end-user/dashboard.md): How to build your personal dashboard from widgets, pages and machines, change the size and order of the tiles, and start or stop sessions from it.
+- [Mobile Usage (PWA)](https://docs.attraccess.com/en/end-user/mobile-pwa.md): How to put Attraccess on your phone's home screen, find your way around on a phone, and what happens when an update is ready.
 
 ## English: Getting Started
-- [Overview](https://docs.attraccess.com/en/getting-started/overview.md): Introduces Attraccess as a source-available platform for machine access control, with its key features, technology stack and licensing.
+- [Overview](https://docs.attraccess.com/en/getting-started/overview.md): What Attraccess can do for a workshop, lab or production site, which parts it consists of, and how licensing and activation work.
 - [System Requirements](https://docs.attraccess.com/en/getting-started/requirements.md): Lists the server, network, client and optional component requirements for running Attraccess as a Docker container.
 - [Quick Start](https://docs.attraccess.com/en/getting-started/quick-start.md): Step-by-step guide to get Attraccess running in minutes with Docker Compose and complete the first-time setup.
 
 ## English: Installation
-- [Docker Compose](https://docs.attraccess.com/en/installation/docker-compose.md): Recommended production installation of Attraccess with Docker Compose, including project directory, environment variables and first start.
-- [Portainer](https://docs.attraccess.com/en/installation/portainer.md): Installs Attraccess as a stack in Portainer, including environment variables, deployment, first-time setup and stack updates.
+- [Overview](https://docs.attraccess.com/en/installation/overview.md): Which way to install Attraccess fits you (Docker Compose, Portainer, Coolify or balena), what runs where, and the first steps for Coolify and balena.
+- [Docker Compose](https://docs.attraccess.com/en/installation/docker-compose.md): Step-by-step installation of Attraccess with Docker Compose, plus the parts you can add: reverse proxy with HTTPS, Matter sidecar and fail2ban.
+- [Portainer](https://docs.attraccess.com/en/installation/portainer.md): Installs Attraccess as a stack in Portainer: paste the stack, enter the variables, deploy, set up and update later.
 - [Set up a balena device](https://docs.attraccess.com/en/installation/balena-setup.md): How to set up Attraccess on a balena device with only a domain and a backup target, find the passwords, choose DNS and certificate, replace a device, change the main secret and solve startup messages.
 - [Update a balena device](https://docs.attraccess.com/en/installation/balena-update.md): How to update an existing balena device to the version that creates its passwords itself - fresh backup first, two starts, which device and fleet variables to delete, and how to go back.
-- [Environment Variables](https://docs.attraccess.com/en/installation/environment-variables.md): Reference of all environment variables that configure Attraccess: database, logging, backup, storage, TLS, plugins, license server and telemetry, and where moved settings are now.
-- [License server and telemetry](https://docs.attraccess.com/en/installation/license-server.md): How Attraccess receives, extends and removes licenses from the license server, exactly which data an instance sends and how to opt out.
-- [SSL Setup](https://docs.attraccess.com/en/installation/ssl-setup.md): How to serve Attraccess over HTTPS using a reverse proxy, self-signed or custom certificates, and what SSO requires.
-- [Updating](https://docs.attraccess.com/en/installation/updating.md): How to update Attraccess with Docker, Portainer or Coolify, which environment variables to delete, what 2.1 changes in flows, and how to move from SQLite to PostgreSQL.
-- [Backup & Restore](https://docs.attraccess.com/en/installation/backup-restore.md): Explains what Attraccess data to back up (the PostgreSQL database and the storage volume), how to back it up with the balena sidecar, Coolify or pg_dump, and how to restore it.
+- [Environment Variables](https://docs.attraccess.com/en/installation/environment-variables.md): Reference of all environment variables of Attraccess: database, storage, logs, sessions, plugins, license server, backups, Coolify and balena, and where moved settings are now.
+- [License server and telemetry](https://docs.attraccess.com/en/installation/license-server.md): How licenses reach Attraccess from the license server by themselves, exactly which data your installation sends, and how to switch it off.
+- [SSL Setup](https://docs.attraccess.com/en/installation/ssl-setup.md): How to give Attraccess an HTTPS address with Nginx Proxy Manager or Traefik, and how to use a self-signed certificate for tests.
+- [Updating](https://docs.attraccess.com/en/installation/updating.md): How to update Attraccess with Docker, Portainer or Coolify, which environment variables to delete, and the special steps for 2.1 (flows) and for coming from 1.x (SQLite).
+- [Backup & Restore](https://docs.attraccess.com/en/installation/backup-restore.md): What a backup of Attraccess must contain, how to make and restore one with Docker Compose, Coolify and on balena, and what to keep besides it.
 
 ## English: First-Time Setup
-- [Setup Wizard](https://docs.attraccess.com/en/setup/first-time-setup.md): Walks through the first-run setup wizard: application settings, email settings, license, administrator account, email verification and the default registration and machine visibility policy.
-- [Email / SMTP](https://docs.attraccess.com/en/setup/smtp-email.md): Configure the SMTP email server Attraccess uses for verification, password resets and invitations, with provider examples and Mailpit testing.
-- [Email Templates](https://docs.attraccess.com/en/setup/email-templates.md): Manage and customize the email templates Attraccess sends, including available templates, plugin templates and placeholders.
-- [Branding](https://docs.attraccess.com/en/setup/branding.md): Customize the application URL, logo and name, color mode and email layout to match your organization.
+- [Setup Wizard](https://docs.attraccess.com/en/setup/first-time-setup.md): The five steps of the first start (application, email, license, administrator, confirmation) and what to decide about registration and visibility before members join.
+- [Email](https://docs.attraccess.com/en/setup/smtp-email.md): Connect Attraccess to your mail server, with values for Gmail, Outlook 365, Mailgun and SendGrid, a local test server and help when sending fails.
+- [Email Templates](https://docs.attraccess.com/en/setup/email-templates.md): Change the texts, translations and look of the emails Attraccess sends, with the visual editor, variables and the global layout.
+- [Branding](https://docs.attraccess.com/en/setup/branding.md): What you can adapt to your organization: the web address, light and dark mode, and the look of emails.
+
+## English: Best Practices
+- [Overview](https://docs.attraccess.com/en/best-practices/overview.md): Our advice for setting up Attraccess well: how to start small, what every workshop should do, and which features are only worth it for some.
+- [How Much Security?](https://docs.attraccess.com/en/best-practices/security.md): Which protection in Attraccess is worth it for whom, and what each one costs: secured readers, cards, starting from outside, passwords and who sees what.
+- [Setting Up Machines Well](https://docs.attraccess.com/en/best-practices/machines.md): Our advice for machines and doors: what to switch off and what not, introductions, time limits, forms, maintenance and prices, each with its downside.
+- [Running It Reliably](https://docs.attraccess.com/en/best-practices/operation.md): Our advice for everyday operation: a plan for outages, backups, updates, roles, people who leave, and what to check every month and every year.
 
 ## English: User Management
-- [Overview](https://docs.attraccess.com/en/user-management/overview.md): Overview of user management: creating accounts, assigning permissions and configuring login methods as an administrator.
-- [Creating Users](https://docs.attraccess.com/en/user-management/creating-users.md): The ways users get an account: self-registration, SSO registration, project invitations and creation by an administrator, and what an account can reach before its email is verified.
-- [Permissions](https://docs.attraccess.com/en/user-management/permissions.md): Explains the role-based permission model, default roles, permission keys, plugin-declared permissions, assigning roles and SSO-managed roles.
-- [SSO Overview](https://docs.attraccess.com/en/user-management/sso-overview.md): Overview of Single Sign-On with OIDC and SAML: prerequisites, providers, auto-discovery, permission mapping and account linking.
-- [OIDC Setup](https://docs.attraccess.com/en/user-management/sso-oidc.md): How to create and configure an OpenID Connect SSO provider, including the callback URL and testing the login.
-- [SAML Setup](https://docs.attraccess.com/en/user-management/sso-saml.md): How to create and configure a SAML SSO provider, including service provider metadata and testing the login.
-- [Two-Factor Authentication](https://docs.attraccess.com/en/user-management/two-factor-auth.md): How TOTP two-factor authentication works in Attraccess, including recovery codes and administrator recovery of a locked-out user.
+- [Overview](https://docs.attraccess.com/en/user-management/overview.md): Find, edit, disable and delete user accounts, set passwords, and what you may change on accounts with more permissions than yours.
+- [Creating Users](https://docs.attraccess.com/en/user-management/creating-users.md): The four ways to get an account (invitation, CSV import, self-registration, single sign-on), and what an account can do before its email address is confirmed.
+- [Roles and Permissions](https://docs.attraccess.com/en/user-management/permissions.md): How roles give permissions, the built-in roles, giving roles to users, creating your own roles, the full permission list, plugin permissions and roles from single sign-on.
+- [SSO Overview](https://docs.attraccess.com/en/user-management/sso-overview.md): How people sign in with their organization account through OIDC or SAML, how to map groups to roles, link existing accounts and sign out everywhere.
+- [OIDC Setup](https://docs.attraccess.com/en/user-management/sso-oidc.md): Step by step connection of Authentik, Keycloak or another OpenID Connect service, with claims, role re-sync, central logout and help when sign-in fails.
+- [SAML Setup](https://docs.attraccess.com/en/user-management/sso-saml.md): Step by step connection of a SAML 2.0 sign-in service, with attributes, signatures, single logout and help when sign-in fails.
+- [Two-Factor Authentication](https://docs.attraccess.com/en/user-management/two-factor-auth.md): Turn on two-factor sign-in, keep recovery codes, require it for your members, and help someone who lost their authenticator app.
 
 ## English: Resources
-- [Overview](https://docs.attraccess.com/en/resources/overview.md): Introduces resources, the core of Attraccess: machines, tools and equipment whose access and usage you manage, and their types.
-- [Creating Resources](https://docs.attraccess.com/en/resources/creating-resources.md): How to create, edit and delete a resource, which requires the Manage Resources permission.
-- [Detail Page](https://docs.attraccess.com/en/resources/resource-details.md): Describes the resource detail page: the action card, the summary cards and drawers, and the region for people who run the machine.
-- [Groups](https://docs.attraccess.com/en/resources/resource-groups.md): How resource groups combine several resources so introductions can be managed at the group level.
-- [Documentation](https://docs.attraccess.com/en/resources/documentation.md): How to attach documentation to a resource so users can operate it safely, including documentation types and viewing them.
-- [Introductions](https://docs.attraccess.com/en/resources/introductions.md): Explains introductions (safety briefings that grant access to a resource), their roles, and how to grant, revoke and manage them.
-- [Maintenance](https://docs.attraccess.com/en/resources/maintenance.md): Track resource maintenance with manual records and automated maintenance schedules, including the required permissions.
-- [Usage Tracking](https://docs.attraccess.com/en/resources/usage-tracking.md): How usage sessions are started, ended, shared between users, linked to projects and reviewed in the usage history.
-- [CSV Export](https://docs.attraccess.com/en/resources/csv-export.md): Export resource usage, resource hours and billing data as CSV: permissions, choosing columns, templates, available fields and file format.
-
-## English: Flows & Automation
-- [Overview](https://docs.attraccess.com/en/flows/overview.md): Introduces flows, visual automations for resources, with use cases, resource versus global flows and creating a first flow.
-- [Flow Editor](https://docs.attraccess.com/en/flows/flow-editor.md): How to use the visual flow editor to add, connect and configure nodes and auto-layout automation workflows.
-- [Simple Mode](https://docs.attraccess.com/en/flows/simple-mode.md): How the simple mode wizard sets up a machine's flow (switch devices at usage start and end, watch their health) and how to switch between the wizard and the canvas.
-- [Payloads, Variables & Templates](https://docs.attraccess.com/en/flows/payloads-variables-templates.md): Explains flow payloads, trigger data, templates, arithmetic and unit conversion, and persistent flow variables.
-- [Global Flows](https://docs.attraccess.com/en/flows/global-flows.md): Global flows run independently of one resource and react to any resource, any device or variables; covers nodes and triggers.
-- [Node Types](https://docs.attraccess.com/en/flows/node-types.md): Reference of all built-in flow nodes, grouped into input triggers, processing nodes and output actions.
-- [Device Nodes](https://docs.attraccess.com/en/flows/device-nodes.md): The six flow nodes for devices (state changed, event, health changed, read, wait, control) with their settings, outputs, the exact data they pass on, limits, interruptions, failures and examples.
-- [Meters](https://docs.attraccess.com/en/flows/energy-metering.md): Named meters per resource for electricity, water or any value, with cumulative counters, session boundaries and optional billing.
+- [Overview](https://docs.attraccess.com/en/resources/overview.md): What resources are (machines, tools, doors), how the Resources page works, who sees which machine and how a new machine gets ready for use.
+- [Creating Resources](https://docs.attraccess.com/en/resources/creating-resources.md): How to create, set up and delete a machine or door: shared use, takeover, time limits, door options, pictures and health messages.
+- [Detail Page](https://docs.attraccess.com/en/resources/resource-details.md): Tour of the page of a resource: start and end a session, see what needs attention, and reach history, people, maintenance and settings.
+- [Groups](https://docs.attraccess.com/en/resources/resource-groups.md): How groups bundle similar resources, so that people, introductions and forms apply to all of them at once.
+- [Documentation](https://docs.attraccess.com/en/resources/documentation.md): How to add instructions or a link to a manual to a resource, and how to write them so they also work on a reader.
+- [QR Codes & Kiosks](https://docs.attraccess.com/en/resources/qr-codes.md): Print a QR code for a machine so people can open, start or stop it with their phone, or put its page on a shared screen.
+- [3D Models](https://docs.attraccess.com/en/resources/3d-models.md): Printable parts for your workshop: a key fob for RFID stickers and a cover that protects a smart plug from tampering.
+- [Introductions](https://docs.attraccess.com/en/resources/introductions.md): How people get the right to use a machine: giving and revoking introductions, introducers, mass introductions, supervised use and retraining.
+- [Maintenance](https://docs.attraccess.com/en/resources/maintenance.md): Block a machine for maintenance, let people report problems, and set up schedules that start a maintenance by usage hours, sessions or time.
+- [Usage Tracking](https://docs.attraccess.com/en/resources/usage-tracking.md): How sessions work: start and end, automatic stop and extending, takeover, shared machines, projects, and who sees the usage history.
+- [CSV Export](https://docs.attraccess.com/en/resources/csv-export.md): Download usage, hours and payments as a CSV file: choose period and columns, save templates, and what the figures mean.
 
 ## English: Forms
-- [Overview](https://docs.attraccess.com/en/forms/overview.md): Introduces forms collected from users at points of resource use, including where a form applies, when it is shown, field types (including photos) and submissions.
-- [Creating Forms](https://docs.attraccess.com/en/forms/creating-forms.md): How to create, edit, move and delete forms and their fields for one resource, a resource group or every resource, which requires the Manage Resources permission.
+- [Overview](https://docs.attraccess.com/en/forms/overview.md): Forms ask people for information or a confirmation when they start or end a session, for one machine, a group or all machines.
+- [Creating Forms](https://docs.attraccess.com/en/forms/creating-forms.md): How to create, change and delete a form, set up its fields, make exceptions for one machine and read the answers.
 
 ## English: Projects
-- [Overview](https://docs.attraccess.com/en/projects/overview.md): Introduces projects that group usage sessions across resources under a common purpose and for collaborating teams.
-- [Creating Projects](https://docs.attraccess.com/en/projects/creating-projects.md): How any logged-in user can create, edit and delete a project.
-- [Team Management](https://docs.attraccess.com/en/projects/team-management.md): Invite members to a project, accept invitations, manage team roles and remove members.
-
-## English: Attractap RFID Reader
-- [Overview](https://docs.attraccess.com/en/attractap/overview.md): Introduces Attractap, the ESP32-based RFID reader for machine and door access, with features, workflow and hardware variants.
-- [Using the Reader](https://docs.attraccess.com/en/attractap/using-the-reader.md): How to use an Attractap touch reader: sign in with a card, start or stop machines, open doors, view usage and complete forms.
-- [Hardware](https://docs.attraccess.com/en/attractap/hardware.md): Describes the Attractap hardware variants, core components, connectivity, firmware updates and mounting.
-- [BLE Bridge](https://docs.attraccess.com/en/attractap/ble-bridge.md): Sets up the Attractap BLE Bridge on a GL.iNet GL-S10, a headless reader that only relays Bluetooth Low Energy for plugins such as door locks.
-- [Setup](https://docs.attraccess.com/en/attractap/setup.md): Guide to connect a new Attractap reader to your network, pair it with Attraccess and assign resources to it.
-- [Reader Pairing](https://docs.attraccess.com/en/attractap/pairing.md): How a reader joins an installation with one admin approval, reader states, re-pairing and the encrypted connection.
-- [RFID Cards](https://docs.attraccess.com/en/attractap/rfid-cards.md): How RFID cards link to user accounts, how to manage cards, supported card types, insecure UID-only cards and which readers may enroll or reset cards.
-- [Firmware Updates](https://docs.attraccess.com/en/attractap/firmware-updates.md): How Attractap readers receive over-the-air firmware updates from the Attraccess backend, firmware variants and troubleshooting.
-- [Reader Security](https://docs.attraccess.com/en/attractap/reader-security.md): How to secure Attractap Touch V2 readers over the network so they only run firmware signed with your own keys, with key backup, restore and the protection's limits.
-- [Reader Display](https://docs.attraccess.com/en/attractap/reader-ui.md): How plugins show notes and prompts on Attractap reader screens, which readers support them, and the related admin settings and alerts.
-- [LED Guide (Lite)](https://docs.attraccess.com/en/attractap/led-guide.md): Explains the LED ring animations and one-time feedback signals of the display-less Attractap Lite reader.
-
-## English: Devices
-- [All Devices](https://docs.attraccess.com/en/devices/overview.md): What a device is in Attraccess (parts, states, events, actions, health), where devices come from, the Devices page, the Devices tile of a resource and the permissions.
-- [HTTP Devices](https://docs.attraccess.com/en/devices/http-devices.md): How to add and set up an HTTP device: address and login, states read over HTTP, actions as HTTP requests, with examples and limits.
-- [MQTT Devices](https://docs.attraccess.com/en/devices/mqtt-devices.md): How to add and set up an MQTT device: find it on your MQTT servers or define it with availability, states, events and actions, with examples for Tasmota, Zigbee2MQTT and ESPHome.
-- [Companion PCs](https://docs.attraccess.com/en/devices/companion.md): Connect Windows, macOS and Linux PCs with the Companion app and use them as devices in flows: lock and unlock, idle, app in the foreground, USB devices, and the limits.
-- [MQTT](https://docs.attraccess.com/en/devices/mqtt/overview.md): Introduces MQTT and IoT: why use MQTT with Attraccess, how it works, and how topics become devices that flows use.
-- [MQTT Server Setup](https://docs.attraccess.com/en/devices/mqtt/server-setup.md): How to add and test an MQTT broker connection in Attraccess, including common brokers, multiple servers and connection status.
-- [MQTT Message Explorer](https://docs.attraccess.com/en/devices/mqtt/message-explorer.md): How to watch live MQTT messages and publish test messages for any configured MQTT server, who may use the explorer and where to find it.
-- [MQTT Examples](https://docs.attraccess.com/en/devices/mqtt/examples.md): Practical MQTT examples: switching a relay for a session, a temperature alert, several devices at once, and asking a device for its reading.
-- [SCADA feed (Sparkplug B)](https://docs.attraccess.com/en/devices/mqtt/sparkplug-b.md): How to publish the live state of all resources as a Sparkplug B edge node and set up RabbitMQ and WAGO VC Hub for it, with the metric reference.
+- [Overview](https://docs.attraccess.com/en/projects/overview.md): Projects bundle sessions on different machines, so you see hours and costs of a piece of work, alone or as a team.
+- [Creating Projects](https://docs.attraccess.com/en/projects/creating-projects.md): How everybody can create a project, change it, archive it when the work is done, or delete it.
+- [Team Management](https://docs.attraccess.com/en/projects/team-management.md): Invite people to a project, accept or decline an invitation, and remove members.
 
 ## English: Billing
-- [Overview](https://docs.attraccess.com/en/billing/overview.md): Introduces billing: how credits are deducted for resource usage, the credit system, payment integration and required permission.
-- [Configuration](https://docs.attraccess.com/en/billing/configuration.md): How to enable billing per resource, choose billing models, bill metered consumption and manage user credit balances.
-- [Transactions](https://docs.attraccess.com/en/billing/transactions.md): How to view, filter and inspect credit transactions in the billing dashboard and which permission is required.
+- [Overview](https://docs.attraccess.com/en/billing/overview.md): How paying for machines works: balance and prices, topping up with SumUp, what administrators do, and the permissions needed.
+- [Configuration](https://docs.attraccess.com/en/billing/configuration.md): How to set what a machine costs: fee per usage, price per minute, per operating minute and per meter, shared machines and split sessions.
+- [Transactions](https://docs.attraccess.com/en/billing/transactions.md): How to read your payments, what a transaction consists of, how refunds work, and how to export all payments as a list.
+
+## English: Attractap RFID Reader
+- [Overview](https://docs.attraccess.com/en/attractap/overview.md): Introduces Attractap, the card reader next to a machine or door: what it does, which models exist and how to get from a new reader to a working one.
+- [Using the Reader](https://docs.attraccess.com/en/attractap/using-the-reader.md): Picture guide for the Attractap touch reader: sign in with a card, start and stop machines, open doors, and what the colours and messages mean.
+- [Hardware](https://docs.attraccess.com/en/attractap/hardware.md): Compares the Attractap reader models, shows what each one has and where to mount it, and lists the supported card types and connections.
+- [BLE Bridge](https://docs.attraccess.com/en/attractap/ble-bridge.md): Sets up the Attractap BLE Bridge on a GL.iNet GL-S10, a small box that connects plugins to Bluetooth devices such as door locks.
+- [Setup](https://docs.attraccess.com/en/attractap/setup.md): Set up a new Attractap reader step by step: PIN, network and server, pairing, choosing its machines, plus reader settings and network status.
+- [Reader Pairing](https://docs.attraccess.com/en/attractap/pairing.md): Pair an Attractap reader by code or colours, replace or remove a reader, and what to do for backups, reverse proxies and a rejected code.
+- [RFID Cards](https://docs.attraccess.com/en/attractap/rfid-cards.md): Register, activate, deactivate and delete RFID cards, which card types work, the risk of UID-only cards and which readers may write cards.
+- [Firmware Updates](https://docs.attraccess.com/en/attractap/firmware-updates.md): Attractap readers update themselves from your Attraccess server: how it works, how to check the version and what to do when an update hangs.
+- [Reader Security](https://docs.attraccess.com/en/attractap/reader-security.md): Who should secure an Attractap reader with Secure Boot and who should not, what it costs, and how to create the keys and secure a reader step by step.
+- [Reader Display](https://docs.attraccess.com/en/attractap/reader-ui.md): What plugins show and ask on Attractap reader screens, what readers without a screen do instead, the related settings, alerts and the reader's clock.
+- [LED Guide (Lite)](https://docs.attraccess.com/en/attractap/led-guide.md): How to use the Attractap Lite without a screen, and what every colour and movement of its light ring means.
+
+## English: Devices
+- [All Devices](https://docs.attraccess.com/en/devices/overview.md): What a device is in Attraccess, which kind of device to choose, how to add, test and delete devices, the Devices tile of a resource and the permissions.
+- [HTTP Devices](https://docs.attraccess.com/en/devices/http-devices.md): How to add an HTTP device or web service: address and login, values read over HTTP, actions as HTTP requests, with worked examples and limits.
+- [MQTT Devices](https://docs.attraccess.com/en/devices/mqtt-devices.md): How to add an MQTT device: find it on your MQTT servers, start from a template (Tasmota, Zigbee2MQTT, ESPHome) or define its states, events and actions yourself.
+- [Companion PCs](https://docs.attraccess.com/en/devices/companion.md): Install the Companion app on Windows, macOS or Linux PCs so that Attraccess locks and unlocks them with a session, and use idle time, open programs and USB devices in flows.
+- [MQTT](https://docs.attraccess.com/en/devices/mqtt/overview.md): Explains MQTT in plain words, with the post office as a picture, and shows the way from an MQTT server to devices that flows use.
+- [MQTT Server Setup](https://docs.attraccess.com/en/devices/mqtt/server-setup.md): How to connect Attraccess to an MQTT server and test the connection, what its status means, and how to run Mosquitto or use RabbitMQ.
+- [MQTT Message Explorer](https://docs.attraccess.com/en/devices/mqtt/message-explorer.md): How to watch live MQTT messages and send test messages for any configured MQTT server, on the server page and in the flow editor, with the limits.
+- [MQTT Examples](https://docs.attraccess.com/en/devices/mqtt/examples.md): Practical MQTT examples: switching a machine for a session, a temperature alert, several devices at once, asking a device for its reading and reacting to every message.
+- [SCADA feed (Sparkplug B)](https://docs.attraccess.com/en/devices/mqtt/sparkplug-b.md): How to publish the live state of all resources as a Sparkplug B edge node and set up RabbitMQ and WAGO VC Hub for it, with the metric reference.
+
+## English: Flows & Automation
+- [Overview](https://docs.attraccess.com/en/flows/overview.md): What flows are, how to build a first one in simple mode, and how the flows of a resource and global flows work together.
+- [Simple Mode](https://docs.attraccess.com/en/flows/simple-mode.md): How simple mode sets up the flow of a machine with a short form (switch devices at start and end, watch their health) and how to change to the canvas.
+- [Flow Editor](https://docs.attraccess.com/en/flows/flow-editor.md): How to draw a flow: edit mode, adding and joining nodes, their settings, testing, logs, import and export, and repairing a stopped flow.
+- [Recipes](https://docs.attraccess.com/en/flows/recipes.md): Ready-made flows to copy, such as switching a machine, running the extraction longer, a message when a door opens, and ending forgotten sessions.
+- [Payloads, Variables & Templates](https://docs.attraccess.com/en/flows/payloads-variables-templates.md): How data moves through a flow: values from the trigger, putting them into texts with templates, calculating, storing variables, and finding mistakes.
+- [Global Flows](https://docs.attraccess.com/en/flows/global-flows.md): Global flows react to every machine, door or device at once: how to create one, which events it sees, and why a failing one blocks everybody.
+- [Node Types](https://docs.attraccess.com/en/flows/node-types.md): Reference of all built-in flow nodes by group: sessions, activity, maintenance, billing, meters, doors, health, devices and flow control.
+- [Device Nodes](https://docs.attraccess.com/en/flows/device-nodes.md): The six flow nodes for devices (triggers, read, wait, control) with settings, outputs, exact data, limits, interruptions, failures and examples.
+- [Meters](https://docs.attraccess.com/en/flows/energy-metering.md): Meters of a resource for electricity, water or anything else: create one, measure sessions with a flow, bill the use, and split it on shared machines.
 
 ## English: Plugins
-- [Overview](https://docs.attraccess.com/en/plugins/overview.md): Introduces the plugin system that extends Attraccess with frontend pages and backend endpoints, plugin management and SDKs.
-- [Installing Plugins](https://docs.attraccess.com/en/plugins/installing-plugins.md): How to upload, enable, disable and remove plugins in the web interface, with troubleshooting.
-- [Developing Plugins](https://docs.attraccess.com/en/plugins/developing-plugins.md): Developer guide to building Attraccess plugins: anatomy, SDKs, backend plugins, dependencies and reader UI integration.
-- [Devices from Plugins](https://docs.attraccess.com/en/plugins/plugin-devices.md): For plugin developers: offer devices to flows and the shared device pages with context.devices and getDeviceUi(), including guarded test actions, rename, delete and live updates.
-- [Migrating Plugins to SDK 2.0](https://docs.attraccess.com/en/plugins/migrating-to-2.md): Migrating plugins to Attraccess 2.0: no database access, host ports instead of host entities, declared tables with neutral migrations and the record port, a porting guide and the refusal rules.
-- [Bluetooth Transport for Plugins](https://docs.attraccess.com/en/plugins/ble-transport.md): The BLE transport contract for backend plugins on Attractap readers: profiles, advertisement service data, endpoints, sessions, watches, errors, limits and testing with the fake.
-- [Plugin Storage](https://docs.attraccess.com/en/plugins/plugin-storage.md): How a plugin keeps data of its own without database access: declaring tables, shipping neutral migrations, using the record port context.storage, transactions, errors and test fakes.
-- [Card Authentication for Plugins](https://docs.attraccess.com/en/plugins/card-authentication.md): How backend plugins with CARD_AUTHENTICATION let Attraccess authenticate an NFC card on their own device over a card channel: limits, failure reasons, BLE example.
-- [Plugin Readers](https://docs.attraccess.com/en/plugins/plugin-readers.md): How backend plugins with READER_DEVICES register card readers, assign an access-only door and open it with a card authenticated on the device.
+- [Overview](https://docs.attraccess.com/en/plugins/overview.md): Catalogue of the official Attraccess plugins: what each one does, who it is for and whether it needs a licence.
+- [Installing Plugins](https://docs.attraccess.com/en/plugins/installing-plugins.md): How administrators install, update and remove plugins, turn on automatic updates and fix a plugin that does not load.
 
 ## English: Reservations
-- [Overview](https://docs.attraccess.com/en/plugins/reservations/overview.md): The Reservations plugin lets members book a resource for a time window; overview, prerequisites and links to member, administrator and API pages.
-- [Using Reservations](https://docs.attraccess.com/en/plugins/reservations/using-reservations.md): How members book resources, check in, handle approvals and use calendar feeds with the Reservations plugin.
-- [Administering Reservations](https://docs.attraccess.com/en/plugins/reservations/administration.md): How administrators install, configure and operate the Reservations plugin: time zone (`TZ`), email templates, start checks and audit log.
-- [Reservations API](https://docs.attraccess.com/en/plugins/reservations/api.md): Reference for the Reservations plugin API, including error codes.
+- [Overview](https://docs.attraccess.com/en/plugins/reservations/overview.md): The Reservations plugin lets members book a machine for a time window: how a booking runs, what you need and where it appears.
+- [Using Reservations](https://docs.attraccess.com/en/plugins/reservations/using-reservations.md): How members book a machine on the web or at the reader, check in, change or cancel a booking, and how managers approve bookings.
+- [Administering Reservations](https://docs.attraccess.com/en/plugins/reservations/administration.md): How managers and administrators switch reservations on for a machine, set the rules, opening hours, time zone and email texts.
 
 ## English: WAGO
 - [Overview](https://docs.attraccess.com/en/plugins/wago/overview.md): The WAGO plugin connects WAGO CC100 controllers over MQTT to switch outputs, read inputs and Modbus meters and trigger flows; overview and prerequisites.
@@ -124,173 +135,191 @@ The documentation pages are plain Markdown files. English pages live under https
 - [WAGO Safety Boundary](https://docs.attraccess.com/en/plugins/wago/safety-boundary.md): States that the WAGO integration is for operational control, not a safety function, with a wording checklist for reviewers.
 
 ## English: Matter
-- [Overview](https://docs.attraccess.com/en/plugins/matter/overview.md): The Matter plugin connects Attraccess to a separate Matter sidecar that talks to Matter devices; overview, prerequisites and links to the guides.
-- [Matter: Architecture](https://docs.attraccess.com/en/plugins/matter/architecture.md): Architecture of the Matter integration: a plugin plus a sidecar, versioned REST and WebSocket contract, errors and events.
-- [Matter: Administration Page](https://docs.attraccess.com/en/plugins/matter/admin-ui.md): Where Matter lives in Attraccess: devices on the shared device pages and the Matter section under Settings, who sees what, degraded states, batteries, fabric and health.
-- [Matter: Operator Guide](https://docs.attraccess.com/en/plugins/matter/operator.md): Operator guide for the Matter sidecar: the container image, build and start, configuration, connecting Attraccess, topologies, credential rotation and device troubleshooting.
-- [Matter: Data Model and History](https://docs.attraccess.com/en/plugins/matter/data-model.md): Matter device data model: terminology, live devices and names, state and health, direct commands, Actuation History, uninstall, REST endpoints and audit entries.
-- [Matter: Standard Capability Profiles](https://docs.attraccess.com/en/plugins/matter/profiles.md): Matter standard capability profiles (switches, lights, locks, coverings, valves, fans, sensors, battery, energy): matching, values and units, alarms, commands and support.
-- [Matter: Door Locks](https://docs.attraccess.com/en/plugins/matter/door-locks.md): Matter door locks in Attraccess: lock state, door state and alarms, Lock, Unlock and Unbolt with confirmation, PIN-protected locks, changes made outside Attraccess and the lock history.
-- [Matter: Batteries and Alarms](https://docs.attraccess.com/en/plugins/matter/batteries.md): Battery levels of Matter devices, the Batteries tab, low and critical battery notifications in the app and by email, replacement tracking, and alarms from smoke, CO, leak and other sensors.
-- [Matter: Devices in Flows](https://docs.attraccess.com/en/plugins/matter/flow-node.md): How Matter devices are used in flows: their parts, values, lock events and commands as devices, the fields of lock events, billing from an energy counter, sleeping devices and locks.
-- [Matter: Commissioning, Sharing and Removal](https://docs.attraccess.com/en/plugins/matter/commissioning.md): Add an IP-reachable or Bluetooth Matter device to the Attraccess fabric, share it with another ecosystem and remove it: codes, carriers, Wi-Fi credentials, attestation, multi-admin.
-- [Matter: Backup and Restore](https://docs.attraccess.com/en/plugins/matter/backup-restore.md): Backing up and restoring Matter: the normal Attraccess database backup contains the whole fabric; the host secret key is required; what happens after restoring an older backup.
-- [Matter: Permissions](https://docs.attraccess.com/en/plugins/matter/permissions.md): Matter and Thread permission keys, their default roles, which key each Matter operation needs, the direct-command confirmation rule, audit behaviour and upgrade notes.
+- [Overview](https://docs.attraccess.com/en/plugins/matter/overview.md): What Matter is, how Attraccess controls plugs, lights, locks and sensors with it, what you need, and the first steps.
+- [The Matter Page](https://docs.attraccess.com/en/plugins/matter/admin-ui.md): Where Matter is in Attraccess: set it up once, look at, test, rename or remove a device, and what the tabs in the settings are for.
+- [Setting Up and Running](https://docs.attraccess.com/en/plugins/matter/operator.md): Run the Matter sidecar next to Attraccess: token, firewall, updates, connecting by hand, configuration variables, token change and troubleshooting.
+- [Supported Devices](https://docs.attraccess.com/en/plugins/matter/profiles.md): Every kind of Matter device Attraccess understands, with the values it shows, the commands it takes and the values that raise an alarm.
+- [Door Locks](https://docs.attraccess.com/en/plugins/matter/door-locks.md): Lock, unlock and open doors with a Matter lock: what the page shows, locks with a PIN, changes made outside Attraccess and the history.
+- [Batteries and Alarms](https://docs.attraccess.com/en/plugins/matter/batteries.md): See the battery of every Matter device in one place, get notified before one runs out, and see alarms from smoke, water and other sensors.
+- [Matter in Flows](https://docs.attraccess.com/en/plugins/matter/flow-node.md): Use Matter devices in flows: switch a machine, read values, react to a door lock, bill energy, and what happens when a device does not answer.
+- [Adding, Sharing and Removing Devices](https://docs.attraccess.com/en/plugins/matter/commissioning.md): Step by step: add a Matter device with its setup code over the network or Bluetooth, share it with another app such as Apple Home, or remove it.
+- [Backup and Restore](https://docs.attraccess.com/en/plugins/matter/backup-restore.md): Your normal Attraccess backup already contains Matter. Which key you need to restore it, and what to do with devices after restoring an older backup.
+- [Permissions](https://docs.attraccess.com/en/plugins/matter/permissions.md): Which permission lets people see, add, manage and switch Matter devices, which roles have them, and why Update Resources also opens doors.
 
-## English: RabbitMQ
-- [Overview](https://docs.attraccess.com/en/plugins/rabbitmq/overview.md): The RabbitMQ plugin adds status, user, connection and statistics panels for RabbitMQ brokers to an MQTT server's detail page; prerequisites and permissions.
-
-## English: Shelly
-- [Overview](https://docs.attraccess.com/en/plugins/shelly/overview.md): The Shelly plugin manages Shelly devices on your network (discovery, Bluetooth setup, admin passwords, firmware, MQTT) and offers them to flows: outputs, lights, covers, inputs and measurements.
-
-## English: Status Wall
-- [Overview](https://docs.attraccess.com/en/plugins/status-wall/overview.md): The Status Wall plugin shows on a big screen which machines are ready, in use or under maintenance, live and without signing in.
-
-## English: Monitoring & Metrics
-- [Overview](https://docs.attraccess.com/en/monitoring/overview.md): Overview of built-in Prometheus metrics and Grafana dashboards for monitoring Attraccess, with security notes.
-- [Setup](https://docs.attraccess.com/en/monitoring/setup.md): How to enable the metrics endpoint and generate the API key Prometheus uses to scrape Attraccess.
-- [Prometheus & Grafana](https://docs.attraccess.com/en/monitoring/prometheus-grafana.md): Set up Prometheus and Grafana with Attraccess's bundled dashboards on Coolify or manual Docker Compose, including bearer token and provisioning.
-- [Metrics Reference](https://docs.attraccess.com/en/monitoring/metrics-reference.md): Reference of all metrics at the /api/metrics endpoint: HTTP, authentication, user, resource and Attractap device metrics.
+## English: Plugins
+- [RabbitMQ](https://docs.attraccess.com/en/plugins/rabbitmq/overview.md): Watch and manage a RabbitMQ broker on the page of its MQTT server in Attraccess: status, users, connections and statistics, with the permissions and limits.
+- [Shelly](https://docs.attraccess.com/en/plugins/shelly/overview.md): Add Shelly plugs, switches, lights, covers and meters over the network or Bluetooth, use them in flows, bill from their energy counter and manage passwords, firmware and MQTT.
+- [Status Wall](https://docs.attraccess.com/en/plugins/status-wall/overview.md): The Status Wall plugin shows on a big screen which machines are ready, in use or under maintenance, live and without signing in.
 
 ## English: System Settings
-- [Overview](https://docs.attraccess.com/en/settings/overview.md): Administrator overview of System Settings: application settings, machine list visibility, resource activity visibility, email and additional settings.
-- [Security](https://docs.attraccess.com/en/settings/security.md): Security settings for session cookies and authentication, including SameSite, session configuration, the main secret, rate limiting, trusted proxies, approved websites and the network restriction.
-- [Audit log](https://docs.attraccess.com/en/settings/audit-log.md): How to browse, filter, inspect and export the audit log of recorded activity and control recording and retention.
-- [System alerts](https://docs.attraccess.com/en/settings/system-alerts.md): How Attraccess tells the people who can fix it about persistent SSO, email and MQTT failures, and how the notification centre keeps every notification.
+- [Overview](https://docs.attraccess.com/en/settings/overview.md): Administrator overview of the Settings page: where each setting is, application settings, license keys, and who can see machines and their use.
+- [Security](https://docs.attraccess.com/en/settings/security.md): Who may sign in and register, two-factor and password rules, sign-in throttling, network restriction, the main secret, trusted proxies, approved websites and fail2ban.
+- [Audit log](https://docs.attraccess.com/en/settings/audit-log.md): How to find out who changed what and when in Attraccess, how to export events, what is recorded, and how to set recording and retention.
+- [System alerts](https://docs.attraccess.com/en/settings/system-alerts.md): How Attraccess tells the people who can fix it about lasting SSO, email and MQTT failures, and how the notification centre keeps every notification.
 
-## English: Developer Guide
-- [Overview](https://docs.attraccess.com/en/developer/overview.md): Developer entry point: tech stack, prerequisites, getting started, development workflow, project structure and useful commands.
-- [Architecture](https://docs.attraccess.com/en/developer/architecture.md): Describes the Attraccess NX monorepo: applications, libraries, database, authentication and NestJS API conventions.
-- [Attractap Firmware Performance](https://docs.attraccess.com/en/developer/attractap-firmware-performance.md): Current performance baseline of the Attractap ESP32-S3 firmware and the status of every recommendation from the August 2026 analysis, with links to the open tickets.
-- [Persistence Architecture](https://docs.attraccess.com/en/developer/persistence-architecture.md): Who owns database access in Attraccess: neutral models, PostgreSQL schema, backend seam, ports and adapters, the enforced import boundary and ownership per feature area.
-- [Persistence Guarantees](https://docs.attraccess.com/en/developer/persistence-guarantees.md): The transaction and concurrency contract of the PostgreSQL persistence layer, which guarantee is enforced and tested where, and which assumptions only hold for a single API instance.
-- [Adding a Database Backend](https://docs.attraccess.com/en/developer/adding-a-database-backend.md): How the PostgreSQL backend is structured, the steps to add another relational backend, the backup and restore contract, and how the one-time SQLite import fits in.
-- [API Log Destinations](https://docs.attraccess.com/en/developer/logging.md): How the API routes logs to destinations with RoutedLogger, including registering a driver and startup ownership.
-- [API Reference](https://docs.attraccess.com/en/developer/api-reference.md): Describes the REST API and its OpenAPI docs, the generated API client and React Query hooks, authentication and key modules.
-- [MCP Server (AI Clients)](https://docs.attraccess.com/en/developer/mcp.md): Explains how to connect MCP clients with API tokens or OAuth, how permissions choose the tools and how to revoke an app.
-- [AI Agents (llms.txt & WebMCP)](https://docs.attraccess.com/en/developer/ai-agents.md): Explains the llms.txt index and the experimental WebMCP tools of the docs site, how to try them in Chrome and how to add pages.
-- [Contributing](https://docs.attraccess.com/en/developer/contributing.md): How to contribute to Attraccess: forking, branching, code style, testing, issue tracking and reporting bugs.
-
-## English: End User Guide
-- [Overview](https://docs.attraccess.com/en/end-user/overview.md): Starting page of the end user guide for operators, employees, researchers and students who use machines through Attraccess.
-- [Logging In](https://docs.attraccess.com/en/end-user/login.md): The ways to log in to Attraccess: password, SSO, two-factor authentication, registration and password reset.
-- [My Account](https://docs.attraccess.com/en/end-user/account.md): How to manage your own account: profile, date and time format, security, RFID cards and account deletion.
-- [Using Resources](https://docs.attraccess.com/en/end-user/using-resources.md): How to find resources, get introduced, start supervised sessions and start and end usage sessions.
-- [Dashboard](https://docs.attraccess.com/en/end-user/dashboard.md): How to build your personal dashboard from widgets, page shortcuts and resources in three sizes, edit, resize and reorder it, and start or stop sessions from it.
-- [Mobile Usage (PWA)](https://docs.attraccess.com/en/end-user/mobile-pwa.md): How to install Attraccess as a Progressive Web App on iOS and Android, with updates and offline support.
+## English: Monitoring & Metrics
+- [Overview](https://docs.attraccess.com/en/monitoring/overview.md): What monitoring with Prometheus and Grafana shows, how the parts work together, the bundled dashboards and alerts, and how to start.
+- [Setup](https://docs.attraccess.com/en/monitoring/setup.md): How to create, test, replace and remove the API key that lets Prometheus read the metrics of Attraccess.
+- [Prometheus & Grafana](https://docs.attraccess.com/en/monitoring/prometheus-grafana.md): How to start Prometheus and Grafana with the bundled dashboards on Coolify, balena or Docker Compose, connect them and get alerts.
+- [Metrics Reference](https://docs.attraccess.com/en/monitoring/metrics-reference.md): Reference of all metrics at the /api/metrics endpoint: HTTP, authentication, user, resource and Attractap device metrics.
 
 ## English: FAQ & Help
-- [Common Issues](https://docs.attraccess.com/en/faq/common-issues.md): Common problems and fixes, such as SSO login failures, emails not sending, resource access, RFID cards and database issues.
-- [Glossary](https://docs.attraccess.com/en/faq/glossary.md): Glossary of key terms used across the Attraccess documentation, covering general, hardware, protocol and web terms.
+- [Common Issues](https://docs.attraccess.com/en/faq/common-issues.md): Quick help when a machine is missing or won't start, a card or password doesn't work, emails don't arrive, SSO fails or the server won't start.
+- [Glossary](https://docs.attraccess.com/en/faq/glossary.md): Every term you meet in Attraccess and its documentation, explained in one or two plain sentences.
+
+## English: For Developers
+- [Overview](https://docs.attraccess.com/en/developer/overview.md): Developer entry point: tech stack, prerequisites, first start, dev server options, test licenses and useful commands.
+
+## English: Developing Plugins
+- [Your First Plugin](https://docs.attraccess.com/en/plugins/first-plugin.md): Tutorial: build the hello-world example plugin, install it, see its page and its API, then change it.
+- [Plugin Reference](https://docs.attraccess.com/en/plugins/developing-plugins.md): Reference for plugin developers: anatomy, SDKs, backend and frontend building blocks, reader UI, packaging and publishing.
+- [Devices from Plugins](https://docs.attraccess.com/en/plugins/plugin-devices.md): For plugin developers: offer devices to flows and the shared device pages with context.devices and getDeviceUi(), including guarded test actions, rename, delete and live updates.
+- [Plugin Readers](https://docs.attraccess.com/en/plugins/plugin-readers.md): How backend plugins with READER_DEVICES register card readers, assign an access-only door and open it with a card authenticated on the device.
+- [Plugin Storage](https://docs.attraccess.com/en/plugins/plugin-storage.md): How a plugin keeps data of its own without database access: declaring tables, shipping neutral migrations, using the record port context.storage, transactions, errors and test fakes.
+- [Card Authentication for Plugins](https://docs.attraccess.com/en/plugins/card-authentication.md): How backend plugins with CARD_AUTHENTICATION let Attraccess authenticate an NFC card on their own device over a card channel: limits, failure reasons, BLE example.
+- [Bluetooth for Plugins](https://docs.attraccess.com/en/plugins/ble-transport.md): The BLE transport contract for backend plugins on Attractap readers: profiles, advertisement service data, endpoints, sessions, watches, errors, limits and testing with the fake.
+- [Migrating Plugins to SDK 2.0](https://docs.attraccess.com/en/plugins/migrating-to-2.md): Migrating plugins to Attraccess 2.0: no database access, host ports instead of host entities, declared tables with neutral migrations and the record port, a porting guide and the refusal rules.
+
+## English: API & Integrations
+- [API Reference](https://docs.attraccess.com/en/developer/api-reference.md): How to call the REST API: first request, API tokens, interactive documentation, important endpoints and the messages of card readers.
+- [Reservations API](https://docs.attraccess.com/en/plugins/reservations/api.md): Reference for the Reservations plugin API, including error codes.
+- [MCP Server (AI Clients)](https://docs.attraccess.com/en/developer/mcp.md): Explains how to connect MCP clients with API tokens or OAuth, how permissions choose the tools and how to revoke an app.
+- [AI Agents (llms.txt & WebMCP)](https://docs.attraccess.com/en/developer/ai-agents.md): Explains the llms.txt index and the experimental WebMCP tools of the docs site, how to try them in Chrome and how to add pages.
+
+## English: How Attraccess Works Inside
+- [Architecture](https://docs.attraccess.com/en/developer/architecture.md): Describes the Attraccess monorepo: how the parts talk to each other, applications, backend modules, libraries and API conventions.
+- [Persistence Architecture](https://docs.attraccess.com/en/developer/persistence-architecture.md): Who owns database access in Attraccess: neutral models, PostgreSQL schema, backend seam, ports and adapters, the enforced import boundary and ownership per feature area.
+- [Persistence Guarantees](https://docs.attraccess.com/en/developer/persistence-guarantees.md): The transaction and concurrency contract of the PostgreSQL persistence layer, which guarantee is enforced where, and which assumptions only hold for a single API instance.
+- [Adding a Database Backend](https://docs.attraccess.com/en/developer/adding-a-database-backend.md): How the PostgreSQL backend is structured, the steps to add another relational backend, the backup and restore contract, and how the one-time SQLite import fits in.
+- [API Log Destinations](https://docs.attraccess.com/en/developer/logging.md): How the API routes logs to destinations with RoutedLogger, including registering a driver and startup ownership.
+- [Attractap Firmware Performance](https://docs.attraccess.com/en/developer/attractap-firmware-performance.md): How the Attractap reader firmware uses CPU, memory, display and network, why it is set up that way, its known limits, and how to measure a change.
+- [Attractap Internals](https://docs.attraccess.com/en/developer/attractap-internals.md): How Attractap readers work inside: firmware variants, pairing and session protocol, limits, certificates, Secure Boot conversion, key files and the BLE Bridge.
+- [Matter: Architecture](https://docs.attraccess.com/en/plugins/matter/architecture.md): Architecture of the Matter integration: a plugin plus a sidecar, versioned REST and WebSocket contract, errors and events.
+- [Matter: Data Model and History](https://docs.attraccess.com/en/plugins/matter/data-model.md): Matter device data model: terminology, live devices and names, state and health, direct commands, Actuation History, uninstall, REST endpoints and audit entries.
+
+## English: For Developers
+- [Contributing](https://docs.attraccess.com/en/developer/contributing.md): How to contribute to Attraccess: forking, branching, commit messages, code style, testing and reporting bugs.
 
 ## Deutsch
-- [Startseite](https://docs.attraccess.com/de/home.md): Startseite der Attraccess-Dokumentation: Was Attraccess ist, für wen die Dokumentation gedacht ist, Schnelleinstieg und Funktionsübersicht.
+- [Startseite](https://docs.attraccess.com/de/home.md): Startseite der Attraccess-Dokumentation: was Attraccess macht, wie seine Teile zusammenspielen und wo Sie je nach Aufgabe beginnen.
+
+## Deutsch: Attraccess benutzen
+- [Überblick](https://docs.attraccess.com/de/end-user/overview.md): Startseite für alle, die mit Attraccess Maschinen nutzen: der Weg vom Konto zur ersten Sitzung und wo Sie Hilfe finden.
+- [Anmeldung](https://docs.attraccess.com/de/end-user/login.md): Wie Sie sich mit Passwort, Passkey, Firmenkonto oder Authenticator-Code anmelden, ein Konto erstellen und ein vergessenes Passwort zurücksetzen.
+- [Mein Konto](https://docs.attraccess.com/de/end-user/account.md): Wie Sie Name, E-Mail, Passwort und Datumsformat ändern, Zwei-Faktor-Authentifizierung und Passkeys einrichten, Ihre RFID-Karten verwalten und Ihr Konto löschen.
+- [Ressourcen nutzen](https://docs.attraccess.com/de/end-user/using-resources.md): Wie Sie eine Maschine finden, eingewiesen werden, eine Sitzung starten, verlängern und beenden, unter Aufsicht arbeiten, bezahlen, Türen öffnen und Probleme melden.
+- [Nachrichten & Benachrichtigungen](https://docs.attraccess.com/de/end-user/messages.md): Wie Sie Einweisern und anderen Personen schreiben, Ihre Benachrichtigungen finden und wählen, was Sie per E-Mail, Push oder in der App erreicht.
+- [Dashboard](https://docs.attraccess.com/de/end-user/dashboard.md): Wie Sie Ihr Dashboard aus Widgets, Seiten und Maschinen zusammenstellen, Größe und Reihenfolge der Kacheln ändern und von dort Sitzungen starten oder beenden.
+- [Mobile Nutzung (PWA)](https://docs.attraccess.com/de/end-user/mobile-pwa.md): Wie Sie Attraccess auf den Startbildschirm Ihres Smartphones legen, sich dort zurechtfinden und was bei einem Update passiert.
 
 ## Deutsch: Erste Schritte
-- [Überblick](https://docs.attraccess.com/de/getting-started/overview.md): Stellt Attraccess als Plattform mit öffentlich einsehbarem Quellcode für Maschinenzugang vor, mit Hauptfunktionen, Technologie und Lizenzierung.
-- [Systemanforderungen](https://docs.attraccess.com/de/getting-started/requirements.md): Listet die Server-, Netzwerk-, Client- und optionalen Anforderungen für den Betrieb von Attraccess als Docker-Container auf.
-- [Schnellstart](https://docs.attraccess.com/de/getting-started/quick-start.md): Anleitung, um Attraccess in wenigen Minuten mit Docker Compose zu starten und die Ersteinrichtung abzuschließen.
+- [Überblick](https://docs.attraccess.com/de/getting-started/overview.md): Was Attraccess für Werkstatt, Labor oder Produktion leistet, aus welchen Teilen es besteht und wie Lizenzierung und Aktivierung funktionieren.
+- [Systemanforderungen](https://docs.attraccess.com/de/getting-started/requirements.md): Listet die Anforderungen an Server, Netzwerk, Clients und optionale Komponenten für den Betrieb von Attraccess als Docker-Container auf.
+- [Schnellstart](https://docs.attraccess.com/de/getting-started/quick-start.md): Schritt-für-Schritt-Anleitung, um Attraccess mit Docker Compose in wenigen Minuten zu starten und die Ersteinrichtung abzuschließen.
 
 ## Deutsch: Installation
-- [Docker Compose](https://docs.attraccess.com/de/installation/docker-compose.md): Empfohlene Produktivinstallation von Attraccess mit Docker Compose, inklusive Projektverzeichnis, Umgebungsvariablen und erstem Start.
-- [Portainer](https://docs.attraccess.com/de/installation/portainer.md): Installation von Attraccess als Stack in Portainer, inklusive Umgebungsvariablen, Deployment, Ersteinrichtung und Stack-Update.
+- [Überblick](https://docs.attraccess.com/de/installation/overview.md): Welcher Weg der Installation zu Ihnen passt (Docker Compose, Portainer, Coolify oder balena), was wo läuft und die ersten Schritte für Coolify und balena.
+- [Docker Compose](https://docs.attraccess.com/de/installation/docker-compose.md): Schritt für Schritt Attraccess mit Docker Compose installieren, dazu die möglichen Ergänzungen: Reverse Proxy mit HTTPS, Matter-Sidecar und fail2ban.
+- [Portainer](https://docs.attraccess.com/de/installation/portainer.md): Attraccess als Stack in Portainer installieren: Stack einfügen, Variablen eintragen, bereitstellen, einrichten und später aktualisieren.
 - [balena-Gerät einrichten](https://docs.attraccess.com/de/installation/balena-setup.md): So richten Sie Attraccess auf einem balena-Gerät ein: Variablen, Passwörter, DNS und Zertifikat, Gerät ersetzen, Hauptgeheimnis ändern und Startmeldungen beheben.
 - [balena-Gerät aktualisieren](https://docs.attraccess.com/de/installation/balena-update.md): So aktualisieren Sie ein bestehendes balena-Gerät, das seine Passwörter danach selbst erzeugt: Backup, zwei Starts, zu löschende Variablen und der Weg zurück.
-- [Umgebungsvariablen](https://docs.attraccess.com/de/installation/environment-variables.md): Referenz aller Umgebungsvariablen zur Konfiguration von Attraccess: Datenbank, Logs, Backup, Speicher, TLS, Plugins, Lizenzserver und Telemetrie, und wo umgezogene Einstellungen jetzt stehen.
-- [Lizenzserver und Telemetrie](https://docs.attraccess.com/de/installation/license-server.md): Wie Attraccess Lizenzen vom Lizenzserver erhält, verlängert und entfernt, welche Daten genau gesendet werden und wie man das abschaltet.
-- [SSL einrichten](https://docs.attraccess.com/de/installation/ssl-setup.md): Wie Attraccess per HTTPS bereitgestellt wird: Reverse Proxy, selbst-signierte oder eigene Zertifikate und Anforderungen für SSO.
-- [Aktualisierung](https://docs.attraccess.com/de/installation/updating.md): So aktualisieren Sie Attraccess mit Docker, Portainer oder Coolify, welche Umgebungsvariablen Sie löschen, was 2.1 an Flows ändert und wie SQLite auf PostgreSQL umzieht.
-- [Backup & Wiederherstellung](https://docs.attraccess.com/de/installation/backup-restore.md): Erklärt, welche Attraccess-Daten gesichert werden (PostgreSQL-Datenbank und Storage-Volume), wie Sie mit dem balena-Sidecar, Coolify oder pg_dump sichern und wie Sie wiederherstellen.
+- [Umgebungsvariablen](https://docs.attraccess.com/de/installation/environment-variables.md): Alle Umgebungsvariablen von Attraccess: Datenbank, Speicher, Protokolle, Sitzungen, Plugins, Lizenzserver, Backups, Coolify und balena, und wo umgezogene Einstellungen jetzt stehen.
+- [Lizenzserver und Telemetrie](https://docs.attraccess.com/de/installation/license-server.md): Wie Lizenzen von selbst vom Lizenzserver zu Attraccess kommen, welche Daten Ihre Installation genau sendet und wie Sie das abschalten.
+- [SSL einrichten](https://docs.attraccess.com/de/installation/ssl-setup.md): Wie Sie Attraccess mit dem Nginx Proxy Manager oder Traefik eine HTTPS-Adresse geben und für Tests ein selbst-signiertes Zertifikat nutzen.
+- [Aktualisierung](https://docs.attraccess.com/de/installation/updating.md): Attraccess mit Docker, Portainer oder Coolify aktualisieren, welche Umgebungsvariablen Sie löschen und die besonderen Schritte für 2.1 (Flows) und den Umstieg von 1.x (SQLite).
+- [Backup & Wiederherstellung](https://docs.attraccess.com/de/installation/backup-restore.md): Was ein Backup von Attraccess enthalten muss, wie Sie es mit Docker Compose, Coolify und auf balena erstellen und wiederherstellen und was Sie zusätzlich aufbewahren.
 
 ## Deutsch: Ersteinrichtung
-- [Einrichtungsassistent](https://docs.attraccess.com/de/setup/first-time-setup.md): Führt durch den Einrichtungsassistenten beim ersten Start: Adresse, E-Mail, Lizenz, Administrator-Konto, E-Mail-Bestätigung sowie Standardrichtlinie für Registrierung und Sichtbarkeit.
-- [E-Mail / SMTP](https://docs.attraccess.com/de/setup/smtp-email.md): SMTP-Server für Kontobestätigungen, Passwort-Zurücksetzungen und Einladungen konfigurieren, mit Anbieterbeispielen und Test per Mailpit.
-- [E-Mail-Vorlagen](https://docs.attraccess.com/de/setup/email-templates.md): E-Mail-Vorlagen von Attraccess verwalten und anpassen, inklusive verfügbarer Vorlagen, Plugin-Vorlagen und Platzhalter.
-- [Erscheinungsbild](https://docs.attraccess.com/de/setup/branding.md): Anwendungs-URL, Logo und Name, Farbmodus und E-Mail-Layout an das Erscheinungsbild Ihrer Organisation anpassen.
+- [Einrichtungsassistent](https://docs.attraccess.com/de/setup/first-time-setup.md): Die fünf Schritte beim ersten Start (Anwendung, E-Mail, Lizenz, Administrator, Bestätigung) und was Sie vor den ersten Mitgliedern zu Registrierung und Sichtbarkeit entscheiden.
+- [E-Mail](https://docs.attraccess.com/de/setup/smtp-email.md): Attraccess mit Ihrem Mailserver verbinden, mit Werten für Gmail, Outlook 365, Mailgun und SendGrid, einem Testserver und Hilfe, wenn der Versand scheitert.
+- [E-Mail-Vorlagen](https://docs.attraccess.com/de/setup/email-templates.md): Texte, Übersetzungen und Aussehen der E-Mails von Attraccess ändern, mit visuellem Editor, Variablen und globalem Layout.
+- [Erscheinungsbild](https://docs.attraccess.com/de/setup/branding.md): Was Sie an Ihre Organisation anpassen können: Webadresse, heller und dunkler Modus und das Aussehen der E-Mails.
+
+## Deutsch: Empfehlungen
+- [Überblick](https://docs.attraccess.com/de/best-practices/overview.md): Unser Rat für ein gutes Attraccess: wie Sie klein anfangen, was jede Werkstatt tun sollte und welche Funktionen sich nur für manche lohnen.
+- [Wie viel Sicherheit?](https://docs.attraccess.com/de/best-practices/security.md): Welcher Schutz in Attraccess sich für wen lohnt und was er kostet: gesicherte Reader, Karten, Starten von außen, Passwörter und wer was sieht.
+- [Maschinen gut einrichten](https://docs.attraccess.com/de/best-practices/machines.md): Unser Rat für Maschinen und Türen: was Sie abschalten sollten und was nicht, Einweisungen, Zeitgrenzen, Formulare, Wartung und Preise, jeweils mit den Nachteilen.
+- [Zuverlässig betreiben](https://docs.attraccess.com/de/best-practices/operation.md): Unser Rat für den Alltag: ein Plan für Ausfälle, Backups, Updates, Rollen, Personen, die gehen, und was Sie jeden Monat und jedes Jahr prüfen sollten.
 
 ## Deutsch: Benutzerverwaltung
-- [Überblick](https://docs.attraccess.com/de/user-management/overview.md): Überblick über die Benutzerverwaltung: Konten anlegen, Berechtigungen vergeben und Anmeldemethoden als Administrator konfigurieren.
-- [Benutzer anlegen](https://docs.attraccess.com/de/user-management/creating-users.md): Die Wege zu einem Benutzerkonto (Selbstregistrierung, SSO-Registrierung, Projekteinladungen, Anlegen durch einen Administrator) und was ein Konto vor der E-Mail-Bestätigung erreicht.
-- [Berechtigungen](https://docs.attraccess.com/de/user-management/permissions.md): Erklärt das rollenbasierte Berechtigungsmodell, Standardrollen, Berechtigungsschlüssel, Plugin-Berechtigungen, die Vergabe von Rollen und SSO-verwaltete Rollen.
-- [SSO Überblick](https://docs.attraccess.com/de/user-management/sso-overview.md): Überblick über Single Sign-On mit OIDC und SAML: Voraussetzungen, Anbieter, automatische Erkennung, Berechtigungszuordnung und Kontoverknüpfung.
-- [OIDC einrichten](https://docs.attraccess.com/de/user-management/sso-oidc.md): So legen Sie einen OpenID-Connect-SSO-Anbieter an und konfigurieren ihn, inklusive Callback-URL und Test der Anmeldung.
-- [SAML einrichten](https://docs.attraccess.com/de/user-management/sso-saml.md): So legen Sie einen SAML-SSO-Anbieter an und konfigurieren ihn, inklusive Service-Provider-Metadaten und Test der Anmeldung.
-- [Zwei-Faktor-Authentifizierung](https://docs.attraccess.com/de/user-management/two-factor-auth.md): Wie TOTP-Zwei-Faktor-Authentifizierung in Attraccess funktioniert, inklusive Wiederherstellungscodes und Wiederherstellung durch Administratoren.
+- [Überblick](https://docs.attraccess.com/de/user-management/overview.md): Benutzerkonten finden, bearbeiten, deaktivieren und löschen, Passwörter setzen und was Sie bei Konten mit mehr Berechtigungen als Ihren ändern dürfen.
+- [Benutzer anlegen](https://docs.attraccess.com/de/user-management/creating-users.md): Die vier Wege zu einem Konto (Einladung, CSV-Import, Selbstregistrierung, Single Sign-on) und was ein Konto kann, bevor seine E-Mail-Adresse bestätigt ist.
+- [Rollen und Berechtigungen](https://docs.attraccess.com/de/user-management/permissions.md): Wie Rollen Berechtigungen geben, die mitgelieferten Rollen, Rollen vergeben und selbst erstellen, alle Berechtigungen, Plugin-Berechtigungen und Rollen aus Single Sign-on.
+- [SSO Überblick](https://docs.attraccess.com/de/user-management/sso-overview.md): Wie sich Personen per OIDC oder SAML mit dem Konto ihrer Organisation anmelden, Gruppen zu Rollen werden, bestehende Konten verknüpft und alle abgemeldet werden.
+- [OIDC einrichten](https://docs.attraccess.com/de/user-management/sso-oidc.md): Authentik, Keycloak oder einen anderen OpenID-Connect-Dienst Schritt für Schritt verbinden, mit Claims, Rollenabgleich, zentraler Abmeldung und Hilfe bei Fehlern.
+- [SAML einrichten](https://docs.attraccess.com/de/user-management/sso-saml.md): Einen SAML-2.0-Anmeldedienst Schritt für Schritt verbinden, mit Attributen, Signaturen, zentraler Abmeldung und Hilfe, wenn die Anmeldung scheitert.
+- [Zwei-Faktor-Authentifizierung](https://docs.attraccess.com/de/user-management/two-factor-auth.md): Zwei-Faktor-Anmeldung einschalten, Wiederherstellungscodes aufbewahren, sie für Mitglieder vorschreiben und helfen, wenn jemand die Authenticator-App verloren hat.
 
 ## Deutsch: Ressourcen
-- [Überblick](https://docs.attraccess.com/de/resources/overview.md): Stellt Ressourcen als Kern von Attraccess vor: Maschinen, Geräte und Werkzeuge, deren Zugang und Nutzung Sie verwalten, und ihre Typen.
-- [Ressourcen erstellen](https://docs.attraccess.com/de/resources/creating-resources.md): So legen Sie eine Ressource an, bearbeiten und löschen sie; erfordert die Berechtigung Ressourcen verwalten.
-- [Detailseite](https://docs.attraccess.com/de/resources/resource-details.md): Beschreibt die Detailseite einer Ressource: die Aktionskarte, die Übersichtskarten mit ihren Detailansichten und den Bereich für alle, die die Maschine betreuen.
-- [Gruppen](https://docs.attraccess.com/de/resources/resource-groups.md): Wie Ressourcengruppen mehrere Ressourcen zusammenfassen, damit Einweisungen auf Gruppenebene verwaltet werden können.
-- [Dokumentation](https://docs.attraccess.com/de/resources/documentation.md): Wie Sie einer Ressource Dokumentation für die sichere Bedienung hinzufügen, inklusive Dokumentationstypen und Anzeige.
-- [Einweisungen](https://docs.attraccess.com/de/resources/introductions.md): Erklärt Einweisungen (Sicherheitsunterweisungen für den Zugang zu einer Ressource), ihre Rollen sowie Erteilen, Entziehen und Verwalten.
-- [Wartung](https://docs.attraccess.com/de/resources/maintenance.md): Wartung von Ressourcen mit manuellen Einträgen und automatisierten Wartungsplänen nachverfolgen, inklusive nötiger Berechtigungen.
-- [Nutzungsverfolgung](https://docs.attraccess.com/de/resources/usage-tracking.md): Wie Nutzungssitzungen gestartet, beendet, gemeinsam genutzt, mit Projekten verknüpft und in der Nutzungshistorie eingesehen werden.
-- [CSV-Export](https://docs.attraccess.com/de/resources/csv-export.md): Nutzungs-, Stunden- und Abrechnungsdaten als CSV exportieren: Berechtigungen, Spalten, Vorlagen, verfügbare Felder und Dateiformat.
-
-## Deutsch: Flows & Automatisierung
-- [Überblick](https://docs.attraccess.com/de/flows/overview.md): Stellt Flows als visuelle Automatisierungen vor, mit Anwendungsfällen, Ressourcen- und globalen Flows und dem ersten Flow.
-- [Flow-Editor](https://docs.attraccess.com/de/flows/flow-editor.md): So nutzen Sie den visuellen Flow-Editor, um Knoten hinzuzufügen, zu verbinden, zu konfigurieren und automatisch anzuordnen.
-- [Einfacher Modus](https://docs.attraccess.com/de/flows/simple-mode.md): Wie der einfache Modus den Flow einer Maschine einrichtet (Geräte bei Nutzungsbeginn und -ende schalten, Zustand überwachen) und wie man zur Arbeitsfläche wechselt.
-- [Payloads, Variablen & Vorlagen](https://docs.attraccess.com/de/flows/payloads-variables-templates.md): Erklärt Flow-Payloads, Trigger-Daten, Vorlagen, Arithmetik, Einheitenumrechnung und dauerhaft gespeicherte Flow-Variablen.
-- [Globale Flows](https://docs.attraccess.com/de/flows/global-flows.md): Globale Flows laufen unabhängig von einer Ressource und reagieren auf jede Ressource, jedes Gerät oder Variablen; mit Knoten und Triggern.
-- [Knotentypen](https://docs.attraccess.com/de/flows/node-types.md): Referenz aller eingebauten Flow-Knoten, gegliedert in Eingabe-Trigger, Verarbeitungs-Knoten und Ausgabe-Aktionen.
-- [Geräteknoten](https://docs.attraccess.com/de/flows/device-nodes.md): Die sechs Flow-Knoten für Geräte (Auslöser, lesen, warten, steuern) mit Einstellungen, Ausgängen, genauen Daten, Grenzwerten, Unterbrechungen, Fehlern und Beispielen.
-- [Zähler](https://docs.attraccess.com/de/flows/energy-metering.md): Benannte Zähler pro Ressource für Strom, Wasser oder beliebige Werte, mit Sitzungsgrenzen, kumulativen Zählern und optionaler Abrechnung.
+- [Überblick](https://docs.attraccess.com/de/resources/overview.md): Was Ressourcen sind (Maschinen, Werkzeuge, Türen), wie die Seite Ressourcen funktioniert, wer welche Maschine sieht und wie eine neue Maschine startklar wird.
+- [Ressourcen erstellen](https://docs.attraccess.com/de/resources/creating-resources.md): Maschinen und Türen anlegen, einrichten und löschen: gemeinsame Nutzung, Übernahme, Zeitgrenzen, Tür-Optionen, Bilder und Zustandsmeldungen.
+- [Detailseite](https://docs.attraccess.com/de/resources/resource-details.md): Rundgang über die Seite einer Ressource: Sitzung starten und beenden, Handlungsbedarf sehen und Verlauf, Personen, Wartung und Einstellungen öffnen.
+- [Gruppen](https://docs.attraccess.com/de/resources/resource-groups.md): Wie Gruppen ähnliche Ressourcen bündeln, sodass Personen, Einweisungen und Formulare für alle auf einmal gelten.
+- [Dokumentation](https://docs.attraccess.com/de/resources/documentation.md): Wie Sie einer Ressource eine Anleitung oder den Link zu einem Handbuch hinterlegen und so schreiben, dass sie auch am Leser gut lesbar ist.
+- [QR-Codes & Kiosks](https://docs.attraccess.com/de/resources/qr-codes.md): Einen QR-Code für eine Maschine drucken, um sie per Smartphone zu öffnen, zu starten oder zu stoppen, oder ihre Seite auf einem Bildschirm zeigen.
+- [3D-Modelle](https://docs.attraccess.com/de/resources/3d-models.md): Druckbare Teile für Ihre Werkstatt: ein Schlüsselanhänger für RFID-Sticker und eine Abdeckung, die einen Smart Plug vor fremden Händen schützt.
+- [Einweisungen](https://docs.attraccess.com/de/resources/introductions.md): Wie Personen eine Maschine nutzen dürfen: Einweisungen erteilen und entziehen, Einweiser, Sammeleinweisung, Beaufsichtigung und Nachschulung.
+- [Wartung](https://docs.attraccess.com/de/resources/maintenance.md): Maschinen für die Wartung sperren, Probleme melden lassen und Zeitpläne anlegen, die nach Nutzungsstunden, Sitzungen oder Zeit eine Wartung starten.
+- [Nutzungsverfolgung](https://docs.attraccess.com/de/resources/usage-tracking.md): Wie Sitzungen funktionieren: Start und Ende, automatisches Stoppen und Verlängern, Übernahme, gemeinsame Maschinen, Projekte und Nutzungshistorie.
+- [CSV-Export](https://docs.attraccess.com/de/resources/csv-export.md): Nutzung, Stunden und Zahlungen als CSV-Datei herunterladen: Zeitraum und Spalten wählen, Vorlagen speichern und die Zahlen verstehen.
 
 ## Deutsch: Formulare
-- [Überblick](https://docs.attraccess.com/de/forms/overview.md): Stellt Formulare vor, die bei der Ressourcennutzung abgefragt werden, inklusive Geltungsbereich, Anzeigezeitpunkten, Feldtypen (auch Fotos) und Einreichungen.
-- [Formulare erstellen](https://docs.attraccess.com/de/forms/creating-forms.md): So erstellen, bearbeiten, verschieben und löschen Sie Formulare und Felder für eine Ressource, eine Ressourcengruppe oder alle Ressourcen; erfordert die Berechtigung Ressourcen verwalten.
+- [Überblick](https://docs.attraccess.com/de/forms/overview.md): Formulare fragen beim Start oder Ende einer Sitzung nach Angaben oder einer Bestätigung, für eine Maschine, eine Gruppe oder alle Maschinen.
+- [Formulare erstellen](https://docs.attraccess.com/de/forms/creating-forms.md): Formulare anlegen, ändern und löschen, Felder einrichten, Ausnahmen für eine Maschine festlegen und Antworten lesen.
 
 ## Deutsch: Projekte
-- [Überblick](https://docs.attraccess.com/de/projects/overview.md): Stellt Projekte vor, die Nutzungssitzungen über Ressourcen hinweg unter einem gemeinsamen Zweck bündeln und Teams zusammenbringen.
-- [Projekte erstellen](https://docs.attraccess.com/de/projects/creating-projects.md): So kann jeder angemeldete Benutzer ein Projekt erstellen, bearbeiten und löschen.
-- [Teamverwaltung](https://docs.attraccess.com/de/projects/team-management.md): Mitglieder zu einem Projekt einladen, Einladungen annehmen, Teamrollen verwalten und Mitglieder entfernen.
-
-## Deutsch: Attractap RFID-Leser
-- [Überblick](https://docs.attraccess.com/de/attractap/overview.md): Stellt Attractap vor, den ESP32-basierten RFID-Leser für Maschinen- und Türzugang, mit Funktionen, Ablauf und Hardware-Varianten.
-- [Leser benutzen](https://docs.attraccess.com/de/attractap/using-the-reader.md): So bedienen Sie den Attractap-Touchleser: mit Karte anmelden, Maschinen starten oder beenden, Türen öffnen und Formulare ausfüllen.
-- [Hardware](https://docs.attraccess.com/de/attractap/hardware.md): Beschreibt die Attractap-Hardwarevarianten, Kernkomponenten, Konnektivität, Firmware-Updates und Montage.
-- [BLE Bridge](https://docs.attraccess.com/de/attractap/ble-bridge.md): Richtet die Attractap BLE Bridge auf einem GL.iNet GL-S10 ein, einem Leser ohne Display, der nur Bluetooth Low Energy für Plugins wie Türschlösser weiterleitet.
-- [Einrichtung](https://docs.attraccess.com/de/attractap/setup.md): Anleitung, einen neuen Attractap-Leser mit dem Netzwerk zu verbinden, mit Attraccess zu koppeln und Ressourcen zuzuweisen.
-- [Reader koppeln](https://docs.attraccess.com/de/attractap/pairing.md): Wie ein Leser mit einer Admin-Freigabe in die Installation aufgenommen wird: Status, erneutes Koppeln und verschlüsselte Verbindung.
-- [RFID-Karten](https://docs.attraccess.com/de/attractap/rfid-cards.md): Wie RFID-Karten mit Benutzerkonten verknüpft sind, Kartenverwaltung, Kartentypen, unsichere UID-only-Karten und welche Leser Karten registrieren oder zurücksetzen dürfen.
-- [Firmware-Updates](https://docs.attraccess.com/de/attractap/firmware-updates.md): Wie Attractap-Leser Over-the-Air-Firmware-Updates vom Attraccess-Backend erhalten, inklusive Firmware-Varianten und Fehlerbehebung.
-- [Reader-Sicherheit](https://docs.attraccess.com/de/attractap/reader-security.md): Wie Attractap-Touch-V2-Reader über das Netzwerk gesichert werden, damit sie nur mit Ihren Schlüsseln signierte Firmware akzeptieren, samt Schlüssel-Backup und Grenzen des Schutzes.
-- [Reader-Anzeige](https://docs.attraccess.com/de/attractap/reader-ui.md): Wie Plugins Hinweise und Abfragen auf Attractap-Bildschirmen anzeigen, welche Leser das können, sowie Admin-Einstellungen und Alarme.
-
-## Deutsch: Geräte
-- [Alle Geräte](https://docs.attraccess.com/de/devices/overview.md): Was ein Gerät in Attraccess ist (Teile, Zustände, Ereignisse, Aktionen, Erreichbarkeit), woher Geräte kommen, die Geräteseite, die Kachel „Geräte“ einer Ressource und die Berechtigungen.
-- [HTTP-Geräte](https://docs.attraccess.com/de/devices/http-devices.md): So fügen Sie ein HTTP-Gerät hinzu und richten es ein: Adresse und Anmeldung, über HTTP gelesene Zustände, Aktionen als HTTP-Anfragen, mit Beispielen und Grenzen.
-- [MQTT-Geräte](https://docs.attraccess.com/de/devices/mqtt-devices.md): So fügen Sie ein MQTT-Gerät hinzu: auf Ihren MQTT-Servern finden oder mit Zuständen, Ereignissen und Aktionen anlegen, mit Beispielen für Tasmota, Zigbee2MQTT und ESPHome.
-- [Companion-PCs](https://docs.attraccess.com/de/devices/companion.md): PCs mit Windows, macOS und Linux über die Companion-App verbinden und als Geräte in Flows verwenden: sperren und entsperren, Untätigkeit, App im Vordergrund, USB-Geräte und die Grenzen.
-- [MQTT](https://docs.attraccess.com/de/mqtt/overview.md): Stellt MQTT und IoT vor: Nutzen mit Attraccess, Funktionsweise und wie aus Topics Geräte werden, die Flows verwenden.
-- [MQTT-Server einrichten](https://docs.attraccess.com/de/mqtt/server-setup.md): So verbinden Sie Attraccess mit einem MQTT-Broker und testen die Verbindung, inklusive gängiger Broker und mehrerer Server.
-- [MQTT-Nachrichten-Explorer](https://docs.attraccess.com/de/mqtt/message-explorer.md): Wie Sie MQTT-Nachrichten live ansehen und Testnachrichten für jeden eingerichteten MQTT-Server senden, wer den Explorer nutzen darf und wo Sie ihn finden.
-- [MQTT-Beispiele](https://docs.attraccess.com/de/mqtt/examples.md): Praktische MQTT-Beispiele: ein Relais für eine Sitzung schalten, Temperaturwarnung, mehrere Geräte auf einmal und ein Gerät nach seinem Stand fragen.
-- [SCADA-Feed (Sparkplug B)](https://docs.attraccess.com/de/mqtt/sparkplug-b.md): So veröffentlichen Sie den Zustand aller Ressourcen als Sparkplug-B-Edge-Node, richten RabbitMQ und WAGO VC Hub dafür ein und finden alle Metriken.
+- [Überblick](https://docs.attraccess.com/de/projects/overview.md): Projekte bündeln Sitzungen an verschiedenen Maschinen, damit Sie Stunden und Kosten einer Arbeit sehen, allein oder im Team.
+- [Projekte erstellen](https://docs.attraccess.com/de/projects/creating-projects.md): Wie alle ein Projekt anlegen, ändern, nach getaner Arbeit archivieren oder löschen können.
+- [Teamverwaltung](https://docs.attraccess.com/de/projects/team-management.md): Personen zu einem Projekt einladen, eine Einladung annehmen oder ablehnen und Mitglieder entfernen.
 
 ## Deutsch: Abrechnung
-- [Überblick](https://docs.attraccess.com/de/billing/overview.md): Stellt die Abrechnung vor: Credits werden bei Ressourcennutzung abgezogen; Credit-System, Zahlungsintegration und nötige Berechtigung.
-- [Konfiguration](https://docs.attraccess.com/de/billing/configuration.md): So aktivieren Sie die Abrechnung pro Ressource, wählen Abrechnungsmodelle, rechnen Zählerverbrauch ab und verwalten Credit-Guthaben.
-- [Transaktionen](https://docs.attraccess.com/de/billing/transactions.md): Credit-Transaktionen im Abrechnungs-Dashboard ansehen, filtern und prüfen, inklusive erforderlicher Berechtigung.
+- [Überblick](https://docs.attraccess.com/de/billing/overview.md): Wie das Bezahlen für Maschinen funktioniert: Guthaben und Preise, Aufladen mit SumUp, was Administratoren tun und welche Berechtigungen nötig sind.
+- [Konfiguration](https://docs.attraccess.com/de/billing/configuration.md): Wie Sie festlegen, was eine Maschine kostet: Gebühr pro Nutzung, Preis pro Minute, Betriebsminute und Zähler, gemeinsam genutzte Maschinen und aufgeteilte Sitzungen.
+- [Transaktionen](https://docs.attraccess.com/de/billing/transactions.md): Wie Sie Ihre Zahlungen lesen, woraus eine Transaktion besteht, wie Erstattungen funktionieren und wie Sie alle Zahlungen als Liste exportieren.
+
+## Deutsch: Attractap RFID-Leser
+- [Überblick](https://docs.attraccess.com/de/attractap/overview.md): Stellt Attractap vor, den Kartenleser neben Maschine oder Tür: was er macht, welche Modelle es gibt und wie aus einem neuen Reader ein fertiger wird.
+- [Leser benutzen](https://docs.attraccess.com/de/attractap/using-the-reader.md): Bilderanleitung für den Attractap-Touchleser: mit Karte anmelden, Maschinen starten und beenden, Türen öffnen und was Farben und Meldungen bedeuten.
+- [Hardware](https://docs.attraccess.com/de/attractap/hardware.md): Vergleicht die Attractap-Modelle, zeigt Ausstattung und Montage und nennt die unterstützten Kartentypen und Anschlüsse.
+- [BLE Bridge](https://docs.attraccess.com/de/attractap/ble-bridge.md): Richtet die Attractap BLE Bridge auf einem GL.iNet GL-S10 ein, einer kleinen Box, die Plugins mit Bluetooth-Geräten wie Türschlössern verbindet.
+- [Einrichtung](https://docs.attraccess.com/de/attractap/setup.md): Einen neuen Attractap-Reader Schritt für Schritt einrichten: PIN, Netzwerk und Server, Koppeln, Maschinen auswählen, dazu Einstellungen und Netzwerkstatus.
+- [Reader koppeln](https://docs.attraccess.com/de/attractap/pairing.md): Einen Attractap-Reader per Code oder Farben koppeln, austauschen oder entfernen, dazu Datensicherung, Reverse-Proxys und Hilfe bei abgelehntem Code.
+- [RFID-Karten](https://docs.attraccess.com/de/attractap/rfid-cards.md): RFID-Karten registrieren, aktivieren, deaktivieren und löschen, welche Kartentypen funktionieren, das Risiko von UID-only-Karten und welche Reader Karten beschreiben dürfen.
+- [Firmware-Updates](https://docs.attraccess.com/de/attractap/firmware-updates.md): Attractap-Reader aktualisieren sich selbst von Ihrem Attraccess-Server: Ablauf, Version prüfen und Hilfe, wenn ein Update hängt.
+- [Reader-Sicherheit](https://docs.attraccess.com/de/attractap/reader-security.md): Für wen sich das Sichern eines Attractap-Readers mit Secure Boot lohnt und für wen nicht, welche Nachteile es hat, und wie Sie Schlüssel erstellen und einen Reader sichern.
+- [Reader-Anzeige](https://docs.attraccess.com/de/attractap/reader-ui.md): Was Plugins auf den Bildschirmen der Attractap-Reader zeigen und fragen, was Reader ohne Bildschirm stattdessen tun, dazu Einstellungen, Alarme und Uhrzeit.
+- [LED-Anzeige (Lite)](https://docs.attraccess.com/de/attractap/led-guide.md): So benutzen Sie den Attractap Lite ohne Bildschirm, und das bedeuten die Farben und Bewegungen seines Leuchtrings.
+
+## Deutsch: Geräte
+- [Alle Geräte](https://docs.attraccess.com/de/devices/overview.md): Was ein Gerät in Attraccess ist, welche Geräteart passt, wie Sie Geräte hinzufügen, testen und löschen, die Kachel „Geräte“ einer Ressource und die Berechtigungen.
+- [HTTP-Geräte](https://docs.attraccess.com/de/devices/http-devices.md): So fügen Sie ein HTTP-Gerät oder einen Webdienst hinzu: Adresse und Anmeldung, über HTTP gelesene Werte, Aktionen als HTTP-Anfragen, mit Beispielen und Grenzen.
+- [MQTT-Geräte](https://docs.attraccess.com/de/devices/mqtt-devices.md): So fügen Sie ein MQTT-Gerät hinzu: auf Ihren MQTT-Servern finden, mit einer Vorlage (Tasmota, Zigbee2MQTT, ESPHome) anfangen oder Zustände, Ereignisse und Aktionen selbst festlegen.
+- [Companion-PCs](https://docs.attraccess.com/de/devices/companion.md): Die Companion-App auf PCs mit Windows, macOS oder Linux installieren, damit Attraccess sie mit einer Sitzung sperrt und entsperrt, und Untätigkeit, Programme und USB-Geräte in Flows nutzen.
+- [MQTT](https://docs.attraccess.com/de/mqtt/overview.md): Erklärt MQTT in einfachen Worten am Bild eines Postamts und zeigt den Weg vom MQTT-Server zu Geräten, die Flows verwenden.
+- [MQTT-Server einrichten](https://docs.attraccess.com/de/mqtt/server-setup.md): So verbinden Sie Attraccess mit einem MQTT-Server und testen die Verbindung, was der Status bedeutet und wie Sie Mosquitto betreiben oder RabbitMQ nutzen.
+- [MQTT-Nachrichten-Explorer](https://docs.attraccess.com/de/mqtt/message-explorer.md): Wie Sie MQTT-Nachrichten live ansehen und Testnachrichten für jeden eingerichteten MQTT-Server senden, auf der Serverseite und im Flow-Editor, mit den Grenzen.
+- [MQTT-Beispiele](https://docs.attraccess.com/de/mqtt/examples.md): Praktische MQTT-Beispiele: eine Maschine mit einer Sitzung schalten, Temperaturwarnung, mehrere Geräte auf einmal, ein Gerät nach seinem Stand fragen und auf jede Nachricht reagieren.
+- [SCADA-Feed (Sparkplug B)](https://docs.attraccess.com/de/mqtt/sparkplug-b.md): So veröffentlichen Sie den Zustand aller Ressourcen als Sparkplug-B-Edge-Node, richten RabbitMQ und WAGO VC Hub dafür ein und finden alle Metriken.
+
+## Deutsch: Flows & Automatisierung
+- [Überblick](https://docs.attraccess.com/de/flows/overview.md): Was Flows sind, wie Sie den ersten im einfachen Modus bauen und wie die Flows einer Ressource und globale Flows zusammenspielen.
+- [Einfacher Modus](https://docs.attraccess.com/de/flows/simple-mode.md): Wie der einfache Modus den Flow einer Maschine mit einem kurzen Formular einrichtet (Geräte schalten, Zustand überwachen) und wie Sie zur Arbeitsfläche wechseln.
+- [Flow-Editor](https://docs.attraccess.com/de/flows/flow-editor.md): So zeichnen Sie einen Flow: Bearbeiten, Knoten hinzufügen und verbinden, Einstellungen, Test, Logs, Import und Export, gestoppte Flows reparieren.
+- [Rezepte](https://docs.attraccess.com/de/flows/recipes.md): Fertige Flows zum Nachbauen: Maschine schalten, Absaugung nachlaufen lassen, Nachricht bei geöffneter Tür, vergessene Sitzung beenden.
+- [Payloads, Variablen & Vorlagen](https://docs.attraccess.com/de/flows/payloads-variables-templates.md): Wie Daten durch einen Flow laufen: Werte des Auslösers, Vorlagen für Texte, rechnen, Variablen speichern und Fehler finden.
+- [Globale Flows](https://docs.attraccess.com/de/flows/global-flows.md): Globale Flows reagieren auf alle Maschinen, Türen und Geräte: anlegen, auf welche Ereignisse sie reagieren und warum ein fehlerhafter alle blockiert.
+- [Knotentypen](https://docs.attraccess.com/de/flows/node-types.md): Alle eingebauten Flow-Knoten nach Gruppen: Sitzungen, Aktivität, Wartung, Abrechnung, Zähler, Türen, Zustand, Geräte und Ablaufsteuerung.
+- [Geräteknoten](https://docs.attraccess.com/de/flows/device-nodes.md): Die sechs Flow-Knoten für Geräte (Auslöser, lesen, warten, steuern) mit Einstellungen, Ausgängen, genauen Daten, Grenzen, Unterbrechungen und Fehlern.
+- [Zähler](https://docs.attraccess.com/de/flows/energy-metering.md): Zähler einer Ressource für Strom, Wasser oder anderes: anlegen, Sitzungen mit einem Flow messen, abrechnen und an geteilten Maschinen aufteilen.
 
 ## Deutsch: Plugins
-- [Überblick](https://docs.attraccess.com/de/plugins/overview.md): Stellt das Plugin-System vor, das Attraccess um Frontend-Seiten und Backend-Endpunkte erweitert, mit Verwaltung und SDKs.
-- [Plugins installieren](https://docs.attraccess.com/de/plugins/installing-plugins.md): Plugins über die Weboberfläche hochladen, aktivieren, deaktivieren und entfernen, mit Fehlerbehebung.
-- [Plugins entwickeln](https://docs.attraccess.com/de/plugins/developing-plugins.md): Entwicklerleitfaden für Attraccess-Plugins: SDKs, Frontend- und Backend-Plugins, Abhängigkeiten, Reader-UI und Start-Hooks.
-- [Geräte aus Plugins](https://docs.attraccess.com/de/plugins/plugin-devices.md): Für Plugin-Entwickler: Geräte mit context.devices und getDeviceUi() für Flows und die gemeinsamen Geräteseiten anbieten, mit abgesicherten Testaktionen, Umbenennen, Löschen und Live-Updates.
-- [Plugins auf SDK 2.0 umstellen](https://docs.attraccess.com/de/plugins/migrating-to-2.md): Plugins auf Attraccess 2.0 umstellen: kein Datenbankzugriff, Host-Ports statt Host-Entitäten, deklarierte Tabellen mit neutralen Migrationen und Record-Port, Portierungsanleitung und Ablehnungsregeln.
-- [Bluetooth-Transport für Plugins](https://docs.attraccess.com/de/plugins/ble-transport.md): Der BLE-Transportvertrag für Backend-Plugins auf Attractap-Readern: Profile, Service-Daten in Advertisements, Endpunkte, Sitzungen, Beobachtungen, Fehler, Grenzwerte und Tests mit dem Fake.
-- [Plugin-Speicher](https://docs.attraccess.com/de/plugins/plugin-storage.md): Wie ein Plugin eigene Daten ohne Datenbankzugriff hält: Tabellen deklarieren, neutrale Migrationen mitliefern, den Record-Port context.storage nutzen, Transaktionen, Fehler und Test-Fakes.
-- [Kartenauthentifizierung für Plugins](https://docs.attraccess.com/de/plugins/card-authentication.md): Wie Backend-Plugins mit CARD_AUTHENTICATION eine NFC-Karte an ihrem Gerät über einen Kartenkanal authentifizieren lassen: Grenzwerte, Fehlergründe, BLE-Beispiel.
-- [Plugin-Reader](https://docs.attraccess.com/de/plugins/plugin-readers.md): Wie Backend-Plugins mit READER_DEVICES eigene Kartenleser registrieren, ihnen eine Tür mit der Option „Nur Zutritt“ zuweisen und sie per Karte öffnen.
+- [Überblick](https://docs.attraccess.com/de/plugins/overview.md): Katalog der offiziellen Attraccess-Plugins: was jedes kann, für wen es gedacht ist und ob es eine Lizenz braucht.
+- [Plugins installieren](https://docs.attraccess.com/de/plugins/installing-plugins.md): Wie Administratoren Plugins installieren, aktualisieren und entfernen, automatische Updates einschalten und Ladefehler beheben.
 
 ## Deutsch: Reservierungen
-- [Überblick](https://docs.attraccess.com/de/plugins/reservations/overview.md): Das Plugin Reservierungen lässt Mitglieder eine Ressource für ein Zeitfenster buchen; Überblick, Voraussetzungen und Links zu Mitglieder-, Administrations- und API-Seiten.
-- [Reservierungen nutzen](https://docs.attraccess.com/de/plugins/reservations/using-reservations.md): Wie Mitglieder mit dem Plugin Reservierungen Ressourcen buchen, einchecken, Genehmigungen abwickeln und Kalender-Feeds nutzen.
-- [Reservierungen administrieren](https://docs.attraccess.com/de/plugins/reservations/administration.md): Wie Administratoren das Plugin Reservierungen installieren, konfigurieren und betreiben: Zeitzone (`TZ`), E-Mail-Vorlagen, Startprüfung und Audit-Log.
-- [Reservierungs-API](https://docs.attraccess.com/de/plugins/reservations/api.md): Referenz der API des Plugins Reservierungen, einschließlich Fehlercodes.
+- [Überblick](https://docs.attraccess.com/de/plugins/reservations/overview.md): Mit dem Plugin Reservierungen buchen Mitglieder eine Maschine für eine Zeit: wie eine Buchung abläuft, was Sie brauchen, wo es erscheint.
+- [Reservierungen nutzen](https://docs.attraccess.com/de/plugins/reservations/using-reservations.md): Wie Mitglieder im Web oder am Reader eine Maschine buchen, einchecken, ändern oder stornieren und wie Buchungen genehmigt werden.
+- [Reservierungen administrieren](https://docs.attraccess.com/de/plugins/reservations/administration.md): Reservierungen für eine Maschine einschalten sowie Regeln, buchbare Zeiten, Zeitzone und E-Mail-Texte festlegen.
 
 ## Deutsch: WAGO
 - [Überblick](https://docs.attraccess.com/de/plugins/wago/overview.md): Das Plugin WAGO verbindet WAGO-CC100-Controller über MQTT, um Ausgänge zu schalten, Eingänge und Modbus-Zähler zu lesen und Flows auszulösen; Überblick und Voraussetzungen.
@@ -302,61 +331,67 @@ The documentation pages are plain Markdown files. English pages live under https
 - [WAGO-Sicherheitsgrenze](https://docs.attraccess.com/de/plugins/wago/safety-boundary.md): Legt fest, dass die WAGO-Integration der betrieblichen Steuerung und keiner Sicherheitsfunktion dient, mit einer Formulierungs-Checkliste für Prüfer.
 
 ## Deutsch: Matter
-- [Überblick](https://docs.attraccess.com/de/plugins/matter/overview.md): Das Plugin Matter verbindet Attraccess mit einem separaten Matter-Sidecar, der mit Matter-Geräten spricht; Überblick, Voraussetzungen und Links zu den Anleitungen.
-- [Matter: Architektur](https://docs.attraccess.com/de/plugins/matter/architecture.md): Architektur der Matter-Integration: Plugin plus Sidecar, versionierter REST- und WebSocket-Vertrag, Fehler und Events.
-- [Matter: Verwaltungsseite](https://docs.attraccess.com/de/plugins/matter/admin-ui.md): Wo Matter in Attraccess zu finden ist: Geräte auf den gemeinsamen Geräteseiten und der Bereich Matter unter Einstellungen, wer was sieht, degradierte Zustände, Batterien, Fabric und Systemzustand.
-- [Matter: Betriebsanleitung](https://docs.attraccess.com/de/plugins/matter/operator.md): Betriebsanleitung für den Matter-Sidecar: das Container-Image, Bauen und starten, Konfiguration, Anbindung an Attraccess, Topologien, Token-Rotation und Fehlersuche bei Geräten.
-- [Matter: Datenmodell und Verlauf](https://docs.attraccess.com/de/plugins/matter/data-model.md): Matter-Gerätedatenmodell: Begriffe, Live-Geräte und Namen, Zustand und Erreichbarkeit, direkte Befehle, Verlauf, Deinstallation, REST-Endpunkte und Audit-Einträge.
-- [Matter: Standard-Fähigkeitsprofile](https://docs.attraccess.com/de/plugins/matter/profiles.md): Matter-Standard-Fähigkeitsprofile (Schalter, Leuchten, Schlösser, Beschattung, Ventile, Lüfter, Sensoren, Batterie, Energie): Zuordnung, Werte, Alarme und Befehle.
-- [Matter: Türschlösser](https://docs.attraccess.com/de/plugins/matter/door-locks.md): Matter-Türschlösser in Attraccess: Schlosszustand, Türzustand und Alarme, Verriegeln, Entriegeln und Tür öffnen mit Rückfrage, Schlösser mit PIN, Änderungen außerhalb von Attraccess und der Verlauf.
-- [Matter: Batterien und Alarme](https://docs.attraccess.com/de/plugins/matter/batteries.md): Batteriestände von Matter-Geräten, der Tab Batterien, Benachrichtigungen bei schwacher Batterie, erkannte Batterietausche und Alarme von Rauch-, CO- und Wassermeldern.
-- [Matter: Geräte in Flows](https://docs.attraccess.com/de/plugins/matter/flow-node.md): Wie Matter-Geräte in Flows verwendet werden: Teile, Werte, Schlossereignisse und Befehle, Abrechnung nach einem Energiezähler, schlafende Geräte und Schlösser.
-- [Matter: Inbetriebnahme, Teilen und Entfernen](https://docs.attraccess.com/de/plugins/matter/commissioning.md): Ein per IP erreichbares oder per Bluetooth gekoppeltes Matter-Gerät in die Attraccess-Fabric aufnehmen, teilen und entfernen: Codes, Übertragungswege, WLAN-Zugangsdaten, Attestierung, Multi-Admin.
-- [Matter: Backup und Wiederherstellung](https://docs.attraccess.com/de/plugins/matter/backup-restore.md): Matter sichern und wiederherstellen: Die Attraccess-Datenbanksicherung enthält die ganze Fabric; der Host-Geheimschlüssel ist nötig; Folgen einer älteren Sicherung.
-- [Matter: Berechtigungen](https://docs.attraccess.com/de/plugins/matter/permissions.md): Matter- und Thread-Berechtigungsschlüssel mit Standardrollen, welcher Schlüssel für welche Aktion nötig ist, Bestätigungsregel für direkte Befehle, Audit und Upgrade-Hinweise.
+- [Überblick](https://docs.attraccess.com/de/plugins/matter/overview.md): Was Matter ist, wie Attraccess damit Steckdosen, Lampen, Schlösser und Sensoren steuert, was Sie brauchen, und die ersten Schritte.
+- [Die Matter-Seite](https://docs.attraccess.com/de/plugins/matter/admin-ui.md): Wo Sie Matter in Attraccess finden: einmal einrichten, ein Gerät ansehen, testen, umbenennen oder entfernen, und wozu die Tabs in den Einstellungen dienen.
+- [Einrichten und betreiben](https://docs.attraccess.com/de/plugins/matter/operator.md): Den Matter-Sidecar neben Attraccess betreiben: Token, Firewall, Updates, Verbindung von Hand, Einstellungen, Tokenwechsel und Hilfe bei Fehlern.
+- [Unterstützte Geräte](https://docs.attraccess.com/de/plugins/matter/profiles.md): Alle Arten von Matter-Geräten, die Attraccess versteht, mit ihren Werten, Befehlen und den Werten, die einen Alarm auslösen.
+- [Türschlösser](https://docs.attraccess.com/de/plugins/matter/door-locks.md): Türen mit einem Matter-Schloss verriegeln, entriegeln und öffnen: was die Seite zeigt, Schlösser mit PIN, Änderungen von außen und der Verlauf.
+- [Batterien und Alarme](https://docs.attraccess.com/de/plugins/matter/batteries.md): Die Batterien aller Matter-Geräte an einem Ort sehen, rechtzeitig vor leeren Batterien gewarnt werden und Alarme von Rauch-, Wasser- und anderen Sensoren sehen.
+- [Matter in Flows](https://docs.attraccess.com/de/plugins/matter/flow-node.md): Matter-Geräte in Flows verwenden: eine Maschine schalten, Werte lesen, auf ein Türschloss reagieren, Energie abrechnen und was passiert, wenn ein Gerät nicht antwortet.
+- [Geräte hinzufügen, teilen und entfernen](https://docs.attraccess.com/de/plugins/matter/commissioning.md): Schritt für Schritt: ein Matter-Gerät mit seinem Code über Netzwerk oder Bluetooth hinzufügen, mit Apps wie Apple Home teilen oder entfernen.
+- [Backup und Wiederherstellung](https://docs.attraccess.com/de/plugins/matter/backup-restore.md): Ihr normales Attraccess-Backup enthält Matter schon. Welchen Schlüssel Sie zum Wiederherstellen brauchen und was nach einem älteren Backup mit den Geräten zu tun ist.
+- [Berechtigungen](https://docs.attraccess.com/de/plugins/matter/permissions.md): Welche Berechtigung zum Ansehen, Hinzufügen, Verwalten und Schalten von Matter-Geräten nötig ist, welche Rollen sie haben und warum Ressourcen bearbeiten auch Türen öffnet.
 
-## Deutsch: RabbitMQ
-- [Überblick](https://docs.attraccess.com/de/plugins/rabbitmq/overview.md): Das Plugin RabbitMQ ergänzt die Detailseite eines MQTT-Servers um Status-, Benutzer-, Verbindungs- und Statistik-Bereiche für RabbitMQ-Broker; Voraussetzungen und Berechtigungen.
-
-## Deutsch: Shelly
-- [Überblick](https://docs.attraccess.com/de/plugins/shelly/overview.md): Das Plugin Shelly verwaltet Shelly-Geräte im Netzwerk (Suche, Einrichtung, Passwörter, Firmware, MQTT) und stellt sie Flows bereit: Ausgänge, Lichter, Rollläden, Eingänge und Messwerte.
-
-## Deutsch: Status Wall
-- [Überblick](https://docs.attraccess.com/de/plugins/status-wall/overview.md): Das Statuswand-Plugin zeigt auf einem großen Bildschirm live und ohne Anmeldung, welche Maschinen frei, in Benutzung oder in Wartung sind.
-
-## Deutsch: Monitoring & Metriken
-- [Überblick](https://docs.attraccess.com/de/monitoring/overview.md): Überblick über integrierte Prometheus-Metriken und Grafana-Dashboards zur Überwachung von Attraccess, inklusive Sicherheitshinweisen.
-- [Einrichtung](https://docs.attraccess.com/de/monitoring/setup.md): So aktivieren Sie den Metriken-Endpunkt und erzeugen den API-Schlüssel, mit dem Prometheus Attraccess abruft.
-- [Prometheus & Grafana](https://docs.attraccess.com/de/monitoring/prometheus-grafana.md): Prometheus und Grafana mit den gebündelten Attraccess-Dashboards per Coolify oder Docker Compose einrichten, inklusive Bearer-Token.
-- [Metriken-Referenz](https://docs.attraccess.com/de/monitoring/metrics-reference.md): Referenz aller Metriken am Endpunkt /api/metrics: HTTP, Authentifizierung, Benutzer, Ressourcen und Attractap-Geräte.
+## Deutsch: Plugins
+- [RabbitMQ](https://docs.attraccess.com/de/plugins/rabbitmq/overview.md): Einen RabbitMQ-Broker auf der Seite seines MQTT-Servers in Attraccess beobachten und verwalten: Status, Benutzer, Verbindungen und Statistiken, mit Berechtigungen und Grenzen.
+- [Shelly](https://docs.attraccess.com/de/plugins/shelly/overview.md): Shelly-Steckdosen, Schalter, Lichter, Rollläden und Zähler über Netzwerk oder Bluetooth hinzufügen, in Flows verwenden, danach abrechnen und Passwörter, Firmware und MQTT pflegen.
+- [Status Wall](https://docs.attraccess.com/de/plugins/status-wall/overview.md): Das Statuswand-Plugin zeigt auf einem großen Bildschirm live und ohne Anmeldung, welche Maschinen frei, in Benutzung oder in Wartung sind.
 
 ## Deutsch: Systemeinstellungen
-- [Überblick](https://docs.attraccess.com/de/settings/overview.md): Administratorübersicht der Systemeinstellungen: Anwendung, Sichtbarkeit der Maschinenliste, Sichtbarkeit der Ressourcennutzung, E-Mail und weitere Einstellungen.
-- [Sicherheit](https://docs.attraccess.com/de/settings/security.md): Sicherheitseinstellungen für Anmelde-Cookies und Authentifizierung: Sitzungen, Hauptgeheimnis, Rate-Limiting, vertrauenswürdige Proxys, zugelassene Websites und Netzwerkbeschränkung.
-- [Audit-Protokoll](https://docs.attraccess.com/de/settings/audit-log.md): Wie Sie das Audit-Protokoll durchsuchen, filtern, prüfen und exportieren sowie Aufzeichnung und Aufbewahrung steuern.
+- [Überblick](https://docs.attraccess.com/de/settings/overview.md): Übersicht der Einstellungen für Administratoren: wo welche Einstellung steht, Anwendungseinstellungen, Lizenzschlüssel und wer Maschinen und ihre Nutzung sieht.
+- [Sicherheit](https://docs.attraccess.com/de/settings/security.md): Wer sich anmelden und registrieren darf, Zwei-Faktor- und Passwortregeln, Anmeldedrosselung, Netzwerkbeschränkung, das Hauptgeheimnis, vertrauenswürdige Proxys, zugelassene Websites und fail2ban.
+- [Audit-Protokoll](https://docs.attraccess.com/de/settings/audit-log.md): Wie Sie herausfinden, wer in Attraccess wann was geändert hat, Ereignisse exportieren, was protokolliert wird und wie Sie Aufzeichnung und Aufbewahrung einstellen.
 - [Systemwarnungen](https://docs.attraccess.com/de/settings/system-alerts.md): Wie Attraccess die Personen, die es beheben können, über dauerhafte SSO-, E-Mail- und MQTT-Fehler informiert und wie die Benachrichtigungszentrale jede Benachrichtigung aufbewahrt.
 
-## Deutsch: Für Entwickler
-- [Überblick](https://docs.attraccess.com/de/developer/overview.md): Einstieg für Entwickler: Technologie-Stack, Voraussetzungen, erste Schritte, Entwicklungsablauf, Projektstruktur und nützliche Befehle.
-- [Architektur](https://docs.attraccess.com/de/developer/architecture.md): Beschreibt das Attraccess-NX-Monorepo: Anwendungen, Bibliotheken, Datenbank und Authentifizierung.
-- [Attractap-Firmware-Performance](https://docs.attraccess.com/de/developer/attractap-firmware-performance.md): Aktuelle Performance-Baseline der Attractap-ESP32-S3-Firmware und der Status jeder Empfehlung aus der Analyse vom August 2026, mit Links zu den offenen Tickets.
-- [Persistenz-Architektur](https://docs.attraccess.com/de/developer/persistence-architecture.md): Wer in Attraccess den Datenbankzugriff besitzt: neutrale Modelle, PostgreSQL-Schema, Backend-Naht, Ports und Adapter, die erzwungene Importgrenze und die Zuständigkeit je Bereich.
-- [Persistenz-Garantien](https://docs.attraccess.com/de/developer/persistence-guarantees.md): Der Transaktions- und Nebenläufigkeitsvertrag der PostgreSQL-Persistenzschicht, wo welche Garantie durchgesetzt und getestet wird und welche Annahmen nur für eine einzelne API-Instanz gelten.
-- [Datenbank-Backend hinzufügen](https://docs.attraccess.com/de/developer/adding-a-database-backend.md): Schritte, um Attraccess ein weiteres relationales Backend hinzuzufügen, der Backup- und Restore-Vertrag, den es einhalten muss, und wie der einmalige SQLite-Import dazu passt.
-- [API-Log-Ziele](https://docs.attraccess.com/de/developer/logging.md): Wie die API Logs mit RoutedLogger an Ziele leitet, inklusive Treiber-Registrierung und Start-Lebenszyklus.
-- [API-Referenz](https://docs.attraccess.com/de/developer/api-reference.md): Beschreibt die REST-API mit OpenAPI-Dokumentation, generiertem API-Client und React-Query-Hooks, Authentifizierung und wichtigen Modulen.
-- [MCP-Server (KI-Clients)](https://docs.attraccess.com/de/developer/mcp.md): Erklärt, wie MCP-Clients per API-Token oder OAuth verbunden werden, wie Berechtigungen die Tools bestimmen und wie Sie eine App widerrufen.
-- [KI-Agenten (llms.txt & WebMCP)](https://docs.attraccess.com/de/developer/ai-agents.md): Erklärt den llms.txt-Index und die experimentellen WebMCP-Tools der Dokumentation, das Ausprobieren in Chrome und das Hinzufügen von Seiten.
-- [Mitwirken](https://docs.attraccess.com/de/developer/contributing.md): Wie Sie zu Attraccess beitragen: Fork, Branch, Code-Stil, Tests, Issue-Tracking und Fehlermeldungen.
-
-## Deutsch: Für Endbenutzer
-- [Überblick](https://docs.attraccess.com/de/end-user/overview.md): Startseite des Endbenutzer-Leitfadens für Maschinenbediener, Mitarbeitende, Forschende und Studierende, die Attraccess nutzen.
-- [Anmeldung](https://docs.attraccess.com/de/end-user/login.md): Die Anmeldemöglichkeiten bei Attraccess: Passwort, SSO, Zwei-Faktor-Authentifizierung, Registrierung und Passwort zurücksetzen.
-- [Mein Konto](https://docs.attraccess.com/de/end-user/account.md): So verwalten Sie Ihr eigenes Konto: Profil, Datums- und Zeitformat, Sicherheit, RFID-Karten und Konto löschen.
-- [Ressourcen nutzen](https://docs.attraccess.com/de/end-user/using-resources.md): Wie Sie Ressourcen finden, eingewiesen werden, beaufsichtigte Sitzungen starten sowie Nutzungssitzungen starten und beenden.
-- [Dashboard](https://docs.attraccess.com/de/end-user/dashboard.md): Wie Sie Ihr Dashboard aus Widgets, Seitenverknüpfungen und Ressourcen in drei Größen zusammenstellen, bearbeiten, in der Größe ändern und anordnen und von dort Sitzungen starten oder beenden.
-- [Mobile Nutzung (PWA)](https://docs.attraccess.com/de/end-user/mobile-pwa.md): Wie Sie Attraccess als Progressive Web App auf iOS und Android installieren, inklusive Updates und Offline-Unterstützung.
+## Deutsch: Monitoring & Metriken
+- [Überblick](https://docs.attraccess.com/de/monitoring/overview.md): Was die Überwachung mit Prometheus und Grafana zeigt, wie die Teile zusammenspielen, die mitgelieferten Dashboards und Alarme und wie Sie anfangen.
+- [Einrichtung](https://docs.attraccess.com/de/monitoring/setup.md): Wie Sie den API-Schlüssel erzeugen, testen, ersetzen und entfernen, mit dem Prometheus die Metriken von Attraccess liest.
+- [Prometheus & Grafana](https://docs.attraccess.com/de/monitoring/prometheus-grafana.md): Wie Sie Prometheus und Grafana mit den mitgelieferten Dashboards auf Coolify, balena oder Docker Compose starten, verbinden und Alarme erhalten.
+- [Metriken-Referenz](https://docs.attraccess.com/de/monitoring/metrics-reference.md): Referenz aller Metriken am Endpunkt /api/metrics: HTTP, Authentifizierung, Benutzer, Ressourcen und Attractap-Geräte.
 
 ## Deutsch: FAQ & Hilfe
-- [Häufige Probleme](https://docs.attraccess.com/de/faq/common-issues.md): Häufige Probleme und Lösungen, etwa SSO-Anmeldefehler, nicht versendete E-Mails, Ressourcenzugriff, RFID-Karten und Datenbankprobleme.
-- [Glossar](https://docs.attraccess.com/de/faq/glossary.md): Glossar zentraler Begriffe der Attraccess-Dokumentation zu Allgemeinem, Hardware, Protokollen und Web.
+- [Häufige Probleme](https://docs.attraccess.com/de/faq/common-issues.md): Schnelle Hilfe, wenn eine Maschine fehlt oder nicht startet, Karte oder Passwort nicht gehen, E-Mails ausbleiben, SSO scheitert oder der Server nicht startet.
+- [Glossar](https://docs.attraccess.com/de/faq/glossary.md): Alle Begriffe, die Ihnen in Attraccess und seiner Dokumentation begegnen, in ein bis zwei einfachen Sätzen erklärt.
+
+## Deutsch: Für Entwickler
+- [Überblick](https://docs.attraccess.com/de/developer/overview.md): Einstieg für Entwickler: Technik, Voraussetzungen, erster Start, Optionen der Entwicklungsserver, Testlizenzen und nützliche Befehle.
+
+## Deutsch: Plugins entwickeln
+- [Ihr erstes Plugin](https://docs.attraccess.com/de/plugins/first-plugin.md): Anleitung: das Beispiel-Plugin hello-world bauen, installieren, Seite und API ansehen und dann ändern.
+- [Plugin-Referenz](https://docs.attraccess.com/de/plugins/developing-plugins.md): Referenz für Plugin-Entwickler: Aufbau, SDKs, Bausteine für Backend und Frontend, Reader-UI, Verpacken und Veröffentlichen.
+- [Geräte aus Plugins](https://docs.attraccess.com/de/plugins/plugin-devices.md): Für Plugin-Entwickler: Geräte mit context.devices und getDeviceUi() für Flows und die gemeinsamen Geräteseiten anbieten, mit abgesicherten Testaktionen, Umbenennen, Löschen und Live-Updates.
+- [Plugin-Reader](https://docs.attraccess.com/de/plugins/plugin-readers.md): Wie Backend-Plugins mit READER_DEVICES eigene Kartenleser registrieren, ihnen eine Tür mit der Option „Nur Zutritt“ zuweisen und sie per Karte öffnen.
+- [Plugin-Speicher](https://docs.attraccess.com/de/plugins/plugin-storage.md): Wie ein Plugin eigene Daten ohne Datenbankzugriff hält: Tabellen deklarieren, neutrale Migrationen mitliefern, den Record-Port context.storage nutzen, Transaktionen, Fehler und Test-Fakes.
+- [Kartenauthentifizierung für Plugins](https://docs.attraccess.com/de/plugins/card-authentication.md): Wie Backend-Plugins mit CARD_AUTHENTICATION eine NFC-Karte an ihrem Gerät über einen Kartenkanal authentifizieren lassen: Grenzwerte, Fehlergründe, BLE-Beispiel.
+- [Bluetooth für Plugins](https://docs.attraccess.com/de/plugins/ble-transport.md): Der BLE-Transportvertrag für Backend-Plugins auf Attractap-Readern: Profile, Service-Daten in Advertisements, Endpunkte, Sitzungen, Beobachtungen, Fehler, Grenzwerte und Tests mit dem Fake.
+- [Plugins auf SDK 2.0 umstellen](https://docs.attraccess.com/de/plugins/migrating-to-2.md): Plugins auf Attraccess 2.0 umstellen: kein Datenbankzugriff, Host-Ports statt Host-Entitäten, deklarierte Tabellen mit neutralen Migrationen und Record-Port, Portierungsanleitung und Ablehnungsregeln.
+
+## Deutsch: API & Anbindung
+- [API-Referenz](https://docs.attraccess.com/de/developer/api-reference.md): So rufen Sie die REST-API auf: erste Anfrage, API-Tokens, interaktive Dokumentation, wichtige Endpunkte und die Nachrichten der Kartenleser.
+- [Reservierungs-API](https://docs.attraccess.com/de/plugins/reservations/api.md): Referenz der API des Plugins Reservierungen, einschließlich Fehlercodes.
+- [MCP-Server (KI-Clients)](https://docs.attraccess.com/de/developer/mcp.md): Erklärt, wie MCP-Clients per API-Token oder OAuth verbunden werden, wie Berechtigungen die Tools bestimmen und wie Sie eine App widerrufen.
+- [KI-Agenten (llms.txt & WebMCP)](https://docs.attraccess.com/de/developer/ai-agents.md): Erklärt den llms.txt-Index und die experimentellen WebMCP-Tools der Dokumentation, das Ausprobieren in Chrome und das Hinzufügen von Seiten.
+
+## Deutsch: Attraccess von innen
+- [Architektur](https://docs.attraccess.com/de/developer/architecture.md): Beschreibt das Attraccess-Monorepo: Zusammenspiel der Teile, Anwendungen, Backend-Module, Bibliotheken und API-Konventionen.
+- [Persistenz-Architektur](https://docs.attraccess.com/de/developer/persistence-architecture.md): Wer in Attraccess den Datenbankzugriff besitzt: neutrale Modelle, PostgreSQL-Schema, Backend-Naht, Ports und Adapter, die erzwungene Importgrenze und die Zuständigkeit je Bereich.
+- [Persistenz-Garantien](https://docs.attraccess.com/de/developer/persistence-guarantees.md): Der Transaktions- und Nebenläufigkeitsvertrag der PostgreSQL-Persistenzschicht, wo welche Garantie durchgesetzt wird und welche Annahmen nur für eine einzelne API-Instanz gelten.
+- [Datenbank-Backend hinzufügen](https://docs.attraccess.com/de/developer/adding-a-database-backend.md): Schritte, um Attraccess ein weiteres relationales Backend hinzuzufügen, der Backup- und Restore-Vertrag, den es einhalten muss, und wie der einmalige SQLite-Import dazu passt.
+- [API-Log-Ziele](https://docs.attraccess.com/de/developer/logging.md): Wie die API Logs mit RoutedLogger an Ziele leitet, inklusive Treiber-Registrierung und Start-Lebenszyklus.
+- [Attractap-Firmware-Performance](https://docs.attraccess.com/de/developer/attractap-firmware-performance.md): Wie die Attractap-Reader-Firmware CPU, Speicher, Display und Netzwerk nutzt, warum sie so eingestellt ist, welche Grenzen sie hat und wie Sie eine Änderung messen.
+- [Attractap-Interna](https://docs.attraccess.com/de/developer/attractap-internals.md): So arbeiten Attractap-Reader innen: Firmware-Varianten, Kopplungs- und Sitzungsprotokoll, Grenzen, Zertifikate, Secure-Boot-Umstellung, Schlüsseldateien und BLE Bridge.
+- [Matter: Architektur](https://docs.attraccess.com/de/plugins/matter/architecture.md): Architektur der Matter-Integration: Plugin plus Sidecar, versionierter REST- und WebSocket-Vertrag, Fehler und Events.
+- [Matter: Datenmodell und Verlauf](https://docs.attraccess.com/de/plugins/matter/data-model.md): Matter-Gerätedatenmodell: Begriffe, Live-Geräte und Namen, Zustand und Erreichbarkeit, direkte Befehle, Verlauf, Deinstallation, REST-Endpunkte und Audit-Einträge.
+
+## Deutsch: Für Entwickler
+- [Mitwirken](https://docs.attraccess.com/de/developer/contributing.md): Wie Sie zu Attraccess beitragen: Fork, Branch, Commit-Nachrichten, Code-Stil, Tests und Fehlermeldungen.

@@ -1,103 +1,33 @@
 # HTTP-Geräte
 
-<!-- llms-description: So fügen Sie ein HTTP-Gerät hinzu und richten es ein: Adresse und Anmeldung, über HTTP gelesene Zustände, Aktionen als HTTP-Anfragen, mit Beispielen und Grenzen. -->
+<!-- llms-description: So fügen Sie ein HTTP-Gerät oder einen Webdienst hinzu: Adresse und Anmeldung, über HTTP gelesene Werte, Aktionen als HTTP-Anfragen, mit Beispielen und Grenzen. -->
 
-Ein **HTTP-Gerät** ist jedes Gerät oder jeder Webdienst mit HTTP-Schnittstelle, der in Attraccess ein [Gerät](devices/overview.md) wird: Sie sagen einmal, wie es erreicht wird, was sich daraus lesen lässt und was es tun kann. Danach kann jeder Flow es verwenden, ohne Adressen oder Passwörter im Flow. Für Geräte, die über einen MQTT-Server sprechen, siehe [MQTT-Geräte](devices/mqtt-devices.md).
+Ein **HTTP-Gerät** ist ein Gerät oder Webdienst, mit dem Attraccess wie ein Browser spricht: Es ruft eine Adresse auf und liest die Antwort. Verwenden Sie es für Relaiskästen, Maschinen und Dienste mit Web-Schnittstelle (HTTP-API), für die es keine eigene Art gibt.
 
-Sie brauchen die Berechtigung **Ressourcen verwalten** (`resources.update`).
+```mermaid
+sequenceDiagram
+  accTitle: Attraccess fragt ein HTTP-Gerät nach einem Wert und lässt es schalten
+  participant A as Attraccess
+  participant D as Gerät
+  A->>D: Wie ist der Stand? (GET /api/status)
+  D-->>A: eingeschaltet, 12,5 W
+  A->>D: Einschalten! (POST /api/relay)
+  D-->>A: OK
+```
 
-## Anfangen
+Welche Adressen das Gerät kennt, steht in seiner Anleitung. Sie brauchen die Berechtigung **Ressourcen bearbeiten** (`resources.update`).
 
-Öffnen Sie **Geräte** → **Alle Geräte** und klicken Sie auf **Gerät hinzufügen**. Wählen Sie **HTTP-Gerät**; seine Seite (`/devices/new/http`) öffnet sich. Es gibt nichts zu suchen, deshalb stehen die Wege sofort da:
+## Ein HTTP-Gerät hinzufügen
 
-- **Mit einer Vorlage anfangen**: **Schalter (HTTP)** schaltet mit zwei Pfaden ein und aus und liest den Zustand, falls das Gerät ihn nennt. Die Vorlage fragt nach wenigen Dingen und öffnet dann das ausgefüllte Formular.
-- **Etwas anderes** → **Leer anfangen**: Sie legen das Gerät selbst an.
+1. Öffnen Sie **Geräte** → **Alle Geräte** → **Gerät hinzufügen** → **HTTP-Gerät**.
+2. Wählen Sie, wie Sie anfangen:
+   - **Schalter (HTTP)**: eine Vorlage für alles, was mit zwei Pfaden ein- und ausschaltet. Tragen Sie die Adresse und die Pfade ein und klicken Sie auf **Weiter**.
+   - **Leer anfangen**: Sie legen alles selbst fest, wie im [Beispiel unten](#ein-gerät-mit-web-schnittstelle).
+3. Füllen Sie das Formular aus und klicken Sie auf **Gerät anlegen**.
 
-Ist das Gerät angelegt, öffnet sich seine [Seite](devices/overview.md#die-seite-eines-geräts).
+![Das Formular eines HTTP-Geräts mit den Karten Allgemein, Verbindung, Zustände und Aktionen](../../_media/app/de/devices-http-form.webp)
 
-## Das Formular
-
-Das Formular hat vier Karten: **Allgemein**, **Verbindung**, **Zustände** und **Aktionen**. Ein HTTP-Gerät hat keine Ereignisse und kann nicht selbst melden, ob es online ist. Ein neues Gerät tragen Sie darin auf der Seite zum Hinzufügen ein und speichern es mit **Gerät anlegen**. Ein bestehendes Gerät ändern Sie auf seiner Seite unter **Einstellungen**: Dort stehen dieselben Karten, zuerst **Allgemein** (der Name), mit einem gemeinsamen **Speichern**. Nicht gespeicherte Änderungen gehen beim Verlassen verloren, und Attraccess fragt vorher nach.
-
-### Allgemein
-
-| Feld     | Bedeutung                                          |
-| -------- | -------------------------------------------------- |
-| **Name** | Erscheint überall. Sie können ihn jederzeit ändern |
-
-### Verbindung
-
-Die Verbindung sagt, wie das Gerät erreicht wird. Tragen Sie die **Adresse** des Geräts ein und, falls nötig, eine **Anmeldung**:
-
-- **Adresse** des Geräts, zum Beispiel `http://192.168.1.20`. Zustände und Aktionen ergänzen ihren eigenen Pfad.
-- **Anmeldung** ist **Keine**, **Benutzername und Passwort** oder **Zugriffstoken** (gesendet als `Authorization: Bearer …`).
-- Unter **Weitere Einstellungen** können Sie **Header** hinzufügen; setzen Sie **Geheim** bei einem Header, der einen Schlüssel enthält.
-
-**Verbindung testen** prüft die Adresse. Jede Antwort heißt, dass die Verbindung funktioniert, außer HTTP 401 und 403 (die Anmeldung ist falsch).
-
-Hat ein Gerät mehr als eine Adresse, fügen Sie mit **Weitere Adresse hinzufügen** eine weitere hinzu. Jeder Zustand und jede Aktion wählt dann ihre **Verbindung**.
-
-#### Was geheim bleibt
-
-Passwörter, Zugriffstoken und als geheim markierte Header werden verschlüsselt gespeichert. Attraccess zeigt, exportiert und protokolliert sie nie wieder: Das Formular sagt nur **Gespeichert. Der Wert wird nie angezeigt.** Zum Ändern klicken Sie auf **Ersetzen**.
-
-- Ändern Sie den Server in einer Adresse, geben Sie die Anmeldung neu ein. So wird ein gespeichertes Passwort nie an einen anderen Server gesendet.
-- Eine Anmeldung gehört zu ihrer Verbindung. Sie wird nicht an andere Adressen gesendet und auch nicht an einen anderen Server, auf den ein Gerät weiterleitet.
-- Eine Adresse wie `http://benutzer:passwort@geraet` wird abgelehnt. Verwenden Sie stattdessen **Anmeldung**.
-
-> [!WARNING]
-> Nur die Anmeldung und geheime Header sind geheim. **Alles andere bleibt sichtbar** für alle, die Geräte oder Flows bearbeiten dürfen: Pfade, **Anfrageparameter** wie `?apikey=…` und gesendeter Inhalt. Sie können auch in Flow-Logs stehen. Verwenden Sie für Schlüssel eine Anmeldung oder einen geheimen Header, wo immer das Gerät es zulässt.
-
-### Zustände
-
-Ein Zustand ist ein Wert, den Sie lesen können, zum Beispiel „Eingeschaltet“ oder „Leistung“. Attraccess fragt das Gerät per HTTP danach.
-
-| Feld                                                     | Bedeutung                                                                                                                                                                                                                                                             |
-| -------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Methode**, **Pfad**                                    | Die Anfrage, deren Antwort den Wert enthält                                                                                                                                                                                                                           |
-| **Wo der Wert steht**                                    | Bei JSON: die Stelle des Werts, zum Beispiel `StatusSNS.ENERGY.Total` oder `sensors[0].value`. Ein Name mit Punkten steht in Klammern: `["power.total"]`. Leer: Der ganze Text ist der Wert                                                                           |
-| **Art des Werts**                                        | **Ein oder aus**, **Zahl**, **Einer von mehreren Auswahlwerten**, **Text**, **Datum und Uhrzeit**                                                                                                                                                                     |
-| **Text, der „ein“ / „aus“ bedeutet**                     | Nur, wenn das Gerät ungewöhnliche Wörter nutzt. `on`, `true` und `1` heißen ein, `off`, `false` und `0` heißen aus                                                                                                                                                    |
-| **Einheit**, **Multiplizieren mit**                      | Die angezeigte Einheit und ein Faktor, zum Beispiel `0.001`, um aus W kW zu machen                                                                                                                                                                                    |
-| **Zähler, der nur steigt, zum Beispiel ein Stromzähler** | Bei Zählern ankreuzen. Wird der Zähler zurückgesetzt, startet das dann keinen Flow                                                                                                                                                                                    |
-| **Abfragen alle (Sekunden)**                             | Standard 30, mindestens 5. Attraccess fragt nur, solange ein Flow den Zustand beobachtet oder ihn jemand ansieht. Ein Flow mit **Geräteerreichbarkeit geändert** lässt einen Zustand je Verbindung abfragen. Zustände mit derselben Anfrage werden zusammen abgefragt |
-
-**Jetzt auslesen** zeigt die Antwort des Geräts und den Wert, den Attraccess daraus nimmt.
-
-### Aktionen
-
-Eine Aktion ist etwas, das das Gerät tun kann, zum Beispiel einschalten: eine HTTP-Anfrage.
-
-| Feld                                                      | Bedeutung                                                                                                           |
-| --------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------- |
-| **Methode**, **Pfad**, **Inhalt, der gesendet wird**      | Die Anfrage. `Content-Type: application/json` ist ein Header, den Sie selbst hinzufügen, wenn das Gerät ihn braucht |
-| **Warten, bis das Gerät oder der Server geantwortet hat** | Standardmäßig an. Aus: Der Flow läuft sofort weiter, und ein Fehler steht nur im Log                                |
-| **Aufgeben nach (Sekunden)**                              | Bei neuen Aktionen 30. Leer: keine Grenze. Alles, was den Flow gestartet hat, wartet ebenso lange                   |
-
-**Ausprobieren** fragt **… wirklich ausführen?** und **tut es dann wirklich**. Stellen Sie sicher, dass niemand gefährdet wird. Ein gespeichertes Gerät lässt sich auch in der **Übersicht** seiner Seite ausprobieren: siehe [Aktionen testen](devices/overview.md#die-seite-eines-geräts).
-
-#### Wann eine Aktion als erledigt gilt
-
-| Was passiert                                            | Im Flow                                                         |
-| ------------------------------------------------------- | --------------------------------------------------------------- |
-| Eine Antwort mit einem Status von 200 bis 299           | **Erledigt**. `data` ist die Antwort                            |
-| Jeder andere Status, zum Beispiel 404 oder 500          | **Fehlgeschlagen**, mit dem Status als Grund. `data` ist `null` |
-| Keine Antwort in der Zeit, oder die Verbindung brach ab | **Fehlgeschlagen**. Das Gerät kann gehandelt haben oder nicht   |
-| Das Gerät ist nicht erreichbar                          | **Fehlgeschlagen**. Es wurde nichts gesendet                    |
-
-Eine Aktion wird nie von selbst wiederholt.
-
-#### Eingaben
-
-Mit **Eingaben** gibt ein Flow einer Aktion Werte mit, zum Beispiel eine Helligkeit oder einen Text. Fügen Sie eine Eingabe mit **Eingabe einfügen** ein; sie steht dann als `{{args.helligkeit}}` im Pfad oder im Inhalt.
-
-- Arten: Text, Zahl (mit Grenzen und Schritt), Ja oder nein, Einer von mehreren Auswahlwerten, Farbe (`#rrggbb`), Dauer in Sekunden.
-- Eine Eingabe, die ausgefüllt werden muss, braucht im Flow einen Wert oder eine **Vorgabe**.
-- Der Wert wird **so eingesetzt, wie er ist**. Setzen Sie in einem JSON-Inhalt die Anführungszeichen um einen Text selbst: `{"name": "{{args.name}}"}`. In einer Adresse werden Zeichen wie Leerzeichen nicht umgewandelt.
-
-### Schlüssel
-
-Jeder Zustand, jede Aktion und jede Eingabe hat unter **Weitere Einstellungen** einen **Schlüssel**. Flows finden sie über diesen Schlüssel, deshalb lässt er sich nach dem Speichern nicht mehr ändern. Den Namen können Sie jederzeit ändern.
+Später finden Sie dasselbe Formular auf der Seite des Geräts unter **Einstellungen**. Änderungen gelten sofort für jeden Flow, der das Gerät verwendet.
 
 ## Beispiele
 
@@ -105,18 +35,18 @@ Jeder Zustand, jede Aktion und jede Eingabe hat unter **Weitere Einstellungen** 
 
 Ein Relaiskasten antwortet auf `GET /api/status` mit `{"relay": {"on": true, "watts": 12.5}}` und schaltet mit `POST /api/relay`. Er verlangt einen Zugriffstoken.
 
-1. **Gerät hinzufügen** → **HTTP-Gerät** → **Etwas anderes** → **Leer anfangen**, Namen vergeben.
-2. Unter **Verbindung** `http://192.168.1.30` eintragen, Anmeldung **Zugriffstoken** und den Token. Klicken Sie auf **Verbindung testen**.
+1. **Leer anfangen** und einen Namen eintragen.
+2. **Verbindung**: Adresse `http://192.168.1.30`, Anmeldung **Zugriffstoken** und den Token. Klicken Sie auf **Verbindung testen**.
 3. **Zustand hinzufügen** „Eingeschaltet“: Pfad `/api/status`, **Wo der Wert steht** `relay.on`, Art **Ein oder aus**. Klicken Sie auf **Jetzt auslesen**.
-4. **Zustand hinzufügen** „Leistung“: derselbe Pfad, `relay.watts`, Art **Zahl**, Einheit `W`. Beide Zustände nutzen eine gemeinsame Anfrage.
+4. **Zustand hinzufügen** „Leistung“: derselbe Pfad, `relay.watts`, Art **Zahl**, Einheit `W`.
 5. **Aktion hinzufügen** „Einschalten“: Methode `POST`, Pfad `/api/relay`, **Inhalt, der gesendet wird** `{"on": true}`, und unter **Weitere Einstellungen** der Header `Content-Type` mit `application/json`. Ebenso „Ausschalten“ mit `false`.
 6. **Gerät anlegen**.
 
-Genauso senden Sie eine Nachricht an einen Chat oder einen anderen Webdienst: eine Aktion mit einer Eingabe „Text“ und dem Inhalt `{"text": "{{args.text}}"}`.
+Genauso senden Sie eine Nachricht an einen Chat: eine Aktion mit der [Eingabe](#eingaben) „Text“ und dem Inhalt `{"text": "{{args.text}}"}`.
 
 ### Zählerstand einer Tasmota-Steckdose
 
-Tasmota meldet seinen Zähler über MQTT nur alle fünf Minuten. **Zum Abrechnen** lassen Sie Attraccess die Steckdose besser fragen, damit es den Zählerstand dieses Moments bekommt. Legen Sie ein HTTP-Gerät mit der Adresse `http://<Adresse der Steckdose>` an und einen Zustand mit
+Tasmota meldet seinen Zähler über MQTT nur alle fünf Minuten. **Zum Abrechnen** lassen Sie Attraccess die Steckdose besser selbst fragen. Legen Sie ein HTTP-Gerät mit der Adresse `http://<Adresse der Steckdose>` und diesem Zustand an:
 
 | Feld                  | Wert                                            |
 | --------------------- | ----------------------------------------------- |
@@ -124,37 +54,77 @@ Tasmota meldet seinen Zähler über MQTT nur alle fünf Minuten. **Zum Abrechnen
 | **Wo der Wert steht** | `StatusSNS.ENERGY.Total`                        |
 | **Art des Werts**     | Zahl, Einheit `kWh`, **Zähler, der nur steigt** |
 
+## Das Formular im Einzelnen
+
+### Verbindung
+
+- **Adresse**: zum Beispiel `http://192.168.1.20`. Zustände und Aktionen ergänzen ihren eigenen Pfad. Hat ein Gerät mehrere Adressen, fügen Sie sie mit **Weitere Adresse hinzufügen** hinzu.
+- **Anmeldung**: **Keine**, **Benutzername und Passwort** oder **Zugriffstoken** (gesendet als `Authorization: Bearer …`).
+- **Weitere Einstellungen**: Header. Setzen Sie **Geheim** bei einem Header, der einen Schlüssel enthält.
+
+**Verbindung testen** sagt, ob das Gerät antwortet. Eine Antwort 401 oder 403 heißt, dass die Anmeldung falsch ist.
+
+#### Was geheim bleibt
+
+Passwörter, Zugriffstoken und geheime Header werden verschlüsselt gespeichert und nie wieder angezeigt. Zum Ändern klicken Sie auf **Ersetzen**. Ändern Sie den Server in einer Adresse, geben Sie die Anmeldung neu ein: Ein gespeichertes Passwort wird nie an einen anderen Server gesendet.
+
+> [!WARNING]
+> **Alles andere bleibt sichtbar** für alle, die Geräte oder Flows bearbeiten dürfen, und kann in Flow-Logs stehen: Pfade, Adressen mit `?apikey=…` und gesendeter Inhalt. Schreiben Sie Schlüssel in die Anmeldung oder einen geheimen Header, wo immer das Gerät es zulässt.
+
+### Zustände
+
+Ein Zustand ist ein Wert, nach dem Attraccess das Gerät fragt.
+
+| Feld                                                     | Bedeutung                                                                                                                                                    |
+| -------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| **Methode**, **Pfad**                                    | Die Anfrage, deren Antwort den Wert enthält                                                                                                                  |
+| **Wo der Wert steht**                                    | Bei JSON die Stelle des Werts, zum Beispiel `relay.watts` oder `sensors[0].value`; ein Name mit Punkten in Klammern: `["power.total"]`. Leer: der ganze Text |
+| **Art des Werts**                                        | Ein oder aus, Zahl, einer von mehreren Auswahlwerten, Text oder Datum und Uhrzeit                                                                            |
+| **Text, der „ein“ / „aus“ bedeutet**                     | Nur bei ungewöhnlichen Wörtern. `on`, `true`, `1` und `off`, `false`, `0` versteht Attraccess                                                                |
+| **Einheit**, **Multiplizieren mit**                      | Die angezeigte Einheit und ein Faktor: `0.001` macht aus W kW                                                                                                |
+| **Zähler, der nur steigt, zum Beispiel ein Stromzähler** | Bei Zählern ankreuzen. Wird der Zähler zurückgesetzt, startet das dann keinen Flow                                                                           |
+| **Abfragen alle (Sekunden)**                             | Standard 30, mindestens 5. Attraccess fragt nur, solange ein Flow den Wert beobachtet oder ihn jemand ansieht                                                |
+
+**Jetzt auslesen** zeigt die Antwort des Geräts und was Attraccess daraus nimmt.
+
+### Aktionen
+
+Eine Aktion ist eine Anfrage, auf die hin das Gerät etwas tut.
+
+| Feld                                                      | Bedeutung                                                                                         |
+| --------------------------------------------------------- | ------------------------------------------------------------------------------------------------- |
+| **Methode**, **Pfad**, **Inhalt, der gesendet wird**      | Die Anfrage                                                                                       |
+| **Warten, bis das Gerät oder der Server geantwortet hat** | Standardmäßig an. Aus: Der Flow läuft sofort weiter, und ein Fehler steht nur im Log              |
+| **Aufgeben nach (Sekunden)**                              | Bei neuen Aktionen 30. Alles, was den Flow gestartet hat, wartet ebenso lange. Leer: keine Grenze |
+
+Eine Aktion ist **erledigt**, wenn das Gerät mit einem Status von 200 bis 299 antwortet. Jeder andere Status oder keine Antwort in der Zeit ist ein **Fehler**; ohne Antwort kann das Gerät trotzdem gehandelt haben. Eine Aktion wird nie von selbst wiederholt.
+
+> [!WARNING]
+> **Ausprobieren** führt die Aktion wirklich aus. Stellen Sie sicher, dass niemand gefährdet ist.
+
+#### Eingaben
+
+Mit **Eingaben** gibt ein Flow einer Aktion einen Wert mit, zum Beispiel eine Helligkeit. **Eingabe einfügen** setzt sie als `{{args.helligkeit}}` in den Pfad oder den Inhalt. Der Wert wird so eingesetzt, wie er ist: Schreiben Sie in JSON die Anführungszeichen um einen Text selbst, `{"name": "{{args.name}}"}`; in einem Pfad werden Leerzeichen nicht umgewandelt. Eine Eingabe, die ausgefüllt werden muss, braucht im Flow einen Wert oder eine **Vorgabe**.
+
+### Schlüssel
+
+Flows finden Zustände, Aktionen und Eingaben über ihren **Schlüssel** (unter **Weitere Einstellungen**). Er lässt sich nach dem Speichern nicht mehr ändern, der Name schon.
+
 ## Wann ein Gerät als nicht erreichbar gilt
 
-| Situation                                                                          | Ergebnis                                                            |
-| ---------------------------------------------------------------------------------- | ------------------------------------------------------------------- |
-| Die Adresse antwortet nicht                                                        | **Nicht erreichbar**                                                |
-| Eine HTTP-Anfrage wird mit einem Fehlerstatus beantwortet, und nichts anderes geht | **Störung**                                                         |
-| Das Gerät hat nur Aktionen und keine Zustände                                      | **Unbekannt**: Attraccess fragt es nie etwas                        |
-| Eine Antwort passt nicht, zum Beispiel ein Text statt einer Zahl                   | Nur dieser Wert ist **Nicht verfügbar**. Er gilt nie als 0 oder aus |
+| Situation                                                | Anzeige                                        |
+| -------------------------------------------------------- | ---------------------------------------------- |
+| Die Adresse antwortet nicht                              | **Nicht erreichbar**                           |
+| Das Gerät antwortet nur mit Fehlern                      | **Störung**                                    |
+| Es hat nur Aktionen und keine Zustände                   | **Unbekannt**: Attraccess fragt es nie etwas   |
+| Ein Wert passt nicht, zum Beispiel Text statt einer Zahl | Nur dieser Wert ist **Nicht verfügbar**, nie 0 |
 
-Ist die Verbindung wieder da, sind die ersten Werte der neue Ausgangspunkt. Sie starten keinen Flow, außer ein Knoten soll [den aktuellen Wert nach einer Unterbrechung prüfen](flows/device-nodes.md#nach-einer-unterbrechung).
-
-## Ändern und löschen
-
-- Öffnen Sie das Gerät (⋮-Menü der Liste → **Bearbeiten**, oder seine Seite → **Einstellungen**), ändern Sie die Karten und klicken Sie auf **Speichern**.
-- Änderungen gelten sofort für jeden Flow, der das Gerät verwendet. Es muss nichts neu gestartet werden.
-- **Löschen** steht in der Kopfzeile der Geräteseite und im ⋮-Menü der Liste. Mit dem Gerät werden auch seine gespeicherten Zugangsdaten gelöscht. Attraccess nennt vorher die Flows, die es verwenden.
-- Anlegen, Ändern, Umbenennen, Löschen und Ausprobieren eines Geräts stehen im [Audit-Protokoll](settings/audit-log.md), ohne Geheimnisse.
+Ist die Verbindung wieder da, starten die ersten Werte keinen Flow, außer ein Knoten soll [den aktuellen Wert nach einer Unterbrechung prüfen](flows/device-nodes.md#nach-einer-unterbrechung).
 
 ## Grenzen
 
-| Was                                         | Grenze                                                    |
-| ------------------------------------------- | --------------------------------------------------------- |
-| Abfragen eines Zustands                     | Höchstens alle 5 Sekunden, standardmäßig alle 30 Sekunden |
-| Antwort auf eine Zustandsabfrage            | 10 Sekunden, 1 MiB                                        |
-| Antwort auf eine Aktion                     | 10 MiB                                                    |
-| Aktion, die nicht auf die Antwort wartet    | Endet spätestens nach 30 Sekunden                         |
-| Zustände und Aktionen eines Geräts          | Je 500                                                    |
-| Eingaben einer Aktion, Header einer Anfrage | Je 50                                                     |
-
-## Siehe auch
-
-- [Geräte](devices/overview.md) -- Was ein Gerät ist, die Geräteseite
-- [MQTT-Geräte](devices/mqtt-devices.md) -- Geräte, die über einen MQTT-Server sprechen
-- [Geräteknoten](flows/device-nodes.md) -- Das Gerät in Flows verwenden
+- Ein HTTP-Gerät hat keine Ereignisse: Es kann Attraccess nicht von selbst etwas melden.
+- Antwort auf eine Zustandsabfrage: höchstens 10 Sekunden und 1 MiB. Antwort auf eine Aktion: höchstens 10 MiB.
+- Eine Aktion, die nicht auf die Antwort wartet, endet spätestens nach 30 Sekunden.
+- Je Gerät bis zu 500 Zustände und 500 Aktionen, je Aktion bis zu 50 Eingaben, je Anfrage bis zu 50 Header.
+- Mit dem Gerät werden auch seine gespeicherten Zugangsdaten gelöscht.

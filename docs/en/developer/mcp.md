@@ -2,9 +2,35 @@
 
 <!-- llms-description: Explains how to connect MCP clients with API tokens or OAuth, how permissions choose the tools and how to revoke an app. -->
 
-Attraccess exposes its REST API as a [Model Context Protocol](https://modelcontextprotocol.io/) (MCP) server, so AI clients such as Claude Code, MCP Inspector or your own agents can read and change data with the same rules as everyone else.
+Connect an AI assistant such as Claude Code to Attraccess and ask it things like "Which machines are free?" or "Put the laser cutter into maintenance". The assistant works under your name and can never do more than you may do yourself.
 
-- **Endpoint:** `https://<your-attraccess>/api/mcp` (Streamable HTTP, tools only). Signed-in users find the exact URL, with a copy button and the sign-in options that work on it, under Account → Advanced → AI clients (MCP).
+The connection uses the [Model Context Protocol](https://modelcontextprotocol.io/) (MCP), a common language between AI assistants and other programs.
+
+```mermaid
+sequenceDiagram
+  accTitle: An AI assistant answers a question with data from Attraccess
+  participant Y as You
+  participant K as AI assistant
+  participant A as Attraccess
+  Y->>K: Which machines are free?
+  K->>A: calls the tool getAllResources
+  A->>A: checks your permissions
+  A-->>K: the machines you may see
+  K-->>Y: The 3D printer and the band saw
+```
+
+There are two ways to connect:
+
+| Way                                     | Choose it when                                                                  | Needs                                            |
+| --------------------------------------- | ------------------------------------------------------------------------------- | ------------------------------------------------ |
+| [OAuth](#connect-with-oauth)            | the assistant offers to sign in. You approve it in the browser, nothing to copy | an `https` address (or localhost)                |
+| [API token](#connect-with-an-api-token) | the assistant or your own agent can only send a fixed token                     | the permission `users.api-tokens.manage`, Valkey |
+
+You find the address of your instance, with a copy button and the ways to sign in that work on it, under **Account → Advanced → AI clients (MCP)**.
+
+What to know:
+
+- **Endpoint:** `https://<your-attraccess>/api/mcp` (Streamable HTTP, tools only).
 - **Tools:** one tool per REST operation. The tool name is the operation ID from the OpenAPI document (for example `getAllResources`). The tools are generated from the running API, so they always match it. A client only sees the tools its permissions allow: a tool it could not use does not appear in the list, and calling it fails like calling an unknown tool.
 - **Every call is a REST call.** Validation, permission checks, audit log entries and error messages are exactly those of the REST endpoint. A REST error (400, 403, 404, ...) comes back as a tool error that contains the HTTP status and message.
 
@@ -43,6 +69,24 @@ A client can name the permissions it needs as a space-separated `scope`. Without
 An OAuth access token works only at `/api/mcp`. REST endpoints reject it.
 
 Per IP address (per /64 network for IPv6), the endpoints allow 600 requests per minute at `/api/mcp` (each message of a JSON-RPC batch counts), 60 per minute at the discovery, authorization, token and consent endpoints and 20 registrations per hour. With an API token, each tool call counts once against the token's own REST request limit, and so does each MCP request without a tool call.
+
+```mermaid
+sequenceDiagram
+  accTitle: How an app gets access with OAuth
+  participant C as AI app
+  participant A as Attraccess
+  participant Y as You
+  C->>A: call without credentials
+  A-->>C: 401 with the address for signing in
+  C->>A: registers itself
+  C->>Y: opens the consent page in the browser
+  Y->>A: signs in, selects permissions, Allow
+  A-->>C: one-time code
+  C->>A: exchanges the code
+  A-->>C: access token and refresh token
+```
+
+If the [network restriction](settings/security.md#network-restriction) covers an action, a tool call from outside your networks is refused with `403`, like any other request.
 
 ### Connected apps
 

@@ -1,90 +1,53 @@
 # SSL einrichten
 
-<!-- llms-description: Wie Attraccess per HTTPS bereitgestellt wird: Reverse Proxy, selbst-signierte oder eigene Zertifikate und Anforderungen für SSO. -->
+<!-- llms-description: Wie Sie Attraccess mit dem Nginx Proxy Manager oder Traefik eine HTTPS-Adresse geben und für Tests ein selbst-signiertes Zertifikat nutzen. -->
 
-HTTPS ist für den produktiven Betrieb von Attraccess dringend empfohlen, insbesondere wenn Sie SSO (Single Sign-On) nutzen möchten.
+HTTPS verschlüsselt die Verbindung zwischen Browser und Attraccess. Nutzen Sie es für alles außer einem ersten Versuch: [SSO](user-management/sso-oidc.md), Passkeys und die App auf dem Handy funktionieren nicht ohne.
+
+Das erledigt ein **Reverse Proxy** vor Attraccess. Er holt sich ein kostenloses Zertifikat von Let's Encrypt und erneuert es selbst.
+
+```mermaid
+flowchart LR
+  accTitle: HTTPS mit einem Reverse Proxy
+  B[Browser] -->|HTTPS| P[Reverse Proxy]
+  P -->|im Server| A[Attraccess, Port 3000]
+  L[Let's Encrypt] -.->|Zertifikat| P
+```
+
+Sie brauchen eine Domain, die auf Ihren Server zeigt, und die Ports 80 und 443 müssen aus dem Internet erreichbar sein.
+
+> [!WARNING]
+> Stellen Sie bei jedem Reverse Proxy unter **Einstellungen → Sicherheit** die **Vertrauenswürdigen Proxys** ein, meist auf `1`. Sonst scheinen alle Besucher [dieselbe Adresse](settings/security.md#reverse-proxies-und-die-echte-client-ip) zu haben.
 
 ## Option 1: Reverse Proxy (empfohlen)
 
-Die einfachste Methode ist ein Reverse Proxy, der SSL-Zertifikate automatisch über Let's Encrypt bezieht.
-
 ### Nginx Proxy Manager
 
-Nginx Proxy Manager bietet eine grafische Oberfläche zur Verwaltung von Proxy-Hosts und SSL-Zertifikaten.
+Sie richten ihn im Browser ein. Die [zweite Datei unserer Docker-Compose-Anleitung](installation/docker-compose.md#mit-reverse-proxy-empfohlen) enthält ihn schon.
 
-Fügen Sie den Proxy zu Ihrer `docker-compose.yml` hinzu (die Dienste `attraccess` und `postgres` sind die aus der [Docker-Compose-Installation](installation/docker-compose.md)):
+1. Öffnen Sie `http://ihr-server:81` und legen Sie das Administratorkonto an. Bei älteren Versionen melden Sie sich stattdessen mit `admin@example.com` und `changeme` an; ändern Sie beides sofort.
+2. Gehen Sie zu **Hosts → Proxy Hosts** und legen Sie einen Proxy-Host an:
 
-```yaml
-services:
-  attraccess:
-    image: ghcr.io/attraccess/attraccess:latest
-    expose:
-      - '3000'
-    volumes:
-      - attraccess-storage:/app/storage
-    env_file:
-      - .env
-    environment:
-      DATABASE_URL: postgres://attraccess:${POSTGRES_PASSWORD}@postgres:5432/attraccess
-    depends_on:
-      postgres:
-        condition: service_healthy
-    restart: unless-stopped
+   | Feld                      | Wert                                              |
+   | ------------------------- | ------------------------------------------------- |
+   | **Domain Names**          | Ihre Domain, z. B. `attraccess.ihre-domain.de`    |
+   | **Forward Hostname / IP** | `attraccess`                                      |
+   | **Forward Port**          | `3000`                                            |
+   | **Websockets Support**    | An. Reader und Live-Aktualisierungen brauchen es. |
 
-  postgres:
-    image: postgres:18.7-alpine
-    environment:
-      POSTGRES_USER: attraccess
-      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
-      POSTGRES_DB: attraccess
-    volumes:
-      - postgres-data:/var/lib/postgresql
-    healthcheck:
-      test: ['CMD-SHELL', 'pg_isready -U attraccess -d attraccess']
-      interval: 10s
-      timeout: 5s
-      retries: 5
-    restart: unless-stopped
+3. Fordern Sie auf dem Reiter **SSL** ein neues Zertifikat an und schalten Sie **Force SSL** ein.
+4. Öffnen Sie Ihre Domain. Der Browser zeigt ein Schloss.
 
-  proxy:
-    image: jc21/nginx-proxy-manager:latest
-    ports:
-      - '80:80'
-      - '443:443'
-      - '81:81'
-    volumes:
-      - proxy-data:/data
-      - proxy-letsencrypt:/etc/letsencrypt
-    restart: unless-stopped
-
-volumes:
-  attraccess-storage:
-  postgres-data:
-  proxy-data:
-  proxy-letsencrypt:
-```
-
-**Konfiguration:**
-
-1. Öffnen Sie `http://ihr-server:81` im Browser
-2. Legen Sie den Administrator des Nginx Proxy Managers an. Beim ersten Aufruf fragt er nach einem Namen, einer E-Mail-Adresse und einem eigenen Passwort
-3. Erstellen Sie einen **Proxy Host**:
-   - **Domain:** Ihre Domain (z.B. `attraccess.ihre-domain.de`)
-   - **Forward Hostname:** `attraccess`
-   - **Forward Port:** `3000`
-   - **Websockets Support:** Aktivieren
-4. Im Tab **SSL**:
-   - Let's Encrypt Zertifikat anfordern
-   - **Force SSL** aktivieren
+> [!WARNING]
+> Port 81 ist die Verwaltung des Proxys. Sperren Sie ihn in der Firewall für das Internet.
 
 ### Traefik
 
-Falls Sie Traefik bevorzugen, fügen Sie Labels zum Attraccess-Container derselben Compose-Datei hinzu (der Dienst `postgres`, `DATABASE_URL` und `depends_on` bleiben erhalten):
+Läuft Traefik schon auf Ihrem Server, ergänzen Sie diese Zeilen beim Dienst `attraccess` in Ihrer [`docker-compose.yml`](installation/docker-compose.md) und entfernen Sie dort `ports:`. `letsencrypt` ist der Name des Certificate Resolvers in Ihren Traefik-Einstellungen.
 
 ```yaml
 services:
   attraccess:
-    image: ghcr.io/attraccess/attraccess:latest
     labels:
       - 'traefik.enable=true'
       - 'traefik.http.routers.attraccess.rule=Host(`attraccess.ihre-domain.de`)'
@@ -92,59 +55,32 @@ services:
       - 'traefik.http.services.attraccess.loadbalancer.server.port=3000'
     expose:
       - '3000'
-    volumes:
-      - attraccess-storage:/app/storage
-    env_file:
-      - .env
-    restart: unless-stopped
 ```
 
-### Nach dem Einrichten des Proxys
+Traefik muss im selben Docker-Netzwerk sein wie Attraccess.
 
-- Stellen Sie unter **Einstellungen → Allgemein** die **Anwendungs-URL** auf die `https`-Adresse (der Einrichtungsassistent trägt sie ein, wenn Sie Attraccess dort öffnen).
-- Stellen Sie unter **Einstellungen → Sicherheit** die **vertrauenswürdigen Proxys** ein, meist auf `1`. Siehe [Reverse Proxies und die echte Client-IP](settings/security.md#reverse-proxies-und-die-echte-client-ip).
+### Danach
+
+Prüfen Sie, dass die **Anwendungs-URL** unter **Einstellungen → Allgemein** mit `https://` beginnt. Links in E-Mails und [Lizenzen](settings/overview.md#lizenzschlüssel) nutzen diese Adresse. Der Einrichtungsassistent trägt sie ein, wenn Sie Attraccess dort öffnen.
+
+Stellen Sie dann unter **Einstellungen → Sicherheit** die [vertrauenswürdigen Proxys](settings/security.md#reverse-proxies-und-die-echte-client-ip) ein.
 
 ## Option 2: Selbst-signierte Zertifikate
 
-Attraccess kann selbst-signierte Zertifikate automatisch erzeugen. Dies ist nur für Testumgebungen geeignet.
+Nur für Tests. Attraccess erstellt sich selbst ein Zertifikat, und jeder Browser warnt davor.
 
-Setzen Sie in Ihrer `.env`:
+1. Setzen Sie zuerst die **Anwendungs-URL** in Attraccess; das Zertifikat wird für ihre Domain und für `localhost` erstellt. Vor der Ersteinrichtung gilt es nur für `localhost`: Starten Sie Attraccess nach der Einrichtung neu.
+2. Setzen Sie `SSL_GENERATE_SELF_SIGNED_CERTIFICATES=true` in `.env` und starten Sie Attraccess neu.
+3. Öffnen Sie Attraccess mit `https://` und bestätigen Sie die Warnung.
 
-```bash
-SSL_GENERATE_SELF_SIGNED_CERTIFICATES=true
-```
+Zum Abschalten entfernen Sie die Zeile. Der Wert `false` schaltet es nicht ab.
 
-Die Zertifikate werden beim Start automatisch erzeugt und im Speicherverzeichnis abgelegt. Sie gelten für den Hostnamen der **Anwendungs-URL** aus den Einstellungen und für `localhost`. Vor der Ersteinrichtung gibt es noch keine Adresse, das erste Zertifikat gilt daher nur für `localhost`: Starten Sie Attraccess nach der Einrichtung neu, um eines für Ihre Adresse zu erhalten.
+## Ihr eigenes Zertifikat
 
-> [!WARNING]
-> Browser zeigen bei selbst-signierten Zertifikaten eine Warnung an. Verwenden Sie diese Option nicht in Produktionsumgebungen.
-
-## Option 3: Eigene Zertifikate
-
-Wenn Sie eigene SSL-Zertifikate haben, können Sie diese direkt einbinden:
-
-```bash
-SSL_KEY_FILE=/app/storage/ssl/privkey.pem
-SSL_CERT_FILE=/app/storage/ssl/fullchain.pem
-```
-
-Mounten Sie die Zertifikatsdateien in den Container:
-
-```yaml
-services:
-  attraccess:
-    volumes:
-      - attraccess-storage:/app/storage
-      - ./ssl/privkey.pem:/app/storage/ssl/privkey.pem:ro
-      - ./ssl/fullchain.pem:/app/storage/ssl/fullchain.pem:ro
-```
-
-## Wichtig für SSO
-
-Wenn Sie [OIDC](user-management/sso-oidc.md) oder [SAML](user-management/sso-saml.md) verwenden, **muss** Ihre Attraccess-URL HTTPS verwenden. SSO-Anbieter leiten Benutzer nach der Anmeldung zurück zu Ihrer URL – ohne HTTPS funktionieren die Sitzungs-Cookies nicht korrekt.
+Attraccess kann selbst keine Zertifikatsdatei laden. Geben Sie Ihr Zertifikat dem Reverse Proxy, zum Beispiel im Nginx Proxy Manager unter **SSL Certificates** → **Custom**.
 
 ## Siehe auch
 
-- [Docker Compose Installation](installation/docker-compose.md)
-- [Umgebungsvariablen](installation/environment-variables.md)
+- [Installation mit Docker Compose](installation/docker-compose.md)
 - [Sicherheit](settings/security.md)
+- [Umgebungsvariablen](installation/environment-variables.md)

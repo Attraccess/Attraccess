@@ -1,175 +1,133 @@
 # Two-Factor Authentication
 
-<!-- llms-description: How TOTP two-factor authentication works in Attraccess, including recovery codes and administrator recovery of a locked-out user. -->
+<!-- llms-description: Turn on two-factor sign-in, keep recovery codes, require it for your members, and help someone who lost their authenticator app. -->
 
-Attraccess supports two-factor authentication (2FA) via TOTP (Time-based One-Time Password). This requires an additional security code when logging in.
+With two-factor authentication (2FA) you sign in with your password **and** a six-digit code from an app on your phone. A stolen password alone is then useless.
 
-## How Does TOTP Work?
+You need an authenticator app, for example Google Authenticator, Microsoft Authenticator or the one in your password manager.
 
-TOTP generates a new six-digit code every 30 seconds. You need an authenticator app on your smartphone:
+## Turn It On
 
-- **Google Authenticator** (Android, iOS)
-- **Microsoft Authenticator** (Android, iOS)
-- **Authy** (Android, iOS, Desktop)
-- Other TOTP-compatible apps
+![Setup of two-factor authentication with the code to scan](../../_media/app/en/two-factor-setup.webp)
 
-## Enabling 2FA
+1. Open your [account page](end-user/account.md) and choose **Two-factor authentication**.
+2. Click **Enable 2FA**.
+3. Scan the code on the screen with your app. If that does not work, type in the **Manual setup key**.
+4. Enter the six digits from the app and click **Verify & enable**.
+5. Save your [recovery codes](#recovery-codes). You see them only now.
 
-1. Log in to Attraccess
-2. Navigate to **My Account**
-3. In the **Security** section, find the **Two-Factor Authentication** option
-4. Scan the displayed QR code with your authenticator app
-5. Enter the current code from the app for confirmation
-6. 2FA is now active
-7. Save your [recovery codes](#recovery-codes), which are shown once
+From now on, Attraccess asks for a code when you sign in and when you change your password or email address.
 
-After setup, Attraccess also suggests adding a passkey as a second credential. This is only a hint.
-
-With 2FA enabled, Attraccess also asks for a code when you change your password, and when you [confirm with your password](end-user/account.md#confirm-that-it-is-you) that it is you. Only codes from the app work there, not recovery codes.
-
-## Who Must Use 2FA
-
-Whether 2FA is optional, required for privileged users or required for everyone is set by the two-factor policy. Reading and changing it needs the permission `system.settings.manage`. Each change is recorded in the [audit log](settings/audit-log.md#account-and-two-factor-policy-changes).
-
-## Logging In with 2FA
-
-After entering your username and password, you will be asked for the TOTP code. Enter the current six-digit code from your authenticator app. If you cannot use the app, choose **Use a recovery code instead**.
-
-## Disabling 2FA
-
-1. Navigate to **My Account**
-2. In the **Security** section, disable **Two-Factor Authentication**
-3. Confirm with your current TOTP code
-
-Turning two-factor authentication off also deletes your recovery codes.
+To turn it off, enter a current code in the same place and click **Disable 2FA**. Your recovery codes are deleted too.
 
 ## Recovery Codes
 
-When you turn on TOTP, the server creates **10 single-use recovery codes**. Each code looks like `XXXXX-XXXXX` and uses an unambiguous alphabet, so look-alike characters do not occur. When you enter a code, case, spaces and hyphens are ignored. Attraccess stores only hashes of the codes, so the codes are shown **once**.
+You get **10 recovery codes** for the day you do not have your phone. Each one signs you in once.
 
-- The dialog offers **Copy codes** and **Download .txt**. You must confirm **I saved these codes** before you can close it.
-- **My Account → Two-Factor Authentication** shows how many codes are left.
-- **Generate new recovery codes** needs a current authenticator code and replaces all old codes.
-- If you enabled TOTP before recovery codes existed, you have none until you generate them. The account page shows a hint.
-- To sign in with a code, choose **Use a recovery code instead** on the two-factor step. A used code is gone.
-- Every use sends you a security email ("A recovery code was used to sign in. N codes left"), regardless of your notification preferences.
+- Click **Copy codes** or **Download .txt** and keep them away from your phone, for example in a password manager.
+- To use one, click **Use a recovery code instead** when Attraccess asks for the six digits. You get an email each time a code is used.
+- Your account page shows how many are left. **Generate new recovery codes** replaces all old ones and needs a code from the app.
 
-> [!WARNING]
-> Keep your recovery codes somewhere safe and separate from your phone, for example in a password manager. If you lose both the authenticator app and the codes, an administrator has to recover your sign-in (see below).
+> [!NOTE]
+> A recovery code does not replace the app. If your phone is gone for good, ask an administrator to [recover your sign-in](#administrator-recovery). Before you change phones, turn 2FA off with the old one and set it up again with the new one.
+
+## Who Must Use 2FA
+
+You decide under **Settings** > **Security** > **Two-factor requirement**. You need the permission **Manage System Settings**.
+
+| Choice                     | Who must use it                                                                                  |
+| -------------------------- | ------------------------------------------------------------------------------------------------ |
+| **Optional**               | Nobody. Everyone can turn it on.                                                                 |
+| **Required for admins**    | Everyone with a [permission](user-management/permissions.md#all-permissions) outside "Resources" |
+| **Required for all users** | Everyone                                                                                         |
+
+People without 2FA are asked to set it up at their next sign-in.
+
+## Someone Lost Their App
+
+```mermaid
+flowchart TD
+  accTitle: What to do when the authenticator app is lost
+  A["No app at hand"] --> B{"Is the phone gone for good?"}
+  B -->|No| C["Sign in with a recovery code"]
+  B -->|Yes| D["Administrator checks who it is"]
+  D --> E{"Member or administrator?"}
+  E -->|Member| G["One-time code, valid 30 minutes"]
+  E -->|Administrator| F["Second administrator approves"]
+  F --> G
+  G --> H["Person signs in and sets up the new app"]
+```
 
 ## Administrator Recovery
 
-If a user lost their authenticator app and has no recovery codes left, an administrator can issue a one-time **admin recovery code**. This needs the permission `users.two-factor.reset` (**Recover Two-Factor Sign-In**), which the built-in **Administrator** role has. See [Permissions](user-management/permissions.md).
+If the phone is gone for good or no recovery codes are left, an administrator hands out a one-time code. With it, the person can set up a new app. You need the permission **Recover Two-Factor Sign-In**, which **Administrator** has.
 
 > [!WARNING]
-> **Never act on an email or chat request alone. Check the person's identity in person or with a card tap.** An email or chat message is never proof of identity (see [Card Tap Verification](#card-tap-verification)). Attraccess itself never sends anything about recovery by email: the code is handed over in person.
+> **Never act on an email or chat message alone.** Check who the person is face to face, or with their card at a reader.
 
-### Issue a Recovery Code
+![Dialog for recovering two-factor sign-in](../../_media/app/en/two-factor-recover.webp)
 
-1. Open the user in **Users**. The **Two-factor sign-in** section shows whether TOTP is on, how many recovery codes are left, and a pending request or active code with its expiry.
-2. Click **Recover two-factor sign-in**.
-3. Choose the **verification method**:
-   - **In person** (default): "I checked the person's ID, or I know them personally"
-   - **Card tap at an Attractap**: see [Card Tap Verification](#card-tap-verification)
-4. Enter a **reason** (required, 10-500 characters; line breaks and repeated spaces count as one space) and click **Issue recovery code**.
-5. The dialog shows the single-use code **once**, with its expiry. It is valid for **30 minutes**. Hand this code over in person. It is not sent anywhere.
+1. Open the person under **Users**.
+2. Under **Two-factor sign-in**, click **Recover two-factor sign-in**.
+3. Choose how you checked the identity: **In person** or **Card tap at an Attractap**.
+4. Enter a **Reason** (at least 10 characters).
+5. Click **Issue recovery code** and give the code to the person face to face. It is shown once and is valid for 30 minutes.
 
-A new recovery replaces an open request and an earlier unused code; the dialog warns about it and names the expiry of what it replaces. When a code is issued, Attraccess:
+The person is signed out everywhere and gets an email. The other administrators are told too.
 
-- ends all sessions of the user,
-- clears an outstanding password-reset link,
-- notifies the user (email regardless of preferences, plus push), naming the administrator and never containing the code,
-- notifies the other holders of the permission (notification category **Account security**, on by default for email, push and toast; configurable in the notification settings),
-- writes the audit event `two_factor_admin_reset` with method, reason and approver.
-
-API tokens and MCP grants are **not** revoked.
-
-### What the User Does
+### What the Person Does
 
 1. Sign in with username and password.
-2. On the two-factor step, choose **Use a recovery code instead** and enter the admin code. It is consumed at sign-in. A wrong or expired code fails like a wrong authenticator code and counts toward the login brute-force limits.
-3. This starts a **recovery session**, and the app shows the setup gate: "Set up a new authenticator app. Your old one stops working when you finish." In this session only the two-factor status, setup and verification, the session endpoints and reading the own profile work (plus updating the language and date-time preferences). Everything else, such as API tokens, changing the email address or name, or deleting the account, answers `403 TwoFactorSetupRequired`.
-4. The user clicks **Set up new authenticator app**, scans the QR code with the new app, enters a code from it and clicks **Verify & replace**.
+2. Click **Use a recovery code instead** and enter the code.
+3. Click **Set up new authenticator app**, scan the code and enter the six digits.
+4. Click **Verify & replace** and save the 10 new recovery codes.
+5. Sign in again with the new app.
 
-When the user confirms a code from the new app:
+Until this is done, nothing else works. If the old app turns up in the meantime, signing in with it (or with an old recovery code) cancels the recovery.
 
-- the old TOTP is replaced and the old recovery codes are deleted,
-- **10 new recovery codes** are shown once,
-- **all** sessions of the user end, including the current one, so they sign in again with the new app,
-- the audit event `two_factor_recovery_completed` is written and a security email is sent.
+### Checking the Card
 
-Only the session opened with the administrator's code (or a session the user opens with a passkey) can set up the new app. If it ends before setup is finished, an administrator has to issue a new code, or the user signs in with the old app if they find it again. Only a new authenticator app completes recovery; a passkey alone does not. Afterwards the app suggests adding a passkey too.
+Instead of an ID, the person can tap their card on an [Attractap](attractap/overview.md) reader.
 
-While the recovery is pending, signing in with the **old** authenticator app or with a self-service recovery code **cancels** it: every session of the user ends, including the recovery session, and the old app stays. The user found their old means of sign-in, so nothing needs to be replaced.
+1. Choose **Card tap at an Attractap** and select a reader that is online.
+2. Click **Start card check**.
+3. The person taps their card within two minutes. You then have ten minutes to issue the code.
 
-### When Recovery Is Refused
+This needs an active encrypted card. Simple cards that only send their number are not accepted, because they can be copied.
 
-Each refusal leaves the account unchanged, the dialog shows a translated reason, and the audit log records the attempt as failed, with the reason.
+### Approval by a Second Administrator
 
-| Case                                                                              | Result                                                                                                                                         |
-| --------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------- |
-| Your own account                                                                  | Refused (`TwoFactorRecoverySelfNotAllowed`). Ask another administrator.                                                                        |
-| SSO user                                                                          | Refused. Their identity provider handles their two-factor sign-in.                                                                             |
-| Two-factor not enabled                                                            | Refused. There is nothing to recover.                                                                                                          |
-| Disabled account                                                                  | Refused. Enable the account first.                                                                                                             |
-| Privileged user and no eligible second administrator                              | Refused (`TwoFactorRecoveryNoApprover`). Use the [server command line](#server-command-line).                                                  |
-| Password reset by email within the last 7 days                                    | Always refused, even with a second administrator. The message names the date the block ends. Only the server command line can recover earlier. |
-| Password set by an administrator within the last 7 days, method not **In person** | Refused. Only **In person** is allowed in this window.                                                                                         |
-| Missing permission                                                                | `403`                                                                                                                                          |
+If the person counts as an administrator (see [above](#who-must-use-2fa)), a second one must agree:
 
-### Second Administrator Approval
+1. You click **Request approval** instead of issuing the code.
+2. Another administrator opens the page of the person within 24 hours and clicks **Approve** or **Reject**, with a short note.
+3. You open the page again within 24 hours and click **Issue recovery code**.
 
-If the target user is **privileged**, a second administrator must approve. A user is privileged if they hold any effective permission outside `resources.*`, which includes every administrator.
+### When It Is Refused
 
-1. The dialog says that a second administrator must approve. Confirming creates a **pending request** (valid 24 hours). No code is made and nothing changes on the account. The other holders of the permission get an "approval needed" notice.
-2. The user details page shows the request with **Approve** and **Reject**. Each needs a short note. Eligible administrators hold the permission, are enabled, and are neither the requester nor the target user.
-3. After approval (valid 24 hours), the requesting administrator clicks **Issue recovery code** and confirms. The confirmation lists what happens: all sessions of the user end, password reset by email pauses for 7 days, and the user and the other administrators are notified. Everything above applies, and all checks run again.
+| Situation                                                   | What to do                                                                             |
+| ----------------------------------------------------------- | -------------------------------------------------------------------------------------- |
+| It is your own account                                      | Ask another administrator                                                              |
+| The person uses single sign-on                              | Their sign-in service must help                                                        |
+| The account is disabled                                     | Enable it first                                                                        |
+| No second administrator is available                        | Use the [command on the server](#recovery-on-the-server)                               |
+| The person reset their password by email in the last 7 days | Wait until the date shown, or use the [command on the server](#recovery-on-the-server) |
+| An administrator set the password in the last 7 days        | Only **In person** is possible, not the card                                           |
 
-If no second eligible administrator exists, the dialog says so and points to the [server command line](#server-command-line).
+After a recovery code was issued, the person cannot reset their password by email for 7 days. This way, a stolen mailbox is not enough to take over an account.
 
-The audit log records `two_factor_admin_reset_requested`, `two_factor_admin_reset_approved` and `two_factor_admin_reset_rejected`, each decision with its note. The event `two_factor_admin_reset` carries the approver. A refused approval or rejection (for example by the requester, or for a request that is no longer open) and a request without an eligible second administrator are recorded as failed.
+### Recovery on the Server
 
-### Card Tap Verification
-
-As an alternative to checking in person, the user proves their identity by tapping their card on an [Attractap](attractap/overview.md) reader.
-
-1. Choose **Card tap at an Attractap** and pick a paired, online reader. The method is only offered if the user has at least one **active AES card**. UID-only cards are not accepted because a UID can be cloned.
-2. Click **Start card check**. The reader is armed for **120 seconds**. A reader that is busy with enrolment, reset or another check answers `READER_BUSY`.
-3. The user taps their card as for a normal sign-in. No firmware change is needed. Only an authenticated tap of **that user's** card passes.
-4. A passed check is single-use and valid for **10 minutes**; the dialog shows until when. If the check was already used or has expired when you confirm, the dialog clears it so you can start a new one. The audit event records the method `card_tap` with the reader and card ids.
-
-### Password Reset and Recovery
-
-The two procedures are linked so that one cannot be used to bypass the other:
-
-- For **7 days after an admin recovery code is issued**, password reset by email is blocked. `POST /users/reset-password` still answers the same, but no link is sent. The user gets an email that reset is unavailable until a given date and to contact an administrator, and reset tokens are refused. Administrators can still set a password, and users can still change it while signed in.
-- After a password reset by email, two-factor recovery is blocked for **7 days**.
-- If an administrator set the password in the last 7 days, only the **In person** method works.
-
-### Server Command Line
-
-For the last administrator, or inside a 7-day window, someone with shell access to the server can issue a code. Inside the Docker image:
+For the last administrator, someone with access to the server can create the code. With Docker Compose:
 
 ```bash
-node /app/dist/apps/api/scripts/recover-two-factor.mjs --user <username|id> --reason "<text>"
+docker compose exec attraccess node /app/dist/apps/api/scripts/recover-two-factor.mjs --user <username> --reason "<reason>"
 ```
 
-From a source checkout:
-
-```bash
-pnpm nx run api:recover-two-factor -- --user <username|id> --reason "<text>"
-```
-
-The command needs the same `DATABASE_URL` as the API (or `--db`) and the same storage directory, which holds the [main secret](settings/security.md#main-secret). Inside the container of Attraccess both are there. It:
-
-- refuses SSO users and users without enabled two-factor,
-- ignores the privileged, own-account and 7-day rules, because only someone with shell access to the server can run it,
-- prints the code **once** (valid 30 minutes) and ends the user's sessions,
-- writes the audit event `two_factor_admin_reset` with method `server_cli` (no actor) and sets the same 7-day block on password reset by email,
-- notifies the user when the code is redeemed.
+The code appears once and is valid for 30 minutes. This command skips the approval and the 7-day waits, but does not work for people who use single sign-on.
 
 ## See Also
 
 - [Logging In](end-user/login.md)
 - [My Account](end-user/account.md)
-- [Permissions](user-management/permissions.md)
+- [Audit log](settings/audit-log.md): every recovery is recorded there

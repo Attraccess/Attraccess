@@ -1,57 +1,42 @@
 # Plugins
 
-<!-- llms-description: Introduces the plugin system that extends Attraccess with frontend pages and backend endpoints, plugin management and SDKs. -->
+<!-- llms-description: Catalogue of the official Attraccess plugins: what each one does, who it is for and whether it needs a licence. -->
 
-The plugin system allows you to extend Attraccess with additional functionality. Plugins can add new pages to the frontend, new API endpoints to the backend, or both.
+A plugin adds something to Attraccess that not every workshop needs, such as bookings or smart plugs. An administrator installs the ones you want with a few clicks.
 
-## What are Plugins?
+![The list of installed plugins with their version, permissions and status](../../_media/app/en/plugins-list.webp)
 
-Plugins are self-contained extensions that integrate into Attraccess. They are uploaded as files through the web interface and can be enabled or disabled at any time.
+## Which plugin do I need?
 
-A plugin can:
+```mermaid
+flowchart TD
+  accTitle: Which plugin fits which wish
+  want{What do you want?}
+  want -- Book machines in advance --> reservations[Reservations]
+  want -- Show free machines on a TV --> wall[Status Wall]
+  want -- Switch or measure something --> device{Which device?}
+  device -- Shelly --> shelly[Shelly]
+  device -- Matter logo --> matter[Matter]
+  device -- WAGO CC100 controller --> wago[WAGO]
+```
 
-- Add new **pages and components** to the Attraccess frontend
-- Add new **API endpoints** to the backend
-- Combine both frontend and backend functionality
+| Plugin                                               | What it does                                                                                       | For whom                                                 | Paid licence |
+| ---------------------------------------------------- | -------------------------------------------------------------------------------------------------- | -------------------------------------------------------- | ------------ |
+| [**Reservations**](plugins/reservations/overview.md) | Members book a machine for a time, on the web or at the reader.                                    | Workshops where people wait for the same machine         | Yes          |
+| [**Status Wall**](plugins/status-wall/overview.md)   | Shows on a big screen which machines are free, in use or under maintenance. Nobody has to sign in. | Entrance, hallway, website                               | No           |
+| [**Matter**](plugins/matter/overview.md)             | Adds plugs, lamps, locks, sensors and other devices with the Matter logo, from any brand.          | Everyone who wants to switch or measure with store goods | No           |
+| [**Shelly**](plugins/shelly/overview.md)             | Finds, sets up and switches Shelly devices, and reads their meters.                                | Everyone with Shelly devices                             | No           |
+| [**WAGO**](plugins/wago/overview.md)                 | Connects WAGO CC100 controllers with their inputs, outputs and meters.                             | Installations in a control cabinet                       | Yes          |
+| [**RabbitMQ**](plugins/rabbitmq/overview.md)         | Adds status, users and connections of a RabbitMQ broker to its MQTT server page.                   | Administrators who run RabbitMQ                          | No           |
 
-## Plugin Management
+"Paid licence" means the plugin needs a [licence module](plugins/installing-plugins.md#license-missing) of its own. The free community licence does not include it.
 
-Plugins are managed in the **Plugins** section of **Settings**. From there, administrators can:
+## Install one
 
-- View all installed plugins
-- Upload new plugins
-- Enable or disable plugins
-- Remove plugins
+Only administrators can install and remove plugins: see [Installing Plugins](plugins/installing-plugins.md).
 
-<!-- TODO: Screenshot of plugin management page -->
+Besides the official plugins there are community plugins from other publishers. A plugin runs with the rights you confirm when you install it, so install only what you trust.
 
-> [!NOTE]
-> Plugin management requires administrator access. Regular users cannot install, enable or remove plugins.
+## Build your own
 
-## Plugin SDKs
-
-Attraccess provides SDKs for plugin development:
-
-| SDK                                | Purpose                                       |
-| ---------------------------------- | --------------------------------------------- |
-| `@attraccess/plugins-frontend-sdk` | Build frontend extensions (pages, components) |
-| `@attraccess/plugins-backend-sdk`  | Build backend extensions (API endpoints)      |
-
-For more information on developing plugins, see [Developing Plugins](plugins/developing-plugins.md).
-
-## Environment Variables
-
-Plugin behavior can be configured via environment variables:
-
-| Variable          | Default                | Description                        |
-| ----------------- | ---------------------- | ---------------------------------- |
-| `PLUGIN_DIR`      | `/app/storage/plugins` | Directory where plugins are stored |
-| `DISABLE_PLUGINS` | `false`                | Disable the entire plugin system   |
-
-See [Environment Variables](installation/environment-variables.md) for the full list.
-
-## See Also
-
-- [Installing Plugins](plugins/installing-plugins.md) -- Upload and manage plugins
-- [Developing Plugins](plugins/developing-plugins.md) -- Build your own plugins
-- [Environment Variables](installation/environment-variables.md) -- Plugin-related settings
+Developers start with [Your first plugin](plugins/first-plugin.md) and [Developing Plugins](plugins/developing-plugins.md). Where plugins are stored and how to switch them all off is part of the [environment variables](installation/environment-variables.md#plugins).

@@ -2,20 +2,42 @@
 
 <!-- llms-description: Migrating plugins to Attraccess 2.0: no database access, host ports instead of host entities, declared tables with neutral migrations and the record port, a porting guide and the refusal rules. -->
 
-Attraccess 2.0 takes the database away from plugins. This is a breaking change for plugins built for 1.x.
+You have a plugin that was built for Attraccess 1.x, and it has to run on 2.x. The big change: **a plugin has no database access.** What it may know about Attraccess it asks for through **host ports**. What it wants to remember it stores in **plugin storage**.
 
-**A plugin has no database access.** There is no `DataSource`, `EntityManager`, TypeORM repository, raw SQL, entity
-decorator, engine handle or `@attraccess/plugins-backend-sdk/sqlite` subpath, and no way to read a core table. A plugin
-gets two things instead:
+```mermaid
+flowchart TD
+  accTitle: What to change in a plugin built for 1.x
+  A[Plugin for 1.x] -->|reads users,<br>resources, settings| B[Use the<br>host ports]
+  A -->|stores own data| C[Declare tables,<br>use context.storage]
+  A -->|has flow nodes<br>for devices| D[Offer devices<br>instead]
+  B --> E[Raise the versions,<br>rebuild]
+  C --> E
+  D --> E
+```
 
-- **Host ports** for everything the host owns (users, resources, settings, authorization, audit, notifications, hooks,
-  events, flows).
-- **Plugin storage** for data of its own: tables the plugin _declares_ in a neutral schema, neutral migrations and the
-  record port `context.storage`. The host owns the engine, the DDL, the transactions, the migrations and the backups.
+| Need                                                                                                           | What to use                                                                                                                 |
+| -------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------- |
+| Something the host owns: users, resources, settings, authorization, audit, notifications, hooks, events, flows | [Host ports](#host-entities-become-host-ports)                                                                              |
+| Data of your own                                                                                               | [Plugin storage](plugins/plugin-storage.md): tables you _declare_, neutral migrations and the record port `context.storage` |
+| Hardware in flows                                                                                              | [Devices](#from-flow-nodes-to-devices-21), from 2.1 on                                                                      |
 
-A plugin with flow nodes for devices has one more step from 2.1 on: [From flow nodes to devices](#from-flow-nodes-to-devices-21).
+There is no `DataSource`, `EntityManager`, TypeORM repository, raw SQL, entity decorator, engine handle or
+`@attraccess/plugins-backend-sdk/sqlite` subpath, and no way to read a core table. Plugins that bring their own
+persistence (their own connection, driver or ORM) are rejected.
 
-Plugins that bring their own persistence (their own connection, driver or ORM) are rejected.
+## Checklist
+
+1. Set `attraccessVersion.min` to `2.0.0-0` (and `attraccess.host` to `^2.0.0-0` for npm packages).
+2. Raise the peer dependency and `attraccess.sdk` ranges on `@attraccess/plugins-backend-sdk`, `-frontend-sdk` and
+   `-frontend-ui` to `^2.0.0-0`.
+3. Replace host entity access with [host ports](#host-entities-become-host-ports).
+4. If the plugin stores data: replace `DATABASE_ACCESS` with `PLUGIN_STORAGE`, remove `persistence.backends` and the
+   migrations entry, and [port the entities and migrations](#porting-typeorm-entities-and-migrations).
+5. Replace `getRepository`/`dataSource`/`runSerialized` with [`context.storage` and
+   `context.persistence.transaction`](#the-record-port-and-transactions).
+6. Remove `@attraccess/plugins-backend-sdk/sqlite` from imports and esbuild externals, and drop your own `typeorm`
+   dependency.
+7. Rebuild and test against a 2.0 host (unit tests with the [in-memory fake](#tests)).
 
 ## What the host enforces
 
@@ -33,20 +55,6 @@ Plugins that bring their own persistence (their own connection, driver or ORM) a
 
 A refused plugin is not extracted, installed, registered, migrated or started, and the database is not touched. The
 error names the plugin, states the reason and, for most refusals, links this guide (see [Refusals](#refusals)).
-
-## Checklist
-
-1. Set `attraccessVersion.min` to `2.0.0-0` (and `attraccess.host` to `^2.0.0-0` for npm packages).
-2. Raise the peer dependency and `attraccess.sdk` ranges on `@attraccess/plugins-backend-sdk`, `-frontend-sdk` and
-   `-frontend-ui` to `^2.0.0-0`.
-3. Replace host entity access with [host ports](#host-entities-become-host-ports).
-4. If the plugin stores data: replace `DATABASE_ACCESS` with `PLUGIN_STORAGE`, remove `persistence.backends` and the
-   migrations entry, and [port the entities and migrations](#porting-typeorm-entities-and-migrations).
-5. Replace `getRepository`/`dataSource`/`runSerialized` with [`context.storage` and
-   `context.persistence.transaction`](#the-record-port-and-transactions).
-6. Remove `@attraccess/plugins-backend-sdk/sqlite` from imports and esbuild externals, and drop your own `typeorm`
-   dependency.
-7. Rebuild and test against a 2.0 host (unit tests with the [in-memory fake](#tests)).
 
 ## Host entities become host ports
 

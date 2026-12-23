@@ -1,14 +1,22 @@
 # Installation mit Docker Compose
 
-<!-- llms-description: Empfohlene Produktivinstallation von Attraccess mit Docker Compose, inklusive Projektverzeichnis, Umgebungsvariablen und erstem Start. -->
+<!-- llms-description: Schritt für Schritt Attraccess mit Docker Compose installieren, dazu die möglichen Ergänzungen: Reverse Proxy mit HTTPS, Matter-Sidecar und fail2ban. -->
 
-Diese Anleitung beschreibt die empfohlene Installation von Attraccess für den produktiven Betrieb.
+Das ist der empfohlene Weg, Attraccess zu installieren. Sie legen zwei Dateien an, führen einen Befehl aus und öffnen die Seite. Nicht sicher, ob das zu Ihnen passt? Siehe [Welche Installation passt zu Ihnen?](installation/overview.md).
+
+```mermaid
+flowchart LR
+  accTitle: Die Schritte der Installation
+  A[Ordner anlegen] --> B[.env schreiben]
+  B --> C[docker-compose.yml schreiben]
+  C --> D[Starten und öffnen]
+```
 
 ## Voraussetzungen
 
-- Docker und Docker Compose v2 ([Installationsanleitung](https://docs.docker.com/get-docker/))
-- Ein Server mit mindestens 512 MB RAM und 1 GB Speicherplatz
-- (Optional) Eine Domain mit DNS-Eintrag, der auf Ihren Server zeigt
+- Ein Server mit mindestens 512 MB Arbeitsspeicher und 1 GB Festplattenplatz
+- Docker mit Docker Compose v2 ([so installieren Sie es](https://docs.docker.com/get-docker/))
+- Am besten eine Domain, die auf Ihren Server zeigt
 
 ## 1. Projektverzeichnis einrichten
 
@@ -18,29 +26,23 @@ mkdir attraccess && cd attraccess
 
 ## 2. Umgebungsvariablen erstellen
 
-Erstellen Sie eine Datei `.env`:
+Legen Sie in diesem Ordner eine Datei `.env` an:
 
 ```bash
-# Pflicht
-POSTGRES_PASSWORD=ihr-datenbankpasswort
-
-# Optional
-LOG_LEVELS=error,warn,log
+POSTGRES_PASSWORD=ihr-Datenbankpasswort
 TZ=Europe/Berlin
-# Matter (optional): ein gemeinsames Token für den Matter-Sidecar und Attraccess (openssl rand -base64 48)
-#MATTER_SIDECAR_AUTH_TOKEN=
 ```
 
-> [!TIP]
-> Verwenden Sie für `POSTGRES_PASSWORD` nur Buchstaben und Ziffern (z.B. `openssl rand -hex 24`): Es wird Teil der Datenbank-URL.
+| Wert                | Was Sie eintragen                                                                                             |
+| ------------------- | ------------------------------------------------------------------------------------------------------------- |
+| `POSTGRES_PASSWORD` | Ein neues Passwort für die Datenbank, nur Buchstaben und Ziffern. Erzeugen Sie es mit `openssl rand -hex 24`. |
+| `TZ`                | Ihre Zeitzone, für E-Mails, Reservierungen und die Uhren der Reader                                           |
 
-Attraccess speichert seine Daten in PostgreSQL. Das Image enthält keine Datenbank, deshalb startet die folgende Compose-Datei neben Attraccess einen `postgres`-Dienst und übergibt die Verbindung als `DATABASE_URL`. Mehr braucht Attraccess hier nicht: Sein [Hauptgeheimnis](settings/security.md#hauptgeheimnis) legt es selbst an, im Volume `attraccess-storage`, und die Adresse und alles Weitere tragen Sie im Browser ein.
-
-Alle verfügbaren Variablen finden Sie unter [Umgebungsvariablen](installation/environment-variables.md).
+Sein [Hauptgeheimnis](settings/security.md#hauptgeheimnis) erzeugt Attraccess selbst, und die Adresse und alles andere geben Sie im Browser ein. Es gibt weitere Variablen, die Sie jetzt aber nicht brauchen: [alle Umgebungsvariablen](installation/environment-variables.md).
 
 ## 3. Docker-Compose-Datei erstellen
 
-Erstellen Sie eine Datei `docker-compose.yml`:
+Legen Sie im selben Ordner eine Datei `docker-compose.yml` an. Sie startet Attraccess, die Datenbank und den [Matter-Sidecar](#matter-sidecar), der nichts tut, bis Sie ihn einrichten.
 
 ```yaml
 services:
@@ -109,23 +111,23 @@ volumes:
 docker compose up -d
 ```
 
-Prüfen Sie den Status:
-
-```bash
-docker compose logs -f attraccess
-```
-
-Die Anwendung ist verfügbar unter `http://ihr-server:3000`.
+Der erste Start dauert ein bis zwei Minuten. Mit `docker compose logs -f attraccess` sehen Sie zu.
 
 ## 5. Ersteinrichtung durchführen
 
-Öffnen Sie die Anwendung im Browser und folgen Sie dem [Einrichtungsassistenten](setup/first-time-setup.md).
+Öffnen Sie `http://ihr-server:3000` im Browser und folgen Sie dem [Einrichtungsassistenten](setup/first-time-setup.md).
 
-Richten Sie danach ein [Backup](installation/backup-restore.md) der Datenbank **und** des Volumes `attraccess-storage` ein. Das Volume enthält das Hauptgeheimnis, ohne das sich die gespeicherten Zugangsdaten nicht lesen lassen.
+Richten Sie danach ein [Backup](installation/backup-restore.md) der Datenbank **und** des Volumes `attraccess-storage` ein. Das Volume enthält das [Hauptgeheimnis](settings/security.md#hauptgeheimnis). Ohne es lassen sich gespeicherte Passwörter und Kartenschlüssel nicht lesen.
 
 ## Mit Reverse Proxy (empfohlen)
 
-Für HTTPS empfehlen wir einen Reverse Proxy. Hier ein Beispiel mit Nginx Proxy Manager:
+Ein Reverse Proxy gibt Attraccess eine Adresse mit HTTPS. SSO, Passkeys und die App auf dem Handy brauchen das. Diese Datei enthält zusätzlich den Nginx Proxy Manager, den Sie per Mausklick einrichten.
+
+1. Ersetzen Sie den Inhalt der `docker-compose.yml` durch die Datei unten.
+2. Führen Sie `docker compose up -d` aus.
+3. Legen Sie den Proxy-Host mit Zertifikat an, wie unter [SSL einrichten](installation/ssl-setup.md#nginx-proxy-manager) gezeigt.
+4. Öffnen Sie Attraccess unter dieser Adresse und folgen Sie dem [Einrichtungsassistenten](setup/first-time-setup.md).
+5. Stellen Sie unter **Einstellungen → Sicherheit** die **Vertrauenswürdigen Proxys** auf `1`, damit Attraccess die [echten Adressen der Besucher](settings/security.md#reverse-proxies-und-die-echte-client-ip) sieht.
 
 ```yaml
 services:
@@ -201,64 +203,101 @@ volumes:
   proxy-letsencrypt:
 ```
 
-Konfigurieren Sie im Nginx Proxy Manager (Port 81) einen Proxy-Host:
-
-- **Domain:** `attraccess.ihre-domain.de`
-- **Forward Hostname:** `attraccess`
-- **Forward Port:** `3000`
-- **SSL:** Let's Encrypt Zertifikat aktivieren
-
-Öffnen Sie Attraccess für die Ersteinrichtung unter dieser Adresse. Stellen Sie danach unter **Einstellungen → Sicherheit** die **vertrauenswürdigen Proxys** auf `1` (siehe [Reverse Proxies und die echte Client-IP](settings/security.md#reverse-proxies-und-die-echte-client-ip)).
-
-Details zur SSL-Konfiguration finden Sie unter [SSL einrichten](installation/ssl-setup.md).
-
 ## Matter-Sidecar
 
-Die Compose-Dateien oben enthalten den Matter-Sidecar, den Matter-Controller, mit dem das [Matter-Plugin](plugins/matter/overview.md) spricht. Ohne das Plugin beeinflusst er Attraccess nicht, und Attraccess wartet nie auf ihn.
+Nur für das [Matter-Plugin](plugins/matter/overview.md) nötig, zum Beispiel für Türschlösser und Lampen mit Matter. Der Sidecar steckt schon in den Dateien oben. Er braucht einen **Linux**-Server; mit Docker Desktop unter macOS und Windows funktioniert er nicht.
 
-1. Tragen Sie `MATTER_SIDECAR_AUTH_TOKEN` in `.env` ein (`openssl rand -base64 48`). Attraccess und der Sidecar teilen es. Solange es fehlt, protokolliert der Sidecar `Matter sidecar idle: ...` und Attraccess läuft ohne Matter.
-2. Führen Sie `docker compose up -d` erneut aus und installieren Sie das Matter-Plugin aus dem Plugin-Marktplatz.
-3. Unter **Einstellungen → Matter → Infrastruktur** zeigt die Verbindung **Verbunden**, und die Einstellungen sind als **Von der Installation vorgegeben** markiert. Sie müssen keine URL, kein Token und kein Zertifikat eingeben.
+1. Erzeugen Sie mit `openssl rand -base64 48` ein Token und tragen Sie es als `MATTER_SIDECAR_AUTH_TOKEN=<Token>` in `.env` ein.
+2. Führen Sie `docker compose up -d` erneut aus.
+3. Installieren Sie das Matter-Plugin unter **Einstellungen → Plugins**.
+4. Unter **Einstellungen → Matter → Infrastruktur** zeigt die Verbindung **Verbunden** und **Von der Installation vorgegeben**. Sie müssen nichts eingeben.
 
-Der Sidecar läuft im Host-Netzwerk, weil Matter mDNS und IPv6 im LAN braucht; Docker Desktop unter macOS und Windows hat kein echtes Host-Netzwerk, verwenden Sie also einen Linux-Host. Er lauscht auf Port 8581 (`MATTER_SIDECAR_PORT`) auf allen Schnittstellen des Hosts, mit HTTPS und dem Token. Erlauben Sie in einer Host-Firewall **TCP 8581 aus den Docker-Bridge-Netzen** (Attraccess erreicht den Sidecar aus seinem Docker-Netz über das Host-Gateway; zum Beispiel `ufw allow in from 172.16.0.0/12 to any port 8581 proto tcp`) und **sperren Sie ihn für das Internet** und andere nicht vertrauenswürdige Netze. Eine Firewall, die standardmäßig alles ablehnt (ufw, firewalld), sperrt ohne diese Regel auch Attraccess aus, und die Matter-Seite zeigt **Eingeschränkt** – **Nicht erreichbar**. Sein Zertifikat wird aus dem Token abgeleitet, sonst ist nichts einzurichten. Mit einem Nightly-Image von Attraccess setzen Sie `MATTER_SIDECAR_IMAGE=ghcr.io/attraccess/matter-sidecar:next`. Details: [Matter-Betriebsanleitung](plugins/matter/operator.md).
+> [!WARNING]
+> Der Sidecar lauscht auf Port 8581 des Servers. Sperren Sie diesen Port für das Internet, aber erlauben Sie ihn für die Docker-Netze, zum Beispiel mit `ufw allow in from 172.16.0.0/12 to any port 8581 proto tcp`. Sperrt Ihre Firewall ihn ganz, zeigt die Matter-Seite **Eingeschränkt** – **Nicht erreichbar**.
+
+Mit einem Nightly-Image von Attraccess setzen Sie zusätzlich `MATTER_SIDECAR_IMAGE=ghcr.io/attraccess/matter-sidecar:next`. Mehr dazu: [Matter-Betriebsanleitung](plugins/matter/operator.md).
 
 ## Brute-Force-IP-Sperre mit fail2ban
 
-Attraccess liefert einen optionalen `fail2ban`-Dienst, der das Auth-Audit-Log beobachtet und IPs sperrt, die den konfigurierten Fehler-Schwellenwert ueberschreiten. Er ist hinter dem Compose-Profil `fail2ban` versteckt und startet daher **nicht** standardmaessig.
+Attraccess [bremst das Erraten von Passwörtern](settings/security.md) schon selbst. Ist Ihr Server aus dem Internet erreichbar, kann fail2ban solche Adressen zusätzlich ganz in der Firewall sperren.
 
-> [!IMPORTANT]
-> fail2ban setzt iptables-Regeln im **Host-Kernel**. Dies ist daher Linux-only. Auf Docker Desktop fuer macOS oder Windows startet der Container zwar, die Sperren sind aber wirkungslos — nutzen Sie statt dessen das eingebaute Rate Limiting (siehe [Sicherheitseinstellungen](settings/security.md)).
-
-### Im Produktivbetrieb aktivieren
-
-```bash
-docker compose --profile fail2ban up -d
+```mermaid
+flowchart LR
+  accTitle: Wie fail2ban eine Adresse sperrt
+  A[Fehlgeschlagene Anmeldungen] --> B[Protokoll von Attraccess]
+  B --> C[fail2ban zählt sie]
+  C --> D[Firewall sperrt die Adresse]
 ```
 
-### Per Umgebungsvariablen tunen
+> [!WARNING]
+> fail2ban funktioniert nur auf **Linux**-Servern. Hinter einem Reverse Proxy stellen Sie zuerst die [vertrauenswürdigen Proxys](settings/security.md#reverse-proxies-und-die-echte-client-ip) ein. Sonst sperrt fail2ban den Proxy und damit alle.
 
-| Variable                  | Standard      | Beschreibung                                                       |
-| ------------------------- | ------------- | ------------------------------------------------------------------ |
-| `F2B_ATTRACCESS_MAXRETRY` | `5`           | Fehlversuche pro IP innerhalb von `findtime`, bevor gesperrt wird. |
-| `F2B_ATTRACCESS_FINDTIME` | `900`         | Zeitfenster in Sekunden fuer das Zaehlen der Fehlversuche.         |
-| `F2B_ATTRACCESS_BANTIME`  | `900`         | Sperrdauer in Sekunden. `-1` = permanent.                          |
-| `F2B_IPTABLES_CHAIN`      | `DOCKER-USER` | iptables-Chain, in die die Sperr-Regeln geschrieben werden.        |
-| `F2B_LOG_LEVEL`           | `INFO`        | Log-Level des fail2ban-Servers.                                    |
-| `F2B_DB_PURGE_AGE`        | `1d`          | Aufbewahrungszeit historischer Events in der fail2ban-SQLite-DB.   |
+1. Laden Sie die Regeln in den Ordner Ihrer `docker-compose.yml`:
 
-Sperren werden im Volume `fail2ban-data` persistiert und ueberleben Container-Neustarts.
+   ```bash
+   mkdir -p fail2ban/jail.d fail2ban/filter.d
+   BASE=https://raw.githubusercontent.com/Attraccess/Attraccess/main/fail2ban
+   curl -fsSL $BASE/entrypoint.sh -o fail2ban/entrypoint.sh
+   curl -fsSL $BASE/jail.d/attraccess.conf -o fail2ban/jail.d/attraccess.conf
+   curl -fsSL $BASE/filter.d/attraccess-auth.conf -o fail2ban/filter.d/attraccess-auth.conf
+   chmod +x fail2ban/entrypoint.sh
+   ```
 
-### Lokale Entwicklung
+2. Ergänzen Sie in Ihrer `docker-compose.yml` diesen Dienst und dieses Volume:
 
-Derselbe Dienst ist in der Entwicklungsumgebung verfuegbar, bleibt aber inaktiv, solange Sie nicht explizit `--profile fail2ban` setzen. Ohne Flag ignoriert `docker compose up` den Dienst vollstaendig — Ihre IP wird beim Testen nicht gesperrt.
+   ```yaml
+   services:
+     fail2ban:
+       image: crazymax/fail2ban:1.1.0
+       restart: unless-stopped
+       network_mode: host
+       cap_add:
+         - NET_ADMIN
+         - NET_RAW
+       entrypoint: ['/usr/local/bin/attraccess-fail2ban-entrypoint.sh']
+       environment:
+         TZ: ${TZ:-UTC}
+         F2B_LOG_LEVEL: ${F2B_LOG_LEVEL:-INFO}
+         F2B_DB_PURGE_AGE: ${F2B_DB_PURGE_AGE:-1d}
+         F2B_IPTABLES_CHAIN: ${F2B_IPTABLES_CHAIN:-DOCKER-USER}
+         F2B_ATTRACCESS_MAXRETRY: ${F2B_ATTRACCESS_MAXRETRY:-5}
+         F2B_ATTRACCESS_FINDTIME: ${F2B_ATTRACCESS_FINDTIME:-900}
+         F2B_ATTRACCESS_BANTIME: ${F2B_ATTRACCESS_BANTIME:-900}
+       volumes:
+         - ./fail2ban/jail.d:/etc/attraccess/jail.d:ro
+         - ./fail2ban/filter.d:/etc/attraccess/filter.d:ro
+         - ./fail2ban/entrypoint.sh:/usr/local/bin/attraccess-fail2ban-entrypoint.sh:ro
+         - fail2ban-data:/data
+         - /var/lib/docker/containers:/var/lib/docker/containers:ro
+       depends_on:
+         - attraccess
 
-### Admin-Operationen
+   volumes:
+     fail2ban-data:
+   ```
 
-Siehe [Sicherheitseinstellungen → fail2ban-Administration](settings/security.md#fail2ban-administration) fuer das Auflisten aktiver Sperren, manuelles Entsperren und Live-Tuning.
+3. Führen Sie `docker compose up -d` aus.
+
+Wie Sie gesperrte Adressen ansehen und freigeben, steht unter [fail2ban-Administration](settings/security.md#fail2ban-administration).
+
+### Die Grenzen ändern
+
+Setzen Sie diese Variablen in `.env` und führen Sie danach `docker compose up -d --force-recreate fail2ban` aus.
+
+| Variable                  | Standard      | Was sie bewirkt                                                              |
+| ------------------------- | ------------- | ---------------------------------------------------------------------------- |
+| `F2B_ATTRACCESS_MAXRETRY` | `5`           | Sperren nach so vielen Fehlversuchen …                                       |
+| `F2B_ATTRACCESS_FINDTIME` | `900`         | … innerhalb so vieler Sekunden                                               |
+| `F2B_ATTRACCESS_BANTIME`  | `900`         | Wie lange die Adresse gesperrt bleibt, in Sekunden. `-1` bedeutet für immer. |
+| `F2B_IPTABLES_CHAIN`      | `DOCKER-USER` | Die Firewall-Liste, in die die Sperren kommen                                |
+| `F2B_LOG_LEVEL`           | `INFO`        | Wie viel fail2ban in sein Protokoll schreibt                                 |
+| `F2B_DB_PURGE_AGE`        | `1d`          | Wie lange fail2ban alte Ereignisse behält                                    |
+
+Sperren überstehen einen Neustart; sie liegen im Volume `fail2ban-data`.
 
 ## Nächste Schritte
 
-- [Umgebungsvariablen](installation/environment-variables.md) – Alle Konfigurationsoptionen
-- [SSL einrichten](installation/ssl-setup.md) – HTTPS aktivieren
-- [Ersteinrichtung](setup/first-time-setup.md) – Grundkonfiguration vornehmen
-- [Backup & Wiederherstellung](installation/backup-restore.md) – Daten sichern
+- [Ersteinrichtung](setup/first-time-setup.md)
+- [SSL einrichten](installation/ssl-setup.md)
+- [Backup & Wiederherstellung](installation/backup-restore.md)
+- [Aktualisierung](installation/updating.md)

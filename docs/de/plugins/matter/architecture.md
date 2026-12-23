@@ -5,7 +5,22 @@
 > [!NOTE]
 > Nur verfügbar, wenn das Plugin **Matter** installiert ist. Siehe [Plugins installieren](plugins/installing-plugins.md).
 
-> **Was es gibt.** Einen versionierten Vertrag (Contract), einen eigenständigen Sidecar und ein Plugin, das sich sicher mit ihm verbindet, die Matter-Fabric in der Attraccess-Datenbank verwahrt, Geräte in Betrieb nimmt, sie [live](plugins/matter/data-model.md) anzeigt, ihren Verlauf ins Audit-Log schreibt und [direkte Befehle](plugins/matter/data-model.md#direkte-befehle) sendet. [Flows](plugins/matter/flow-node.md) verwenden die Geräte: Sie starten durch sie, lesen ihre Werte, warten auf sie und steuern sie. Thread und Firmware-Updates folgen später (siehe [Wie es weitergeht](#wie-es-weitergeht)). Matter-Ein/Aus ist keine Maschinensicherheitssteuerung.
+Matter ist ein Standard für Smart-Home-Geräte vieler Hersteller. Attraccess spricht ihn mithilfe eines zweiten Programms daneben, des **Sidecars**. Diese Seite ist für Entwickler: Sie zeigt die Teile, wer was speichert und wie sie miteinander sprechen. Möchten Sie Matter einrichten, lesen Sie stattdessen die [Betriebsanleitung](plugins/matter/operator.md).
+
+```mermaid
+flowchart TD
+  accTitle: Die Teile der Matter-Integration
+  B[Browser] --> A[Attraccess]
+  A --- P[Matter-Plugin<br>speichert die Daten]
+  P -->|REST und WebSocket| S[Matter-Sidecar<br>spricht Matter]
+  S <-->|Ihr Netzwerk| D[Matter-Geräte]
+  P --> DB[(Datenbank)]
+```
+
+Was die Teile zusammen tun: Sie nehmen Geräte in Betrieb, zeigen sie [live](plugins/matter/data-model.md) an, schreiben ihren Verlauf ins Audit-Log, senden [direkte Befehle](plugins/matter/data-model.md#direkte-befehle) und machen die Geräte in [Flows](plugins/matter/flow-node.md) nutzbar. Thread und Firmware-Updates von Matter-Geräten werden [nicht unterstützt](#nicht-unterstützt).
+
+> [!WARNING]
+> Matter-Ein/Aus ist keine Maschinensicherheitssteuerung.
 
 ## Plugin plus Sidecar
 
@@ -22,7 +37,7 @@ Weil der Sidecar ein getrennter Prozess ist, kann ein Absturz, Neustart oder Ver
 
 **Der Sidecar besitzt das Verhalten, nicht die Daten.**
 
-- Er führt matter.js aus: Inbetriebnahme, Attestierung, sichere Sitzungen (CASE), Abonnements, Befehle, Ereignisse, Lesen und Schreiben von Attributen (heute wird nur der Gerätename geschrieben, das NodeLabel).
+- Er führt matter.js aus: Inbetriebnahme, Attestierung, sichere Sitzungen (CASE), Abonnements, Befehle, Ereignisse, Lesen und Schreiben von Attributen (geschrieben wird nur der Gerätename, das NodeLabel).
 - Er leitet den Zustand jedes Geräts ab: `reachable`, `sleeping`, `stale`, `unreachable` oder `faulted`, mit Begründung.
 - Er liefert die Live-Geräteliste aus den matter.js-Daten.
 - Sein matter.js-Speicher ist ein Treiber, der jeden Lese- und Schreibzugriff an das Plugin weiterreicht. Er schreibt nichts auf die Festplatte.
@@ -65,10 +80,26 @@ Alle Verbindungen baut das Plugin auf. Der Sidecar verbindet sich nie mit Attrac
 1. **REST**-Anfragen unter `/v1/`.
 2. Der **Event-Stream**, ein WebSocket unter `/v1/events`.
 3. Der **Speicherkanal**, ein WebSocket unter `/v1/storage`.
+4. Der **Bluetooth-Kanal**, ein WebSocket unter `/v1/commissioning/ble`, nur offen, während ein Gerät über Bluetooth in Betrieb genommen wird.
 
-Alle drei nutzen dasselbe Service-Token, dieselben Release-Header und dieselbe [Wire-Version](#eine-wire-version-strikte-release-kombinationen).
+Alle nutzen dasselbe Service-Token, dieselben Release-Header und dieselbe [Wire-Version](#eine-wire-version-strikte-release-kombinationen).
 
 ### Der Speicherkanal
+
+```mermaid
+sequenceDiagram
+  accTitle: Wie der Sidecar etwas speichert
+  participant P as Matter-Plugin
+  participant S as Sidecar
+  P->>S: attach
+  S->>P: get, keys, values
+  P-->>S: Daten der Fabric
+  S-->>P: attached, Matter läuft
+  S->>P: commit
+  Note over P: in der Datenbank gespeichert
+  P-->>S: erledigt
+  P->>S: detach (Plugin stoppt)
+```
 
 Das Plugin verbindet sich und sendet `attach`. Danach schickt der Sidecar Speicheranfragen (`get`, `keys`, `values`, `contexts`, `commit`), jede mit einer ID, und das Plugin beantwortet jede einzelne. Ein `commit` ist eine Transaktion: alle Änderungen oder keine, und er wird erst beantwortet, wenn die Datenbank ihn festgeschrieben hat. Läuft Matter, sendet der Sidecar `attached` mit dem Zustand der Fabric. Ein Plugin, das stoppt, sendet `detach`, damit der Sidecar noch schreiben kann, was er hält.
 
@@ -76,6 +107,16 @@ Das Plugin verbindet sich und sendet `attach`. Danach schickt der Sidecar Speich
 - **Zeitlimits.** Schlägt eine Anfrage fehl oder bleibt sie 10 Sekunden unbeantwortet, schließt der Sidecar den Kanal und pausiert Matter. Das Plugin hängt den Speicher nach einer Pause erneut an, die mit jedem Versuch wächst.
 - **Geheimnisse.** Der Speicherverkehr enthält die Geheimnisse der Fabric. Er ist nur über TLS oder Loopback erlaubt. Sonst wird er mit `insecure_transport` abgewiesen, auch mit `MATTER_SIDECAR_ALLOW_INSECURE_REMOTE`.
 - **Größe.** Eine Nachricht ist höchstens 16 MiB groß.
+
+### Der Bluetooth-Kanal
+
+Ein neues WLAN-Gerät ist noch nicht im Netzwerk und wird deshalb über Bluetooth in Betrieb genommen. Der Sidecar führt die ganze Inbetriebnahme durch; ein **Überträger** (der Browser des Administrators oder ein Attractap-Reader) reicht nur Bytes zum Gerät und zurück.
+
+Das Plugin öffnet je Inbetriebnahme einen Kanal und sendet `attach` mit der Sitzungs-ID. Danach schickt der Sidecar die Anfragen `connect`, `write`, `read` und `disconnect`, und das Plugin gibt sie an den Überträger weiter. Daten vom Gerät kommen als `indication`. Einrichtungscodes und WLAN-Passwörter lassen sich unterwegs nicht mitlesen: Der Verkehr ist zwischen Sidecar und Gerät verschlüsselt.
+
+- Das Plugin hat 30 Sekunden, um einen Überträger anzuhängen; jede Anfrage muss innerhalb von 45 Sekunden beantwortet sein.
+- Verliert der Überträger das Gerät oder schließt sich der Kanal, endet die Sitzung.
+- `release` sagt, dass der Überträger nicht mehr gebraucht wird.
 
 ## Eine Wire-Version, strikte Release-Kombinationen
 
@@ -91,13 +132,13 @@ Eine passende Wire-Version genügt nicht. Attraccess, das Matter-Plugin und der 
 | Matter-Sidecar | `0.5.4`, mit oder ohne Suffix (Vorabversion oder Build)                    |
 | matter.js      | genau `0.18.2` (Plugin und Sidecar teilen sich ein Release)                |
 
-`attraccess.host` (`package.json`) und `attraccessVersion.min` (`plugin.json`) des Plugins werden aus derselben Tabelle abgeleitet; ein Test prüft, dass sie übereinstimmen. Plugin- und Sidecar-Versionen werden nach `major.minor.patch` abgeglichen, weil die Veröffentlichung auf npm das Suffix ändert (siehe die [Betriebsanleitung](plugins/matter/operator.md#eine-inkompatible-kombination)). Jedes neue `major.minor.patch` von Plugin oder Sidecar braucht eine Tabellenaktualisierung, sonst lehnt der Sidecar es ab. Eine inkompatible Änderung braucht daher mindestens eine neue Patch-Nummer, nie nur ein neues Suffix. Der Attraccess-Bereich ist bewusst ein Bereich: Ein neues Attraccess-2.x-Release erfordert nicht automatisch ein Sidecar-Release.
+`attraccess.host` (`package.json`) und `attraccessVersion.min` (`plugin.json`) des Plugins werden aus derselben Tabelle abgeleitet und müssen zu ihr passen. Plugin- und Sidecar-Versionen werden nach `major.minor.patch` abgeglichen, weil die Veröffentlichung auf npm das Suffix ändert (siehe die [Betriebsanleitung](plugins/matter/operator.md#eine-inkompatible-kombination)). Jedes neue `major.minor.patch` von Plugin oder Sidecar braucht eine Tabellenaktualisierung, sonst lehnt der Sidecar es ab. Eine inkompatible Änderung braucht daher mindestens eine neue Patch-Nummer, nie nur ein neues Suffix. Der Attraccess-Bereich ist bewusst ein Bereich: Ein neues Attraccess-2.x-Release erfordert nicht automatisch ein Sidecar-Release.
 
 Release-Header sind Kompatibilitätsinformationen, **keine Authentifizierung**; die Authentifizierung ist das Service-Token (siehe [Sicherheitsmodell](#sicherheitsmodell)). Ein nicht passender Sidecar braucht ein Update oder Downgrade.
 
 ## Versionierter REST- und WebSocket-Vertrag
 
-Der Vertrag umfasst acht Funktionsfamilien: `health`, `fabric`, `commissioning`, `inventory`, `commands`, `subscriptions`, `thread` und `ota`. Operationen für noch nicht implementierte Familien sind bereits definiert und prüfen ihre Eingaben, spätere Tickets müssen also nur das Verhalten ergänzen.
+Der Vertrag umfasst acht Funktionsfamilien: `health`, `fabric`, `commissioning`, `inventory`, `commands`, `subscriptions`, `thread` und `ota`. Auch Operationen nicht verfügbarer Familien sind definiert und prüfen ihre Eingaben.
 
 Unversionierte Endpunkte (`/health/live`, `/health/ready`, `/version`) brauchen keine Kompatibilitäts-Header, damit Betreiber Probleme untersuchen können (außer den beiden Health-Probes brauchen sie weiterhin das Token). Alles unter `/v1/` braucht das Token und diese Header:
 
@@ -141,7 +182,7 @@ Jeder Fehler nutzt einen Umschlag: `{ "error": { "code", "message", "correlation
 | `storage_unavailable`              | 503       | Kein Speicher angehängt: Matter pausiert. Wiederholbar                                                                               |
 | `timeout`                          | 504       | Die Frist der Anfrage ist abgelaufen                                                                                                 |
 
-`GET /v1/capabilities` listet jede Familie mit `defined`, `available` und, falls nicht verfügbar, einem `reason`. In diesem Release sind `health`, `fabric`, `commissioning`, `inventory`, `commands` und `subscriptions` verfügbar; `thread` und `ota` nicht. Eine Anfrage an eine nicht verfügbare Familie wird validiert und dann mit `unsupported_capability` beantwortet. Platzhalter täuschen nie Erfolg vor: kein vorgetäuschtes Commissioning, kein leeres Inventar, das als verbindlich dargestellt wird, kein vorgetäuscht abgeschlossener Befehl.
+`GET /v1/capabilities` listet jede Familie mit `defined`, `available` und, falls nicht verfügbar, einem `reason`. Verfügbar sind `health`, `fabric`, `commissioning`, `inventory`, `commands` und `subscriptions`; `thread` und `ota` nicht. Eine Anfrage an eine nicht verfügbare Familie wird validiert und dann mit `unsupported_capability` beantwortet. Platzhalter täuschen nie Erfolg vor: kein vorgetäuschtes Commissioning, kein leeres Inventar, das als verbindlich dargestellt wird, kein vorgetäuscht abgeschlossener Befehl.
 
 **Zeitüberschreitungen und physische Befehle.** Angefordertes, akzeptiertes und gemeldetes Ergebnis sind getrennte Werte. Überschreitet eine Anfrage für eine physische Operation ihre Frist, wird das Ergebnis als `uncertain` mit `retryable: false` gemeldet. Ein mehrdeutiger physischer Befehl wird nie automatisch wiederholt.
 
@@ -149,7 +190,7 @@ Jeder Fehler nutzt einen Umschlag: `{ "error": { "code", "message", "correlation
 
 **Attribute lesen** (`POST /v1/nodes/{nodeId}/attributes/read`, Familie `subscriptions`, bis zu 16 Profilattribute eines Endpoints) liest frische Werte vom Gerät, nicht aus dem Abonnement-Cache, gibt sie mit `observedAt` zurück und veröffentlicht sie als `device.state`-Events mit `source: "read"`. Am Gerät ändert sich nichts.
 
-Die Attribute, die der Sidecar weiterleitet und die das Plugin lesen oder schreiben darf, sind genau einmal im Vertrag definiert (`PROFILE_CLUSTERS` in `libs/matter-contract`, im OpenAPI-Dokument als `x-profile-attributes` veröffentlicht; `all` heißt jedes Attribut des Clusters außer den globalen ab 0xFFF8). Schreiben verweigert zusätzlich die Sicherheits- und Fabric-Cluster. Ein Plugin-Test schlägt fehl, wenn ein Profil etwas außerhalb dieser Menge liest oder schreibt.
+Die Attribute, die der Sidecar weiterleitet und die das Plugin lesen oder schreiben darf, sind genau einmal im Vertrag definiert (`PROFILE_CLUSTERS` in `libs/matter-contract`, im OpenAPI-Dokument als `x-profile-attributes` veröffentlicht; `all` heißt jedes Attribut des Clusters außer den globalen ab 0xFFF8). Schreiben verweigert zusätzlich die Sicherheits- und Fabric-Cluster. Profile dürfen nichts außerhalb dieser Menge lesen oder schreiben.
 
 ## Fabric-Zustände
 
@@ -188,7 +229,7 @@ Der Sidecar steuert physische Anlagen und vertraut deshalb einem Aufrufer nie al
 - **Bind-Adresse und Host-Allowlist.** Standardmäßig bindet der Sidecar an `127.0.0.1` und akzeptiert nur Loopback-`Host`-Namen. `MATTER_SIDECAR_BIND_HOST` wählt ausdrücklich eine andere Adresse; dann ist `MATTER_SIDECAR_ALLOWED_HOSTS` (kommagetrennte Liste der Hostnamen, die Clients verwenden) Pflicht, und jeder andere `Host` wird mit 403 abgewiesen.
 - **TLS.** `MATTER_SIDECAR_TLS_CERT_FILE` und `MATTER_SIDECAR_TLS_KEY_FILE` (beide oder keine) lassen den Sidecar HTTPS und WSS sprechen. Eine Nicht-Loopback-Bindung **ohne** TLS wird beim Start abgelehnt, außer `MATTER_SIDECAR_ALLOW_INSECURE_REMOTE=true` ist ausdrücklich gesetzt. Der Sidecar protokolliert dann eine Warnung, und Matter läuft nicht: Der [Speicherkanal](#der-speicherkanal) wird abgelehnt, auch hinter einem TLS-terminierenden Reverse-Proxy. Zertifikate werden beim Start gelesen; eine Erneuerung braucht einen Neustart. Gegenseitiges TLS (mTLS) wird nicht unterstützt.
 - Commissioning-Geheimnisse (Setup-Codes) und Thread-Dataset-Material erscheinen nur in Anfragen, nie in Antworten, Events, Health-Ausgaben oder Logs. Fabric-Geheimnisse laufen nur über den [Speicherkanal](#der-speicherkanal), der TLS oder Loopback braucht, und das Plugin verschlüsselt sie, bevor es sie speichert.
-- Ein generisches Matter-„On“ kann das Bedienen einer Maschine nicht autorisieren. Direkte Befehle brauchen eine eigene Berechtigung, und Einschalten (später auch Entriegeln und Riegelzurückziehen) zusätzlich eine ausdrückliche Bestätigung (siehe [Berechtigungen](plugins/matter/permissions.md#bestätigung-für-direkte-befehle)).
+- Ein generisches Matter-„On“ kann das Bedienen einer Maschine nicht autorisieren. Direkte Befehle brauchen eine eigene Berechtigung, und Einschalten, Entriegeln und Riegelzurückziehen zusätzlich eine ausdrückliche Bestätigung (siehe [Berechtigungen](plugins/matter/permissions.md#bestätigung-für-direkte-befehle)).
 
 ## Das Plugin verbindet sich mit dem Sidecar
 
@@ -218,9 +259,8 @@ Das Plugin startet die Verbindung, ohne auf den Sidecar zu warten. **Ein fehlend
 
 `pnpm nx run matter-contract:export-contracts` schreibt OpenAPI-3.1- und JSON-Schema-Dokumente nach `dist/contracts/matter/` (`openapi.json`, `json-schema.json`); `openapi.json` enthält außerdem `x-compatibility` und `x-profile-attributes`. Die Ausgabe ist deterministisch, wird von Git ignoriert und nie eingecheckt. `pnpm nx run matter-contract:test-artifacts` validiert sie mit Beispiel-Payloads.
 
-## Wie es weitergeht
+## Nicht unterstützt
 
-- [ATT-1000](https://linear.app/attraccess/issue/ATT-1000): Produktives Packaging und Deployment.
-- Spätere Matter-Feature-Tickets: das Bridge-Modell, Thread und OTA. Für Thread und OTA antwortet der Sidecar weiterhin mit `unsupported_capability`.
+- **Thread-Netzwerke und Firmware-Updates (OTA)** von Matter-Geräten. Der Vertrag definiert beides, und der Sidecar antwortet mit `unsupported_capability`.
 
 Siehe auch die [Betriebsanleitung](plugins/matter/operator.md).

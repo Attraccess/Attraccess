@@ -1,59 +1,53 @@
 # RabbitMQ
 
-<!-- llms-description: The RabbitMQ plugin adds status, user, connection and statistics panels for RabbitMQ brokers to an MQTT server's detail page; prerequisites and permissions. -->
+<!-- llms-description: Watch and manage a RabbitMQ broker on the page of its MQTT server in Attraccess: status, users, connections and statistics, with the permissions and limits. -->
+
+Is your [MQTT server](devices/mqtt/overview.md) a RabbitMQ? With the **RabbitMQ** plugin you see in Attraccess whether it is well, who is connected, and you manage its users. Devices and flows do not need the plugin.
+
+![The RabbitMQ panels on the page of an MQTT server: status, users, connections and statistics](../../../_media/app/en/devices-rabbitmq.webp)
 
 > [!NOTE]
 > Only available when the **RabbitMQ** plugin is installed. See [Installing Plugins](plugins/installing-plugins.md).
 
-The **RabbitMQ** plugin lets you manage a RabbitMQ broker from Attraccess. It adds a **RabbitMQ** card to the page of every MQTT server: with extra panels when Attraccess detects that the server is a RabbitMQ broker, otherwise with the reason why it found none. The MQTT features themselves (servers, flows, the message explorer) are part of Attraccess and work without the plugin; see [MQTT](devices/mqtt/overview.md).
+## Set it up
 
-## Prerequisites
+1. In RabbitMQ, switch on MQTT and the management page:
 
-- Attraccess 2.0 or newer and the `rabbitmq` plugin, installed as described in [Installing Plugins](plugins/installing-plugins.md). It needs `PLUGIN_STORAGE` for its own table (the management port of each MQTT server) and `ACCESS_MQTT_SERVERS`. An administrator approves these permissions when installing or updating the plugin. Automatic updates never install a version that asks for more permissions than you approved: an administrator has to approve it first.
-- An [MQTT server](devices/mqtt/server-setup.md) configured in Attraccess that points to a RabbitMQ broker. For the MQTT protocol, enable the `rabbitmq_mqtt` plugin on the broker, see [RabbitMQ with MQTT Plugin](devices/mqtt/server-setup.md#rabbitmq-with-mqtt-plugin).
-- The RabbitMQ management plugin and its HTTP API, reachable from Attraccess.
+   ```bash
+   rabbitmq-plugins enable rabbitmq_mqtt rabbitmq_management
+   ```
 
-## Where it appears
+2. [Add RabbitMQ as an MQTT server](devices/mqtt/server-setup.md) in Attraccess. Use a RabbitMQ user with the tag `administrator`, or `monitoring` if you only want to watch.
+3. Open **Devices** → **MQTT Servers** and select the server. The card **RabbitMQ** shows the status and the panels below.
 
-On the page of every MQTT server (sidebar **Devices → MQTT Servers**, then select the server), for users with `rabbitmq.broker.read`. When Attraccess detects a RabbitMQ broker, the card shows the panels below. When no RabbitMQ management API answers, the card shows the address it tried and the reason, **Detect again** and the management port.
+**Not detected?** The card names the address it tried and the reason. If the management page of your RabbitMQ uses another port than `15672` (`15671` with TLS), enter it as **Management port** and press **Save port**. **Detect again** repeats the check.
 
-## Managing RabbitMQ from Attraccess
+## The panels
 
-Attraccess talks to the RabbitMQ management API (port `15672`, or `15671` with TLS, unless you set a management port) using the MQTT server's username and password.
+| Panel                 | What you see or do                                               | RabbitMQ tag                           |
+| --------------------- | ---------------------------------------------------------------- | -------------------------------------- |
+| **RabbitMQ**          | Whether it is reachable, whether the login is right, the version | `monitoring`                           |
+| **RabbitMQ users**    | Create, edit and delete users, and set what they may do          | `administrator`                        |
+| **Connections**       | Who is connected right now. You can close a connection           | `monitoring`, to close `administrator` |
+| **Broker statistics** | Messages, nodes and queues                                       | `monitoring`                           |
 
-The management port is a setting of the RabbitMQ plugin, not of the MQTT server: you set it in the **RabbitMQ** card on the server's page, where users with `rabbitmq.broker.manage` can change it. It is saved with its own **Save port** button, not with the page's **Save**, and Attraccess then checks the broker again. If Attraccess cannot reach the management API, the card says why, with the address it tried and the error, and offers **Detect again** and the port field. Leave the port empty to use the default.
+If the RabbitMQ user lacks the tag, the panel says which one is missing.
 
-| Panel                       | What it offers                                       | RabbitMQ user tag | Attraccess permission    |
-| --------------------------- | ---------------------------------------------------- | ----------------- | ------------------------ |
-| **RabbitMQ** (status)       | Reachability, credentials check, versions            | `monitoring`      | `rabbitmq.broker.read`   |
-| **RabbitMQ users**          | List users and their vhost permissions               | `administrator`   | `rabbitmq.broker.read`   |
-| **RabbitMQ users** (change) | Create, edit, delete users; set or clear permissions | `administrator`   | `rabbitmq.broker.manage` |
-| **Connections**             | Live client connections (refreshes every 10 s)       | `monitoring`      | `rabbitmq.broker.read`   |
-| **Connections** (close)     | Force-close a connection, with an optional reason    | `administrator`   | `rabbitmq.broker.manage` |
-| **Broker statistics**       | Overview, nodes and queues (refreshes every 15 s)    | `monitoring`      | `rabbitmq.broker.read`   |
+> [!WARNING]
+> A device whose user you delete or whose connection you close can no longer be switched by flows, or not until it connects again. Do not delete the user that Attraccess itself uses.
 
-Notes:
+## Who can do what
 
-- The user configured on the MQTT server needs the RabbitMQ tag from the table (`administrator` also covers everything `monitoring` can do). Without it the panels show an error that names the missing privilege.
-- Users without `rabbitmq.broker.manage` only see the read-only panels; write actions are hidden and are also refused by the server.
-- Watching and publishing live MQTT messages is not part of the RabbitMQ plugin. It is available for every MQTT server and needs only `resources.update` -- see [MQTT Message Explorer](devices/mqtt/message-explorer.md).
+| Permission                                            | Allows                                                      | In these roles by default                           |
+| ----------------------------------------------------- | ----------------------------------------------------------- | --------------------------------------------------- |
+| **View RabbitMQ broker** (`rabbitmq.broker.read`)     | See all panels                                              | `administrator`, `resource-manager`, `system-admin` |
+| **Manage RabbitMQ broker** (`rabbitmq.broker.manage`) | Change users, close connections, change the management port | `administrator`, `system-admin`                     |
 
-### Attraccess permissions
+The page of the MQTT server also needs **Update Resources** (`resources.update`).
 
-The RabbitMQ plugin declares its own permission keys. They appear in the role editor and the API-token picker in the
-**RabbitMQ** group (see [Permissions](user-management/permissions.md#plugin-permissions)).
+## Good to know
 
-| Key                      | Allows                                                                                                 | Default roles                                       |
-| ------------------------ | ------------------------------------------------------------------------------------------------------ | --------------------------------------------------- |
-| `rabbitmq.broker.read`   | The read-only panels: status, users, connections, broker statistics                                    | `administrator`, `resource-manager`, `system-admin` |
-| `rabbitmq.broker.manage` | Changing RabbitMQ users and their permissions, force-closing connections, changing the management port | `administrator`, `system-admin`                     |
-
-The panels sit on the MQTT server detail page, which itself needs `resources.update`.
-
-**Upgrading:** before this release the panels used `resources.update` (view) and `system.settings.manage` (manage).
-The system roles keep their access. Custom roles that relied on those core keys for RabbitMQ lose it until you add
-`rabbitmq.broker.read` or `rabbitmq.broker.manage` to them.
-
-**Upgrading: management port.** The management port moved from the MQTT server form into the **RabbitMQ** card.
-Ports set on the MQTT server before are not carried over (the upgrade logs them as warnings): enter them again in the
-card of each server.
+- **Searching for devices usually finds nothing with RabbitMQ**, because it does not hand out kept messages to a search. Add devices with a template instead, see [RabbitMQ with MQTT Plugin](devices/mqtt/server-setup.md#rabbitmq-with-mqtt-plugin).
+- For the SCADA feed, RabbitMQ needs its [Sparkplug mode](devices/mqtt/sparkplug-b.md#rabbitmq-as-the-broker).
+- The [Shelly plugin](plugins/shelly/overview.md#mqtt) can create a RabbitMQ user for each Shelly by itself.
+- To watch messages, use the [message explorer](devices/mqtt/message-explorer.md). It works with every MQTT server.

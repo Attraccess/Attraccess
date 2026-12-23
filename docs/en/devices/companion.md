@@ -1,38 +1,103 @@
 # Companion PCs
 
-<!-- llms-description: Connect Windows, macOS and Linux PCs with the Companion app and use them as devices in flows: lock and unlock, idle, app in the foreground, USB devices, and the limits. -->
+<!-- llms-description: Install the Companion app on Windows, macOS or Linux PCs so that Attraccess locks and unlocks them with a session, and use idle time, open programs and USB devices in flows. -->
 
-The Companion app runs on a PC and connects it to Attraccess. The PC is then a [device](devices/overview.md): flows can lock and unlock it, and react when it is idle, when another program is opened or when a USB device is plugged in. Typical use: the PC at a laser cutter or a CAD workstation is unlocked only while somebody has a session.
+The **Companion app** turns a PC into a [device](devices/overview.md). The PC next to a laser cutter, for example, stays locked until somebody starts a session at the machine. So nobody without an introduction can use the machine's software, and you don't have to cut the power of the PC, which could damage its files.
 
-## Connect a PC
+```mermaid
+sequenceDiagram
+  accTitle: A locked PC is unlocked by a session
+  actor P as Person
+  participant C as Locked PC
+  participant A as Attraccess
+  P->>C: signs in on the lock screen
+  C->>A: start a session
+  A-->>C: flow says: unlock
+  P->>C: works
+  P->>A: ends the session
+  A-->>C: flow says: lock
+```
 
-1. Open **Devices** → **Companion** (`/devices/companion`). You need **Manage Resources**.
-2. Download the app for Windows, macOS or Linux, install it on the PC and start it. On macOS:
-   1. Download the file that fits your Mac: **macOS (Apple Silicon)** for Macs with an M chip, **macOS (Intel)** for older Macs.
-   2. Unzip it and move **Attraccess Companion.app** to your **Applications** folder.
-   3. The app is not notarized by Apple, so macOS blocks it on first launch. Try to open it once, then go to **System Settings** → **Privacy & Security** and choose **Open Anyway**.
-3. Enter the address of your Attraccess server in the setup wizard. The PC registers itself and appears in the table **Registered Devices**.
-4. Open the menu in its row and choose **Rename** to give it a name you recognize.
+## Set up a PC
 
-When you set up many PCs at once, up to 20 PCs with the same IP address register within 10 minutes, and up to 60 per hour in total. The others wait and try again by themselves. Leave the app running on them until setup is complete.
+![The Companion page with two registered PCs, the download buttons and the setup instructions](../../_media/app/en/devices-companion.webp)
 
-A Mac with a Companion app installed from the earlier DMG does not update itself to the ZIP version. Install the ZIP once as in step 2 and replace the app in **Applications**; later updates install by themselves.
+1. On the PC, open Attraccess → **Devices** → **Companion** and download the app. Install it and start it. On a Mac, see [below](#install-on-a-mac).
+2. **Set a PIN** with at least 4 characters. Everyone who looks after the PC needs it: the app asks for it before it opens its settings or quits. Keep it safe.
+3. Enter the address of your Attraccess server and press **Connect**. The PC appears under **Registered Devices**.
+4. In Attraccess, open the ⋮ menu of the PC, choose **Rename** and give it a name you recognize.
+5. Tell Attraccess when to lock and unlock it, with a [flow](#unlock-a-pc-for-a-session).
 
-The PC is now under **Devices** → **All devices** and in the device list of every flow node. It keeps its place in flows when you rename it.
+The app itself is in English. It starts when somebody logs in to the PC, and it installs updates from your Attraccess server by itself.
 
-**Delete** ends the connection and the PC can no longer connect. Flow nodes that use it show an error and fail.
+You need **Update Resources** (`resources.update`) for this page. Seeing the downloads also needs **Manage System Settings** (`system.settings.manage`), and deleting a PC needs **Delete Resources** (`resources.delete`).
+
+### Install on a Mac
+
+1. Download **macOS (Apple Silicon)** for Macs with an M chip, **macOS (Intel)** for older ones.
+2. Unzip the file and move **Attraccess Companion.app** to **Applications**.
+3. Open it. macOS blocks it the first time: go to **System Settings** → **Privacy & Security** and choose **Open Anyway**.
+4. The app asks for the permission **Accessibility**. Press **Grant** and allow it. Without it, the app cannot block mouse and keyboard while the PC is locked.
+
+## Unlock a PC for a session
+
+Open the flows of the machine and connect:
+
+1. **Usage started** → **Control device**: the PC, **Unlock**.
+2. **Usage stopped** → **Control device**: the PC, **Lock**, with **On failure** set to **Log and continue**. A PC that is switched off then does not keep a session from ending.
+
+On a machine for several people, lock the PC only after the last session: add an [If on `activeSessions.after`](flows/payloads-variables-templates.md#active-sessions-on-shared-machines).
+
+To end a forgotten session, connect **Device event** "Became idle" to [**End active session**](flows/node-types.md#end-usage-session).
+
+## What people see on the PC
+
+**While the PC is locked**, the lock screen covers all screens and shows the machine in Attraccess. People sign in there and start their session. If flows of several machines control the PC, they choose the machine from a list. After 30 seconds without input they are signed out again.
+
+**While it is unlocked**, only a small icon in the taskbar or menu bar remains:
+
+| Icon  | Meaning                     |
+| ----- | --------------------------- |
+| Green | Unlocked                    |
+| Red   | Locked                      |
+| Gray  | No connection to Attraccess |
+
+Its menu has **Open resource panel** (the page of the machine), **Settings** and **Quit**. Both **Settings** and **Quit** ask for the PIN, and the app cannot be quit while the PC is locked. The PC stays locked after a restart.
+
+### Unlock without a session
+
+For maintenance, right-click the lock screen, choose **Admin Override…** and enter the PIN. The PC is unlocked and ignores Attraccess until you choose **Disable Admin Override** in the menu of the icon.
+
+> [!WARNING]
+> Locking a PC keeps people from using it by accident. It does not stop a machine that is already running, and it is no protection against somebody who knows how to get around it.
+
+### Settings of the app
+
+| Setting                   | Meaning                                                                                                       |
+| ------------------------- | ------------------------------------------------------------------------------------------------------------- |
+| **Idle timeout**          | Minutes without mouse or keyboard until the PC counts as idle. 15 by default, 0 turns it off                  |
+| **Report foreground app** | Tells Attraccess which program is in front                                                                    |
+| **Report USB devices**    | Tells Attraccess when a USB device is connected or disconnected                                               |
+| **Change PIN**            | Sets a new PIN                                                                                                |
+| **Disconnect**            | Forgets the server. Connecting again registers the PC as a **new** device, which you must choose in the flows |
+
+> [!NOTE]
+> The program in front and connected USB devices can be personal data. Tell the people who use the PC, and turn off what you do not need.
 
 ## What flows can use
 
-### States
+| State                     | Value                                                  |
+| ------------------------- | ------------------------------------------------------ |
+| **Locked**                | Yes or no: what Attraccess told the PC last            |
+| **In use**                | Yes or no: mouse or keyboard used within the idle time |
+| **App in the foreground** | The name of the program in front                       |
 
-| State                     | Values                                                                        |
-| ------------------------- | ----------------------------------------------------------------------------- |
-| **Locked**                | Yes or no. This is what Attraccess told the PC last, not a look at its screen |
-| **In use**                | Yes or no: whether somebody used mouse or keyboard within the idle time       |
-| **App in the foreground** | The name of the program in front                                              |
+| Action     | What it does          |
+| ---------- | --------------------- |
+| **Lock**   | Shows the lock screen |
+| **Unlock** | Removes it            |
 
-The PC reports these values by itself. It cannot be asked, so **Read device state** always gives the last reported value. After the PC connects, **In use** and **App in the foreground** are not available until its first report. "Not available" is not "not in use".
+If the PC is not connected, the action [fails](flows/device-nodes.md#when-a-node-fails), **but Attraccess remembers it**: the PC is locked or unlocked when it connects again. "Done" means that the command was sent; the PC does not confirm it.
 
 ### Events
 
@@ -42,48 +107,17 @@ The PC reports these values by itself. It cannot be asked, so **Read device stat
 | **App in the foreground changed**                     | `appName`, `pid`, on macOS also `bundleId`                                      |
 | **USB device connected**, **USB device disconnected** | `vendorId`, `productId`, and if known `manufacturer`, `product`, `serialNumber` |
 
-In a flow you read them for example as `{{device.data.appName}}`. The USB events have the filters **Vendor ID (decimal)** and **Product ID (decimal)**. Tools often show these IDs as hexadecimal numbers: convert them first (`0x0403` is `1027`).
+A flow reads them for example as `{{device.data.appName}}`. The filters **Vendor ID** and **Product ID** of the USB events expect decimal numbers. Many tools show hexadecimal ones: `0x0403` is `1027`.
 
-The PC counts as idle after 15 minutes without input. You change this in the **Settings** of the app, in its menu in the system tray. There you also turn off what the PC should not report.
+## When something does not work
 
-> [!NOTE]
-> The name of the program in front and connected USB devices can be personal data. Tell the people who use the PC, and turn off what you do not need.
+| What you see                                           | Reason and help                                                                                              |
+| ------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------ |
+| The PC is **Not reachable**                            | It is off, asleep or without a network, or the app does not run                                              |
+| The PC is **Unknown**                                  | Attraccess has just started. Wait a minute                                                                   |
+| **No download available**                              | Your server has no app files, or you lack the permission **Manage System Settings**                          |
+| **Update available** next to a PC                      | The app is older than the one on the server and updates itself. If it stays, install the new version by hand |
+| Many PCs, some do not register                         | 20 PCs per network address register within 10 minutes, 60 per hour in total. The rest follow by themselves   |
+| With several API instances, a flow cannot reach the PC | Run a [single instance](devices/overview.md#several-api-instances)                                           |
 
-### Actions
-
-| Action     | What it does                                               |
-| ---------- | ---------------------------------------------------------- |
-| **Lock**   | Shows the lock screen of the Companion app over everything |
-| **Unlock** | Removes it                                                 |
-
-The PC does not confirm. **Done** means that the command was sent to a connected PC. If the PC is not connected, the node takes the failure (see [When a node fails](flows/device-nodes.md#when-a-node-fails)), **but Attraccess remembers the command**: the PC is locked or unlocked when it connects again. `device.data.delivered` is `true` or `false` accordingly.
-
-> [!WARNING]
-> Locking a PC keeps people from using it by accident. It does not stop a machine that is already running, and it is no protection against somebody who knows how to get around it.
-
-## Example: unlock a PC for a session
-
-1. **Usage started** → **Control device**: the PC, **Unlock**.
-2. **Usage stopped** → **Control device**: the PC, **Lock**, with **On failure** set to **Log and continue**. A PC that is switched off then does not keep a session from ending, and it is locked when it comes back.
-
-On a machine for several people, lock the PC only after the last session: add an [If on `activeSessions.after`](flows/payloads-variables-templates.md#active-sessions-on-shared-machines).
-
-To end a forgotten session, connect **Device event** "Became idle" to [**End active session**](flows/node-types.md#end-usage-session).
-
-## Status of a PC
-
-| Status            | Meaning                                                              |
-| ----------------- | -------------------------------------------------------------------- |
-| **Reachable**     | The app is connected                                                 |
-| **Not reachable** | The PC is off, asleep or without a network, or the app does not run  |
-| **Unknown**       | Attraccess started less than a minute ago and the PC is not back yet |
-
-## Several API instances
-
-A PC is connected to exactly **one** Attraccess API instance. With several instances, a flow that runs on another one cannot reach the PC. Run a single API instance when you use Companion PCs.
-
-## See Also
-
-- [Devices](devices/overview.md) -- What a device is
-- [Device Nodes](flows/device-nodes.md) -- Use PCs in flows
-- [Branding](setup/branding.md) -- Colors of the Companion app
+**Delete** in the ⋮ menu of a PC ends its connection for good. Flows that use it are named first; their nodes then show an error.

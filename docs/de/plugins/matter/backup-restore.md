@@ -1,49 +1,44 @@
 # Matter: Backup und Wiederherstellung
 
-<!-- llms-description: Matter sichern und wiederherstellen: Die Attraccess-Datenbanksicherung enthält die ganze Fabric; der Host-Geheimschlüssel ist nötig; Folgen einer älteren Sicherung. -->
+<!-- llms-description: Ihr normales Attraccess-Backup enthält Matter schon. Welchen Schlüssel Sie zum Wiederherstellen brauchen und was nach einem älteren Backup mit den Geräten zu tun ist. -->
 
 > [!NOTE]
 > Nur verfügbar, wenn das Plugin **Matter** installiert ist. Siehe [Plugins installieren](plugins/installing-plugins.md).
 
-Matter hat **keine eigene Sicherung**. Die Matter-Fabric liegt in der PostgreSQL-Datenbank von Attraccess, deshalb deckt die normale [Attraccess-Sicherung](installation/backup-restore.md) (`pg_dump`) Matter vollständig ab. Der Sidecar speichert nichts auf der Festplatte, dort gibt es also nichts zu sichern.
+Für Matter brauchen Sie kein eigenes Backup. Alles liegt in der Datenbank von Attraccess, Ihr normales [Attraccess-Backup](installation/backup-restore.md) enthält es also schon. Der Sidecar speichert nichts.
+
+```mermaid
+flowchart LR
+  accTitle: Was Sie brauchen, um Matter wiederherzustellen
+  db[Backup der Datenbank] --> restored[Alle Geräte sind wieder da]
+  key[Der Speicherordner mit dem Hauptgeheimnis] --> restored
+```
 
 > [!WARNING]
-> Die Matter-Werte in der Datenbank sind mit einem Schlüssel aus dem [Hauptgeheimnis](settings/security.md#hauptgeheimnis) von Attraccess verschlüsselt, das im Speicherverzeichnis liegt. **Eine Sicherung ist nur mit dem Hauptgeheimnis derselben Installation verwendbar.** Sichern Sie die Datenbank und das Speicherverzeichnis zusammen. Ohne das Hauptgeheimnis lässt sich die Fabric nicht mehr lesen, und alle Geräte müssen auf Werkseinstellungen zurückgesetzt und neu in Betrieb genommen werden.
-
-## Was in der Datenbanksicherung steckt
-
-- Die Matter-Fabric mit ihren Schlüsseln und alles, was matter.js und der Sidecar sonst ablegen (verschlüsselt).
-- Die Verbindungseinstellungen: Sidecar-URL, Service-Token (verschlüsselt) und CA-Zertifikat.
-- Die Buchführung zum Verlauf.
-- Das Audit-Log mit dem Matter-Verlauf.
-
-Eigene Gerätenamen hat Attraccess nicht: Der Name eines Geräts ist das auf dem Gerät gespeicherte NodeLabel, eine Wiederherstellung benennt also kein Gerät um. Der verschlüsselte matter.js-Speicher hält nur eine Kopie davon.
+> **Ein Backup funktioniert nur zusammen mit dem [Hauptgeheimnis](settings/security.md#hauptgeheimnis) derselben Installation**, das im Speicherordner liegt. Sichern Sie beides zusammen. Geht es verloren, müssen alle Geräte zurückgesetzt und neu hinzugefügt werden.
 
 ## Wiederherstellen
 
-1. Spielen Sie die Datenbank und das Speicherverzeichnis wie unter [Backup und Wiederherstellung](installation/backup-restore.md) beschrieben ein.
-2. Starten Sie Attraccess. Es verbindet sich mit dem Sidecar und hängt den Speicher an. Der Sidecar braucht keine eigenen Daten, ein neuer, leerer Sidecar funktioniert also auch.
-3. Prüfen Sie **Geräte → Alle Geräte** (Filter **Herkunft** = **Matter**) und **Einstellungen → Matter**.
-
-Der Sidecar setzt seine Nachrichtenzähler und den Node-ID-Vergeber bei jedem Anhängen des Speichers weiter. Eine zurückgespielte, ältere Datenbank verwendet deshalb nie einen Zähler oder eine Node-ID zweimal.
-
-### Nach dem Einspielen einer älteren Sicherung
-
-Eine Sicherung ist eine Momentaufnahme:
-
-- **Später beigetretene Geräte sind verloren.** Sie halten noch die Attraccess-Fabric. Setzen Sie sie auf Werkseinstellungen zurück und nehmen Sie sie neu in Betrieb.
-- **Später entfernte Geräte stehen wieder in der Liste.** Antworten sie nicht, entfernen Sie sie mit **Entfernen aus der Fabric erzwingen**.
-- Nach der Sicherung geschriebene Verlaufseinträge fehlen, weil das Audit-Log in derselben Datenbank liegt.
+1. [Stellen Sie die Datenbank und den Speicherordner](installation/backup-restore.md) aus demselben Backup wieder her.
+2. Starten Sie Attraccess und den Sidecar. Der Sidecar darf neu und leer sein.
+3. Öffnen Sie **Einstellungen → Matter → Systemzustand** und prüfen Sie, dass alles **In Ordnung** ist.
+4. Prüfen Sie Ihre Geräte unter **Geräte → Alle Geräte**.
 
 > [!WARNING]
-> Lassen Sie eine zurückgespielte Kopie der Datenbank nicht an Ihren Geräten laufen, solange das Original noch läuft. Beide würden dieselbe Fabric benutzen.
+> Betreiben Sie eine wiederhergestellte Kopie nie neben dem Original mit denselben Geräten. Beide würden glauben, dass sie die Geräte steuern.
 
-## Umzug auf einen neuen Server
+## Wenn das Backup älter ist
 
-Spielen Sie die Datenbank und das Speicherverzeichnis ein. Betreiben Sie einen Sidecar im selben Netzwerk wie die Geräte. Haben sich seine Adresse oder sein Token geändert, tragen Sie die neuen unter **Einstellungen → Matter → Infrastruktur** ein.
+| Was nach dem Backup geschah     | Was jetzt zu tun ist                                                                                                 |
+| ------------------------------- | -------------------------------------------------------------------------------------------------------------------- |
+| Sie haben ein Gerät hinzugefügt | Es fehlt. Setzen Sie es auf Werkseinstellungen zurück und [fügen Sie es neu hinzu](plugins/matter/commissioning.md). |
+| Sie haben ein Gerät entfernt    | Es steht wieder in der Liste. [Entfernen Sie es](plugins/matter/commissioning.md#ein-gerät-entfernen) noch einmal.   |
+| Ein Gerät wurde benutzt         | Der Verlauf seit dem Backup ist weg. Das Gerät funktioniert weiter.                                                  |
 
-## Sicherungen früherer Releases
+## Auf einen neuen Server umziehen
 
-Frühere Releases des Matter-Plugins haben eigene verschlüsselte Backup-Dateien mit einem Wiederherstellungsschlüssel erzeugt. **Diese Dateien lassen sich nicht mehr einspielen.** Siehe [Update von einem früheren Matter-Release](plugins/matter/operator.md#update-von-einem-früheren-matter-release).
+1. Stellen Sie die Datenbank und den Speicherordner auf dem neuen Server wieder her.
+2. Betreiben Sie einen [Sidecar](plugins/matter/operator.md) im selben Netzwerk wie die Geräte.
+3. Haben sich seine Adresse oder sein Token geändert, tragen Sie die neuen unter **Einstellungen → Matter → Infrastruktur** ein.
 
-Siehe auch: [Attraccess sichern und wiederherstellen](installation/backup-restore.md), die [Betriebsanleitung](plugins/matter/operator.md) und das [Datenmodell](plugins/matter/data-model.md).
+Backup-Dateien, die das Matter-Plugin früher selbst mit einem Wiederherstellungsschlüssel erstellt hat, lassen sich nicht mehr verwenden. Siehe [Update von einem früheren Matter-Release](plugins/matter/operator.md#update-von-einem-früheren-matter-release).

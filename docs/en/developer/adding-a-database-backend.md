@@ -2,11 +2,21 @@
 
 <!-- llms-description: How the PostgreSQL backend is structured, the steps to add another relational backend, the backup and restore contract, and how the one-time SQLite import fits in. -->
 
-PostgreSQL is the implemented backend and the only one that runs. SQLite is **import-only**: its released migrations
-are frozen and run only inside the PostgreSQL migration that imports a 1.x SQLite file once
-([Moving from SQLite to PostgreSQL](installation/updating.md#moving-from-sqlite-to-postgresql)).
-This page lists what a further backend has to provide so that no feature rule and no public contract has to change,
-using the PostgreSQL backend (`apps/api/src/database/postgres`) as the reference.
+Attraccess runs on PostgreSQL and on nothing else. This page is for developers who want to teach it another relational database. It lists the parts you have to provide so that no rule and no public API has to change. The PostgreSQL code in `apps/api/src/database/postgres` is your example.
+
+```mermaid
+flowchart TD
+  accTitle: The parts of a database backend
+  C[Feature code and plugins<br>stay as they are] --> P{{Ports}}
+  P --> A[Adapters and<br>unit of work]
+  P --> G[Plugin storage<br>adapter]
+  A --> S[Schema and<br>migration track]
+  G --> S
+  S --> D[(Your database)]
+```
+
+> [!NOTE]
+> SQLite is **import-only**: its released migrations are frozen and run only inside the PostgreSQL migration that imports a 1.x SQLite file once ([Moving from SQLite to PostgreSQL](installation/updating.md#moving-from-sqlite-to-postgresql)). Read [Persistence Architecture](developer/persistence-architecture.md) first.
 
 ## Steps
 
@@ -27,8 +37,8 @@ using the PostgreSQL backend (`apps/api/src/database/postgres`) as the reference
 5. **Wire seeding and tooling** to the selected backend: add a provider to `apps/api/scripts/lib/database-provider.mjs`
    (dev seed, `main-secret`), keep `scripts/dev/check-database-type.sh` and the migration Nx targets selecting by
    `DATABASE_TYPE`, and let `apps/api/src/test-utils/test-database.ts` open the new engine.
-6. **Provide persistence ports.** For each feature area still on the baseline, introduce an application-owned port and an
-   adapter, then lower `scripts/checks/persistence-boundaries.baseline.json`. Adapters share TypeORM code where behaviour is
+6. **Provide persistence ports.** Every feature area already has an application-owned port. Implement each one for the
+   new engine where the shared adapter does not fit. Adapters share TypeORM code where behaviour is
    identical and isolate real differences.
 7. **Add a conformance fixture.** Implement `BackendFixture` (`database/conformance/backend-fixture.ts`) for the engine and
    run `describePersistenceConformance` against it. Every case uses independent connections.
@@ -73,13 +83,9 @@ The migration brings the SQLite file to the last SQLite migration in place (the 
 decimals, JSON, balances not applied twice, foreign keys checked before commit) and then moves the file to
 `<STORAGE_ROOT>/sqlite-backup/`. Plugin tables and plugin storage bookkeeping are not copied. The core migrations run
 early in startup (`postgres/postgres-startup-migrations.ts`) under a PostgreSQL advisory lock, one transaction per
-migration. `postgres-schema-parity.persistence.spec.ts` proves that the baseline equals the final SQLite schema, and
-`apps/api/src/e2e/migrations` covers a fresh install, imports from older SQLite states, the import at startup and
-recovery after a failed import. A further engine adds its own track with its own import step if it needs one.
+migration. A further engine adds its own track with its own import step if it needs one.
 
-## Not implemented
+## Limits
 
-- Further engines. Nothing in the application depends on PostgreSQL-only behaviour outside the adapters and the
-  PostgreSQL track, but no second engine is planned.
-- Multi-replica guarantees (scheduler leadership, shared live updates), tracked separately; see
-  [Persistence guarantees](developer/persistence-guarantees.md).
+- PostgreSQL is the only engine. Outside the adapters and the PostgreSQL track, nothing in the application depends on it.
+- What several API instances share, and what not, is listed in [Persistence Guarantees](developer/persistence-guarantees.md#single-instance-versus-several-replicas).

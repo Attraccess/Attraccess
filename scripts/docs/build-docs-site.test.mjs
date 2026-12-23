@@ -47,14 +47,30 @@ test('every listed page has its own URL, one H1, a description and a canonical U
   }
 });
 
-test('language alternates are reciprocal and leave out pages without a counterpart', () => {
+test('language alternates are reciprocal', () => {
   const byUrl = new Map(entries.map((entry) => [entry.url, entry]));
   for (const { url, alternates } of entries) {
     for (const code of Object.keys(alternates))
       assert.deepEqual(byUrl.get(alternates[code])?.alternates, alternates, url);
   }
   assert.equal(byUrl.get('/de/mqtt/overview').alternates.en, '/en/devices/mqtt/overview');
-  assert.deepEqual(byUrl.get('/en/attractap/led-guide').alternates, {});
+});
+
+test('a page without a counterpart has no language alternates', () => {
+  const copy = fs.mkdtempSync(path.join(os.tmpdir(), 'docs-copy-'));
+  try {
+    const pictures = path.join(root, 'docs/_media');
+    fs.cpSync(path.join(root, 'docs'), path.join(copy, 'docs'), {
+      recursive: true,
+      filter: (file) => !file.startsWith(pictures),
+    });
+    fs.mkdirSync(path.join(copy, 'docs/_media'));
+    fs.rmSync(path.join(copy, 'docs/de/attractap/led-guide.md'));
+    const built = buildDocsSite({ root: copy });
+    assert.deepEqual(built.find(({ url }) => url === '/en/attractap/led-guide').alternates, {});
+  } finally {
+    fs.rmSync(copy, { recursive: true, force: true });
+  }
 });
 
 test('every page has all headings and paragraphs of its markdown in the HTML, and the sidebar', () => {
