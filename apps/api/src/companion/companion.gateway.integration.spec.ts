@@ -352,8 +352,9 @@ describe('companion connections through the real gateway', () => {
     // Its turn comes after the ones that left.
     await service.createDevice();
     expect(genSalt).toHaveBeenCalledTimes(3);
+    // The two that were hashing give their registration back when they finish, perhaps after createDevice.
+    await until(() => limits.trackedAddresses === 0);
     expect(store.devices.size).toBe(1);
     expect(limits.unauthenticatedCount).toBe(0);
-    expect(limits.trackedAddresses).toBe(0);
   });
 });
