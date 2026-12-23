@@ -1,160 +1,154 @@
 # Systemeinstellungen
 
-<!-- llms-description: Administratorübersicht der Systemeinstellungen: Anwendung, Sichtbarkeit der Maschinenliste, Sichtbarkeit der Ressourcennutzung, E-Mail und weitere Einstellungen. -->
+<!-- llms-description: Übersicht der Einstellungen für Administratoren: wo welche Einstellung steht, Anwendungseinstellungen, Lizenzschlüssel und wer Maschinen und ihre Nutzung sieht. -->
 
-Auf der Seite Systemeinstellungen koennen Administratoren das grundlegende Verhalten der Anwendung konfigurieren. Oeffnen Sie diese ueber **Einstellungen** in der Seitenleiste.
+Unter **Einstellungen** in der Seitenleiste legen Administratoren fest, wie Attraccess für alle arbeitet. Die Seite ist ein Verzeichnis: Wählen Sie einen Bereich, oder tippen Sie den gesuchten Begriff in **Einstellung suchen…**.
 
-## Einstellungen aufrufen
+![Die Einstellungsseite mit ihren Bereichen in den Gruppen Instanz, Zugang und Betrieb](../../_media/app/de/settings-directory.webp)
 
-1. Klicken Sie auf **Einstellungen** in der Seitenleiste
-2. Die Einstellungsseite oeffnet sich mit allen Konfigurationsbereichen
+Sie sehen nur die Bereiche, die Sie öffnen dürfen. Die meisten brauchen die Berechtigung **Systemeinstellungen verwalten**. Siehe [Berechtigungen](user-management/permissions.md).
 
-> [!NOTE]
-> Sie benoetigen die Berechtigung **Systemkonfiguration verwalten**, um auf die Systemeinstellungen zugreifen zu koennen. Siehe [Berechtigungen](user-management/permissions.md).
+## Was in welchem Bereich steht
 
-<!-- TODO: Screenshot der Einstellungsseite -->
+| Bereich                      | Was Sie dort tun                                                                                                                  |
+| ---------------------------- | --------------------------------------------------------------------------------------------------------------------------------- |
+| **Allgemein**                | Adressen, Sprache, [Lizenzschlüssel](#lizenzschlüssel), [wer Maschinen sieht](#sichtbarkeit-der-maschinenliste) und deren Nutzung |
+| **E-Mail**                   | Einen [Mailserver](setup/smtp-email.md) verbinden und die [E-Mail-Vorlagen](setup/email-templates.md) bearbeiten                  |
+| **Nachrichten**              | [Grenzen für Nachrichten](#grenzen-für-nachrichten-und-push-schlüssel) und die Schlüssel für Push-Benachrichtigungen              |
+| **Über**                     | Version, verfügbares Update und Kennzahlen dieser Instanz                                                                         |
+| **Sicherheit**               | Zwei-Faktor-Pflicht, Registrierung, Passwortregeln, [Netzwerkbeschränkung](settings/security.md#netzwerkbeschränkung)             |
+| **Reader-Sicherheit**        | [Sicherheit der Kartenleser](attractap/reader-security.md)                                                                        |
+| **Rollen**                   | [Rollen und ihre Berechtigungen](user-management/permissions.md)                                                                  |
+| **Single Sign-on**           | [Anmeldung mit einem Konto von anderswo](user-management/sso-overview.md) (braucht **SSO verwalten**)                             |
+| **Überwachung**              | Schlüssel und Schalter für die [technische Überwachung](monitoring/setup.md)                                                      |
+| **RFID-Kartenregistrierung** | Wie [Karten eingerichtet werden](attractap/rfid-cards.md)                                                                         |
+| **Auditprotokoll**           | [Wer was wann geändert hat](settings/audit-log.md)                                                                                |
+| **Plugins**                  | [Plugins installieren und aktualisieren](plugins/installing-plugins.md) (braucht **Plugins verwalten**)                           |
+
+Plugins können eigene Bereiche mit ihrem Namen ergänzen, zum Beispiel **Matter**, **Shelly** oder **WAGO**. Dort steht, was das ganze Plugin betrifft. Seine Geräte finden Sie auf den [Geräteseiten](devices/overview.md#die-seite-eines-geräts).
+
+> [!TIP]
+> Eine Änderung gilt erst, wenn Sie in der Leiste unten auf der Seite auf **Speichern** klicken. Einiges, zum Beispiel Lizenzschlüssel, gilt sofort.
 
 ## Anwendungseinstellungen
 
-Allgemeine Einstellungen fuer die Attraccess-Instanz:
+Öffnen Sie **Einstellungen → Allgemein**.
 
-| Einstellung                     | Beschreibung                                                                                                                                                                                                                                                                                                            |
-| ------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Anwendungs-URL**              | Die URL, unter der Benutzer auf Attraccess zugreifen. E-Mail-Links werden daraus gebildet.                                                                                                                                                                                                                              |
-| **Oeffentliche Internet-URL**   | Oeffentliche URL fuer externe Callbacks, z.B. Zahlungsanbieter. Nur erforderlich, wenn sie sich von der Anwendungs-URL unterscheidet.                                                                                                                                                                                   |
-| **Lizenzschlüssel**             | Ihre Attraccess-Lizenzschlüssel. Siehe [Lizenzschlüssel](#lizenzschlüssel).                                                                                                                                                                                                                                             |
-| **Lizenzserver**                | Die Verbindung, über die Lizenzen zu dieser Instanz kommen, und der Hinweis zur Telemetrie. Siehe [Lizenzserver](#lizenzserver).                                                                                                                                                                                        |
-| **Standardsprache des Systems** | Deutsch oder Englisch als Ersatzsprache für übersetzte Inhalte. Eine unterstützte Benutzer- oder Browsersprache hat Vorrang. Attractap verwendet während einer Sitzung die unterstützte Sprache des Karteninhabers, sonst die Standardsprache. Auswahl bei der Ersteinrichtung; Administratoren können sie hier ändern. |
+![Der Bereich Allgemein mit den Adressen und der Standardsprache](../../_media/app/de/settings-general.webp)
 
-> [!TIP]
-> Die meisten Einstellungen koennen auch ueber [Umgebungsvariablen](installation/environment-variables.md) konfiguriert werden. In der Oberflaeche geaenderte Einstellungen ueberschreiben die Standardwerte der Umgebungsvariablen.
+| Einstellung                     | Wofür sie da ist                                                                                                                                                     |
+| ------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Anwendungs-URL**              | Die Adresse, unter der Attraccess geöffnet wird. Links in E-Mails werden daraus gebildet.                                                                            |
+| **Öffentliche Internet-URL**    | Nur nötig, wenn Zahlungsdienste wie SumUp Attraccess unter einer anderen Adresse erreichen.                                                                          |
+| **Standardsprache des Systems** | Deutsch oder Englisch für alle ohne eigene Sprache. Die Sprache, die eine Person gewählt hat, oder die ihres Browsers geht vor. Auch die Reader richten sich danach. |
 
 ## Lizenzschlüssel
 
-Unter **Allgemein** zeigt **Lizenzschlüssel** jeden gespeicherten Schlüssel mit Art (**Community / Non-Profit** oder **Kommerziell**), den gewährten Modulen, den Nutzungsgrenzen, die er setzt, und dem Zustand. Zum Ändern der Liste ist die Berechtigung **Systemeinstellungen verwalten** (`system.settings.manage`) nötig; jeder hinzugefügte oder entfernte Schlüssel wird im [Audit-Log](settings/audit-log.md) protokolliert.
+Unter **Allgemein** zeigt **Lizenzschlüssel** jeden Schlüssel, was er freischaltet und wie lange er gilt. Der [Lizenzserver](installation/license-server.md) kann Schlüssel von selbst liefern.
 
-- **Lizenzschlüssel hinzufügen** prüft den Schlüssel, bevor er gespeichert wird. Ein ungültiger oder abgelaufener Schlüssel wird mit Begründung abgelehnt und nicht gespeichert. Bis zu 20 Schlüssel können gespeichert werden.
-- **Community-/Non-Profit-Lizenz verwenden** fügt den Schlüssel für [nicht-kommerzielle Nutzung](getting-started/overview.md#aktivierung) hinzu.
-- **Entfernen** steht im Aktionsmenü der Zeile.
+![Lizenzschlüssel und die Karte Lizenzserver](../../_media/app/de/settings-licenses.webp)
 
-Ein Schlüssel wird nach dem Speichern nie wieder angezeigt; die Liste kennzeichnet ihn durch einen kurzen Fingerabdruck. Bewahren Sie eine eigene Kopie auf.
+So fügen Sie einen Schlüssel hinzu:
 
-Die Leistungen aller gültigen Schlüssel werden zusammengefasst:
+1. Öffnen Sie **Einstellungen → Allgemein** und gehen Sie zu **Lizenzschlüssel**.
+2. Klicken Sie auf **Lizenzschlüssel hinzufügen** und fügen Sie den Schlüssel ein. Für die [nicht-kommerzielle Nutzung](getting-started/overview.md#aktivierung) klicken Sie stattdessen auf **Community-/Non-Profit-Lizenz verwenden**.
+3. Attraccess prüft den Schlüssel. Ist er ungültig oder abgelaufen, sehen Sie den Grund, und es wird nichts gespeichert.
 
-- **Module:** jedes Modul, das einer der Schlüssel gewährt.
-- **Nutzungsgrenzen:** Für Benutzer und Ressourcen zählt der großzügigste Wert unter den Schlüsseln, die die Grenze setzen. Ein Schlüssel, der eine Grenze nicht setzt, sagt dazu nichts: Ein Schlüssel, der nur ein Modul freischaltet, lässt die Grenzen Ihrer anderen Schlüssel unverändert. Ein Schlüssel mit der Grenze 0 macht sie unbegrenzt. Eine Grenze, die kein Schlüssel setzt, ist unbegrenzt.
+Bewahren Sie eine eigene Kopie auf: Ein gespeicherter Schlüssel wird nie wieder angezeigt. Die Liste zeigt nur einen kurzen Fingerabdruck.
 
-Ein Schlüssel, der ungültig wird oder abläuft, gewährt nichts mehr und ist in der Liste markiert; die anderen Schlüssel gelten weiter. Attraccess startet nur dann nicht, wenn Schlüssel gespeichert sind und keiner davon gültig ist. Wirkt sich eine Änderung darauf aus, welche Plugins geladen werden dürfen, startet Attraccess automatisch neu (siehe [Lizenz fehlt](plugins/installing-plugins.md#lizenz-fehlt)).
+| Abzeichen     | Woher der Schlüssel kommt                               | Entfernen                       |
+| ------------- | ------------------------------------------------------- | ------------------------------- |
+| **Manuell**   | Sie haben ihn hier hinzugefügt. Bis zu 20 sind möglich. | **Entfernen** im Menü der Zeile |
+| **Verwaltet** | Vom Lizenzserver. Zählt nicht zu den 20.                | Verschwindet von selbst         |
 
-**Verwaltete und manuelle Schlüssel.** Jeder Schlüssel trägt ein Abzeichen **Verwaltet** oder **Manuell**. Manuelle Schlüssel fügen Sie hier hinzu. Verwaltete Schlüssel kommen vom [Lizenzserver](installation/license-server.md): Sie erscheinen und verschwinden von selbst, haben keine Aktion **Entfernen** und zählen nicht zu den 20 manuellen Schlüsseln.
+**Mehrere Schlüssel ergänzen sich:**
+
+- Sie können jedes Modul nutzen, das einer der Schlüssel freischaltet.
+- Bei der Zahl der Benutzer und Ressourcen zählt der großzügigste Schlüssel. Die Grenze 0 bedeutet unbegrenzt, ebenso eine Grenze, die kein Schlüssel setzt.
+- Ein abgelaufener oder ungültiger Schlüssel ist in der Liste markiert und gewährt nichts. Die anderen gelten weiter.
+
+> [!WARNING]
+> Sind Schlüssel gespeichert, aber keiner davon ist gültig, startet Attraccess nicht.
+
+Entscheidet eine Änderung darüber, ob ein Plugin laufen darf, startet Attraccess von selbst neu. Siehe [Lizenz fehlt](plugins/installing-plugins.md#lizenz-fehlt).
 
 ### Lizenzserver
 
-Neben den Schlüsseln zeigt die Karte **Lizenzserver** die Verbindung (**Wird registriert**, **Verbunden**, **Verbunden, stündliche Prüfung** oder **Nicht erreichbar**), die Zeit der letzten Synchronisierung, die Instanz-ID, die Version der Schlüsselliste und gegebenenfalls den letzten Fehler. **Jetzt synchronisieren** (mit derselben Berechtigung) fragt den Server sofort. Bei `LICENSE_SERVER_ENABLED=false` steht auf der Karte **Durch LICENSE_SERVER_ENABLED deaktiviert**. Die Karte zeigt außerdem, ob der tägliche Telemetriebericht gesendet wird (`TELEMETRY_ENABLED`), und verlinkt auf [was gesendet wird und wie man es abschaltet](installation/license-server.md). Solange der Server nicht erreichbar ist, funktioniert alles weiter.
+Die Karte **Lizenzserver** zeigt, ob die Verbindung steht, wann sie zuletzt genutzt wurde und den letzten Fehler. **Jetzt synchronisieren** fragt sofort nach neuen Schlüsseln. Die Karte sagt auch, ob täglich ein Nutzungsbericht gesendet wird; [diese Seite](installation/license-server.md) erklärt, was darin steht und wie Sie ihn abschalten. Attraccess arbeitet weiter, solange der Server nicht erreichbar ist.
 
 ## Sichtbarkeit der Maschinenliste
 
-Unter **Allgemein** legt **Wer die Maschinenliste sehen darf** fest, wer sieht, welche Maschinen es gibt. Zum Ändern ist die Berechtigung **Systemeinstellungen verwalten** (`system.settings.manage`) nötig; jede Änderung wird im [Audit-Log](settings/audit-log.md) protokolliert.
+Unter **Allgemein** legt **Wer die Maschinenliste sehen darf** fest, wer erfährt, welche Maschinen Sie haben. Sehen alle sie, entdecken neue Mitglieder, was es zu lernen gibt. Sonst erfahren Fremde nicht, was es zu stehlen gibt. [Unser Rat](best-practices/security.md#wer-was-sieht)
 
-| Option                                         | Wer eine Maschine sieht                                                                                                                                                                                                                                                                                                  |
-| ---------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| **Alle mit „Ressourcen lesen“**                | Alle mit der Berechtigung **Ressourcen lesen** (`resources.read`) sehen alle Maschinen.                                                                                                                                                                                                                                  |
-| **Nur in eine Maschine eingewiesene Personen** | Personen sehen die Maschinen, in die sie eingewiesen sind (direkt oder über eine Gruppe), die sie einweisen oder warten (direkt oder über eine Gruppe) oder die sie gerade nutzen, sowie jede Maschine, die beaufsichtigte Nutzung erlaubt oder erfordert. Niemand sonst erfährt, dass die anderen Maschinen existieren. |
+```mermaid
+flowchart TD
+  accTitle: Wer eine Maschine sieht
+  open[Jemand öffnet die Maschinenliste] --> manager{Verwaltet Maschinen?}
+  manager -- Ja --> sees[Sieht die Maschine]
+  manager -- Nein --> mode{Wer die Maschinenliste sehen darf}
+  mode -- Alle mit Ressourcen lesen --> sees
+  mode -- Nur eingewiesene Personen --> intro{Eingewiesen, oder beaufsichtigte Nutzung möglich?}
+  intro -- Ja --> sees
+  intro -- Nein --> hidden[Sieht sie nicht]
+```
 
-Bei **Nur in eine Maschine eingewiesene Personen** bleiben Maschinen mit dem [Beaufsichtigungsmodus](resources/introductions.md#beaufsichtigungsmodus) **Beaufsichtigung erlaubt** oder **Beaufsichtigung erforderlich** für alle angemeldeten Mitglieder sichtbar. Jede Person darf eine solche Maschine mit Aufsicht nutzen; so finden auch nicht eingewiesene Personen sie und können um eine beaufsichtigte Sitzung bitten.
+| Option                                         | Wer eine Maschine sieht                                                                                                                                                                                                                                            |
+| ---------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| **Alle mit „Ressourcen lesen“**                | Alle mit der Berechtigung **Ressourcen lesen** sehen alle Maschinen.                                                                                                                                                                                               |
+| **Nur in eine Maschine eingewiesene Personen** | Personen sehen Maschinen, in die sie eingewiesen sind, in die sie einweisen, die sie warten oder gerade nutzen, direkt oder über eine Gruppe. Maschinen mit [beaufsichtigter Nutzung](resources/introductions.md#beaufsichtigungsmodus) bleiben für alle sichtbar. |
 
-Standardwerte:
+Neue Installationen starten mit **Nur in eine Maschine eingewiesene Personen**. Wer **Ressourcen bearbeiten** oder **Ressourcen-Zugriff verwalten** hat, sieht immer alle Maschinen. Ohne Anmeldung sieht niemand Maschinen.
 
-- **Neue Installationen** starten mit **Nur in eine Maschine eingewiesene Personen**. Ein neu registriertes Konto sieht nur die Maschinen, die beaufsichtigte Nutzung erlauben oder erfordern, bis es in eine Maschine eingewiesen wird.
-- **Aktualisierte Instanzen**, die schon Konten haben, behalten **Alle mit „Ressourcen lesen“**, bis ein Administrator es ändert. Das Update speichert diesen Wert einmalig und überschreibt nie einen Wert, den Sie gesetzt haben.
+Eine verborgene Maschine fehlt in allen Listen, in Gruppen, auf dem Dashboard und in Nachrichten. Wer ihre Adresse öffnet oder ihr QR-Etikett scannt, sieht „nicht gefunden“.
 
-In beiden Modi gilt:
+> [!NOTE]
+>
+> - Ist eine Einweisung bis zur Nachschulung blockiert, sieht die Person die Maschine weiter. Wird die Einweisung widerrufen, verschwindet sie.
+> - Eine Rolle, die Ressourcen erstellen oder löschen darf, braucht auch **Ressourcen bearbeiten**. Sonst sehen ihre Mitglieder die gerade angelegte Maschine nicht.
+> - Konten ohne **Ressourcen lesen** haben immer die eingeschränkte Ansicht.
+> - Kiosk-Konten sind normale Konten: Weisen Sie sie ein, oder geben Sie ihnen **Ressourcen bearbeiten**.
 
-- Man muss angemeldet sein. Es gibt keinen öffentlichen Modus: Abgemeldete Anfragen erhalten `401` und keine Daten.
-- Alle mit **Ressourcen bearbeiten** (`resources.update`) oder **Ressourcen-Zugriff verwalten** (`resources.access.manage`) sehen alle Maschinen.
-- Eine Einweisung, die bis zur Nachschulung blockiert ist, zählt weiter, damit man die Maschine sieht, auf der man nachgeschult werden muss. Eine widerrufene Einweisung verbirgt die Maschine wieder. Solange man eine Maschine nutzt, sieht man sie.
-- Konten ohne **Ressourcen lesen**, zum Beispiel mit eigenen Rollen, erhalten die Ansicht **Nur in eine Maschine eingewiesene Personen** auch im Modus **Alle mit „Ressourcen lesen“**.
+Diese Stellen zeigen Maschinen unabhängig von dieser Einstellung:
 
-**Ressourcen erstellen** (`resources.create`) und **Ressourcen löschen** (`resources.delete`) erweitern die Ansicht nicht. Eine Rolle, die sie ohne **Ressourcen bearbeiten** oder **Ressourcen-Zugriff verwalten** hat, erhält die eingeschränkte Ansicht: Nach dem Anlegen einer Maschine erhält sie für diese „nicht gefunden“, bis sie eingewiesen ist, und das Löschen einer Maschine, die sie nicht sehen darf, antwortet mit „nicht gefunden“. Geben Sie einer solchen Rolle **Ressourcen bearbeiten** oder weisen Sie ihre Mitglieder in die Maschinen ein, mit denen sie arbeiten.
-
-Eine für jemanden verborgene Maschine antwortet mit `404` (Ressource nicht gefunden), genau wie eine Maschine, die es nicht gibt, und zwar auf jeder Adresse der Maschine: Seite, Status, Nutzung, Einweisungen, Wartung, Abläufe, Formulare und Live-Aktualisierungen. Listen, die Liste der Maschinen in Benutzung, Ressourcengruppen, das Dashboard und Live-Aktualisierungen lassen sie aus, und Seitenzahlen zählen nur die Maschinen, die man sehen darf. Ressourcengruppen erscheinen nur, wenn sie eine sichtbare Maschine enthalten oder man die Gruppe einweist oder wartet oder in sie eingewiesen ist. Dasselbe gilt für die mit Attractap-Lesern verknüpften Maschinen in der Leserliste, die Maschinenlisten von Companion-Geräten und Verweise auf Maschinen in Nachrichten. Eine Kontaktanfrage an die aktuelle Person an einer verborgenen Maschine wird beantwortet, als gäbe es die Maschine nicht.
-
-Die Sichtbarkeit der Nutzung (unten) gilt zusätzlich: Eine Maschine, die man nicht sehen darf, erscheint nie in der Liste der Maschinen in Benutzung oder in Live-Aktualisierungen, egal wie die Einstellung zur Nutzung lautet.
-
-Auch die offiziellen Plugins befolgen die Einstellung. Eine Maschine, die nur in verborgenen Ressourcengruppen liegt, bleibt in Plugins wie bisher zusätzlich verborgen.
-
-- **Reservierungen:** Verfügbarkeit, neue Buchungen, die Reservierungseinstellungen einer Maschine, der Kalender und die Genehmigungen der Verwaltenden und Kalender-Feeds lassen eine verborgene Maschine aus oder antworten mit „nicht gefunden“. Wer die Reservierungen einer Maschine verwalten darf, sieht sie allein dadurch noch nicht. **Eigene Buchungen** auf einer Maschine, die verborgen wurde, bleiben erhalten: Sie stehen weiter im Kalender unter **Reservierungen** mit dem Maschinennamen, lassen sich öffnen, stornieren, bestätigen oder vorzeitig beenden, und Ihre Kalender-Feeds enthalten sie weiter, solange deren Auswahl die Maschine noch umfasst.
-- **Statuswände:** Wer eine Wand einrichtet, kann nur Maschinen und Ressourcengruppen wählen, die er sehen darf, und **alle Ressourcen** braucht eine Person, deren Maschinenliste nicht eingeschränkt ist. Eine gewählte Gruppe zeigt alle ihre Maschinen, auch solche, die diese Person nicht sehen darf, und **alle Ressourcen** zeigt auch Maschinen, die nur in verborgenen Ressourcengruppen liegen.
+- **[Statuswände](plugins/status-wall/overview.md):** Alle mit dem Link sehen, was für die Wand eingerichtet wurde.
+- **[Reservierungen](plugins/reservations/using-reservations.md):** Eigene Buchungen auf einer später verborgenen Maschine bleiben für Sie sichtbar.
+- **Projekte:** Mitglieder sehen die Maschinen, die im Projekt genutzt wurden.
+- **Berichte:** Exporte umfassen alle Maschinen.
+- **Reader-Anzeigen und Benachrichtigungen von Plugins** werden nicht eingeschränkt.
 
 > [!WARNING]
-> Plugins aus anderen Quellen befolgen die Einstellung nur, wenn sie die [Sichtbarkeitsmethoden des Plugin-SDK](plugins/developing-plugins.md#sichtbarkeit-von-maschinen) verwenden. Prüfen Sie sie, bevor Sie sich darauf verlassen, dass diese Einstellung Ihre Geräteliste verbirgt.
-
-> [!NOTE]
-> Diese Stellen zeigen Maschinen bewusst unabhängig von dieser Einstellung:
->
-> - **Links zu Statuswänden:** Der öffentliche Link einer Statuswand zeigt allen, die ihn haben, was für die Wand eingerichtet wurde.
-> - **Plugin-Nachrichten und Reader-Anzeigen:** Was Plugins, auch die offiziellen, auf Attractap-Readern anzeigen oder in Benachrichtigungen und E-Mails senden, schränkt diese Einstellung nicht ein.
-> - **Projekte:** Nutzungsverlauf und Statistiken eines Projekts zeigen dessen Mitgliedern die im Projekt genutzten Maschinen. Das sind Projektdaten, die mit den Mitgliedern des Projekts geteilt werden.
-> - **Berichte:** Der Berichtsexport (`resources.reports.export`, Berichte zu Sitzungen und Betriebsdauer exportieren) umfasst alle Maschinen.
-
-> [!NOTE]
-> Kiosk-Konten und gedruckte QR-Etiketten öffnen Maschinenseiten wie ein normales Konto. Bei **Nur in eine Maschine eingewiesene Personen** braucht ein Kiosk-Konto Einweisungen oder die Berechtigung **Ressourcen bearbeiten** bzw. **Ressourcen-Zugriff verwalten**, und wer ein Etikett einer Maschine scannt, in die er nicht eingewiesen ist, sieht die Seite „nicht gefunden“, es sei denn, die Maschine erlaubt oder erfordert beaufsichtigte Nutzung.
-
-Die Einstellung wird pro API-Instanz bis zu eine Minute zwischengespeichert; bei mehreren Instanzen kann eine Änderung dort eine Minute später greifen.
+> Plugins aus anderen Quellen befolgen diese Einstellung nur, wenn ihre Entwickler das [eingebaut haben](plugins/developing-plugins.md#sichtbarkeit-von-maschinen). Prüfen Sie sie, bevor Sie sich darauf verlassen.
 
 ## Sichtbarkeit der Ressourcennutzung
 
-Unter **Allgemein** legt **Wer die Ressourcennutzung sehen darf** fest, wer sieht, welche Ressourcen in Benutzung sind und von wem. Zum Ändern ist die Berechtigung **Systemeinstellungen verwalten** (`system.settings.manage`) nötig; jede Änderung wird im [Audit-Log](settings/audit-log.md) protokolliert.
+Unter **Allgemein** legt **Wer die Ressourcennutzung sehen darf** fest, wer sieht, welche Maschinen in Benutzung sind und von wem. Das hilft, eine freie Maschine zu finden oder sich abzusprechen, zeigt aber auch, wann jemand arbeitet.
 
-| Option                                         | Wer die Nutzung einer Ressource sieht                                                                                                                                                                                                         |
-| ---------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Alle mit „Ressourcen lesen“** (Standard)     | Alle mit der Berechtigung **Ressourcen lesen** (`resources.read`).                                                                                                                                                                            |
-| **Nur in die Ressource eingewiesene Personen** | Personen, die in die Ressource eingewiesen sind (direkt oder über eine Gruppe), ihre Einweiser und Wartenden sowie alle mit **Ressourcen bearbeiten** (`resources.update`) oder **Ressourcen-Zugriff verwalten** (`resources.access.manage`). |
+| Option                                         | Wer die Nutzung sieht                                                                                                                                                     |
+| ---------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Alle mit „Ressourcen lesen“** (Standard)     | Alle mit der Berechtigung **Ressourcen lesen**                                                                                                                            |
+| **Nur in die Ressource eingewiesene Personen** | Eingewiesene Personen (direkt oder über eine Gruppe), Einweiser und Wartende der Ressource sowie alle mit **Ressourcen bearbeiten** oder **Ressourcen-Zugriff verwalten** |
 
-In beiden Modi gilt:
+Bei der zweiten Option finden alle anderen die Maschine weiter in der Liste, sehen aber nicht, ob sie benutzt wird. Erlaubt die Maschine [beaufsichtigte Nutzung](resources/introductions.md#beaufsichtigungsmodus), sehen sie **Verfügbar** oder **In Benutzung**, ohne Namen.
 
-- Man muss angemeldet sein. Abgemeldete Anfragen erhalten `401` und keine Daten.
-- Die eigene laufende Sitzung sieht man immer, und Live-Aktualisierungen bleiben währenddessen geöffnet und zeigen nur diese Sitzung.
-- Die Namen der Einweiser und Wartenden einer Ressource bleiben für alle mit **Ressourcen lesen** sichtbar, damit noch nicht eingewiesene Personen wissen, wen sie fragen können. E-Mail-Adressen werden nie angezeigt.
+Die eigene Sitzung sehen Sie immer. Die Namen der Einweiser und Wartenden bleiben sichtbar, damit man weiß, wen man fragen kann. E-Mail-Adressen werden nie angezeigt.
 
-Mit **Nur in die Ressource eingewiesene Personen** sehen alle anderen die Ressource weiterhin im Katalog, aber ohne Nutzung: Sie erscheint nicht in der Liste der Ressourcen in Benutzung, Statusabfragen antworten mit `403`, und Live-Aktualisierungen werden abgelehnt. Bei Ressourcen, die [beaufsichtigte Nutzung](resources/introductions.md#beaufsichtigungsmodus) erlauben oder erfordern, sehen sie nur **Verfügbar** oder **In Benutzung**, ohne Namen.
+## Grenzen für Nachrichten und Push-Schlüssel
 
-Die Einstellung liegt in den Systemeinstellungen. Instanzen, die sie nie gesetzt haben, verhalten sich wie **Alle mit „Ressourcen lesen“**; ein Upgrade braucht also keine Migration.
+**Einstellungen → Nachrichten** verhindert, dass jemand andere mit [Nachrichten](end-user/messages.md) überschüttet: Standardmäßig kann eine Person pro Minute 30 Nachrichten senden und 10 neue Unterhaltungen beginnen.
 
-> [!NOTE]
-> Skripte und Plugins, die die Liste der Ressourcen in Benutzung, Einweisungen oder Einweiser ohne Anmeldung lesen, funktionieren nicht mehr. Melden Sie sich stattdessen mit einem [API-Token](developer/api-reference.md) an. Die vollständigen Einweisungs- und Einweiser-Listen sowie die Abfrage, ob eine andere Person einweisen darf, erfordern **Ressourcen bearbeiten**, **Ressourcen-Zugriff verwalten** oder die Rolle Einweiser der Ressource bzw. ihrer Gruppe.
+> [!WARNING]
+> **Schlüssel neu erzeugen** und **Eigene Schlüssel verwenden** auf dieser Seite schalten die Push-Benachrichtigungen für alle aus. Jede Person muss sie dann auf jedem Gerät wieder einschalten. Normalerweise brauchen Sie das nie.
 
-## E-Mail-Einstellungen
+## Version und Updates
 
-Konfigurieren Sie, wie Attraccess E-Mails versendet:
+**Einstellungen → Über** zeigt Ihre Version und ob es eine neuere gibt. So installieren Sie sie: [Aktualisierung](installation/updating.md).
 
-| Einstellung         | Beschreibung                                  |
-| ------------------- | --------------------------------------------- |
-| **SMTP-Host**       | Hostname Ihres E-Mail-Servers                 |
-| **SMTP-Port**       | Portnummer fuer die SMTP-Verbindung           |
-| **SMTP Sicher**     | Ob TLS-Verschluesselung verwendet werden soll |
-| **SMTP-Benutzer**   | Benutzername fuer die Authentifizierung       |
-| **SMTP-Passwort**   | Passwort fuer die Authentifizierung           |
-| **Absenderadresse** | Die "Von"-Adresse fuer ausgehende E-Mails     |
-
-Fuer eine detaillierte Anleitung zur E-Mail-Einrichtung siehe [E-Mail / SMTP](setup/smtp-email.md).
-
-## Weitere Einstellungen
-
-Abhaengig von Ihrer Attraccess-Version und installierten Plugins koennen zusaetzliche Einstellungsbereiche verfuegbar sein:
-
-- **Erscheinungsbild** -- Anpassung des Erscheinungsbilds der Anwendung. Siehe [Erscheinungsbild](setup/branding.md).
-- **E-Mail-Vorlagen** -- Benachrichtigungs-E-Mails anpassen. Siehe [E-Mail-Vorlagen](setup/email-templates.md).
-- **Sicherheit** -- Cookie- und Sitzungseinstellungen. Siehe [Sicherheit](settings/security.md).
-
-## Plugin-Bereiche
-
-Plugins, die Geräte oder eine eigene Verwaltung anbieten, können dieser Seite einen Bereich mit dem Namen des Plugins hinzufügen. Er enthält, was das Plugin als Ganzes betrifft, zum Beispiel der Bereich **Matter** (Netzwerk, Thread, Verbindung zum Sidecar, Batterien, Systemzustand, Software-Updates), **Shelly** (die Firmware aller Geräte), **WAGO** (der Standard-MQTT-Server für neue Controller) und **CESentry** (die mitgelieferte Firmware). Nur Benutzer mit der Berechtigung **Systemkonfiguration verwalten** sehen diese Bereiche. Die Geräte eines Plugins selbst stehen auf den [Geräteseiten](devices/overview.md#die-seite-eines-geräts), nicht hier.
+![Der Bereich Über mit Version, Update-Status und Systemübersicht](../../_media/app/de/settings-about.webp)
 
 ## Siehe auch
 
-- [Umgebungsvariablen](installation/environment-variables.md) -- Alle Konfigurationsoptionen
-- [Ersteinrichtung](setup/first-time-setup.md) -- Erstmalige Konfiguration
-- [E-Mail / SMTP](setup/smtp-email.md) -- E-Mail-Server einrichten
-- [Erscheinungsbild](setup/branding.md) -- Erscheinungsbild anpassen
-- [Sicherheit](settings/security.md) -- Cookie- und Sitzungssicherheit
+- [Sicherheit](settings/security.md)
+- [Audit-Protokoll](settings/audit-log.md)
+- [Systemwarnungen](settings/system-alerts.md)
+- [Erscheinungsbild](setup/branding.md)
+- [Umgebungsvariablen](installation/environment-variables.md): Einstellungen, die auf dem Server gemacht werden

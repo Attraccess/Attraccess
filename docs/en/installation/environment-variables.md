@@ -1,204 +1,246 @@
 # Environment Variables
 
-<!-- llms-description: Reference of all environment variables that configure Attraccess: required settings, application, logging, database, backup, storage, TLS, license server and telemetry. -->
+<!-- llms-description: Reference of all environment variables of Attraccess: required values, addresses, database, storage, logs, sessions, plugins, license server, backups, Coolify and balena. -->
 
-All configuration options for Attraccess that can be set via environment variables.
+Environment variables are the settings Attraccess reads **when it starts**. You need them for the technical side of the server. Everything else, for example the email server, languages and licenses, you set in the app under [Settings](settings/overview.md).
+
+```mermaid
+flowchart LR
+  accTitle: How a changed variable takes effect
+  A[Change the value] --> B[Start again] --> C[Attraccess uses it]
+```
+
+| Installation   | Where to enter them                                                           | How to apply them         |
+| -------------- | ----------------------------------------------------------------------------- | ------------------------- |
+| Docker Compose | File `.env` next to `docker-compose.yml`                                      | `docker compose up -d`    |
+| Portainer      | **Environment variables** of the stack and under `environment:` in the editor | **Update the stack**      |
+| Coolify        | **Environment Variables** of the service                                      | Redeploy                  |
+| balena         | Device variables in balenaCloud                                               | balena restarts by itself |
+
+If a value is not valid, Attraccess does not start and says in its log which one.
 
 ## Required Settings
 
-| Variable              | Description                                                                                                                                                  |
-| --------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `AUTH_SESSION_SECRET` | Secret key for encrypting session data. It also protects the stored reader-pairing keys, so back it up together with the database. Use a random, long value. |
-| `ATTRACCESS_URL`      | The URL where users access Attraccess, e.g. `https://attraccess.your-domain.com`                                                                             |
+| Variable              | Description                                                                                                   |
+| --------------------- | ------------------------------------------------------------------------------------------------------------- |
+| `AUTH_SESSION_SECRET` | A long random key, e.g. from `openssl rand -base64 32`. It protects sign-ins, stored passwords and card keys. |
+| `DATABASE_URL`        | The address of the [database](#database), e.g. `postgres://user:password@postgres:5432/attraccess`            |
 
-## Application
+> [!WARNING]
+> Keep `AUTH_SESSION_SECRET` together with your [backups](installation/backup-restore.md) and don't change it. If you have to, [read this first](settings/security.md#change-the-secret).
 
-| Variable                         | Default                  | Description                                                                                                                                                                                                                                                                                                                                    |
-| -------------------------------- | ------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `ATTRACCESS_URL`                 | –                        | Main application URL. It is an [approved website](settings/security.md#approved-websites).                                                                                                                                                                                                                                                     |
-| `ATTRACCESS_PUBLIC_INTERNET_URL` | –                        | Public address, if it differs from `ATTRACCESS_URL`. It is an [approved website](settings/security.md#approved-websites). Payment callbacks (SumUp) use **Public Internet URL** under Settings → Application Settings instead.                                                                                                                 |
-| `ATTRACCESS_FRONTEND_URL`        | –                        | Address of a separately served frontend. It is an [approved website](settings/security.md#approved-websites) and is used for SSO logout returns.                                                                                                                                                                                               |
-| `ATTRACCESS_TRUSTED_ORIGINS`     | –                        | Comma-separated list of additional [approved websites](settings/security.md#approved-websites), as exact origins such as `https://portal.example.com`. No wildcards, no paths. Invalid entries are logged and skipped.                                                                                                                         |
-| `LOG_LEVELS`                     | `error,warn,log`         | Comma-separated log levels: `error`, `warn`, `log`, `debug`, `verbose`                                                                                                                                                                                                                                                                         |
-| `LOG_DESTINATIONS`               | `console`                | Comma-separated registered API log drivers: initially `console`, `file`. Names are trimmed, lowercased and deduplicated.                                                                                                                                                                                                                       |
-| `LOG_FILE_PATH`                  | `<STORAGE_ROOT>/api.log` | Optional override when selecting `file`; defaults to `api.log` at the storage root (`./storage` when `STORAGE_ROOT` is unset). Explicit overrides must be non-blank; ignored otherwise. Relative paths resolve against the API process working directory; absolute paths are accepted.                                                         |
-| `TZ`                             | –                        | The one time zone of the instance, e.g. `Europe/Berlin`: used for all emails, reservations (bookable hours, grid, calendar feeds, texts), reader clocks and the plugin auto-update window. When unset, the server's system time zone; UTC in the Docker image. Emails write dates by the user's date/time formatting locale or email language. |
-| `TRUST_PROXY`                    | –                        | Trusted reverse-proxy hops so auth rate limiting uses the real client IP. `1` = single proxy (nginx/Traefik/Caddy), `2` = CDN + proxy, or a comma-separated list of trusted proxy IPs/CIDRs (or `loopback`, `linklocal`, `uniquelocal`). Unset = trust no proxy.                                                                               |
+## Addresses and Network
 
-> [!NOTE]
-> `TRUST_PROXY` is **off by default**. Behind a reverse proxy, every request otherwise appears to come from the proxy IP, so auth rate limiting throttles all users together instead of the real attacker. Set it to match your proxy chain (usually `1`). Trusting more hops than actually exist lets clients spoof their IP — see [Security](settings/security.md#reverse-proxies-and-the-real-client-ip). Takes effect after a restart.
->
-> It also matters for [reader pairing](attractap/pairing.md): the limits on pairing requests per address use the same client IP. Without `TRUST_PROXY`, all readers behind the proxy share one limit.
->
-> The limits on connections and registrations of [Companion PCs](devices/companion.md) use the same client IP too. Without `TRUST_PROXY`, all PCs behind the proxy share one address and its limits.
+| Variable                         | Default | Description                                                                                                                                                                                                                            |
+| -------------------------------- | ------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `ATTRACCESS_URL`                 | –       | The address of Attraccess. It becomes an [approved website](settings/security.md#approved-websites). Links in emails use the **Application URL** from the settings instead.                                                            |
+| `ATTRACCESS_PUBLIC_INTERNET_URL` | –       | The address from the internet, if it is a different one. Also an approved website. SumUp uses **Public Internet URL** from the settings instead.                                                                                       |
+| `ATTRACCESS_FRONTEND_URL`        | –       | Only if the web pages run on their own server. Also an approved website, and the place people return to after signing out with single sign-on.                                                                                         |
+| `ATTRACCESS_TRUSTED_ORIGINS`     | –       | More [approved websites](settings/security.md#approved-websites), separated by commas, e.g. `https://portal.example.com`. No wildcards, no paths.                                                                                      |
+| `TRUST_PROXY`                    | –       | How many reverse proxies are in front of Attraccess: `1` for one (nginx, Traefik, Caddy), `2` for a CDN and a proxy. Or a list of their addresses. See [reverse proxies](settings/security.md#reverse-proxies-and-the-real-client-ip). |
+| `PORT`                           | `3000`  | The port Attraccess listens on inside the container                                                                                                                                                                                    |
+| `TZ`                             | –       | Your time zone, e.g. `Europe/Berlin`: for emails, reservations, the clocks of the readers and plugin updates. Without it, the image uses UTC.                                                                                          |
+| `MCP_OAUTH_CLIENTS`              | –       | Fixed programs that may connect [AI assistants](developer/mcp.md), as a JSON list. Rarely needed; most programs register themselves.                                                                                                   |
 
-## API application logs
-
-```dotenv
-LOG_LEVELS=error,warn,log
-LOG_DESTINATIONS=console,file
-# Optional override: LOG_FILE_PATH=./custom/api.log
-```
-
-Without destination configuration, existing deployments keep console-only logging. Fresh local setups copy these active destination entries from `.env.example`: `pnpm serve` appends API logs to `api.log` at the storage root in that worktree as well as printing them. Existing `.env` files are never rewritten. Select `LOG_DESTINATIONS=file` for file-only output, or `console` for console-only output. An empty selection, unknown name or invalid selected-driver option stops startup with a configuration error.
-
-All destinations share the existing Nest 11 `LOG_LEVELS` filter. Explicitly listed levels are enabled, as are levels at least as severe as the most severe listed level. For example, `log` enables `log,warn,error,fatal`, but `debug,error` enables only `debug,error,fatal`; a blank `LOG_LEVELS` disables application entries. `fatal` calls follow Nest's filter but `fatal` is not an accepted configuration name. The file driver creates missing parent directories and appends readable UTF-8 without ANSI codes, keeping earlier entries across restarts. Console retains Nest formatting and routing: errors go to stderr, other levels to stdout. Authentication lines remain compatible with fail2ban.
-
-Configuration changes take effect after restarting the API. Buffered startup logs use the same routing. Graceful shutdown (SIGINT/SIGTERM) flushes pending writes and closes destinations; forced termination cannot guarantee a flush. A destination that fails during initialization or operation is disabled for the rest of the process, with one emergency stderr diagnostic. Healthy destinations continue; if all fail, the API continues without application log delivery. Correct the cause and restart to reopen the destination. Before routing can be configured, startup failures retain console diagnostics.
-
-In containers, give the API write access to the file path and mount its directory if logs must survive container replacement. Rotation, retention, remote drivers, per-driver levels and live reconfiguration are not included. Only API application/framework logs are routed: persisted audit records, flow log recordings, frontend, firmware, companion and dev-launcher output retain their own behavior. Generated `storage/` and `log/` files are gitignored. Developers can [register another transport](developer/logging.md).
+> [!WARNING]
+> Behind a reverse proxy, always set `TRUST_PROXY`. Without it, all people, readers and PCs seem to come from the same address and share the limits for sign-ins, [pairing](attractap/pairing.md) and [companions](devices/companion.md). Don't enter more proxies than there are, or visitors can fake their address.
 
 ## Database
 
-Attraccess stores all data in PostgreSQL. There is no other runtime database: SQLite is only read once when an existing 1.x installation is moved, see [Updating](installation/updating.md#moving-from-sqlite-to-postgresql).
+Attraccess stores its data in PostgreSQL. The [Docker Compose file](installation/docker-compose.md) already contains it.
 
-| Variable            | Default    | Description                                                                                                                                                                                                                     |
-| ------------------- | ---------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `DATABASE_URL`      | –          | **Required.** Connection URL of the PostgreSQL database, e.g. `postgres://user:password@postgres:5432/attraccess`. Percent-encode special characters in the password.                                                           |
-| `DATABASE_SSL`      | `off`      | TLS to PostgreSQL: `off`, `require`, `verify-ca` or `verify-full`. `true` and `1` mean `require`; `false` and `0` mean `off`.                                                                                                   |
-| `DATABASE_POOL_MAX` | `10`       | Maximum connections in the pool of one API process, an integer from 1 to 500. Keep it below the `max_connections` of the server divided by the number of API instances.                                                         |
-| `DATABASE_SCHEMA`   | `public`   | PostgreSQL schema that holds the tables and the migrations table. A plain SQL identifier. A schema other than `public` is created on start when it is missing (the database user needs the `CREATE` privilege on the database). |
-| `DATABASE_TYPE`     | `postgres` | Database engine. Only `postgres` is supported. `sqlite` stops the start with a message that links to the [upgrade guide](installation/updating.md); any other value also stops the start.                                       |
+| Variable            | Default    | Description                                                                                                                                         |
+| ------------------- | ---------- | --------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `DATABASE_URL`      | –          | **Required.** Special characters in the password must be percent-encoded, so letters and digits are easiest.                                        |
+| `DATABASE_SSL`      | `off`      | Encryption to the database: `off`, `require`, `verify-ca` or `verify-full`                                                                          |
+| `DATABASE_POOL_MAX` | `10`       | Most connections at the same time, 1 to 500. Must stay below `max_connections` of the server, divided by the number of Attraccess instances.        |
+| `DATABASE_SCHEMA`   | `public`   | The schema for the tables. Another one is created if it is missing; the database user then needs the right `CREATE`.                                |
+| `DATABASE_TYPE`     | `postgres` | Only `postgres` is possible. Coming from SQLite? See [Moving from SQLite to PostgreSQL](installation/updating.md#moving-from-sqlite-to-postgresql). |
 
-A missing or invalid setting stops the start with a clear message that never contains the password. The image does not include PostgreSQL: run it as its own service (all shipped Compose files already contain one, pinned to `postgres:18.7-alpine`). See [Backup & Restore](installation/backup-restore.md) for backing it up.
-
-TLS is configured with `DATABASE_SSL` only. TLS parameters in `DATABASE_URL` (`ssl`, `sslmode`, `sslrootcert`, `sslcert`, `sslkey`, `sslpassword`, `sslcompat`) are refused at start, because they would silently override `DATABASE_SSL`. If the server certificate is signed by a private CA, use `verify-ca` or `verify-full` and point `NODE_EXTRA_CA_CERTS` at the CA file (PEM), e.g. `NODE_EXTRA_CA_CERTS=/certs/db-ca.pem` with the file mounted into the container. The session parameters `options` and `application_name` are refused as well: the API sets its own time zone, lock timeout, search path (see `DATABASE_SCHEMA`) and application name.
+**A database server of your own with encryption:** use only `DATABASE_SSL`. Attraccess refuses TLS options inside `DATABASE_URL` (such as `sslmode`), and also `options` and `application_name`. If the certificate comes from your own CA, mount its file into the container and set `NODE_EXTRA_CA_CERTS=/certs/db-ca.pem`.
 
 ### PostgreSQL on balena
 
-The balena stack (`docker-compose.balena.yml`) starts a `postgres` service with the user and database `attraccess`. balena cannot build values from other variables, so the stack reads the database settings from `.env.docker-compose`, which ships with the placeholder password `change-me`. **Replace it before the first start** (or before the upgrade that adds PostgreSQL): the `postgres` image fixes the password when it creates the `postgres-data` volume, and changing the variable later has no effect on an existing volume.
+The stack brings the placeholder password `change-me`. **Replace it before the first start**: later, changing the variable has no effect on an existing database.
 
-Set **both** as balena device variables, with the same password (they override `.env.docker-compose`):
+Set both as device variables, with the same password:
 
-| Variable            | Value                                                                                                    |
-| ------------------- | -------------------------------------------------------------------------------------------------------- |
-| `POSTGRES_PASSWORD` | A random password, letters and digits only (e.g. `openssl rand -hex 24`).                                |
-| `DATABASE_URL`      | `postgres://attraccess:<the same password>@postgres:5432/attraccess`, used by Attraccess and the backup. |
+| Variable            | Value                                                                |
+| ------------------- | -------------------------------------------------------------------- |
+| `POSTGRES_PASSWORD` | Only letters and digits, e.g. from `openssl rand -hex 24`            |
+| `DATABASE_URL`      | `postgres://attraccess:<the same password>@postgres:5432/attraccess` |
 
 To change the password later:
 
-1. Open a shell in the `postgres` container (balenaCloud dashboard terminal, or `balena ssh <device-uuid> postgres`) and set the new password:
+1. Open a terminal of the service `postgres` in balenaCloud (or `balena ssh <device-uuid> postgres`) and run:
 
    ```bash
    psql -U attraccess -d attraccess -c "ALTER USER attraccess WITH PASSWORD '<new password>'"
    ```
 
-2. Set `POSTGRES_PASSWORD` and `DATABASE_URL` to the new password. balena restarts the services with the new values.
-
-See [Adding a Database Backend](developer/adding-a-database-backend.md) for the engine seam.
-
-### Backup sidecar (balena)
-
-The balena stack contains a `backup` service that backs up the database and the volumes with restic. It is configured with the variables below, see [Backup & Restore](installation/backup-restore.md#balena-restic-sidecar).
-
-| Variable                                                         | Default             | Description                                                                                                                                                                                                                                                                                                                                 |
-| ---------------------------------------------------------------- | ------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `BACKUP_REPOSITORY`                                              | –                   | restic repository, e.g. `s3:s3.amazonaws.com/bucket/attraccess`. Required on balena: Attraccess does not start without it, unless `BACKUP_DISABLED=true` is set. Set it as a device variable, not a fleet variable.                                                                                                                         |
-| `BACKUP_PASSWORD`                                                | –                   | Encrypts the repository. Required; without it the backups cannot be read. On balena Attraccess does not start without it, unless `BACKUP_DISABLED=true` is set.                                                                                                                                                                             |
-| `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY`, `B2_*`, …          | –                   | Credentials of the backup target, passed to restic unchanged.                                                                                                                                                                                                                                                                               |
-| `BACKUP_SCHEDULE`                                                | `0 3 * * *`         | Cron expression (5 fields); by default every night at 03:00. The start checks it: an invalid expression (wrong number of fields, values out of range) keeps Attraccess from starting.                                                                                                                                                       |
-| `BACKUP_KEEP_DAILY`, `BACKUP_KEEP_WEEKLY`, `BACKUP_KEEP_MONTHLY` | `7`, `4`, `6`       | How many daily, weekly and monthly snapshots are kept.                                                                                                                                                                                                                                                                                      |
-| `BACKUP_HOST`                                                    | `attraccess`        | Name of this installation in the repository. Use one repository per installation; only when devices share one, give each its own `BACKUP_HOST`.                                                                                                                                                                                             |
-| `BACKUP_DISABLED`                                                | –                   | `true` switches backups off on purpose: Attraccess starts without them and logs a warning.                                                                                                                                                                                                                                                  |
-| `BACKUP_MAX_AGE_HOURS`                                           | `30`                | The `BackupTooOld` alert fires when the last successful backup is older than this (before the first success: counted from the start of the sidecar). The start checks it: if set, it must be a whole number of hours above 0, or Attraccess does not start.                                                                                 |
-| `BACKUP_CONNECT_TIMEOUT_SECONDS`                                 | `120`               | How long a run waits for the backup target before it fails (restic alone retries for about 15 minutes). The start checks it: if set, it must be a whole number above 0, or Attraccess does not start.                                                                                                                                       |
-| `BACKUP_DATABASE_URL`                                            | `DATABASE_URL`      | Database to dump and restore, when it differs from `DATABASE_URL` (other credentials, or libpq TLS parameters such as `?sslmode=require`, which `DATABASE_URL` must not contain). The start checks the scheme of the URL in use (this one, else `DATABASE_URL`): it must be `postgres://` or `postgresql://`, or Attraccess does not start. |
-| `BACKUP_PG_WAIT_SECONDS`                                         | `120`               | How long a run waits for PostgreSQL before it fails.                                                                                                                                                                                                                                                                                        |
-| `BACKUP_FORCE`                                                   | –                   | `true` makes every restore replace a non-empty database, like `restore --force`.                                                                                                                                                                                                                                                            |
-| `BACKUP_STATE_DIR`                                               | `/var/lib/backup`   | Working directory of the sidecar (the `backup-state` volume): the dump during a run, the restic cache, the lock and the values behind the backup metrics.                                                                                                                                                                                   |
-| `BACKUP_DATA_DIR`                                                | `/external-storage` | Directory below which the volumes to back up are mounted.                                                                                                                                                                                                                                                                                   |
+2. Set `POSTGRES_PASSWORD` and `DATABASE_URL` to the new password.
 
 ## Storage
 
-| Variable              | Default        | Description                                    |
-| --------------------- | -------------- | ---------------------------------------------- |
-| `STORAGE_ROOT`        | `/app/storage` | Base directory for all persistent data         |
-| `MAX_FILE_SIZE_BYTES` | `10485760`     | Maximum file size for uploads (default: 10 MB) |
-| `CACHE_MAX_AGE_DAYS`  | `7`            | How long images stay in cache (days)           |
+| Variable              | Default        | Description                                                              |
+| --------------------- | -------------- | ------------------------------------------------------------------------ |
+| `STORAGE_ROOT`        | `/app/storage` | Folder for pictures, documents and plugins. Without Docker: `./storage`. |
+| `MAX_FILE_SIZE_BYTES` | `10485760`     | Largest file people can upload, in bytes (10 MB)                         |
+| `CACHE_MAX_AGE_DAYS`  | `7`            | How many days resized pictures are kept                                  |
 
-## License server and telemetry
+## API application logs
 
-| Variable                 | Default                          | Description                                                                                                                                                               |
-| ------------------------ | -------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `LICENSE_SERVER_ENABLED` | `true`                           | `false` turns off registration, license sync and telemetry: no request is made to the license server. See [License server and telemetry](installation/license-server.md). |
-| `TELEMETRY_ENABLED`      | `true`                           | `false` sends no daily telemetry report; the license sync keeps working.                                                                                                  |
-| `LICENSE_SERVER_URL`     | `https://license.attraccess.com` | Address of the license server.                                                                                                                                            |
+| Variable           | Default                  | Description                                                                                                                 |
+| ------------------ | ------------------------ | --------------------------------------------------------------------------------------------------------------------------- |
+| `LOG_LEVELS`       | `error,warn,log`         | What is written: `error`, `warn`, `log`, `debug`, `verbose`, separated by commas. Add `debug` while you look for a problem. |
+| `LOG_DESTINATIONS` | `console`                | Where it is written: `console`, `file` or `console,file`                                                                    |
+| `LOG_FILE_PATH`    | `<STORAGE_ROOT>/api.log` | The file, if `file` is chosen                                                                                               |
 
-## License key and email
+You read the console with `docker compose logs -f attraccess`. A log file grows without end; delete or rotate it yourself. If you choose another path, mount its folder, or the file is gone with the next update. How it works inside: [API log destinations](developer/logging.md).
 
-The license key and the email (SMTP) server are not environment variables. Enter them in the [setup wizard](setup/first-time-setup.md) or under **Settings**; see [Email / SMTP Configuration](setup/smtp-email.md).
+## Sessions and Several Instances
 
-## SSL / TLS
+| Variable                   | Default             | Description                                                                                                                                                                              |
+| -------------------------- | ------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `SESSION_COOKIE_MAX_AGE`   | `604800000`         | How long people stay signed in, in milliseconds (7 days)                                                                                                                                 |
+| `VALKEY_URL`               | –                   | Address of a Valkey or Redis server for sessions, e.g. `redis://valkey:6379` (`rediss://` with encryption). Without it, sessions are in the database. Coolify and balena set it for you. |
+| `ATTRACCESS_INSTANCE_NAME` | `<hostname>:<PORT>` | Name of this instance, only used with `VALKEY_URL`. Every instance needs its own, and it must stay the same after a restart. No `\|` in it.                                              |
 
-| Variable                                | Default | Description                            |
-| --------------------------------------- | ------- | -------------------------------------- |
-| `SSL_GENERATE_SELF_SIGNED_CERTIFICATES` | `false` | Auto-generate self-signed certificates |
-| `SSL_KEY_FILE`                          | –       | Path to SSL private key file           |
-| `SSL_CERT_FILE`                         | –       | Path to SSL certificate file           |
+Most installations run Attraccess once and need none of this. If you run **several instances** behind a load balancer:
 
-> [!TIP]
-> For most setups, we recommend a [reverse proxy](installation/ssl-setup.md) for SSL instead of the built-in SSL support.
-
-## Session
-
-| Variable                   | Default             | Description                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    |
-| -------------------------- | ------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `AUTH_SESSION_SECRET`      | –                   | **Required.** Secret key for session encryption                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                |
-| `SESSION_COOKIE_MAX_AGE`   | `604800000`         | Maximum session duration in milliseconds (default: 7 days)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     |
-| `VALKEY_URL`               | –                   | Connection URL for a Valkey/Redis-compatible session store (e.g. `redis://valkey:6379`). When set, sessions are stored in Valkey with native TTL instead of PostgreSQL. **Required when more than one API instance runs**: Valkey then also coordinates the instances (mass introductions, supervision requests, reader routing). Falls back to PostgreSQL and a single instance when unset. Accepts any `ioredis`-compatible URL to a standalone server or one behind Sentinel, including `rediss://` (TLS) and ElastiCache; a sharded Redis/Valkey Cluster is not supported. |
-| `ATTRACCESS_INSTANCE_NAME` | `<hostname>:<PORT>` | Name of this API instance in the Valkey locks and heartbeats of machine starts and stops. Only used with `VALKEY_URL`. Must be unique among instances running at the same time and stay the same across restarts of the same instance; must not contain `\|`. See [Active Sessions on Shared Machines](flows/payloads-variables-templates.md#active-sessions-on-shared-machines).                                                                                                                                                                                              |
+- All of them need `VALKEY_URL` with the same server. Use a single Valkey server or one with Sentinel, not a cluster.
+- Keep Valkey in a private network and give it a password. It carries commands to the readers.
+- Restart all instances together when you update.
 
 > [!NOTE]
-> The bundled Docker Compose variants (Balena, Coolify) include a `valkey/valkey:9-alpine` sidecar and set `VALKEY_URL` automatically. For external deployments, point `VALKEY_URL` at your own Valkey/Redis instance.
+> With `VALKEY_URL` set, nobody can sign in while Valkey is down (error `503`). Public pages keep working. Everything continues by itself as soon as Valkey is back.
 
-> [!NOTE]
-> When `VALKEY_URL` is set, the API still starts when Valkey cannot be reached (for example while the Valkey container is still starting). It logs a warning, and a `Valkey connection error` line for each reconnect attempt, until Valkey is reachable. Sessions are not moved to PostgreSQL: until Valkey is back, sign-in, requests from signed-in users and API token requests are answered with `503 Service Unavailable`, while public pages keep working. Once Valkey is reachable again, signing in works again, and authorization cache invalidation and the locking of machine starts and stops across API instances resume on their own, without restarting the API.
+## Passwords
 
-> [!NOTE]
-> Several API instances behind a load balancer need `VALKEY_URL`, all pointing at the same Valkey. Each instance then announces itself with a heartbeat (it counts as gone 15 s after its last one) and shares through Valkey: which instance holds which Attractap reader's websocket, which flow owns a reader's screen, running mass introductions, started on the web or at a reader (participants, join claims, wrong-code limits), pending supervision requests, and the live updates of both. Reader commands (arming a mass introduction, supervision, card enrollment or reset, resource list, UI, time zone and language pushes, disconnects, plugin BLE, pairing) reach the instance that holds the reader. While Valkey is unreachable, actions that need this shared state (starting, joining, approving or cancelling, arming a reader, pairing) answer `503 Service Unavailable`; there is no fallback to per-process state. A Valkey that stops answering counts as unreachable after 5 s, so requests answer `503` instead of hanging. A tap at a reader that needs no shared state keeps working, and everything recovers once Valkey is back. Restart all instances together when upgrading from an earlier version: older instances keep this state in their own process and do not share it. The coordination uses Lua scripts on several keys, so it needs a standalone Valkey (or one behind Sentinel), not a sharded cluster. The cluster messages carry reader commands and pairing approvals: keep Valkey on a private network with a password (and TLS where the network is shared).
+Attraccess can check new passwords against [known data leaks](settings/security.md). Only a part of the password's fingerprint leaves your server.
+
+| Variable          | Default                                 | Description                                   |
+| ----------------- | --------------------------------------- | --------------------------------------------- |
+| `HIBP_BASE_URL`   | `https://api.pwnedpasswords.com/range/` | The service that is asked, or your own mirror |
+| `HIBP_TIMEOUT_MS` | `2000`                                  | How long to wait for the answer               |
 
 ## Plugins
 
-| Variable                    | Default                | Description                                |
-| --------------------------- | ---------------------- | ------------------------------------------ |
-| `PLUGIN_DIR`                | `/app/storage/plugins` | Directory for plugins                      |
-| `DISABLE_PLUGINS`           | `false`                | Disable the plugin system                  |
-| `RESTART_BY_EXIT`           | `false`                | Automatically restart on crash             |
-| `ATTRACCESS_PLUGIN_CHANNEL` | `latest`               | Plugin release channel: `latest` or `next` |
+| Variable                      | Default                  | Description                                                                                                                                                  |
+| ----------------------------- | ------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `PLUGIN_DIR`                  | `<STORAGE_ROOT>/plugins` | Folder for the installed plugins                                                                                                                             |
+| `DISABLE_PLUGINS`             | off                      | Any value starts Attraccess without plugins, for example to find a broken one                                                                                |
+| `RESTART_BY_EXIT`             | off                      | Any value: after a plugin or license change, Attraccess stops, and Docker or systemd must start it again. Otherwise Attraccess restarts itself.              |
+| `ATTRACCESS_PLUGIN_CHANNEL`   | `latest`                 | `latest` for released plugins, `next` for nightly builds. Nightly images use `next`. See [release channels](plugins/installing-plugins.md#release-channels). |
+| `READER_UI_HOOK_TIMEOUT_MS`   | `1500`                   | How long a reader waits for a plugin before it goes on, in milliseconds. At most 3,000.                                                                      |
+| `READER_UI_BREAKER_THRESHOLD` | `5`                      | After this many failures in a row, a plugin is no longer asked for its reader screens for a while                                                            |
 
-`ATTRACCESS_PLUGIN_CHANNEL` is the npm dist-tag the marketplace and plugin installs use by default: `latest` (released plugin versions) or `next` (nightly builds). Official release images use `latest`; the nightly images (`nightly-<sha>`, `nightly-latest`) set `next`, so a nightly host installs the nightly plugin builds and offers newer ones. The channel does not turn [automatic updates](plugins/installing-plugins.md#automatic-updates) on. Set the variable to override the image default; any other value stops the API at startup with a configuration error. See [Installing Plugins](plugins/installing-plugins.md#release-channels).
+> [!WARNING]
+> For `DISABLE_PLUGINS`, `RESTART_BY_EXIT` and `SSL_GENERATE_SELF_SIGNED_CERTIFICATES`, **every** value means "on", even `false`. To switch one off, remove the line.
+
+## License Server and Telemetry
+
+| Variable                 | Default                          | Description                                                                          |
+| ------------------------ | -------------------------------- | ------------------------------------------------------------------------------------ |
+| `LICENSE_SERVER_ENABLED` | `true`                           | `false`: no contact with the [license server](installation/license-server.md) at all |
+| `TELEMETRY_ENABLED`      | `true`                           | `false`: no daily report. Licenses still arrive.                                     |
+| `LICENSE_SERVER_URL`     | `https://license.attraccess.com` | Address of the license server                                                        |
+
+## SSL / TLS
+
+| Variable                                | Default | Description                                                                                                                             |
+| --------------------------------------- | ------- | --------------------------------------------------------------------------------------------------------------------------------------- |
+| `SSL_GENERATE_SELF_SIGNED_CERTIFICATES` | off     | Any value: Attraccess uses a certificate it made itself. [Only for tests](installation/ssl-setup.md#option-2-self-signed-certificates). |
+| `SSL_KEY_FILE`, `SSL_CERT_FILE`         | –       | Have no effect. Use a [reverse proxy](installation/ssl-setup.md) for your own certificate.                                              |
 
 ## Matter sidecar
 
-Used by the [Matter plugin](plugins/matter/overview.md) only. When `MATTER_SIDECAR_URL` and a token are set, the plugin connects with them and its Infrastructure page shows the connection read-only. Restart Attraccess after changing them.
+Only for the [Matter plugin](plugins/matter/overview.md). How to set it up: [Docker Compose](installation/docker-compose.md#matter-sidecar) and the [operator guide](plugins/matter/operator.md#provided-by-the-deployment). With Coolify there is nothing to set.
 
-| Variable                         | Default                                    | Description                                                                                   |
-| -------------------------------- | ------------------------------------------ | --------------------------------------------------------------------------------------------- |
-| `MATTER_SIDECAR_URL`             | –                                          | Sidecar URL, for example `https://host.docker.internal:8581`                                  |
-| `MATTER_SIDECAR_AUTH_TOKEN`      | –                                          | Service token shared with the sidecar (`openssl rand -base64 48`)                             |
-| `MATTER_SIDECAR_AUTH_TOKEN_FILE` | –                                          | File with the token, instead of `MATTER_SIDECAR_AUTH_TOKEN`                                   |
-| `MATTER_SIDECAR_CA_FILE`         | –                                          | PEM CA of the sidecar's own certificate files; without it the CA is derived from the token    |
-| `MATTER_SIDECAR_PORT`            | `8581`                                     | The sidecar's port; the Compose and Coolify manifests also build `MATTER_SIDECAR_URL` from it |
-| `MATTER_SIDECAR_IMAGE`           | `ghcr.io/attraccess/matter-sidecar:latest` | Sidecar image in the Compose and Coolify manifests; `:next` with a nightly Attraccess image   |
+| Variable                         | Default                                    | Description                                                                                 |
+| -------------------------------- | ------------------------------------------ | ------------------------------------------------------------------------------------------- |
+| `MATTER_SIDECAR_AUTH_TOKEN`      | –                                          | The shared token, from `openssl rand -base64 48`. On balena, set it for all services.       |
+| `MATTER_SIDECAR_AUTH_TOKEN_FILE` | –                                          | A file with the token instead                                                               |
+| `MATTER_SIDECAR_URL`             | –                                          | Address of the sidecar, e.g. `https://host.docker.internal:8581`. The shipped files set it. |
+| `MATTER_SIDECAR_PORT`            | `8581`                                     | Port of the sidecar. On balena, change `MATTER_SIDECAR_URL` too.                            |
+| `MATTER_SIDECAR_CA_FILE`         | –                                          | CA file (PEM), only if the sidecar has a certificate of your own                            |
+| `MATTER_SIDECAR_IMAGE`           | `ghcr.io/attraccess/matter-sidecar:latest` | Image of the sidecar; `:next` with a nightly Attraccess                                     |
 
-- **Docker Compose:** set `MATTER_SIDECAR_AUTH_TOKEN` in `.env`; the [compose examples](installation/docker-compose.md#matter-sidecar) pass it to both services.
-- **Coolify:** `coolify.docker-compose.yml` generates the token (`SERVICE_PASSWORD_64_MATTERSIDECAR`) and passes it to both services. Nothing to set.
-- **balena:** add `MATTER_SIDECAR_AUTH_TOKEN` as a device or fleet variable. `docker-compose.balena.yml` builds the sidecar from source and already sets the URL; to use another port, set `MATTER_SIDECAR_PORT` and `MATTER_SIDECAR_URL` as device variables.
+## Monitoring
 
-The sidecar runs on the host network (Linux only). Allow TCP 8581 from the Docker bridge networks, because Attraccess reaches it through the host gateway (for example `ufw allow in from 172.16.0.0/12 to any port 8581 proto tcp`), and block it from the internet and other untrusted networks; a default-deny firewall without that rule shows **Degraded** – **Unavailable**. See the [Matter operator guide](plugins/matter/operator.md#provided-by-the-deployment).
+For [Prometheus and Grafana](monitoring/prometheus-grafana.md).
+
+| Variable                                       | Default          | Description                                                                                            |
+| ---------------------------------------------- | ---------------- | ------------------------------------------------------------------------------------------------------ |
+| `PROMETHEUS_METRICS_API_KEY`                   | –                | The key from **Settings → Monitoring**                                                                 |
+| `PUSHOVER_API_TOKEN`, `PUSHOVER_USER_KEY`      | –                | Both set: Grafana sends alerts to your phone                                                           |
+| `GRAFANA_ADMIN_USER`, `GRAFANA_ADMIN_PASSWORD` | `admin`, `admin` | First sign-in to Grafana (Coolify). On balena: `GF_SECURITY_ADMIN_USER`, `GF_SECURITY_ADMIN_PASSWORD`. |
+| `PROMETHEUS_RETENTION`                         | `30d`            | How long the numbers are kept (Coolify)                                                                |
+
+## Backup sidecar (balena)
+
+What they do and how to set them up: [Backup & Restore](installation/backup-restore.md#balena-restic-sidecar). **Without the first two, Attraccess does not start on balena**, unless `BACKUP_DISABLED=true` is set. An invalid schedule, number or database address also stops the start.
+
+| Variable                                                         | Default                  | Description                                                                                                     |
+| ---------------------------------------------------------------- | ------------------------ | --------------------------------------------------------------------------------------------------------------- |
+| `BACKUP_REPOSITORY`                                              | –                        | Where the backups go, e.g. `s3:s3.amazonaws.com/bucket/attraccess`. Set it per device, not for the whole fleet. |
+| `BACKUP_PASSWORD`                                                | –                        | Encrypts the backups. Without it nobody can read them.                                                          |
+| `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY`, `B2_*`, …          | –                        | Sign-in to the backup target, passed on to restic                                                               |
+| `BACKUP_SCHEDULE`                                                | `0 3 * * *`              | When backups run, as a cron expression with 5 fields: every night at 3:00                                       |
+| `BACKUP_KEEP_DAILY`, `BACKUP_KEEP_WEEKLY`, `BACKUP_KEEP_MONTHLY` | `7`, `4`, `6`            | How many daily, weekly and monthly backups are kept                                                             |
+| `BACKUP_HOST`                                                    | `attraccess`             | Name of this device in the repository. Only needed if several devices share one.                                |
+| `BACKUP_DISABLED`                                                | –                        | `true`: no backups, on purpose                                                                                  |
+| `BACKUP_MAX_AGE_HOURS`                                           | `30`                     | The alert `BackupTooOld` comes when the last good backup is older                                               |
+| `BACKUP_CONNECT_TIMEOUT_SECONDS`                                 | `120`                    | How long to wait for the backup target                                                                          |
+| `BACKUP_PG_WAIT_SECONDS`                                         | `120`                    | How long to wait for the database                                                                               |
+| `BACKUP_DATABASE_URL`                                            | `DATABASE_URL`           | Another address or user for the backup. TLS options such as `?sslmode=require` are allowed here.                |
+| `BACKUP_FORCE`                                                   | –                        | `true`: every restore replaces a database that already has content, like `--force`                              |
+| `BACKUP_STATE_DIR`                                               | `/var/lib/backup`        | Working folder                                                                                                  |
+| `BACKUP_STATUS_DIR`                                              | `/var/lib/backup-status` | Folder for the result that the alerts read                                                                      |
+| `BACKUP_DATA_DIR`                                                | `/external-storage`      | Folder with the volumes to back up                                                                              |
+
+## Coolify
+
+For [`coolify.docker-compose.yml`](installation/overview.md#coolify), besides the ones above.
+
+| Variable                | Default                        | Description                                                                                          |
+| ----------------------- | ------------------------------ | ---------------------------------------------------------------------------------------------------- |
+| `ATTRACCESS_IMAGE`      | `attraccess/attraccess:latest` | The image, for example to [stay on one version](installation/updating.md#pinning-a-specific-version) |
+| `RABBITMQ_MQTT_PORT`    | `1883`                         | Port of the MQTT server                                                                              |
+| `RABBITMQ_MQTT_WS_PORT` | `15675`                        | Port for MQTT over WebSocket                                                                         |
+| `RABBITMQ_AMQP_PORT`    | `5672`                         | Port for AMQP                                                                                        |
+
+Only `TZ`, `LOG_LEVELS`, `ATTRACCESS_PUBLIC_INTERNET_URL`, `LICENSE_SERVER_ENABLED` and `TELEMETRY_ENABLED` are passed on to Attraccess by themselves. For any other variable on this page, add a line under `environment:` of the service `attraccess`.
+
+## balena
+
+| Variable                                                      | Default              | Description                                                                                                                                    |
+| ------------------------------------------------------------- | -------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------- |
+| `MY_BALENA_API_TOKEN`                                         | –                    | Lets you [restart or shut down the device](installation/overview.md#restart-or-shut-down-the-device) in Attraccess                             |
+| `CONFIG_UI_PASSWORD`                                          | –                    | Password of the page for DNS and Prometheus settings on port 5380 of the device, at least 12 characters. Without it, that page does not start. |
+| `CONFIG_UI_USERNAME`                                          | `admin`              | User name of that page                                                                                                                         |
+| `CONFIG_UI_ALLOW_WEAK_PASSWORD`                               | –                    | `true` allows a shorter password. Not recommended.                                                                                             |
+| `DNS_SERVER_ENABLED`                                          | `false`              | `true`: the device answers DNS requests in your network                                                                                        |
+| `DNS_UPSTREAM_1`, `DNS_UPSTREAM_2`                            | `1.1.1.1`, `8.8.8.8` | Where it asks for all other names                                                                                                              |
+| `DNS_LOCAL_DOMAIN`                                            | –                    | Domain of your local network                                                                                                                   |
+| `DNS_LISTEN_ADDRESS`                                          | –                    | Address of the device on which it answers                                                                                                      |
+| `DNS_LOG_QUERIES`                                             | `false`              | `true` writes every request to the log                                                                                                         |
+| `HETZNER_DNS_UPDATER_ENABLED`                                 | –                    | `true`: keeps a DNS entry at Hetzner pointed at the local address of the device                                                                |
+| `HETZNER_API_TOKEN`, `HETZNER_ZONE_ID`, `HETZNER_RECORD_NAME` | –                    | Access, zone and name of that entry                                                                                                            |
+| `HETZNER_TTL`                                                 | `60`                 | How long others may remember the entry, in seconds                                                                                             |
+| `HETZNER_FORCE_IP`                                            | –                    | A fixed address instead of the one found                                                                                                       |
 
 ## Static Files
 
-| Variable                    | Default                   | Description            |
-| --------------------------- | ------------------------- | ---------------------- |
-| `STATIC_FRONTEND_FILE_PATH` | `/app/dist/apps/frontend` | Path to frontend build |
-| `STATIC_DOCS_FILE_PATH`     | `/app/docs`               | Path to documentation  |
+Only needed if you run Attraccess without Docker.
 
-> [!NOTE]
-> These variables do not normally need to be changed. They are only relevant if you run Attraccess without Docker.
+| Variable                    | Default in the image      | Description                     |
+| --------------------------- | ------------------------- | ------------------------------- |
+| `STATIC_FRONTEND_FILE_PATH` | `/app/dist/apps/frontend` | Folder with the built web pages |
+| `STATIC_DOCS_FILE_PATH`     | `/app/docs`               | Folder with this documentation  |
 
 ## See Also
 
-- [Docker Compose Installation](installation/docker-compose.md)
-- [SSL Setup](installation/ssl-setup.md)
+- [Installation with Docker Compose](installation/docker-compose.md)
+- [Settings in the app](settings/overview.md)
 - [Security](settings/security.md)

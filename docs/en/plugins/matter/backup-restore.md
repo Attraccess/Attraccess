@@ -1,49 +1,44 @@
 # Matter: Backup and Restore
 
-<!-- llms-description: Backing up and restoring Matter: the normal Attraccess database backup contains the whole fabric; the host secret key is required; what happens after restoring an older backup. -->
+<!-- llms-description: Your normal Attraccess backup already contains Matter. Which key you need to restore it, and what to do with devices after restoring an older backup. -->
 
 > [!NOTE]
 > Only available when the **Matter** plugin is installed. See [Installing Plugins](plugins/installing-plugins.md).
 
-Matter has **no backup of its own**. The Matter fabric is stored in the Attraccess PostgreSQL database, so the normal [Attraccess backup](installation/backup-restore.md) (`pg_dump`) covers Matter completely. The sidecar keeps nothing on disk, so there is nothing to back up there.
+You don't need a separate backup for Matter. Everything is in the Attraccess database, so your normal [Attraccess backup](installation/backup-restore.md) contains it. The sidecar stores nothing.
+
+```mermaid
+flowchart LR
+  accTitle: What you need to restore Matter
+  db[Database backup] --> restored[All devices are back]
+  key[The same AUTH_SESSION_SECRET] --> restored
+```
 
 > [!WARNING]
-> The Matter values in the database are encrypted with the host secret key, `AUTH_SESSION_SECRET`. **A backup is only usable with the same key.** If you lose it, or change it, the fabric cannot be read any more, and every device has to be factory-reset and commissioned again. Keep the key, for example with your `.env` file, in a safe place outside the server.
-
-## What is in the database backup
-
-- The Matter fabric with its keys, and everything else matter.js and the sidecar keep (encrypted).
-- The connection settings: sidecar URL, service token (encrypted) and CA certificate.
-- The history bookkeeping.
-- The audit log with the Matter history.
-
-Attraccess has no device names of its own: a device's name is the NodeLabel stored on the device, so restoring a backup does not rename any device. The encrypted matter.js storage only holds a copy of it.
+> **A backup only works together with its `AUTH_SESSION_SECRET`.** If you lose or change this key, every device has to be reset and added again. Keep it in a safe place outside the server, for example with your `.env` file.
 
 ## Restore
 
-1. Restore the database as described in [Backup and Restore](installation/backup-restore.md), with the same `AUTH_SESSION_SECRET`.
-2. Start Attraccess. It connects to the sidecar and attaches the storage. The sidecar needs no data of its own, so a new, empty sidecar works too.
-3. Check **Devices → All devices** (filter **Comes from** = **Matter**) and **Settings → Matter**.
-
-The sidecar advances its message counters and node ID allocator every time the storage is attached. A restored, older database therefore never reuses a counter or node ID.
-
-### After restoring an older backup
-
-A backup is a snapshot in time:
-
-- **Devices that joined later are lost.** They still hold the Attraccess fabric. Factory-reset them and commission them again.
-- **Devices removed later are listed again.** Remove them with **Force remove from fabric** if they do not answer.
-- History entries written after the backup are gone, because the audit log is in the same database.
+1. [Restore the database](installation/backup-restore.md) with the same `AUTH_SESSION_SECRET`.
+2. Start Attraccess and the sidecar. The sidecar can be new and empty.
+3. Open **Settings → Matter → Health** and check that everything is **Healthy**.
+4. Check your devices under **Devices → All devices**.
 
 > [!WARNING]
-> Do not run a restored copy of the database against your devices while the original is still running. Both would use the same fabric.
+> Never run a restored copy next to the original with the same devices. Both would think that they control them.
+
+## If the backup is older
+
+| What happened after the backup | What to do now                                                                                   |
+| ------------------------------ | ------------------------------------------------------------------------------------------------ |
+| You added a device             | It is missing. Reset it to factory settings and [add it again](plugins/matter/commissioning.md). |
+| You removed a device           | It is listed again. [Remove it](plugins/matter/commissioning.md#removing-a-device) once more.    |
+| A device was used              | The history since the backup is gone. The device keeps working.                                  |
 
 ## Moving to a new server
 
-Restore the database and set the same `AUTH_SESSION_SECRET`. Run a sidecar on the same network as the devices. If its address or token changed, enter the new ones under **Settings → Matter → Infrastructure**.
+1. Restore the database on the new server, with the same `AUTH_SESSION_SECRET`.
+2. Run a [sidecar](plugins/matter/operator.md) in the same network as the devices.
+3. If its address or token has changed, enter the new ones under **Settings → Matter → Infrastructure**.
 
-## Backups made by earlier releases
-
-Earlier releases of the Matter plugin made their own encrypted backup files with a recovery key. **Those files cannot be restored any more.** See [Upgrading from an earlier Matter release](plugins/matter/operator.md#upgrading-from-an-earlier-matter-release).
-
-See also: [Attraccess backup and restore](installation/backup-restore.md), the [operator guide](plugins/matter/operator.md) and the [data model](plugins/matter/data-model.md).
+Backup files that the Matter plugin itself made in the past, with a recovery key, can't be restored any more. See [Upgrading from an earlier Matter release](plugins/matter/operator.md#upgrading-from-an-earlier-matter-release).

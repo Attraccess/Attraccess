@@ -1,10 +1,11 @@
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { afterEach, test } from 'node:test';
 
 const require = createRequire(import.meta.url);
 const appPath = require.resolve('../../docs/assets/app.js');
-const GLOBALS = ['window', 'document', 'navigator'];
+const GLOBALS = ['window', 'document', 'navigator', 'MutationObserver'];
 const originalGlobals = Object.fromEntries(
   GLOBALS.map((name) => [name, Object.getOwnPropertyDescriptor(globalThis, name)]),
 );
@@ -41,12 +42,14 @@ function loadApp({
   pages,
   elements = {},
   blocked = false,
+  phone = false,
 } = {}) {
   const storage = { ...stored };
   const calls = { replace: [], replaceState: [], assign: [], pushState: [], timers: [], reloads: 0 };
   const links = [element({ 'data-lang': 'de' }), element({ 'data-lang': 'en' })];
   const switcher = element();
   const toggle = element();
+  const topBarName = element();
   const root = element();
   const location = {
     hash,
@@ -65,6 +68,7 @@ function loadApp({
       replaceState: (state, title, url) => calls.replaceState.push(url),
     },
     setTimeout: (callback, delay) => calls.timers.push({ callback, delay }),
+    matchMedia: () => ({ matches: phone, addEventListener: () => {} }),
   };
   Object.defineProperty(window, 'localStorage', {
     get: () => {
@@ -83,8 +87,8 @@ function loadApp({
       documentElement: root,
       title: 'Built title',
       querySelector: (selector) => elements[selector] ?? null,
-      querySelectorAll: () => links,
-      getElementById: (id) => ({ langSwitcher: switcher, themeToggle: toggle })[id],
+      querySelectorAll: (selector) => (selector.startsWith('.lang-switcher') ? links : (elements[selector] ?? [])),
+      getElementById: (id) => ({ langSwitcher: switcher, themeToggle: toggle, topBarName })[id],
     },
   };
   for (const [name, value] of Object.entries(globals)) {
@@ -94,7 +98,19 @@ function loadApp({
   require(appPath);
   delete require.cache[appPath];
   const runTimers = () => calls.timers.splice(0).forEach((timer) => timer.callback());
-  return { window, location, storage, calls, links, switcher, toggle, root, runTimers, api: window.AttraccessDocs };
+  return {
+    window,
+    location,
+    storage,
+    calls,
+    links,
+    switcher,
+    toggle,
+    topBarName,
+    root,
+    runTimers,
+    api: window.AttraccessDocs,
+  };
 }
 
 test('picks the stored language, else the browser language, and builds the Docsify config', () => {
@@ -187,7 +203,7 @@ test('the language switcher, its highlight and the theme toggle work', () => {
   );
   const plugin = app.window.$docsify.plugins[0];
   let doneEach;
-  plugin({ init: () => {}, afterEach: () => {}, doneEach: (callback) => (doneEach = callback) });
+  plugin({ init: () => {}, mounted: () => {}, afterEach: () => {}, doneEach: (callback) => (doneEach = callback) });
   doneEach();
 
   let prevented = 0;
@@ -214,7 +230,7 @@ test('the language switcher, its highlight and the theme toggle work', () => {
 test('every rendered table gets a scroll container so wide tables scroll instead of being clipped', () => {
   const plugin = loadApp().window.$docsify.plugins[0];
   let afterEach;
-  plugin({ init: () => {}, afterEach: (callback) => (afterEach = callback), doneEach: () => {} });
+  plugin({ init: () => {}, mounted: () => {}, afterEach: (callback) => (afterEach = callback), doneEach: () => {} });
   const table = (body) =>
     `<table>\n<thead><tr><th>A</th></tr></thead>\n<tbody><tr><td>${body}</td></tr></tbody>\n</table>`;
   assert.equal(
@@ -246,6 +262,17 @@ test('a built page takes its language from the URL and lets Docsify route by pat
   assert.equal(loadApp().window.$docsify.routerMode, 'hash');
 });
 
+test('note, tip and warning boxes have titles in the language of the page', () => {
+  const titles = (lang) => {
+    const { note, tip, warning } = loadApp({ stored: { 'attraccess-docs-lang': lang } }).window.$docsify[
+      'flexible-alerts'
+    ];
+    return [note.label, tip.label, warning.label];
+  };
+  assert.deepEqual(titles('de'), ['Hinweis', 'Tipp', 'Achtung']);
+  assert.deepEqual(titles('en'), ['Note', 'Tip', 'Warning']);
+});
+
 test('an anchor on a built page becomes the "?id=" Docsify scrolls to', () => {
   const app = loadApp({ pages: PAGES, pathname: '/en/flows/overview', hash: '#nodes' });
   assert.deepEqual(app.calls.replaceState, ['/en/flows/overview?id=nodes']);
@@ -260,7 +287,12 @@ test('a search term in the URL never reaches Docsify', () => {
   assert.deepEqual(docker.calls.replaceState, ['/docs/#/flows/overview?&id=a']);
   docker.location.hash = `#/home?${attack}`; // changed by another window while the page loads
   let init;
-  docker.window.$docsify.plugins[0]({ init: (callback) => (init = callback), afterEach: () => {}, doneEach: () => {} });
+  docker.window.$docsify.plugins[0]({
+    init: (callback) => (init = callback),
+    mounted: () => {},
+    afterEach: () => {},
+    doneEach: () => {},
+  });
   init();
   assert.equal(docker.calls.replaceState.at(-1), '/docs/#/home?');
   assert.deepEqual(loadApp({ pathname: '/docs/', hash: '#/flows?id=steps=1' }).calls.replaceState, []);
@@ -289,6 +321,7 @@ test('the reader keeps their place when Docsify replaces the built page, once', 
     app.window.scrollTo = ({ top }) => scrolled.push(top);
     app.window.$docsify.plugins[0]({
       init: (callback) => (hooks.init = callback),
+      mounted: () => {},
       afterEach: () => {},
       doneEach: (callback) => (hooks.doneEach = callback),
     });
@@ -351,6 +384,7 @@ test('title and canonical URL stay as built, and follow when Docsify opens anoth
   let doneEach;
   app.window.$docsify.plugins[0]({
     init: () => {},
+    mounted: () => {},
     afterEach: () => {},
     doneEach: (callback) => (doneEach = callback),
   });
@@ -364,4 +398,86 @@ test('title and canonical URL stay as built, and follow when Docsify opens anoth
   app.location.pathname = '/en/';
   doneEach();
   assert.deepEqual([document.title, canonical.attributes.href], ['Built title', 'https://docs.attraccess.com/en/']);
+});
+
+/** Opens the docs with a rendered Docsify menu and returns the parts of the page the menu code touches. */
+function loadMenu({ phone }) {
+  const classes = new Set();
+  const documentListeners = {};
+  let classChanged;
+  const parts = { '.sidebar': element(), 'button.sidebar-toggle': element(), '.content': element() };
+  parts.main = element();
+  parts['.top-bar'] = element();
+  parts['button.sidebar-toggle'].focus = () => (parts.focused = true);
+  const app = loadApp({ phone, elements: parts });
+  document.body = {
+    classList: { contains: (name) => classes.has(name), remove: (name) => classes.delete(name) && classChanged() },
+  };
+  document.addEventListener = (type, listener) => (documentListeners[type] = listener);
+  globalThis.MutationObserver = class {
+    constructor(callback) {
+      classChanged = callback;
+    }
+    observe() {}
+  };
+  app.window.$docsify.plugins[0]({
+    init: () => {},
+    mounted: (callback) => callback(),
+    afterEach: () => {},
+    doneEach: () => {},
+  });
+  const toggleMenu = () => {
+    classes.add('close');
+    classChanged();
+  };
+  // A click bubbles from the menu to the page around it unless the menu stops it.
+  const tapInMenu = (isLink) => {
+    let stopped = false;
+    parts['.sidebar'].listeners.click({
+      target: { closest: () => (isLink ? {} : null) },
+      stopPropagation: () => (stopped = true),
+    });
+    if (!stopped) parts.main.listeners.click({});
+  };
+  return { parts, classes, documentListeners, toggleMenu, tapInMenu };
+}
+
+test('on phones a group title keeps the menu open, and a link, the page and Escape close it', () => {
+  const { parts, classes, documentListeners, toggleMenu, tapInMenu } = loadMenu({ phone: true });
+  const toggle = parts['button.sidebar-toggle'];
+  assert.equal(toggle.attributes['aria-expanded'], 'false');
+  toggleMenu();
+  assert.equal(toggle.attributes['aria-expanded'], 'true');
+  assert.equal(parts['.content'].inert, true);
+  tapInMenu(false);
+  assert.ok(classes.has('close'), 'a group title does not close the menu');
+  tapInMenu(true);
+  assert.ok(!classes.has('close'), 'a link closes the menu');
+  assert.equal(toggle.attributes['aria-expanded'], 'false');
+  assert.equal(parts['.content'].inert, false);
+  toggleMenu();
+  parts.main.listeners.click({});
+  assert.ok(!classes.has('close'), 'a tap next to the menu closes it');
+  toggleMenu();
+  documentListeners.keydown({ key: 'Escape' });
+  assert.ok(!classes.has('close'));
+  assert.ok(parts.focused);
+});
+
+test('on wide screens clicks and Escape leave a hidden menu hidden', () => {
+  const { parts, classes, documentListeners, toggleMenu, tapInMenu } = loadMenu({ phone: false });
+  assert.equal(parts['button.sidebar-toggle'].attributes['aria-expanded'], 'true');
+  toggleMenu();
+  tapInMenu(true);
+  documentListeners.keydown({ key: 'Escape' });
+  assert.ok(classes.has('close'));
+  assert.equal(parts['button.sidebar-toggle'].attributes['aria-expanded'], 'false');
+  assert.equal(parts['.content'].inert, false);
+});
+
+test('headings opened by a link stop below the bar at the top of phones, as high as in the stylesheet', () => {
+  const css = readFileSync(new URL('../../docs/assets/responsive.css', import.meta.url), 'utf8');
+  const height = Number(/--top-bar-height: (\d+)px/.exec(css)[1]);
+  assert.equal(loadApp({ phone: true }).window.$docsify.topMargin, height + 12);
+  assert.equal(loadApp().window.$docsify.topMargin, 0);
 });

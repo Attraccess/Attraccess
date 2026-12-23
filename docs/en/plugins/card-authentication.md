@@ -2,12 +2,44 @@
 
 <!-- llms-description: How backend plugins with CARD_AUTHENTICATION let Attraccess authenticate an NFC card on their own device over a card channel: limits, failure reasons, BLE example. -->
 
-A backend plugin that owns an NFC-capable device (a terminal, a door unit, a machine panel) can let Attraccess
-authenticate a card held to that device. The plugin hands over the card's UID and a **card channel**: a function that
-relays one APDU to the card and returns the card's answer. Attraccess runs the same check as for a tap on an Attractap
-reader over that channel and tells the plugin whose card it is.
+Your plugin has a device of its own that can read cards, for example a terminal, a door unit or a machine panel. Somebody holds a card to it. Whose card is it, and is it genuine? Attraccess answers that for you. Cards enrolled at an Attractap work at your device in the same way, and your plugin never sees a key.
 
-A card enrolled at an Attractap therefore works the same way at the plugin's device, with the same failure meanings.
+```mermaid
+sequenceDiagram
+  accTitle: How a card is checked on a device of a plugin
+  participant C as Card on your device
+  participant P as Your plugin
+  participant A as Attraccess
+  C->>P: UID
+  P->>A: authenticate(uid, device, channel)
+  loop a few times
+    A->>P: exchange(apdu)
+    P->>C: passes it on
+    C-->>P: answer
+    P-->>A: passes it back
+  end
+  A-->>P: card 5 of user 34, or a reason
+```
+
+A message to the card is called an **APDU**. Your part is the **card channel**: a function that passes one APDU to the card and returns the answer, byte for byte.
+
+## In short
+
+1. Add `CARD_AUTHENTICATION` to `permissions` in your manifest.
+2. Write the card channel for your device.
+3. Call `authenticate` when a card arrives.
+
+```ts
+const result = await context.cards.authenticate({
+  uid: '04a1b2c3d4e5f6',
+  device: 'terminal-1',
+  channel: { exchange: (apdu, { signal }) => myTerminal.sendToCard(apdu, signal) },
+});
+if (result.ok) console.log(`This is user ${result.card.userId}`);
+else console.log(`Refused: ${result.reason}`);
+```
+
+`myTerminal` stands for your own code that talks to the device.
 
 ## Trust boundary
 
@@ -221,8 +253,7 @@ The BLE errors your `exchange` rejects with (for example `TIMEOUT` or `DISCONNEC
 
 ## Testing
 
-The API's own tests run plugin card authentication against emulated DESFire EV2/EV3 and NTAG 424 cards, including the
-BLE example above on top of the SDK's BLE fake (`createFakeBleHost`, see
-[Testing with the fake](plugins/ble-transport.md)). In your plugin's tests, stub `context.cards.authenticate` and test
-your channel against a fake device: check that it returns each answer whole, with status bytes, and that it stops when
-`signal` is aborted.
+You need neither a card nor a reader for your tests:
+
+- Replace `context.cards.authenticate` with a stub to test what your plugin does with a result.
+- Test your channel against a fake device: it must return each answer whole, with status bytes, and stop when `signal` is aborted. For Bluetooth use `createFakeBleHost`, see [Testing with the fake](plugins/ble-transport.md#testing-with-the-fake).

@@ -1,36 +1,69 @@
 # Ressourcengruppen
 
-<!-- llms-description: Wie Ressourcengruppen mehrere Ressourcen zusammenfassen, damit Einweisungen auf Gruppenebene verwaltet werden können. -->
+<!-- llms-description: Wie Gruppen ähnliche Ressourcen bündeln, sodass Personen, Einweisungen und Formulare für alle auf einmal gelten. -->
 
-Gruppen ermöglichen es, mehrere Ressourcen zusammenzufassen und Einweisungen auf Gruppenebene zu verwalten.
+Eine Gruppe bündelt Ressourcen, die zusammengehören, zum Beispiel alle 3D-Drucker. Sie weisen eine Person einmal ein, und sie darf jede Maschine der Gruppe nutzen.
 
-## Wozu Gruppen?
+```mermaid
+flowchart LR
+  accTitle: Eine Einweisung für die ganze Gruppe
+  A[Person] -->|eine Einweisung| B[Gruppe: 3D-Drucker]
+  B --> C[Drucker 1]
+  B --> D[Drucker 2]
+  B --> E[Später ergänzter Drucker]
+```
 
-Statt jeden Benutzer einzeln für jede Ressource einzuweisen, können Sie eine Gruppe erstellen und die Einweisung für die gesamte Gruppe erteilen. Beispiel: Alle 3D-Drucker in einer Gruppe "3D-Druck".
+Um Gruppen zu verwalten, benötigen Sie die Berechtigung **Ressourcen bearbeiten**.
+
+## Gruppe erstellen
+
+1. Öffnen Sie eine beliebige Ressource und dann **Einstellungen** → **Gruppen**.
+2. Klicken Sie auf **Neue Gruppe**.
+3. Geben Sie einen **Namen** und bei Bedarf eine Beschreibung ein.
+4. Wenn Einweisungen für diese Gruppe ablaufen sollen, füllen Sie die **Nachschulungspflicht** aus. Sie funktioniert wie unter [Nachschulung](resources/introductions.md#nachschulung) beschrieben.
+5. Klicken Sie auf **Gruppe erstellen**.
+
+> [!NOTE]
+> Legen Sie die Nachschulungspflicht jetzt fest. Auf der Seite der Gruppe können Sie sie später nicht einstellen.
+
+## Ressource zu Gruppe hinzufügen
+
+1. Öffnen Sie die Ressource und dann **Einstellungen** → **Gruppen**.
+2. Klicken Sie in der Zeile der Gruppe auf **Hinzufügen**. **Entfernen** nimmt die Ressource wieder heraus.
+
+Eine Ressource kann zu mehreren Gruppen gehören.
+
+![Die Gruppen einer Ressource: eine Tabelle mit den Schaltflächen Hinzufügen und Entfernen](../../_media/app/de/resources-groups.webp)
+
+Wenn Sie eine Ressource hinzufügen oder entfernen, ändert sich sofort:
+
+- **Zugang:** Personen, die nur über die Gruppe eingewiesen sind, dürfen die Ressource ab jetzt nutzen oder nicht mehr nutzen.
+- **Formulare:** Die [Formulare der Gruppe](forms/overview.md#wo-ein-formular-gilt) gelten ab jetzt für sie oder nicht mehr.
 
 ## Gruppen verwalten
 
-Gruppen werden auf der [Detailseite](resources/resource-details.md) einer Ressource im Bereich **Gruppen** verwaltet. Sie benötigen die Berechtigung **Ressourcen verwalten**.
+Öffnen Sie die Gruppe über das Zahnrad an ihrem Kasten auf der Seite **Ressourcen** oder über **Gruppe öffnen** im Menü **⋮** der Tabelle oben.
 
-<!-- TODO: Screenshot der Gruppenverwaltung einfügen -->
+![Die Seite einer Gruppe mit Name, Sichtbarkeit und Personen](../../_media/app/de/resources-group-page.webp)
 
-### Gruppe erstellen
+- **Details:** Name und Beschreibung. Klicken Sie auf **Änderungen speichern**.
+- **Personen & Berechtigungen:** Weisen Sie Personen für die ganze Gruppe ein oder ernennen Sie Einweiser und Wartende. Das funktioniert wie auf dem [Tab Personen einer Ressource](resources/introductions.md#einweisung-erteilen).
 
-1. Öffnen Sie die Detailseite einer Ressource
-2. Scrollen Sie zum Bereich **Gruppen**
-3. Klicken Sie auf **Neue Gruppe**
-4. Geben Sie einen Namen und optional eine Beschreibung ein
+### Eine Gruppe ausblenden
 
-### Ressource zu Gruppe hinzufügen
+Schalten Sie **Vor Benutzern verbergen, die nicht Teil dieser Gruppe sind** ein, wenn eine Gruppe nicht für alle wichtig ist. Ihr Kasten verschwindet dann von der Seite **Ressourcen** dieser Personen. Eingewiesene, Einweiser und Wartende der Gruppe und Personen mit **Ressourcen bearbeiten** sehen sie weiterhin.
 
-1. Öffnen Sie die Detailseite der Ressource
-2. Im Bereich **Gruppen** setzen Sie das Häkchen neben der gewünschten Gruppe
+> [!NOTE]
+> Das räumt nur die Liste auf. Wer eine Maschine sehen und nutzen darf, bestimmen die [Einweisungen](resources/introductions.md) und die [Sichtbarkeit der Maschinenliste](settings/overview.md#sichtbarkeit-der-maschinenliste).
 
-### Gruppeneinweisungen
+### Eine Gruppe löschen
 
-Wenn ein Benutzer für eine Gruppe eingewiesen wird, hat er automatisch Zugang zu **allen Ressourcen** dieser Gruppe. Siehe [Einweisungen](resources/introductions.md).
+Klicken Sie auf der Seite der Gruppe auf **Gruppe löschen** und bestätigen Sie.
+
+> [!WARNING]
+> Das lässt sich nicht rückgängig machen. Die Ressourcen bleiben, aber Personen, die nur über die Gruppe eingewiesen sind, können sie nicht mehr nutzen. Formulare der Gruppe werden gelöscht, bereits gegebene Antworten bleiben erhalten.
 
 ## Siehe auch
 
-- [Ressourcen](resources/overview.md)
 - [Einweisungen](resources/introductions.md)
+- [Formulare](forms/overview.md)

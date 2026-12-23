@@ -1,81 +1,55 @@
 # Matter: Türschlösser
 
-<!-- llms-description: Matter-Türschlösser in Attraccess: Schlosszustand, Türzustand und Alarme, Verriegeln, Entriegeln und Tür öffnen mit Rückfrage, Schlösser mit PIN, Änderungen außerhalb von Attraccess und der Verlauf. -->
+<!-- llms-description: Türen mit einem Matter-Schloss verriegeln, entriegeln und öffnen: was die Seite zeigt, Schlösser mit PIN, Änderungen von außen und der Verlauf. -->
 
 > [!NOTE]
 > Nur verfügbar, wenn das Plugin **Matter** installiert ist. Siehe [Plugins installieren](plugins/installing-plugins.md).
 
-Attraccess kann jedes Matter-Türschloss (Door-Lock-Cluster) ver- und entriegeln. Die Marke spielt keine Rolle: Jedes
-Schloss, das den Cluster umsetzt, bekommt dieselben Werte und Befehle. Benutzer, PINs, Zugangsdaten und Zeitpläne des
-Schlosses verwaltet Attraccess nicht.
+Attraccess kann jedes Matter-Türschloss verriegeln und entriegeln, zum Beispiel damit eine Karte am Reader die Tür öffnet. Benutzer und PINs des Schlosses verwalten Sie in dessen eigener App.
 
 > [!WARNING]
-> Ein Türschloss ist **physische Sicherheit**. Wer Entriegeln ausführen kann, öffnet eine Tür. Geben Sie
-> `matter.devices.command-direct` nur Personen, die diese Tür öffnen dürfen, und prüfen Sie, wer einen Flow mit einem
-> Schlossbefehl bearbeiten oder auslösen kann.
+> Wer entriegeln darf, öffnet eine echte Tür. Dazu gehören alle, die Flows bearbeiten dürfen, und alle, die einen Flow starten können, der entriegelt. Prüfen Sie beides (siehe [Berechtigungen](plugins/matter/permissions.md)).
 
-## Was die Geräteseite zeigt
+## Die Tür aus einem Flow öffnen
 
-| Wert                               | Bedeutung                                                                                                                                                                                                                                          |
-| ---------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Schloss**                        | Verriegelt, entriegelt, Falle gezogen oder nicht ganz verriegelt (gelb). Nur, was das Schloss meldet: Attraccess zeigt nie „entriegelt“, weil ein Befehl angenommen wurde.                                                                         |
-| **Zustand**                        | OK, verklemmt (rot), schläft oder offline (beide gelb). Offline heißt, das Schloss kann gerade keinen Befehl annehmen, egal was es zuletzt gemeldet hat.                                                                                           |
-| **Tür**                            | Offen, geschlossen, angelehnt oder aufgebrochen (beide gelb), verklemmt (rot). Nur bei einem Schloss mit Türsensor.                                                                                                                                |
-| **Letzter Alarm**                  | Der letzte Alarm des Schlosses, etwa ein verklemmter Riegel, eine aufgebrochene Tür oder zu viele falsche Codes. Nur ein verklemmter Riegel ist ein Alarm (rot); eine aufgebrochene Tür und ein erzwungener Zugang brauchen Aufmerksamkeit (gelb). |
-| **Letzte Änderung**                | Attraccess, wenn die Meldung zu einem Befehl passt, den Attraccess an diesen Teil des Schlosses gesendet hat; sonst **extern** (gelb): Jemand hat das Schloss in einer anderen App, am Tastenfeld oder von Hand bedient.                           |
-| **PIN für Fernentriegelung nötig** | Ja heißt, Attraccess kann dieses Schloss nicht entriegeln (siehe unten).                                                                                                                                                                           |
+1. [Fügen Sie das Schloss](plugins/matter/commissioning.md) in Attraccess hinzu.
+2. Öffnen Sie den Flow der Tür und fügen Sie **Gerät steuern** hinzu.
+3. Wählen Sie das Schloss und **Entriegeln**, oder **Tür öffnen (Falle ziehen)**, um auch die Falle zurückzuziehen.
+4. Verbinden Sie **Fehlgeschlagen**, zum Beispiel um jemanden zu benachrichtigen.
 
-Jedes Schloss zeigt allen, die das Gerät sehen, den Warnhinweis zur physischen Sicherheit. Ein verklemmter Riegel
-erscheint außerdem als roter **Alarm**-Chip in der Geräteliste; eine aufgebrochene Tür oder ein erzwungener Zugang löst
-keinen Alarm aus und wird gelb angezeigt.
+Ein Flow öffnet die Tür, **ohne noch einmal zu fragen**. Mehr dazu unter [Geräte in Flows](plugins/matter/flow-node.md#ein-gerät-steuern).
 
-## Verriegeln, Entriegeln und Tür öffnen
+## Von Hand verriegeln, entriegeln und öffnen
 
-| Befehl                        | Was er tut                                                   | Fragt nach |
-| ----------------------------- | ------------------------------------------------------------ | ---------- |
-| **Verriegeln**                | Verriegelt die Tür                                           | nein       |
-| **Entriegeln**                | Entriegelt die Tür                                           | ja         |
-| **Tür öffnen (Falle ziehen)** | Zieht die Falle zurück, sodass sich die Tür aufdrücken lässt | ja         |
+[Entsperren Sie zuerst die Testbedienung](plugins/matter/admin-ui.md#ein-gerät-testen) auf der Seite des Schlosses.
 
-Auf der Geräteseite fragen **Entriegeln** und **Tür öffnen** bei jedem Druck in einem Dialog nach („Diese Tür
-entriegeln?“, „Diese Tür öffnen?“), auch wenn die Bedienung schon entsperrt ist. Die **Aktionen testen** der **Übersicht** fragen ebenfalls nach, weil das Matter-Plugin Entriegeln und Tür öffnen als abgesichert kennzeichnet. In der API brauchen sie
-`confirm: true`, in der Geräte-API `confirmed: true`. Ein Flow hat keinen Bestätigungsschritt (siehe [Matter: Geräte in Flows](plugins/matter/flow-node.md)).
+| Befehl                        | Was er tut                                                 | Fragt nach |
+| ----------------------------- | ---------------------------------------------------------- | ---------- |
+| **Verriegeln**                | Verriegelt die Tür                                         | Nein       |
+| **Entriegeln**                | Entriegelt die Tür                                         | Jedes Mal  |
+| **Tür öffnen (Falle ziehen)** | Zieht auch die Falle zurück: Die Tür lässt sich aufdrücken | Jedes Mal  |
 
-- **Tür öffnen** braucht ein Schloss mit dem Feature zum Ziehen der Falle (Unbolting). Ohne es zeigt die Seite
-  **Dieses Schloss kann die Tür nicht öffnen.**
-- Ein Befehl gilt erst als **bestätigt**, wenn das Schloss den neuen Zustand meldet: Entriegeln, wenn es entriegelt
-  (oder Falle gezogen) meldet, Tür öffnen, wenn es Falle gezogen (oder entriegelt) meldet, Verriegeln, wenn es
-  verriegelt meldet.
-- Schlossbefehle warten bis zu **30 Sekunden** auf eine Antwort, weil ein batteriebetriebenes Schloss langsam aufwachen
-  kann. Ein Befehl ohne Antwort endet als ungewiss.
-- Ein Schlossbefehl wird **nie wiederholt**: nicht nach einer Zeitüberschreitung, einem Verbindungsabbruch oder einem
-  Neustart.
-- Lehnt das Schloss ab oder kann es sich nicht bewegen, lautet das Ergebnis **Blockiert**.
-- Solange das Schloss eine Störung meldet, etwa einen verklemmten Riegel, sind seine Befehle nicht verfügbar (Grund
-  `faulted`). Die Seite zeigt **Nicht verfügbar, solange das Gerät eine Störung meldet, etwa ein verklemmtes Schloss.
-  Beheben Sie sie zuerst am Gerät.** Ein trotzdem gesendeter Befehl, über die API oder einen Flow, wird abgewiesen, bevor
-  etwas gesendet wird, mit dem eigenen Grund `device_faulted` (nicht `device_unreachable`).
+- Nicht jedes Schloss kann die Falle ziehen. Dann steht dort **Dieses Schloss kann die Tür nicht öffnen.**
+- Ein Batterieschloss braucht bis zu 30 Sekunden. Kommt keine Antwort, hat es sich vielleicht bewegt, vielleicht auch nicht: Sehen Sie an der Tür nach. Der Befehl wird nie wiederholt.
+- Klemmt der Riegel, funktioniert kein Befehl. Lösen Sie ihn zuerst an der Tür.
+
+## Was die Seite zeigt
+
+| Wert                               | Bedeutung                                                                                                   |
+| ---------------------------------- | ----------------------------------------------------------------------------------------------------------- |
+| **Schloss**                        | Verriegelt, entriegelt, Falle zurückgezogen oder nicht ganz verriegelt, so wie das Schloss es selbst meldet |
+| **Zustand**                        | OK, verklemmt, schläft oder offline. Offline: Es kann gerade keinen Befehl annehmen.                        |
+| **Tür**                            | Offen, geschlossen, angelehnt oder aufgebrochen. Nur mit Türsensor.                                         |
+| **Letzter Alarm**                  | Zum Beispiel ein klemmender Riegel, eine aufgebrochene Tür oder zu viele falsche Codes                      |
+| **Letzte Änderung**                | **Attraccess** oder **extern**: von Hand, am Tastenfeld oder mit einer anderen App                          |
+| **PIN für Fernentriegelung nötig** | Ja: Attraccess kann es nicht entriegeln                                                                     |
+
+Ein klemmendes Schloss ist ein Alarm und wird rot angezeigt. Eine aufgebrochene Tür erscheint gelb, ohne Alarm.
 
 ## Schlösser mit PIN
 
-Ein Schloss kann für jede Fernentriegelung eine PIN verlangen. Attraccess speichert und sendet nie eine PIN. Ein solches
-Schloss lehnt **Entriegeln** und **Tür öffnen** ab, bevor etwas gesendet wird, mit dem Grund `pin_required`;
-**Verriegeln** funktioniert weiter. Damit Attraccess es entriegeln kann, schalten Sie die PIN-Pflicht für die
-Fernbedienung in der App des Schlosses ab, wenn das Schloss es erlaubt.
-
-## Änderungen außerhalb von Attraccess
-
-Eine Zustandsänderung gilt nur dann als Attraccess, wenn sie zu einem Befehl passt, den Attraccess an denselben Teil des
-Schlosses gesendet hat: Der Befehl hat genau diesen Zustand verlangt und läuft noch, oder er wurde in den letzten 2
-Minuten gesendet und dies ist seine eigene Änderung (die Meldung, die ihn bestätigt hat, oder die erste Änderung danach).
-Ein Befehl erklärt nur eine Änderung: Schließt jemand die Tür nach einem Entriegeln durch Attraccess von Hand ab und
-entriegelt sie dann in einer anderen App, ist dieses Entriegeln extern. Jede andere Änderung gilt als **extern**: Jemand
-hat eine andere App, das Tastenfeld oder den Knauf benutzt. **Letzte Änderung** zeigt dann extern, und das Audit-Log
-hält `matter.lock_state_changed` fest. Sagt das Betätigungsereignis des Schlosses selbst, wer es bedient hat (Tastenfeld,
-von Hand), entscheidet dieses Ereignis, nicht die Zustandsmeldung, die ihm folgt.
+Manche Schlösser verlangen jedes Mal eine PIN, wenn sie aus der Ferne geöffnet werden. Attraccess speichert und sendet nie PINs. Ein solches Schloss kann es deshalb verriegeln, aber nicht entriegeln. Schalten Sie die PIN-Pflicht in der App des Schlosses aus, wenn es das erlaubt.
 
 ## Verlauf
 
-Jede Schlossbetätigung, jede fehlgeschlagene Betätigung, jeder Alarm, jede Änderung des Türzustands und jedes
-Befehlsergebnis steht im **Verlauf** des Geräts und im [Audit-Log](settings/audit-log.md). Der Verlauf bleibt lesbar,
-nachdem das Schloss aus der Fabric entfernt wurde. Siehe [Verlauf](plugins/matter/data-model.md#verlauf).
+**Verlauf · Matter** zeigt jeden Schließvorgang, jeden Fehler und jeden Alarm und woher er kam. Er bleibt auch im [Audit-Log](settings/audit-log.md), nachdem Sie das Schloss entfernt haben.

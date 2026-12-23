@@ -2,39 +2,56 @@
 
 <!-- llms-description: How to publish the live state of all resources as a Sparkplug B edge node and set up RabbitMQ and WAGO VC Hub for it, with the metric reference. -->
 
-Attraccess can publish the live state of all resources as a **Sparkplug B edge node**. Sparkplug B is an open industrial standard (Eclipse Foundation) on top of MQTT that SCADA systems such as WAGO VC Hub or Ignition read natively. You do not need to build flows for it.
+A **SCADA system** is the control-room software that shows all machines of a plant on one screen. Attraccess can send it the live state of every resource: free, in use, in maintenance, meters, sessions. No flows are needed.
 
-The feed is **read-only**. Attraccess handles one command, `Node Control/Rebirth`. Device commands (DCMD) are logged and ignored.
+```mermaid
+flowchart LR
+  accTitle: Attraccess publishes the state of all resources to an MQTT server, and the SCADA system reads it
+  resources[Resources, readers<br/>and meters] --> attraccess[Attraccess<br/>edge node]
+  attraccess -->|"Sparkplug B"| broker{{MQTT server}}
+  broker --> scada[SCADA system<br/>VC Hub, Ignition]
+```
 
+The feed uses **Sparkplug B**, an open industrial standard on top of [MQTT](devices/mqtt/overview.md) that systems such as WAGO VC Hub and Ignition read directly. It is **read-only**: a SCADA system cannot switch anything in Attraccess.
+
+> [!NOTE]
 > The feed needs the license module `scada`. The non-profit license includes it.
 
 ## Setup
 
-1. [Add the MQTT server](devices/mqtt/server-setup.md) that your SCADA system uses.
-2. Open **Devices → MQTT Servers**, edit the server and find the section **SCADA feed (Sparkplug B)**. Everyone who can edit resources (`resources.update`) can change the feed, including its personal-data setting.
-3. Set the fields and switch on **Publish the SCADA feed**, then click **Save SCADA feed**. The feed is saved separately from the server settings: **Update Server** does not save it.
+![The section SCADA feed on the page of an MQTT server with group ID, edge node ID and data categories](../../../_media/app/en/mqtt-scada-feed.webp)
 
-| Field                            | Default               | Description                                                                                                                                                                                                                                                                                                    |
-| -------------------------------- | --------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Group ID                         | `Attraccess`          | The Sparkplug group under which the SCADA system finds this instance. 1 to 64 characters without `+`, `/` or `#`, and not only spaces.                                                                                                                                                                         |
-| Edge node ID                     | from the instance URL | Name of this Attraccess instance in the group. Same rules.                                                                                                                                                                                                                                                     |
-| Primary host ID                  | empty                 | The host ID of your SCADA host application. When set, Attraccess publishes births only while that host reports online.                                                                                                                                                                                         |
-| Data categories                  | all on                | Which data the feed contains, see [categories](#categories).                                                                                                                                                                                                                                                   |
-| Personal data                    | Off                   | See [privacy](#privacy).                                                                                                                                                                                                                                                                                       |
-| Send current values after births | On                    | After every NBIRTH and DBIRTH, sends the same values once more as NDATA and DDATA, for SCADA hosts such as [WAGO VC Hub](#wago-vc-hub-as-the-scada-host) that take no values from births. Switch it off for hosts that do read birth values (such as Ignition) to save about one message per device and birth. |
+1. [Add the MQTT server](devices/mqtt/server-setup.md) that your SCADA system uses. With RabbitMQ, first switch on its [Sparkplug mode](#rabbitmq-as-the-broker).
+2. Open **Devices** → **MQTT Servers**, select the server and open the section **SCADA feed**. You need **Update Resources** (`resources.update`).
+3. Fill in the fields, switch on **Publish the SCADA feed** and press **Save SCADA feed**. The **Save** button at the top of the page does not save the feed.
+4. Check that **Feed status** shows **Connected**. This can take about 10 seconds.
+5. Subscribe in your SCADA system, see [VC Hub or Ignition](#subscribing-with-vc-hub-or-ignition).
 
-Every change restarts the edge node session: an NDEATH, then new birth messages. The status panel shows whether the node is connected or waiting for its primary host, the connection counter `bdSeq`, the last full publish (NBIRTH), the number of devices and of messages sent on this connection, and the last error. **Send rebirth now** sends all birth messages again; it is available while the feed is connected. With **Send current values after births** on, a new connection (also after every save) shows as connected only once its values are out, about 10 seconds after the births.
+| Field                            | Default               | Description                                                                                                                                                                                                    |
+| -------------------------------- | --------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Group ID                         | `Attraccess`          | The Sparkplug group under which the SCADA system finds this instance. 1 to 64 characters without `+`, `/` or `#`                                                                                               |
+| Edge node ID                     | from the instance URL | Name of this Attraccess instance in the group. Same rules                                                                                                                                                      |
+| Primary host ID                  | empty                 | The host ID of your SCADA host application. When set, births are only published while that host reports online                                                                                                 |
+| Data categories                  | all on                | Which data the feed contains, see [categories](#categories)                                                                                                                                                    |
+| Personal data                    | Off                   | See [privacy](#privacy)                                                                                                                                                                                        |
+| Send current values after births | On                    | Sends all values once more as data after every birth, for hosts such as [WAGO VC Hub](#wago-vc-hub-as-the-scada-host) that take no values from births. Hosts that do read them, such as Ignition, work without |
 
-Every enabled feed on a broker needs its own identity. Attraccess refuses to enable a feed that would use the same group and edge node ID, or the same MQTT client ID (the server's client ID plus the edge node ID), as another enabled feed on the same host and port. For the same reason it refuses (409) an edit of an MQTT server's host, port or client ID that would do this: change the edge node ID in that server's SCADA feed section first, or keep the old host, port and client ID. It cannot check this for other installations or for a second address of the same broker. If two clients share a client ID, the broker keeps throwing one of them off: the feed then reconnects at growing intervals, and the status shows that the connection closed.
+Every change restarts the edge node session: an NDEATH, then new birth messages. **Send rebirth now** sends all birth messages again.
+
+### One identity per feed
+
+Every feed on a broker needs its own group and edge node ID, and its own MQTT client ID (the server's client ID plus the edge node ID). Attraccess refuses to save two feeds on the same host and port that would clash: change the edge node ID of one of them. It cannot check other Attraccess installations or a second address of the same broker. If the status keeps saying that the connection was closed, look for such a twin.
 
 ### Subscribing with VC Hub or Ignition
 
-- Point the Sparkplug consumer (VC Hub, or Ignition with the MQTT Engine module) at the same broker, with credentials that may read `spBv1.0/#` and write `spBv1.0/<group>/NCMD/#`. A primary host also needs to publish `spBv1.0/STATE/<hostId>`.
-- Attraccess uses metric **names**; it uses no aliases and no templates.
-- A consumer that starts later gets the full state by writing `Node Control/Rebirth = true`, or when you click **Send rebirth now**. With **Send current values after births** on, that state also arrives as data messages. A consumer that is the primary host gets it automatically: enter its host ID as **Primary host ID**.
-- For VC Hub, see [WAGO VC Hub as the SCADA host](#wago-vc-hub-as-the-scada-host). On RabbitMQ, switch on its [Sparkplug mode](#rabbitmq-as-the-broker) first.
-- The broker account Attraccess uses needs to publish `spBv1.0/<group>/#` and subscribe to `spBv1.0/<group>/NCMD/<node>`, `spBv1.0/<group>/DCMD/<node>/+` and, with a primary host, `spBv1.0/STATE/<hostId>` and `STATE/<hostId>`.
-- Use the broker's ACLs to restrict who may publish to `spBv1.0/<group>/NCMD/<node>` and to the STATE topics of your primary host. Anyone who may can request rebirths at will, or take the feed offline by reporting the primary host as offline.
+- **VC Hub**: follow [WAGO VC Hub as the SCADA host](#wago-vc-hub-as-the-scada-host). **Ignition**: use the module MQTT Engine on the same broker.
+- **Rights of the SCADA system on the broker**: read `spBv1.0/#`, write `spBv1.0/<group>/NCMD/#`; a primary host also writes `spBv1.0/STATE/<hostId>`.
+- **Rights of Attraccess**: write `spBv1.0/<group>/#`, read `spBv1.0/<group>/NCMD/<node>` and `spBv1.0/<group>/DCMD/<node>/+`; with a primary host also `spBv1.0/STATE/<hostId>` and `STATE/<hostId>`.
+- **A system that starts later** gets the full state by writing `Node Control/Rebirth = true`, or with **Send rebirth now**. A primary host gets it automatically.
+- Attraccess uses metric **names**, no aliases and no templates. Device commands (DCMD) are logged and ignored.
+
+> [!WARNING]
+> Restrict on the broker who may write to `spBv1.0/<group>/NCMD/<node>` and to the STATE topics. Whoever may can request rebirths at will, or take the feed offline.
 
 ## Topics and behaviour
 

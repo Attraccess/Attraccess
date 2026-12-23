@@ -7,6 +7,16 @@ Attraccess documentation is easy to consume for AI agents: an `llms.txt` index f
 > [!WARNING]
 > WebMCP is experimental. The browser API and the tools described here may change without notice.
 
+```mermaid
+flowchart LR
+  accTitle: Two ways for an AI agent to read the documentation
+  A[AI assistant] -->|reads the list| L[llms.txt] -->|then single pages| M[Markdown files]
+  B[Agent in the browser] -->|WebMCP tools| S[Documentation site] --> M
+```
+
+> [!TIP]
+> Should an assistant work with your machines instead of the documentation? See [MCP](developer/mcp.md).
+
 ## llms.txt
 
 `https://docs.attraccess.com/llms.txt` follows the [llms.txt](https://llmstxt.org/) convention. It lists every documentation page, English first and then German, with a link to the raw Markdown file and a one-line description. An agent can read the index and then fetch only the pages it needs, for example:
@@ -36,8 +46,6 @@ In browsers that support [WebMCP](https://webmachinelearning.github.io/webmcp/),
 1. Use Chrome 149 or newer.
 2. Open `chrome://flags/#enable-webmcp-testing`, enable the flag and restart Chrome.
 3. Open the documentation site and inspect the tools with the Model Context Tool Inspector extension, or with the **Application → WebMCP** panel in DevTools.
-
-Support through a Chrome origin trial is planned, so visitors will not need the flag later.
 
 ## Adding or renaming a documentation page
 

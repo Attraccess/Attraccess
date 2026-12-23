@@ -1,73 +1,40 @@
 # Firmware-Updates
 
-<!-- llms-description: Wie Attractap-Leser Over-the-Air-Firmware-Updates vom Attraccess-Backend erhalten, inklusive Firmware-Varianten und Fehlerbehebung. -->
+<!-- llms-description: Attractap-Reader aktualisieren sich selbst von Ihrem Attraccess-Server: Ablauf, Version prüfen und Hilfe, wenn ein Update hängt. -->
 
-Attractap-Leser unterstuetzen OTA-Firmware-Updates (Over-The-Air). Das bedeutet, dass die Leser-Firmware ueber das Attraccess-Backend aus der Ferne aktualisiert wird, ohne physisch auf das Geraet zugreifen zu muessen.
+Die Firmware ist die Software im Reader. Sie müssen sie nicht selbst aktualisieren: **Wenn Sie Attraccess aktualisieren, ziehen die Reader von allein nach.**
 
-## Wie Firmware-Updates funktionieren
+```mermaid
+flowchart LR
+  accTitle: So bekommt ein Reader sein Update
+  a[Sie aktualisieren Attraccess] --> b[Reader verbindet sich mit dem Server]
+  b --> c{Gleiche Version?}
+  c -- Nein --> d[Reader lädt die neue und startet neu]
+```
 
-Die Leser-Firmware wird mit Attraccess selbst ausgeliefert: Jedes Attraccess-Release enthaelt den Firmware-Build fuer jede Hardware-Variante. Es gibt nichts hochzuladen und kein Update zu planen.
+Während des Updates kann sich am Reader kurz niemand anmelden. Ein Lite zeigt dabei [blaue und weiße Lichter](attractap/led-guide.md).
 
-1. Ein Leser verbindet sich mit dem Backend und meldet Name, Variante und Version seiner Firmware
-2. Das Backend vergleicht diese Version mit der im laufenden Attraccess-Release enthaltenen
-3. Unterscheiden sich die beiden, sendet das Backend das mitgelieferte Image ueber dieselbe Verbindung an den Leser
-4. Der Leser installiert das Update und startet mit der neuen Firmware neu
+> [!WARNING]
+> Trennen Sie einen Reader während des Updates nicht vom Strom.
 
-Sie aktualisieren Ihre Leser also, indem Sie Attraccess aktualisieren. Sobald das Backend ein Release mit neuerer Leser-Firmware ausfuehrt, uebernimmt jeder Leser sie bei seiner naechsten Verbindung.
+## Version prüfen
 
-> [!IMPORTANT]
-> Updates laufen über die verschlüsselte Verbindung eines gekoppelten Lesegeräts. Ein Lesegerät, das sich
-> noch mit einem Token anmeldet, erhält ein Update über eine Verbindung, die sonst nichts erlaubt, und koppelt
-> danach. Nur ein Lesegerät, für dessen Firmware-Variante dieser Server kein Image hat, müssen Sie per USB mit
-> dem Web-Flasher flashen. Ein Lesegerät mit Firmware 1.8.0 bis 2.5.x muss
-> nach dem Server-Upgrade neu gekoppelt werden, bevor es Updates erhält. Siehe
-> [Nach dem Upgrade: jeder Reader koppelt neu](attractap/pairing.md#nach-dem-upgrade-jeder-reader-koppelt-neu).
+Öffnen Sie **Geräte** > **Attractap-Lesegeräte**. Bei jedem Reader steht seine Version:
 
-> [!NOTE]
-> Waehrend eines Firmware-Updates ist der Leser voruebergehend nicht verfuegbar. Das Update dauert in der Regel weniger als eine Minute.
+![Die Liste der Reader; einer zeigt noch eine alte und eine neue Version](../../_media/app/de/attractap-readers.webp)
 
-## Leser-Firmware pruefen
+- **Eine Version:** Der Reader ist aktuell.
+- **Zwei Versionen mit Pfeil, farbig hervorgehoben:** Der Reader hat noch die linke und lädt die rechte, sobald er sich das nächste Mal verbindet.
 
-1. Oeffnen Sie die Gruppe **Geraete** in der Seitenleiste
-2. Klicken Sie auf **Attractap-Lesegeraete**
-3. Jede Leser-Zeile nennt Firmware und Variante und traegt einen Versions-Chip
-
-Dieser Chip ist die gesamte Firmware-Anzeige:
-
-| Chip                              | Bedeutung                                                                                      |
-| --------------------------------- | ---------------------------------------------------------------------------------------------- |
-| `v1.2.0`                          | Der Leser laeuft mit der Firmware dieses Attraccess-Releases                                   |
-| `v1.1.0 -> v1.2.0`, hervorgehoben | Es ist eine andere Version enthalten; der Leser uebernimmt sie bei seiner naechsten Verbindung |
-
-<!-- TODO: Screenshot der Leserliste mit einem verfuegbaren Firmware-Update -->
-
-> [!NOTE]
-> Die Weboberflaeche bietet keinen Firmware-Upload und keine Schaltflaeche, um einen einzelnen Leser manuell zu aktualisieren. Beides waere ein Weg, einen Leser mit einer Firmware zu betreiben, die nicht zum Backend passt -- genau das verhindert die Auslieferung der Firmware mit dem Release.
-
-## Firmware-Varianten
-
-Jede Hardware-Variante erfordert ihren eigenen Firmware-Build:
-
-| Hardware-Variante       | Firmware-Variante |
-| ----------------------- | ----------------- |
-| Attractap Lite Ethernet | `lite-ethernet`   |
-| Attractap Touch WiFi    | `touch-wifi`      |
-
-Einem Leser wird immer nur der Build zu der Variante angeboten, die er meldet -- ein Leser kann also nicht mit dem falschen Image aktualisiert werden.
+Eine Schaltfläche zum Aktualisieren einzelner Reader gibt es nicht, und Sie können keine Firmware-Datei hochladen. Server und Reader gehören immer zusammen.
 
 > [!TIP]
-> Alle Leser einer Variante folgen dem Release gemeinsam -- es gibt keinen Rollout pro Geraet. Um eine neue Firmware vorab auszuprobieren, verbinden Sie einen einzelnen Ersatzleser mit einer Testinstanz, auf der die neue Attraccess-Version laeuft.
+> Möchten Sie eine neue Version zuerst ausprobieren, verbinden Sie einen Ersatz-Reader mit einer Testinstallation von Attraccess.
 
 ## Fehlerbehebung
 
-| Problem                                           | Loesung                                                                                                                                                |
-| ------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| Ein Leser zeigt dauerhaft ein verfuegbares Update | Ueberpruefen Sie, ob er mit dem Netzwerk verbunden ist und das Backend erreichen kann -- das Update wird nur waehrend einer Verbindung angeboten       |
-| Das Update wird nie fertig                        | Stellen Sie sicher, dass die Verbindung des Lesers waehrend der gesamten Uebertragung steht; der Leser versucht es bei der naechsten Verbindung erneut |
-| Leser reagiert nach dem Update nicht              | Warten Sie einige Minuten, bis der Leser neu startet. Falls er sich nicht erholt, kann ein manuelles Flashen erforderlich sein                         |
-
-## Siehe auch
-
-- [Ueberblick](attractap/overview.md) -- Was ist Attractap?
-- [Hardware](attractap/hardware.md) -- Hardware-Varianten und Komponenten
-- [Einrichtung](attractap/setup.md) -- Leser registrieren und konfigurieren
+| Problem                                                                                                    | Lösung                                                                                                                                                                                             |
+| ---------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Ein Reader zeigt dauerhaft zwei Versionen                                                                  | Prüfen Sie, ob er eingeschaltet und verbunden ist. Das Update bekommt er nur, solange er online ist. Bricht die Verbindung ab, versucht er es beim nächsten Mal erneut.                            |
+| Ein Reader bleibt nach dem Update dunkel oder stumm                                                        | Warten Sie einige Minuten, und stecken Sie ihn dann aus und wieder ein. Hilft das nicht, [installieren Sie die Firmware per USB](attractap/setup.md#schritt-1-pin-netzwerk-und-server-einstellen). |
+| Ein Reader aktualisiert sich nicht, nachdem Sie Attraccess von einer sehr alten Version aktualisiert haben | Vielleicht muss er zuerst [neu gekoppelt](attractap/pairing.md#nach-dem-upgrade-jeder-reader-koppelt-neu) werden.                                                                                  |

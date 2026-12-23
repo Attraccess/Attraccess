@@ -279,6 +279,20 @@ set_tests_properties(attractap-ota-interrupt-enrollment attractap-ota-interrupt-
 # About 160 s on a developer machine; leave room for loaded CI runners.
 set_tests_properties(attractap-reader-workflow-tests attractap-reader-clock-journey-tests PROPERTIES TIMEOUT 300)
 
+# The reader display pictures of the manual (scripts/docs/screenshots/reader.mjs). No test, and only built when asked for.
+# The two files that name the firmware are compiled again, so the pictures say what a real reader says.
+file(STRINGS "${FIRMWARE_DIR}/version.txt" ATTRACTAP_DOCS_VERSION LIMIT_COUNT 1)
+set(ATTRACTAP_DOCS_NAMED_SOURCES
+    "${FIRMWARE_DIR}/src/display/display_overlay.cpp"
+    "${FIRMWARE_DIR}/src/display/screens/sessionSummary/sessionSummaryScreen.cpp")
+add_executable(attractap-docs-pictures EXCLUDE_FROM_ALL
+    tests/docs_pictures.cpp tests/controlled-clock.cpp ${ATTRACTAP_DOCS_NAMED_SOURCES})
+target_link_libraries(attractap-docs-pictures PRIVATE attractap-desktop-runtime)
+target_compile_definitions(attractap-docs-pictures PRIVATE ATTRACTAP_UI_FIXTURES="${FIRMWARE_DIR}/tests/ui-fixtures")
+target_compile_options(attractap-docs-pictures PRIVATE -UNDEBUG
+    -UFIRMWARE_VERSION -DFIRMWARE_VERSION="${ATTRACTAP_DOCS_VERSION}"
+    -UFIRMWARE_VARIANT_FRIENDLY_NAME -DFIRMWARE_VARIANT_FRIENDLY_NAME="WiFi")
+
 # A reader without credentials: pairing channel, pending screen with and without QR, approval.
 add_executable(attractap-reader-pairing-tests tests/pairing/main.cpp)
 target_link_libraries(attractap-reader-pairing-tests PRIVATE attractap-desktop-runtime)

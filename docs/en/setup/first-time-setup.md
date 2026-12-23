@@ -1,83 +1,79 @@
 # Setup Wizard
 
-<!-- llms-description: Walks through the first-run setup wizard: application settings, email settings, administrator account, email verification and the default registration and machine visibility policy. -->
+<!-- llms-description: The five steps of the first start (application, email, license, administrator, confirmation) and what to decide about registration and visibility before members join. -->
 
-When you start Attraccess for the first time and no user account exists yet, you are automatically redirected to the setup wizard. It guides you through the basic configuration in four steps.
+When you open a new Attraccess for the first time, the setup wizard starts by itself. It takes about ten minutes.
+
+![First step of the setup wizard](../../_media/app/en/setup-wizard-start.webp)
+
+Have ready:
+
+- the address under which people will open Attraccess
+- the login data of an email account that Attraccess may send from
+- your license key, unless you use the free community license
 
 ## Step 1: Application Settings
 
-<!-- TODO: Add screenshot of step 1 -->
+| Field                       | What to enter                                                                                     |
+| --------------------------- | ------------------------------------------------------------------------------------------------- |
+| **Application URL**         | The address people type in, for example `https://attraccess.example.com`. Links in emails use it. |
+| **Public Internet URL**     | Only if outside services such as SumUp must reach Attraccess under a different address            |
+| **Default system language** | English or German                                                                                 |
 
-| Field                   | Description                                                                                                                                                                                                                        |
-| ----------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **URL**                 | The address where users access Attraccess (e.g. `https://attraccess.your-domain.com`). Automatically pre-filled with the current browser address.                                                                                  |
-| **Public Internet URL** | Optional. Only needed if external services (e.g. payment providers) reach Attraccess via a different URL than your users.                                                                                                          |
-| **License Key**         | Your Attraccess license key, including the special key for qualifying non-commercial use. See [Activation](getting-started/overview.md#activation). The wizard takes one key; add further keys later under **Settings → General**. |
+Click **Next**.
 
-> [!NOTE]
-> The URL is important for redirects after SSO login and for links in emails. Make sure it is correct.
+## Step 2: Email
 
-## Step 2: Email Settings
+Attraccess sends confirmations, invitations and password resets by email.
 
-<!-- TODO: Add screenshot of step 2 -->
+![Email step of the setup wizard](../../_media/app/en/setup-wizard-email.webp)
 
-Attraccess needs an email server to send registration emails, password resets and invitations.
+Fill in the data of your mail server and click **Next**. Which values your provider needs is on the page [Email](setup/smtp-email.md). Attraccess sends a test message to the sender address; if that fails, you see the reason.
 
-| Field            | Description                                            |
-| ---------------- | ------------------------------------------------------ |
-| **Service**      | `SMTP` (any email server) or `Outlook365`              |
-| **Host**         | Hostname of your SMTP server (e.g. `smtp.gmail.com`)   |
-| **Port**         | SMTP port (typical: `587` for STARTTLS, `465` for SSL) |
-| **Secure**       | Enable TLS encryption                                  |
-| **User**         | SMTP login name                                        |
-| **Password**     | SMTP password                                          |
-| **From Address** | The email address that appears as sender               |
+## Step 3: License
 
-> [!TIP]
-> When selecting `Outlook365`, host, port and secure are set automatically. You only need to provide user, password and sender address.
+![License step of the setup wizard](../../_media/app/en/setup-wizard-license.webp)
 
-## Step 3: Create Administrator Account
+- **Private use or non-profit:** click **Use community / non-profit license**, read the conditions and confirm with **Yes, I qualify**.
+- **Commercial use:** paste your **License Key**.
 
-<!-- TODO: Add screenshot of step 3 -->
+Then click **Save license**. The server may restart for a moment. More about the conditions: [Licensing](getting-started/overview.md#licensing).
 
-Create your first user account. This will be your administrator account.
+## Step 4: Create Admin User
 
-| Field                | Requirement                                                      |
-| -------------------- | ---------------------------------------------------------------- |
-| **Username**         | 3–32 characters, letters, numbers, underscores, hyphens and dots |
-| **Email**            | Valid email address                                              |
-| **Password**         | At least 8 characters                                            |
-| **Confirm Password** | Must match the password                                          |
+This is your own account. It may do everything.
 
-## Step 4: Email Verification
+![Administrator step of the setup wizard](../../_media/app/en/setup-wizard-admin.webp)
 
-After registration, you will receive a confirmation email. Click the link in the email to verify your account.
+1. Enter username, email address and password. The password needs at least 12 characters and must not be easy to guess.
+2. Click **Create admin account**.
 
-After that, you can log in and start configuring Attraccess.
+## Step 5: You're All Set
 
-## Default registration and visibility policy
+1. Open the email from Attraccess and click the link in it.
+2. Sign in.
 
-Decide these before you open the instance to people. The defaults and what follows from them for data protection:
+No email? Click **Entered something wrong? Correct your admin details.** and check the address. You can correct the administrator here until the address is confirmed. Everything else you change later under **Settings**.
 
-| Policy                      | Default                                                                                                                                                                                      | Where to change it                                            |
-| --------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------- |
-| **Self-registration**       | Open. The signup domain whitelist is `*`, so anyone can create an account with any email address. Remove `*` and list your domains to restrict it; an empty list disables self-registration. | **Settings** > **Security** > **Allowed signup domains**      |
-| **Machine list visibility** | **Only people introduced to a machine** on fresh installations. Instances upgraded from an earlier version keep **Everyone with Read Resources** until an administrator changes it.          | **Settings** > **General** > **Who can see the machine list** |
+## Default Registration and Visibility Policy
 
-Every new account gets the default `user` role, which holds **Read Resources** only. What that account sees depends on the machine list visibility:
+Decide these two things before you tell people about your Attraccess:
 
-- With **Only people introduced to a machine**, a new account sees only the machines that allow or require supervised use until someone introduces it. Other equipment you own stays unknown to outsiders.
-- With **Everyone with Read Resources** and open self-registration, anyone can create an account and read your whole equipment list. That tells outsiders which machines your space holds, and which it does not. Treat the equipment list as operational information you are responsible for protecting: restrict the signup domains, or switch to **Only people introduced to a machine**.
+| Question                          | At the start                                                                                 | Where to change it                                            |
+| --------------------------------- | -------------------------------------------------------------------------------------------- | ------------------------------------------------------------- |
+| Who may create an account?        | **Anyone**, with any email address                                                           | **Settings** > **Security** > **Allowed signup domains**      |
+| Who sees which machines you have? | People see only machines they are introduced to, and machines they may use under supervision | **Settings** > **General** > **Who can see the machine list** |
 
-See [Machine List Visibility](settings/overview.md#machine-list-visibility) for the exact rules, and [Creating Users](user-management/creating-users.md#what-an-account-can-reach-before-its-email-is-verified) for what an account can do before it verifies its email address.
+> [!WARNING]
+> If anyone may register **and** everyone sees all machines, strangers can read your complete equipment list.
 
-## After First-Time Setup
+More: [Let people register themselves](user-management/creating-users.md#let-people-register-themselves) and [Machine list visibility](settings/overview.md#machine-list-visibility).
 
-The setup wizard is only available as long as no user account exists. After completion, you can change the settings at any time under **Settings** in the sidebar.
+## Next Steps
 
-Recommended next steps:
+Not sure what you need? [Best Practices](best-practices/overview.md) shows how to start small and what every workshop should do.
 
-1. [Customize email templates](setup/email-templates.md)
-2. [Create more users](user-management/creating-users.md)
-3. [Create your first resource](resources/creating-resources.md)
-4. [Set up SSO](user-management/sso-overview.md) (optional)
+1. [Create your first machine](resources/creating-resources.md)
+2. [Invite people](user-management/creating-users.md)
+3. [Make a second person administrator](user-management/permissions.md#the-administrator-role)
+4. [Set up single sign-on](user-management/sso-overview.md), if your organization has it

@@ -1,90 +1,94 @@
 # Installation with Portainer
 
-<!-- llms-description: Installs Attraccess as a stack in Portainer, including environment variables, deployment, first-time setup and stack updates. -->
+<!-- llms-description: Installs Attraccess as a stack in Portainer: paste the stack, enter the variables, deploy, set up and update later. -->
 
-Portainer is a graphical management interface for Docker. If you already use Portainer, you can conveniently install Attraccess through it.
+Portainer manages Docker by clicking instead of typing. If you already have it, you can install Attraccess in a few minutes.
 
-## Prerequisites
-
-- Portainer is installed and accessible
-- Docker is running on your server
+```mermaid
+flowchart LR
+  accTitle: The steps in Portainer
+  A[Add a stack] --> B[Paste the file]
+  B --> C[Enter the variables]
+  C --> D[Deploy and open]
+```
 
 ## 1. Create a Stack
 
-1. Open Portainer in your browser
-2. Navigate to **Stacks** → **Add stack**
-3. Give the stack a name, e.g. `attraccess`
-4. Paste the following configuration in the **Web editor**:
+1. In Portainer, open your environment and go to **Stacks** → **Add stack**.
+2. Enter a name, for example `attraccess`.
+3. Paste this into the **Web editor**:
 
-```yaml
-services:
-  attraccess:
-    image: ghcr.io/attraccess/attraccess:latest
-    ports:
-      - '3000:3000'
-    volumes:
-      - attraccess-storage:/app/storage
-    environment:
-      - AUTH_SESSION_SECRET=your-random-secure-key
-      - DATABASE_URL=postgres://attraccess:your-database-password@postgres:5432/attraccess
-      - ATTRACCESS_URL=https://attraccess.your-domain.com
-    depends_on:
-      postgres:
-        condition: service_healthy
-    restart: unless-stopped
+   ```yaml
+   services:
+     attraccess:
+       image: ghcr.io/attraccess/attraccess:latest
+       ports:
+         - '3000:3000'
+       volumes:
+         - attraccess-storage:/app/storage
+       environment:
+         - AUTH_SESSION_SECRET=${AUTH_SESSION_SECRET}
+         - DATABASE_URL=postgres://attraccess:${POSTGRES_PASSWORD}@postgres:5432/attraccess
+         - ATTRACCESS_URL=${ATTRACCESS_URL}
+         - TZ=${TZ:-UTC}
+       depends_on:
+         postgres:
+           condition: service_healthy
+       restart: unless-stopped
 
-  postgres:
-    image: postgres:18.7-alpine
-    environment:
-      - POSTGRES_USER=attraccess
-      - POSTGRES_PASSWORD=your-database-password
-      - POSTGRES_DB=attraccess
-    volumes:
-      - postgres-data:/var/lib/postgresql
-    healthcheck:
-      test: ['CMD-SHELL', 'pg_isready -U attraccess -d attraccess']
-      interval: 10s
-      timeout: 5s
-      retries: 5
-    restart: unless-stopped
+     postgres:
+       image: postgres:18.7-alpine
+       environment:
+         - POSTGRES_USER=attraccess
+         - POSTGRES_PASSWORD=${POSTGRES_PASSWORD}
+         - POSTGRES_DB=attraccess
+       volumes:
+         - postgres-data:/var/lib/postgresql
+       healthcheck:
+         test: ['CMD-SHELL', 'pg_isready -U attraccess -d attraccess']
+         interval: 10s
+         timeout: 5s
+         retries: 5
+       restart: unless-stopped
 
-volumes:
-  attraccess-storage:
-  postgres-data:
-```
+   volumes:
+     attraccess-storage:
+     postgres-data:
+   ```
 
 ## 2. Set Environment Variables
 
-As an alternative to inline variables, you can enter values individually in the **Environment variables** section. Required variables:
+Below the editor, under **Environment variables**, add these:
 
-| Variable              | Value                                                                                                 |
-| --------------------- | ----------------------------------------------------------------------------------------------------- |
-| `AUTH_SESSION_SECRET` | A random, secure key                                                                                  |
-| `ATTRACCESS_URL`      | The URL of your installation                                                                          |
-| `DATABASE_URL`        | `postgres://attraccess:<password>@postgres:5432/attraccess` (same password as the `postgres` service) |
+| Name                  | Value                                                                                           |
+| --------------------- | ----------------------------------------------------------------------------------------------- |
+| `AUTH_SESSION_SECRET` | A long random key, for example from `openssl rand -base64 32`                                   |
+| `POSTGRES_PASSWORD`   | A new password for the database, only letters and digits                                        |
+| `ATTRACCESS_URL`      | The address people will type into the browser, for example `https://attraccess.your-domain.com` |
+| `TZ`                  | Your time zone, for example `Europe/Berlin`                                                     |
 
-More variables can be found at [Environment Variables](installation/environment-variables.md).
+> [!WARNING]
+> Keep a copy of these values in a safe place and don't change `AUTH_SESSION_SECRET` later. Stored passwords and card keys can only be read with it.
+
+To use one of the [other variables](installation/environment-variables.md), also add a line for it under `environment:` of the service `attraccess`.
 
 ## 3. Deploy the Stack
 
-Click **Deploy the stack**. Portainer will pull the Docker image and start the container.
+Click **Deploy the stack**. Portainer loads and starts everything.
 
 ## 4. First-Time Setup
 
-Open `http://your-server:3000` in your browser and follow the [Setup Wizard](setup/first-time-setup.md).
+Open `http://your-server:3000` in the browser and follow the [setup wizard](setup/first-time-setup.md). After that, [set up HTTPS](installation/ssl-setup.md).
 
 ## Updating the Stack
 
-To update Attraccess:
+Read [Updating](installation/updating.md) and make a [backup](installation/backup-restore.md) first.
 
-1. Navigate to **Stacks** → `attraccess`
-2. Click **Pull and redeploy**
-3. Confirm the action
-
-Details on updating can be found at [Updating](installation/updating.md).
+1. Go to **Stacks** → `attraccess` → **Editor**.
+2. Click **Update the stack**.
+3. Switch on **Re-pull image and redeploy** and confirm.
 
 ## See Also
 
-- [Docker Compose Installation](installation/docker-compose.md)
-- [Environment Variables](installation/environment-variables.md)
-- [First-Time Setup](setup/first-time-setup.md)
+- [Installation with Docker Compose](installation/docker-compose.md), also for the Matter sidecar and fail2ban
+- [Environment variables](installation/environment-variables.md)
