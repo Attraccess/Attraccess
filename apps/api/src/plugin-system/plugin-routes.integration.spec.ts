@@ -22,6 +22,7 @@ import request from 'supertest';
 import { PluginService } from './plugin.service';
 import { PluginModule } from './plugin.module';
 import { MqttClientService } from '../mqtt/mqtt-client.service';
+import { ServerSettingsService } from '../settings/server-settings.service';
 import { MqttServerService } from '../mqtt/servers/mqtt-server.service';
 import { createTestDataSource, closeTestDataSource } from '../test-utils/test-database';
 
@@ -166,6 +167,8 @@ describe('plugin-supplied REST controllers mount into the host API', () => {
     const moduleRef = await Test.createTestingModule({
       imports: [EventEmitterModule.forRoot(), HostModule, PluginModule.forRoot()],
     })
+      .overrideProvider(ServerSettingsService)
+      .useValue({})
       .overrideProvider(MqttClientService)
       .useValue({ subscribe: jest.fn(), unsubscribe: jest.fn(), publish: jest.fn() })
       .overrideProvider(MqttServerService)

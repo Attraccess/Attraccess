@@ -17,7 +17,7 @@ flowchart LR
 You need a domain that points to your server, and the ports 80 and 443 must be reachable from the internet.
 
 > [!WARNING]
-> With every reverse proxy, set `TRUST_PROXY=1` for Attraccess. Without it, all visitors seem to have [the same address](settings/security.md#reverse-proxies-and-the-real-client-ip).
+> With every reverse proxy, set the **Trusted proxies** under **Settings → Security**, usually to `1`. Without it, all visitors seem to have [the same address](settings/security.md#reverse-proxies-and-the-real-client-ip).
 
 ## Option 1: Reverse Proxy (Recommended)
 
@@ -61,13 +61,15 @@ Traefik must be in the same Docker network as Attraccess.
 
 ### After that
 
-Check that **Settings → General → Application URL** starts with `https://`. Links in emails and [licenses](settings/overview.md#license-keys) use this address.
+Check that **Settings → General → Application URL** starts with `https://`. Links in emails and [licenses](settings/overview.md#license-keys) use this address. The setup wizard fills it in when you open Attraccess there.
+
+Then set the [trusted proxies](settings/security.md#reverse-proxies-and-the-real-client-ip) under **Settings → Security**.
 
 ## Option 2: Self-Signed Certificates
 
 Only for tests. Attraccess creates a certificate for itself, and every browser warns about it.
 
-1. Set the **Application URL** in Attraccess first; the certificate is made for its domain.
+1. Set the **Application URL** in Attraccess first; the certificate is made for its domain and for `localhost`. Before the first-time setup, the certificate is for `localhost` only: restart Attraccess after the setup.
 2. Set `SSL_GENERATE_SELF_SIGNED_CERTIFICATES=true` in `.env` and restart Attraccess.
 3. Open Attraccess with `https://` and accept the warning.
 

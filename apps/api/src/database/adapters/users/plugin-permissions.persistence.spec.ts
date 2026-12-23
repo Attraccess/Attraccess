@@ -78,7 +78,7 @@ describe('plugin-declared permissions on real PostgreSQL', () => {
     tokens = new ApiTokenService(
       new TypeOrmApiTokenStore(source.getRepository(ApiToken), uow),
       new TypeOrmSessionUserDirectory(source.getRepository(User)),
-      new TokenHashService({ get: () => ({ AUTH_SESSION_SECRET: 'plugin-permissions-secret' }) } as never),
+      new TokenHashService({ get: () => ({ MAIN_SECRET: 'plugin-permissions-secret' }) } as never),
       rbac,
     );
     roleId = async (key) => (await source.getRepository(Role).findOneByOrFail({ key })).id;

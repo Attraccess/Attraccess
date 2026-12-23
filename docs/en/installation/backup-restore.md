@@ -13,11 +13,14 @@ flowchart LR
   B --> O[Kept in another place]
 ```
 
-| Part            | What is in it                                                                                                              | How to save it                  |
-| --------------- | -------------------------------------------------------------------------------------------------------------------------- | ------------------------------- |
-| **1. Database** | Nearly everything: users, resources, sessions, billing, settings, audit log and the data of all plugins                    | Every day, with `pg_dump`       |
-| **2. Storage**  | Uploaded pictures and documents, installed plugins                                                                         | Every day, together with part 1 |
-| **3. `.env`**   | Your settings with `AUTH_SESSION_SECRET` and the database password. Without this key, stored passwords and cards are lost. | Once, and after every change    |
+| Part            | What is in it                                                                                           | How to save it                  |
+| --------------- | ------------------------------------------------------------------------------------------------------- | ------------------------------- |
+| **1. Database** | Nearly everything: users, resources, sessions, billing, settings, audit log and the data of all plugins | Every day, with `pg_dump`       |
+| **2. Storage**  | The [main secret](settings/security.md#main-secret), uploaded pictures and documents, installed plugins | Every day, together with part 1 |
+| **3. `.env`**   | Your variables with the database password                                                               | Once, and after every change    |
+
+> [!WARNING]
+> **A database backup alone is not enough.** License keys, sign-in data, card and reader keys are encrypted in the database. The [main secret](settings/security.md#main-secret) that opens them is the file `secrets/main-secret` in the storage. If you restore the database without it, Attraccess does not start. This also applies to backup functions that cover only the database, such as the one built into Coolify.
 
 > [!WARNING]
 > Don't copy the files of a running PostgreSQL. Such a copy is often broken. Always use `pg_dump`, as shown here.
@@ -51,7 +54,14 @@ docker run --rm \
 cp .env backups/attraccess-env-$(date +%Y%m%d)
 ```
 
-Check that both big files are there and not empty with `ls -lh backups`. Then copy them to **another device**, for example a network drive or cloud storage.
+Check that both big files are there and not empty with `ls -lh backups`. The storage file must contain the main secret; this command has to print `./secrets/main-secret`:
+
+```bash
+tar tzf backups/attraccess-storage-$(date +%Y%m%d).tar.gz | grep main-secret
+```
+
+Whoever has both files can read the stored passwords. Keep them encrypted or in a protected place.
+Then copy them to **another device**, for example a network drive or cloud storage.
 
 > [!NOTE]
 > Don't install plugins and don't update Attraccess while a backup is running. The database is locked against such changes, and they can fail. If it happens, try again after the backup.
@@ -102,7 +112,8 @@ flowchart LR
 Before you start:
 
 - Use the Attraccess version the backup was made with, or a newer one. An older version cannot open the database.
-- `.env` must contain the `AUTH_SESSION_SECRET` from the time of the backup.
+- Restore the database and the storage **of the same backup**. The main secret in the storage belongs to that database. Attraccess checks this on every start and changes nothing when they do not match.
+- **A database from before the change to the main secret** is converted again on the next start. Attraccess keeps the old secret for that in `secrets/previous-secrets.json`. If that folder is gone, for example because you also restored the old storage, set `AUTH_SESSION_SECRET` to its old value once more for one start. See [Fewer environment variables](installation/updating.md#fewer-environment-variables).
 - **On a new server:** copy `docker-compose.yml` and `.env` there, then run `docker compose up --no-start` and `docker compose start postgres`.
 
 Replace `DATE` with the date in the file names:
@@ -133,8 +144,8 @@ If `dropdb` fails because the database is in use, another service is still conne
 ## Coolify
 
 1. **Database:** open the PostgreSQL service in Coolify and go to **Backups**. Set a schedule and an S3 target. You restore on the same page, or with the `pg_restore` command above.
-2. **Storage:** Coolify's database backup does not contain it. Save it with the storage command above on the Coolify server, using the name of the Attraccess container from `docker ps`.
-3. **Settings:** copy the environment variables of the service to a safe place, above all `SERVICE_BASE64_64_AUTHSESSION`. This is your `AUTH_SESSION_SECRET`.
+2. **Storage:** Coolify's database backup does not contain it, and without the main secret in it that backup is **not enough**. Save it with the storage command above on the Coolify server, using the name of the Attraccess container from `docker ps`.
+3. **Settings:** copy the environment variables of the service to a safe place.
 
 Instead, you can add the [backup service of balena](#balena-restic-sidecar) to your stack. There is no finished image: build it from `docker/backup` in our repository, set the same variables and `DATABASE_URL`, and mount the volumes to save under `/external-storage`.
 
@@ -150,9 +161,9 @@ flowchart LR
   C --> D[Delete old backups]
 ```
 
-The backup contains the database, the storage of Attraccess, the proxy with its certificates, RabbitMQ, zigbee2mqtt, Prometheus, Grafana, webhook-site and the settings page.
+The backup contains the database, the storage of Attraccess, the proxy with its certificates, RabbitMQ, zigbee2mqtt, Prometheus, Grafana, webhook-site, the settings page and the main secret of the device.
 
-It does **not** contain the device variables. Copy `AUTH_SESSION_SECRET` and the other values to a safe place yourself.
+It does **not** contain the device variables. Copy them to a safe place yourself, above all `BACKUP_PASSWORD`. The whole setup of a device: [Set up a balena device](installation/balena-setup.md).
 
 > [!WARNING]
 > **Attraccess does not start without backup settings.** That way nobody runs a device without backups by accident. If you really want none, set `BACKUP_DISABLED=true`.
@@ -222,11 +233,15 @@ Attraccess also starts while the internet is down.
 
 The database comes first. If it cannot be restored, the other data stays untouched.
 
-**On a new device:** start the stack with the same `BACKUP_*` variables (also `BACKUP_HOST`, if you had set it) and the old `AUTH_SESSION_SECRET`. Then do the steps above **before the first nightly backup**, so before 3:00. Otherwise the empty new installation becomes the newest backup; in that case pick the right one by its time.
+**On a new device:** start the stack with the same `BACKUP_*` variables (also `BACKUP_HOST`, if you had set it) and the same `ATTRACCESS_BASE_DOMAIN`. Then do the steps above **before the first nightly backup**, so before 3:00. Otherwise the empty new installation becomes the newest backup; in that case pick the right one by its time. The backup contains the main secret of the old device: after the restore, restart **all** services, so that they take over the passwords that belong to it. See [Replace a device](installation/balena-setup.md#replace-a-device).
 
 ## Matter
 
-The data of the [Matter plugin](plugins/matter/overview.md) is in the database, encrypted with `AUTH_SESSION_SECRET`. The backup contains everything. See [Matter: Backup and Restore](plugins/matter/backup-restore.md).
+The data of the [Matter plugin](plugins/matter/overview.md) is in the database, encrypted with a key from the [main secret](settings/security.md#main-secret) in the storage. A backup of both contains everything. See [Matter: Backup and Restore](plugins/matter/backup-restore.md).
+
+## Several API instances
+
+All instances of one installation need the same main secret. Let them share the storage folder, or at least the folder named by `MAIN_SECRET_DIR`, and back it up once. An instance that finds no main secret for an existing database stops with a message instead of creating a new one.
 
 ## Tips
 

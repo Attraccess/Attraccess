@@ -41,7 +41,7 @@ Each step also checks the server side (card record and key slot 1-5, pending rec
 | `wiretap.jsonl`                       | plaintext of every reader/API message, with full APDUs and card answers (`wiretap.cjs`, preloaded into the API; the websocket itself is TLS, so a proxy only sees ciphertext) |
 | `wire.jsonl`                          | raw TCP bytes between reader and API (`wireproxy.py`), proves the wire is opaque                                                                                              |
 | `reader-serial.log`                   | reader UART; `PN532 InDataExchange status 0x..` lines are the failed exchanges                                                                                                |
-| `keys.json`                           | card keys from the API database, decrypted with `AUTH_SESSION_SECRET` (`dump-keys.mjs`); lab secret, never commit                                                             |
+| `keys.json`                           | card keys from the API database, decrypted with the main secret ( `dump-keys.mjs`); lab secret, never commit                                                                  |
 | `recordings/*.json`                   | every conversation in the reference-recordings format, plus `comparison.json`                                                                                                 |
 | `session-report.json`, `events.jsonl` | machine readable report and the prompt/step timeline                                                                                                                          |
 

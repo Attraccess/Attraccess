@@ -75,7 +75,7 @@ export class ResourcesController {
   })
   @Auth('resources.create')
   @ApiConsumes('multipart/form-data')
-  @UseInterceptors(FileInterceptor('image', { limits: singleFileUploadLimits() }))
+  @UseInterceptors(FileInterceptor('image', { limits: singleFileUploadLimits }))
   async createOne(
     @Body() createDto: CreateResourceDto,
     @Req() req: AuthenticatedRequest,
@@ -229,7 +229,7 @@ export class ResourcesController {
   })
   @Auth('resources.update')
   @ApiConsumes('multipart/form-data')
-  @UseInterceptors(FileInterceptor('image', { limits: singleFileUploadLimits() }))
+  @UseInterceptors(FileInterceptor('image', { limits: singleFileUploadLimits }))
   async updateOne(
     @Param('id', ParseIntPipe) id: number,
     @Body() updateDto: UpdateResourceDto,

@@ -1,13 +1,13 @@
 import type { DataSource } from 'typeorm';
 import { closeTestDataSource, createTestDataSource } from '../../../test-utils/test-database';
-import { OrphanedSsoRoleAssignments1798200000000 } from './1798200000000-orphaned-sso-role-assignments';
+import { OrphanedSsoRoleAssignments1798500000000 } from './1798500000000-orphaned-sso-role-assignments';
 import { postgresMigrations } from './index';
 
 jest.setTimeout(120_000);
 
-describe('OrphanedSsoRoleAssignments1798200000000 (persistence)', () => {
+describe('OrphanedSsoRoleAssignments1798500000000 (persistence)', () => {
   let source: DataSource;
-  const migration = new OrphanedSsoRoleAssignments1798200000000();
+  const migration = new OrphanedSsoRoleAssignments1798500000000();
 
   const up = async () => {
     const runner = source.createQueryRunner();
@@ -49,7 +49,7 @@ describe('OrphanedSsoRoleAssignments1798200000000 (persistence)', () => {
   let roles: number[];
 
   beforeEach(async () => {
-    const index = postgresMigrations.indexOf(OrphanedSsoRoleAssignments1798200000000);
+    const index = postgresMigrations.indexOf(OrphanedSsoRoleAssignments1798500000000);
     source = await createTestDataSource({ migrations: postgresMigrations.slice(0, index), migrationsRun: true });
     await source.query(
       `INSERT INTO "user" ("id", "username", "email") VALUES (10,'a','a@example.test'),(11,'b','b@example.test')`,

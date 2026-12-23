@@ -11,15 +11,15 @@ You don't need a separate backup for Matter. Everything is in the Attraccess dat
 flowchart LR
   accTitle: What you need to restore Matter
   db[Database backup] --> restored[All devices are back]
-  key[The same AUTH_SESSION_SECRET] --> restored
+  key[The storage folder with the main secret] --> restored
 ```
 
 > [!WARNING]
-> **A backup only works together with its `AUTH_SESSION_SECRET`.** If you lose or change this key, every device has to be reset and added again. Keep it in a safe place outside the server, for example with your `.env` file.
+> **A backup only works together with the [main secret](settings/security.md#main-secret) of the same installation**, which is in the storage folder. Back up both together. If you lose it, every device has to be reset and added again.
 
 ## Restore
 
-1. [Restore the database](installation/backup-restore.md) with the same `AUTH_SESSION_SECRET`.
+1. [Restore the database and the storage folder](installation/backup-restore.md) of the same backup.
 2. Start Attraccess and the sidecar. The sidecar can be new and empty.
 3. Open **Settings → Matter → Health** and check that everything is **Healthy**.
 4. Check your devices under **Devices → All devices**.
@@ -37,7 +37,7 @@ flowchart LR
 
 ## Moving to a new server
 
-1. Restore the database on the new server, with the same `AUTH_SESSION_SECRET`.
+1. Restore the database and the storage folder on the new server.
 2. Run a [sidecar](plugins/matter/operator.md) in the same network as the devices.
 3. If its address or token has changed, enter the new ones under **Settings → Matter → Infrastructure**.
 

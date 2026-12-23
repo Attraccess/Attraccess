@@ -250,7 +250,7 @@ export class SecureConversionService {
     };
   }
 
-  /** A key the server can no longer open (AUTH_SESSION_SECRET changed) is not available; the poll must not fail. */
+  /** A key the server can no longer open (another main secret) is not available; the poll must not fail. */
   private async signingKeyAvailable(reader: AttractapReader): Promise<boolean> {
     try {
       return (await this.keys.signingKeyForReader(reader)) !== null;

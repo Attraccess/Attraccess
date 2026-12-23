@@ -1,4 +1,4 @@
-// Parses and validates the TRUST_PROXY env var into an Express trust-proxy value
+// Parses and validates the trusted-proxy setting into an Express trust-proxy value
 // FEATURE: Auth rate limiting — real client IP behind reverse proxy
 import { parseSubnet } from './cidr-matcher';
 

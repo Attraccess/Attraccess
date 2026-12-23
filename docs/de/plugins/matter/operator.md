@@ -26,7 +26,7 @@ Die [Docker-Compose-Dateien](installation/docker-compose.md#matter-sidecar), die
 
 2. Tragen Sie es als `MATTER_SIDECAR_AUTH_TOKEN` ein:
    - **Docker Compose**: in `.env`
-   - **balena**: als Geräte- oder Flottenvariable
+   - **balena**: nichts zu tun, das Gerät erzeugt das Token selbst
    - **Coolify**: nichts zu tun, Coolify erzeugt das Token selbst
 3. Starten Sie beide Dienste neu, zum Beispiel mit `docker compose up -d`.
 4. Öffnen Sie die [Firewall](#firewall).
@@ -81,14 +81,14 @@ Dazwischen pausiert Matter und zeigt **Inkompatibel**. Attraccess selbst läuft 
 
 Der Tab **Systemzustand** zeigt mehr:
 
-| Was Sie sehen                                        | Was tun                                                                                                                                                                      |
-| ---------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Speicher getrennt**                                | Normal, solange Attraccess oder die Datenbank neu startet. Matter läuft von selbst weiter.                                                                                   |
-| **Von anderer Instanz belegt**                       | Ein zweites Attraccess benutzt denselben Sidecar. Jede Installation braucht ihren eigenen.                                                                                   |
-| **Unsichere Verbindung**                             | Verwenden Sie `https://`, oder betreiben Sie den Sidecar auf demselben Rechner.                                                                                              |
-| **Speicherfehler**                                   | Sehen Sie in die Logs von Sidecar und Attraccess. Wurde `AUTH_SESSION_SECRET` geändert? Dann stellen Sie den [alten Schlüssel](plugins/matter/backup-restore.md) wieder her. |
-| Ein Gerät ist **Veraltet** oder **Nicht erreichbar** | Prüfen Sie Strom und WLAN. Bei einem schlafenden Schloss kann es bis zu etwa 90 Minuten dauern, bis es als nicht erreichbar gilt.                                            |
-| Der Verlauf eines Geräts bleibt leer                 | Unter **Einstellungen → Audit-Log → Protokollierung** müssen die Aufzeichnung und der Bereich **Matter** eingeschaltet sein.                                                 |
+| Was Sie sehen                                        | Was tun                                                                                                                           |
+| ---------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------- |
+| **Speicher getrennt**                                | Normal, solange Attraccess oder die Datenbank neu startet. Matter läuft von selbst weiter.                                        |
+| **Von anderer Instanz belegt**                       | Ein zweites Attraccess benutzt denselben Sidecar. Jede Installation braucht ihren eigenen.                                        |
+| **Unsichere Verbindung**                             | Verwenden Sie `https://`, oder betreiben Sie den Sidecar auf demselben Rechner.                                                   |
+| **Speicherfehler**                                   | Sehen Sie in die Logs von Sidecar und Attraccess. Prüfen Sie auch die Datenbank.                                                  |
+| Ein Gerät ist **Veraltet** oder **Nicht erreichbar** | Prüfen Sie Strom und WLAN. Bei einem schlafenden Schloss kann es bis zu etwa 90 Minuten dauern, bis es als nicht erreichbar gilt. |
+| Der Verlauf eines Geräts bleibt leer                 | Unter **Einstellungen → Audit-Log → Protokollierung** müssen die Aufzeichnung und der Bereich **Matter** eingeschaltet sein.      |
 
 Sie können auch den Sidecar selbst fragen, auf seinem Rechner:
 

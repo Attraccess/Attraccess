@@ -1,6 +1,7 @@
 export type AutoScaleOptions = {
   maxWidth?: number;
   maxHeight?: number;
+  /** The size to stay below by lowering the quality; without it only the dimensions are limited. */
   maxBytes?: number;
   output?: 'auto' | 'jpeg' | 'webp';
   quality?: number;
@@ -10,8 +11,6 @@ export type AutoScaleOptions = {
   /** Minimum output height in pixels to avoid over-downscaling (default 100) */
   minHeight?: number;
 };
-
-const DEFAULT_MAX_FILE_SIZE = 10 * 1024 * 1024; // 10MB
 
 export async function loadImageFromFile(file: File): Promise<HTMLImageElement> {
   return new Promise((resolve, reject) => {
@@ -83,7 +82,7 @@ export async function processImageWithAutoScale(file: File, options: AutoScaleOp
   const img = await loadImageFromFile(file);
   const downscaleOnly = options.downscaleOnly ?? true;
   const initialQuality = options.quality ?? 0.92;
-  const targetMaxBytes = options.maxBytes ?? DEFAULT_MAX_FILE_SIZE;
+  const targetMaxBytes = options.maxBytes ?? Number.POSITIVE_INFINITY;
 
   const fit = fitWithin(
     img.naturalWidth || img.width,

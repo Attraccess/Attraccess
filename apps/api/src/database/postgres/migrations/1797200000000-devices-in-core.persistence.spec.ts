@@ -3,9 +3,8 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { getNodeDataSchema, type ResourceFlowNodeType } from '@attraccess/application-models';
 import { Logger } from '@nestjs/common';
-import { ConfigService } from '@nestjs/config';
 import type { DataSource } from 'typeorm';
-import { EncryptionService } from '../../../encryption/encryption.service';
+import { earlierEncryption } from '../../../test-utils/earlier-encryption.test-fixture';
 import { CustomDeviceRig } from '../../../devices/custom/testing/custom-device-rig.test-fixture';
 import { DeviceFlowRig } from '../../../devices/testing/device-flow-rig.test-fixture';
 import type { ResourceFlowSaveDto } from '../../../resources/flows/dto/index';
@@ -32,7 +31,7 @@ afterAll(disposeMigratedSqliteTemplate);
 
 const SECRET = 'a-secret-of-this-installation-0123456789';
 const earlier = postgresMigrations.slice(0, postgresMigrations.indexOf(DevicesInCore1797200000000 as never));
-const encryption = new EncryptionService(new ConfigService({ app: { AUTH_SESSION_SECRET: SECRET } }));
+const encryption = earlierEncryption(SECRET);
 
 type Row = Record<string, unknown>;
 

@@ -50,7 +50,6 @@ export function createImageServices(options: { appUrl?: string | null; field?: P
   const config = {
     get: () => ({
       root,
-      maxFileSize: 1024 * 1024,
       allowedMimeTypes: ['image/jpeg', 'image/png', 'image/webp'],
       cdn: { root: cdnRoot, serveRoot: '/cdn' },
     }),

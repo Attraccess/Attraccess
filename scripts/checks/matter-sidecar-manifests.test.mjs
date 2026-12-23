@@ -29,11 +29,13 @@ describe('matterSidecarProblems', () => {
     assert.deepEqual(matterSidecarProblems(good()), []);
   });
 
-  it('accepts balena, where the token is a device variable and depends_on is a list', () => {
+  it('accepts balena, where the setup service provides the token and depends_on is a list', () => {
     const services = good();
     delete services['matter-sidecar'].environment.MATTER_SIDECAR_AUTH_TOKEN;
     services.attraccess.extra_hosts = ['host.docker.internal:host-gateway'];
     services.attraccess.depends_on = ['postgres'];
+    services['matter-sidecar'].depends_on = ['setup'];
+    services['matter-sidecar'].volumes = ['service-secrets:/service-secrets:ro'];
     assert.deepEqual(matterSidecarProblems(services, { tokenFromDeployment: true }), []);
   });
 
@@ -87,7 +89,7 @@ describe('matterSidecarProblems', () => {
     delete services['matter-sidecar'].environment.MATTER_SIDECAR_AUTH_TOKEN;
     assert.match(matterSidecarProblems(services).join(), /must pass MATTER_SIDECAR_AUTH_TOKEN/);
     services['matter-sidecar'].environment.MATTER_SIDECAR_AUTH_TOKEN = '';
-    assert.match(matterSidecarProblems(services, { tokenFromDeployment: true }).join(), /device variables/);
+    assert.match(matterSidecarProblems(services, { tokenFromDeployment: true }).join(), /setup service/);
   });
 
   it('reports a missing attraccess service', () => {

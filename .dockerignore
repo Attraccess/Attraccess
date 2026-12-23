@@ -57,7 +57,9 @@ apps/plugins/wago/runtime-assets
 .vscode
 data
 dist
-docker
+docker/*
+# Built from the repository root (docker-compose.balena.yml).
+!docker/setup
 log
 node_modules
 secrets

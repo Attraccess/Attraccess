@@ -1,0 +1,41 @@
+{
+  "heading": "Connections",
+  "description": "Which websites, proxies and MCP clients this server accepts. Changes apply without a restart; other server instances follow within about a minute.",
+  "loading": "Loading connection settings…",
+  "loadFailed": "The connection settings could not be loaded. Reload the page to try again.",
+  "origins": {
+    "label": "Approved websites",
+    "hint": "Other websites that may use this server with the account of a signed-in browser, for example your intranet. The application URL and the separate frontend address are always approved. Add only websites you control.",
+    "empty": "No other websites are approved.",
+    "invalid": "\"{{entry}}\" is not a website address like https://intranet.example.com. Wildcards and paths are not allowed."
+  },
+  "trustProxy": {
+    "label": "Trusted proxies",
+    "hint": "The reverse proxies in front of this server. The server takes the address of the client from what they report. Enter the number of proxies (for example 1), or their addresses and networks separated by commas; loopback, linklocal and uniquelocal stand for those address ranges, and true trusts every sender. Leave empty if there is no proxy.",
+    "placeholder": "e.g. 1 or 10.0.0.0/8, loopback",
+    "invalid": "Enter a number, true, false, or a comma-separated list of IP addresses, networks, loopback, linklocal and uniquelocal.",
+    "warning": "Trust only proxies that really are in front of this server. If you trust one that is not, clients can fake their address and get around the sign-in limits and the network restriction."
+  },
+  "cookieAge": {
+    "label": "Sign-in cookie lifetime (days)",
+    "hint": "How long a browser keeps the sign-in cookie, up to 400 days. Applies only to new sign-ins. This is only the age of the cookie in the browser: the server ends unused sessions by itself, whatever is set here.",
+    "invalid": "Enter a time from 5 minutes (0.004 days) to 400 days."
+  },
+  "mcpClients": {
+    "label": "MCP OAuth clients",
+    "hint": "Apps that may ask users for access through MCP without registering first. A JSON list; each entry has a client_id, its redirect_uris (https, or http on localhost) and optionally a client_name. Leave empty for none.",
+    "problem": {
+      "json": "This is not valid JSON.",
+      "list": "Enter a JSON list: the text has to start with [ and end with ].",
+      "clientId": "Every client needs its own client_id of up to 128 letters, digits and the characters . _ ~ -",
+      "redirectUris": "Every client needs redirect_uris: a list of https addresses, or http addresses on localhost, without a # part."
+    }
+  },
+  "saved": {
+    "title": "Connection settings saved",
+    "description": "The changes apply without a restart."
+  },
+  "error": {
+    "title": "Could not save the connection settings"
+  }
+}

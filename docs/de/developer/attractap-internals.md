@@ -54,7 +54,7 @@ sequenceDiagram
 - **Der Code** wird aus Reader-Schlüssel, CA-Schlüssel und beiden Nonces abgeleitet (SHA-256) und als sechs Zeichen aus `23456789ABCDEFGHJKMNPQRSTUVWXYZ` gezeigt. Für einen Lite kommen acht Farben aus sechs möglichen aus demselben Digest. Weil sich der Server zuerst auf seine Nonce festlegt, kann jemand in der Mitte keinen passenden Code suchen; die Codes beider Seiten unterscheiden sich, und die Freigabe schlägt fehl.
 - Der QR-Code öffnet `<Anwendungs-URL>/?enroll=<Code>`. Er fehlt, wenn keine Anwendungs-URL gesetzt ist.
 - Ein Code gilt auch während der nächsten Runde. Lite und Bridge geben ihn auf der seriellen Konsole als `Enrollment: code=XXX-XXX` aus.
-- Die CA entsteht einmal pro Installation und lässt sich nicht austauschen. Das Serverzertifikat erneuert sich selbst. CA- und Serverschlüssel sind verschlüsselt gespeichert, mit einem aus `AUTH_SESSION_SECRET` abgeleiteten Schlüssel.
+- Die CA entsteht einmal pro Installation und lässt sich nicht austauschen. Das Serverzertifikat erneuert sich selbst. CA- und Serverschlüssel sind verschlüsselt gespeichert, mit einem aus dem [Hauptgeheimnis](settings/security.md#hauptgeheimnis) abgeleiteten Schlüssel.
 
 ### Grenzen
 
@@ -68,7 +68,7 @@ sequenceDiagram
 | Falsche Codes pro Administrator             | 5 pro Minute                  |
 | Alte Reader, die gleichzeitig aktualisieren | 50                            |
 
-Als Adresse zählt die hinter `TRUST_PROXY`. Mehrere API-Instanzen teilen sich offene Kopplungen über `VALKEY_URL`.
+Als Adresse zählt die hinter den [vertrauenswürdigen Proxys](settings/security.md#reverse-proxies-und-die-echte-client-ip). Mehrere API-Instanzen teilen sich offene Kopplungen über `VALKEY_URL`.
 
 ### Ältere Firmware
 

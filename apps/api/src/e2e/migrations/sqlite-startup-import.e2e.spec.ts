@@ -53,13 +53,23 @@ describe('startup with a SQLite installation (e2e)', () => {
     await copyFile(installation.file, sqliteFile());
   }
 
+  /** The first start of an update: it converts and then stops, because the old variable is still set. */
+  async function updateStart(instances = 1): Promise<void> {
+    process.env.AUTH_SESSION_SECRET = 'secret-of-the-earlier-version';
+    const starts = await Promise.allSettled(Array.from({ length: instances }, () => migrateDatabaseAtStartup()));
+    delete process.env.AUTH_SESSION_SECRET;
+    for (const start of starts) {
+      expect(start).toMatchObject({ status: 'rejected', reason: { variables: ['AUTH_SESSION_SECRET'] } });
+    }
+  }
+
   beforeEach(async () => {
     storageRoot = await mkdtemp(join(tmpdir(), 'attraccess-startup-import-'));
     database = await createTestDatabaseLocation({ empty: true });
     process.env.STORAGE_ROOT = storageRoot;
     process.env.DATABASE_URL = database.location;
     process.env.DATABASE_SSL = 'off';
-    process.env.AUTH_SESSION_SECRET ||= 'e2e-startup-import-secret';
+    delete process.env.AUTH_SESSION_SECRET;
     delete process.env.DATABASE_TYPE;
     jest.spyOn(Logger.prototype, 'warn').mockImplementation(() => undefined);
     log = jest.spyOn(Logger.prototype, 'log').mockImplementation(() => undefined);
@@ -77,9 +87,9 @@ describe('startup with a SQLite installation (e2e)', () => {
   it('moves the data, moves the SQLite file to the backup folder, and does nothing SQLite-related on the next start', async () => {
     await installSqlite('billing release');
 
-    await migrateDatabaseAtStartup();
+    await updateStart();
 
-    expect(await filesInStorage()).toEqual(['sqlite-backup']);
+    expect(await filesInStorage()).toEqual(['secrets', 'sqlite-backup']);
     expect(await readdir(join(storageRoot, 'sqlite-backup'))).toEqual(['attraccess.sqlite']);
     expect(await count('user')).toBe(2);
     expect(await count('billing_transaction')).toBe(4);
@@ -89,14 +99,14 @@ describe('startup with a SQLite installation (e2e)', () => {
     await query(`INSERT INTO "user" (username, email) VALUES ('later', 'later@example.com')`);
     await migrateDatabaseAtStartup();
     expect(await count('user')).toBe(3);
-    expect(await filesInStorage()).toEqual(['sqlite-backup']);
+    expect(await filesInStorage()).toEqual(['secrets', 'sqlite-backup']);
     expect(imports()).toHaveLength(1);
   });
 
   it('does nothing SQLite-related without a SQLite file: a fresh installation gets the whole track', async () => {
     await migrateDatabaseAtStartup();
 
-    expect(await filesInStorage()).toEqual([]);
+    expect(await filesInStorage()).toEqual(['secrets']);
     expect(imports()).toHaveLength(0);
     const source = await createTestDataSource({ location: database.location });
     try {
@@ -115,11 +125,12 @@ describe('startup with a SQLite installation (e2e)', () => {
     await installSqlite('billing release');
     const before = await sha256(sqliteFile());
 
+    process.env.AUTH_SESSION_SECRET = 'secret-of-the-earlier-version';
     await expect(migrateDatabaseAtStartup()).rejects.toThrow(
       /already holds Attraccess data.*empty the PostgreSQL database.*move .*attraccess\.sqlite/s,
     );
 
-    expect(await filesInStorage()).toEqual(['attraccess.sqlite']);
+    expect(await filesInStorage()).toEqual(['attraccess.sqlite', 'secrets']);
     expect(await sha256(sqliteFile())).toBe(before);
     expect(await count('user')).toBe(1);
     expect(imports()).toHaveLength(0);
@@ -128,9 +139,9 @@ describe('startup with a SQLite installation (e2e)', () => {
   it('imports exactly once when two instances start at the same time (migration lock)', async () => {
     await installSqlite('billing release');
 
-    await Promise.all([migrateDatabaseAtStartup(), migrateDatabaseAtStartup()]);
+    await updateStart(2);
 
-    expect(await filesInStorage()).toEqual(['sqlite-backup']);
+    expect(await filesInStorage()).toEqual(['secrets', 'sqlite-backup']);
     expect(await count('user')).toBe(2);
     expect(await count('billing_transaction')).toBe(4);
     expect(imports()).toHaveLength(1);
@@ -139,10 +150,10 @@ describe('startup with a SQLite installation (e2e)', () => {
   it('leaves plugin data behind: plugins start with empty storage', async () => {
     await installSqlite('release with open work');
 
-    await migrateDatabaseAtStartup();
+    await updateStart();
 
     expect(await count('user')).toBe(2);
     expect(await query(`SELECT 1 FROM information_schema.tables WHERE table_name = '${BOOKINGS_TABLE}'`)).toEqual([]);
-    expect(await filesInStorage()).toEqual(['sqlite-backup']);
+    expect(await filesInStorage()).toEqual(['secrets', 'sqlite-backup']);
   });
 });

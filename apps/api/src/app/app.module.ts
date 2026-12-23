@@ -22,7 +22,6 @@ import { CompanionModule } from '../companion/companion.module';
 import { AnalyticsModule } from '../analytics/analytics.module';
 import { EmailTemplateModule } from '../email-template/email-template.module';
 import { EmailLayoutModule } from '../email-layout/email-layout.module';
-import sessionConfig from '../config/session.config';
 import valkeyConfig from '../config/valkey.config';
 import { ClusterModule } from '../cluster/cluster.module';
 import { ValkeyModule } from '../valkey/valkey.module';
@@ -51,7 +50,7 @@ const logger = new Logger('AppModule');
 @Module({
   imports: [
     ConfigModule.forRoot({
-      load: [appConfiguration, storageConfigObject, sessionConfig, valkeyConfig],
+      load: [appConfiguration, storageConfigObject, valkeyConfig],
       isGlobal: true,
     }),
 

@@ -144,11 +144,11 @@ Bis dahin meldet Prometheus das Ziel `attraccess` als nicht erreichbar (down). D
 
 1. Öffnen Sie Grafana im Browser:
 
-   | Installation   | Adresse                                         | Erste Anmeldung                           |
-   | -------------- | ----------------------------------------------- | ----------------------------------------- |
-   | Coolify        | die Adresse, die Coolify dem Grafana-Dienst gab | `admin` / `admin`                         |
-   | balena         | ein Proxy-Host für `grafana`, Port 3001         | `admin` / `attraccess`                    |
-   | Docker Compose | `http://localhost:3001` auf dem Server          | `admin` / das von Ihnen gewählte Passwort |
+   | Installation   | Adresse                                         | Erste Anmeldung                                                                                     |
+   | -------------- | ----------------------------------------------- | --------------------------------------------------------------------------------------------------- |
+   | Coolify        | die Adresse, die Coolify dem Grafana-Dienst gab | `admin` / `admin`                                                                                   |
+   | balena         | `https://grafana.<Ihre Domain>`                 | `admin` / das Passwort aus der [Liste des Geräts](installation/balena-setup.md#passwörter-anzeigen) |
+   | Docker Compose | `http://localhost:3001` auf dem Server          | `admin` / das von Ihnen gewählte Passwort                                                           |
 
 2. Öffnen Sie **Dashboards** und den Ordner **Attraccess**.
 3. Öffnen Sie **Attraccess — System Health**.
@@ -156,7 +156,7 @@ Bis dahin meldet Prometheus das Ziel `attraccess` als nicht erreichbar (down). D
 > [!WARNING]
 > Ändern Sie das Standardpasswort, bevor andere Grafana erreichen können.
 
-Die Variablen für Benutzername und Passwort gelten nur beim allerersten Start. Ändern Sie das Passwort später in Grafana selbst. Wenn Sie einen Reverse Proxy nutzen, setzen Sie `GF_SERVER_ROOT_URL` auf die vollständige Adresse, zum Beispiel `https://grafana.example.com`.
+Die Variablen für Benutzername und Passwort gelten nur beim allerersten Start. Ändern Sie das Passwort später in Grafana selbst; auf balena setzen Sie stattdessen `GF_SECURITY_ADMIN_PASSWORD`. Wenn Sie einen Reverse Proxy nutzen, setzen Sie `GF_SERVER_ROOT_URL` auf die vollständige Adresse, zum Beispiel `https://grafana.example.com`.
 
 ## Vorgefertigte Dashboards
 

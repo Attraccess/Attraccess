@@ -131,7 +131,6 @@ describe('reader pairing across API instances', () => {
       { emit: () => true } as never,
       limits,
       { getUrl: async () => null } as never,
-      { get: () => undefined } as never,
     );
     const pairings = new ClusterPairingService(pairing, limits, cluster);
     const http: Server = createServer();

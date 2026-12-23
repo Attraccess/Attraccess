@@ -1,8 +1,6 @@
 import { Inject, Injectable, Logger } from '@nestjs/common';
-import { ConfigService } from '@nestjs/config';
 import { randomUUID } from 'node:crypto';
 import type { McpOAuthGrantRecord, McpOAuthTokenKind, McpOAuthTokenRecord } from '@attraccess/application-models';
-import type { AppConfigType } from '../config/app.config';
 import { TokenHashService } from '../encryption/token-hash.service';
 import {
   SESSION_USER_DIRECTORY,
@@ -25,11 +23,11 @@ import {
   isAllowedRedirectUri,
   isLoopbackRedirectUri,
   parseScope,
-  parseStaticClients,
   randomSecret,
   verifyPkceS256,
 } from './mcp-oauth-rules';
 import { MCP_OAUTH_STORE, McpOAuthStore } from './mcp-oauth.port';
+import { preRegisteredMcpClients } from './pre-registered-mcp-clients';
 
 export type McpOAuthErrorCode =
   | 'invalid_request'
@@ -123,7 +121,7 @@ export interface ConsentView {
 }
 
 type Registered = StaticOAuthClient & {
-  /** Pre-registered by the operator in `MCP_OAUTH_CLIENTS`, as opposed to self-registered through DCR. */
+  /** Pre-registered by the administrator in Settings, as opposed to self-registered through DCR. */
   isStatic: boolean;
 };
 
@@ -153,32 +151,21 @@ const LAST_USED_WRITE_INTERVAL_MS = 60 * 1000;
 @Injectable()
 export class McpOAuthService {
   private readonly logger = new Logger(McpOAuthService.name);
-  private readonly staticClients = new Map<string, Registered>();
   private lastPurgeAt = 0;
 
   constructor(
-    config: ConfigService,
     private readonly rbac: RbacService,
     @Inject(MCP_OAUTH_STORE) private readonly oauthStore: McpOAuthStore,
     @Inject(SESSION_USER_DIRECTORY) private readonly users: SessionUserDirectory,
     private readonly tokenHash: TokenHashService,
-  ) {
-    try {
-      for (const client of parseStaticClients(config.get<AppConfigType>('app')?.MCP_OAUTH_CLIENTS)) {
-        this.staticClients.set(client.clientId, { ...client, isStatic: true });
-      }
-    } catch (error) {
-      // A typo in an optional setting must never stop the application from starting.
-      this.logger.error(`Ignoring MCP_OAUTH_CLIENTS: ${(error as Error).message}`);
-    }
-  }
+  ) {}
 
   // --- clients ---------------------------------------------------------------------------------
 
   async findClient(clientId: string | undefined): Promise<Registered | null> {
     if (!clientId || clientId.length > 200) return null;
-    const fixed = this.staticClients.get(clientId);
-    if (fixed) return fixed;
+    const fixed = preRegisteredMcpClients().get(clientId);
+    if (fixed) return { ...fixed, isStatic: true };
     const stored = await this.oauthStore.findClient(clientId);
     return stored
       ? { clientId: stored.clientId, clientName: stored.clientName, redirectUris: stored.redirectUris, isStatic: false }
@@ -483,7 +470,7 @@ export class McpOAuthService {
       throw new McpOAuthError('invalid_grant', 'The grant is no longer valid');
     }
     const user = await this.users.findSessionUser(grant.userId);
-    // The owner was deleted or disabled, or the operator removed the client from MCP_OAUTH_CLIENTS: nothing this grant
+    // The owner was deleted or disabled, or the operator removed the client from Settings: nothing this grant
     // issues should be accepted any more, so end it instead of rotating.
     if (!user || user.isDisabled || !(await this.findClient(grant.clientId))) {
       await this.revokeGrant(grant.id);

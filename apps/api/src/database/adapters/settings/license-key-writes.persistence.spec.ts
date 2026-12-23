@@ -13,7 +13,7 @@ import { TypeOrmSettingsRows } from './typeorm-settings-rows';
 
 jest.setTimeout(60_000);
 
-const encryption = new EncryptionService(new ConfigService({ app: { AUTH_SESSION_SECRET: 'license-key-writes' } }));
+const encryption = new EncryptionService(new ConfigService({ app: { MAIN_SECRET: 'license-key-writes' } }));
 
 /** One API node: its own connection pool, settings cache and in-process write chain. */
 const nodeOn = (source: DataSource) => {

@@ -39,4 +39,19 @@ export class FirstTimeSetupStatusDto {
     type: FirstTimeSetupStepsDto,
   })
   stepsCompleted!: FirstTimeSetupStepsDto;
+
+  @ApiProperty({
+    description:
+      'The application URL that is already stored, for example from the domain of the device. Null without one, and after the setup.',
+    type: String,
+    nullable: true,
+  })
+  url!: string | null;
+
+  @ApiProperty({
+    description: 'The public internet URL that is already stored. Null without one, and after the setup.',
+    type: String,
+    nullable: true,
+  })
+  publicInternetUrl!: string | null;
 }

@@ -10,8 +10,8 @@ const ORPHANED = `ur."source" = 'sso' AND NOT EXISTS (
  * Deleting an SSO provider used to leave its role assignments behind, and nobody could remove them (ATT-1641). They
  * become manual assignments, so nobody loses access; one whose user holds the role manually anyway is dropped.
  */
-export class OrphanedSsoRoleAssignments1798200000000 implements MigrationInterface {
-  name = 'OrphanedSsoRoleAssignments1798200000000';
+export class OrphanedSsoRoleAssignments1798500000000 implements MigrationInterface {
+  name = 'OrphanedSsoRoleAssignments1798500000000';
 
   public async up(queryRunner: QueryRunner): Promise<void> {
     await queryRunner.query(`DELETE FROM "user_role" AS ur WHERE ${ORPHANED} AND EXISTS (
