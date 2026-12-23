@@ -103,33 +103,31 @@ export const AppEnvSchema = z
         .default(DEFAULT_LICENSE_SERVER_URL)
         .transform((url) => url.replace(/\/+$/, '')),
     ),
-    SSL_GENERATE_SELF_SIGNED_CERTIFICATES: z.coerce.boolean().default(false),
-    SSL_KEY_FILE: z.string().optional(),
-    SSL_CERT_FILE: z.string().optional(),
+    /** Serves https with a certificate the server creates itself. Not together with the owner's files below. */
+    SSL_GENERATE_SELF_SIGNED_CERTIFICATES: blankIsUnset(z.stringbool().default(false)),
+    /** The owner's private key and certificate (PEM), always both; checked at startup (see tls/configured-tls). */
+    SSL_KEY_FILE: blankIsUnset(z.string().optional()),
+    SSL_CERT_FILE: blankIsUnset(z.string().optional()),
     /** Plugin pre-start / session-end hook timeout; the host caps it at 3 s. */
     READER_UI_HOOK_TIMEOUT_MS: z.coerce.number().int().positive().default(READER_UI_TIMING.hookDefaultTimeoutMs),
     /** Consecutive hook failures that open a plugin's circuit breaker. */
     READER_UI_BREAKER_THRESHOLD: z.coerce.number().int().positive().default(READER_UI_TIMING.breakerThreshold),
   })
-  .refine(
-    (config) => {
-      if (config.SSL_GENERATE_SELF_SIGNED_CERTIFICATES && (config.SSL_KEY_FILE || config.SSL_CERT_FILE)) {
-        return {
-          message:
-            'SSL_KEY_FILE and SSL_CERT_FILE must not be provided if SSL_GENERATE_SELF_SIGNED_CERTIFICATES is true',
-        };
-      }
-
-      if ((config.SSL_KEY_FILE && !config.SSL_CERT_FILE) || (!config.SSL_KEY_FILE && config.SSL_CERT_FILE)) {
-        return {
-          message: 'SSL_KEY_FILE and SSL_CERT_FILE must be provided together',
-        };
-      }
-
-      return true;
-    },
-    { message: 'Invalid SSL configuration' },
-  );
+  .superRefine((config, context) => {
+    const files = (['SSL_KEY_FILE', 'SSL_CERT_FILE'] as const).filter((name) => config[name]);
+    if (config.SSL_GENERATE_SELF_SIGNED_CERTIFICATES && files.length > 0) {
+      context.addIssue({
+        code: 'custom',
+        message: `SSL_GENERATE_SELF_SIGNED_CERTIFICATES cannot be used together with ${files.join(' and ')}. Remove SSL_GENERATE_SELF_SIGNED_CERTIFICATES to use your own certificate, or remove the file settings to use a self-signed one.`,
+      });
+    } else if (files.length === 1) {
+      const missing = files[0] === 'SSL_KEY_FILE' ? 'SSL_CERT_FILE' : 'SSL_KEY_FILE';
+      context.addIssue({
+        code: 'custom',
+        message: `${files[0]} is set but ${missing} is not. Set both to use your own certificate, or remove both.`,
+      });
+    }
+  });
 
 export type AppConfigType = z.infer<typeof AppEnvSchema> & {
   GLOBAL_PREFIX: string;
