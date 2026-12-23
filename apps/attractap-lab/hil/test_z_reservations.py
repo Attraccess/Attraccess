@@ -38,8 +38,16 @@ def timeline_of(message):
 
 
 @pytest.fixture
-def booking(api, admin, reader, laser, emulator):
+def booking(request, api, admin, reader, laser, emulator):
     """carol, with a card and an hour on the laser tomorrow, and reservations switched on there."""
+
+    def switch_off():
+        api.call("PUT", f"/reservations/resources/{laser['id']}/settings", {"enabled": False}, token=admin)
+        emulator.command("remove")
+        make_factory(api, emulator, "carol")
+
+    # Also when the setup fails half way: the next module finds the laser and the card as they were.
+    request.addfinalizer(switch_off)
     carol = api.create_user("carol")
     status, body = api.call("POST", f"/resources/{laser['id']}/introductions/{carol}/grant", {}, token=admin)
     assert status in (200, 201), body
@@ -56,10 +64,6 @@ def booking(api, admin, reader, laser, emulator):
     assert status in (200, 201), created
     yield created
     api.call("POST", f"/reservations/{created['id']}/cancel", {}, token=token)
-    api.call("PUT", f"/reservations/resources/{laser['id']}/settings",
-             {"enabled": False}, token=admin)
-    emulator.command("remove")
-    make_factory(api, emulator, "carol")
 
 
 def test_slide_the_booking_along_the_day_bar(reader, emulator, hooks, wire, booking, artifacts):
@@ -106,7 +110,8 @@ def test_slide_the_booking_along_the_day_bar(reader, emulator, hooks, wire, book
         mark = wire.mark()
         hooks.tap_text("Change time", timeout=15)
         screen = plugin_screen("Change booking")
-        bar = timeline_of(wire.wait_for(mark, "UI_SCREEN_OPEN", "s2r"))
+        # The page of the booking may still arrive after the mark: the change screen is the one with the bar.
+        bar = timeline_of(wire.wait_for(mark, "UI_SCREEN_OPEN", "s2r", where=lambda m: timeline_of(m) is not None))
         assert bar["drag"] == "move", bar
         shot("before")
 
