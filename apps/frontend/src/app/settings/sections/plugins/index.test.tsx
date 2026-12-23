@@ -481,7 +481,7 @@ describe('PluginsSection', () => {
   });
 
   it('names no origin for a registry plugin until its classification is available', () => {
-    hoisted.plugins = [makePlugin({ name: '@attraccess/plugin-example' })];
+    hoisted.plugins = [makePlugin({ name: '@attraccess/plugin-example', pluginDirectory: 'npm-plugin-example' })];
     const installedResponse = {
       ok: true,
       json: async () => [
@@ -501,6 +501,7 @@ describe('PluginsSection', () => {
     renderWithQuery(<PluginsSection />);
 
     expect(document.querySelector('[data-cy="plugin-classification-community"]')).not.toBeInTheDocument();
+    expect(document.querySelector('[data-cy="plugin-installed-from-file"]')).not.toBeInTheDocument();
   });
 
   it('reports registry search failures alongside partial marketplace results', async () => {

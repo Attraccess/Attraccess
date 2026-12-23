@@ -1,9 +1,8 @@
 import React from 'react';
 import { Spinner } from '@heroui/react';
 import { useTranslations } from '@attraccess/plugins-frontend-ui';
-
-const en = { loading: 'Loading...' };
-const de = { loading: 'Wird geladen…' };
+import de from './loading.de.json';
+import en from './loading.en.json';
 
 export function Loading() {
   const { t } = useTranslations({ en, de });

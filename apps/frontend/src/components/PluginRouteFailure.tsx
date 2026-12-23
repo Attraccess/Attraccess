@@ -1,7 +1,6 @@
 import { useTranslations } from '@attraccess/plugins-frontend-ui';
-
-const en = { failed: 'This plugin page failed to load.' };
-const de = { failed: 'Diese Plugin-Seite konnte nicht geladen werden.' };
+import de from './PluginRouteFailure.de.json';
+import en from './PluginRouteFailure.en.json';
 
 /** Shown instead of a plugin page that crashed. */
 export function PluginRouteFailure() {

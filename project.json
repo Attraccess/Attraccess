@@ -48,6 +48,9 @@
         "{workspaceRoot}/apps/attractap/firmware/src/display/images/resource_default_72.rgb565",
         "{workspaceRoot}/apps/attractap/firmware/src/display/images/resource_default_136.rgb565",
         {
+          "runtime": "git ls-files -s examples/plugin-hello-world && git diff -- examples/plugin-hello-world"
+        },
+        {
           "runtime": "node -p \"process.platform + '-' + process.arch + '-' + process.version\""
         }
       ],

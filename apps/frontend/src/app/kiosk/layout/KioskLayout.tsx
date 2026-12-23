@@ -8,9 +8,8 @@ import { useAutoLogoff } from '../hooks/useAutoLogoff';
 import { KioskScreensaver } from '../KioskScreensaver';
 import { useAuth } from '../../../hooks/useAuth';
 import { ThemeToggle } from '../../../components/themeToggle';
-
-const en = { signOut: 'Sign out', autoLogoff: 'Auto sign-out countdown' };
-const de = { signOut: 'Abmelden', autoLogoff: 'Countdown bis zur automatischen Abmeldung' };
+import de from './de.json';
+import en from './en.json';
 
 // Inactivity countdown shown as a thin bar at the very top of the page that
 // drains as the timer runs down and refills on activity (like the attractap UI).

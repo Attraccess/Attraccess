@@ -2,6 +2,7 @@
 // Every link from the web app and the plugin pages into the docs must open an existing page: a written-out
 // `https://docs.attraccess.com/#/<language>/<page>` or `/docs/#/<language>/<page>`, and the page given to
 // `installedDocsPath` / `publicDocsUrl` (apps/frontend/src/utils/docsLinks.ts), which must exist in both languages.
+// A written-out link with a `${…}` in its page cannot be checked and is refused: use those helpers.
 import { existsSync, globSync, readFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 
@@ -20,8 +21,8 @@ const HELPER_CALL = /\b(?:installedDocsPath|publicDocsUrl)\(\s*(?:'([^']*)'|([^'
 export function docsPagesIn(source) {
   const pages = [];
   for (const [link, target] of source.matchAll(WRITTEN_LINK)) {
-    if (target === '' || target.includes('$')) continue;
-    const route = /^#\/((?:en|de)\/[^?#]+)/.exec(target);
+    if (target === '') continue;
+    const route = /^#\/((?:en|de)\/[^?#$]+)(?:[?#]|$)/.exec(target);
     pages.push({ link, page: route ? route[1] : null });
   }
   for (const [link, literal] of source.matchAll(HELPER_CALL)) {
@@ -35,9 +36,13 @@ export function findBrokenDocsLinks(root) {
   let links = 0;
   const broken = [];
   for (const file of files.filter((path) => !NOT_A_SOURCE.test(path) && !path.endsWith('utils/docsLinks.ts')).sort()) {
+    // A translation file links to the docs of its own language.
+    const fileLanguage = /\b(en|de)\.json$/.exec(file)?.[1];
     for (const { link, page } of docsPagesIn(readFileSync(join(root, file), 'utf8'))) {
       links += 1;
       if (!page) broken.push(`${file}: ${link} names no docs page (#/<en|de>/<page>)`);
+      else if (fileLanguage && !page.startsWith(`${fileLanguage}/`))
+        broken.push(`${file}: ${link} is not ${fileLanguage}`);
       else if (!existsSync(join(root, 'docs', `${page}.md`))) broken.push(`${file}: docs/${page}.md does not exist`);
     }
   }

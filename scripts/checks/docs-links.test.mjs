@@ -21,6 +21,8 @@ test('reads written-out links and helper calls', () => {
   assert.deepEqual(pages(`new URL('/docs/user/sso-providers', base)`), [null]);
   assert.deepEqual(pages(`'https://docs.attraccess.com/#/plugins/overview'`), [null]);
   assert.deepEqual(pages(`installedDocsPath(page, language)`), [null, null]);
+  assert.deepEqual(pages('`https://docs.attraccess.com/#/${language}/plugins/overview`'), [null]);
+  assert.deepEqual(pages('`https://docs.attraccess.com/#/en/${page}`'), [null]);
   assert.deepEqual(pages(`path: getBaseUrl() + '/docs',`), []);
 });
 
@@ -31,13 +33,17 @@ test('reports a page that is missing in one language', () => {
       'docs/en/a.md': '# A',
       'docs/de/b.md': '# B',
       'apps/frontend/src/x.ts': `installedDocsPath('a', language)`,
+      'apps/frontend/src/de.json': `{"url":"https://docs.attraccess.com/#/en/a"}`,
       'apps/frontend/src/x.test.ts': `installedDocsPath('missing', language)`,
     };
     for (const [name, content] of Object.entries(files)) {
       mkdirSync(dirname(join(root, name)), { recursive: true });
       writeFileSync(join(root, name), content);
     }
-    assert.deepEqual(findBrokenDocsLinks(root).broken, ['apps/frontend/src/x.ts: docs/de/a.md does not exist']);
+    assert.deepEqual(findBrokenDocsLinks(root).broken, [
+      'apps/frontend/src/de.json: https://docs.attraccess.com/#/en/a is not de',
+      'apps/frontend/src/x.ts: docs/de/a.md does not exist',
+    ]);
   } finally {
     rmSync(root, { recursive: true, force: true });
   }
