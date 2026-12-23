@@ -68,6 +68,12 @@ test('honors a configured username and serves the UI', async () => {
   process.env.CONFIG_UI_USERNAME = 'operator';
   expect((await request('/', auth('operator'))).body).toContain('Config UI');
 });
+test('accepts a password with colons, and all of it', async () => {
+  process.env.CONFIG_UI_PASSWORD = 'one:two:three';
+  expect((await request('/', auth('admin', 'one:two:three'))).status).toBe(200);
+  expect((await request('/', auth('admin', 'one'))).status).toBe(401);
+  expect((await request('/', `Basic ${Buffer.from('admin').toString('base64')}`)).status).toBe(401);
+});
 test('reports missing UI assets', async () => {
   fs.readFileSync.mockImplementationOnce(() => {
     throw new Error('missing');

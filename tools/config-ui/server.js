@@ -25,7 +25,10 @@ function checkAuth(req) {
   if (!authHeader.startsWith('Basic ')) return false;
 
   const decoded = Buffer.from(authHeader.slice(6), 'base64').toString('utf-8');
-  const [user, pass] = decoded.split(':');
+  // The password may contain colons, the user name may not (RFC 7617).
+  const separator = decoded.indexOf(':');
+  if (separator < 0) return false;
+  const [user, pass] = [decoded.slice(0, separator), decoded.slice(separator + 1)];
   return timingSafeEqual(user, username) && timingSafeEqual(pass, password);
 }
 
