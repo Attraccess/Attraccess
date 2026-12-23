@@ -54,7 +54,7 @@ export class SupervisionController {
     @Req() req: AuthenticatedRequest,
     @Res({ passthrough: true }) res: Response,
   ): Promise<UsageSessionResponse> {
-    let start = dto;
+    let start: RequestSupervisedSessionDto;
     try {
       await this.networkRestriction.assertAllowed(req, NetworkRestrictedAction.SupervisionRequest, resourceId);
       start = await this.resourceUsageService.resolveStartRequest(resourceId, dto);

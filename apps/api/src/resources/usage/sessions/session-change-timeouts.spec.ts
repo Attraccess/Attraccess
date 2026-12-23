@@ -55,7 +55,14 @@ describe('waiting for a shared machine over the web API', () => {
       controllers: [ResourceUsageController],
       providers: [
         { provide: ResourceListVisibilityService, useValue: { canSee: jest.fn(async () => true) } },
-        { provide: ResourceUsageService, useValue: { startSession: waitForMachine, endSession: waitForMachine } },
+        {
+          provide: ResourceUsageService,
+          useValue: {
+            startSession: waitForMachine,
+            endSession: waitForMachine,
+            resolveStartRequest: async (_resourceId: number, dto: object) => dto,
+          },
+        },
         { provide: ResourceActivityVisibilityService, useValue: {} },
         { provide: PreStartService, useValue: { gateHttp: jest.fn().mockResolvedValue({ kind: 'proceed' }) } },
         { provide: SessionEndNotifier, useValue: { applyDefault: jest.fn() } },
