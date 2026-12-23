@@ -39,12 +39,17 @@ To make every service wait for a new setup, delete the `inputs` files and restar
 
 Every step may run again. After a power loss the next start finds the same main secret and finishes the rest.
 
+A device that went back to its earlier release (the operator restored the old password and data, `balena-update.md`)
+still has the state of this setup. Step 1 recognises it by the database and forgets that state, so the start is an
+update again. The main secret stays.
+
 ## Rules
 
 - No secret in a log, on a command line or in an error message. Nginx Proxy Manager logs `INITIAL_ADMIN_PASSWORD`, so it
   never gets it: the setup creates the first user through the API.
 - The labels in `lib/values.mjs` are fixed. Another label means another password on every device.
-- An administrator that no longer exists is reported and never created again.
+- An administrator that no longer exists is reported and never created again. When a variable names a new one, the default
+  administrator (`admin`, `admin@attraccess.org`) becomes that user, so no earlier password stays valid.
 
 ## Tests
 

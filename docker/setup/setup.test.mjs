@@ -144,7 +144,7 @@ async function createDevice(t, database = {}) {
 
 /** What an earlier release left behind: data of PostgreSQL, Grafana and Nginx Proxy Manager. */
 function addEarlierData(device) {
-  mkdirSync(device.at('volumes', 'postgres', 'data'));
+  mkdirSync(device.at('volumes', 'postgres', 'data'), { recursive: true });
   writeFileSync(device.at('volumes', 'postgres', 'data', 'PG_VERSION'), '18\n');
   const sqlite = (path, statements) => {
     const database = new DatabaseSync(device.at('volumes', ...path));
@@ -251,11 +251,44 @@ test('an update replaces the earlier passwords and names the variables to delete
   assert.match(again.output, /delete them: POSTGRES_PASSWORD, GF_SECURITY_ADMIN_PASSWORD\./);
   assert.ok(device.accepts(derivePassword(secret, 'postgres')));
 
-  // Another value is a password of the operator, and this one is wrong.
+  // Another value is a password of the operator, and this one is wrong. (Attraccess has converted its data by now.)
+  writeFileSync(device.at('database.json'), JSON.stringify({ ...device.database(), converted: true }));
   const wrong = await device.start({ ...variables, POSTGRES_PASSWORD: 'not-the-password' });
   assert.equal(wrong.code, 1);
   assert.match(wrong.output, /is not the password of the database on this device/);
   assert.ok(device.accepts(derivePassword(secret, 'postgres')));
+});
+
+test('a device that went back to its earlier release is updated again', async (t) => {
+  const earlier = { verifier: scramVerifier('change-me'), converted: false };
+  const device = await createDevice(t, earlier);
+  addEarlierData(device);
+  assert.equal((await device.start({})).code, 0);
+  const secret = device.mainSecret();
+  const dump = device.at('volumes', 'backup-state', 'before-update', 'attraccess.dump');
+  writeFileSync(dump, 'of the first update');
+  // The restore brings the data and logins of the earlier release back, not the files of the setup.
+  writeFileSync(device.at('database.json'), JSON.stringify(earlier));
+  for (const file of [
+    ['grafana', 'grafana.db'],
+    ['proxy', 'database.sqlite'],
+  ]) {
+    unlinkSync(device.at('volumes', ...file));
+  }
+  addEarlierData(device);
+
+  const again = await device.start({ POSTGRES_PASSWORD: 'change-me', RABBITMQ_DEFAULT_PASS: 'password' });
+
+  assert.equal(again.code, 0, again.output);
+  assert.equal(device.mainSecret(), secret);
+  assert.ok(device.accepts(derivePassword(secret, 'postgres')));
+  assert.equal(readFileSync(dump, 'utf8'), earlier.verifier);
+  assert.match(again.output, /delete them: POSTGRES_PASSWORD, RABBITMQ_DEFAULT_PASS\./);
+  assert.match(again.output, /restart all services once more/);
+  for (const service of ['proxy', 'grafana', 'rabbitmq']) {
+    assert.match(again.output, new RegExp(`${service}: the login works`));
+  }
+  assert.ok(!(await device.start({})).output.includes('went back'));
 });
 
 test('an update stops when no known password opens the database', async (t) => {

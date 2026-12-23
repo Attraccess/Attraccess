@@ -12,6 +12,7 @@ import {
 import { fingerprint, matchesFingerprint } from './lib/fingerprint.mjs';
 import {
   devicePaths,
+  forgetUpdate,
   inspectDevice,
   isWaiting,
   markManaged,
@@ -21,7 +22,7 @@ import {
   writeServiceFile,
   writeState,
 } from './lib/device.mjs';
-import { applyDatabasePassword, dumpBeforeUpdate, sql } from './lib/postgres.mjs';
+import { applyDatabasePassword, canLogIn, dumpBeforeUpdate, sql } from './lib/postgres.mjs';
 import {
   checkLogin,
   createProxyAdmin,
@@ -61,7 +62,7 @@ const paths = devicePaths(env);
 const log = (message) => console.log(`setup: ${message}`);
 
 /** What this start works with, decided before anything changes. */
-function prepare() {
+async function prepare() {
   const device = inspectDevice(paths);
   const domain = baseDomainOf(env);
   if (device.sqlite) {
@@ -71,7 +72,7 @@ function prepare() {
     );
   }
   const state = readState(paths);
-  const managed = state !== null || device.managed;
+  let managed = state !== null || device.managed;
   const stored = readMainSecret(paths.mainSecret);
   if (!stored && managed) {
     throw new SetupError(
@@ -80,8 +81,36 @@ function prepare() {
     );
   }
   if (!device.postgres && !managed) requireVariables(domain);
+  const wentBack = device.postgres && managed && (await hasGoneBack(state, stored));
+  if (wentBack) managed = false;
   const updating = device.postgres && !managed;
-  return { device, domain, state: state ?? {}, updating, leftover: leftoverVariables(state, updating), stored };
+  return {
+    device,
+    domain,
+    state: state ?? {},
+    updating,
+    wentBack,
+    leftover: leftoverVariables(state, updating),
+    stored,
+  };
+}
+
+/**
+ * True when the device went back to its earlier release after an update: its database has the earlier password and data
+ * again, while the files of this setup are still there. A database on another server only tells by its data.
+ */
+async function hasGoneBack(state, stored) {
+  const variable = databaseUrlOf(env);
+  if (variable && !variable.own) return isEarlierData(variable.value).catch(() => false);
+  // PostgreSQL waits for its values too. With data it ignores the password.
+  release('postgres', { POSTGRES_PASSWORD: derivePassword(stored, 'postgres') });
+  const own = [state?.postgresPassword, derivePassword(stored, 'postgres')];
+  const earlier = [read(env, 'POSTGRES_PASSWORD'), variable?.password, EARLIER_POSTGRES_PASSWORD];
+  for (const password of [...new Set([...own, ...earlier])].filter(Boolean)) {
+    const url = ownDatabaseUrl(env, password);
+    if (await canLogIn(url, { log })) return !own.includes(password) && (await isEarlierData(url));
+  }
+  return false;
 }
 
 function requireVariables(domain) {
@@ -200,9 +229,7 @@ function setUpFiles({ resolved, domain, environments }) {
 }
 
 async function setUpAttraccess({ resolved, secret, domain }) {
-  const schema = read(env, 'DATABASE_SCHEMA');
-  const path = schema ? `SET search_path TO "${schema.replaceAll('"', '""')}"; ` : '';
-  const earlier = await isEarlierData(resolved.databaseUrl, path);
+  const earlier = await isEarlierData(resolved.databaseUrl);
   // Devices that never set AUTH_SESSION_SECRET used the value of the environment file.
   if (earlier && !read(env, 'AUTH_SESSION_SECRET')) {
     rememberPreviousSecret(paths.mainSecret, { kind: 'session-secret', secret: EARLIER_SESSION_SECRET });
@@ -215,7 +242,7 @@ async function setUpAttraccess({ resolved, secret, domain }) {
   ].map(keyringOf);
   const servers = await updateMqttServers({
     databaseUrl: resolved.databaseUrl,
-    schema,
+    schema: read(env, 'DATABASE_SCHEMA'),
     user: RABBITMQ_USER,
     password: resolved.passwords.rabbitmq,
     domain,
@@ -234,7 +261,9 @@ async function setUpAttraccess({ resolved, secret, domain }) {
 }
 
 /** True for a database an earlier release wrote and this one has not converted yet. */
-async function isEarlierData(databaseUrl, path) {
+async function isEarlierData(databaseUrl) {
+  const schema = read(env, 'DATABASE_SCHEMA');
+  const path = schema ? `SET search_path TO "${schema.replaceAll('"', '""')}"; ` : '';
   const exists = await sql(databaseUrl, `${path}SELECT to_regclass('setting') IS NOT NULL;`);
   if (exists !== 't') return false;
   return (
@@ -295,11 +324,12 @@ async function expectEarlierRefused(name, target, password) {
 }
 
 async function main() {
-  const { domain, state, updating, leftover, stored } = prepare();
+  const { domain, state, updating, wentBack, leftover, stored } = await prepare();
   const leftoverNames = Object.keys(leftover);
   if (updating) log(`this device runs an earlier release: updating its passwords. More: ${UPDATE_DOCS_URL}`);
   // Judged with a throwaway secret first: a wrong variable stops the setup before anything is written.
   resolvePasswords(env, 'check', leftoverNames);
+  if (wentBack) forgetUpdate(paths);
   const secret = mainSecret(stored);
   const resolved = resolvePasswords(env, secret, leftoverNames);
   const current = { resolved, secret, domain, updating, state };
@@ -328,6 +358,7 @@ async function main() {
     log(`these variables are no longer needed, delete them: ${leftoverNames.join(', ')}. More: ${UPDATE_DOCS_URL}`);
   }
   await verify(current);
+  if (wentBack) log('this device had gone back to an earlier release: restart all services once more');
   log('done');
 }
 

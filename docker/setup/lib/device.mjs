@@ -58,6 +58,19 @@ function writeMarker(folder, content) {
   chmodSync(folder, mode);
 }
 
+/**
+ * Makes an update out of the next steps, for a device that went back to its earlier release: no service starts with the
+ * values from before, and the dump of the first update makes room for a new one. The main secret stays.
+ */
+export function forgetUpdate(paths) {
+  for (const service of existsSync(paths.services) ? readdirSync(paths.services) : []) {
+    rmSync(join(paths.services, service, 'inputs'), { force: true });
+  }
+  rmSync(paths.dump, { recursive: true, force: true });
+  for (const folder of [paths.postgres, paths.storage]) rmSync(join(folder, MARKER), { force: true });
+  rmSync(join(paths.services, 'setup', STATE_FILE), { force: true });
+}
+
 export function readState(paths) {
   const file = join(paths.services, 'setup', STATE_FILE);
   return existsSync(file) ? JSON.parse(readFileSync(file, 'utf8')) : null;
