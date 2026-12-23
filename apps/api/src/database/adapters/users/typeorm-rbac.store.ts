@@ -13,6 +13,7 @@ import {
 import { Permission, Role, RolePermission, SSOProvider, User, UserRole } from '@attraccess/database-entities';
 import { DataSource, EntityManager, In } from 'typeorm';
 import type { RbacStore } from '../../../users-and-auth/rbac/rbac.port';
+import { isUniqueViolation } from '../../persistence-errors';
 import type { TransactionContext } from '../../transaction-context';
 import { TransactionContextResolver } from '../transaction-context';
 import { findRelations } from '../find-options';
@@ -305,14 +306,28 @@ export class TypeOrmRbacStore implements RbacStore {
 
   async convertToManualAssignments(assignmentIds: number[], context: TransactionContext): Promise<void> {
     if (assignmentIds.length === 0) return;
-    // ON CONFLICT covers a role already held manually, also one assigned by hand at this very moment
-    await this.manager(context).query(
-      `INSERT INTO "user_role" ("userId", "roleId", "source", "createdAt")
-         SELECT "userId", "roleId", $2, "createdAt" FROM "user_role" WHERE "id" = ANY($1)
-         ON CONFLICT DO NOTHING`,
-      [assignmentIds, UserRoleSource.MANUAL],
-    );
-    await this.removeAssignments(assignmentIds, context);
+    const convert = async (manager: EntityManager) => {
+      await manager.query(
+        `DELETE FROM "user_role" AS ur WHERE ur."id" = ANY($1) AND EXISTS (SELECT 1 FROM "user_role" m
+           WHERE m."userId" = ur."userId" AND m."roleId" = ur."roleId" AND m."source" = $2)`,
+        [assignmentIds, UserRoleSource.MANUAL],
+      );
+      // in place: new rows would check the role's foreign key, which fails or deadlocks while that role is deleted
+      await manager.query(
+        `UPDATE "user_role" SET "source" = $2, "ssoProviderType" = NULL, "ssoProviderId" = NULL,
+           "externalValue" = NULL, "updatedAt" = now() WHERE "id" = ANY($1)`,
+        [assignmentIds, UserRoleSource.MANUAL],
+      );
+    };
+    const manager = this.manager(context);
+    try {
+      // in a savepoint, as a failed statement would abort the whole transaction
+      await manager.transaction(convert);
+    } catch (error) {
+      // one of the roles was assigned by hand between the two statements; now the first one sees it
+      if (!isUniqueViolation(error)) throw error;
+      await convert(manager);
+    }
   }
 
   async removeAssignments(assignmentIds: number[], context: TransactionContext): Promise<void> {

@@ -264,7 +264,7 @@ describe('Deleting an SSO provider (API on real PostgreSQL)', () => {
       await store.removeAssignments(ids, scope);
     });
 
-    expect(await assignments()).toEqual(['10:2:manual:', '11:2:sso:5']);
+    expect(await assignments()).toEqual(['11:2:sso:5']);
   });
 
   it('keeps the only administrator as a manual one', async () => {
@@ -474,6 +474,27 @@ describe('Deleting an SSO provider (API on real PostgreSQL)', () => {
     expect(await assignments()).toEqual(['10:2:manual:']);
   });
 
+  it('"convert" skips a role that is being deleted at that moment', async () => {
+    await sso(10, MEMBER);
+    await sso(11, ADMIN);
+    const deleted = gate();
+    const commit = gate();
+    const deletingRole = uow.run(async (scope) => {
+      await store.deleteRole(MEMBER, scope);
+      deleted.open();
+      await commit.closed;
+    });
+    await deleted.closed;
+
+    const deletion = remove(SsoRoleHandling.CONVERT).then((response) => response);
+    expect(await settled(deletion)).toBe(false);
+    commit.open();
+
+    await deletingRole;
+    await expect(deletion).resolves.toMatchObject({ status: 200 });
+    expect(await assignments()).toEqual(['11:1:manual:']);
+  });
+
   it('makes an update that starts during the deletion wait and then find nothing', async () => {
     const inside = gate();
     const release = gate();
@@ -488,9 +509,10 @@ describe('Deleting an SSO provider (API on real PostgreSQL)', () => {
     );
     await inside.closed;
 
+    // changes nothing, so that only the lock on the provider can make it wait
     const updating = providers.update(
       5,
-      () => ({ provider: { name: 'Renamed' } }) as never,
+      () => ({}),
       () => null,
     );
     expect(await settled(updating)).toBe(false);
