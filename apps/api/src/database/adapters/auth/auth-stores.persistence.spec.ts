@@ -10,6 +10,7 @@ import {
 } from '@attraccess/database-entities';
 import { AuthenticationType, PasswordPolicyRole, SSOProviderType } from '@attraccess/application-models';
 import { DEFAULT_PASSWORD_POLICY } from '@attraccess/shared';
+import { LIST_SORT_NAMES, LIST_SORT_NAMES_ASCENDING, readSortedPages } from '../list-sort-names.test-fixture';
 import { PostgresDatabaseFixture } from '../postgres-database.test-fixture';
 import { unitOfWorkFor } from '../shared-unit-of-work';
 import { TransactionContextResolver } from '../transaction-context';
@@ -133,6 +134,18 @@ describe('auth persistence adapters on a real PostgreSQL database', () => {
       expect(await ids({ search: 'DEPLOY', sortBy: 'name' })).toEqual([beta.id, gamma.id]);
       expect(await ids({ search: '0%' })).toEqual([alpha.id]);
       expect(await ids({ search: '_' })).toEqual([]);
+    });
+
+    it('sorts names ignoring case and accents, the id ordering equal names across pages', async () => {
+      const store = tokenStoreOn(first);
+      for (const name of LIST_SORT_NAMES) await issue(store, { name });
+      const names = (sortDirection: 'asc' | 'desc') =>
+        readSortedPages(async (paging) =>
+          (await store.listActive(1, { ...paging, sortBy: 'name', sortDirection })).data.map((token) => token.name),
+        );
+
+      expect(await names('asc')).toEqual(LIST_SORT_NAMES_ASCENDING);
+      expect(await names('desc')).toEqual([...LIST_SORT_NAMES_ASCENDING].reverse());
     });
 
     it('lists only active tokens of the owner, newest first, and drops them once revoked', async () => {

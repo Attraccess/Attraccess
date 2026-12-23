@@ -28,12 +28,12 @@ const START_DAY = "to_char(usage.startTime AT TIME ZONE 'UTC', 'YYYY-MM-DD')";
 const SPEND_SUM = 'COALESCE(SUM(CASE WHEN tx.amount < 0 THEN -tx.amount ELSE 0 END), 0)';
 
 /**
- * The SQL of each sortable project usage history field: `resource` is the lower-cased resource name and
- * `usageInMinutes` the duration (null while a session runs) the listing selects.
+ * The SQL of each sortable project usage history field: `resource` is the resource name and `usageInMinutes` the
+ * duration (null while a session runs) the listing selects.
  */
 const PROJECT_USAGE_HISTORY_SORT_COLUMNS: ListSortColumns<ProjectUsageHistorySortField> = {
   // The left-joined resource is missing once soft-deleted.
-  resource: { expression: 'resource_name_sort', nullable: true },
+  resource: { expression: 'resource.name', text: true, nullable: true },
   startTime: 'usage.startTime',
   endTime: { expression: 'usage.endTime', nullable: true },
   usageInMinutes: { expression: 'usage_duration_sort', nullable: true },
@@ -69,7 +69,6 @@ export class TypeOrmProjectUsageStore implements ProjectUsageStore {
       .leftJoinAndSelect('usage.project', 'project')
       .where('usage.projectId = :projectId', { projectId })
       .andWhere('usage.lifecyclePending = FALSE')
-      .addSelect('LOWER(resource.name)', 'resource_name_sort')
       .addSelect(USAGE_DURATION_SORT_SQL, 'usage_duration_sort');
     if (!applyListSort(qb, sort, PROJECT_USAGE_HISTORY_SORT_COLUMNS, 'usage.id')) qb.orderBy('usage.startTime', 'DESC');
     this.applyDateFilters(qb, 'usage', range);
@@ -78,7 +77,9 @@ export class TypeOrmProjectUsageStore implements ProjectUsageStore {
       .skip((paging.page - 1) * paging.limit)
       .take(paging.limit)
       .getManyAndCount();
-    return { data: rows.map(toUsageSession), total };
+    // A soft-deleted resource joins as null; its sessions are listed without a resource.
+    const data = rows.map((row) => toUsageSession(row.resource === null ? { ...row, resource: undefined } : row));
+    return { data, total };
   }
 
   async readAggregates(projectId: number, range: ProjectUsageDateRange): Promise<ProjectUsageAggregates> {

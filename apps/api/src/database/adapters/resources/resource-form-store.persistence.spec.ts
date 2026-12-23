@@ -18,6 +18,7 @@ import {
   type FormScope,
 } from '@attraccess/application-models';
 import type { FormInput } from '../../../resources/forms/forms-store.port';
+import { LIST_SORT_NAMES, LIST_SORT_NAMES_ASCENDING, readSortedPages } from '../list-sort-names.test-fixture';
 import { TypeOrmResourceFormStore } from './resource-form-store.adapter';
 import { TypeOrmResourceGroupStore } from './resource-group-store.adapter';
 import { ResourceGroupsService } from '../../../resources/groups/resourceGroups.service';
@@ -162,6 +163,17 @@ describe('TypeOrmResourceFormStore on real PostgreSQL', () => {
 
     expect(await names('asc')).toEqual(['alpha', 'Beta', 'Zebra']);
     expect(await names('desc')).toEqual(['Zebra', 'Beta', 'alpha']);
+  });
+
+  it('sorts form names ignoring accents, the id ordering equal names across pages', async () => {
+    for (const name of LIST_SORT_NAMES) await store.createForm(global(name), []);
+    const names = (sortDirection: 'asc' | 'desc') =>
+      readSortedPages(async (paging) =>
+        (await store.listForms({ ...paging, sortBy: 'name', sortDirection })).items.map((item) => item.form.name),
+      );
+
+    expect(await names('asc')).toEqual(LIST_SORT_NAMES_ASCENDING);
+    expect(await names('desc')).toEqual([...LIST_SORT_NAMES_ASCENDING].reverse());
   });
 
   it('sorts the form list and the submissions by a whitelisted field, the id breaking ties', async () => {
