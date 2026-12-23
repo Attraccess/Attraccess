@@ -11,6 +11,7 @@ describe('MqttServerService change events', () => {
   let store: FakeMqttServerStore;
   let service: MqttServerService;
   let checks: MqttServerUpdateChecks;
+  const bus = { on: jest.fn(), broadcast: jest.fn() };
 
   beforeEach(async () => {
     jest.resetAllMocks();
@@ -25,7 +26,26 @@ describe('MqttServerService change events', () => {
       { emit } as never,
       audit as never,
       checks,
+      { bus } as never,
     );
+    service.onModuleInit();
+  });
+
+  it('tells the other API instances, which hold connections of their own', async () => {
+    await service.update(1, { clientIdMode: 'with_server_name', clientId: 'workshop' }, ACTOR);
+    await service.remove(1, ACTOR);
+    expect(bus.broadcast.mock.calls).toEqual([
+      ['mqtt.server-changed', { id: 1 }],
+      ['mqtt.server-changed', { id: 1 }],
+    ]);
+  });
+
+  it('announces a change made on another API instance here, without passing it on again', () => {
+    const [type, handler] = bus.on.mock.calls[0];
+    expect(type).toBe('mqtt.server-changed');
+    handler({ id: 1 });
+    expect(emit).toHaveBeenCalledWith(MqttServerChangedEvent.EVENT_NAME, new MqttServerChangedEvent(1));
+    expect(bus.broadcast).not.toHaveBeenCalled();
   });
 
   it('announces an update after it was saved, so connections with old settings close', async () => {
@@ -41,6 +61,7 @@ describe('MqttServerService change events', () => {
     await service.update(1, { name: 'Renamed', defaultPublishQos: 1 } as never, ACTOR);
     expect(await store.findServer(1)).toMatchObject({ name: 'Renamed', defaultPublishQos: 1 });
     expect(emit).not.toHaveBeenCalled();
+    expect(bus.broadcast).not.toHaveBeenCalled();
   });
 
   it('announces a new password and stores it encrypted', async () => {
