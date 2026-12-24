@@ -2,7 +2,7 @@ import { Button, StandardDrawer } from '@attraccess/plugins-frontend-ui';
 import { DrawerBody, DrawerFooter, DrawerHeader, DrawerHeading } from '@heroui/react';
 import { useWagoTranslations } from '../i18n';
 import { CommissioningSessionSteps } from './CommissioningSessionSteps';
-import { failureNextStep, isClaimRetryPending, type CommissioningModalProps } from './model';
+import { failureNextStep, isClaimInterrupted, isClaimRetryPending, type CommissioningModalProps } from './model';
 import { CommissioningLiveStatus } from './status/CommissioningLiveStatus';
 import { commissioningLoadingStatus } from './status/commissioningLoadingStatus';
 import { CompletedSessionSummary } from './status/CompletedSessionSummary';
@@ -18,6 +18,7 @@ import { RecoverSessionAction } from './workflow/RecoverSessionAction';
 import { RecoveryFields } from './workflow/RecoveryFields';
 import { RestartEnrollmentAction } from './workflow/RestartEnrollmentAction';
 import { StepHeading } from './workflow/StepHeading';
+import { useEnrollmentExpired } from './workflow/useEnrollmentExpired';
 
 export function CommissioningModal(props: CommissioningModalProps) {
   const { t } = useWagoTranslations();
@@ -25,6 +26,8 @@ export function CommissioningModal(props: CommissioningModalProps) {
   const { session, activeStep, pending, close } = state;
   // Fallback keeps this hook call unconditional across renders where session becomes null.
   const verification = useCommissioningVerification(session ?? { id: -1, state: 'revoked' });
+  // Renders again when the enrollment runs out: the heading then no longer waits for a retry.
+  useEnrollmentExpired(session);
   const loadingStatus = commissioningLoadingStatus(pending, t);
   const { onConfigure } = props;
   const configureController = onConfigure
@@ -70,7 +73,11 @@ export function CommissioningModal(props: CommissioningModalProps) {
                   step={activeStep}
                   identity={session?.state === 'awaiting_identity_confirmation'}
                   factoryKey={session?.hostKeyPlaceholder === true}
-                  failed={session?.failureReason && !isClaimRetryPending(session) ? failureNextStep(session) : null}
+                  failed={
+                    session?.failureReason && !isClaimRetryPending(session) && !isClaimInterrupted(session)
+                      ? failureNextStep(session)
+                      : null
+                  }
                 />
                 {session && (
                   <CommissioningLiveStatus

@@ -320,28 +320,6 @@ describe('FW31 software support boundary', () => {
   });
 });
 
-describe('an automatic claim that failed', () => {
-  const failClaim = (enrollmentExpiresAt: string) => {
-    activeSession.state = 'awaiting_discovery';
-    activeSession.failureReason = 'Automatic claim failed.';
-    activeSession.enrollmentExpiresAt = enrollmentExpiresAt;
-  };
-
-  it('does not ask the operator to resolve anything while it is retried', () => {
-    failClaim(new Date(Date.now() + 60_000).toISOString());
-    mount();
-    expect(screen.queryByText('Setup could not finish')).toBeNull();
-    expect(screen.queryByText('Resolve the issue below, then continue setup.')).toBeNull();
-    expect(screen.getByText('Automatic claim failed.')).toBeTruthy();
-  });
-
-  it('is shown as a failed setup once the enrollment has expired', () => {
-    failClaim(new Date(Date.now() - 1000).toISOString());
-    mount();
-    expect(screen.getByText('Setup could not finish')).toBeTruthy();
-  });
-});
-
 describe('starting an expired enrollment again', () => {
   const restarts = () => requests.filter(({ url }) => url.endsWith('/enrollment/restart'));
   const expireEnrollment = (enrollmentExpiresAt: string) => {

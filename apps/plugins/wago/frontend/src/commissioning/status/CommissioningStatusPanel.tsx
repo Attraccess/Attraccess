@@ -4,7 +4,7 @@ import { AlertCircleIcon, CheckCircle2Icon, CpuIcon } from 'lucide-react';
 import type { CommissioningSession } from '../../api/client';
 import { commissioningLabel } from '../../controllers/commissioningLabel';
 import { useWagoTranslations } from '../../i18n';
-import { failureNextStep, parseActivityLog } from '../model';
+import { failureNextStep, isClaimInterrupted, parseActivityLog } from '../model';
 
 export function CommissioningStatusPanel({ isActive, session }: { isActive: boolean; session: CommissioningSession }) {
   const { t, tBackendMessage } = useWagoTranslations();
@@ -23,6 +23,13 @@ export function CommissioningStatusPanel({ isActive, session }: { isActive: bool
   const detail = isQueued
     ? t('commissioningUI.approvalDescription')
     : (session.progressDetail ?? t('commissioningUI.waiting'));
+  if (isClaimInterrupted(session)) {
+    return (
+      <StatusAlert status="warning" title={tBackendMessage(title)}>
+        {tBackendMessage(detail)}
+      </StatusAlert>
+    );
+  }
   if (hasFailure) {
     return (
       <StatusAlert status="danger" title={t('commissioningUI.deliveryError')}>

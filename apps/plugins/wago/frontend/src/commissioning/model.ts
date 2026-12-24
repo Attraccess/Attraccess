@@ -51,23 +51,36 @@ export function failureNextStep(session: CommissioningSession): 'cleanup' | 'new
   return session.deliveryRetryable === false ? 'newSession' : 'retry';
 }
 
+const CLAIM_FAILED = 'Automatic claim failed.';
+
+/** The controller did not connect in time: its enrollment can no longer be used and the server stopped claiming. */
+export function isEnrollmentExpired(session: CommissioningSession, now = Date.now()) {
+  return (
+    session.state === 'awaiting_discovery' &&
+    (!session.enrollmentExpiresAt || Date.parse(session.enrollmentExpiresAt) <= now)
+  );
+}
+
 /** The automatic claim failed, but the server repeats it by itself until the enrollment expires. */
 export function isClaimRetryPending(session: CommissioningSession, now = Date.now()) {
   return (
     session.state === 'awaiting_discovery' &&
-    session.failureReason === 'Automatic claim failed.' &&
-    Boolean(session.enrollmentExpiresAt) &&
-    Date.parse(session.enrollmentExpiresAt ?? '') > now
+    session.failureReason === CLAIM_FAILED &&
+    !isEnrollmentExpired(session, now)
   );
+}
+
+/**
+ * The claim stopped after the permanent credentials may have been sent. The saved step says how to recover; a failed
+ * recovery saves a reason of its own instead.
+ */
+export function isClaimInterrupted(session: CommissioningSession) {
+  return session.state === 'claim_interrupted' && (!session.failureReason || session.failureReason === CLAIM_FAILED);
 }
 
 /** A delivered runtime whose enrollment ran out before the controller connected can be enrolled again. */
 export function canRestartEnrollment(session: CommissioningSession, now = Date.now()) {
-  return (
-    session.state === 'awaiting_discovery' &&
-    session.runtimeRecoveryAvailable === true &&
-    (!session.enrollmentExpiresAt || Date.parse(session.enrollmentExpiresAt) <= now)
-  );
+  return session.runtimeRecoveryAvailable === true && isEnrollmentExpired(session, now);
 }
 
 export function latestCommissioningSession(...candidates: Array<CommissioningSession | null | undefined>) {

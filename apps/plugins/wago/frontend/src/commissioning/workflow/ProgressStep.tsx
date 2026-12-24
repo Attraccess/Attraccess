@@ -1,12 +1,15 @@
 import { StatusAlert } from '@attraccess/plugins-frontend-ui';
 import type { CommissioningSession } from '../../api/client';
 import { useWagoTranslations } from '../../i18n';
+import { canRecover } from '../model';
 import { CommissioningStatusPanel } from '../status/CommissioningStatusPanel';
 import { useCommissioningVerification } from '../status/useCommissioningVerification';
+import { useEnrollmentExpired } from './useEnrollmentExpired';
 
 export function ProgressStep({ session }: { session: CommissioningSession }) {
   const { t, tBackendMessage } = useWagoTranslations();
   const verification = useCommissioningVerification(session);
+  const expired = useEnrollmentExpired(session);
   const complete =
     verification.enrollmentComplete ||
     ['completed', 'revoked', 'claim_interrupted', 'recovery_revocation_pending'].includes(session.state);
@@ -21,7 +24,13 @@ export function ProgressStep({ session }: { session: CommissioningSession }) {
     : session;
   return (
     <div className="wg:space-y-4">
-      <CommissioningStatusPanel isActive={!complete} session={progress} />
+      {/* The saved step still waits for the controller or promises a retry. RecoveryFields explains a restartable one. */}
+      {!expired && <CommissioningStatusPanel isActive={!complete} session={progress} />}
+      {expired && !canRecover(session) && (
+        <StatusAlert status="warning" title={t('commissioningUI.enrollmentExpired')}>
+          {t('commissioningUI.newSessionNext')}
+        </StatusAlert>
+      )}
       <div className="wg:rounded-large wg:border wg:border-default-200 wg:p-4 wg:text-sm">
         <p className="wg:font-medium">{t('commissioningUI.safeToClose')}</p>
         <p className="wg:mt-1 wg:text-muted">{t('commissioningUI.savedDescription')}</p>
