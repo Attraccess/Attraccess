@@ -25,7 +25,7 @@ export function ProgressStep({ session }: { session: CommissioningSession }) {
   return (
     <div className="wg:space-y-4">
       {/* The saved step still waits for the controller or promises a retry. RecoveryFields explains a restartable one. */}
-      <div aria-live="polite">
+      <div aria-live="polite" className="wg:empty:mb-0">
         {!expired && <CommissioningStatusPanel isActive={!complete} session={progress} />}
         {expired && !canRecover(session) && (
           <StatusAlert status="warning" title={t('commissioningUI.enrollmentExpired')}>

@@ -21,7 +21,7 @@ export function RecoveryFields({
   if (!session || !canRecover(session)) return null;
   return (
     <div className="wg:space-y-4">
-      <div aria-live="polite">
+      <div aria-live="polite" className="wg:empty:mb-0">
         {enrollmentExpired && (
           <StatusAlert status="warning" title={t('commissioningUI.enrollmentExpired')}>
             {t('commissioningUI.enrollmentExpiredDescription')}

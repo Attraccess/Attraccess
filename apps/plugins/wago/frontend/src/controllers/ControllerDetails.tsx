@@ -79,7 +79,7 @@ export function ControllerDetails({ controller, session }: ControllerDetailsProp
       {claimed && <ControllerDropCountsWarning controllerId={controller.id} />}
       {target && <RuntimeUpdateDetails target={target} />}
       {claimed && <NetworkChangeDetails controllerId={controller.id} />}
-      {session && <SetupNotice session={session} claimed={claimed} />}
+      {session && <SetupNotice session={session} controller={controller} />}
     </div>
   );
 }
