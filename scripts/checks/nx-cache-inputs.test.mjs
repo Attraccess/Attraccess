@@ -10,6 +10,8 @@ const workspace = path.resolve(import.meta.dirname, '..', '..');
 // These run a generator only through `^generate`: their tsc commands compile no frontend, so they read no client.
 // The exception ends by itself once a typecheck covers its frontend (ATT-1820).
 const BACKEND_ONLY = ['plugin-reservations:typecheck', 'plugin-shelly:typecheck'];
+// Every cached target that runs tsc over a project or packages a generated client.
+const TARGETS = ['typecheck', 'build', 'build-macos'];
 const SPEC_FILE = /\.(spec|test)\.[cm]?[jt]sx?$/;
 
 let nodes;
@@ -19,7 +21,7 @@ before(() => {
   const directory = mkdtempSync(path.join(os.tmpdir(), 'nx-cache-inputs-'));
   try {
     const file = path.join(directory, 'graph.json');
-    execFileSync('pnpm', ['exec', 'nx', 'graph', '--targets=typecheck,build,build-macos', `--file=${file}`], {
+    execFileSync('pnpm', ['exec', 'nx', 'graph', `--targets=${TARGETS}`, `--file=${file}`], {
       cwd: workspace,
       stdio: ['ignore', 'ignore', 'inherit'],
       timeout: 120000,
@@ -41,7 +43,7 @@ function inCheckedOutSubmodule(root) {
 }
 
 /** Cached targets as Nx resolves them, with target defaults and plugins applied. */
-function cachedTasks(names) {
+function cachedTasks(names = TARGETS) {
   return Object.keys(taskDependencies).flatMap((id) => {
     const [project, name] = id.split(':');
     const { root, targets } = nodes[project].data;
@@ -60,22 +62,39 @@ function tsconfigs({ options = {} }) {
     .map((tsconfig) => path.join(options.cwd ?? '.', tsconfig));
 }
 
-/** Tests the globs against made-up spec files too, so the answer does not depend on which files exist today. */
-function checksSpecs(tsconfig) {
-  if (path.basename(tsconfig) === 'tsconfig.spec.json') return true;
+function showConfig(tsconfig) {
   const shown = execFileSync(path.join(workspace, 'node_modules/.bin/tsc'), ['--showConfig', '-p', tsconfig], {
     cwd: workspace,
     encoding: 'utf8',
   });
   const { files = [], include = [], exclude = [] } = JSON.parse(shown);
-  if (files.some((file) => SPEC_FILE.test(file))) return true;
   const clean = (glob) => glob.replace(/^\.\//, '');
-  return include.map(clean).some((pattern) =>
+  return { files: files.map(clean), include: include.map(clean), exclude: exclude.map(clean) };
+}
+
+/** Tests the globs against made-up spec files too, so the answer does not depend on which files exist today. */
+function checksSpecs(tsconfig) {
+  if (path.basename(tsconfig) === 'tsconfig.spec.json') return true;
+  const { files, include, exclude } = showConfig(tsconfig);
+  if (files.some((file) => SPEC_FILE.test(file))) return true;
+  return include.some((pattern) =>
     ['spec', 'test'].some((kind) => {
       const probe = pattern.replaceAll('**/', 'probe/').replace(/\*(\.[cm]?[jt]sx?)?$/, `probe.${kind}$1`);
       const file = /\.[cm]?[jt]sx?$/.test(probe) ? probe : `${probe}.ts`;
-      return !exclude.map(clean).some((excluded) => path.matchesGlob(file, excluded));
+      return !exclude.some((excluded) => path.matchesGlob(file, excluded));
     }),
+  );
+}
+
+function compilesFrontend(tsconfig) {
+  const { files, include } = showConfig(tsconfig);
+  return [tsconfig, ...files, ...include].some((entry) => /(^|\/)frontend\//.test(entry));
+}
+
+/** `production` of the project itself; `^production` and other projects' inputs are fine. */
+function usesOwnProduction({ inputs = [] }) {
+  return inputs.some(
+    (input) => input === 'production' || (input.input === 'production' && !input.projects && !input.dependencies),
   );
 }
 
@@ -89,15 +108,24 @@ function generators(id, seen = new Set()) {
   return [...seen].filter((dependency) => dependency.endsWith(':generate'));
 }
 
+test('this test looks at every cached typecheck', () => {
+  const unseen = Object.entries(nodes).flatMap(([project, { data }]) =>
+    Object.entries(data.targets ?? {})
+      .filter(([name, target]) => name.startsWith('typecheck') && target.cache && !TARGETS.includes(name))
+      .map(([name]) => (inCheckedOutSubmodule(data.root) ? [] : `${project}:${name}`)),
+  );
+  assert.deepEqual(unseen.flat(), [], 'add these target names to TARGETS');
+});
+
 test('a typecheck fingerprints every file of its own project that tsc reads', () => {
-  const typechecks = cachedTasks(['typecheck']);
+  const typechecks = cachedTasks(TARGETS.filter((name) => name.startsWith('typecheck')));
   assert.deepEqual(
     ids(typechecks.filter(({ target }) => tsconfigs(target).length === 0)),
     [],
     'no `tsc -p <tsconfig>` found in these commands; teach this test to read them',
   );
   assert.deepEqual(
-    ids(typechecks.filter(({ target }) => target.inputs?.some((input) => (input.input ?? input) === 'production'))),
+    ids(typechecks.filter(({ target }) => usesOwnProduction(target))),
     [],
     'use `default` inputs: `production` leaves spec and test setup files out of the cache key',
   );
@@ -108,17 +136,16 @@ test('a typecheck fingerprints every file of its own project that tsc reads', ()
     assert.ok(ids(checkingSpecs).includes(id), `${id} was not detected as checking specs`);
   }
   assert.deepEqual(
-    ids(checkingSpecs.filter(({ target }) => target.inputs?.some((input) => /^!.*(spec|test)/.test(input)))),
+    ids(checkingSpecs.filter(({ target }) => target.inputs?.some((input) => /^!.*\b(spec|test)\b/.test(input)))),
     [],
     'these typecheck specs, so their inputs must not exclude spec files',
   );
 });
 
 test('a typecheck or build that reads a generated client fingerprints it', () => {
-  const reading = cachedTasks(['typecheck', 'build', 'build-macos']).filter(
+  const reading = cachedTasks().filter(
     ({ id, target }) =>
-      generators(id).length > 0 &&
-      !(BACKEND_ONLY.includes(id) && !tsconfigs(target).some((tsconfig) => tsconfig.includes('/frontend/'))),
+      generators(id).length > 0 && !(BACKEND_ONLY.includes(id) && !tsconfigs(target).some(compilesFrontend)),
   );
   for (const id of ['frontend:typecheck', 'plugin-matter:typecheck', 'companion:typecheck', 'frontend:build']) {
     assert.ok(ids(reading).includes(id), `${id} was not detected as reading a client`);
@@ -133,11 +160,17 @@ test('a typecheck or build that reads a generated client fingerprints it', () =>
 test('`generatedClients` covers the output of every client generator', () => {
   const { generatedClients } = JSON.parse(readFileSync(path.join(workspace, 'nx.json'), 'utf8')).namedInputs;
   const globs = generatedClients.map(({ dependentTasksOutputFiles }) => dependentTasksOutputFiles);
-  const all = new Set(cachedTasks(['typecheck', 'build', 'build-macos']).flatMap(({ id }) => generators(id)));
+  const all = new Set(cachedTasks().flatMap(({ id }) => generators(id)));
   assert.ok(all.size >= 3, 'the client generators were not detected');
   const folders = [...all].flatMap((id) => {
     const { root, targets } = nodes[id.split(':')[0]].data;
-    return targets.generate.outputs.map((output) => output.replace('{projectRoot}', root).replace(/(\/\*+)+$/, ''));
+    assert.ok(targets.generate.outputs?.length, `${id} has no outputs, so nothing can fingerprint its client`);
+    return targets.generate.outputs.map((output) =>
+      output
+        .replace('{projectRoot}', root)
+        .replace('{workspaceRoot}/', '')
+        .replace(/(\/\*+)+$/, ''),
+    );
   });
   assert.deepEqual(
     folders.filter((folder) => !globs.includes(`${folder}/**/*`)),
