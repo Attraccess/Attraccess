@@ -36,6 +36,8 @@ export const SETUP_ACCOUNT_STATS = Symbol.for('attraccess.settings.setup-account
 export interface SetupAccountStats {
   countAccounts(): Promise<number>;
   countVerifiedAccounts(): Promise<number>;
+  /** Whether the installation has recorded that its first-time setup is done. Never cached. */
+  isSetupCompleted(): Promise<boolean>;
 }
 
 /**

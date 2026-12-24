@@ -19,7 +19,7 @@
       "executor": "@nx/js:tsc",
       "cache": true,
       "dependsOn": ["generate"],
-      "inputs": ["production", "^production"],
+      "inputs": ["production", "^production", "generatedClients"],
       "outputs": ["{workspaceRoot}/dist/libs/companion-ws-client"],
       "options": {
         "outputPath": "dist/libs/companion-ws-client",
