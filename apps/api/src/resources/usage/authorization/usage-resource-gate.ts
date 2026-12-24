@@ -204,7 +204,7 @@ export class UsageResourceGate {
     return this.resourceIntroducersService.canMaintain(resourceId, user.id, true);
   }
 
-  /** Everybody {@link mayManageMachine} is true for, whether they can sign in or not. */
+  /** Everybody {@link mayManageMachine} is true for. Introducers and maintainers may be disabled. */
   async machineManagerIds(resourceId: number): Promise<number[]> {
     const [holders, grants] = await Promise.all([
       this.rbacService.getActiveUserIdsWithPermission('resources.update'),

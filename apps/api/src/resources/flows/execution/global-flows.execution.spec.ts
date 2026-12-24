@@ -372,6 +372,15 @@ describe('settleFlowBranches', () => {
     ).rejects.toBe(refusal);
   });
 
+  it.each([
+    ['before', 1],
+    ['after', 20],
+  ])('prefers a device step that failed on a mistake in the flow and came %s a failed device', async (_when, ms) => {
+    const mistake = new ExternalEffectFailureError('step', new Error('node', { cause: new FlowExecutionError('bad') }));
+    const device = new ExternalEffectFailureError('down', new Error('offline'));
+    await expect(settleFlowBranches([reject(ms, mistake), reject(10, device)])).rejects.toBe(mistake);
+  });
+
   it('keeps the first error of the same rank', async () => {
     const first = new Error('first');
     await expect(settleFlowBranches([reject(20, new Error('second')), reject(1, first)])).rejects.toBe(first);

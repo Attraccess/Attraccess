@@ -99,7 +99,11 @@ export function meterDefinitionFromFlow(meterId: number, { allNodes, edges }: Me
   };
 }
 
-/** The definition with another number of tries for the final reading, when one is given. */
-export function withFinalAttempts(definition: ReturnType<typeof meterDefinitionFromFlow>, attempts?: number) {
-  return attempts ? { ...definition, collect: { ...definition.collect, finalAttempts: attempts } } : definition;
+/** Whether another try of a reading follows. None starts after `retryUntil`, for a person who waits for the end. */
+export function mayReadAgain(
+  attempt: number,
+  settings: { attempts: number; retryDelaySeconds: number; retryUntil?: Date },
+): boolean {
+  if (attempt >= settings.attempts) return false;
+  return !settings.retryUntil || Date.now() + settings.retryDelaySeconds * 1_000 < settings.retryUntil.getTime();
 }

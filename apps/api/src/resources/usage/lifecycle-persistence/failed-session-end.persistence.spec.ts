@@ -1,99 +1,28 @@
 // Ending a session whose device does not do its part (ATT-1760), on a real database with the real maintenances.
-import {
-  Resource,
-  ResourceMaintenance,
-  ResourceMaintenanceRequest,
-  ResourceUsage,
-  ResourceUsageLifecycleAttempt,
-} from '@attraccess/database-entities';
-import {
-  EndedDespiteDevice,
-  FailedSessionEndAction,
-  ProjectChangeMode,
-  type UsageSessionUser,
-} from '@attraccess/application-models';
-import { TypeOrmMaintenanceRequestStore } from '../../../database/adapters/resources/maintenance-request-store.adapter';
-import { TypeOrmResourceMaintenanceStore } from '../../../database/adapters/resources/maintenance-store.adapter';
-import { unitOfWorkFor } from '../../../database/adapters/shared-unit-of-work';
-import {
-  closeLifecycleFixture,
-  resetTestFixture,
-} from '../../../database/adapters/usage/lifecycle-fixtures/setup.test-fixture';
-import { createUsageLifecyclePersistenceAroundExternalFlowsFixture } from '../../../database/adapters/usage/lifecycle-fixtures/state.test-fixture';
-import { usagePersistenceFor } from '../../../database/adapters/usage/usage-persistence.test-fixture';
-import { ExternalEffectFailureError } from '../../flows/errors/external-effect-failure.error';
+import { EndedDespiteDevice, FailedSessionEndAction, ProjectChangeMode } from '@attraccess/application-models';
 import { FlowExecutionError } from '../../flows/errors/flow-execution.error';
-import { MaintenanceRequestService } from '../../maintenances/maintenance-request.service';
-import { ResourceMaintenanceService } from '../../maintenances/maintenance.service';
-import { SessionEndFailedError } from '../errors/session-end-failed.error';
 import { NotAllowedToForceEndError } from '../errors/not-allowed-to-force-end.error';
-import { FailedSessionEnds } from '../sessions/failed-session-ends';
-import { usageInternals } from '../sessions/fixtures/compose.test-fixture';
+import { SessionEndFailedError } from '../errors/session-end-failed.error';
+import { registerFailedSessionEndFixture } from './failed-session-end.test-fixture';
 
 jest.setTimeout(60_000);
 
 describe('Ending a session whose device does not answer (persistence)', () => {
-  const scope = createUsageLifecyclePersistenceAroundExternalFlowsFixture();
-  let license: { verifyLicense: jest.Mock };
-  let requests: MaintenanceRequestService;
-  let owner: UsageSessionUser;
-  let manager: UsageSessionUser;
-
-  const sessions = () => scope.source.getRepository(ResourceUsage);
-  const setAction = (failedSessionEndAction: FailedSessionEndAction) =>
-    scope.source.getRepository(Resource).update(1, { failedSessionEndAction });
-  const maintenances = () =>
-    scope.source.getRepository(ResourceMaintenance).find({ relations: { createdByUser: true }, order: { id: 'ASC' } });
-  const maintenanceRequests = () =>
-    scope.source.getRepository(ResourceMaintenanceRequest).find({ relations: { createdByUser: true } });
-  const attempts = () => scope.source.getRepository(ResourceUsageLifecycleAttempt).count();
-  const failedEnds = async (id: number) =>
-    (await sessions().findOneOrFail({ where: { id }, select: { id: true, failedEndCount: true } })).failedEndCount;
-  const endedAudits = () =>
-    (Reflect.get(usageInternals(scope.usage).ends, 'audit') as { record: jest.Mock }).record.mock.calls
-      .map(([event]) => event)
-      .filter((event) => event.action === 'usage_session.ended');
-  const endBy = (user: UsageSessionUser, dto = {}, options = {}) => scope.usage.endSession(1, user, dto, options);
-
-  /** What a restart of the server leaves of the counting: only the database. */
-  const composeFailedEnds = () => {
-    const unitOfWork = unitOfWorkFor(scope.source);
-    const maintenanceService = new ResourceMaintenanceService(
-      new TypeOrmResourceMaintenanceStore(scope.source, unitOfWork),
-      scope.events,
-      { resourceMaintenanceTotal: { inc: jest.fn() } } as never,
-      {} as never,
-      unitOfWork,
-    );
-    requests = new MaintenanceRequestService(
-      new TypeOrmMaintenanceRequestStore(scope.source, unitOfWork),
-      scope.events,
-      maintenanceService,
-      unitOfWork,
-    );
-    const { endFailures } = usagePersistenceFor({ usage: sessions() });
-    Object.assign(usageInternals(scope.usage).ends, {
-      failedEnds: new FailedSessionEnds(endFailures, license as never, maintenanceService, requests),
-    });
-  };
-
-  const unreachable = () => new ExternalEffectFailureError('offline', new Error('offline'), 'transport-dispatch');
-
-  beforeEach(async () => {
-    await resetTestFixture(scope);
-    license = { verifyLicense: jest.fn().mockResolvedValue(undefined) };
-    composeFailedEnds();
-    const [first, second] = scope.users;
-    owner = { ...first, effectivePermissions: new Set<string>() } as never;
-    manager = { ...second, effectivePermissions: new Set(['resources.update']) } as never;
-    scope.flow.runFlow.mockImplementation(async () => {
-      throw unreachable();
-    });
-  });
-  afterEach(async () => {
-    await closeLifecycleFixture(scope);
-    jest.restoreAllMocks();
-  });
+  const {
+    scope,
+    license,
+    owner,
+    manager,
+    sessions,
+    setAction,
+    maintenances,
+    maintenanceRequests,
+    attempts,
+    failedEnds,
+    endedAudits,
+    endBy,
+    composeFailedEnds,
+  } = registerFailedSessionEndFixture();
 
   it('keeps the session running after the first failed try and says what the person may do', async () => {
     const { id } = await scope.seedActiveSession();

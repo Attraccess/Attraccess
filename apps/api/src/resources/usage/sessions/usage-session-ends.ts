@@ -63,6 +63,9 @@ import { UsageSessionNotifications } from './usage-session-notifications';
 
 import { UsageSessionRecords } from './usage-session-records';
 
+/** How long the final reading may be retried when a person ends a session whose device failed; a reader waits 60 s. */
+const METER_RETRY_WINDOW_MS = 15_000;
+
 export type SessionEndTarget = { kind: 'user'; userId: number } | { kind: 'all' };
 
 /** Sessions a start or stop flow asked to end, picked when its end-session node ran. */
@@ -217,7 +220,7 @@ export class UsageSessionEnds {
       }
 
       const isSessionOwner = await this.gate.assertMayEndSession(activeSession, user);
-      if (dto.force && !(await this.gate.mayManageMachine(resourceId, user))) throw new NotAllowedToForceEndError();
+      if (dto.force && !(await this.mayForceEnd(resourceId, user))) throw new NotAllowedToForceEndError();
       if (dto.skipForms && isSessionOwner) throw new OwnSessionFormRequiredError();
       if (options.autoEndReason) {
         // The row lock orders this end with an extension on another instance; the deadline is read after it.
@@ -290,12 +293,11 @@ export class UsageSessionEnds {
       const plan = deviceFailure ? await this.failedEnds.planEnd(prepared.activeSession, dto.force === true) : null;
       if (deviceFailure && !plan) throw deviceFailure;
       // Stop effects have run; only now read the final total. Failure leaves energy billing pending, not the stop undone.
-      // The meter is often on the device that just failed: one reading then, so that the person gets an answer. A reading
-      // that is missing is settled later, as for any end.
+      // The meter is often on the device that just failed, and a person waits for the answer: no long series of retries.
       const final: FinalCollection = await this.lifecycle.collectFinal(
         prepared.activeSession.id,
         prepared.attempt.transitionTime,
-        plan ? { attempts: 1 } : undefined,
+        plan && isEndedByPerson(options) ? new Date(Date.now() + METER_RETRY_WINDOW_MS) : undefined,
       );
       const writeEnd = async (scope: TransactionScope, despitePlan: typeof plan) => {
         const attempt = await this.lifecycle.getLifecycleAttempt(scope, attemptId, resourceId);
@@ -345,7 +347,7 @@ export class UsageSessionEnds {
         deviceFailure ? (scope) => this.failedEnds.recordFailedEnd(usageId, scope) : undefined,
       );
       if (!deviceFailure || error !== deviceFailure) throw error;
-      const canForceEnd = isEndedByPerson(options) && (await this.gate.mayManageMachine(resourceId, user));
+      const canForceEnd = isEndedByPerson(options) && (await this.mayForceEnd(resourceId, user));
       throw new SessionEndFailedError(deviceFailure, { usageId, canForceEnd });
     }
     const endedUsageIdToEmit = updatedUsage.id;
@@ -362,6 +364,11 @@ export class UsageSessionEnds {
     );
 
     return endedDespite ? { ...updatedUsage, endedDespite } : updatedUsage;
+  }
+
+  /** A user disabled since the tap at a reader may still end a session, but not leave a machine on. */
+  private async mayForceEnd(resourceId: number, user: UsageSessionUser): Promise<boolean> {
+    return !user.isDisabled && (await this.gate.mayManageMachine(resourceId, user));
   }
 
   /** Switches the machine off. Returns the failure of a device; a flow that refuses the end on purpose throws. */

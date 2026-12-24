@@ -165,6 +165,18 @@ describe('ResourceUsageService', () => {
       );
     });
 
+    it('throws the refusal of the flow itself when a device step failed on it', async () => {
+      ownSession();
+      const refusal = new FlowExecutionError('cannot divide by zero');
+      scope.flows.runFlow.mockRejectedValueOnce(
+        new ExternalEffectFailureError('step failed', new Error('node failed', { cause: refusal })),
+      );
+
+      await expect(scope.service.endSession(1, owner, {})).rejects.toBe(refusal);
+
+      expect(scope.store.sessionById(1)).toMatchObject({ endTime: null });
+    });
+
     it('returns the no-activity-ended session with its configured end notes in usage history immediately', async () => {
       const configuredEndNotes = 'Ended automatically after 5 minutes of inactivity';
       ownSession({ id: 42 });

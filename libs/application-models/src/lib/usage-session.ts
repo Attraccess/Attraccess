@@ -20,6 +20,7 @@ export interface UsageSessionUser {
   locale?: string | null;
   billingFactor?: number;
   creditBalance?: number;
+  isDisabled?: boolean;
   createdAt?: Date;
   updatedAt?: Date;
 }
