@@ -1,6 +1,7 @@
 import type {
   AutoIntroductionTarget,
   DocumentationType,
+  FailedSessionEndAction,
   ResourceRecord,
   ResourceType,
   SupervisionMode,
@@ -32,6 +33,7 @@ export interface NewResource {
   documentationUrl: string | null;
   allowTakeOver: boolean;
   askMaintenanceCheckOnSessionEnd: boolean;
+  failedSessionEndAction: FailedSessionEndAction;
   healthNotificationGracePeriodSeconds: number;
   maxParallelSessions: number;
   maxSessionDurationMinutes: number | null;

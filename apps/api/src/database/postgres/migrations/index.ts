@@ -46,6 +46,9 @@ import { FlowEditLease1798000000000 } from './1798000000000-flow-edit-lease';
 import { CompanionAutoLogoff1798100000000 } from './1798100000000-companion-auto-logoff';
 import { MqttClientIdModes1798200000000 } from './1798200000000-mqtt-client-id-modes';
 import { ListSortCollation1798300000000 } from './1798300000000-list-sort-collation';
+import { OrphanedSsoRoleAssignments1798500000000 } from './1798500000000-orphaned-sso-role-assignments';
+import { FailedSessionEnd1798600000000 } from './1798600000000-failed-session-end';
+import { MachineHelpConversations1798600000001 } from './1798600000001-machine-help-conversations';
 
 /** The released PostgreSQL migration track, in order. Later schema changes are appended here as new migrations. */
 export const postgresMigrations = [
@@ -97,4 +100,7 @@ export const postgresMigrations = [
   CompanionAutoLogoff1798100000000,
   MqttClientIdModes1798200000000,
   ListSortCollation1798300000000,
+  OrphanedSsoRoleAssignments1798500000000,
+  FailedSessionEnd1798600000000,
+  MachineHelpConversations1798600000001,
 ];

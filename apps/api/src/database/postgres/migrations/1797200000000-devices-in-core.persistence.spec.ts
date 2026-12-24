@@ -24,6 +24,7 @@ import { DevicesInCore1797200000000 } from './1797200000000-devices-in-core';
 import { FlowEditorMode1797400000000 } from './1797400000000-flow-editor-mode';
 import { HttpAndMqttDeviceTables1797600000000 } from './1797600000000-http-and-mqtt-device-tables';
 import { FlowEditLease1798000000000 } from './1798000000000-flow-edit-lease';
+import { FailedSessionEnd1798600000000 } from './1798600000000-failed-session-end';
 import { noFlowEditSessions } from '../../../resources/flows/edit-session/no-edit-mode.test-fixture';
 
 jest.setTimeout(180_000);
@@ -385,6 +386,8 @@ describe('DevicesInCore1797200000000 (persistence)', () => {
     await new HttpAndMqttDeviceTables1797600000000().up(runner);
     // The flow entity reads the edit-lease columns.
     await new FlowEditLease1798000000000().up(runner);
+    // The resource entity reads what a failed end does.
+    await new FailedSessionEnd1798600000000().up(runner);
     await runner.release();
     const finalDevices = async (kind: 'http' | 'mqtt') =>
       (

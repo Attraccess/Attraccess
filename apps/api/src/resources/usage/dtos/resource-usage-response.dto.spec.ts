@@ -121,7 +121,7 @@ describe('ResourceUsage API description', () => {
     expect(responseRef('/resources/supervision/requests/{requestId}/approve', 'post', '201')).toEqual(usage);
   });
 
-  it('answers an end with the same usage session plus what became of its maintenance request', () => {
+  it('answers an end with the same usage session plus what became of its maintenance request and its device', () => {
     type Described = { properties: Record<string, unknown>; required: string[] };
     const usage = schema('ResourceUsage') as unknown as Described;
     const ended = schema('EndedResourceUsage') as unknown as Described;
@@ -130,8 +130,9 @@ describe('ResourceUsage API description', () => {
       $ref: '#/components/schemas/EndedResourceUsage',
     });
     // Only an addition: whoever reads the response as a ResourceUsage still gets every field it describes.
-    const { maintenanceRequestFiled, ...sessionFields } = ended.properties;
+    const { maintenanceRequestFiled, endedDespite, ...sessionFields } = ended.properties;
     expect(maintenanceRequestFiled).toMatchObject({ type: 'boolean' });
+    expect(endedDespite).toMatchObject({ allOf: [{ $ref: '#/components/schemas/EndedDespiteDevice' }] });
     expect(sessionFields).toEqual(usage.properties);
     expect(ended.required).toEqual(usage.required);
   });

@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import en from './en.json';
 import de from './de.json';
-import { ApiError, AuditSortField, SortDirection } from '@attraccess/react-query-client';
+import { ApiError, AuditSortField, EndedDespiteDevice, SortDirection } from '@attraccess/react-query-client';
 import type { AuditEntryDto, AuditMetaDto } from '@attraccess/react-query-client';
 import {
   auditCsv,
@@ -247,5 +247,17 @@ describe('project switch audit entry', () => {
     expect(translations.events['usage_session.project_reassigned']).toContain(whole);
     expect(translations.fields).toHaveProperty('newUsageId');
     expect(translations.fields).toHaveProperty('previousProjectId');
+  });
+});
+
+describe('session end despite a failed device', () => {
+  it.each([
+    ['en', en],
+    ['de', de],
+  ])('has a label for the field and each of its values in %s', (_language, { fields, fieldValues }) => {
+    expect(fields.endedDespite).toBeTruthy();
+    const labels: Record<string, string> = fieldValues.endedDespite;
+    expect(Object.keys(labels).sort()).toEqual(Object.values(EndedDespiteDevice).sort());
+    expect(new Set(Object.values(labels).filter(Boolean)).size).toBe(Object.values(EndedDespiteDevice).length);
   });
 });

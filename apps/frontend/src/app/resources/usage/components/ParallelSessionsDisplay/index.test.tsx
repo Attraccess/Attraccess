@@ -17,7 +17,7 @@ const state = vi.hoisted(() => ({
   apiError: vi.fn(),
   invalidate: vi.fn(),
   restricted: new Set<string>(),
-  endOptions: undefined as undefined | { onError?: (error: Error) => void },
+  endOptions: undefined as undefined | { onError?: (error: Error, variables?: unknown) => void },
 }));
 
 vi.mock('../../../../../hooks/useNetworkRestriction', () => ({
@@ -70,8 +70,10 @@ vi.mock('@attraccess/react-query-client', () => ({
     data: state.introducer ? [{ userId: 1, username: 'me', role: 'maintainer' }] : [],
   }),
   useResourceUsageEndSession: (_mutationKey: unknown, options: typeof state.endOptions) => {
-    state.endOptions = options;
-    return { mutate: state.end, isPending: false };
+    state.endOptions = {
+      onError: (error) => options?.onError?.(error, { path: { resourceId: 7 }, body: {} }),
+    };
+    return { mutateAsync: async (sent: unknown) => state.end(sent), isPending: false };
   },
   useMessagingContactResourceHolder: () => ({ mutate: state.contact, isPending: state.contactPending }),
   UseResourceUsageGetActiveSessionKeyFn: () => [],
@@ -80,7 +82,16 @@ vi.mock('@attraccess/react-query-client', () => ({
 }));
 vi.mock('@tanstack/react-query', () => ({ useQueryClient: () => ({ invalidateQueries: state.invalidate }) }));
 vi.mock('../../../forms/hooks/useResourceFormsSubmission', () => ({
-  useResourceFormsSubmission: () => ({ requestForms: state.forms, modal: null, clearFormsDraft: vi.fn() }),
+  useResourceFormsSubmission: () => ({
+    requestForms: state.forms,
+    requestEndForms: () =>
+      state.forms('end').then(
+        (formSubmissions: unknown) => ({ formSubmissions }),
+        () => null,
+      ),
+    modal: null,
+    clearFormsDraft: vi.fn(),
+  }),
 }));
 vi.mock('../SessionStatusCard', () => ({
   SessionStatusCard: ({

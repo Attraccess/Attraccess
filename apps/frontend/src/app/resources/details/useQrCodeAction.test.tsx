@@ -66,8 +66,8 @@ vi.mock('@attraccess/react-query-client', async (original) => ({
     isPending: false,
   }),
   useResourceUsageEndSession: (_mutationKey: unknown, callbacks: (typeof state.callbacks)[string]) => {
-    state.callbacks.end = callbacks;
-    return { mutate: state.end };
+    state.callbacks.end = state.bothCallbacks(callbacks, undefined, { path: { resourceId: 7 }, body: {} });
+    return { mutateAsync: async (sent: unknown) => state.end(sent) };
   },
   UseResourceUsageGetActiveSessionKeyFn: (params: unknown) => ['active', params],
   UseResourceUsageGetHistoryKeyFn: (params: unknown) => ['history', params],

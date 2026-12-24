@@ -18,18 +18,20 @@ on:
 
 permissions:
   contents: read
-  actions: read
-  id-token: write
 
 jobs:
   hardware:
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      actions: read
+      id-token: write
     environment: attractap-lab
     timeout-minutes: 10
     steps:
-      - uses: actions/checkout@v7
-      - uses: cachix/install-nix-action@v32
-      - uses: actions/download-artifact@v8
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: cachix/install-nix-action@f0447bf06aa65bf41cbcb8dc59be1676534b620c # v32.1.1
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           name: attractap-firmware-${{ inputs.firmware_run_id }}
           run-id: ${{ inputs.firmware_run_id }}
@@ -64,7 +66,7 @@ jobs:
               ;;
           esac
           echo "place=$place" >> "$GITHUB_OUTPUT"
-      - uses: tailscale/github-action@v4
+      - uses: tailscale/github-action@064b10558093f38325e838ddea35486bdc6b1d5c # v4.4.0
         with:
           oauth-client-id: ${{ secrets.TS_OAUTH_CLIENT_ID }}
           audience: ${{ secrets.TS_AUDIENCE }}
@@ -90,7 +92,7 @@ jobs:
             --config apps/attractap-lab/example-env.yaml \
             --place "$LG_PLACE" --image "firmware/$FIRMWARE_FILE" \
             --output lab-artifacts --log-seconds 15
-      - uses: actions/upload-artifact@v7
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: always()
         with:
           name: attractap-lab-${{ github.run_id }}

@@ -145,6 +145,8 @@ Eine Aktion wird **nie von selbst wiederholt**. Könnte ein Gerät bestätigen u
 | **Fehlerausgang nutzen**      | Der Flow geht bei **Fehlgeschlagen** weiter. Verbinden Sie diesen Ausgang, sonst endet er dort | Stattdessen etwas anderes tun                 |
 | **Protokollieren und weiter** | Der Flow geht weiter, als hätte es geklappt                                                    | Nachrichten, Strom aus am Ende                |
 
+Mit **Flow abbrechen** am Ende einer Sitzung kann man es [erneut versuchen, und der zweite Fehlversuch beendet die Sitzung trotzdem](resources/usage-tracking.md#wenn-sich-eine-sitzung-nicht-beenden-lässt), je nach Einstellung der Maschine.
+
 **Nicht verfügbar** und **Zeit ist um** sind keine Fehler. Ist dort nichts verbunden, endet der Flow an dieser Stelle einfach.
 
 ## Was die Knoten weitergeben

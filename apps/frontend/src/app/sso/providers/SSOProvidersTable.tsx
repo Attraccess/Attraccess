@@ -8,8 +8,8 @@ import { ssoProviderPath } from './ssoProviderPath';
 interface SSOProvidersTableProps {
   providers: SsoProvider[];
   onEdit: (provider: SsoProvider) => void;
-  /** Runs after the user confirmed; rejects to keep the confirmation open. */
-  onDelete: (id: number) => Promise<unknown>;
+  /** Opens the deletion dialog. */
+  onDelete: (provider: SsoProvider) => void;
 }
 
 export const SSOProvidersTable = ({ providers, onEdit, onDelete }: SSOProvidersTableProps) => {
@@ -73,14 +73,8 @@ export const SSOProvidersTable = ({ providers, onEdit, onDelete }: SSOProvidersT
               label: t('deleteText'),
               icon: Trash2,
               tone: 'danger',
-              onPress: () => onDelete(provider.id),
+              onPress: () => onDelete(provider),
               'data-cy': `sso-provider-delete-button-${provider.id}`,
-              confirm: {
-                title: t('deleteConfirmTitle', { name: provider.name }),
-                message: t('deleteConfirmation', { name: provider.name }),
-                cancelLabel: t('cancel'),
-                confirmDataCy: 'sso-provider-delete-confirm-button',
-              },
             },
           ]}
         />

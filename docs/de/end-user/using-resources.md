@@ -87,6 +87,12 @@ Möchten Sie eine Notiz hinterlassen, öffnen Sie das Menü neben der Schaltflä
 > [!WARNING]
 > Beenden Sie Ihre Sitzung immer, wenn Sie fertig sind. Sonst blockiert sie die Maschine für andere und kostet Sie womöglich weiter Geld.
 
+**„Sitzung nicht beendet“?** Ein Gerät an der Maschine hat nicht reagiert, deshalb läuft Ihre Sitzung noch.
+
+1. Wählen Sie **Erneut versuchen**
+2. Hilft das nicht, wählen Sie **Verantwortliche benachrichtigen**. Eine fertige Nachricht geht an die Personen, die sich um die Maschine kümmern
+3. Meldet Attraccess, dass die Maschine **möglicherweise noch an** ist, stellen Sie sicher, dass sie ausgeschaltet ist
+
 ## Unter Aufsicht arbeiten
 
 Manche Maschinen dürfen Sie auch benutzen, während ein Einweiser neben Ihnen steht, zum Beispiel beim Üben.

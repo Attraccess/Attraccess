@@ -127,6 +127,8 @@ Roles that come from [single sign-on](user-management/sso-overview.md#permission
 
 Roles you give by hand stay, also for these people.
 
+When you [delete a sign-in service](user-management/sso-overview.md#delete-a-service), you choose whether the roles it gave are removed or stay as manual roles. Roles left over from services deleted earlier become manual roles when you upgrade.
+
 ## See Also
 
 - [User Management](user-management/overview.md)

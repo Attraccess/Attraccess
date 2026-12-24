@@ -449,6 +449,7 @@
     "configuration.clientSecretConfigured": "Client-Secret konfiguriert",
     "provider": "Identitätsanbieter",
     "changes": "Angewendete Änderungen",
+    "roles": "Rollen von diesem Anbieter",
     "method": "Methode",
     "mode": "Kopplungsart",
     "count": "Anzahl",
@@ -530,7 +531,9 @@
     "recoveryReason": "Angegebener Grund",
     "note": "Notiz",
     "approverId": "ID der freigebenden Person",
-    "refusal": "Abgelehnt, weil"
+    "refusal": "Abgelehnt, weil",
+    "endedDespite": "Trotz Gerätefehler beendet",
+    "formSkipped": "Formular übersprungen"
   },
   "fieldValues": {
     "twoFactorPolicy": {
@@ -597,6 +600,16 @@
       "approver_not_eligible": "Freigebende Person nicht berechtigt",
       "request_not_open": "Anfrage nicht offen",
       "no_approver": "Kein berechtigter zweiter Administrator"
+    },
+    "endedDespite": {
+      "forced": "Erzwungen",
+      "maintenance-started": "Zweiter Fehlversuch, Wartung gestartet",
+      "maintenance-active": "Zweiter Fehlversuch, Wartung lief bereits",
+      "maintenance-requested": "Zweiter Fehlversuch, Wartung angefragt",
+      "maintenance-request-failed": "Zweiter Fehlversuch, Wartungsanfrage nicht möglich"
+    },
+    "formSkipped": {
+      "yes": "Ja"
     }
   },
   "eventType": "Ereignistyp",

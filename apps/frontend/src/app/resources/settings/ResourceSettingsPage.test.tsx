@@ -111,6 +111,20 @@ it.each([
   expect(state.mutate).toHaveBeenCalledWith(expect.objectContaining({ body: expect.objectContaining({ accessOnly }) }));
 });
 
+it.each([
+  ['keep-running', 'keep-running'],
+  [undefined, 'request-maintenance'],
+])('saves %s as "%s" for a failed session end when something else was edited', (failedSessionEndAction, saved) => {
+  state.resource = { id: 1, name: 'Saw', type: 'machine', failedSessionEndAction } as Resource;
+  render(<ResourceSettingsPage />);
+  fireEvent.change(screen.getByRole('textbox', { name: 'Name' }), { target: { value: 'Band saw' } });
+  fireEvent.click(screen.getByRole('button', { name: 'save' }));
+
+  expect(state.mutate).toHaveBeenCalledWith(
+    expect.objectContaining({ body: expect.objectContaining({ name: 'Band saw', failedSessionEndAction: saved }) }),
+  );
+});
+
 const gracePeriod = () => screen.getByRole('spinbutton', { name: /healthNotifications\.gracePeriod\.label/ });
 const enterGracePeriod = (value: string) => fireEvent.change(gracePeriod(), { target: { value } });
 const showGracePeriod = (seconds: number) => {

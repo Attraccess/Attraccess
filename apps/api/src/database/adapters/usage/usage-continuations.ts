@@ -2,6 +2,7 @@ import { ResourceUsage } from '@attraccess/database-entities';
 import { ResourceUsageAction, sessionStartOf, type UsageSessionWithParties } from '@attraccess/application-models';
 import { EntityManager, IsNull } from 'typeorm';
 import type { ContinuationDraft } from '../../../resources/usage/usage-session-store.port';
+import { failedEndsOf } from './typeorm-session-end-failure.store';
 import { toUsageSession } from './usage-session-mapping';
 import { lastPartCondition } from './session-part-conditions';
 
@@ -42,6 +43,7 @@ export async function createContinuation(
       maxAutoEndAt: previous.maxAutoEndAt,
       estimatedDurationMinutes: previous.estimatedDurationMinutes,
       autoEndWarnedOffsetMinutes: previous.autoEndWarnedOffsetMinutes,
+      failedEndCount: await failedEndsOf(manager, previous.id),
     })
     .execute();
   const created = await manager.findOneOrFail(ResourceUsage, {

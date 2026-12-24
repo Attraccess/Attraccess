@@ -51,6 +51,20 @@ describe('getTranslationKeyForApiError', () => {
     expect(getTranslation(translations, 'INVALID_CSV.description')).not.toBe('INVALID_CSV');
   });
 
+  it.each([
+    ['English', API_ERROR_TRANSLATIONS_EN, 'Session already ended', /no longer running/],
+    ['German', API_ERROR_TRANSLATIONS_DE, 'Sitzung bereits beendet', /läuft nicht mehr/],
+  ])('says in %s that the session ended meanwhile', (_locale, translations, title, description) => {
+    const { key } = getTranslationKeyForApiError({
+      error: { status: 400, body: { message: 'No active session found' } } as unknown as Error,
+      t: (text: string) => text,
+      tExists: (text: string) => getTranslation({ api: translations }, text) !== undefined,
+      baseTranslationKey: 'api',
+    });
+    expect(getTranslation({ api: translations }, `${key}.title`)).toBe(title);
+    expect(getTranslation({ api: translations }, `${key}.description`)).toMatch(description);
+  });
+
   describe.each([
     ['English', API_ERROR_TRANSLATIONS_EN],
     ['German', API_ERROR_TRANSLATIONS_DE],

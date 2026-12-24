@@ -122,7 +122,9 @@ describe('AttractapSessionHandler – door action error propagation', () => {
 
       await (handler as any).handleLockDoor(mockSocket, eventData);
 
-      expect((handler as any).logger.error).toHaveBeenCalledWith(expect.stringContaining('Failed to lock door'));
+      expect((handler as any).logger.error).toHaveBeenCalledWith(
+        expect.stringContaining('Door action LOCK_DOOR failed'),
+      );
     });
 
     it('should not include FLOW_EXECUTION_ERROR prefix in logged error', async () => {

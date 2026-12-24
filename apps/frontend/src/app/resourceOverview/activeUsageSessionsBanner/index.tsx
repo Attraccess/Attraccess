@@ -9,7 +9,7 @@ import {
   Spinner,
 } from '@heroui/react';
 import { Check, CheckCircle2, Loader2, XCircle } from 'lucide-react';
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { type ReactNode, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import { Button, StandardModal, useTranslations } from '@attraccess/plugins-frontend-ui';
 import { NetworkRestrictedAction } from '@attraccess/application-models';
@@ -39,7 +39,8 @@ export function ActiveUsageSessionsBanner({ onShowMySessions }: ActiveUsageSessi
   const activeCount = useMemo(() => data?.total ?? 0, [data?.total]);
 
   const [isEndingAll, setIsEndingAll] = useState(false);
-  const endOwnSession = useEndOwnSession();
+  // Read by callbacks of sessions that end while the others still do.
+  const isEndingAllRef = useRef(false);
   const { isRestricted } = useNetworkRestriction();
   const endRestricted = isRestricted(NetworkRestrictedAction.UsageEnd);
   const endSessionErrorMessage = useEndSessionErrorMessage();
@@ -48,6 +49,15 @@ export function ActiveUsageSessionsBanner({ onShowMySessions }: ActiveUsageSessi
   const [endErrors, setEndErrors] = useState<Record<number, { title: string; description: string }>>({});
   const [allCompleted, setAllCompleted] = useState(false);
   const [cachedResources, setCachedResources] = useState<Array<{ id: number; name: string }>>([]);
+  const { endOwnSession, dialog: endFailedDialog } = useEndOwnSession({
+    // Also after a later try from the dialog of a session whose device did not do its part.
+    onEnded: (resourceId) => {
+      setEndStatuses((prev) => ({ ...prev, [resourceId]: 'done' }));
+      setEndErrors(({ [resourceId]: _ended, ...rest }) => rest);
+      // "End all" reloads the lists once, after the last session.
+      if (!isEndingAllRef.current) void queryClient.invalidateQueries({ queryKey: [useGetAllResourcesKey] });
+    },
+  });
 
   const {
     data: activeResourcesResponse,
@@ -104,6 +114,7 @@ export function ActiveUsageSessionsBanner({ onShowMySessions }: ActiveUsageSessi
 
   const confirmEndAll = useCallback(async () => {
     if (isEndingAll || isLoadingResources || cachedResources.length === 0) return;
+    isEndingAllRef.current = true;
     setIsEndingAll(true);
     setEndErrors({});
     // Mark all as ending
@@ -116,13 +127,14 @@ export function ActiveUsageSessionsBanner({ onShowMySessions }: ActiveUsageSessi
       const results = await Promise.allSettled(
         cachedResources.map(async (r) => {
           try {
-            await endOwnSession(r.id);
+            const ended = await endOwnSession(r.id, r.name);
             setEndStatuses((prev) => ({ ...prev, [r.id]: 'done' }));
             setEndErrors((prev) => {
               if (!(r.id in prev)) return prev;
               const { [r.id]: _removed, ...rest } = prev;
               return rest;
             });
+            return ended;
           } catch (err) {
             console.error('Failed to end session for resource', r.id, err);
             setEndStatuses((prev) => ({ ...prev, [r.id]: 'error' }));
@@ -133,16 +145,21 @@ export function ActiveUsageSessionsBanner({ onShowMySessions }: ActiveUsageSessi
       );
 
       // Invalidate lists regardless of outcome
+      isEndingAllRef.current = false;
       await queryClient.invalidateQueries({ queryKey: [useGetAllResourcesKey] });
 
       // If all succeeded -> show completion state and auto-close
       const rejectedResults = results.filter((r) => r.status === 'rejected');
-      if (rejectedResults.length === 0) {
+      if (results.some((r) => r.status === 'fulfilled' && r.value?.endedDespite)) {
+        // A machine may still be on: the warning about it must not stand next to a green check mark.
+        if (rejectedResults.length === 0) setIsModalOpen(false);
+      } else if (rejectedResults.length === 0) {
         setAllCompleted(true);
         toast.success({ title: t('endedAll.success') });
         setTimeout(() => setIsModalOpen(false), 1000);
       }
     } finally {
+      isEndingAllRef.current = false;
       setIsEndingAll(false);
       refetch();
     }
@@ -158,8 +175,9 @@ export function ActiveUsageSessionsBanner({ onShowMySessions }: ActiveUsageSessi
     toast,
   ]);
 
+  let banner: ReactNode = null;
   if (isLoading || isFetching) {
-    return (
+    banner = (
       <div className="mb-4">
         <Alert status="default">
           <AlertContent>
@@ -172,31 +190,32 @@ export function ActiveUsageSessionsBanner({ onShowMySessions }: ActiveUsageSessi
         </Alert>
       </div>
     );
+  } else if (activeCount > 0 || isModalOpen) {
+    banner = (
+      <div className="mb-4">
+        <Alert status="warning">
+          <AlertContent>
+            <AlertTitle>{t('title', { count: activeCount })}</AlertTitle>
+            <AlertDescription>{t('description', { count: activeCount })}</AlertDescription>
+            <div className="mt-2 flex w-full flex-col gap-2 sm:w-auto sm:flex-row">
+              <Button variant="primary" onPress={onShowMySessions}>
+                {t('showMine')}
+              </Button>
+              <Button variant="danger-soft" isDisabled={endRestricted} onPress={openConfirmModal}>
+                {t('endAll')}
+              </Button>
+            </div>
+            <NetworkRestrictedHint actions={NetworkRestrictedAction.UsageEnd} className="mt-2" />
+          </AlertContent>
+        </Alert>
+      </div>
+    );
   }
 
-  // Keep component mounted while modal is open to allow success state to show
-  const hideBanner = activeCount === 0 && !isModalOpen;
-  if (hideBanner) {
-    return null;
-  }
-
+  // The dialogs stay mounted while the banner reloads: two that mount in one go each make the other one inert.
   return (
-    <div className="mb-4">
-      <Alert status="warning">
-        <AlertContent>
-          <AlertTitle>{t('title', { count: activeCount })}</AlertTitle>
-          <AlertDescription>{t('description', { count: activeCount })}</AlertDescription>
-          <div className="mt-2 flex w-full flex-col gap-2 sm:w-auto sm:flex-row">
-            <Button variant="primary" onPress={onShowMySessions}>
-              {t('showMine')}
-            </Button>
-            <Button variant="danger-soft" isDisabled={endRestricted} onPress={openConfirmModal}>
-              {t('endAll')}
-            </Button>
-          </div>
-          <NetworkRestrictedHint actions={NetworkRestrictedAction.UsageEnd} className="mt-2" />
-        </AlertContent>
-      </Alert>
+    <>
+      {banner}
 
       <StandardModal
         dialogProps={{ 'aria-label': allCompleted ? t('modal.completedTitle') : t('modal.title') }}
@@ -284,6 +303,7 @@ export function ActiveUsageSessionsBanner({ onShowMySessions }: ActiveUsageSessi
           </>
         )}
       </StandardModal>
-    </div>
+      {endFailedDialog}
+    </>
   );
 }

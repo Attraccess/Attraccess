@@ -265,6 +265,7 @@ describe('plugin-declared permissions on real PostgreSQL', () => {
   it('lets plugin keys reach SSO users through their roles', async () => {
     await sync.sync(ACME);
     const user = await createUser();
+    await source.query(`INSERT INTO "sso_provider" ("id", "name", "type") VALUES (1, 'Keycloak', 'OIDC')`);
 
     await rbac.syncSsoRoles(user, [{ roleKey: 'resource-manager', externalValue: 'staff' }], 'oidc', 1);
 

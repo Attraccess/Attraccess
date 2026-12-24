@@ -86,6 +86,10 @@ Changes apply to sessions started afterwards.
 
 This question is on for every machine. See [“Is the machine OK?”](resources/maintenance.md#is-the-machine-ok-when-a-session-ends).
 
+### When a Device Keeps a Session From Ending
+
+Choose what happens when a session cannot be ended for the second time, because a device does not react: start a maintenance, request one, or keep the session running. See [When a session cannot be ended](resources/maintenance.md#when-a-session-cannot-be-ended).
+
 ## Door Options
 
 A door has the buttons **Unlock** and **Lock**. You can change that under **Settings** → **Resource type and behavior**:

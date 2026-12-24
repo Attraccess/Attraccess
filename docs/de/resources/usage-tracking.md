@@ -27,7 +27,36 @@ Ist die Schaltfläche gesperrt und der Status **Start nicht möglich**, ist die 
 
 Einweiser, Wartende, Personen mit **Ressourcen bearbeiten** und die Aufsicht einer Sitzung können sie beenden: Klicken Sie auf der Seite der Ressource auf **Sitzung von … beenden…**. Die Sitzung endet sofort.
 
+Verlangt die Maschine am Ende ein [Formular](forms/overview.md), können Sie auf **Formular überspringen** klicken, denn oft kennen Sie die Antworten nicht. Bei Ihrer eigenen Sitzung müssen Sie es immer ausfüllen.
+
 Ist die [Übernahme](resources/creating-resources.md#Übernahme-erlauben) erlaubt, können alle, die die Maschine nutzen dürfen, auf **Ressource übernehmen** klicken. Das beendet die andere Sitzung und startet die eigene.
+
+### Wenn sich eine Sitzung nicht beenden lässt
+
+Oft schaltet ein [Flow](flows/device-nodes.md#wenn-ein-knoten-fehlschlägt) die Maschine aus, wenn eine Sitzung endet. Antwortet das Gerät nicht oder lehnt es ab, läuft die Sitzung weiter, und ein Dialog nennt den Grund.
+
+```mermaid
+flowchart TD
+  accTitle: Was geschieht, wenn ein Gerät das Beenden einer Sitzung verhindert
+  A[Erster Versuch schlägt fehl] --> B[Sitzung läuft weiter]
+  B -->|Erneut versuchen| C{Reagiert das Gerät?}
+  C -->|ja| D[Sitzung endet wie gewohnt]
+  C -->|nein| E[Sitzung endet, die Maschine bekommt eine Wartung]
+```
+
+| Schaltfläche                        | Was sie bewirkt                                                                                                  |
+| ----------------------------------- | ---------------------------------------------------------------------------------------------------------------- |
+| **Erneut versuchen**                | Versucht es noch einmal. Notizen und Formularantworten bleiben erhalten                                          |
+| **Verantwortliche benachrichtigen** | Schickt eine fertige Nachricht an alle, die die Maschine verwalten                                               |
+| **Beenden erzwingen**               | Beendet die Sitzung sofort, ohne Wartung. Nur für Einweiser, Wartende und Personen mit **Ressourcen bearbeiten** |
+
+- Was nach dem zweiten Fehlversuch geschieht, ist eine [Einstellung der Maschine](resources/maintenance.md#wenn-sich-eine-sitzung-nicht-beenden-lässt). Ohne das Modul **maintenance** in Ihrer Lizenz läuft die Sitzung weiter, bis ein Versuch klappt oder jemand das Beenden erzwingt.
+- Es spielt keine Rolle, wer es versucht und wo. Ein Versuch am Leser zählt wie einer in der Web-App.
+- Ist die Zeit abgelaufen, versucht Attraccess es jede Minute von selbst, nach denselben Regeln.
+- Ein Flow, der das Beenden absichtlich mit dem Knoten [**Fehler**](flows/node-types.md#fehler) ablehnt, hat immer Vorrang. Dann hilft auch **Beenden erzwingen** nicht. Dasselbe gilt für einen Fehler im Flow selbst, etwa eine Vorlage, die nicht funktioniert.
+
+> [!WARNING]
+> Nachdem eine Sitzung so beendet wurde, **ist die Maschine möglicherweise noch an**. Gehen Sie hin und sehen Sie nach.
 
 ## Automatisches Stoppen und Sitzung verlängern
 

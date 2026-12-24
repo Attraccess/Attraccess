@@ -66,7 +66,7 @@ void API::readListedMaintenance(JsonObjectConst resource, ResourceBrief &out)
     out.maintenanceManagement.receivedMs = millis();
 }
 
-uint32_t API::sendMaintenanceRequest(const char *type, uint32_t resourceId, JsonObject payload)
+uint32_t API::sendResourceRequest(const char *type, uint32_t resourceId, JsonObject payload)
 {
     const uint32_t requestId = ++this->nextRequestId;
     payload["resourceId"] = resourceId;
@@ -80,7 +80,7 @@ uint32_t API::sendMaintenanceRequest(const char *type, uint32_t resourceId, Json
 uint32_t API::requestMaintenanceDetails(uint32_t resourceId)
 {
     JsonDocument doc;
-    return this->sendMaintenanceRequest("MAINTENANCE_DETAILS", resourceId, doc.to<JsonObject>());
+    return this->sendResourceRequest("MAINTENANCE_DETAILS", resourceId, doc.to<JsonObject>());
 }
 
 uint32_t API::startMaintenance(uint32_t resourceId, const std::string &reason, uint32_t expectedDurationMinutes, uint32_t reportId)
@@ -90,7 +90,7 @@ uint32_t API::startMaintenance(uint32_t resourceId, const std::string &reason, u
     if (!reason.empty()) payload["reason"] = reason;
     if (expectedDurationMinutes != 0) payload["expectedDurationMinutes"] = expectedDurationMinutes;
     if (reportId != 0) payload["reportId"] = reportId;
-    return this->sendMaintenanceRequest("START_MAINTENANCE", resourceId, payload);
+    return this->sendResourceRequest("START_MAINTENANCE", resourceId, payload);
 }
 
 uint32_t API::finishMaintenance(uint32_t resourceId, uint32_t maintenanceId)
@@ -98,7 +98,7 @@ uint32_t API::finishMaintenance(uint32_t resourceId, uint32_t maintenanceId)
     JsonDocument doc;
     JsonObject payload = doc.to<JsonObject>();
     payload["maintenanceId"] = maintenanceId;
-    return this->sendMaintenanceRequest("FINISH_MAINTENANCE", resourceId, payload);
+    return this->sendResourceRequest("FINISH_MAINTENANCE", resourceId, payload);
 }
 
 uint32_t API::requestMaintenanceReports(uint32_t resourceId, uint32_t page)
@@ -106,7 +106,7 @@ uint32_t API::requestMaintenanceReports(uint32_t resourceId, uint32_t page)
     JsonDocument doc;
     JsonObject payload = doc.to<JsonObject>();
     payload["page"] = page;
-    return this->sendMaintenanceRequest("MAINTENANCE_REPORTS", resourceId, payload);
+    return this->sendResourceRequest("MAINTENANCE_REPORTS", resourceId, payload);
 }
 
 uint32_t API::requestMaintenanceReport(uint32_t resourceId, uint32_t reportId)
@@ -114,7 +114,7 @@ uint32_t API::requestMaintenanceReport(uint32_t resourceId, uint32_t reportId)
     JsonDocument doc;
     JsonObject payload = doc.to<JsonObject>();
     payload["reportId"] = reportId;
-    return this->sendMaintenanceRequest("MAINTENANCE_REPORT", resourceId, payload);
+    return this->sendResourceRequest("MAINTENANCE_REPORT", resourceId, payload);
 }
 
 uint32_t API::dismissMaintenanceReport(uint32_t resourceId, uint32_t reportId)
@@ -122,7 +122,7 @@ uint32_t API::dismissMaintenanceReport(uint32_t resourceId, uint32_t reportId)
     JsonDocument doc;
     JsonObject payload = doc.to<JsonObject>();
     payload["reportId"] = reportId;
-    return this->sendMaintenanceRequest("DISMISS_MAINTENANCE_REPORT", resourceId, payload);
+    return this->sendResourceRequest("DISMISS_MAINTENANCE_REPORT", resourceId, payload);
 }
 
 uint32_t API::clearResourceFault(uint32_t resourceId, uint32_t faultId)
@@ -130,7 +130,7 @@ uint32_t API::clearResourceFault(uint32_t resourceId, uint32_t faultId)
     JsonDocument doc;
     JsonObject payload = doc.to<JsonObject>();
     payload["faultId"] = faultId;
-    return this->sendMaintenanceRequest("CLEAR_RESOURCE_FAULT", resourceId, payload);
+    return this->sendResourceRequest("CLEAR_RESOURCE_FAULT", resourceId, payload);
 }
 
 bool API::handleMaintenanceEvent(const char *type)

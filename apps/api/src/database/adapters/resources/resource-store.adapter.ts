@@ -229,6 +229,7 @@ export class TypeOrmResourceStore implements ResourceStore {
       metadata: record.metadata,
       allowTakeOver: record.allowTakeOver,
       askMaintenanceCheckOnSessionEnd: record.askMaintenanceCheckOnSessionEnd,
+      failedSessionEndAction: record.failedSessionEndAction,
       healthNotificationGracePeriodSeconds: record.healthNotificationGracePeriodSeconds,
       maxParallelSessions: record.maxParallelSessions,
       maxSessionDurationMinutes: record.maxSessionDurationMinutes,

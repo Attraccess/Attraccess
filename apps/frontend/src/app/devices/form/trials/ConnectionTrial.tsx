@@ -1,6 +1,6 @@
 import { Button, StatusAlert } from '@attraccess/plugins-frontend-ui';
 import { useDeviceForm } from '../DeviceFormContext';
-import { deviceReasonText } from '../../shared/deviceReasonText';
+import { deviceReasonText } from '@attraccess/application-models';
 import { useFormTranslations } from '../useFormTranslations';
 import { TrialProblem } from './TrialProblem';
 import { useTrial } from './useTrial';

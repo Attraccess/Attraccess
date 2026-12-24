@@ -64,6 +64,15 @@ Im Bereich **Ressourcen** sehen Sie, wer einen [Flow](flows/overview.md) erstell
 > [!WARNING]
 > Passwörter und Schlüssel in Flows werden durch `[redacted]` ersetzt, wo Attraccess sie erkennt: in Headern, in Adressen und in Feldern mit Namen wie „password“ oder „token“. In freiem Text, etwa dem Inhalt einer Anfrage oder einer MQTT-Nachricht, geht das nicht. Alle, die das Audit-Protokoll lesen dürfen, sehen diesen Text. Schreiben Sie dort keine Geheimnisse hinein.
 
+### Sitzungen
+
+Im Bereich **Ressourcen** sagt das Ereignis **Nutzung beendet** auch, wenn eine Sitzung nicht auf dem normalen Weg endete:
+
+| Detail                         | Bedeutung                                                                                                                                                                                         |
+| ------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Trotz Gerätefehler beendet** | Ein [Gerät hat nicht reagiert](resources/usage-tracking.md#wenn-sich-eine-sitzung-nicht-beenden-lässt). Jemand hat das Beenden erzwungen, oder es war der zweite Fehlversuch, mit seinem Ergebnis |
+| **Formular übersprungen**      | Jemand hat die Sitzung einer anderen Person ohne das verlangte Formular beendet                                                                                                                   |
+
 ### Kontoänderungen und Zwei-Faktor-Richtlinie
 
 Im Bereich **Identität und Zugang**:

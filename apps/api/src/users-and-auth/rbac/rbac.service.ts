@@ -178,6 +178,11 @@ export class RbacService {
     return this.store.userIdsWithPermission(permissionKey);
   }
 
+  /** Like {@link getUserIdsWithPermission}, without disabled accounts. */
+  async getActiveUserIdsWithPermission(permissionKey: string): Promise<number[]> {
+    return this.store.activeUserIdsWithPermission(permissionKey);
+  }
+
   /**
    * Who can fix something that needs `permissionKey` (ATT-1164): users who can sign in and hold it, or, when nobody
    * does, users who can sign in and hold the administrator role.

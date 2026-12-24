@@ -471,6 +471,22 @@
     "title": "You are not signed in",
     "description": "Sign in first, then confirm who you are on your account page."
   },
+  "No active session found": {
+    "title": "Session already ended",
+    "description": "This session is no longer running. Somebody else may have ended it."
+  },
+  "DEVICE_ACTION_FAILED": {
+    "title": "Device action failed",
+    "description": "A connected device did not do what it was asked to. Please try again."
+  },
+  "NOT_ALLOWED_TO_FORCE_END": {
+    "title": "Not allowed",
+    "description": "Only people who manage this machine can force the end of a session."
+  },
+  "OWN_SESSION_FORM_REQUIRED": {
+    "title": "Form required",
+    "description": "You cannot skip the form for your own session. Please fill it out to end the session."
+  },
   "FileUploadValidationError": {
     "title": "Image not accepted",
     "description": "The server did not accept the image. It may be larger than allowed, or not a readable JPEG, PNG or WebP image."

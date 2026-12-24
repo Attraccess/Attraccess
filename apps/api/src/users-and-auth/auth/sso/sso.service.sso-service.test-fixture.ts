@@ -65,10 +65,18 @@ export class FakeSsoProviderStore implements SsoProviderStore {
     },
   );
 
-  remove = jest.fn(async (id: number, auditEvent: (removed: SsoProviderRecord) => AuditEvent) => {
-    this.removed.push(id);
-    await audit.record(auditEvent(this.provider), PROVIDER_TRANSACTION as never);
-  });
+  remove = jest.fn(
+    async <T>(
+      id: number,
+      release: (provider: SsoProviderRecord, context: never) => Promise<T>,
+      auditEvent: (removed: SsoProviderRecord, released: T) => AuditEvent,
+    ): Promise<T | null> => {
+      const released = await release(this.provider, PROVIDER_TRANSACTION as never);
+      this.removed.push(id);
+      await audit.record(auditEvent(this.provider, released), PROVIDER_TRANSACTION as never);
+      return released;
+    },
+  ) as jest.Mock & SsoProviderStore['remove'];
 }
 
 export function registerSsoServiceFixture() {

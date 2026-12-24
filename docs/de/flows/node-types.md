@@ -26,7 +26,7 @@ Startet, wenn eine Sitzung beginnt. Die Person wartet, bis der Flow fertig ist. 
 
 ### Nutzung beendet
 
-Startet, wenn eine Sitzung endet, zum Beispiel um den Strom auszuschalten oder einen Abrechnungsposten zu ergänzen. Schlägt der Flow fehl, endet die Sitzung nicht. Er startet **nicht**, wenn jemand [die Sitzung übernimmt](#nutzung-übernommen).
+Startet, wenn eine Sitzung endet, zum Beispiel um den Strom auszuschalten oder einen Abrechnungsposten zu ergänzen. Schlägt der Flow fehl, endet die Sitzung nicht; liegt es an einem Gerät, gibt es [einen Ausweg](resources/usage-tracking.md#wenn-sich-eine-sitzung-nicht-beenden-lässt). Er startet **nicht**, wenn jemand [die Sitzung übernimmt](#nutzung-übernommen).
 
 **Daten:** die Sitzung mit `endTime` und `endNotes`, `formSubmissions`, `activeSessions`. Nach einer [Aufteilung auf Projekte](#projekt-gewechselt-aufteilung) ist `startTime` der Beginn des letzten Teils und `sessionStartTime` der Beginn der ganzen Sitzung.
 

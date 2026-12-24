@@ -46,7 +46,7 @@
       "title": "Projekt nicht gewechselt",
       "description": "Das Projekt wurde nicht gewechselt. Technische Details: {{error}}"
     },
-    "PROJECT_SWITCH_DEVICE_FAILED": {
+    "DEVICE_ACTION_FAILED": {
       "title": "Projekt nicht gewechselt",
       "description": "Das Projekt wurde nicht gewechselt, weil ein verbundenes Gerät die Änderung nicht angenommen hat. Ihre Sitzung läuft unter dem bisherigen Projekt weiter. Technische Details: {{error}}"
     },

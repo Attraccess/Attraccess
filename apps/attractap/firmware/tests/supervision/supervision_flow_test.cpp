@@ -93,6 +93,30 @@ void terminalFailureReturnsAfterDwell() {
             "terminal failure must return to routing after its dwell");
 }
 
+void deviceFailureSaysWhatHappened() {
+    Fixture fixture;
+    fixture.beginReader();
+    fixture.flow.onResolved({.success = false,
+                             .error = "START_DEVICE_FAILED",
+                             .failureKind = ApiDeviceFailure::DeviceFailure::Kind::NoAnswer});
+    fixture.flow.tick(101);
+
+    expect(fixture.screen.lastView.status == SupervisionScreen::STATUS_ERROR, "a failed device must show an error");
+    expect(fixture.screen.lastView.statusMessage.render("de") == "Sitzung nicht gestartet",
+           "a failed device must say that the session did not start");
+    expect(fixture.screen.lastView.supervisorHint.render("en") ==
+               "The device did not answer, so the session was not started.",
+           "a failed device must say what the device did");
+    expect(fixture.flow.tick(1902) == SupervisionFlow::Outcome::None, "there must be time to read it");
+    expect(fixture.flow.tick(6102) == SupervisionFlow::Outcome::ReturnToRouting, "it must return to routing");
+
+    // The next failure is a plain one again.
+    fixture.beginReader();
+    fixture.flow.onResolved({.success = false, .error = "SUPERVISION_FAILED"});
+    fixture.flow.tick(101);
+    expect(fixture.flow.tick(1902) == SupervisionFlow::Outcome::ReturnToRouting, "a plain failure must keep its dwell");
+}
+
 void webInitiatedFlowDoesNotUnlockLocally() {
     Fixture fixture;
     supervisionTestNowMs = 100;
@@ -323,6 +347,7 @@ int main() {
     successfulResolutionSettlesFlow();
     rejectedCardRecovers();
     terminalFailureReturnsAfterDwell();
+    deviceFailureSaysWhatHappened();
     webInitiatedFlowDoesNotUnlockLocally();
     duplicateWebStartsDoNotCancelAcceptedFlow();
     webStartPreservesFollowingResolution();
