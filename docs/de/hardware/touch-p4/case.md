@@ -3,7 +3,7 @@
 
 Ein 3D-druckbares Gehäuse für die [Attractap-Touch-P4-Platine](hardware/touch-p4/overview.md), für alle,
 die es drucken, zusammenbauen oder ändern. Es hängt an der Wand oder steht auf einem Tisch; derselbe Leser
-passt in beide. Noch nichts wurde gedruckt oder anprobiert: siehe [Noch nicht geprüft](#noch-nicht-geprüft).
+passt in beide. Die aktuellen Teile wurden noch nicht gedruckt: siehe [Noch nicht geprüft](#noch-nicht-geprüft).
 
 | An der Wand | Auf dem Tischständer |
 | --- | --- |
@@ -14,19 +14,21 @@ passt in beide. Noch nichts wurde gedruckt oder anprobiert: siehe [Noch nicht ge
 - **Zwei Teile, Kern und Schale.** Das Gehäuse des Lesers ist ein funktionaler Kern in einer gestalteten
   Schale. Keines ist ohne das andere fertig, und zusammen sind sie nicht breiter oder tiefer als die
   einteilige Kappe, die sie ersetzen.
-  - **Kern**: das gedruckte Innenteil. Er trägt Display, Platine und Tap-Kachel, den Haken und die
+  - **Kern**: das Innenteil, immer gedruckt. Er trägt Display, Platine und Tap-Kachel, den Haken und die
     Verriegelungsleiste, die den Leser am Dock halten, und die Kammer des Buzzers. Seine Front ist eine
-    schlichte, 1,4 mm dicke Wand. Er hat keine Außenwände, nur die Eckblöcke, Schienen und Leisten, die er
-    braucht, und bleibt ringsum 0,2 mm innerhalb der Schale (`shell_gap`). Am geschlossenen Leser ist er
-    nicht zu sehen und druckt sich deshalb in jeder Farbe.
+    schlichte, 1,4 mm dicke Wand mit Rippen dahinter, seine Seiten sind dünne Wände. Er bleibt ringsum 0,2 mm
+    innerhalb der Schale (`shell_gap`); nur sechs kleine Rippen an seinen Seiten berühren die Schale und
+    verhindern, dass sie klappert (`crush`). Am geschlossenen Leser ist er nicht zu sehen und druckt sich
+    deshalb in jeder Farbe.
   - **Schale**: die 1 mm dicke Front und alle vier Außenwände (2,4 mm) in einem Stück. Sie wird von vorn
-    über den Kern geschoben und ist das einzige Teil, das ein Kunde sieht: gedruckt als Standard, andere
-    Materialien (Aluminium, Holz) und Logos sind ihre Sache (siehe [Schalen-Schnittstelle](#schalen-schnittstelle)).
-  - **Von zwei Schrauben und den Verriegelungsschrauben gehalten.** Zwei Schrauben ST2,2 × 9,5 gehen von
-    der Rückseite des Kerns an seinen oberen Ecken in zwei Dome der Schale. An der Wand verdeckt sie die
-    Dockplatte, und die Köpfe der beiden Verriegelungsschrauben sitzen in Löchern im Boden der Schale. Die
-    Schale kommt deshalb erst ab, wenn der Leser vom Dock genommen ist. Sie ist nicht zum häufigen Tauschen
-    gedacht: einmal je Installation oder wenn sie bricht.
+    über den Kern geschoben und ist das einzige Teil, das ein Kunde sieht. Eine Konstruktion gilt für Druck,
+    Holz und gefrästes Aluminium; Logos sind ihre Sache (siehe [Schalen-Schnittstelle](#schalen-schnittstelle)).
+  - **Von vier Schrauben gehalten.** Vier Schrauben M3 × 8 gehen von der Rückseite des Kerns in
+    Einschmelzmuttern in vier massiven Blöcken der Schale, zwei oben und zwei neben dem unteren Ende der
+    Tap-Kachel. An der Wand verdeckt sie das Dock, und die Köpfe der beiden Verriegelungsschrauben stehen
+    zusätzlich in Löchern im Boden der Schale. Die Schale kommt deshalb erst ab, wenn der Leser vom Dock
+    genommen ist. Die erste Fassung (Dezember 2026) hatte nur oben zwei Schrauben: Unten hielt nichts die
+    Schale, weil die Senkköpfe der Verriegelungsschrauben vor ihr endeten.
   - **Warum keine Magnete.** Bis Dezember 2026 hielten fünf Magnete eine 1 mm dicke Frontplatte an der
     Kappe. Sie ließ sich an der Wand von Hand abnehmen und war deshalb leicht zu stehlen.
 - **Displayrahmen**: eine gedruckte Wanne, 2,9 mm tief, zwischen der Platine und der Frontwand des Kerns. Das
@@ -46,6 +48,7 @@ passt in beide. Noch nichts wurde gedruckt oder anprobiert: siehe [Noch nicht ge
     Kanten des Touch-Sensors frei.
   - **Kein Spiel in der Tiefe.** Der Rahmen ist so tief wie der Raum zwischen Platine und Frontwand des Kerns:
     Die auf ihre Schraubdome geschraubte Platine klemmt ihn gegen die Wand.
+  - **Kerben.** Vier in seinen Seitenkanten, für die Anschläge im Kern, die die Kanten der Platine stützen.
 - **Tap-Kachel**: das Kartenziel über der NFC-Antenne. Ihre weiße Fläche, 44,8 mm breit und 48,5 mm hoch, liegt
   bündig mit der Schale; eine schwarze Mitte von 29 x 32,7 mm mit weißem Schlüsselloch steht 1,8 mm darüber.
   Ihr Flansch sitzt hinter der Frontwand des Kerns, so lässt sie sich von außen nicht abhebeln.
@@ -91,6 +94,13 @@ passt in beide. Noch nichts wurde gedruckt oder anprobiert: siehe [Noch nicht ge
   geschraubt (fünf Löcher; das untere Paar entspricht dem 60-mm-Abstand einer Unterputzdose) oder auf den
   Ständer. Unter der Ethernet-Buchse und dem PoE-Modul hat die Platte 0,8 mm tiefe Aussparungen und unter
   den beiden Schirmfedern der Buchse ein durchgehendes Fenster.
+  - **Stützen.** Sechs Stützen mit je einem weichen, 1 mm dicken Polster (`pad_t`) enden an der
+    Bestückungsseite der Platine. Ein Druck auf Bildschirm oder Kachel geht durch die Platine und diese
+    Stützen in die Wand, statt den Leser zu biegen. Unter ihnen liegt kein Bauteil der Platine.
+  - **Schienen.** Eine an jeder Seite, 0,15 mm von den Wänden der Schale. Sie verhindern, dass die Wände
+    nachgeben, wenn jemand den Leser greift.
+  - **Löcher für den Ständer.** Vier eigene, 3,4 mm, innerhalb der vier äußeren Wandlöcher: Linsenköpfe in
+    den gesenkten Wandlöchern würden die DC-Klemme erreichen.
 - **Dock-Erkennung**: Die Platine weiß, wann sie abgenommen wird. Ein Näherungssensor misst das
   Infrarotlicht, das die glatte Innenseite des Docks reflektiert, und ein Hall-Schalter erfasst einen
   Magneten von 10 x 3 mm, der in einem Ring auf dieser Fläche sitzt.
@@ -112,15 +122,16 @@ passt in beide. Noch nichts wurde gedruckt oder anprobiert: siehe [Noch nicht ge
     Kammer liegt bei etwa 10 kHz, weit über dem Ton. Die übrigen Öffnungen des Gehäuses (Kabelaussparungen, Fugen)
     lassen Schall wie bisher hinaus. Nicht gemessen: Die Inbetriebnahme vergleicht mit geöffnetem Gehäuse.
   - **Kern und Schale.** Trennwand, Dach und Boden der Kammer gehören zum Kern und enden 0,2 mm vor der Wand
-    der Schale; eine Schiene an der rechten Seite des Kerns (X 43,3 bis 44,8) hält sie. Wasser in der Kammer
+    der Schale; die rechte Seitenwand des Kerns (X 43,5 bis 44,8) trägt sie. Wasser in der Kammer
     kann deshalb auch in dieser Fuge innen an der Wand der Schale bis zu ihrem Boden laufen, fern der Platine.
   - **Drucken.** Schlitze und Fenster stehen im Druck senkrecht (Kern und Schale drucken mit der Front nach
     unten), das Dach der Kammer ist eine 45°-Schräge, ihr Boden eine kurze Brücke. Die rechte Schiene des
     Docks setzt unter der Kammer, die bis zur Hinterkante des Kerns reicht, auf 20 mm aus.
-- **Verriegelungsleiste**: Die Leiste im Boden des Kerns, die die beiden Verriegelungsschrauben aufnimmt, springt
-  über ihre vordere Hälfte (von 0,5 mm hinter der Platine bis zur Frontwand) um 1,5 mm zurück, mit einer 45°-Schräge
-  unter der Stufe: Die Platine wurde im Dezember 2026 2 mm länger und ragte sonst 1 mm hinein. Jetzt hält die Leiste
-  0,5 mm Abstand zur Unterkante der Platine und 1,66 mm zum Flansch der Kachel.
+- **Verriegelungsleiste**: eine gerade, 6 mm dicke Leiste quer durch den Boden des Kerns. Sie nimmt die beiden
+  Verriegelungsschrauben auf. Die Platine geht beim Einlegen an ihr vorbei, und ein Lötkolben mit bis zu 4 mm
+  Radius erreicht daneben die Einschmelzmuttern der beiden unteren Platinen-Schraubdome. Die Zunge des Docks
+  endet 0,2 mm vor der Leiste: Die Verriegelungsschrauben ziehen den Leser deshalb zuerst nach unten und
+  seinen Haken in die 45°-Leiste und klemmen erst dann die Zunge. Das nimmt an beiden Enden das Spiel heraus.
 - Der Leser hakt an einer 45°-Leiste am oberen Rand des Docks ein, schwenkt zu und wird von unten mit
   zwei M3-Schrauben gesichert. Stecker und Kabel sind danach zwischen Kern und Dock eingeschlossen.
 - **Haken**: eine Leiste am Kern, die hinter die Leiste des Docks fällt. Früher trug sie die obere Wand der
@@ -129,9 +140,38 @@ passt in beide. Noch nichts wurde gedruckt oder anprobiert: siehe [Noch nicht ge
   gehen durch 5 mm breite Kerben in der Leiste des Docks, die jetzt aus vier Stücken besteht.
 - Ein Kabel verschwindet entweder in der Wand hinter dem Dock oder verlässt das Gerät durch eine Aussparung
   unten, wo ein Kabelbinder auf einem Sattel im Kern den Zug von der Buchse nimmt.
-- Schrauben gehen in Einschmelzmuttern, außer den beiden Schrauben der Schale, die ihr Gewinde selbst
-  schneiden. Der Leser lässt sich mit zwei Schrauben von der Wand nehmen, die Schale mit zwei weiteren vom
-  Kern, die Platine mit vier weiteren aus dem Kern.
+- **Zwei Arten Schrauben.** M3 × 8 mit Linsenkopf für alles, was wieder geöffnet wird (vier in der Schale,
+  zwei Verriegelungsschrauben, vier im Tischständer), und M3 × 4 mit Linsenkopf für die Platine. Alle gehen in
+  M3-Einschmelzmuttern, und ein Schraubendreher passt für alle. Nur die Wandschrauben sind andere.
+
+## Steifigkeit und Haptik
+
+Ein Leser wirkt billig, wenn er unter der Hand nachgibt, knarzt oder klappert. Dies sind die Stellen, an denen
+er angefasst wird, und wie weit sich die Oberfläche dort bewegt. Die Werte sind gerechnet (finite Elemente mit
+Kontakt zwischen den Teilen, Leser am Dock verriegelt, Dock an einer ebenen Wand), nicht gemessen.
+
+| Berührung | Kraft | Gedruckte Schale (ABS) | Schale aus Holz | Schale aus Aluminium |
+| --- | --- | --- | --- | --- |
+| Finger auf die Mitte des Bildschirms | 10 N | 0,01 mm | 0,01 mm | 0,01 mm |
+| Finger auf eine Ecke oder den oberen Rand des Bildschirms | 10 N | 0,03 mm | 0,03 mm | 0,03 mm |
+| Karte oder Faust auf die Tap-Kachel | 20 N | 0,05 mm | 0,05 mm | 0,05 mm |
+| Daumen auf die Front neben der Kachel | 20 N | 0,09 mm | 0,06 mm | 0,03 mm |
+| Daumen auf den Steg zwischen Bildschirm und Kachel | 20 N | 0,11 mm | 0,10 mm | 0,05 mm |
+| Daumen auf eine untere Ecke | 20 N | 0,06 mm | 0,04 mm | 0,02 mm |
+| Beide Seiten zusammengedrückt | 30 N | 0,21 mm pro Seite | 0,16 mm pro Seite | 0,06 mm pro Seite |
+| Zug an der Unterkante der Schale von der Wand weg | 50 N | 0,5 mm | 0,3 mm | 0,2 mm |
+| Zug an einer Seite von der Wand weg | 50 N | 1,0 mm | 0,5 mm | 0,3 mm |
+
+- **Zum Vergleich.** Vor den vier Schrauben der Schale, den Rippen und den Stützen des Docks ergab dieselbe Rechnung
+  für einen gedruckten Leser 0,5 mm an einer Ecke des Bildschirms, 0,9 mm am Steg und 9,9 mm an der Unterkante.
+- **Wohin die Kraft geht.** Bildschirm und Kachel liegen auf der Platine, die Platine auf den Stützen des Docks,
+  die Stützen an der Wand. Die Front der Schale liegt auf den Rippen des Kerns, ihre Seiten an den Seitenwänden
+  des Kerns und den Schienen des Docks.
+- **Wovon es abhängt.** Die Polster auf den Stützen müssen aufgeklebt sein, und das Dock muss eben aufliegen: An
+  einer unebenen Wand biegt sich zuerst die Platte.
+- **Metall oder Holz unter der Hand.** Eine Schale aus Aluminium ist am steifsten und fühlt sich kühl und massiv
+  an. Eine gedruckte gewinnt am meisten, wenn sie mit dem Kern verklebt ist (siehe unten), weil sich ihre dünne
+  Front dann nicht abheben kann.
 
 ## Schalen-Schnittstelle
 
@@ -142,24 +182,30 @@ Motiv sind Sache der Schale. Die STEP-Datei der gedruckten Schale enthält jedes
 | Merkmal | Maß und Lage |
 | --- | --- |
 | Umriss | 94,8 x 166,3 mm, Eckradius 6 mm, Mitte bei X 0, Y -26,1. 20,8 mm tief: Die Hinterkante liegt 3 mm vor der Wand, die Front bei 23,8 mm. Eine Fase von 0,4 mm an der vorderen Kante ist freigestellt |
-| Wände | 2,4 mm ringsum; innen 90 x 161,5 mm, innerer Eckradius 3,6 mm. Der Kern hält 0,2 mm Abstand zu ihnen. Außer den beiden Domen darf nichts in diesen Raum ragen |
+| Wände | 2,4 mm ringsum; innen 90 x 161,5 mm, innerer Eckradius 3,6 mm. Der Kern hält 0,2 mm Abstand zu ihnen. Außer den vier Schraubblöcken darf nichts in diesen Raum ragen. Innenecken an den Blöcken haben einen Radius von 1,5 mm |
 | Front | 1,0 mm. Das Displayglas liegt 0,1 mm unter der Vorderseite; bei einer dickeren Front versinkt es |
 | Displayfenster | 84,8 mm im Quadrat, Eckradius 1 mm, Mitte bei X 0, Y 0 |
 | Öffnung für die Kachel | 45,2 mm breit, 48,94 mm hoch, Eckradius 6,2 mm, Mitte bei X 0, Y -69,72. Die Tap-Kachel steht durch sie 1,8 mm über der Front |
 | Schlitz für den Streifen | 2 mm breit (X -1 bis 1), von der Öffnung für die Kachel nach unten bis zur Unterkante. Bei einer Schale aus Metall nötig (siehe unten); eine gedruckte Schale füllt ihn mit ihrem weißen Streifen |
-| Schraubdome | Zwei, bei X ±38, Y 52,1, 4 mm Durchmesser, von der Rückseite der Front bis 15,2 mm vor der Wand. Vorbohrung 1,7 mm, 6,4 mm tief |
-| Löcher für die Verriegelungsschrauben | Im Boden, 6,5 mm Durchmesser, bei X ±20, 12 mm vor der Wand. Die Köpfe der Verriegelungsschrauben sitzen darin |
+| Obere Schraubblöcke | Zwei, X ±34,7 bis ±41,7, von Y 49,5 bis in die obere Wand, von der Front bis 8,6 mm vor der Wand. Loch bei X ±38,2, Y 52,9, 4,0 mm Durchmesser, 6,6 mm tief. Hinter jedem Loch hat die obere Wand eine runde Aussparung mit 3 mm Radius für den Schraubenkopf |
+| Untere Schraubblöcke | Zwei, von X ±37,5 bis in die Seitenwände, Y -96,8 bis -89,2, von der Front bis 15,2 mm vor der Wand. Loch bei X ±41, Y -93, 4,0 mm Durchmesser, 6,2 mm tief |
+| Löcher für die Verriegelungsschrauben | Im Boden, 6,5 mm Durchmesser, bei X ±20, 12 mm vor der Wand. Die Köpfe der Verriegelungsschrauben stehen darin |
 | Kabelaussparungen | Im Boden, 8 mm breit (X -37,8 bis -29,8 und 32,8 bis 40,8), von der Hinterkante bis 11 mm vor der Wand offen |
-| Buzzer-Schlitze | In der rechten Wand (von vorn gesehen): vier, 1,2 mm hoch, Unterkanten bei Y -11,7, -9,2, -6,7 und -4,2, von 4 bis 12,8 mm vor der Wand |
+| Buzzer-Schlitze | In der rechten Wand (von vorn gesehen): vier, 1,2 mm hoch mit gerundeten Enden (Radius 0,55 mm), Unterkanten bei Y -11,7, -9,2, -6,7 und -4,2, von 4 bis 12,8 mm vor der Wand |
 | Antennenfenster | Nur Schalen aus Metall: eine Öffnung in der oberen Wand von X 1 bis 29 und von 5 bis 20,8 mm vor der Wand, Eckradius 1 mm, gefüllt mit dem gedruckten Einsatz `attractap-antenna-window.3mf` (28 x 15,8 x 2,4 mm). Eine gedruckte oder hölzerne Schale bleibt dort geschlossen |
 
-- **Schrauben.** Zwei Blechschrauben ST2,2 × 9,5 mit Flachkopf (ISO 7049), von der Rückseite des Kerns
-  durch seine 2,6-mm-Löcher in die Dome. In einer gedruckten oder hölzernen Schale schneiden sie ihr Gewinde
-  selbst in die 1,7-mm-Vorbohrung. In einer Schale aus Aluminium schneiden Sie M2,5 in die Dome (Loch
-  2,05 mm) und nehmen Flachkopfschrauben M2,5 × 8.
-- **Steifigkeit.** Die Schale braucht keine eigene: Der Kern richtet sie ringsum aus, die beiden Schrauben
-  halten sie oben und die Köpfe der Verriegelungsschrauben unten. Kein Haken und keine Rastnase muss
-  federn, also geht auch ein weiches oder dünnes Material, solange es seine Form hält.
+- **Schrauben.** Vier Linsenkopfschrauben M3 × 8, von der Rückseite des Kerns. Die 4,0-mm-Löcher nehmen eine
+  Standard-Einschmelzmutter M3 auf (5,7 mm lang). Dasselbe Modell gilt für alle drei Arten, eine Schale zu fertigen:
+  - **Gedruckt**: Drücken Sie die Einschmelzmuttern mit dem Lötkolben ein. Die Schale druckt mit der Front nach
+    unten.
+  - **Holz**: Kleben Sie die Muttern mit Epoxid ein. Die 1 mm dicke Front ist die Schwachstelle: Nehmen Sie ein
+    dichtes, feinporiges Holz oder Sperrholz und kleben Sie die Front mit dünnem doppelseitigem Klebeband (bis
+    0,1 mm) auf den Kern.
+  - **Aluminium, gefräst**: Lassen Sie M3-Gewinde in die vier Blöcke schneiden (Kernloch 2,5 mm statt 4,0 mm) oder
+    kleben Sie die Muttern ein. Innen ist alles von hinten mit einem 3-mm-Fräser erreichbar, etwa 20 mm tief; die
+    Buzzer-Schlitze brauchen einen 1-mm-Fräser von der Seite. Keine Hinterschnitte.
+- **Steifigkeit.** Der Kern trägt die Schale ringsum, und ihre vier Schrauben halten sie. Kein Haken und keine
+  Rastnase muss federn. Wie weit jedes Material nachgibt, steht unter [Steifigkeit und Haptik](#steifigkeit-und-haptik).
 - **Schalen aus Metall.** Um die Öffnung für die Kachel ist eine Front aus Metall ein geschlossener Ring
   direkt über der NFC-Schleife. Er wirkte als Kurzschlusswindung und nähme dem Leser sein Feld; deshalb ist
   auch das Kupfer der Platine um die Schleife an einer Stelle offen ([Designnotizen](hardware/touch-p4/design-notes.md#nfc)).
@@ -204,7 +250,7 @@ Die Hardware (Einschmelzmuttern, Schrauben, Klebeband, Kabelbinder, der Magnet d
 
 | Datei | Was sie ist |
 | --- | --- |
-| [`cad/attractap-touch-case.sc`](https://github.com/Attraccess/Attraccess/blob/main/apps/attractap/hardware/touch-p4/case/cad/attractap-touch-case.sc) | Die Konstruktion, ein SolidCraft-Dokument (gespeichert mit Version 0.65.0). Jede Druckdatei wird daraus exportiert. |
+| [`cad/attractap-touch-case.sc`](https://github.com/Attraccess/Attraccess/blob/main/apps/attractap/hardware/touch-p4/case/cad/attractap-touch-case.sc) | Die Konstruktion, ein SolidCraft-Dokument (gespeichert mit Version 0.66.0; Version 0.70.0 lässt Teile der Tap-Kachel weg, exportieren Sie also nicht damit). Jede Druckdatei wird daraus exportiert. |
 | [`cad/attractap-assembly.step`](https://github.com/Attraccess/Attraccess/blob/main/apps/attractap/hardware/touch-p4/case/cad/attractap-assembly.step) | Der ganze Leser zusammengebaut, für andere CAD-Programme. |
 | Platinen-Attrappe: [3MF](https://github.com/Attraccess/Attraccess/blob/main/apps/attractap/hardware/touch-p4/case/cad/attractap-mock-pcb.3mf), [STEP](https://github.com/Attraccess/Attraccess/blob/main/apps/attractap/hardware/touch-p4/case/cad/attractap-mock-pcb.step), [STL](https://github.com/Attraccess/Attraccess/blob/main/apps/attractap/hardware/touch-p4/case/cad/attractap-mock-pcb.stl) | Druckbarer Platzhalter für die Platine, mit den Körpern aller Bauteile, um die Passung mit Auge und Hand zu prüfen, bevor die echte Platine vorliegt. Es ist die Ethernet- und PoE-Ausführung (`lan`), in der jedes Bauteil bestückt ist; die WLAN-Ausführung lässt nur Bauteile weg. Drucken Sie sie in voller Größe auf der Rückseite (der Displayseite), Bauteile oben, mit Stützen von der Druckplatte: das Ende des WLAN-Moduls über dem Antennenausschnitt und die USB-C-Buchse in ihrer Aussparung ragen über die Platine. Die Öffnungen der RJ45-Buchse und der Hohlstecker-Buchse werden als Brücken gedruckt. Die 3MF- und STL-Dateien haben die Formen der Bauteilmodelle, mit an der Rückseite abgeschnittenen Pins und ausgefülltem Raum unter dem PoE-Modul; die STEP-Datei hat stattdessen um jedes Bauteil einen Quader, damit sie klein bleibt. Erzeugt aus der KiCad-Platine von `cad/tools/mock_board.py`. |
 | Display-Attrappe: [3MF](https://github.com/Attraccess/Attraccess/blob/main/apps/attractap/hardware/touch-p4/case/cad/attractap-mock-display.3mf), [STEP](https://github.com/Attraccess/Attraccess/blob/main/apps/attractap/hardware/touch-p4/case/cad/attractap-mock-display.step), [STL](https://github.com/Attraccess/Attraccess/blob/main/apps/attractap/hardware/touch-p4/case/cad/attractap-mock-display.stl) | Platzhalter für das Display, mit den angenommenen Displaymaßen (siehe [Noch nicht geprüft](#noch-nicht-geprüft)). |
@@ -220,8 +266,10 @@ Die Hardware (Einschmelzmuttern, Schrauben, Klebeband, Kabelbinder, der Magnet d
 - Die Tap-Kachel druckt sich in drei Farben auf einem Drucker mit Filamentwechsler: weißes und schwarzes ABS+
   und transparentes ABS (getestet mit Bambu Lab ABS transparent). Dieselbe Frage nach dem Datenblatt gilt
   für das transparente Filament.
-- Jedes Teil hat eine ebene Fläche zum Aufliegen und soll ohne Stützstrukturen druckbar sein. Keines wurde
-  bisher geslict, das ist also unbestätigt.
+- Jedes Teil hat eine ebene Fläche zum Aufliegen und soll ohne Stützstrukturen druckbar sein: Im CAD beginnt
+  keine Fläche in der Luft, und Brücken sind höchstens 8 mm lang (Ausnahme ist der Lichtkanal der Tap-Kachel,
+  siehe oben). Die erste Fassung des Kerns brauchte Stützen unter ihrer rechten Schiene; an ihrer Stelle steht
+  jetzt eine Wand, die von der Front aus wächst. Die aktuellen Teile wurden noch nicht gedruckt.
 
 ## Das Design ändern
 
@@ -237,6 +285,9 @@ Die Hardware (Einschmelzmuttern, Schrauben, Klebeband, Kabelbinder, der Magnet d
   - `disp_t`: das Display von der Vorderseite des Glases bis zur Metallrückseite, gemessen.
   - `back_tape_t`: das Klebeband zwischen dem Boden des Rahmens und der Metallrückseite.
   - `lens_t`: die Deckscheibe allein. Sie legt nur die Referenzkörper und den Rand des Rahmens fest.
+  - `pad_t`: die weichen Polster auf den Stützen des Docks. Je dicker sie sind, desto kürzer werden die Stützen.
+  - `crush`: wie weit die sechs Seitenrippen des Kerns in die Schale drücken. Setzen Sie es auf 0, wenn die Schale
+    zu stramm sitzt.
   - `rim_gap`: wie weit der Rand des Rahmens unter der Rückseite des Glases bleibt; mindestens 0,3 mm.
 - **Export**: Führen Sie nach einer Änderung `cad/tools/export_parts.py` aus. Es schreibt Kern,
   Schale (schlicht und mit Schriftzug), Antennenfenster, Tap-Kachel, Dock, Displayrahmen, Tischständer, Display-Attrappe und die Baugruppe; die
@@ -269,19 +320,21 @@ schreiben Step-Dateien dafür und nutzen `rsvg-convert` für Beschriftungen.
 
 ## Noch nicht geprüft
 
-- **Nichts wurde gedruckt.** Passungen, die Schwenkbewegung beim Einhängen und die Zugentlastung sind nur in CAD geprüft.
-- **Kern und Schale.** Neu im Dezember 2026 und nur im CAD geprüft: keine Überschneidung zwischen Kern, Schale,
-  Dock, Platine, Display, Rahmen und Kachel; die Schrauben reichen 6,3 mm in die Dome und lassen 2,2 mm der
-  Front der Schale vor den Vorbohrungen stehen.
-  - Wie sich die Schale mit 0,2 mm pro Seite über den Kern schieben lässt und ob der Kern mehr Luft braucht.
-  - Ob die Schrauben ST2,2 in gedruckten Domen von 4 mm Durchmesser halten, ohne sie zu spalten, und wie
-    sich eine hölzerne oder eine Schale aus Aluminium mit Gewinde verhält.
-  - Der Haken: eine Leiste, die die Eckblöcke und drei Rippen halten statt der oberen Wand der Kappe. Ihre
-    Oberkante druckt als kurze Brücke zwischen den Rippen (der Kern druckt mit der Front nach unten). Ziehen
-    Sie am eingehängten Leser.
-  - Die Kerben in der Leiste ändern das Dock: Docks, die vor Dezember 2026 gesliced wurden, nehmen den neuen
-    Kern nicht auf.
-  - Die Kammer des Buzzers, jetzt auf einer Schiene des Kerns, und die Fuge zwischen ihr und der Wand der
+- **Die aktuellen Teile wurden nicht gedruckt.** Eine erste Fassung von Kern und Schale wurde im Dezember 2026 für
+  eine Anprobe gedruckt. Sie zeigte, dass unten nichts die Schale hielt und dass ein Lötkolben die
+  Verriegelungsleiste berührte. Die Änderungen seither, Passungen, die Schwenkbewegung beim Einhängen und die
+  Zugentlastung sind nur in CAD geprüft.
+- **Kern und Schale.** Im CAD geprüft: keine Überschneidung zwischen Kern, Schale, Dock, Platine, Display, Rahmen
+  und Kachel, außer an den sechs Seitenrippen, die drücken sollen.
+  - Wie sich die Schale mit 0,2 mm pro Seite und den um 0,1 mm überstehenden Rippen über den Kern schieben lässt.
+  - Ob sich die Einschmelzmuttern in den oberen Blöcken einsetzen lassen, ohne dass sich die obere Wand abzeichnet;
+    neben der Aussparung ist sie etwa 1,15 mm dick.
+  - Wie eine Schale aus Holz oder gefrästem Aluminium gerät. Noch keine wurde gefertigt.
+  - Die Werte zur Steifigkeit. Sie sind gerechnet; drücken und ziehen Sie am ersten vollständigen Leser.
+  - Der Haken: eine Leiste, die die Eckblöcke und drei Rippen halten. Ihre Oberkante druckt als kurze Brücke
+    zwischen den Rippen (der Kern druckt mit der Front nach unten). Ziehen Sie am eingehängten Leser.
+  - Alle Teile außer der Tap-Kachel haben sich seit dem ersten Druck geändert. Mischen Sie keine alten und neuen Teile.
+  - Die Kammer des Buzzers, jetzt an der Seitenwand des Kerns, und die Fuge zwischen ihr und der Wand der
     Schale (siehe Buzzer-Öffnung oben).
   - Eine Schale aus Metall: das NFC-Feld mit dem durch den Boden geführten Schlitz und das WLAN mit dem
     Antennenfenster. Beides ist weder simuliert noch ausprobiert.

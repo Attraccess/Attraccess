@@ -49,7 +49,7 @@ for xc in (15.5, 0, -15.5):
     pts += [(xc + 2.5, 54.35), (xc + 2.5, 49.4), (xc - 2.5, 49.4), (xc - 2.5, 54.35)]
 pts += [(-31, 54.35)]
 o.append('<path d="M' + " L".join(f"{X(x):.1f},{Y(y):.1f}" for x, y in pts) + f' Z" fill="#E3E0D8" stroke="{ink}" stroke-width="2.2" stroke-linejoin="round"/>')
-rect(-27, -106.45, 27, -102.85, 0.4, fill="#E3E0D8", stroke=ink, stroke_width=2.2)       # tongue
+rect(-27, -106.45, 27, -103.05, 0.4, fill="#E3E0D8", stroke=ink, stroke_width=2.2)       # tongue
 rect(-42, -97, 22, -54, 4, fill=paper, stroke=ink, stroke_width=2.6)                     # cable opening
 # under the Ethernet jack and the PoE module: recesses 0.8 mm deep, and a window through the plate for the jack's
 # two shield springs
@@ -69,6 +69,11 @@ for cx in (-33.8, 36.8):                                                        
 for (hx, hy) in [(30, 36), (-30, 36), (30, -48.5), (-30, -48.5), (34, -88)]:
     o.append(f'<circle cx="{X(hx):.1f}" cy="{Y(hy):.1f}" r="{4.3 * S:.1f}" fill="#E3E0D8" stroke="{ink}" stroke-width="2"/>')
     o.append(f'<circle cx="{X(hx):.1f}" cy="{Y(hy):.1f}" r="{2.25 * S:.1f}" fill="{paper}" stroke="{ink}" stroke-width="2.4"/>')
+# holes for the desk stand's screws, and the six posts whose soft pads carry the board
+for (hx, hy) in [(18, 36), (-18, 36), (18, -48.5), (-18, -48.5)]:
+    o.append(f'<circle cx="{X(hx):.1f}" cy="{Y(hy):.1f}" r="{1.7 * S:.1f}" fill="{paper}" stroke="{ink}" stroke-width="2"/>')
+for (hx, hy) in [(25, 21), (-20, 25.75), (-19.25, -39.75), (11.25, -40.75), (29.5, -27.5), (26.75, -76)]:
+    o.append(f'<circle cx="{X(hx):.1f}" cy="{Y(hy):.1f}" r="{3.0 * S:.1f}" fill="#D3CFC5" stroke="{ink}" stroke-width="2"/>')
 # centre line and display centre
 line(0, 66, 0, -118, stroke=soft, stroke_width=1.6, stroke_dasharray="18 6 3 6")
 for (a, b, c, d) in [(-5, 0, 5, 0), (0, -5, 0, 5)]: line(a, b, c, d, stroke=ink, stroke_width=2.4)
@@ -93,10 +98,14 @@ lead(-33.8, -107.7, -240, 60, "Break-off tab,\nEthernet", "end")
 lead(36.8, -107.7, 150, 150, "Break-off tab,\npower", "start")
 lead(-12, -104.6, -150, 118, "Tongue", "end")
 lead(-42.6, -26, -150, -40, "Recess and window\nunder the Ethernet jack", "end")
-lead(-25.5, 12, 70, -75, "Recess under the\nPoE module", "start")
+lead(-25.5, 12, 70, -75, "Recess under\nthe PoE module", "start")
 lead(-47.4, 20, -180, -60, "Outline of\nthe reader", "end")
 lead(36.5, 13, 150, -40, "Magnet", "start")
-text(40, H - 34, "Dock seen from the front · mm · screw holes 4.5 mm, countersunk to 8.6 mm", 26, anchor="start", weight="500", fill=soft, px=True)
+line(X(18), Y(-48.5), X(18), Y(-24), px=True, stroke=ink, stroke_width=2.2)
+o.append(f'<circle cx="{X(18):.1f}" cy="{Y(-48.5):.1f}" r="5.5" fill="{ink}"/>')
+text(3, -15.5, "Desk stand\nonly, Ø 3.4", 28, anchor="start")
+lead(29.5, -27.5, 190, 30, "Post with\npad (6)", "start")
+text(40, H - 34, "Dock seen from the front · mm · wall screw holes 4.5 mm, countersunk to 8.6 mm", 26, anchor="start", weight="500", fill=soft, px=True)
 o.append('</g></svg>')
 open(T + "fig-f4.svg", "w").write("\n".join(o))
 subprocess.run(["rsvg-convert", "-o", OUT, T + "fig-f4.svg"], check=True)

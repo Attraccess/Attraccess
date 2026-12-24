@@ -251,7 +251,9 @@ MIPI DSI on a 20-pin flex, 77 x 80 mm: it does not fit; using it would be a new 
 - **Depth.** Display side of the board 5.3 mm behind the case front (1.7 mm gap, 3.5 mm display, 0.1 mm recess).
   Behind the board 13.9 mm to the dock plate, with recesses and a window for the tallest parts (see [Case
   fit](#case-fit)).
-- **DC.** The cut-away takes a straight 5.5 mm barrel plug up to 11 mm thick; check with the shipped supply's plug.
+- **DC.** The cut-away takes a straight 5.5 mm barrel plug up to 11 mm thick, the printed case one up to 10 mm (the
+  core's side wall) that ends at most 28 mm below the jack (the core's lower corner); check with the shipped supply's
+  plug.
   The terminal (WAGO 250-202) uses two diagonal holes of its footprint (+ upper left, - lower right, printed on the
   silkscreen); wires enter at 40 degrees, out of the wall or up through the DC cut-away. The same four holes take the
   WAGO 2601-3102 lever terminal (wires at a right angle). No screw sits next to the DC jack: the housing must support
@@ -321,6 +323,9 @@ checks. Heights are the makers' where given.
   supports. The lower wall-screw pair (flush-mount box spacing) sits 8.5 mm below the springs.
 - The openings stand 47 mm from the proximity sensor's axis (its light ends 8 mm from it; `geometry.DOCK_OPENINGS`,
   checked by a test) and 56 mm from the magnet's axis.
+- Six posts on the dock's plate support the board's component side through soft pads, 6 mm across, at board (18, 28.2),
+  (63, 23.4), (62.3, 88.9), (31.8, 89.9), (13.5, 76.7) and (16.3, 125.2). Keep these spots free of parts. The nearest
+  one stands 18.9 mm from the proximity sensor's axis.
 - C120 keeps clear of the display flex: its model (x 13.9 to 21.7, y 60.7 to 67.3) ends 10.8 mm left of the flex's
   strip into J601.
 - `collect_models.py` moves every converted model onto its pads and holes (`model_fit.py`); a test fails when a

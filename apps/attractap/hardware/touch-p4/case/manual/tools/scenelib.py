@@ -35,23 +35,24 @@ G = {
     # "cap" is the printed core; labels anchored on it use the shell's outer faces (X ±47.4), as the core moves with it
     "cap": (["Core"], [-44.8, -106.65, 3], [44.8, 54.45, 22.8]),
     "shell": (["Shell", "Shell stripe"] + WORDMARK, [-47.4, -109.25, 3], [47.4, 57.05, 23.8]),
-    "shell_screws": (["Shell screw R", "Shell screw L"], [-40.1, 50.0, 10.4], [40.1, 54.2, 21.5]),
+    "shell_screws": ([f"Shell screw {t}" for t in ("R", "L", "low R", "low L")], [-43.8, -95.8, 3.8], [43.8, 55.7, 20]),
+    "shell_inserts": ([f"Shell insert {t}" for t in ("R", "L", "low R", "low L")], [-43.4, -95.4, 8.6], [43.4, 55.3, 20.9]),
     "window": (["Antenna window"], [1, 54.65, 5], [29, 57.05, 20.8]),
     "tile": (TILE, [-23.6, -91.45, 18.5], [23.6, -44.25, 25.6]),
     "display": (["Display lens (ref)", "LCD module (ref)"], [-42.12, -42.12, 20.2], [42.12, 42.12, 23.7]),
-    "frame": (["Display frame"], [-44.5, -42.4, 18.5], [44.5, 42.3, 22.05]),
+    "frame": (["Display frame"], [-43.3, -42.4, 18.5], [43.3, 42.3, 22.05]),
     "tape": (["Frame tape (render prop)"], [-37.4, -40.25, 20.0], [37.4, 36.35, 20.2]),
     "pcb": ([PCB_BODY, "RJ45 jack (ref)", "PoE module (ref)", "Capacitor C103 (ref)", "USB-C (ref)", "DC jack (ref)",
              "WAGO terminal (ref)", "Buzzer (ref)", "ESP32-C5 module (ref)", "Reset button (ref)", "Boot button (ref)"],
             [-43, -94.35, 3.4], [43, 49.15, 18.5]),
-    "pcb_screws": ([f"PCB screw {i}" for i in range(1, 5)], [-41.8, -93.65, 14.7], [41.8, 48.45, 20.9]),
-    "pcb_inserts": ([f"PCB insert {i}" for i in range(1, 5)], [-41.4, -93.25, 18.5], [41.4, 48.05, 21.5]),
+    "pcb_screws": ([f"PCB screw {i}" for i in range(1, 5)], [-41.8, -95.65, 14.7], [41.8, 48.45, 20.9]),
+    "pcb_inserts": ([f"PCB insert {i}" for i in range(1, 5)], [-41.4, -95.25, 18.5], [41.4, 48.05, 21.5]),
     "lock_inserts": (["Lock insert R", "Lock insert L"], [-22.4, -102.85, 9.6], [22.4, -97.15, 14.4]),
-    "lock_screws": (["Lock screw R", "Lock screw L"], [-22.9, -106.45, 9.1], [22.9, -98.45, 14.9]),
+    "lock_screws": (["Lock screw R", "Lock screw L"], [-22.8, -108.85, 9.2], [22.8, -98.45, 14.8]),
     "wall_screws": ([f"Wall screw {i}" for i in range(1, 6)], [-34, -92.5, -37.3], [38, 40, 2.7]),
-    "stand_screws": ([f"Stand screw {i}" for i in range(1, 5)], [-32.9, -42.9, -6.3], [32.9, 38.9, 1.7]),
-    "stand_inserts": ([f"Stand insert {i}" for i in range(1, 5)], [-32.4, -42.4, -5.7], [32.4, 38.4, 0]),
-    "dock": (["Dock", "Dock magnet (ref)"], [-46.6, -108.45, 0], [46.6, 56.25, 19]),
+    "stand_screws": ([f"Stand screw {i}" for i in range(1, 5)], [-20.8, -51.3, -5], [20.8, 38.8, 5.4]),
+    "stand_inserts": ([f"Stand insert {i}" for i in range(1, 5)], [-20.4, -50.9, -5.7], [20.4, 38.4, 0]),
+    "dock": (["Dock", "Dock magnet (ref)"] + [f"Dock pad {i}" for i in range(1, 7)], [-46.6, -108.45, 0], [46.6, 56.25, 19]),
     "stand": (["Stand"], [-40, -117.19, -136.99], [40, 43.22, 0]),
     "wall": (["Wall (render prop)"], [-125, -171, -14], [125, 119, 0]),
     "plug": (["Ethernet plug (ref)"], [-39.8, -73.6, 6.15], [-27.8, -43.6, 14.15]),
@@ -67,7 +68,7 @@ G = {
     "desk": (["Desk (render prop)"], None, None),
     "screen": (["Screen image (render prop)"], None, None),
 }
-READER = ["cap", "shell", "shell_screws", "tile", "display", "frame", "tape", "pcb", "pcb_screws", "pcb_inserts", "lock_inserts"]
+READER = ["cap", "shell", "shell_screws", "shell_inserts", "tile", "display", "frame", "tape", "pcb", "pcb_screws", "pcb_inserts", "lock_inserts"]
 ALL = list(G.keys())
 
 # Colours of the parts the design leaves without one, and the shell with the wordmark (the letters cut out of it and

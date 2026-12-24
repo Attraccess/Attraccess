@@ -268,8 +268,9 @@ verwenden wäre ein neuer Display-Abschnitt.
 - **Tiefe.** Die Displayseite der Platine liegt 5,3 mm hinter der Front des Gehäuses (1,7 mm Abstand, 3,5 mm Display,
   0,1 mm Vertiefung). Hinter der Platine 13,9 mm bis zur Dock-Platte, mit Vertiefungen und einem Fenster für die
   höchsten Bauteile (siehe [Gehäusepassung](#gehäusepassung)).
-- **DC.** Der Ausschnitt nimmt einen geraden 5,5-mm-Hohlstecker bis 11 mm Dicke auf; mit dem Stecker des ausgelieferten
-  Netzteils prüfen. Die Klemme (WAGO 250-202) nutzt zwei diagonale Löcher ihres Footprints („+“ oben links, „-“ unten
+- **DC.** Der Ausschnitt nimmt einen geraden 5,5-mm-Hohlstecker bis 11 mm Dicke auf, das gedruckte Gehäuse einen bis
+  10 mm (Seitenwand des Kerns), der höchstens 28 mm unter der Buchse endet (untere Ecke des Kerns); mit dem Stecker des
+  ausgelieferten Netzteils prüfen. Die Klemme (WAGO 250-202) nutzt zwei diagonale Löcher ihres Footprints („+“ oben links, „-“ unten
   rechts, im Bestückungsdruck angegeben); die Drähte treten im Winkel von 40 Grad ein, aus der Wand oder nach oben durch
   den DC-Ausschnitt. Dieselben vier Löcher nehmen die WAGO-2601-3102-Hebelklemme auf (Drähte im rechten Winkel). Neben
   der DC-Buchse sitzt keine Schraube: Das Gehäuse muss die Platine dort abstützen.
@@ -344,6 +345,9 @@ Abstandsprüfungen von SolidCraft geprüft. Höhen sind die der Hersteller, wo s
   Stützen. Das untere Paar der Wandschrauben (Abstand einer Unterputzdose) sitzt 8,5 mm unter den Federn.
 - Die Öffnungen stehen 47 mm von der Achse des Näherungssensors entfernt (sein Licht endet 8 mm von ihr;
   `geometry.DOCK_OPENINGS`, von einem Test geprüft) und 56 mm von der Achse des Magneten.
+- Sechs Stützen auf der Dock-Platte tragen die Bestückungsseite der Platine über weiche Polster, 6 mm im Durchmesser,
+  bei Platine (18; 28,2), (63; 23,4), (62,3; 88,9), (31,8; 89,9), (13,5; 76,7) und (16,3; 125,2). Diese Stellen frei von
+  Bauteilen halten. Die nächste steht 18,9 mm von der Achse des Näherungssensors.
 - C120 hält Abstand zum Flexkabel des Displays: Sein Modell (x 13,9 bis 21,7, y 60,7 bis 67,3) endet 10,8 mm links vom
   Streifen des Flexkabels in J601.
 - `collect_models.py` schiebt jedes konvertierte Modell auf seine Pads und Löcher (`model_fit.py`); ein Test schlägt

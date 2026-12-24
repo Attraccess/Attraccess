@@ -5,7 +5,7 @@ from scenelib import *
 # Figures of the installation manual. Build the scene file first (scene_file.py), then: python3 -I scenes.py render all
 
 Z = lambda d: {"t": [0, 0, d]}
-PCB_BOSSES = [(39.0, 45.65), (-39.0, 45.65), (25.6, -90.85), (-27.0, -90.85)]      # PcbBoss1..4 in the design
+PCB_BOSSES = [(39.0, 45.65), (-39.0, 45.65), (27.5, -92.85), (-28.0, -92.85)]      # PcbBoss1..4 in the design
 PIV = [0, 56.25, 3]            # top edge of the dock plate: where the reader rocks while it swings shut
 
 def f1():
@@ -36,12 +36,12 @@ def f2():
         s.arrow("pcb_inserts", [x, y, 20], None, [x, y, 18.5], shorten=(22, 10))
     for x in (20, -20):
         s.arrow("lock_inserts", [x, -100, 12], None, [x, -109.25, 12], shorten=(26, 8))
-    s.label("4 short inserts\ninto the PCB bosses", "pcb_inserts", [39.0, 45.65, 18.5], 60, -70, "start")
+    s.label_abs("4 short inserts\ninto the PCB bosses", "pcb_inserts", [39.0, 45.65, 18.5], 262, 66, "start")
     s.label("2 standard inserts\nfrom below\ninto the lock bar", "lock_inserts", [20, -102.85, 12], 80, 10, "start")
     s.label("Lock bar", None, [-6, -99, 3.5], -200, -130, "end")
-    s.label_abs("Core, face down", None, [-20, 48, 21.4], 700, 84, "start")
+    s.label_abs("Core, face down", None, [-44.2, 19, 12], 740, 120, "start")
     s.label_abs("2 saddles for\ncable ties", None, [-34.8, -101, 11.2], 1125, 520, "start")
-    s.label_abs("Tap tile, black top\nfirst, into its opening", "tile", [-23.6, -44.25, 18.5], 960, 290, "start")
+    s.label_abs("Tap tile, black top\nfirst, into its opening", "tile", [-23.6, -58, 18.5], 990, 290, "start")
     return s
 
 def f3():
@@ -52,7 +52,7 @@ def f3():
               ["cap", "pcb_inserts", "lock_inserts", "tile", "display", "tape", "frame", "pcb", "pcb_screws"], mv,
               fit_extra=(0.20, 0.0, 0.20, 0.0), margin=0.04)
     s.build()
-    A = {"screws": ("pcb_screws", [-39.0, 45.65, 14.7]), "pcb": ("pcb", [-43, -10, 17.7]), "frame": ("frame", [44.5, 10, 18.5]),
+    A = {"screws": ("pcb_screws", [-39.0, 45.65, 14.7]), "pcb": ("pcb", [-43, -10, 17.7]), "frame": ("frame", [43.3, 10, 18.5]),
          "tape": ("tape", [-37.4, 0, 20.0]), "display": ("display", [42.12, -30, 23.15]), "tile": ("tile", [-23.6, -60, 18.5]),
          "cap": ("cap", [44.8, -70, 8])}
     s.anchors = {k: s.P(*v) for k, v in A.items()}
@@ -67,17 +67,17 @@ def f3():
     return s
 
 def f4():
-    """The shell over the core: shell face-down, the assembled core lowered into it, two screws into the shell's posts."""
+    """The shell over the core: shell face-down, the assembled core lowered into it, four screws into the shell's blocks."""
     inner = ["cap", "pcb_inserts", "lock_inserts", "tile", "display", "tape", "frame", "pcb", "pcb_screws"]
     mv = {g: Z(-60) for g in inner}
     mv["shell_screws"] = Z(-110)
-    s = Scene("f4-shell", bench_cam(side=0.35), ["shell", "shell_screws"] + inner, mv, fit_extra=(0.0, 0.04, 0.06, 0.02))
+    s = Scene("f4-shell", bench_cam(side=0.35), ["shell", "shell_screws", "shell_inserts"] + inner, mv, fit_extra=(0.0, 0.04, 0.06, 0.02))
     s.build()
-    for x in (38, -38):
-        s.arrow("shell_screws", [x, 52.1, 21.5], "cap", [x, 52.1, 3], shorten=(14, 10))
+    for x, y in ((38.2, 52.9), (-38.2, 52.9), (41, -93), (-41, -93)):
+        s.arrow("shell_screws", [x, y, 20], "cap", [x, y, 6 if y > 0 else 12], shorten=(14, 10))
     s.label("Shell, face down", "shell", [47.4, -60, 12], 60, 60, "start")
     s.label("Core with display\nand PCB, face down", "cap", [44.8, -40, 3], 80, -60, "start")
-    s.label("2 screws ST2.2 × 9.5\ninto the shell's posts", "shell_screws", [38, 52.1, 10.4], 70, -90, "start")
+    s.label("4 screws M3 × 8\ninto the shell's inserts", "shell_screws", [-38.2, 52.9, 3.8], 100, -40, "start")
     return s
 
 TILT, LIFT = -22.0, 6.0
@@ -105,7 +105,7 @@ def f5():
                  "wall": s.P(None, [-125, 90, -7])}
     s.label_abs("Wall", None, [-125, 90, -7], s.anchors["wall"][0] - 120, s.anchors["wall"][1] - 60, "end")
     s.label_abs("Dock", None, [-46.6, 10, 1.5], s.anchors["dock"][0] - 190, s.anchors["dock"][1] + 20, "end")
-    s.label_abs("Dock tongue", None, [-27, -104.6, 19], s.anchors["tongue"][0] - 150, s.anchors["tongue"][1] + 130, "end")
+    s.label_abs("Dock tongue", None, [20, -104.6, 17], s.anchors["tongue"][0] - 150, s.anchors["tongue"][1] + 130, "end")
     s.label_abs("Reader", "cap", [-47.4, -20, 24.4], s.P("cap", [-47.4, -20, 24.4])[0] + 170, s.P("cap", [-47.4, -20, 24.4])[1] - 40, "start")
     ws = s.P(None, [-30, 36, -30])
     s.label_abs("Wall screw", None, [-30, 36, -30], ws[0] - 110, ws[1] - 50, "end")
@@ -176,14 +176,14 @@ def f9():
               ["stand", "stand_inserts", "dock", "stand_screws", "lock_screws", "desk"] + READER, mv,
               fit_groups=["stand", "dock", "stand_screws", "cap"], fit_extra=(0.0, 0.03, 0.0, 0.0))
     s.build()
-    rd = s.P("cap", [-47.4, 10, 24.4]); dk = s.P("dock", [46.6, 56.25, 1.5]); sc = s.P("stand_screws", [30, 36, 0]); ins = s.P("stand_inserts", [30, 36, -2])
+    rd = s.P("cap", [-47.4, 10, 24.4]); dk = s.P("dock", [46.6, 56.25, 1.5]); sc = s.P("stand_screws", [18, 36, 0]); ins = s.P("stand_inserts", [18, 36, -2])
     win = s.P("stand", [-25, -76.5, 0])
     s.anchors = {"reader": rd, "dock": dk, "screw": sc, "insert": ins, "window": win}
     s.label("Stand", "stand", [40, -40, -80], 40, 150, "start")
     s.label_abs("Reader", "cap", [-47.4, 10, 24.4], rd[0] - 130, rd[1] - 60, "end")
-    s.label_abs("4 screws M3 × 8", "stand_screws", [30, 36, 0], 720, 70, "start")
+    s.label_abs("4 screws M3 × 8", "stand_screws", [18, 36, 0], 720, 70, "start")
     s.label_abs("Dock", "dock", [46.6, 56.25, 1.5], 900, 170, "start")
-    s.label_abs("4 inserts", "stand_inserts", [30, 36, -2], 960, 300, "start")
+    s.label_abs("4 inserts", "stand_inserts", [18, 36, -2], 960, 300, "start")
     s.label_abs("Cable window", "stand", [-25, -76.5, 0], win[0] - 60, win[1] + 190, "end")
     return s
 
@@ -238,14 +238,15 @@ def f13():
     pts = [[x, y, z] for x in (CUTX, CUTX + 12) for y in (-112, -36) for z in (-24, 27)]
     s = Scene("f13-wall-route", cam, ["wall", "dock", "wall_screws", "lock_screws", "plug", "cable_wall"] + READER, {},
               fit_groups=[], extra_pts=pts, margin=0.03, fit_extra=(0.26, 0.0, 0.26, 0.0), light=(0.55, 0.75, 0.45))
-    s.extra_steps = [{"command": "browser.visibility", "params": {"visible": False, "items": ["Wall screw 1", "Wall screw 3", "Wall screw 5"]}},
+    s.extra_steps = [{"command": "browser.visibility", "params": {"visible": False, "items": ["Wall screw 1", "Wall screw 3", "Wall screw 5",
+                                                                                                 "Shell screw low L", "Shell insert low L"]}},
                      {"command": "solid.box", "params": {"length": 300, "width": 420, "height": 300, "center": [CUTX - 150, -26, 0],
                       "operation": "cut", "name": "CutawayWallRoute",
                       "targets": ["Core", "Dock", "Wall (render prop)", PCB_BODY, "Display lens (ref)", "LCD module (ref)", "Display frame",
                                   "Shell", "Frame tape (render prop)"]}}]
     s.build()
     A = {"wall": [CUTX, -60, -7], "hole": [CUTX, -82, -8], "edge": [CUTX, -97.6, 1.5], "dock": [CUTX, -47, 1.5],
-         "cable": [-36.55, -86.8, 4.9], "plug": [-39.8, -60, 10.15], "jack": [-41.85, -40, 9], "pcb": [CUTX, -84, 17.7],
+         "cable": [-36.55, -86.8, 4.9], "plug": [-39.8, -60, 10.15], "jack": [-41.85, -40, 9], "pcb": [-31.5, -91, 17.7],
          "tab": [CUTX, -107.7, 5], "saddle": [CUTX, -104.7, 12.6], "front": [CUTX, -70, 23.2], "into": [-36.55, -92.1, -24],
          "screw": [-30, -48.5, -28]}
     s.anchors = {k: s.P(None, v) for k, v in A.items()}
@@ -261,7 +262,7 @@ f13.labels = [("screw", "Wall screw", 340, 88, "end"),
               ("edge", "Lower edge of the\nopening in the dock", 440, 985, "end"),
               ("jack", "RJ45 jack\non the board", 1065, 90, "start"),
               ("plug", "Plug and boot", 1065, 290, "start"),
-              ("pcb", "Board", 1065, 600, "start"),
+              ("pcb", "Board", 1065, 660, "start"),
               ("saddle", "Tie saddle, only for\nthe bottom exit", 1065, 830, "start"),
               ("tab", "Break-off tab,\nleft in place", 1065, 985, "start")]
 
@@ -272,7 +273,7 @@ def f14():
     pts = [[x, y, z] for x in (-48, 48) for y in (-110, -18) for z in (0, ZCUT)]
     s = Scene("f14-wall-route-front", cam, ["wall", "dock", "wall_screws", "lock_screws", "cap", "shell", "pcb", "plug", "cable_wall", "dc_wall"], {},
               fit_groups=[], extra_pts=pts, margin=0.03, fit_extra=(0.15, 0.0, 0.15, 0.0))
-    s.extra_steps = [{"command": "browser.visibility", "params": {"visible": False, "items": [PCB_BODY]}},
+    s.extra_steps = [{"command": "browser.visibility", "params": {"visible": False, "items": [PCB_BODY, "Shell stripe"]}},
                      {"command": "solid.box", "params": {"length": 300, "width": 420, "height": 100, "center": [0, -26, ZCUT + 50],
                       "operation": "cut", "targets": ["Core", "Shell"], "name": "CutawayFront"}},
                      # dark plate behind the 14 mm wall piece, so the hole does not show the bright background
@@ -281,7 +282,7 @@ def f14():
                      {"command": "appearance.assign", "params": {"bodies": ["Hole backing (render prop)"], "color": "#1E2125"}}]
     s.build()
     A = {"jack": [-33.8, -32, 16.9], "plug": [-33.8, -58, 14.15], "cable": [-33.8, -83.1, 9.0], "hole": [-27.5, -84, 0], "open_top": [0, -52, 3],
-         "opening": [22, -66, 3], "dcplug": [38.3, -70, 15.15], "lead": [6, -91.5, 7.4], "term": [28.2, -52, 16.9],
+         "opening": [22, -66, 3], "dcplug": [38.3, -70, 15.15], "lead": [-6, -91.5, 7.4], "term": [28.2, -52, 16.9],
          "lockbar": [-10, -99.1, ZCUT], "dock": [-5, -30, 3], "dcjack": [38.3, -50, 16.9], "wall": [-60, -75, 0]}
     s.anchors = {k: s.P(None, v) for k, v in A.items()}
     for (k, text, lx, ly, anchor) in getattr(f14, "labels", []):
@@ -292,10 +293,10 @@ f14.labels = [("jack", "RJ45 jack", 250, 200, "end"),
               ("plug", "Ethernet plug", 250, 420, "end"),
               ("cable", "Ethernet cable\ninto the wall", 250, 640, "end"),
               ("lockbar", "Lock bar", 300, 960, "end"),
-              ("open_top", "Opening in the dock", 540, 300, "start"),
-              ("term", "DC terminal for\nbare wires", 850, 190, "end"),
-              ("hole", "Hole in the wall,\n20 mm", 560, 470, "start"),
-              ("lead", "Power lead to\nthe same hole", 750, 620, "start"),
+              ("open_top", "Opening in the dock", 590, 478, "start"),
+              ("term", "DC terminal for\nbare wires", 850, 150, "end"),
+              ("hole", "Hole in the wall,\n20 mm", 585, 555, "start"),
+              ("lead", "Power lead to\nthe same hole", 650, 650, "start"),
               ("dcjack", "DC jack", 1130, 470, "start"),
               ("dcplug", "Barrel plug", 1130, 660, "start")]
 
@@ -317,7 +318,8 @@ def script(key):
     if getattr(s, "cut", False):
         hide = ["DC jack (ref)", "WAGO terminal (ref)", "Buzzer (ref)", "Reset button (ref)", "Boot button (ref)",
                 "PCB screw 1", "PCB screw 3", "PCB insert 1", "PCB insert 3", "Wall screw 1", "Wall screw 3", "Wall screw 5",
-                "Wordmark inlay (10)", "Shell screw R"]
+                "Wordmark inlay (10)", "Shell screw R", "Shell screw low R", "Shell insert R", "Shell insert low R",
+                "Dock pad 1", "Dock pad 5", "Dock pad 6"]
         cut = ["Core", "Dock", "Wall (render prop)", PCB_BODY, "Display lens (ref)", "LCD module (ref)", "Display frame", "ESP32-C5 module (ref)",
                "Shell", "Tile", "Frame tape (render prop)"]
         pre = [{"command": "browser.visibility", "params": {"visible": False, "items": hide}},

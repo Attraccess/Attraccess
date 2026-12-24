@@ -3,15 +3,15 @@
 
 ## Auf einen Blick
 
-Der Leser ist ein gedruckter **Kern** in einer **Schale**. Der Kern trägt das Display und die Platine; am geschlossenen Leser sieht ihn niemand. Die Schale ist die blaue Front mit allen vier Seitenwänden: Sie wird von vorn über den Kern geschoben und von zwei Schrauben von hinten gehalten. Das **Dock** ist die weiße Rückplatte, die an die Wand oder auf den Tischständer geschraubt wird.
+Der Leser ist ein gedruckter **Kern** in einer **Schale**. Der Kern trägt das Display und die Platine; am geschlossenen Leser sieht ihn niemand. Die Schale ist die blaue Front mit allen vier Seitenwänden: Sie wird von vorn über den Kern geschoben und von vier Schrauben von hinten gehalten. Das **Dock** ist die weiße Rückplatte, die an die Wand oder auf den Tischständer geschraubt wird.
 
-Der Leser hakt an einer 45°-Leiste am oberen Rand des Docks ein, schwenkt zu und wird von unten mit zwei M3-Schrauben gesichert. Stecker und Kabel sind danach zwischen Leser und Dock eingeschlossen. Das Dock verdeckt dann die beiden Schrauben der Schale, und die Köpfe der Sicherungsschrauben halten den Boden der Schale: Die Schale kommt erst ab, wenn der Leser von der Wand genommen ist.
+Der Leser hakt an einer 45°-Leiste am oberen Rand des Docks ein, schwenkt zu und wird von unten mit zwei M3-Schrauben gesichert. Stecker und Kabel sind danach zwischen Leser und Dock eingeschlossen. Das Dock verdeckt dann die vier Schrauben der Schale, und die Köpfe der Sicherungsschrauben stehen als zweiter Halt in Löchern im Boden der Schale: Die Schale kommt erst ab, wenn der Leser von der Wand genommen ist.
 
 ![Explosionsansicht: Wand, Dock mit Wandschrauben, Leser und zwei Sicherungsschrauben](../../../_media/hardware/touch-p4/manual/01-overview.png)
 
 Von hinten nach vorn: die Wand, das Dock mit seinen Wandschrauben, der Leser und die beiden Sicherungsschrauben, die von unten eingedreht werden.
 
-Diese Anleitung beschreibt die CAD-Konstruktion, Revision 3 (Kern und Schale, Dezember 2026). Bisher wurde kein Teil gedruckt oder anprobiert; Passungen und Schraubenlängen sind daher ungetestet, bis die Liste am Ende abgearbeitet ist.
+Diese Anleitung beschreibt die CAD-Konstruktion, Revision 3 (Kern und Schale, Dezember 2026). Eine erste Fassung davon wurde für eine Anprobe gedruckt; seitdem haben sich die Teile geändert, und die aktuellen wurden noch nicht gedruckt. Passungen und Schraubenlängen sind ungetestet, bis die Liste am Ende abgearbeitet ist.
 
 ## Teile, Hardware und Werkzeuge
 
@@ -26,32 +26,30 @@ Ein Leser braucht fünf gedruckte Teile für die Wand und sechs für den Tisch. 
 | Displayrahmen | `attractap-display-frame.3mf` | 1 | Beliebig | seiner Platinenseite |
 | Ständer (nur Tisch) | `attractap-stand.3mf` | 1 | Marmorweiß | seiner Tischseite |
 
-Eine Schale aus Aluminium oder einem anderen Metall braucht außerdem das Antennenfenster, `attractap-antenna-window.3mf`, eingeklebt in die Öffnung in ihrer oberen Wand. Eine Schale eines anderen Herstellers bringt eigene Schrauben mit, falls sie andere braucht; siehe die [Schalen-Schnittstelle](hardware/touch-p4/case.md#schalen-schnittstelle).
+Eine Schale aus Aluminium oder einem anderen Metall braucht außerdem das Antennenfenster, `attractap-antenna-window.3mf`, eingeklebt in die Öffnung in ihrer oberen Wand. Alle Schalen nehmen dieselben Schrauben. Eine Schale aus Aluminium kann M3-Gewinde statt Einschmelzmuttern haben, und in eine aus Holz werden die Muttern mit Epoxid eingeklebt; siehe die [Schalen-Schnittstelle](hardware/touch-p4/case.md#schalen-schnittstelle).
 
 | Hardware | Anz. | Wohin sie gehört |
 | --- | --- | --- |
 | M3-Einschmelzmutter, kurz (3 mm lang) | 4 | Platinen-Schraubdome im Kern |
-| M3-Einschmelzmutter, Standard (5,7 mm lang) | 2 | Sicherungsleiste im Kern |
-| M3 × 4 Linsenkopfschraube | 4 | Platine an Kern |
-| Blechschraube ST2,2 × 9,5 mit Linsenkopf (ISO 7049) | 2 | Schale an Kern, von hinten durch die oberen Ecken des Kerns |
-| M3 × 8 Senkkopfschraube, idealerweise Torx mit Stift | 2 | Sicherungsschrauben, von unten |
+| M3-Einschmelzmutter, Standard (5,7 mm lang) | 6, plus 4 für den Tischständer | Zwei in der Sicherungsleiste des Kerns, vier in der Schale, vier im Ständer (nur Tisch) |
+| M3 × 4 Linsenkopfschraube (ISO 14583), Torx | 4 | Platine an Kern |
+| M3 × 8 Linsenkopfschraube (ISO 14583), idealerweise Torx mit Stift | 6, plus 4 für den Tischständer | Vier halten die Schale am Kern, zwei sichern den Leser von unten, vier halten das Dock am Ständer (nur Tisch) |
 | Doppelseitiges Klebeband, dünn und fest, etwa 0,2 mm dick (zum Beispiel tesa 4965 oder 3M 9495LE), 25 mm breit | etwa 250 mm | Boden des Displayrahmens an die Metallrückseite des Displays |
 | Polyimidband (Kapton), 25 mm breit | 30 mm, plus 80 mm | Rückseite des Displays, über den Lötpins der Ethernet-Buchse (Ethernet-Version); über dem Flexkabel des Displays dort, wo es das Display verlässt |
 | Leitfähige Dichtung, Gewebe über Schaumstoff, 5 × 5 mm, etwa 2 mm dick, selbstklebend | 2 bis 4 | Auf den blanken quadratischen Masse-Pads auf der Displayseite der Platine, gegen die Metallrückseite des Displays. Sie legt die Metallrückseite auf Masse, was der Leser braucht, um den Test auf elektrostatische Entladung zu bestehen |
 | Neodym-Scheibenmagnet, 10 mm Durchmesser, 3 mm dick (N42 oder stärker) | 1 | Im Ring auf der Innenseite des Docks: Der Leser erfasst ihn und weiß so, wann er vom Dock genommen wird |
+| Selbstklebendes Polster aus Silikon oder Gummi, 6 mm Durchmesser, 1 mm dick | 6 | Auf den sechs Stützen des Docks, wo sie die Platine tragen |
 | Sekundenkleber-Gel oder Zweikomponenten-Epoxid | ein Tropfen | Magnet ins Dock |
 | Senkkopf-Wandschraube, 4 mm Schaft, Kopf bis 8,6 mm, mit Dübeln | 3 bis 5 | Dock an Wand |
 | Kabelbinder, 2,5 mm breit, etwa 100 mm lang | 1 pro Kabel | Zugentlastung, nur für ein Kabel, das durch die untere Aussparung oder am Tischständer austritt |
-| M3-Einschmelzmutter, Standard (5,7 mm lang) | 4 | Ständer (nur Tisch) |
-| M3 × 8 Senkkopfschraube | 4 | Dock an Ständer (nur Tisch) |
 
-Werkzeuge: Lötkolben mit einer Spitze, die schmaler als 6 mm und mindestens 10 mm lang ist, ein Schraubendreher für die M3-Schrauben und ein kleiner (PH1) für die Schrauben der Schale, Seitenschneider, Elektronik-Seitenschneider (Flush Cutter) für die Pins der Buchse (Ethernet-Version) und eine Bohrmaschine für die Wand.
+Werkzeuge: Lötkolben mit einer Spitze, die schmaler als 6 mm und mindestens 10 mm lang ist, ein Schraubendreher für alle M3-Schrauben (T10; mit Loch für den Stift, falls Sie solche Schrauben nehmen), Seitenschneider, Elektronik-Seitenschneider (Flush Cutter) für die Pins der Buchse (Ethernet-Version) und eine Bohrmaschine für die Wand.
 
-Die Platinenschrauben sind M3 × 4. Frühere Stücklisten nannten M3 × 6, aber seit das Display bündig sitzt, sind die Löcher für die Einschmelzmuttern in den Schraubdomen nur 3,2 mm tief, und eine 6-mm-Schraube stößt auf, bevor sie die Platine klemmt.
+Außer den Wandschrauben gibt es nur zwei Arten Schrauben. Nehmen Sie keine Senkkopfschrauben als Sicherungsschrauben: Ihre Köpfe enden, bevor sie die Schale erreichen. Die Platinenschrauben sind M3 × 4. Frühere Stücklisten nannten M3 × 6, aber seit das Display bündig sitzt, sind die Löcher für die Einschmelzmuttern in den Schraubdomen nur 3,2 mm tief, und eine 6-mm-Schraube stößt auf, bevor sie die Platine klemmt.
 
 ## Die gedruckten Teile vorbereiten
 
-Sechs Einschmelzmuttern kommen in den Kern, ein Magnet ins Dock, dann die Tap-Kachel in den Kern. Erledigen Sie alle Arbeiten mit Hitze, bevor Elektronik auf dem Tisch liegt, und halten Sie den Magneten vom Lötkolben und den losen Einschmelzmuttern fern.
+Sechs Einschmelzmuttern kommen in den Kern, vier in die Schale, ein Magnet und sechs Polster an das Dock, dann die Tap-Kachel in den Kern. Erledigen Sie alle Arbeiten mit Hitze, bevor Elektronik auf dem Tisch liegt, und halten Sie den Magneten vom Lötkolben und den losen Einschmelzmuttern fern.
 
 ![Kern mit der Vorderseite nach unten, vier kurze Einschmelzmuttern über den Platinen-Schraubdomen, die Tap-Kachel über ihrer Öffnung, zwei Standard-Einschmelzmuttern vor der Sicherungsleiste und die beiden Sättel für Kabelbinder markiert](../../../_media/hardware/touch-p4/manual/02-inserts.png)
 
@@ -62,9 +60,11 @@ Die kurzen Einschmelzmuttern gehen direkt von oben in die Schraubdome. Die beide
 3. Drücken Sie in jeden der vier Platinen-Schraubdome eine kurze Einschmelzmutter, bündig mit der Oberseite des Schraubdoms oder 0,2 mm darunter. Eine überstehende Einschmelzmutter hebt die Platine an und lockert das Display dahinter. Diese Löcher enden 1,1 mm hinter der Front des Kerns: Nehmen Sie den Kolben weg, sobald die Einschmelzmutter bündig sitzt, sonst kann sich die Front wölben, und die Schale sitzt nicht mehr flach darauf.
 4. Stellen Sie den Kern auf seine Oberkante, die Sicherungsleiste zeigt nach oben. Drücken Sie in jedes der beiden runden Löcher in der Außenseite der Sicherungsleiste eine Standard-Einschmelzmutter, bis sie bündig sitzt.
 5. Prüfen Sie, dass nichts aus der Außenseite der Sicherungsleiste hervorsteht. Bei aufgesetzter Schale gleitet die Zunge des Docks zwischen ihr und dem Boden der Schale hinein.
-6. Lassen Sie alles abkühlen und drehen Sie dann einmal eine M3-Schraube durch jede Einschmelzmutter.
-7. Geben Sie einen Tropfen Sekundenkleber in den Ring auf der Innenseite des Docks und drücken Sie den Magneten hinein, mit beliebiger Seite nach oben. Er darf nicht über den Ring hinausstehen.
-8. Schieben Sie die Tap-Kachel von hinten in den Kern, die schwarze Oberseite voran, durch die quadratische Öffnung unter dem Displayfenster. Drehen Sie sie so, dass das Schlüsselloch auf ihrer schwarzen Oberseite von vorn gesehen aufrecht steht, das runde Ende oben; der Kanal in ihrer Rückseite zeigt dann zu Ihnen. Ihr Flansch schlägt innen an der Frontwand an. Die Kachel bleibt lose, bis die Platine sie hält.
+6. Legen Sie die Schale mit der Vorderseite nach unten auf das Tuch. Drücken Sie in jeden der vier Blöcke an ihren Ecken eine Standard-Einschmelzmutter, bis sie bündig mit dem Block sitzt. An den beiden oberen Blöcken geht der Kolben an der Aussparung in der oberen Wand vorbei: Halten Sie ihn senkrecht und von der Wand weg.
+7. Lassen Sie alles abkühlen und drehen Sie dann einmal eine M3-Schraube durch jede Einschmelzmutter.
+8. Geben Sie einen Tropfen Sekundenkleber in den Ring auf der Innenseite des Docks und drücken Sie den Magneten hinein, mit beliebiger Seite nach oben. Er darf nicht über den Ring hinausstehen.
+9. Kleben Sie auf das Ende jeder der sechs Stützen des Docks ein weiches Polster. Die Polster tragen die Platine, wenn jemand auf den Bildschirm drückt; ohne sie gibt der Leser unter dem Finger nach.
+10. Schieben Sie die Tap-Kachel von hinten in den Kern, die schwarze Oberseite voran, durch die quadratische Öffnung unter dem Displayfenster. Drehen Sie sie so, dass das Schlüsselloch auf ihrer schwarzen Oberseite von vorn gesehen aufrecht steht, das runde Ende oben; der Kanal in ihrer Rückseite zeigt dann zu Ihnen. Ihr Flansch schlägt innen an der Frontwand an. Die Kachel bleibt lose, bis die Platine sie hält.
 
 ## Den Leser zusammenbauen
 
@@ -79,23 +79,24 @@ Alles ist in der Reihenfolge, in der es eingesetzt wird, aus dem Kern herausgeho
 3. Bekleben Sie den Boden des Displayrahmens mit dem doppelseitigen Klebeband, auf der Seite mit dem erhöhten Rand: drei Streifen quer über den Boden, dann kurze Stücke neben der breiten Öffnung an der offenen Seite. Lassen Sie die Streifen nicht überlappen. Schneiden Sie das Klebeband über den vier quadratischen Löchern und den Öffnungen mit einem scharfen Messer weg.
 4. Legen Sie das Display mit dem Glas nach unten auf ein sauberes Tuch, das Flexkabel zeigt zu Ihnen. Ziehen Sie die Schutzfolie vom Klebeband ab. Halten Sie den Rahmen mit dem Rand nach unten über das Display, die offene Seite über dem Flexkabel, und senken Sie ihn so ab, dass die Metallrückseite des Displays in die Tasche des Rahmens fällt. Mitteln Sie es in der Tasche aus, bevor es das Klebeband berührt, und drücken Sie dann den Boden überall fest auf die Metallrückseite.
 5. Falten Sie das Flexkabel über den unteren Rand des Displays in die breite Öffnung im Boden des Rahmens, sodass es flach auf der Metallrückseite liegt und der kleine Chip vom Display weg zeigt. Falten Sie um die Kante, ohne zu knicken. Legen Sie dann einen Streifen Polyimidband quer über die Faltung, über die offene Seite des Rahmens, und falten Sie seine Enden auf den Rahmen. Es deckt die Leiterbahnen des Flexkabels hinter dem Spalt um das Glas ab, auf die sonst eine elektrostatische Entladung an der Glaskante treffen würde.
-6. Senken Sie Display und Rahmen so in den Kern, dass das Glas in das Fenster fällt und der Rand des Rahmens darin sitzt. Lassen Sie den Kern ab jetzt mit der Front nach unten liegen: Der Rahmen ist lose, bis die Platine ihn klemmt.
+6. Setzen Sie Display und Rahmen schräg in den Kern ein: zuerst die Kante auf der Seite der Buzzer-Kammer, des kleinen Kastens an der Seitenwand des Kerns, unter diese Kammer, dann senken Sie die andere Kante ab. Das Glas fällt in das Fenster, und der Rand des Rahmens sitzt darin. Lassen Sie den Kern ab jetzt mit der Front nach unten liegen: Der Rahmen ist lose, bis die Platine ihn klemmt.
 7. Kleben Sie eine leitfähige Dichtung auf mindestens zwei der vier blanken quadratischen Pads auf der Seite der Platine ohne Bauteile (die goldenen Quadrate hinter der Stelle, an der das Display liegen wird), zwei weit voneinander entfernt. Wenn die Platine eingesetzt wird, erreichen die Dichtungen die Metallrückseite des Displays durch die vier quadratischen Löcher im Boden des Rahmens.
-8. Heben Sie das Ende des Flexkabels, den schmalen Streifen mit den Kontakten, von der Metallrückseite ab. Halten Sie die Platine mit den Bauteilen zu Ihnen und der Ethernet-Buchse zum unteren Ende des Kerns. Fädeln Sie das Ende des Flexkabels von der Seite ohne Bauteile durch den Schlitz in der Mitte der Platine und senken Sie die Platine dann auf die vier Schraubdome. Der Teil mit dem Chip bleibt flach auf der Rückseite des Displays; nur der schmale Streifen biegt sich durch den Schlitz.
+8. Heben Sie das Ende des Flexkabels, den schmalen Streifen mit den Kontakten, von der Metallrückseite ab. Halten Sie die Platine mit den Bauteilen zu Ihnen und der Ethernet-Buchse zum unteren Ende des Kerns. Fädeln Sie das Ende des Flexkabels von der Seite ohne Bauteile durch den Schlitz in der Mitte der Platine und setzen Sie die Platine dann schräg ein wie das Display, zuerst die Kante unter der Buzzer-Kammer, und senken Sie sie auf die vier Schraubdome. Der Teil mit dem Chip bleibt flach auf der Rückseite des Displays; nur der schmale Streifen biegt sich durch den Schlitz.
 9. Stecken Sie das Flexkabel in seinen Anschluss auf der Platine und schließen Sie den Verriegelungsbügel.
 10. Befestigen Sie die Platine mit den vier M3 × 4 Schrauben. Handfest genügt; die Einschmelzmuttern sitzen in Kunststoff. Die Platine liegt jetzt flach auf der Rückseite der Tap-Kachel und klemmt sie ein. Steht eine Ecke der Platine von ihrem Schraubdom ab, ist die Rückseite der Kachel zu dick: Schleifen Sie sie plan und versuchen Sie es erneut.
 11. Versorgen Sie die Platine über USB-C und prüfen Sie Display, Touch, LEDs und Buzzer, bevor der Leser an die Wand kommt. USB-C, Reset und Boot sind nur erreichbar, solange der Leser nicht am Dock hängt.
+
 ## Die Schale aufsetzen
 
-Die Schale wird von vorn über den Kern geschoben. Zwei Schrauben von hinten halten sie; hängt der Leser an seinem Dock, liegen sie hinter der Dockplatte.
+Die Schale wird von vorn über den Kern geschoben. Vier Schrauben von hinten halten sie; hängt der Leser an seinem Dock, liegen sie hinter der Dockplatte.
 
-![Schale mit der Vorderseite nach unten, darüber der fertige Kern mit der Vorderseite nach unten, und zwei Schrauben über den Löchern in den oberen Ecken des Kerns](../../../_media/hardware/touch-p4/manual/15-shell.png)
+![Schale mit der Vorderseite nach unten, darüber der fertige Kern mit der Vorderseite nach unten, und vier Schrauben über den Löchern an den Ecken des Kerns](../../../_media/hardware/touch-p4/manual/15-shell.png)
 
-Der Kern mit Display und Platine ist aus der Schale herausgehoben gezeichnet; die Schrauben gehen von der Rückseite des Kerns in seine beiden oberen Ecken.
+Der Kern mit Display und Platine ist aus der Schale herausgehoben gezeichnet; die Schrauben gehen von der Rückseite des Kerns hinein, zwei an seinen oberen Ecken und zwei neben dem unteren Ende der Tap-Kachel.
 
 1. Legen Sie die Schale mit der Vorderseite nach unten auf ein weiches Tuch.
-2. Halten Sie den Kern mit der Vorderseite nach unten darüber, oben über oben, und senken Sie ihn hinein. Tap-Kachel und Glas fallen in ihre Öffnungen, und der Kern gleitet zwischen die Wände der Schale. Drücken Sie ihn hinunter, bis seine Front überall auf der Front der Schale liegt; nicht mit Gewalt.
-3. Drehen Sie die beiden Schrauben ST2,2 × 9,5 durch die runden Löcher in den oberen Ecken des Kerns in die Dome der Schale, bis die Köpfe auf dem Kern aufliegen. Sie schneiden ihr Gewinde selbst: Hören Sie auf, sobald sie fest sitzen, sonst drehen sie den Dom aus. Eine Schale aus Aluminium oder Holz kann andere Schrauben mitbringen.
+2. Halten Sie den Kern mit der Vorderseite nach unten darüber, oben über oben, und senken Sie ihn hinein. Tap-Kachel und Glas fallen in ihre Öffnungen, und der Kern gleitet zwischen die Wände der Schale. Drücken Sie ihn hinunter, bis seine Front überall auf der Front der Schale liegt. Das letzte Stück geht mit leichtem Druck, weil sechs kleine Rippen an den Seiten des Kerns gegen die Schale drücken und verhindern, dass sie klappert; nicht mit Gewalt. Bei einer Schale aus Holz, und für das massivste Gefühl bei einer gedruckten, kleben Sie vorher dünnes doppelseitiges Klebeband (bis 0,1 mm) auf die Front des Kerns. Die Schale lässt sich dann nicht mehr ohne Schaden abnehmen.
+3. Drehen Sie die vier M3 × 8 Schrauben durch die Löcher im Kern in die Einschmelzmuttern der Schale. Setzen Sie alle vier an, bevor Sie eine festziehen, und ziehen Sie sie dann handfest an, bis die Köpfe auf dem Kern aufliegen.
 4. Drehen Sie den Leser um und prüfen Sie von vorn, dass das Glas bündig mit der Schale und mit einem gleichmäßigen Spalt ringsum sitzt und die Tap-Kachel gleichmäßig in ihrer Öffnung steht.
 
 ## Das Dock an einer Wand montieren
@@ -128,7 +129,7 @@ Von links gesehen. Der Leser ist weiter herausgekippt gezeichnet, als es nötig 
 2. Nur wenn das Kabel durch die untere Aussparung austritt: Binden Sie es jetzt auf seinem Sattel fest, wie unten unter „Das Kabel am unteren Austritt festbinden“ beschrieben. Ein Kabel, das hinter dem Dock aus der Wand kommt, braucht keinen Kabelbinder.
 3. Setzen Sie die Oberkante des Lesers etwa 6 mm über seiner Endposition an das Dock und lassen Sie ihn nach unten gleiten. Sein Haken fällt hinter die 45°-Leiste des Docks.
 4. Schwenken Sie die Unterseite zur Wand. Schieben Sie die Kabelreserve zurück in die Wand oder legen Sie das Kabel in die untere Aussparung. Die Zunge des Docks gleitet in den Schlitz zwischen der unteren Wand des Lesers und seiner Sicherungsleiste.
-5. Drehen Sie von unten die beiden M3 × 8 Sicherungsschrauben durch die runden Löcher in der unteren Wand, bis sie fest sitzen. Sie klemmen die Sicherungsleiste auf die Zunge, und ihre Köpfe enden versenkt in der Wand, wo sie auch den Boden der Schale halten.
+5. Drehen Sie von unten die beiden M3 × 8 Sicherungsschrauben durch die runden Löcher in der unteren Wand, bis sie fest sitzen. Sie ziehen den Leser zuerst nach unten, sodass sein Haken fest hinter der Leiste sitzt, und klemmen dann die Zunge. Ihre Köpfe enden versenkt im Boden der Schale.
 6. Rütteln Sie am Leser. Er darf sich nicht heben, kippen oder klappern.
 
 ![Schnitt durch die Oberkante: Der Haken des Kerns sitzt hinter der Leiste des Docks](../../../_media/hardware/touch-p4/manual/06-cleat-cutaway.png)
@@ -137,7 +138,7 @@ Schnitt durch die Oberkante, neben einer der Rippen des Hakens. Der Haken des Ke
 
 ![Schnitt durch die Unterkante: Sicherungsschraube durch untere Wand und Dock-Zunge in die Messing-Einschmelzmutter in der Sicherungsleiste](../../../_media/hardware/touch-p4/manual/07-lock-cutaway.png)
 
-Schnitt durch eine Sicherungsschraube. Sie geht durch die untere Wand und die Zunge des Docks in die Einschmelzmutter in der Sicherungsleiste.
+Schnitt durch eine Sicherungsschraube. Sie geht durch die untere Wand und die Zunge des Docks in die Einschmelzmutter in der Sicherungsleiste. Der Kopf der Schraube steht im Loch im Boden der Schale.
 
 ![Ansicht von unten: zwei Sicherungsschrauben unter ihren Zugangslöchern und ein Kabel, das durch die untere Aussparung austritt](../../../_media/hardware/touch-p4/manual/08-lock-from-below.png)
 
@@ -158,7 +159,7 @@ Schnitt durch die Ethernet-Buchse, von links gesehen, die Wand links. Das Kabel 
 Der Leser an der Wand, ohne Front, Display und Platine. Ethernet ist links. Rechts steckt ein Hohlstecker in der DC-Buchse, und seine Leitung läuft über der Sicherungsleiste zum selben Loch.
 
 - **Biegung.** Das Ethernet-Kabel macht eine Vierteldrehung mit einem Radius von etwa 18 bis 20 mm. Nehmen Sie ein flexibles Patchkabel; steifes Installationskabel macht diese Biegung nicht mit.
-- **Steckerlänge.** Die Zeichnung geht davon aus, dass Stecker und Knickschutz 30 mm unter der Buchse enden. Ein längerer Knickschutz drückt die Biegung nach unten und macht sie enger. Gängige angespritzte Patchkabel enden 24 bis 31 mm unter der Buchse. Ein schlankes Patchkabel (28 AWG, unter 4 mm dick) biegt enger und lässt den meisten Platz.
+- **Steckerlänge.** Die Zeichnung geht davon aus, dass Stecker und Knickschutz 30 mm unter der Buchse enden. Ein längerer Knickschutz drückt die Biegung nach unten und macht sie enger. Ein gerader Hohlstecker darf höchstens 10 mm dick sein, und sein steifer Teil darf höchstens 28 mm unter der DC-Buchse enden, sonst stößt er an den Kern. Gängige angespritzte Patchkabel enden 24 bis 31 mm unter der Buchse. Ein schlankes Patchkabel (28 AWG, unter 4 mm dick) biegt enger und lässt den meisten Platz.
 - **Reserve.** Lassen Sie etwa 10 cm Kabel außerhalb der Wand zum Einstecken. Bis auf etwa 2 cm davon gleitet es beim Zuschwenken des Lesers zurück in das Loch, hinter dem Loch muss also freier Raum sein: ein Leerrohr, ein Hohlraum oder eine Dose.
 - **Strom.** Wird die Platine über PoE versorgt, ist das Ethernet-Kabel das einzige Kabel. Andernfalls führen Sie zwei Adern aus demselben Loch zur DC-Klemme neben der DC-Buchse oder nutzen einen Hohlstecker wie abgebildet. Eine Leitung von 3,5 mm passt neben dem Ethernet-Kabel durch das Loch.
 - **Freie Platte.** Halten Sie Kabel, Aderreserven und Etiketten von der Platte des Docks unmittelbar unter und links vom Ring des Magneten fern, von vorn gesehen. Der Leser misst das Licht, das diese Stelle reflektiert, um zu erkennen, dass er am Dock sitzt. Ein Draht, der dort liegt, verändert den Messwert, und ein Draht, der sich dort bewegt, sieht aus, als nähme jemand den Leser ab.
@@ -187,7 +188,7 @@ Auf einem Tisch wird dasselbe Dock statt an eine Wand auf die schräge Fläche d
 ![Explosionsansicht des Tischständers: Ständer, vier Einschmelzmuttern, Dock, vier Schrauben und der Leser](../../../_media/hardware/touch-p4/manual/09-desk-stand.png)
 
 1. Drücken Sie vier Standard-Einschmelzmuttern in die vier Löcher in der schrägen Fläche des Ständers, bündig mit der Oberfläche.
-2. Legen Sie das Dock mit der Leiste oben auf die schräge Fläche und befestigen Sie es mit vier M3 × 8 Senkkopfschrauben durch seine beiden Lochpaare. Das einzelne fünfte Loch bleibt leer.
+2. Legen Sie das Dock mit der Leiste oben auf die schräge Fläche und befestigen Sie es mit vier M3 × 8 Linsenkopfschrauben durch die vier kleinen Löcher, die weiter innen liegen als die Wandlöcher. Die fünf gesenkten Wandlöcher bleiben leer.
 3. Führen Sie das Kabel durch die Aussparung an der hinteren Unterkante des Ständers hinein und durch das Fenster hinter der Öffnung des Docks nach oben.
 4. Stecken Sie ein, haken Sie ein und schwenken Sie zu wie an der Wand.
 5. Heben Sie den Ständer vom Tisch, um die beiden Sicherungsschrauben einzudrehen. Steht der Ständer auf dem Tisch, blockiert der Tisch den Schraubendreher, was die Schrauben auch im Alltag unerreichbar hält.
@@ -203,20 +204,20 @@ Der umgedrehte Ständer. Das Kabel vom Leser ist an eine Rippe gebunden und trit
 
 ## Zur Wartung wieder öffnen
 
-Zwei Schrauben lösen den Leser, zwei weitere die Schale, vier weitere die Platine. USB-C, die Reset- und Boot-Taster und die Testpunkte sind nur für die Wartung gedacht und nicht so gegen elektrostatische Entladung geschützt wie die Außenseite des Lesers: Berühren Sie ein geerdetes Metallteil (oder tragen Sie ein Erdungsarmband), bevor Sie USB-C einstecken oder einen Taster drücken, und halten Sie die Platine an den Rändern.
+Zwei Schrauben lösen den Leser, vier weitere die Schale, vier weitere die Platine. Ein Schraubendreher passt für alle. USB-C, die Reset- und Boot-Taster und die Testpunkte sind nur für die Wartung gedacht und nicht so gegen elektrostatische Entladung geschützt wie die Außenseite des Lesers: Berühren Sie ein geerdetes Metallteil (oder tragen Sie ein Erdungsarmband), bevor Sie USB-C einstecken oder einen Taster drücken, und halten Sie die Platine an den Rändern.
 
 1. Entfernen Sie die beiden Sicherungsschrauben von unten.
 2. Schwenken Sie die Unterseite des Lesers etwa 20 mm von der Wand weg und heben Sie den Leser dann 6 mm von der Leiste.
 3. Schneiden Sie den Kabelbinder durch, falls ein Kabel festgebunden ist. Drücken Sie die Verriegelung des Ethernet-Steckers und ziehen Sie die Kabel ab. USB-C, Reset und Boot sind jetzt zum Flashen erreichbar.
-4. Um die Schale abzunehmen, legen Sie den Leser mit der Vorderseite nach unten, entfernen Sie die beiden Schrauben in den oberen Ecken der Rückseite des Kerns und heben Sie den Kern aus der Schale.
-5. Um die Platine herauszunehmen, entfernen Sie die vier M3 × 4 Schrauben, öffnen Sie den Verriegelungsbügel des Flexanschlusses und heben Sie die Platine heraus.
+4. Um die Schale abzunehmen, legen Sie den Leser mit der Vorderseite nach unten, entfernen Sie die vier Schrauben an den Ecken der Rückseite des Kerns und heben Sie den Kern aus der Schale.
+5. Um die Platine herauszunehmen, entfernen Sie die vier M3 × 4 Schrauben, öffnen Sie den Verriegelungsbügel des Flexanschlusses und heben Sie die Platine schräg heraus, zuerst die Kante, die von der Buzzer-Kammer entfernt ist.
 6. Das Display kommt zusammen mit seinem Rahmen heraus. Um das Display selbst zu ersetzen, ziehen Sie den Rahmen von der Metallrückseite ab und kleben Sie das neue Display mit frischem Klebeband ein (Schritte 3 bis 5 unter „Den Leser zusammenbauen“). Bricht der Rahmen dabei, drucken Sie einen neuen.
 
 ## Noch nicht geprüft
 
 Nichts davon wurde an echten Teilen geprüft. Jeder Punkt kann einen Schritt oder ein Teil ändern.
 
-- [ ] **Gedruckte Passungen.** Glas in seinem Fenster (0,25 mm Spalt pro Seite), Zunge in ihrem Schlitz (0,4 mm), Haken an der Leiste (0,1 mm), Kern in der Schale (0,2 mm pro Seite). Stimmen Sie beim ersten Druck ab.
+- [ ] **Gedruckte Passungen.** Glas in seinem Fenster (0,25 mm Spalt pro Seite), Zunge in ihrem Schlitz (0,2 mm zur Sicherungsleiste), Haken an der Leiste (0,1 mm), Kern in der Schale (0,2 mm pro Seite, mit sechs Rippen, die 0,1 mm in sie drücken), Schienen des Docks in der Schale (0,15 mm pro Seite). Stimmen Sie beim ersten Druck ab.
 - [ ] **Displaymaße.** Die Gesamtdicke von 3,5 mm ist an einem Muster-Panel gemessen; zusammen mit dem 0,2-mm-Klebeband unter der Metallrückseite entscheidet sie, ob der Bildschirm bündig sitzt. Ein Eckenradius von mindestens 1 mm wird angenommen. Vermessen Sie das Panel vor dem Drucken.
 - [ ] **Einschmelzmuttern in den Platinen-Schraubdomen.** Ihre Löcher reichen in die Frontwand und lassen 1,1 mm davon stehen. Prüfen Sie beim ersten Druck, dass die Front des Kerns nach dem Einpressen der Einschmelzmuttern eben bleibt.
 - [ ] **Boden des Displayrahmens.** Neu am 28.11.2026 und nur im CAD geprüft: der Boden auf die ganze Metallrückseite geklebt, die Tasche um das LCD (0,4 mm pro Seite) und der Rand im Fenster (0,1 mm pro Seite). Die Höhe des Glases ergibt sich jetzt aus den 3,5 mm des Displays und dem 0,2-mm-Klebeband: Ein dickeres oder dünneres Band hebt oder senkt das Glas um den Unterschied.
@@ -229,7 +230,9 @@ Nichts davon wurde an echten Teilen geprüft. Jeder Punkt kann einen Schritt ode
 - [ ] **Zugentlastung.** Die Kabelbinder-Sättel im Kern und die Kabelbinder-Rippen im Ständer wurden am 19. Nov. 2026 hinzugefügt und sind nur in CAD geprüft. Fädeln Sie beim ersten Druck einen Kabelbinder ein und ziehen Sie am Kabel. Die Kabelaussparung des Ständers wurde in derselben Änderung auf 11 mm erhöht; vorher war sie für ein Ethernet-Kabel zu niedrig. Kappen und Ständer, die vorher geslict wurden, müssen neu geslict werden.
 - [ ] **Kabelweg in die Wand.** Am 19. Nov. 2026 modelliert, mit einem 5,5-mm-Ethernet-Kabel bei 18 mm Biegeradius und einer 3,5-mm-Stromleitung; in CAD kollidiert nichts. Mit echten Kabeln nicht erprobt. Der Weg aus einer Unterputzdose ist nicht modelliert.
 - [ ] **Tap-Kachel.** Nur im CAD geprüft; die Kachel wurde am 27. Nov. 2026 für den Ring aus 16 LEDs der Platine vergrößert. Wie gleichmäßig und hell die Lichtlinien der Kachel über den echten LEDs leuchten (die Linien aus transparentem ABS sind neu am 2. Dez. 2026, gewählt an Testdrucken, die ein Handy beleuchtete), und ob die Platine mit der darunter eingeklemmten Kachel auf allen vier Schraubdomen sitzt. Seit dem 28. Nov. 2026 sitzt die vierte Platinenschraube unter der Kachel, in einer Zunge der Platine neben dem Ethernet-Stecker, statt neben der Kachel; nur im CAD geprüft.
-- [ ] **Kern und Schale.** Neu im Dezember 2026 und nur im CAD geprüft. Ob sich die Schale mit 0,2 mm pro Seite über den Kern schieben lässt, ob die Schrauben ST2,2 in den gedruckten Domen (4 mm Durchmesser) halten, ohne sie zu spalten, und ob der Haken, jetzt von drei Rippen und den Eckblöcken statt einer oberen Wand gehalten, hält, wenn Sie am eingehängten Leser ziehen. Seine Oberkante druckt als kurze Brücke zwischen den Rippen.
+- [ ] **Kern und Schale.** Nur im CAD geprüft. Ob sich die Schale ohne Gewalt über den Kern und seine Rippen schieben lässt, ob die Einschmelzmuttern in die oberen Blöcke der Schale gehen, ohne dass sich die obere Wand abzeichnet, und ob der Haken, von drei Rippen und den Eckblöcken gehalten, hält, wenn Sie am eingehängten Leser ziehen. Seine Oberkante druckt als kurze Brücke zwischen den Rippen.
+- [ ] **Schräges Einsetzen von Display und Platine.** In CAD kollisionsfrei von 12° bis flach. Prüfen Sie es mit der echten Platine und dem durch seinen Schlitz gesteckten Flexkabel.
+- [ ] **Stützen und Polster.** Die Polster sollen die Platine am geschlossenen Leser gerade berühren. Schließt der Leser nicht, sind sie zu dick; gibt der Bildschirm unter dem Finger nach, sind sie zu dünn. Wie weit sich jede Stelle bewegt, ist auf der Seite [Gehäuse](hardware/touch-p4/case.md#steifigkeit-und-haptik) gerechnet, nicht gemessen.
 - [ ] **Schalen aus Metall.** Eine Schale aus Aluminium braucht den Schlitz für den Streifen durch ihren Boden (für NFC) und das Antennenfenster in ihrer oberen Wand (für WLAN). Beides ist nicht simuliert: Prüfen Sie die Lesereichweite und machen Sie einen WLAN-Reichweitentest am echten Leser.
 - [ ] **Passung der Einschmelzmuttern.** Die gedruckten Löcher sind 4,0 mm für gängige M3-Einschmelzmuttern. Prüfen Sie sie gegen die Einschmelzmuttern, die Sie kaufen.
 - [ ] **Betrieb im Freien.** Es gibt keine Dichtungen; die Buzzerlöcher und Kabelaussparungen sind offen, und ABS+ altert im Sonnenlicht. Behandeln Sie es als nur für Innenräume: Eine abgedichtete Variante bräuchte außerdem ein auf die im Freien erlaubten Kanäle beschränktes WLAN.
