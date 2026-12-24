@@ -16,9 +16,6 @@ import { PluginModule } from './plugin-system/plugin.module';
 import { NpmPluginService } from './plugin-system/npm-plugin.service';
 import { PluginMigrationService } from './plugin-system/plugin-migration.service';
 import { loadRecordedLegacyIds, migratePluginIdentities } from './plugin-system/plugin-identity-migration';
-import { existsSync } from 'fs';
-import { readFile, writeFile } from 'fs/promises';
-import { createCert } from 'mkcert';
 import { initializeProcessLogging } from './logging/process-logging';
 import { migrateDatabaseAtStartup } from './database/postgres/postgres-startup-migrations';
 
@@ -54,17 +51,8 @@ jest.mock('./plugin-system/plugin-identity-migration', () => ({
   migratePluginIdentities: jest.fn(),
   loadRecordedLegacyIds: jest.fn(),
 }));
-jest.mock('fs', () => {
-  const actual = jest.requireActual<typeof import('fs')>('fs');
-  return { ...actual, existsSync: jest.fn(actual.existsSync) };
-});
 jest.mock('./database/postgres/postgres-startup-migrations', () => ({
   migrateDatabaseAtStartup: jest.fn(async () => undefined),
-}));
-jest.mock('fs/promises', () => ({ readFile: jest.fn(async () => Buffer.from('certificate')), writeFile: jest.fn() }));
-jest.mock('mkcert', () => ({
-  createCA: jest.fn(async () => ({ key: 'ca-key', cert: 'ca-cert' })),
-  createCert: jest.fn(async () => ({ key: 'key', cert: 'cert' })),
 }));
 
 // Plugin controllers share the host's HTTP body parser. Echo a configuration
@@ -134,10 +122,8 @@ describe('API bootstrap ordering and configuration', () => {
     datasource.destroy.mockImplementation(async () => {
       datasource.isInitialized = false;
     });
-    jest.mocked(existsSync).mockImplementation(jest.requireActual<typeof import('fs')>('fs').existsSync);
     delete process.env.SKIP_DATABASE_MIGRATIONS;
     appConfig.DISABLE_PLUGINS = false;
-    appConfig.SSL_GENERATE_SELF_SIGNED_CERTIFICATES = false;
     useServerSettings(SERVER_SETTINGS_DEFAULTS);
     datasource.isInitialized = false;
     datasource.showMigrations.mockResolvedValue(true);
@@ -375,20 +361,9 @@ describe('API bootstrap ordering and configuration', () => {
       jest.mocked(NestFactory.create).mock.invocationCallOrder[1],
     );
   });
-  it('loads generated TLS files and trusts no proxy when the configured value is invalid', async () => {
-    appConfig.SSL_GENERATE_SELF_SIGNED_CERTIFICATES = true;
+  it('trusts no proxy when the configured value is invalid', async () => {
     useServerSettings({ ...SERVER_SETTINGS_DEFAULTS, trustProxy: 'untrusted nonsense' });
-    jest.mocked(existsSync).mockReturnValue(false);
     await bootstrap();
-    expect(createCert).toHaveBeenCalledWith(
-      expect.objectContaining({ domains: ['127.0.0.1', 'localhost', 'access.example'] }),
-    );
-    expect(writeFile).toHaveBeenCalledWith('/storage/access.example.key', 'key', { mode: 0o644 });
-    expect(readFile).toHaveBeenCalledWith('/storage/access.example.pem');
-    expect(NestFactory.create).toHaveBeenLastCalledWith(
-      expect.anything(),
-      expect.objectContaining({ httpsOptions: { cert: Buffer.from('certificate'), key: Buffer.from('certificate') } }),
-    );
     expect(trustProxyFunction()('127.0.0.1', 0)).toBe(false);
   });
   it('records migration failures and stops boot before accepting requests', async () => {

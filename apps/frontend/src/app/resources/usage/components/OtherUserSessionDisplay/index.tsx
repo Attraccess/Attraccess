@@ -18,9 +18,7 @@ import {
   useResourceUsageCanControl,
   useGetOneResourceById,
   useResourceIntroducersIsIntroducer,
-  useResourceUsageEndSession,
   useMessagingContactResourceHolder,
-  ApiError,
   FormSubmissionRequestDto,
   UseResourceUsageGetActiveSessionKeyFn,
   UseResourceUsageGetHistoryKeyFn,
@@ -30,9 +28,6 @@ import { useNetworkRestriction } from '../../../../../hooks/useNetworkRestrictio
 import { NetworkRestrictedHint } from '../../../../../components/networkRestriction/NetworkRestrictedHint';
 import { useAuth } from '../../../../../hooks/useAuth';
 import { useToastMessage } from '../../../../../components/toastProvider';
-import { useRefreshNetworkRestrictionOnError } from '../../../../../hooks/useRefreshNetworkRestrictionOnError';
-import API_ERROR_TRANSLATIONS_DE from '../../../../../global-translations/api-errors.de.json';
-import API_ERROR_TRANSLATIONS_EN from '../../../../../global-translations/api-errors.en.json';
 import en from './translations/en.json';
 import de from './translations/de.json';
 import { useResourceFormsSubmission } from '../../../forms/hooks/useResourceFormsSubmission';
@@ -43,6 +38,8 @@ import { useStartSessionWithConfirmation } from '../../hooks/useStartSessionWith
 import { useSessionDurationEstimate } from '../../hooks/useSessionDurationEstimate';
 import { sessionStartOf } from '../../sessionDuration';
 import { useStartReadiness } from '../../hooks/useStartReadiness';
+import { useDeviceFailureText } from '../../deviceFailure/useDeviceFailureText';
+import { useEndSession } from '../../endSession/useEndSession';
 
 export function useInvalidateSessionHistory(resourceId: number) {
   const queryClient = useQueryClient();
@@ -70,23 +67,20 @@ export interface OtherUserSessionDisplayProps {
 }
 
 export function OtherUserSessionDisplay({ resourceId }: OtherUserSessionDisplayProps) {
-  const { t, tExists } = useTranslations({
-    en: { ...en, api: API_ERROR_TRANSLATIONS_EN },
-    de: { ...de, api: API_ERROR_TRANSLATIONS_DE },
-  });
+  const { t } = useTranslations({ en, de });
   const { hasPermission, user } = useAuth();
   const { isRestricted } = useNetworkRestriction();
   // A takeover is a start, so a resource that cannot start sessions cannot be taken over either.
   const readiness = useStartReadiness(resourceId);
   const takeoverRestricted = isRestricted(NetworkRestrictedAction.UsageTakeover) || readiness?.ready === false;
   const endRestricted = isRestricted(NetworkRestrictedAction.UsageEnd);
-  const { success, error: showError, apiError } = useToastMessage();
-  const refreshNetworkRestriction = useRefreshNetworkRestrictionOnError();
+  const { success, error: showError } = useToastMessage();
   const invalidateSessionHistory = useInvalidateSessionHistory(resourceId);
   const navigate = useNavigate();
   const [isTakeoverNotesModalOpen, setIsTakeoverNotesModalOpen] = useState(false);
   const [isStopOtherUserSessionNotesModalOpen, setIsStopOtherUserSessionNotesModalOpen] = useState(false);
-  const { requestForms, modal: formsModal, clearFormsDraft } = useResourceFormsSubmission(resourceId);
+  const { describeError } = useDeviceFailureText();
+  const { requestForms, requestEndForms, modal: formsModal, clearFormsDraft } = useResourceFormsSubmission(resourceId);
 
   const { data: activeSessionResponse } = useResourceUsageGetActiveSession({ path: { resourceId } });
   const activeSession = useMemo(() => activeSessionResponse?.usage, [activeSessionResponse]);
@@ -122,10 +116,9 @@ export function OtherUserSessionDisplay({ resourceId }: OtherUserSessionDisplayP
       });
     },
     onError: (err) => {
-      showError({
-        title: t('takeover.error'),
-        description: t('takeover.errorDescription'),
-      });
+      showError(
+        describeError(err, 'start') ?? { title: t('takeover.error'), description: t('takeover.errorDescription') },
+      );
       console.error('Failed to takeover session:', err);
       // The shown session may be over, e.g. without a live event: reload, so the matching control is offered.
       invalidateSessionHistory();
@@ -137,25 +130,23 @@ export function OtherUserSessionDisplay({ resourceId }: OtherUserSessionDisplayP
   const { start: startTakeover } = startSession;
   const { ask: askDuration, dialog: durationDialog } = useSessionDurationEstimate(resourceId);
 
-  const stopSession = useResourceUsageEndSession(undefined, {
-    onSuccess: () => {
+  // After a refusal, e.g. NETWORK_RESTRICTED when the user's network changed since the controls were drawn, the notes
+  // modal stays open (the notes typed into it are cleared on confirm), and the refreshed status disables the control.
+  const stopSession = useEndSession({
+    onDeviceFailure: () => setIsStopOtherUserSessionNotesModalOpen(false),
+    onEnded: () => {
       clearFormsDraft();
       setIsStopOtherUserSessionNotesModalOpen(false);
-
       invalidateSessionHistory();
-
+    },
+    onSuccess: () => {
       success({
         title: t('stopOtherUserSession.successful'),
         description: t('stopOtherUserSession.successfulDescription'),
       });
     },
-    onError: (err) => {
-      // e.g. NETWORK_RESTRICTED when the user's network changed since the controls were drawn. The notes modal stays
-      // open (the notes typed into it are cleared on confirm), and the refreshed status disables the control.
-      refreshNetworkRestriction(err);
-      apiError({ error: err as ApiError, t, tExists, baseTranslationKey: 'api' });
-    },
   });
+  const { end } = stopSession;
 
   const contactHolder = useMessagingContactResourceHolder(undefined, {
     onSuccess: ({ conversationId }) => {
@@ -202,19 +193,11 @@ export function OtherUserSessionDisplay({ resourceId }: OtherUserSessionDisplayP
       // started next.
       const usageId = activeSession?.id;
       if (usageId === undefined) return;
-      let formSubmissions: FormSubmissionRequestDto[];
-      try {
-        formSubmissions = await requestForms('end');
-      } catch (error) {
-        if ((error as Error).message === 'user_cancelled_forms') {
-          return;
-        }
-        throw error;
-      }
-
-      stopSession.mutate({ path: { resourceId }, body: { ...body, usageId, formSubmissions } });
+      const forms = await requestEndForms({ canSkip: true });
+      if (!forms) return;
+      end({ resourceId, body: { ...body, ...forms, usageId } });
     },
-    [activeSession?.id, requestForms, resourceId, stopSession],
+    [activeSession?.id, end, requestEndForms, resourceId],
   );
 
   const handleStopOtherUserSessionWithNotes = async (notes: string) => {
@@ -408,6 +391,7 @@ export function OtherUserSessionDisplay({ resourceId }: OtherUserSessionDisplayP
         isSubmitting={stopSession.isPending}
       />
       {formsModal}
+      {stopSession.dialog}
       {startSession.dialog}
       {durationDialog}
     </>

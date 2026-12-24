@@ -52,6 +52,8 @@ export * from './lib/http-device';
 export * from './lib/mqtt-device';
 export * from './lib/custom-device-path';
 export * from './lib/custom-device-reasons';
+export * from './lib/device-reason-text';
+export * from './lib/failed-session-end';
 export * from './lib/device-template-types';
 export * from './lib/http-device-templates';
 export * from './lib/mqtt-device-templates';

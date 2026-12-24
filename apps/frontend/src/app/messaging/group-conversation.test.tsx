@@ -113,7 +113,22 @@ it('drops the handed-over text and resource from the address once it was sent', 
   expect(cy('location')).toHaveTextContent('?conversation=7|null');
 });
 
+it('titles a request for help by its machine, also once the machine is gone', () => {
+  const help = { ...group, kind: 'machine-help', introduction: null };
+  state.conversations = [{ ...help, machineHelp: { resourceId: 12, resourceName: 'Lathe', requesterId: 2 } }];
+  mount('/messages?conversation=7');
+  expect(screen.getAllByText('Help needed: Lathe')).toHaveLength(2);
+  expect(cy('conversation-item-7')).toHaveTextContent('ada, Bea Berg');
+  cleanup();
+
+  state.conversations = [{ ...help, machineHelp: { resourceId: null, resourceName: null, requesterId: 2 } }];
+  mount('/messages?conversation=7');
+  expect(screen.getAllByText(en.conversations.machineHelpFallbackTitle).length).toBeGreaterThan(0);
+});
+
 it('has the group titles in both languages', () => {
-  expect(en.conversations.introductionTitle).toContain('{{resource}}');
-  expect(de.conversations.introductionTitle).toContain('{{resource}}');
+  for (const { conversations } of [en, de]) {
+    expect(conversations.introductionTitle).toContain('{{resource}}');
+    expect(conversations.machineHelpTitle).toContain('{{resource}}');
+  }
 });

@@ -19,7 +19,8 @@ runs:
       shell: bash
       env:
         WINDOWS_CERT_BASE64: ${{ inputs.cert-base64 }}
+        WINDOWS_CERT_PASSWORD: ${{ inputs.cert-password }}
       run: |
         echo "$WINDOWS_CERT_BASE64" | base64 --decode > "$RUNNER_TEMP/certificate.pfx"
         echo "WIN_CSC_LINK=$RUNNER_TEMP/certificate.pfx" >> "$GITHUB_ENV"
-        echo "WIN_CSC_KEY_PASSWORD=${{ inputs.cert-password }}" >> "$GITHUB_ENV"
+        echo "WIN_CSC_KEY_PASSWORD=$WINDOWS_CERT_PASSWORD" >> "$GITHUB_ENV"

@@ -88,9 +88,9 @@ describe('configuration editor service limits', () => {
     expect(mqtt.publish).toHaveBeenCalledTimes(1);
   });
 
-  it('publishes ten built-in 879-3020 meters with 131 channels each and 11 enabled', async () => {
+  it('publishes ten built-in 879-3020 meters with 131 channels each and 10 enabled', async () => {
     const { service, mqtt } = fixture();
-    const fleet = meterFleet(10, 11) as WagoConfigurationSnapshot;
+    const fleet = meterFleet(10) as WagoConfigurationSnapshot;
     expect(fleet.logicalChannels).toHaveLength(1310);
     await service.saveDraft(1, fleet);
     await service.reviewDraft(1);
@@ -100,7 +100,7 @@ describe('configuration editor service limits', () => {
 
   it.each([
     ['257 enabled channels', meterFleet(2, 128) as WagoConfigurationSnapshot, 'enabled-channels'],
-    ['2049 channels, most of them disabled', meterFleet(16, 11) as WagoConfigurationSnapshot, 'channels'],
+    ['2049 channels, most of them disabled', meterFleet(16) as WagoConfigurationSnapshot, 'channels'],
   ])('refuses %s with its own limit message', async (_name, value, limit) => {
     if (limit === 'enabled-channels') value.logicalChannels.push({ ...value.logicalChannels[0], id: 'one-more' });
     expect(configurationLimitViolations(value).map((violation) => violation.limit)).toEqual(
@@ -131,7 +131,7 @@ describe('configuration editor service limits', () => {
 
     it('refuses to publish disabled channels to a runtime without channel-enabled-v1 and stores nothing', async () => {
       const { service, mqtt, revisions } = fixture({ capabilities: olderRuntime });
-      await service.saveDraft(1, meterFleet(1, 11));
+      await service.saveDraft(1, meterFleet(1));
       await service.reviewDraft(1);
       await expect(service.publishDraft(1)).rejects.toMatchObject(refusal);
       expect(mqtt.publish).not.toHaveBeenCalled();
@@ -152,7 +152,7 @@ describe('configuration editor service limits', () => {
 
     it('publishes disabled channels unchanged, with a matching content hash, to a capable runtime', async () => {
       const { service, mqtt } = fixture();
-      const fleet = meterFleet(2, 11);
+      const fleet = meterFleet(2);
       await service.saveDraft(1, fleet);
       await service.reviewDraft(1);
       await service.publishDraft(1);
@@ -170,7 +170,7 @@ describe('configuration editor service limits', () => {
           await setup.service.saveDraft(1, snapshot);
           await setup.service.reviewDraft(1);
           await setup.service.publishDraft(1);
-          const disabled = meterFleet(1, 11);
+          const disabled = meterFleet(1);
           await setup.revisions.add({
             ...(await setup.revisions.first()),
             id: 99,
@@ -214,8 +214,8 @@ describe('configuration editor service limits', () => {
       ).controllers.get(1);
       const revision = await revisions.add({
         revision: 1,
-        snapshot: canonicalSnapshot(meterFleet(1, 11)),
-        contentHash: configurationHash(meterFleet(1, 11)),
+        snapshot: canonicalSnapshot(meterFleet(1)),
+        contentHash: configurationHash(meterFleet(1)),
         state: 'pending',
       });
       const publishRevision = Reflect.get(service, 'publishRevision').bind(service) as (
@@ -306,7 +306,7 @@ describe('configuration editor service limits', () => {
     });
 
     it('reports both the disabled channels and the older limits a snapshot breaks', () => {
-      expect(runtimeSupportErrors(meterFleet(2, 11), olderRuntime).map((error) => error.code)).toEqual([
+      expect(runtimeSupportErrors(meterFleet(2), olderRuntime).map((error) => error.code)).toEqual([
         CHANNEL_ENABLED_UNSUPPORTED_CODE,
         CONFIGURATION_LIMIT_CODE,
         CONFIGURATION_LIMIT_CODE,

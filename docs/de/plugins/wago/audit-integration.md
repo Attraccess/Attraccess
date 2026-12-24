@@ -49,7 +49,7 @@ eine Ausnahme wirft; sie serialisiert Fehler nie als Ersatzeinträge. Deaktivier
 deaktivierte Plugin-Domäne liefert ebenfalls `unavailable`, zählt aber nicht als verworfen.
 WAGO gibt bei jeder `unavailable`-Quittung nur die feste Warnung `WAGO audit storage unavailable` aus.
 Abgewiesene Schreibvorgänge werden nicht wiederholt, und die Quittung kann das Domänenergebnis nicht ändern:
-Domänenoperationen werden fortgesetzt. Persistenztests verwenden isolierte PostgreSQL-Testdatenbanken.
+Domänenoperationen werden fortgesetzt.
 Aktualisieren Sie das Host-SDK, bevor Sie ein
 Plugin ausrollen, das diese Bridge erwartet. Ältere Kontexte ohne `audit` bleiben unterstützt.
 
@@ -233,8 +233,7 @@ bei der ausdrücklichen Persistenz des Entwurfs auditiert. Die Bestätigung eine
 unter der Konfigurationssperre aus; eine bereits bestätigte Revision ist
 ein No-Op. Rotation, Abschluss des manuellen Zugangsdaten-Fallbacks und HTTP-Operationen für manuelle Befehle
 fehlen weiterhin im Integrationsstand `491054ab`. Flow-Knoten-Befehle werden nicht
-automatisch als manuelle Befehle eingestuft. Hilfstests für diese Aktionsnamen sind
-kein Nachweis für eine Anbindung zur Laufzeit.
+automatisch als manuelle Befehle eingestuft.
 
 ### Zusammensetzung des Inbetriebnahme-Stacks
 
@@ -310,6 +309,3 @@ Lebenszyklus, nicht sowohl den Inbetriebnahme-Helfer als auch einen weiteren `Wa
   kein Attempt-Ereignis aus.
 
 Diese Anweisungen beschreiben Arbeit der Verantwortlichen, die durch die Änderung an der dauerhaften Senke nicht erledigt wurde.
-Sie bleiben Abnahmelücken, unabhängig davon, ob bereits ausgegebene Ereignisse
-dauerhaft gespeichert werden. Software-Fixtures belegen keine Controller-Qualifizierung und
-schließen das Live-Release-Gate nicht.

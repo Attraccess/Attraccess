@@ -46,7 +46,7 @@ You can add several services. Each gets its own button on the sign-in page.
 ![List of sign-in services in the settings](../../_media/app/en/sso-providers.webp)
 
 > [!WARNING]
-> If you delete a service, people can no longer sign in with it.
+> If you [delete a service](user-management/sso-overview.md#delete-a-service), people can no longer sign in with it.
 
 ## Permission Mapping
 
@@ -83,6 +83,18 @@ Afterwards the person signs in with SSO only; the old password is removed.
 - **No password yet?** Set one first with **Forgot password?** on the sign-in page.
 - **Three wrong passwords or ten minutes over?** Sign in with SSO again to get a new window.
 - An account can be linked to one service only.
+
+## Delete a Service
+
+1. Open **Settings** > **Single sign-on**.
+2. Open the menu of the service and choose **Delete**.
+3. If people got roles from it, choose what happens to them, then click **Delete**.
+
+- **Keep as manual roles**: People keep these roles. You can take them away by hand later, except **User** and **Administrator**.
+- **Delete roles**: People lose these roles at once. Roles they also got by hand remain.
+  - You also need the permission **Manage User Roles** and all permissions of these roles.
+  - The last administrator keeps the **Administrator** role, as a manual role.
+  - If two services gave someone the same role and you delete the first with its roles, the second gives it back the next time the person signs in with it.
 
 ## Sign Out Everywhere
 

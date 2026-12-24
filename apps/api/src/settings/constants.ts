@@ -1,6 +1,14 @@
 export const APP_PARENT = 'app';
 export const SMTP_PARENT = 'smtp';
 
+/** What the installation records about itself. */
+export const INSTALLATION_PARENT = 'installation';
+
+export const INSTALLATION_KEYS = {
+  /** Present once an account had a confirmed email address. The application never removes it. */
+  setupCompleted: 'setup_completed',
+} as const;
+
 /** Emitted after the stored license keys were saved (added, replaced or removed). The plugin system re-evaluates its license gates. */
 export const LICENSE_KEY_CHANGED_EVENT = 'settings.license-key-changed';
 

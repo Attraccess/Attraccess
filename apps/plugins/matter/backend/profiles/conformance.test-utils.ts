@@ -5,8 +5,6 @@ import type { EndpointClusterInput } from './matching';
 
 export type FixtureReport = { clusterId: number; attributeId: number; value: unknown };
 export type EndpointFixture = {
-  vendorId: number | null;
-  productId: number | null;
   deviceTypeIds: number[];
   clusters: EndpointClusterInput[];
   reports: FixtureReport[];
@@ -32,8 +30,6 @@ const BAT_REPLACEABLE = 0b1010;
 
 /** A plug-in unit: On/Off, power, energy and an internal temperature sensor (multi-profile, complete). */
 export const SMART_PLUG: EndpointFixture = {
-  vendorId: 0x1349,
-  productId: 0x0101,
   deviceTypeIds: [0x010a, 0x0510],
   clusters: [
     cluster(0x0006, [0x0000], 0, [0x00, 0x01, 0x02]),
@@ -56,8 +52,6 @@ export const SMART_PLUG: EndpointFixture = {
 
 /** A battery climate sensor: temperature, humidity and battery on one endpoint (multi-profile, complete). */
 export const CLIMATE_SENSOR: EndpointFixture = {
-  vendorId: 0x1234,
-  productId: 0x0042,
   deviceTypeIds: [0x0302, 0x0307, 0x0011],
   clusters: [
     cluster(0x0402, [0x0000, 0x0001, 0x0002]),
@@ -95,8 +89,6 @@ export const PARTIAL_SENSOR: EndpointFixture = {
 
 /** The smart plug and climate sensor clusters with wrong types, out-of-range values and nulls (malformed). */
 export const MALFORMED_DEVICE: EndpointFixture = {
-  vendorId: 0x1234,
-  productId: 0x0043,
   deviceTypeIds: [0x010a],
   clusters: [
     cluster(0x0006, [0x0000], 0, [0x00, 0x01, 0x02]),
@@ -116,10 +108,8 @@ export const MALFORMED_DEVICE: EndpointFixture = {
   ],
 };
 
-/** A product nobody lists, without a device type: the same profiles from the same clusters (vendor-neutral). */
-export const UNKNOWN_VENDOR_DEVICE: EndpointFixture = {
-  vendorId: 0xfff1,
-  productId: 0x8000,
+/** An endpoint without a device type: the same profiles from the same clusters. */
+export const UNTYPED_DEVICE: EndpointFixture = {
   deviceTypeIds: [],
   clusters: [cluster(0x0006, [0x0000], 0, [0x00, 0x01, 0x02]), cluster(0x0045, [0x0000])],
   reports: [report(0x0006, 0x0000, false), report(0x0045, 0x0000, true)],
@@ -130,5 +120,5 @@ export const CONFORMANCE_FIXTURES = {
   CLIMATE_SENSOR,
   PARTIAL_SENSOR,
   MALFORMED_DEVICE,
-  UNKNOWN_VENDOR_DEVICE,
+  UNTYPED_DEVICE,
 } as const;

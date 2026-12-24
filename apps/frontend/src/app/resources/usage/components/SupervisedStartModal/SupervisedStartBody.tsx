@@ -14,8 +14,9 @@ import {
   Spinner,
 } from '@heroui/react';
 import { Nfc } from 'lucide-react';
-import { AlertStatusIcon, AttraccessUser, Button, useTranslations } from '@attraccess/plugins-frontend-ui';
+import { AlertStatusIcon, AttraccessUser, Button, StatusAlert, useTranslations } from '@attraccess/plugins-frontend-ui';
 import type { Attractap, ResourceIntroducerNameDto } from '@attraccess/react-query-client';
+import type { DeviceFailureText } from '../../deviceFailure/useDeviceFailureText';
 import en from './translations/en.json';
 import de from './translations/de.json';
 
@@ -23,6 +24,8 @@ export type Phase = 'select' | 'waiting' | 'timeout' | 'rejected' | 'error';
 
 interface SupervisedStartBodyProps {
   phase: Phase;
+  /** The request was approved, but a device kept the session from starting. Replaces the text of the error phase. */
+  deviceFailure: DeviceFailureText | null;
   waitingAtReader: string | null;
   secondsLeft: number;
   isLoadingCandidates: boolean;
@@ -46,6 +49,7 @@ function ReaderButton({ reader, onSelect }: Readonly<{ reader: Attractap; onSele
 export function SupervisedStartBody(props: Readonly<SupervisedStartBodyProps>) {
   const {
     phase,
+    deviceFailure,
     waitingAtReader,
     secondsLeft,
     isLoadingCandidates,
@@ -69,6 +73,14 @@ export function SupervisedStartBody(props: Readonly<SupervisedStartBodyProps>) {
         </Description>
         <p className="text-3xl font-semibold tabular-nums">{t('waiting.countdown', { seconds: secondsLeft })}</p>
       </div>
+    );
+  }
+
+  if (phase === 'error' && deviceFailure) {
+    return (
+      <StatusAlert status="danger" title={deviceFailure.title} role="alert">
+        {deviceFailure.description}
+      </StatusAlert>
     );
   }
 

@@ -1,5 +1,4 @@
-import { expect, it } from 'vitest';
-import { deviceReasonText } from './deviceReasonText';
+import { deviceReasonText, knownDeviceReasonText } from './device-reason-text';
 
 it('shows a reason nobody knows as it is', () => {
   expect(deviceReasonText('HTTP 404', 'de')).toBe('HTTP 404');
@@ -86,4 +85,11 @@ it.each([
     expect(text).not.toMatch(/Unknown reason|Unbekannter Grund/);
   }
   expect(en).not.toBe(de);
+});
+
+it('gives no text for a code nobody knows', () => {
+  expect(knownDeviceReasonText('flux_lost')).toBeNull();
+  expect(knownDeviceReasonText('The valve is stuck')).toBeNull();
+  expect(knownDeviceReasonText('constructor')).toBeNull();
+  expect(knownDeviceReasonText('timeout')?.de).toBe('Es kam nicht rechtzeitig eine Antwort');
 });

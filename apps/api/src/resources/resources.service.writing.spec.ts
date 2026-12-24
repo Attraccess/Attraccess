@@ -1,7 +1,12 @@
 import { AUDIT_RECORDER } from '../audit/recorder/audit-event';
 /* eslint-disable @typescript-eslint/no-explicit-any */
 
-import { DocumentationType, ResourceType, type ResourceRecord } from '@attraccess/application-models';
+import {
+  DocumentationType,
+  FailedSessionEndAction,
+  ResourceType,
+  type ResourceRecord,
+} from '@attraccess/application-models';
 
 import { EventEmitter2 } from '@nestjs/event-emitter';
 
@@ -345,6 +350,37 @@ describe('ResourcesService', () => {
       expect(saved.healthNotificationGracePeriodSeconds).toBe(0);
       expect(updateResourceScope.audit.record).toHaveBeenCalledWith(
         expect.objectContaining({ details: { changedFields: '["healthNotificationGracePeriodSeconds"]' } }),
+      );
+    });
+
+    it('audits the failed-end setting, and the documentation fields under one name', async () => {
+      const existingResource = createMockResource({
+        id: 1,
+        documentationMarkdown: null,
+        documentationUrl: null,
+        failedSessionEndAction: FailedSessionEndAction.REQUEST_MAINTENANCE,
+      });
+      jest.spyOn(updateResourceScope.service, 'getResourceById').mockResolvedValue(existingResource);
+      updateResourceScope.resourceRepository.save.mockImplementation(async (resource) => resource);
+
+      const saved = await updateResourceScope.service.updateResource(
+        1,
+        {
+          failedSessionEndAction: FailedSessionEndAction.KEEP_RUNNING,
+          documentationMarkdown: '# Saw',
+          documentationUrl: 'https://example.com/saw',
+        },
+        undefined,
+        { id: 9 },
+      );
+
+      expect(saved).toMatchObject({
+        failedSessionEndAction: FailedSessionEndAction.KEEP_RUNNING,
+        documentationMarkdown: '# Saw',
+        documentationUrl: 'https://example.com/saw',
+      });
+      expect(updateResourceScope.audit.record).toHaveBeenCalledWith(
+        expect.objectContaining({ details: { changedFields: '["documentation","failedSessionEndAction"]' } }),
       );
     });
 

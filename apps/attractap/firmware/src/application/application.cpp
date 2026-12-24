@@ -173,6 +173,7 @@ void Application::loop() {
 #ifdef HAS_LVGL_DISPLAY
 void Application::finishReaderAction(bool success) {
   if (this->pendingUiAction.empty()) return;
+  this->leaveEndFailure();
   const auto type = this->pendingUiAction;
   this->pendingUiAction.clear();
   this->waitingForResourceRefresh = true;
@@ -207,6 +208,7 @@ void Application::beginSessionSummary(const API::ActionResult &result) {
     this->resourceListUpdated = true;
   }
   this->onActionResult(result.type);
+  this->forgetEndFailure();
   this->clearFormPageCache();
   this->pendingFormFieldsReady = false;
   this->pendingFormPageResultReady = false;
@@ -220,7 +222,7 @@ void Application::beginSessionSummary(const API::ActionResult &result) {
   this->waitingForResourceRefresh = false;
   this->returnToListAfterAction = false;
   this->actionCompletionMessage.clear();
-  this->actionCompletionIsWarning = false;
+  this->actionCompletionWarning.clear();
   this->billingSummaryShown = false;
   this->api.cancelResourceAction();
   this->resetPauseAccounting();
@@ -231,7 +233,7 @@ void Application::beginSessionSummary(const API::ActionResult &result) {
   this->sessionSummaryTouchSequence = Display::touchPressSequence;
   this->state = APPLICATION_STATE_SESSION_SUMMARY;
   Display::sessionSummaryScreen.setSummary(this->cardAuthenticationData.displayName, result.durationSeconds, result.billingTotal,
-                                           result.maintenanceRequestFiled);
+                                           result.maintenanceRequestFiled, result.endedDespite);
   Display::transitionToScreen(&Display::sessionSummaryScreen, [this] {
     if (!this->sessionSummaryActive) return;
     this->sessionSummaryShownAt = millis();
@@ -285,6 +287,7 @@ void Application::logoutReader() {
   ui::slotCache().clearSlot(ui::SlotId::DetailsCard);
   State::setUserLanguage(false);
   this->forgetManage();
+  this->forgetEndFailure();
   this->sessionSummaryActive = false;
   this->sessionSummaryVisible = false;
   this->sessionSummaryDismissRequested = false;
@@ -301,7 +304,7 @@ void Application::logoutReader() {
   this->api.cancelResourceAction();
   this->waitingForResourceRefresh = false;
   this->actionCompletionMessage.clear();
-  this->actionCompletionIsWarning = false;
+  this->actionCompletionWarning.clear();
   this->hideReaderActionProgress();
   this->warnedResourceIds.clear();
   this->currentProjectsUser.clear();

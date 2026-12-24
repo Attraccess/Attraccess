@@ -280,10 +280,10 @@ def free_stuck_bus(target, driver, console, mark):
     """Power-cycle the reader if its boot after ``mark`` found the I2C bus stuck.
 
     A boot that does not show NFC_CHECK (a quiet or slow boot) is left alone, as before.
-    Secure-profile readers are not checked: their console may not log these lines, and the
-    wait would slow every reset.
+    Secure-profile readers are checked too: the lab images log these lines, and a stuck bus
+    makes them restart over and over, which drops the serial connection each time.
     """
-    if PROFILE != efuse.PLAIN or not boot_found_stuck_bus(console, mark) or reader_power(target) is None:
+    if not boot_found_stuck_bus(console, mark) or reader_power(target) is None:
         return
     close_console(target, driver, console)
     power_cycle(target, Path(os.environ.get("LG_ARTIFACTS", "lab-artifacts")) / "power-cycle.log")

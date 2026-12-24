@@ -1,8 +1,8 @@
 import { ResourceFlowNodeType, ResourceFormAction, ResourceType } from '@attraccess/application-models';
 import type {
+  EndedDespiteDevice,
   UsageFormSubmissionDraft,
   UsageSession,
-  UsageSessionEndReason,
   UsageSessionUser,
 } from '@attraccess/application-models';
 
@@ -15,6 +15,8 @@ import { AUDIT_RECORDER, AuditActor, AuditRecorder, SYSTEM_AUDIT_ACTOR } from '.
 
 import type { TransactionScope } from '../../../database/unit-of-work';
 
+import { ExternalEffectFailureError } from '../../flows/errors/external-effect-failure.error';
+import { flowRefusalBehind } from '../../flows/errors/flow-execution.error';
 import { NoUsageSessionError } from '../../flows/errors/no-usage-session.error';
 
 import { ResourceFormsService } from '../../forms/forms.service';
@@ -33,6 +35,9 @@ import { SESSION_DEADLINE_STORE, SessionDeadlineStore } from '../session-duratio
 import { TentativeSessionCancelledError } from '../errors/tentative-session-cancelled.error';
 import { ProjectSwitchPendingError } from '../errors/project-switch-pending.error';
 
+import { NotAllowedToForceEndError } from '../errors/not-allowed-to-force-end.error';
+import { OwnSessionFormRequiredError } from '../errors/own-session-form-required.error';
+import { SessionEndFailedError } from '../errors/session-end-failed.error';
 import { MachineBusyError } from '../errors/machine-busy.error';
 import { NamedSessionNotActiveError } from '../errors/named-session-not-active.error';
 import { OwnSessionAlreadyEndedError } from '../errors/own-session-already-ended.error';
@@ -50,24 +55,16 @@ import { usageFlowPayload } from '../lifecycle/usage-flow-payload';
 import { acrossProjectSwitches, ProjectSwitchWait } from './across-project-switches';
 import { pickSessionToEnd } from './active-usage';
 
+import { FailedSessionEnds } from './failed-session-ends';
+import { endReasonOf, isEndedByPerson, type EndedUsageSession } from './session-end-origin';
 import { SessionChangeTurns } from './session-change-turns';
 
 import { UsageSessionNotifications } from './usage-session-notifications';
 
 import { UsageSessionRecords } from './usage-session-records';
 
-/** The server and flows end sessions in a user's name, so they are told apart before the person is looked at. */
-function endReasonOf(
-  session: UsageSession,
-  user: UsageSessionUser,
-  isSessionOwner: boolean,
-  options: EndSessionOptions,
-): UsageSessionEndReason {
-  if (options.autoEndReason) return 'auto_end';
-  if (options.endedByFlow) return 'flow';
-  if (isSessionOwner) return 'user';
-  return session.supervisorUserId === user.id ? 'supervisor' : 'admin';
-}
+/** How long the final reading may be retried when a person ends a session whose device failed; a reader waits 60 s. */
+const METER_RETRY_WINDOW_MS = 15_000;
 
 export type SessionEndTarget = { kind: 'user'; userId: number } | { kind: 'all' };
 
@@ -95,6 +92,7 @@ export class UsageSessionEnds {
     @Inject(AUDIT_RECORDER) private readonly audit: AuditRecorder,
     private readonly notifications: UsageSessionNotifications,
     @Inject(SESSION_DEADLINE_STORE) private readonly deadlines: SessionDeadlineStore,
+    private readonly failedEnds: FailedSessionEnds,
   ) {}
 
   async endSession(
@@ -102,7 +100,7 @@ export class UsageSessionEnds {
     user: UsageSessionUser,
     dto: EndUsageSessionDto,
     options: EndSessionOptions = {},
-  ): Promise<UsageSession> {
+  ): Promise<EndedUsageSession> {
     const { followOwnSessionWithinMs, ...rest } = options;
     if (
       dto.usageId !== undefined &&
@@ -126,7 +124,7 @@ export class UsageSessionEnds {
     dto: EndUsageSessionDto,
     options: EndSessionOptions,
     switchWait?: ProjectSwitchWait,
-  ): Promise<UsageSession> {
+  ): Promise<EndedUsageSession> {
     const end = (named: EndUsageSessionDto) => {
       const attemptId = randomUUID();
       return this.runSessionChange(
@@ -163,7 +161,7 @@ export class UsageSessionEnds {
     dto: EndUsageSessionDto & { usageId: number },
     options: EndSessionOptions,
     waitMs: number,
-  ): Promise<UsageSession> {
+  ): Promise<EndedUsageSession> {
     try {
       return await this.endFollowingSwitches(
         resourceId,
@@ -185,7 +183,7 @@ export class UsageSessionEnds {
     dto: EndUsageSessionDto,
     options: EndSessionOptions,
     attemptId: string,
-  ): Promise<UsageSession> {
+  ): Promise<EndedUsageSession> {
     // skipNoteNotification: flow-ended sessions carry an auto-generated note, not a human one — skip personnel notification.
     const { skipFormSubmissions = false, skipNoteNotification = false } = options;
     const auditOrigin = options.auditOrigin ?? ({ id: user.id, authenticationMethod: 'session' } satisfies AuditActor);
@@ -195,6 +193,7 @@ export class UsageSessionEnds {
     // Defer event emission until after the transaction commits to avoid stale reads in listeners
     let activeSession: UsageSession | null = null;
     let formSubmissions: UsageFormSubmissionDraft[] = [];
+    let formSkipped = false;
     let activeSessionCounts: ActiveSessionCounts | undefined;
     const prepared = await this.lifecycle.transaction(async (scope) => {
       const sessionLimit = await this.lifecycle.getSessionLimit(scope, resourceId);
@@ -221,6 +220,8 @@ export class UsageSessionEnds {
       }
 
       const isSessionOwner = await this.gate.assertMayEndSession(activeSession, user);
+      if (dto.force && !(await this.mayForceEnd(resourceId, user))) throw new NotAllowedToForceEndError();
+      if (dto.skipForms && isSessionOwner) throw new OwnSessionFormRequiredError();
       if (options.autoEndReason) {
         // The row lock orders this end with an extension on another instance; the deadline is read after it.
         const locked = await this.deadlines.lockDeadline(activeSession.id, scope);
@@ -243,14 +244,18 @@ export class UsageSessionEnds {
       };
 
       if (!skipFormSubmissions && activeSession.resource?.type === ResourceType.Machine) {
-        formSubmissions = await this.resourceFormsService.prepareRequiredSubmissions({
-          resourceId,
-          action: ResourceFormAction.END,
-          submissions: dto.formSubmissions,
-          userId: user.id,
-          resourceUsageId: activeSession.id,
-          scope,
-        });
+        if (dto.skipForms) {
+          formSkipped = await this.resourceFormsService.requiresForms(resourceId, ResourceFormAction.END, scope);
+        } else {
+          formSubmissions = await this.resourceFormsService.prepareRequiredSubmissions({
+            resourceId,
+            action: ResourceFormAction.END,
+            submissions: dto.formSubmissions,
+            userId: user.id,
+            resourceUsageId: activeSession.id,
+            scope,
+          });
+        }
       }
 
       const attempt = await this.lifecycle.sessions.saveAttempt(
@@ -271,27 +276,30 @@ export class UsageSessionEnds {
 
     let updatedUsage: UsageSession;
     let chargeTransactionId: number | undefined;
+    let endedDespite: EndedDespiteDevice | undefined;
+    let deviceFailure: ExternalEffectFailureError | null = null;
     try {
-      await this.lifecycle.runUsageFlow(
-        undefined,
+      deviceFailure = await this.runStopFlow(
         resourceId,
-        ResourceFlowNodeType.INPUT_RESOURCE_USAGE_STOPPED,
         {
           ...usageFlowPayload(prepared.activeSession, formSubmissions),
           endTime: prepared.updateData.endTime,
           endNotes: prepared.updateData.endNotes,
           activeSessions: activeSessionCounts,
         },
-        'end',
         // The requester stops it (maybe someone else's session); a flow end passes on the user who caused it.
         { lifecycleAttemptId: attemptId, actorUserId: auditOrigin.id ?? options.triggeredByUserId },
       );
+      const plan = deviceFailure ? await this.failedEnds.planEnd(prepared.activeSession, dto.force === true) : null;
+      if (deviceFailure && !plan) throw deviceFailure;
       // Stop effects have run; only now read the final total. Failure leaves energy billing pending, not the stop undone.
+      // The meter is often on the device that just failed, and a person waits for the answer: no long series of retries.
       const final: FinalCollection = await this.lifecycle.collectFinal(
         prepared.activeSession.id,
         prepared.attempt.transitionTime,
+        plan && isEndedByPerson(options) ? new Date(Date.now() + METER_RETRY_WINDOW_MS) : undefined,
       );
-      updatedUsage = await this.lifecycle.transaction(async (scope) => {
+      const writeEnd = async (scope: TransactionScope, despitePlan: typeof plan) => {
         const attempt = await this.lifecycle.getLifecycleAttempt(scope, attemptId, resourceId);
         await this.lifecycle.applyLifecycleDrafts(scope, attempt);
         const settled = await this.lifecycle.endAndSettle(
@@ -304,6 +312,10 @@ export class UsageSessionEnds {
         chargeTransactionId = settled.chargeTransactionId;
         const endedSession = settled.ended;
         await this.lifecycle.sessions.deleteAttempt(attemptId, resourceId, scope);
+        endedDespite =
+          despitePlan === null
+            ? undefined
+            : await this.failedEnds.carryOut(despitePlan, resourceId, user, isEndedByPerson(options), scope);
         await this.audit.record(
           {
             domain: 'resource',
@@ -315,15 +327,28 @@ export class UsageSessionEnds {
               usageUserId: endedSession.userId,
               ...(options.triggeredByUserId === undefined ? {} : { triggeredByUserId: options.triggeredByUserId }),
               ...(options.autoEndReason ? { endReason: `auto_${options.autoEndReason}` } : {}),
+              ...(endedDespite ? { endedDespite } : {}),
+              // Resource events hold strings and numbers only; one with a boolean is not recorded at all.
+              ...(formSkipped ? { formSkipped: 'yes' } : {}),
             },
           },
           scope,
         );
         return endedSession;
-      });
+      };
+      updatedUsage = await this.failedEnds.writeEnd(resourceId, plan, (despitePlan) =>
+        this.lifecycle.transaction((scope) => writeEnd(scope, despitePlan)),
+      );
     } catch (error) {
-      await this.lifecycle.abortLifecycleAttempt(attemptId, resourceId);
-      throw error;
+      const usageId = prepared.activeSession.id;
+      await this.lifecycle.abortLifecycleAttempt(
+        attemptId,
+        resourceId,
+        deviceFailure ? (scope) => this.failedEnds.recordFailedEnd(usageId, scope) : undefined,
+      );
+      if (!deviceFailure || error !== deviceFailure) throw error;
+      const canForceEnd = isEndedByPerson(options) && (await this.mayForceEnd(resourceId, user));
+      throw new SessionEndFailedError(deviceFailure, { usageId, canForceEnd });
     }
     const endedUsageIdToEmit = updatedUsage.id;
     await this.notifications.notifySessionEnded(
@@ -338,7 +363,31 @@ export class UsageSessionEnds {
       options.autoEndReason,
     );
 
-    return updatedUsage;
+    return endedDespite ? { ...updatedUsage, endedDespite } : updatedUsage;
+  }
+
+  /** A user disabled since the tap at a reader may still end a session, but not leave a machine on. */
+  private async mayForceEnd(resourceId: number, user: UsageSessionUser): Promise<boolean> {
+    return !user.isDisabled && (await this.gate.mayManageMachine(resourceId, user));
+  }
+
+  /** Switches the machine off. Returns the failure of a device; a flow that refuses the end on purpose throws. */
+  private async runStopFlow(
+    resourceId: number,
+    payload: object,
+    options: Parameters<UsageLifecycle['runUsageFlow']>[5],
+  ): Promise<ExternalEffectFailureError | null> {
+    const trigger = ResourceFlowNodeType.INPUT_RESOURCE_USAGE_STOPPED;
+    try {
+      await this.lifecycle.runUsageFlow(undefined, resourceId, trigger, payload, 'end', options);
+      return null;
+    } catch (error) {
+      // A step may also fail on the flow itself, for example a template: that is no device, so nothing overrides it.
+      const refusal = flowRefusalBehind(error);
+      if (refusal) throw refusal;
+      if (error instanceof ExternalEffectFailureError) return error;
+      throw error;
+    }
   }
 
   /**

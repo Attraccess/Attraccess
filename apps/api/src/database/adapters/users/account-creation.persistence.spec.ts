@@ -75,7 +75,7 @@ describe('account creation on real PostgreSQL, across independent connections', 
   });
 
   beforeEach(async () => {
-    for (const table of ['user_role', 'authentication_detail', 'session', 'user', 'role']) {
+    for (const table of ['user_role', 'authentication_detail', 'session', 'user', 'role', 'setting']) {
       await first.source.query(`DELETE FROM "${table}"`);
     }
     await first.source.query(

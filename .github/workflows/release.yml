@@ -9,23 +9,22 @@ env:
   DOCKERHUB_IMAGE_NAME: ${{ vars.DOCKERHUB_IMAGE_NAME }}
   DOCKER_BUILDKIT: 1
   RELEASE_VERSION: ${{ github.event.release.tag_name }}
-  # Nx remote cache — releases build off main, so they may write. Falls back to
-  # the read-only token if RW is missing, so a rotation gap degrades to reads.
-  NX_SELF_HOSTED_REMOTE_CACHE_SERVER: ${{ secrets.NX_CACHE_TOKEN_RO && vars.NX_CACHE_URL || '' }}
-  NX_SELF_HOSTED_REMOTE_CACHE_ACCESS_TOKEN: ${{ secrets.NX_CACHE_TOKEN_RW || secrets.NX_CACHE_TOKEN_RO }}
 
 permissions:
-  contents: write
-  id-token: write
-  packages: write
+  contents: read
 
 jobs:
   lint:
     runs-on: ubuntu-latest
     timeout-minutes: 30
+    env:
+      # Nx remote cache — releases build off main, so they may write. Falls back to
+      # the read-only token if RW is missing, so a rotation gap degrades to reads.
+      NX_SELF_HOSTED_REMOTE_CACHE_SERVER: ${{ secrets.NX_CACHE_TOKEN_RO && vars.NX_CACHE_URL || '' }}
+      NX_SELF_HOSTED_REMOTE_CACHE_ACCESS_TOKEN: ${{ secrets.NX_CACHE_TOKEN_RW || secrets.NX_CACHE_TOKEN_RO }}
     steps:
       - name: Checkout repository
-        uses: actions/checkout@v7
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 0
       - uses: ./.github/actions/setup
@@ -40,9 +39,12 @@ jobs:
   typecheck:
     runs-on: ubuntu-latest
     timeout-minutes: 30
+    env:
+      NX_SELF_HOSTED_REMOTE_CACHE_SERVER: ${{ secrets.NX_CACHE_TOKEN_RO && vars.NX_CACHE_URL || '' }}
+      NX_SELF_HOSTED_REMOTE_CACHE_ACCESS_TOKEN: ${{ secrets.NX_CACHE_TOKEN_RW || secrets.NX_CACHE_TOKEN_RO }}
     steps:
       - name: Checkout repository
-        uses: actions/checkout@v7
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 0
       - uses: ./.github/actions/setup
@@ -76,13 +78,15 @@ jobs:
             core-rest,
           ]
     env:
+      NX_SELF_HOSTED_REMOTE_CACHE_SERVER: ${{ secrets.NX_CACHE_TOKEN_RO && vars.NX_CACHE_URL || '' }}
+      NX_SELF_HOSTED_REMOTE_CACHE_ACCESS_TOKEN: ${{ secrets.NX_CACHE_TOKEN_RW || secrets.NX_CACHE_TOKEN_RO }}
       DATABASE_TYPE: postgres
       DATABASE_URL: postgres://attraccess:attraccess@127.0.0.1:5432/attraccess
       # Admin connection the tests create one database per test from.
       TEST_DATABASE_URL: postgres://attraccess:attraccess@127.0.0.1:5432/postgres
     steps:
       - name: Checkout repository
-        uses: actions/checkout@v7
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 0
       - uses: ./.github/actions/start-postgres
@@ -95,9 +99,12 @@ jobs:
   build:
     runs-on: ubuntu-latest
     timeout-minutes: 45
+    env:
+      NX_SELF_HOSTED_REMOTE_CACHE_SERVER: ${{ secrets.NX_CACHE_TOKEN_RO && vars.NX_CACHE_URL || '' }}
+      NX_SELF_HOSTED_REMOTE_CACHE_ACCESS_TOKEN: ${{ secrets.NX_CACHE_TOKEN_RW || secrets.NX_CACHE_TOKEN_RO }}
     steps:
       - name: Checkout repository
-        uses: actions/checkout@v7
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 0
       - uses: ./.github/actions/setup
@@ -119,13 +126,15 @@ jobs:
     permissions:
       contents: read
     env:
+      NX_SELF_HOSTED_REMOTE_CACHE_SERVER: ${{ secrets.NX_CACHE_TOKEN_RO && vars.NX_CACHE_URL || '' }}
+      NX_SELF_HOSTED_REMOTE_CACHE_ACCESS_TOKEN: ${{ secrets.NX_CACHE_TOKEN_RW || secrets.NX_CACHE_TOKEN_RO }}
       DATABASE_TYPE: postgres
       DATABASE_URL: postgres://attraccess:attraccess@127.0.0.1:5432/attraccess
       # Admin connection the tests create one database per test from.
       TEST_DATABASE_URL: postgres://attraccess:attraccess@127.0.0.1:5432/postgres
     steps:
       - name: Checkout repository
-        uses: actions/checkout@v7
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 0
       - uses: ./.github/actions/start-postgres
@@ -180,9 +189,12 @@ jobs:
       packages: write
     outputs:
       replaced: ${{ steps.publish.outputs.replaced }}
+    env:
+      NX_SELF_HOSTED_REMOTE_CACHE_SERVER: ${{ secrets.NX_CACHE_TOKEN_RO && vars.NX_CACHE_URL || '' }}
+      NX_SELF_HOSTED_REMOTE_CACHE_ACCESS_TOKEN: ${{ secrets.NX_CACHE_TOKEN_RW || secrets.NX_CACHE_TOKEN_RO }}
     steps:
       - name: Checkout repository
-        uses: actions/checkout@v7
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 0
       - uses: ./.github/actions/setup
@@ -240,10 +252,11 @@ jobs:
       DATABASE_TYPE: postgres
       DATABASE_URL: postgres://attraccess:attraccess@127.0.0.1:5432/attraccess
       TEST_DATABASE_URL: postgres://attraccess:attraccess@127.0.0.1:5432/postgres
+      NX_SELF_HOSTED_REMOTE_CACHE_SERVER: ${{ secrets.NX_CACHE_TOKEN_RO && vars.NX_CACHE_URL || '' }}
       NX_SELF_HOSTED_REMOTE_CACHE_ACCESS_TOKEN: ${{ secrets.NX_CACHE_TOKEN_RO }}
     steps:
       - name: Checkout repository
-        uses: actions/checkout@v7
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 0
           persist-credentials: false
@@ -259,7 +272,11 @@ jobs:
 
   build-companion:
     uses: ./.github/workflows/build-companion-binaries.yml
-    secrets: inherit
+    secrets:
+      NX_CACHE_TOKEN_RO: ${{ secrets.NX_CACHE_TOKEN_RO }}
+      NX_CACHE_TOKEN_RW: ${{ secrets.NX_CACHE_TOKEN_RW }}
+      WINDOWS_CERT_BASE64: ${{ secrets.WINDOWS_CERT_BASE64 }}
+      WINDOWS_CERT_PASSWORD: ${{ secrets.WINDOWS_CERT_PASSWORD }}
 
   attractap-lab-hil:
     # Real reader firmware against the NFC card emulator in the Attractap lab;
@@ -273,13 +290,19 @@ jobs:
       id-token: write
       actions: read
     uses: ./.github/workflows/attractap-lab-hil.yml
-    secrets: inherit
+    secrets:
+      TS_OAUTH_CLIENT_ID: ${{ secrets.TS_OAUTH_CLIENT_ID }}
+      TS_AUDIENCE: ${{ secrets.TS_AUDIENCE }}
+      LAB_SSH_PRIVATE_KEY: ${{ secrets.LAB_SSH_PRIVATE_KEY }}
+      LAB_SSH_KNOWN_HOSTS: ${{ secrets.LAB_SSH_KNOWN_HOSTS }}
     with:
       wait-minutes: 120
 
   build-attractap-firmware:
     uses: ./.github/workflows/attractap-firmware.yml
-    secrets: inherit
+    secrets:
+      NX_CACHE_TOKEN_RO: ${{ secrets.NX_CACHE_TOKEN_RO }}
+      NX_CACHE_TOKEN_RW: ${{ secrets.NX_CACHE_TOKEN_RW }}
 
   containerize:
     needs:
@@ -288,9 +311,13 @@ jobs:
     if: always() && !failure() && !cancelled() && needs.attractap-lab-hil.result != 'cancelled' && needs.check-npm-plugins.result == 'success'
     runs-on: ubuntu-latest
     timeout-minutes: 90
+    permissions:
+      # Updates the GitHub release with the image names.
+      contents: write
+      packages: write
     steps:
       - name: Checkout repository
-        uses: actions/checkout@v7
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
       - uses: ./.github/actions/download-attractap-firmware
 
@@ -302,16 +329,20 @@ jobs:
 
       - name: Compute Docker tags
         id: docker-tags
+        env:
+          PRERELEASE: ${{ github.event.release.prerelease }}
+          TARGET_COMMITISH: ${{ github.event.release.target_commitish }}
+          SHORT_SHA: ${{ steps.vars.outputs.SHORT_SHA }}
         run: |
-          TAGS="ghcr.io/${{ env.GHCR_IMAGE_NAME }}:${{ env.RELEASE_VERSION }}"
-          TAGS="${TAGS},${{ env.DOCKERHUB_IMAGE_NAME }}:${{ env.RELEASE_VERSION }}"
-          TAGS="${TAGS},ghcr.io/${{ env.GHCR_IMAGE_NAME }}:${{ env.RELEASE_VERSION }}-${{ steps.vars.outputs.SHORT_SHA }}"
-          TAGS="${TAGS},${{ env.DOCKERHUB_IMAGE_NAME }}:${{ env.RELEASE_VERSION }}-${{ steps.vars.outputs.SHORT_SHA }}"
+          TAGS="ghcr.io/$GHCR_IMAGE_NAME:$RELEASE_VERSION"
+          TAGS="${TAGS},$DOCKERHUB_IMAGE_NAME:$RELEASE_VERSION"
+          TAGS="${TAGS},ghcr.io/$GHCR_IMAGE_NAME:$RELEASE_VERSION-$SHORT_SHA"
+          TAGS="${TAGS},$DOCKERHUB_IMAGE_NAME:$RELEASE_VERSION-$SHORT_SHA"
           # nx release sets target_commitish to a commit SHA (not "main"), so
           # also accept the release's own commit — it was just pushed to main.
-          if [[ "${{ github.event.release.prerelease }}" == "false" && ("${{ github.event.release.target_commitish }}" == "main" || "${{ github.event.release.target_commitish }}" == "${{ github.sha }}") ]]; then
-            TAGS="${TAGS},ghcr.io/${{ env.GHCR_IMAGE_NAME }}:latest"
-            TAGS="${TAGS},${{ env.DOCKERHUB_IMAGE_NAME }}:latest"
+          if [[ "$PRERELEASE" == "false" && ("$TARGET_COMMITISH" == "main" || "$TARGET_COMMITISH" == "$GITHUB_SHA") ]]; then
+            TAGS="${TAGS},ghcr.io/$GHCR_IMAGE_NAME:latest"
+            TAGS="${TAGS},$DOCKERHUB_IMAGE_NAME:latest"
           fi
           echo "TAGS=${TAGS}" >> "$GITHUB_OUTPUT"
 
@@ -361,7 +392,7 @@ jobs:
     timeout-minutes: 90
     steps:
       - name: Checkout repository
-        uses: actions/checkout@v7
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
       - uses: ./.github/actions/download-attractap-firmware
 

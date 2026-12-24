@@ -94,6 +94,8 @@ export enum AttractapEventType {
   START_MASS_INTRODUCTION = 'START_MASS_INTRODUCTION',
   /** Reader → server (capabilities.sessionDuration): move the automatic end of the card holder's session later. */
   EXTEND_RESOURCE_USAGE_SESSION = 'EXTEND_RESOURCE_USAGE_SESSION',
+  /** Reader → server (capabilities.sessionEndFailure): ask the machine's managers for help ({ resourceId, usageId }). */
+  CONTACT_MACHINE_MANAGER = 'CONTACT_MACHINE_MANAGER',
   LOCK_DOOR = 'LOCK_DOOR',
   UNLOCK_DOOR = 'UNLOCK_DOOR',
   UNLATCH_DOOR = 'UNLATCH_DOOR',
@@ -366,6 +368,8 @@ export interface AuthenticatedWebSocket extends Omit<WebSocket, 'send'> {
     sessionDuration?: boolean;
     /** The reader can switch the project of a running session (capabilities.projectSwitch): only it is offered to. */
     projectSwitch?: boolean;
+    /** The reader has the screen for a session that could not be ended (capabilities.sessionEndFailure). */
+    sessionEndFailure?: boolean;
     /**
      * The reader shows the card holder's sessions on machines elsewhere and lists every session they may manage
      * (capabilities.sessionOverview, 2.21.0+). Other readers get neither.

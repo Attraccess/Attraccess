@@ -43,6 +43,13 @@ export interface DeleteAccountRequest {
   requestedAt: Date;
 }
 
+/** The first-time-setup account as it was before a claim, to put it back. */
+export type FirstTimeSetupAccountSnapshot = { id: number } & UserIdentity &
+  Pick<EmailChangeSnapshot, 'emailVerificationToken' | 'emailVerificationTokenExpiresAt'>;
+
+/** A just-registered account, as it was registered. */
+export type RegisteredAccount = Pick<UserRecord, 'id' | 'email'>;
+
 /** What an email change puts back when the confirmation mail cannot be sent. A pending password reset stays ended. */
 export interface EmailChangeSnapshot {
   email: string;
@@ -76,24 +83,43 @@ export interface UserStore {
    */
   lockAccountCreation(context: TransactionContext): Promise<void>;
 
+  /** Whether the installation has recorded that its first-time setup is done. Read after {@link lockAccountCreation}. */
+  isSetupCompleted(context: TransactionContext): Promise<boolean>;
+  /**
+   * Records that the first-time setup is done, for good. The writes that verify an email address
+   * ({@link insertUsers}, {@link updateUser}, {@link consumeEmailVerificationToken}) do this themselves, in their own
+   * transaction.
+   */
+  recordSetupCompleted(context?: TransactionContext): Promise<void>;
+
   /** Throws {@link UserIdentityTakenError} when the email or username is taken. */
   insertUser(user: NewUser, context?: TransactionContext): Promise<UserRecord>;
   /** Inserts the users in order; the result has the same order. Throws like {@link insertUser}. */
   insertUsers(users: NewUser[], context?: TransactionContext): Promise<UserRecord[]>;
-  /** Changes the given columns. A patch without a defined column changes nothing. */
+  /** Changes the given columns. A patch without a defined column changes nothing. See {@link recordSetupCompleted}. */
   updateUser(userId: number, patch: UserPatch, context?: TransactionContext): Promise<void>;
 
   /**
    * Renames the still-unverified first-time-setup account so a replacement can use its identity, in one
    * conditional statement that only succeeds while that account is the sole active one. False when it was not.
+   * Its pending email verification token is set aside too; {@link restoreFirstTimeSetupAccount} puts it back.
    * The caller holds {@link lockAccountCreation} in the same `context`: a claim that waited for a concurrent one
    * would otherwise judge "sole active account" on a snapshot from before that claim committed.
    */
   claimFirstTimeSetupAccount(userId: number, identity: UserIdentity, context?: TransactionContext): Promise<boolean>;
-  /** Removes a just-registered replacement and restores the first-time-setup account's identity, atomically. */
-  restoreFirstTimeSetupAccount(replacementUserId: number, original: { id: number } & UserIdentity): Promise<void>;
-  /** Removes a just-created user without the rules of account deletion (nothing refers to it yet). */
-  discardUser(userId: number, context?: TransactionContext): Promise<void>;
+  /**
+   * Removes a just-registered replacement and restores the first-time-setup account's identity, atomically. False,
+   * with nothing changed, when the replacement is in use by now: its email address is confirmed or another one.
+   */
+  restoreFirstTimeSetupAccount(
+    replacement: RegisteredAccount,
+    original: FirstTimeSetupAccountSnapshot,
+  ): Promise<boolean>;
+  /**
+   * Removes a just-created user without the rules of account deletion (nothing refers to it yet). False, with nothing
+   * changed, when the user is in use by now, like {@link restoreFirstTimeSetupAccount}.
+   */
+  discardUser(user: RegisteredAccount, context?: TransactionContext): Promise<boolean>;
   /** Removes invited users that have not verified their email, role assignments included. */
   discardUnacceptedInvitations(userIds: number[]): Promise<void>;
 

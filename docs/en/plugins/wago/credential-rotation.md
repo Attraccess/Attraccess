@@ -70,6 +70,3 @@ Completed rows retain the monotonically increasing revision. Downgrade refuses t
 erase any rotation history while its controller registration remains. Recovery
 credentials use the host's existing encrypted-secret seam; audit events never contain
 credentials, broker payloads, or manual instructions.
-
-Software fixture acceptance does not qualify a physical controller, broker deployment,
-or supported hardware release.

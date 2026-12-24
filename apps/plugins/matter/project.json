@@ -38,6 +38,8 @@
       "executor": "nx:run-commands",
       "cache": true,
       "inputs": [
+        "^production",
+        "generatedClients",
         "{projectRoot}/**/*",
         "{workspaceRoot}/tsconfig.base.json",
         "{workspaceRoot}/libs/plugins-backend-sdk/src/**/*",

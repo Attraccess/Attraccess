@@ -29,8 +29,12 @@ runs:
       shell: bash
 
     - name: Set balena.yml version
+      env:
+        VERSION: ${{ inputs.version }}
       run: |
-        sed -i "s/{{VERSION_TO_BE_REPLACED}}/${{ inputs.version }}/" balena.yml
+        # Escaped, so sed takes the version as text and not as part of its program.
+        replacement=$(printf '%s' "$VERSION" | sed 's/[\/&]/\\&/g')
+        sed -i "s/{{VERSION_TO_BE_REPLACED}}/$replacement/" balena.yml
         cat balena.yml
       shell: bash
 
@@ -45,14 +49,21 @@ runs:
       shell: bash
 
     - name: Balena login and push
+      env:
+        VERSION: ${{ inputs.version }}
+        BALENA_API_TOKEN: ${{ inputs.balena-token }}
+        BALENA_FLEET_NAME: ${{ inputs.balena-fleet }}
+        DRAFT: ${{ inputs.draft }}
+        RELEASE_NOTE: ${{ inputs.note }}
+        SHORT_SHA: ${{ steps.vars.outputs.SHORT_SHA }}
       run: |
         set -euo pipefail
-        balena/bin/balena login --token "${{ inputs.balena-token }}"
+        balena/bin/balena login --token "$BALENA_API_TOKEN"
         DRAFT_FLAG=""
-        if [ "${{ inputs.draft }}" = "true" ]; then DRAFT_FLAG="--draft"; fi
-        NOTE="${{ inputs.note }}"
-        if [ -z "$NOTE" ]; then NOTE="${{ inputs.version }} @ ${{ steps.vars.outputs.SHORT_SHA }}"; fi
+        if [ "$DRAFT" = "true" ]; then DRAFT_FLAG="--draft"; fi
+        NOTE="$RELEASE_NOTE"
+        if [ -z "$NOTE" ]; then NOTE="$VERSION @ $SHORT_SHA"; fi
         # --multi-dockerignore: each service uses the .dockerignore of its own build context. Without it the root
         # .dockerignore applies to every service, and its `docker` entry empties the backup service's ./docker/backup.
-        balena/bin/balena push "${{ inputs.balena-fleet }}" --multi-dockerignore $DRAFT_FLAG --note "$NOTE"
+        balena/bin/balena push "$BALENA_FLEET_NAME" --multi-dockerignore $DRAFT_FLAG --note "$NOTE"
       shell: bash

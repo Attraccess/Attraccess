@@ -1,6 +1,7 @@
 import {
   AutoIntroductionTarget,
   DocumentationType,
+  FailedSessionEndAction,
   ResourceType,
   SupervisionMode,
 } from '@attraccess/application-models';
@@ -149,6 +150,17 @@ export class UpdateResourceDto extends UpdateResourceDtoDocumentation {
   @ToBoolean()
   @IsOptional()
   askMaintenanceCheckOnSessionEnd?: boolean;
+
+  @ApiProperty({
+    description:
+      'What happens when the second try to end a session fails too because the device does not do its part: end it and start a maintenance, end it and file a maintenance request, or keep it running. Machines only. Without the maintenance license module sessions always keep running.',
+    required: false,
+    enum: FailedSessionEndAction,
+    enumName: 'FailedSessionEndAction',
+  })
+  @IsEnum(FailedSessionEndAction)
+  @IsOptional()
+  failedSessionEndAction?: FailedSessionEndAction;
 
   @ApiProperty({
     description:

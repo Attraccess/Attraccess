@@ -22,8 +22,14 @@ jobs:
     uses: ./.github/workflows/attractap-firmware.yml
     with:
       test: false
-    secrets: inherit
+    secrets:
+      NX_CACHE_TOKEN_RO: ${{ secrets.NX_CACHE_TOKEN_RO }}
+      NX_CACHE_TOKEN_RW: ${{ secrets.NX_CACHE_TOKEN_RW }}
 
   companion:
     uses: ./.github/workflows/build-companion-binaries.yml
-    secrets: inherit
+    secrets:
+      NX_CACHE_TOKEN_RO: ${{ secrets.NX_CACHE_TOKEN_RO }}
+      NX_CACHE_TOKEN_RW: ${{ secrets.NX_CACHE_TOKEN_RW }}
+      WINDOWS_CERT_BASE64: ${{ secrets.WINDOWS_CERT_BASE64 }}
+      WINDOWS_CERT_PASSWORD: ${{ secrets.WINDOWS_CERT_PASSWORD }}

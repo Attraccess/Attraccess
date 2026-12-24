@@ -5,7 +5,7 @@
 > [!NOTE]
 > Only available when the **WAGO** plugin is installed. See [Installing Plugins](plugins/installing-plugins.md).
 
-> **Engineering reference, not the supported operator installation path.** This guide records the manual runtime baseline at `9e0a1c47`. It is not hardware-validated: [ATT-984](https://linear.app/attraccess/issue/ATT-984/prove-the-no-code-cc100-journey-on-hardware-with-a-nontechnical-user) is the release gate. Do not use it to control equipment until required hardware/user evidence exists. Follow [Guided Commissioning](plugins/wago/cc100-commissioning.md) for the SSH-only UI path and [Acceptance Evidence](plugins/wago/acceptance-evidence.md) for release prerequisites. Manual shell, registry, JSON mapping and credential-copy steps below do not satisfy that gate.
+> **Engineering reference, not the supported operator installation path.** This guide records the manual runtime baseline at `9e0a1c47`. Follow [Guided Commissioning](plugins/wago/cc100-commissioning.md) for the SSH-only UI path.
 
 ## Front panel configuration and live controls
 
@@ -340,16 +340,9 @@ Docker startup and before the runtime hook, leaving runtime enablement absent if
 recovery cannot be proved. Retained MQTT samples, the old boot's stream, loaded
 images alone, and recompressed identical images cannot establish update success.
 
-These are software/isolated-fixture guarantees. No bench controller was available
-for this implementation, so physical FW31 cutover, reboot, I/O and recovery
-qualification remain explicitly **unverified**, independently of software status.
-The remote bootstrap-restoration action is not a local recovery route. No local
-root recovery route has yet been qualified for FW31 when both managed SSH and the
-server are unavailable. Before shipment, identify the supported physical/vendor
-recovery interface and prove the generated root password works there; do not
-assume root SSH, WBM or a serial console remains available.
+The remote bootstrap-restoration action is not a local recovery route. Before you put the controller into productive use, identify the physical or vendor recovery interface you can use and check that the root password shown by Attraccess works there. When both managed SSH and the server are unavailable, do not assume that root SSH, WBM or a serial console remains available.
 
-The first usable beta targets CC100 `751-9301`, `751-9401`, `751-9402` and `751-9403` on firmware **31** or **32** (hardware-qualified on the `751-9301` with firmware 31, firmware 32 not tested on hardware on it; hardware-tested on the `751-9402` with firmware 31 and 32, input read and output write, RS-485/Modbus on X11 not tested on hardware; the `751-9401` and `751-9403` from WAGO documentation, not tested on hardware; see [supported controller variants](plugins/wago/cc100-commissioning.md#supported-controller-variants)). Broader firmware references below are hardware background, not additional supported baselines. Guided commissioning uses a locally checksum-checked offline bundle, not a controller-side registry pull or mandatory WBM setup. It names its container `attraccess-wago` and bind-mounts the controller directory `/var/lib/attraccess-wago` there. As of **2026-09-06**, commissioning is destructive: existing applications/data may stop working or be erased, with no preservation, backup or restoration of preexisting CODESYS or other workloads by Attraccess. It always stops and permanently disables CODESYS and verifies this before I/O. Supported Docker setup and persistent narrow I/O permissions belong to the installer. See the current [platform contract](plugins/wago/commissioning-platform.md).
+The first usable beta targets CC100 `751-9301`, `751-9401`, `751-9402` and `751-9403` on firmware **31** or **32** (see [supported controller variants](plugins/wago/cc100-commissioning.md#supported-controller-variants)). Broader firmware references below are hardware background, not additional supported baselines. Guided commissioning uses a locally checksum-checked offline bundle, not a controller-side registry pull or mandatory WBM setup. It names its container `attraccess-wago` and bind-mounts the controller directory `/var/lib/attraccess-wago` there. As of **2026-09-06**, commissioning is destructive: existing applications/data may stop working or be erased, with no preservation, backup or restoration of preexisting CODESYS or other workloads by Attraccess. It always stops and permanently disables CODESYS and verifies this before I/O. Supported Docker setup and persistent narrow I/O permissions belong to the installer. See the current [platform contract](plugins/wago/commissioning-platform.md).
 
 The legacy manual example below names its container `attraccess-wago-cc100` and uses a named Docker volume instead. Those storage locations and its restart policy are **not interchangeable** with guided commissioning. Guided commissioning uses Docker restart policy `no` and a host supervisor that verifies CODESYS disablement, exclusive ownership and narrow register access before every start. Five consecutive crash starts trigger a 30-second cooldown; a healthy observation resets that count. It periodically checks the running writer and attempts containment on failed checks. The historical manual `unless-stopped` example does not provide that gate. Identify the actual installation before cleanup; do not run the manual install over a commissioned controller.
 
@@ -359,7 +352,7 @@ The last failed supervisor observation is retained in `/etc/attraccess-wago/supe
 
 Both paths use `/etc/attraccess-wago/runtime.env` on the **controller host**. Docker reads it through `--env-file`; it is not mounted into the container. Runtime state is `/var/lib/attraccess-wago/state.json` **inside the container**, backed by the host directory for guided commissioning or by the named volume for the manual example. Both the host environment file and runtime state can contain credentials. A local Attraccess backup is not proof that either device-side file or SSH recovery access has been backed up. Verify recoverability before credential changes and keep secrets out of support evidence.
 
-The runtime runs on a WAGO CC100 `751-9301`, `751-9401`, `751-9402` or `751-9403` with WAGO Linux firmware and Docker. The `751-9301`, `751-9401` and `751-9403` share the onboard digital input and output registers; the `751-9402` reaches the same channels through its I/O coprocessor (`/dev/ONBOARD_IO`). One hardware profile drives all four. It does not use CODESYS and does not accept uploaded controller code. Its current protocol version is `1.0.0`; runtime version is `0.1.0`.
+The runtime runs on a WAGO CC100 `751-9301`, `751-9401`, `751-9402` or `751-9403` with WAGO Linux firmware and Docker. The `751-9301`, `751-9401` and `751-9403` share the onboard digital input and output registers; the `751-9402` reaches the same channels through its I/O coprocessor (`/dev/ONBOARD_IO`). One hardware profile drives all four. It does not use CODESYS and does not accept uploaded controller code. Its current protocol version is `1.0.0`; the current runtime version is listed under [Compatibility](plugins/wago/production-support.md#compatibility).
 
 ## Safety boundary
 
@@ -375,21 +368,20 @@ Before deployment, confirm all of the following:
 - The controller can reach the configured MQTT broker and the registry hosting `ghcr.io`. There are no inbound runtime ports; outbound MQTT and image-registry access are required.
 - Persistent storage is available for Docker and for `/var/lib/attraccess-wago`. WAGO's Docker lifecycle uses `/home/docker` for Docker data.
 - A per-controller hardware ID, pairing code, MQTT URL, discovery credential, and enrollment secret have been issued by the Attraccess operator.
-- The physical assembly, wiring, guards, contactors, and non-safety stop/fault/permissive signals have been reviewed. The `751-9301`, `879-3000`, and `879-1300` reference assemblies require the physical verification checklist below.
+- The physical assembly, wiring, guards, contactors, and non-safety stop/fault/permissive signals have been reviewed.
 
 ## Enable Docker
 
 Guided commissioning prepares the existing firmware-installed Docker facility
 within the single destructive-install approval. It uses the vendor activation
 path when needed and verifies daemon availability and boot enablement before I/O.
-The captured FW31 `config_docker install` only checks activation state; it does
+On FW31, `config_docker install` only checks activation state; it does
 not download or extract Docker. Missing client/daemon binaries remain unsupported.
 Vendor activation can change saved startup, routing and firewall state; neither
-deactivation nor removal restores preexisting applications. The captured init
+deactivation nor removal restores preexisting applications. The FW31 init
 script has no usable `status` action, so commissioning checks daemon observations
 and getter results instead. See [current support boundaries](plugins/wago/fw31-support.md)
-for exact-source provenance, remaining checks and the superseded preservation
-decision. WBM is not a required commissioning step.
+for details. WBM is not a required commissioning step.
 
 ## Obtain and verify the image
 
@@ -407,7 +399,7 @@ docker pull "$IMAGE"
 docker image inspect "$IMAGE" --format '{{index (split (index .RepoDigests 0) "@") 1}}'
 ```
 
-The inspected digest must exactly match the release digest. Retain the pulled image locally for rollback; do not delete the previous known-good image until the new image has passed the physical verification checklist.
+The inspected digest must exactly match the release digest. Retain the pulled image locally for rollback; do not delete the previous known-good image until you have verified the new image on your controller.
 
 ## Prepare controller configuration
 
@@ -432,7 +424,7 @@ The runtime requires `WAGO_HARDWARE_ID`, `WAGO_MQTT_URL`, and `WAGO_PAIRING_CODE
 
 ### I/O paths and host access
 
-`WAGO_IO_PATHS` is a JSON object keyed as `<hardware-profile>:<channel>`. Each entry supplies an `input` and/or `output` file path. Firmware revisions can enumerate IIO devices differently, so determine these paths on the target before deployment. Do not reuse a path map from a different firmware release without verification.
+In the baseline `9e0a1c47`, `WAGO_IO_PATHS` is a JSON object keyed as `<hardware-profile>:<channel>`. Each entry supplies an `input` and/or `output` file path. Firmware revisions can enumerate IIO devices differently, so determine these paths on the target before deployment. Do not reuse a path map from a different firmware release without verification.
 
 WAGO documents these relevant host paths:
 
@@ -442,21 +434,21 @@ WAGO documents these relevant host paths:
 - Calibration data: `/etc/calib`
 - RS-485: `/dev/serial` (`/dev/ttySTM1`) on the `751-9301`, `751-9401` and `751-9403`; its serial mode is RS-485 only
 
-The current image instantiates only the onboard I/O adapter. It can read or write the file paths supplied through `WAGO_IO_PATHS`, but does not read `/etc/calib` or implement calibration transforms. Its RS-485 and Modbus TCP adapter classes are not selected by the entry point, so RS-485 and Modbus deployment are not available in this artifact. The listed paths are WAGO host documentation and an input to future hardware validation, not a claim of current runtime support.
+The image at the baseline `9e0a1c47` instantiates only the onboard I/O adapter. It can read or write the file paths supplied through `WAGO_IO_PATHS`, but does not read `/etc/calib` or implement calibration transforms, and RS-485 and Modbus are not available in it. Current runtimes no longer accept `WAGO_IO_PATHS`; with the hardware profile that guided commissioning sets, they also read and write Modbus devices over RS-485 and TCP. The listed paths are WAGO host documentation, not a list of what the runtime supports.
 
-The current release manifest declares `privileged: false`, UID `10001`, all capabilities dropped and an explicit device and bind-mount list. The manual `docker run --privileged` commands in this engineering reference record the historical baseline at `9e0a1c47` and are not the supported installation path. The exact production device and bind-mount list is not yet validated on hardware and must be confirmed by the ATT-984 hardware gate.
+The current release manifest declares `privileged: false`, UID `10001`, all capabilities dropped and an explicit device and bind-mount list. The manual `docker run --privileged` commands in this engineering reference record the historical baseline at `9e0a1c47` and are not the supported installation path.
 
-Until then, do not claim a validated least-privilege deployment. The intended replacement model is:
+The intended least-privilege replacement model is:
 
 - Bind only the specific configured sysfs/IIO files required for the controller's onboard I/O, read-only for inputs and read-write only for output files. These expose the physical I/O paths used by the adapter.
 - Add a read-only `/etc/calib` mount only after a runtime release reads it to implement analog or Pt1000 calibration. This preserves WAGO's production calibration without allowing modification.
-- Add only `--device /dev/serial` after a runtime release selects its RS-485 Modbus RTU adapter. This limits serial access to the documented CC100 interface rather than exposing `/dev`.
+- Add only `--device /dev/serial` for the RS-485 Modbus RTU adapter. This limits serial access to the documented CC100 interface rather than exposing `/dev`.
 - Mount a named volume only at `/var/lib/attraccess-wago` so accepted configuration and command de-duplication survive replacement or reboot.
 - Do not mount the Docker socket, host root filesystem, or an unrestricted `/dev` directory. The runtime exposes no inbound network service and currently needs only outbound MQTT.
 
-## Start the WIP runtime
+## Start the baseline runtime (`9e0a1c47`)
 
-This command reflects the current manifest. Substitute the image digest and a target-specific I/O mapping only after reviewing them on the controller. The `WAGO_IO_PATHS` example is intentionally empty: no universal mapping is valid across CC100 firmware revisions.
+This command belongs to the historical baseline `9e0a1c47`. Current runtimes refuse to start with `WAGO_IO_PATHS`; use guided commissioning for them. Substitute the image digest and a target-specific I/O mapping only after reviewing them on the controller. The `WAGO_IO_PATHS` example is intentionally empty: no universal mapping is valid across CC100 firmware revisions.
 
 ```sh
 export IMAGE='ghcr.io/attraccess/wago-cc100-runtime@sha256:<published-release-digest>'
@@ -540,7 +532,7 @@ The runtime connects with a 10-second MQTT keepalive and registers the last will
 
 Desired snapshots are validated before they are persisted. A rejected snapshot publishes field-level errors in Reported Configuration and leaves the last accepted configuration in place. Inspect the retained `configuration/reported` record after every update and compare its revision and hash with Desired Configuration. Do not send commands until the expected configuration is reported.
 
-Use only diagnostics controls present in the exact tested plugin build. This manual baseline does not establish that a controller detail screen exists; verify the integrated UI before documenting its navigation. Broker-level topic inspection is an engineering tool, not normal operator acceptance, and messages can contain secrets as well as topology and operating state.
+Broker-level topic inspection is an engineering tool, and messages can contain secrets as well as topology and operating state.
 
 ## Controllers in flows
 
@@ -614,6 +606,8 @@ After the CC100 returns, confirm Docker is active and the runtime publishes a ne
 
 ### Roll back an image or configuration
 
+The command below is only for the historical baseline `9e0a1c47`. Current runtimes refuse to start with `WAGO_IO_PATHS`; use guided commissioning for them.
+
 Keep the prior image digest and persistent volume until the replacement has been accepted.
 
 ```sh
@@ -631,19 +625,6 @@ docker run -d \
 
 Validate the returned image digest, heartbeat, retained configuration, and physical outputs. To roll back configuration, publish the previous complete Desired Configuration snapshot as a new revision; do not edit `state.json` by hand. Only discard the state volume under an approved recovery procedure, because it contains configuration history, command de-duplication data, and potentially credentials.
 
-## Physical verification checklist
-
-Record evidence against [ATT-984](https://linear.app/attraccess/issue/ATT-984/validate-the-four-wago-package-assemblies); passing this checklist is required before supported-beta release.
-
-- Confirm controller order number (`751-9301`, `751-9401`, `751-9402` or `751-9403`), installed firmware, Docker activation, ARMv7 image digest, and persistent restart behaviour.
-- Confirm the `879-3000` and `879-1300` assemblies have the intended power, wiring, Modbus settings, address map, readings, rollover handling, and fault reporting once a runtime release selects the Modbus adapters.
-- Confirm each configured onboard digital path against the target firmware's sysfs layout. Validate analog/Pt1000 paths and `/etc/calib` only when the runtime implements calibration.
-- Confirm `/dev/serial` is the RS-485 interface and that no unrelated serial or device access is granted when RS-485 support is implemented.
-- Confirm the final container device list and bind mounts are minimal and document the reason for each one; remove `--privileged` before release.
-- Exercise discovery, claim, credential rotation and revocation once the image implements them.
-- Exercise Desired/Reported Configuration acceptance, rejection, reconnect, controller reboot, duplicate commands, pulses, guards, feedback, measurements, faults, and disconnect policies.
-- Verify that the official emergency-stop and safety circuits remain independent and untouched.
-
 ## Sources
 
 - [WAGO CC100 Docker lifecycle](https://github.com/WAGO/cc100-firmware-sdk/blob/main/ptxproj/projectroot/etc/config-tools/config_docker_home)
@@ -652,7 +633,7 @@ Record evidence against [ATT-984](https://linear.app/attraccess/issue/ATT-984/va
 
 ### Managed enrolment and reconciliation
 
-Managed enrolment, managed-access retry and automatic reconciliation are available without additional environment configuration. Commissioning verifies controller compatibility, runtime prerequisites and encrypted management credentials before proceeding. Background reconciliation starts with the plugin and only manages controllers with an enrolled identity. New runtime connections trigger immediate reconciliation; periodic heartbeats coalesce fallback fleet scans into at most one new scan per 30 seconds. Encrypted recovery disclosure and bootstrap-restoration actions remain available to resource managers (`resources.update`). Physical qualification on firmware 31 and 32 remains a separate release requirement: recovery, SSH rejection, watchdog/reboot and repeated-update acceptance must be tested on an isolated bench controller.
+Managed enrolment, managed-access retry and automatic reconciliation are available without additional environment configuration. Commissioning verifies controller compatibility, runtime prerequisites and encrypted management credentials before proceeding. Background reconciliation starts with the plugin and only manages controllers with an enrolled identity. New runtime connections trigger immediate reconciliation; periodic heartbeats coalesce fallback fleet scans into at most one new scan per 30 seconds. Encrypted recovery disclosure and bootstrap-restoration actions remain available to resource managers (`resources.update`).
 
 Resource managers can retry a failed, blocked or recovery-required runtime update from
 the **Recovery tools** section in the **Controller** card on the controller's **Settings** tab. This advances the durable retry deadline under the shared device

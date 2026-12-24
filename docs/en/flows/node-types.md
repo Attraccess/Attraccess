@@ -26,7 +26,7 @@ Starts when a session begins. The person waits until the flow is done. If it fai
 
 ### Usage stopped
 
-Starts when a session ends, for example to switch off the power or to add a billing item. If it fails, the session does not end. It does **not** start when somebody [takes the session over](#resource-usage-takeover).
+Starts when a session ends, for example to switch off the power or to add a billing item. If it fails, the session does not end; if a device is the cause, there is a [way out](resources/usage-tracking.md#if-a-session-cannot-be-ended). It does **not** start when somebody [takes the session over](#resource-usage-takeover).
 
 **Data:** the session with `endTime` and `endNotes`, `formSubmissions`, `activeSessions`. After a [project split](#resource-usage-project-switched-split), `startTime` is the start of the last part and `sessionStartTime` the start of the whole session.
 

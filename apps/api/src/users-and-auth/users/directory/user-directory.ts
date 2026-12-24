@@ -242,6 +242,8 @@ export class UserDirectory {
           },
           scope,
         );
+        // Also covers an account that was verified outside the application, for example by a script.
+        if (targetUser.isEmailVerified) await this.store.recordSetupCompleted(scope);
 
         const changed = await this.accounts.findOne({ id: targetUserId }, undefined, scope);
         if (!changed) {

@@ -5,6 +5,8 @@ import { Injectable, Logger, Inject } from '@nestjs/common';
 import { AUDIT_RECORDER, AuditRecorder } from '../../audit/recorder/audit-event';
 
 import { EmailService } from '../../email/email.service';
+import { RbacService } from '../../users-and-auth/rbac/rbac.service';
+import { ResourceIntroducersService } from '../introducers/resourceIntroducers.service';
 
 import { ResourceGroupsService } from '../groups/resourceGroups.service';
 import type { ResourcePersistenceContext } from '../resource-persistence-context';
@@ -44,6 +46,10 @@ export const EMPTY_EVALUATION: RetrainingEvaluation = {
   reason: null,
 };
 
+/** A path that refuses access by itself: its training is overdue under a rule that blocks. */
+const isBlocking = (evaluation: RetrainingEvaluation): boolean =>
+  evaluation.applies && evaluation.isDue && evaluation.blocksAccess;
+
 @Injectable()
 export class ResourceRetrainingService {
   constructor(
@@ -54,6 +60,8 @@ export class ResourceRetrainingService {
     protected readonly resourceGroupsService: ResourceGroupsService,
     protected readonly emailService: EmailService,
     @Inject(AUDIT_RECORDER) protected readonly audit: AuditRecorder,
+    protected readonly resourceIntroducersService: ResourceIntroducersService,
+    protected readonly rbacService: RbacService,
   ) {}
 
   protected readonly logger = new Logger(ResourceRetrainingService.name);
@@ -101,8 +109,8 @@ export class ResourceRetrainingService {
     resourceId: number,
     userId: number,
     context?: ResourcePersistenceContext,
+    now: Date = new Date(),
   ): Promise<ResourceRetrainingStatus> {
-    const now = new Date();
     const evaluations: RetrainingEvaluation[] = [];
 
     const resourceEval = await this.evaluateResourceIntroduction(resourceId, userId, now, context);
@@ -142,7 +150,7 @@ export class ResourceRetrainingService {
     context?: ResourcePersistenceContext,
   ): Promise<boolean> {
     const evaluation = await this.evaluateResourceIntroduction(resourceId, userId, new Date(), context);
-    return Boolean(evaluation && evaluation.applies && evaluation.isDue && evaluation.blocksAccess);
+    return evaluation !== null && isBlocking(evaluation);
   }
 
   public async isGroupIntroductionBlocked(
@@ -151,7 +159,7 @@ export class ResourceRetrainingService {
     context?: ResourcePersistenceContext,
   ): Promise<boolean> {
     const evaluation = await this.evaluateGroupIntroduction(groupId, userId, new Date(), context);
-    return Boolean(evaluation && evaluation.applies && evaluation.isDue && evaluation.blocksAccess);
+    return evaluation !== null && isBlocking(evaluation);
   }
 
   public async getIntroductionRetrainingStatus(introductionId: number): Promise<RetrainingEvaluation | null> {
@@ -215,9 +223,6 @@ export class ResourceRetrainingService {
       return { ...EMPTY_EVALUATION };
     }
 
-    const hasOpenPath = evaluations.some(
-      (evaluation) => !(evaluation.applies && evaluation.isDue && evaluation.blocksAccess),
-    );
     const hasFreshApplicable = applicable.some((evaluation) => !evaluation.isDue);
     const isDue = !hasFreshApplicable;
 
@@ -228,10 +233,26 @@ export class ResourceRetrainingService {
     return {
       applies: true,
       isDue,
-      blocksAccess: !hasOpenPath || (isDue && applicable.some((evaluation) => evaluation.blocksAccess)),
+      // One open path is enough to get in; a path without a retraining rule is open too.
+      blocksAccess: evaluations.every(isBlocking),
       dueAt: soonest?.dueAt ?? null,
       reason: soonest?.reason ?? null,
     };
+  }
+
+  /**
+   * Whether the resource really refuses this user: every introduction path blocks and no role lets them in. The role
+   * checks repeat those of `UsageAccessRules.canControl`, whose module imports this one.
+   */
+  protected async isResourceStartRefused(resourceId: number, userId: number, now: Date): Promise<boolean> {
+    const status = await this.getResourceRetrainingStatus(resourceId, userId, undefined, now);
+    if (!status.blocksAccess) {
+      return false;
+    }
+    if ((await this.rbacService.getEffectivePermissions(userId)).has('resources.update')) {
+      return false;
+    }
+    return !(await this.resourceIntroducersService.canMaintain(resourceId, userId, true));
   }
 
   protected async getIntroductionPolicyTarget(
@@ -343,10 +364,15 @@ export class ResourceRetrainingService {
       return;
     }
     if (introduction.receiver?.email) {
+      const blocksAccess =
+        evaluation.blocksAccess &&
+        // Group e-mails only know their own introduction.
+        (!introduction.resourceId ||
+          (await this.isResourceStartRefused(introduction.resourceId, introduction.receiverUserId, now)));
       await this.emailService.sendUserRetrainingEmail(
         introduction.receiver as unknown as Parameters<EmailService['sendUserRetrainingEmail']>[0],
         { id: policyTarget.id, name: policyTarget.name, isGroup: policyTarget.isGroup },
-        { reason: evaluation.reason, blocksAccess: evaluation.blocksAccess },
+        { reason: evaluation.reason, blocksAccess },
       );
     }
     // A failed delivery must remain eligible for the next scheduled retry.

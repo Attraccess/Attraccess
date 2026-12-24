@@ -397,4 +397,26 @@ describe('SSO audit policy', () => {
       ).toBeNull();
     }
   });
+
+  it('accepts a provider deletion with or without the role summary, and refuses anything else in it', () => {
+    const deleted = (details: Record<string, string>) =>
+      projectSsoAuditEvent({
+        action: 'sso.provider.deleted',
+        operationId: randomUUID(),
+        actorId: 1,
+        authenticationMethod: 'session',
+        subject: { type: 'sso.provider', id: 1 },
+        details: { before: provider, after: 'null', ...details },
+      });
+    const roles = (value: object) => ({ roles: JSON.stringify(value) });
+    const summary = { handling: 'delete', affectedUsers: 2, administratorKept: true };
+
+    // events recorded before the summary existed
+    expect(deleted({})).not.toBeNull();
+    expect(deleted(roles(summary))).not.toBeNull();
+    expect(deleted(roles({ ...summary, handling: null, administratorKept: false }))).not.toBeNull();
+    expect(deleted(roles({ ...summary, handling: 'other' }))).toBeNull();
+    expect(deleted(roles({ ...summary, affectedUsers: -1 }))).toBeNull();
+    expect(deleted(roles({ ...summary, username: 'someone' }))).toBeNull();
+  });
 });
