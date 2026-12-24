@@ -26,17 +26,16 @@ import { trustsProxy } from './device-enrollment/client-address';
 import { cookieSigningSecret, loadMainSecret } from './main-secret/main-secret';
 import { serverSettings } from './settings/server-settings';
 import { HttpsOptions } from '@nestjs/common/interfaces/external/https-options.interface';
-import { existsSync } from 'fs';
-import { readFile, writeFile } from 'fs/promises';
+import { Server as HttpsServer } from 'https';
 import type { Request } from 'express';
 import type { CorsOptions } from '@nestjs/common/interfaces/external/cors-options.interface';
 import { ApprovedOriginsService } from './common/security/approved-origins.service';
-import { createCA, createCert } from 'mkcert';
 import { McpToolRegistry } from './mcp/mcp-tool-registry';
 import type { OpenApiDocument } from './mcp/openapi-tools';
 import { MCP_UNPREFIXED_ROUTES } from './mcp/mcp-routes';
-import { join } from 'path';
 import { rejectEmptyAuthorityTargets } from './app/empty-authority-target';
+import { type ConfiguredTls, loadConfiguredTls, warnIfHostNotCovered } from './tls/configured-tls';
+import { loadSelfSignedTls } from './tls/self-signed-tls';
 
 /** SAML state may carry authentication context. HTTPS is required even when
  * the configured application URL is missing, HTTP, or later changed. Express
@@ -138,58 +137,29 @@ export function configureBootstrapHttp(app: NestExpressApplication) {
   });
 }
 
-export async function loadBootstrapTls(
+/** The certificate to serve https with, or undefined for http. Runs once the Application URL is known. */
+async function resolveHttpsOptions(
+  configuredTls: ConfiguredTls | undefined,
   appConfig: AppConfigType,
   storageConfig: StorageConfigType,
-  backendUrlFromDb: string | undefined,
+  applicationUrl: string | undefined,
   bootstrapLogger: Logger,
-) {
-  let httpsOptions: undefined | HttpsOptions = undefined;
-
-  let sslCertFile: string | undefined;
-  let sslKeyFile: string | undefined;
-
-  if (appConfig.SSL_GENERATE_SELF_SIGNED_CERTIFICATES) {
-    const storageDir = storageConfig.root;
-    // Before the first-time setup there is no address yet: the certificate is then for this machine only.
-    const domain = backendUrlFromDb ? new URL(backendUrlFromDb).hostname : 'localhost';
-
-    if (!existsSync(`${domain}.pem`) || !existsSync(`${domain}.key`)) {
-      bootstrapLogger.log('Generating self-signed certificates...');
-      await generateSelfSignedCertificates(storageDir, domain);
-    }
-
-    sslCertFile = join(storageDir, `${domain}.pem`);
-    sslKeyFile = join(storageDir, `${domain}.key`);
+): Promise<HttpsOptions | undefined> {
+  if (configuredTls) {
+    warnIfHostNotCovered(configuredTls, applicationUrl, bootstrapLogger);
+    return { cert: configuredTls.cert, key: configuredTls.key };
   }
-
-  if (sslCertFile && sslKeyFile) {
-    httpsOptions = {
-      cert: await readFile(sslCertFile),
-      key: await readFile(sslKeyFile),
-    };
-  }
-
-  return httpsOptions;
+  if (!appConfig.SSL_GENERATE_SELF_SIGNED_CERTIFICATES) return undefined;
+  return loadSelfSignedTls(storageConfig.root, applicationUrl, bootstrapLogger);
 }
 
-async function generateSelfSignedCertificates(storageDir: string, domain: string) {
-  const ca = await createCA({
-    organization: 'Attraccess',
-    countryCode: 'DE',
-    state: 'Hamburg',
-    locality: 'Hamburg',
-    validity: 365,
-  });
-
-  const cert = await createCert({
-    ca: { key: ca.key, cert: ca.cert },
-    domains: ['127.0.0.1', 'localhost', domain],
-    validity: 365,
-  });
-
-  await writeFile(join(storageDir, `${domain}.pem`), cert.cert, { mode: 0o644 });
-  await writeFile(join(storageDir, `${domain}.key`), cert.key, { mode: 0o644 });
+/** After a failure that no plugin caused: the next start must not disable the plugins of this one. */
+function releaseBootGuard(bootstrapLogger: Logger): void {
+  try {
+    PluginService.clearBootGuard();
+  } catch (error) {
+    bootstrapLogger.error('Failed to clear the plugin boot guard', error);
+  }
 }
 
 // Minimal module used to read AppConfig (and load the .env file) WITHOUT importing
@@ -268,6 +238,9 @@ export async function bootstrap() {
   if (!earlyConfig.PLUGIN_DIR) {
     bootstrapLogger.warn('PLUGIN_DIR is not set — plugin backends will not be loaded.');
   }
+  // A certificate that cannot be used stops the start here, before the plugins, the database or the boot guard are touched.
+  const configuredTls = await loadConfiguredTls(earlyConfig, bootstrapLogger);
+
   bootstrapLogger.log('Configuring PluginSystem...');
   PluginService.configure({
     PLUGIN_DIR: earlyConfig.PLUGIN_DIR,
@@ -348,7 +321,19 @@ export async function bootstrap() {
   // must not receive repositories from the closed configuration DataSource.
   PluginModule.resetHostReferences();
 
-  const httpsOptions = await loadBootstrapTls(appConfig, storageConfig, backendUrlFromDb, bootstrapLogger);
+  let httpsOptions: HttpsOptions | undefined;
+  try {
+    httpsOptions = await resolveHttpsOptions(
+      configuredTls,
+      appConfig,
+      storageConfig,
+      backendUrlFromDb,
+      bootstrapLogger,
+    );
+  } catch (error) {
+    if (shouldGuardPluginLifecycle) releaseBootGuard(bootstrapLogger);
+    throw error;
+  }
 
   const app = await NestFactory.create<NestExpressApplication>(withLoggingLifecycle(AppModule), {
     logger: routingLogger,
@@ -419,7 +404,8 @@ export async function bootstrap() {
 export async function startListening(app: NestExpressApplication, port: number, globalPrefix: string, nodeEnv: string) {
   const applicationLogger = new Logger('Application');
   await app.listen(port, '0.0.0.0');
-  applicationLogger.log(`🚀 Application listening on port ${port} in ${nodeEnv} mode`);
+  const scheme = app.getHttpServer() instanceof HttpsServer ? 'https' : 'http';
+  applicationLogger.log(`🚀 Application listening on port ${port} (${scheme}) in ${nodeEnv} mode`);
   const swaggerPath = globalPrefix ? `/${globalPrefix}` : '/api';
-  applicationLogger.log(`Swagger UI available at http://localhost:${port}${swaggerPath}`);
+  applicationLogger.log(`Swagger UI available at ${scheme}://localhost:${port}${swaggerPath}`);
 }

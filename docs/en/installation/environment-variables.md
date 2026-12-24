@@ -126,9 +126,6 @@ Attraccess can check new passwords against [known data leaks](settings/security.
 
 `DISABLE_PLUGINS` and `RESTART_BY_EXIT` take `true` or `false`. With any other word, Attraccess does not start and names the variable in its log.
 
-> [!WARNING]
-> For `SSL_GENERATE_SELF_SIGNED_CERTIFICATES`, **every** value means "on", even `false`. To switch it off, remove the line.
-
 ## License Server and Telemetry
 
 | Variable                 | Default                          | Description                                                                          |
@@ -141,8 +138,9 @@ Attraccess can check new passwords against [known data leaks](settings/security.
 
 | Variable                                | Default | Description                                                                                                                             |
 | --------------------------------------- | ------- | --------------------------------------------------------------------------------------------------------------------------------------- |
-| `SSL_GENERATE_SELF_SIGNED_CERTIFICATES` | off     | Any value: Attraccess uses a certificate it made itself. [Only for tests](installation/ssl-setup.md#option-2-self-signed-certificates). |
-| `SSL_KEY_FILE`, `SSL_CERT_FILE`         | –       | Have no effect. Use a [reverse proxy](installation/ssl-setup.md) for your own certificate.                                              |
+| `SSL_GENERATE_SELF_SIGNED_CERTIFICATES` | `false` | `true`: Attraccess uses a certificate it made itself. [Only for tests](installation/ssl-setup.md#option-2-self-signed-certificates).    |
+| `SSL_KEY_FILE`                          | –       | Key of [your own certificate](installation/ssl-setup.md#option-3-your-own-certificate), without a password. Not behind a reverse proxy. |
+| `SSL_CERT_FILE`                         | –       | Your own certificate, then the intermediate ones. Always set both files; the port then answers only `https`.                            |
 
 ## Matter sidecar
 

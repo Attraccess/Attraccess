@@ -60,7 +60,10 @@ def images(ota, tmp_path):
     }
     if ota["secure"]:
         kinds["wrong-signature"] = ota_images.foreign_sign(ota["image"], tmp_path / "foreign-signed.bin")
-    return kinds
+    yield kinds
+    # Also after a failure: a reader that the reset power-cycles to recover it must not be offered the image
+    # again, or it boots straight back into the update and never becomes idle.
+    ota_images.offer(ota["directory"])
 
 
 def start_update(target, reader, ota, image, version=None):
@@ -155,6 +158,8 @@ def test_update_to_the_new_version(target, reader, ota, images, api, admin, scre
             except (ReaderCommandError, TimeoutError) as error:
                 if re.search(rb"Firmware update complete", console.data[mark:]):
                     break  # the reader restarted under the command
+                if console.lost:  # says nothing about the screen: the lab or the reader dropped the port
+                    pytest.fail(f"the serial connection dropped during the flash write: {console.lost}")
                 pytest.fail(f"the screen stopped answering during the flash write: {error}")
             latency = time.monotonic() - asked
             if screen == UPDATE_SCREEN:  # a reply from the restarted reader (another screen) is no measure

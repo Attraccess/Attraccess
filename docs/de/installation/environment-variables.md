@@ -126,9 +126,6 @@ Attraccess kann neue Passwörter mit [bekannten Datenlecks](settings/security.md
 
 `DISABLE_PLUGINS` und `RESTART_BY_EXIT` nehmen `true` oder `false` an. Bei jedem anderen Wort startet Attraccess nicht und nennt die Variable im Log.
 
-> [!WARNING]
-> Bei `SSL_GENERATE_SELF_SIGNED_CERTIFICATES` bedeutet **jeder** Wert „an“, auch `false`. Zum Ausschalten entfernen Sie die Zeile.
-
 ## Lizenzserver und Telemetrie
 
 | Variable                 | Standard                         | Beschreibung                                                                 |
@@ -139,10 +136,11 @@ Attraccess kann neue Passwörter mit [bekannten Datenlecks](settings/security.md
 
 ## SSL / TLS
 
-| Variable                                | Standard | Beschreibung                                                                                                                                     |
-| --------------------------------------- | -------- | ------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `SSL_GENERATE_SELF_SIGNED_CERTIFICATES` | aus      | Jeder Wert: Attraccess nutzt ein selbst erstelltes Zertifikat. [Nur für Tests](installation/ssl-setup.md#option-2-selbst-signierte-zertifikate). |
-| `SSL_KEY_FILE`, `SSL_CERT_FILE`         | –        | Haben keine Wirkung. Verwenden Sie für Ihr eigenes Zertifikat einen [Reverse Proxy](installation/ssl-setup.md).                                  |
+| Variable                                | Standard | Beschreibung                                                                                                                                       |
+| --------------------------------------- | -------- | -------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `SSL_GENERATE_SELF_SIGNED_CERTIFICATES` | `false`  | `true`: Attraccess nutzt ein selbst erstelltes Zertifikat. [Nur für Tests](installation/ssl-setup.md#option-2-selbst-signierte-zertifikate).       |
+| `SSL_KEY_FILE`                          | –        | Schlüssel [Ihres eigenen Zertifikats](installation/ssl-setup.md#option-3-ihr-eigenes-zertifikat), ohne Passwort. Nicht hinter einem Reverse Proxy. |
+| `SSL_CERT_FILE`                         | –        | Ihr eigenes Zertifikat, danach die Zwischenzertifikate. Setzen Sie immer beide Dateien; der Port antwortet dann nur noch mit `https`.              |
 
 ## Matter-Sidecar
 
