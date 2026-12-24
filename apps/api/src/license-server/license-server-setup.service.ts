@@ -40,9 +40,12 @@ export class LicenseServerSetupService {
   }
 
   private async publicStatus(): Promise<LicenseServerSetupStatusDto> {
-    const { enabled, instanceId, connection } = await this.sync.getStatus();
+    const { enabled, instanceId, connection, lastErrorCode } = await this.sync.getStatus();
+    // Every retry of a failed registration is stored as "registering" until it times out: still unreachable for the
+    // person who waits. A server that answered `unauthorized` is reachable, and the instance registers again.
+    const isFailedRetry = connection === 'registering' && lastErrorCode !== null && lastErrorCode !== 'unauthorized';
     // An instance that registered before the server was switched off keeps its ID, but no license can arrive for it.
-    return { enabled, instanceId: enabled ? instanceId : null, connection };
+    return { enabled, instanceId: enabled ? instanceId : null, connection: isFailedRetry ? 'unreachable' : connection };
   }
 
   private async assertSetupAvailable(): Promise<void> {

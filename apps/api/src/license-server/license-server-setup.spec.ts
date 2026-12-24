@@ -66,6 +66,16 @@ describe('the license server during the first-time setup, over HTTP', () => {
     expect((await get().expect(200)).body).toEqual({ enabled: false, instanceId: null, connection: 'disabled' });
   });
 
+  it.each([
+    ['a retry after a failed registration', 'unreachable', 'unreachable'],
+    ['a retry after a timeout', 'timeout', 'unreachable'],
+    ['the first registration', null, 'registering'],
+    ['a registration the server asked for', 'unauthorized', 'registering'],
+  ] as const)('reports %s (last error: %s) as %s', async (_case, lastErrorCode, connection) => {
+    sync.getStatus.mockResolvedValue({ ...FULL_STATUS, instanceId: null, connection: 'registering', lastErrorCode });
+    expect((await get().expect(200)).body).toEqual({ enabled: true, instanceId: null, connection });
+  });
+
   it('refuses both as soon as an account exists', async () => {
     isFirstTimeSetupAvailable.mockResolvedValue(false);
     await get().expect(403);
@@ -105,6 +115,9 @@ describe('the license server during the first-time setup, over HTTP', () => {
   it('answers with the state when no API node syncs yet', async () => {
     sync.syncNow.mockRejectedValue(new ServiceUnavailableException());
     await check().expect(200);
+    sync.syncNow.mockRejectedValue(new Error('database gone'));
+    now += SETUP_CHECK_SPACING_MS;
+    await check().expect(500);
   });
 });
 
