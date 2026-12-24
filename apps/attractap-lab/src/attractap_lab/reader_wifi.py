@@ -9,12 +9,14 @@ console, which never contains the password.
 
 import argparse
 import json
+import os
 from pathlib import Path
 import re
 import subprocess
 import sys
+import termios
+import tty
 
-import serial
 import yaml
 
 NAME = re.compile(r"[A-Za-z0-9][A-Za-z0-9_.-]{0,63}")
@@ -54,18 +56,25 @@ def command_line(ssid, password, auth_code):
 
 
 def send(device, line):
-    port = serial.Serial()
-    port.port = device
-    port.baudrate = 115200
-    # Keep both asserted: RTS without DTR resets the ESP32-S3.
-    port.dtr = True
-    port.rts = True
-    port.open()
+    """Write ``line`` to a tty the session's ser2net is reading, without disturbing it.
+
+    Terminal settings and the input queue belong to the tty, not to this handle. pyserial's ``open``
+    sets VMIN=0 and discards pending input; when that hits between ser2net's poll and its read, the
+    read returns 0 bytes, ser2net takes that for a hang-up and closes the session's console. So only
+    write, and change the settings only if they are not raw yet, which means nobody has the port open.
+    """
+    fd = os.open(device, os.O_WRONLY | os.O_NOCTTY | os.O_NONBLOCK)
     try:
-        port.write(line)
-        port.flush()
+        _, oflag, _, lflag, *_ = termios.tcgetattr(fd)
+        if oflag & termios.OPOST or lflag & (termios.ICANON | termios.ECHO):
+            tty.setraw(fd, termios.TCSANOW)  # not the default TCSAFLUSH, which discards input
+        # Blocking, so the kernel does not mix the session's own commands into the line.
+        os.set_blocking(fd, True)
+        while line:
+            line = line[os.write(fd, line):]
+        termios.tcdrain(fd)
     finally:
-        port.close()
+        os.close(fd)
 
 
 def main(argv=None):
