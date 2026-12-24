@@ -98,3 +98,12 @@ export function meterDefinitionFromFlow(meterId: number, { allNodes, edges }: Me
     hasCollection: !!collectNode,
   };
 }
+
+/** Whether another try of a reading follows. None starts after `retryUntil`, for a person who waits for the end. */
+export function mayReadAgain(
+  attempt: number,
+  settings: { attempts: number; retryDelaySeconds: number; retryUntil?: Date },
+): boolean {
+  if (attempt >= settings.attempts) return false;
+  return !settings.retryUntil || Date.now() + settings.retryDelaySeconds * 1_000 < settings.retryUntil.getTime();
+}

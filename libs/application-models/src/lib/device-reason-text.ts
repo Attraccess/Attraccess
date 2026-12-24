@@ -1,8 +1,13 @@
-import { customDeviceReasonText } from '@attraccess/application-models';
-import type { DeviceTextDto } from '@attraccess/react-query-client';
+import { customDeviceReasonText } from './custom-device-reasons';
+
+/** A text in both languages of the app. */
+export interface DeviceReasonText {
+  en: string;
+  de: string;
+}
 
 /** Reasons that are not about HTTP or MQTT devices. */
-const REASONS: Readonly<Record<string, DeviceTextDto>> = {
+const REASONS: Readonly<Record<string, DeviceReasonText>> = {
   device_unreachable: { en: 'The device does not answer', de: 'Das Gerät antwortet nicht' },
   provider_unavailable: {
     en: 'The devices cannot be read at the moment',
@@ -153,10 +158,18 @@ const REASONS: Readonly<Record<string, DeviceTextDto>> = {
 const REASON_CODE = /^[a-z]+(_[a-z]+)+$/;
 const UNKNOWN_REASON = { en: 'Unknown reason', de: 'Unbekannter Grund' };
 
+/** The text of a reason code; null for a code nobody knows and for anything that is no code. */
+export function knownDeviceReasonText(reason: string | null | undefined): DeviceReasonText | null {
+  if (!reason) return null;
+  return customDeviceReasonText(reason) ?? (Object.hasOwn(REASONS, reason) ? REASONS[reason] : null);
+}
+
 /** The text of a reason code. A code nobody knows here is named as one; a sentence is shown as it is. */
+export function deviceReasonText(reason: string, language: 'en' | 'de'): string;
+export function deviceReasonText(reason: string | null, language: 'en' | 'de'): string | null;
 export function deviceReasonText(reason: string | null, language: 'en' | 'de'): string | null {
   if (reason === null) return null;
-  const text = customDeviceReasonText(reason) ?? (Object.hasOwn(REASONS, reason) ? REASONS[reason] : undefined);
+  const text = knownDeviceReasonText(reason);
   if (text) return text[language];
   return REASON_CODE.test(reason) ? `${UNKNOWN_REASON[language]} (${reason})` : reason;
 }

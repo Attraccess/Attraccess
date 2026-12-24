@@ -25,6 +25,11 @@ const state = vi.hoisted(() => ({
 }));
 
 vi.mock('@attraccess/react-query-client', () => ({
+  FailedSessionEndAction: {
+    START_MAINTENANCE: 'start-maintenance',
+    REQUEST_MAINTENANCE: 'request-maintenance',
+    KEEP_RUNNING: 'keep-running',
+  },
   useGetLicenseInformation: () => ({
     data: state.licenseFailed ? undefined : { valid: state.valid, modules: state.modules },
   }),
@@ -111,6 +116,32 @@ describe('MachineTab maintenance check', () => {
     state.licenseFailed = true;
     mount(1);
     expect(toggle()).toBeNull();
+  });
+});
+
+describe('MachineTab setting for a failed session end', () => {
+  beforeEach(() => {
+    state.warnings = [];
+    state.modules = ['maintenance'];
+    state.valid = true;
+    state.licenseFailed = false;
+  });
+  const choice = (action: string) =>
+    screen.queryByRole('radio', { name: new RegExp(`failedEnd.options.${action}.label`) });
+
+  it('is semi-automatic by default and saves what the admin chooses', () => {
+    const setField = mount(1);
+    expect(choice('request-maintenance')).toBeChecked();
+    fireEvent.click(choice('start-maintenance') as HTMLElement);
+    expect(setField).toHaveBeenLastCalledWith('failedSessionEndAction', 'start-maintenance');
+    fireEvent.click(choice('keep-running') as HTMLElement);
+    expect(setField).toHaveBeenLastCalledWith('failedSessionEndAction', 'keep-running');
+  });
+
+  it('is only shown with the maintenance license', () => {
+    state.modules = [];
+    mount(1);
+    expect(screen.queryByRole('radio')).toBeNull();
   });
 });
 

@@ -1,3 +1,4 @@
+import type { EndedDespiteDevice } from '@attraccess/application-models';
 import type { ReaderSessionCost } from './handlers/billing/reader-cost.service';
 // Firmware update related types
 export { AttractapEvent, AttractapEventType, AttractapMessage } from './websocket-socket-state';
@@ -59,4 +60,6 @@ export interface StopResourceUsageSessionPayload {
   billingSummary?: { amount: number; total: string };
   /** Only when the stop carried `maintenanceRequest`: whether the request was filed. */
   maintenanceRequestFiled?: boolean;
+  /** Only when the session ended although its device did not do its part: the machine may still be on. */
+  endedDespite?: EndedDespiteDevice;
 }

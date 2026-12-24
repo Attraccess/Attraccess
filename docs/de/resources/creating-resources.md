@@ -86,6 +86,10 @@ Beide Einstellungen verhindern, dass eine Maschine endlos belegt bleibt.
 
 Diese Frage ist bei jeder Maschine eingeschaltet. Siehe [„Ist die Maschine in Ordnung?“](resources/maintenance.md#ist-die-maschine-in-ordnung-beim-sitzungsende).
 
+### Wenn ein Gerät das Beenden einer Sitzung verhindert
+
+Wählen Sie, was geschieht, wenn sich eine Sitzung zum zweiten Mal nicht beenden lässt, weil ein Gerät nicht reagiert: eine Wartung starten, eine anfragen oder die Sitzung laufen lassen. Siehe [Wenn sich eine Sitzung nicht beenden lässt](resources/maintenance.md#wenn-sich-eine-sitzung-nicht-beenden-lässt).
+
 ## Tür-Optionen
 
 Eine Tür hat die Schaltflächen **Aufschließen** und **Abschließen**. Das können Sie unter **Einstellungen** → **Ressourcentyp und Verhalten** ändern:

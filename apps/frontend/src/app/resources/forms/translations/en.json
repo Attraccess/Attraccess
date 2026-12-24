@@ -8,8 +8,13 @@
       "projectReassign": "Complete forms before changing the project"
     },
     "description": "Please fill out the required fields to continue.",
+    "descriptionSkippable": "Please fill out the required fields. If you skip, the session ends and nothing you entered is saved.",
     "submit": "Submit forms",
     "cancel": "Cancel",
+    "skip": {
+      "one": "Skip form",
+      "many": "Skip forms"
+    },
     "fieldRequired": "This field is required",
     "numberInvalid": "Enter a valid number",
     "datetimeInvalid": "Enter a valid date",

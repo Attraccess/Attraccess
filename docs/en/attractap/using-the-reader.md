@@ -89,6 +89,19 @@ If you still have a session somewhere else, a line under your name says so, for 
 - **! NET** or **x NET** in the top right corner: the reader has a weak connection, or none. Wait a moment; it reconnects by itself. A session that is already running goes on.
 - **Status unavailable:** the reader could not load the machines and signed you out. Hold up your card again.
 
+### The session cannot be ended
+
+If the device that switches the machine off does not do its part, the reader shows **Session not ended**. Your session is still running, and so is its cost.
+
+!["Session not ended" with the reason and the buttons Try again, Contact manager, Back and End anyway](../../_media/attractap/en/session-not-ended.webp)
+
+1. Tap **Try again**. Depending on the machine, the second failed try ends the session anyway, and the machine goes into maintenance or its team is asked to look at it.
+2. Tap **Contact manager** to send a ready-made message to the people who manage the machine.
+3. Do you manage the machine yourself? Then **End anyway** ends the session without the device.
+
+> [!WARNING]
+> After such an end the machine may still be on. Switch it off by hand.
+
 ## Balance, prices and cost
 
 If your workshop charges for machines, you see the price on the **Start** button and everything else on these pages:

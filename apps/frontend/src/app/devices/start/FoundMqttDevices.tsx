@@ -3,7 +3,7 @@ import { Button, StatusAlert } from '@attraccess/plugins-frontend-ui';
 import { RefreshCwIcon } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { getApiErrorMessage } from '../../../utils/apiError';
-import { deviceReasonText } from '../shared/deviceReasonText';
+import { deviceReasonText } from '@attraccess/application-models';
 import { AddFoundDeviceDialog } from './AddFoundDeviceDialog';
 import { FoundDeviceCard } from './FoundDeviceCard';
 import { SearchSettings } from './SearchSettings';

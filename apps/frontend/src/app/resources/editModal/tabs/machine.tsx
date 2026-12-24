@@ -21,6 +21,7 @@ import nodeTranslationsDe from '../../details/flows/node/de.json';
 import nodeTranslationsEn from '../../details/flows/node/en.json';
 import { flowEditorPath } from '../../details/flows/flowOwner';
 import { EditorTabProps } from './props';
+import { FailedSessionEndSetting } from './FailedSessionEndSetting';
 import { SessionDurationSettings } from './SessionDurationSettings';
 import en from '../resourceEditModal.en.json';
 import de from '../resourceEditModal.de.json';
@@ -168,6 +169,8 @@ export function MachineTab(props: EditorTabProps) {
           </div>
         </LabeledSwitch>
       )}
+
+      {hasMaintenance && <FailedSessionEndSetting formData={formData} setField={setField} />}
     </div>
   );
 }

@@ -67,6 +67,18 @@ When people end their own session, Attraccess asks **Is the machine OK?** With *
 - People who manage the maintenance of the machine are not asked.
 - To turn it off, open **Settings** → **Resource type and behavior** and switch off **Ask 'Machine OK?' when a session ends**.
 
+### When a session cannot be ended
+
+A device that should switch the machine off can be unreachable. The session then keeps running, and people can try again. If the second try fails too, Attraccess ends the session, so nobody keeps paying for it. The machine may still be on, so somebody should look after it. You choose what happens:
+
+| Choice                          | After the second failed try                                        |
+| ------------------------------- | ------------------------------------------------------------------ |
+| **End and start maintenance**   | The session ends, and the machine is blocked at once               |
+| **End and request maintenance** | The session ends, and you get a request. This is the normal choice |
+| **Keep the session running**    | Nothing ends. People can try as often as they like                 |
+
+Set it under **Settings** → **Resource type and behavior** → **When a device keeps a session from ending**. More about it: [If a session cannot be ended](resources/usage-tracking.md#if-a-session-cannot-be-ended).
+
 ## Maintenance Schedules
 
 With a schedule, nobody has to keep a list of when the next service is due. It counts hours, sessions or days and starts a maintenance by itself when the limit is reached.

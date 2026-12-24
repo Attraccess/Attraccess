@@ -6,7 +6,7 @@ import type {
   NewMessage,
 } from '@attraccess/application-models';
 
-/** Persistence of 1:1 and introduction group conversations, their messages and each participant's read state. */
+/** Persistence of 1:1 and group conversations, their messages and each participant's read state. */
 export const CONVERSATION_STORE = Symbol.for('attraccess.messaging.conversation-store');
 
 export interface ConversationStore {
@@ -18,7 +18,9 @@ export interface ConversationStore {
   /** Messages of others in the conversation newer than `lastReadAt` (all of them when it is null). */
   countUnread(conversationId: number, userId: number, lastReadAt: Date | null): Promise<number>;
   userExists(userId: number): Promise<boolean>;
-  /** The oldest 1:1 conversation of exactly these two participants; never an introduction group conversation. */
+  /** Those of the users who can sign in: neither disabled nor deleted. */
+  activeUserIds(userIds: number[]): Promise<number[]>;
+  /** The oldest 1:1 conversation of exactly these two participants; never a group conversation. */
   findOneToOneConversation(userIdA: number, userIdB: number): Promise<ConversationRecord | null>;
   /** Creates the conversation and both participant entries atomically. */
   createOneToOneConversation(userIdA: number, userIdB: number): Promise<ConversationRecord>;
@@ -30,6 +32,12 @@ export interface ConversationStore {
     resourceId: number,
     requesterId: number,
     introducerIds: number[],
+  ): Promise<ConversationRecord>;
+  /** The same for the group conversation in which this user asks everyone who manages the machine for help. */
+  getOrCreateMachineHelpConversation(
+    resourceId: number,
+    requesterId: number,
+    managerIds: number[],
   ): Promise<ConversationRecord>;
   /**
    * When this user last wrote about the resource to these introducers: in their introduction conversation or in the

@@ -1,4 +1,5 @@
 import {
+  FailedSessionEndAction,
   SupervisionMode,
   type AuditAuthenticationMethod as AuthenticationMethod,
   type ResourceRecord,
@@ -61,6 +62,7 @@ export function resourceAuditSnapshot(resource: ResourceRecord) {
     imageFilename: resource.imageFilename,
     allowTakeOver: resource.allowTakeOver,
     askMaintenanceCheckOnSessionEnd: resource.askMaintenanceCheckOnSessionEnd,
+    failedSessionEndAction: resource.failedSessionEndAction,
     healthNotificationGracePeriodSeconds: resource.healthNotificationGracePeriodSeconds,
     maxParallelSessions: resource.maxParallelSessions,
     maxSessionDurationMinutes: resource.maxSessionDurationMinutes,
@@ -81,44 +83,63 @@ function assertSessionDurationSettings(settings: Parameters<typeof sessionDurati
   if (problem) throw new BadRequestException(problem);
 }
 
+/** The fields an update copies as they are, in the order the audit log names them. */
+const UPDATABLE_FIELDS = [
+  'name',
+  'type',
+  'separateUnlockAndUnlatch',
+  'accessOnly',
+  'description',
+  'documentationType',
+  'documentationMarkdown',
+  'documentationUrl',
+  'metadata',
+  'allowTakeOver',
+  'askMaintenanceCheckOnSessionEnd',
+  'failedSessionEndAction',
+  'healthNotificationGracePeriodSeconds',
+  'maxParallelSessions',
+  'maxSessionDurationMinutes',
+  'requireSessionDurationEstimate',
+  'defaultSessionDurationEstimateMinutes',
+  'retrainingMaxAgeDays',
+  'retrainingMaxInactivityDays',
+  'retrainingBlocksAccess',
+  'supervisionMode',
+  'supervisedUsagesUntilIntroduction',
+  'autoIntroductionTarget',
+  'autoIntroductionGroupId',
+] as const satisfies ReadonlyArray<keyof UpdateResourceDto & keyof ResourceRecord>;
+
+type AuditedField = keyof ReturnType<typeof resourceAuditSnapshot>;
+
+const AUDITED_FIELDS: readonly AuditedField[] = UPDATABLE_FIELDS.flatMap((field): AuditedField[] =>
+  // The image changes with an upload, not with a copied field.
+  field === 'metadata' ? [field, 'imageFilename'] : [field],
+);
+
+/** Fields the audit log names differently. */
+const AUDIT_FIELD_NAMES: Partial<Record<AuditedField, string>> = {
+  documentationType: 'documentation',
+  documentationMarkdown: 'documentation',
+  documentationUrl: 'documentation',
+  imageFilename: 'image',
+};
+
 export function applyResourceFields(resource: ResourceRecord, dto: UpdateResourceDto): void {
   // Update only provided fields
-  if (dto.name !== undefined) resource.name = dto.name;
-  if (dto.type !== undefined) resource.type = dto.type;
-  if (dto.separateUnlockAndUnlatch !== undefined) resource.separateUnlockAndUnlatch = dto.separateUnlockAndUnlatch;
-  if (dto.accessOnly !== undefined) resource.accessOnly = dto.accessOnly;
-  if (dto.description !== undefined) resource.description = dto.description;
-  if (dto.metadata !== undefined) resource.metadata = dto.metadata;
+  for (const field of UPDATABLE_FIELDS) {
+    if (dto[field] !== undefined) Object.assign(resource, { [field]: dto[field] });
+  }
+}
 
-  // Handle documentation fields
-  if (dto.documentationType !== undefined) resource.documentationType = dto.documentationType;
-  if (dto.documentationMarkdown !== undefined) resource.documentationMarkdown = dto.documentationMarkdown;
-  if (dto.documentationUrl !== undefined) resource.documentationUrl = dto.documentationUrl;
-
-  // Handle allowTakeOver field
-  if (dto.allowTakeOver !== undefined) resource.allowTakeOver = dto.allowTakeOver;
-  if (dto.askMaintenanceCheckOnSessionEnd !== undefined)
-    resource.askMaintenanceCheckOnSessionEnd = dto.askMaintenanceCheckOnSessionEnd;
-  if (dto.healthNotificationGracePeriodSeconds !== undefined)
-    resource.healthNotificationGracePeriodSeconds = dto.healthNotificationGracePeriodSeconds;
-  if (dto.maxParallelSessions !== undefined) resource.maxParallelSessions = dto.maxParallelSessions;
-  if (dto.maxSessionDurationMinutes !== undefined) resource.maxSessionDurationMinutes = dto.maxSessionDurationMinutes;
-  if (dto.requireSessionDurationEstimate !== undefined)
-    resource.requireSessionDurationEstimate = dto.requireSessionDurationEstimate;
-  if (dto.defaultSessionDurationEstimateMinutes !== undefined)
-    resource.defaultSessionDurationEstimateMinutes = dto.defaultSessionDurationEstimateMinutes;
-
-  if (dto.retrainingMaxAgeDays !== undefined) resource.retrainingMaxAgeDays = dto.retrainingMaxAgeDays;
-  if (dto.retrainingMaxInactivityDays !== undefined)
-    resource.retrainingMaxInactivityDays = dto.retrainingMaxInactivityDays;
-  if (dto.retrainingBlocksAccess !== undefined) resource.retrainingBlocksAccess = dto.retrainingBlocksAccess;
-
-  // Supervision + auto-promotion settings
-  if (dto.supervisionMode !== undefined) resource.supervisionMode = dto.supervisionMode;
-  if (dto.supervisedUsagesUntilIntroduction !== undefined)
-    resource.supervisedUsagesUntilIntroduction = dto.supervisedUsagesUntilIntroduction;
-  if (dto.autoIntroductionTarget !== undefined) resource.autoIntroductionTarget = dto.autoIntroductionTarget;
-  if (dto.autoIntroductionGroupId !== undefined) resource.autoIntroductionGroupId = dto.autoIntroductionGroupId;
+function auditedFieldChanged(
+  field: AuditedField,
+  before: ReturnType<typeof resourceAuditSnapshot>,
+  after: ResourceRecord,
+): boolean {
+  if (field === 'metadata') return JSON.stringify(before.metadata ?? {}) !== JSON.stringify(after.metadata ?? {});
+  return before[field] !== after[field];
 }
 
 export function resourceUpdateAuditDetails(
@@ -126,48 +147,11 @@ export function resourceUpdateAuditDetails(
   updatedResource: ResourceRecord,
 ): Record<string, string> {
   const changedFields = [
-    ...(before.name !== updatedResource.name ? ['name'] : []),
-    ...(before.type !== updatedResource.type ? ['type'] : []),
-    ...(before.separateUnlockAndUnlatch !== updatedResource.separateUnlockAndUnlatch
-      ? ['separateUnlockAndUnlatch']
-      : []),
-    ...(before.accessOnly !== updatedResource.accessOnly ? ['accessOnly'] : []),
-    ...(before.description !== updatedResource.description ? ['description'] : []),
-    ...(before.documentationType !== updatedResource.documentationType ||
-    before.documentationMarkdown !== updatedResource.documentationMarkdown ||
-    before.documentationUrl !== updatedResource.documentationUrl
-      ? ['documentation']
-      : []),
-    ...(JSON.stringify(before.metadata ?? {}) !== JSON.stringify(updatedResource.metadata ?? {}) ? ['metadata'] : []),
-    ...(before.imageFilename !== updatedResource.imageFilename ? ['image'] : []),
-    ...(before.allowTakeOver !== updatedResource.allowTakeOver ? ['allowTakeOver'] : []),
-    ...(before.askMaintenanceCheckOnSessionEnd !== updatedResource.askMaintenanceCheckOnSessionEnd
-      ? ['askMaintenanceCheckOnSessionEnd']
-      : []),
-    ...(before.healthNotificationGracePeriodSeconds !== updatedResource.healthNotificationGracePeriodSeconds
-      ? ['healthNotificationGracePeriodSeconds']
-      : []),
-    ...(before.maxParallelSessions !== updatedResource.maxParallelSessions ? ['maxParallelSessions'] : []),
-    ...(before.maxSessionDurationMinutes !== updatedResource.maxSessionDurationMinutes
-      ? ['maxSessionDurationMinutes']
-      : []),
-    ...(before.requireSessionDurationEstimate !== updatedResource.requireSessionDurationEstimate
-      ? ['requireSessionDurationEstimate']
-      : []),
-    ...(before.defaultSessionDurationEstimateMinutes !== updatedResource.defaultSessionDurationEstimateMinutes
-      ? ['defaultSessionDurationEstimateMinutes']
-      : []),
-    ...(before.retrainingMaxAgeDays !== updatedResource.retrainingMaxAgeDays ? ['retrainingMaxAgeDays'] : []),
-    ...(before.retrainingMaxInactivityDays !== updatedResource.retrainingMaxInactivityDays
-      ? ['retrainingMaxInactivityDays']
-      : []),
-    ...(before.retrainingBlocksAccess !== updatedResource.retrainingBlocksAccess ? ['retrainingBlocksAccess'] : []),
-    ...(before.supervisionMode !== updatedResource.supervisionMode ? ['supervisionMode'] : []),
-    ...(before.supervisedUsagesUntilIntroduction !== updatedResource.supervisedUsagesUntilIntroduction
-      ? ['supervisedUsagesUntilIntroduction']
-      : []),
-    ...(before.autoIntroductionTarget !== updatedResource.autoIntroductionTarget ? ['autoIntroductionTarget'] : []),
-    ...(before.autoIntroductionGroupId !== updatedResource.autoIntroductionGroupId ? ['autoIntroductionGroupId'] : []),
+    ...new Set(
+      AUDITED_FIELDS.filter((field) => auditedFieldChanged(field, before, updatedResource)).map(
+        (field) => AUDIT_FIELD_NAMES[field] ?? field,
+      ),
+    ),
   ];
   const details: Record<string, string> = changedFields.length ? { changedFields: JSON.stringify(changedFields) } : {};
   if (before.type !== updatedResource.type) {
@@ -288,6 +272,7 @@ export class ResourcesService {
       documentationUrl: dto.documentationUrl || null,
       allowTakeOver: dto.allowTakeOver || false,
       askMaintenanceCheckOnSessionEnd: dto.askMaintenanceCheckOnSessionEnd ?? true,
+      failedSessionEndAction: dto.failedSessionEndAction ?? FailedSessionEndAction.REQUEST_MAINTENANCE,
       healthNotificationGracePeriodSeconds: dto.healthNotificationGracePeriodSeconds ?? 60,
       maxParallelSessions: dto.maxParallelSessions ?? 1,
       ...durationSettings,

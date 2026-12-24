@@ -17,6 +17,7 @@ import {
 import {
   AutoIntroductionTarget,
   DocumentationType,
+  FailedSessionEndAction,
   ResourceType,
   SupervisionMode,
 } from '@attraccess/application-models';
@@ -66,6 +67,15 @@ export class Resource {
     default: true,
   })
   askMaintenanceCheckOnSessionEnd!: boolean;
+
+  @Column({ type: 'varchar', default: FailedSessionEndAction.REQUEST_MAINTENANCE })
+  @ApiProperty({
+    description:
+      'What happens when the second try to end a session fails too because the device does not do its part (needs the maintenance license module).',
+    enum: FailedSessionEndAction,
+    default: FailedSessionEndAction.REQUEST_MAINTENANCE,
+  })
+  failedSessionEndAction!: FailedSessionEndAction;
 
   @Column({ type: 'integer', default: 60 })
   @ApiProperty({

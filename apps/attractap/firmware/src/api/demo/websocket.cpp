@@ -157,7 +157,13 @@ void DemoWebsocket::processOutbound(const char *data, size_t len)
     if (strcmp(type, "STOP_RESOURCE_USAGE_SESSION") == 0)
     {
         handleStopSession(doc["data"]["payload"]["resourceId"] | 0u, doc["data"]["payload"]["usageId"] | 0u,
-                          doc["data"]["payload"]["maintenanceRequest"].is<JsonObject>());
+                          doc["data"]["payload"]["maintenanceRequest"].is<JsonObject>(), doc["data"]["payload"]["force"] | false);
+        return;
+    }
+
+    if (strcmp(type, "CONTACT_MACHINE_MANAGER") == 0)
+    {
+        answerContactManager(doc["data"]["payload"]);
         return;
     }
 

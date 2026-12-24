@@ -1,6 +1,6 @@
 import { useMqttDevicesTestEvent } from '@attraccess/react-query-client';
 import { Button, StatusAlert } from '@attraccess/plugins-frontend-ui';
-import { deviceReasonText } from '../../shared/deviceReasonText';
+import { deviceReasonText } from '@attraccess/application-models';
 import { useFormTranslations } from '../useFormTranslations';
 import { RawText } from './RawText';
 import { TrialProblem } from './TrialProblem';

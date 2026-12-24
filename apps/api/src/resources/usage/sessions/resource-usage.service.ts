@@ -33,12 +33,14 @@ import { UpdateUsageSessionProjectDto } from '../dtos/updateUsageSessionProject.
 
 import { EndSessionOptions, StartSessionOptions, UsageLifecycle } from '../lifecycle/usage-lifecycle';
 
+import { pickSessionToEnd } from './active-usage';
 import { findLatestPartId } from './across-project-switches';
 
 import { UsageDoorActions } from './usage-door-actions';
 
 import { SessionEndTarget, UsageSessionEnds } from './usage-session-ends';
 
+import type { EndedUsageSession } from './session-end-origin';
 import { UsageSessionRecords } from './usage-session-records';
 
 import { UsageSessionProjectReassign } from './usage-session-project-reassign';
@@ -227,8 +229,27 @@ export class ResourceUsageService implements OnModuleInit, OnModuleDestroy {
     user: UsageSessionUser,
     dto: EndUsageSessionDto,
     options: EndSessionOptions = {},
-  ): Promise<UsageSession> {
+  ): Promise<EndedUsageSession> {
     return this.ends.endSession(resourceId, user, dto, options);
+  }
+
+  /** The running session an end with this `usageId` would mean; refused like that end when the user may not end it. */
+  public async findSessionToEnd(resourceId: number, user: UsageSessionUser, usageId?: number): Promise<UsageSession> {
+    const sessions = await this.records.getActiveSessionsForResource(resourceId);
+    const limit = await this.lifecycle.getSessionLimit(undefined, resourceId);
+    const session = pickSessionToEnd(sessions, user, usageId, limit);
+    await this.gate.assertMayEndSession(session, user);
+    return session;
+  }
+
+  /** Whether the user manages the machine and may force the end of a session on it. */
+  public mayManageMachine(resourceId: number, user: Pick<UsageSessionUser, 'id'>): Promise<boolean> {
+    return this.gate.mayManageMachine(resourceId, user);
+  }
+
+  /** Everybody who manages the machine, whether they can sign in or not. */
+  public machineManagerIds(resourceId: number): Promise<number[]> {
+    return this.gate.machineManagerIds(resourceId);
   }
 
   /** Refuses a project change that can be told to fail before anything is asked of the person. */

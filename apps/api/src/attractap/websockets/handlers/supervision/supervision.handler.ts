@@ -36,7 +36,12 @@ import {
   validReaderEstimate,
 } from '../../../../resources/usage/session-duration/session-duration.rules';
 
+import { startDeviceFailureOf } from '../session/reader-device-failure';
 import { AttractapEvent, AttractapEventType, AuthenticatedWebSocket, CardDetection } from '../../websocket.types';
+
+/** What the reader is told about a supervised start that failed. */
+const failedStart = (error: Error | undefined): Record<string, unknown> =>
+  startDeviceFailureOf(error) ?? { error: error?.message ?? 'SUPERVISION_FAILED' };
 
 @Injectable()
 export class AttractapSupervisionHandler implements OnModuleInit {
@@ -185,7 +190,7 @@ export class AttractapSupervisionHandler implements OnModuleInit {
     flow: NonNullable<AuthenticatedWebSocket['state']['supervisionFlow']>,
     supervisor: CoreUser,
   ) {
-    const fail = async (error: string) => {
+    const fail = async (error: string, answer: Record<string, unknown> = { error }) => {
       // Tear the server-side request down alongside the socket state — the two belong together (see
       // cancelForSocket). Leaving it pending would make the requester wait out the full TTL for a
       // generic timeout instead of this reason. Safe no-op when approve() already settled the request.
@@ -194,7 +199,9 @@ export class AttractapSupervisionHandler implements OnModuleInit {
         if (socket.readerId != null) this.screen.release(socket.readerId, screenOwner('supervision', flow.requestId));
       }
       socket.state.supervisionFlow = null;
-      await socket.sendMessage(new AttractapEvent(AttractapEventType.SUPERVISION_RESOLVED, { success: false, error }));
+      await socket.sendMessage(
+        new AttractapEvent(AttractapEventType.SUPERVISION_RESOLVED, { success: false, ...answer }),
+      );
     };
 
     if (!flow.requestId) {
@@ -209,7 +216,7 @@ export class AttractapSupervisionHandler implements OnModuleInit {
       // not-found throw happens before that, and would leave the reader sitting in its "starting"
       // phase until its own timeout with no explanation. Tell it directly.
       this.logger.debug(`Web-initiated supervision approval failed: ${(error as Error).message}`);
-      await fail((error as Error).message ?? 'SUPERVISION_FAILED');
+      await fail((error as Error).message ?? 'SUPERVISION_FAILED', failedStart(error as Error));
     }
   }
 
@@ -319,7 +326,7 @@ export class AttractapSupervisionHandler implements OnModuleInit {
               new AttractapEvent(AttractapEventType.SUPERVISION_RESOLVED, {
                 success: false,
                 resourceId,
-                error: error?.message ?? 'SUPERVISION_FAILED',
+                ...failedStart(error),
               }),
             );
           },
@@ -442,7 +449,7 @@ export class AttractapSupervisionHandler implements OnModuleInit {
           supervisorUsername: supervisor.username,
           supervisorDisplayName: supervisor.displayName,
         }),
-      onFailed: (error) => notify({ success: false, resourceId, error: error?.message ?? 'SUPERVISION_FAILED' }),
+      onFailed: (error) => notify({ success: false, resourceId, ...failedStart(error) }),
     };
   }
 

@@ -24,7 +24,7 @@ import { MessageRateLimitService } from './rate-limiting/message-rate-limit.serv
 
 import { MessageCreatedEvent } from './events/message-created.event';
 
-import { ConversationListItemDto } from './dtos/conversationListItem.dto';
+import { ConversationListItemDto, ConversationTopicDto } from './dtos/conversationListItem.dto';
 
 import { CONVERSATION_STORE, ConversationStore } from './conversation-store.port';
 
@@ -191,28 +191,38 @@ export class MessagingService {
     participation: ConversationParticipation,
     userId: number,
   ): Promise<ConversationListItemDto> {
-    const { conversationId, introductionResourceId, introductionRequesterId } = participation;
-    const isIntroduction = introductionResourceId !== null;
+    const { conversationId } = participation;
+    const introduction = await this.topicOf(
+      participation.introductionResourceId,
+      participation.introductionRequesterId,
+    );
+    const machineHelp = await this.topicOf(participation.machineHelpResourceId, participation.machineHelpRequesterId);
+    const isGroup = introduction !== null || machineHelp !== null;
     const participants = await this.store.listOtherParticipants(conversationId, userId);
-    const otherParticipant: MessagingUser | null = isIntroduction ? null : (participants[0] ?? null);
+    const otherParticipant: MessagingUser | null = isGroup ? null : (participants[0] ?? null);
 
     return {
       id: conversationId,
-      kind: isIntroduction ? ConversationKind.INTRODUCTION : ConversationKind.DIRECT,
+      kind: introduction
+        ? ConversationKind.INTRODUCTION
+        : machineHelp
+          ? ConversationKind.MACHINE_HELP
+          : ConversationKind.DIRECT,
       otherParticipant,
       otherParticipantOnline: otherParticipant ? this.messagingLiveService.isOnline(otherParticipant.id) : false,
       participants,
-      introduction: isIntroduction
-        ? {
-            resourceId: introductionResourceId,
-            resourceName: await this.store.findResourceName(introductionResourceId),
-            requesterId: introductionRequesterId,
-          }
-        : null,
+      introduction,
+      machineHelp,
       lastMessage: await this.store.findLastMessage(conversationId),
       updatedAt: participation.conversationUpdatedAt,
       unreadCount: await this.countUnread(conversationId, userId, participation.lastReadAt),
     };
+  }
+
+  /** What a group conversation is about; null for a conversation of another kind. */
+  private async topicOf(resourceId: number | null, requesterId: number | null): Promise<ConversationTopicDto | null> {
+    if (resourceId === null) return null;
+    return { resourceId, resourceName: await this.store.findResourceName(resourceId), requesterId };
   }
 
   public async listMessages(
