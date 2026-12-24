@@ -86,7 +86,8 @@ export class ReaderStartGate {
 
   /** Closes the confirmation of a start that is not carried on. */
   withdraw(socket: AuthenticatedWebSocket, stepId: unknown): void {
-    this.steps.handleResult(socket, { stepId, action: 'cancel' });
+    const step = socket.state.uiSteps?.get(stepId as string);
+    if (step && step.kind !== 'post-stop') this.steps.cancel(socket, step, 'cancelled', false, 'takeover-not-needed');
   }
 
   private async confirm(

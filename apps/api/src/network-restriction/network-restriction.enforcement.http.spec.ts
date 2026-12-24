@@ -319,6 +319,10 @@ describe('network restriction on the resource action endpoints', () => {
 
     const start = await post('/resources/5/usage/start', { forceTakeOver: true });
     expect([start.status, start.body.action]).toEqual([403, 'usage.takeover']);
+    allowedForUser = [NetworkRestrictedAction.UsageTakeover];
+    const startToo = await post('/resources/5/usage/start', { forceTakeOver: true });
+    expect([startToo.status, startToo.body.action]).toEqual([403, 'usage.start']);
+    expect(sideEffects.gateHttp).not.toHaveBeenCalled();
 
     allowedForUser = [NetworkRestrictedAction.SupervisionRequest];
     const supervision = await post('/resources/5/usage/supervision/request', {

@@ -388,8 +388,8 @@ describe('ATT-545 attractap paged form session flow (server does not re-request 
 
       expect(startSession.mock.calls[0][2]).toMatchObject({ forceTakeOver: false, formSubmissions: [] });
       expect(lastReply(socket).payload).toEqual({ success: true, requestId: 4 });
-      expect(socket.state).toMatchObject({ formDrafts: {}, formsPresented: {} });
       expect(socket.state.formDrafts).toEqual({});
+      expect(socket.state.formsPresented).toEqual({});
     });
   });
 
