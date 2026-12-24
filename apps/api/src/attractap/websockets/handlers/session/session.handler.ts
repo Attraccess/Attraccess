@@ -276,6 +276,26 @@ export class AttractapSessionHandler {
     this.cardSessions.resume(socket, data.payload?.cardSessionId, socket.state.verifiedUserId);
   }
 
+  /**
+   * What the start the reader asked for is on the machine now. `null` when it claimed a takeover that is no longer
+   * needed and was told to start again.
+   */
+  private async resolveReaderStart(
+    socket: AuthenticatedWebSocket,
+    request: { resourceId: number; forceTakeOver?: boolean; stepId?: string },
+    reject: (payload: Record<string, unknown>) => Promise<unknown>,
+  ) {
+    const { resourceId, stepId } = request;
+    const start = await this.resourceUsageService.resolveStartRequest(resourceId, request);
+    const claimDropped = request.forceTakeOver && !start.forceTakeOver;
+    if (claimDropped && (await this.formsHandler.askToStartAgain(socket, resourceId, reject))) {
+      this.startGate.withdraw(socket, stepId);
+      await this.resourceListService.sendResourceListToSocket(socket, { resourceIds: new Set([resourceId]) });
+      return null;
+    }
+    return start;
+  }
+
   public async handleStartResourceUsageSession(socket: AuthenticatedWebSocket, data: AttractapEvent['data']) {
     // The reader may end its login (READER_SESSION_ENDED) while this runs: act for the user who asked.
     const userId = socket.state.verifiedUserId;
@@ -303,14 +323,12 @@ export class AttractapSessionHandler {
 
     const reject = (payload: Record<string, unknown>) =>
       this.reply(socket, data, AttractapEventType.START_RESOURCE_USAGE_SESSION, payload);
-    const { forceTakeOver } = await this.resourceUsageService.resolveStartRequest(resourceId, request);
-    const formAction = forceTakeOver ? ResourceFormAction.TAKEOVER : ResourceFormAction.START;
-    const claimDropped = request.forceTakeOver && !forceTakeOver;
-    if (claimDropped && (await this.formsHandler.askToStartAgain(socket, resourceId, reject))) {
-      this.startGate.withdraw(socket, stepId);
-      await this.resourceListService.sendResourceListToSocket(socket, { resourceIds: new Set([resourceId]) });
+    const start = await this.resolveReaderStart(socket, request, reject);
+    if (!start) {
       return;
     }
+    const { forceTakeOver } = start;
+    const formAction = forceTakeOver ? ResourceFormAction.TAKEOVER : ResourceFormAction.START;
     const formSubmissions = await this.formsHandler.ensureFormsSatisfied({
       socket,
       resourceId,
