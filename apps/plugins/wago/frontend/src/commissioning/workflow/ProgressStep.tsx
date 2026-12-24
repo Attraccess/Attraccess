@@ -25,12 +25,14 @@ export function ProgressStep({ session }: { session: CommissioningSession }) {
   return (
     <div className="wg:space-y-4">
       {/* The saved step still waits for the controller or promises a retry. RecoveryFields explains a restartable one. */}
-      {!expired && <CommissioningStatusPanel isActive={!complete} session={progress} />}
-      {expired && !canRecover(session) && (
-        <StatusAlert status="warning" title={t('commissioningUI.enrollmentExpired')}>
-          {t('commissioningUI.newSessionNext')}
-        </StatusAlert>
-      )}
+      <div aria-live="polite">
+        {!expired && <CommissioningStatusPanel isActive={!complete} session={progress} />}
+        {expired && !canRecover(session) && (
+          <StatusAlert status="warning" title={t('commissioningUI.enrollmentExpired')}>
+            {t('commissioningUI.newSessionNext')}
+          </StatusAlert>
+        )}
+      </div>
       <div className="wg:rounded-large wg:border wg:border-default-200 wg:p-4 wg:text-sm">
         <p className="wg:font-medium">{t('commissioningUI.safeToClose')}</p>
         <p className="wg:mt-1 wg:text-muted">{t('commissioningUI.savedDescription')}</p>

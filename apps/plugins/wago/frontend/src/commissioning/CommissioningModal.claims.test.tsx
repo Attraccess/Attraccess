@@ -80,6 +80,14 @@ describe('an automatic claim that failed', () => {
   });
 });
 
+it('shows why the recovery of an interrupted claim failed', () => {
+  activeSession.state = 'claim_interrupted';
+  activeSession.failureReason = 'Recovery failed.';
+  mount();
+  expect(screen.getByText('Delivery error')).toBeTruthy();
+  expect(screen.getAllByText('Recovery failed.').length).toBeGreaterThan(0);
+});
+
 describe('a claim interrupted after its credentials may have been sent', () => {
   // The reason is saved when the claim fails in a running server, but not when a restart interrupted it.
   it.each(['Automatic claim failed.', null])('asks for recovery, not for another installation (%s)', (reason) => {
@@ -90,7 +98,8 @@ describe('a claim interrupted after its credentials may have been sent', () => {
     mount();
     expect(screen.getByText('Claim interrupted; recovery required')).toBeTruthy();
     expect(screen.getByText('Do not retry installation; recover the saved runtime.')).toBeTruthy();
-    expect(screen.queryByText('Setup could not finish')).toBeNull();
+    expect(screen.getByText('Setup could not finish')).toBeTruthy();
+    expect(screen.getByText('Claim interrupted; recovery required').closest('[aria-live="polite"]')).toBeTruthy();
     expect(screen.queryByText('Delivery error')).toBeNull();
     expect(screen.queryByText('Correct the issue above, then retry installation.')).toBeNull();
   });

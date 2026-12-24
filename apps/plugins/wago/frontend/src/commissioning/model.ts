@@ -1,3 +1,4 @@
+import { AUTOMATIC_CLAIM_FAILED } from '../../../shared/commissioning';
 import { CommissioningSession } from '../api/client';
 
 export interface CommissioningModalProps {
@@ -51,8 +52,6 @@ export function failureNextStep(session: CommissioningSession): 'cleanup' | 'new
   return session.deliveryRetryable === false ? 'newSession' : 'retry';
 }
 
-const CLAIM_FAILED = 'Automatic claim failed.';
-
 /** The controller did not connect in time: its enrollment can no longer be used and the server stopped claiming. */
 export function isEnrollmentExpired(session: CommissioningSession, now = Date.now()) {
   return (
@@ -65,7 +64,7 @@ export function isEnrollmentExpired(session: CommissioningSession, now = Date.no
 export function isClaimRetryPending(session: CommissioningSession, now = Date.now()) {
   return (
     session.state === 'awaiting_discovery' &&
-    session.failureReason === CLAIM_FAILED &&
+    session.failureReason === AUTOMATIC_CLAIM_FAILED &&
     !isEnrollmentExpired(session, now)
   );
 }
@@ -75,7 +74,16 @@ export function isClaimRetryPending(session: CommissioningSession, now = Date.no
  * recovery saves a reason of its own instead.
  */
 export function isClaimInterrupted(session: CommissioningSession) {
-  return session.state === 'claim_interrupted' && (!session.failureReason || session.failureReason === CLAIM_FAILED);
+  return (
+    session.state === 'claim_interrupted' &&
+    (!session.failureReason || session.failureReason === AUTOMATIC_CLAIM_FAILED)
+  );
+}
+
+/** Setup does not go on without the operator. A claim that the server repeats by itself needs nobody. */
+export function needsOperator(session: CommissioningSession, now = Date.now()) {
+  if (isEnrollmentExpired(session, now) || isClaimInterrupted(session)) return true;
+  return Boolean(session.failureReason) && !isClaimRetryPending(session, now);
 }
 
 /** A delivered runtime whose enrollment ran out before the controller connected can be enrolled again. */
