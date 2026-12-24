@@ -4,6 +4,10 @@
   "hint": "Sie können es erneut versuchen oder den Verantwortlichen dieser Maschine Bescheid geben.",
   "retry": "Erneut versuchen",
   "close": "Schließen",
+  "noConnection": {
+    "title": "Keine Antwort vom Server",
+    "description": "Prüfen Sie Ihre Verbindung. Die Sitzung läuft möglicherweise noch, versuchen Sie es bitte erneut."
+  },
   "contact": {
     "button": "Verantwortliche benachrichtigen",
     "sent": "Nachricht gesendet",

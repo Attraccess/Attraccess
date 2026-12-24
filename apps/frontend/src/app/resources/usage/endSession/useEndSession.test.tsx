@@ -9,10 +9,12 @@ type Callbacks<V> = {
   onSuccess?: (data: unknown, v: V) => void;
   onError?: (error: unknown, v: V) => void;
   onSettled?: () => void;
+  networkMode?: string;
 };
 
 const state = vi.hoisted(() => ({
   end: vi.fn(),
+  networkModes: {} as Record<string, string | undefined>,
   invalidate: vi.fn(),
   contact: vi.fn(),
   toast: { success: vi.fn(), warning: vi.fn(), apiError: vi.fn(), error: vi.fn() },
@@ -49,9 +51,14 @@ vi.mock('@attraccess/react-query-client', async () => {
     };
   };
   return {
-    useResourceUsageEndSession: (_key: unknown, options: Callbacks<Variables>) => useMutation(state.end, options),
-    useMessagingRequestSessionEndHelp: (_key: unknown, options: Callbacks<unknown>) =>
-      useMutation(state.contact, options),
+    useResourceUsageEndSession: (_key: unknown, options: Callbacks<Variables>) => {
+      state.networkModes.end = options.networkMode;
+      return useMutation(state.end, options);
+    },
+    useMessagingRequestSessionEndHelp: (_key: unknown, options: Callbacks<unknown>) => {
+      state.networkModes.contact = options.networkMode;
+      return useMutation(state.contact, options);
+    },
     useGetNetworkRestrictionStatusKey: 'network-status',
     useFindMaintenancesKey: 'maintenances',
   };
@@ -247,4 +254,26 @@ it('tells the caller whether a refusal came from the dialog', async () => {
   press('Retry');
   await waitFor(() => expect(state.onError).toHaveBeenLastCalledWith(refusal, true));
   expect(state.toast.apiError).not.toHaveBeenCalled();
+});
+
+it('keeps the dialog and its answers when the server cannot be reached', async () => {
+  await failOnce();
+  state.end.mockRejectedValueOnce(new TypeError('Failed to fetch'));
+  press('Retry');
+
+  await waitFor(() =>
+    expect(state.toast.error).toHaveBeenCalledWith(expect.objectContaining({ title: 'No answer from the server' })),
+  );
+  expect(screen.getByRole('dialog', { name: 'Session not ended' })).toBeInTheDocument();
+  expect(state.toast.apiError).not.toHaveBeenCalled();
+
+  state.end.mockResolvedValueOnce({ id: 40 });
+  press('Retry');
+  await waitFor(() => expect(state.onEnded).toHaveBeenCalledTimes(1));
+  expect(state.end).toHaveBeenLastCalledWith({ path: { resourceId: 7 }, body: BODY });
+});
+
+it('fails at once without a connection instead of ending the session later', async () => {
+  await failOnce();
+  expect(state.networkModes).toEqual({ end: 'always', contact: 'always' });
 });

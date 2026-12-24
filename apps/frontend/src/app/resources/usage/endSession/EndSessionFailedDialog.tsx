@@ -40,6 +40,8 @@ export function EndSessionFailedDialog(props: Readonly<EndSessionFailedDialogPro
   // A double click comes before `isPending` renders, and must not send the message twice.
   const isContacting = useRef(false);
   const contact = useMessagingRequestSessionEndHelp(undefined, {
+    // Offline, say so at once instead of sending the message some time later.
+    networkMode: 'always',
     onSuccess: () => onContacted(failure.usageId),
     onSettled: () => {
       isContacting.current = false;

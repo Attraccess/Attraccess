@@ -4,6 +4,10 @@
   "hint": "You can try again, or tell the people who manage this machine.",
   "retry": "Retry",
   "close": "Close",
+  "noConnection": {
+    "title": "No answer from the server",
+    "description": "Check your connection. The session may still be running, so please try again."
+  },
   "contact": {
     "button": "Contact manager",
     "sent": "Message sent",

@@ -81,6 +81,8 @@ export function useEndSession(options: Options) {
   );
 
   const { mutateAsync, isPending } = useResourceUsageEndSession(undefined, {
+    // Offline, fail at once: a paused request would lock the dialog and end the session unannounced later on.
+    networkMode: 'always',
     onSuccess: (ended, variables) => {
       const request = requestOf(variables);
       removeFailedEnd(request);
@@ -109,10 +111,16 @@ export function useEndSession(options: Options) {
         optionsRef.current.onDeviceFailure?.();
         return;
       }
+      const isRetry = running.current.get(request.resourceId)?.isRetry ?? false;
+      // No answer from the server (how fetch reports it): the dialog stays, so that the next try needs no answers again.
+      if (error instanceof TypeError && (isRetry || !optionsRef.current.onError)) {
+        toast.error({ title: t('noConnection.title'), description: t('noConnection.description') });
+        return;
+      }
       removeFailedEnd(request);
       refreshNetworkRestriction(error);
       if (optionsRef.current.onError) {
-        optionsRef.current.onError(error as ApiError, running.current.get(request.resourceId)?.isRetry ?? false);
+        optionsRef.current.onError(error as ApiError, isRetry);
       } else toast.apiError({ error: error as ApiError, t, tExists, baseTranslationKey: 'api' });
     },
   });
