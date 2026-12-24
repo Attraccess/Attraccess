@@ -1,6 +1,6 @@
 import { cleanup, render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it } from 'vitest';
-import { AUTOMATIC_CLAIM_FAILED } from '../../../shared/commissioning';
+import { AUTOMATIC_CLAIM_FAILED } from '../../../backend/commissioning/sessions/claim-failure';
 import type { CommissioningSession } from '../api/client';
 import { session } from '../commissioning/commissioning.test-fixture';
 import { SetupNotice } from './SetupNotice';

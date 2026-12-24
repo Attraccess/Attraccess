@@ -1,5 +1,5 @@
 import { WagoControllerBusyError, type WagoRemovalOptions } from '../../controllers/model';
-import { AUTOMATIC_CLAIM_FAILED } from '../../../shared/commissioning';
+import { AUTOMATIC_CLAIM_FAILED } from './claim-failure';
 import { auditCommissioning, commissioningPrincipal, CommissioningPrincipal } from '../audit';
 
 import { ConflictException, NotFoundException } from '@nestjs/common';

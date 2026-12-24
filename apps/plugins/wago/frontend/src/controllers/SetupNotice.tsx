@@ -1,5 +1,5 @@
 import { StatusAlert } from '@attraccess/plugins-frontend-ui';
-import { AUTOMATIC_CLAIM_FAILED } from '../../../shared/commissioning';
+import { AUTOMATIC_CLAIM_FAILED } from '../../../backend/commissioning/sessions/claim-failure';
 import type { CommissioningSession, WagoController } from '../api/client';
 import { canRecover, isClaimInterrupted, isClaimRetryPending } from '../commissioning/model';
 import { useEnrollmentExpired } from '../commissioning/workflow/useEnrollmentExpired';

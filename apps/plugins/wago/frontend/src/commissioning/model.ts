@@ -1,4 +1,4 @@
-import { AUTOMATIC_CLAIM_FAILED } from '../../../shared/commissioning';
+import { AUTOMATIC_CLAIM_FAILED } from '../../../backend/commissioning/sessions/claim-failure';
 import { CommissioningSession } from '../api/client';
 
 export interface CommissioningModalProps {
