@@ -516,6 +516,8 @@ struct SupervisionResolvedResult
     {
         bool success = false;
         std::string error;
+        // START_DEVICE_FAILED: what the device did.
+        ApiDeviceFailure::DeviceFailure::Kind failureKind = ApiDeviceFailure::DeviceFailure::Kind::Failed;
         std::string supervisorUsername;
         std::string supervisorDisplayName;
     };

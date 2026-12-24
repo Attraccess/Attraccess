@@ -383,6 +383,7 @@ private:
     // What a refused action says beyond its code: the plugin's reason, or what a device did (handlers/device-failure.cpp).
     void readFailureDetails(JsonObjectConst payload, ActionResult &out);
     static EndedDespite readEndedDespite(JsonVariantConst value);
+    static DeviceFailure::Kind readFailureKind(JsonVariantConst value);
     // Acknowledges and handles the answer to contactMachineManager(); false for any other event.
     bool handleContactManagerAnswer(const char *type);
     void onUiSlotUpdate(JsonObject data);
@@ -406,7 +407,7 @@ private:
 
     // Acknowledges and handles the answers of handlers/maintenance.cpp; false for any other event.
     bool handleMaintenanceEvent(const char *type);
-    uint32_t sendMaintenanceRequest(const char *type, uint32_t resourceId, JsonObject payload);
+    uint32_t sendResourceRequest(const char *type, uint32_t resourceId, JsonObject payload);
     void readListedMaintenance(JsonObjectConst resource, ResourceBrief &out);
 
     void onResourceList(JsonObject data);

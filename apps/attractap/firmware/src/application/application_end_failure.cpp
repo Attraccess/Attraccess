@@ -31,6 +31,7 @@ bool Application::handleEndFailure(const API::ActionResult &result) {
   this->logger.errorf("Action failed: %s", result.error.c_str());
   if (!this->endFailure.open || this->endFailure.resourceId != this->pendingActionResourceId) this->forgetEndFailure();
   EndFailure &end = this->endFailure;
+  const bool failedAgain = end.open;
   end.open = true;
   end.resourceId = this->pendingActionResourceId;
   end.usageId = result.failure.usageId ? result.failure.usageId : this->pendingActionUsageId;
@@ -58,6 +59,8 @@ bool Application::handleEndFailure(const API::ActionResult &result) {
                                               [this] { this->confirmForcedEnd(); },
                                               [this] { this->backFromEndFailure(); }});
   if (forceRefused) Display::sessionEndFailureScreen.showNotice(FirmwareI18n::Message::ErrorNotAllowedToForceEnd);
+  // The same screen again must not look as if nothing had happened.
+  else if (failedAgain) Display::sessionEndFailureScreen.showNotice(FirmwareI18n::Message::FailedThisTimeToo);
   this->showEndFailure();
   return true;
 }
@@ -145,6 +148,10 @@ void Application::leaveEndFailure() {
 }
 
 void Application::forgetEndFailure() {
+  // The server keeps the answers of the end forms for the next try, by machine. Without one they must not be taken for
+  // the next end there, which may be of somebody else's session.
+  if (this->endFailure.open && this->unlocked)
+    this->api.cancelForm(this->endFailure.resourceId, API::ResourceUsageFormActionType::END);
   this->endFailure = {};
   Display::sessionEndFailureScreen.reset();
 }

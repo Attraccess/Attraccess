@@ -363,7 +363,7 @@ enum class Message {
     NoIntroducerAskTeamShort, AlsoFaulty, SessionLasts, RunningInText, IdleInText, AboutThisResource, MaintenanceHeading, FaultsHeading,
     MaintenanceAndFaultsHeading, WeekdayAndTime, StartedAt, FurtherFault, FurtherFaults,
     RatePerUnit,
-    SessionNotEnded, EndNoAnswer, EndRefused, EndUnconfirmed, EndStepFailed, SessionNotStarted, StartNoAnswer,
+    SessionNotEnded, EndNoAnswer, EndRefused, EndUnconfirmed, EndStepFailed, FailedThisTimeToo, SessionNotStarted, StartNoAnswer,
     StartRefused, StartUnconfirmed, StartStepFailed, FailedDevice, FailureReason, ContactManager, ContactingManager,
     ManagerContacted, NoManagerToContact, TooManyMessages, ManagerNotContacted, ForceEnd, ForceEndTitle, ForceEndHint,
     ErrorNotAllowedToForceEnd, MachineMayStillBeOn, DespiteMaintenanceStarted, DespiteMaintenanceActive,

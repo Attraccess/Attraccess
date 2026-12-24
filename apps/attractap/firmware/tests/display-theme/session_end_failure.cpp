@@ -129,7 +129,7 @@ void testSessionEndFailureScreen(Renderer &renderer)
         show(failureOf(Kind::Unconfirmed, true), "Fünfachs-Portalfräsmaschine mit Absaugung und Werkzeugwechsler");
         const struct { Message notice; const char *name; } notices[] = {
             {Message::NoManagerToContact, "no-manager"}, {Message::TooManyMessages, "too-many"},
-            {Message::ManagerNotContacted, "not-sent"}, {Message::ErrorNotAllowedToForceEnd, "force-refused"}};
+            {Message::ManagerNotContacted, "not-sent"}, {Message::FailedThisTimeToo, "failed-again"}, {Message::ErrorNotAllowedToForceEnd, "force-refused"}};
         for (const auto &c : notices) {
             screen.showNotice(c.notice);
             settleIn();

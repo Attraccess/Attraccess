@@ -72,12 +72,18 @@ void ReaderWorkflow::testSessionEndFailure()
     // The same failure again, in other words and for the session as it is called now.
     answerAction(*this, Stop, failure(90, false, false, "refused").c_str());
     assert(failed() && shown("Das Gerät hat abgelehnt. Die Sitzung läuft weiter.") && !shown("Nutzung wird beendet"));
+    assert(shown("Es hat auch dieses Mal nicht geklappt."));
     click("Erneut versuchen");
     assert(stop()["usageId"] == 90);
     // An unknown kind never claims that the device did not answer.
     answerAction(*this, Stop, failure(90, false, false, "exploded").c_str());
     assert(failed() && shown("Ein Schritt ist fehlgeschlagen. Die Sitzung läuft weiter."));
+    assert(server.count("RESOURCE_USAGE_FORM_CANCEL") == 0);
     click("Zurück");
+    // Without another try, the answers must not serve the next end on this machine, maybe of somebody else's session.
+    assert(server.count("RESOURCE_USAGE_FORM_CANCEL") == 1);
+    assert(server.last("RESOURCE_USAGE_FORM_CANCEL")["data"]["payload"]["resourceId"] == 1 &&
+           server.last("RESOURCE_USAGE_FORM_CANCEL")["data"]["payload"]["action"] == "end");
     assert(on(Display::resourceListScreen) && shown("Drehbank"));
     pump(300);
     assert(on(Display::resourceListScreen));
@@ -115,7 +121,7 @@ void ReaderWorkflow::testSessionEndFailure()
         assert(failed() && shown(text) && shown("Verantwortliche benachrichtigen") && !label(lv_screen_active(), code));
         click("Verantwortliche benachrichtigen");
     };
-    refuse("NO_MANAGER", "Für diese Maschine ist niemand zuständig.");
+    refuse("NO_MANAGER", "Es gibt niemanden, den Sie benachrichtigen können.");
     refuse("RATE_LIMITED", "Zu viele Nachrichten. Bitte später erneut versuchen.");
     refuse("SESSION_NOT_ACTIVE", "Diese Sitzung läuft nicht mehr.");
     refuse("NOT_ALLOWED_TO_END_SESSION", "Sie dürfen diese Sitzung nicht beenden.");
@@ -153,7 +159,7 @@ void ReaderWorkflow::testSessionEndFailure()
     };
     endFromDetails();
     answerAction(*this, Stop, failure(80, false, true).c_str());
-    assert(shown("Verantwortliche benachrichtigen")); // a new failure starts afresh
+    assert(shown("Verantwortliche benachrichtigen") && !shown("Es hat auch dieses Mal nicht geklappt.")); // a new failure starts afresh
     click("Erneut versuchen");
     answerAction(*this, Stop, R"("error":"MachineBusyError")");
     push(mine, &none);

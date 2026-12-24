@@ -524,7 +524,12 @@ export class AttractapSessionHandler {
         .endSession(
           resourceId,
           user,
-          { formSubmissions, ...(Number.isInteger(usageId) ? { usageId } : {}), ...(force === true ? { force } : {}) },
+          {
+            formSubmissions,
+            ...(Number.isInteger(usageId) ? { usageId } : {}),
+            // A user disabled since the tap may still end what runs, but not leave a machine on that did not react.
+            ...(force === true && !user.isDisabled ? { force } : {}),
+          },
           { auditOrigin: { id: user.id, authenticationMethod: null }, followOwnSessionWithinMs: READER_SWITCH_WAIT_MS },
         )
         .finally(releaseCardSession);

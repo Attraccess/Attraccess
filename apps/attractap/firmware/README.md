@@ -560,15 +560,18 @@ the session still runs, with the device and the reason in the language of the re
   20 seconds without an answer, the screen says so and the button works again.
 - **End anyway** (only with `canForceEnd`) warns first that the machine may still be on, then sends `force: true`. After
   `NOT_ALLOWED_TO_FORCE_END` the screen stays, says who may do this and no longer has the button.
-- **Back** returns to the page the session was ended from. Ending it there again is a new tap.
+- **Back** returns to the page the session was ended from. Ending it there again is a new tap: the reader sends
+  `RESOURCE_USAGE_FORM_CANCEL`, so the server forgets the answers of the end forms and asks for them again.
 
-The same error again updates the screen. Any other answer leaves it and is shown as for every other stop. Without
+The same error again updates the screen and says that it did not work this time either. Any other answer leaves it and is shown as for every other stop. Without
 `failure` the screen has only **Try again** and **Back**. Nothing leaves the screen by itself except signing out, by
 hand or after the idle time.
 
 A session that ended with `endedDespite` gets the summary with an amber exclamation mark, which says that the machine
 may still be on and what became of the maintenance; it stays 9 seconds. Somebody else's session gets the same text as a
 warning screen. A start refused with `START_DEVICE_FAILED` shows "Session not started" with the same details.
+A supervised start that fails this way sends the same `error` and `failure` in `SUPERVISION_RESOLVED`, and the
+supervision screen shows the text for its `kind`.
 
 Compatibility: an older server answers `STOP_FAILED` or its start errors, which keep their general texts. An older
 reader does not announce the capability.

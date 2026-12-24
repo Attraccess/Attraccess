@@ -1,7 +1,7 @@
 #pragma once
 
 #include "../../api/device_failure_types.hpp"
-#include "../i18n.hpp"
+#include "../messages.hpp"
 
 // What the reader says about a device that did not carry out a session start or end (ATT-1760, ATT-1764).
 namespace DeviceFailureText

@@ -18,16 +18,17 @@ namespace
         shown.resize(std::strlen(shown.c_str()));
         return shown;
     }
+}
 
-    API::DeviceFailure::Kind kindOf(const char *kind)
-    {
-        using Kind = API::DeviceFailure::Kind;
-        if (!kind) return Kind::Failed;
-        if (std::strcmp(kind, "no-answer") == 0) return Kind::NoAnswer;
-        if (std::strcmp(kind, "refused") == 0) return Kind::Refused;
-        if (std::strcmp(kind, "unconfirmed") == 0) return Kind::Unconfirmed;
-        return Kind::Failed;
-    }
+API::DeviceFailure::Kind API::readFailureKind(JsonVariantConst value)
+{
+    using Kind = API::DeviceFailure::Kind;
+    const char *kind = value.as<const char *>();
+    if (!kind) return Kind::Failed;
+    if (std::strcmp(kind, "no-answer") == 0) return Kind::NoAnswer;
+    if (std::strcmp(kind, "refused") == 0) return Kind::Refused;
+    if (std::strcmp(kind, "unconfirmed") == 0) return Kind::Unconfirmed;
+    return Kind::Failed;
 }
 
 void API::readFailureDetails(JsonObjectConst payload, ActionResult &out)
@@ -35,7 +36,7 @@ void API::readFailureDetails(JsonObjectConst payload, ActionResult &out)
     if (out.error == "START_BLOCKED") this->readBlockReason(payload["reason"], out);
     if (out.error != "SESSION_END_DEVICE_FAILED" && out.error != "START_DEVICE_FAILED") return;
     const JsonObjectConst failure = payload["failure"].as<JsonObjectConst>();
-    out.failure.kind = kindOf(failure["kind"].as<const char *>());
+    out.failure.kind = API::readFailureKind(failure["kind"]);
     out.failure.deviceName = shownText(failure["deviceName"]);
     out.failure.reasonDe = shownText(failure["reason"]["de"]);
     out.failure.reasonEn = shownText(failure["reason"]["en"]);
@@ -60,7 +61,7 @@ uint32_t API::contactMachineManager(uint32_t resourceId, uint32_t usageId)
     JsonDocument doc;
     JsonObject payload = doc.to<JsonObject>();
     payload["usageId"] = usageId;
-    return this->sendMaintenanceRequest("CONTACT_MACHINE_MANAGER", resourceId, payload);
+    return this->sendResourceRequest("CONTACT_MACHINE_MANAGER", resourceId, payload);
 }
 
 bool API::handleContactManagerAnswer(const char *type)

@@ -1,4 +1,9 @@
-import type { ExternalEffectFailureError } from '../../../../resources/flows/errors/external-effect-failure.error';
+import { HttpException } from '@nestjs/common';
+import {
+  DEVICE_ACTION_FAILED,
+  type DeviceActionFailure,
+  type ExternalEffectFailureError,
+} from '../../../../resources/flows/errors/external-effect-failure.error';
 import type { SessionEndFailedError } from '../../../../resources/usage/errors/session-end-failed.error';
 
 /** Codes of a start and a stop whose device did not do its part. */
@@ -27,7 +32,22 @@ export interface ReaderSessionEndFailure extends ReaderDeviceFailure {
   canContactManager: boolean;
 }
 
-export function readerDeviceFailure({ failure, failureKind }: ExternalEffectFailureError): ReaderDeviceFailure {
+/**
+ * The refusal of a start whose device did not do its part, or null for any other error. Told by the response body: an
+ * error from another API instance is no `ExternalEffectFailureError` any more.
+ */
+export function startDeviceFailureOf(error: unknown) {
+  const body = error instanceof HttpException ? (error.getResponse() as Record<string, unknown>) : null;
+  if (body?.code !== DEVICE_ACTION_FAILED) return null;
+  const failure = body as DeviceActionFailure;
+  const failureKind = body.failureKind as ExternalEffectFailureError['failureKind'];
+  return { error: START_DEVICE_FAILED, failure: readerDeviceFailure({ failure, failureKind }) };
+}
+
+export function readerDeviceFailure({
+  failure,
+  failureKind,
+}: Pick<ExternalEffectFailureError, 'failure' | 'failureKind'>): ReaderDeviceFailure {
   const { deviceName, reason } = failure;
   return {
     kind: KINDS[failureKind],
