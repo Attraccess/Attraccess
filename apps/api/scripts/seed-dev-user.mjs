@@ -54,6 +54,12 @@ export async function upsertAdmin(db, { username, email, password }) {
     seededUserId = result.lastID;
   }
 
+  // As the API does when an address is confirmed.
+  await run(
+    db,
+    "INSERT INTO setting (parent, key, value) VALUES ('installation', 'setup_completed', 'true') ON CONFLICT (parent, key) DO NOTHING",
+  );
+
   if (!(await hasTable(db, 'authentication_detail'))) {
     throw new Error('authentication_detail table missing - start the API so migrations run');
   }

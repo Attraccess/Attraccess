@@ -43,9 +43,9 @@ export function registerUserRegistrationServiceFixture() {
             deleteOne: jest.fn(),
             withTransaction: jest.fn(async (handler) => handler({ isOpen: true, afterCommit: jest.fn() })),
             recordCreatedUser: jest.fn(),
-            rollbackFailedRegistration: jest.fn(),
+            rollbackFailedRegistration: jest.fn().mockResolvedValue(true),
             releaseFirstTimeSetupAdminIdentifiers: jest.fn(),
-            rollbackFirstTimeSetupAdminReplacement: jest.fn(),
+            rollbackFirstTimeSetupAdminReplacement: jest.fn().mockResolvedValue(true),
           },
         },
         {

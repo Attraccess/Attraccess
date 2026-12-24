@@ -155,8 +155,28 @@ describe('UserRegistrationService', () => {
           strategy: AuthenticationType.LOCAL_PASSWORD,
         }),
       ).rejects.toMatchObject({ response: { message: 'EmailSendFailed', statusCode: 503 } });
-      expect(fixture.usersService.rollbackFailedRegistration).toHaveBeenCalledWith(user.id);
+      expect(fixture.usersService.rollbackFailedRegistration).toHaveBeenCalledWith(user);
       expect(fixture.usersService.recordCreatedUser).not.toHaveBeenCalled();
+    });
+
+    it('completes the registration when the account stays after a mail failure', async () => {
+      fixture.settingsRows.findValue.mockResolvedValue('*');
+      const user = { id: 1, username: 'testuser', email: 'test@example.com' } as UserRecord;
+      jest.spyOn(fixture.usersService, 'createOne').mockResolvedValue(user);
+      jest.spyOn(fixture.usersService, 'rollbackFailedRegistration').mockResolvedValue(false);
+      jest.spyOn(fixture.authService, 'addAuthenticationDetails').mockResolvedValue({ id: 1 } as CredentialRecord);
+      jest.spyOn(fixture.authService, 'generateEmailVerificationToken').mockResolvedValue('verification-token');
+      jest.spyOn(fixture.emailService, 'sendVerificationEmail').mockRejectedValue(new Error('SMTP timeout'));
+
+      await expect(
+        fixture.service.createOne({
+          username: 'testuser',
+          email: 'test@example.com',
+          password: 'password',
+          strategy: AuthenticationType.LOCAL_PASSWORD,
+        }),
+      ).resolves.toEqual(user);
+      expect(fixture.usersService.recordCreatedUser).toHaveBeenCalledWith(user);
     });
 
     it('does not map transaction failures as email-send failures', async () => {
@@ -272,9 +292,36 @@ describe('UserRegistrationService', () => {
       });
 
       expect(fixture.usersService.rollbackFirstTimeSetupAdminReplacement).toHaveBeenCalledWith(
-        newAdmin.id,
+        newAdmin,
         unverifiedAdmin,
       );
+      expect(fixture.usersService.deleteOne).not.toHaveBeenCalled();
+    });
+
+    it('still deletes the existing administrator when the replacement stays after a mail failure', async () => {
+      jest.spyOn(fixture.usersService, 'releaseFirstTimeSetupAdminIdentifiers').mockResolvedValue(unverifiedAdmin);
+      jest.spyOn(fixture.usersService, 'rollbackFirstTimeSetupAdminReplacement').mockResolvedValue(false);
+      jest.spyOn(fixture.usersService, 'createOne').mockResolvedValue(newAdmin);
+      jest.spyOn(fixture.authService, 'generateEmailVerificationToken').mockResolvedValue('verification-token');
+      jest.spyOn(fixture.authService, 'addAuthenticationDetails').mockResolvedValue({ id: 1 } as CredentialRecord);
+      jest.spyOn(fixture.emailService, 'sendVerificationEmail').mockRejectedValue(new Error('SMTP timeout'));
+
+      await expect(fixture.service.createOne(dto)).resolves.toEqual(newAdmin);
+
+      expect(fixture.usersService.deleteOne).toHaveBeenCalledWith(unverifiedAdmin.id);
+    });
+
+    it('passes on a rollback that fails', async () => {
+      const rollbackError = new Error('Database unavailable');
+      jest.spyOn(fixture.usersService, 'releaseFirstTimeSetupAdminIdentifiers').mockResolvedValue(unverifiedAdmin);
+      jest.spyOn(fixture.usersService, 'rollbackFirstTimeSetupAdminReplacement').mockRejectedValue(rollbackError);
+      jest.spyOn(fixture.usersService, 'createOne').mockResolvedValue(newAdmin);
+      jest.spyOn(fixture.authService, 'generateEmailVerificationToken').mockResolvedValue('verification-token');
+      jest.spyOn(fixture.authService, 'addAuthenticationDetails').mockResolvedValue({ id: 1 } as CredentialRecord);
+      jest.spyOn(fixture.emailService, 'sendVerificationEmail').mockRejectedValue(new Error('SMTP timeout'));
+
+      await expect(fixture.service.createOne(dto)).rejects.toBe(rollbackError);
+
       expect(fixture.usersService.deleteOne).not.toHaveBeenCalled();
     });
 
@@ -299,10 +346,23 @@ describe('UserRegistrationService', () => {
       await expect(fixture.service.createOne(dto)).rejects.toBe(deletionError);
 
       expect(fixture.usersService.rollbackFirstTimeSetupAdminReplacement).toHaveBeenCalledWith(
-        newAdmin.id,
+        newAdmin,
         unverifiedAdmin,
       );
       expect(fixture.usersService.recordCreatedUser).not.toHaveBeenCalled();
+    });
+
+    it('completes the replacement when it stays after a failed deletion of the existing administrator', async () => {
+      jest.spyOn(fixture.usersService, 'releaseFirstTimeSetupAdminIdentifiers').mockResolvedValue(unverifiedAdmin);
+      jest.spyOn(fixture.usersService, 'rollbackFirstTimeSetupAdminReplacement').mockResolvedValue(false);
+      jest.spyOn(fixture.usersService, 'createOne').mockResolvedValue(newAdmin);
+      jest.spyOn(fixture.authService, 'generateEmailVerificationToken').mockResolvedValue('verification-token');
+      jest.spyOn(fixture.authService, 'addAuthenticationDetails').mockResolvedValue({ id: 1 } as CredentialRecord);
+      jest.spyOn(fixture.usersService, 'deleteOne').mockRejectedValue(new Error('Database unavailable'));
+
+      await expect(fixture.service.createOne(dto)).resolves.toEqual(newAdmin);
+
+      expect(fixture.usersService.recordCreatedUser).toHaveBeenCalledWith(newAdmin);
     });
 
     it('serializes concurrent overwrite requests and revalidates each request in its transaction', async () => {
