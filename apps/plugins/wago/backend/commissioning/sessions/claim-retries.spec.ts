@@ -57,19 +57,6 @@ async function harness(session: Record<string, unknown> = {}) {
     logger: { warn: jest.fn(), error: jest.fn() },
     audit: { record: jest.fn().mockResolvedValue({ status: 'recorded' }) },
   };
-  const wago = new WagoService(context as unknown as PluginContext);
-  Object.assign(wago, {
-    storage: storage.tables,
-    controllers: storage.tables.controllers,
-    enrollments: storage.tables.enrollments,
-    drafts: storage.tables.configurationDrafts,
-    revisions: storage.tables.configurationRevisions,
-    settings: storage.tables.settings,
-  });
-  jest
-    .spyOn(wago, 'getSettings')
-    .mockResolvedValue({ operationalPrefix: 'attraccess/wago', defaultMqttServerId: 2 } as never);
-  const claim = jest.spyOn(wago, 'claim');
   const managedRuntime = {
     registerRootProbe: jest.fn(),
     registerRootExecutor: jest.fn(),
@@ -79,19 +66,38 @@ async function harness(session: Record<string, unknown> = {}) {
     hasAccess: jest.fn(async () => false),
     bind: jest.fn(async () => undefined),
   };
-  const service = new WagoCommissioningService(
-    context as unknown as PluginContext,
-    wago,
-    undefined,
-    undefined,
-    managedRuntime as unknown as WagoManagedRuntimeService,
-  );
-  service['sessions'] = spy.spied.commissioningSessions as never;
+  /** A server process of its own: only the storage and the broker are shared. */
+  const start = () => {
+    const wago = new WagoService(context as unknown as PluginContext);
+    Object.assign(wago, {
+      storage: storage.tables,
+      controllers: storage.tables.controllers,
+      enrollments: storage.tables.enrollments,
+      drafts: storage.tables.configurationDrafts,
+      revisions: storage.tables.configurationRevisions,
+      settings: storage.tables.settings,
+    });
+    jest
+      .spyOn(wago, 'getSettings')
+      .mockResolvedValue({ operationalPrefix: 'attraccess/wago', defaultMqttServerId: 2 } as never);
+    const claim = jest.spyOn(wago, 'claim');
+    const service = new WagoCommissioningService(
+      context as unknown as PluginContext,
+      wago,
+      undefined,
+      undefined,
+      managedRuntime as unknown as WagoManagedRuntimeService,
+    );
+    service['sessions'] = spy.spied.commissioningSessions as never;
+    return { service, wago, claim };
+  };
+  const { service, wago, claim } = start();
   const leases = new WagoDeviceOperations(storage.tables.deviceOperations);
   return {
     service,
     wago,
     claim,
+    start,
     provider,
     mqtt,
     context,
@@ -187,6 +193,26 @@ describe('WAGO automatic claim retries', () => {
     expect(await h.session()).toMatchObject({ state: 'awaiting_discovery', progressStep: RETRIED });
     await h.pass();
     expect((await h.session())?.state).toBe('awaiting_verification');
+  });
+
+  it.each([
+    ['before the credential was sent claims by itself', 'provision', 'awaiting_verification', 1],
+    ['after the credential was sent asks for recovery', 'publish', 'claim_interrupted', 0],
+  ] as const)('a crash during a claim %s, long before the enrollment expires', async (_case, step, state, claims) => {
+    const h = await harness();
+    const call = step === 'provision' ? h.provider.provision : h.mqtt.publish;
+    // The process dies here: nothing settles the claim or releases its lease.
+    call.mockReturnValueOnce(new Promise<never>(() => undefined));
+    void h.announce();
+    await jest.advanceTimersByTimeAsync(0);
+    expect((await h.session())?.state).toBe('awaiting_claim');
+
+    const restarted = h.start();
+    await restarted.service.onApplicationBootstrap();
+    await h.pass(10);
+    expect((await h.session())?.state).toBe(state);
+    expect(restarted.claim).toHaveBeenCalledTimes(claims);
+    expect(h.context.logger.warn).not.toHaveBeenCalled();
   });
 
   it('revokes the credential a failed provisioning left behind before it claims again', async () => {

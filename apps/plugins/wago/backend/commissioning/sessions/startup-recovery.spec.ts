@@ -228,7 +228,7 @@ describe('WAGO commissioning startup recovery', () => {
 
     let finish!: () => void;
     h.wago.revokeEnrollmentById.mockReturnValue(new Promise<void>((resolve) => (finish = resolve)));
-    await jest.advanceTimersByTimeAsync(10 * RETRY);
+    await jest.advanceTimersByTimeAsync(5 * RETRY);
     expect(h.wago.revokeEnrollmentById).toHaveBeenCalledTimes(5);
     finish();
     await jest.advanceTimersByTimeAsync(0);
