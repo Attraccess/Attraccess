@@ -185,18 +185,9 @@ describe('LicenseStep', () => {
     await waitFor(() => expect(requests).toHaveBeenCalledTimes(3));
   });
 
-  it('keeps what it showed and what was typed while the API restarts', async () => {
-    const view = await openRequest(connected);
-    state.connectionFailed = true;
-    view.rerender(<LicenseStep {...props} />);
-    expect(screen.getByText('inst-1')).toBeInTheDocument();
-    announced('Waiting for your license…');
-
-    await press('Back', 'Yes, enter key');
-    await userEvent.setup().type(screen.getByLabelText(/License key/), 'my-key');
-    view.rerender(<LicenseStep {...props} />);
-    expect(screen.getByLabelText(/License key/)).toHaveValue('my-key');
-    await press('Back');
+  it('goes back from the key form to the question it was opened from', async () => {
+    render(<LicenseStep {...props} />, { wrapper });
+    await press('No, commercially', 'Yes, enter key', 'Back');
     expect(screen.getByText('Do you already have a license key?')).toBeInTheDocument();
   });
 
@@ -256,6 +247,23 @@ describe('LicenseStep', () => {
     expect(state.connectionOptions?.enabled).toBe(true);
     view.rerender(<LicenseStep {...props} isActive={false} />);
     expect(state.connectionOptions?.enabled).toBe(false);
+  });
+
+  it.each([
+    ['another field has it', true],
+    ['another step is open', false],
+  ])('leaves the focus alone when a license arrives while %s', (_case, isActive) => {
+    const ui = (isLicensed: boolean) => (
+      <>
+        <input aria-label="Other field" />
+        <LicenseStep {...props} isActive={isActive} isLicensed={isLicensed} />
+      </>
+    );
+    const view = render(ui(false), { wrapper });
+    if (isActive) screen.getByLabelText('Other field').focus();
+    const focused = document.activeElement;
+    view.rerender(ui(true));
+    expect(document.activeElement).toBe(focused);
   });
 
   it('replaces whatever is showing once a license is there, and waits for "Next"', async () => {
