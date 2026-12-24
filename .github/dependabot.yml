@@ -9,6 +9,8 @@ updates:
     directory: '/' # Location of package manifests
     schedule:
       interval: 'weekly'
+    cooldown:
+      default-days: 7
     groups:
       # Only bundle low-risk updates together. Major updates are excluded so
       # each one gets its own PR and can be reviewed/migrated individually
@@ -17,3 +19,17 @@ updates:
         update-types:
           - 'minor'
           - 'patch'
+  # Renovate's github-actions manager is off (renovate.json), so only Dependabot updates the pinned actions.
+  - package-ecosystem: 'github-actions'
+    # '/' covers the workflows; the composite actions need their own directories.
+    directories:
+      - '/'
+      - '/.github/actions/*'
+    schedule:
+      interval: 'weekly'
+    cooldown:
+      default-days: 7
+    groups:
+      github-actions:
+        patterns:
+          - '*'
