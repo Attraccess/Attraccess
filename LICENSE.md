@@ -20,9 +20,9 @@ Nutzung, Modifikation, Verbreitung und Forks sind kostenlos **nur** erlaubt für
 
 Alle anderen benötigen nach der Testphase (Abschnitt 2.2) eine kommerzielle Lizenz. Ein Zweck wie Bildung oder Forschung berechtigt für sich allein nicht zur kostenlosen Nutzung.
 
-### 2.2 Testphase für kommerzielle Nutzung:
+### 2.2 Testphase für alle anderen:
 
-- Kommerzielle Nutzer (z. B. Firmen) dürfen die Software für **bis zu 30 Tage kostenlos evaluieren**.
+- Alle anderen (z. B. Firmen) dürfen die Software für **bis zu 30 Tage kostenlos evaluieren**.
 - Nach Ablauf der Testphase ist eine kommerzielle Lizenz erforderlich.
 - „Kommerzielle Nutzung“ umfasst insbesondere:
   - Nutzung in oder durch Unternehmen, unabhängig von Gewinnerzielung; gemeinnützige Organisationen nach Abschnitt 2.1 gelten dabei unabhängig von ihrer Rechtsform nicht als Unternehmen,
