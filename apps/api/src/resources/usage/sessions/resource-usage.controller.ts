@@ -344,9 +344,13 @@ export class ResourceUsageController {
   ): Promise<UsageSessionResponse> {
     const start = await this.resourceUsageService.resolveStartRequest(resourceId, dto);
     // Before the plugin pre-start gate: a refused request must not trigger any side effect.
+    // Whoever may not use the machine is judged by the request alone: the answer must not tell them if it is in use.
+    const takeover =
+      start.forceTakeOver ||
+      (dto.forceTakeOver && !(await this.resourceUsageService.canControllResource(resourceId, req.user)));
     await this.assertReleaseAllowed(
       req,
-      start.forceTakeOver ? NetworkRestrictedAction.UsageTakeover : NetworkRestrictedAction.UsageStart,
+      takeover ? NetworkRestrictedAction.UsageTakeover : NetworkRestrictedAction.UsageStart,
       resourceId,
     );
     const origin = releaseOriginOf(req.user);

@@ -57,6 +57,8 @@ export class SupervisionController {
     let start: RequestSupervisedSessionDto;
     try {
       await this.networkRestriction.assertAllowed(req, NetworkRestrictedAction.SupervisionRequest, resourceId);
+      // First, so that the answer does not tell whether a machine without supervision is in use.
+      if (dto.forceTakeOver) await this.resourceUsageService.assertSupportsSupervision(resourceId);
       start = await this.resourceUsageService.resolveStartRequest(resourceId, dto);
       // The approved request starts the session with this payload, so a takeover in it is judged as a takeover too.
       if (start.forceTakeOver) {

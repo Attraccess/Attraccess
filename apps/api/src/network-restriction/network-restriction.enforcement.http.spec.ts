@@ -1,10 +1,11 @@
-import { CanActivate, ExecutionContext, INestApplication, ValidationPipe } from '@nestjs/common';
+import { BadRequestException, CanActivate, ExecutionContext, INestApplication, ValidationPipe } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
 import request from 'supertest';
 import { DualAuthGuard, EffectivePermissionsGuard } from '@attraccess/plugins-backend-sdk';
 import { NetworkIpSource, NetworkRestrictedAction } from '@attraccess/application-models';
 import { ResourceUsageController } from '../resources/usage/sessions/resource-usage.controller';
 import { ResourceUsageService } from '../resources/usage/sessions/resource-usage.service';
+import { UsageSessionStartPreparation } from '../resources/usage/sessions/usage-session-start-preparation';
 import { ResourceActivityVisibilityService } from '../resources/usage/authorization/resource-activity-visibility.service';
 import { SessionEndNotifier } from '../resources/usage/pre-start/session-end-notifier.service';
 import { SessionEndMaintenanceRequests } from '../resources/usage/sessions/session-end-maintenance-requests';
@@ -23,6 +24,8 @@ let allowedForUser: NetworkRestrictedAction[] = [];
 let accessOnlyDoor = false;
 let sessionLimit = 1;
 let runningSession: object | null = null;
+let mayUse = true;
+let supervised = true;
 
 class FakeAuth implements CanActivate {
   canActivate(context: ExecutionContext) {
@@ -65,6 +68,8 @@ describe('network restriction on the resource action endpoints', () => {
     // A machine in use, so a request with forceTakeOver is a takeover.
     sessionLimit = 1;
     runningSession = { id: 1 };
+    mayUse = true;
+    supervised = true;
     config = {
       enabled: true,
       allowedRanges: ['10.0.0.0/8', '127.0.0.0/8', '::1/128'],
@@ -87,7 +92,11 @@ describe('network restriction on the resource action endpoints', () => {
           useValue: {
             ...sideEffects,
             isAccessOnlyDoor: async () => accessOnlyDoor,
-            resolveStartRequest: ResourceUsageService.prototype.resolveStartRequest.bind({
+            canControllResource: async () => mayUse,
+            assertSupportsSupervision: async () => {
+              if (!supervised) throw new BadRequestException();
+            },
+            resolveStartRequest: UsageSessionStartPreparation.prototype.resolveStartRequest.bind({
               lifecycle: { getSessionLimit: async () => sessionLimit },
               records: { getActiveSession: async () => runningSession },
             } as never),
@@ -296,6 +305,27 @@ describe('network restriction on the resource action endpoints', () => {
       expect(response.status).toBe(201);
       expect(sideEffects.requestSupervisedSession.mock.calls[0][2]).toMatchObject({ forceTakeOver: false });
     });
+  });
+
+  it.each([
+    ['idle', null],
+    ['in use', { id: 1 }],
+  ])('gives the same answer to users who may not see the machine being used while it is %s', async (_name, running) => {
+    runningSession = running;
+    mayUse = false;
+    supervised = false;
+    const post = (path: string, body: object) =>
+      request(app.getHttpServer()).post(path).set('x-real-ip', '203.0.113.9').send(body);
+
+    const start = await post('/resources/5/usage/start', { forceTakeOver: true });
+    expect([start.status, start.body.action]).toEqual([403, 'usage.takeover']);
+
+    allowedForUser = [NetworkRestrictedAction.SupervisionRequest];
+    const supervision = await post('/resources/5/usage/supervision/request', {
+      forceTakeOver: true,
+      supervisorUserId: 2,
+    });
+    expect(supervision.status).toBe(400);
   });
 
   it('judges an unlock of an access-only door as door.open, because it opens the door', async () => {
