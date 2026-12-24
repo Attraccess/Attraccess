@@ -1,6 +1,11 @@
 """Host-side Wi-Fi provisioning: device lookup, claim check and serial line."""
 
 import json
+import os
+import select
+import termios
+import threading
+import tty
 
 import pytest
 
@@ -50,3 +55,50 @@ def test_rejects_unsafe_arguments():
         reader_wifi.main(["--place", "../x", "--auth-code", "4711", "--credentials", "c", "--exporter-config", "e"])
     with pytest.raises(SystemExit):
         reader_wifi.main(["--place", "reader-1", "--auth-code", "1 2", "--credentials", "c", "--exporter-config", "e"])
+
+
+@pytest.fixture
+def reader_tty():
+    """A pty standing in for the reader's tty: ``(reader side, console handle, device path)``."""
+    reader, console = os.openpty()
+    try:
+        yield reader, console, os.ttyname(console)
+    finally:
+        os.close(reader)
+        os.close(console)
+
+
+def send_and_receive(reader, device, line):
+    """What the reader side gets from ``send``; read meanwhile, as macOS drains a pty only once it is read."""
+    received = []
+    thread = threading.Thread(target=lambda: received.append(os.read(reader, 100)), daemon=True)
+    thread.start()
+    reader_wifi.send(device, line)
+    thread.join(5)
+    return b"".join(received)
+
+
+def test_send_leaves_an_open_console_alone(reader_tty):
+    """The session's ser2net keeps its settings and unread input; VMIN=0 or a flush made it hang up."""
+    reader, console, device = reader_tty
+    tty.setraw(console)  # VMIN=1, as ser2net sets it
+    settings = termios.tcgetattr(console)
+    os.write(reader, b"unread reader log")
+    assert select.select([console], [], [], 5)[0]
+    assert send_and_receive(reader, device, b"\nCMND x {}\n") == b"\nCMND x {}\n"
+    assert termios.tcgetattr(console) == settings
+    assert select.select([console], [], [], 0)[0], "the console's unread input was discarded"
+    assert os.read(console, 100) == b"unread reader log"
+
+
+def test_send_makes_an_unused_tty_raw(reader_tty):
+    """Without a console the tty may still echo the reader's output back to it and translate newlines."""
+    reader, console, device = reader_tty
+    settings = termios.tcgetattr(console)
+    settings[1] |= termios.OPOST | termios.ONLCR
+    settings[3] |= termios.ICANON | termios.ECHO
+    termios.tcsetattr(console, termios.TCSANOW, settings)
+    assert send_and_receive(reader, device, b"\nCMND x {}\n") == b"\nCMND x {}\n"
+    raw = termios.tcgetattr(console)
+    assert not raw[3] & (termios.ICANON | termios.ECHO)
+    assert raw[6][termios.VMIN] in (1, b"\x01")
