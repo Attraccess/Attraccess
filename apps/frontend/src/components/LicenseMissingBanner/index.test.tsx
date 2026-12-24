@@ -1,5 +1,5 @@
 import '@testing-library/jest-dom/vitest';
-import { render, screen } from '@testing-library/react';
+import { cleanup, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
@@ -16,6 +16,7 @@ const state = vi.hoisted(() => ({
   license: undefined as { valid: boolean; reason?: string } | undefined,
   licenseServer: undefined as { enabled: boolean; instanceId: string | null } | undefined,
   licenseOptions: undefined as unknown,
+  serverOptions: undefined as unknown,
   serverStatusReads: 0,
 }));
 vi.mock('../../hooks/useAuth', () => ({
@@ -27,7 +28,8 @@ vi.mock('@attraccess/react-query-client', () => ({
     state.licenseOptions = options;
     return { data: state.license };
   },
-  useGetLicenseServerStatus: () => {
+  useGetLicenseServerStatus: (_client: unknown, _key: unknown, options: unknown) => {
+    state.serverOptions = options;
     state.serverStatusReads++;
     return { data: state.licenseServer };
   },
@@ -101,6 +103,11 @@ describe('LicenseMissingBanner', () => {
     show();
     expect(screen.getByRole('status')).toHaveTextContent('The license is not valid');
     expect(screen.queryByText('No license is set up')).toBeNull();
+    cleanup();
+
+    state.permissions = [];
+    show();
+    expect(screen.getByRole('status')).toHaveTextContent('An administrator has to check the license.');
   });
 
   it.each([
@@ -112,10 +119,20 @@ describe('LicenseMissingBanner', () => {
     expect(container).toBeEmptyDOMElement();
   });
 
-  it('looks for a license at least once a minute until there is one', () => {
+  it('looks for a license at least once a minute, and later whether it is still valid', () => {
     show();
     const { refetchInterval } = state.licenseOptions as { refetchInterval: RefetchInterval };
     expect(refetchInterval({ state: { data: { valid: false } } })).toBeLessThanOrEqual(60_000);
-    expect(refetchInterval({ state: { data: { valid: true } } })).toBe(false);
+    expect(refetchInterval({ state: { data: { valid: true } } })).toBeLessThanOrEqual(300_000);
+  });
+
+  it('looks for the Instance ID until the instance is registered', () => {
+    show();
+    const { refetchInterval } = state.serverOptions as {
+      refetchInterval: (query: { state: { data?: { enabled: boolean; instanceId: string | null } } }) => number | false;
+    };
+    expect(refetchInterval({ state: { data: { enabled: true, instanceId: null } } })).toBeLessThanOrEqual(60_000);
+    expect(refetchInterval({ state: { data: { enabled: true, instanceId: 'inst-1' } } })).toBe(false);
+    expect(refetchInterval({ state: { data: { enabled: false, instanceId: null } } })).toBe(false);
   });
 });

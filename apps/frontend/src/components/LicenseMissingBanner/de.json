@@ -3,14 +3,14 @@
     "notConfigured": "Es ist keine Lizenz eingerichtet",
     "notValid": "Die Lizenz ist nicht gültig"
   },
-  "blocked": "Neue Maschinen, weitere Benutzer und Reader sind gesperrt.",
+  "blocked": "Neue Maschinen, weitere Benutzer und Reader sind blockiert.",
   "admin": {
     "withInstanceId": "Fordern Sie eine Lizenz mit Ihrer Instanz-ID {{instanceId}} an oder geben Sie einen Schlüssel ein.",
     "withoutInstanceId": "Fordern Sie eine Lizenz per E-Mail an oder geben Sie einen Schlüssel ein.",
     "openSettings": "Lizenzeinstellungen öffnen"
   },
   "other": {
-    "notConfigured": "Ein Administrator muss eine Lizenz hinzufügen.",
-    "notValid": "Ein Administrator muss die Lizenz prüfen."
+    "notConfigured": "Bitten Sie eine Administratorin oder einen Administrator, eine Lizenz hinzuzufügen.",
+    "notValid": "Bitten Sie eine Administratorin oder einen Administrator, die Lizenz zu prüfen."
   }
 }

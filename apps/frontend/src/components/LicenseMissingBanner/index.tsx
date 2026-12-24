@@ -7,7 +7,9 @@ import en from './en.json';
 import de from './de.json';
 
 /** How often an open page looks for a license while there is none. */
-export const LICENSE_MISSING_POLL_MS = 30_000;
+const LICENSE_MISSING_POLL_MS = 30_000;
+/** How often it notices that the license ended while the page stays open. */
+const LICENSE_VALID_POLL_MS = 5 * 60_000;
 
 /**
  * Tells everyone who is signed in, on every page, that there is no valid license, and administrators how to get one.
@@ -17,7 +19,7 @@ export function LicenseMissingBanner() {
   const { t } = useTranslations({ en, de });
   const { hasPermission } = useAuth();
   const { data: license } = useGetLicenseInformation({}, undefined, {
-    refetchInterval: (query) => (query.state.data?.valid ? false : LICENSE_MISSING_POLL_MS),
+    refetchInterval: (query) => (query.state.data?.valid ? LICENSE_VALID_POLL_MS : LICENSE_MISSING_POLL_MS),
     refetchOnWindowFocus: true,
   });
 
