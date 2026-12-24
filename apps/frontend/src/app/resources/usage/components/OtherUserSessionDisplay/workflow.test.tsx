@@ -89,8 +89,8 @@ vi.mock('@attraccess/react-query-client', async (original) => ({
     isPending: false,
   }),
   useResourceUsageEndSession: (_mutationKey: unknown, options: (typeof state.callbacks)[string]) => {
-    state.callbacks.end = options;
-    return { mutate: state.end, isPending: false };
+    state.callbacks.end = state.bothCallbacks(options, undefined, { path: { resourceId: 7 }, body: {} });
+    return { mutateAsync: async (sent: unknown) => state.end(sent), isPending: false };
   },
   useMessagingContactResourceHolder: (_mutationKey: unknown, options: (typeof state.callbacks)[string]) => {
     state.callbacks.contact = options;
@@ -102,7 +102,16 @@ vi.mock('@attraccess/react-query-client', async (original) => ({
   useGetNetworkRestrictionStatusKey: 'network-status',
 }));
 vi.mock('../../../forms/hooks/useResourceFormsSubmission', () => ({
-  useResourceFormsSubmission: () => ({ requestForms: state.forms, modal: null, clearFormsDraft: vi.fn() }),
+  useResourceFormsSubmission: () => ({
+    requestForms: state.forms,
+    requestEndForms: () =>
+      state.forms('end').then(
+        (formSubmissions: unknown) => ({ formSubmissions }),
+        () => null,
+      ),
+    modal: null,
+    clearFormsDraft: vi.fn(),
+  }),
 }));
 vi.mock('../SessionNotesModal', () => ({
   SessionModalMode: { START: 'start', END: 'end' },

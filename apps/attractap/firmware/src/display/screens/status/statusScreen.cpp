@@ -162,6 +162,8 @@ void StatusScreen::build()
         StatusGlyph::create(column, StatusGlyph::Kind::Exclamation, DisplayTheme::warning());
         createText(column, config.title, titleFont, DisplayTheme::text(), 2);
         createText(column, config.message, bodyFont, DisplayTheme::muted(), 3);
+        if (!config.detail.empty())
+            createText(column, config.detail, &attractap_font_montserrat_latin1_16, DisplayTheme::muted(), 3);
         break;
     case Variant::Failure:
         StatusGlyph::create(column, StatusGlyph::Kind::Exclamation, DisplayTheme::danger());

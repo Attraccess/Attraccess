@@ -240,8 +240,12 @@ export class FakeBillingLedgerStore implements BillingLedgerStore {
     return Promise.resolve(this.transactions.find((t) => t.externalReference === reference) ?? null);
   }
 
-  listPendingTransactions(): Promise<BillingTransactionRecord[]> {
-    return Promise.resolve(this.transactions.filter((t) => t.status === BillingTransactionStatus.Pending));
+  listPendingTransactionsByReferencePrefix(prefix: string): Promise<BillingTransactionRecord[]> {
+    return Promise.resolve(
+      this.transactions.filter(
+        (t) => t.status === BillingTransactionStatus.Pending && t.externalReference?.startsWith(prefix),
+      ),
+    );
   }
 
   hasRunningUsageBill(userId: number): Promise<boolean> {

@@ -23,9 +23,15 @@ export interface OpenMaintenanceRequests {
 
 /** Requests that users file to report a resource as needing maintenance. */
 export interface MaintenanceRequestStore {
-  resourceExists(resourceId: number): Promise<boolean>;
+  resourceExists(resourceId: number, context?: ResourcePersistenceContext): Promise<boolean>;
 
-  create(resourceId: number, createdByUserId: number, reason: string): Promise<ResourceMaintenanceRequestRecord>;
+  /** Without a user nobody is named as its creator. */
+  create(
+    resourceId: number,
+    createdByUserId: number | null,
+    reason: string,
+    context?: ResourcePersistenceContext,
+  ): Promise<ResourceMaintenanceRequestRecord>;
 
   /** Newest first, with the users and the resulting maintenance. */
   page(

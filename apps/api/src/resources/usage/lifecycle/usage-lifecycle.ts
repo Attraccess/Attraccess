@@ -175,9 +175,9 @@ export class UsageLifecycle {
     return Boolean(this.metering);
   }
 
-  /** The final meter total of a session, `not-metered` without metering. */
-  async collectFinal(usageId: number, at: Date): Promise<FinalCollection> {
-    return (await this.metering?.collectFinal(usageId, at)) ?? { status: 'not-metered' };
+  /** The final meter total of a session, `not-metered` without metering. No retry starts after `retryUntil`. */
+  async collectFinal(usageId: number, at: Date, retryUntil?: Date): Promise<FinalCollection> {
+    return (await this.metering?.collectFinal(usageId, at, retryUntil)) ?? { status: 'not-metered' };
   }
 
   /**
@@ -254,8 +254,14 @@ export class UsageLifecycle {
     }
   }
 
-  async abortLifecycleAttempt(attemptId: string, resourceId: number): Promise<void> {
+  /** `alsoRecord` writes what has to be stored about the aborted attempt, in the transaction that removes it. */
+  async abortLifecycleAttempt(
+    attemptId: string,
+    resourceId: number,
+    alsoRecord?: (scope: TransactionScope) => Promise<void>,
+  ): Promise<void> {
     const aborted = await this.transaction(async (scope) => {
+      await alsoRecord?.(scope);
       const attempt = await this.sessions.findAttempt(attemptId, resourceId, scope);
       if (!attempt) return false;
       await this.discardAttemptState(scope, attempt);

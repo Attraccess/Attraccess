@@ -177,6 +177,19 @@ describe('SupervisedStartModal', () => {
     expect(invalidate).toHaveBeenCalledWith({ queryKey: ['network-status'] });
   });
 
+  it('says that a device kept the approved session from starting, not that the request failed', async () => {
+    renderModal();
+    await userEvent.click(screen.getByText('alice'));
+
+    const body = { code: 'DEVICE_ACTION_FAILED', failureKind: 'transport-dispatch', deviceName: 'Saw plug' };
+    act(() => getLastCallbacks().onError(new ApiErrorMock(503, body)));
+
+    expect(screen.getByRole('alert')).toHaveTextContent('start.title');
+    expect(screen.getByRole('alert')).toHaveTextContent('start.noAnswer.named');
+    expect(screen.queryByText('error.description')).not.toBeInTheDocument();
+    expect(apiErrorToast).not.toHaveBeenCalled();
+  });
+
   it('calls onApproved when the supervisor approves', async () => {
     const onApproved = vi.fn();
     renderModal(onApproved);

@@ -29,7 +29,7 @@ const forms = [
 ] as FormResponseDto[];
 
 function Harness({ resourceId = 1 }) {
-  const { requestForms, modal, clearFormsDraft } = useResourceFormsSubmission(resourceId);
+  const { requestForms, requestEndForms, modal, clearFormsDraft } = useResourceFormsSubmission(resourceId);
   return (
     <>
       <button
@@ -50,6 +50,8 @@ function Harness({ resourceId = 1 }) {
       >
         End
       </button>
+      <button onClick={() => void requestEndForms().then(submitted)}>End own</button>
+      <button onClick={() => void requestEndForms({ canSkip: true }).then(submitted)}>End other</button>
       <button onClick={clearFormsDraft}>Operation succeeded</button>
       {modal}
     </>
@@ -108,4 +110,27 @@ it('does not reuse answers for another action or resource, and discards a cancel
   expect(requirements).toHaveBeenLastCalledWith(
     expect.objectContaining({ path: { resourceId: 2 }, query: { action: 'start' } }),
   );
+});
+
+it('offers to skip the end forms only when the caller allows it', async () => {
+  requirements.mockResolvedValue({ data: forms });
+  render(<Harness />);
+  fireEvent.click(screen.getByText('End own'));
+  await screen.findByPlaceholderText('Notes');
+  expect(screen.queryByRole('button', { name: 'modal.skip' })).toBeNull();
+  fireEvent.click(screen.getByRole('button', { name: 'modal.cancel' }));
+  // Cancelled: nothing to send, and no error to handle.
+  await waitFor(() => expect(submitted).toHaveBeenLastCalledWith(null));
+
+  fireEvent.click(screen.getByText('End other'));
+  fireEvent.click(await screen.findByRole('button', { name: 'modal.skip' }));
+  await waitFor(() => expect(submitted).toHaveBeenLastCalledWith({ skipForms: true }));
+  await waitFor(() => expect(screen.queryByPlaceholderText('Notes')).toBeNull());
+});
+
+it('sends no skip when there is no form to answer', async () => {
+  requirements.mockResolvedValue({ data: [] });
+  render(<Harness />);
+  fireEvent.click(screen.getByText('End other'));
+  await waitFor(() => expect(submitted).toHaveBeenCalledWith({ formSubmissions: [] }));
 });

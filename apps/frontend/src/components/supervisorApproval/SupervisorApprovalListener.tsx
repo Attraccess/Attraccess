@@ -14,6 +14,7 @@ import { useToastMessage } from '../toastProvider';
 import { useTranslations } from '@attraccess/plugins-frontend-ui';
 import { SupervisorApprovalModal } from './SupervisorApprovalModal';
 import { useRefreshNetworkRestrictionOnError } from '../../hooks/useRefreshNetworkRestrictionOnError';
+import { useDeviceFailureText } from '../../app/resources/usage/deviceFailure/useDeviceFailureText';
 import API_ERROR_TRANSLATIONS_DE from '../../global-translations/api-errors.de.json';
 import API_ERROR_TRANSLATIONS_EN from '../../global-translations/api-errors.en.json';
 import en from './translations/en.json';
@@ -35,6 +36,8 @@ export function SupervisorApprovalListener() {
     en: { ...en, api: API_ERROR_TRANSLATIONS_EN },
     de: { ...de, api: API_ERROR_TRANSLATIONS_DE },
   });
+
+  const { describeError } = useDeviceFailureText();
 
   const [requests, setRequests] = useState<SupervisionRequestDto[]>([]);
 
@@ -125,7 +128,12 @@ export function SupervisorApprovalListener() {
             toast.apiError({ error: error as ApiError, t, tExists, baseTranslationKey: 'api' });
             return;
           }
-          toast.error({ title: t('toast.error.title'), description: t('toast.error.description') });
+          toast.error(
+            describeError(error, 'start') ?? {
+              title: t('toast.error.title'),
+              description: t('toast.error.description'),
+            },
+          );
           removeRequest(id);
         },
       },
@@ -133,6 +141,7 @@ export function SupervisorApprovalListener() {
   }, [
     activeRequest,
     approveRequest,
+    describeError,
     invalidateActiveSession,
     refreshNetworkRestriction,
     removeRequest,

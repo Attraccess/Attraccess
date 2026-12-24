@@ -64,6 +64,15 @@ In the domain **Resources** you see who created, changed or deleted a [flow](flo
 > [!WARNING]
 > Passwords and keys in flows are replaced by `[redacted]` where Attraccess recognizes them: in headers, in addresses, and in fields with names such as "password" or "token". It cannot recognize them in free text, such as the body of a request or an MQTT message. Everyone who can read the audit log sees such text, so keep secrets out of it.
 
+### Sessions
+
+In the domain **Resources**, the event **Usage ended** also says when a session did not end the normal way:
+
+| Detail                               | Meaning                                                                                                                                                       |
+| ------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Ended although the device failed** | A [device did not react](resources/usage-tracking.md#if-a-session-cannot-be-ended). Somebody forced the end, or it was the second failed try, with its result |
+| **Form skipped**                     | Somebody ended another person's session without the required form                                                                                             |
+
 ### Account and two-factor policy changes
 
 In the domain **Identity and access**:

@@ -335,6 +335,7 @@ void API::dispatchIncomingEvent(const char *eventType, uint32_t requestId)
             result.hasDuration = payload["durationSeconds"].is<uint32_t>();
             if (result.hasDuration) result.durationSeconds = payload["durationSeconds"].as<uint32_t>();
             result.warning = payload["warning"] | false;
+            result.endedDespite = readEndedDespite(payload["endedDespite"]);
             if (payload["maintenanceRequestFiled"].is<bool>()) result.maintenanceRequestFiled = payload["maintenanceRequestFiled"].as<bool>();
             result.hasOwnership = payload["endedOwnSession"].is<bool>();
             if (result.hasOwnership) result.endedOwnSession = payload["endedOwnSession"].as<bool>();
@@ -459,7 +460,7 @@ void API::processIncomingMessage(const char *buf, size_t len)
         return;
     }
 
-    if (this->handleMaintenanceEvent(eventType)) return;
+    if (this->handleMaintenanceEvent(eventType) || this->handleContactManagerAnswer(eventType)) return;
     // Answers for the introduction and documentation screens: their errors belong to the screen that asked.
     if (isFlowReply(eventType))
     {
@@ -532,7 +533,7 @@ void API::processIncomingMessage(const char *buf, size_t len)
                     // UI may replace it with a safe English fallback below.
                     this->logger.error((std::string("Reader action reported error: ") + err).c_str());
                     ActionResult failed{eventType, false, requestId, err, payload["sumUpEnabled"] | false};
-                    if (err == "START_BLOCKED") this->readBlockReason(payload["reason"], failed);
+                    this->readFailureDetails(payload, failed);
                     this->actionResultCallback(failed);
                     this->sendAck(eventType, ackMessageId);
                     return;

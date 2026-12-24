@@ -33,6 +33,8 @@ flowchart LR
 3. Klicken Sie auf **Jetzt … aufladen**. Der Betrag erscheint auf dem Lesegerät.
 4. Bezahlen Sie dort mit Ihrer Bankkarte. Es kann bis zu einer Minute dauern, bis das Geld auf Ihrem Guthaben ist.
 
+Eine Aufladung, die niemand am Lesegerät abschließt, wird nach etwa einem Tag als **Fehlgeschlagen** markiert. Meldet SumUp die Zahlung später, wird das Geld trotzdem Ihrem Guthaben gutgeschrieben.
+
 Sie können auch [an einem Attractap-Reader aufladen](attractap/using-the-reader.md#guthaben-aufladen). Steht dort **Aufladen nicht verfügbar**, ist kein Lesegerät eingerichtet; fragen Sie einen Administrator.
 
 ## Für Administratoren

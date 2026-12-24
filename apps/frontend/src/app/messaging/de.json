@@ -8,7 +8,9 @@
     "noMessages": "Noch keine Nachrichten",
     "online": "Online",
     "introductionTitle": "Einweisung: {{resource}}",
-    "introductionFallbackTitle": "Einweisungsanfrage"
+    "introductionFallbackTitle": "Einweisungsanfrage",
+    "machineHelpTitle": "Hilfe benötigt: {{resource}}",
+    "machineHelpFallbackTitle": "Hilfe bei einer Maschine"
   },
   "thread": {
     "selectPrompt": "Wählen Sie eine Unterhaltung, um Nachrichten anzuzeigen.",

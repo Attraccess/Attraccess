@@ -1,0 +1,60 @@
+{
+  "reason": "Grund: {{reason}}",
+  "start": {
+    "title": "Sitzung nicht gestartet",
+    "noAnswer": {
+      "named": "Das Gerät „{{device}}“ hat nicht geantwortet. Die Sitzung wurde deshalb nicht gestartet.",
+      "unnamed": "Das Gerät hat nicht geantwortet. Die Sitzung wurde deshalb nicht gestartet."
+    },
+    "refused": {
+      "named": "Das Gerät „{{device}}“ hat den Befehl abgelehnt. Die Sitzung wurde deshalb nicht gestartet.",
+      "unnamed": "Das Gerät hat den Befehl abgelehnt. Die Sitzung wurde deshalb nicht gestartet."
+    },
+    "unconfirmed": {
+      "named": "Das Gerät „{{device}}“ hat nicht rechtzeitig bestätigt. Die Sitzung wurde deshalb nicht gestartet.",
+      "unnamed": "Das Gerät hat nicht rechtzeitig bestätigt. Die Sitzung wurde deshalb nicht gestartet."
+    },
+    "failed": {
+      "named": "Ein Schritt für das Gerät „{{device}}“ ist fehlgeschlagen. Die Sitzung wurde deshalb nicht gestartet.",
+      "unnamed": "Ein nötiger Schritt ist fehlgeschlagen. Die Sitzung wurde deshalb nicht gestartet."
+    }
+  },
+  "end": {
+    "title": "Sitzung nicht beendet",
+    "noAnswer": {
+      "named": "Das Gerät „{{device}}“ hat nicht geantwortet. Die Sitzung läuft deshalb weiter.",
+      "unnamed": "Das Gerät hat nicht geantwortet. Die Sitzung läuft deshalb weiter."
+    },
+    "refused": {
+      "named": "Das Gerät „{{device}}“ hat den Befehl abgelehnt. Die Sitzung läuft deshalb weiter.",
+      "unnamed": "Das Gerät hat den Befehl abgelehnt. Die Sitzung läuft deshalb weiter."
+    },
+    "unconfirmed": {
+      "named": "Das Gerät „{{device}}“ hat nicht rechtzeitig bestätigt. Die Sitzung läuft deshalb weiter.",
+      "unnamed": "Das Gerät hat nicht rechtzeitig bestätigt. Die Sitzung läuft deshalb weiter."
+    },
+    "failed": {
+      "named": "Ein Schritt für das Gerät „{{device}}“ ist fehlgeschlagen. Die Sitzung läuft deshalb weiter.",
+      "unnamed": "Ein nötiger Schritt ist fehlgeschlagen. Die Sitzung läuft deshalb weiter."
+    }
+  },
+  "door": {
+    "title": "Türaktion fehlgeschlagen",
+    "noAnswer": {
+      "named": "Das Gerät „{{device}}“ hat nicht geantwortet. Bitte prüfen Sie die Tür und versuchen Sie es erneut.",
+      "unnamed": "Das Gerät hat nicht geantwortet. Bitte prüfen Sie die Tür und versuchen Sie es erneut."
+    },
+    "refused": {
+      "named": "Das Gerät „{{device}}“ hat den Befehl abgelehnt. Bitte prüfen Sie die Tür und versuchen Sie es erneut.",
+      "unnamed": "Das Gerät hat den Befehl abgelehnt. Bitte prüfen Sie die Tür und versuchen Sie es erneut."
+    },
+    "unconfirmed": {
+      "named": "Das Gerät „{{device}}“ hat nicht rechtzeitig bestätigt. Bitte prüfen Sie die Tür und versuchen Sie es erneut.",
+      "unnamed": "Das Gerät hat nicht rechtzeitig bestätigt. Bitte prüfen Sie die Tür und versuchen Sie es erneut."
+    },
+    "failed": {
+      "named": "Ein Schritt für das Gerät „{{device}}“ ist fehlgeschlagen. Bitte prüfen Sie die Tür und versuchen Sie es erneut.",
+      "unnamed": "Ein nötiger Schritt ist fehlgeschlagen. Bitte prüfen Sie die Tür und versuchen Sie es erneut."
+    }
+  }
+}

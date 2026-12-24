@@ -387,7 +387,7 @@ describe('AttractapFirmwareHandler', () => {
       expect(fixture.socket.state.maintenance).toBe(expected);
     });
 
-    describe.each(['documentation', 'introductions'] as const)('%s', (capability) => {
+    describe.each(['documentation', 'introductions', 'sessionEndFailure'] as const)('%s', (capability) => {
       it.each([
         ['a touch reader with it', { version: '2.22.0', capabilities: { [capability]: true } }, true],
         ['an older firmware without capabilities', { version: '2.16.0' }, false],

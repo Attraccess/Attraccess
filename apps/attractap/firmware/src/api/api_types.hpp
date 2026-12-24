@@ -9,9 +9,10 @@
 
 #include "maintenance_types.hpp"
 #include "billing_types.hpp"
+#include "device_failure_types.hpp"
 #include "session_deadline.hpp"
 
-struct ApiResources : public ApiMaintenance, public ApiBillingTypes
+struct ApiResources : public ApiMaintenance, public ApiBillingTypes, public ApiDeviceFailure
 {
     static constexpr size_t MAX_RESOURCES = 10;
     static constexpr size_t MAX_LISTED_SESSIONS = 16;
@@ -334,6 +335,10 @@ struct ActionResult {
         bool warning = false;
         // SWITCH_SESSION_PROJECT: the project the session continues under; empty without one.
         std::string projectName{};
+        // SESSION_END_DEVICE_FAILED and START_DEVICE_FAILED: what the device did.
+        DeviceFailure failure{};
+        // STOP: the session ended although its device did not confirm it.
+        EndedDespite endedDespite = EndedDespite::No;
     };
 };
 
@@ -511,6 +516,8 @@ struct SupervisionResolvedResult
     {
         bool success = false;
         std::string error;
+        // START_DEVICE_FAILED: what the device did.
+        ApiDeviceFailure::DeviceFailure::Kind failureKind = ApiDeviceFailure::DeviceFailure::Kind::Failed;
         std::string supervisorUsername;
         std::string supervisorDisplayName;
     };

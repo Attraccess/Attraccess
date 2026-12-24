@@ -34,6 +34,8 @@
       "executor": "nx:run-commands",
       "cache": true,
       "inputs": [
+        "^production",
+        "{projectRoot}/*.ts",
         "{projectRoot}/backend/**/*",
         "{projectRoot}/acceptance/**/*",
         "{projectRoot}/tsconfig.spec.json",

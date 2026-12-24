@@ -173,7 +173,8 @@ export interface BillingLedgerStore {
 
   findTransactionByExternalReference(reference: string): Promise<BillingTransactionRecord | null>;
 
-  listPendingTransactions(): Promise<BillingTransactionRecord[]>;
+  /** Pending transactions whose external reference starts with `prefix`, taken literally. */
+  listPendingTransactionsByReferencePrefix(prefix: string): Promise<BillingTransactionRecord[]>;
 
   /** Whether a usage of the user still runs, whose charge is not in their balance yet. */
   hasRunningUsageBill(userId: number): Promise<boolean>;

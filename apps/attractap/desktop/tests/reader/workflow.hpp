@@ -275,6 +275,7 @@ struct ReaderWorkflow
     void testSessionsElsewhere();
     void testStopWarnings();
     void testOtherSessions();
+    void testSessionEndFailure();
     void testMaintenance();
     void testManage();
     void testMaintenanceCard();

@@ -69,6 +69,3 @@ Abgeschlossene Zeilen behalten die monoton steigende Revision. Ein Downgrade wei
 Rotationshistorie zu löschen, solange die Registrierung des Controllers besteht. Wiederherstellungs-Zugangsdaten
 nutzen die vorhandene Schnittstelle des Hosts für verschlüsselte Geheimnisse; Audit-Ereignisse enthalten nie
 Zugangsdaten, Broker-Payloads oder manuelle Anweisungen.
-
-Die Abnahme mit Software-Fixtures qualifiziert weder einen physischen Controller noch ein Broker-Deployment
-oder ein unterstütztes Hardware-Release.

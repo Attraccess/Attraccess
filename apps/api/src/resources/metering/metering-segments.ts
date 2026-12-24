@@ -1,4 +1,5 @@
 import { Logger } from '@nestjs/common';
+import { mayReadAgain } from './metering-definition';
 import { randomUUID } from 'node:crypto';
 import {
   MeteringUsageRecord,
@@ -358,6 +359,7 @@ export class MeteringSegments {
     definition: Definition,
     freshAfter: Date,
     sleep: (seconds: number) => Promise<void>,
+    retryUntil?: Date,
   ): Promise<MeterFinal> {
     const actives = await this.activeParticipants(undefined, session.resourceId, session.meterId, [session.usageId]);
     const last = actives.length === 0;
@@ -369,7 +371,11 @@ export class MeteringSegments {
         timeoutSeconds: definition.collect.timeoutSeconds,
         freshAfter,
         ...(last
-          ? { attempts: definition.collect.finalAttempts, retryDelaySeconds: definition.collect.finalRetryDelaySeconds }
+          ? {
+              attempts: definition.collect.finalAttempts,
+              retryDelaySeconds: definition.collect.finalRetryDelaySeconds,
+              retryUntil,
+            }
           : BOUNDARY_ATTEMPT),
       },
       async () => this.nextParticipants(await this.store.findOpenSegment(session.meterId), actives),
@@ -437,6 +443,7 @@ export class MeteringSegments {
       freshAfter: Date;
       attempts: number;
       retryDelaySeconds: number;
+      retryUntil?: Date;
     },
     next: () => Promise<MeteringSegmentParticipant[]>,
     sleep: (seconds: number) => Promise<void>,
@@ -462,7 +469,8 @@ export class MeteringSegments {
         this.logger.warn(
           `${read.label} ${attempt}/${read.attempts} of meter ${session.meterId} for usage ${session.usageId} failed: ${reason}`,
         );
-        if (attempt < read.attempts && read.retryDelaySeconds > 0) await sleep(read.retryDelaySeconds);
+        if (!mayReadAgain(attempt, read)) break;
+        if (read.retryDelaySeconds > 0) await sleep(read.retryDelaySeconds);
       }
     }
     return { status: 'unavailable', reason };

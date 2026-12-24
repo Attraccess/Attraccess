@@ -32,6 +32,9 @@
       "executor": "nx:run-commands",
       "cache": true,
       "inputs": [
+        "^production",
+        "generatedClients",
+        "{projectRoot}/jest.config.ts",
         "{projectRoot}/backend/**/*",
         "{projectRoot}/frontend/**/*",
         "{projectRoot}/tsconfig.spec.json",

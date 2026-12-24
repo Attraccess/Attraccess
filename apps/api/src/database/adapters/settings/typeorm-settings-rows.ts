@@ -12,6 +12,7 @@ import {
 import { ScopedUnitOfWork, UNIT_OF_WORK } from '../../unit-of-work';
 import { TransactionHandles } from '../common/transaction-handles';
 import { SETTINGS_LOCK } from '../resources/resource-locks';
+import { isSetupCompleted } from './setup-state';
 
 @Injectable()
 export class TypeOrmSettingsRows implements SettingsRows {
@@ -80,5 +81,9 @@ export class TypeOrmSetupAccountStats implements SetupAccountStats {
 
   countVerifiedAccounts(): Promise<number> {
     return this.users.count({ where: { isEmailVerified: true } });
+  }
+
+  isSetupCompleted(): Promise<boolean> {
+    return isSetupCompleted(this.users.manager);
   }
 }

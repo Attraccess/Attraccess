@@ -45,6 +45,7 @@
       "inputs": [
         "production",
         "^production",
+        "generatedClients",
         "{workspaceRoot}/package.json",
         "{workspaceRoot}/pnpm-lock.yaml",
         {
@@ -68,6 +69,7 @@
       "inputs": [
         "production",
         "^production",
+        "generatedClients",
         "{workspaceRoot}/package.json",
         "{workspaceRoot}/pnpm-lock.yaml",
         { "env": "APPLE_CODESIGN_VERSION" }

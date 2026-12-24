@@ -1,7 +1,7 @@
 // Refreshes trust/dcl-seed.json: the snapshot of production PAA roots and CD signing certificates the sidecar seeds its
 // attestation trust store with (apps/matter-sidecar/src/commissioning/trust.ts). It fetches from the CSA production DCL and
 // keeps production entries only. The file is a published data file, committed by hand; run this script and commit the
-// result before every Matter release (see docs/en/plugins/matter/operator.md). Usage:
+// result before every Matter release. Usage:
 //   node apps/matter-sidecar/scripts/refresh-dcl-seed.mjs [--url <dcl base url>] [--allow-other-host] [--out <file>]
 //
 // What it trusts: PAA roots that are on the DCL's approved root list (/dcl/pki/root-certificates) and are device

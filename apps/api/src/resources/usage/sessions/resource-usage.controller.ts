@@ -384,11 +384,13 @@ export class ResourceUsageController {
     status: 404,
     description: 'Resource or session not found',
   })
+  @ApiResponse({ status: 403, description: 'You may not end this session, force its end or skip its form; see `code`' })
+  @ApiResponse({ status: 503, description: 'A device failed (`DEVICE_ACTION_FAILED`); the session is still running' })
   async endSession(
     @Param('resourceId', ParseIntPipe) resourceId: number,
     @Body() dto: EndUsageSessionDto,
     @Req() req: AuthenticatedRequest,
-  ): Promise<UsageSessionResponse & { maintenanceRequestFiled?: boolean }> {
+  ): Promise<UsageSessionResponse & Pick<EndedUsageSessionResponseDto, 'maintenanceRequestFiled' | 'endedDespite'>> {
     await this.networkRestriction.assertAllowed(req, NetworkRestrictedAction.UsageEnd, resourceId);
     const ended = await this.resourceUsageService.endSession(resourceId, req.user, dto, {
       auditOrigin: auditActorOf(req.user),
@@ -407,6 +409,7 @@ export class ResourceUsageController {
       ended && {
         ...usageSessionResponseFor(req.user)(ended),
         ...(maintenanceRequestFiled === undefined ? {} : { maintenanceRequestFiled }),
+        ...(ended.endedDespite === undefined ? {} : { endedDespite: ended.endedDespite }),
       }
     );
   }

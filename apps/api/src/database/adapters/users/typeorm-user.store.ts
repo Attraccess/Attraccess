@@ -19,6 +19,8 @@ import {
   type UserIdentity,
   type UserIdentityField,
   type UserLookup,
+  type FirstTimeSetupAccountSnapshot,
+  type RegisteredAccount,
   type UserStore,
 } from '../../../users-and-auth/users/user-store.port';
 import { uniqueViolationConstraint } from '../../persistence-errors';
@@ -26,6 +28,7 @@ import type { TransactionContext } from '../../transaction-context';
 import { TransactionContextResolver } from '../transaction-context';
 import { toUserAccount, toUserRecord } from './user-mapping';
 import { applyListSort } from '../list-sort';
+import { isSetupCompleted, recordSetupCompleted } from '../settings/setup-state';
 import { applyUserListFilters, USER_DISPLAY_NAME_SORT_SQL, USER_SORT_COLUMNS } from './user-list-query';
 import { findRelations } from '../find-options';
 
@@ -132,6 +135,14 @@ export class TypeOrmUserStore implements UserStore {
     await this.manager(context).query('SELECT pg_advisory_xact_lock($1)', [ACCOUNT_CREATION_LOCK]);
   }
 
+  async isSetupCompleted(context: TransactionContext): Promise<boolean> {
+    return isSetupCompleted(this.manager(context));
+  }
+
+  async recordSetupCompleted(context?: TransactionContext): Promise<void> {
+    await recordSetupCompleted(this.manager(context));
+  }
+
   async insertUser(user: NewUser, context?: TransactionContext): Promise<UserRecord> {
     const [saved] = await this.insertUsers([user], context);
     return saved;
@@ -154,6 +165,7 @@ export class TypeOrmUserStore implements UserStore {
       });
       try {
         const saved = await repository.save(entities);
+        if (saved.some((user) => user.isEmailVerified)) await recordSetupCompleted(manager);
         return saved.map(toUserRecord);
       } catch (error) {
         const field = takenIdentity(manager, error);
@@ -167,7 +179,14 @@ export class TypeOrmUserStore implements UserStore {
     // An undefined value leaves its column alone; an update that sets nothing is not sent at all.
     const changes = Object.fromEntries(Object.entries(patch).filter(([, value]) => value !== undefined));
     if (Object.keys(changes).length === 0) return;
-    await this.manager(context).getRepository(User).update(userId, changes);
+    if (patch.isEmailVerified !== true) {
+      await this.manager(context).getRepository(User).update(userId, changes);
+      return;
+    }
+    await this.tx.run(context, async (manager) => {
+      const result = await manager.getRepository(User).update(userId, changes);
+      if (result.affected) await recordSetupCompleted(manager);
+    });
   }
 
   async claimFirstTimeSetupAccount(
@@ -181,7 +200,13 @@ export class TypeOrmUserStore implements UserStore {
       .getRepository(User)
       .createQueryBuilder()
       .update(User)
-      .set({ username: identity.username, email: identity.email })
+      // A pending confirmation belongs to the identity: it is set aside with it, and comes back with it.
+      .set({
+        username: identity.username,
+        email: identity.email,
+        emailVerificationToken: null,
+        emailVerificationTokenExpiresAt: null,
+      })
       .where('"id" = :id', { id: userId })
       .andWhere('"isEmailVerified" = :isEmailVerified', { isEmailVerified: false })
       .andWhere(
@@ -192,18 +217,28 @@ export class TypeOrmUserStore implements UserStore {
   }
 
   async restoreFirstTimeSetupAccount(
-    replacementUserId: number,
-    original: { id: number } & UserIdentity,
-  ): Promise<void> {
-    await this.tx.run(undefined, async (manager) => {
-      await manager.delete(User, replacementUserId);
-      await manager.getRepository(User).update(original.id, { username: original.username, email: original.email });
+    replacement: RegisteredAccount,
+    original: FirstTimeSetupAccountSnapshot,
+  ): Promise<boolean> {
+    return this.tx.run(undefined, async (manager) => {
+      const removed = await manager.delete(User, {
+        id: replacement.id,
+        email: replacement.email,
+        isEmailVerified: false,
+      });
+      if (!removed.affected) return false;
+      const { id, username, email, emailVerificationToken, emailVerificationTokenExpiresAt } = original;
+      await manager
+        .getRepository(User)
+        .update(id, { username, email, emailVerificationToken, emailVerificationTokenExpiresAt });
+      return true;
     });
   }
 
-  async discardUser(userId: number, context?: TransactionContext): Promise<void> {
-    await this.tx.run(context, async (manager) => {
-      await manager.delete(User, userId);
+  async discardUser(user: RegisteredAccount, context?: TransactionContext): Promise<boolean> {
+    return this.tx.run(context, async (manager) => {
+      const removed = await manager.delete(User, { id: user.id, email: user.email, isEmailVerified: false });
+      return !!removed.affected;
     });
   }
 
@@ -217,13 +252,17 @@ export class TypeOrmUserStore implements UserStore {
     storedToken: string,
     context?: TransactionContext,
   ): Promise<boolean> {
-    const result = await this.manager(context)
-      .getRepository(User)
-      .update(
-        { id: userId, emailVerificationToken: storedToken },
-        { isEmailVerified: true, emailVerificationToken: null, emailVerificationTokenExpiresAt: null },
-      );
-    return result.affected === 1;
+    return this.tx.run(context, async (manager) => {
+      const result = await manager
+        .getRepository(User)
+        .update(
+          { id: userId, emailVerificationToken: storedToken },
+          { isEmailVerified: true, emailVerificationToken: null, emailVerificationTokenExpiresAt: null },
+        );
+      if (result.affected !== 1) return false;
+      await recordSetupCompleted(manager);
+      return true;
+    });
   }
 
   async consumePasswordResetToken(userId: number, storedToken: string, context?: TransactionContext): Promise<boolean> {

@@ -447,6 +447,22 @@
     "title": "Sie sind nicht angemeldet",
     "description": "Melden Sie sich zuerst an und bestätigen Sie dann auf Ihrer Kontoseite, wer Sie sind."
   },
+  "No active session found": {
+    "title": "Sitzung bereits beendet",
+    "description": "Diese Sitzung läuft nicht mehr. Möglicherweise hat sie jemand anderes beendet."
+  },
+  "DEVICE_ACTION_FAILED": {
+    "title": "Geräteaktion fehlgeschlagen",
+    "description": "Ein verbundenes Gerät hat nicht getan, was es sollte. Bitte versuchen Sie es erneut."
+  },
+  "NOT_ALLOWED_TO_FORCE_END": {
+    "title": "Nicht erlaubt",
+    "description": "Nur die Verantwortlichen dieser Maschine können das Beenden einer Sitzung erzwingen."
+  },
+  "OWN_SESSION_FORM_REQUIRED": {
+    "title": "Formular erforderlich",
+    "description": "Bei Ihrer eigenen Sitzung können Sie das Formular nicht überspringen. Bitte füllen Sie es aus, um die Sitzung zu beenden."
+  },
   "FileUploadValidationError": {
     "title": "Bild nicht angenommen",
     "description": "Der Server hat das Bild nicht angenommen. Es ist möglicherweise größer als erlaubt oder kein lesbares JPEG-, PNG- oder WebP-Bild."

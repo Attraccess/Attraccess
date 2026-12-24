@@ -3,7 +3,7 @@
 > [!NOTE]
 > Only available when the **WAGO** plugin is installed. See [Installing Plugins](plugins/installing-plugins.md).
 
-This contract covers payload encoding and parsing. It does not implement or qualify Modbus acquisition, register maps, polling, device profiles, or a working physical meter. ATT-1059 owns that work; ATT-978 owns flow filtering and cached-state freshness.
+This contract covers payload encoding and parsing. It does not implement Modbus acquisition, register maps, polling or device profiles. ATT-1059 owns that work; ATT-978 owns flow filtering and cached-state freshness.
 
 ## Measurements
 
@@ -67,5 +67,3 @@ Measurement faults use the ordinary fault topic and envelope, with `channelId`, 
 - `measurement_read_failed`: adapter read failure.
 
 Malformed wire measurements throw `MeasurementContractError` with code `invalid_measurement_message`; the parser does not coerce strings, booleans, missing kinds, unknown units, fractional values, or unsafe integers. Envelope validation rejects missing/invalid timestamps, empty stream IDs and nonpositive/noninteger sequences.
-
-`backend/commissioning/measurement-contract.spec.ts` exercises real runtime publication through JSON serialization into the consumer parser, persisted snapshots, restart/interleaving behavior, and simulator-format initial-value/wire fixtures for live and cumulative readings. Broker/device qualification and the runnable simulator's infrastructure remain separate integration checks.

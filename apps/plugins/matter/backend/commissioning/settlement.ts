@@ -126,7 +126,7 @@ export class CommissioningSettlement {
       session.labelWritable = live.node.labelWritable;
       session.endpoints = live.node.endpoints.map((endpoint) => {
         // The same reading of an endpoint as the device pages, so the naming step and the device page agree.
-        const view = endpointView(live.node, endpoint, live.health);
+        const view = endpointView(endpoint, live.health);
         const { endpointId, parentEndpointId, deviceTypes, profile, profiles, label, labelWritable } = view;
         const nodeLabel = view.bridged?.nodeLabel ?? null;
         return { endpointId, parentEndpointId, deviceTypes, profile, profiles, label, labelWritable, nodeLabel };

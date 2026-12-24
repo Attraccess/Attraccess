@@ -150,7 +150,9 @@ Two TypeScript packages are installed side by side:
   longer has. Nx, ts-jest, typescript-eslint and our own check scripts load it.
 
 Do not point `typescript` at version 7 before all of these work with its new API. An Nx target that caches a `tsc`
-run lists both names in `externalDependencies`.
+run lists both names in `externalDependencies`. A cached `typecheck` needs `default` and
+`^production` as `inputs` (not `production`, which leaves out specs), plus `generatedClients` when it reads a generated
+API client.
 
 ## Commit Messages
 

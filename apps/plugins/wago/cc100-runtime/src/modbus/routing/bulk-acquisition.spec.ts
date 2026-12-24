@@ -197,7 +197,7 @@ describe('acquisition of a meter fleet with disabled readings', () => {
 
     const { readings, ranges } = await sweep(snapshot);
 
-    expect(enabled).toHaveLength(11);
+    expect(enabled).toHaveLength(10);
     expect(readings.flatMap((reading) => reading.channels.map((channel) => channel.id)).sort()).toEqual(
       enabled.map((channel) => channel.id).sort(),
     );
@@ -212,17 +212,103 @@ describe('acquisition of a meter fleet with disabled readings', () => {
     expect(enabled.sort()).toEqual([...WAGO_879_3020_DEFAULT_ENABLED].sort());
   });
 
-  it('reads the default eleven 879-3020 readings in three requests per meter', async () => {
-    // 0x5002-0x5013 (phase voltages, frequency, current, phase currents and active power are contiguous),
-    // import energy 0x600c and export energy 0x6018. Blocks only merge contiguous registers.
+  it('reads the default ten 879-3020 readings in four requests per meter', async () => {
+    // 0x5002-0x5009 (phase voltages and frequency), 0x500c-0x5013 (phase currents and active power), import
+    // energy 0x600c and export energy 0x6018. Blocks only merge contiguous registers, and the total current
+    // at 0x500a is not enabled by default.
     expect((await sweep(meterFleet(1))).ranges).toEqual([
-      { unit: 1, start: 0x5002, end: 0x5014 },
+      { unit: 1, start: 0x5002, end: 0x500a },
+      { unit: 1, start: 0x500c, end: 0x5014 },
       { unit: 1, start: 0x600c, end: 0x600e },
       { unit: 1, start: 0x6018, end: 0x601a },
     ]);
     const fleet = await sweep(meterFleet(10));
-    expect(fleet.ranges).toHaveLength(30);
+    expect(fleet.ranges).toHaveLength(40);
     expect(new Set(fleet.ranges.map(({ unit }) => unit)).size).toBe(10);
+  });
+
+  it('keeps reading a meter in whole blocks when planning a sweep takes time', async () => {
+    let clock = 0;
+    let planningMs = 0;
+    const now = jest.spyOn(Date, 'now').mockImplementation(() => (clock += planningMs));
+    try {
+      const request = jest.fn(async (_unit: number, pdu: Buffer) => Buffer.alloc(pdu.readUInt16BE(3) * 2));
+      const router = new ModbusDeviceRouter({ read: async () => 0, write: async () => undefined }, () => ({ request }));
+      const snapshot: Snapshot = meterFleet(1);
+      router.configure(snapshot);
+      const requests: number[] = [];
+      // A slow first sweep must not leave the readings with different due times for the next one.
+      for (const [at, planning] of [
+        [1_000_000, 1],
+        [1_005_005, 0],
+        [1_005_105, 0],
+      ]) {
+        clock = at;
+        planningMs = planning;
+        request.mockClear();
+        for await (const reading of acquireMeasurements(snapshot, router)) expect(reading.ok).toBe(true);
+        requests.push(request.mock.calls.length);
+      }
+      expect(requests).toEqual([4, 4, 0]);
+    } finally {
+      now.mockRestore();
+    }
+  });
+
+  describe('returns to whole blocks', () => {
+    let clock: number;
+    let now: jest.SpyInstance;
+    beforeEach(() => {
+      clock = 1_000_000;
+      now = jest.spyOn(Date, 'now').mockImplementation(() => clock);
+    });
+    afterEach(() => now.mockRestore());
+
+    function meter() {
+      const request = jest.fn(async (_unit: number, pdu: Buffer) => Buffer.alloc(pdu.readUInt16BE(3) * 2));
+      const router = new ModbusDeviceRouter({ read: async () => 0, write: async () => undefined }, () => ({ request }));
+      const requestsAt = async (at: number, snapshot: Snapshot) => {
+        clock = at;
+        request.mockClear();
+        for await (const reading of acquireMeasurements(snapshot, router)) expect(reading.ok).toBe(true);
+        return request.mock.calls.length;
+      };
+      return { request, router, requestsAt };
+    }
+
+    it('with a reading enabled by a later configuration', async () => {
+      const { router, requestsAt } = meter();
+      const before: Snapshot = meterFleet(1);
+      const after = structuredClone(before);
+      for (const channel of after.logicalChannels) if (channel.id === 'meter-0.current') delete channel.enabled;
+      router.configure(before);
+      expect(await requestsAt(1_000_000, before)).toBe(4);
+      router.configure(after);
+      // The new reading is read at once; the others keep their due time.
+      expect(await requestsAt(1_002_000, after)).toBe(1);
+      // From the next round on, the total current closes the gap between the first two blocks.
+      expect(await requestsAt(1_005_000, after)).toBe(3);
+      expect(await requestsAt(1_007_000, after)).toBe(0);
+      expect(await requestsAt(1_010_000, after)).toBe(3);
+    });
+
+    it('after a guard read one of its readings while a sweep was planned', async () => {
+      const { request, router, requestsAt } = meter();
+      const snapshot: Snapshot = meterFleet(1);
+      router.configure(snapshot);
+      expect(await requestsAt(1_000_000, snapshot)).toBe(4);
+      const guarded = snapshot.physicalPoints.find((point) => point.modbus?.measurementId === 'current-l2');
+      if (!guarded) throw new Error('missing current-l2');
+      let answer: (bytes: Buffer) => void = () => undefined;
+      request.mockImplementationOnce(() => new Promise<Buffer>((resolve) => (answer = resolve)));
+      const guardRead = router.read(guarded);
+      // The block around the busy reading is split, and the reading follows on its own.
+      expect(await requestsAt(1_005_000, snapshot)).toBe(5);
+      answer(Buffer.alloc(4));
+      await guardRead;
+      expect(await requestsAt(1_005_700, snapshot)).toBe(1);
+      expect(await requestsAt(1_010_000, snapshot)).toBe(4);
+    });
   });
 
   it('sends nothing on the bus for a meter whose readings are all disabled', async () => {

@@ -8,8 +8,13 @@
       "projectReassign": "Formulare vor der Projektänderung ausfüllen"
     },
     "description": "Bitte füllen Sie die erforderlichen Felder aus, um fortzufahren.",
+    "descriptionSkippable": "Bitte füllen Sie die Pflichtfelder aus. Beim Überspringen endet die Sitzung, und Ihre Eingaben werden nicht gespeichert.",
     "submit": "Formulare senden",
     "cancel": "Abbrechen",
+    "skip": {
+      "one": "Formular überspringen",
+      "many": "Formulare überspringen"
+    },
     "fieldRequired": "Dieses Feld ist erforderlich",
     "numberInvalid": "Bitte eine gültige Zahl eingeben",
     "datetimeInvalid": "Bitte ein gültiges Datum eingeben",

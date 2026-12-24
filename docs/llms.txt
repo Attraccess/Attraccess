@@ -29,7 +29,7 @@ The documentation pages are plain Markdown files. English pages live under https
 - [Update a balena device](https://docs.attraccess.com/en/installation/balena-update.md): How to update an existing balena device to the version that creates its passwords itself - fresh backup first, two starts, which device and fleet variables to delete, and how to go back.
 - [Environment Variables](https://docs.attraccess.com/en/installation/environment-variables.md): Reference of all environment variables of Attraccess: database, storage, logs, sessions, plugins, license server, backups, Coolify and balena, and where moved settings are now.
 - [License server and telemetry](https://docs.attraccess.com/en/installation/license-server.md): How licenses reach Attraccess from the license server by themselves, exactly which data your installation sends, and how to switch it off.
-- [SSL Setup](https://docs.attraccess.com/en/installation/ssl-setup.md): How to give Attraccess an HTTPS address with Nginx Proxy Manager or Traefik, and how to use a self-signed certificate for tests.
+- [SSL Setup](https://docs.attraccess.com/en/installation/ssl-setup.md): How to give Attraccess an HTTPS address with Nginx Proxy Manager or Traefik, how to use your own certificate, and a self-signed one for tests.
 - [Updating](https://docs.attraccess.com/en/installation/updating.md): How to update Attraccess with Docker, Portainer or Coolify, which environment variables to delete, and the special steps for 2.1 (flows) and for coming from 1.x (SQLite).
 - [Backup & Restore](https://docs.attraccess.com/en/installation/backup-restore.md): What a backup of Attraccess must contain, how to make and restore one with Docker Compose, Coolify and on balena, and what to keep besides it.
 
@@ -129,9 +129,9 @@ The documentation pages are plain Markdown files. English pages live under https
 - [Overview](https://docs.attraccess.com/en/plugins/wago/overview.md): The WAGO plugin connects WAGO CC100 controllers over MQTT to switch outputs, read inputs and Modbus meters and trigger flows; overview and prerequisites.
 - [Guided WAGO CC100 Commissioning](https://docs.attraccess.com/en/plugins/wago/cc100-commissioning.md): Guide to commission a WAGO CC100 controller in an on-premises, air-gapped installation, including MQTT claim and recovery.
 - [WAGO CC100 Docker Runtime](https://docs.attraccess.com/en/plugins/wago/cc100-runtime.md): Configure the WAGO CC100 Docker runtime: terminals and live controls, MQTT server or SSH address changes, and deployment paths.
-- [WAGO Production Support](https://docs.attraccess.com/en/plugins/wago/production-support.md): States tested WAGO CC100 compatibility, broker settings, enforced and measured limits, runbooks and what is not promised.
+- [WAGO Production Support](https://docs.attraccess.com/en/plugins/wago/production-support.md): States WAGO CC100 compatibility, broker settings, enforced limits, runbooks and what is not promised.
 - [WAGO Recovery Runbooks](https://docs.attraccess.com/en/plugins/wago/recovery-runbooks.md): Six runbooks for operating the WAGO CC100 integration, such as credential compromise, broker outage and controller replacement.
-- [WAGO Threat Model and Pen-Test Brief](https://docs.attraccess.com/en/plugins/wago/threat-model.md): Threat model and pen-test brief for the WAGO CC100 integration, covering actors, trust boundaries and attack surfaces.
+- [WAGO Threat Model](https://docs.attraccess.com/en/plugins/wago/threat-model.md): Threat model for the WAGO CC100 integration, covering actors, trust boundaries and attack surfaces.
 - [WAGO Safety Boundary](https://docs.attraccess.com/en/plugins/wago/safety-boundary.md): States that the WAGO integration is for operational control, not a safety function, with a wording checklist for reviewers.
 
 ## English: Matter
@@ -225,7 +225,7 @@ The documentation pages are plain Markdown files. English pages live under https
 - [balena-Gerät aktualisieren](https://docs.attraccess.com/de/installation/balena-update.md): So aktualisieren Sie ein bestehendes balena-Gerät, das seine Passwörter danach selbst erzeugt: Backup, zwei Starts, zu löschende Variablen und der Weg zurück.
 - [Umgebungsvariablen](https://docs.attraccess.com/de/installation/environment-variables.md): Alle Umgebungsvariablen von Attraccess: Datenbank, Speicher, Protokolle, Sitzungen, Plugins, Lizenzserver, Backups, Coolify und balena, und wo umgezogene Einstellungen jetzt stehen.
 - [Lizenzserver und Telemetrie](https://docs.attraccess.com/de/installation/license-server.md): Wie Lizenzen von selbst vom Lizenzserver zu Attraccess kommen, welche Daten Ihre Installation genau sendet und wie Sie das abschalten.
-- [SSL einrichten](https://docs.attraccess.com/de/installation/ssl-setup.md): Wie Sie Attraccess mit dem Nginx Proxy Manager oder Traefik eine HTTPS-Adresse geben und für Tests ein selbst-signiertes Zertifikat nutzen.
+- [SSL einrichten](https://docs.attraccess.com/de/installation/ssl-setup.md): Wie Sie Attraccess mit dem Nginx Proxy Manager oder Traefik eine HTTPS-Adresse geben, Ihr eigenes Zertifikat nutzen und für Tests ein selbst-signiertes.
 - [Aktualisierung](https://docs.attraccess.com/de/installation/updating.md): Attraccess mit Docker, Portainer oder Coolify aktualisieren, welche Umgebungsvariablen Sie löschen und die besonderen Schritte für 2.1 (Flows) und den Umstieg von 1.x (SQLite).
 - [Backup & Wiederherstellung](https://docs.attraccess.com/de/installation/backup-restore.md): Was ein Backup von Attraccess enthalten muss, wie Sie es mit Docker Compose, Coolify und auf balena erstellen und wiederherstellen und was Sie zusätzlich aufbewahren.
 
@@ -325,9 +325,9 @@ The documentation pages are plain Markdown files. English pages live under https
 - [Überblick](https://docs.attraccess.com/de/plugins/wago/overview.md): Das Plugin WAGO verbindet WAGO-CC100-Controller über MQTT, um Ausgänge zu schalten, Eingänge und Modbus-Zähler zu lesen und Flows auszulösen; Überblick und Voraussetzungen.
 - [Geführte WAGO-CC100-Inbetriebnahme](https://docs.attraccess.com/de/plugins/wago/cc100-commissioning.md): Anleitung zur Inbetriebnahme eines WAGO-CC100-Controllers in einer lokalen, vom Internet getrennten Installation, einschließlich MQTT-Claim und Wiederherstellung.
 - [WAGO-CC100-Docker-Laufzeit](https://docs.attraccess.com/de/plugins/wago/cc100-runtime.md): WAGO-CC100-Docker-Laufzeitumgebung konfigurieren: Klemmen und Live-Steuerung, Wechsel von MQTT-Server oder SSH-Adresse sowie Bereitstellungswege.
-- [WAGO-Produktivbetrieb und Kompatibilität](https://docs.attraccess.com/de/plugins/wago/production-support.md): Nennt die getestete WAGO-CC100-Kompatibilität, Broker-Einstellungen, erzwungene und gemessene Grenzen, Runbooks und was nicht zugesagt wird.
+- [WAGO-Produktivbetrieb und Kompatibilität](https://docs.attraccess.com/de/plugins/wago/production-support.md): Nennt die WAGO-CC100-Kompatibilität, Broker-Einstellungen, erzwungene Grenzen, Runbooks und was nicht zugesagt wird.
 - [WAGO-Wiederherstellungs-Runbooks](https://docs.attraccess.com/de/plugins/wago/recovery-runbooks.md): Sechs Runbooks für den Betrieb der WAGO-CC100-Integration, etwa bei Zugangsdaten-Kompromittierung, Broker-Ausfall und Controller-Austausch.
-- [WAGO-Bedrohungsmodell und Pen-Test-Briefing](https://docs.attraccess.com/de/plugins/wago/threat-model.md): Bedrohungsmodell und Pen-Test-Briefing für die WAGO-CC100-Integration mit Akteuren, Vertrauensgrenzen und Angriffsflächen.
+- [WAGO-Bedrohungsmodell](https://docs.attraccess.com/de/plugins/wago/threat-model.md): Bedrohungsmodell für die WAGO-CC100-Integration mit Akteuren, Vertrauensgrenzen und Angriffsflächen.
 - [WAGO-Sicherheitsgrenze](https://docs.attraccess.com/de/plugins/wago/safety-boundary.md): Legt fest, dass die WAGO-Integration der betrieblichen Steuerung und keiner Sicherheitsfunktion dient, mit einer Formulierungs-Checkliste für Prüfer.
 
 ## Deutsch: Matter

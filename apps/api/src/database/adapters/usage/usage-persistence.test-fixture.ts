@@ -3,7 +3,9 @@ import { unitOfWorkFor } from '../shared-unit-of-work';
 import type { UnitOfWork } from '../../unit-of-work';
 import type { UsageSessionStore } from '../../../resources/usage/usage-session-store.port';
 import type { SessionDeadlineStore } from '../../../resources/usage/session-duration/session-deadline-store.port';
+import type { SessionEndFailureStore } from '../../../resources/usage/sessions/session-end-failure-store.port';
 import { TypeOrmSessionDeadlineStore } from './typeorm-session-deadline.store';
+import { TypeOrmSessionEndFailureStore } from './typeorm-session-end-failure.store';
 import { TypeOrmUsageSessionStore } from './typeorm-usage-session.store';
 
 /** What the usage collaborators need to run on a database: the unit of work, the handle resolver and the store. */
@@ -12,6 +14,7 @@ export interface UsagePersistence {
   handles: EntityManagerResolver;
   store: UsageSessionStore;
   deadlines: SessionDeadlineStore;
+  endFailures: SessionEndFailureStore;
 }
 
 const built = new WeakMap<object, UsagePersistence>();
@@ -30,6 +33,7 @@ export function usagePersistenceFor(repositories: { usage: unknown }): UsagePers
     handles,
     store: new TypeOrmUsageSessionStore(handles),
     deadlines: new TypeOrmSessionDeadlineStore(handles),
+    endFailures: new TypeOrmSessionEndFailureStore(handles),
   };
   built.set(usage, created);
   return created;

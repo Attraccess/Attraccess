@@ -95,6 +95,17 @@ describe('control device node', () => {
     expect(fake.executed).toHaveLength(1);
   });
 
+  it.each([
+    ['device_faulted', 'The device reports a fault (for example a jammed lock). Clear it at the device first.'],
+    ['warp_core_breach', 'Unknown reason (warp_core_breach)'],
+  ])('says %s in words and keeps the code for the flow', async (reason, words) => {
+    fake.answer = async () => ({ outcome: 'refused', reason });
+    const { message, result } = await failureOf({ action: 'on' });
+    expect(message).toMatch(/^"Laser plug" /);
+    expect(message.endsWith(`: ${words}`)).toBe(true);
+    expect(result).toMatchObject({ reason });
+  });
+
   it('is done once an action that nobody can confirm was sent', async () => {
     fake.answer = async () => ({ outcome: 'sent' });
     await expect(control({ action: 'publish' })).resolves.toMatchObject({ outcome: 'sent' });

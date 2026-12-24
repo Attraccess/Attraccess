@@ -56,6 +56,7 @@
 #include "screens/sessionsElsewhere/sessionsElsewhereScreen.hpp"
 #include "screens/otherSessions/otherSessionsScreen.hpp"
 #include "screens/stopWarning/stopWarningScreen.hpp"
+#include "screens/sessionEndFailure/sessionEndFailureScreen.hpp"
 #ifdef DEMO_MODE
 #include "screens/demoSettings/demoSettingsScreen.hpp"
 #endif
@@ -127,6 +128,7 @@ public:
     static SessionsElsewhereScreen sessionsElsewhereScreen;
     static OtherSessionsScreen otherSessionsScreen;
     static StopWarningScreen stopWarningScreen;
+    static SessionEndFailureScreen sessionEndFailureScreen;
 #ifdef DEMO_MODE
     static DemoSettingsScreen demoSettingsScreen;
 #endif

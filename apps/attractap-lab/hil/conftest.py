@@ -245,7 +245,7 @@ def record_heap(console, artifacts, label, reset=False):
     return heap if "error" not in heap else None
 
 
-# Firmware before 2.30.1 could jam the reader's shared I2C bus after a reset: it wrote to a PN532
+# Firmware before 2.31.1 could jam the reader's shared I2C bus after a reset: it wrote to a PN532
 # that still held an unread ACK, and the PN532 then holds SCL low. On a Touch V1 in nightly 49576698716
 # (2026-12-15) every boot failed to reach the PN532 and restarted, for about 2.5 minutes. The
 # reader's own restarts cannot free such a bus; cutting its power does. Every boot logs
@@ -280,10 +280,10 @@ def free_stuck_bus(target, driver, console, mark):
     """Power-cycle the reader if its boot after ``mark`` found the I2C bus stuck.
 
     A boot that does not show NFC_CHECK (a quiet or slow boot) is left alone, as before.
-    Secure-profile readers are not checked: their console may not log these lines, and the
-    wait would slow every reset.
+    Secure-profile readers are checked too: the lab images log these lines, and a stuck bus
+    makes them restart over and over, which drops the serial connection each time.
     """
-    if PROFILE != efuse.PLAIN or not boot_found_stuck_bus(console, mark) or reader_power(target) is None:
+    if not boot_found_stuck_bus(console, mark) or reader_power(target) is None:
         return
     close_console(target, driver, console)
     power_cycle(target, Path(os.environ.get("LG_ARTIFACTS", "lab-artifacts")) / "power-cycle.log")
