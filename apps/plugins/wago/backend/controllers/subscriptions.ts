@@ -299,7 +299,7 @@ export abstract class WagoSubscriptions extends WagoControllerEnrollment {
     const generation = this.activeSubscriptionGeneration + 1;
     const replacements: PluginMqttSubscription[] = [];
     const retainedStates = new Map<number, Buffer>();
-    const earlyAnnouncements: PluginMqttMessage[] = [];
+    const earlyAnnouncements = new Map<string, PluginMqttMessage>();
     try {
       for (const serverId of serverIds) {
         await this.subscribeDiscovery(serverId, enrollments, generation, replacements, earlyAnnouncements);
@@ -415,7 +415,7 @@ export abstract class WagoSubscriptions extends WagoControllerEnrollment {
     this.unsubscribe();
     this.subscriptions.push(...replacements);
     this.controllersChanged();
-    for (const { serverId, topic, payload } of earlyAnnouncements)
+    for (const { serverId, topic, payload } of earlyAnnouncements.values())
       void this.onDiscovery(serverId, topic, payload).catch((error) =>
         this.context.logger.warn(`Could not read the WAGO announcement on ${topic}: ${String(error)}`),
       );
@@ -431,7 +431,7 @@ export abstract class WagoSubscriptions extends WagoControllerEnrollment {
     enrollments: WagoEnrollment[],
     generation: number,
     replacements: PluginMqttSubscription[],
-    early: PluginMqttMessage[],
+    early: Map<string, PluginMqttMessage>,
   ): Promise<void> {
     const enrolledTopics = new Set(
       enrollments.filter((one) => one.mqttServerId === serverId).map((one) => discoveryTopic(one.hardwareId)),
@@ -454,10 +454,22 @@ export abstract class WagoSubscriptions extends WagoControllerEnrollment {
             generation > this.activeSubscriptionGeneration &&
             message.payload.length <= 65_536
           )
-            early.push({ ...message, serverId, payload: Buffer.from(message.payload) });
+            early.set(`${serverId}/${message.topic}`, {
+              ...message,
+              serverId,
+              payload: Buffer.from(message.payload),
+            });
         }),
       );
     }
+  }
+
+  /** Never fails: a refresh that did not work is retried in the background. */
+  protected async refreshSubscriptionsAfter(change: string): Promise<void> {
+    await this.subscribeConfiguredServers().catch((error) => {
+      this.context.logger.warn(`Could not refresh WAGO MQTT subscriptions after ${change}: ${String(error)}`);
+      this.scheduleSubscriptionRetry();
+    });
   }
 
   protected async subscribeConfiguredServers(): Promise<void> {

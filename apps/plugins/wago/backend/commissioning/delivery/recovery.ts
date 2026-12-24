@@ -34,7 +34,7 @@ import { WagoCommissioningSession } from '../sessions/session.entity';
 import { RuntimeDeliveryBundle } from '../model';
 
 import { WagoCommissioningPlatform } from './platform';
-import { WagoControllerBusyError } from '../sessions/startup-recovery';
+import { WagoControllerBusyError } from '../../controllers/model';
 
 import { isPlaceholderHostKey } from './host-identity';
 

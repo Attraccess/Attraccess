@@ -125,7 +125,7 @@ describe('WAGO commissioning startup recovery', () => {
     await h.hold();
     await h.boot();
     expect(h.wago.claim).toHaveBeenCalledWith(4, 'Test', verifier, 2, expect.any(Function), undefined, {
-      replaceUndelivered: true,
+      automatic: true,
     });
     await jest.advanceTimersByTimeAsync(3 * RETRY);
     expect((await h.stored(1))?.state).toBe('awaiting_delivery');
@@ -180,7 +180,7 @@ describe('WAGO commissioning startup recovery', () => {
     await h.release();
     await jest.advanceTimersByTimeAsync(RETRY);
     expect(h.wago.claim).toHaveBeenCalledWith(4, 'Test', verifier, 2, expect.any(Function), undefined, {
-      replaceUndelivered: true,
+      automatic: true,
     });
     expect((await h.stored(1))?.state).toBe('awaiting_verification');
   });
@@ -437,7 +437,7 @@ describe('WAGO commissioning startup recovery', () => {
     expect((await h.stored(2))?.enrollmentId).toBeNull();
   });
 
-  it('claims each controller once when a repeated replay finds one of them busy', async () => {
+  it('never claims a controller in parallel when a repeated replay finds another one busy', async () => {
     const h = await harness({ ...interrupted, state: 'awaiting_discovery' }, waiting);
     await h.announce(4, 'cc100-busy', 7);
     await h.announce(5, 'cc100-free', 9);

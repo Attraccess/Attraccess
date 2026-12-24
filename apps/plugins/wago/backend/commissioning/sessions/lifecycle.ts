@@ -14,7 +14,7 @@ import { commissioningCheckpoints, type CommissioningCheckpoint } from '../deliv
 import { WagoCommissioningTransport } from '../delivery/transport';
 
 import { isPlaceholderHostKey } from '../delivery/host-identity';
-import { markClaimInterrupted } from './claim-retries';
+import { appendSessionEvent, markClaimInterrupted } from './claim-retries';
 import { attemptStartupTask, type WagoStartupFailure, type WagoStartupRecovery } from './startup-recovery';
 
 const VERIFIER_UNAVAILABLE = 'Commissioning verifier is unavailable; credential revocation requires attention.';
@@ -377,9 +377,7 @@ export abstract class WagoCommissioningProgress extends WagoCommissioningTranspo
 
   protected async save(session: WagoCommissioningSession, event: string): Promise<WagoCommissioningSession> {
     await this.operationContext.getStore()?.assertOwned();
-    const audit = JSON.parse(session.auditLog) as Array<{ at: string; event: string }>;
-    audit.push({ at: new Date().toISOString(), event });
-    session.auditLog = JSON.stringify(audit.slice(-50));
+    session.auditLog = appendSessionEvent(session.auditLog, event);
     const updatedAt = new Date().toISOString();
     await this.persist({ ...session, updatedAt });
     // Only after the write: startup recovery recognises its own rows by the last version it really saved.

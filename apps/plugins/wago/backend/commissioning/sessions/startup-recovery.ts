@@ -1,11 +1,9 @@
-import { ConflictException, NotFoundException } from '@nestjs/common';
+import { NotFoundException } from '@nestjs/common';
 
 import type { PluginContext } from '@attraccess/plugins-backend-sdk';
 
+import { WagoControllerBusyError } from '../../controllers/model';
 import type { WagoCommissioningSession } from './session.entity';
-
-/** Expected contention: the controller is leased or has an unfinished network change. Retried without a warning. */
-export class WagoControllerBusyError extends ConflictException {}
 
 /** Startup work. Work made of several parts returns only the parts that failed instead of throwing. */
 type StartupTask = () => Promise<WagoStartupFailure[] | void>;

@@ -264,6 +264,9 @@ describe('WAGO automatic claim retries', () => {
     const h = await harness();
     h.mqtt.publish.mockResolvedValueOnce(undefined).mockRejectedValueOnce(new Error('unlabelled-secret'));
     await h.announce();
+    // No retry is promised or planned, not even one that would find out later.
+    expect(h.context.logger.warn).not.toHaveBeenCalled();
+    expect(jest.getTimerCount()).toBe(0);
     await h.announce();
     await h.pass(3);
     expect(await h.session()).toMatchObject({
@@ -317,6 +320,106 @@ describe('WAGO automatic claim retries', () => {
     expect((await h.session())?.state).toBe('awaiting_discovery');
     expect(h.claim).toHaveBeenCalledTimes(1);
     expect(h.context.logger.warn).not.toHaveBeenCalled();
+    expect(jest.getTimerCount()).toBe(0);
+  });
+
+  it('counts a manual claim that is still provisioning as busy', async () => {
+    const h = await harness();
+    let provisioned!: (credential: object) => void;
+    h.provider.provision.mockReturnValueOnce(new Promise((resolve) => (provisioned = resolve)));
+    const manual = h.wago.claim(4, 'Manual', verifier, 2);
+    await jest.advanceTimersByTimeAsync(0);
+    expect((await h.controller())?.trustState).toBe('untrusted');
+    await h.announce();
+    expect(h.spied.commissioningSessions.update).not.toHaveBeenCalled();
+    provisioned({ username: 'wago-controller-cc100-test', password: 'synthetic-secret' });
+    await manual;
+    await h.pass();
+    expect((await h.session())?.state).toBe('awaiting_discovery');
+    expect(h.claim).toHaveBeenCalledTimes(1);
+    expect(h.context.logger.warn).not.toHaveBeenCalled();
+  });
+
+  it('does not ask for recovery when a manual claim wins while the automatic one starts', async () => {
+    const h = await harness({ progressStep: 'Waiting for controller connection' });
+    let provisioned!: (credential: object) => void;
+    h.provider.provision.mockReturnValueOnce(new Promise((resolve) => (provisioned = resolve)));
+    let manual!: Promise<unknown>;
+    h.managedRuntime.bind.mockImplementationOnce(async () => {
+      manual = h.wago.claim(4, 'Manual', verifier, 2);
+    });
+    await h.announce();
+    expect(await h.session()).toMatchObject({
+      state: 'awaiting_discovery',
+      progressStep: 'Waiting for controller connection',
+      failureReason: null,
+    });
+    provisioned({ username: 'wago-controller-cc100-test', password: 'synthetic-secret' });
+    await manual;
+    await h.pass();
+    expect((await h.session())?.state).toBe('awaiting_discovery');
+    expect(await h.controller()).toMatchObject({ trustState: 'claimed', name: 'Manual' });
+    expect(h.context.logger.warn).not.toHaveBeenCalled();
+  });
+
+  it('warns once per episode, also when the MQTT listener is down and the controller is busy in between', async () => {
+    const h = await harness();
+    h.mqtt.subscribe.mockRejectedValue(new Error('listener down'));
+    await h.announce();
+    await h.pass(2);
+    await h.hold();
+    await h.pass(2);
+    await h.release();
+    await h.pass(2);
+    expect(h.claim.mock.calls.length).toBeGreaterThan(3);
+    expect(h.context.logger.warn.mock.calls).toEqual([[WARNING]]);
+    expect(jest.getTimerCount()).toBe(1);
+  });
+
+  it('finishes a claim although refreshing the subscriptions hangs on another broker', async () => {
+    const h = await harness();
+    h.wago['subscriptionRebuild'] = new Promise(() => undefined);
+    await h.announce();
+    expect((await h.session())?.state).toBe('awaiting_verification');
+    expect(await h.storage.tables.deviceOperations.count({ owner: { isNull: false } })).toBe(0);
+  });
+
+  it('keeps the setup history when a claim fails for the whole enrollment', async () => {
+    const history = ['host_key_scanned', 'host_key_confirmed_trusted_inventory'].map((event) => ({ at: '', event }));
+    const h = await harness({ auditLog: JSON.stringify(history) });
+    h.mqtt.publish.mockRejectedValue(new Error('unavailable'));
+    await h.announce();
+    await h.pass(28);
+    expect(h.claim.mock.calls.length).toBeGreaterThan(25);
+    const events = JSON.parse((await h.session())?.auditLog ?? '[]').map(({ event }: { event: string }) => event);
+    expect(events).toEqual([
+      'host_key_scanned',
+      'host_key_confirmed_trusted_inventory',
+      'automatic_claim_started',
+      'automatic_claim_failed',
+    ]);
+  });
+
+  it('never revokes the credential of a claim that another instance finished meanwhile', async () => {
+    const h = await harness();
+    await h.storage.tables.controllers.update({ id: 4 }, { credentialMqttServerId: 2, credentialEpoch: 'left' });
+    h.context.getMqttServerConfig.mockImplementationOnce(async () => {
+      await h.storage.tables.controllers.update({ id: 4 }, { trustState: 'claimed', credentialEpoch: 'other' });
+      return {};
+    });
+    await h.announce();
+    expect(h.provider.revoke).not.toHaveBeenCalled();
+    expect(await h.controller()).toMatchObject({ trustState: 'claimed', credentialEpoch: 'other' });
+  });
+
+  it('stops when only the controller moved on to another enrollment', async () => {
+    const h = await harness();
+    await h.hold();
+    await h.announce();
+    await h.storage.tables.controllers.update({ id: 4 }, { enrollmentId: 8 });
+    await h.release();
+    await h.pass();
+    expect(h.claim).not.toHaveBeenCalled();
     expect(jest.getTimerCount()).toBe(0);
   });
 
@@ -378,6 +481,21 @@ describe('WAGO automatic claim retries', () => {
     await first;
     await h.pass(3);
     expect(h.claim).toHaveBeenCalledTimes(1);
+    expect(jest.getTimerCount()).toBe(0);
+  });
+
+  it('waits at shutdown for a running claim and plans no retry when it fails', async () => {
+    const h = await harness();
+    let fail!: (error: Error) => void;
+    h.mqtt.publish.mockReturnValueOnce(new Promise<never>((_resolve, reject) => (fail = reject)));
+    void h.announce();
+    await jest.advanceTimersByTimeAsync(0);
+    const destroyed = jest.fn();
+    const destroying = h.service.onModuleDestroy().then(destroyed);
+    await jest.advanceTimersByTimeAsync(0);
+    expect(destroyed).not.toHaveBeenCalled();
+    fail(new Error('unavailable'));
+    await destroying;
     expect(jest.getTimerCount()).toBe(0);
   });
 

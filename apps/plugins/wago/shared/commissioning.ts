@@ -1,4 +1,8 @@
 /** Data-only browser/server contracts; never import server implementations into the UI. */
+
+/** The saved failure of an automatic claim. The UI tells by it that the server repeats the claim by itself. */
+export const AUTOMATIC_CLAIM_FAILED = 'Automatic claim failed.';
+
 export interface WagoHardwareDeploymentReport {
   version: '1';
   platform: 'supported' | 'unsupported-firmware';

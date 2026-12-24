@@ -215,6 +215,18 @@ describe('WagoCommissioningService security and lifecycle', () => {
     expect(inspect).not.toHaveBeenCalled();
   });
 
+  it('keeps the long limit for an operation a person started and the short one for background work', async () => {
+    const { service } = await securityHarness();
+    const limit = (options?: { wait: boolean }) =>
+      service['withControllerLock'](
+        1,
+        async () => (service['operationContext'].getStore()?.deadline ?? 0) - Date.now(),
+        options,
+      );
+    expect(await limit()).toBeGreaterThan(29 * 60_000);
+    expect(await limit({ wait: false })).toBeLessThanOrEqual(3 * 60_000);
+  });
+
   it('replays saved early discovery after handler registration', async () => {
     const { service, session, stored, storage, wago } = await securityHarness({
       state: 'awaiting_discovery',
@@ -228,12 +240,13 @@ describe('WagoCommissioningService security and lifecycle', () => {
     });
     await service['reconcileDiscovery']();
     expect(wago.claim).toHaveBeenCalledWith(4, 'Test', verifier, 2, expect.any(Function), undefined, {
-      replaceUndelivered: true,
+      automatic: true,
     });
     expect((await stored())?.state).toBe('awaiting_verification');
   });
 
-  it('claims an early discovery only after delivery finished and does not report verified success', async () => {
+  it('claims an early discovery by itself after delivery finished and does not report verified success', async () => {
+    jest.useFakeTimers({ doNotFake: ['setImmediate', 'nextTick'] });
     const { service, session, stored, storage, wago, spied } = await securityHarness({
       state: 'delivering',
       enrollmentId: 7,
@@ -262,9 +275,10 @@ describe('WagoCommissioningService security and lifecycle', () => {
     await spied.commissioningSessions.update({ id: 1 }, { state: 'awaiting_discovery' });
     release();
     await locked;
-    await service.claimDiscovered(announced);
+    await jest.advanceTimersByTimeAsync(30_000);
     expect(wago.claim).toHaveBeenCalledTimes(1);
     expect((await stored())?.state).toBe('awaiting_verification');
+    jest.useRealTimers();
   });
 
   it('reports crypto errors safely and never substitutes plaintext for encryption', async () => {
@@ -774,10 +788,10 @@ describe('WagoCommissioningService security and lifecycle', () => {
     ]);
 
     expect(wago.claim).toHaveBeenCalledWith(9, 'Boiler room', verifier, 2, expect.any(Function), undefined, {
-      replaceUndelivered: true,
+      automatic: true,
     });
     expect(wago.claim).toHaveBeenCalledWith(10, 'Pump room', verifier, 2, expect.any(Function), undefined, {
-      replaceUndelivered: true,
+      automatic: true,
     });
     const rows = await storage.tables.commissioningSessions.find({ orderBy: [{ field: 'id' }] });
     expect(rows.map((row) => row.state)).toEqual(['awaiting_verification', 'awaiting_verification']);

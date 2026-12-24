@@ -229,15 +229,15 @@ describe('WagoService discovery', () => {
   describe('an announcement the broker kept', () => {
     type Handler = (message: { serverId: number; topic: string; payload: Buffer }) => Promise<void>;
     /** Starts listening on a broker that hands out kept messages for the exact topic only, as RabbitMQ does. */
-    async function listen(enrollments = [enrollment()]) {
+    async function listen(enrollments = [enrollment()], payloads = [announcement()]) {
       const fixture = await setup([], enrollments);
       const offered = jest.fn().mockResolvedValue(undefined);
       fixture.service.registerCommissioningDiscoveryHandler(offered);
       const handlers = new Map<string, Handler>();
-      const kept = { serverId: 2, topic, payload: announcement() };
+      const kept = { serverId: 2, topic, payload: payloads[payloads.length - 1] };
       jest.mocked(fixture.context.mqtt.subscribe).mockImplementation(async (_serverId, filter, handler) => {
         handlers.set(filter, handler as Handler);
-        if (filter === topic) await handler(kept);
+        if (filter === topic) for (const payload of payloads) await handler({ ...kept, payload });
         return { unsubscribe: jest.fn() };
       });
       const service = fixture.service as unknown as { subscribeConfiguredServers(): Promise<void> };
@@ -250,6 +250,16 @@ describe('WagoService discovery', () => {
       const { test, offered } = await listen();
 
       expect(test.rows('controllers')).toEqual([expect.objectContaining({ hardwareId: 'cc100-01' })]);
+      expect(offered).toHaveBeenCalledTimes(1);
+    });
+
+    it('is read once, as last sent, when several arrive before the subscriptions take over', async () => {
+      const { test, offered } = await listen(undefined, [
+        announcement({ runtimeVersion: '1.0.0' }),
+        announcement({ runtimeVersion: '2.0.0' }),
+      ]);
+
+      expect(test.rows('controllers')).toEqual([expect.objectContaining({ runtimeVersion: '2.0.0' })]);
       expect(offered).toHaveBeenCalledTimes(1);
     });
 

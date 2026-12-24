@@ -2,8 +2,9 @@ import { NotFoundException } from '@nestjs/common';
 
 import type { PluginContext } from '@attraccess/plugins-backend-sdk';
 
+import { WagoControllerBusyError } from '../../controllers/model';
 import type { WagoCommissioningSession } from './session.entity';
-import { RETRY_MS, settleWithin, WagoControllerBusyError } from './startup-recovery';
+import { RETRY_MS, settleWithin } from './startup-recovery';
 
 /** The saved texts of a claim that did not finish. Only one whose credential may be delivered needs a person. */
 export function markClaimInterrupted(session: WagoCommissioningSession, delivered: boolean): void {
@@ -17,6 +18,23 @@ export function markClaimInterrupted(session: WagoCommissioningSession, delivere
     : 'No action is needed. Attraccess repeats the claim automatically until the enrollment credential expires.';
 }
 
+/**
+ * Appends an event to a session's bounded log. A repeated claim replaces its last failed attempt there: the retries of
+ * one enrollment would otherwise push out how the host key was confirmed and how delivery went.
+ */
+export function appendSessionEvent(auditLog: string, event: string): string {
+  const audit = JSON.parse(auditLog) as Array<{ at: string; event: string }>;
+  const [started, failed] = audit.slice(-2);
+  if (
+    event === 'automatic_claim_started' &&
+    started?.event === 'automatic_claim_started' &&
+    failed?.event === 'automatic_claim_failed'
+  )
+    audit.splice(-2);
+  audit.push({ at: new Date().toISOString(), event });
+  return JSON.stringify(audit.slice(-50));
+}
+
 /** One claim attempt. False when it failed and is to be repeated; a busy controller throws. */
 type ClaimAttempt = () => Promise<boolean>;
 
@@ -25,7 +43,7 @@ type ClaimAttempt = () => Promise<boolean>;
  * the claim is still due, so a retry of a replaced or expired enrollment ends by itself.
  */
 export class WagoClaimRetries {
-  private readonly pending = new Map<number, NodeJS.Timeout>();
+  private readonly pending = new Map<number, { timer: NodeJS.Timeout; failed: boolean }>();
   private readonly running = new Map<number, Promise<void>>();
   /** Enrollments whose current episode of failures is logged. */
   private readonly warned = new Set<number>();
@@ -41,7 +59,7 @@ export class WagoClaimRetries {
   async offer(enrollmentId: number, hardwareId: string, attempt: ClaimAttempt): Promise<void> {
     if (this.stopping || this.running.has(enrollmentId)) return;
     // A busy controller may be free by now. A claim that failed waits, so announcements cannot repeat it at will.
-    if (this.pending.has(enrollmentId) && this.warned.has(enrollmentId)) return;
+    if (this.pending.get(enrollmentId)?.failed) return;
     this.cancel(enrollmentId);
     const run = this.run(enrollmentId, hardwareId, attempt);
     this.running.set(enrollmentId, run);
@@ -59,7 +77,7 @@ export class WagoClaimRetries {
   }
 
   private cancel(enrollmentId: number): void {
-    clearTimeout(this.pending.get(enrollmentId));
+    clearTimeout(this.pending.get(enrollmentId)?.timer);
     this.pending.delete(enrollmentId);
   }
 
@@ -85,6 +103,6 @@ export class WagoClaimRetries {
       void this.offer(enrollmentId, hardwareId, attempt);
     }, RETRY_MS);
     timer.unref?.();
-    this.pending.set(enrollmentId, timer);
+    this.pending.set(enrollmentId, { timer, failed });
   }
 }

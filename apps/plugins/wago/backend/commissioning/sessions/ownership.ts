@@ -1,4 +1,5 @@
-import { type WagoRemovalOptions } from '../../controllers/model';
+import { WagoControllerBusyError, type WagoRemovalOptions } from '../../controllers/model';
+import { AUTOMATIC_CLAIM_FAILED } from '../../../shared/commissioning';
 import { auditCommissioning, commissioningPrincipal, CommissioningPrincipal } from '../audit';
 
 import { ConflictException, NotFoundException } from '@nestjs/common';
@@ -13,7 +14,6 @@ import { CommissioningSessionResponse } from '../model';
 import { WagoCommissioningRecovery } from '../delivery/recovery';
 
 import { noManagedAccessFailure } from '../../runtime/decommission-failure';
-import { WagoControllerBusyError } from './startup-recovery';
 
 type AnnouncedController = {
   id: number;
@@ -93,6 +93,7 @@ export abstract class WagoCommissioningOwnership extends WagoCommissioningRecove
       await this.invalidateVerifier(current);
       return true;
     }
+    const waiting = { ...current };
     current.state = 'awaiting_claim';
     current.failureReason = null;
     current.progressPercent = 100;
@@ -131,7 +132,7 @@ export abstract class WagoCommissioningOwnership extends WagoCommissioningRecove
           current.mqttServerId,
           this.operationContext.getStore()?.assertOwned,
           undefined,
-          { replaceUndelivered: true },
+          { automatic: true },
         ),
       );
       current.state = 'awaiting_verification';
@@ -141,8 +142,15 @@ export abstract class WagoCommissioningOwnership extends WagoCommissioningRecove
       current.progressDetail =
         'Claim sent. Permanent connection, credential revocation, configuration and management hardening still require verification.';
       await this.save(current, 'automatic_claim_completed');
-    } catch {
-      current.failureReason = 'Automatic claim failed.';
+    } catch (error) {
+      if (error instanceof WagoControllerBusyError) {
+        // A manual claim began after the check above. This one did nothing, so the session waits as before.
+        const { state, failureReason, progressPercent, progressStep, progressDetail } = waiting;
+        Object.assign(current, { state, failureReason, progressPercent, progressStep, progressDetail });
+        await this.save(current, 'automatic_claim_postponed');
+        throw error;
+      }
+      current.failureReason = AUTOMATIC_CLAIM_FAILED;
       return this.settleInterruptedClaim(current, 'automatic_claim_failed');
     }
     await this.retireSupersededSessions(current.hardwareId, current.id).catch(() =>

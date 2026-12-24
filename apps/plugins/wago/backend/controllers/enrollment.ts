@@ -19,7 +19,12 @@ import { WagoAudit } from '../audit/index';
 
 import { type PluginAuditPrincipal, type PluginStoragePatch } from '@attraccess/plugins-backend-sdk';
 
-import { WagoCredentialOperationUncertainError, type WagoRemovalOptions, type WagoRemovalInfo } from './model';
+import {
+  WagoControllerBusyError,
+  WagoCredentialOperationUncertainError,
+  type WagoRemovalOptions,
+  type WagoRemovalInfo,
+} from './model';
 
 import {
   controllerCredentialServerId,
@@ -281,13 +286,19 @@ export abstract class WagoControllerEnrollment extends WagoRevisions {
       expiresAt: string;
       dispatched: () => void;
     },
-    /** Automatic claims only: first revokes a credential that an earlier attempt created but never delivered. */
-    { replaceUndelivered = false }: { replaceUndelivered?: boolean } = {},
+    /**
+     * An automatic claim is refused as busy instead of queueing behind another one, first revokes a credential that an
+     * earlier attempt created but never delivered, and leaves refreshing the subscriptions to the background.
+     */
+    { automatic = false }: { automatic?: boolean } = {},
   ): Promise<WagoController> {
+    if (automatic && this.claimLocks.has(id))
+      throw new WagoControllerBusyError('Another controller operation is active. Retry after it finishes.');
     return this.withClaimLock(id, async () => {
       const prepared = await this.withClaimConfigurationLock(() =>
-        this.prepareClaim(id, name, verifier, mqttServerId, assertOwned, manual?.credentials, replaceUndelivered),
+        this.prepareClaim(id, name, verifier, mqttServerId, assertOwned, manual?.credentials, automatic),
       );
+      let rolledBack = false;
       try {
         const acknowledgementToken = randomBytes(24).toString('base64url');
         await assertOwned();
@@ -321,7 +332,10 @@ export abstract class WagoControllerEnrollment extends WagoRevisions {
         return prepared.controller;
       } catch (error) {
         this.clearClaimAcknowledgement(prepared.enrollment.id);
-        if (!prepared.credentialDelivered) await this.restoreUnclaimedController(prepared, assertOwned);
+        if (!prepared.credentialDelivered) {
+          await this.restoreUnclaimedController(prepared, assertOwned);
+          rolledBack = true;
+        }
         throw error;
       } finally {
         const mayRefresh =
@@ -330,11 +344,10 @@ export abstract class WagoControllerEnrollment extends WagoRevisions {
             () => true,
             () => false,
           ));
-        if (mayRefresh)
-          await this.subscribeConfiguredServers().catch((error) => {
-            this.context.logger.warn(`Could not refresh WAGO MQTT subscriptions after claim: ${String(error)}`);
-            this.scheduleSubscriptionRetry();
-          });
+        // The refresh covers every broker, and an unreachable one delays it: it must not use up the short time an
+        // automatic claim may hold its controller, nor repeat after each attempt that changed nothing.
+        if (automatic) void (rolledBack || this.refreshSubscriptionsAfter('claim'));
+        else if (mayRefresh) await this.refreshSubscriptionsAfter('claim');
       }
     });
   }
@@ -471,12 +484,7 @@ export abstract class WagoControllerEnrollment extends WagoRevisions {
         });
         this.configurationReportQueues.delete(id);
         this.controllersChanged();
-        await this.subscribeConfiguredServers().catch((error) => {
-          this.context.logger.warn(
-            `Could not refresh WAGO MQTT subscriptions after controller removal: ${String(error)}`,
-          );
-          this.scheduleSubscriptionRetry();
-        });
+        await this.refreshSubscriptionsAfter('controller removal');
         return controller.hardwareId;
       }),
     );
