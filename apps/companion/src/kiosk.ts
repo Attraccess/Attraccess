@@ -3,10 +3,19 @@ import { BrowserWindow, globalShortcut, Menu, screen, session } from 'electron';
 import { attraccessLogoSvg } from './logo-svg';
 import { osAdapter } from './platform-adapter';
 import { state } from './state';
+import { appLanguage, t } from './translate';
 import { openWizardWindow } from './wizard-window';
 
 // blocker pages that cover secondary displays while the kiosk is locked
 let secondaryOverlays: BrowserWindow[] = [];
+
+/**
+ * The menu bar's shortcuts (minimize, leave full screen, close) work while a window is focused, so a window that locks
+ * the PC must not have one. macOS has one menu bar per app, and its kiosk mode and lock shortcuts cover these.
+ */
+function setMenuBar(win: BrowserWindow, shown: boolean): void {
+  if (process.platform !== 'darwin') win.setMenu(shown ? Menu.getApplicationMenu() : null);
+}
 
 function addSecondaryOverlay(x: number, y: number, width: number, height: number): void {
   const overlay = new BrowserWindow({
@@ -21,6 +30,7 @@ function addSecondaryOverlay(x: number, y: number, width: number, height: number
     webPreferences: { nodeIntegration: false, contextIsolation: true },
   });
   overlay.setAlwaysOnTop(true, 'screen-saver');
+  setMenuBar(overlay, false);
   // Must use the SAME fullscreen mode as the main window. Presentation options
   // are app-global and last-write-wins; mixing kiosk + simpleFullScreen lets the
   // looser simpleFullScreen options clobber kiosk's disableProcessSwitching,
@@ -30,11 +40,11 @@ function addSecondaryOverlay(x: number, y: number, width: number, height: number
   else overlay.setFullScreen(true);
   // Centered "Locked by" + Attraccess lockup. color: drives the wordmark.
   const blockerHtml =
-    `<!doctype html><html lang="en"><head><meta name="viewport" content="width=device-width,initial-scale=1">` +
+    `<!doctype html><html lang="${appLanguage()}"><head><meta name="viewport" content="width=device-width,initial-scale=1">` +
     `<meta name="color-scheme" content="light"></head><body style="margin:0;min-height:100vh;box-sizing:border-box;` +
     `border-top:6px solid #256D7B;display:flex;flex-direction:column;align-items:center;justify-content:center;` +
     `gap:1.25rem;background:#ffffff;color:#256D7B">` +
-    `<span style="font:500 14px/1 system-ui,sans-serif;letter-spacing:.06em;color:#536369">Locked by</span>` +
+    `<span style="font:500 14px/1 system-ui,sans-serif;letter-spacing:.06em;color:#536369">${t('lockScreen.lockedBy')}</span>` +
     `<div style="width:38vw;max-width:520px">${attraccessLogoSvg}</div></body></html>`;
   overlay.loadURL('data:text/html;charset=utf-8,' + encodeURIComponent(blockerHtml));
   overlay.on('closed', () => {
@@ -72,12 +82,14 @@ export function hideKioskOverlay(): void {
   const win = state.kioskWindow;
   if (win && !win.isDestroyed()) {
     win.setAlwaysOnTop(false);
+    setMenuBar(win, true);
     if (process.platform === 'darwin' && win.isKiosk()) {
       // Exiting kiosk is an async native-fullscreen transition; hiding mid-flight
       // is ignored and leaves a black frame. Hide once the transition lands
       // (with a fallback in case the event is missed).
       const doHide = () => {
-        if (!win.isDestroyed()) win.hide();
+        // Locked again meanwhile: the window is the lock screen.
+        if (!win.isDestroyed() && !state.kioskLocked) win.hide();
       };
       win.once('leave-full-screen', doHide);
       win.setKiosk(false);
@@ -110,10 +122,15 @@ export function registerLockShortcuts(): void {
 }
 
 export function showKioskOverlay(): void {
+  // Somebody closed the resource panel while the PC was unlocked: without a new window it would stay open to everybody.
+  if ((!state.kioskWindow || state.kioskWindow.isDestroyed()) && state.authenticatedPayload) {
+    openKiosk(state.authenticatedPayload);
+  }
   const win = state.kioskWindow;
   if (!win || win.isDestroyed()) return;
 
   state.kioskLocked = true;
+  setMenuBar(win, false);
   win.setAlwaysOnTop(true, 'screen-saver');
   if (process.platform === 'darwin') {
     // Kiosk mode engages NSApplicationPresentationOptions: hides the menu bar,
@@ -157,7 +174,8 @@ export function reloadKiosk(): void {
 }
 
 export function reopenKiosk(): void {
-  if (!state.authenticatedPayload) return;
+  // The tray menu can be reached while the PC is locked; it must not turn the lock screen into a normal window.
+  if (!state.authenticatedPayload || state.kioskLocked) return;
   openKiosk(state.authenticatedPayload);
   const win = state.kioskWindow;
   if (!win || win.isDestroyed()) return;
@@ -203,9 +221,9 @@ export function openKiosk(payload: CompanionAuthenticatedDto): void {
   win.webContents.on('context-menu', () => {
     // ponytail: isPinSet guard — no PIN means verifyPin always fails, skip rather than show a stuck dialog
     const items = state.adminOverride
-      ? [{ label: 'Disable Admin Override', click: () => state.onAdminOverrideDisable?.() }]
+      ? [{ label: t('adminOverride.disable'), click: () => state.onAdminOverrideDisable?.() }]
       : state.pinHash
-        ? [{ label: 'Admin Override…', click: () => openWizardWindow({ requirePin: 'admin-override' }) }]
+        ? [{ label: t('adminOverride.enable'), click: () => openWizardWindow({ requirePin: 'admin-override' }) }]
         : [];
     if (items.length) Menu.buildFromTemplate(items).popup({ window: win });
   });

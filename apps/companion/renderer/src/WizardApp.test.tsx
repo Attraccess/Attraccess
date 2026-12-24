@@ -38,7 +38,10 @@ beforeEach(() => {
   bridge.isPinSet.mockResolvedValue(true);
   bridge.checkHealth.mockResolvedValue(true);
 });
-afterEach(cleanup);
+afterEach(() => {
+  cleanup();
+  window.history.replaceState(null, '', '/');
+});
 async function mount(data: Parameters<typeof init>[0] = { registered: false, connected: false }) {
   render(<WizardApp />);
   await act(async () => {
@@ -113,4 +116,12 @@ it.each(['quit', 'admin-override'] as const)('requires main-process PIN verifica
     expect(bridge.enableAdminOverride).toHaveBeenCalledWith('1234');
     expect(bridge.verifyPin).not.toHaveBeenCalled();
   }
+});
+it('shows the wizard in German when the main process says so', async () => {
+  window.history.replaceState(null, '', '/?lang=de');
+  bridge.isPinSet.mockResolvedValue(false);
+  await mount();
+  fireEvent.click(screen.getByRole('button', { name: 'PIN festlegen' }));
+  expect(await screen.findByText('Die PIN muss mindestens 4 Zeichen lang sein.')).toBeTruthy();
+  expect(screen.getByLabelText('PIN bestätigen')).toBeTruthy();
 });

@@ -199,7 +199,7 @@ describe('LicenseServer', () => {
     expect(await screen.findByText('Verbunden')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Jetzt synchronisieren' })).toBeInTheDocument();
     expect(screen.getByTestId('license-server-telemetry-note')).toHaveTextContent('täglich');
-    expect(screen.getByTestId('license-server-telemetry-note')).toHaveTextContent('Reader');
+    expect(screen.getByTestId('license-server-telemetry-note')).toHaveTextContent('Attractaps');
   });
 
   it('translates the reason of the last error and keeps the detail next to it', async () => {

@@ -6,7 +6,7 @@ import {
   AccordionPanel,
   AccordionTrigger,
 } from '@heroui/react';
-import { useState, type ReactNode } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 
 export interface EditorSectionProps {
   id: string;
@@ -18,6 +18,10 @@ export interface EditorSectionProps {
    * feed form, the advanced fields) survive collapsing.
    */
   unmountWhenClosed?: boolean;
+  /** Something inside needs attention: opens the section when this becomes true, and on every refused save after. */
+  hasError?: boolean;
+  /** Counts the refused saves. */
+  attempt?: number;
   'data-cy'?: string;
 }
 
@@ -27,9 +31,14 @@ export function EditorSection({
   title,
   children,
   unmountWhenClosed = false,
+  hasError = false,
+  attempt = 0,
   'data-cy': dataCy,
 }: Readonly<EditorSectionProps>) {
   const [expanded, setExpanded] = useState<Set<string | number>>(new Set());
+  useEffect(() => {
+    if (hasError) setExpanded(new Set([id]));
+  }, [hasError, attempt, id]);
   const showContent = !unmountWhenClosed || expanded.has(id);
 
   return (

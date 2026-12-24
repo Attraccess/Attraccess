@@ -153,7 +153,8 @@ Was jede Instanz auch mit Valkey für sich behält:
 - **MQTT-Verbindungen und der Plugin-Event-Bus.**
 - **Die meisten Rate Limits**, etwa von Anmeldung, Anfragen mit E-Mail-Versand, Nachrichten und MCP. Über Valkey geteilt
   sind nur das Anfragelimit der API-Tokens, die Zählung falscher Codes bei der Reader-Kopplung und bei
-  Sammeleinweisungen und die Passwortversuche je SSO-Kontoverknüpfung. Eine Kontosperre steht in der Datenbank.
+  Sammeleinweisungen und die Passwortversuche je SSO-Kontoverknüpfung. Eine Kontosperre steht in der Datenbank. Das
+  Entsperren eines Kontos löscht seine Fehlversuche auf allen Instanzen.
 
 Was PostgreSQL für alle Instanzen liefert: exakte Guthaben, Nutzungsintegrität, genau einen Gewinner bei
 Unique-Schlüsseln, atomare Rotation von Sitzungen und Tokens und einen **Leader** für Arbeit, die nur eine Instanz tun darf:

@@ -3,7 +3,6 @@ import { contextBridge, ipcRenderer } from 'electron';
 contextBridge.exposeInMainWorld('companion', {
   checkHealth: (serverUrl: string) => ipcRenderer.invoke('check-health', serverUrl),
   register: (serverUrl: string) => ipcRenderer.invoke('register', serverUrl),
-  setAutoLogoff: (seconds: number) => ipcRenderer.invoke('set-auto-logoff', seconds),
   getPermissions: () => ipcRenderer.invoke('get-permissions'),
   requestPermission: (name: string) => ipcRenderer.invoke('request-permission', name),
   isPinSet: () => ipcRenderer.invoke('is-pin-set'),

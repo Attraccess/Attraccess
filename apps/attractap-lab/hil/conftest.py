@@ -245,7 +245,7 @@ def record_heap(console, artifacts, label, reset=False):
     return heap if "error" not in heap else None
 
 
-# Firmware before 2.31.1 could jam the reader's shared I2C bus after a reset: it wrote to a PN532
+# Firmware before 2.31.2 could jam the reader's shared I2C bus after a reset: it wrote to a PN532
 # that still held an unread ACK, and the PN532 then holds SCL low. On a Touch V1 in nightly 49576698716
 # (2026-12-15) every boot failed to reach the PN532 and restarted, for about 2.5 minutes. The
 # reader's own restarts cannot free such a bus; cutting its power does. Every boot logs

@@ -30,8 +30,8 @@ Solange niemand angemeldet ist, zeigen Plugin-Hinweise nie Namen oder Persönlic
 
 Ein Lite kann keine Frage anzeigen. Für jede Maschine legen Sie fest, was stattdessen passiert:
 
-1. Öffnen Sie die Maschine in Attraccess und dort **Einstellungen** > **Reader-Anzeige**.
-2. Wählen Sie unter **Reader ohne Bildschirm**:
+1. Öffnen Sie die Maschine in Attraccess und dort **Einstellungen** > **Attractap-Anzeige**.
+2. Wählen Sie unter **Attractaps ohne Bildschirm**:
 
 | Einstellung                                   | Was passiert                                                                                                           |
 | --------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------- |
@@ -46,29 +46,29 @@ Reader mit Bildschirm fragen immer; für sie gilt diese Einstellung nicht.
 
 ## Admin-Einstellungen
 
-**Für eine Maschine** (**Einstellungen** > **Reader-Anzeige** der Maschine):
+**Für eine Maschine** (**Einstellungen** > **Attractap-Anzeige** der Maschine):
 
 ![Die Einstellungen der Reader-Anzeige einer Maschine](../../_media/app/de/attractap-resource-display.webp)
 
-- **Widgets auf Readern anzeigen:** ob dieses Plugin für die Maschine Hinweise und Schaltflächen zeigen darf.
+- **Widgets auf Attractaps anzeigen:** ob dieses Plugin für die Maschine Hinweise und Schaltflächen zeigen darf.
 - **Wenn die Prüfung des Plugins fehlschlägt:** was passiert, wenn das Plugin nicht antwortet. **Start blockieren** ist empfohlen. Mit **Start erlauben** ist die Maschine nutzbar, aber zum Beispiel Reservierungen prüft dann niemand.
 
-**Für einen Reader** (**⋮** > **Bearbeiten** > **Reader-Anzeige** in der Liste der Reader):
+**Für einen Reader** (**⋮** > **Bearbeiten** > **Attractap-Anzeige** in der Liste der Reader):
 
 ![Der Tab Reader-Anzeige eines Readers](../../_media/app/de/attractap-reader-display.webp)
 
-- **Plugin-Widgets auf diesem Reader anzeigen** wirkt sofort. Hinweise erscheinen nur, wenn beide Schalter an sind, dieser und der der Maschine.
+- **Plugin-Widgets auf diesem Attractap anzeigen** wirkt sofort. Hinweise erscheinen nur, wenn beide Schalter an sind, dieser und der der Maschine.
 - Die Liste darunter zeigt, was Plugins hier gerade anzeigen. Bei **Nicht angezeigt** steht der Grund dabei.
 
 ## Alarme
 
-Stimmt etwas nicht, sehen Sie das unter **Alarme der Reader-Anzeige** ganz unten in **Einstellungen** > **Plugins** und im Tab **Reader-Anzeige** des betroffenen Readers.
+Stimmt etwas nicht, sehen Sie das unter **Alarme der Attractap-Anzeige** ganz unten in **Einstellungen** > **Plugins** und im Tab **Attractap-Anzeige** des betroffenen Readers.
 
 | Alarm                                      | Bedeutung                                                                                                                           | Das hilft                                                                                                              |
 | ------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------- |
 | **Plugin-Prüfung schlägt wiederholt fehl** | Das Plugin antwortet nicht und wird eine Weile nicht gefragt. Es gilt die Einstellung **Wenn die Prüfung des Plugins fehlschlägt**. | Nach einer Minute wird es wieder gefragt, mit **Aufheben** sofort. Schlägt es weiter fehl, schalten Sie das Plugin ab. |
 | **Plugin konnte nicht geladen werden**     | Das Plugin läuft nicht. **Maschinen starten ohne seine Prüfungen und Fragen.**                                                      | Sehen Sie auf der Plugin-Seite nach dem Fehler, und installieren Sie es neu.                                           |
-| **Reader stürzt wiederholt ab**            | Plugin-Hinweise sind auf diesem Reader pausiert. Für Fragen gilt die Einstellung **Reader ohne Bildschirm**.                        | Nach 30 Minuten ohne Absturz kommen sie zurück, mit **Aufheben** sofort. Hört es nicht auf, melden Sie den Absturz.    |
+| **Attractap stürzt wiederholt ab**         | Plugin-Hinweise sind auf diesem Reader pausiert. Für Fragen gilt die Einstellung **Attractaps ohne Bildschirm**.                    | Nach 30 Minuten ohne Absturz kommen sie zurück, mit **Aufheben** sofort. Hört es nicht auf, melden Sie den Absturz.    |
 
 Einen Alarm zu einem Plugin aufheben darf, wer Plugins verwalten darf; einen zu einem Reader, wer **Ressourcen bearbeiten** darf. Das [Audit-Protokoll](settings/audit-log.md) hält Alarme, geänderte Einstellungen und Entscheidungen von Plugins fest.
 

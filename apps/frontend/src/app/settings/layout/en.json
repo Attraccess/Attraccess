@@ -32,8 +32,8 @@
       "description": "Sign-in throttling, password policy, 2FA and signup domains"
     },
     "readerSecurity": {
-      "label": "Reader security",
-      "description": "Secure Boot keys and backups for secured readers"
+      "label": "Attractap security",
+      "description": "Secure Boot keys and backups for each secured Attractap (RFID terminal)"
     },
     "roles": {
       "label": "Roles",
@@ -49,7 +49,7 @@
     },
     "attractap": {
       "label": "RFID card enrollment",
-      "description": "Which Attractap readers may enroll and reset RFID cards"
+      "description": "Which Attractaps (RFID terminals) may enroll and reset RFID cards"
     },
     "auditLog": {
       "label": "Audit log",

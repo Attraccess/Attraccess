@@ -140,6 +140,11 @@ export function isPrivateAddress(host: string): boolean {
 }
 
 export const SSH_TIMEOUT_MS = 30 * 60_000;
+/**
+ * Limit of an automatic claim or startup recovery, which never use SSH. After a crash the saved lease blocks the
+ * controller for this long plus a minute, so it must leave most of the 15-minute enrollment for the next attempt.
+ */
+export const BACKGROUND_OPERATION_MS = 3 * 60_000;
 
 export function shellQuote(value: string): string {
   return `'${value.replaceAll("'", "'\\''")}'`;

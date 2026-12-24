@@ -8,6 +8,7 @@ import type { MqttClientService } from '../mqtt-client.service';
 import { MqttServerUpdateChecks } from '../mqtt-server-update-checks';
 import { MqttConnectionTestService } from './mqtt-connection-test.service';
 import { MqttServerController } from './mqtt-server.controller';
+import { MqttClientIds } from '../mqtt-client-ids';
 import { MqttServerService } from './mqtt-server.service';
 import { MqttServerStatusService } from './mqtt-server-status.service';
 import { closedPort } from './mqtt-test-broker.test-fixture';
@@ -41,12 +42,14 @@ describe('MQTT server API (HTTP)', () => {
       ClusterService.local(),
     );
     status.onModuleInit();
+    const clientIds = new MqttClientIds(new ClusterService(null, { instanceName: 'api-1' }));
     const module = await Test.createTestingModule({
       controllers: [MqttServerController],
       providers: [
         { provide: MqttServerService, useValue: servers },
         { provide: MqttServerStatusService, useValue: status },
-        { provide: MqttConnectionTestService, useValue: new MqttConnectionTestService(servers) },
+        { provide: MqttConnectionTestService, useValue: new MqttConnectionTestService(servers, clientIds) },
+        { provide: MqttClientIds, useValue: clientIds },
       ],
     })
       .overrideGuard(DualAuthGuard)
@@ -68,6 +71,31 @@ describe('MQTT server API (HTTP)', () => {
   it('answers GET /status itself, not as a server with the id "status"', async () => {
     const response = await api().get('/mqtt/servers/status').expect(200);
     expect(response.body).toEqual({ '1': { state: 'not_in_use', since: null, lastError: null } });
+  });
+
+  it('names the running API servers', async () => {
+    const response = await api().get('/mqtt/servers/running-servers').expect(200);
+    expect(response.body).toEqual({ names: ['api-1'] });
+  });
+
+  it('stores and answers the client ID of each server', async () => {
+    const clientIdsByServer = [{ serverName: 'api-1', clientId: 'one' }];
+    await api().put('/mqtt/servers/1').send({ clientIdMode: 'per_server', clientIdsByServer }).expect(200);
+    const response = await api().get('/mqtt/servers/1').expect(200);
+    expect(response.body).toMatchObject({ clientIdMode: 'per_server', clientId: null, clientIdsByServer });
+  });
+
+  it.each([
+    ['an unknown mode', { clientIdMode: 'random' }],
+    ['a mode that needs an ID without one', { clientIdMode: 'shared' }],
+    ['an entry without an ID', { clientIdsByServer: [{ serverName: 'api-1', clientId: ' ' }] }],
+    ['a line break in an entry', { clientIdsByServer: [{ serverName: 'api-1', clientId: 'a\nb' }] }],
+    ['an ID beyond 255 characters', { clientIdsByServer: [{ serverName: 'api-1', clientId: 'a'.repeat(256) }] }],
+  ])('answers 400 for %s', async (_case, body) => {
+    await api()
+      .put('/mqtt/servers/1')
+      .send({ clientIdMode: 'per_server', ...body })
+      .expect(400);
   });
 
   it('says a password is saved without returning it', async () => {

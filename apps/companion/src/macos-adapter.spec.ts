@@ -1,7 +1,7 @@
 // jest.mock is hoisted before imports — keep it here.
 /* eslint-disable import-x/first */
 jest.mock('electron', () => ({
-  app: { relaunch: jest.fn(), quit: jest.fn() },
+  app: { getLocale: () => 'en-US', relaunch: jest.fn(), quit: jest.fn() },
   dialog: { showMessageBox: jest.fn().mockResolvedValue({ response: 0 }) },
   shell: { showItemInFolder: jest.fn() },
 }));

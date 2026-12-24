@@ -12,10 +12,10 @@ import en from './en.json';
 import de from './de.json';
 
 interface CompanionDevicesCardProps {
-  onRenameStart: (device: CompanionDevice) => void;
+  onEditStart: (device: CompanionDevice) => void;
 }
 
-export function CompanionDevicesCard({ onRenameStart }: CompanionDevicesCardProps) {
+export function CompanionDevicesCard({ onEditStart }: CompanionDevicesCardProps) {
   const { t } = useTranslations({ en, de });
   const devicesQuery = useListCompanionDevices({}, undefined, {
     refetchInterval: 30000,
@@ -70,13 +70,13 @@ export function CompanionDevicesCard({ onRenameStart }: CompanionDevicesCardProp
             error={error}
             search
             urlPrefix="devices"
-            dependencies={[manifest?.version, onRenameStart]}
+            dependencies={[manifest?.version, onEditStart]}
             renderRow={(device) => (
               <DeviceRow
                 key={device.id}
                 device={device}
                 latestVersion={manifest?.version ?? null}
-                onRenameStart={onRenameStart}
+                onEditStart={onEditStart}
               />
             )}
           />

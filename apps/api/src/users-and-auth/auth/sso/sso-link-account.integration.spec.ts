@@ -1,3 +1,4 @@
+import { ClusterService } from '../../../cluster/cluster.service';
 import { AUDIT_RECORDER } from '../../../audit/recorder/audit-event';
 import { AuthenticationType, SSOProviderType } from '@attraccess/application-models';
 import { ACCOUNT_LOCKOUT_STORE } from '../../rate-limiting/account-lockout.port';
@@ -121,6 +122,7 @@ describe('POST /auth/sso/link-account (HTTP integration)', () => {
       providers: [
         SSOLinkTokenService,
         BruteForceProtectionService,
+        { provide: ClusterService, useValue: ClusterService.local() },
         SSOOIDCGuard,
         ...SSO_CONTROLLER_SERVICES,
         { provide: SESSION_STORE, useValue: sharedStore },

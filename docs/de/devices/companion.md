@@ -23,12 +23,12 @@ sequenceDiagram
 ![Die Companion-Seite mit zwei registrierten PCs, den Download-Schaltflächen und der Einrichtungsanleitung](../../_media/app/de/devices-companion.webp)
 
 1. Öffnen Sie am PC Attraccess → **Geräte** → **Companion** und laden Sie die App herunter. Installieren und starten Sie sie. Für einen Mac siehe [unten](#auf-einem-mac-installieren).
-2. Legen Sie eine **PIN** mit mindestens 4 Zeichen fest (**Set PIN**). Alle, die den PC betreuen, brauchen sie: Die App fragt danach, bevor sie ihre Einstellungen öffnet oder sich beendet. Bewahren Sie die PIN sicher auf.
-3. Tragen Sie die Adresse Ihres Attraccess-Servers ein und klicken Sie auf **Connect**. Der PC erscheint unter **Registrierte Geräte**.
-4. Öffnen Sie in Attraccess das ⋮-Menü des PCs, wählen Sie **Umbenennen** und geben Sie ihm einen erkennbaren Namen.
+2. Legen Sie eine **PIN** mit mindestens 4 Zeichen fest. Alle, die den PC betreuen, brauchen sie: Die App fragt danach, bevor sie ihre Einstellungen öffnet oder sich beendet. Bewahren Sie die PIN sicher auf.
+3. Tragen Sie die Adresse Ihres Attraccess-Servers ein und klicken Sie auf **Verbinden**. Der PC erscheint unter **Registrierte Geräte**.
+4. Öffnen Sie in Attraccess das ⋮-Menü des PCs, wählen Sie **Bearbeiten** und geben Sie ihm einen erkennbaren Namen.
 5. Sagen Sie Attraccess mit einem [Flow](#einen-pc-für-eine-sitzung-entsperren), wann es ihn sperren und entsperren soll.
 
-Die App selbst ist auf Englisch. Sie startet, wenn sich jemand am PC anmeldet, und installiert Updates von selbst von Ihrem Attraccess-Server.
+Die App ist auf einem PC mit deutscher Sprache deutsch, auf allen anderen englisch. Sie startet, wenn sich jemand am PC anmeldet, und installiert Updates von selbst von Ihrem Attraccess-Server.
 
 Für diese Seite brauchen Sie **Ressourcen bearbeiten** (`resources.update`). Um die Downloads zu sehen, brauchen Sie außerdem **Systemeinstellungen verwalten** (`system.settings.manage`), um einen PC zu löschen **Ressourcen löschen** (`resources.delete`).
 
@@ -37,7 +37,7 @@ Für diese Seite brauchen Sie **Ressourcen bearbeiten** (`resources.update`). Um
 1. Laden Sie **macOS (Apple Silicon)** für Macs mit M-Chip herunter, **macOS (Intel)** für ältere.
 2. Entpacken Sie die Datei und verschieben Sie **Attraccess Companion.app** in den Ordner **Programme**.
 3. Öffnen Sie die App. macOS blockiert sie beim ersten Mal: Wählen Sie unter **Systemeinstellungen** → **Datenschutz & Sicherheit** die Option **Dennoch öffnen**.
-4. Die App bittet um die Berechtigung **Bedienungshilfen** (Accessibility). Klicken Sie auf **Grant** und erlauben Sie sie. Ohne diese Berechtigung kann die App Maus und Tastatur nicht blockieren, während der PC gesperrt ist.
+4. Die App bittet um die Berechtigung **Bedienungshilfen**. Klicken Sie auf **Erteilen** und erlauben Sie sie. Ohne diese Berechtigung kann die App Maus und Tastatur nicht blockieren, während der PC gesperrt ist.
 
 ## Einen PC für eine Sitzung entsperren
 
@@ -52,7 +52,7 @@ Um eine vergessene Sitzung zu beenden, verbinden Sie **Geräteereignis** „Nich
 
 ## Was Personen am PC sehen
 
-**Solange der PC gesperrt ist**, deckt der Sperrbildschirm alle Bildschirme ab und zeigt die Maschine in Attraccess. Dort melden sich Personen an und starten ihre Sitzung. Steuern Flows mehrerer Maschinen den PC, wählen sie die Maschine aus einer Liste. Nach 30 Sekunden ohne Eingabe werden sie wieder abgemeldet.
+**Solange der PC gesperrt ist**, deckt der Sperrbildschirm alle Bildschirme ab und zeigt die Maschine in Attraccess. Dort melden sich Personen an und starten ihre Sitzung. Steuern Flows mehrerer Maschinen den PC, wählen sie die Maschine aus einer Liste. Nach 30 Sekunden ohne Eingabe werden sie wieder abgemeldet. Diese Zeit [ändern Sie](#automatische-abmeldung-ändern) für jeden PC.
 
 **Solange er entsperrt ist**, bleibt nur ein kleines Symbol in der Taskleiste oder Menüleiste:
 
@@ -62,24 +62,31 @@ Um eine vergessene Sitzung zu beenden, verbinden Sie **Geräteereignis** „Nich
 | Rot    | Gesperrt                       |
 | Grau   | Keine Verbindung zu Attraccess |
 
-Sein Menü hat **Open resource panel** (die Seite der Maschine), **Settings** (Einstellungen) und **Quit** (Beenden). **Settings** und **Quit** fragen nach der PIN, und solange der PC gesperrt ist, lässt sich die App nicht beenden. Auch nach einem Neustart bleibt der PC gesperrt.
+Sein Menü hat **Ressourcenansicht öffnen** (die Seite der Maschine), **Einstellungen** und **Beenden**. **Einstellungen** und **Beenden** fragen nach der PIN, und solange der PC gesperrt ist, lässt sich die App nicht beenden. Auch nach einem Neustart bleibt der PC gesperrt.
+
+### Automatische Abmeldung ändern
+
+1. Öffnen Sie in Attraccess **Geräte** → **Companion** und wählen Sie im ⋮-Menü des PCs **Bearbeiten**.
+2. Tragen Sie bei **Automatische Abmeldung (Sekunden)** 10 bis 3600 ein und speichern Sie.
+
+Die neue Zeit gilt, sobald der Sperrbildschirm das nächste Mal geladen wird; niemand wird deshalb hinausgeworfen. Ausschalten lässt sich die Abmeldung nicht: Sonst würde die nächste Person unter dem Namen der vorigen arbeiten.
 
 ### Ohne Sitzung entsperren
 
-Klicken Sie für Wartungsarbeiten mit der rechten Maustaste auf den Sperrbildschirm, wählen Sie **Admin Override…** und geben Sie die PIN ein. Der PC ist entsperrt und hört nicht mehr auf Attraccess, bis Sie im Menü des Symbols **Disable Admin Override** wählen.
+Klicken Sie für Wartungsarbeiten mit der rechten Maustaste auf den Sperrbildschirm, wählen Sie **Admin-Übersteuerung…** und geben Sie die PIN ein. Der PC ist entsperrt und hört nicht mehr auf Attraccess, bis Sie im Menü des Symbols **Admin-Übersteuerung beenden** wählen.
 
 > [!WARNING]
 > Ein gesperrter PC verhindert, dass ihn jemand aus Versehen benutzt. Er hält keine Maschine an, die schon läuft, und schützt nicht vor jemandem, der weiß, wie man die Sperre umgeht.
 
 ### Einstellungen der App
 
-| Einstellung               | Bedeutung                                                                                                                        |
-| ------------------------- | -------------------------------------------------------------------------------------------------------------------------------- |
-| **Idle timeout**          | Minuten ohne Maus oder Tastatur, bis der PC als nicht mehr in Benutzung gilt. Standard 15, 0 schaltet es ab                      |
-| **Report foreground app** | Meldet Attraccess, welches Programm vorne ist                                                                                    |
-| **Report USB devices**    | Meldet Attraccess, wenn ein USB-Gerät angeschlossen oder getrennt wird                                                           |
-| **Change PIN**            | Legt eine neue PIN fest                                                                                                          |
-| **Disconnect**            | Vergisst den Server. Beim nächsten Verbinden registriert sich der PC als **neues** Gerät, das Sie in den Flows neu wählen müssen |
+| Einstellung                                                 | Bedeutung                                                                                                                        |
+| ----------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------- |
+| **Inaktivitätszeit**                                        | Minuten ohne Maus oder Tastatur, bis der PC als nicht mehr in Benutzung gilt. Standard 15, 0 schaltet es ab                      |
+| **App im Vordergrund an Flows melden**                      | Meldet Attraccess, welches Programm vorne ist                                                                                    |
+| **Anschließen und Trennen von USB-Geräten an Flows melden** | Meldet Attraccess, wenn ein USB-Gerät angeschlossen oder getrennt wird                                                           |
+| **PIN ändern**                                              | Legt eine neue PIN fest                                                                                                          |
+| **Verbindung trennen**                                      | Vergisst den Server. Beim nächsten Verbinden registriert sich der PC als **neues** Gerät, das Sie in den Flows neu wählen müssen |
 
 > [!NOTE]
 > Das Programm im Vordergrund und angeschlossene USB-Geräte können personenbezogene Daten sein. Informieren Sie die Personen, die den PC benutzen, und schalten Sie ab, was Sie nicht brauchen.

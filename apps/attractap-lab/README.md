@@ -249,7 +249,7 @@ chip keeps the power on.
 ### Switched hub port (Touch V2)
 
 The Touch V2 has no power button, but its PN532 can hold I2C SCL low until the
-reader loses power for about 10 s: firmware before 2.31.1 caused that when the
+reader loses power for about 10 s: firmware before 2.31.2 caused that when the
 ESP32 was reset between a PN532 command and its ACK. Parking then fails (see
 Reader parking). The simplest fix is a USB hub
 that really cuts each port's power under software control, such as the

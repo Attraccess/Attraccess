@@ -321,6 +321,7 @@ export abstract class WagoServiceState {
   ): Promise<void>;
 
   protected abstract subscribeConfiguredServers(): Promise<void>;
+  protected abstract refreshSubscriptionsAfter(change: string): Promise<void>;
 
   protected abstract rebuildSubscriptions(): Promise<void>;
 

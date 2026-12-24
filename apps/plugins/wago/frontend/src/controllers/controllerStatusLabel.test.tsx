@@ -10,6 +10,7 @@ const input = (patch: Partial<ControllerStatusInput> = {}): ControllerStatusInpu
   session: null,
   status: managed,
   unavailable: false,
+  enrollmentExpired: false,
   checkingEnrollment: false,
   verification: verified,
   ...patch,
@@ -26,6 +27,12 @@ describe('controllerStatusLabel', () => {
     expect(controllerStatusLabel(input({ controller: untrusted, session: { id: 7 } as CommissioningSession }))).toEqual(
       { key: 'controllers.enrolling', color: 'warning' },
     );
+    expect(controllerStatusLabel(input({ controller: untrusted, enrollmentExpired: true }))).toEqual({
+      key: 'controllers.attention',
+      color: 'warning',
+    });
+    // An enrolled controller no longer depends on the enrollment of its setup.
+    expect(controllerStatusLabel(input({ enrollmentExpired: true })).key).toBe('connectivity.online');
   });
 
   it.each(['stale', 'runtime_check'] as const)('keeps %s ahead of a pending software update', (connectivity) => {

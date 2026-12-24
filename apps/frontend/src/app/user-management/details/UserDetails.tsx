@@ -34,6 +34,7 @@ import { isNotFoundError } from '../../../api/isNotFoundError';
 import { useLastQueryError } from '../../../api/useLastQueryError';
 import { UserNotFound } from './UserNotFound';
 import { UserLoadError } from './UserLoadError';
+import { AccountLockoutNotice } from './components/AccountLockoutNotice';
 import { UserAccessSection } from './components/UserAccessSection';
 import { TwoFactorRecoverySection } from './components/twoFactorRecovery';
 
@@ -152,11 +153,14 @@ export function UserDetails({ id, roleIdToAssign }: { id: number; roleIdToAssign
           title={t('security.title')}
           data-cy="user-details-security-section"
         >
-          {isSelf ? (
-            <OwnAccountLink section="password" />
-          ) : (
-            <SetPasswordForm userId={user.id} username={user.username} />
-          )}
+          <div className="flex flex-col gap-6">
+            <AccountLockoutNotice userId={user.id} />
+            {isSelf ? (
+              <OwnAccountLink section="password" />
+            ) : (
+              <SetPasswordForm userId={user.id} username={user.username} />
+            )}
+          </div>
         </FlatSection>
 
         <FlatSection

@@ -13,14 +13,14 @@ import de from './de.json';
 
 /** Creates or edits one SSO provider. Mount it only for SSO managers and when the license includes `sso`. */
 export const SSOProviderEditor = () => {
-  const { t } = useTranslations({ en, de });
+  const { t, language } = useTranslations({ en, de });
 
   const { providerId: providerIdParam } = useParams<{ providerId: string }>();
   const parsedProviderId = providerIdParam ? Number(providerIdParam) : undefined;
   const providerId = parsedProviderId !== undefined && Number.isFinite(parsedProviderId) ? parsedProviderId : undefined;
 
   const form = useSSOProviderForm(providerId);
-  const setupUrls = useSSOProviderSetupUrls(providerId);
+  const setupUrls = useSSOProviderSetupUrls(providerId, language);
 
   const {
     isEditing,
@@ -57,7 +57,7 @@ export const SSOProviderEditor = () => {
             onChange={(v) => setFormValues((prev) => ({ ...prev, name: v }))}
           >
             <Label>{t('name')}</Label>
-            <Input placeholder="e.g. Company OIDC" data-cy="sso-provider-form-name-input" />
+            <Input placeholder={t('namePlaceholder')} data-cy="sso-provider-form-name-input" />
           </TextField>
 
           <div className="flex flex-col gap-1">

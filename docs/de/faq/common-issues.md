@@ -6,7 +6,7 @@ Suchen Sie Ihr Problem in den Überschriften. Der erste Teil ist für alle, der 
 
 ## Ich sehe keine Maschinen
 
-Zuerst zeigt die Liste nur Maschinen, für die Sie schon eingewiesen sind. Wählen Sie unter **Ressourcen** die Filter-Schaltfläche neben dem Suchfeld und schalten Sie **ich bin bereits Eingewiesen / Berechtigt** aus.
+Zuerst zeigt die Liste nur Maschinen, für die Sie schon eingewiesen sind. Steht dort **Sie sind noch in keine Maschine eingewiesen**, wählen Sie **Alle Maschinen anzeigen**. Sonst wählen Sie unter **Ressourcen** die Filter-Schaltfläche neben dem Suchfeld und schalten Sie **ich bin bereits Eingewiesen / Berechtigt** aus.
 
 Steht dort weiterhin **Noch nichts zu sehen**, zeigt Ihre Werkstatt Maschinen erst nach einer Einweisung. Fragen Sie das Werkstattpersonal.
 
@@ -34,7 +34,7 @@ Die Seite der Maschine sagt, warum:
 - **Passwort vergessen?** Wählen Sie **Passwort vergessen?** auf der Anmeldeseite. Siehe [Anmeldung](end-user/login.md#passwort-vergessen)
 - **Kein Smartphone für den Code?** Verwenden Sie einen [Wiederherstellungscode](end-user/login.md#mit-einem-wiederherstellungscode-anmelden)
 - **E-Mail-Adresse nicht bestätigt?** Öffnen Sie den Link in der E-Mail von Attraccess oder wählen Sie **Verifizierungs-E-Mail erneut senden**
-- **Zu viele Versuche?** Warten Sie einige Minuten und versuchen Sie es noch einmal
+- **Zu viele Versuche?** Warten Sie einige Minuten und versuchen Sie es noch einmal, oder bitten Sie einen Administrator, Ihr Konto zu entsperren
 
 Hilft das alles nicht, kann ein Administrator ein neues Passwort für Sie setzen.
 

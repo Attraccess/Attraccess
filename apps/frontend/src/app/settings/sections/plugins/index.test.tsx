@@ -28,7 +28,7 @@ describe('PluginsSection', () => {
     expect(container.querySelector('[data-slot="settings-content"]')).not.toHaveClass('max-w-2xl');
     const docs = screen.getByRole('link', { name: 'Developer guide' });
     expect(docs).toHaveAttribute('data-cy', 'plugins-list-docs-link');
-    expect(docs).toHaveAttribute('href', 'https://docs.attraccess.com/#/plugins/developing-plugins');
+    expect(docs).toHaveAttribute('href', 'https://docs.attraccess.com/#/en/plugins/developing-plugins');
     expect(docs).toHaveAttribute('target', '_blank');
     expect(docs).toHaveAttribute('rel', 'noreferrer');
   });
@@ -480,8 +480,8 @@ describe('PluginsSection', () => {
     );
   });
 
-  it('renders community for an installed plugin until its npm classification is available', () => {
-    hoisted.plugins = [makePlugin({ name: '@attraccess/plugin-example' })];
+  it('names no origin for a registry plugin until its classification is available', () => {
+    hoisted.plugins = [makePlugin({ name: '@attraccess/plugin-example', pluginDirectory: 'npm-plugin-example' })];
     const installedResponse = {
       ok: true,
       json: async () => [
@@ -500,7 +500,8 @@ describe('PluginsSection', () => {
 
     renderWithQuery(<PluginsSection />);
 
-    expect(document.querySelector('[data-cy="plugin-classification-community"]')).toBeInTheDocument();
+    expect(document.querySelector('[data-cy="plugin-classification-community"]')).not.toBeInTheDocument();
+    expect(document.querySelector('[data-cy="plugin-installed-from-file"]')).not.toBeInTheDocument();
   });
 
   it('reports registry search failures alongside partial marketplace results', async () => {

@@ -24,7 +24,7 @@ flowchart LR
 
 ![The marketplace with official and community plugins](../../_media/app/en/plugins-marketplace.webp)
 
-**Official** plugins are maintained or approved by Attraccess. **Community** plugins come from others: check who publishes them.
+**Official** plugins are maintained or approved by Attraccess. **Community** plugins come from others: check who publishes them. A plugin from a ZIP file is shown as **Installed from file** in the list: Attraccess cannot check where it comes from.
 
 If plugins contradict each other or need a different version of Attraccess, the dialog names the reason and installs nothing.
 
@@ -157,7 +157,7 @@ Look at the **Status** in **Settings → Plugins**:
 | **Refused**         | It was built for a different Attraccess version.               | Install a matching version, or remove it.             |
 | **Frontend only**   | It only adds pages, so there is nothing to load on the server. | Nothing.                                              |
 
-- **All plugins are off:** the page says that plugins are disabled. Remove `DISABLE_PLUGINS` from the [environment variables](installation/environment-variables.md#plugins) and restart.
+- **All plugins are off:** the page says that plugins are disabled. Remove `DISABLE_PLUGINS=true` from the [environment variables](installation/environment-variables.md#plugins) and restart.
 - **"Installation blocked: …":** nothing was installed, because the plugin does not fit your Attraccess version. Choose another version.
 
 ### A plugin that fails during startup

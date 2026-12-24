@@ -98,8 +98,8 @@ export const AppEnvSchema = z
       z.enum(PLUGIN_CHANNELS).default('latest'),
     ),
     PLUGIN_DIR: z.string().min(1).default(resolvePluginDir),
-    RESTART_BY_EXIT: z.coerce.boolean().default(false),
-    DISABLE_PLUGINS: z.coerce.boolean().default(false),
+    RESTART_BY_EXIT: blankIsUnset(z.stringbool().default(false)),
+    DISABLE_PLUGINS: blankIsUnset(z.stringbool().default(false)),
     /** Turns off registration, license sync and telemetry: no request leaves this instance for the license server. */
     LICENSE_SERVER_ENABLED: blankIsUnset(z.stringbool().default(true)),
     /** Turns off the daily telemetry report only; the license sync keeps working. */

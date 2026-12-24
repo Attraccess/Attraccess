@@ -26,7 +26,7 @@
     "releaseDecisions": "Granted and denied start attempts, with reasons",
     "meters": "Meter values and consumption per session",
     "maintenance": "Active and due maintenance, and open requests",
-    "deviceHealth": "Readers of each resource: assigned and online"
+    "deviceHealth": "Attractaps of each resource: assigned and online"
   },
   "pluginCategory": "Plugin: {{name}}",
   "pluginPersonalNote": "Includes personal data, so it is off until you switch it on. Its personal values also need the personal data setting.",

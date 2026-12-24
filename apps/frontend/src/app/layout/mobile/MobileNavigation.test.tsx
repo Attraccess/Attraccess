@@ -411,7 +411,7 @@ describe('"More" sheet', () => {
         .getAllByRole('link')
         .map((link) => link.textContent);
     const [mainList] = within(dialog).getAllByRole('list');
-    expect(tiles(mainList)).toEqual(['RFID-Cards', 'Billing', 'CSV Export', 'Users', 'Settings', 'Reservations']);
+    expect(tiles(mainList)).toEqual(['RFID Cards', 'Billing', 'CSV Export', 'Users', 'Settings', 'Reservations']);
     expect(
       within(dialog)
         .getAllByRole('heading', { level: 2 })
@@ -419,7 +419,7 @@ describe('"More" sheet', () => {
     ).toEqual(['Devices', '3D Printers']);
     expect(tiles(within(dialog).getByRole('region', { name: 'Devices' }))).toEqual([
       'All devices',
-      'Readers',
+      'Attractaps',
       'Flows',
       'Forms',
       'MQTT',
@@ -446,7 +446,7 @@ describe('"More" sheet', () => {
 
     const dialog = screen.getByRole('dialog', { name: 'Mehr' });
     // Short label, with the full one for screen readers.
-    expect(within(dialog).getByRole('link', { name: 'Attractap-Lesegeräte' })).toHaveTextContent(/^Lesegeräte$/);
+    expect(within(dialog).getByRole('link', { name: 'Attractap (RFID-Terminal)' })).toHaveTextContent(/^Attractaps$/);
     expect(within(dialog).getByRole('link', { name: 'Companion-App' })).toHaveTextContent(/^Companion$/);
     // No short label: the sidebar's.
     expect(within(dialog).getByRole('link', { name: 'Einstellungen' })).toBeInTheDocument();

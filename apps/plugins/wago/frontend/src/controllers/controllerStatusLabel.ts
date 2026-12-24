@@ -13,6 +13,8 @@ export interface ControllerStatusInput {
   status?: RuntimeUpdateStatus;
   /** The runtime status could not be read. */
   unavailable: boolean;
+  /** The controller announced itself, but its enrollment ran out before it was claimed. */
+  enrollmentExpired: boolean;
   /** The enrollment of the setup is still being checked. */
   checkingEnrollment: boolean;
   verification: Pick<CommissioningVerificationResult, 'unavailable' | 'enrollmentComplete' | 'runtimeVerified'>;
@@ -52,8 +54,10 @@ function onlineStatusLabel(input: ControllerStatusInput): ControllerStatusLabel 
  */
 export function controllerStatusLabel(input: ControllerStatusInput): ControllerStatusLabel {
   const { controller } = input;
-  if (controller.trustState !== 'claimed')
+  if (controller.trustState !== 'claimed') {
+    if (input.enrollmentExpired) return warning('controllers.attention');
     return warning(input.session ? 'controllers.enrolling' : 'connectivity.untrusted');
+  }
   if (controller.connectivity === 'stale' || controller.connectivity === 'runtime_check')
     return warning(`connectivity.${controller.connectivity}`);
   if (runtimeUpdatePending(controller, input.status)) return warning('connectivity.runtime_update');

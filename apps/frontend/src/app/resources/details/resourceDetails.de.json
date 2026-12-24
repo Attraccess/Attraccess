@@ -32,6 +32,14 @@
     "deleteConfirm": {
       "title": "{{name}} löschen?",
       "message": "Die Ressource wird gelöscht. Diese Aktion kann nicht rückgängig gemacht werden."
+    },
+    "deleteSuccess": {
+      "title": "Ressource gelöscht",
+      "description": "{{name}} wurde gelöscht."
+    },
+    "deleteError": {
+      "title": "Ressource konnte nicht gelöscht werden",
+      "description": "Beim Löschen der Ressource ist ein Fehler aufgetreten. Bitte versuchen Sie es erneut."
     }
   },
   "loading": "Ressource wird geladen"

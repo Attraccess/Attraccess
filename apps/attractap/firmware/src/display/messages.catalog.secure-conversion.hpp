@@ -6,7 +6,7 @@
 // the image form field texts in the Message enum, in this order.
 namespace FirmwareI18n {
 inline constexpr Entry secureConversionCatalog[] = {
-    {Message::SecureConversionTitle, "Reader wird gesichert", "Securing this reader"},
+    {Message::SecureConversionTitle, "Attractap wird gesichert", "Securing this Attractap"},
     {Message::SecureConversionTransfer, "Sichere Firmware wird übertragen", "Transferring the secure firmware"},
     {Message::SecureConversionVerify, "Firmware wird geprüft", "Checking the firmware"},
     {Message::SecureConversionBurn, "Sicherheitsschlüssel werden geschrieben", "Writing the security keys"},

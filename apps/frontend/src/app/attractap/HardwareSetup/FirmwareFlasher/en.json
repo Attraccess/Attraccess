@@ -2,7 +2,7 @@
   "success": {
     "toast": {
       "title": "Installation successful",
-      "description": "You can now set up and use the reader."
+      "description": "You can now set up and use the Attractap."
     }
   },
   "action": {
@@ -16,9 +16,10 @@
     "FLASH_FAILED": "Installation failed",
     "DEVICE_NOT_FOUND": "Device not found",
     "FIRMWARE_READ_FAILED": "Firmware could not be read",
-    "RESET_FAILED": "RFID reader restart failed",
+    "RESET_FAILED": "Attractap restart failed",
     "CHIP_MISMATCH": "Wrong chip for this firmware",
-    "UNKNOWN_ERROR": "Unknown error"
+    "UNKNOWN_ERROR": "Unknown error",
+    "unknown": "An unknown error occurred."
   },
   "downloading": {
     "label": "Firmware is being downloaded..."

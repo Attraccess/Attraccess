@@ -25,7 +25,7 @@ import { assertReaderPaired } from '../../../reader-pairing';
 
 import { ReleaseDecisionService } from '../../../../resources/release-decisions/release-decision.service';
 import { CardOperationsService } from '../../card-operations.service';
-import { assertReaderRelaysCards } from '../card/card-write-errors';
+import { assertReaderRelaysCards, CARD_WRITE_START_ERRORS } from '../card/card-write-errors';
 import { WebsocketService } from '../../websocket.service';
 import { ReaderRouter, armFailure } from '../../reader-router';
 import { ReaderScreenService, screenOwner } from '../../reader-screen.service';
@@ -382,18 +382,18 @@ export class AttractapSupervisionHandler implements OnModuleInit {
 
     const reader = await this.attractapService.findReaderById(readerId);
     if (!reader) {
-      throw new NotFoundException(`Reader not found: ${readerId}`);
+      throw new NotFoundException(CARD_WRITE_START_ERRORS.READER_NOT_FOUND);
     }
     assertReaderPaired(reader);
 
     // Supervision draws its whole UI on the reader's screen; display-less readers cannot run it.
     if (!reader.firmware.capabilities.cardEnrollment) {
-      throw new BadRequestException('This reader does not support supervisor authentication');
+      throw new BadRequestException(CARD_WRITE_START_ERRORS.READER_SUPERVISION_NOT_SUPPORTED);
     }
 
     const holders = await this.router.holders(readerId).catch(rethrowValkeyUnavailable);
     if (holders.length === 0) {
-      throw new BadRequestException('The selected reader is offline');
+      throw new BadRequestException(CARD_WRITE_START_ERRORS.READER_OFFLINE);
     }
 
     // Readers on firmware before 2.0.0 cannot relay card commands, so they cannot check a card. Sockets on other
@@ -411,14 +411,14 @@ export class AttractapSupervisionHandler implements OnModuleInit {
       // Arming only needs a free slot; the supervisee takes it, the supervisor never does.
       const sessions = await this.resourceUsageService.getActiveSessionsForResource(linkedResource.id);
       if (getSessionCapacity(linkedResource, sessions.length).isFull) {
-        throw new ConflictException('The selected reader has a session in progress');
+        throw new ConflictException(CARD_WRITE_START_ERRORS.READER_SESSION_IN_PROGRESS);
       }
     }
 
     // One flow per reader screen across all instances; released when the request ends.
     const owner = screenOwner('supervision', requestId);
     if (!(await this.screen.claim(readerId, owner, SupervisionService.APPROVAL_TTL_MS + CLAIM_GRACE_MS))) {
-      throw new ConflictException('The selected reader is busy with another operation');
+      throw new ConflictException(CARD_WRITE_START_ERRORS.READER_BUSY);
     }
 
     const payload: ArmPayload = {
@@ -437,7 +437,7 @@ export class AttractapSupervisionHandler implements OnModuleInit {
     });
     if (!outcomes.some((outcome) => outcome.ok)) {
       this.screen.release(readerId, owner);
-      throw armFailure(outcomes, new BadRequestException('The selected reader did not respond'));
+      throw armFailure(outcomes, new BadRequestException(CARD_WRITE_START_ERRORS.READER_DID_NOT_RESPOND));
     }
 
     const notify = (result: Record<string, unknown>) => this.notifyReader(readerId, requestId, result);
@@ -458,7 +458,7 @@ export class AttractapSupervisionHandler implements OnModuleInit {
     const { readerId, requestId, resourceId } = payload;
     const sockets = this.router.localSockets(readerId);
     if (sockets.length === 0) {
-      throw new BadRequestException('The selected reader is offline');
+      throw new BadRequestException(CARD_WRITE_START_ERRORS.READER_OFFLINE);
     }
     assertReaderRelaysCards(sockets);
 
@@ -477,7 +477,7 @@ export class AttractapSupervisionHandler implements OnModuleInit {
           socket.state.massIntroductionFlow,
       )
     ) {
-      throw new ConflictException('The selected reader is busy with another operation');
+      throw new ConflictException(CARD_WRITE_START_ERRORS.READER_BUSY);
     }
 
     for (const socket of sockets) {
@@ -519,7 +519,7 @@ export class AttractapSupervisionHandler implements OnModuleInit {
           socket.state.supervisionFlow = null;
         }
       }
-      throw new BadRequestException('The selected reader did not respond');
+      throw new BadRequestException(CARD_WRITE_START_ERRORS.READER_DID_NOT_RESPOND);
     }
     return true;
   }

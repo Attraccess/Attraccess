@@ -25,10 +25,10 @@ sequenceDiagram
 1. On the PC, open Attraccess → **Devices** → **Companion** and download the app. Install it and start it. On a Mac, see [below](#install-on-a-mac).
 2. **Set a PIN** with at least 4 characters. Everyone who looks after the PC needs it: the app asks for it before it opens its settings or quits. Keep it safe.
 3. Enter the address of your Attraccess server and press **Connect**. The PC appears under **Registered Devices**.
-4. In Attraccess, open the ⋮ menu of the PC, choose **Rename** and give it a name you recognize.
+4. In Attraccess, open the ⋮ menu of the PC, choose **Edit** and give it a name you recognize.
 5. Tell Attraccess when to lock and unlock it, with a [flow](#unlock-a-pc-for-a-session).
 
-The app itself is in English. It starts when somebody logs in to the PC, and it installs updates from your Attraccess server by itself.
+The app speaks German on a PC set to German, and English on every other one. It starts when somebody logs in to the PC, and it installs updates from your Attraccess server by itself.
 
 You need **Update Resources** (`resources.update`) for this page. Seeing the downloads also needs **Manage System Settings** (`system.settings.manage`), and deleting a PC needs **Delete Resources** (`resources.delete`).
 
@@ -52,7 +52,7 @@ To end a forgotten session, connect **Device event** "Became idle" to [**End act
 
 ## What people see on the PC
 
-**While the PC is locked**, the lock screen covers all screens and shows the machine in Attraccess. People sign in there and start their session. If flows of several machines control the PC, they choose the machine from a list. After 30 seconds without input they are signed out again.
+**While the PC is locked**, the lock screen covers all screens and shows the machine in Attraccess. People sign in there and start their session. If flows of several machines control the PC, they choose the machine from a list. After 30 seconds without input they are signed out again. You [change this time](#change-the-automatic-sign-out) for each PC.
 
 **While it is unlocked**, only a small icon in the taskbar or menu bar remains:
 
@@ -63,6 +63,13 @@ To end a forgotten session, connect **Device event** "Became idle" to [**End act
 | Gray  | No connection to Attraccess |
 
 Its menu has **Open resource panel** (the page of the machine), **Settings** and **Quit**. Both **Settings** and **Quit** ask for the PIN, and the app cannot be quit while the PC is locked. The PC stays locked after a restart.
+
+### Change the automatic sign-out
+
+1. In Attraccess, open **Devices** → **Companion** and choose **Edit** in the ⋮ menu of the PC.
+2. Enter the **Automatic sign-out (seconds)**, from 10 to 3600, and save.
+
+The new time counts from the next time the lock screen loads, so nobody is thrown out. It cannot be switched off: otherwise the next person would work under the name of the one before.
 
 ### Unlock without a session
 

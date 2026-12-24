@@ -19,7 +19,7 @@ void testCard(Renderer &renderer, const std::string &name, const char *writing, 
     const std::array<typename CardScreen::Status, 4> states = {CardScreen::STATUS_WAITING, CardScreen::STATUS_WRITING,
         CardScreen::STATUS_SUCCESS, CardScreen::STATUS_ERROR};
     const char *suffix[] = {"waiting", "writing", "success", "error"};
-    const char *text[] = {"Karte an den Leser halten", writing, success, Fixtures::errorMessage};
+    const char *text[] = {"Karte an den Attractap halten", writing, success, Fixtures::errorMessage};
     const lv_color_t colors[] = {DisplayTheme::text(), DisplayTheme::warning(), DisplayTheme::success(), DisplayTheme::danger()};
     for (size_t i = 0; i < states.size(); ++i) {
         card.setStatus(states[i]);

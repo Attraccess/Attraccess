@@ -120,6 +120,9 @@ export interface WagoRemovalInfo {
 
 export class WagoCredentialOperationUncertainError extends ConflictException {}
 
+/** Expected contention: another operation or an unfinished network change holds the controller. Retried silently. */
+export class WagoControllerBusyError extends ConflictException {}
+
 export type WagoControllerSummary = Omit<
   WagoController,
   'fingerprint' | 'pairingCodeHash' | 'credentialMqttServerId' | 'credentialEpoch' | 'lastSequence'

@@ -1,5 +1,5 @@
 import { Inject, Injectable, Logger, NotFoundException } from '@nestjs/common';
-import type { CompanionDeviceRecord } from '@attraccess/application-models';
+import type { CompanionDeviceChanges, CompanionDeviceRecord } from '@attraccess/application-models';
 import { randomBytes } from 'crypto';
 import { genSalt, hash, compare } from 'bcrypt';
 import { createReadStream, existsSync, readFileSync, statSync } from 'fs';
@@ -111,8 +111,8 @@ export class CompanionService {
     return this.devices.listDevices();
   }
 
-  async updateName(id: number, name: string): Promise<CompanionDeviceRecord> {
-    return this.devices.renameDevice(id, name);
+  async update(id: number, changes: CompanionDeviceChanges): Promise<CompanionDeviceRecord> {
+    return this.devices.updateDevice(id, changes);
   }
 
   async delete(id: number): Promise<void> {

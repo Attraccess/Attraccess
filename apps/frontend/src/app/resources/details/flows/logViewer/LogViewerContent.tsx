@@ -76,6 +76,12 @@ export function LogViewerContent(props: Readonly<LogViewerContentProps>) {
     [nodeSchemas, t, tExists],
   );
 
+  /** An event type this version does not know keeps its raw name. */
+  const logTypeName = useCallback(
+    (type: string) => (tExists(`logTypes.${type}`) ? t(`logTypes.${type}`) : type),
+    [t, tExists],
+  );
+
   const allLogs = useMemo(() => newestUniqueLogs([...recordedLogs, ...sseLogs]), [recordedLogs, sseLogs]);
   const shownLogs = useMemo(
     () => (shownFlowIds ? allLogs.filter((log) => shownFlowIds.includes(log.flowId)) : allLogs),
@@ -103,10 +109,10 @@ export function LogViewerContent(props: Readonly<LogViewerContentProps>) {
         return {
           ...log,
           node: nodeOfLog,
-          title: `${nodeTitle(nodeOfLog)} -> ${log.type}`,
+          title: `${nodeTitle(nodeOfLog)} -> ${logTypeName(log.type)}`,
         };
       });
-  }, [flowData, shownLogs, nodesOfOtherFlows, nodeTitle]);
+  }, [flowData, shownLogs, nodesOfOtherFlows, nodeTitle, logTypeName]);
 
   const logsByRunId = useMemo(() => {
     const byRun = new Map<string, typeof logsOrdered>();

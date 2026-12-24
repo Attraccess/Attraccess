@@ -1,5 +1,5 @@
 import '@testing-library/jest-dom/vitest';
-import { render, screen } from '@testing-library/react';
+import { fireEvent, render, screen } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { MemoryRouter } from 'react-router-dom';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
@@ -9,6 +9,7 @@ import { ResourceOverview } from './index';
 const state = vi.hoisted(() => ({
   permissions: [] as string[],
   visibilityScope: 'permitted' as 'all' | 'permitted',
+  hasResources: false,
 }));
 vi.mock('@attraccess/react-query-client', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@attraccess/react-query-client')>()),
@@ -16,7 +17,7 @@ vi.mock('@attraccess/react-query-client', async (importOriginal) => ({
   getAllResources: async () => ({
     data: { data: [], total: 0, page: 1, limit: 10, visibilityScope: state.visibilityScope },
   }),
-  resourceGroupsResourcesExist: async () => ({ data: { hasResources: false } }),
+  resourceGroupsResourcesExist: async () => ({ data: { hasResources: state.hasResources } }),
 }));
 // Keys instead of texts, so the assertions do not depend on the wording.
 vi.mock('@attraccess/plugins-frontend-ui', async (importOriginal) => ({
@@ -35,11 +36,11 @@ vi.mock('./resourceGroupCard', () => ({ ResourceGroupCard: () => null }));
 vi.mock('./activeUsageSessionsBanner', () => ({ ActiveUsageSessionsBanner: () => null }));
 vi.mock('./createResourceDrawer', () => ({ CreateResourceDrawer: () => null }));
 
-function renderOverview() {
+function renderOverview(path = '/resources') {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   return render(
     <QueryClientProvider client={client}>
-      <MemoryRouter initialEntries={['/resources']}>
+      <MemoryRouter initialEntries={[path]}>
         <ResourceOverview />
       </MemoryRouter>
     </QueryClientProvider>,
@@ -50,6 +51,8 @@ describe('ResourceOverview with a narrowed machine list', () => {
   beforeEach(() => {
     state.permissions = [];
     state.visibilityScope = 'permitted';
+    state.hasResources = false;
+    localStorage.clear();
   });
 
   it('explains that machines appear after an introduction when the narrowed list is empty', async () => {
@@ -72,5 +75,39 @@ describe('ResourceOverview with a narrowed machine list', () => {
     renderOverview();
     expect(await screen.findByRole('heading', { name: 'firstResource.title' })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Create resource' })).toBeInTheDocument();
+  });
+});
+
+describe('ResourceOverview when only the introductions filter hides the machines', () => {
+  const filterKey = (name: string) => `resourceOverview.toolbar.filter.${name}`;
+  beforeEach(() => {
+    state.permissions = [];
+    state.visibilityScope = 'all';
+    state.hasResources = true;
+    localStorage.clear();
+  });
+
+  it('turns off only this filter and remembers it', async () => {
+    renderOverview();
+    fireEvent.click(await screen.findByRole('button', { name: 'notIntroduced.showAll' }));
+    expect(localStorage.getItem(filterKey('onlyWithPermissions'))).toBe('false');
+    expect(localStorage.getItem(filterKey('onlyInUseByMe'))).toBeNull();
+    expect(localStorage.getItem(filterKey('hideEmptyResourceGroups'))).toBeNull();
+  });
+
+  it('keeps the ordinary message with a search text', async () => {
+    renderOverview('/resources?q=Laser');
+    expect(await screen.findByRole('heading', { name: 'alert.title' })).toBeInTheDocument();
+    expect(screen.queryByText('notIntroduced.title')).not.toBeInTheDocument();
+  });
+
+  it.each([
+    ['onlyInUseByMe', 'true'],
+    ['onlyWithPermissions', 'false'],
+  ])('keeps the ordinary message with the filter %s = %s', async (name, value) => {
+    localStorage.setItem(filterKey(name), value);
+    renderOverview();
+    expect(await screen.findByRole('heading', { name: 'alert.title' })).toBeInTheDocument();
+    expect(screen.queryByText('notIntroduced.title')).not.toBeInTheDocument();
   });
 });

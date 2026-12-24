@@ -21,11 +21,13 @@ export function RecoveryFields({
   if (!session || !canRecover(session)) return null;
   return (
     <div className="wg:space-y-4">
-      {enrollmentExpired && (
-        <StatusAlert status="warning" title={t('commissioningUI.enrollmentExpired')}>
-          {t('commissioningUI.enrollmentExpiredDescription')}
-        </StatusAlert>
-      )}
+      <div aria-live="polite" className="wg:empty:mb-0">
+        {enrollmentExpired && (
+          <StatusAlert status="warning" title={t('commissioningUI.enrollmentExpired')}>
+            {t('commissioningUI.enrollmentExpiredDescription')}
+          </StatusAlert>
+        )}
+      </div>
       <StatusAlert status="warning" title={t('commissioningUI.cleanup')}>
         {t('commissioningUI.cleanupDescription')}
       </StatusAlert>

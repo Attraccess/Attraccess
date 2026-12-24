@@ -26,6 +26,10 @@ export class CompanionDevice {
   @ApiProperty({ description: 'Whether this device is currently locked (persisted so a restart re-locks)' })
   locked!: boolean;
 
+  @Column({ type: 'integer', default: 30 })
+  @ApiProperty({ description: 'Seconds without input after which the lock screen signs a person out' })
+  autoLogoffSeconds!: number;
+
   @Column({ type: 'timestamptz', default: () => 'CURRENT_TIMESTAMP' })
   @ApiProperty({ description: 'Last time this device connected' })
   lastConnection!: Date;

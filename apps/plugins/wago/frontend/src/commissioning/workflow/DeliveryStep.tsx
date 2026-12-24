@@ -19,7 +19,9 @@ export function DeliveryStep({
   const { t } = useWagoTranslations();
   return (
     <div className="wg:space-y-4">
-      <CommissioningStatusPanel isActive={isDelivering || session.state === 'delivering'} session={session} />
+      <div aria-live="polite">
+        <CommissioningStatusPanel isActive={isDelivering || session.state === 'delivering'} session={session} />
+      </div>
       {canInstall(session) && (
         <>
           <StatusAlert status="warning" title={t('commissioningUI.destructive')}>

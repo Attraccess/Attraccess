@@ -53,6 +53,23 @@ describe.each([
     expect(screen.queryByRole('button', { name: 'Create resource' })).not.toBeInTheDocument();
   });
 
+  it('says who to ask when only the introductions filter hides the machines, and shows them all', () => {
+    const showAll = vi.fn();
+    render(
+      <NoResourcesFound
+        hasResources
+        onShowAllMachines={showAll}
+        onClearFilterAndSearch={vi.fn()}
+        onOpenCreate={vi.fn()}
+      />,
+    );
+    expect(screen.getByRole('heading', { name: translations.notIntroduced.title })).toBeInTheDocument();
+    expect(screen.getByText(translations.notIntroduced.description)).toBeInTheDocument();
+    expect(screen.queryByText(translations.alert.clear)).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: translations.notIntroduced.showAll }));
+    expect(showAll).toHaveBeenCalledOnce();
+  });
+
   it('tells an introduced-only member that machines appear once they are introduced', () => {
     state.permissions = [];
     render(

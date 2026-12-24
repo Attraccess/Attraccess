@@ -527,7 +527,7 @@ export class SupervisionService {
       this.store.reserveReaderRequest(requester.id, id, SupervisionService.APPROVAL_TTL_MS + RECHECK_AFTER_MS),
     );
     if (!reserved) {
-      throw new ConflictException('You already have a supervision request waiting at a reader');
+      throw new ConflictException('SUPERVISION_REQUEST_ALREADY_WAITING');
     }
 
     // Registered before arming, so the id the reader is about to carry is already resolvable. Arming

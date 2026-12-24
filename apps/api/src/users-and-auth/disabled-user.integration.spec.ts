@@ -1,3 +1,4 @@
+import { ClusterModule } from '../cluster/cluster.module';
 import { AuditLog, Session, User } from '@attraccess/database-entities';
 import { AuthenticationType } from '@attraccess/application-models';
 import { Logger, ValidationPipe } from '@nestjs/common';
@@ -76,6 +77,7 @@ describe('a disabled user', () => {
         ValkeyModule,
         AuditModule,
         SecurityModule,
+        ClusterModule,
         UsersAndAuthModule,
       ],
     }).compile();
