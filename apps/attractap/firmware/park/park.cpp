@@ -140,6 +140,24 @@ bool parkExpander()
 }
 #endif
 
+// Reads what the last session's firmware left unread: writing to a PN532 that
+// still holds an ACK or answer can make it pull SCL low until a power cycle
+// (see Adafruit_PN532::discardUnreadAnswers).
+void discardUnreadNfcAnswers(i2c_master_dev_handle_t pn532)
+{
+    for (int i = 0; i < 3; i++)
+    {
+        uint8_t status = 0;
+        uint8_t unread[64];
+        if (i2c_master_receive(pn532, &status, 1, kI2cTimeoutMs) != ESP_OK || status != PN532_I2C_READY)
+        {
+            return;
+        }
+        i2c_master_receive(pn532, unread, sizeof(unread), kI2cTimeoutMs);
+        delayMs(2);
+    }
+}
+
 // PN532 PowerDown (user manual 7.2.11), waking only on I2C so the next
 // firmware's begin()/SAMConfig() brings it back. Best effort: the RF field is
 // off either way once the PN532 leaves a command, and there is no reset line.
@@ -165,6 +183,7 @@ bool powerDownNfc()
     // A sleeping PN532 may drop the frame that wakes it; repeat until it ACKs.
     for (int attempt = 0; attempt < 3; attempt++)
     {
+        discardUnreadNfcAnswers(pn532);
         if (i2c_master_transmit(pn532, frame, sizeof(frame), kI2cTimeoutMs) == ESP_OK)
         {
             for (int poll = 0; poll < 10; poll++)

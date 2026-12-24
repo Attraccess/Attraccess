@@ -248,9 +248,10 @@ chip keeps the power on.
 
 ### Switched hub port (Touch V2)
 
-The Touch V2 has no power button, but its CH32 I/O expander can lock up after
-an ESP32 reset and hold I2C SCL low until the reader loses power for about
-10 s. Parking then fails (see Reader parking). The simplest fix is a USB hub
+The Touch V2 has no power button, but its PN532 can hold I2C SCL low until the
+reader loses power for about 10 s: firmware before 2.30.1 caused that when the
+ESP32 was reset between a PN532 command and its ACK. Parking then fails (see
+Reader parking). The simplest fix is a USB hub
 that really cuts each port's power under software control, such as the
 RSHTECH RSH-A16 with Realtek chips (`0bda:5411` and `0bda:0411` in `lsusb`;
 batches with VIA chips only cut the data lines). Keep the port's own button on:
@@ -991,10 +992,10 @@ without `ATTRACTAP_PARKED`. The failure line names the line that failed, the
 I2C error, the idle SDA/SCL levels and whether the I/O expander and the PN532
 answer, for example `line=io-expander err=ESP_ERR_TIMEOUT sda=1 scl=0
 expander=ESP_ERR_TIMEOUT pn532=ESP_ERR_TIMEOUT`. An idle bus reads `sda=1
-scl=1`. A line still low after the bus clear is held by a slave (on the Touch
-V2 most likely the CH32 I/O expander MCU), which only lets go when the reader
-loses power for at least 10 s; a Touch V1's bus stuck with `scl=0` needed about
-30 s off. On a `power=switch` or `power=button` place the janitor's power cycle
+scl=1`. A line still low after the bus clear is held by a slave (`scl=0` most
+likely by a PN532 that was written to while it held an unread answer), which
+only lets go when the reader loses power for at least 10 s; a Touch V1 needed
+about 30 s off. On a `power=switch` or `power=button` place the janitor's power cycle
 does that. On a place the janitor does not power-cycle (`power=always-on` or no
 `power` tag), unplug the reader's USB cable for at least 30 s, then `clear` the
 place.
