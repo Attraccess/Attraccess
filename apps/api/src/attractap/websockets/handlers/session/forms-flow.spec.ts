@@ -26,6 +26,7 @@ import { ResourceActionGuard } from '../resource-action.guard';
 import { AttractapService } from '../../../attractap.service';
 import { UsersService } from '../../../../users-and-auth/users/users.service';
 import { ResourceUsageService } from '../../../../resources/usage/sessions/resource-usage.service';
+import { UsageSessionStartPreparation } from '../../../../resources/usage/sessions/usage-session-start-preparation';
 import { ResourceFlowsExecutorService } from '../../../../resources/flows/execution/resource-flows-executor.service';
 import { SumUpService } from '../../../../billing/sumup/sumup.service';
 import { BillingService } from '../../../../billing/charges/billing.service';
@@ -81,6 +82,10 @@ describe('ATT-545 attractap paged form session flow (server does not re-request 
   let startSession: jest.Mock;
   let endSession: jest.Mock;
   let createRequest: jest.Mock;
+  let sendResourceList: jest.Mock;
+  let sessionLimit: number;
+  let runningSession: object | null;
+  let withdraw: jest.Mock;
   let verifyLicense: jest.Mock;
   let imageStore: InMemoryFormImageStore;
   let handoffs: {
@@ -98,12 +103,18 @@ describe('ATT-545 attractap paged form session flow (server does not re-request 
 
   beforeEach(async () => {
     startSession = jest.fn().mockResolvedValue({ id: 999 });
+    withdraw = jest.fn();
+    sendResourceList = jest.fn();
+    // A machine in use, so a START with forceTakeOver is a takeover.
+    sessionLimit = 1;
+    runningSession = { id: 1 };
     createRequest = jest.fn().mockResolvedValue({ id: 1 });
     verifyLicense = jest.fn().mockResolvedValue({});
     endSession = jest
       .fn()
       .mockResolvedValue({ id: 999, userId: 7, startTime: new Date(0), endTime: new Date(1426999) });
     form.isRequiredOnResourceUsageEnd = false;
+    form.isRequiredOnResourceUsageTakeOver = false;
 
     formStore = {
       resourceExists: jest.fn().mockResolvedValue(true),
@@ -147,15 +158,26 @@ describe('ATT-545 attractap paged form session flow (server does not re-request 
         { provide: ResourceActionGuard, useValue: { validateResourceAction: jest.fn().mockResolvedValue(true) } },
         { provide: AttractapService, useValue: { findReaderById: jest.fn().mockResolvedValue(null) } },
         { provide: UsersService, useValue: { findOne: jest.fn().mockResolvedValue({ id: 7 }) } },
-        { provide: ResourceUsageService, useValue: { startSession, endSession } },
+        {
+          provide: ResourceUsageService,
+          useValue: {
+            startSession,
+            endSession,
+            // The real rule, on the running session this test sets.
+            resolveStartRequest: UsageSessionStartPreparation.prototype.resolveStartRequest.bind({
+              lifecycle: { getSessionLimit: async () => sessionLimit },
+              records: { getActiveSession: async () => runningSession },
+            } as never),
+          },
+        },
         { provide: ResourceFlowsExecutorService, useValue: {} },
         { provide: SumUpService, useValue: { getIsEnabled: jest.fn().mockResolvedValue(false) } },
         { provide: BillingService, useValue: { getResourceUsageCharge: jest.fn().mockResolvedValue(null) } },
-        { provide: ResourceListService, useValue: { sendResourceListToSocket: jest.fn() } },
+        { provide: ResourceListService, useValue: { sendResourceListToSocket: sendResourceList } },
         { provide: SupervisionService, useValue: { settleByCard: jest.fn() } },
         {
           provide: ReaderStartGate,
-          useValue: { run: jest.fn().mockResolvedValue({ kind: 'proceed' }), afterStop: jest.fn() },
+          useValue: { run: jest.fn().mockResolvedValue({ kind: 'proceed' }), withdraw, afterStop: jest.fn() },
         },
         { provide: CardSessionService, useValue: new CardSessionService() },
         { provide: ResourceMeteringService, useValue: {} },
@@ -308,6 +330,91 @@ describe('ATT-545 attractap paged form session flow (server does not re-request 
     });
   });
 
+  describe.each([
+    ['an idle machine', 1, null],
+    ['a shared machine with sessions', 2, { id: 1 }],
+  ])('a START with forceTakeOver on %s', (_name, limit, running) => {
+    const claim = { payload: { resourceId: RESOURCE_ID, requestId: 4, forceTakeOver: true } } as AttractapEvent['data'];
+    const plain = { payload: { resourceId: RESOURCE_ID, requestId: 5 } } as AttractapEvent['data'];
+    const lastReply = (socket: any) => socket.sendMessage.mock.calls.at(-1)[0].data;
+
+    beforeEach(() => {
+      sessionLimit = limit;
+      runningSession = running;
+    });
+
+    it('is answered at once with a refreshed list when there are start forms, and Start then asks them', async () => {
+      const socket = makeSocket();
+
+      await sessionHandler.handleStartResourceUsageSession(socket, claim);
+
+      expect(sentTypes(socket)).toEqual([AttractapEventType.START_RESOURCE_USAGE_SESSION]);
+      expect(lastReply(socket).payload).toEqual({
+        error: 'START_BLOCKED',
+        reason: expect.objectContaining({ code: 'MACHINE_FREE_AGAIN', title: 'Takeover not needed' }),
+        requestId: 4,
+      });
+      expect(sendResourceList).toHaveBeenCalledWith(socket, { resourceIds: new Set([RESOURCE_ID]) });
+      expect(socket.sendMessage.mock.invocationCallOrder[0]).toBeLessThan(sendResourceList.mock.invocationCallOrder[0]);
+      expect(socket.state.formsPresented ?? {}).toEqual({});
+      expect(startSession).not.toHaveBeenCalled();
+
+      await sessionHandler.handleStartResourceUsageSession(socket, plain);
+
+      expect(lastReply(socket)).toMatchObject({
+        type: AttractapEventType.RESOURCE_USAGE_FORM_REQUEST,
+        payload: { action: ResourceFormAction.START, requestId: 5 },
+      });
+      expect(startSession).not.toHaveBeenCalled();
+    });
+
+    it('answers in the language of the card session', async () => {
+      const socket = makeSocket();
+      socket.state.cardSession = { id: 'card-1', userId: 7, language: 'de', issuedAt: 0, expiryTimer: null };
+
+      await sessionHandler.handleStartResourceUsageSession(socket, claim);
+
+      expect(lastReply(socket).payload.reason).toMatchObject({ title: 'Keine Übernahme nötig' });
+    });
+
+    it('starts normally when there are no start forms', async () => {
+      formStore.findRequiredForAction.mockResolvedValue([]);
+      const socket = makeSocket();
+      const takeover = `${RESOURCE_ID}:${ResourceFormAction.TAKEOVER}`;
+      socket.state.formDrafts = { [takeover]: { 11: 'Alice' } };
+      socket.state.formsPresented = { [takeover]: [FORM_ID] };
+
+      await sessionHandler.handleStartResourceUsageSession(socket, claim);
+
+      expect(startSession.mock.calls[0][2]).toMatchObject({ forceTakeOver: false, formSubmissions: [] });
+      expect(lastReply(socket).payload).toEqual({ success: true, requestId: 4 });
+      expect(socket.state.formDrafts).toEqual({});
+      expect(socket.state.formsPresented).toEqual({});
+    });
+  });
+
+  it('drops the takeover answers when the session ends between two takeover requests', async () => {
+    form.isRequiredOnResourceUsageTakeOver = true;
+    const socket = makeSocket();
+    const claim = { payload: { resourceId: RESOURCE_ID, forceTakeOver: true } } as AttractapEvent['data'];
+    await sessionHandler.handleStartResourceUsageSession(socket, claim);
+    const key = `${RESOURCE_ID}:${ResourceFormAction.TAKEOVER}`;
+    expect(socket.state.formsPresented[key]).toEqual([FORM_ID]);
+
+    runningSession = null;
+    await sessionHandler.handleStartResourceUsageSession(socket, {
+      payload: { ...claim.payload, stepId: 'step-1' },
+    } as AttractapEvent['data']);
+
+    expect(withdraw).toHaveBeenCalledWith(socket, 'step-1');
+    expect(socket.state.formsPresented[key]).toBeUndefined();
+    expect(socket.sendMessage.mock.calls.at(-1)[0].data.payload).toMatchObject({
+      error: 'START_BLOCKED',
+      reason: { code: 'MACHINE_FREE_AGAIN' },
+    });
+    expect(startSession).not.toHaveBeenCalled();
+  });
+
   it('starts with an empty form after cancellation', async () => {
     const socket = makeSocket();
 
@@ -328,70 +435,78 @@ describe('ATT-545 attractap paged form session flow (server does not re-request 
     expect(sentTypes(socket)).toContain(AttractapEventType.RESOURCE_USAGE_FORM_REQUEST);
   });
 
-  it('asks for five inherited forms in batches of four and starts only when all are answered (ATT-796)', async () => {
-    const inherited: FormRecord[] = [1, 2, 3, 4, 5].map(
-      (n) =>
-        ({
-          id: 100 + n,
-          name: `Inherited ${n}`,
-          scope: n === 5 ? 'group' : 'global',
-          resourceId: null,
-          groupId: n === 5 ? 3 : null,
-          deletedAt: null,
-          isRequiredOnResourceUsageStart: true,
-          isRequiredOnResourceUsageTakeOver: false,
-          isRequiredOnResourceUsageEnd: false,
-          fields: [makeField({ id: 1000 + n, formId: 100 + n, name: `Q${n}`, isRequired: true })],
-        }) as FormRecord,
-    );
-    formStore.findRequiredForAction.mockResolvedValue(inherited);
-    const socket = makeSocket();
-    const start = () =>
-      sessionHandler.handleStartResourceUsageSession(socket, {
-        payload: { resourceId: RESOURCE_ID },
-      } as AttractapEvent['data']);
-    const requested = () =>
-      socket.sendMessage.mock.calls
-        .map((call: any[]) => call[0].data)
-        .filter((data: any) => data.type === AttractapEventType.RESOURCE_USAGE_FORM_REQUEST)
-        .map((data: any) => data.payload.forms.map((form: { id: number }) => form.id));
-    const answer = async (n: number) => {
-      await formsHandler.handleResourceUsageFormGetFields(socket, {
-        payload: { resourceId: RESOURCE_ID, action: ACTION, formId: 100 + n, offset: 0, limit: 1 },
-      } as AttractapEvent['data']);
-      const fields = socket.sendMessage.mock.calls.at(-1)[0].data;
-      expect(fields.type).toBe(AttractapEventType.RESOURCE_USAGE_FORM_FIELDS);
-      expect(fields.payload.fields.map((field: { id: number }) => field.id)).toEqual([1000 + n]);
-      await formsHandler.handleResourceUsageFormSubmitPage(socket, {
-        payload: {
-          resourceId: RESOURCE_ID,
-          action: ACTION,
-          formId: 100 + n,
-          offset: 0,
-          answers: [{ fieldId: 1000 + n, value: `A${n}` }],
-        },
-      } as AttractapEvent['data']);
-      expect(socket.sendMessage.mock.calls.at(-1)[0].data.payload.valid).toBe(true);
-    };
+  it.each([
+    [ResourceFormAction.START, {}],
+    [ResourceFormAction.TAKEOVER, { forceTakeOver: true }],
+  ])(
+    'asks for five inherited %s forms in batches of four and starts only when all are answered (ATT-796)',
+    async (action, flag) => {
+      const inherited: FormRecord[] = [1, 2, 3, 4, 5].map(
+        (n) =>
+          ({
+            id: 100 + n,
+            name: `Inherited ${n}`,
+            scope: n === 5 ? 'group' : 'global',
+            resourceId: null,
+            groupId: n === 5 ? 3 : null,
+            deletedAt: null,
+            isRequiredOnResourceUsageStart: action === ResourceFormAction.START,
+            isRequiredOnResourceUsageTakeOver: action === ResourceFormAction.TAKEOVER,
+            isRequiredOnResourceUsageEnd: false,
+            fields: [makeField({ id: 1000 + n, formId: 100 + n, name: `Q${n}`, isRequired: true })],
+          }) as FormRecord,
+      );
+      formStore.findRequiredForAction.mockResolvedValue(inherited);
+      const socket = makeSocket();
+      const start = () =>
+        sessionHandler.handleStartResourceUsageSession(socket, {
+          payload: { resourceId: RESOURCE_ID, ...flag },
+        } as AttractapEvent['data']);
+      const requested = () =>
+        socket.sendMessage.mock.calls
+          .map((call: any[]) => call[0].data)
+          .filter((data: any) => data.type === AttractapEventType.RESOURCE_USAGE_FORM_REQUEST)
+          .map((data: any) => data.payload.forms.map((form: { id: number }) => form.id));
+      const answer = async (n: number) => {
+        await formsHandler.handleResourceUsageFormGetFields(socket, {
+          payload: { resourceId: RESOURCE_ID, action, formId: 100 + n, offset: 0, limit: 1 },
+        } as AttractapEvent['data']);
+        const fields = socket.sendMessage.mock.calls.at(-1)[0].data;
+        expect(fields.type).toBe(AttractapEventType.RESOURCE_USAGE_FORM_FIELDS);
+        expect(fields.payload.fields.map((field: { id: number }) => field.id)).toEqual([1000 + n]);
+        await formsHandler.handleResourceUsageFormSubmitPage(socket, {
+          payload: {
+            resourceId: RESOURCE_ID,
+            action,
+            formId: 100 + n,
+            offset: 0,
+            answers: [{ fieldId: 1000 + n, value: `A${n}` }],
+          },
+        } as AttractapEvent['data']);
+        expect(socket.sendMessage.mock.calls.at(-1)[0].data.payload.valid).toBe(true);
+      };
 
-    await start();
-    expect(requested()).toEqual([[101, 102, 103, 104]]);
-    for (const n of [1, 2, 3, 4]) await answer(n);
+      await start();
+      expect(requested()).toEqual([[101, 102, 103, 104]]);
+      for (const n of [1, 2, 3, 4]) await answer(n);
 
-    await start();
-    expect(requested()).toEqual([[101, 102, 103, 104], [105]]);
-    expect(startSession).not.toHaveBeenCalled();
+      await start();
+      expect(requested()).toEqual([[101, 102, 103, 104], [105]]);
+      expect(startSession).not.toHaveBeenCalled();
 
-    await answer(5);
-    await start();
-    expect(requested()).toHaveLength(2);
-    expect(startSession).toHaveBeenCalledTimes(1);
-    // Every batch's answers reach the session, not only the last batch's.
-    expect(startSession.mock.calls[0][2].formSubmissions).toEqual(
-      [1, 2, 3, 4, 5].map((n) => ({ formId: 100 + n, answers: [{ fieldId: 1000 + n, value: `A${n}` }] })),
-    );
-    expect(sentTypes(socket)).toContain(AttractapEventType.START_RESOURCE_USAGE_SESSION);
-  });
+      await answer(5);
+      await start();
+      expect(requested()).toHaveLength(2);
+      expect(startSession).toHaveBeenCalledTimes(1);
+      expect(startSession.mock.calls[0][2].forceTakeOver ?? false).toBe(action === ResourceFormAction.TAKEOVER);
+      expect(socket.state.formDrafts).toEqual({});
+      // Every batch's answers reach the session, not only the last batch's.
+      expect(startSession.mock.calls[0][2].formSubmissions).toEqual(
+        [1, 2, 3, 4, 5].map((n) => ({ formId: 100 + n, answers: [{ fieldId: 1000 + n, value: `A${n}` }] })),
+      );
+      expect(sentTypes(socket)).toContain(AttractapEventType.START_RESOURCE_USAGE_SESSION);
+    },
+  );
   describe('image fields (ATT-879)', () => {
     const IMAGE_FIELD = 15;
     const PHOTO = '3f2b6c1e-8a4d-4b7e-9c11-2d5e7f8a9b01';

@@ -32,12 +32,12 @@ import {
 import { isBillingLicensed } from '../../../../billing/billing-license';
 import { LicenseService } from '../../../../license/license.service';
 import { ReaderCostService } from '../billing/reader-cost.service';
-import { formatReaderMoney } from '../billing/reader-money';
 import { AttractapFormsHandler } from '../forms/forms.handler';
 
 import { ReaderStartGate } from './reader-start-gate.service';
 
 import { sessionEndSummary } from './session-end-summary';
+import { sessionMeterReadings } from './session-meter-readings';
 
 import { CardSessionService } from '../ui/card-session.service';
 
@@ -157,22 +157,7 @@ export class AttractapSessionHandler {
               )
             : null,
           isOperating: operating.operatingDataAvailable ? operating.isOperating : null,
-          // Catalog entries include captured terms with unavailable values for skipped free meters.
-          // Never attach a new session's meter reading to an earlier usage snapshot.
-          meters: meter.meters.flatMap((entry) => {
-            const own = (entry.sessions ?? [entry.session]).find((session) => session?.usageId === usage.id);
-            return own
-              ? [
-                  {
-                    id: entry.id,
-                    name: own.meterName,
-                    creditsPerUnit: own.creditsPerUnit,
-                    formattedRate: formatReaderMoney(own.creditsPerUnit, billingConfiguration),
-                    value: own.latestValue,
-                  },
-                ]
-              : [];
-          }),
+          meters: sessionMeterReadings(meter.meters, usage.id, billingConfiguration),
           ...(cost ? { cost } : {}),
         },
       } satisfies ResourceUsageStatsPayload);
@@ -291,10 +276,30 @@ export class AttractapSessionHandler {
     this.cardSessions.resume(socket, data.payload?.cardSessionId, socket.state.verifiedUserId);
   }
 
+  /**
+   * What the start the reader asked for is on the machine now. `null` when it claimed a takeover that is no longer
+   * needed and was told to start again.
+   */
+  private async resolveReaderStart(
+    socket: AuthenticatedWebSocket,
+    request: { resourceId: number; forceTakeOver?: boolean; stepId?: string },
+    reject: (payload: Record<string, unknown>) => Promise<unknown>,
+  ) {
+    const { resourceId, stepId } = request;
+    const start = await this.resourceUsageService.resolveStartRequest(resourceId, request);
+    const claimDropped = request.forceTakeOver && !start.forceTakeOver;
+    if (claimDropped && (await this.formsHandler.askToStartAgain(socket, resourceId, reject))) {
+      this.startGate.withdraw(socket, stepId);
+      await this.resourceListService.sendResourceListToSocket(socket, { resourceIds: new Set([resourceId]) });
+      return null;
+    }
+    return start;
+  }
+
   public async handleStartResourceUsageSession(socket: AuthenticatedWebSocket, data: AttractapEvent['data']) {
     // The reader may end its login (READER_SESSION_ENDED) while this runs: act for the user who asked.
     const userId = socket.state.verifiedUserId;
-    const { resourceId, projectId, forceTakeOver, stepId, estimatedDurationMinutes } = data.payload as {
+    const request = data.payload as {
       resourceId: number;
       projectId?: number;
       /** Minutes the card holder will use the machine at most (capabilities.sessionDuration readers). */
@@ -302,6 +307,7 @@ export class AttractapSessionHandler {
       forceTakeOver?: boolean;
       stepId?: string;
     };
+    const { resourceId, projectId, stepId, estimatedDurationMinutes } = request;
     this.resumeCardSession(socket, data);
 
     if (
@@ -315,13 +321,20 @@ export class AttractapSessionHandler {
       return;
     }
 
+    const reject = (payload: Record<string, unknown>) =>
+      this.reply(socket, data, AttractapEventType.START_RESOURCE_USAGE_SESSION, payload);
+    const start = await this.resolveReaderStart(socket, request, reject);
+    if (!start) {
+      return;
+    }
+    const { forceTakeOver } = start;
     const formAction = forceTakeOver ? ResourceFormAction.TAKEOVER : ResourceFormAction.START;
     const formSubmissions = await this.formsHandler.ensureFormsSatisfied({
       socket,
       resourceId,
       action: formAction,
       requestId: data.payload?.requestId,
-      reject: (payload) => this.reply(socket, data, AttractapEventType.START_RESOURCE_USAGE_SESSION, payload),
+      reject,
     });
     if (formSubmissions === null) {
       return;

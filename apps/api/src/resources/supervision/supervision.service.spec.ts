@@ -278,6 +278,19 @@ describe('SupervisionService', () => {
       expect(await fixture.service.listPendingForSupervisor(2)).toHaveLength(0);
     });
 
+    it('gates and starts an approved request with what it resolves to at approval time', async () => {
+      const { requestId } = await createReaderRequest();
+      const resolved = { forceTakeOver: false, notes: 'resolved' };
+      fixture.resourceUsageService.resolveStartRequest.mockResolvedValueOnce(resolved);
+
+      await fixture.service.approve(requestId, { id: 3, username: 'other' } as SupervisionUser);
+
+      expect(fixture.resourceUsageService.resolveStartRequest).toHaveBeenCalledWith(5, expect.anything());
+      expect(fixture.resourceUsageService.startSession.mock.calls[0][2]).toBe(resolved);
+      const { preStart } = fixture.service as unknown as { preStart: { gateSupervision: jest.Mock } };
+      expect(preStart.gateSupervision.mock.calls[0][2]).toBe(resolved);
+    });
+
     it('rejects approval from a non-introducer who did not receive the request', async () => {
       const { requestId } = await createReaderRequest();
       const stranger = { id: 9, username: 'stranger' } as SupervisionUser;

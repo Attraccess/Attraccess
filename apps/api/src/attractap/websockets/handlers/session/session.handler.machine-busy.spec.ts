@@ -17,7 +17,11 @@ const user = { id: 1, username: 'u' };
 /** The session handler around a start or stop that may wait for a shared machine. */
 function setup() {
   const handler: any = Object.create(AttractapSessionHandler.prototype);
-  const usage = { startSession: jest.fn(), endSession: jest.fn() };
+  const usage = {
+    startSession: jest.fn(),
+    endSession: jest.fn(),
+    resolveStartRequest: jest.fn(async (_resourceId: number, request: object) => request),
+  };
   const release = jest.fn();
   const cardSessions = { hold: jest.fn().mockReturnValue(release), resume: jest.fn().mockReturnValue(false) };
   const resourceListService = { sendResourceListToSocket: jest.fn().mockResolvedValue(undefined) };

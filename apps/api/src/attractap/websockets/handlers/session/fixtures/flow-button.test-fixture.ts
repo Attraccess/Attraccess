@@ -13,7 +13,12 @@ export function createAttractapSessionHandlerSessionFlowButtonFixture() {
 
   let mockUsersService: { findOne: jest.Mock };
 
-  let mockResourceUsageService: { startSession: jest.Mock; endSession: jest.Mock; getActiveSession: jest.Mock };
+  let mockResourceUsageService: {
+    startSession: jest.Mock;
+    resolveStartRequest: jest.Mock;
+    endSession: jest.Mock;
+    getActiveSession: jest.Mock;
+  };
 
   let mockResourceFlowsExecutorService: { pressButton: jest.Mock };
 

@@ -6,6 +6,7 @@ import {
   useResourceUsageStartBlockedKey,
   useResourceUsageStartSession,
   UseGetOneResourceByIdKeyFn,
+  UseResourceUsageGetActiveSessionKeyFn,
 } from '@attraccess/react-query-client';
 import { useTranslations } from '@attraccess/plugins-frontend-ui';
 import { useToastMessage } from '../../../../components/toastProvider';
@@ -47,6 +48,10 @@ export function useStartSessionWithConfirmation(resourceId: number, options: Opt
     en: { api: API_ERROR_TRANSLATIONS_EN },
     de: { api: API_ERROR_TRANSLATIONS_DE },
   });
+  // A refusal the caller does not hear about: the session it shows may be over, so the matching control is offered.
+  const reloadActiveSession = useCallback(() => {
+    void queryClient.invalidateQueries({ queryKey: UseResourceUsageGetActiveSessionKeyFn({ path: { resourceId } }) });
+  }, [queryClient, resourceId]);
   const optionsRef = useRef(options);
   optionsRef.current = options;
   const { mutate, isPending } = useResourceUsageStartSession(undefined, {
@@ -55,6 +60,7 @@ export function useStartSessionWithConfirmation(resourceId: number, options: Opt
       // The controls were drawn for another network: say why, and ask again so they match.
       if (refreshNetworkRestriction(error)) {
         toast.apiError({ error: error as ApiError, t, tExists, baseTranslationKey: 'api' });
+        reloadActiveSession();
         return;
       }
       if (!isPluginStartError(error)) optionsRef.current.onError(error as ApiError, body);
@@ -87,6 +93,7 @@ export function useStartSessionWithConfirmation(resourceId: number, options: Opt
               toast.error({ title: blocked.title, description: blocked.body });
               // The page did not know about the block yet: show the notice now instead of with the next poll.
               void queryClient.invalidateQueries({ queryKey: [useResourceUsageStartBlockedKey] });
+              reloadActiveSession();
               optionsRef.current.onPluginNotice?.();
               return;
             }
@@ -101,7 +108,7 @@ export function useStartSessionWithConfirmation(resourceId: number, options: Opt
         },
       );
     },
-    [handleStartError, mutate, queryClient, resourceId, toast],
+    [handleStartError, mutate, queryClient, reloadActiveSession, resourceId, toast],
   );
   startRef.current = start;
 

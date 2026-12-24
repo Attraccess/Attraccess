@@ -211,6 +211,11 @@ export class ResourceUsageService implements OnModuleInit, OnModuleDestroy {
     return this.preparation.precheckStart(resourceId, user, dto, supervisorUserId);
   }
 
+  /** See {@link UsageSessionStartPreparation.resolveStartRequest}: call it before any other step of a start. */
+  async resolveStartRequest<T extends { forceTakeOver?: boolean }>(resourceId: number, dto: T): Promise<T> {
+    return this.preparation.resolveStartRequest(resourceId, dto);
+  }
+
   findStartSetupRefusals(resourceId: number) {
     return this.preparation.findSetupRefusals(resourceId);
   }

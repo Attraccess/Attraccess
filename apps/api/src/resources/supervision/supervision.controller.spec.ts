@@ -17,6 +17,7 @@ describe('SupervisionController responses', () => {
     {} as never,
     {} as never,
     { assertAllowed: jest.fn() } as never,
+    { resolveStartRequest: jest.fn(async (_resourceId: number, dto: object) => dto) } as never,
   );
   const as = (id: number, ...permissions: string[]) =>
     ({ user: { id, effectivePermissions: new Set(permissions) } }) as unknown as AuthenticatedRequest;
