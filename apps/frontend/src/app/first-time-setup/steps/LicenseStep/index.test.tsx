@@ -23,13 +23,14 @@ const state = vi.hoisted(() => ({
   connectionFailed: false,
   connectionOptions: undefined as { enabled: boolean } | undefined,
   licensed: false,
+  setQueryData: vi.fn(),
 }));
 vi.mock('../../../../components/toastProvider', () => ({ useToastMessage: () => state.toast }));
 vi.mock('@tanstack/react-query', async (original) => ({
   ...(await original<typeof import('@tanstack/react-query')>()),
   useQueryClient: () => ({
     invalidateQueries: vi.fn().mockResolvedValue(undefined),
-    setQueryData: vi.fn(),
+    setQueryData: state.setQueryData,
     getQueryData: () => ({ stepsCompleted: { license: state.licensed } }),
   }),
 }));
@@ -80,6 +81,20 @@ describe('LicenseStep', () => {
     expect(state.save).toHaveBeenCalledWith({ body: { app: { licenseKey: COMMUNITY_LICENSE_KEY } } });
     (state.saveCallbacks as Callbacks).onSuccess();
     expect(props.onSuccess).toHaveBeenCalledTimes(1);
+  });
+
+  it('marks the saved license as there at once, without waiting for the next status', async () => {
+    render(<LicenseStep {...props} />, { wrapper: MemoryRouter });
+    await press('Yes, private or non-profit', 'Yes, I qualify');
+    (state.saveCallbacks as Callbacks).onSuccess();
+
+    const update = state.setQueryData.mock.calls[0][1] as (status: unknown) => unknown;
+    const steps = { app: true, smtp: true, license: false, admin: false };
+    expect(update({ available: true, stepsCompleted: steps })).toEqual({
+      available: true,
+      stepsCompleted: { ...steps, license: true },
+    });
+    expect(update(undefined)).toBeUndefined();
   });
 
   it('stores a pasted key, and shows why an invalid one was refused', async () => {

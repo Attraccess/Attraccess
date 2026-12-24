@@ -2,6 +2,7 @@ import { useTranslations } from '@attraccess/plugins-frontend-ui';
 import { useQueryClient } from '@tanstack/react-query';
 import {
   ApiError,
+  type FirstTimeSetupStatusDto,
   useApplyFirstTimeSetupSettings,
   UseGetFirstTimeSetupStatusKeyFn,
   UseGetSystemSettingsKeyFn,
@@ -24,6 +25,11 @@ export function useSaveSetupLicense(onSuccess: () => void) {
     onSuccess() {
       toast.success({ title: t('success.title'), description: t('success.description') });
       queryClient.invalidateQueries({ queryKey: UseGetSystemSettingsKeyFn() });
+      // The API stores valid keys only. Known at once, also while a license that changes the plugins restarts the API.
+      queryClient.setQueryData<FirstTimeSetupStatusDto>(
+        UseGetFirstTimeSetupStatusKeyFn(),
+        (status) => status && { ...status, stepsCompleted: { ...status.stepsCompleted, license: true } },
+      );
       queryClient.invalidateQueries({ queryKey: UseGetFirstTimeSetupStatusKeyFn() });
       onSuccess();
     },

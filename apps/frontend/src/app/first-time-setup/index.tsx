@@ -31,7 +31,7 @@ export function FirstTimeSetupPage() {
   const [currentStep, setCurrentStep] = useState<WizardStepKey>(WIZARD_STEPS[0]);
   const hasInitializedStep = useRef(false);
   const hasSeenSetupAvailable = useRef(false);
-  const [localCompleted, setLocalCompleted] = useState({ url: false, smtp: false, license: false });
+  const [localCompleted, setLocalCompleted] = useState({ url: false, smtp: false });
 
   const [licenseSkipped, setLicenseSkipped] = useState(false);
 
@@ -58,7 +58,8 @@ export function FirstTimeSetupPage() {
     return [
       localCompleted.url || urlDone,
       smtpDone,
-      localCompleted.license || (s?.license ?? false),
+      // Only what the server says: a saved license stops being valid when the address changes afterwards.
+      s?.license ?? false,
       adminDone,
       adminEmailVerified,
     ] as const;
@@ -87,7 +88,7 @@ export function FirstTimeSetupPage() {
 
   // Steps can be opened in any order: the first missing one comes next, the administrator last.
   const openNextStep = useCallback(
-    (step: keyof typeof localCompleted) => {
+    (step: 'url' | 'smtp' | 'license') => {
       const done = {
         url: stepCompleted[0],
         smtp: stepCompleted[1],
@@ -108,7 +109,7 @@ export function FirstTimeSetupPage() {
   );
   const finishUrl = useCallback(() => finishStep('url'), [finishStep]);
   const finishSmtp = useCallback(() => finishStep('smtp'), [finishStep]);
-  const finishLicense = useCallback(() => finishStep('license'), [finishStep]);
+  const finishLicense = useCallback(() => openNextStep('license'), [openNextStep]);
   // The step stays open work: it gets no check mark, and a reload asks again.
   const skipLicense = useCallback(() => {
     setLicenseSkipped(true);
@@ -118,6 +119,11 @@ export function FirstTimeSetupPage() {
   const goToStep5 = useCallback(() => setCurrentStep('step-5'), []);
   const adminEmailVerified = !!setupStatus?.stepsCompleted?.adminEmailVerified;
   const isReadyForAdmin = stepCompleted[0] && stepCompleted[1] && (stepCompleted[2] || licenseSkipped);
+  const isAdminStepLocked = !isReadyForAdmin && !stepCompleted[3];
+  // The step can lock while it is open: a changed address made the license invalid. The missing step opens instead.
+  useEffect(() => {
+    if (currentStep === 'step-4' && isAdminStepLocked) setCurrentStep(WIZARD_STEPS[firstIncompleteIndex]);
+  }, [currentStep, firstIncompleteIndex, isAdminStepLocked]);
   const isAdminStepOverwrite = stepCompleted[3] && !adminEmailVerified;
 
   if (isCheckingSetup) {
@@ -200,12 +206,7 @@ export function FirstTimeSetupPage() {
           </AccordionPanel>
         </AccordionItem>
         {/* Creating the admin closes the setup endpoint and sends a mail with the address: the steps before come first. */}
-        <AccordionItem
-          key="step-4"
-          id="step-4"
-          aria-label={t('steps.admin')}
-          isDisabled={!isReadyForAdmin && !stepCompleted[3]}
-        >
+        <AccordionItem key="step-4" id="step-4" aria-label={t('steps.admin')} isDisabled={isAdminStepLocked}>
           <AccordionHeading>
             <AccordionTrigger>
               <span className="flex items-center gap-2">

@@ -54,7 +54,18 @@ vi.mock('./steps/LicenseStep', () => ({
     onSkip: () => void;
   }) => (
     <>
-      <button onClick={onSuccess}>{isLicensed ? 'Next' : 'Save license'}</button>
+      <button
+        onClick={() => {
+          // Like the real step: a saved license is in the status before the next step opens.
+          if (state.status) {
+            state.status = { ...state.status, stepsCompleted: { ...state.status.stepsCompleted, license: true } };
+          }
+          onSuccess();
+          state.refresh();
+        }}
+      >
+        {isLicensed ? 'Next' : 'Save license'}
+      </button>
       <button onClick={onSkip}>Skip license</button>
     </>
   ),
@@ -196,4 +207,19 @@ it('marks the license step as done when a license arrives, and stays on it', asy
   expect(screen.getByRole('button', { name: 'steps.license' }).querySelector('.text-success')).not.toBeNull();
   fireEvent.click(await screen.findByRole('button', { name: 'Next' }));
   expect(await screen.findByRole('button', { name: 'Create admin' })).toBeTruthy();
+});
+it('opens the license step again when a changed address makes the saved license invalid', async () => {
+  state.languageConfigured = true;
+  state.status = { available: true, stepsCompleted: { app: true, smtp: true, license: false } };
+  show();
+  fireEvent.click(await screen.findByRole('button', { name: 'Save license' }));
+  expect(await screen.findByRole('button', { name: 'Create admin' })).toBeTruthy();
+  fireEvent.click(screen.getByRole('button', { name: 'steps.app' }));
+  fireEvent.click(await screen.findByRole('button', { name: 'Save URL first-time-setup' }));
+  // The status after the change arrives when the next step is already open.
+  state.status = { available: true, stepsCompleted: { app: true, smtp: true, license: false } };
+  act(() => state.refresh());
+  expect(await screen.findByRole('button', { name: 'Save license' })).toBeTruthy();
+  expect(screen.getByRole('button', { name: 'steps.license' }).querySelector('.text-success')).toBeNull();
+  expect(screen.getByRole('button', { name: 'steps.admin' })).toBeDisabled();
 });
