@@ -28,7 +28,7 @@ flowchart LR
   accTitle: States of a transaction
   start[Session starts, top-up begins] --> pending[Pending]
   pending -- Session ended, paid --> completed[Completed]
-  pending -- Payment failed --> failed[Failed]
+  pending -- Payment failed or not finished --> failed[Failed]
   completed -- Money given back --> refund[Refund as a new transaction]
 ```
 
