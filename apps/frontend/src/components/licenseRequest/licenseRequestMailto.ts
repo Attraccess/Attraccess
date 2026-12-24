@@ -17,6 +17,7 @@ export function licenseRequestMailto(t: (key: string) => string, { instanceId, u
     '',
     ...known('mail.instanceId', instanceId),
     ...known('mail.address', url),
+    `${t('mail.purpose')}: `,
     `${t('mail.organization')}: `,
     `${t('mail.size')}: `,
     `${t('mail.features')}: `,

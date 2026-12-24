@@ -25,6 +25,7 @@ describe('licenseRequestMailto', () => {
       '',
       'Instance ID: inst-1',
       'Address: https://a.example/?x=1&y=ä',
+      'Purchase or 30-day evaluation: ',
       'Organization: ',
       'Number of users and machines: ',
       'Features needed: ',

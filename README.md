@@ -199,8 +199,8 @@ Swagger documentation is available at `/api` when the server is running.
 
 Attraccess includes license verification. Enter your key in the setup wizard or add keys under **Settings → General → License keys** (several keys are combined); Attraccess does not read it from environment variables.
 
-- Private hobby use, and non-profit organizations with legal proof of their status: You can use Attraccess for free by entering the special key below.
-- Everyone else: Use the license key you received after purchasing a license.
+- Private hobby use, and non-profit organizations with legal proof of their status that use it non-commercially: You can use Attraccess for free by entering the special key below.
+- Everyone else: Use the license key you received after purchasing a license or requesting one for the 30-day evaluation.
 
 The special key:
 

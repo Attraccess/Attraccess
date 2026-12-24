@@ -2,7 +2,7 @@
   "button": "Use community / non-profit license",
   "modal": {
     "title": "Confirm community / non-profit use",
-    "question": "Do you use Attraccess privately as a hobby, or for a non-profit organization that can legally prove its status, and do you agree to the <link>Prosperity Public License</link> terms?",
+    "question": "Do you use Attraccess privately as a hobby, or for a non-profit organization that can legally prove its status and uses it non-commercially, and do you agree to the <link>Prosperity Public License</link> terms?",
     "commercialNotice": "Everyone else needs a paid license key after the 30-day trial, also for education and research.",
     "cancel": "Cancel",
     "confirm": "Yes, I qualify"

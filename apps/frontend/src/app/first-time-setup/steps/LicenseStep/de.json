@@ -11,9 +11,9 @@
     "title": "Kostenlose Community-Lizenz",
     "summary": {
       "title": "Die Bedingungen in Kürze",
-      "free": "Kostenlos nur für Privatpersonen zu eigenen, rein privaten Hobbyzwecken und für gemeinnützige Organisationen, die ihre Gemeinnützigkeit rechtlich nachweisen können und Attraccess nicht-kommerziell nutzen.",
-      "commercial": "Alle anderen brauchen eine kostenpflichtige Lizenz, auch für Bildung und Forschung und auch Unternehmen, die keinen Gewinn machen, aber diesen Nachweis nicht haben. Das gilt auch für jede kommerzielle Nutzung, zum Beispiel in Produkten, Dienstleistungen oder internen Prozessen.",
-      "trial": "Vor dem Kauf dürfen sie Attraccess bis zu 30 Tage testen. Aktivieren Sie dafür nicht die kostenlose Lizenz: Gehen Sie zurück und wählen Sie „Nein, andere Nutzung“.",
+      "free": "Kostenlos nur für Privatpersonen zu eigenen, rein privaten Hobbyzwecken und für gemeinnützige Organisationen, die ihre Gemeinnützigkeit rechtlich nachweisen können, zum Beispiel mit einem Freistellungsbescheid, und Attraccess nicht-kommerziell nutzen.",
+      "commercial": "Alle anderen brauchen eine kostenpflichtige Lizenz, auch für Bildung und Forschung und auch Unternehmen, die keinen Gewinn machen, aber diesen Nachweis nicht haben. Das gilt auch für jede kommerzielle Nutzung, zum Beispiel in Produkten, Dienstleistungen oder internen Geschäftsprozessen.",
+      "trial": "Vor dem Kauf dürfen alle anderen Attraccess bis zu 30 Tage testen. Aktivieren Sie dafür nicht die kostenlose Lizenz: Gehen Sie zurück und wählen Sie „Nein, andere Nutzung“.",
       "sharing": "Sie dürfen Attraccess ändern und weitergeben, aber nur unter derselben Lizenz. Geänderte Versionen kommerziell zu nutzen oder anzubieten, braucht die Genehmigung des Autors.",
       "plugins": "Plugins mit eigener kommerzieller Lizenz, zum Beispiel WAGO und Reservierungen, sind nicht abgedeckt."
     },
@@ -21,7 +21,7 @@
     "confirm": "Ja, ich erfülle die Bedingungen"
   },
   "keyQuestion": {
-    "title": "Für diese Nutzung ist eine kostenpflichtige Lizenz erforderlich",
+    "title": "Für diese Nutzung ist nach einer 30-tägigen Testphase eine kostenpflichtige Lizenz erforderlich",
     "question": "Haben Sie bereits einen Lizenzschlüssel?",
     "yes": "Ja, Schlüssel eingeben",
     "no": "Nein"
@@ -33,7 +33,7 @@
   },
   "request": {
     "title": "Lizenz anfordern",
-    "intro": "Schreiben Sie an {{email}} und geben Sie Ihre Instanz-ID an. Wir weisen Ihnen die Lizenz zu, und sie kommt hier von selbst an.",
+    "intro": "Schreiben Sie an {{email}} und geben Sie Ihre Instanz-ID an, auch wenn Sie Attraccess nur testen möchten. Wir weisen Ihnen die Lizenz zu, und sie kommt hier von selbst an.",
     "loading": "Wird geladen…",
     "instanceId": "Instanz-ID",
     "waiting": "Warten auf Ihre Lizenz…",

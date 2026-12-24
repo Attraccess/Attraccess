@@ -11,9 +11,9 @@
     "title": "Free community license",
     "summary": {
       "title": "The terms in short",
-      "free": "Free only for private individuals, for their own private hobby use, and for non-profit organizations that can legally prove their status and use it non-commercially.",
-      "commercial": "Everyone else needs a paid license, also for education and research, and also companies that make no profit but do not have this proof. So does any commercial use, for example in products, services or internal processes.",
-      "trial": "Before buying, they may evaluate Attraccess for up to 30 days. Do not activate the free license for that: go back and choose “No, any other use”.",
+      "free": "Free only for private individuals, for their own private hobby use, and for non-profit organizations that can legally prove their status, for example with a tax exemption notice, and use it non-commercially.",
+      "commercial": "Everyone else needs a paid license, also for education and research, and also companies that make no profit but do not have this proof. So does any commercial use, for example in products, services or internal business processes.",
+      "trial": "Before buying, everyone else may evaluate Attraccess for up to 30 days. Do not activate the free license for that: go back and choose “No, any other use”.",
       "sharing": "You may change and share Attraccess, but only under the same license. Using or offering changed versions commercially needs the author's permission.",
       "plugins": "Plugins with their own commercial license, for example WAGO and Reservations, are not covered."
     },
@@ -21,7 +21,7 @@
     "confirm": "Yes, I qualify"
   },
   "keyQuestion": {
-    "title": "This use requires a paid license",
+    "title": "This use requires a paid license after a 30-day evaluation",
     "question": "Do you already have a license key?",
     "yes": "Yes, enter key",
     "no": "No"
@@ -33,7 +33,7 @@
   },
   "request": {
     "title": "Request your license",
-    "intro": "Write to {{email}} and include your Instance ID. We assign your license, and it arrives here by itself.",
+    "intro": "Write to {{email}} and include your Instance ID, also if you only want to evaluate Attraccess. We assign your license, and it arrives here by itself.",
     "loading": "Loading…",
     "instanceId": "Instance ID",
     "waiting": "Waiting for your license…",

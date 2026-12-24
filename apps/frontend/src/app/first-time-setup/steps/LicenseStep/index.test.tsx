@@ -161,7 +161,7 @@ describe('LicenseStep', () => {
 
     expect(screen.getByText('inst-1')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Copy Instance ID' })).toBeInTheDocument();
-    announced('Write to contact@attraccess.com and include your Instance ID.');
+    announced('Write to contact@attraccess.com and include your Instance ID, also if you only want to evaluate');
     announced('Waiting for your license…');
     expect(state.connectionOptions?.refetchInterval).toBeLessThanOrEqual(10_000);
     expect(mail()).toContain('Instance ID: inst-1');

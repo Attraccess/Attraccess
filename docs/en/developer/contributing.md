@@ -4,7 +4,7 @@
 
 Attraccess is a source-available project and welcomes contributions from users, integration partners and developers. This guide explains how to get involved.
 
-The source code, forks and redistributed modifications are subject to the [modified Prosperity Public License 3.0](https://github.com/Attraccess/Attraccess/blob/main/LICENSE.md). Only private hobby use and non-profit organizations with legal proof of their status are free; everyone else needs a license after the 30-day evaluation. See [Licensing](getting-started/overview.md#licensing) for an English summary of the German license terms.
+The source code, forks and redistributed modifications are subject to the [modified Prosperity Public License 3.0](https://github.com/Attraccess/Attraccess/blob/main/LICENSE.md). Only private hobby use, and non-commercial use by non-profit organizations with legal proof of their status, are free; everyone else needs a license after the 30-day evaluation. See [Licensing](getting-started/overview.md#licensing) for an English summary of the German license terms.
 
 ## Source Code
 

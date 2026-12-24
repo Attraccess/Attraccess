@@ -13,6 +13,7 @@
     "request": "I would like to request a license for our Attraccess installation.",
     "instanceId": "Instance ID",
     "address": "Address",
+    "purpose": "Purchase or 30-day evaluation",
     "organization": "Organization",
     "size": "Number of users and machines",
     "features": "Features needed"
