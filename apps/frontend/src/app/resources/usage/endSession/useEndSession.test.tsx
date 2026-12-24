@@ -87,7 +87,7 @@ const BODY = {
   maintenanceRequest: { reason: 'Blade is dull' },
 };
 
-function Harness() {
+function Harness({ resourceName }: { resourceName?: string }) {
   const { end, dialog } = useEndSession({
     onEnded: state.onEnded,
     onSuccess: state.onSuccess,
@@ -95,7 +95,8 @@ function Harness() {
   });
   return (
     <>
-      <button onClick={() => end({ resourceId: 7, body: BODY })}>End</button>
+      <button onClick={() => end({ resourceId: 7, resourceName, body: BODY })}>End</button>
+      <button onClick={() => end({ resourceId: 8, body: { usageId: 50 } })}>End other</button>
       {dialog}
     </>
   );
@@ -277,4 +278,64 @@ it('keeps the dialog and its answers when the server cannot be reached', async (
 it('fails at once without a connection instead of ending the session later', async () => {
   await failOnce();
   expect(state.networkModes).toEqual({ end: 'always', contact: 'always' });
+});
+
+it.each([
+  [undefined, 'Session not ended'],
+  ['Saw', 'Session on Saw not ended'],
+])('says in a toast that the session still runs after the user left the page (machine: %s)', async (name, title) => {
+  let fail = (_error: unknown) => undefined as void;
+  state.end.mockReturnValueOnce(new Promise((_resolve, reject) => (fail = reject)));
+  const { unmount } = render(<Harness resourceName={name} />);
+  press('End');
+  unmount();
+  await act(async () => fail(deviceFailure()));
+  expect(state.toast.error).toHaveBeenCalledExactlyOnceWith(
+    expect.objectContaining({
+      title,
+      description:
+        'The device “Saw plug” did not answer, so the session is still running. Reason: The device does not answer.',
+    }),
+  );
+});
+
+it('shows no toast next to the dialog', async () => {
+  await failOnce();
+  expect(state.toast.error).not.toHaveBeenCalled();
+});
+
+const ACTIVE_SESSION = { queryKey: ['active', 7] };
+
+it.each([409, 503])('keeps the dialog when the server refuses another try for now (%s)', async (status) => {
+  await failOnce();
+  const refusal = { status, body: { message: 'Busy' } };
+  state.end.mockRejectedValueOnce(refusal);
+  press('Retry');
+  await waitFor(() =>
+    expect(state.toast.apiError).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({ error: refusal })),
+  );
+  expect(screen.getByRole('dialog', { name: 'Session not ended' })).toBeInTheDocument();
+  expect(state.invalidate).not.toHaveBeenCalledWith(ACTIVE_SESSION);
+});
+
+it.each([400, 403, 404])('closes the dialog and reloads the session after any other refusal (%s)', async (status) => {
+  await failOnce();
+  state.end.mockRejectedValueOnce({ status, body: { message: 'No active session found' } });
+  press('Retry');
+  await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+  expect(state.toast.apiError).toHaveBeenCalledOnce();
+  expect(state.invalidate).toHaveBeenCalledWith(ACTIVE_SESSION);
+});
+
+it('locks the dialog during its own try only, not while another session ends', async () => {
+  await failOnce();
+  state.end.mockReturnValue(new Promise(() => undefined));
+  // The open dialog hides the page behind it.
+  await act(async () => fireEvent.click(screen.getByRole('button', { name: 'End other', hidden: true })));
+  expect(state.end).toHaveBeenCalledTimes(2);
+  expect(screen.getByRole('button', { name: 'Close' })).toBeEnabled();
+
+  press('Retry');
+  await waitFor(() => expect(screen.getByRole('button', { name: 'Close' })).toBeDisabled());
+  expect(state.end).toHaveBeenCalledTimes(3);
 });

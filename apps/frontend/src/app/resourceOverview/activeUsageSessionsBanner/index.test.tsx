@@ -14,6 +14,7 @@ const state = vi.hoisted(() => ({
   invalidate: vi.fn(),
   refetch: vi.fn(),
   success: vi.fn(),
+  warning: vi.fn(),
   restricted: new Set<string>(),
 }));
 vi.mock('../../../hooks/useNetworkRestriction', () => ({
@@ -27,7 +28,9 @@ vi.mock('@attraccess/plugins-frontend-ui', async (importOriginal) => ({
 }));
 vi.mock('@tanstack/react-query', () => ({ useQueryClient: () => ({ invalidateQueries: state.invalidate }) }));
 vi.mock('../../../hooks/useAuth', () => ({ useAuth: () => ({ user: { id: 1 } }) }));
-vi.mock('../../../components/toastProvider', () => ({ useToastMessage: () => ({ success: state.success }) }));
+vi.mock('../../../components/toastProvider', () => ({
+  useToastMessage: () => ({ success: state.success, warning: state.warning }),
+}));
 vi.mock('../../../utils/apiError', () => ({
   getApiErrorCode: () => null,
   getTranslationKeyForApiError: () => ({ key: 'api.denied', errorMessage: 'Denied' }),
@@ -49,6 +52,7 @@ vi.mock('@attraccess/react-query-client', () => ({
       ? { data: { total: state.total }, isLoading: state.loading, refetch: state.refetch }
       : { data: { data: state.resources }, isLoading: state.listLoading },
   useGetNetworkRestrictionStatusKey: 'network-status',
+  useFindMaintenancesKey: 'maintenances',
   useResourceUsageEndSession: (
     _mutationKey: unknown,
     options: Record<'onSuccess' | 'onError', (result: unknown, variables: unknown) => void>,
@@ -196,4 +200,34 @@ it('keeps the open dialogs usable while the list of sessions reloads after a fai
   // The same button: dialogs that mount again together would make each other inert.
   expect(retry.isConnected).toBe(true);
   expect(retry.closest('[inert]')).toBeNull();
+});
+it('reports no success when a session ended although its device failed, and closes the dialog', async () => {
+  state.end.mockImplementation(async ({ path: { resourceId } }: { path: { resourceId: number } }) => ({
+    resourceId,
+    ...(resourceId === 2 && { endedDespite: 'maintenance-requested' }),
+  }));
+  render(<ActiveUsageSessionsBanner onShowMySessions={vi.fn()} />);
+  fireEvent.click(screen.getByRole('button', { name: 'endAll' }));
+  fireEvent.click(await screen.findByRole('button', { name: 'modal.confirm' }));
+  await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+  expect(state.warning).toHaveBeenCalledExactlyOnceWith(
+    expect.objectContaining({ title: 'ended.titleNamed', description: 'ended.maintenance-requested' }),
+  );
+  expect(state.success).not.toHaveBeenCalled();
+  expect(screen.queryByText('modal.completedTitle')).toBeNull();
+});
+it('reloads the resource list once, after the last session ended', async () => {
+  const listReloads = () => state.invalidate.mock.calls.filter(([{ queryKey }]) => queryKey[0] === 'resources').length;
+  let endLast = (_ended: unknown) => undefined as void;
+  state.end.mockImplementation(({ path: { resourceId } }: { path: { resourceId: number } }) =>
+    resourceId === 2 ? new Promise((resolve) => (endLast = resolve)) : Promise.resolve({ resourceId }),
+  );
+  render(<ActiveUsageSessionsBanner onShowMySessions={vi.fn()} />);
+  fireEvent.click(screen.getByRole('button', { name: 'endAll' }));
+  fireEvent.click(await screen.findByRole('button', { name: 'modal.confirm' }));
+  await waitFor(() => expect(state.invalidate).toHaveBeenCalledWith({ queryKey: ['active', 1] }));
+  expect(listReloads()).toBe(0);
+  endLast({ resourceId: 2 });
+  await screen.findByText('modal.completedTitle');
+  expect(listReloads()).toBe(1);
 });
