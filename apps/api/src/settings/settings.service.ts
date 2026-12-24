@@ -233,6 +233,7 @@ export class SettingsService {
     ]);
 
     const adminEmailVerified = userCount > 0 && verifiedAdminCount > 0;
+    const available = userCount === 0 || (userCount === 1 && !adminEmailVerified);
 
     const stepsCompleted: FirstTimeSetupStepsDto = {
       app: !!app.url?.trim(),
@@ -241,13 +242,14 @@ export class SettingsService {
         (!smtp.passConfigured || !!smtp.user?.trim()) &&
         (smtp.service === SmtpServiceType.Outlook365 ||
           (smtp.service === SmtpServiceType.SMTP && !!smtp.host?.trim() && !!smtp.port)),
-      license: licensed,
+      // Anyone can read this status: a finished installation does not tell whether its license is valid.
+      license: available && licensed,
       admin: userCount > 0,
       adminEmailVerified,
     };
 
     return {
-      available: userCount === 0 || (userCount === 1 && !adminEmailVerified),
+      available,
       stepsCompleted,
       url: userCount === 0 ? (app.url ?? null) : null,
       publicInternetUrl: userCount === 0 ? (app.publicInternetUrl ?? null) : null,

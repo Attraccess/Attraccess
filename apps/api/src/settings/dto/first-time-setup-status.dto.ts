@@ -14,7 +14,9 @@ export class FirstTimeSetupStepsDto {
   smtp!: boolean;
 
   @ApiProperty({
-    description: 'Whether the stored license keys together give a valid license. A stored key alone is not enough.',
+    description:
+      'Whether the stored license keys together give a valid license. A stored key alone is not enough. Always false ' +
+      'once the setup is no longer available.',
     example: false,
   })
   license!: boolean;

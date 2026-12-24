@@ -432,6 +432,22 @@ describe('SettingsService', () => {
       expect((await service.getFirstTimeSetupStatus()).stepsCompleted).toMatchObject({ app: false, license: true });
     });
 
+    it('tells whether the license is valid only while the setup is available', async () => {
+      smtpSettings.getSettings.mockResolvedValue({});
+      service.useLicenseChecks({ key: jest.fn(), stored: async () => true });
+      accounts.countAccounts.mockResolvedValue(1);
+      accounts.countVerifiedAccounts.mockResolvedValue(0);
+      expect(await service.getFirstTimeSetupStatus()).toMatchObject({
+        available: true,
+        stepsCompleted: { license: true },
+      });
+      accounts.countVerifiedAccounts.mockResolvedValue(1);
+      expect(await service.getFirstTimeSetupStatus()).toMatchObject({
+        available: false,
+        stepsCompleted: { license: false },
+      });
+    });
+
     it('reports the stored address while there is no user, and nothing afterwards', async () => {
       smtpSettings.getSettings.mockResolvedValue({});
       accounts.countAccounts.mockResolvedValue(0);

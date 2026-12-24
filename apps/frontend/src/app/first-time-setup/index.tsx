@@ -31,6 +31,8 @@ export function FirstTimeSetupPage() {
   const [currentStep, setCurrentStep] = useState<WizardStepKey>(WIZARD_STEPS[0]);
   const hasInitializedStep = useRef(false);
   const hasSeenSetupAvailable = useRef(false);
+  /** The API reports the license only while the setup is available: an open wizard keeps the last answer. */
+  const wasLicensed = useRef(false);
   const [localCompleted, setLocalCompleted] = useState({ url: false, smtp: false });
 
   const [licenseSkipped, setLicenseSkipped] = useState(false);
@@ -46,7 +48,9 @@ export function FirstTimeSetupPage() {
 
   if (setupStatus?.available) {
     hasSeenSetupAvailable.current = true;
+    wasLicensed.current = setupStatus.stepsCompleted?.license ?? false;
   }
+  const isLicensed = wasLicensed.current;
 
   const stepCompleted = useMemo(() => {
     const s = setupStatus?.stepsCompleted;
@@ -59,11 +63,11 @@ export function FirstTimeSetupPage() {
       localCompleted.url || urlDone,
       smtpDone,
       // Only what the server says: a saved license stops being valid when the address changes afterwards.
-      s?.license ?? false,
+      isLicensed,
       adminDone,
       adminEmailVerified,
     ] as const;
-  }, [setupStatus?.stepsCompleted, systemLanguage?.configured, localCompleted]);
+  }, [setupStatus?.stepsCompleted, systemLanguage?.configured, localCompleted, isLicensed]);
 
   const firstIncompleteIndex = useMemo(() => {
     // The steps before the administrator cannot be stored any more once the account exists.

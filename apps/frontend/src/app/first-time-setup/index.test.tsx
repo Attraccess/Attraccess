@@ -137,6 +137,16 @@ it('keeps verification visible when an in-progress setup completes on the server
   act(() => state.refresh());
   expect(screen.queryByText('Home')).toBeNull();
 });
+it('keeps the check mark of the license when the finished setup no longer reports it', async () => {
+  const steps = { app: true, smtp: true, license: true, admin: true, adminEmailVerified: false };
+  state.status = { available: true, stepsCompleted: steps };
+  show();
+  const checkMark = () => screen.getByRole('button', { name: 'steps.license' }).querySelector('.text-success');
+  expect(checkMark()).not.toBeNull();
+  state.status = { available: false, stepsCompleted: { ...steps, license: false, adminEmailVerified: true } };
+  act(() => state.refresh());
+  expect(checkMark()).not.toBeNull();
+});
 it('opens the administrator step only after the address, the mail server and the license are stored', async () => {
   state.status = { available: true, stepsCompleted: { smtp: true } };
   show();
