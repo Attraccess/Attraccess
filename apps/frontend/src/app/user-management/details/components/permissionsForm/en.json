@@ -1,4 +1,5 @@
 {
+  "loading": "Loading permissions...",
   "actions": {
     "save": "Save"
   },

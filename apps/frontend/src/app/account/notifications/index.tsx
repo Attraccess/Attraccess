@@ -64,6 +64,8 @@ export function NotificationPreferencesForm() {
           NotificationCategory.RESOURCE_SESSION_ENDED,
           NotificationCategory.NFC_CARDS,
           NotificationCategory.PROJECT_INVITATIONS,
+          NotificationCategory.ACCESS_CHANGES,
+          NotificationCategory.ACCOUNT_SECURITY,
         ],
       },
       {
@@ -74,14 +76,7 @@ export function NotificationPreferencesForm() {
           NotificationCategory.RESOURCE_HEALTH,
         ],
       },
-      {
-        id: 'admins',
-        categories: [
-          NotificationCategory.ACCESS_CHANGES,
-          NotificationCategory.ACCOUNT_SECURITY,
-          ...(canFixSystem ? [NotificationCategory.SYSTEM_ALERTS] : []),
-        ],
-      },
+      ...(canFixSystem ? [{ id: 'admins', categories: [NotificationCategory.SYSTEM_ALERTS] }] : []),
     ],
     [hasMaintenance, canFixSystem],
   );

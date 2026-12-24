@@ -14,6 +14,10 @@ const server = {
   useTls: false,
   username: 'user',
   hasPassword: true,
+  clientIdMode: 'automatic',
+  clientId: null,
+  clientIdNamePosition: 'after',
+  clientIdsByServer: [],
 };
 
 interface UpdateOptions {
@@ -35,6 +39,14 @@ const mocks = vi.hoisted(() => ({
 }));
 
 vi.mock('@attraccess/react-query-client', () => ({
+  MqttClientIdMode: {
+    AUTOMATIC: 'automatic',
+    SHARED: 'shared',
+    PER_SERVER: 'per_server',
+    WITH_SERVER_NAME: 'with_server_name',
+  },
+  MqttClientIdNamePosition: { BEFORE: 'before', AFTER: 'after' },
+  useMqttServersGetRunningServers: () => ({ data: { names: ['api-1', 'api-2'] } }),
   useMqttServersGetAllKey: 'MqttServersGetAll',
   useMqttServersGetStatusKey: 'MqttServersGetStatus',
   useMqttServersGetOneById: () => ({
@@ -254,13 +266,97 @@ describe('EditMqttServerPage', () => {
     expect(mocks.navigate).not.toHaveBeenCalled();
   });
 
+  describe('client ID', () => {
+    const openAdvanced = () => press('Advanced');
+    const choose = (name: string) => userEvent.click(screen.getByRole('option', { name: new RegExp(`^${name}`) }));
+    const field = (name: string) => screen.getByRole('textbox', { name });
+
+    it('needs an ID for the same ID on all servers, and opens the section to say so', async () => {
+      mocks.server = { ...server, clientIdMode: 'shared', clientId: '' };
+      renderPage();
+      await press('Save');
+      expect(mocks.update).not.toHaveBeenCalled();
+      expect(await screen.findByText('Enter a client ID.')).toBeInTheDocument();
+      // It may be below the fold.
+      await waitFor(() => expect(field('Client ID')).toHaveFocus());
+
+      // Closed again, a second refused save opens it again.
+      await openAdvanced();
+      expect(screen.getByRole('button', { name: 'Advanced' })).toHaveAttribute('aria-expanded', 'false');
+      await press('Save');
+      expect(screen.getByRole('button', { name: 'Advanced' })).toHaveAttribute('aria-expanded', 'true');
+      await waitFor(() => expect(field('Client ID')).toHaveFocus());
+
+      await userEvent.type(field('Client ID'), 'workshop');
+      await press('Save');
+      expect(lastUpdateBody()).toMatchObject({ clientIdMode: 'shared', clientId: 'workshop' });
+    });
+
+    it('previews the ID plus server name for the running servers', async () => {
+      renderPage();
+      await openAdvanced();
+      await choose('ID plus server name');
+      await userEvent.type(field('Client ID'), 'workshop');
+      const preview = document.querySelector('[data-cy="edit-mqtt-server-form-client-id-preview"]');
+      expect(preview).toHaveTextContent('workshop-api-1');
+      expect(preview).toHaveTextContent('workshop-api-2');
+      expect(screen.getByText(/Set ATTRACCESS_INSTANCE_NAME/)).toBeInTheDocument();
+      await press('Test connection');
+      expect(lastTestBody()).toMatchObject({ clientIdMode: 'with_server_name', clientId: 'workshop' });
+    });
+
+    it('offers running servers without an entry and takes others by name', async () => {
+      mocks.server = {
+        ...server,
+        clientIdMode: 'per_server',
+        clientIdsByServer: [{ serverName: 'api-1', clientId: 'one' }],
+      };
+      renderPage();
+      await openAdvanced();
+      expect(screen.queryByRole('button', { name: 'api-1' })).toBeNull();
+      await press('api-2');
+      expect(screen.queryByRole('button', { name: 'api-2' })).toBeNull();
+      expect(screen.getAllByRole('textbox', { name: 'Client ID' })[1]).toHaveFocus();
+      await userEvent.type(screen.getAllByRole('textbox', { name: 'Client ID' })[1], 'one');
+      expect(screen.getByText('Another server already uses this ID.')).toBeInTheDocument();
+      await press('Save');
+      expect(mocks.update).not.toHaveBeenCalled();
+
+      await press('Remove api-2');
+      expect(screen.getByRole('button', { name: 'Add another server' })).toHaveFocus();
+      await press('Add another server');
+      expect(screen.getAllByRole('textbox', { name: 'Server name' })[1]).toHaveFocus();
+      expect(screen.getByRole('button', { name: 'Remove this entry' })).toBeInTheDocument();
+      await userEvent.type(screen.getAllByRole('textbox', { name: 'Server name' })[1], 'backup');
+      await userEvent.type(screen.getAllByRole('textbox', { name: 'Client ID' })[1], 'two');
+      await press('Save');
+      expect(lastUpdateBody()).toMatchObject({
+        clientIdMode: 'per_server',
+        clientId: '',
+        clientIdsByServer: [
+          { serverName: 'api-1', clientId: 'one' },
+          { serverName: 'backup', clientId: 'two' },
+        ],
+      });
+    });
+
+    it('leaves out what the automatic mode does not use', async () => {
+      mocks.server = { ...server, clientIdMode: 'shared', clientId: 'workshop' };
+      renderPage();
+      await openAdvanced();
+      await choose('Automatic');
+      await press('Save');
+      expect(lastUpdateBody()).toMatchObject({ clientIdMode: 'automatic', clientId: '', clientIdsByServer: [] });
+    });
+  });
+
   it('shows the TLS fields once TLS is on, with the advanced section collapsed', async () => {
     renderPage();
     expect(screen.queryByLabelText('CA Certificate (Optional)')).toBeNull();
     await userEvent.click(screen.getByRole('switch', { name: 'Use TLS/SSL' }));
     expect(screen.getByLabelText('CA Certificate (Optional)')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Advanced' })).toHaveAttribute('aria-expanded', 'false');
-    expect(screen.queryByRole('textbox', { name: 'Client ID (Optional)' })).toBeNull();
+    expect(screen.queryByRole('textbox', { name: 'Client ID' })).toBeNull();
     expect(screen.getByTestId('detail-slot')).toBeInTheDocument();
   });
 

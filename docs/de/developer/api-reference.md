@@ -87,10 +87,12 @@ https://ihre-attraccess-instanz/api
 | `GET /api/users/me/identity-check` | Nur Sitzung                          | Womit sich der Benutzer ausweisen kann: `password`, `passkey` oder `sso`. Das Hinzufügen eines Passkeys verwendet dasselbe `identityCheck`. |
 | `POST /api/users/:id/password`     | `users.update`, kein MCP-Tool        | Die eigene ID ergibt `400 ChangeOwnPasswordUseSelfEndpoint`.                                                                                |
 | `PATCH /api/users/:id/email`       | `users.update`, kein MCP-Tool        | Die eigene ID ergibt `400 ChangeOwnEmailUseSelfEndpoint`.                                                                                   |
+| `GET /api/users/:id/lockout`       | `users.update`                       | `lockedUntil`: Ende der Sperre nach zu vielen falschen Passwörtern, sonst `null`.                                                           |
+| `POST /api/users/:id/unlock`       | `users.update`, kein MCP-Tool        | Hebt diese Sperre auf allen Instanzen auf.                                                                                                  |
 | `DELETE /api/users/:id`            | `users.delete`                       |                                                                                                                                             |
 | `/api/auth/two-factor/policy`      | Sitzung und `system.settings.manage` | Liest (`GET`) und ändert (`POST`) die Zwei-Faktor-Richtlinie.                                                                               |
 
-Die drei Routen mit `:id` antworten mit `403 UserPermissionsExceedYourOwn`, wenn der Benutzer eine Berechtigung hat, die dem Aufrufer fehlt. Ein API-Token wird an seiner eigenen Berechtigungsliste gemessen: Nur mit `users.update` kann es kein Passwort eines Benutzers setzen, der `resources.read` hat. Fehlgeschlagene Identitätsprüfungen ergeben `403`, nie `401`; ein gesperrtes Konto ergibt `423` mit `Retry-After`.
+Die ändernden Routen mit `:id` antworten mit `403 UserPermissionsExceedYourOwn`, wenn der Benutzer eine Berechtigung hat, die dem Aufrufer fehlt. Ein API-Token wird an seiner eigenen Berechtigungsliste gemessen: Nur mit `users.update` kann es kein Passwort eines Benutzers setzen, der `resources.read` hat. Fehlgeschlagene Identitätsprüfungen ergeben `403`, nie `401`; ein gesperrtes Konto ergibt `423` mit `Retry-After`.
 
 ## Gerätefehler beim Starten und Beenden einer Sitzung
 

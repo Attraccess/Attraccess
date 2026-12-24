@@ -12,16 +12,16 @@ Suchen Sie nach dem Namen, oder zeigen Sie mit **Filter** nur Personen mit einer
 
 ![Seite eines Benutzers mit Profil, Sicherheit, Rollen und Kontozugang](../../_media/app/de/users-details.webp)
 
-| Bereich                          | Was Sie dort tun                                                                                                                      | Berechtigung                               |
-| -------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------ |
-| **Profil**                       | Name, Benutzername und E-Mail-Adresse ändern. Eine neue Adresse muss bestätigt sein, bevor sich die Person wieder anmelden kann.      | **Benutzer bearbeiten**                    |
-| **Sicherheit**                   | Ein neues Passwort festlegen. Die Person wird überall abgemeldet.                                                                     | **Benutzer bearbeiten**                    |
-| **Rollen & Berechtigungen**      | [Rollen geben oder entziehen](user-management/permissions.md#einem-benutzer-eine-rolle-geben)                                         | **Benutzerrollen verwalten**               |
-| **Effektive Berechtigungen**     | Sehen, was die Person mit allen Rollen zusammen darf                                                                                  | **Benutzerrollen verwalten**               |
-| **Zwei-Faktor-Anmeldung**        | [Jemandem helfen, der die Authenticator-App verloren hat](user-management/two-factor-auth.md#wiederherstellung-durch-administratoren) | **Zwei-Faktor-Anmeldung wiederherstellen** |
-| **Kontozugang**                  | [Das Konto deaktivieren oder aktivieren](#benutzer-deaktivieren)                                                                      | **Benutzer bearbeiten**                    |
-| **Benutzer löschen**             | [Das Konto löschen](#benutzer-löschen)                                                                                                | **Benutzer löschen**                       |
-| **RFID-Karten verwalten** (oben) | [Karten](attractap/rfid-cards.md) der Person ansehen, hinzufügen, sperren und entfernen                                               | **RFID-Karten von Benutzern verwalten**    |
+| Bereich                          | Was Sie dort tun                                                                                                                                                               | Berechtigung                               |
+| -------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------ |
+| **Profil**                       | Name, Benutzername und E-Mail-Adresse ändern. Eine neue Adresse muss bestätigt sein, bevor sich die Person wieder anmelden kann.                                               | **Benutzer bearbeiten**                    |
+| **Sicherheit**                   | Ein neues Passwort festlegen. Die Person wird überall abgemeldet. Ein Konto nach zu vielen falschen Passwörtern [entsperren](settings/security.md#drosselung-und-kontosperre). | **Benutzer bearbeiten**                    |
+| **Rollen & Berechtigungen**      | [Rollen geben oder entziehen](user-management/permissions.md#einem-benutzer-eine-rolle-geben)                                                                                  | **Benutzerrollen verwalten**               |
+| **Effektive Berechtigungen**     | Sehen, was die Person mit allen Rollen zusammen darf                                                                                                                           | **Benutzerrollen verwalten**               |
+| **Zwei-Faktor-Anmeldung**        | [Jemandem helfen, der die Authenticator-App verloren hat](user-management/two-factor-auth.md#wiederherstellung-durch-administratoren)                                          | **Zwei-Faktor-Anmeldung wiederherstellen** |
+| **Kontozugang**                  | [Das Konto deaktivieren oder aktivieren](#benutzer-deaktivieren)                                                                                                               | **Benutzer bearbeiten**                    |
+| **Benutzer löschen**             | [Das Konto löschen](#benutzer-löschen)                                                                                                                                         | **Benutzer löschen**                       |
+| **RFID-Karten verwalten** (oben) | [Karten](attractap/rfid-cards.md) der Person ansehen, hinzufügen, sperren und entfernen                                                                                        | **RFID-Karten von Benutzern verwalten**    |
 
 Namen von Personen mit Single Sign-on lassen sich hier nicht ändern: Sie kommen vom Anmeldedienst. Ihre eigene E-Mail-Adresse und Ihr Passwort ändern Sie auf Ihrer [Kontoseite](end-user/account.md).
 
@@ -54,7 +54,7 @@ Das geht nicht, solange die Person eine laufende Sitzung hat.
 
 ## Benutzer mit mehr Berechtigungen als Sie
 
-Sie können nur dann das Passwort festlegen, die E-Mail-Adresse ändern oder jemanden löschen, wenn Sie alle Berechtigungen dieser Person selbst haben. Ein **Benutzer-Verwalter** kann also Mitgliedern helfen, aber keinem Administrator.
+Sie können nur dann das Passwort festlegen, die E-Mail-Adresse ändern, jemanden entsperren oder löschen, wenn Sie alle Berechtigungen dieser Person selbst haben. Ein **Benutzer-Verwalter** kann also Mitgliedern helfen, aber keinem Administrator.
 
 Ihr eigenes Konto können Sie hier weder deaktivieren noch löschen, ebenso wenig den letzten aktiven Administrator.
 

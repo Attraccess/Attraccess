@@ -1,3 +1,4 @@
+import { ClusterService } from '../../cluster/cluster.service';
 import {
   Body,
   Controller,
@@ -92,6 +93,7 @@ const policy = {
         new BruteForceProtectionService(
           { recordFailureStreak: jest.fn(), lockAccount: jest.fn(), clearLockout: jest.fn() },
           { getRateLimitPolicy: async () => policy } as SettingsService,
+          ClusterService.local(),
         ),
     },
   ],

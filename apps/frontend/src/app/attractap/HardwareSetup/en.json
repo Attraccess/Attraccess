@@ -1,6 +1,6 @@
 {
   "title": "Attractap Setup",
-  "subtitle": "Install firmware and configure your reader",
+  "subtitle": "Install firmware and configure your Attractap (RFID terminal)",
   "connection": {
     "connected": {
       "serial": "Connected via USB",

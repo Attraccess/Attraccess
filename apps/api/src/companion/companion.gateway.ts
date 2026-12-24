@@ -36,6 +36,7 @@ import {
   CompanionEventType,
   CompanionSocket,
   CompanionAuthenticatedDto,
+  CompanionAutoLogoffChangedDto,
   CompanionDeviceRenamedDto,
   CompanionRegisterResponseDto,
   CompanionUpdateAvailableDto,
@@ -193,6 +194,15 @@ export class CompanionGateway implements OnGatewayInit, OnGatewayConnection, OnG
   })
   protected _specDeviceRenamed() {
     /* emitted by CompanionGatewayService.sendDeviceRenamed */
+  }
+
+  @AsyncApiSend({
+    channel: 'COMPANION_AUTO_LOGOFF_CHANGED',
+    message: { name: 'COMPANION_AUTO_LOGOFF_CHANGED', payload: CompanionAutoLogoffChangedDto },
+    summary: 'Notifies the companion that an admin changed the automatic sign-out of its lock screen',
+  })
+  protected _specAutoLogoffChanged() {
+    /* emitted by CompanionGatewayService.sendAutoLogoffChanged */
   }
 
   public disconnectDevice(deviceId: number): void {

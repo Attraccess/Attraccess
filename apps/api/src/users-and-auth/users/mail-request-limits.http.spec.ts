@@ -1,3 +1,4 @@
+import { ClusterService } from '../../cluster/cluster.service';
 import { ExecutionContext, Logger, ValidationPipe } from '@nestjs/common';
 import { Reflector } from '@nestjs/core';
 import { NestExpressApplication } from '@nestjs/platform-express';
@@ -114,6 +115,7 @@ describe('mails that people can trigger (HTTP)', () => {
         UserAccounts,
         UserDirectory,
         BruteForceProtectionService,
+        { provide: ClusterService, useValue: ClusterService.local() },
         AuthRateLimitInterceptor,
         AuthAuditLogger,
         MailRequestLimitService,

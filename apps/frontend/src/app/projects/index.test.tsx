@@ -354,14 +354,17 @@ it('starts a reopened edit drawer from the saved project, logo included', async 
     target: { value: 'Changed' },
   });
   fireEvent.click(
-    screen.getByAltText('Preview').closest('div.relative')?.parentElement?.querySelector('button') as HTMLButtonElement,
+    screen
+      .getByAltText('previewAlt')
+      .closest('div.relative')
+      ?.parentElement?.querySelector('button') as HTMLButtonElement,
   );
-  expect(screen.queryByAltText('Preview')).toBeNull();
+  expect(screen.queryByAltText('previewAlt')).toBeNull();
   fireEvent.keyDown(screen.getByRole('textbox', { name: 'inputs.name.label' }), { key: 'Escape' });
   await waitFor(() => expect(screen.queryByRole('textbox', { name: 'inputs.name.label' })).toBeNull());
   fireEvent.click(screen.getByText('Edit project'));
   expect(await screen.findByRole('textbox', { name: 'inputs.name.label' })).toHaveValue('Existing');
-  expect(screen.getByAltText('Preview')).toBeInTheDocument();
+  expect(screen.getByAltText('previewAlt')).toBeInTheDocument();
   fireEvent.click(screen.getByRole('button', { name: 'actions.update.label' }));
   expect(state.update).toHaveBeenCalledWith({
     path: { id: 4 },
@@ -378,7 +381,10 @@ it('loads existing project fields and explicitly deletes the previous logo', asy
   fireEvent.click(screen.getByText('Edit project'));
   expect(await screen.findByRole('textbox', { name: 'inputs.name.label' })).toHaveValue('Existing');
   fireEvent.click(
-    screen.getByAltText('Preview').closest('div.relative')?.parentElement?.querySelector('button') as HTMLButtonElement,
+    screen
+      .getByAltText('previewAlt')
+      .closest('div.relative')
+      ?.parentElement?.querySelector('button') as HTMLButtonElement,
   );
   fireEvent.click(screen.getByRole('button', { name: 'actions.update.label' }));
   expect(state.update).toHaveBeenCalledWith({

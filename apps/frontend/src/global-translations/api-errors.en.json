@@ -91,10 +91,6 @@
     "title": "Refund amount higher than transaction amount",
     "description": "The refund exceeds the amount still refundable (the transaction amount minus earlier refunds)."
   },
-  "password must be longer than or equal to 8 characters": {
-    "title": "Password too short",
-    "description": "Password must be at least 8 characters long."
-  },
   "Invalid username format": {
     "title": "Invalid username",
     "description": "Only letters, numbers, underscores, hyphens, and dots are allowed."
@@ -114,6 +110,10 @@
   "UserDisabledException": {
     "title": "Account disabled",
     "description": "Your account has been disabled. Contact an administrator."
+  },
+  "CannotUnlockOwnAccount": {
+    "title": "Not possible for your own account",
+    "description": "You cannot unlock your own account. The lock ends by itself, or another administrator can lift it."
   },
   "CannotDisableOwnAccount": {
     "title": "Cannot disable own account",
@@ -264,32 +264,56 @@
     "description": "Changes from this website are refused. Open Attraccess at its usual address. If you already are, ask an administrator to check the approved websites under Settings → Security."
   },
   "READER_OFFLINE": {
-    "title": "Reader not connected",
+    "title": "Attractap not connected",
     "description": "The selected Attractap is not connected to the server. Check that it is switched on and online, then try again."
   },
   "READER_BUSY": {
-    "title": "Reader busy",
-    "description": "The selected Attractap is already handling a card. Wait until it is finished, then try again."
+    "title": "Attractap busy",
+    "description": "The selected Attractap is busy with something else. Wait until it is finished, then try again."
+  },
+  "READER_NOT_LINKED_TO_RESOURCE": {
+    "title": "Attractap not linked",
+    "description": "The selected Attractap is not linked to this resource. Pick another one, or link it on its page first."
+  },
+  "READER_MASS_INTRODUCTION_NOT_SUPPORTED": {
+    "title": "Attractap cannot do this",
+    "description": "This Attractap model does not support mass introductions. Pick another Attractap."
+  },
+  "READER_SUPERVISION_NOT_SUPPORTED": {
+    "title": "Attractap cannot do this",
+    "description": "A supervisor cannot confirm at this Attractap model. Pick an Attractap with a display."
+  },
+  "READER_SESSION_IN_PROGRESS": {
+    "title": "Session in progress",
+    "description": "A session is running on a machine of the selected Attractap. Pick another Attractap, or wait until the session has ended."
+  },
+  "READER_DID_NOT_RESPOND": {
+    "title": "Attractap does not respond",
+    "description": "The selected Attractap did not respond. Check that it is switched on and online, then try again."
+  },
+  "SUPERVISION_REQUEST_ALREADY_WAITING": {
+    "title": "Request already waiting",
+    "description": "One of your requests is already waiting at an Attractap. Confirm or cancel it there, or wait until it expires."
   },
   "READER_FIRMWARE_UPDATE_REQUIRED": {
     "title": "Firmware update required",
     "description": "The selected Attractap needs firmware 2.0.0 or later for card functions. It is offered the update automatically; try again once it has installed it."
   },
   "READER_NOT_PAIRED": {
-    "title": "Reader not paired",
-    "description": "This Attractap is not paired yet. Pair it first on the Attractap Readers page under \"Not paired\"."
+    "title": "Attractap not paired",
+    "description": "This Attractap is not paired yet. Pair it first on the \"Attractap (RFID terminal)\" page under \"Not paired\"."
   },
   "READER_NOT_ALLOWED_TO_WRITE_CARDS": {
-    "title": "Reader not allowed",
-    "description": "This Attractap is not allowed to enroll or reset RFID cards. Choose another reader, or ask an administrator to allow it under Settings → RFID card enrollment."
+    "title": "Attractap not allowed",
+    "description": "This Attractap is not allowed to enroll or reset RFID cards. Choose another Attractap, or ask an administrator to allow it under Settings → RFID card enrollment."
   },
   "READER_NOT_FOUND": {
-    "title": "Reader not found",
-    "description": "The selected Attractap no longer exists. Reload the page and pick another reader."
+    "title": "Attractap not found",
+    "description": "The selected Attractap no longer exists. Reload the page and pick another Attractap."
   },
   "READER_CARD_ENROLLMENT_NOT_SUPPORTED": {
-    "title": "Reader cannot enroll cards",
-    "description": "The selected Attractap model cannot enroll or reset cards. Pick a reader with a display."
+    "title": "Attractap cannot enroll cards",
+    "description": "This Attractap model cannot enroll or reset cards. Pick an Attractap with a display."
   },
   "USER_NOT_FOUND": {
     "title": "User not found",
@@ -369,7 +393,7 @@
   },
   "CARD_NOT_UID_ONLY": {
     "title": "Secure card",
-    "description": "Only UID-only cards are deleted without a reader. Reset this card through a reader."
+    "description": "Only UID-only cards are deleted without an Attractap. Reset this card through an Attractap."
   },
   "UID_ONLY_CARDS_DISABLED": {
     "title": "UID-only cards are disabled",
@@ -405,7 +429,7 @@
   },
   "UserPermissionsExceedYourOwn": {
     "title": "Not allowed for this account",
-    "description": "This user has permissions you do not have, so you cannot change their password or email address or delete them. Ask someone who has at least the same permissions."
+    "description": "This user has permissions you do not have, so you cannot change their password or email address, unlock them or delete them. Ask someone who has at least the same permissions."
   },
   "ChangeOwnPasswordUseSelfEndpoint": {
     "title": "This is your own account",

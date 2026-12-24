@@ -134,7 +134,7 @@ export function UserPermissionForm({ user, providersById, roleIdToAssign }: User
   if (isLoadingRoles || isLoadingUserRoles) {
     return (
       <div className="flex justify-center p-4" data-cy="user-permission-form-loading">
-        Loading permissions...
+        {t('loading')}
       </div>
     );
   }

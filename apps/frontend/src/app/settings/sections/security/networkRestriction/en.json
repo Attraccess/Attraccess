@@ -1,6 +1,6 @@
 {
   "heading": "Network restriction",
-  "description": "Allow selected resource actions only from the local network. Readers and automations are never affected.",
+  "description": "Allow selected resource actions only from the local network. Attractaps and automations are never affected.",
   "loading": "Loading network restriction…",
   "loadFailed": "The network restriction settings could not be loaded. Reload the page to try again.",
   "detected": {

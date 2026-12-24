@@ -22,13 +22,13 @@ it('previews selected files, releases the object URL and removes existing images
   const change = vi.fn();
   const file = new File(['image'], 'photo.png', { type: 'image/png' });
   const view = render(<ImageUpload id="photo" label="Photo" onChange={change} currentImageUrl="/old.png" />);
-  expect(screen.getByAltText('Preview')).toHaveAttribute('src', '/old.png');
+  expect(screen.getByAltText('previewAlt')).toHaveAttribute('src', '/old.png');
   fireEvent.change(screen.getByLabelText('Photo'), { target: { files: [file] } });
   await waitFor(() => expect(change).toHaveBeenCalledWith(file));
-  expect(screen.getByAltText('Preview')).toHaveAttribute('src', 'blob:preview');
+  expect(screen.getByAltText('previewAlt')).toHaveAttribute('src', 'blob:preview');
   fireEvent.click(screen.getByRole('button', { name: 'removeImage' }));
   expect(change).toHaveBeenLastCalledWith(null);
-  expect(screen.queryByAltText('Preview')).toBeNull();
+  expect(screen.queryByAltText('previewAlt')).toBeNull();
   expect(URL.revokeObjectURL).toHaveBeenCalledWith('blob:preview');
   view.unmount();
 });
@@ -97,7 +97,7 @@ it.each(['select', 'drop'])('keeps the choice when the file of a later %s cannot
   mocks.process.mockRejectedValueOnce(new Error('Decode failed'));
   submit();
   await waitFor(() => expect(mocks.error).toHaveBeenCalledWith(expect.objectContaining({ title: 'unreadable' })));
-  expect(screen.getByAltText('Preview')).toHaveAttribute('src', '/old.png');
+  expect(screen.getByAltText('previewAlt')).toHaveAttribute('src', '/old.png');
   expect(change).not.toHaveBeenCalled();
 
   mocks.process.mockResolvedValueOnce(original);
@@ -106,7 +106,7 @@ it.each(['select', 'drop'])('keeps the choice when the file of a later %s cannot
   mocks.process.mockResolvedValueOnce(new File(['bad'], 'bad.txt', { type: 'text/plain' }));
   submit();
   await waitFor(() => expect(mocks.error).toHaveBeenCalledWith(expect.objectContaining({ title: 'invalidFileType' })));
-  expect(screen.getByAltText('Preview')).toHaveAttribute('src', 'blob:preview');
+  expect(screen.getByAltText('previewAlt')).toHaveAttribute('src', 'blob:preview');
   expect(change).toHaveBeenCalledTimes(1);
 });
 it('removes the image inside a form without submitting the form', async () => {
@@ -120,7 +120,7 @@ it('removes the image inside a form without submitting the form', async () => {
   await userEvent.click(screen.getByRole('button', { name: 'removeImage' }));
   expect(submit).not.toHaveBeenCalled();
   expect(change).toHaveBeenLastCalledWith(null);
-  expect(screen.queryByAltText('Preview')).toBeNull();
+  expect(screen.queryByAltText('previewAlt')).toBeNull();
 });
 it.each(['select', 'drop'])('rejects a non-image on %s before auto-scaling it', async (mode) => {
   const change = vi.fn();

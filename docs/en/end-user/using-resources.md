@@ -24,7 +24,7 @@ If there is a card reader at the machine, you can also use your card: see [Using
 | ![Resource list on a phone with search field and status per machine](../../_media/app/en/end-user-resources.webp) | ![Filter with the switches for machines in use by you and machines you are introduced to](../../_media/app/en/end-user-resources-filter.webp) |
 
 > [!TIP]
-> **Is a machine missing, or is the list empty?** At first the list shows only machines you are already introduced to. Select the filter button next to the search field and switch off **I am already introduced / authorized**.
+> **Is a machine missing, or is the list empty?** At first the list shows only machines you are already introduced to. If it is empty, select **Show all machines**. Otherwise select the filter button next to the search field and switch off **I am already introduced / authorized**.
 
 **Is there a QR code on the machine?** Scan it with your phone's camera, or with the QR button next to the search field. It takes you straight to the machine. Some codes start or stop it right away.
 

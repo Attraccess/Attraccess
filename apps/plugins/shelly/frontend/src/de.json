@@ -38,7 +38,7 @@
     "wayAddress": "Adresse eingeben",
     "wayAddressHint": "Fügen Sie ein Shelly hinzu, dessen IP-Adresse Sie kennen.",
     "wayBluetooth": "Neues Shelly über Bluetooth einrichten",
-    "wayBluetoothHint": "Richte ein auf Werkseinstellungen zurückgesetztes Shelly von diesem Browser aus ein: WLAN, Admin-Passwort und Registrierung.",
+    "wayBluetoothHint": "Richten Sie ein auf Werkseinstellungen zurückgesetztes Shelly von diesem Browser aus ein: WLAN, Admin-Passwort und Registrierung.",
     "pendingTitle": "Gerät hinzugefügt, antwortet noch nicht",
     "pending": "Das Gerät ist registriert, hat aber bisher nicht geantwortet und lässt sich deshalb noch nicht öffnen. Es erscheint in der Geräteliste, sobald es antwortet."
   },

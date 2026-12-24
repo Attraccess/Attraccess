@@ -1,4 +1,5 @@
 import { Heading, Spinner } from '@heroui/react';
+import { t } from '../translate';
 
 interface Props {
   statusText: string;
@@ -8,12 +9,12 @@ export function RegisterStep({ statusText }: Props) {
   return (
     <>
       <div>
-        <Heading>Registering…</Heading>
-        <p className="text-sm leading-5 text-muted">Opening a connection and registering this device. Please wait.</p>
+        <Heading>{t('register.title')}</Heading>
+        <p className="text-sm leading-5 text-muted">{t('register.description')}</p>
       </div>
       <div className="flex items-center gap-2 text-fg-muted text-sm">
         <Spinner />
-        <span>{statusText || 'Connecting to server…'}</span>
+        <span>{statusText || t('register.connecting')}</span>
       </div>
     </>
   );

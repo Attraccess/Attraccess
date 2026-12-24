@@ -12,16 +12,16 @@ Search by name, or use **Filter** to show only people with a certain role, with 
 
 ![Page of a user with profile, security, roles and account access](../../_media/app/en/users-details.webp)
 
-| Section                     | What you do there                                                                                             | Permission                     |
-| --------------------------- | ------------------------------------------------------------------------------------------------------------- | ------------------------------ |
-| **Profile**                 | Change name, username and email address. A new address must be confirmed before the person can sign in again. | **Update Users**               |
-| **Security**                | Set a new password. The person is signed out everywhere.                                                      | **Update Users**               |
-| **Roles & Permissions**     | [Give or take away roles](user-management/permissions.md#give-a-user-a-role)                                  | **Manage User Roles**          |
-| **Effective Permissions**   | See what the person may do, all roles together                                                                | **Manage User Roles**          |
-| **Two-factor sign-in**      | [Help someone who lost their authenticator app](user-management/two-factor-auth.md#administrator-recovery)    | **Recover Two-Factor Sign-In** |
-| **Account access**          | [Disable or enable the account](#disabling-users)                                                             | **Update Users**               |
-| **Delete user**             | [Delete the account](#deleting-users)                                                                         | **Delete Users**               |
-| **Manage RFID Cards** (top) | See, add, disable and remove the person's [cards](attractap/rfid-cards.md)                                    | **Manage User RFID Cards**     |
+| Section                     | What you do there                                                                                                                                                         | Permission                     |
+| --------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------ |
+| **Profile**                 | Change name, username and email address. A new address must be confirmed before the person can sign in again.                                                             | **Update Users**               |
+| **Security**                | Set a new password. The person is signed out everywhere. [Unlock](settings/security.md#auth-rate-limiting-and-account-lockout) an account after too many wrong passwords. | **Update Users**               |
+| **Roles & Permissions**     | [Give or take away roles](user-management/permissions.md#give-a-user-a-role)                                                                                              | **Manage User Roles**          |
+| **Effective Permissions**   | See what the person may do, all roles together                                                                                                                            | **Manage User Roles**          |
+| **Two-factor sign-in**      | [Help someone who lost their authenticator app](user-management/two-factor-auth.md#administrator-recovery)                                                                | **Recover Two-Factor Sign-In** |
+| **Account access**          | [Disable or enable the account](#disabling-users)                                                                                                                         | **Update Users**               |
+| **Delete user**             | [Delete the account](#deleting-users)                                                                                                                                     | **Delete Users**               |
+| **Manage RFID Cards** (top) | See, add, disable and remove the person's [cards](attractap/rfid-cards.md)                                                                                                | **Manage User RFID Cards**     |
 
 Names of people who use single sign-on cannot be changed here: they come from the sign-in service. Your own email address and password are changed on your [account page](end-user/account.md).
 
@@ -54,7 +54,7 @@ This is not possible while the person has a running session.
 
 ## Users with More Permissions than You
 
-You can set the password, change the email address or delete someone only if you have every permission that person has. A **User Manager** can therefore help members, but not an administrator.
+You can set the password, change the email address, unlock or delete someone only if you have every permission that person has. A **User Manager** can therefore help members, but not an administrator.
 
 You cannot disable or delete your own account here, nor the last active administrator.
 

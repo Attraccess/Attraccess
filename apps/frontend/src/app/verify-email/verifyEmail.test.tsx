@@ -418,7 +418,7 @@ describe('VerifyEmail', () => {
     pending.verify = true;
     renderWithRoute('/verify-email?email=test%40example.com&token=abc123');
 
-    expect(await screen.findByText('Loading...')).toBeInTheDocument();
+    expect(await screen.findByText(language === 'en' ? 'Loading...' : 'Wird geladen…')).toBeInTheDocument();
     await waitFor(() =>
       expect(verifyMutateMock).toHaveBeenCalledWith({ body: { token: 'abc123', email: 'test@example.com' } }),
     );

@@ -4,10 +4,9 @@ import { Dropdown, DropdownItem, DropdownMenu, DropdownPopover, DropdownTrigger 
 import { buttonVariants } from '@heroui/styles';
 import { BookOpen, ChevronDown, Store, Upload } from 'lucide-react';
 import { useToastMessage } from '../../../../../components/toastProvider';
+import { publicDocsUrl } from '../../../../../utils/docsLinks';
 import { usePluginsTranslations } from '../usePluginsTranslations';
 import { useInstalledNpmPlugins } from './useInstalledNpmPlugins';
-
-const DOCS_URL = 'https://docs.attraccess.com/#/plugins/developing-plugins';
 
 interface Props {
   onOpenMarketplace: () => void;
@@ -15,7 +14,7 @@ interface Props {
 }
 
 export function PluginToolbar({ onOpenMarketplace, onOpenUpload }: Props) {
-  const { t } = usePluginsTranslations();
+  const { t, language } = usePluginsTranslations();
   const toast = useToastMessage();
   const { installed, mergeInstalled } = useInstalledNpmPlugins();
   const { mutateAsync: checkAllInstalledPackages, isPending: isCheckingForUpdates } =
@@ -38,7 +37,7 @@ export function PluginToolbar({ onOpenMarketplace, onOpenUpload }: Props) {
   return (
     <div className="flex flex-wrap justify-end gap-2">
       <a
-        href={DOCS_URL}
+        href={publicDocsUrl('plugins/developing-plugins', language)}
         target="_blank"
         rel="noreferrer"
         className={`${buttonVariants({ variant: 'secondary', size: 'sm' })} inline-flex items-center gap-2`}

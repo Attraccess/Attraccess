@@ -10,6 +10,9 @@
     "type": "Art",
     "subject": "Betreff"
   },
+  "table": {
+    "ariaLabel": "E-Mail-Vorlagen"
+  },
   "editButton": "Bearbeiten",
   "noTemplates": "Keine E-Mail-Vorlagen gefunden.",
   "loading": "E-Mail-Vorlagen werden geladen...",

@@ -14,6 +14,17 @@ export type RateLimitScope =
 export interface CounterEntry extends WindowCounterEntry {
   lockoutUntil: number;
   lockoutCount: number;
+  /** Set on the per-IP entries: what was attempted, and with which login name as typed (see `isUnlockable`). */
+  attempt?: { scope: RateLimitScope; loginName: string | null };
+}
+
+/** The scopes in which wrong passwords for one login name also block that name at the address they came from. */
+const LOGIN_NAME_SCOPES: ReadonlySet<RateLimitScope> = new Set(['login', 'sso_link_account']);
+
+/** Whether a per-IP entry blocks one of `loginNames` (lower case), so that an administrator's unlock lifts it. */
+export function isUnlockable(entry: CounterEntry, loginNames: ReadonlySet<string>): boolean {
+  const { scope, loginName } = entry.attempt ?? {};
+  return !!scope && !!loginName && LOGIN_NAME_SCOPES.has(scope) && loginNames.has(loginName.toLowerCase());
 }
 
 export const MAX_COUNTER_ENTRIES = 10_000;

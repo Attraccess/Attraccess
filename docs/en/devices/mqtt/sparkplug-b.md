@@ -40,7 +40,7 @@ Every change restarts the edge node session: an NDEATH, then new birth messages.
 
 ### One identity per feed
 
-Every feed on a broker needs its own group and edge node ID, and its own MQTT client ID (the server's client ID plus the edge node ID). Attraccess refuses to save two feeds on the same host and port that would clash: change the edge node ID of one of them. It cannot check other Attraccess installations or a second address of the same broker. If the status keeps saying that the connection was closed, look for such a twin.
+Every feed on a broker needs its own group and edge node ID, and its own MQTT client ID (the client ID entered for the server, or `attraccess` without one, plus the edge node ID). Attraccess refuses to save two feeds on the same host and port that would clash: change the edge node ID of one of them. It cannot check other Attraccess installations or a second address of the same broker. If the status keeps saying that the connection was closed, look for such a twin.
 
 ### Subscribing with VC Hub or Ignition
 
@@ -66,7 +66,7 @@ Every feed on a broker needs its own group and edge node ID, and its own MQTT cl
 | `spBv1.0/<group>/NCMD/<node>`            | Rebirth command (subscribed)                                                                             |
 | `spBv1.0/STATE/<hostId>`                 | Primary host state (subscribed). The 2.2 topic `STATE/<hostId>` with `ONLINE`/`OFFLINE` is accepted too. |
 
-- Behaviour follows Sparkplug B 3.0. Each feed has its own MQTT connection (client ID `<server client ID or attraccess>-spb-<edge node ID>`, clean session). `bdSeq` counts up with every connection and wraps after 255.
+- Behaviour follows Sparkplug B 3.0. Each feed has its own MQTT connection (client ID `<entered client ID or attraccess>-spb-<edge node ID>`, clean session). `bdSeq` counts up with every connection and wraps after 255.
 - Births and data use QoS 0, not retained. Every payload and metric has a UTC timestamp in milliseconds. `seq` counts from 0 to 255 and wraps.
 - Apart from the values after births (next point), data is sent only when something changes. Changes within about 200 ms are combined.
 - With **Send current values after births** on (the default), every birth is followed by the current values as data, from the same read: the order is NBIRTH (`seq` 0), every DBIRTH, one NDATA with every node metric except `bdSeq`, then one DDATA per device in the order of the DBIRTHs, each with all metrics of its DBIRTH. `seq` simply continues. On a new connection, the values follow the births after 10 seconds, because VC Hub drops data that comes too soon after the births of a node that was offline; after a rebirth they follow at once. A device born later (a new resource or reader, or a device whose metrics changed) gets its DDATA right after its DBIRTH. A change made during a birth or that wait follows as normal data after the values.

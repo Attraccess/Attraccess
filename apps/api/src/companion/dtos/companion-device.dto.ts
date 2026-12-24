@@ -24,6 +24,12 @@ export class CompanionDeviceDto {
   @ApiProperty({ description: 'Whether this device is currently locked (persisted so a restart re-locks)' })
   locked!: boolean;
 
+  @ApiProperty({
+    description: 'Seconds without input after which the lock screen of the PC signs a person out',
+    type: 'integer',
+  })
+  autoLogoffSeconds!: number;
+
   @ApiProperty({ description: 'Last time this device connected' })
   lastConnection!: Date;
 
@@ -47,6 +53,7 @@ export function toCompanionDeviceDto(device: CompanionDeviceRecord): CompanionDe
     name: device.name,
     resources: device.resources,
     locked: device.locked,
+    autoLogoffSeconds: device.autoLogoffSeconds,
     lastConnection: device.lastConnection,
     firstConnection: device.firstConnection,
     appVersion: device.appVersion,

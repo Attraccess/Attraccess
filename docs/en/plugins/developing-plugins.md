@@ -1287,7 +1287,7 @@ flowchart LR
 ```
 
 A plugin only describes **data** (a "Reader UI schema v1" node tree). No plugin code runs on the reader; the
-host validates, sanitizes and renders it. Admins configure this under **Reader display**, see
+host validates, sanitizes and renders it. Admins configure this under **Attractap display**, see
 [Reader display](attractap/reader-ui.md).
 
 | What                | Declared as                                                               | Permission     |

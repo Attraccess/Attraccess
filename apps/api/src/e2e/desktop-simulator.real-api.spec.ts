@@ -408,7 +408,7 @@ describe('desktop simulator against an isolated real API', () => {
       await desktop().snapshot(`failed-enrollment-${index}`);
       await desktop().remove(index);
       await desktop().command('faults', { card: index });
-      await desktop().text('Karte an den Leser halten');
+      await desktop().text('Karte an den Attractap halten');
       await desktop().present(index);
       await desktop().text('Karte registriert!');
       await waitFor(

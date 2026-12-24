@@ -168,7 +168,7 @@ it('shows the auto-logoff countdown and explicit sign-out only for authenticated
     </MemoryRouter>,
   );
   expect(state.countdown).toHaveBeenCalledWith(30);
-  expect(screen.getByRole('progressbar', { name: 'Auto sign-out countdown' })).toHaveAttribute('aria-valuenow', '50');
+  expect(screen.getByRole('progressbar', { name: 'autoLogoff' })).toHaveAttribute('aria-valuenow', '50');
   fireEvent.click(screen.getByRole('button', { name: 'signOut' }));
   expect(state.logout).toHaveBeenCalledOnce();
   view.unmount();

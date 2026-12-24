@@ -111,7 +111,7 @@ it('passes flash settings and terminal callbacks, reporting completion at 100 pe
   );
   expect(state.success).toHaveBeenCalledWith({
     title: 'Installation successful',
-    description: 'You can now set up and use the reader.',
+    description: 'You can now set up and use the Attractap.',
   });
   fireEvent.click(screen.getByRole('button', { name: 'Terminal Output' }));
   expect(await screen.findByText('Writing image Verified')).toBeTruthy();
@@ -130,7 +130,7 @@ it('allows retry after connection or flashing failure without reporting completi
   state.flash.mockResolvedValueOnce({ success: false, error: { type: 'FLASH_FAILED' } });
   fireEvent.click(screen.getByRole('button', { name: 'Retry Installation' }));
   expect(await screen.findByText('Installation failed')).toBeTruthy();
-  expect(screen.getByText('Unknown error occurred')).toBeTruthy();
+  expect(screen.getByText('An unknown error occurred.')).toBeTruthy();
   expect(completed).not.toHaveBeenCalled();
   expect(state.success).not.toHaveBeenCalled();
 });

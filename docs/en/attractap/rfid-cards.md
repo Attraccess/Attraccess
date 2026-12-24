@@ -10,7 +10,7 @@ Your RFID card is your key for the readers. This page shows how to register a ca
 
 You need the card and a reader with a screen that is switched on.
 
-1. Open **RFID-Cards** in the sidebar.
+1. Open **RFID Cards** in the sidebar.
 2. Click **Enroll RFID Card**.
 3. Choose the reader you are standing at, and click **Enroll**.
 4. Hold the card against the reader and keep it still until the reader says it is done.
@@ -22,7 +22,7 @@ You need the card and a reader with a screen that is switched on.
 
 ## A card is lost
 
-1. Open **RFID-Cards**.
+1. Open **RFID Cards**.
 2. Open the **⋮** menu of the card and choose **Deactivate**.
 
 From then on the readers refuse the card. If you find it again, choose **Activate**.
@@ -96,9 +96,9 @@ At first, every reader with a screen may write cards. You can limit this under *
 
 ![The setting for the readers that may write cards](../../_media/app/en/attractap-card-enrollment.webp)
 
-- **All readers**
-- **Selected readers:** only the ones you choose
-- **Only secured readers:** only readers that are currently [secured](attractap/reader-security.md#secure-a-reader)
+- **All Attractaps**
+- **Selected Attractaps:** only the ones you choose
+- **Only secured Attractaps:** only readers that are currently [secured](attractap/reader-security.md#secure-a-reader)
 
 People can still sign in with their cards at every reader.
 

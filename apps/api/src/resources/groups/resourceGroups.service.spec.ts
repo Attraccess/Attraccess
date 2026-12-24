@@ -86,6 +86,33 @@ describe('ResourceGroupsService audit events', () => {
     );
   });
 
+  it('switches a retraining trigger off with null and keeps it when the field is left out', async () => {
+    const group = record({ retrainingMaxAgeDays: 365, retrainingMaxInactivityDays: 90, retrainingBlocksAccess: true });
+    store.findById.mockResolvedValue(group);
+    store.update.mockResolvedValue(group);
+
+    await service.updateOneById(5, { retrainingMaxAgeDays: null });
+    expect(store.update).toHaveBeenLastCalledWith(
+      5,
+      expect.objectContaining({
+        retrainingMaxAgeDays: null,
+        retrainingMaxInactivityDays: 90,
+        retrainingBlocksAccess: true,
+      }),
+    );
+
+    await service.updateOneById(5, { name: 'Renamed' });
+    expect(store.update).toHaveBeenLastCalledWith(
+      5,
+      expect.objectContaining({
+        name: 'Renamed',
+        retrainingMaxAgeDays: 365,
+        retrainingMaxInactivityDays: 90,
+        retrainingBlocksAccess: true,
+      }),
+    );
+  });
+
   it('audits membership changes and deletion without group descriptions', async () => {
     const group = { ...record(), resources: [] as Array<{ id: number }> };
     jest.spyOn(service, 'getOne').mockResolvedValue(group);

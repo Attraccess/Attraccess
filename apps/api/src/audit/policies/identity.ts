@@ -35,6 +35,7 @@ export const identityPolicies = {
   user_deleted: [],
   user_disabled: [],
   user_enabled: [],
+  user_unlocked: [],
   user_role_assigned: ['role'],
   user_role_removed: ['role'],
   role_created: ['role'],

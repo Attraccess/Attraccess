@@ -223,7 +223,7 @@ function prepareHostEnvironment(workDir: string, databaseUrl: string, channel: '
     LICENSE_SERVER_ENABLED: 'false',
     TELEMETRY_ENABLED: 'false',
   });
-  // Any non-empty value of DISABLE_PLUGINS, even "false", disables plugins.
+  // The caller's shell must not decide how the host under test runs.
   for (const name of ['DISABLE_PLUGINS', 'VALKEY_URL', 'PORT', 'MAIN_SECRET_DIR', ...REMOVED_VARIABLES])
     delete process.env[name];
   return pluginDir;

@@ -28,7 +28,8 @@ bash apps/companion/tools/verify-macos-zips.sh apps/companion/dist   # the check
 
 - `src/main.ts` — Electron main process (Node.js)
 - `src/preload.ts` — Preload script (context bridge)
-- `src/index.html` — Renderer entry point
+- `renderer/` — Setup, PIN and settings window (React)
+- `src/translations/` — Texts in English and German; the app follows the language of the PC
 
 ## Platform lock mechanisms
 

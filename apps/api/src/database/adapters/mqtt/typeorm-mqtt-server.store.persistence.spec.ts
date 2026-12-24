@@ -23,6 +23,10 @@ describe('TypeOrmMqttServerStore on real PostgreSQL', () => {
       useTls: false,
       defaultPublishQos: 0,
       defaultPublishRetain: false,
+      clientIdMode: 'automatic',
+      clientId: null,
+      clientIdNamePosition: 'after',
+      clientIdsByServer: [],
     });
     expect(created.createdAt).toBeInstanceOf(Date);
     expect(created).not.toBeInstanceOf(MqttServer);
@@ -35,6 +39,13 @@ describe('TypeOrmMqttServerStore on real PostgreSQL', () => {
     expect(updated).toMatchObject({ name: 'Renamed', username: 'user', port: 1883 });
     expect((await store.updateServer(id, { username: null }))?.username).toBeNull();
     expect(await store.updateServer(999, { name: 'x' })).toBeNull();
+  });
+
+  it('stores the client ID of each server and clears the entered one', async () => {
+    const clientIdsByServer = [{ serverName: 'api-1', clientId: 'one' }];
+    const { id } = await store.createServer({ name: 'A', host: 'a', port: 1, clientId: 'x', clientIdMode: 'shared' });
+    await store.updateServer(id, { clientIdMode: 'per_server', clientId: null, clientIdsByServer });
+    expect(await store.findServer(id)).toMatchObject({ clientIdMode: 'per_server', clientId: null, clientIdsByServer });
   });
 
   it('looks distinct existing ids up in one call and handles an empty list', async () => {

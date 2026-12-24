@@ -44,6 +44,8 @@ import { MqttServerDropManagementPort1797900000000 } from './1797900000000-mqtt-
 import { DeviceWithoutTypeAndModel1797900000001 } from './1797900000001-device-without-type-and-model';
 import { FlowEditLease1798000000000 } from './1798000000000-flow-edit-lease';
 import { RetrainingEmailConditionals1798100000000 } from './1798100000000-retraining-email-conditionals';
+import { CompanionAutoLogoff1798100000000 } from './1798100000000-companion-auto-logoff';
+import { MqttClientIdModes1798200000000 } from './1798200000000-mqtt-client-id-modes';
 import { ListSortCollation1798300000000 } from './1798300000000-list-sort-collation';
 import { InstallationState1798400000000 } from './1798400000000-installation-state';
 import { OrphanedSsoRoleAssignments1798500000000 } from './1798500000000-orphaned-sso-role-assignments';
@@ -98,6 +100,8 @@ export const postgresMigrations = [
   DeviceWithoutTypeAndModel1797900000001,
   FlowEditLease1798000000000,
   RetrainingEmailConditionals1798100000000,
+  CompanionAutoLogoff1798100000000,
+  MqttClientIdModes1798200000000,
   ListSortCollation1798300000000,
   InstallationState1798400000000,
   OrphanedSsoRoleAssignments1798500000000,

@@ -1,6 +1,7 @@
 import React from 'react';
 import { SsoProviderType, useGetSsoLogoutUrls } from '@attraccess/react-query-client';
 import { getBaseUrl } from '../../../api';
+import { installedDocsPath } from '../../../utils/docsLinks';
 import { escapeRegex } from './formDefaults';
 
 export interface SSOProviderSetupUrls {
@@ -27,7 +28,7 @@ const buildCallbackUrl = (ssoBaseUrl: string | undefined, type: SsoProviderType,
       return '';
     }
     const callbackUrl = new URL(ssoBaseUrl);
-    callbackUrl.pathname = `/api/auth/sso/${type}/${providerId}/callback${type === SsoProviderType.SAML ? '*' : ''}`;
+    callbackUrl.pathname = `/api/auth/sso/${type}/${providerId}/callback`;
     callbackUrl.search = '';
     callbackUrl.hash = '';
     return callbackUrl.toString();
@@ -36,7 +37,7 @@ const buildCallbackUrl = (ssoBaseUrl: string | undefined, type: SsoProviderType,
   }
 };
 
-export const useSSOProviderSetupUrls = (providerId?: number): SSOProviderSetupUrls => {
+export const useSSOProviderSetupUrls = (providerId: number | undefined, language: string): SSOProviderSetupUrls => {
   const { data: logoutUrls } = useGetSsoLogoutUrls({ path: { providerId: providerId ?? 0 } }, undefined, {
     enabled: !!providerId,
     retry: false,
@@ -57,15 +58,15 @@ export const useSSOProviderSetupUrls = (providerId?: number): SSOProviderSetupUr
     if (!ssoBaseUrl) {
       return undefined;
     }
-    return new URL('/docs/user/sso-providers', ssoBaseUrl).toString();
-  }, [ssoBaseUrl]);
+    return new URL(installedDocsPath('user-management/sso-overview', language), ssoBaseUrl).toString();
+  }, [language, ssoBaseUrl]);
 
   const docsAuthentikPermissionsUrl = React.useMemo(() => {
     if (!ssoBaseUrl) {
       return undefined;
     }
-    return new URL('/docs/user/sso-authentik-permissions', ssoBaseUrl).toString();
-  }, [ssoBaseUrl]);
+    return new URL(installedDocsPath('user-management/sso-oidc', language), ssoBaseUrl).toString();
+  }, [language, ssoBaseUrl]);
 
   const samlCallbackUrl = React.useMemo(
     () => buildCallbackUrl(ssoBaseUrl, SsoProviderType.SAML, providerId),

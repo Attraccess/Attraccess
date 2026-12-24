@@ -3,7 +3,9 @@ import { AuthenticatedUser } from '@attraccess/plugins-backend-sdk';
 import { BadRequestException, Inject, Injectable } from '@nestjs/common';
 import { identityAuditEvent } from '../../audit/policies/identity';
 import { AUDIT_RECORDER, AuditOrigin, AuditRecorder } from '../../audit/recorder/audit-event';
+import { UserNotFoundException } from '../../exceptions/user.notFound.exception';
 import { SessionService } from '../auth/session.service';
+import { BruteForceProtectionService } from '../rate-limiting/brute-force.service';
 import { RbacService } from '../rbac/rbac.service';
 import { SetUserPasswordDto } from './dtos/setUserPassword.dto';
 import { UserPasswordService } from './user-password.service';
@@ -18,6 +20,7 @@ export class UserAdministrationService {
     @Inject(AUDIT_RECORDER) private readonly audit: AuditRecorder,
     private readonly sessionService: SessionService,
     private readonly rbacService: RbacService,
+    private readonly bruteForce: BruteForceProtectionService,
   ) {}
 
   async deleteUser(id: number, actor: AuthenticatedUser, origin: AuditOrigin): Promise<void> {
@@ -88,8 +91,30 @@ export class UserAdministrationService {
     return user;
   }
 
+  /** When the lock after too many wrong passwords ends, or null when the account is not locked. */
+  async getLockedUntil(id: number): Promise<Date | null> {
+    return this.bruteForce.lockedUntil(await this.getUser(id));
+  }
+
+  /**
+   * Lets a user who was locked out by wrong passwords try again at once. Never your own account: the lock is what stops
+   * somebody at an open session from guessing its password.
+   */
+  async unlock(id: number, actor: AuthenticatedUser, origin: AuditOrigin): Promise<void> {
+    if (actor.id === id) throw new BadRequestException('CannotUnlockOwnAccount');
+    await this.rbacService.assertMayControlAccount(actor, id);
+    await this.bruteForce.unlockAccount(await this.getUser(id));
+    await this.record('user_unlocked', id, origin);
+  }
+
+  private async getUser(id: number): Promise<UserAccount> {
+    const user = await this.usersService.findOne({ id });
+    if (!user) throw new UserNotFoundException(id);
+    return user;
+  }
+
   private async record(
-    action: 'user_deleted' | 'user_updated' | 'user_disabled' | 'user_enabled',
+    action: 'user_deleted' | 'user_updated' | 'user_disabled' | 'user_enabled' | 'user_unlocked',
     userId: number,
     origin: AuditOrigin,
     field?: 'username' | 'name' | 'email' | 'password' | 'billingFactor',

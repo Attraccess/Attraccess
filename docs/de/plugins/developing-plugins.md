@@ -1293,7 +1293,7 @@ flowchart LR
 ```
 
 Ein Plugin beschreibt nur **Daten** (einen Knotenbaum nach „Reader UI Schema v1“). Auf dem Reader läuft
-kein Plugin-Code; der Host prüft, bereinigt und rendert alles. Admins stellen das unter **Reader-Anzeige** ein,
+kein Plugin-Code; der Host prüft, bereinigt und rendert alles. Admins stellen das unter **Attractap-Anzeige** ein,
 siehe [Reader-Anzeige](attractap/reader-ui.md).
 
 | Was                            | Deklaration                                                               | Berechtigung   |
@@ -1592,7 +1592,7 @@ Ein Vertrag gilt für Reader, Web-UI, API-Clients und die Supervision-Freigabe. 
   Person nicht stellvertretend bestätigen kann.
 - Ein Reader mit Bildschirm, der die Bestätigung nicht anzeigen kann, blockiert den Start
   (`CONFIRMATION_UNAVAILABLE`). Reader, die den Schritt gar nicht anzeigen können (Attractap Lite, ältere Firmware
-  ohne Reader-UI, Reader nach wiederholten Abstürzen), folgen der Einstellung **Reader ohne Bildschirm** der
+  ohne Reader-UI, Reader nach wiederholten Abstürzen), folgen der Einstellung **Attractaps ohne Bildschirm** der
   Ressource: `block` (Standard), `card-confirm` (Lite: zweites Auflegen durch dieselbe Person) oder
   `allow-with-warning` (startet ohne Bestätigung). `PluginConfirmation.noScreenPolicy` setzt Ihren Standard;
   Admins können ihn pro Ressource überschreiben.

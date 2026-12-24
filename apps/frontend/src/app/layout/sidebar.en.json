@@ -41,7 +41,7 @@
         "messages": "Messages",
         "billing": "Billing",
         "csvExport": "CSV Export",
-        "attractap": "RFID-Cards",
+        "attractap": "RFID Cards",
         "users": "Users",
         "settings": "Settings"
       }
@@ -52,13 +52,13 @@
         "allDevices": "All devices",
         "globalFlows": "Flows",
         "forms": "Forms",
-        "attractapReaders": "Attractap Readers",
+        "attractapReaders": "Attractap (RFID terminal)",
         "mqttServers": "MQTT Servers",
         "companion": "Companion App",
         "balena": "Balena"
       },
       "shortItems": {
-        "attractapReaders": "Readers",
+        "attractapReaders": "Attractaps",
         "mqttServers": "MQTT",
         "companion": "Companion"
       }
