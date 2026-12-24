@@ -6,6 +6,7 @@ import { FirstTimeSetupPage } from './index';
 const state = vi.hoisted(() => ({
   loading: false,
   languageConfigured: false,
+  languageLoading: false,
   refresh: () => undefined as void,
   status: undefined as
     | undefined
@@ -27,7 +28,10 @@ vi.mock('@attraccess/plugins-frontend-ui', async (importOriginal) => ({
   ...(await (() => ({ useTranslations: () => ({ t: (key: string) => key }) }))()),
 }));
 vi.mock('@attraccess/react-query-client', () => ({
-  useGetSystemLanguage: () => ({ data: { configured: state.languageConfigured } }),
+  useGetSystemLanguage: () => ({
+    data: state.languageLoading ? undefined : { configured: state.languageConfigured },
+    isLoading: state.languageLoading,
+  }),
   useGetFirstTimeSetupStatus: (_client: unknown, _key: unknown, options: unknown) => {
     state.statusOptions = options;
     const [, refresh] = useReducer((n: number) => n + 1, 0);
@@ -46,10 +50,14 @@ vi.mock('../settings/forms/SmtpSettingsForm', () => ({
 vi.mock('./steps/LicenseStep', () => ({
   LicenseStep: ({
     isLicensed,
+    isActive,
+    url,
     onSuccess,
     onSkip,
   }: {
     isLicensed: boolean;
+    isActive: boolean;
+    url?: string | null;
     onSuccess: () => void;
     onSkip: () => void;
   }) => (
@@ -67,6 +75,7 @@ vi.mock('./steps/LicenseStep', () => ({
         {isLicensed ? 'Next' : 'Save license'}
       </button>
       <button onClick={onSkip}>Skip license</button>
+      <output data-testid="license-props">{`${isActive ? 'open' : 'closed'} ${url}`}</output>
     </>
   ),
 }));
@@ -96,9 +105,23 @@ function show() {
 beforeEach(() => {
   state.loading = false;
   state.languageConfigured = false;
+  state.languageLoading = false;
   state.status = { available: true };
 });
 afterEach(cleanup);
+it('waits for the language before it opens the first missing step', async () => {
+  state.languageConfigured = true;
+  state.languageLoading = true;
+  state.status = { available: true, url: 'https://space.example', stepsCompleted: { app: true, smtp: true } };
+  show();
+  expect(screen.getByText('loading')).toBeTruthy();
+  state.languageLoading = false;
+  act(() => state.refresh());
+  // The license step gets the address for the email, and knows whether it is the open one.
+  expect((await screen.findByTestId('license-props')).textContent).toBe('open https://space.example');
+  fireEvent.click(screen.getByRole('button', { name: 'steps.app' }));
+  expect(screen.getByTestId('license-props').textContent).toBe('closed https://space.example');
+});
 it('waits for setup status and redirects when setup is unavailable', () => {
   state.loading = true;
   const view = show();

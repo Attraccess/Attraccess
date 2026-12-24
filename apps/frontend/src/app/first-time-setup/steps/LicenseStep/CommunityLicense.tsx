@@ -1,10 +1,11 @@
+import { useId } from 'react';
 import { Button, I18nTransComponent, useTranslations } from '@attraccess/plugins-frontend-ui';
 import { COMMUNITY_LICENSE_KEY, LICENSE_URL } from '../../../../components/CommunityLicenseButton';
 import { useSaveSetupLicense } from './useSaveSetupLicense';
 import en from './en.json';
 import de from './de.json';
 
-/** What decides whether someone may use the community license, in the words of LICENSE.md: keep both in step. */
+/** The short version of LICENSE.md, sections 2, 3 and 5: change it together with the license. */
 const SUMMARY = ['free', 'commercial', 'trial', 'sharing', 'plugins'] as const;
 
 interface CommunityLicenseProps {
@@ -16,22 +17,26 @@ interface CommunityLicenseProps {
 export function CommunityLicense({ onSuccess, onBack }: Readonly<CommunityLicenseProps>) {
   const { t } = useTranslations({ en, de });
   const { save, isSaving } = useSaveSetupLicense(onSuccess);
+  const summaryTitleId = useId();
 
   return (
     <>
       <h3 className="font-semibold">{t('community.title')}</h3>
-      <ul aria-label={t('community.summary.title')} className="list-disc space-y-1 pl-5 text-sm">
-        {SUMMARY.map((point) => (
-          <li key={point}>{t(`community.summary.${point}`)}</li>
-        ))}
-      </ul>
+      <div className="flex flex-col gap-1">
+        <p id={summaryTitleId}>{t('community.summary.title')}</p>
+        <ul aria-labelledby={summaryTitleId} className="list-disc space-y-1 pl-5 text-sm">
+          {SUMMARY.map((point) => (
+            <li key={point}>{t(`community.summary.${point}`)}</li>
+          ))}
+        </ul>
+      </div>
       <p>
         <I18nTransComponent
           t={t}
           i18nKey="community.question"
           components={{
             link: (
-              <a href={LICENSE_URL} target="_blank" rel="noopener noreferrer" className="text-primary underline">
+              <a href={LICENSE_URL} target="_blank" rel="noopener noreferrer" className="text-link underline">
                 LICENSE.md
               </a>
             ),

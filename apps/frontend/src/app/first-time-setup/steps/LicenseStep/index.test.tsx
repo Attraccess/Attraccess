@@ -10,6 +10,7 @@ import { MemoryRouter } from 'react-router-dom';
 import type { ReactNode } from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { COMMUNITY_LICENSE_KEY, LICENSE_URL } from '../../../../components/CommunityLicenseButton';
+import en from './en.json';
 import { LicenseStep } from './index';
 
 type Callbacks = { onSuccess: (data?: unknown) => unknown; onError: (error: Error) => void };
@@ -22,6 +23,7 @@ interface Connection {
 const state = vi.hoisted(() => ({
   toast: { success: vi.fn(), error: vi.fn(), info: vi.fn(), warning: vi.fn(), apiError: vi.fn() },
   save: vi.fn(),
+  saving: false,
   saveCallbacks: undefined as unknown,
   check: vi.fn(),
   checkCallbacks: undefined as unknown,
@@ -34,7 +36,7 @@ vi.mock('@attraccess/react-query-client', async (original) => ({
   ...(await original<typeof import('@attraccess/react-query-client')>()),
   useApplyFirstTimeSetupSettings: (_key: unknown, callbacks: unknown) => {
     state.saveCallbacks = callbacks;
-    return { mutate: state.save, isPending: false };
+    return { mutate: state.save, isPending: state.saving };
   },
   useGetFirstTimeSetupLicenseServer: (_client: unknown, _key: unknown, options: typeof state.connectionOptions) => {
     state.connectionOptions = options;
@@ -85,7 +87,7 @@ const mail = () => decodeURIComponent(screen.getByRole('link', { name: 'Write em
 
 beforeEach(() => {
   vi.clearAllMocks();
-  Object.assign(state, { connection: undefined, connectionFailed: false });
+  Object.assign(state, { connection: undefined, connectionFailed: false, saving: false });
   queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
 });
 
@@ -96,9 +98,8 @@ describe('LicenseStep', () => {
 
     expect(screen.getByRole('link', { name: 'Prosperity Public License' })).toHaveAttribute('href', LICENSE_URL);
     const summary = within(screen.getByRole('list', { name: 'The terms in short' }));
-    expect(summary.getAllByRole('listitem')).toHaveLength(5);
-    expect(summary.getByText(/^Free for private individuals and non-profit organizations/)).toBeInTheDocument();
-    expect(summary.getByText(/up to 30 days/)).toBeInTheDocument();
+    const { title: _title, ...points } = en.community.summary;
+    expect(summary.getAllByRole('listitem').map((item) => item.textContent)).toEqual(Object.values(points));
     expect(screen.getByText(/This is only a summary/)).toBeInTheDocument();
     await press('Back', 'Yes, private or non-profit');
     expect(state.save).not.toHaveBeenCalled();
@@ -107,6 +108,15 @@ describe('LicenseStep', () => {
     expect(state.save).toHaveBeenCalledWith({ body: { app: { licenseKey: COMMUNITY_LICENSE_KEY } } });
     (state.saveCallbacks as Callbacks).onSuccess();
     expect(props.onSuccess).toHaveBeenCalledTimes(1);
+  });
+
+  it('does not store the license twice or go back while it is being saved', async () => {
+    state.saving = true;
+    render(<LicenseStep {...props} />, { wrapper });
+    await press('Yes, private or non-profit');
+    expect(screen.getByRole('button', { name: 'Back' })).toBeDisabled();
+    await press('Yes, I qualify');
+    expect(state.save).not.toHaveBeenCalled();
   });
 
   it('marks the saved license as there at once, without waiting for the next status', async () => {
@@ -138,6 +148,8 @@ describe('LicenseStep', () => {
 
   it('goes back one question at a time and moves the focus along', async () => {
     const { container } = render(<LicenseStep {...props} />, { wrapper });
+    // Not when the step first shows: the wizard may open with another one.
+    expect(document.body).toHaveFocus();
     await press('No, commercially');
     expect(container.querySelector('[data-part="keyQuestion"]')?.parentElement).toHaveFocus();
     await press('No', 'Back', 'Back');
@@ -149,6 +161,7 @@ describe('LicenseStep', () => {
 
     expect(screen.getByText('inst-1')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Copy Instance ID' })).toBeInTheDocument();
+    announced('Write to contact@attraccess.com and include your Instance ID.');
     announced('Waiting for your license…');
     expect(state.connectionOptions?.refetchInterval).toBeLessThanOrEqual(10_000);
     expect(mail()).toContain('Instance ID: inst-1');
@@ -198,7 +211,8 @@ describe('LicenseStep', () => {
   it('with the license server off: no Instance ID, no waiting, a key instead', async () => {
     await openRequest({ enabled: false, instanceId: null, connection: 'disabled' });
 
-    expect(screen.getByText('The license server is switched off')).toBeInTheDocument();
+    announced('The license server is switched off');
+    announced('Write to contact@attraccess.com. You receive a license key by email');
     expect(screen.queryByText('Instance ID')).toBeNull();
     expect(screen.queryByText('Waiting for your license…')).toBeNull();
     expect(screen.queryByRole('button', { name: 'Check again' })).toBeNull();
@@ -234,6 +248,7 @@ describe('LicenseStep', () => {
     await openRequest({ enabled: true, instanceId: null, connection: 'registering' });
 
     announced('Connecting to the license server.');
+    expect(screen.queryByRole('button', { name: 'Check again' })).toBeNull();
     expect(screen.queryByRole('link', { name: 'Write email' })).toBeNull();
     expect(screen.getByRole('button', { name: 'Continue without a license' })).toBeInTheDocument();
   });

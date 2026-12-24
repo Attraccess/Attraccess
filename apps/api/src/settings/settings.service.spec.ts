@@ -392,6 +392,14 @@ describe('SettingsService', () => {
     expect(store.setPlainSetting).toHaveBeenCalledWith(MESSAGING_PARENT, MESSAGING_KEYS.contactRateLimitMax, '4');
   });
 
+  it('offers the setup endpoints only while no account exists, not to an unverified first administrator', async () => {
+    accounts.countVerifiedAccounts.mockResolvedValue(0);
+    accounts.countAccounts.mockResolvedValue(0);
+    expect(await service.isFirstTimeSetupAvailable()).toBe(true);
+    accounts.countAccounts.mockResolvedValue(1);
+    expect(await service.isFirstTimeSetupAvailable()).toBe(false);
+  });
+
   describe('getFirstTimeSetupStatus', () => {
     it('marks unauthenticated SMTP as complete when its required settings are configured', async () => {
       jest.spyOn(service, 'getAppSettings').mockResolvedValue({
