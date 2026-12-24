@@ -41,7 +41,7 @@ Tragen Sie die Daten Ihres Mailservers ein und klicken Sie auf **Weiter**. Welch
 
 Der Assistent fragt, wie Sie Attraccess nutzen:
 
-- **Privat oder gemeinnützig:** Klicken Sie auf **Ja, privat oder gemeinnützig**, lesen Sie die Bedingungen und bestätigen Sie mit **Ja, ich erfülle die Bedingungen**. Die kostenlose Community-Lizenz ist sofort aktiv.
+- **Privat oder gemeinnützig:** Klicken Sie auf **Ja, privat oder gemeinnützig**, lesen Sie die kurze Zusammenfassung der Bedingungen (die vollständige Lizenz ist verlinkt) und bestätigen Sie mit **Ja, ich erfülle die Bedingungen**. Die kostenlose Community-Lizenz ist sofort aktiv.
 - **Kommerziell, mit Schlüssel:** Klicken Sie auf **Nein, kommerziell** und **Ja, Schlüssel eingeben**, fügen Sie Ihren **Lizenzschlüssel** ein und klicken Sie auf **Lizenz speichern**.
 - **Kommerziell, ohne Schlüssel:** Klicken Sie auf **Nein, kommerziell** und **Nein**. Fordern Sie dann eine Lizenz an:
   1. Klicken Sie auf **E-Mail schreiben**. Die E-Mail enthält schon Ihre **Instanz-ID**; ergänzen Sie Ihre Organisation und was Sie brauchen.

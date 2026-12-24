@@ -41,7 +41,7 @@ Fill in the data of your mail server and click **Next**. Which values your provi
 
 The wizard asks how you use Attraccess:
 
-- **Private use or non-profit:** click **Yes, private or non-profit**, read the conditions and confirm with **Yes, I qualify**. The free community license is active at once.
+- **Private use or non-profit:** click **Yes, private or non-profit**, read the short summary of the conditions (the full license is linked) and confirm with **Yes, I qualify**. The free community license is active at once.
 - **Commercial use, with a key:** click **No, commercially** and **Yes, enter key**, paste your **License key** and click **Save license**.
 - **Commercial use, without a key:** click **No, commercially** and **No**. Then request a license:
   1. Click **Write email**. The email already contains your **Instance ID**; add your organization and what you need.

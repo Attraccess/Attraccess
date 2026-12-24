@@ -4,6 +4,9 @@ import { useSaveSetupLicense } from './useSaveSetupLicense';
 import en from './en.json';
 import de from './de.json';
 
+/** What decides whether someone may use the community license, in the words of LICENSE.md: keep both in step. */
+const SUMMARY = ['free', 'commercial', 'trial', 'sharing', 'plugins'] as const;
+
 interface CommunityLicenseProps {
   onSuccess: () => void;
   onBack: () => void;
@@ -17,6 +20,11 @@ export function CommunityLicense({ onSuccess, onBack }: Readonly<CommunityLicens
   return (
     <>
       <h3 className="font-semibold">{t('community.title')}</h3>
+      <ul aria-label={t('community.summary.title')} className="list-disc space-y-1 pl-5 text-sm">
+        {SUMMARY.map((point) => (
+          <li key={point}>{t(`community.summary.${point}`)}</li>
+        ))}
+      </ul>
       <p>
         <I18nTransComponent
           t={t}
@@ -30,7 +38,6 @@ export function CommunityLicense({ onSuccess, onBack }: Readonly<CommunityLicens
           }}
         />
       </p>
-      <p className="text-sm text-muted">{t('community.commercialNotice')}</p>
       <div className="flex flex-wrap gap-2">
         <Button
           variant="primary"

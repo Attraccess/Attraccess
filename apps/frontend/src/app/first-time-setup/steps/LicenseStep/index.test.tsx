@@ -4,7 +4,7 @@ import {
   UseGetFirstTimeSetupStatusKeyFn,
 } from '@attraccess/react-query-client';
 import { QueryClient, QueryClientProvider, QueryObserver } from '@tanstack/react-query';
-import { act, render, screen, waitFor } from '@testing-library/react';
+import { act, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router-dom';
 import type { ReactNode } from 'react';
@@ -95,7 +95,11 @@ describe('LicenseStep', () => {
     await press('Yes, private or non-profit');
 
     expect(screen.getByRole('link', { name: 'Prosperity Public License' })).toHaveAttribute('href', LICENSE_URL);
-    expect(screen.getByText('Commercial use beyond the 30-day trial requires a paid license.')).toBeInTheDocument();
+    const summary = within(screen.getByRole('list', { name: 'The terms in short' }));
+    expect(summary.getAllByRole('listitem')).toHaveLength(5);
+    expect(summary.getByText(/^Free for private individuals and non-profit organizations/)).toBeInTheDocument();
+    expect(summary.getByText(/up to 30 days/)).toBeInTheDocument();
+    expect(screen.getByText(/This is only a summary/)).toBeInTheDocument();
     await press('Back', 'Yes, private or non-profit');
     expect(state.save).not.toHaveBeenCalled();
     await press('Yes, I qualify');

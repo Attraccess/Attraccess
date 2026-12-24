@@ -9,8 +9,15 @@
   },
   "community": {
     "title": "Kostenlose Community-Lizenz",
-    "question": "Stimmen Sie den Bedingungen der <link>Prosperity Public License</link> zu?",
-    "commercialNotice": "Kommerzielle Nutzung über die 30-tägige Testphase hinaus erfordert eine kostenpflichtige Lizenz.",
+    "summary": {
+      "title": "Die Bedingungen in Kürze",
+      "free": "Kostenlos für Privatpersonen und gemeinnützige Organisationen sowie für Bildung, Forschung, Hobbyprojekte und interne, nicht-kommerzielle Zwecke.",
+      "commercial": "Jede Nutzung in oder durch Unternehmen ist kommerziell, auch ohne Gewinn. Das gilt auch für kommerzielle Produkte, Dienstleistungen und interne Prozesse.",
+      "trial": "Kommerzielle Nutzer dürfen Attraccess bis zu 30 Tage testen. Danach brauchen sie eine kostenpflichtige Lizenz.",
+      "sharing": "Sie dürfen Attraccess ändern und weitergeben, aber nur unter derselben Lizenz. Geänderte Versionen kommerziell zu nutzen oder anzubieten, braucht die Genehmigung des Autors.",
+      "plugins": "Plugins mit eigener kommerzieller Lizenz sind nicht abgedeckt."
+    },
+    "question": "Dies ist nur eine Zusammenfassung. Es gilt die vollständige <link>Prosperity Public License</link> (geänderte Fassung). Stimmen Sie ihren Bedingungen zu?",
     "confirm": "Ja, ich erfülle die Bedingungen"
   },
   "keyQuestion": {
