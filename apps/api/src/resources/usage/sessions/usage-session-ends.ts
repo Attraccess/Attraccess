@@ -16,6 +16,7 @@ import { AUDIT_RECORDER, AuditActor, AuditRecorder, SYSTEM_AUDIT_ACTOR } from '.
 import type { TransactionScope } from '../../../database/unit-of-work';
 
 import { ExternalEffectFailureError } from '../../flows/errors/external-effect-failure.error';
+import { flowRefusalBehind } from '../../flows/errors/flow-execution.error';
 import { NoUsageSessionError } from '../../flows/errors/no-usage-session.error';
 
 import { ResourceFormsService } from '../../forms/forms.service';
@@ -241,8 +242,7 @@ export class UsageSessionEnds {
 
       if (!skipFormSubmissions && activeSession.resource?.type === ResourceType.Machine) {
         if (dto.skipForms) {
-          formSkipped =
-            (await this.resourceFormsService.getFormsForAction(resourceId, ResourceFormAction.END)).length > 0;
+          formSkipped = await this.resourceFormsService.requiresForms(resourceId, ResourceFormAction.END, scope);
         } else {
           formSubmissions = await this.resourceFormsService.prepareRequiredSubmissions({
             resourceId,
@@ -290,9 +290,12 @@ export class UsageSessionEnds {
       const plan = deviceFailure ? await this.failedEnds.planEnd(prepared.activeSession, dto.force === true) : null;
       if (deviceFailure && !plan) throw deviceFailure;
       // Stop effects have run; only now read the final total. Failure leaves energy billing pending, not the stop undone.
+      // The meter is often on the device that just failed: one reading then, so that the person gets an answer. A reading
+      // that is missing is settled later, as for any end.
       const final: FinalCollection = await this.lifecycle.collectFinal(
         prepared.activeSession.id,
         prepared.attempt.transitionTime,
+        plan ? { attempts: 1 } : undefined,
       );
       const writeEnd = async (scope: TransactionScope, despitePlan: typeof plan) => {
         const attempt = await this.lifecycle.getLifecycleAttempt(scope, attemptId, resourceId);
@@ -372,6 +375,9 @@ export class UsageSessionEnds {
       await this.lifecycle.runUsageFlow(undefined, resourceId, trigger, payload, 'end', options);
       return null;
     } catch (error) {
+      // A step may also fail on the flow itself, for example a template: that is no device, so nothing overrides it.
+      const refusal = flowRefusalBehind(error);
+      if (refusal) throw refusal;
       if (error instanceof ExternalEffectFailureError) return error;
       throw error;
     }

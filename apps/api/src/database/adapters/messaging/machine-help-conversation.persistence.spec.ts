@@ -18,10 +18,9 @@ describe('asking the managers of a machine for help (real PostgreSQL)', () => {
   let messaging: MessagingService;
   let service: MachineHelpService;
   let rateLimit: { assertWithinLimit: jest.Mock };
-  let usage: { findSessionToEnd: jest.Mock };
-  /** Holders of `resources.update`, and introducers or maintainers of the machine or its groups. */
-  let holders: User[];
-  let grants: User[];
+  let usage: { findSessionToEnd: jest.Mock; machineManagerIds: jest.Mock };
+  /** Everybody who manages the machine, disabled or not. */
+  let managers: User[];
   let sequence = 0;
 
   beforeAll(async () => {
@@ -38,9 +37,12 @@ describe('asking the managers of a machine for help (real PostgreSQL)', () => {
   afterAll(() => closeTestDataSource(source));
 
   beforeEach(() => {
-    [holders, grants] = [[], []];
+    managers = [];
     rateLimit = { assertWithinLimit: jest.fn() };
-    usage = { findSessionToEnd: jest.fn(async (_resourceId, sender) => ({ id: 9, userId: sender.id, user: sender })) };
+    usage = {
+      findSessionToEnd: jest.fn(async (_resourceId, sender) => ({ id: 9, userId: sender.id, user: sender })),
+      machineManagerIds: jest.fn(async () => managers.map(({ id }) => id)),
+    };
     messaging = new MessagingService(
       store,
       {} as never,
@@ -49,14 +51,7 @@ describe('asking the managers of a machine for help (real PostgreSQL)', () => {
       rateLimit as never,
       { getNames: async () => [] } as never,
     );
-    service = new MachineHelpService(
-      store,
-      messaging,
-      rateLimit as never,
-      usage as never,
-      { getMany: async () => grants.map(({ id }) => ({ userId: id })) } as never,
-      { getActiveUserIdsWithPermission: async () => holders.map(({ id }) => id) } as never,
-    );
+    service = new MachineHelpService(store, messaging, rateLimit as never, usage as never);
   });
 
   const addUser = (name: string, fields: Partial<User> = {}) => {
@@ -72,8 +67,7 @@ describe('asking the managers of a machine for help (real PostgreSQL)', () => {
   it('opens one group per machine and sender for several managers, and uses it again', async () => {
     const [sender, ada, bea] = [await addUser('sender'), await addUser('ada'), await addUser('bea')];
     const [lathe, mill] = [await addMachine(), await addMachine()];
-    // Ada is both: named once.
-    [holders, grants] = [[ada], [ada, bea]];
+    managers = [ada, bea];
 
     const first = await service.askToEndSession(lathe.id, sender);
     const second = await service.askToEndSession(lathe.id, sender);
@@ -102,7 +96,7 @@ describe('asking the managers of a machine for help (real PostgreSQL)', () => {
     const [sender, ada] = [await addUser('sender'), await addUser('ada')];
     const machine = await addMachine();
     const group = await store.getOrCreateMachineHelpConversation(machine.id, sender.id, [ada.id]);
-    holders = [ada];
+    managers = [ada];
 
     const message = await service.askToEndSession(machine.id, sender);
 
@@ -114,7 +108,7 @@ describe('asking the managers of a machine for help (real PostgreSQL)', () => {
     const [sender, ada, bea] = [await addUser('sender'), await addUser('ada'), await addUser('bea')];
     const machine = await addMachine();
     const introduction = await store.getOrCreateIntroductionConversation(machine.id, sender.id, [ada.id, bea.id]);
-    holders = [ada, bea];
+    managers = [ada, bea];
 
     expect((await service.askToEndSession(machine.id, sender)).conversationId).not.toBe(introduction.id);
   });
@@ -122,15 +116,29 @@ describe('asking the managers of a machine for help (real PostgreSQL)', () => {
   it('leaves out the sender and disabled accounts', async () => {
     const [sender, gone] = [await addUser('sender'), await addUser('gone', { isDisabled: true })];
     const machine = await addMachine();
-    [holders, grants] = [[sender], [sender, gone]];
+    managers = [sender, gone];
 
     await expect(service.askToEndSession(machine.id, sender)).rejects.toBeInstanceOf(NoMachineManagerError);
+  });
+
+  it('drops people from the group who no longer manage the machine or were disabled', async () => {
+    const [sender, ada, bea] = [await addUser('sender'), await addUser('ada'), await addUser('bea')];
+    const [cleo, dan] = [await addUser('cleo'), await addUser('dan')];
+    const machine = await addMachine();
+    managers = [ada, bea, cleo, dan];
+    const { conversationId } = await service.askToEndSession(machine.id, sender);
+
+    managers = [ada, bea, cleo];
+    await source.getRepository(User).update({ id: cleo.id }, { isDisabled: true });
+
+    expect((await service.askToEndSession(machine.id, sender)).conversationId).toBe(conversationId);
+    expect(await members(conversationId)).toEqual([sender.id, ada.id, bea.id]);
   });
 
   it('creates one group when the button is pressed on two devices at once', async () => {
     const [sender, ada, bea] = [await addUser('sender'), await addUser('ada'), await addUser('bea')];
     const machine = await addMachine();
-    holders = [ada, bea];
+    managers = [ada, bea];
 
     const messages = await Promise.all([1, 2, 3].map(() => service.askToEndSession(machine.id, sender)));
 
@@ -144,7 +152,7 @@ describe('asking the managers of a machine for help (real PostgreSQL)', () => {
       await addUser('ada'),
     ];
     const machine = await addMachine();
-    holders = [ada];
+    managers = [ada];
     usage.findSessionToEnd.mockResolvedValue({ id: 9, userId: owner.id, user: owner });
 
     const { content } = await service.askToEndSession(machine.id, sender, 9);
@@ -156,7 +164,7 @@ describe('asking the managers of a machine for help (real PostgreSQL)', () => {
   it('sends nothing when the sender may not end the session, or sends too much', async () => {
     const [sender, ada, bea] = [await addUser('sender'), await addUser('ada'), await addUser('bea')];
     const machine = await addMachine();
-    holders = [ada, bea];
+    managers = [ada, bea];
     usage.findSessionToEnd.mockRejectedValueOnce(new NotAllowedToEndSessionError());
     await expect(service.askToEndSession(machine.id, sender)).rejects.toBeInstanceOf(NotAllowedToEndSessionError);
 

@@ -21,7 +21,7 @@ describe('Skipping the end forms', () => {
     ({ scope, user: owner } = await arrangeIntroducedUser());
     scope.store.addUser(admin);
     scope.store.addUser(supervisor);
-    scope.forms.getFormsForAction.mockResolvedValue([{ id: 8 }]);
+    scope.forms.requiresForms.mockResolvedValue(true);
     scope.forms.prepareRequiredSubmissions.mockRejectedValue(new Error('form missing'));
   });
 
@@ -33,7 +33,7 @@ describe('Skipping the end forms', () => {
 
     expect(await skip(user)).toMatchObject({ id: 1, endTime: expect.any(Date) });
 
-    expect(scope.forms.getFormsForAction).toHaveBeenCalledWith(1, ResourceFormAction.END);
+    expect(scope.forms.requiresForms).toHaveBeenCalledWith(1, ResourceFormAction.END, expect.anything());
     expect(scope.forms.prepareRequiredSubmissions).not.toHaveBeenCalled();
     const { action, subject, details } = endedAudit();
     expect(details).toMatchObject({ formSkipped: 'yes' });
@@ -44,7 +44,7 @@ describe('Skipping the end forms', () => {
 
   it('records nothing when no form was required', async () => {
     runningSession(scope, { id: 1, userId: owner.id });
-    scope.forms.getFormsForAction.mockResolvedValue([]);
+    scope.forms.requiresForms.mockResolvedValue(false);
 
     await skip(admin);
 

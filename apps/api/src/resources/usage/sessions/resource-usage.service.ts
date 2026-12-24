@@ -247,6 +247,11 @@ export class ResourceUsageService implements OnModuleInit, OnModuleDestroy {
     return this.gate.mayManageMachine(resourceId, user);
   }
 
+  /** Everybody who manages the machine, whether they can sign in or not. */
+  public machineManagerIds(resourceId: number): Promise<number[]> {
+    return this.gate.machineManagerIds(resourceId);
+  }
+
   /** Refuses a project change that can be told to fail before anything is asked of the person. */
   public assertSessionProjectSwitchable(
     resourceId: number,

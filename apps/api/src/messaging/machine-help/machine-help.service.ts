@@ -2,10 +2,8 @@ import { MessageReferenceType, type MessageRecord, type UsageSessionUser } from 
 import { optionalUserDisplayName } from '@attraccess/shared';
 import { Inject, Injectable } from '@nestjs/common';
 import { createTranslator } from '../../i18n/translate';
-import { ResourceIntroducersService } from '../../resources/introducers/resourceIntroducers.service';
 import { ResourceNotFoundException } from '../../exceptions/resource.notFound.exception';
 import { ResourceUsageService } from '../../resources/usage/sessions/resource-usage.service';
-import { RbacService } from '../../users-and-auth/rbac/rbac.service';
 import { CONVERSATION_STORE, type ConversationStore } from '../conversation-store.port';
 import { MessagingService } from '../messaging.service';
 import { MessageRateLimitService } from '../rate-limiting/message-rate-limit.service';
@@ -23,8 +21,6 @@ export class MachineHelpService {
     private readonly messaging: MessagingService,
     private readonly rateLimit: MessageRateLimitService,
     private readonly usage: ResourceUsageService,
-    private readonly introducers: ResourceIntroducersService,
-    private readonly rbac: RbacService,
   ) {}
 
   /**
@@ -60,11 +56,7 @@ export class MachineHelpService {
 
   /** Who may force the end of a session on the machine, and can sign in; without the sender. */
   private async managersOf(resourceId: number, senderId: number): Promise<number[]> {
-    const [holders, grants] = await Promise.all([
-      this.rbac.getActiveUserIdsWithPermission('resources.update'),
-      this.introducers.getMany(resourceId),
-    ]);
-    const granted = await this.store.activeUserIds(grants.map((grant) => grant.userId));
-    return [...new Set([...holders, ...granted])].filter((id) => id !== senderId);
+    const managerIds = await this.usage.machineManagerIds(resourceId);
+    return (await this.store.activeUserIds(managerIds)).filter((id) => id !== senderId);
   }
 }

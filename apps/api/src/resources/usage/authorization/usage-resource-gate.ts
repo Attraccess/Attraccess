@@ -203,4 +203,13 @@ export class UsageResourceGate {
     if (userPermissions.has('resources.update')) return true;
     return this.resourceIntroducersService.canMaintain(resourceId, user.id, true);
   }
+
+  /** Everybody {@link mayManageMachine} is true for, whether they can sign in or not. */
+  async machineManagerIds(resourceId: number): Promise<number[]> {
+    const [holders, grants] = await Promise.all([
+      this.rbacService.getActiveUserIdsWithPermission('resources.update'),
+      this.resourceIntroducersService.getMany(resourceId),
+    ]);
+    return [...new Set([...holders, ...grants.map((grant) => grant.userId)])];
+  }
 }

@@ -105,7 +105,11 @@ async function buildUsageScope<S extends UsageSessionStore>(store: S, unitOfWork
       notifyResourceUsageCharge: jest.fn().mockResolvedValue(undefined),
     },
     projects: { findOneById: jest.fn() },
-    forms: { getFormsForAction: jest.fn(), prepareRequiredSubmissions: jest.fn().mockResolvedValue([]) },
+    forms: {
+      getFormsForAction: jest.fn(),
+      requiresForms: jest.fn(),
+      prepareRequiredSubmissions: jest.fn().mockResolvedValue([]),
+    },
     metrics: {
       resourceUsageSessionsTotal: { inc: jest.fn() },
       resourceUsageSessionsActive: { inc: jest.fn(), dec: jest.fn(), set: jest.fn() },

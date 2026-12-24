@@ -25,7 +25,7 @@ import type { FlowExecutionOptions, FlowResourceContext } from './flow-execution
 import { ResourceFlowLogType } from '../dto/flow-log.dto';
 
 import { ExternalEffectFailureError } from '../errors/external-effect-failure.error';
-import { FlowExecutionError } from '../errors/flow-execution.error';
+import { FlowExecutionError, flowRefusalBehind } from '../errors/flow-execution.error';
 import type { LinkReceiver, LinkReceiverSearch } from '../flow-trigger-store.port';
 
 import { getPluginFlowNode } from '../../../plugin-system/flows/node-registry';
@@ -43,7 +43,7 @@ import { receiversToRun } from './link-receivers';
  * into the flow comes first: a failed device may be overridden (a session ends anyway), the refusal never.
  */
 function flowErrorRank(error: unknown): number {
-  if (error instanceof FlowExecutionError) return 2;
+  if (flowRefusalBehind(error)) return 2;
   if (error instanceof ExternalEffectFailureError) return 1;
   return 0;
 }

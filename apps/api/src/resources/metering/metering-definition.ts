@@ -98,3 +98,8 @@ export function meterDefinitionFromFlow(meterId: number, { allNodes, edges }: Me
     hasCollection: !!collectNode,
   };
 }
+
+/** The definition with another number of tries for the final reading, when one is given. */
+export function withFinalAttempts(definition: ReturnType<typeof meterDefinitionFromFlow>, attempts?: number) {
+  return attempts ? { ...definition, collect: { ...definition.collect, finalAttempts: attempts } } : definition;
+}

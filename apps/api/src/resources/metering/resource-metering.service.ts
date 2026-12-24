@@ -51,6 +51,7 @@ import { ListMetersOptions, MeteringCatalog } from './metering-catalog';
 
 import { findActiveMeterSessions, getMeteringSessionLimit } from './meter-sessions';
 
+import { withFinalAttempts } from './metering-definition';
 import { MeteringSegments } from './metering-segments';
 
 import { handOverMeters, returnToSwitchedSession } from './metering-handover';
@@ -392,17 +393,17 @@ export class ResourceMeteringService implements OnModuleInit {
     return this.settlement.settleInTransaction(context, usageId, final);
   }
 
-  protected async collectSessionFinal(session: ResourceMeteringSessionRecord, freshAfter: Date): Promise<MeterFinal> {
+  protected async collectSessionFinal(
+    session: ResourceMeteringSessionRecord,
+    freshAfter: Date,
+    attempts?: number,
+  ): Promise<MeterFinal> {
     const usageId = session.usageId;
     if (session.compromisedReason) return { status: 'unavailable', reason: session.compromisedReason };
-    if (session.accounting === 'segmented') {
-      return this.segments.stop(
-        session,
-        await this.getDefinition(session.resourceId, session.meterId),
-        freshAfter,
-        sleepSeconds,
-      );
-    }
+    const getDefinition = async () =>
+      withFinalAttempts(await this.getDefinition(session.resourceId, session.meterId), attempts);
+    if (session.accounting === 'segmented')
+      return this.segments.stop(session, await getDefinition(), freshAfter, sleepSeconds);
     if (session.collectionMode === 'increment') {
       const operation = await this.store.createOperation({
         id: randomUUID(),
@@ -418,7 +419,7 @@ export class ResourceMeteringService implements OnModuleInit {
       });
       return { status: 'ready', operationId: operation.id };
     }
-    const { collect } = await this.getDefinition(session.resourceId, session.meterId);
+    const { collect } = await getDefinition();
     let reason = 'No attempt was made';
     for (let attempt = 1; attempt <= collect.finalAttempts; attempt++) {
       try {
@@ -440,14 +441,14 @@ export class ResourceMeteringService implements OnModuleInit {
     return { status: 'unavailable', reason };
   }
 
-  /** Never throws: a missing final total must not prevent the usage from ending. */
-  async collectFinal(usageId: number, freshAfter: Date): Promise<FinalCollection> {
+  /** Never throws: a missing final total must not prevent the usage from ending. `attempts` overrides the meter's own. */
+  async collectFinal(usageId: number, freshAfter: Date, options: { attempts?: number } = {}): Promise<FinalCollection> {
     const sessions = await this.store.findRunningSessionsOfUsage(usageId);
     if (!sessions.length) return { status: 'not-metered' };
     const meters: Record<string, MeterFinal> = {};
     for (const session of sessions) {
       try {
-        meters[session.id] = await this.collectSessionFinal(session, freshAfter);
+        meters[session.id] = await this.collectSessionFinal(session, freshAfter, options.attempts);
       } catch (error) {
         meters[session.id] = { status: 'unavailable', reason: this.reason(error) };
       }

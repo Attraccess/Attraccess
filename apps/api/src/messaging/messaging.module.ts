@@ -11,7 +11,6 @@ import { SettingsModule } from '../settings/settings.module';
 import { NotificationsModule } from '../notifications/notifications.module';
 import { LiveTopicsModule } from '../live-updates/live-topics.module';
 import { MessagingLiveTopicsProvider } from './messaging-live-topics.provider';
-import { RbacModule } from '../users-and-auth/rbac/rbac.module';
 import { MachineHelpController } from './machine-help/machine-help.controller';
 import { MachineHelpService } from './machine-help/machine-help.service';
 import { ResourceListVisibilityModule } from '../resources/visibility/resource-list-visibility.module';
@@ -25,7 +24,6 @@ import { ResourceListVisibilityModule } from '../resources/visibility/resource-l
     LiveTopicsModule,
     ResourceListVisibilityModule,
     ResourceIntroducersModule,
-    RbacModule,
   ],
   controllers: [MessagingController, MachineHelpController],
   providers: [

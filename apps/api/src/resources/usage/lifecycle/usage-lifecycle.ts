@@ -175,9 +175,9 @@ export class UsageLifecycle {
     return Boolean(this.metering);
   }
 
-  /** The final meter total of a session, `not-metered` without metering. */
-  async collectFinal(usageId: number, at: Date): Promise<FinalCollection> {
-    return (await this.metering?.collectFinal(usageId, at)) ?? { status: 'not-metered' };
+  /** The final meter total of a session, `not-metered` without metering. `attempts` replaces the meter's own number of tries. */
+  async collectFinal(usageId: number, at: Date, options?: { attempts: number }): Promise<FinalCollection> {
+    return (await this.metering?.collectFinal(usageId, at, options)) ?? { status: 'not-metered' };
   }
 
   /**

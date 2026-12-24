@@ -142,6 +142,8 @@ export class TypeOrmConversationStore implements ConversationStore {
     return this.getOrCreateGroupConversation(
       { machineHelpResourceId: resourceId, machineHelpRequesterId: requesterId },
       [requesterId, ...managerIds],
+      // Somebody who no longer manages the machine, or may not sign in, gets no further messages.
+      { onlyThese: true },
     );
   }
 
@@ -153,6 +155,7 @@ export class TypeOrmConversationStore implements ConversationStore {
       >
     >,
     participantIds: number[],
+    { onlyThese = false } = {},
   ): Promise<ConversationRecord> {
     return this.dataSource.transaction(async (manager) => {
       // A concurrent insert of the same key makes this one wait and then do nothing, so both read the same row.
@@ -172,6 +175,12 @@ export class TypeOrmConversationStore implements ConversationStore {
         .values(participantIds.map((userId) => ({ conversationId: conversation.id, userId })))
         .orIgnore()
         .execute();
+      if (onlyThese) {
+        await manager.delete(ConversationParticipant, {
+          conversationId: conversation.id,
+          userId: Not(In(participantIds)),
+        });
+      }
       return toConversation(conversation);
     });
   }
