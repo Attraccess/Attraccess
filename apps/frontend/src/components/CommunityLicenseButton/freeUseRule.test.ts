@@ -22,19 +22,25 @@ const textsOf = (
     'refused page': refusal.page.LICENSE_KEY_NOT_CONFIGURED.admin,
     'donation prompt': donation.subtitle,
   },
+  larger: {
+    'wizard summary': wizard.community.summary.size,
+    'settings dialog': dialog.modal.commercialNotice,
+  },
   paid: {
     'wizard summary': wizard.community.summary.commercial,
     'settings dialog': dialog.modal.commercialNotice,
   },
 });
 
-/** LICENSE.md, section 2.1: only private hobby use and non-profits with legal proof are free, whatever the purpose. */
+/** LICENSE.md, section 2.1: only private hobby use and small non-profits with legal proof are free, whatever the purpose. */
 describe.each([
   {
     language: 'English',
     texts: textsOf(wizardEn, dialogEn, refusalEn, donationEn),
     hobby: /\bprivate(ly)?\b.*\bhobby\b/,
     proof: /non-profit organizations? (that can legally prove|with legal proof)/,
+    small: /\bsmall non-profit|at most 5 employees and €500,000 yearly income/,
+    larger: /larger non-profits/i,
     purpose: /education|research/i,
   },
   {
@@ -42,13 +48,23 @@ describe.each([
     texts: textsOf(wizardDe, dialogDe, refusalDe, donationDe),
     hobby: /privat.*Hobby/,
     proof: /nachweislich gemeinnützige|gemeinnützige Organisation.*(rechtlich nachweisen k|mit rechtlichem Nachweis)/,
+    small: /\bkleine,? (nachweislich )?gemeinnützige|höchstens 5 Beschäftigte und 500\.000 € Einnahmen im Jahr/,
+    larger: /größere gemeinnützige Organisationen/i,
     purpose: /Bildung|Forschung/i,
   },
-])('who may use Attraccess for free, in $language', ({ texts, hobby, proof, purpose }) => {
-  it.each(Object.entries(texts.free))('%s: private hobby use or a proven non-profit, no other purpose', (_, text) => {
-    expect(text).toMatch(hobby);
-    expect(text).toMatch(proof);
-    expect(text).not.toMatch(purpose);
+])('who may use Attraccess for free, in $language', ({ texts, hobby, proof, small, larger, purpose }) => {
+  it.each(Object.entries(texts.free))(
+    '%s: private hobby use or a small, proven non-profit, no other purpose',
+    (_, text) => {
+      expect(text).toMatch(hobby);
+      expect(text).toMatch(proof);
+      expect(text).toMatch(small);
+      expect(text).not.toMatch(purpose);
+    },
+  );
+
+  it.each(Object.entries(texts.larger))('%s: larger non-profits need a paid license', (_, text) => {
+    expect(text).toMatch(larger);
   });
 
   it.each(Object.entries(texts.paid))('%s: education and research are not free by themselves', (_, text) => {

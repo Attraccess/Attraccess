@@ -3,15 +3,16 @@
   "subtitle": "Activate Attraccess.",
   "back": "Back",
   "use": {
-    "question": "Do you use Attraccess privately as a hobby, or for a non-profit organization that can legally prove its status?",
-    "yes": "Yes, private or non-profit",
+    "question": "Do you use Attraccess privately as a hobby, or for a non-profit organization that can legally prove its status and has at most 5 employees and €500,000 yearly income?",
+    "yes": "Yes, private or small non-profit",
     "no": "No, any other use"
   },
   "community": {
     "title": "Free community license",
     "summary": {
       "title": "The terms in short",
-      "free": "Free only for private individuals, for their own private hobby use, and for non-profit organizations that can legally prove their status, for example with a tax exemption notice, and use it non-commercially.",
+      "free": "Free only for private individuals, for their own private hobby use, and for small non-profit organizations that can legally prove their status, for example with a tax exemption notice, and use it non-commercially.",
+      "size": "Small means at most 5 employees and at most €500,000 yearly income. Larger non-profits need a paid license. A single year above the limit does not matter.",
       "commercial": "Everyone else needs a paid license, also for education and research, and also companies that make no profit but do not have this proof. So does any commercial use, for example in products, services or internal business processes.",
       "trial": "Before buying, everyone else may evaluate Attraccess for up to 30 days. Do not activate the free license for that: go back and choose “No, any other use”.",
       "sharing": "You may change and share Attraccess, but only under the same license. Using or offering changed versions commercially needs the author's permission.",

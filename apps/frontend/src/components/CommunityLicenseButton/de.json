@@ -2,8 +2,8 @@
   "button": "Community-/Non-Profit-Lizenz verwenden",
   "modal": {
     "title": "Community-/Non-Profit-Nutzung bestätigen",
-    "question": "Nutzen Sie Attraccess privat als Hobby oder für eine gemeinnützige Organisation, die ihre Gemeinnützigkeit rechtlich nachweisen kann und es nicht-kommerziell nutzt, und stimmen Sie den Bedingungen der <link>Prosperity Public License</link> zu?",
-    "commercialNotice": "Alle anderen brauchen nach der 30-tägigen Testphase einen kostenpflichtigen Lizenzschlüssel, auch für Bildung und Forschung.",
+    "question": "Nutzen Sie Attraccess privat als Hobby oder für eine gemeinnützige Organisation, die ihre Gemeinnützigkeit rechtlich nachweisen kann, höchstens 5 Beschäftigte und 500.000 € Einnahmen im Jahr hat und es nicht-kommerziell nutzt, und stimmen Sie den Bedingungen der <link>Prosperity Public License</link> zu?",
+    "commercialNotice": "Alle anderen brauchen nach der 30-tägigen Testphase einen kostenpflichtigen Lizenzschlüssel, auch größere gemeinnützige Organisationen und auch für Bildung und Forschung.",
     "cancel": "Abbrechen",
     "confirm": "Ja, ich erfülle die Bedingungen"
   }

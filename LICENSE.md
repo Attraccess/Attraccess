@@ -7,7 +7,7 @@ Project: Attraccess
 
 Diese Lizenz erlaubt **nur den in Abschnitt 2.1 genannten Privatpersonen und gemeinnützigen Organisationen** die kostenlose Nutzung, Weitergabe und Änderung der Software für **nicht-kommerzielle Zwecke**. Für **jede andere Nutzung** ist nach der Testphase (Abschnitt 2.2) eine separate kommerzielle Lizenz erforderlich.
 
-Ziel ist es, diesen Privatpersonen und gemeinnützigen Organisationen volle Freiheit zu gewähren, während alle anderen Nutzer, insbesondere Unternehmen und gewerbliche Nutzer, eine faire Lizenzierung erwerben müssen.
+Ziel ist es, diesen Privatpersonen und gemeinnützigen Organisationen volle Freiheit zu gewähren, während alle anderen Nutzer, insbesondere Unternehmen, gewerbliche Nutzer und größere gemeinnützige Organisationen, eine faire Lizenzierung erwerben müssen.
 
 ## 2. Rechte und Einschränkungen
 
@@ -16,17 +16,28 @@ Ziel ist es, diesen Privatpersonen und gemeinnützigen Organisationen volle Frei
 Nutzung, Modifikation, Verbreitung und Forks sind kostenlos **nur** erlaubt für:
 
 - **Privatpersonen** zu ihren eigenen, rein privaten und nicht-kommerziellen Hobbyzwecken,
-- **gemeinnützige Organisationen** zu nicht-kommerziellen Zwecken, wenn sie über einen rechtlichen Nachweis ihrer Gemeinnützigkeit verfügen, zum Beispiel einen Freistellungsbescheid oder einen vergleichbaren Nachweis nach dem Recht ihres Landes.
+- **gemeinnützige Organisationen** zu nicht-kommerziellen Zwecken, wenn sie über einen rechtlichen Nachweis ihrer Gemeinnützigkeit verfügen, zum Beispiel einen Freistellungsbescheid oder einen vergleichbaren Nachweis nach dem Recht ihres Landes, **und** wenn sie die Größengrenze nach Abschnitt 2.1.1 einhalten.
 
-Alle anderen benötigen nach der Testphase (Abschnitt 2.2) eine kommerzielle Lizenz. Ein Zweck wie Bildung oder Forschung berechtigt für sich allein nicht zur kostenlosen Nutzung.
+Alle anderen benötigen nach der Testphase (Abschnitt 2.2) eine kommerzielle Lizenz, auch gemeinnützige Organisationen, die die Größengrenze nicht einhalten. Ein Zweck wie Bildung oder Forschung berechtigt für sich allein nicht zur kostenlosen Nutzung.
+
+#### 2.1.1 Größengrenze für gemeinnützige Organisationen
+
+- Ein Geschäftsjahr liegt **über der Grenze**, wenn die Organisation darin **mehr als 5 Beschäftigte** oder **mehr als 500.000 Euro Einnahmen** hatte. Einer der beiden Werte genügt.
+- Eine Organisation hält die Größengrenze nur dann **nicht** ein, wenn **jedes ihrer beiden letzten abgeschlossenen Geschäftsjahre** über der Grenze liegt. Ein einzelnes Jahr über der Grenze, zum Beispiel durch einen einmaligen Zuschuss, ist unschädlich.
+- **Beschäftigte** werden in Vollzeitäquivalenten im Jahresdurchschnitt gezählt. Ehrenamtliche und Mitglieder, die nicht angestellt sind, zählen nicht.
+- **Einnahmen** sind alle Einnahmen des Geschäftsjahres, einschließlich Zuschüssen, Spenden und Mitgliedsbeiträgen. Andere Währungen werden zum Wechselkurs am letzten Tag des Geschäftsjahres in Euro umgerechnet.
+- Es zählt immer die **gesamte rechtliche Einheit**, zusammengerechnet mit allen Organisationen, die sie beherrscht, von denen sie beherrscht wird oder die mit ihr unter gemeinsamer Beherrschung stehen. Für das Labor einer Universität zählt deshalb die ganze Universität. Ein rechtlich selbstständiger Förderverein, für den kein solches Beherrschungsverhältnis besteht, zählt für sich allein.
+- **Neue Organisationen:** Solange weder die Organisation noch eine mit ihr zusammenzurechnende Organisation zwei abgeschlossene Geschäftsjahre hat, gilt die Größengrenze als eingehalten.
+- **Übergang:** Nutzt eine Organisation die Software bereits nach Abschnitt 2.1 kostenlos und wächst dann über die Größengrenze hinaus, gilt die Größengrenze noch bis zum Ende des Geschäftsjahres als eingehalten, das auf das zweite Jahr über der Grenze folgt. Wer die Größengrenze schon bei Beginn der Nutzung nicht einhält, hat keinen Übergang, sondern nur die Testphase nach Abschnitt 2.2.
 
 ### 2.2 Testphase für alle anderen:
 
 - Alle anderen (z. B. Firmen) dürfen die Software für **bis zu 30 Tage kostenlos evaluieren**.
 - Nach Ablauf der Testphase ist eine kommerzielle Lizenz erforderlich.
 - „Kommerzielle Nutzung“ umfasst insbesondere:
-  - Nutzung in oder durch Unternehmen, unabhängig von Gewinnerzielung; gemeinnützige Organisationen nach Abschnitt 2.1 gelten dabei unabhängig von ihrer Rechtsform nicht als Unternehmen,
+  - Nutzung in oder durch Unternehmen, unabhängig von Gewinnerzielung; gemeinnützige Organisationen, die die Voraussetzungen des Abschnitts 2.1 erfüllen, gelten dabei unabhängig von ihrer Rechtsform nicht als Unternehmen,
   - Nutzung durch Organisationen ohne rechtlichen Nachweis ihrer Gemeinnützigkeit, auch für Bildung oder Forschung,
+  - Nutzung durch gemeinnützige Organisationen, die die Größengrenze nach Abschnitt 2.1.1 nicht einhalten, auch wenn sie selbst keine wirtschaftlichen Zwecke verfolgen,
   - Integration in Produkte, Dienstleistungen oder Systeme mit wirtschaftlicher Zielsetzung,
   - interne Verwendung in kommerziellen Prozessen oder Infrastruktur.
 

@@ -3,15 +3,16 @@
   "subtitle": "Aktivieren Sie Attraccess.",
   "back": "Zurück",
   "use": {
-    "question": "Nutzen Sie Attraccess privat als Hobby oder für eine gemeinnützige Organisation, die ihre Gemeinnützigkeit rechtlich nachweisen kann?",
-    "yes": "Ja, privat oder gemeinnützig",
+    "question": "Nutzen Sie Attraccess privat als Hobby oder für eine gemeinnützige Organisation, die ihre Gemeinnützigkeit rechtlich nachweisen kann und höchstens 5 Beschäftigte und 500.000 € Einnahmen im Jahr hat?",
+    "yes": "Ja, privat oder klein und gemeinnützig",
     "no": "Nein, andere Nutzung"
   },
   "community": {
     "title": "Kostenlose Community-Lizenz",
     "summary": {
       "title": "Die Bedingungen in Kürze",
-      "free": "Kostenlos nur für Privatpersonen zu eigenen, rein privaten Hobbyzwecken und für gemeinnützige Organisationen, die ihre Gemeinnützigkeit rechtlich nachweisen können, zum Beispiel mit einem Freistellungsbescheid, und Attraccess nicht-kommerziell nutzen.",
+      "free": "Kostenlos nur für Privatpersonen zu eigenen, rein privaten Hobbyzwecken und für kleine gemeinnützige Organisationen, die ihre Gemeinnützigkeit rechtlich nachweisen können, zum Beispiel mit einem Freistellungsbescheid, und Attraccess nicht-kommerziell nutzen.",
+      "size": "Klein heißt: höchstens 5 Beschäftigte und höchstens 500.000 € Einnahmen im Jahr. Größere gemeinnützige Organisationen brauchen eine kostenpflichtige Lizenz. Ein einzelnes Jahr über der Grenze ist unschädlich.",
       "commercial": "Alle anderen brauchen eine kostenpflichtige Lizenz, auch für Bildung und Forschung und auch Unternehmen, die keinen Gewinn machen, aber diesen Nachweis nicht haben. Das gilt auch für jede kommerzielle Nutzung, zum Beispiel in Produkten, Dienstleistungen oder internen Geschäftsprozessen.",
       "trial": "Vor dem Kauf dürfen alle anderen Attraccess bis zu 30 Tage testen. Aktivieren Sie dafür nicht die kostenlose Lizenz: Gehen Sie zurück und wählen Sie „Nein, andere Nutzung“.",
       "sharing": "Sie dürfen Attraccess ändern und weitergeben, aber nur unter derselben Lizenz. Geänderte Versionen kommerziell zu nutzen oder anzubieten, braucht die Genehmigung des Autors.",

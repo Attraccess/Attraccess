@@ -6,14 +6,14 @@ import en from './en.json';
 import de from './de.json';
 
 /** The short version of LICENSE.md, sections 2, 3 and 5: change it together with the license. */
-const SUMMARY = ['free', 'commercial', 'trial', 'sharing', 'plugins'] as const;
+const SUMMARY = ['free', 'size', 'commercial', 'trial', 'sharing', 'plugins'] as const;
 
 interface CommunityLicenseProps {
   onSuccess: () => void;
   onBack: () => void;
 }
 
-/** Private hobby use and proven non-profits: agreeing to the terms stores the license at once. */
+/** Private hobby use and small, proven non-profits: agreeing to the terms stores the license at once. */
 export function CommunityLicense({ onSuccess, onBack }: Readonly<CommunityLicenseProps>) {
   const { t } = useTranslations({ en, de });
   const { save, isSaving } = useSaveSetupLicense(onSuccess);

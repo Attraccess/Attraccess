@@ -41,13 +41,32 @@ Attraccess is **source-available** under the [modified Prosperity Public License
 
 - **Free use** is only for:
   - private individuals, for their own private, non-commercial hobby use
-  - non-profit organizations that can legally prove their non-profit status and use Attraccess non-commercially
-- **Everyone else** needs a commercial license after a free evaluation of up to **30 days**. That includes internal use in a company, and also education and research by an organization without that proof.
+  - small non-profit organizations that can legally prove their non-profit status, use Attraccess non-commercially and keep to the [size limit](#size-limit-for-non-profits)
+- **Everyone else** needs a commercial license after a free evaluation of up to **30 days**. That includes internal use in a company, larger non-profits, and also education and research by an organization without that proof.
 - **Forks and redistributed modifications** remain subject to the same license terms. Components with separate licenses retain those licenses.
 - **Continuity** – if the licensor stops business, stops offering commercial licenses or publishes no release and no security fix for 12 months, holders of a valid commercial license may keep using it and modify and maintain it for their own internal use without a new license. Source-code escrow with a neutral escrow agent can be agreed in the commercial contract.
 - **Plugins** fall under this license unless they ship their own. The **WAGO** and **Reservations** plugins have their own commercial license: they always need a paid license module (`wago`, `reservations`), the non-profit key does not unlock them, and there is no free trial period. The continuity right also covers them. See [License missing](plugins/installing-plugins.md#license-missing).
 
 The linked `LICENSE.md` contains the full terms in German and takes precedence over this English summary. For licensing questions and integration support, contact [contact@attraccess.com](mailto:contact@attraccess.com).
+
+### Size limit for non-profits
+
+A non-profit organization may use Attraccess for free with **at most 5 employees and at most €500,000 yearly income**.
+
+- **Two years count:** it needs a paid license only when it was above at least one of the two limits in **each** of its last two completed financial years. A single year above, for example because of a one-off grant, does not matter. A new organization is within the limit until it, or an organization counted together with it, has two completed years.
+- **Employees** are counted as full-time equivalents, on average over the year. Volunteers and members who are not employed do not count.
+- **Income** is all income of the financial year, including grants, donations and membership fees. Other currencies are converted to euros at the rate on the last day of the financial year.
+- **The whole legal entity counts**, together with organizations it controls, that control it, or that are under common control. For a university lab, the whole university counts. A legally independent support association that is not controlled in this way counts on its own.
+- **Growing past the limit:** an organization that already uses Attraccess for free may continue until the end of the financial year after its second year above. An organization that is already above when it starts only has the 30-day evaluation.
+
+| Example                                                         | Free? |
+| --------------------------------------------------------------- | ----- |
+| Volunteer club without employees, €40,000 income                | Yes   |
+| Association with 2 employees, €150,000 income                   | Yes   |
+| Association with 8 employees, €600,000 income, for two years    | No    |
+| 3 employees, €900,000 in one year because of a grant, else less | Yes   |
+| Lab of a university with more than 5 employees                  | No    |
+| Independent support association of a school, no employees       | Yes   |
 
 ### Activation
 

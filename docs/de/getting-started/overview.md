@@ -41,13 +41,32 @@ Attraccess ist **source-available** unter der [modifizierten Prosperity Public L
 
 - **Kostenlos** ist die Nutzung nur für:
   - Privatpersonen zu ihren eigenen, rein privaten und nicht-kommerziellen Hobbyzwecken
-  - gemeinnützige Organisationen, die ihre Gemeinnützigkeit rechtlich nachweisen können und Attraccess nicht-kommerziell nutzen
-- **Alle anderen** brauchen nach einer kostenlosen Testphase von bis zu **30 Tagen** eine kommerzielle Lizenz. Das gilt auch für die interne Nutzung in Unternehmen und für Bildung und Forschung durch Organisationen ohne diesen Nachweis.
+  - kleine gemeinnützige Organisationen, die ihre Gemeinnützigkeit rechtlich nachweisen können, Attraccess nicht-kommerziell nutzen und die [Größengrenze](#größengrenze-für-gemeinnützige-organisationen) einhalten
+- **Alle anderen** brauchen nach einer kostenlosen Testphase von bis zu **30 Tagen** eine kommerzielle Lizenz. Das gilt auch für die interne Nutzung in Unternehmen, für größere gemeinnützige Organisationen und für Bildung und Forschung durch Organisationen ohne diesen Nachweis.
 - **Forks und weitergegebene Änderungen** unterliegen denselben Lizenzbedingungen. Separat lizenzierte Komponenten behalten ihre jeweilige Lizenz.
 - **Fortführung** – stellt der Lizenzgeber seine Geschäftstätigkeit ein, bietet er keine kommerziellen Lizenzen mehr an oder veröffentlicht er 12 Monate lang weder eine neue Version noch eine Sicherheitskorrektur, dürfen Inhaber einer gültigen kommerziellen Lizenz sie ohne neue Lizenz weiter nutzen und für eigene interne Zwecke ändern und pflegen. Eine Hinterlegung des Quellcodes bei einer neutralen Hinterlegungsstelle (Source-Code-Escrow) kann im kommerziellen Lizenzvertrag vereinbart werden.
 - **Plugins** stehen unter dieser Lizenz, sofern sie keine eigene mitbringen. Die Plugins **WAGO** und **Reservierungen** haben eine eigene kommerzielle Lizenz: Sie brauchen immer ein bezahltes Lizenzmodul (`wago`, `reservations`), der Schlüssel für gemeinnützige Nutzung schaltet sie nicht frei, und es gibt keine kostenlose Testphase. Das Fortführungsrecht gilt auch für sie. Siehe [Lizenz fehlt](plugins/installing-plugins.md#lizenz-fehlt).
 
 Für kommerzielle Lizenzen und Unterstützung bei der Integration wenden Sie sich an [contact@attraccess.com](mailto:contact@attraccess.com). Die vollständigen Bedingungen finden Sie in der verlinkten Lizenz.
+
+### Größengrenze für gemeinnützige Organisationen
+
+Eine gemeinnützige Organisation darf Attraccess mit **höchstens 5 Beschäftigten und höchstens 500.000 € Einnahmen im Jahr** kostenlos nutzen.
+
+- **Zwei Jahre zählen:** Sie braucht erst dann eine kostenpflichtige Lizenz, wenn sie in **jedem** ihrer beiden letzten abgeschlossenen Geschäftsjahre über mindestens einem der beiden Werte lag. Ein einzelnes Jahr darüber, zum Beispiel durch einen einmaligen Zuschuss, ist unschädlich. Eine neue Organisation hält die Grenze ein, solange weder sie noch eine mit ihr zusammengerechnete Organisation zwei abgeschlossene Geschäftsjahre hat.
+- **Beschäftigte** werden in Vollzeitäquivalenten im Jahresdurchschnitt gezählt. Ehrenamtliche und Mitglieder, die nicht angestellt sind, zählen nicht.
+- **Einnahmen** sind alle Einnahmen des Geschäftsjahres, einschließlich Zuschüssen, Spenden und Mitgliedsbeiträgen. Andere Währungen werden zum Kurs am letzten Tag des Geschäftsjahres in Euro umgerechnet.
+- **Die gesamte rechtliche Einheit zählt**, zusammen mit Organisationen, die sie beherrscht, von denen sie beherrscht wird oder die mit ihr unter gemeinsamer Beherrschung stehen. Für das Labor einer Universität zählt die ganze Universität. Ein rechtlich selbstständiger Förderverein, der nicht so beherrscht wird, zählt für sich allein.
+- **Über die Grenze gewachsen:** Wer Attraccess bereits kostenlos nutzt, darf das bis zum Ende des Geschäftsjahres, das auf das zweite Jahr über der Grenze folgt. Wer schon beim Start darüber liegt, hat nur die 30-tägige Testphase.
+
+| Beispiel                                                                    | Kostenlos? |
+| --------------------------------------------------------------------------- | ---------- |
+| Ehrenamtlicher Verein ohne Beschäftigte, 40.000 € Einnahmen                 | Ja         |
+| Verein mit 2 Beschäftigten, 150.000 € Einnahmen                             | Ja         |
+| Verein mit 8 Beschäftigten, 600.000 € Einnahmen, zwei Jahre lang            | Nein       |
+| 3 Beschäftigte, durch einen Zuschuss in einem Jahr 900.000 €, sonst weniger | Ja         |
+| Labor einer Universität mit mehr als 5 Beschäftigten                        | Nein       |
+| Selbstständiger Förderverein einer Schule ohne Beschäftigte                 | Ja         |
 
 ### Aktivierung
 

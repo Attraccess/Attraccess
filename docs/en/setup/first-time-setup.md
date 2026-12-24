@@ -41,8 +41,8 @@ Fill in the data of your mail server and click **Next**. Which values your provi
 
 The wizard asks how you use Attraccess:
 
-- **Private hobby use, or a non-profit organization with legal proof of its status:** click **Yes, private or non-profit**, read the short summary of the conditions (the full license is linked) and confirm with **Yes, I qualify**. The free community license is active at once.
-- **Any other use, with a key:** click **No, any other use** and **Yes, enter key**, paste your **License key** and click **Save license**.
+- **Private hobby use, or a [small](getting-started/overview.md#size-limit-for-non-profits) non-profit organization with legal proof of its status:** click **Yes, private or small non-profit**, read the short summary of the conditions (the full license is linked) and confirm with **Yes, I qualify**. The free community license is active at once.
+- **Any other use, also by a larger non-profit, with a key:** click **No, any other use** and **Yes, enter key**, paste your **License key** and click **Save license**.
 - **Any other use, without a key:** click **No, any other use** and **No**. Then request a license:
   1. Click **Write email**. The email already contains your **Instance ID**; add your organization, what you need, and whether you want to buy or to evaluate for 30 days.
   2. Leave the page open or go on. As soon as we have assigned your license, it arrives by itself.

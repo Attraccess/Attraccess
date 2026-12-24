@@ -94,14 +94,14 @@ beforeEach(() => {
 describe('LicenseStep', () => {
   it('stores the community license as soon as the terms are accepted', async () => {
     render(<LicenseStep {...props} />, { wrapper });
-    await press('Yes, private or non-profit');
+    await press('Yes, private or small non-profit');
 
     expect(screen.getByRole('link', { name: 'Prosperity Public License' })).toHaveAttribute('href', LICENSE_URL);
     const summary = within(screen.getByRole('list', { name: 'The terms in short' }));
     const { title: _title, ...points } = en.community.summary;
     expect(summary.getAllByRole('listitem').map((item) => item.textContent)).toEqual(Object.values(points));
     expect(screen.getByText(/This is only a summary/)).toBeInTheDocument();
-    await press('Back', 'Yes, private or non-profit');
+    await press('Back', 'Yes, private or small non-profit');
     expect(state.save).not.toHaveBeenCalled();
     await press('Yes, I qualify');
 
@@ -113,7 +113,7 @@ describe('LicenseStep', () => {
   it('does not store the license twice or go back while it is being saved', async () => {
     state.saving = true;
     render(<LicenseStep {...props} />, { wrapper });
-    await press('Yes, private or non-profit');
+    await press('Yes, private or small non-profit');
     expect(screen.getByRole('button', { name: 'Back' })).toBeDisabled();
     await press('Yes, I qualify');
     expect(state.save).not.toHaveBeenCalled();
@@ -124,7 +124,7 @@ describe('LicenseStep', () => {
     // The step after the save must already see the license, also while the API restarts.
     const onSuccess = vi.fn(() => expect(cachedLicense()).toBe(true));
     render(<LicenseStep {...props} onSuccess={onSuccess} />, { wrapper });
-    await press('Yes, private or non-profit', 'Yes, I qualify');
+    await press('Yes, private or small non-profit', 'Yes, I qualify');
     act(() => void (state.saveCallbacks as Callbacks).onSuccess());
 
     expect(onSuccess).toHaveReturnedTimes(1);

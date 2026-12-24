@@ -178,7 +178,7 @@ Ein Plugin kann eine Attraccess-Lizenz voraussetzen. Der Host erzwingt die Anfor
 Kernfunktionen (gültiger Schlüssel, optional mit benannten Modulen). Ein Plugin baut also keine eigene Lizenzprüfung.
 
 Ein Plugin ohne eigene Lizenzbedingungen steht unter der Kernlizenz (siehe `LICENSE.md` im Repository), einschließlich
-der [kostenlosen Nutzung](getting-started/overview.md#lizenzierung) durch Privatpersonen und nachweislich gemeinnützige Organisationen. Ein Plugin mit eigener kommerzieller
+der [kostenlosen Nutzung](getting-started/overview.md#lizenzierung) durch Privatpersonen und kleine, nachweislich gemeinnützige Organisationen. Ein Plugin mit eigener kommerzieller
 Lizenz fällt nicht unter diese Erlaubnis: Es bringt eine eigene `LICENSE.md` mit und deklariert sein bezahltes Modul wie
 unten beschrieben. Der Schlüssel für gemeinnützige Nutzung schaltet nur die Kernmodule frei und **nie ein
 Plugin-Modul**.
