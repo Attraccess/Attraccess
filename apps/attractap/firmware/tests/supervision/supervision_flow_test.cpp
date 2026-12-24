@@ -105,7 +105,7 @@ void deviceFailureSaysWhatHappened() {
     expect(fixture.screen.lastView.statusMessage.render("de") == "Sitzung nicht gestartet",
            "a failed device must say that the session did not start");
     expect(fixture.screen.lastView.supervisorHint.render("en") ==
-               "The device did not answer, so your session was not started.",
+               "The device did not answer, so the session was not started.",
            "a failed device must say what the device did");
     expect(fixture.flow.tick(1902) == SupervisionFlow::Outcome::None, "there must be time to read it");
     expect(fixture.flow.tick(6102) == SupervisionFlow::Outcome::ReturnToRouting, "it must return to routing");

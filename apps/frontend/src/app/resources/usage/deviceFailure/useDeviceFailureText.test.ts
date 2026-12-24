@@ -1,18 +1,20 @@
 import { renderHook } from '@testing-library/react';
-import { expect, it } from 'vitest';
+import { afterEach, expect, it } from 'vitest';
+import { useTranslationState } from '@attraccess/plugins-frontend-ui';
 import { useDeviceFailureText } from './useDeviceFailureText';
 import en from './en.json';
 import de from './de.json';
 
 const error = (body: object) => ({ status: 503, body: { code: 'DEVICE_ACTION_FAILED', ...body } });
 const describeError = () => renderHook(() => useDeviceFailureText()).result.current.describeError;
+afterEach(() => useTranslationState.setState({ language: 'en' }));
 
 it.each([
-  ['transport-dispatch', 'The device did not answer, so your session was not started.'],
-  ['acknowledgement-timeout', 'The device did not confirm in time, so your session was not started.'],
-  ['controller-rejection', 'The device refused the command, so your session was not started.'],
-  ['node-failure', 'A required step failed, so your session was not started.'],
-  ['a-kind-of-a-newer-server', 'A required step failed, so your session was not started.'],
+  ['transport-dispatch', 'The device did not answer, so the session was not started.'],
+  ['acknowledgement-timeout', 'The device did not confirm in time, so the session was not started.'],
+  ['controller-rejection', 'The device refused the command, so the session was not started.'],
+  ['node-failure', 'A required step failed, so the session was not started.'],
+  ['a-kind-of-a-newer-server', 'A required step failed, so the session was not started.'],
 ])('says what the device did for %s', (failureKind, description) => {
   expect(describeError()(error({ failureKind }), 'start')).toEqual({ title: 'Session not started', description });
 });
@@ -44,4 +46,15 @@ it('has the same texts in German', () => {
       typeof child === 'object' ? keys(child, `${prefix}${key}.`) : [`${prefix}${key}`],
     );
   expect(keys(de)).toEqual(keys(en));
+});
+
+it.each([
+  ['de', 'Zu heiß', 'Grund: Zu heiß.'],
+  ['de', 'Zu heiß.', 'Grund: Zu heiß.'],
+  ['en', 'Zu heiß', 'Reason: Too hot.'],
+] as const)('gives the reason in the chosen language (%s) with one full stop: %s', (language, de, ending) => {
+  useTranslationState.setState({ language });
+  const failure = { failureKind: 'controller-rejection', reason: { code: 'x', en: 'Too hot.', de } };
+  const description = describeError()(error(failure), 'end')?.description ?? '';
+  expect(description.slice(-ending.length)).toBe(ending);
 });

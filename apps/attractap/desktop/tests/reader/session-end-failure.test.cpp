@@ -318,11 +318,11 @@ void ReaderWorkflow::testSessionEndFailure()
         assert(on(Display::statusScreen) && shown("Sitzung nicht gestartet") && shown(text));
     };
     failStart(R"("error":"START_DEVICE_FAILED","failure":{"kind":"no-answer","deviceName":"Shelly 1","reason":{"en":"Cannot be reached.","de":"Nicht erreichbar."}})",
-              "Das Gerät hat nicht geantwortet. Ihre Sitzung wurde nicht gestartet.");
+              "Das Gerät hat nicht geantwortet. Die Sitzung wurde nicht gestartet.");
     assert(shown("Gerät: Shelly 1 · Grund: Nicht erreichbar."));
     display.capture(output, "end-failure-09-start");
     click("OK");
-    failStart(R"("error":"START_DEVICE_FAILED")", "Ein Schritt ist fehlgeschlagen. Ihre Sitzung wurde nicht gestartet.");
+    failStart(R"("error":"START_DEVICE_FAILED")", "Ein Schritt ist fehlgeschlagen. Die Sitzung wurde nicht gestartet.");
     click("OK");
     assert(on(Display::resourceDetailsScreen));
 }
