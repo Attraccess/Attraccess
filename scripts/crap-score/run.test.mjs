@@ -448,6 +448,7 @@ test('every JS/TS Nx project has a report target with an isolated output path', 
   // The firmware project also owns maintained Node tooling, so it keeps a target.
   const nativeProjects = new Set([
     'apps/attractap/desktop/project.json',
+    'apps/attractap/hardware/touch-p4/project.json',
     'apps/attractap-lab/project.json',
     'apps/attractap/nfc-emulator/project.json',
   ]);
