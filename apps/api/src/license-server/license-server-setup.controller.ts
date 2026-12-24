@@ -28,8 +28,8 @@ export class LicenseServerSetupController {
     summary: 'Ask the license server for a license during the first-time setup',
     operationId: 'checkFirstTimeSetupLicense',
     description:
-      'Unauthenticated. Only while no account exists. Contacts the license server at most once every 10 seconds; a ' +
-      'request before that returns the current state.',
+      'Unauthenticated. Only while no account exists. Each API node contacts the license server at most once every 10 ' +
+      'seconds; a request before that returns the current state.',
   })
   @ApiResponse({ status: 200, description: 'The state after the check.', type: LicenseServerSetupStatusDto })
   @ApiResponse({ status: 403, description: 'First-time setup is not available.' })

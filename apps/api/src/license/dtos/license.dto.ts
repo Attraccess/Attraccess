@@ -23,7 +23,7 @@ export class LicenseDataDto {
   usageLimits!: Record<string, number>;
 
   @ApiProperty({
-    description: 'Are you using this software for free as a non-profit?',
+    description: 'Whether the free community license is in use (private hobby use or a proven non-profit).',
     type: 'boolean',
   })
   isNonProfit!: boolean;
