@@ -47,63 +47,75 @@ export function LicenseStep({ isLicensed, isActive, url, onSuccess, onSkip }: Re
     content.current?.focus();
   }, [part]);
 
+  // An arriving license takes the focused control away with the open part.
+  useEffect(() => {
+    if (isLicensed && isActive && document.activeElement === document.body) {
+      content.current?.focus({ preventScroll: true });
+    }
+  }, [isLicensed, isActive]);
+
   return (
     <div className="flex flex-col gap-4">
       <PageHeader title={t('title')} subtitle={t('subtitle')} icon={<KeyRoundIcon size={18} />} noMargin />
-      {isLicensed ? (
-        <div className="flex flex-col items-start gap-4" role="status">
-          <StatusAlert status="success" title={t('received.title')}>
-            {t('received.description')}
-          </StatusAlert>
-          <Button variant="primary" onPress={onSuccess} data-cy="setup-license-next">
+      <div ref={content} tabIndex={-1} className="outline-none">
+        {/* Always there: screen readers announce a change in a live region, not one that comes with its text. */}
+        <div role="status">
+          {isLicensed && (
+            <StatusAlert status="success" title={t('received.title')}>
+              {t('received.description')}
+            </StatusAlert>
+          )}
+        </div>
+        {isLicensed ? (
+          <Button variant="primary" className="mt-4" onPress={onSuccess} data-cy="setup-license-next">
             {t('received.next')}
           </Button>
-        </div>
-      ) : (
-        <div ref={content} tabIndex={-1} className="flex flex-col gap-4 outline-none" data-part={part}>
-          {part === 'use' && (
-            <>
-              <p>{t('use.question')}</p>
-              <div className="flex flex-wrap gap-2">
-                <Button variant="primary" onPress={() => open('community')} data-cy="setup-license-non-profit">
-                  {t('use.yes')}
-                </Button>
-                <Button variant="secondary" onPress={() => open('keyQuestion')} data-cy="setup-license-commercial">
-                  {t('use.no')}
-                </Button>
-              </div>
-            </>
-          )}
-          {part === 'community' && <CommunityLicense onSuccess={onSuccess} onBack={() => open('use')} />}
-          {part === 'keyQuestion' && (
-            <>
-              <h3 className="font-semibold">{t('keyQuestion.title')}</h3>
-              <p>{t('keyQuestion.question')}</p>
-              <div className="flex flex-wrap gap-2">
-                <Button variant="primary" onPress={() => openKeyForm('keyQuestion')}>
-                  {t('keyQuestion.yes')}
-                </Button>
-                <Button variant="secondary" onPress={() => open('request')}>
-                  {t('keyQuestion.no')}
-                </Button>
-                <Button variant="ghost" onPress={() => open('use')}>
-                  {t('back')}
-                </Button>
-              </div>
-            </>
-          )}
-          {part === 'key' && <LicenseKeyForm onSuccess={onSuccess} onBack={() => open(keyOpenedFrom)} />}
-          {part === 'request' && (
-            <LicenseRequest
-              isActive={isActive}
-              url={url}
-              onEnterKey={() => openKeyForm('request')}
-              onSkip={onSkip}
-              onBack={() => open('keyQuestion')}
-            />
-          )}
-        </div>
-      )}
+        ) : (
+          <div className="flex flex-col gap-4" data-part={part}>
+            {part === 'use' && (
+              <>
+                <p>{t('use.question')}</p>
+                <div className="flex flex-wrap gap-2">
+                  <Button variant="primary" onPress={() => open('community')} data-cy="setup-license-non-profit">
+                    {t('use.yes')}
+                  </Button>
+                  <Button variant="secondary" onPress={() => open('keyQuestion')} data-cy="setup-license-commercial">
+                    {t('use.no')}
+                  </Button>
+                </div>
+              </>
+            )}
+            {part === 'community' && <CommunityLicense onSuccess={onSuccess} onBack={() => open('use')} />}
+            {part === 'keyQuestion' && (
+              <>
+                <h3 className="font-semibold">{t('keyQuestion.title')}</h3>
+                <p>{t('keyQuestion.question')}</p>
+                <div className="flex flex-wrap gap-2">
+                  <Button variant="primary" onPress={() => openKeyForm('keyQuestion')}>
+                    {t('keyQuestion.yes')}
+                  </Button>
+                  <Button variant="secondary" onPress={() => open('request')}>
+                    {t('keyQuestion.no')}
+                  </Button>
+                  <Button variant="ghost" onPress={() => open('use')}>
+                    {t('back')}
+                  </Button>
+                </div>
+              </>
+            )}
+            {part === 'key' && <LicenseKeyForm onSuccess={onSuccess} onBack={() => open(keyOpenedFrom)} />}
+            {part === 'request' && (
+              <LicenseRequest
+                isActive={isActive}
+                url={url}
+                onEnterKey={() => openKeyForm('request')}
+                onSkip={onSkip}
+                onBack={() => open('keyQuestion')}
+              />
+            )}
+          </div>
+        )}
+      </div>
     </div>
   );
 }

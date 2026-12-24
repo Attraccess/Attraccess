@@ -2,7 +2,6 @@ import { Spinner } from '@heroui/react';
 import { Button, StatusAlert, useTranslations } from '@attraccess/plugins-frontend-ui';
 import { useQueryClient } from '@tanstack/react-query';
 import {
-  ApiError,
   type FirstTimeSetupStatusDto,
   type LicenseServerSetupStatusDto,
   useCheckFirstTimeSetupLicense,
@@ -14,7 +13,6 @@ import { CopyInstanceIdButton } from '../../../../components/licenseRequest/Copy
 import { LicenseRequestMailLink } from '../../../../components/licenseRequest/LicenseRequestMailLink';
 import { LICENSE_CONTACT_EMAIL } from '../../../../components/licenseRequest/licenseRequestMailto';
 import { useToastMessage } from '../../../../components/toastProvider';
-import { getApiErrorMessage } from '../../../../utils/apiError';
 import en from './en.json';
 import de from './de.json';
 
@@ -22,8 +20,8 @@ const STATUS_POLL_MS = 5_000;
 
 type RequestState = 'loading' | 'loadFailed' | 'off' | 'unreachable' | 'connecting' | 'waiting';
 
-function requestState(status: LicenseServerSetupStatusDto | undefined, isError: boolean): RequestState {
-  if (!status) return isError ? 'loadFailed' : 'loading';
+function requestState(status: LicenseServerSetupStatusDto | undefined, hasFailed: boolean): RequestState {
+  if (!status) return hasFailed ? 'loadFailed' : 'loading';
   if (!status.enabled) return 'off';
   if (status.connection === 'unreachable') return 'unreachable';
   return status.instanceId ? 'waiting' : 'connecting';
@@ -44,7 +42,7 @@ export function LicenseRequest({ isActive, url, onEnterKey, onSkip, onBack }: Re
   const { t } = useTranslations({ en, de });
   const toast = useToastMessage();
   const queryClient = useQueryClient();
-  const { data: status, isError } = useGetFirstTimeSetupLicenseServer({}, undefined, {
+  const { data: status, isFetchedAfterMount } = useGetFirstTimeSetupLicenseServer({}, undefined, {
     enabled: isActive,
     refetchInterval: STATUS_POLL_MS,
   });
@@ -58,12 +56,15 @@ export function LicenseRequest({ isActive, url, onEnterKey, onSkip, onBack }: Re
       if (next.connection === 'unreachable') toast.warning({ title: t('request.unreachable.title') });
       else toast.info({ title: t('request.notYet.title'), description: t('request.notYet.description') });
     },
-    onError(error) {
-      toast.error({ title: t('request.unreachable.title'), description: getApiErrorMessage(error as ApiError) });
+    onError() {
+      // Attraccess did not answer, for example because the license it just fetched restarts it.
+      queryClient.invalidateQueries({ queryKey: UseGetFirstTimeSetupStatusKeyFn() });
+      toast.error({ title: t('request.loadFailed.title'), description: t('request.loadFailed.description') });
     },
   });
 
-  const state = requestState(status, isError);
+  // Not `isError`: every new try resets it as long as there is no answer.
+  const state = requestState(status, isFetchedAfterMount);
   const instanceId = status?.instanceId;
   const needsKey = state === 'off' || state === 'unreachable';
   const email = LICENSE_CONTACT_EMAIL;
@@ -71,18 +72,20 @@ export function LicenseRequest({ isActive, url, onEnterKey, onSkip, onBack }: Re
   return (
     <>
       <h3 className="font-semibold">{t('request.title')}</h3>
-      {state === 'loading' && (
-        <div className="flex items-center gap-2 text-sm text-muted">
-          <Spinner size="sm" />
-          {t('request.loading')}
-        </div>
-      )}
-      {(needsKey || state === 'loadFailed') && (
-        <StatusAlert status="warning" title={t(`request.${state}.title`)}>
-          {t(`request.${state}.description`, { email })}
-        </StatusAlert>
-      )}
-      {(state === 'waiting' || state === 'connecting') && <p>{t('request.intro', { email })}</p>}
+      <div role="status">
+        {state === 'loading' && (
+          <div className="flex items-center gap-2 text-sm text-muted">
+            <Spinner size="sm" />
+            {t('request.loading')}
+          </div>
+        )}
+        {(needsKey || state === 'loadFailed') && (
+          <StatusAlert status="warning" title={t(`request.${state}.title`)}>
+            {t(`request.${state}.description`, { email })}
+          </StatusAlert>
+        )}
+        {(state === 'waiting' || state === 'connecting') && <p>{t('request.intro', { email })}</p>}
+      </div>
       {instanceId && (
         <div className="flex flex-col gap-1">
           <span className="text-sm text-muted">{t('request.instanceId')}</span>

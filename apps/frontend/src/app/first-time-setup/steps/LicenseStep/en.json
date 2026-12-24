@@ -45,7 +45,7 @@
       "description": "Write to {{email}}. You receive a license key by email and enter it here."
     },
     "loadFailed": {
-      "title": "The connection to the license server could not be read",
+      "title": "The connection to the license server could not be checked",
       "description": "Attraccess keeps trying. You can also enter a license key."
     },
     "enterKey": "Enter key",
