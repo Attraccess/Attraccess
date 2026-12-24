@@ -64,9 +64,9 @@ export class AttractapMachineHelpHandler {
         this.machineHelp.askToEndSession(resourceId, user, Number.isInteger(usageId) ? usageId : undefined),
       );
     } catch (error) {
-      const code = this.refusalOf(error);
-      this.logger.warn(`Contacting the managers of resource ${resourceId} failed (${code})`);
-      await reply({ error: code });
+      const refusal = this.refusalOf(error);
+      this.logger.warn(`Contacting the managers of resource ${resourceId} failed (${refusal})`);
+      await reply({ error: refusal });
       return;
     }
     await reply({ success: true });
