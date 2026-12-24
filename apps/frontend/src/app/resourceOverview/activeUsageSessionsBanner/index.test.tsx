@@ -53,6 +53,7 @@ vi.mock('@attraccess/react-query-client', () => ({
       : { data: { data: state.resources }, isLoading: state.listLoading },
   useGetNetworkRestrictionStatusKey: 'network-status',
   useFindMaintenancesKey: 'maintenances',
+  useListMaintenanceRequestsKey: 'maintenance-requests',
   useResourceUsageEndSession: (
     _mutationKey: unknown,
     options: Record<'onSuccess' | 'onError', (result: unknown, variables: unknown) => void>,

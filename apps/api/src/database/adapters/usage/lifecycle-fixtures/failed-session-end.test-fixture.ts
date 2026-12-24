@@ -6,20 +6,17 @@ import {
   ResourceUsageLifecycleAttempt,
 } from '@attraccess/database-entities';
 import type { FailedSessionEndAction, UsageSessionUser } from '@attraccess/application-models';
-import { TypeOrmMaintenanceRequestStore } from '../../../database/adapters/resources/maintenance-request-store.adapter';
-import { TypeOrmResourceMaintenanceStore } from '../../../database/adapters/resources/maintenance-store.adapter';
-import { unitOfWorkFor } from '../../../database/adapters/shared-unit-of-work';
-import {
-  closeLifecycleFixture,
-  resetTestFixture,
-} from '../../../database/adapters/usage/lifecycle-fixtures/setup.test-fixture';
-import { createUsageLifecyclePersistenceAroundExternalFlowsFixture } from '../../../database/adapters/usage/lifecycle-fixtures/state.test-fixture';
-import { usagePersistenceFor } from '../../../database/adapters/usage/usage-persistence.test-fixture';
-import { ExternalEffectFailureError } from '../../flows/errors/external-effect-failure.error';
-import { MaintenanceRequestService } from '../../maintenances/maintenance-request.service';
-import { ResourceMaintenanceService } from '../../maintenances/maintenance.service';
-import { FailedSessionEnds } from '../sessions/failed-session-ends';
-import { usageInternals } from '../sessions/fixtures/compose.test-fixture';
+import { TypeOrmMaintenanceRequestStore } from '../../resources/maintenance-request-store.adapter';
+import { TypeOrmResourceMaintenanceStore } from '../../resources/maintenance-store.adapter';
+import { unitOfWorkFor } from '../../shared-unit-of-work';
+import { closeLifecycleFixture, resetTestFixture } from './setup.test-fixture';
+import { createUsageLifecyclePersistenceAroundExternalFlowsFixture } from './state.test-fixture';
+import { usagePersistenceFor } from '../usage-persistence.test-fixture';
+import { ExternalEffectFailureError } from '../../../../resources/flows/errors/external-effect-failure.error';
+import { MaintenanceRequestService } from '../../../../resources/maintenances/maintenance-request.service';
+import { ResourceMaintenanceService } from '../../../../resources/maintenances/maintenance.service';
+import { FailedSessionEnds } from '../../../../resources/usage/sessions/failed-session-ends';
+import { usageInternals } from '../../../../resources/usage/sessions/fixtures/compose.test-fixture';
 
 /** A machine whose device never answers, on a real database with the real maintenances (ATT-1760). */
 export function registerFailedSessionEndFixture() {

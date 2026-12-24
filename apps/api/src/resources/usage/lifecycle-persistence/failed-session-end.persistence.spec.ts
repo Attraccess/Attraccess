@@ -3,7 +3,7 @@ import { EndedDespiteDevice, FailedSessionEndAction, ProjectChangeMode } from '@
 import { FlowExecutionError } from '../../flows/errors/flow-execution.error';
 import { NotAllowedToForceEndError } from '../errors/not-allowed-to-force-end.error';
 import { SessionEndFailedError } from '../errors/session-end-failed.error';
-import { registerFailedSessionEndFixture } from './failed-session-end.test-fixture';
+import { registerFailedSessionEndFixture } from '../../../database/adapters/usage/lifecycle-fixtures/failed-session-end.test-fixture';
 
 jest.setTimeout(60_000);
 

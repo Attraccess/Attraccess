@@ -16,7 +16,7 @@ import { NotAllowedToForceEndError } from '../errors/not-allowed-to-force-end.er
 import { OwnSessionFormRequiredError } from '../errors/own-session-form-required.error';
 import { SessionEndFailedError } from '../errors/session-end-failed.error';
 import { usageInternals } from '../sessions/fixtures/compose.test-fixture';
-import { registerFailedSessionEndFixture } from './failed-session-end.test-fixture';
+import { registerFailedSessionEndFixture } from '../../../database/adapters/usage/lifecycle-fixtures/failed-session-end.test-fixture';
 
 jest.setTimeout(60_000);
 

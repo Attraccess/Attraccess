@@ -5,6 +5,7 @@ import {
   EndedResourceUsage,
   EndUsageSessionDto,
   useFindMaintenancesKey,
+  useListMaintenanceRequestsKey,
   UseResourceUsageGetActiveSessionKeyFn,
   useResourceUsageEndSession,
 } from '@attraccess/react-query-client';
@@ -106,8 +107,9 @@ export function useEndSession(options: Options) {
         optionsRef.current.onSuccess?.(request);
         return;
       }
-      // The end may have put the machine in maintenance.
+      // The end may have put the machine in maintenance, or asked for one.
       void queryClient.invalidateQueries({ queryKey: [useFindMaintenancesKey] });
+      void queryClient.invalidateQueries({ queryKey: [useListMaintenanceRequestsKey] });
       toast.warning({
         title: request.resourceName ? t('ended.titleNamed', { machine: request.resourceName }) : t('ended.title'),
         description: t(`ended.${ended.endedDespite}`),

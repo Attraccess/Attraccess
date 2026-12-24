@@ -61,6 +61,7 @@ vi.mock('@attraccess/react-query-client', async () => {
     },
     useGetNetworkRestrictionStatusKey: 'network-status',
     useFindMaintenancesKey: 'maintenances',
+    useListMaintenanceRequestsKey: 'maintenance-requests',
     UseResourceUsageGetActiveSessionKeyFn: ({ path }: Variables) => ['active', path.resourceId],
   };
 });
@@ -188,6 +189,7 @@ it.each([
   );
   expect(state.onSuccess).not.toHaveBeenCalled();
   expect(state.invalidate).toHaveBeenCalledWith({ queryKey: ['maintenances'] });
+  expect(state.invalidate).toHaveBeenCalledWith({ queryKey: ['maintenance-requests'] });
 });
 
 it('offers the forced end only to those who may use it, and asks first', async () => {
