@@ -411,13 +411,29 @@ void Application::finishFormFlow() {
                                         this->pendingActionEstimateMinutes);
   } else if (this->pendingActionType == PENDING_ACTION_STOP_SESSION) {
     this->api.stopResourceUsageSession(this->pendingActionResourceId, this->pendingActionUsageId,
-                                       this->pendingActionMaintenanceReason.c_str());
+                                       this->pendingActionMaintenanceReason.c_str(), this->pendingActionForce);
   } else if (this->pendingActionType == PENDING_ACTION_SWITCH_PROJECT) {
     this->api.switchSessionProject(this->pendingActionResourceId, this->pendingActionUsageId, this->pendingActionProjectId,
                                    this->projectSwitchFromProjectId, this->pendingProjectChangeMode);
   } else {
     this->handleFormsCancel();
   }
+}
+
+void Application::clearFormFlow() {
+  this->hasPendingFormRequest = false;
+  this->formImagePolling = false;
+  this->formFlowSubmitted = false;
+  this->resetPendingAction();
+  this->hasPendingServerFormFlow = false;
+  this->pendingFormRequestResourceId = 0;
+  this->pendingFormRequestAction = API::ResourceUsageFormActionType::UNKNOWN;
+  this->pendingFormFieldsReady = false;
+  this->pendingFormPageResultReady = false;
+  this->formCursorFormIdx = 0;
+  this->formCursorOffset = 0;
+  this->clearFormPageCache();
+  this->awaitingFieldRender = false;
 }
 
 void Application::handleFormsCancel() {
@@ -433,19 +449,7 @@ void Application::handleFormsCancel() {
       this->api.cancelForm(this->pendingActionResourceId, action);
     }
   }
-  this->hasPendingFormRequest = false;
-  this->formImagePolling = false;
-  this->formFlowSubmitted = false;
-  this->resetPendingAction();
-  this->hasPendingServerFormFlow = false;
-  this->pendingFormRequestResourceId = 0;
-  this->pendingFormRequestAction = API::ResourceUsageFormActionType::UNKNOWN;
-  this->pendingFormFieldsReady = false;
-  this->pendingFormPageResultReady = false;
-  this->formCursorFormIdx = 0;
-  this->formCursorOffset = 0;
-  this->clearFormPageCache();
-  this->awaitingFieldRender = false;
+  this->clearFormFlow();
   // Finishing first: an action started on the list goes back to the list, not the details.
   this->finishReaderAction(false);
   this->leaveForms();

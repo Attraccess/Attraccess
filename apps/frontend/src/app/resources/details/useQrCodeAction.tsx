@@ -1,15 +1,12 @@
 import { useTranslations, useUrlQuery } from '@attraccess/plugins-frontend-ui';
 import { useCallback, useEffect, useRef } from 'react';
 import { QrCodeAction } from './qrcode/action';
-import {
-  useResourceUsageEndSession,
-  UseResourceUsageGetActiveSessionKeyFn,
-  UseResourceUsageGetHistoryKeyFn,
-  ApiError,
-} from '@attraccess/react-query-client';
+import { UseResourceUsageGetActiveSessionKeyFn, UseResourceUsageGetHistoryKeyFn } from '@attraccess/react-query-client';
 import { useQueryClient } from '@tanstack/react-query';
 import { useToastMessage } from '../../../components/toastProvider';
 import { useStartSessionWithConfirmation } from '../usage/hooks/useStartSessionWithConfirmation';
+import { useDeviceFailureText } from '../usage/deviceFailure/useDeviceFailureText';
+import { useEndSession } from '../usage/endSession/useEndSession';
 import { useSessionDurationEstimate } from '../usage/hooks/useSessionDurationEstimate';
 import de from './useQrCodeAction.de.json';
 import en from './useQrCodeAction.en.json';
@@ -40,6 +37,8 @@ export function useQrCodeAction(props: Props) {
     },
   });
 
+  const { describeError } = useDeviceFailureText();
+
   // QR starts follow the same plugin confirmation and block handling as the start button.
   const { start: startResourceMutate, dialog: confirmationDialog } = useStartSessionWithConfirmation(resourceId, {
     onSuccess: (requestBody) => {
@@ -68,19 +67,16 @@ export function useQrCodeAction(props: Props) {
       });
     },
     onError: (err) => {
-      toast.apiError({
-        error: err,
-        t,
-        tExists,
-        baseTranslationKey: 'api',
-      });
+      const deviceFailure = describeError(err, 'start');
+      if (deviceFailure) toast.error(deviceFailure);
+      else toast.apiError({ error: err, t, tExists, baseTranslationKey: 'api' });
     },
   });
 
   const { ask: askDuration, dialog: durationDialog } = useSessionDurationEstimate(resourceId);
 
-  const { mutate: endResourceMutate } = useResourceUsageEndSession(undefined, {
-    onSuccess: () => {
+  const { end, dialog: endFailedDialog } = useEndSession({
+    onEnded: () => {
       queryClient.invalidateQueries({
         predicate: (query) => {
           const baseHistoryKey = UseResourceUsageGetHistoryKeyFn({ path: { resourceId } });
@@ -95,18 +91,11 @@ export function useQrCodeAction(props: Props) {
       queryClient.resetQueries({
         queryKey: UseResourceUsageGetActiveSessionKeyFn({ path: { resourceId } }),
       });
-
+    },
+    onSuccess: () => {
       toast.success({
         title: t('actions.stop.success.title'),
         description: t('actions.stop.success.description'),
-      });
-    },
-    onError: (err) => {
-      toast.apiError({
-        error: err as ApiError,
-        t,
-        tExists,
-        baseTranslationKey: 'api',
       });
     },
   });
@@ -126,13 +115,8 @@ export function useQrCodeAction(props: Props) {
   );
 
   const stopResource = useCallback(() => {
-    endResourceMutate({
-      path: { resourceId },
-      body: {
-        notes: '-- by QR-Code --',
-      },
-    });
-  }, [endResourceMutate, resourceId]);
+    end({ resourceId, body: { notes: '-- by QR-Code --' } });
+  }, [end, resourceId]);
 
   useEffect(() => {
     const action = urlSearchParams.get('action') as QrCodeAction | undefined;
@@ -167,6 +151,7 @@ export function useQrCodeAction(props: Props) {
       <>
         {confirmationDialog}
         {durationDialog}
+        {endFailedDialog}
       </>
     ),
   };

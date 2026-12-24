@@ -1,6 +1,6 @@
 import { isDeepStrictEqual } from 'node:util';
 
-import type { SsoProviderRecord } from '@attraccess/application-models';
+import type { SsoProviderRecord, SsoRoleHandling } from '@attraccess/application-models';
 
 import { AuthenticatedUser } from '@attraccess/plugins-backend-sdk';
 
@@ -11,6 +11,11 @@ import { EventEmitter2 } from '@nestjs/event-emitter';
 import { auditActorOf } from '../../../../audit/recorder/audit-event';
 
 import { RbacService } from '../../../rbac/rbac.service';
+import {
+  SsoProviderRolesService,
+  type SsoRoleActor,
+  type SsoRoleImpact,
+} from '../../../rbac/sso-provider-roles.service';
 
 import { CreateSSOProviderDto } from '../dto/create-sso-provider.dto';
 
@@ -41,6 +46,7 @@ export class SsoProviderAdministrationService {
   constructor(
     private readonly ssoService: SSOService,
     private readonly rbacService: RbacService,
+    private readonly providerRoles: SsoProviderRolesService,
     // optional: only the system alerts listen; a missing emitter (unit tests) just means nobody is told
     @Optional() private readonly events?: EventEmitter2,
   ) {}
@@ -103,9 +109,27 @@ export class SsoProviderAdministrationService {
     return this.ssoService.updateProvider(providerId, updateDto, auditActorOf(actor));
   }
 
-  async delete(providerId: number, actor: AuthenticatedUser): Promise<void> {
-    await this.ssoService.deleteProvider(providerId, auditActorOf(actor));
+  async getRoleImpact(providerId: number, actor: AuthenticatedUser): Promise<SsoRoleImpact> {
+    const provider = await this.ssoService.getProviderById(providerId);
+    return this.providerRoles.impact(provider.type, providerId, await this.roleActor(actor));
+  }
+
+  async delete(providerId: number, actor: AuthenticatedUser, handling?: SsoRoleHandling): Promise<void> {
+    const roleActor = await this.roleActor(actor);
+    await this.ssoService.deleteProvider(providerId, auditActorOf(actor), (provider, context) =>
+      this.providerRoles.release(provider.type, provider.id, handling, roleActor, context),
+    );
+    // after the commit: removed rights must stop at once, here and on other instances
+    await this.rbacService.invalidateAllPermissions();
     this.events?.emit(SsoProviderDeletedEvent.EVENT_NAME, new SsoProviderDeletedEvent(providerId));
+  }
+
+  private async roleActor(actor: AuthenticatedUser): Promise<SsoRoleActor> {
+    return {
+      id: actor.id,
+      canManageRoles: actor.effectivePermissions?.has('users.roles.manage') ?? false,
+      ceiling: await this.rbacService.getGrantCeiling(actor),
+    };
   }
 
   private assertCanManageSsoRoles(actor: AuthenticatedUser, setting: string): void {

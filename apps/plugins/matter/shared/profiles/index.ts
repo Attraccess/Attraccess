@@ -2,6 +2,7 @@
 // the devices offered to flows share. Plain data and pure functions, no dependencies.
 export * from './capability-state';
 export * from './catalogue';
+export * from './catalogue-export';
 export * from './clusters';
 export * from './color-light';
 export * from './commands';
@@ -13,7 +14,6 @@ export * from './lock-events';
 export * from './node';
 export * from './power';
 export * from './safety';
-export * from './tested';
 export * from './types';
 export * from './units';
 export * from './valve-fan';

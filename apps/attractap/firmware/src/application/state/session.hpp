@@ -84,8 +84,9 @@ uint32_t resourceRefreshRequestId = 0;
     FirmwareI18n::Text actionCompletionMessage;
     // The resource whose picture the "usage started" result shows (0: none, the check ring).
     uint32_t actionCompletionPictureId = 0;
-    // The completion says the session ended but its maintenance request was not filed: a warning, not a success.
-    bool actionCompletionIsWarning = false;
+    // The session ended, but its maintenance request was not filed or the machine may still be on: the completion is a
+    // warning with this text, not a success. Empty: a success.
+    FirmwareI18n::Text actionCompletionWarning;
     // What the completion screen names: the resource, or for a project switch where the session is booked now.
     std::string completionSubject;
     // The billing total screen already answers the action; the completion screen must not replace it.

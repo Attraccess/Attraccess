@@ -11,9 +11,8 @@ im Browser in Betrieb, benennen seine Ein- und Ausgänge, lesen Modbus-Zähler u
 
 > [!WARNING]
 > **Keine Sicherheitsfunktion.** Die WAGO-Integration steuert Ausgänge nur für betriebliche Zwecke. Sie ist nicht
-> sicherheitsbewertet, kein Not-Halt und kein Personenschutz. Lesen Sie die [Sicherheitsgrenze](plugins/wago/safety-boundary.md),
-> bevor Sie Anlagen anschließen. Der physische Einsatz ist bis
-> [ATT-984](https://linear.app/attraccess/issue/ATT-984/validate-the-four-wago-package-assemblies) unqualifiziert.
+> sicherheitsbewertet, kein Not-Halt und kein Personenschutz. Lesen Sie die
+> [Sicherheitsgrenze](plugins/wago/safety-boundary.md), bevor Sie Anlagen anschließen.
 
 ## Voraussetzungen
 
@@ -33,8 +32,8 @@ im Browser in Betrieb, benennen seine Ein- und Ausgänge, lesen Modbus-Zähler u
   [Umzug von SQLite auf PostgreSQL](installation/updating.md#umzug-von-sqlite-auf-postgresql)).
 - Ein in Attraccess eingerichteter [MQTT-Server](mqtt/server-setup.md), den der Controller erreichen kann.
 - WAGO-CC100-Hardware (`751-9301`, `751-9401`, `751-9402` oder `751-9403`, Firmware 31 oder 32) im selben privaten
-  Netzwerk wie Attraccess. Nur der `751-9301` und der `751-9402` sind an Hardware getestet. Siehe
-  [unterstützte Controller-Varianten](plugins/wago/cc100-commissioning.md#unterstützte-controller-varianten). Die getestete Kompatibilität
+  Netzwerk wie Attraccess. Siehe
+  [unterstützte Controller-Varianten](plugins/wago/cc100-commissioning.md#unterstützte-controller-varianten). Die Kompatibilität
   steht unter [Produktivbetrieb und Kompatibilität](plugins/wago/production-support.md).
 - Optional: Modbus-Geräte an der RS-485-Schnittstelle des Controllers, zum Beispiel ein WAGO-879-3020-Zähler.
 
@@ -59,9 +58,9 @@ Controller zeigen als [Bild](devices/overview.md#bilder-der-geräte) eine Abbild
 | ------------------------------------------------------------------------- | ------------------------------------------------------------------- |
 | [Geführte CC100-Inbetriebnahme](plugins/wago/cc100-commissioning.md)      | Einen Controller Schritt für Schritt in Betrieb nehmen              |
 | [CC100-Docker-Laufzeit](plugins/wago/cc100-runtime.md)                    | Frontplatten-Konfiguration, Live-Steuerung, Laufzeit-Bereitstellung |
-| [Produktivbetrieb und Kompatibilität](plugins/wago/production-support.md) | Getestete Kompatibilität, Broker-Einstellungen, Grenzwerte          |
+| [Produktivbetrieb und Kompatibilität](plugins/wago/production-support.md) | Kompatibilität, Broker-Einstellungen, Grenzwerte                    |
 | [Wiederherstellungs-Runbooks](plugins/wago/recovery-runbooks.md)          | Kompromittierte Zugangsdaten, Broker-Ausfall, Controller-Austausch  |
-| [Bedrohungsmodell und Pen-Test-Briefing](plugins/wago/threat-model.md)    | Akteure, Vertrauensgrenzen, Angriffsflächen                         |
+| [Bedrohungsmodell](plugins/wago/threat-model.md)                          | Akteure, Vertrauensgrenzen, Angriffsflächen                         |
 | [Sicherheitsgrenze](plugins/wago/safety-boundary.md)                      | Was die Integration nicht ist, mit Formulierungs-Checkliste         |
 
 ## Referenzseiten
@@ -73,4 +72,3 @@ Controller zeigen als [Bild](devices/overview.md#bilder-der-geräte) eine Abbild
 - [Audit-Integration](plugins/wago/audit-integration.md)
 - [FW31-Unterstützungsgrenzen](plugins/wago/fw31-support.md)
 - [Software der Inbetriebnahme-Plattform](plugins/wago/commissioning-platform.md)
-- [Abnahmenachweise](plugins/wago/acceptance-evidence.md)

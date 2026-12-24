@@ -27,6 +27,8 @@ const event = (action: string, id = 0): AuditEvent<'sso'> =>
     details: {},
   }) as unknown as AuditEvent<'sso'>;
 
+const noRelease = async () => null;
+
 describe('TypeOrmSsoProviderStore on real PostgreSQL', () => {
   let fixture: PostgresDatabaseFixture;
   let first: DataSource;
@@ -188,7 +190,7 @@ describe('TypeOrmSsoProviderStore on real PostgreSQL', () => {
     const created = await createOidc();
 
     const [, updated] = await Promise.all([
-      storeA.remove(created.id, (removed) => event('deleted', removed.id)),
+      storeA.remove(created.id, noRelease, (removed) => event('deleted', removed.id)),
       storeB.update(
         created.id,
         () => ({ name: 'Late' }),
@@ -201,7 +203,7 @@ describe('TypeOrmSsoProviderStore on real PostgreSQL', () => {
     expect(await count(SSOProviderOIDCConfiguration)).toBe(0);
     // Removing it again is a no-op without a second audit event.
     recorder.record.mockClear();
-    await storeA.remove(created.id, () => event('deleted'));
+    await storeA.remove(created.id, noRelease, () => event('deleted'));
     expect(recorder.record).not.toHaveBeenCalled();
   });
 });

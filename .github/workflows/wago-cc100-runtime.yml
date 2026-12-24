@@ -31,26 +31,28 @@ on:
 
 permissions:
   contents: read
-  packages: write
 
 jobs:
   runtime:
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: ./.github/actions/setup
         with:
           esp-idf: 'false'
       - run: pnpm nx run plugin-wago:typecheck-cc100-runtime
       - run: pnpm nx run plugin-wago:test-cc100-runtime
       - run: pnpm nx run plugin-wago:build-cc100-runtime
-      - uses: actions/upload-artifact@v7
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: wago-cc100-runtime-manifest
           path: apps/plugins/wago/cc100-runtime/manifest.json
-      - uses: docker/setup-qemu-action@v4
-      - uses: docker/setup-buildx-action@v4
-      - uses: docker/login-action@v4
+      - uses: docker/setup-qemu-action@99012661954931238ded8c8b007157a8430204e1 # v4.4.0
+      - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+      - uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
         if: github.event_name == 'push'
         with:
           registry: ghcr.io
@@ -59,7 +61,7 @@ jobs:
       - name: Read Node.js version
         id: node-version
         run: echo "value=$(tr -d '[:space:]' < .nvmrc)" >> "$GITHUB_OUTPUT"
-      - uses: docker/build-push-action@v7
+      - uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
         id: image
         with:
           context: .
@@ -89,12 +91,12 @@ jobs:
           VERSION=$(node -p "require('./apps/plugins/wago/cc100-runtime/manifest.json').runtimeVersion")
           PROFILE=$(node -p "require('./apps/plugins/wago/cc100-runtime/manifest.json').deployment.hardwareProfile")
           node apps/plugins/wago/scripts/package-runtime-artifact.mjs --image-archive image.tar --image "$IMAGE@$DIGEST" --version "$VERSION" --hardware-profile "$PROFILE" --out runtime-release
-      - uses: actions/upload-artifact@v7
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: github.event_name == 'push'
         with:
           name: wago-cc100-runtime-image
           path: wago-cc100-runtime-image.txt
-      - uses: actions/upload-artifact@v7
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: github.event_name == 'push'
         with:
           name: wago-cc100-runtime-bundle

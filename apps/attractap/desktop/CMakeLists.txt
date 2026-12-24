@@ -160,6 +160,7 @@ add_executable(attractap-demo-protocol-tests
     tests/demo-protocol.test.cpp
     "${FIRMWARE_DIR}/src/api/demo/websocket.cpp"
     "${FIRMWARE_DIR}/src/api/demo/sessions.cpp" "${FIRMWARE_DIR}/src/api/demo/sessions_elsewhere.cpp"
+    "${FIRMWARE_DIR}/src/api/demo/session_failure.cpp"
     "${FIRMWARE_DIR}/src/api/demo/form_helpers.cpp"
     "${FIRMWARE_DIR}/src/api/demo/projects.cpp"
     "${FIRMWARE_DIR}/src/api/demo/maintenance.cpp"
@@ -189,6 +190,7 @@ add_executable(attractap-demo-session-clock-tests
     tests/demo-session-clock.test.cpp tests/controlled-clock.cpp src/profile_store.cpp
     "${FIRMWARE_DIR}/src/api/demo/websocket.cpp"
     "${FIRMWARE_DIR}/src/api/demo/sessions.cpp" "${FIRMWARE_DIR}/src/api/demo/sessions_elsewhere.cpp"
+    "${FIRMWARE_DIR}/src/api/demo/session_failure.cpp"
     "${FIRMWARE_DIR}/src/api/demo/form_helpers.cpp"
     "${FIRMWARE_DIR}/src/api/demo/projects.cpp"
     "${FIRMWARE_DIR}/src/api/demo/maintenance.cpp"
@@ -273,6 +275,8 @@ add_test(NAME attractap-reader-billing-tests COMMAND attractap-reader-workflow-t
 set_tests_properties(attractap-reader-billing-tests PROPERTIES TIMEOUT 240)
 add_test(NAME attractap-reader-session-tests COMMAND attractap-reader-workflow-tests --sessions)
 set_tests_properties(attractap-reader-session-tests PROPERTIES TIMEOUT 120)
+add_test(NAME attractap-reader-end-failure-tests COMMAND attractap-reader-workflow-tests --end-failure)
+set_tests_properties(attractap-reader-end-failure-tests PROPERTIES TIMEOUT 120)
 add_test(NAME attractap-ota-interrupt-enrollment COMMAND attractap-reader-workflow-tests --ota-enrollment)
 add_test(NAME attractap-ota-interrupt-reset COMMAND attractap-reader-workflow-tests --ota-reset)
 set_tests_properties(attractap-ota-interrupt-enrollment attractap-ota-interrupt-reset PROPERTIES TIMEOUT 20)
@@ -317,6 +321,7 @@ set_property(TEST
     attractap-reader-refused-card-tests
     attractap-reader-display-name-tests
     attractap-reader-session-tests
+    attractap-reader-end-failure-tests
     attractap-reader-manage-tests
     attractap-reader-introduction-tests
     attractap-reader-billing-tests

@@ -2,6 +2,7 @@ import { UsageAccessCache } from '../../authorization/usage-access-cache';
 import { UsageAccessRules } from '../../authorization/usage-access-rules';
 import { UsageResourceGate } from '../../authorization/usage-resource-gate';
 import { UsageLifecycle } from '../../lifecycle/usage-lifecycle';
+import { FailedSessionEnds } from '../failed-session-ends';
 import { ResourceUsageService } from '../resource-usage.service';
 import { SessionChangeTurns } from '../session-change-turns';
 import { UsageDoorActions } from '../usage-door-actions';
@@ -43,8 +44,10 @@ export function composeResourceUsageService(
   audit: unknown,
   valkeyClient: unknown,
   metering?: unknown,
+  license: unknown = { verifyLicense: () => Promise.resolve() },
+  maintenanceRequests?: unknown,
 ): ResourceUsageService {
-  const { unitOfWork, store, deadlines } = usagePersistenceFor({ usage: resourceUsageRepository });
+  const { unitOfWork, store, deadlines, endFailures } = usagePersistenceFor({ usage: resourceUsageRepository });
   const turns = new SessionChangeTurns(store, valkeyClient as never);
   const rules = new UsageAccessRules(
     resourceIntroductionService as never,
@@ -108,6 +111,12 @@ export function composeResourceUsageService(
     audit as never,
     notifications,
     deadlines,
+    new FailedSessionEnds(
+      endFailures,
+      license as never,
+      resourceMaintenanceService as never,
+      maintenanceRequests as never,
+    ),
   );
   const starts = new UsageSessionStarts(
     lifecycle,

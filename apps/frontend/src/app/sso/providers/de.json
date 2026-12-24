@@ -150,5 +150,29 @@
   "signingAlgorithmsEmptyHint": "Eine leere Liste wird als RS256 gespeichert",
   "emailAttributeKeysEmptyHint": "Integrierte Namen: {{{defaults}}}",
   "deleteConfirmTitle": "{{name}} löschen?",
-  "copyValue": "{{name}} kopieren"
+  "copyValue": "{{name}} kopieren",
+  "deleteModal": {
+    "choiceLabel": "Rollen von diesem Anbieter",
+    "convert": {
+      "label": "Als manuelle Rollen behalten",
+      "description": "Die Benutzer behalten ihre Rollen. Diese gelten danach als manuell zugewiesen."
+    },
+    "delete": {
+      "label": "Rollen löschen",
+      "description": "Die Benutzer verlieren die Rollen sofort. Der letzte Administrator behält seine Rolle als manuelle Rolle."
+    },
+    "refusal": {
+      "MISSING_ROLE_MANAGEMENT": "Sie können die Rollen nicht löschen: Dafür benötigen Sie die Berechtigung „Benutzerrollen verwalten“.",
+      "ROLES_EXCEED_OWN_PERMISSIONS": "Sie können die Rollen nicht löschen: Darin sind Berechtigungen enthalten, die Sie selbst nicht haben."
+    },
+    "loading": "Es wird geprüft, wer betroffen ist …",
+    "loadFailed": "Es konnte nicht geprüft werden, wer betroffen ist. Bis dahin kann der Anbieter nicht gelöscht werden.",
+    "retry": "Erneut versuchen",
+    "alreadyDeleted": "Dieser Anbieter wurde bereits gelöscht.",
+    "choiceRequired": "Inzwischen haben Benutzer Rollen von diesem Anbieter erhalten. Bitte wählen Sie, was mit diesen Rollen geschieht.",
+    "affected": {
+      "one": "{{count}} Benutzer hat Rollen von diesem Anbieter. Was soll mit diesen Rollen geschehen?",
+      "many": "{{count}} Benutzer haben Rollen von diesem Anbieter. Was soll mit diesen Rollen geschehen?"
+    }
+  }
 }

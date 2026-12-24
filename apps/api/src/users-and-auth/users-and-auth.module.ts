@@ -109,6 +109,7 @@ import { SamlLoginCookie } from './auth/sso/saml/saml-login-cookie';
 import { SSOSamlStrategy } from './auth/sso/saml/saml.strategy';
 
 import { SSOController } from './auth/sso/sso.controller';
+import { SsoProviderDeletionController } from './auth/sso/sso-provider-deletion.controller';
 import { SSO_CONTROLLER_SERVICES } from './auth/sso/sso-controller.services';
 
 import { SSOService } from './auth/sso/sso.service';
@@ -289,6 +290,7 @@ export const sessionStoreProvider = {
     PasskeyController,
     ApiTokenController,
     SSOController,
+    SsoProviderDeletionController,
     SsoLogoutController,
     RbacController,
   ],

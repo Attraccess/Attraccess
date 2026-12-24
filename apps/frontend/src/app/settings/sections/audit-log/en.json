@@ -450,6 +450,7 @@
     "configuration.clientSecretConfigured": "Client secret configured",
     "provider": "Identity provider",
     "changes": "Applied changes",
+    "roles": "Roles from this provider",
     "method": "Method",
     "mode": "Pairing mode",
     "count": "Count",
@@ -531,7 +532,9 @@
     "recoveryReason": "Reason given",
     "note": "Note",
     "approverId": "Approving administrator ID",
-    "refusal": "Refused because"
+    "refusal": "Refused because",
+    "endedDespite": "Ended although the device failed",
+    "formSkipped": "Form skipped"
   },
   "fieldValues": {
     "twoFactorPolicy": {
@@ -598,6 +601,16 @@
       "approver_not_eligible": "Approver not eligible",
       "request_not_open": "Request not open",
       "no_approver": "No eligible second administrator"
+    },
+    "endedDespite": {
+      "forced": "Forced",
+      "maintenance-started": "Second failed try, maintenance started",
+      "maintenance-active": "Second failed try, maintenance was already active",
+      "maintenance-requested": "Second failed try, maintenance requested",
+      "maintenance-request-failed": "Second failed try, maintenance request could not be filed"
+    },
+    "formSkipped": {
+      "yes": "Yes"
     }
   },
   "eventType": "Event type",

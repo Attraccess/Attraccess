@@ -1,6 +1,5 @@
 // Matched profiles as the API returns them, and their normalized capability state. Pure: the caller reads the rows.
 import {
-  testedStatus,
   type AttributeSource,
   type CapabilityState,
   type CapabilityValueState,
@@ -27,8 +26,6 @@ export type StateEntryInput = {
 };
 
 export type CapabilityContext = {
-  vendorId: number | null;
-  productId: number | null;
   health: { state: HealthState; since: string | null } | null;
   /** A bridged endpoint's Bridged Device Basic Information `Reachable`, when reported; gates its commands. */
   endpointReachable?: boolean | null;
@@ -62,7 +59,6 @@ export function matchedProfileView(
     variant: match.variant?.key ?? null,
     variantLabelKey: match.variant?.labelKey ?? null,
     support: match.support,
-    tested: testedStatus(context.vendorId, context.productId, definition.key),
     missing: match.missing,
     safetyClass: definition.safetyClass,
     warning: definition.warning ?? null,

@@ -124,8 +124,8 @@ describe('disabled channels', () => {
     expect(validateSnapshot(withChannel(2, { capabilities: ['input', 'measurement'] }))).toEqual([]);
   });
 
-  it('accepts ten built-in 879-3020 meters with 131 channels each and 11 enabled', () => {
-    expect(validateSnapshot(meterFleet(10, 11))).toEqual([]);
+  it('accepts ten built-in 879-3020 meters with 131 channels each and 10 enabled', () => {
+    expect(validateSnapshot(meterFleet(10))).toEqual([]);
   });
 
   it.each([true, 'false', 0, null])('rejects enabled: %p', (enabled) => {

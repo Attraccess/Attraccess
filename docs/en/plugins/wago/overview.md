@@ -11,9 +11,8 @@ an output, react to an input or an event).
 
 > [!WARNING]
 > **Not a safety function.** The WAGO integration controls outputs for operational purposes only. It is not safety
-> rated, not an emergency stop and not personnel protection. Read the [safety boundary](plugins/wago/safety-boundary.md)
-> before connecting any equipment. Physical use is unqualified until
-> [ATT-984](https://linear.app/attraccess/issue/ATT-984/validate-the-four-wago-package-assemblies).
+> rated, not an emergency stop and not personnel protection. Read the
+> [safety boundary](plugins/wago/safety-boundary.md) before connecting any equipment.
 
 ## Prerequisites
 
@@ -31,9 +30,9 @@ an output, react to an input or an event).
   has to be set up again (see [Moving from SQLite to PostgreSQL](installation/updating.md#moving-from-sqlite-to-postgresql)).
 - An [MQTT server](devices/mqtt/server-setup.md) configured in Attraccess, reachable by the controller.
 - WAGO CC100 hardware (`751-9301`, `751-9401`, `751-9402` or `751-9403`, firmware 31 or 32) on the same private
-  network as Attraccess. Only the `751-9301` and the `751-9402` are tested on hardware. See
+  network as Attraccess. See
   [supported controller variants](plugins/wago/cc100-commissioning.md#supported-controller-variants) and
-  [production support](plugins/wago/production-support.md) for the tested compatibility.
+  [production support](plugins/wago/production-support.md) for compatibility.
 - Optional: Modbus devices on the controller's RS-485 interface, for example a WAGO 879-3020 meter.
 
 ## Where it appears
@@ -57,9 +56,9 @@ Controllers show a picture of the CC100 as their [picture](devices/overview.md#p
 | ----------------------------------------------------------------- | ------------------------------------------------------------ |
 | [Guided CC100 Commissioning](plugins/wago/cc100-commissioning.md) | Commission a controller step by step                         |
 | [CC100 Docker Runtime](plugins/wago/cc100-runtime.md)             | Front panel configuration, live controls, runtime deployment |
-| [Production Support](plugins/wago/production-support.md)          | Tested compatibility, broker settings, limits                |
+| [Production Support](plugins/wago/production-support.md)          | Compatibility, broker settings, limits                       |
 | [Recovery Runbooks](plugins/wago/recovery-runbooks.md)            | Credential compromise, broker outage, controller replacement |
-| [Threat Model and Pen-Test Brief](plugins/wago/threat-model.md)   | Actors, trust boundaries, attack surfaces                    |
+| [Threat Model](plugins/wago/threat-model.md)                      | Actors, trust boundaries, attack surfaces                    |
 | [Safety Boundary](plugins/wago/safety-boundary.md)                | What the integration is not, with a wording checklist        |
 
 ## Reference pages
@@ -71,4 +70,3 @@ Controllers show a picture of the CC100 as their [picture](devices/overview.md#p
 - [Audit integration](plugins/wago/audit-integration.md)
 - [FW31 support boundaries](plugins/wago/fw31-support.md)
 - [Commissioning platform software](plugins/wago/commissioning-platform.md)
-- [Acceptance evidence](plugins/wago/acceptance-evidence.md)

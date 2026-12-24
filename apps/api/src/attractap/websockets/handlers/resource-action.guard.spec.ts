@@ -297,6 +297,15 @@ describe('ResourceActionGuard', () => {
       expect(mockSocket.sendMessage).not.toHaveBeenCalled();
     });
 
+    it('lets them ask for help with it, but not with the session of somebody else', async () => {
+      const CONTACT = AttractapEventType.CONTACT_MACHINE_MANAGER;
+      expect(await guard.validateResourceAction(mockSocket as any, 77, CONTACT, 3, { usageId: 6 })).toBe(true);
+      expect(mockSocket.sendMessage).not.toHaveBeenCalled();
+
+      expect(await guard.validateResourceAction(mockSocket as any, 77, CONTACT, 3, { usageId: 5 })).toBe(false);
+      expectRefused();
+    });
+
     it('may be ended by the id it had before a project switch', async () => {
       usage.findLatestPartId.mockResolvedValue(6);
 

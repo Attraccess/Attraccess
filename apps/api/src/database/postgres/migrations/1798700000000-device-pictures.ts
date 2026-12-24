@@ -4,8 +4,8 @@ import { MigrationInterface, QueryRunner } from 'typeorm';
  * Pictures of devices (ATT-1701): the product pictures and logos providers hand over, shared by the devices that name
  * them, and the pictures administrators upload for single devices. The files are below `STORAGE_ROOT/cdn`.
  */
-export class DevicePictures1798100000000 implements MigrationInterface {
-  name = 'DevicePictures1798100000000';
+export class DevicePictures1798700000000 implements MigrationInterface {
+  name = 'DevicePictures1798700000000';
 
   public async up(queryRunner: QueryRunner): Promise<void> {
     await queryRunner.query(

@@ -5,13 +5,15 @@ import {
   type PermissionRecord,
   type RoleRecord,
   type RoleWithUserCount,
+  type SsoProviderAssignmentRecord,
   type SsoRoleAssignmentTarget,
   type SsoRoleChanges,
   type UserRoleRecord,
 } from '@attraccess/application-models';
-import { Permission, Role, RolePermission, User, UserRole } from '@attraccess/database-entities';
+import { Permission, Role, RolePermission, SSOProvider, User, UserRole } from '@attraccess/database-entities';
 import { DataSource, EntityManager, In } from 'typeorm';
 import type { RbacStore } from '../../../users-and-auth/rbac/rbac.port';
+import { isUniqueViolation } from '../../persistence-errors';
 import type { TransactionContext } from '../../transaction-context';
 import { TransactionContextResolver } from '../transaction-context';
 import { findRelations } from '../find-options';
@@ -216,7 +218,7 @@ export class TypeOrmRbacStore implements RbacStore {
    * could both count two and both remove, so inside a transaction the guards queue on one advisory lock that is held
    * until that transaction ends; the second one then counts the committed result of the first.
    */
-  private async lockAdministratorGuard(context?: TransactionContext): Promise<void> {
+  async lockAdministratorGuard(context?: TransactionContext): Promise<void> {
     if (context) await this.manager(context).query('SELECT pg_advisory_xact_lock($1)', [ADMINISTRATOR_GUARD_LOCK]);
   }
 
@@ -258,6 +260,81 @@ export class TypeOrmRbacStore implements RbacStore {
     return (await qb.getRawMany()).length;
   }
 
+  async findSsoProviderAssignments(
+    providerType: string,
+    providerId: number,
+    context?: TransactionContext,
+  ): Promise<SsoProviderAssignmentRecord[]> {
+    const rows = await this.manager(context)
+      .getRepository(UserRole)
+      .createQueryBuilder('ur')
+      // before the joins: it decides whether they skip soft-deleted users
+      .withDeleted()
+      .innerJoin('ur.role', 'r')
+      .innerJoin('ur.user', 'u')
+      .select('ur.id', 'id')
+      .addSelect('ur.userId', 'userId')
+      .addSelect('ur.roleId', 'roleId')
+      .addSelect('r.key', 'roleKey')
+      .addSelect('u.deletedAt IS NOT NULL', 'userDeleted')
+      .addSelect('u.isDisabled', 'userDisabled')
+      .addSelect('ur.createdAt', 'createdAt')
+      .where('ur.source = :source', { source: UserRoleSource.SSO })
+      .andWhere('ur.ssoProviderId = :providerId', { providerId })
+      // the stored spelling of the type may differ from the provider's
+      .andWhere('LOWER(ur.ssoProviderType) = LOWER(:providerType)', { providerType })
+      .getRawMany<SsoProviderAssignmentRecord>();
+    return rows;
+  }
+
+  async hasEnabledRoleHolder(
+    roleId: number,
+    excludedAssignmentIds: number[],
+    context: TransactionContext,
+  ): Promise<boolean> {
+    const query = this.manager(context)
+      .getRepository(UserRole)
+      .createQueryBuilder('ur')
+      .innerJoin('ur.user', 'u', 'u.deletedAt IS NULL AND u.isDisabled = false')
+      .where('ur.roleId = :roleId', { roleId });
+    if (excludedAssignmentIds.length > 0) {
+      // one array parameter: PostgreSQL takes at most 65535 parameters, and a provider may have more assignments
+      query.andWhere('ur.id <> ALL(:excludedAssignmentIds)', { excludedAssignmentIds });
+    }
+    return (await query.getCount()) > 0;
+  }
+
+  async convertToManualAssignments(assignmentIds: number[], context: TransactionContext): Promise<void> {
+    if (assignmentIds.length === 0) return;
+    const convert = async (manager: EntityManager) => {
+      await manager.query(
+        `DELETE FROM "user_role" AS ur WHERE ur."id" = ANY($1) AND EXISTS (SELECT 1 FROM "user_role" m
+           WHERE m."userId" = ur."userId" AND m."roleId" = ur."roleId" AND m."source" = $2)`,
+        [assignmentIds, UserRoleSource.MANUAL],
+      );
+      // in place: new rows would check the role's foreign key, which fails or deadlocks while that role is deleted
+      await manager.query(
+        `UPDATE "user_role" SET "source" = $2, "ssoProviderType" = NULL, "ssoProviderId" = NULL,
+           "externalValue" = NULL, "updatedAt" = now() WHERE "id" = ANY($1)`,
+        [assignmentIds, UserRoleSource.MANUAL],
+      );
+    };
+    const manager = this.manager(context);
+    try {
+      // in a savepoint, as a failed statement would abort the whole transaction
+      await manager.transaction(convert);
+    } catch (error) {
+      // one of the roles was assigned by hand between the two statements; now the first one sees it
+      if (!isUniqueViolation(error)) throw error;
+      await convert(manager);
+    }
+  }
+
+  async removeAssignments(assignmentIds: number[], context: TransactionContext): Promise<void> {
+    if (assignmentIds.length === 0) return;
+    await this.manager(context).query(`DELETE FROM "user_role" WHERE "id" = ANY($1)`, [assignmentIds]);
+  }
+
   async syncSsoAssignments(
     userId: number,
     targets: SsoRoleAssignmentTarget[],
@@ -268,6 +345,17 @@ export class TypeOrmRbacStore implements RbacStore {
     const manager = this.manager(context);
     const userRoleRepository = manager.getRepository(UserRole);
     const roleRepository = manager.getRepository(Role);
+    // A lock shared with the provider's deletion: either the deletion sees what this sync writes, or the sync finds
+    // the provider gone and writes nothing. Taken before the administrator lock, as the deletion does.
+    const provider = await manager
+      .getRepository(SSOProvider)
+      .createQueryBuilder('provider')
+      .where('provider.id = :ssoProviderId', { ssoProviderId })
+      .setLock('for_key_share')
+      .getOne();
+    if (!provider || provider.type.toLowerCase() !== ssoProviderType.toLowerCase()) {
+      return { added: [], removed: [], updated: [] };
+    }
     // roleKey -> external claim value that granted it (source metadata for the UI)
     const targetByKey = new Map(targets.map((r) => [r.roleKey, r.externalValue ?? null]));
 
@@ -284,15 +372,7 @@ export class TypeOrmRbacStore implements RbacStore {
         // ponytail: last-administrator guardrail — transient IdP claim omission must not silently strip the last administrator
         if (ur.role.key === 'administrator') {
           await this.lockAdministratorGuard(context);
-          const otherAdministratorCount = await userRoleRepository
-            .createQueryBuilder('ur2')
-            .innerJoin('ur2.user', 'u', 'u.deletedAt IS NULL AND u.isDisabled = false')
-            .where('ur2.roleId = :roleId', { roleId: ur.roleId })
-            .andWhere('ur2.id != :id', { id: ur.id })
-            .getCount();
-          if (otherAdministratorCount === 0) {
-            continue;
-          }
+          if (!(await this.hasEnabledRoleHolder(ur.roleId, [ur.id], context))) continue;
         }
         await userRoleRepository.delete({ id: ur.id });
         removed.push(ur.role.key);

@@ -12,7 +12,7 @@ import {
 import { BillingTransaction, BillingTransactionItem, ResourceUsage, User } from '@attraccess/database-entities';
 import { BadRequestException, Inject, Injectable } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
-import { EntityManager, IsNull, Not, Repository } from 'typeorm';
+import { EntityManager, IsNull, Not, Raw, Repository } from 'typeorm';
 import { AUDIT_RECORDER, type AuditRecorder } from '../../../audit/recorder/audit-event';
 import {
   BillingAuditFactory,
@@ -322,8 +322,12 @@ export class TypeOrmBillingLedgerStore implements BillingLedgerStore {
     return row ? toTransactionRecord(row) : null;
   }
 
-  async listPendingTransactions(): Promise<BillingTransactionRecord[]> {
-    const rows = await this.transactions.findBy({ status: BillingTransactionStatus.Pending });
+  async listPendingTransactionsByReferencePrefix(prefix: string): Promise<BillingTransactionRecord[]> {
+    const rows = await this.transactions.findBy({
+      status: BillingTransactionStatus.Pending,
+      // Not LIKE: `_` in the prefix would match any character.
+      externalReference: Raw((reference) => `starts_with(${reference}, :prefix)`, { prefix }),
+    });
     return rows.map(toTransactionRecord);
   }
 

@@ -417,6 +417,7 @@ void Application::renderResourceState()
   this->tickUiStep();
   this->tickManage();
   this->tickFacts();
+  this->tickEndFailure();
   // An open plugin step is exempt from the watchdog like a pending form request: the user is deciding.
   if (!this->pendingUiAction.empty() && !this->hasPendingFormRequest && !this->uiStepOpen &&
       now - this->pendingUiStartedAt > 60000) {

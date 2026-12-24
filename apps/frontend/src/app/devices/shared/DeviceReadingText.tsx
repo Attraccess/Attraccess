@@ -1,6 +1,6 @@
 import type { DeviceReadingDto } from '@attraccess/react-query-client';
 import { useDateTimeFormatter } from '@attraccess/plugins-frontend-ui';
-import { deviceReasonText } from './deviceReasonText';
+import { deviceReasonText } from '@attraccess/application-models';
 import { useDeviceValueText, type DeviceValueKind } from './useDeviceValueText';
 import { useSharedTranslations } from './useSharedTranslations';
 

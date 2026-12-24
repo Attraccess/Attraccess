@@ -3,7 +3,7 @@ import type { TFunction } from '@attraccess/plugins-frontend-ui';
 import { flowEditorPath } from '../../resources/details/flows/flowOwner';
 import { attentionTone } from '../../resources/details/overview/model/attention';
 import type { SectionAttentionItem, SectionState } from '../../resources/details/overview/model/types';
-import { deviceReasonText } from '../shared/deviceReasonText';
+import { deviceReasonText } from '@attraccess/application-models';
 import { deviceName } from '../shared/deviceName';
 import { devicePath, DEVICES_PATH } from '../shared/devicePaths';
 

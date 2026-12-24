@@ -175,7 +175,7 @@ test('nightly publishes plugins and the image from one gate and never moves nigh
   assertSidecarImageBeforePublish(steps, publish, 'next');
   // npm trusted publishing authenticates through OIDC; the plan sets the dist-tag itself.
   assert.equal(publish.env, undefined);
-  assert.equal(nightly.permissions['id-token'], 'write');
+  assert.equal(jobs['publish-plugins'].permissions['id-token'], 'write');
   const build = steps.find((step) => /--target=build/.test(step.run ?? ''));
   assert.ok(steps.indexOf(build) < steps.indexOf(publish), 'plugins build before they publish');
   assert.equal(build.env, undefined);
@@ -690,12 +690,12 @@ test('manual builds use the dispatch ref without accepting a separate checkout r
     assert.equal(reusable.on.workflow_call?.inputs?.ref, undefined);
     for (const job of Object.values(reusable.jobs)) {
       for (const step of job.steps) {
-        if (step.uses === 'actions/checkout@v7') assert.equal(step.with?.ref, undefined);
+        if (step.uses?.startsWith('actions/checkout@')) assert.equal(step.with?.ref, undefined);
       }
     }
   }
   for (const job of ['test', 'plugins', 'balena']) {
-    const checkout = jobs[job].steps.find((step) => step.uses === 'actions/checkout@v7');
+    const checkout = jobs[job].steps.find((step) => step.uses?.startsWith('actions/checkout@'));
     assert.equal(checkout.with?.ref, undefined);
   }
   assert.equal(jobs['build-attractap-desktop'], undefined);
@@ -814,7 +814,7 @@ test('the lab hardware tests run one shard per reader on prebuilt images, and a 
   assert.equal(jobs.hil.steps[download].with.path, '${{ env.HIL_IMAGES }}');
   assert.deepEqual(jobs.result.needs, ['images', 'hil']);
   // Reading the run's jobs needs actions: read, in this workflow and in every caller.
-  assert.equal(workflow('attractap-lab-hil').permissions.actions, 'read');
+  assert.equal(jobs.hil.permissions.actions, 'read');
   for (const caller of ['docker-nightly-latest', 'release']) {
     assert.equal(workflow(caller).jobs['attractap-lab-hil'].permissions?.actions, 'read', caller);
   }
@@ -822,4 +822,86 @@ test('the lab hardware tests run one shard per reader on prebuilt images, and a 
   const python = (steps) => steps.find((step) => step.uses?.startsWith('actions/setup-python'))?.with['python-version'];
   assert.equal(python(jobs.images.steps), python(action('setup').runs.steps));
   assert.ok(jobs.images.steps.some((step) => step.uses === './.github/actions/esp-idf-toolchain'));
+});
+
+/** The env a step gets when its own `env` expressions have these values; an expression without a value fails. */
+const stepEnv = (step, values) =>
+  Object.fromEntries(
+    Object.entries(step.env).map(([name, value]) => {
+      const expression = value.replace(/^\$\{\{ (.*) \}\}$/, '$1');
+      assert.ok(expression in values, `no value for ${value}`);
+      return [name, values[expression]];
+    }),
+  );
+
+test('a release tags the image as latest only when it is a full release of main', () => {
+  const step = workflow('release').jobs.containerize.steps.find(({ id }) => id === 'docker-tags');
+  const bin = fs.mkdtempSync(path.join(os.tmpdir(), 'release-tags-'));
+  const tags = (prerelease, target) => {
+    const result = runStep({ run: `set -u\n${step.run}` }, bin, {
+      GHCR_IMAGE_NAME: 'o/a',
+      DOCKERHUB_IMAGE_NAME: 'o/b',
+      RELEASE_VERSION: 'v2.0.0',
+      GITHUB_SHA: 'abcdef0123',
+      ...stepEnv(step, {
+        'github.event.release.prerelease': prerelease,
+        'github.event.release.target_commitish': target,
+        'steps.vars.outputs.SHORT_SHA': 'abcdef0',
+      }),
+    });
+    assert.equal(result.status, 0, result.stderr);
+    return result.output;
+  };
+  try {
+    const own = 'TAGS=ghcr.io/o/a:v2.0.0,o/b:v2.0.0,ghcr.io/o/a:v2.0.0-abcdef0,o/b:v2.0.0-abcdef0';
+    const latest = `${own},ghcr.io/o/a:latest,o/b:latest`;
+    assert.equal(tags('false', 'main'), latest);
+    assert.equal(tags('false', 'abcdef0123'), latest);
+    assert.equal(tags('false', 'hotfix/v1.10.x'), own);
+    assert.equal(tags('true', 'main'), own);
+  } finally {
+    fs.rmSync(bin, { recursive: true, force: true });
+  }
+});
+
+test('the balena push takes the version, draft flag and note as plain text', () => {
+  const { steps } = action('balena-push').runs;
+  const directory = fs.mkdtempSync(path.join(os.tmpdir(), 'balena-push-'));
+  const push = (inputs) => {
+    const values = {
+      'inputs.version': 'v1',
+      'inputs.balena-token': 'token',
+      'inputs.balena-fleet': 'o/fleet',
+      'inputs.draft': 'false',
+      'inputs.note': '',
+      'steps.vars.outputs.SHORT_SHA': 'abcdef0',
+      ...inputs,
+    };
+    const run = (name) => {
+      const step = steps.find((candidate) => candidate.name === name);
+      const script = { run: `cd "$DIRECTORY"\nset -u\n${step.run}` };
+      const result = runStep(script, directory, { DIRECTORY: directory, ...stepEnv(step, values) });
+      assert.equal(result.status, 0, result.stderr);
+      return result.output;
+    };
+    fs.writeFileSync(path.join(directory, 'balena.yml'), 'version: {{VERSION_TO_BE_REPLACED}}\n');
+    run('Set balena.yml version');
+    const commands = run('Balena login and push');
+    return [fs.readFileSync(path.join(directory, 'balena.yml'), 'utf8').trim(), ...commands.split('\n')];
+  };
+  try {
+    fs.mkdirSync(path.join(directory, 'balena/bin'), { recursive: true });
+    const balena = '#!/bin/sh\n{ printf "<%s>" "$@"; echo; } >> "$GITHUB_OUTPUT"\n';
+    fs.writeFileSync(path.join(directory, 'balena/bin/balena'), balena, { mode: 0o755 });
+    const login = '<login><--token><token>';
+    const command = '<push><o/fleet><--multi-dockerignore>';
+    assert.deepEqual(push({}), ['version: v1', login, `${command}<--note><v1 @ abcdef0>`]);
+    assert.deepEqual(push({ 'inputs.version': 'a/b&c', 'inputs.draft': 'true', 'inputs.note': 'a "b" $(c)' }), [
+      'version: a/b&c',
+      login,
+      `${command}<--draft><--note><a "b" $(c)>`,
+    ]);
+  } finally {
+    fs.rmSync(directory, { recursive: true, force: true });
+  }
 });

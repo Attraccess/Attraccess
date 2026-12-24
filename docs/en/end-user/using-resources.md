@@ -87,6 +87,12 @@ To leave a note, open the menu next to the button and select **Start with Notes*
 > [!WARNING]
 > Always end your session when you are done. Otherwise it blocks the machine for others and may keep costing you money.
 
+**“Session not ended”?** A device at the machine did not react, so your session is still running.
+
+1. Select **Retry**
+2. If that does not help, select **Contact manager**. A finished message goes to the people who look after the machine
+3. If Attraccess says that the machine **may still be on**, make sure that it is switched off
+
 ## Work under supervision
 
 Some machines may also be used while an introducer stands next to you, for example during training.

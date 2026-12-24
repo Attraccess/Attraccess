@@ -20,6 +20,7 @@ import { ProjectsModule } from '../../projects/projects.module';
 import { ResourceFormsModule } from '../forms/forms.module';
 import { ResourceHealthModule } from '../health/resource-health.module';
 import { ResourceRetrainingModule } from '../retraining/resourceRetraining.module';
+import { ResourceRetrainingController } from '../retraining/resourceRetraining.controller';
 import { ResourceOperatingIntervalModule } from '../operating-intervals/resource-operating-interval.module';
 import { ResourceTransactionsModule } from '../../database/resource-transactions.module';
 import { UsagePersistenceModule } from '../../database/adapters/usage/usage-persistence.module';
@@ -63,7 +64,7 @@ import { RecentlyUsedResourcesService } from './recently-used/recently-used-reso
     ResourceOperatingIntervalModule,
     ReaderUiModule,
   ],
-  controllers: [ResourceUsageController],
+  controllers: [ResourceUsageController, ResourceRetrainingController],
   providers: [
     ResourceUsageService,
     ...RESOURCE_USAGE_COLLABORATORS,

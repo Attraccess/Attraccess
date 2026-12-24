@@ -31,21 +31,31 @@ export class TypeOrmMaintenanceRequestStore implements MaintenanceRequestStore {
     return managerFor(context, this.dataSource.manager, this.unitOfWork);
   }
 
-  async resourceExists(resourceId: number): Promise<boolean> {
-    return (await this.dataSource.getRepository(Resource).findOne({ where: { id: resourceId } })) !== null;
+  async resourceExists(resourceId: number, context?: ResourcePersistenceContext): Promise<boolean> {
+    return (
+      (await this.manager(context)
+        .getRepository(Resource)
+        .findOne({ where: { id: resourceId } })) !== null
+    );
   }
 
-  async create(resourceId: number, createdByUserId: number, reason: string): Promise<ResourceMaintenanceRequestRecord> {
-    const repository = this.dataSource.getRepository(ResourceMaintenanceRequest);
+  async create(
+    resourceId: number,
+    createdByUserId: number | null,
+    reason: string,
+    context?: ResourcePersistenceContext,
+  ): Promise<ResourceMaintenanceRequestRecord> {
+    const manager = this.manager(context);
+    const repository = manager.getRepository(ResourceMaintenanceRequest);
     const saved = await repository.save(
       repository.create({
         resource: { id: resourceId } as Resource,
         reason,
         status: MaintenanceRequestStatus.OPEN,
-        createdByUser: { id: createdByUserId } as User,
+        createdByUser: createdByUserId === null ? null : ({ id: createdByUserId } as User),
       }),
     );
-    return this.reload(saved.id);
+    return this.reload(saved.id, manager);
   }
 
   async page(

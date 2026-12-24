@@ -17,6 +17,7 @@ import type {
 import type { AuditEvent } from '../../../audit/recorder/audit-event';
 import { legacyEngineTransactionScope } from '../common/legacy-engine-transaction';
 import { findRelations } from '../find-options';
+import type { TransactionContext } from '../../transaction-context';
 
 const relationOf = (type: SSOProviderType) =>
   type === SSOProviderType.OIDC ? ('oidcConfiguration' as const) : ('samlConfiguration' as const);
@@ -101,6 +102,8 @@ export class TypeOrmSsoProviderStore implements SsoProviderStore {
     audit: (updated: SsoProviderRecord) => AuditEvent | null,
   ): Promise<SsoProviderRecord | null> {
     return this.dataSource.transaction(async (manager) => {
+      // locked in the order a deletion uses (provider, then configuration), so the two cannot deadlock
+      if (!(await this.lock(manager, id, 'for_no_key_update'))) return null;
       const current = await this.load(manager, id);
       if (!current) return null;
       const changes = plan(toRecord(current));
@@ -124,13 +127,21 @@ export class TypeOrmSsoProviderStore implements SsoProviderStore {
     });
   }
 
-  async remove(id: number, audit: (removed: SsoProviderRecord) => AuditEvent): Promise<void> {
-    await this.dataSource.transaction(async (manager) => {
+  async remove<T>(
+    id: number,
+    release: (provider: SsoProviderRecord, context: TransactionContext) => Promise<T>,
+    audit: (removed: SsoProviderRecord, released: T) => AuditEvent,
+  ): Promise<T | null> {
+    return this.dataSource.transaction(async (manager) => {
+      // conflicts with the lock a role sync takes on the provider, and with updates
+      if (!(await this.lock(manager, id, 'pessimistic_write'))) return null;
       const current = await manager.getRepository(SSOProvider).findOne({
         where: { id },
         relations: { oidcConfiguration: true, samlConfiguration: true },
       });
-      if (!current) return;
+      if (!current) return null;
+      const scope = legacyEngineTransactionScope(manager);
+      const released = await release(toRecord(current), scope);
       if (current.oidcConfiguration) {
         await manager.getRepository(SSOProviderOIDCConfiguration).delete(current.oidcConfiguration.id);
       }
@@ -138,8 +149,24 @@ export class TypeOrmSsoProviderStore implements SsoProviderStore {
         await manager.getRepository(SSOProviderSAMLConfiguration).delete(current.samlConfiguration.id);
       }
       await manager.getRepository(SSOProvider).delete(id);
-      await this.audit.record(audit(toRecord(current)), legacyEngineTransactionScope(manager));
+      await this.audit.record(audit(toRecord(current), released), scope);
+      return released;
     });
+  }
+
+  /** Locks the provider row until the transaction ends; false when there is no such provider. */
+  private async lock(
+    manager: EntityManager,
+    id: number,
+    mode: 'pessimistic_write' | 'for_no_key_update',
+  ): Promise<boolean> {
+    const row = await manager
+      .getRepository(SSOProvider)
+      .createQueryBuilder('provider')
+      .where('provider.id = :id', { id })
+      .setLock(mode)
+      .getOne();
+    return !!row;
   }
 
   /** The provider with the configuration of its own type, as stored. */

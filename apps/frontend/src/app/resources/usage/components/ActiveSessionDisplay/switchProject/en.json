@@ -46,7 +46,7 @@
       "title": "Project not changed",
       "description": "The project was not changed. Technical details: {{error}}"
     },
-    "PROJECT_SWITCH_DEVICE_FAILED": {
+    "DEVICE_ACTION_FAILED": {
       "title": "Project not changed",
       "description": "The project was not changed because a connected device did not accept the change. Your session continues under the previous project. Technical details: {{error}}"
     },
