@@ -5,7 +5,7 @@
   "copied": "Instanz-ID kopiert",
   "copyFailed": {
     "title": "Kopieren nicht möglich",
-    "description": "Markieren Sie die Instanz-ID und kopieren Sie sie selbst."
+    "description": "Ihre Instanz-ID: {{instanceId}}"
   },
   "mail": {
     "subject": "Lizenz für Attraccess",

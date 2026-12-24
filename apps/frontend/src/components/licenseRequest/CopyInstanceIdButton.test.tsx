@@ -55,6 +55,8 @@ it('says so when copying does not work', async () => {
   await (
     await press()
   )(undefined);
-  await waitFor(() => expect(toast.error).toHaveBeenCalled());
+  await waitFor(() =>
+    expect(toast.error).toHaveBeenCalledWith({ title: 'Could not copy', description: 'Your Instance ID: inst-1' }),
+  );
   expect(toast.success).not.toHaveBeenCalled();
 });

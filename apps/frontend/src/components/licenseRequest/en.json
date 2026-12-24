@@ -5,7 +5,7 @@
   "copied": "Instance ID copied",
   "copyFailed": {
     "title": "Could not copy",
-    "description": "Select the Instance ID and copy it yourself."
+    "description": "Your Instance ID: {{instanceId}}"
   },
   "mail": {
     "subject": "License for Attraccess",

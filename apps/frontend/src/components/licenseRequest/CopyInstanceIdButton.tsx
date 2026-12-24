@@ -1,6 +1,6 @@
 import { Button, useTranslations } from '@attraccess/plugins-frontend-ui';
 import { CopyIcon } from 'lucide-react';
-import { useToastMessage } from '../toastProvider';
+import { useCopyToClipboard } from '../../hooks/useCopyToClipboard';
 import { copyText } from './copyText';
 import en from './en.json';
 import de from './de.json';
@@ -13,23 +13,17 @@ interface CopyInstanceIdButtonProps {
 
 export function CopyInstanceIdButton({ instanceId, showFullLabel = false }: Readonly<CopyInstanceIdButtonProps>) {
   const { t } = useTranslations({ en, de });
-  const toast = useToastMessage();
-
-  const copy = async () => {
-    try {
-      await copyText(instanceId);
-      toast.success({ title: t('copied') });
-    } catch {
-      toast.error({ title: t('copyFailed.title'), description: t('copyFailed.description') });
-    }
-  };
+  const copy = useCopyToClipboard(
+    { title: t('copyFailed.title'), description: t('copyFailed.description', { instanceId }) },
+    copyText,
+  );
 
   return (
     <Button
       size="sm"
       variant="secondary"
       aria-label={t('copyInstanceId')}
-      onPress={() => void copy()}
+      onPress={() => void copy(instanceId, { title: t('copied') })}
       data-cy="copy-instance-id"
     >
       <CopyIcon size={16} className={showFullLabel ? 'max-sm:hidden' : undefined} aria-hidden />
