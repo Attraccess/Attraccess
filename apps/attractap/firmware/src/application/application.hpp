@@ -1,11 +1,11 @@
 #pragma once
-#include "state/manage.hpp"
+#include "state/end_failure.hpp"
 #include "state/billing.hpp"
 #include "refused_card_guard.hpp"
 #include "project_switch_row.hpp"
 #include "resource_pictures.hpp"
 
-class Application : protected ApplicationManageState
+class Application : protected ApplicationEndFailureState
 #ifdef HAS_LVGL_DISPLAY
     , private ReaderFlowHost
 #endif
@@ -260,7 +260,19 @@ private:
     void confirmEndOther(const std::string &person, const std::string &machine, std::function<void()> end);
     void confirmEndOtherSession(uint32_t usageId);
     void confirmForeignStop(uint32_t usageId);
-    void sendStop(uint32_t resourceId, uint32_t usageId);
+    void sendStop(uint32_t resourceId, uint32_t usageId, bool force = false);
+    // A session end that a device did not carry out (ATT-1760), application_end_failure.cpp
+    bool handleEndFailure(const API::ActionResult &result);
+    void showEndFailure();
+    void retryFailedEnd(bool force);
+    void confirmForcedEnd();
+    void contactMachineManager();
+    void handleContactAnswer(uint32_t requestId, const std::string &error);
+    void tickEndFailure();
+    void backFromEndFailure();
+    void leaveEndFailure();
+    void forgetEndFailure();
+    void showStartFailure(const API::DeviceFailure &failure, bool returnToList);
     // Warnings before an automatic stop, application_stop_warnings.cpp
     void tickStopWarnings();
     void clearStopWarnings();
@@ -375,6 +387,7 @@ private:
     void handleFormPageNext(const API::FormPageSubmission &page);
     void handleFormPageBack();
     void handleFormsCancel();
+    void clearFormFlow(); // only here: the server keeps its draft
     void pollUsageStats();
     void pollFormImageCount();
     void requestCurrentFormField();

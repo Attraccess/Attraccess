@@ -40,7 +40,7 @@ describe('SettingsService', () => {
     withLockedSecrets: jest.Mock;
   };
   let smtpSettings: { getSettings: jest.Mock };
-  let accounts: { countAccounts: jest.Mock; countVerifiedAccounts: jest.Mock };
+  let accounts: { countAccounts: jest.Mock; countVerifiedAccounts: jest.Mock; isSetupCompleted: jest.Mock };
   let invalidator: { refresh: jest.Mock };
 
   beforeEach(async () => {
@@ -54,7 +54,11 @@ describe('SettingsService', () => {
       withLockedSecrets: jest.fn(),
     };
     smtpSettings = { getSettings: jest.fn() };
-    accounts = { countAccounts: jest.fn(), countVerifiedAccounts: jest.fn() };
+    accounts = {
+      countAccounts: jest.fn(),
+      countVerifiedAccounts: jest.fn(),
+      isSetupCompleted: jest.fn().mockResolvedValue(false),
+    };
     invalidator = { refresh: jest.fn().mockResolvedValue(undefined) };
 
     serverSettings = { refresh: jest.fn(async () => SERVER_SETTINGS_DEFAULTS), update: jest.fn() };
@@ -472,6 +476,52 @@ describe('SettingsService', () => {
       });
       accounts.countAccounts.mockResolvedValue(1);
       expect(await service.getFirstTimeSetupStatus()).toMatchObject({ url: null });
+    });
+  });
+
+  it.each([
+    { count: 0, verified: 0, available: true, first: true },
+    { count: 1, verified: 0, available: true, first: false },
+    { count: 1, verified: 1, available: false, first: false },
+    { count: 2, verified: 0, available: false, first: false },
+  ])(
+    'reports the setup without a record: $count accounts, $verified verified',
+    async ({ count, verified, available, first }) => {
+      smtpSettings.getSettings.mockResolvedValue({});
+      accounts.countAccounts.mockResolvedValue(count);
+      accounts.countVerifiedAccounts.mockResolvedValue(verified);
+
+      expect(await service.getFirstTimeSetupStatus()).toMatchObject({
+        available,
+        stepsCompleted: { admin: count > 0, adminEmailVerified: verified > 0 },
+      });
+      expect(await service.isFirstTimeSetupAvailable()).toBe(first);
+    },
+  );
+
+  describe('once the setup is recorded as completed', () => {
+    beforeEach(() => {
+      smtpSettings.getSettings.mockResolvedValue({});
+      accounts.isSetupCompleted.mockResolvedValue(true);
+      jest.spyOn(service, 'getAppSettings').mockResolvedValue({
+        url: 'https://device.example',
+        publicInternetUrl: 'https://public.example',
+        licenseKeyConfigured: false,
+      });
+    });
+
+    it.each([0, 1])('reports the setup as done with %i accounts, none verified', async (count) => {
+      service.useLicenseChecks({ key: jest.fn(), stored: async () => true });
+      accounts.countAccounts.mockResolvedValue(count);
+      accounts.countVerifiedAccounts.mockResolvedValue(0);
+
+      expect(await service.getFirstTimeSetupStatus()).toMatchObject({
+        available: false,
+        url: null,
+        publicInternetUrl: null,
+        stepsCompleted: { license: false, admin: true, adminEmailVerified: true },
+      });
+      expect(await service.isFirstTimeSetupAvailable()).toBe(false);
     });
   });
 

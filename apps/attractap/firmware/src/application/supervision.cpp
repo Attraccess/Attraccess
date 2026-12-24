@@ -5,6 +5,7 @@
 #include "../platform.hpp"
 #include "../display/display.hpp"
 #endif
+#include "../display/shared/deviceFailureText.hpp"
 #include "../text/utf8_copy.hpp"
 
 SupervisionFlow::SupervisionFlow(API &api, INfc &nfc, Beeper &beeper, Logger &logger,
@@ -24,6 +25,7 @@ void SupervisionFlow::resetActiveTransaction() {
     cardDetected = cardVerified = cardRejected = false;
     terminalEvent = TerminalEvent::None;
     errorIsTerminal = hintReady = false;
+    errorDwellMs = ERROR_DWELL_MS;
     cardUidLength = 0;
     activeDeadlineMs = 0;
     errorMessage.clear(); hintMessage.clear(); requesterName[0] = '\0';
@@ -168,6 +170,7 @@ void SupervisionFlow::onResolved(const API::SupervisionResolvedResult &result) {
     event.type = EventType::Resolved;
     event.success = result.success;
     strlcpy(event.error, result.error.c_str(), sizeof(event.error));
+    event.failureKind = result.failureKind;
     enqueueEvent(event);
 }
 
@@ -306,6 +309,11 @@ void SupervisionFlow::processEvent(const Event &event) {
             (phase == Phase::Error && errorIsTerminal)) break;
         if (event.success) {
             publishTerminalEvent(TerminalEvent::Resolved);
+        } else if (strcmp(event.error, "START_DEVICE_FAILED") == 0) {
+            errorMessage = FirmwareI18n::Message::SessionNotStarted;
+            hintMessage = DeviceFailureText::notStarted(event.failureKind);
+            errorDwellMs = DEVICE_FAILURE_DWELL_MS;
+            publishTerminalEvent(TerminalEvent::Failed);
         } else {
             errorMessage = event.error[0] != '\0' ? FirmwareI18n::readerError(event.error)
                                                           : FirmwareI18n::Message::SupervisionDenied;
@@ -427,7 +435,7 @@ SupervisionFlow::Outcome SupervisionFlow::tick(uint32_t now) {
         if (now - phaseChangedAtMs > SUCCESS_DWELL_MS) { bool unlock = !webInitiated; resetActiveTransaction(); return unlock ? Outcome::Unlock : Outcome::ReturnToRouting; }
         break;
     case Phase::Error:
-        if (now - phaseChangedAtMs > ERROR_DWELL_MS) {
+        if (now - phaseChangedAtMs > errorDwellMs) {
             if (errorIsTerminal) { resetActiveTransaction(); return Outcome::ReturnToRouting; }
             phase = Phase::WaitingForCard; cardDetected = false; nfc.resetCardPresence(); nfc.enableCardDetection(); renderScreen(SupervisionScreen::STATUS_WAITING);
         }

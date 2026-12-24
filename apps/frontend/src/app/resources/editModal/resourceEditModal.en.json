@@ -49,6 +49,24 @@
         "label": "Ask 'Machine OK?' when a session ends",
         "description": "Before users end their own session, the web app and Attractap Touch readers ask whether the machine is OK or needs maintenance. People who manage its maintenance are not asked."
       },
+      "failedEnd": {
+        "label": "When a device keeps a session from ending",
+        "description": "After the first failed try, the session keeps running and people can try again. Choose what happens after the second one.",
+        "options": {
+          "start-maintenance": {
+            "label": "End and start maintenance",
+            "description": "The session ends and the machine goes into maintenance."
+          },
+          "request-maintenance": {
+            "label": "End and request maintenance",
+            "description": "The session ends and a maintenance request is filed."
+          },
+          "keep-running": {
+            "label": "Keep the session running",
+            "description": "People can try again as often as they like."
+          }
+        }
+      },
       "allowTakeOver": {
         "label": "Allow Takeover",
         "description": "If enabled, the resource can be taken over by other users without the current user having to release the resource. Has no effect when Max parallel sessions is greater than 1."

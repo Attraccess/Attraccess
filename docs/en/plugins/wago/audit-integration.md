@@ -49,7 +49,7 @@ throws; it never serializes errors as fallback records. Disabled audit or a
 disabled plugin domain also returns `unavailable`, but is not counted as a drop.
 WAGO emits only the fixed warning `WAGO audit storage unavailable` for any `unavailable` receipt.
 Rejected writes are not retried and the receipt cannot change the domain result:
-domain operations continue. Persistence tests use isolated PostgreSQL test databases.
+domain operations continue.
 Upgrade the host SDK before deploying a
 plugin expecting this bridge. Older contexts without `audit` remain supported.
 
@@ -235,8 +235,7 @@ at explicit draft persistence. Rejection acknowledgement emits its lifecycle aft
 validation under the configuration lock; an already acknowledged revision is a
 no-op. Rotation, manual-credential-fallback completion and manual-command HTTP
 operations remain absent on integration `491054ab`. Flow-node commands are not
-automatically classified as manual commands. Helper tests for these action names
-are not evidence of runtime hookup.
+automatically classified as manual commands.
 
 ### Commissioning stack composition
 
@@ -312,6 +311,3 @@ lifecycle, not both the commissioning helper and another `WagoAudit` wrapper.
   emit no attempted event.
 
 These instructions describe owner work not performed by the durable-sink change.
-They remain acceptance gaps, separately from whether existing emitted events are
-durably stored. Software fixtures do not establish controller qualification or
-close the live release gate.

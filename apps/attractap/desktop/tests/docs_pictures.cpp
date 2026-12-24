@@ -403,6 +403,14 @@ private:
         answer("STOP_RESOURCE_USAGE_SESSION", R"("success":true,"durationSeconds":1426,"endedOwnSession":true,"billingSummary":{"amount":340,"total":"3,40 EUR"})");
         take("session-summary", Display::sessionSummaryScreen, {"00:23:46", "3,40 EUR"});
     }
+    void sessionNotEnded()
+    {
+        openOwnSession();
+        tap(Message::EndSession);
+        answer("STOP_RESOURCE_USAGE_SESSION", std::string(R"("success":false,"error":"SESSION_END_DEVICE_FAILED","failure":{"kind":"no-answer","deviceName":")") +
+            t("Laser plug", "Laser-Steckdose") + R"(","usageId":71,"canForceEnd":true,"canContactManager":true})");
+        take("session-not-ended", Display::sessionEndFailureScreen, {t("Device: Laser plug", "Gerät: Laser-Steckdose")});
+    }
     void usageEndForm()
     {
         openOwnSession();
@@ -732,6 +740,7 @@ const std::vector<std::pair<const char *, void (Pictures::*)()>> &Pictures::all(
         {"usage-details", &Pictures::usageDetails},
         {"session-summary", &Pictures::sessionSummary},
         {"sessions-elsewhere", &Pictures::sessionsElsewhere},
+        {"session-not-ended", &Pictures::sessionNotEnded},
         {"sign-in-failed", &Pictures::signInFailed},
         {"button-error", &Pictures::buttonError},
         {"generic-error", &Pictures::genericError},

@@ -61,6 +61,7 @@
       "cache": true,
       "inputs": [
         "default",
+        "^production",
         "{workspaceRoot}/tsconfig.base.json",
         "{workspaceRoot}/libs/matter-contract/src/**/*",
         {

@@ -115,8 +115,19 @@ for (const [helper, transform] of Object.entries(transformations)) {
   });
 }
 
+/** Throws a `FlowExecutionError` for a template that cannot be filled in: a mistake in the flow, never of a device. */
 export function compileFlowTemplate(template: string, data: object): string {
-  return handlebars.compile(template)(data);
+  try {
+    return handlebars.compile(template)(data);
+  } catch (error) {
+    throw error instanceof FlowExecutionError ? error : new FlowExecutionError(templateProblem(error));
+  }
+}
+
+/** A parse error quotes the template between its first and last line; the quote can cut through a login. */
+function templateProblem(error: unknown): string {
+  const lines = (error instanceof Error ? error.message : String(error)).split('\n');
+  return lines.length > 1 ? `${lines[0]} ${lines[lines.length - 1]}` : lines[0];
 }
 
 /** Why a template cannot be used, or null. Finds what only a run would show: a function that does not exist. */
@@ -126,8 +137,6 @@ export function flowTemplateError(template: string): string | null {
     handlebars.precompile(template, { knownHelpers: knownHelpers as never, knownHelpersOnly: true });
     return null;
   } catch (error) {
-    // A parse error quotes the template between its first and last line; the quote can cut through a login.
-    const lines = (error instanceof Error ? error.message : String(error)).split('\n');
-    return lines.length > 1 ? `${lines[0]} ${lines[lines.length - 1]}` : lines[0];
+    return templateProblem(error);
   }
 }

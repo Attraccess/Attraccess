@@ -65,6 +65,14 @@ function blankIsUnset<T extends z.ZodType>(schema: T) {
   return z.preprocess((value) => (typeof value === 'string' && value.trim() === '' ? undefined : value), schema);
 }
 
+/** PEM text, or the same as one long line of base64: no path looks like that. */
+const PASTED_CONTENT = /-----BEGIN|[\r\n]|^[\w+=][\w+/=]{99,}$/;
+
+/** Refuses a pasted key or certificate here: as a path, later messages would print it to the log. */
+const tlsFilePath = z
+  .string()
+  .refine((value) => !PASTED_CONTENT.test(value), 'must be the path of a file, not the content of the file');
+
 export const AppEnvSchema = z
   .object({
     NODE_ENV: z.enum(['development', 'production', 'test']).default('development'),
@@ -103,33 +111,31 @@ export const AppEnvSchema = z
         .default(DEFAULT_LICENSE_SERVER_URL)
         .transform((url) => url.replace(/\/+$/, '')),
     ),
-    SSL_GENERATE_SELF_SIGNED_CERTIFICATES: z.coerce.boolean().default(false),
-    SSL_KEY_FILE: z.string().optional(),
-    SSL_CERT_FILE: z.string().optional(),
+    /** Serves https with a certificate the server creates itself. Not together with the owner's files below. */
+    SSL_GENERATE_SELF_SIGNED_CERTIFICATES: blankIsUnset(z.stringbool().default(false)),
+    /** The owner's private key and certificate (PEM), always both; checked at startup (see tls/configured-tls). */
+    SSL_KEY_FILE: blankIsUnset(tlsFilePath.optional()),
+    SSL_CERT_FILE: blankIsUnset(tlsFilePath.optional()),
     /** Plugin pre-start / session-end hook timeout; the host caps it at 3 s. */
     READER_UI_HOOK_TIMEOUT_MS: z.coerce.number().int().positive().default(READER_UI_TIMING.hookDefaultTimeoutMs),
     /** Consecutive hook failures that open a plugin's circuit breaker. */
     READER_UI_BREAKER_THRESHOLD: z.coerce.number().int().positive().default(READER_UI_TIMING.breakerThreshold),
   })
-  .refine(
-    (config) => {
-      if (config.SSL_GENERATE_SELF_SIGNED_CERTIFICATES && (config.SSL_KEY_FILE || config.SSL_CERT_FILE)) {
-        return {
-          message:
-            'SSL_KEY_FILE and SSL_CERT_FILE must not be provided if SSL_GENERATE_SELF_SIGNED_CERTIFICATES is true',
-        };
-      }
-
-      if ((config.SSL_KEY_FILE && !config.SSL_CERT_FILE) || (!config.SSL_KEY_FILE && config.SSL_CERT_FILE)) {
-        return {
-          message: 'SSL_KEY_FILE and SSL_CERT_FILE must be provided together',
-        };
-      }
-
-      return true;
-    },
-    { message: 'Invalid SSL configuration' },
-  );
+  .superRefine((config, context) => {
+    const files = (['SSL_KEY_FILE', 'SSL_CERT_FILE'] as const).filter((name) => config[name]);
+    if (config.SSL_GENERATE_SELF_SIGNED_CERTIFICATES && files.length > 0) {
+      context.addIssue({
+        code: 'custom',
+        message: `SSL_GENERATE_SELF_SIGNED_CERTIFICATES cannot be used together with ${files.join(' and ')}. Remove SSL_GENERATE_SELF_SIGNED_CERTIFICATES to use your own certificate, or remove the file settings to use a self-signed one.`,
+      });
+    } else if (files.length === 1) {
+      const missing = files[0] === 'SSL_KEY_FILE' ? 'SSL_CERT_FILE' : 'SSL_KEY_FILE';
+      context.addIssue({
+        code: 'custom',
+        message: `${files[0]} is set but ${missing} is not. Set both to use your own certificate, or remove both.`,
+      });
+    }
+  });
 
 export type AppConfigType = z.infer<typeof AppEnvSchema> & {
   GLOBAL_PREFIX: string;

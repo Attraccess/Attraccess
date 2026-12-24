@@ -55,6 +55,7 @@ add_executable(display-theme-host
     demo_form_options.cpp
     forms_screen.cpp
     stop_refusals.cpp
+    session_end_failure.cpp
     host_shims.cpp
     "${CMAKE_CURRENT_BINARY_DIR}/logos.S"
     "${FIRMWARE_DIR}/src/application/stop_warnings.cpp"
@@ -98,6 +99,8 @@ add_executable(display-theme-host
     "${FIRMWARE_DIR}/src/display/screens/forms/navigation.cpp"
     "${FIRMWARE_DIR}/src/display/screens/status/statusScreen.cpp"
     "${FIRMWARE_DIR}/src/display/screens/confirm/confirmScreen.cpp"
+    "${FIRMWARE_DIR}/src/display/screens/sessionEndFailure/sessionEndFailureScreen.cpp"
+    "${FIRMWARE_DIR}/src/display/screens/sessionSummary/sessionSummaryScreen.cpp"
     "${FIRMWARE_DIR}/src/display/screens/maintenance/maintenanceCheckScreen.cpp"
     "${FIRMWARE_DIR}/src/display/screens/maintenance/maintenanceReasonScreen.cpp"
     "${FIRMWARE_DIR}/src/display/screens/topUp/topUpScreen.cpp"
@@ -126,6 +129,7 @@ add_executable(display-theme-host
 target_include_directories(display-theme-host PRIVATE shims "${FIRMWARE_DIR}/src")
 target_compile_definitions(display-theme-host PRIVATE
     FIRMWARE_FRIENDLY_NAME="Attractap Host"
+    FIRMWARE_VARIANT_FRIENDLY_NAME="Attractap Host"
     FIRMWARE_VERSION="test"
     PIN_ETH_SPI_CS=1
     DEMO_MODE=1

@@ -81,11 +81,11 @@ runs:
     # Only the production install of the pinned matter.js packages runs per platform; the builder stage runs natively.
     - name: Set up QEMU
       if: contains(inputs.platforms, ',')
-      uses: docker/setup-qemu-action@v4
+      uses: docker/setup-qemu-action@99012661954931238ded8c8b007157a8430204e1 # v4.4.0
 
     - name: Set up Docker Buildx
       if: inputs.setup-builder == 'true'
-      uses: docker/setup-buildx-action@v4
+      uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
 
     - name: Build
       id: build

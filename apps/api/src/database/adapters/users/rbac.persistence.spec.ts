@@ -62,7 +62,7 @@ describe('RBAC persistence adapter on real PostgreSQL', () => {
   });
 
   beforeEach(async () => {
-    for (const table of ['user_role', 'role_permission', 'role', 'permission', 'user']) {
+    for (const table of ['user_role', 'role_permission', 'role', 'permission', 'user', 'sso_provider']) {
       await query(`DELETE FROM "${table}"`);
     }
     await query(
@@ -77,6 +77,7 @@ describe('RBAC persistence adapter on real PostgreSQL', () => {
     await query(
       `INSERT INTO "user" ("id", "username", "email") VALUES (10,'a','a@example.test'),(11,'b','b@example.test'),(12,'c','c@example.test')`,
     );
+    await query(`INSERT INTO "sso_provider" ("id", "name", "type") VALUES (5,'Five','OIDC'),(9,'Nine','OIDC')`);
     // rows with explicit ids do not advance the sequences
     await query(
       `SELECT setval(pg_get_serial_sequence('role', 'id'), 100), setval(pg_get_serial_sequence('user', 'id'), 100)`,
@@ -198,6 +199,13 @@ describe('RBAC persistence adapter on real PostgreSQL', () => {
       await sync([]);
 
       expect(await roleKeys(10)).toEqual(['custom', 'member']);
+    });
+
+    it('writes nothing for a provider that no longer exists', async () => {
+      await sso(10, 2, 6);
+
+      expect(await sync([{ roleKey: 'other' }], 10, 6)).toEqual({ added: [], removed: [], updated: [] });
+      expect(await roleKeys(10)).toEqual(['member']);
     });
 
     it('rolls the entire sync back when a later mutation fails', async () => {

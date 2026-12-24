@@ -250,6 +250,7 @@ describe('ResourcesService', () => {
         allowTakeOver: createDto.allowTakeOver || false,
         // On unless the creator says otherwise.
         askMaintenanceCheckOnSessionEnd: true,
+        failedSessionEndAction: 'request-maintenance',
         healthNotificationGracePeriodSeconds: 60,
         maxParallelSessions: createDto.maxParallelSessions ?? 1,
         maxSessionDurationMinutes: null,

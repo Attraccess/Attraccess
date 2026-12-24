@@ -18,19 +18,20 @@ export function useConversationName() {
 
   return useCallback(
     (conversation?: ConversationListItemDto): ConversationName => {
-      const introduction = conversation?.introduction;
-      if (!introduction) {
+      const topic = conversation?.introduction ?? conversation?.machineHelp;
+      if (!topic) {
         const partner = conversation?.otherParticipant;
         return { title: partner ? formatUserDisplayName(partner) : t('conversations.unknownUser') };
       }
 
+      const kind = conversation.introduction ? 'introduction' : 'machineHelp';
       const members = [...(conversation.participants ?? [])].sort(
-        (a, b) => Number(b.id === introduction.requesterId) - Number(a.id === introduction.requesterId),
+        (a, b) => Number(b.id === topic.requesterId) - Number(a.id === topic.requesterId),
       );
       return {
-        title: introduction.resourceName
-          ? t('conversations.introductionTitle', { resource: introduction.resourceName })
-          : t('conversations.introductionFallbackTitle'),
+        title: topic.resourceName
+          ? t(`conversations.${kind}Title`, { resource: topic.resourceName })
+          : t(`conversations.${kind}FallbackTitle`),
         members: members.map(formatUserDisplayName).join(', '),
       };
     },

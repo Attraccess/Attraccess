@@ -35,7 +35,7 @@ import {
   ResourceActivityVisibility,
 } from './constants';
 
-import { SmtpSettingsDto, SmtpServiceType } from './dto/smtp-settings.dto';
+import { SmtpSettingsDto } from './dto/smtp-settings.dto';
 
 import { UpdateSmtpSettingsDto } from './dto/update-smtp-settings.dto';
 
@@ -57,6 +57,7 @@ import { SettingsStoreService } from './settings-store.service';
 
 import { SmtpSettingsInternal, SmtpSettingsService } from './smtp-settings.service';
 
+import { isSmtpSetupComplete } from './smtp-setup-complete';
 import { AppSettingsDto } from './dto/app-settings.dto';
 
 import { FirstTimeSetupStatusDto, FirstTimeSetupStepsDto } from './dto/first-time-setup-status.dto';
@@ -219,40 +220,38 @@ export class SettingsService {
   }
 
   async isFirstTimeSetupAvailable(): Promise<boolean> {
-    const count = await this.accounts.countAccounts();
-    return count === 0;
+    if (await this.accounts.isSetupCompleted()) return false;
+    return (await this.accounts.countAccounts()) === 0;
   }
 
   async getFirstTimeSetupStatus(): Promise<FirstTimeSetupStatusDto> {
-    const [app, smtp, licensed, userCount, verifiedAdminCount] = await Promise.all([
+    const [app, smtp, licensed, userCount, verifiedAdminCount, completed] = await Promise.all([
       this.getAppSettings(),
       this.smtpSettingsService.getSettings(),
       this.storedLicenseCheck?.() ?? false,
       this.accounts.countAccounts(),
       this.accounts.countVerifiedAccounts(),
+      this.accounts.isSetupCompleted(),
     ]);
 
-    const adminEmailVerified = userCount > 0 && verifiedAdminCount > 0;
-    const available = userCount === 0 || (userCount === 1 && !adminEmailVerified);
+    const adminEmailVerified = completed || (userCount > 0 && verifiedAdminCount > 0);
+    const notStarted = !completed && userCount === 0;
+    const available = notStarted || (userCount === 1 && !adminEmailVerified);
 
     const stepsCompleted: FirstTimeSetupStepsDto = {
       app: !!app.url?.trim(),
-      smtp:
-        !!smtp.from?.trim() &&
-        (!smtp.passConfigured || !!smtp.user?.trim()) &&
-        (smtp.service === SmtpServiceType.Outlook365 ||
-          (smtp.service === SmtpServiceType.SMTP && !!smtp.host?.trim() && !!smtp.port)),
+      smtp: isSmtpSetupComplete(smtp),
       // Anyone can read this status: a finished installation does not tell whether its license is valid.
       license: available && licensed,
-      admin: userCount > 0,
+      admin: completed || userCount > 0,
       adminEmailVerified,
     };
 
     return {
       available,
       stepsCompleted,
-      url: userCount === 0 ? (app.url ?? null) : null,
-      publicInternetUrl: userCount === 0 ? (app.publicInternetUrl ?? null) : null,
+      url: notStarted ? (app.url ?? null) : null,
+      publicInternetUrl: notStarted ? (app.publicInternetUrl ?? null) : null,
     };
   }
 

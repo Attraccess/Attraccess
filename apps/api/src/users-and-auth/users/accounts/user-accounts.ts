@@ -32,7 +32,14 @@ import type { TransactionContext } from '../../../database/transaction-context';
 import { UNIT_OF_WORK, type UnitOfWork } from '../../../database/unit-of-work';
 import { normalizeEmail } from './normalize-email';
 import { normalizeUserName } from './normalize-name';
-import { USER_STORE, UserIdentityTakenError, type UserIdentityField, type UserStore } from '../user-store.port';
+import {
+  USER_STORE,
+  UserIdentityTakenError,
+  type FirstTimeSetupAccountSnapshot,
+  type RegisteredAccount,
+  type UserIdentityField,
+  type UserStore,
+} from '../user-store.port';
 
 export type UserListOptions = PaginationOptions &
   ListSort<UserSortField> & {
@@ -197,7 +204,7 @@ export class UserAccounts {
       await this.assertIdentityAvailable(data, transaction);
 
       this.logger.debug('Checking if this is the first user in the system');
-      const isFirstUser = (await this.store.countUsers({}, transaction)) === 0;
+      const isFirstUser = await this.isFirstAccount(transaction);
 
       this.logger.debug('Saving new user to database');
       // Save and role assignment share the transaction, so a role-assignment failure doesn't leave an
@@ -227,14 +234,20 @@ export class UserAccounts {
     return savedUser;
   }
 
+  /** Whether the next account is the first of a new installation. The caller holds the account creation lock. */
+  public async isFirstAccount(context: TransactionContext): Promise<boolean> {
+    return (await this.store.countUsers({}, context)) === 0 && !(await this.store.isSetupCompleted(context));
+  }
+
   /**
    * The first administrator needs no license: without an account nobody could add one. "First" is decided here, under
    * the account creation lock; correcting the details of the unverified first administrator leaves that account out of
-   * the count (`excludingUserId`, which `releaseFirstTimeSetupAdminIdentifiers` claimed as the only account).
+   * the count (`excludingUserId`, which `releaseFirstTimeSetupAdminIdentifiers` claimed as the only account). An
+   * installation that is recorded as set up gets no exemption, also not without accounts.
    */
   private async assertWithinLicense(excludingUserId: number | undefined, context: TransactionContext): Promise<void> {
     const currentAmountOfUsers = await this.store.countUsers({ excludingUserId }, context);
-    if (currentAmountOfUsers === 0) return;
+    if (currentAmountOfUsers === 0 && !(await this.store.isSetupCompleted(context))) return;
     try {
       await this.licenseService.verifyLicense({ usageLimits: { users: currentAmountOfUsers } });
     } catch (error) {
@@ -278,17 +291,19 @@ export class UserAccounts {
     this.metricsService.usersPerLocale.inc({ locale: user.locale ?? 'en' });
   }
 
-  public async rollbackFailedRegistration(userId: number): Promise<void> {
+  /** False when the account stays, because it is in use by now. */
+  public async rollbackFailedRegistration(user: RegisteredAccount): Promise<boolean> {
     // This is only used for a just-created account whose verification email could not be sent.
     // It bypasses normal account-deletion rules so the first administrator can be retried.
-    await this.store.discardUser(userId);
+    return this.store.discardUser(user);
   }
 
   public async releaseFirstTimeSetupAdminIdentifiers(context?: TransactionContext): Promise<UserRecord> {
     if (!context) return this.uow.run((transaction) => this.releaseFirstTimeSetupAdminIdentifiers(transaction));
     // Under the account creation lock a concurrent claim or registration has committed (and is seen) or waits.
     await this.store.lockAccountCreation(context);
-    const existingAdmin = await this.store.findFirstUser(context);
+    const completed = await this.store.isSetupCompleted(context);
+    const existingAdmin = completed ? null : await this.store.findFirstUser(context);
     if (!existingAdmin || existingAdmin.isEmailVerified) {
       throw new ForbiddenException('First-time setup is already complete');
     }
@@ -303,22 +318,21 @@ export class UserAccounts {
       },
       context,
     );
-    if (!claimed) {
+    // Confirmations do not take the account creation lock. The claim holds the row of the account from here on, so
+    // the record read now is final for it.
+    if (!claimed || (await this.store.isSetupCompleted(context))) {
       throw new ForbiddenException('First-time setup is already complete');
     }
 
     return existingAdmin;
   }
 
+  /** False when the replacement stays, because it is in use by now. */
   public async rollbackFirstTimeSetupAdminReplacement(
-    replacementUserId: number,
-    existingAdmin: Pick<UserRecord, 'id' | 'username' | 'email'>,
-  ): Promise<void> {
-    await this.store.restoreFirstTimeSetupAccount(replacementUserId, {
-      id: existingAdmin.id,
-      username: existingAdmin.username,
-      email: existingAdmin.email,
-    });
+    replacement: RegisteredAccount,
+    existingAdmin: FirstTimeSetupAccountSnapshot,
+  ): Promise<boolean> {
+    return this.store.restoreFirstTimeSetupAccount(replacement, existingAdmin);
   }
 
   public validateUsernameOrThrow(username: string): void {

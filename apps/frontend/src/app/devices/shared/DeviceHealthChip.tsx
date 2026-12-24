@@ -1,7 +1,7 @@
 import { useDateTimeFormatter } from '@attraccess/plugins-frontend-ui';
 import { Chip } from '@heroui/react';
 import type { DeviceHealthDto, DeviceHealthState, DeviceMissingReason } from '@attraccess/react-query-client';
-import { deviceReasonText } from './deviceReasonText';
+import { deviceReasonText } from '@attraccess/application-models';
 import { useSharedTranslations } from './useSharedTranslations';
 
 const COLORS: Record<`${DeviceHealthState}`, 'success' | 'default' | 'warning' | 'danger'> = {

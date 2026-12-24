@@ -213,20 +213,9 @@ export class UserRegistrationService {
         `Error sending verification email for user ID: ${user.id}`,
         stackWithoutAddress(error, user.email),
       );
-      try {
-        if (existingAdmin) {
-          await this.usersService.rollbackFirstTimeSetupAdminReplacement(user.id, existingAdmin);
-        } else {
-          await this.usersService.rollbackFailedRegistration(user.id);
-        }
-      } catch (rollbackError) {
-        this.logger.error(
-          `Error rolling back failed registration for user ID: ${user.id}`,
-          rollbackError instanceof Error ? rollbackError.stack : String(rollbackError),
-        );
-        throw rollbackError;
-      }
-      throw mapEmailSendError(error);
+      if (await this.takeBackRegistration(user, existingAdmin)) throw mapEmailSendError(error);
+      // The mail arrived although the mail server reported a failure, and the account is in use.
+      this.logger.warn(`Keeping user ID: ${user.id}, which is in use`);
     }
 
     if (existingAdmin) {
@@ -234,22 +223,32 @@ export class UserRegistrationService {
       try {
         await this.usersService.deleteOne(existingAdmin.id);
       } catch (error) {
-        try {
-          await this.usersService.rollbackFirstTimeSetupAdminReplacement(user.id, existingAdmin);
-        } catch (rollbackError) {
-          this.logger.error(
-            `Error rolling back failed first-time-setup replacement for user ID: ${user.id}`,
-            rollbackError instanceof Error ? rollbackError.stack : String(rollbackError),
-          );
-          throw rollbackError;
-        }
-        throw error;
+        if (await this.takeBackRegistration(user, existingAdmin)) throw error;
+        this.logger.error(
+          `Keeping user ID: ${user.id}, which is in use, although user ID: ${existingAdmin.id} could not be deleted`,
+          error instanceof Error ? error.stack : String(error),
+        );
       }
     }
 
     this.usersService.recordCreatedUser(user);
     this.logger.debug(`User creation completed successfully for ID: ${user.id}`);
     return user;
+  }
+
+  /** Undoes a registration that could not be completed. False when the account stays, because it is in use by now. */
+  private async takeBackRegistration(user: UserRecord, existingAdmin: UserRecord | undefined): Promise<boolean> {
+    try {
+      return existingAdmin
+        ? await this.usersService.rollbackFirstTimeSetupAdminReplacement(user, existingAdmin)
+        : await this.usersService.rollbackFailedRegistration(user);
+    } catch (rollbackError) {
+      this.logger.error(
+        `Error rolling back failed registration for user ID: ${user.id}`,
+        rollbackError instanceof Error ? rollbackError.stack : String(rollbackError),
+      );
+      throw rollbackError;
+    }
   }
 
   protected async withFirstTimeSetupOverwriteLock<T>(handler: () => Promise<T>): Promise<T> {

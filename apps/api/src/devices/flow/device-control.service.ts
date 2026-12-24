@@ -1,6 +1,6 @@
 // The control node: does one action on one or several parts of a device, once. Nothing is ever repeated: not after a
 // timeout, not after a restart. The parts are asked side by side and the worst outcome counts.
-import { customDeviceReasonText } from '@attraccess/application-models';
+import { deviceReasonText } from '@attraccess/application-models';
 import type {
   DeviceAction,
   DeviceActionOutcome,
@@ -70,7 +70,7 @@ export class DeviceControlService {
       flow: { runId: run, nodeId },
     });
     if (isDone(result.outcome)) return result;
-    const reason = customDeviceReasonText(result.reason)?.en ?? result.reason;
+    const reason = deviceReasonText(result.reason, 'en');
     // Nobody knows the name of a device that is gone; its ID tells people nothing.
     const isNamed = result.deviceName !== device.deviceId;
     const why = reason ? `: ${reason}` : '.';

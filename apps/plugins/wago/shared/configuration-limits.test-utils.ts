@@ -6,10 +6,10 @@ const meterProfile = BUILTIN_MODBUS_PROFILES.find((profile) => profile.id === 'w
 /**
  * A valid snapshot with `meters` built-in 879-3020 meters on one bus. Every meter has one point and one
  * measurement channel per register (131). The first `enabledPerMeter` readings stay enabled, taken from
- * the editor's default-enabled set first (so the default 11 is exactly what a new meter gets) and then in
+ * the editor's default-enabled set first (so the default count is exactly what a new meter gets) and then in
  * profile order.
  */
-export function meterFleet(meters = 10, enabledPerMeter = 11) {
+export function meterFleet(meters = 10, enabledPerMeter = WAGO_879_3020_DEFAULT_ENABLED.length) {
   if (!meterProfile) throw new Error('missing built-in 879-3020 profile');
   const devices = Array.from({ length: meters }, (_, index) => ({
     id: `meter-${index}`,

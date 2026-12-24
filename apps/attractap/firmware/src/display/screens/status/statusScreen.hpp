@@ -38,7 +38,7 @@ public:
         Purpose purpose = Purpose::Other;
         FirmwareI18n::Text title;
         FirmwareI18n::Text message; // Success: the resource name
-        FirmwareI18n::Text detail;  // Billing: the amount. Generic: the error code
+        FirmwareI18n::Text detail;  // Billing: the amount. Generic: the error code. Warning: small print
         FirmwareI18n::Text buttonLabel;
         bool button = true;
         int32_t buttonWidth = 200;

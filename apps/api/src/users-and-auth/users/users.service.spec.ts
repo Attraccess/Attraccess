@@ -52,9 +52,9 @@ describe('UsersService', () => {
 
   describe('rollbackFailedRegistration', () => {
     it('hard-deletes the unregistered user without updating user metrics', async () => {
-      const [user] = fixture.store.seed({ username: 'fresh' });
+      const [user] = fixture.store.seed({ username: 'fresh', isEmailVerified: false });
 
-      await fixture.service.rollbackFailedRegistration(user.id);
+      await fixture.service.rollbackFailedRegistration(user);
 
       expect(fixture.store.users).toHaveLength(0);
       expect(fixture.mockMetricsService.usersTotal.dec).not.toHaveBeenCalled();
@@ -723,8 +723,8 @@ describe('UsersService', () => {
       expect(released).toMatchObject({ id: 1, username: 'setup' });
       expect(fixture.store.users[0].username).toMatch(/^first-time-setup-1-/);
 
-      const [replacement] = fixture.store.seed({ id: 2, username: 'new' });
-      await fixture.service.rollbackFirstTimeSetupAdminReplacement(replacement.id, setup);
+      const [replacement] = fixture.store.seed({ id: 2, username: 'new', isEmailVerified: false });
+      await fixture.service.rollbackFirstTimeSetupAdminReplacement(replacement, setup);
 
       expect(fixture.store.users).toHaveLength(1);
       expect(fixture.store.users[0]).toMatchObject({ username: 'setup', email: 'setup@example.com' });

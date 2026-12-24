@@ -145,6 +145,8 @@ An action is **never repeated** by itself. If a device could confirm but does no
 | **Use failure output**  | The flow continues at **Failed**. Connect this output, or it ends there          | Doing something else instead                |
 | **Log and continue**    | The flow continues as if it had worked                                           | Messages, power off at the end              |
 
+With **Fail flow** at the end of a session, people can [try again, and the second failed try ends the session anyway](resources/usage-tracking.md#if-a-session-cannot-be-ended), depending on the machine's settings.
+
 **Unavailable** and **Time is over** are not failures. If nothing is connected there, the flow just ends at this point.
 
 ## What the nodes pass on

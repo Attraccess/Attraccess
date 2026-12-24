@@ -63,6 +63,8 @@ private:
         bool continuation = false;
         // The records a split continued; a stop naming one of them ends this one (ATT-1450).
         std::vector<uint32_t> earlierIds;
+        // The device did not answer the first try to end it (demo/session_failure.cpp).
+        bool endRefused = false;
     };
     std::vector<DemoSession> _sessions[DemoStore::RESOURCE_COUNT];
     // Owners of the last ended records (and the records they continued), so a stop naming one of the card holder's
@@ -75,7 +77,7 @@ private:
     void rememberElsewhereSession();
     void addSessionsElsewhere(JsonObject payload, bool english) const;
     void stopElsewhereSession(uint32_t usageId);
-    void respondStopped(const DemoSession &session, bool maintenanceRequested);
+    void respondStopped(const DemoSession &session, bool maintenanceRequested, bool forced = false);
     bool isOwnEndedSession(uint32_t usageId) const;
     uint32_t _nextSessionId = 1;
     // Maintenance and problem reports (demo/maintenance.cpp), one maintenance per machine; newest report first.
@@ -147,7 +149,10 @@ private:
     void handleExtendSession(JsonObjectConst payload);
     // The shared 3D printer asks for an estimate and has a maximum session time (ATT-43).
     void addDurationSettings(JsonObject resource, uint32_t resourceId) const;
-    void handleStopSession(uint32_t resourceId, uint32_t usageId, bool maintenanceRequested);
+    void handleStopSession(uint32_t resourceId, uint32_t usageId, bool maintenanceRequested, bool force);
+    // Ending a session although its device does not answer (ATT-1760).
+    bool refuseFirstEnd(uint32_t resourceId, DemoSession &session);
+    void answerContactManager(JsonObjectConst payload);
     void respondActionError(const std::string &type, const char *error);
     void respondFormRequest(uint32_t resourceId);
     void respondFormFields(uint32_t resourceId, const char *action, uint32_t formId, uint32_t offset);

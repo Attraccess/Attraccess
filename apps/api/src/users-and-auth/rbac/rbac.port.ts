@@ -3,6 +3,7 @@ import type {
   RoleRecord,
   RoleWithUserCount,
   SsoRoleAssignmentTarget,
+  SsoProviderAssignmentRecord,
   SsoRoleChanges,
   UserRoleRecord,
 } from '@attraccess/application-models';
@@ -47,8 +48,24 @@ export interface RbacStore {
   /** Enabled, non-deleted users whose roles together grant every available permission, ignoring the given role. */
   countAdministratorEquivalentUsers(excludeRoleId?: number, context?: TransactionContext): Promise<number>;
   /**
+   * Queues behind every other change that could remove the last administrator, until the transaction ends. Take it
+   * after a lock on an SSO provider, never before.
+   */
+  lockAdministratorGuard(context: TransactionContext): Promise<void>;
+  /** Every SSO-sourced assignment of one provider, those of soft-deleted users included. */
+  findSsoProviderAssignments(
+    providerType: string,
+    providerId: number,
+    context?: TransactionContext,
+  ): Promise<SsoProviderAssignmentRecord[]>;
+  /** Whether an enabled, non-deleted user holds the role through an assignment other than the excluded ones. */
+  hasEnabledRoleHolder(roleId: number, excludedAssignmentIds: number[], context: TransactionContext): Promise<boolean>;
+  /** Makes the assignments manual; one whose user already holds the role manually is removed instead. */
+  convertToManualAssignments(assignmentIds: number[], context: TransactionContext): Promise<void>;
+  removeAssignments(assignmentIds: number[], context: TransactionContext): Promise<void>;
+  /**
    * Makes the user's SSO-sourced assignments of one provider match `targets`, in `scope`. A transient claim omission
-   * never strips the last administrator.
+   * never strips the last administrator. Changes nothing when the provider no longer exists.
    */
   syncSsoAssignments(
     userId: number,

@@ -238,6 +238,11 @@ export class ResourceFormsService {
     return { totalFieldCount: fields.length, fields: window };
   }
 
+  /** Whether the action needs any form, read in the caller's transaction. */
+  async requiresForms(resourceId: number, action: ResourceFormAction, scope: TransactionScope): Promise<boolean> {
+    return (await this.getFormsByAction(resourceId, action, scope)).length > 0;
+  }
+
   protected async getFormsByAction(
     resourceId: number,
     action: ResourceFormAction,

@@ -150,7 +150,9 @@ Two TypeScript packages are installed side by side:
   longer has. Nx, ts-jest, typescript-eslint and our own check scripts load it.
 
 Do not point `typescript` at version 7 before all of these work with its new API. An Nx target that caches a `tsc`
-run lists both names in `externalDependencies`.
+run lists both names in `externalDependencies`. A cached `typecheck` needs `default` and
+`^production` as `inputs` (not `production`, which leaves out specs), plus `generatedClients` when it reads a generated
+API client.
 
 ## Commit Messages
 
@@ -219,7 +221,9 @@ This skips the local hook but **CI still validates** all commits in the PR range
 
 ### Companion App Code Signing
 
-The reusable `.github/workflows/build-companion-binaries.yml` workflow (called by the PR, nightly, release and other build workflows, see its header) signs the Windows binary whenever these secrets are set:
+The reusable `.github/workflows/build-companion-binaries.yml` workflow signs the Windows binary when the secrets below are set and the calling workflow passes them. The nightly, release, **Main Deliverables Cache** and **Balena Manual Release** workflows pass them. Pull request builds and the manual **Companion App** workflow, whose artifacts are not published, do not, so their Windows binary is always unsigned.
+
+The secrets are:
 
 | Secret                  | Description                                                                    |
 | ----------------------- | ------------------------------------------------------------------------------ |

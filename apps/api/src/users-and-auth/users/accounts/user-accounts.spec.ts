@@ -96,6 +96,15 @@ describe('UserAccounts without a valid license', () => {
     },
   );
 
+  it('makes no exception without accounts once the installation is recorded as set up', async () => {
+    const { accounts, store, verifyLicense } = setup();
+    verifyLicense.mockRejectedValue(new LicenseError('refused', LicenseRefusalCode.KeyNotConfigured));
+    jest.spyOn(store, 'isSetupCompleted').mockResolvedValue(true);
+
+    await expect(accounts.createOne(aUser('admin'))).rejects.toBeInstanceOf(LicenseRefusedException);
+    expect(store.users).toEqual([]);
+  });
+
   it('lets the unverified first administrator be corrected, but not while another account exists', async () => {
     const { accounts, uow, verifyLicense } = setup();
     verifyLicense.mockRejectedValue(new LicenseError('refused', LicenseRefusalCode.KeyNotConfigured));

@@ -27,7 +27,36 @@ If the button is disabled and the status says **Cannot start**, the setup is inc
 
 Introducers, maintainers, people with **Update Resources** and the supervisor of a session can end it: click **Stop …'s session…** on the page of the resource. The session ends at once.
 
+If the machine asks for a [form](forms/overview.md) at the end, you can click **Skip form**: you often do not know the answers. For your own session you always have to fill it in.
+
 If [takeover](resources/creating-resources.md#allow-takeover) is allowed, everybody who may use the machine can click **Takeover Resource**. This ends the other session and starts their own.
+
+### If a Session Cannot Be Ended
+
+Often a [flow](flows/device-nodes.md#when-a-node-fails) switches the machine off when a session ends. If the device does not answer or refuses, the session keeps running, and a dialog says why.
+
+```mermaid
+flowchart TD
+  accTitle: What happens when a device keeps a session from ending
+  A[First try fails] --> B[Session keeps running]
+  B -->|Retry| C{Device reacts?}
+  C -->|yes| D[Session ends as usual]
+  C -->|no| E[Session ends, the machine gets maintenance]
+```
+
+| Button              | What it does                                                                                              |
+| ------------------- | --------------------------------------------------------------------------------------------------------- |
+| **Retry**           | Tries again. Notes and form answers are kept                                                              |
+| **Contact manager** | Sends a ready-made message to everybody who manages the machine                                           |
+| **Force end**       | Ends the session at once, without maintenance. Only for introducers, maintainers and **Update Resources** |
+
+- What happens after the second failed try is a [setting of the machine](resources/maintenance.md#when-a-session-cannot-be-ended). Without the **maintenance** module in your license, the session keeps running until a try works or somebody forces the end.
+- It does not matter who tries, or where. A try at the reader counts like one in the web app.
+- If the time is up, Attraccess tries by itself every minute, by the same rules.
+- A flow that refuses the end on purpose, with the node [**Error**](flows/node-types.md#error), always wins. Then not even **Force end** helps. The same goes for a mistake in the flow, such as a template that does not work.
+
+> [!WARNING]
+> After a session has ended this way, **the machine may still be on**. Go there and check.
 
 ## Automatic Stop and Extending a Session
 

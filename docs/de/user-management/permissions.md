@@ -127,6 +127,8 @@ Rollen aus [Single Sign-on](user-management/sso-overview.md#berechtigungszuordnu
 
 Rollen, die Sie von Hand geben, bleiben auch bei diesen Personen erhalten.
 
+Wenn Sie [einen Anmeldedienst löschen](user-management/sso-overview.md#einen-dienst-löschen), entscheiden Sie, ob seine Rollen entfernt werden oder als manuelle Rollen bleiben. Übrig gebliebene Rollen früher gelöschter Dienste werden beim Upgrade zu manuellen Rollen.
+
 ## Siehe auch
 
 - [Benutzerverwaltung](user-management/overview.md)

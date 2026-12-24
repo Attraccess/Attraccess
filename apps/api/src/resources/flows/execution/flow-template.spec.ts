@@ -40,6 +40,20 @@ describe('flow templates', () => {
     );
   });
 
+  it.each([
+    ['does not parse', '{{#if ready}}secret'],
+    ['calls a function that does not exist', '{{toUpper name}}'],
+  ])('refuses a template that %s as a mistake in the flow, without quoting it', (_what, template) => {
+    let refusal: unknown;
+    try {
+      compileFlowTemplate(template, { name: 'Lathe' });
+    } catch (error) {
+      refusal = error;
+    }
+    expect(refusal).toBeInstanceOf(FlowExecutionError);
+    expect((refusal as Error).message).not.toContain('secret');
+  });
+
   it.each(['add', 'subtract', 'multiply', 'divide'])('requires exactly two operands for %s', (helper) => {
     for (const operands of ['1', '1 2 3']) {
       expect(() => compileFlowTemplate(`{{${helper} ${operands}}}`, {})).toThrow(
