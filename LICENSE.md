@@ -16,29 +16,38 @@ Ziel ist es, diesen Privatpersonen und gemeinnützigen Organisationen volle Frei
 Nutzung, Modifikation, Verbreitung und Forks sind kostenlos **nur** erlaubt für:
 
 - **Privatpersonen** zu ihren eigenen, rein privaten und nicht-kommerziellen Hobbyzwecken,
-- **gemeinnützige Organisationen** zu nicht-kommerziellen Zwecken, wenn sie über einen rechtlichen Nachweis ihrer Gemeinnützigkeit verfügen, zum Beispiel einen Freistellungsbescheid oder einen vergleichbaren Nachweis nach dem Recht ihres Landes, **und** wenn sie die Größengrenze nach Abschnitt 2.1.1 einhalten.
+- **gemeinnützige Organisationen** zu ihren eigenen, nicht-kommerziellen Zwecken, wenn sie über einen rechtlichen Nachweis ihrer Gemeinnützigkeit verfügen, zum Beispiel einen Freistellungsbescheid oder einen vergleichbaren Nachweis nach dem Recht ihres Landes, **und** wenn sie die Größengrenze nach Abschnitt 2.1.1 einhalten.
+
+Für gemeinnützige Organisationen gilt dabei:
+
+- Mitglieds- und Nutzungsgebühren, zum Beispiel pro Maschinenstunde, sind erlaubt, solange das Geld dem gemeinnützigen Zweck der Organisation dient. Die Nutzung wird dadurch nicht kommerziell.
+- Nicht kostenlos ist die Nutzung im Auftrag oder anstelle einer anderen Organisation, die die Software selbst nicht kostenlos nutzen dürfte, zum Beispiel weil sie zu groß ist.
+
+Wer die Software kostenlos nutzen darf, darf sie nach Abschnitt 3 auch an andere weitergeben. Jeder Empfänger braucht für seine Nutzung eine eigene Berechtigung nach dieser Lizenz.
 
 Alle anderen benötigen nach der Testphase (Abschnitt 2.2) eine kommerzielle Lizenz, auch gemeinnützige Organisationen, die die Größengrenze nicht einhalten. Ein Zweck wie Bildung oder Forschung berechtigt für sich allein nicht zur kostenlosen Nutzung.
 
 #### 2.1.1 Größengrenze für gemeinnützige Organisationen
 
 - Ein Geschäftsjahr liegt **über der Grenze**, wenn die Organisation darin **mehr als 5 Beschäftigte** oder **mehr als 500.000 Euro Einnahmen** hatte. Einer der beiden Werte genügt.
-- Eine Organisation hält die Größengrenze nur dann **nicht** ein, wenn **jedes ihrer beiden letzten abgeschlossenen Geschäftsjahre** über der Grenze liegt. Ein einzelnes Jahr über der Grenze, zum Beispiel durch einen einmaligen Zuschuss, ist unschädlich.
+- **Ab zwei abgeschlossenen Geschäftsjahren** ist die Größengrenze nur dann **nicht** eingehalten, wenn **jedes der beiden letzten** über der Grenze liegt. Ein einzelnes Jahr über der Grenze, zum Beispiel durch einen einmaligen Zuschuss, ist dann unschädlich.
+- **Neue Organisationen:** Gibt es erst ein abgeschlossenes Geschäftsjahr, entscheidet dieses allein. Gibt es noch keines, entscheidet die aktuelle Größe: die derzeitigen Beschäftigten und die Einnahmen, die für das gesamte laufende Geschäftsjahr zu erwarten sind.
 - **Beschäftigte** werden in Vollzeitäquivalenten im Jahresdurchschnitt gezählt. Ehrenamtliche und Mitglieder, die nicht angestellt sind, zählen nicht.
 - **Einnahmen** sind alle Einnahmen des Geschäftsjahres, einschließlich Zuschüssen, Spenden und Mitgliedsbeiträgen. Andere Währungen werden zum Wechselkurs am letzten Tag des Geschäftsjahres in Euro umgerechnet.
 - Es zählt immer die **gesamte rechtliche Einheit**, zusammengerechnet mit allen Organisationen, die sie beherrscht, von denen sie beherrscht wird oder die mit ihr unter gemeinsamer Beherrschung stehen. Für das Labor einer Universität zählt deshalb die ganze Universität. Ein rechtlich selbstständiger Förderverein, für den kein solches Beherrschungsverhältnis besteht, zählt für sich allein.
-- **Neue Organisationen:** Solange weder die Organisation noch eine mit ihr zusammenzurechnende Organisation zwei abgeschlossene Geschäftsjahre hat, gilt die Größengrenze als eingehalten. Hat nur eine mit ihr zusammenzurechnende Organisation zwei abgeschlossene Geschäftsjahre, sind deren Geschäftsjahre maßgeblich.
-- **Übergang:** Nutzt eine Organisation die Software bereits nach Abschnitt 2.1 kostenlos und wächst dann über die Größengrenze hinaus, gilt die Größengrenze noch bis zum Ende des Geschäftsjahres als eingehalten, das auf das zweite der beiden aufeinanderfolgenden Jahre über der Grenze folgt. Wer die Software nicht schon vor dem Überschreiten der Größengrenze nach Abschnitt 2.1 kostenlos genutzt hat, hat keinen Übergang, sondern nur die Testphase nach Abschnitt 2.2.
+- **Frühere Geschäftsjahre:** Die abgeschlossenen Geschäftsjahre von Rechtsvorgängern und von zusammenzurechnenden Organisationen zählen mit; ihre Werte werden zusammengerechnet. Wer durch Verschmelzung entsteht oder eine bestehende Organisation in neuer Form fortführt, gilt deshalb nicht als neu.
+- **Übergang:** Nutzt eine Organisation die Software bereits nach Abschnitt 2.1 kostenlos und wächst dann über die Größengrenze hinaus, gilt die Größengrenze noch bis zum Ende des Geschäftsjahres als eingehalten, das auf das ausschlaggebende abgeschlossene Geschäftsjahr folgt; bei zwei Jahren über der Grenze ist das zweite ausschlaggebend. Gibt es noch kein abgeschlossenes Geschäftsjahr, endet der Übergang mit dem laufenden. Jede Organisation erhält den Übergang **nur einmal**. Wer die Software nicht schon vor dem Überschreiten der Größengrenze nach Abschnitt 2.1 kostenlos genutzt hat, hat keinen Übergang, sondern nur die Testphase nach Abschnitt 2.2.
 
 ### 2.2 Testphase für alle anderen:
 
-- Alle anderen (z. B. Firmen) dürfen die Software für **bis zu 30 Tage kostenlos evaluieren**.
+- Alle anderen (z. B. Firmen) dürfen die Software **bis zu 30 Tage kostenlos evaluieren**, je Person oder Organisation **nur einmal**. Die Testphase beginnt mit der ersten Nutzung.
+- Für alle, die die Software vorher nach Abschnitt 2.1, auch in einer früheren Fassung dieser Lizenz, kostenlos nutzen durften, beginnt die Testphase erst, wenn diese kostenlose Nutzung einschließlich eines Übergangs nach Abschnitt 2.1.1 endet.
 - Nach Ablauf der Testphase ist eine kommerzielle Lizenz erforderlich.
 - „Kommerzielle Nutzung“ umfasst insbesondere:
   - Nutzung in oder durch Unternehmen, unabhängig von Gewinnerzielung; gemeinnützige Organisationen, die die Voraussetzungen des Abschnitts 2.1 erfüllen, gelten dabei unabhängig von ihrer Rechtsform nicht als Unternehmen,
   - Nutzung durch Organisationen ohne rechtlichen Nachweis ihrer Gemeinnützigkeit, auch für Bildung oder Forschung,
   - Nutzung durch gemeinnützige Organisationen, die die Größengrenze nach Abschnitt 2.1.1 nicht einhalten, auch wenn sie selbst keine wirtschaftlichen Zwecke verfolgen,
-  - Integration in Produkte, Dienstleistungen oder Systeme mit wirtschaftlicher Zielsetzung,
+  - Integration in Produkte, Dienstleistungen oder Systeme mit wirtschaftlicher Zielsetzung; nach Abschnitt 2.1 erlaubte Gebühren gemeinnütziger Organisationen fallen nicht darunter,
   - interne Verwendung in kommerziellen Prozessen oder Infrastruktur.
 
 ## 3. Forks und abgeleitete Werke

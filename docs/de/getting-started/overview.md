@@ -41,8 +41,10 @@ Attraccess ist **source-available** unter der [modifizierten Prosperity Public L
 
 - **Kostenlos** ist die Nutzung nur für:
   - Privatpersonen zu ihren eigenen, rein privaten und nicht-kommerziellen Hobbyzwecken
-  - kleine gemeinnützige Organisationen, die ihre Gemeinnützigkeit rechtlich nachweisen können, Attraccess nicht-kommerziell nutzen und die [Größengrenze](#größengrenze-für-gemeinnützige-organisationen) einhalten
-- **Alle anderen** brauchen nach einer kostenlosen Testphase von bis zu **30 Tagen** eine kommerzielle Lizenz. Das gilt auch für die interne Nutzung in Unternehmen, für größere gemeinnützige Organisationen und für Bildung und Forschung durch Organisationen ohne diesen Nachweis.
+  - kleine gemeinnützige Organisationen, die ihre Gemeinnützigkeit rechtlich nachweisen können, Attraccess für eigene, nicht-kommerzielle Zwecke nutzen und die [Größengrenze](#größengrenze-für-gemeinnützige-organisationen) einhalten
+- **Alle anderen** brauchen nach einer einmaligen kostenlosen Testphase von bis zu **30 Tagen** eine kommerzielle Lizenz. Das gilt auch für die interne Nutzung in Unternehmen, für größere gemeinnützige Organisationen und für Bildung und Forschung durch Organisationen ohne diesen Nachweis. Die Testphase gibt es je Person oder Organisation nur einmal. Sie beginnt mit der ersten Nutzung oder, wenn Sie Attraccess vorher kostenlos nutzen durften, mit dem Ende dieser kostenlosen Nutzung.
+- **Gebühren:** Eine gemeinnützige Organisation, die Attraccess kostenlos nutzen darf, darf Mitglieds- und Nutzungsgebühren verlangen, zum Beispiel pro Maschinenstunde, solange das Geld ihrem gemeinnützigen Zweck dient.
+- **Nur eigene Zwecke:** Nicht kostenlos ist die Nutzung im Auftrag oder anstelle einer anderen Organisation, die Attraccess selbst nicht kostenlos nutzen dürfte, zum Beispiel weil sie zu groß ist.
 - **Forks und weitergegebene Änderungen** unterliegen denselben Lizenzbedingungen. Separat lizenzierte Komponenten behalten ihre jeweilige Lizenz.
 - **Fortführung** – stellt der Lizenzgeber seine Geschäftstätigkeit ein, bietet er keine kommerziellen Lizenzen mehr an oder veröffentlicht er 12 Monate lang weder eine neue Version noch eine Sicherheitskorrektur, dürfen Inhaber einer gültigen kommerziellen Lizenz sie ohne neue Lizenz weiter nutzen und für eigene interne Zwecke ändern und pflegen. Eine Hinterlegung des Quellcodes bei einer neutralen Hinterlegungsstelle (Source-Code-Escrow) kann im kommerziellen Lizenzvertrag vereinbart werden.
 - **Plugins** stehen unter dieser Lizenz, sofern sie keine eigene mitbringen. Die Plugins **WAGO** und **Reservierungen** haben eine eigene kommerzielle Lizenz: Sie brauchen immer ein bezahltes Lizenzmodul (`wago`, `reservations`), der Schlüssel für gemeinnützige Nutzung schaltet sie nicht frei, und es gibt keine kostenlose Testphase. Das Fortführungsrecht gilt auch für sie. Siehe [Lizenz fehlt](plugins/installing-plugins.md#lizenz-fehlt).
@@ -53,22 +55,30 @@ Für kommerzielle Lizenzen und Unterstützung bei der Integration wenden Sie sic
 
 Eine gemeinnützige Organisation darf Attraccess mit **höchstens 5 Beschäftigten und höchstens 500.000 € Einnahmen im Jahr** kostenlos nutzen.
 
-- **Zwei Jahre zählen:** Sie braucht erst dann eine kostenpflichtige Lizenz, wenn sie in **jedem** ihrer beiden letzten abgeschlossenen Geschäftsjahre über mindestens einem der beiden Werte lag. Ein einzelnes Jahr darüber, zum Beispiel durch einen einmaligen Zuschuss, ist unschädlich. Eine neue Organisation hält die Grenze ein, solange weder sie noch eine mit ihr zusammengerechnete Organisation zwei abgeschlossene Geschäftsjahre hat. Hat nur die andere Organisation sie, zählen deren Jahre.
+- **Zwei Jahre zählen:** Sie braucht erst dann eine kostenpflichtige Lizenz, wenn sie in **jedem** ihrer beiden letzten abgeschlossenen Geschäftsjahre über mindestens einem der beiden Werte lag. Ein einzelnes Jahr darüber, zum Beispiel durch einen einmaligen Zuschuss, ist dann unschädlich.
+- **Neue Organisationen:** Gibt es erst ein abgeschlossenes Geschäftsjahr, entscheidet dieses allein. Vorher entscheidet die aktuelle Größe: die derzeitigen Beschäftigten und die Einnahmen, die für das gesamte laufende Geschäftsjahr zu erwarten sind.
 - **Beschäftigte** werden in Vollzeitäquivalenten im Jahresdurchschnitt gezählt. Ehrenamtliche und Mitglieder, die nicht angestellt sind, zählen nicht.
-- **Einnahmen** sind alle Einnahmen des Geschäftsjahres, einschließlich Zuschüssen, Spenden und Mitgliedsbeiträgen. Andere Währungen werden zum Kurs am letzten Tag des Geschäftsjahres in Euro umgerechnet.
+- **Einnahmen** sind alle Einnahmen des Geschäftsjahres, einschließlich Zuschüssen, Spenden, Mitglieds- und Nutzungsgebühren. Andere Währungen werden zum Kurs am letzten Tag des Geschäftsjahres in Euro umgerechnet.
 - **Die gesamte rechtliche Einheit zählt**, zusammen mit Organisationen, die sie beherrscht, von denen sie beherrscht wird oder die mit ihr unter gemeinsamer Beherrschung stehen. Für das Labor einer Universität zählt die ganze Universität. Ein rechtlich selbstständiger Förderverein, der nicht so beherrscht wird, zählt für sich allein.
-- **Über die Grenze gewachsen:** Wer Attraccess bereits kostenlos nutzt, darf das bis zum Ende des Geschäftsjahres, das auf das zweite der beiden aufeinanderfolgenden Jahre über der Grenze folgt. Wer es nicht schon vor dem Überschreiten der Grenze kostenlos genutzt hat, hat nur die 30-tägige Testphase.
+- **Frühere Jahre zählen mit:** Die Geschäftsjahre von Rechtsvorgängern und zusammengerechneten Organisationen werden einbezogen. Wer durch eine Verschmelzung entsteht oder eine bestehende Organisation in neuer Form fortführt, ist nicht neu.
+- **Über die Grenze gewachsen:** Wer Attraccess bereits kostenlos nutzt, darf das bis zum Ende des Geschäftsjahres, das auf das ausschlaggebende Jahr folgt (bei zwei Jahren über der Grenze auf das zweite). Ohne abgeschlossenes Geschäftsjahr gilt das bis zum Ende des laufenden. Diesen Übergang gibt es je Organisation nur **einmal**. Wer Attraccess nicht schon vor dem Überschreiten der Grenze kostenlos genutzt hat, hat nur die 30-tägige Testphase.
 
-Alle Beispiele können ihre Gemeinnützigkeit rechtlich nachweisen und nutzen Attraccess nicht-kommerziell:
+Alle Beispiele können ihre Gemeinnützigkeit rechtlich nachweisen und nutzen Attraccess für nicht-kommerzielle Zwecke:
 
-| Kostenlos? | Beispiel                                                                            |
-| ---------- | ----------------------------------------------------------------------------------- |
-| Ja         | Ehrenamtlicher Verein ohne Beschäftigte, 40.000 € Einnahmen                         |
-| Ja         | Verein mit 2 Beschäftigten, 150.000 € Einnahmen                                     |
-| Nein       | Verein mit 8 Beschäftigten, 600.000 € Einnahmen, zwei Jahre lang                    |
-| Ja         | 3 Beschäftigte, durch einen Zuschuss in einem Jahr 900.000 €, sonst unter 500.000 € |
-| Nein       | Labor mit 2 Beschäftigten an einer Universität mit 3.000 Beschäftigten              |
-| Ja         | Selbstständiger Förderverein einer Schule ohne Beschäftigte                         |
+| Kostenlos? | Beispiel                                                                                                |
+| ---------- | ------------------------------------------------------------------------------------------------------- |
+| Ja         | Ehrenamtlicher Verein ohne Beschäftigte, 40.000 € Einnahmen                                             |
+| Ja         | Verein mit 2 Beschäftigten, 150.000 € Einnahmen                                                         |
+| Nein       | Verein mit 8 Beschäftigten, 600.000 € Einnahmen, zwei Jahre lang                                        |
+| Ja         | Bestehender Verein, 3 Beschäftigte, durch einen Zuschuss in einem Jahr 900.000 €, sonst unter 500.000 € |
+| Nein       | Labor mit 2 Beschäftigten an einer Universität mit 3.000 Beschäftigten                                  |
+| Ja         | Selbstständiger Förderverein einer Schule ohne Beschäftigte                                             |
+| Ja         | Kleiner Verein, der pro Maschinenstunde Gebühren nimmt und damit die Maschinen bezahlt                  |
+| Nein       | Neuer Verein mit 900.000 € Gründungszuschuss im ersten Jahr                                             |
+| Nein       | Neue Organisation, die mit 20 Beschäftigten startet                                                     |
+| Nein       | Letzten Monat aus zwei Vereinen verschmolzene Organisation, die seit Jahren je 10 Beschäftigte hatten   |
+| Nein       | Kleiner Verein, der Attraccess für eine große Organisation betreibt                                     |
+| Nein       | Verein, der nach seinem verbrauchten Übergang erneut über die Grenze wächst                             |
 
 ### Aktivierung
 

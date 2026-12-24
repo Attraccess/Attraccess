@@ -42,7 +42,7 @@ describe.each([
     small:
       /\bsmall non-profit|prove its status(,| and) normally has at most 5 employees \(counted as full-time\) and €500,000 total yearly income/,
     larger: /larger non-profits/i,
-    nonCommercial: / and uses? it non-commercially/,
+    nonCommercial: / and uses? it for (its|their) own non-commercial purposes/,
     purpose: /education|research/i,
   },
   {
@@ -53,7 +53,7 @@ describe.each([
     small:
       /\bkleine,? (nachweislich )?gemeinnützige|nachweisen kann(,| und) normalerweise höchstens 5 Beschäftigte \(in Vollzeit gerechnet\) und 500\.000 € Einnahmen im Jahr/,
     larger: /größere gemeinnützige Organisationen/i,
-    nonCommercial: / und (es|Attraccess) nicht-kommerziell nutz/,
+    nonCommercial: / und (es|Attraccess) für eigene, nicht-kommerzielle Zwecke nutz/,
     purpose: /Bildung|Forschung/i,
   },
 ])(
@@ -69,8 +69,8 @@ describe.each([
       },
     );
 
-    // Where the user agrees to the terms, the use must be non-commercial too.
-    it.each(['wizard summary', 'settings dialog'] as const)('%s: only for non-commercial use', (place) => {
+    // Where the user agrees to the terms, the use must be non-commercial and its own too.
+    it.each(['wizard summary', 'settings dialog'] as const)('%s: only for its own non-commercial purposes', (place) => {
       expect(texts.free[place]).toMatch(nonCommercial);
     });
 

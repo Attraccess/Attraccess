@@ -65,7 +65,9 @@ describe('CommunityLicenseButton', () => {
     expect(await screen.findByRole('alertdialog', { name: 'Confirm community / non-profit use' })).toHaveAccessibleName(
       'Confirm community / non-profit use',
     );
-    expect(screen.getByText(/Everyone else needs a paid license key after the 30-day trial/i)).toBeInTheDocument();
+    expect(
+      screen.getByText(/Everyone else needs a paid license key after the one-time 30-day trial/i),
+    ).toBeInTheDocument();
     const link = screen.getByRole('link', { name: /Prosperity Public License/i });
     expect(link).toHaveAttribute('href', LICENSE_URL);
     expect(link).toHaveAttribute('target', '_blank');

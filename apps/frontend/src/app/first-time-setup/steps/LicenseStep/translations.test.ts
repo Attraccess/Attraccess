@@ -16,24 +16,24 @@ describe.each([
   {
     language: 'English',
     texts: en,
-    free: /^Free only for private individuals, for their own private hobby.*non-profit.*legally prove.* and use it non-commercially/,
+    free: /^Free only for private individuals, for their own private hobby.*non-profit.*legally prove.* own non-commercial purposes\. They may charge membership and usage fees/,
     size: /5 employees \(counted as full-time, without volunteers\) and at most €500,000 .*including grants and donations\. Larger non-profits need a paid license/,
     exception:
-      /single year above the limit does not matter\. The whole organization counts, .*control.* whole university/,
+      /single year above the limit does not matter, except for new organizations\. The whole organization counts, .*control.* whole university/,
     unusualYear: /prove its status and normally has at most 5 employees/,
     commercial: /Everyone else needs a paid license, also for education and research/,
-    trial: /30 days\. Do not activate the free license/,
+    trial: /once for up to 30 days\. Do not activate the free license/,
   },
   {
     language: 'German',
     texts: de,
-    free: /^Kostenlos nur für Privatpersonen zu eigenen, rein privaten Hobby.*Gemeinnützigkeit rechtlich nachweisen.* und Attraccess nicht-kommerziell nutzen/,
+    free: /^Kostenlos nur für Privatpersonen zu eigenen, rein privaten Hobby.*Gemeinnützigkeit rechtlich nachweisen.* eigene, nicht-kommerzielle Zwecke nutzen\. Sie dürfen Mitglieds- und Nutzungsgebühren verlangen/,
     size: /5 Beschäftigte \(in Vollzeit gerechnet, ohne Ehrenamtliche\) und höchstens 500\.000 € .*einschließlich Zuschüssen und Spenden\. Größere .* brauchen eine kostenpflichtige/,
     exception:
-      /einzelnes Jahr über der Grenze ist unschädlich\. Es zählt die ganze Organisation, .*beherrscht.* ganze Universität/,
+      /einzelnes Jahr über der Grenze ist unschädlich, außer bei neuen Organisationen\. Es zählt die ganze Organisation, .*beherrscht.* ganze Universität/,
     unusualYear: /nachweisen kann und normalerweise höchstens 5 Beschäftigte/,
     commercial: /Alle anderen brauchen eine kostenpflichtige Lizenz, auch für Bildung und Forschung/,
-    trial: /30 Tage testen\. Aktivieren Sie dafür nicht die kostenlose Lizenz/,
+    trial: /einmalig bis zu 30 Tage testen\. Aktivieren Sie dafür nicht die kostenlose Lizenz/,
   },
 ])('the license summary in $language', ({ texts, free, size, exception, unusualYear, commercial, trial }) => {
   const { summary, question } = texts.community;
@@ -47,7 +47,7 @@ describe.each([
     expect(summary.trial).toContain(texts.use.no);
   });
 
-  it('does not turn away one unusual year, and says that a part of a large organization is not small', () => {
+  it('does not turn away one unusual year of an established organization, and says that a part of a large organization is not small', () => {
     expect(texts.use.question).toMatch(unusualYear);
     expect(summary.size).toMatch(exception);
   });
