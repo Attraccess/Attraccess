@@ -61,6 +61,7 @@ vi.mock('@attraccess/react-query-client', async () => {
     },
     useGetNetworkRestrictionStatusKey: 'network-status',
     useFindMaintenancesKey: 'maintenances',
+    UseResourceUsageGetActiveSessionKeyFn: ({ path }: Variables) => ['active', path.resourceId],
   };
 });
 vi.mock('@tanstack/react-query', () => ({ useQueryClient: () => ({ invalidateQueries: state.invalidate }) }));

@@ -447,6 +447,10 @@
     "title": "Sie sind nicht angemeldet",
     "description": "Melden Sie sich zuerst an und bestätigen Sie dann auf Ihrer Kontoseite, wer Sie sind."
   },
+  "No active session found": {
+    "title": "Sitzung bereits beendet",
+    "description": "Diese Sitzung läuft nicht mehr. Möglicherweise hat sie jemand anderes beendet."
+  },
   "DEVICE_ACTION_FAILED": {
     "title": "Geräteaktion fehlgeschlagen",
     "description": "Ein verbundenes Gerät hat nicht getan, was es sollte. Bitte versuchen Sie es erneut."

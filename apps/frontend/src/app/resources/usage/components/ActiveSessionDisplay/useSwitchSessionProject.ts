@@ -18,19 +18,11 @@ export function useSwitchSessionProject(resourceId: number, onSwitched: () => vo
   const { t, tExists } = useTranslations({
     en: {
       ...en,
-      api: {
-        ...API_ERROR_TRANSLATIONS_EN,
-        ...en.errors,
-        DEVICE_ACTION_FAILED: en.errors.PROJECT_SWITCH_DEVICE_FAILED,
-      },
+      api: { ...API_ERROR_TRANSLATIONS_EN, ...en.errors },
     },
     de: {
       ...de,
-      api: {
-        ...API_ERROR_TRANSLATIONS_DE,
-        ...de.errors,
-        DEVICE_ACTION_FAILED: de.errors.PROJECT_SWITCH_DEVICE_FAILED,
-      },
+      api: { ...API_ERROR_TRANSLATIONS_DE, ...de.errors },
     },
   });
   const toast = useToastMessage();

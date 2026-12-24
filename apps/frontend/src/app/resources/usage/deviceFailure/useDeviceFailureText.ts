@@ -12,6 +12,9 @@ export interface DeviceFailureText {
   description: string;
 }
 
+/** The server's reasons come with and without one. */
+const withFullStop = (text: string) => (/[.!?…]$/.test(text) ? text : `${text}.`);
+
 /** Says in plain words that a device kept a session from starting or ending, or a door from moving. */
 export function useDeviceFailureText() {
   const { t, language } = useTranslations({ en, de });
@@ -19,10 +22,11 @@ export function useDeviceFailureText() {
   const describe = useCallback(
     (failure: DeviceFailure, context: DeviceFailureContext): DeviceFailureText => {
       const { kind, deviceName, reason } = failure;
+      const reasonText = reason?.[language === 'de' ? 'de' : 'en'];
       const what = t(`${context}.${kind}.${deviceName ? 'named' : 'unnamed'}`, { device: deviceName });
       return {
         title: t(`${context}.title`),
-        description: reason ? `${what} ${t('reason', { reason: reason[language === 'de' ? 'de' : 'en'] })}` : what,
+        description: reasonText ? `${what} ${t('reason', { reason: withFullStop(reasonText) })}` : what,
       };
     },
     [language, t],

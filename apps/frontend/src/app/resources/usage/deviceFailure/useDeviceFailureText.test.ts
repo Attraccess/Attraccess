@@ -9,10 +9,10 @@ const describeError = () => renderHook(() => useDeviceFailureText()).result.curr
 
 it.each([
   ['transport-dispatch', 'The device did not answer, so your session was not started.'],
-  ['acknowledgement-timeout', 'The device did not confirm the command, so your session was not started.'],
+  ['acknowledgement-timeout', 'The device did not confirm in time, so your session was not started.'],
   ['controller-rejection', 'The device refused the command, so your session was not started.'],
-  ['node-failure', 'A step for the device failed, so your session was not started.'],
-  ['a-kind-of-a-newer-server', 'A step for the device failed, so your session was not started.'],
+  ['node-failure', 'A required step failed, so your session was not started.'],
+  ['a-kind-of-a-newer-server', 'A required step failed, so your session was not started.'],
 ])('says what the device did for %s', (failureKind, description) => {
   expect(describeError()(error({ failureKind }), 'start')).toEqual({ title: 'Session not started', description });
 });
@@ -21,7 +21,7 @@ it('names the device and the reason, but never a bare reason code', () => {
   const failure = { failureKind: 'controller-rejection', deviceName: 'Saw plug' };
   expect(describeError()(error({ ...failure, reason: { code: 'x', en: 'Too hot', de: 'Zu heiß' } }), 'end')).toEqual({
     title: 'Session not ended',
-    description: 'The device “Saw plug” refused the command, so the session is still running. Reason: Too hot',
+    description: 'The device “Saw plug” refused the command, so the session is still running. Reason: Too hot.',
   });
   expect(describeError()(error({ ...failure, reason: { code: 'secret_code' } }), 'end')?.description).not.toContain(
     'secret_code',

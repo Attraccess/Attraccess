@@ -9,7 +9,7 @@ import {
   Spinner,
 } from '@heroui/react';
 import { Check, CheckCircle2, Loader2, XCircle } from 'lucide-react';
-import { type ReactNode, useCallback, useEffect, useMemo, useState } from 'react';
+import { type ReactNode, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import { Button, StandardModal, useTranslations } from '@attraccess/plugins-frontend-ui';
 import { NetworkRestrictedAction } from '@attraccess/application-models';
@@ -39,6 +39,8 @@ export function ActiveUsageSessionsBanner({ onShowMySessions }: ActiveUsageSessi
   const activeCount = useMemo(() => data?.total ?? 0, [data?.total]);
 
   const [isEndingAll, setIsEndingAll] = useState(false);
+  // Read by callbacks of sessions that end while the others still do.
+  const isEndingAllRef = useRef(false);
   const { isRestricted } = useNetworkRestriction();
   const endRestricted = isRestricted(NetworkRestrictedAction.UsageEnd);
   const endSessionErrorMessage = useEndSessionErrorMessage();
@@ -52,7 +54,8 @@ export function ActiveUsageSessionsBanner({ onShowMySessions }: ActiveUsageSessi
     onEnded: (resourceId) => {
       setEndStatuses((prev) => ({ ...prev, [resourceId]: 'done' }));
       setEndErrors(({ [resourceId]: _ended, ...rest }) => rest);
-      void queryClient.invalidateQueries({ queryKey: [useGetAllResourcesKey] });
+      // "End all" reloads the lists once, after the last session.
+      if (!isEndingAllRef.current) void queryClient.invalidateQueries({ queryKey: [useGetAllResourcesKey] });
     },
   });
 
@@ -111,6 +114,7 @@ export function ActiveUsageSessionsBanner({ onShowMySessions }: ActiveUsageSessi
 
   const confirmEndAll = useCallback(async () => {
     if (isEndingAll || isLoadingResources || cachedResources.length === 0) return;
+    isEndingAllRef.current = true;
     setIsEndingAll(true);
     setEndErrors({});
     // Mark all as ending
@@ -123,13 +127,14 @@ export function ActiveUsageSessionsBanner({ onShowMySessions }: ActiveUsageSessi
       const results = await Promise.allSettled(
         cachedResources.map(async (r) => {
           try {
-            await endOwnSession(r.id, r.name);
+            const ended = await endOwnSession(r.id, r.name);
             setEndStatuses((prev) => ({ ...prev, [r.id]: 'done' }));
             setEndErrors((prev) => {
               if (!(r.id in prev)) return prev;
               const { [r.id]: _removed, ...rest } = prev;
               return rest;
             });
+            return ended;
           } catch (err) {
             console.error('Failed to end session for resource', r.id, err);
             setEndStatuses((prev) => ({ ...prev, [r.id]: 'error' }));
@@ -140,16 +145,21 @@ export function ActiveUsageSessionsBanner({ onShowMySessions }: ActiveUsageSessi
       );
 
       // Invalidate lists regardless of outcome
+      isEndingAllRef.current = false;
       await queryClient.invalidateQueries({ queryKey: [useGetAllResourcesKey] });
 
       // If all succeeded -> show completion state and auto-close
       const rejectedResults = results.filter((r) => r.status === 'rejected');
-      if (rejectedResults.length === 0) {
+      if (results.some((r) => r.status === 'fulfilled' && r.value?.endedDespite)) {
+        // A machine may still be on: the warning about it must not stand next to a green check mark.
+        if (rejectedResults.length === 0) setIsModalOpen(false);
+      } else if (rejectedResults.length === 0) {
         setAllCompleted(true);
         toast.success({ title: t('endedAll.success') });
         setTimeout(() => setIsModalOpen(false), 1000);
       }
     } finally {
+      isEndingAllRef.current = false;
       setIsEndingAll(false);
       refetch();
     }

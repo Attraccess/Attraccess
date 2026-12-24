@@ -1,10 +1,11 @@
-import { useCallback, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import {
   ApiError,
   EndedResourceUsage,
   EndUsageSessionDto,
   useFindMaintenancesKey,
+  UseResourceUsageGetActiveSessionKeyFn,
   useResourceUsageEndSession,
 } from '@attraccess/react-query-client';
 import { useTranslations } from '@attraccess/plugins-frontend-ui';
@@ -12,6 +13,7 @@ import { useToastMessage } from '../../../../components/toastProvider';
 import { useRefreshNetworkRestrictionOnError } from '../../../../hooks/useRefreshNetworkRestrictionOnError';
 import API_ERROR_TRANSLATIONS_DE from '../../../../global-translations/api-errors.de.json';
 import API_ERROR_TRANSLATIONS_EN from '../../../../global-translations/api-errors.en.json';
+import { useDeviceFailureText } from '../deviceFailure/useDeviceFailureText';
 import { EndSessionFailedDialog } from './EndSessionFailedDialog';
 import { getSessionEndFailure, SessionEndFailure } from './getSessionEndFailure';
 import en from './en.json';
@@ -41,6 +43,9 @@ interface Options {
   onError?: (error: ApiError, isRetry: boolean) => void;
 }
 
+/** The server is busy or restarting: the same try may work in a moment. */
+const TEMPORARY_REFUSALS = new Set([409, 502, 503, 504]);
+
 const variablesOf = ({ resourceId, body }: EndSessionRequest) => ({ path: { resourceId }, body });
 
 /**
@@ -68,6 +73,16 @@ export function useEndSession(options: Options) {
   const running = useRef(new Map<number, { resourceName?: string; isRetry: boolean }>());
   // A double click comes before `isPending` renders; its second click must not count as one more try.
   const isTryingAgain = useRef(false);
+  // For the dialog's own tries only: `isPending` is also true while the caller ends other sessions.
+  const [isRetrying, setIsRetrying] = useState(false);
+  const { describe } = useDeviceFailureText();
+  const isMounted = useRef(true);
+  useEffect(() => {
+    isMounted.current = true;
+    return () => {
+      isMounted.current = false;
+    };
+  }, []);
   const requestOf = ({ path: { resourceId }, body }: ReturnType<typeof variablesOf>): EndSessionRequest => ({
     resourceId,
     body,
@@ -102,6 +117,16 @@ export function useEndSession(options: Options) {
     onError: (error, variables) => {
       const request = requestOf(variables);
       const failure = getSessionEndFailure(error);
+      if (failure && !isMounted.current) {
+        // The user went on to another page, where the dialog cannot open. They must not believe that the session ended.
+        const { title, description } = describe(failure, 'end');
+        toast.error({
+          title: request.resourceName ? t('titleNamed', { machine: request.resourceName }) : title,
+          description,
+          duration: 15_000,
+        });
+        return;
+      }
       if (failure) {
         setFailedEnds((current) => {
           const index = current.findIndex(({ resourceId }) => resourceId === request.resourceId);
@@ -117,7 +142,13 @@ export function useEndSession(options: Options) {
         toast.error({ title: t('noConnection.title'), description: t('noConnection.description') });
         return;
       }
-      removeFailedEnd(request);
+      if (!isRetry || !TEMPORARY_REFUSALS.has((error as ApiError).status)) {
+        removeFailedEnd(request);
+        // The session may have ended or changed meanwhile.
+        void queryClient.invalidateQueries({
+          queryKey: UseResourceUsageGetActiveSessionKeyFn({ path: { resourceId: request.resourceId } }),
+        });
+      }
       refreshNetworkRestriction(error);
       if (optionsRef.current.onError) {
         optionsRef.current.onError(error as ApiError, isRetry);
@@ -143,10 +174,12 @@ export function useEndSession(options: Options) {
     // By id: whoever starts next must not lose their session to this dialog.
     const nextBody = { ...body, usageId: failure.usageId, ...(force && { force }) };
     isTryingAgain.current = true;
+    setIsRetrying(true);
     try {
       await run({ resourceId, resourceName, body: nextBody }, true);
     } finally {
       isTryingAgain.current = false;
+      setIsRetrying(false);
     }
   };
 
@@ -157,7 +190,7 @@ export function useEndSession(options: Options) {
       resourceName={failedEnd.resourceName}
       failure={failedEnd.failure}
       isRepeated={failedEnd.tries > 1}
-      isPending={isPending}
+      isPending={isRetrying}
       isContacted={contactedFor.has(failedEnd.failure.usageId)}
       onRetry={() => void tryAgain().catch(() => undefined)}
       onForceEnd={() => tryAgain(true)}

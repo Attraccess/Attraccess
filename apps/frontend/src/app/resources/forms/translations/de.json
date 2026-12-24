@@ -8,7 +8,7 @@
       "projectReassign": "Formulare vor der Projektänderung ausfüllen"
     },
     "description": "Bitte füllen Sie die erforderlichen Felder aus, um fortzufahren.",
-    "descriptionSkippable": "Bitte füllen Sie die Pflichtfelder aus, oder beenden Sie die Sitzung ohne sie.",
+    "descriptionSkippable": "Bitte füllen Sie die Pflichtfelder aus. Beim Überspringen endet die Sitzung, und Ihre Eingaben werden nicht gespeichert.",
     "submit": "Formulare senden",
     "cancel": "Abbrechen",
     "skip": {

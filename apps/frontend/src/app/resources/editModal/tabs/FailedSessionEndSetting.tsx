@@ -32,13 +32,9 @@ export function FailedSessionEndSetting({
             <Radio.Control>
               <Radio.Indicator />
             </Radio.Control>
-            <span className="flex flex-col">
-              <span className="text-small">{t(`inputs.machine.failedEnd.options.${action}.label`)}</span>
-              <span className="text-tiny text-default-400">
-                {t(`inputs.machine.failedEnd.options.${action}.description`)}
-              </span>
-            </span>
+            <Label>{t(`inputs.machine.failedEnd.options.${action}.label`)}</Label>
           </Radio.Content>
+          <Description>{t(`inputs.machine.failedEnd.options.${action}.description`)}</Description>
         </Radio>
       ))}
     </RadioGroup>

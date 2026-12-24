@@ -51,7 +51,7 @@
       },
       "failedEnd": {
         "label": "When a device keeps a session from ending",
-        "description": "After the first failed try, the session keeps running and people can try again. This is what happens after the second one.",
+        "description": "After the first failed try, the session keeps running and people can try again. Choose what happens after the second one.",
         "options": {
           "start-maintenance": {
             "label": "End and start maintenance",

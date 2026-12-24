@@ -447,6 +447,10 @@
     "title": "You are not signed in",
     "description": "Sign in first, then confirm who you are on your account page."
   },
+  "No active session found": {
+    "title": "Session already ended",
+    "description": "This session is no longer running. Somebody else may have ended it."
+  },
   "DEVICE_ACTION_FAILED": {
     "title": "Device action failed",
     "description": "A connected device did not do what it was asked to. Please try again."

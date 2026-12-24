@@ -27,7 +27,7 @@ interface Options {
  * Ends the signed-in user's own session at a resource, by its id: on a shared machine the resource may hold several
  * sessions. When none of the user's sessions is left there (it ended meanwhile), there is nothing to end.
  *
- * `endOwnSession` rejects when the session was not ended, for the caller to report. If a device is why, `dialog`
+ * `endOwnSession` returns the ended session, if there was one, and rejects when the session was not ended, for the caller to report. If a device is why, `dialog`
  * (render it once) opens too, and reports what becomes of the tries made there.
  */
 export function useEndOwnSession({ onEnded, onSuccess }: Options = {}) {
@@ -61,11 +61,11 @@ export function useEndOwnSession({ onEnded, onSuccess }: Options = {}) {
       );
       const ownSession = active.usages.find((usage) => usage.userId === user.id);
       if (ownSession) {
-        await endAsync({ resourceId, resourceName, body: { usageId: ownSession.id } });
-      } else {
-        await invalidateActiveSession(resourceId);
-        onSuccess?.();
+        return await endAsync({ resourceId, resourceName, body: { usageId: ownSession.id } });
       }
+      await invalidateActiveSession(resourceId);
+      onSuccess?.();
+      return undefined;
     },
     [user, endAsync, invalidateActiveSession, onSuccess],
   );

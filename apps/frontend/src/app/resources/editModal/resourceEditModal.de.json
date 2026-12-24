@@ -51,7 +51,7 @@
       },
       "failedEnd": {
         "label": "Wenn ein Gerät das Beenden einer Sitzung verhindert",
-        "description": "Nach dem ersten Fehlversuch läuft die Sitzung weiter und kann erneut beendet werden. Das passiert nach dem zweiten.",
+        "description": "Nach dem ersten Fehlversuch läuft die Sitzung weiter und kann erneut beendet werden. Wählen Sie, was nach dem zweiten geschieht.",
         "options": {
           "start-maintenance": {
             "label": "Beenden und Wartung starten",

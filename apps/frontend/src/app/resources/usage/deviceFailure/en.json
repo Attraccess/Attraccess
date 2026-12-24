@@ -11,12 +11,12 @@
       "unnamed": "The device refused the command, so your session was not started."
     },
     "unconfirmed": {
-      "named": "The device “{{device}}” did not confirm the command, so your session was not started.",
-      "unnamed": "The device did not confirm the command, so your session was not started."
+      "named": "The device “{{device}}” did not confirm in time, so your session was not started.",
+      "unnamed": "The device did not confirm in time, so your session was not started."
     },
     "failed": {
       "named": "A step for the device “{{device}}” failed, so your session was not started.",
-      "unnamed": "A step for the device failed, so your session was not started."
+      "unnamed": "A required step failed, so your session was not started."
     }
   },
   "end": {
@@ -30,16 +30,16 @@
       "unnamed": "The device refused the command, so the session is still running."
     },
     "unconfirmed": {
-      "named": "The device “{{device}}” did not confirm the command, so the session is still running.",
-      "unnamed": "The device did not confirm the command, so the session is still running."
+      "named": "The device “{{device}}” did not confirm in time, so the session is still running.",
+      "unnamed": "The device did not confirm in time, so the session is still running."
     },
     "failed": {
       "named": "A step for the device “{{device}}” failed, so the session is still running.",
-      "unnamed": "A step for the device failed, so the session is still running."
+      "unnamed": "A required step failed, so the session is still running."
     }
   },
   "door": {
-    "title": "Door not switched",
+    "title": "Door action failed",
     "noAnswer": {
       "named": "The device “{{device}}” did not answer. Please check the door and try again.",
       "unnamed": "The device did not answer. Please check the door and try again."
@@ -49,12 +49,12 @@
       "unnamed": "The device refused the command. Please check the door and try again."
     },
     "unconfirmed": {
-      "named": "The device “{{device}}” did not confirm the command. Please check the door and try again.",
-      "unnamed": "The device did not confirm the command. Please check the door and try again."
+      "named": "The device “{{device}}” did not confirm in time. Please check the door and try again.",
+      "unnamed": "The device did not confirm in time. Please check the door and try again."
     },
     "failed": {
       "named": "A step for the device “{{device}}” failed. Please check the door and try again.",
-      "unnamed": "A step for the device failed. Please check the door and try again."
+      "unnamed": "A required step failed. Please check the door and try again."
     }
   }
 }
