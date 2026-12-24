@@ -87,6 +87,7 @@ def block(lines, lang):
 
 
 def to_html(markdown, lang):
+    markdown = re.sub(r"<!--.*?-->\n*", "", markdown, flags=re.S)   # the page's llms-description
     blocks = [b.splitlines() for b in re.split(r"\n\s*\n", markdown.strip())]
     title = html.escape(blocks[0][0].lstrip("# "))
     return (f'<!doctype html><html lang="{lang}"><head><meta charset="utf-8"><title>{title}</title><style>{CSS}</style></head><body>'

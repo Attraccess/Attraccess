@@ -1,4 +1,5 @@
 # Working on the board
+
 <!-- llms-description: How the Touch P4 KiCad project is generated from one circuit description, the Nx targets that build and check it, how to order it at JLCPCB and how a revision is released. -->
 
 For hardware developers: where the design lives, how a change is made and checked, and how a
@@ -32,17 +33,17 @@ The case and its files: [case](hardware/touch-p4/case.md).
 
 The root sheet is a block diagram with the revision history. Each block is one sheet:
 
-| Sheet | Content |
-|---|---|
-| Power | USB-C input with its eFuse, DC input (jack and terminal) with its 5 V converter, PoE input, ideal diodes onto the 5 V rail, 3.3 V buck |
-| MCU | ESP32-P4 GPIO and system units, flash, crystal, reset supervisor and buttons, boot, USB |
-| MCU_Power | ESP32-P4 supply unit, decoupling, 1.1 V core converter |
-| WiFi | ESP32-C5 module, its 3.3 V converter, SDIO pull-ups, reset and test points |
-| Ethernet | PHY, crystal, straps, jack (lan version only) |
-| NFC | PN532, supplies, matching network, antenna |
-| Display | panel connector, RGB series resistors, backlight, IO expander |
-| UI | LEDs, level shifter, LED supply switch, buzzer, tamper sensors |
-| Mechanical | mounting holes, fiducials |
+| Sheet      | Content                                                                                                                                |
+| ---------- | -------------------------------------------------------------------------------------------------------------------------------------- |
+| Power      | USB-C input with its eFuse, DC input (jack and terminal) with its 5 V converter, PoE input, ideal diodes onto the 5 V rail, 3.3 V buck |
+| MCU        | ESP32-P4 GPIO and system units, flash, crystal, reset supervisor and buttons, boot, USB                                                |
+| MCU_Power  | ESP32-P4 supply unit, decoupling, 1.1 V core converter                                                                                 |
+| WiFi       | ESP32-C5 module, its 3.3 V converter, SDIO pull-ups, reset and test points                                                             |
+| Ethernet   | PHY, crystal, straps, jack (lan version only)                                                                                          |
+| NFC        | PN532, supplies, matching network, antenna                                                                                             |
+| Display    | panel connector, RGB series resistors, backlight, IO expander                                                                          |
+| UI         | LEDs, level shifter, LED supply switch, buzzer, tamper sensors                                                                         |
+| Mechanical | mounting holes, fiducials                                                                                                              |
 
 Each sheet is on the smallest paper that holds it (A4 or A3), with date and revision in its title
 block. How the sheets are drawn: [Schematic drawing](#schematic-drawing).
@@ -84,26 +85,26 @@ configuration under `.tools/kicad`. Reports go to `fab/reports/`.
 
 Run each as `pnpm nx run attractap-touch-p4-pcb:<target>`.
 
-| Target | What it does |
-|---|---|
-| `setup-toolchain` | Checks KiCad 10 and its Python, downloads the autorouter into `.tools/kicad`. Run once. |
-| `check` | Runs `test`, `check-source`, `erc`, `check-netlist`, `drc`, `simulate` and `check-package` (`fab/jlcpcb/` matches the board). Run before ordering. |
-| `test` | Checks of the circuit description and the I2C address check. Needs no KiCad. |
-| `check-source` | The KiCad files are what the generator wrote. Needs no KiCad. `python3 scripts/check_source.py --full` regenerates everything in a copy and compares (about 45 minutes, needs KiCad; before an order). |
-| `erc` | Electrical rules check of the schematic. |
-| `check-netlist` | Schematic against the circuit description; devices and addresses on each I2C bus. |
-| `drc` | Design rules check of the board, including schematic parity. |
-| `check-package` | `fab/jlcpcb/` matches the board. |
-| `check-footprints` | Every footprint against JLCPCB's library footprint of its part number: pad fit and placement angle. Needs the internet; not part of `check`. Run it after a part number or footprint change. |
-| `simulate` | Simulates the routed board against the parts' limits: NFC loop, matching and field, live plug-in at the DC input, power-up, reflections and timing on fast lines, voltage drop, PoE isolation distances, heat in the closed case, the dock magnet. Needs ngspice. See [simulations](hardware/touch-p4/simulations.md). |
-| `simulate-antenna` | Full-wave model of the Wi-Fi module's PCB antenna (a stand-in of the same size and kind) in its place and at Espressif's position, with the display, in the case and with a metal wall behind. Needs openEMS; not part of `check`. |
-| `build` | Runs `erc` and `drc`, then writes the JLCPCB package into `fab/jlcpcb/` and the schematic and two board plots (PDF) into `docs/_media/hardware/touch-p4/`. |
-| `render` | The 3D renders `docs/_media/hardware/touch-p4/board-top.png` and `board-bottom.png`. |
-| `generate-library` | Builds `kicad/lib/` from LCSC conversions (`-- <dir>`) or reapplies repairs and 3D models (`-- --refit`). |
-| `generate-schematic` | Writes the schematic from the circuit description. |
-| `place` | Builds the board: parts, zones, fixed vias and routes; reports overlapping parts. |
-| `route` | Runs the autorouter and replaces `kicad/attractap-touch-p4.ses`, then finishes as `route-finish`. |
-| `route-finish` | Rebuilds the routing from the committed `.ses` (after `place`): closes open connections, widens supply tracks, adds return and stitching vias, fills zones, runs DRC. About five minutes; repeatable. |
+| Target               | What it does                                                                                                                                                                                                                                                                                                           |
+| -------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `setup-toolchain`    | Checks KiCad 10 and its Python, downloads the autorouter into `.tools/kicad`. Run once.                                                                                                                                                                                                                                |
+| `check`              | Runs `test`, `check-source`, `erc`, `check-netlist`, `drc`, `simulate` and `check-package` (`fab/jlcpcb/` matches the board). Run before ordering.                                                                                                                                                                     |
+| `test`               | Checks of the circuit description and the I2C address check. Needs no KiCad.                                                                                                                                                                                                                                           |
+| `check-source`       | The KiCad files are what the generator wrote. Needs no KiCad. `python3 scripts/check_source.py --full` regenerates everything in a copy and compares (about 45 minutes, needs KiCad; before an order).                                                                                                                 |
+| `erc`                | Electrical rules check of the schematic.                                                                                                                                                                                                                                                                               |
+| `check-netlist`      | Schematic against the circuit description; devices and addresses on each I2C bus.                                                                                                                                                                                                                                      |
+| `drc`                | Design rules check of the board, including schematic parity.                                                                                                                                                                                                                                                           |
+| `check-package`      | `fab/jlcpcb/` matches the board.                                                                                                                                                                                                                                                                                       |
+| `check-footprints`   | Every footprint against JLCPCB's library footprint of its part number: pad fit and placement angle. Needs the internet; not part of `check`. Run it after a part number or footprint change.                                                                                                                           |
+| `simulate`           | Simulates the routed board against the parts' limits: NFC loop, matching and field, live plug-in at the DC input, power-up, reflections and timing on fast lines, voltage drop, PoE isolation distances, heat in the closed case, the dock magnet. Needs ngspice. See [simulations](hardware/touch-p4/simulations.md). |
+| `simulate-antenna`   | Full-wave model of the Wi-Fi module's PCB antenna (a stand-in of the same size and kind) in its place and at Espressif's position, with the display, in the case and with a metal wall behind. Needs openEMS; not part of `check`.                                                                                     |
+| `build`              | Runs `erc` and `drc`, then writes the JLCPCB package into `fab/jlcpcb/` and the schematic and two board plots (PDF) into `docs/_media/hardware/touch-p4/`.                                                                                                                                                             |
+| `render`             | The 3D renders `docs/_media/hardware/touch-p4/board-top.png` and `board-bottom.png`.                                                                                                                                                                                                                                   |
+| `generate-library`   | Builds `kicad/lib/` from LCSC conversions (`-- <dir>`) or reapplies repairs and 3D models (`-- --refit`).                                                                                                                                                                                                              |
+| `generate-schematic` | Writes the schematic from the circuit description.                                                                                                                                                                                                                                                                     |
+| `place`              | Builds the board: parts, zones, fixed vias and routes; reports overlapping parts.                                                                                                                                                                                                                                      |
+| `route`              | Runs the autorouter and replaces `kicad/attractap-touch-p4.ses`, then finishes as `route-finish`.                                                                                                                                                                                                                      |
+| `route-finish`       | Rebuilds the routing from the committed `.ses` (after `place`): closes open connections, widens supply tracks, adds return and stitching vias, fills zones, runs DRC. About five minutes; repeatable.                                                                                                                  |
 
 The last five overwrite the KiCad files.
 
@@ -113,18 +114,18 @@ The scripts in [`scripts/bootstrap/`](https://github.com/Attraccess/Attraccess/t
 build the whole project from `design.py`: library, schematic sheets, placement, fixed routes, the
 autorouter's committed result, a grid router for the remaining connections, and the checks.
 
-| Files | Purpose |
-|---|---|
-| `design.py`, `circuit_core.py`, `circuit_io.py`, `parts_info.py` | The circuit description: every part, sheet by sheet, with value, footprint, LCSC number, variant and the net on each pin; part numbers of the passives; maker, lifecycle and alternate of every other part. |
-| `libs.py`, `make_lib.py`, `lib_symbols.py`, `footprint_silk.py` | The project library: LCSC/EasyEDA conversions checked and repaired, the NFC antenna footprint, the three-unit ESP32-P4 symbol, paste windows on the exposed pads of ESP32-P4, PHY and PN532, the symbols drawn here, footprint silkscreen cut back from pads. |
-| `collect_models.py`, `model_fit.py`, `lib_models.py` | 3D models in `kicad/lib/attractap.3dshapes/`, fitted on their footprints. |
-| `build_sch.py`, `sch_*.py` | The schematic: title blocks, revision history, one layout per sheet, the drawing engine, connectivity check and overlap lint. |
-| `geometry.py`, `placement.py`, `board.py`, `board_setup.py` | Outline, display, slot, antenna, LED, sensor and dock positions, `COPPER_LAYERS`; part positions; zones, keep-outs, rules, net classes. |
-| `build_pcb.py` | Builds the board (`place`), exports and imports the autorouter files (`dsn`, `ses`), fills zones (`finish`). |
+| Files                                                                                                                           | Purpose                                                                                                                                                                                                                                                                                                                                 |
+| ------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `design.py`, `circuit_core.py`, `circuit_io.py`, `parts_info.py`                                                                | The circuit description: every part, sheet by sheet, with value, footprint, LCSC number, variant and the net on each pin; part numbers of the passives; maker, lifecycle and alternate of every other part.                                                                                                                             |
+| `libs.py`, `make_lib.py`, `lib_symbols.py`, `footprint_silk.py`                                                                 | The project library: LCSC/EasyEDA conversions checked and repaired, the NFC antenna footprint, the three-unit ESP32-P4 symbol, paste windows on the exposed pads of ESP32-P4, PHY and PN532, the symbols drawn here, footprint silkscreen cut back from pads.                                                                           |
+| `collect_models.py`, `model_fit.py`, `lib_models.py`                                                                            | 3D models in `kicad/lib/attractap.3dshapes/`, fitted on their footprints.                                                                                                                                                                                                                                                               |
+| `build_sch.py`, `sch_*.py`                                                                                                      | The schematic: title blocks, revision history, one layout per sheet, the drawing engine, connectivity check and overlap lint.                                                                                                                                                                                                           |
+| `geometry.py`, `placement.py`, `board.py`, `board_setup.py`                                                                     | Outline, display, slot, antenna, LED, sensor and dock positions, `COPPER_LAYERS`; part positions; zones, keep-outs, rules, net classes.                                                                                                                                                                                                 |
+| `build_pcb.py`                                                                                                                  | Builds the board (`place`), exports and imports the autorouter files (`dsn`, `ses`), fills zones (`finish`).                                                                                                                                                                                                                            |
 | `routes_mcu.py`, `routes_board.py`, `routes_ring.py`, `routes_signal.py`, `routes_sdio.py`, `routes_wifi.py`, `routes_power.py` | Fixed routes: MCU fan-out, flash, display bus; 48 V, Ethernet, DC filter, ground vias; antenna feeds and LED ring; the 90 ohm USB pair; the length-matched SDIO bus (HDG 1.4.9); the Wi-Fi module's converter; the DC converter's input loop, the vias in the test pads and the core converter's sense line (after the outside review). |
-| `finish_route.py`, `route_grid.py`, `post_route.py` | Grid router for what the autorouter leaves open; wider supply tracks, return and stitching vias, and `--fix` to take back what DRC flags. |
-| `silk.py`, `silk_refdes.py` | Silkscreen of both sides (logo from `case/logo/`, GPIO map, notes) and the designators. |
-| `check_overlap.py`, `check_netlist.py`, `test_design.py` | Overlapping bodies; netlist against `design.py` and I2C address clashes; the `test` target. |
+| `finish_route.py`, `route_grid.py`, `post_route.py`                                                                             | Grid router for what the autorouter leaves open; wider supply tracks, return and stitching vias, and `--fix` to take back what DRC flags.                                                                                                                                                                                               |
+| `silk.py`, `silk_refdes.py`                                                                                                     | Silkscreen of both sides (logo from `case/logo/`, GPIO map, notes) and the designators.                                                                                                                                                                                                                                                 |
+| `check_overlap.py`, `check_netlist.py`, `test_design.py`                                                                        | Overlapping bodies; netlist against `design.py` and I2C address clashes; the `test` target.                                                                                                                                                                                                                                             |
 
 ### Steps
 
@@ -223,34 +224,34 @@ When the autorouter is run again, empty both lists.
 `build` writes the upload package to `fab/jlcpcb/`. It is in git, so the files of an order can be
 found again; `check` fails when it does not match the board.
 
-| File | Use |
-|---|---|
-| `attractap-touch-p4-gerbers.zip` | The PCB order: Gerber and drill files. |
-| `attractap-touch-p4-fab.pdf` | Fabrication drawing: outline, cut-outs, stack-up, drill table, smallest features, notes (finish, IPC class, via filling). Attach it to the order. |
-| `attractap-touch-p4-assembly.pdf` | Assembly drawing: every part with outline, pads, designator, value, pin 1 and polarity; detail sheets of MCU, PHY, NFC chip and power. For assembly questions, inspection and repair. |
-| `attractap-touch-p4.ipc` | IPC-D-356 netlist for the fab's electrical test. |
-| `bom-lan.csv`, `cpl-lan.csv` | Assembly of the lan version: parts list (with maker, part number, alternate, lifecycle) and positions. |
-| `bom-wifi.csv`, `cpl-wifi.csv` | Assembly of the wifi version. |
-| `parts-list-lan.csv`, `parts-list-wifi.csv` | Everything to buy for one reader, including the display panel JLCPCB does not fit. |
+| File                                        | Use                                                                                                                                                                                   |
+| ------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `attractap-touch-p4-gerbers.zip`            | The PCB order: Gerber and drill files.                                                                                                                                                |
+| `attractap-touch-p4-fab.pdf`                | Fabrication drawing: outline, cut-outs, stack-up, drill table, smallest features, notes (finish, IPC class, via filling). Attach it to the order.                                     |
+| `attractap-touch-p4-assembly.pdf`           | Assembly drawing: every part with outline, pads, designator, value, pin 1 and polarity; detail sheets of MCU, PHY, NFC chip and power. For assembly questions, inspection and repair. |
+| `attractap-touch-p4.ipc`                    | IPC-D-356 netlist for the fab's electrical test.                                                                                                                                      |
+| `bom-lan.csv`, `cpl-lan.csv`                | Assembly of the lan version: parts list (with maker, part number, alternate, lifecycle) and positions.                                                                                |
+| `bom-wifi.csv`, `cpl-wifi.csv`              | Assembly of the wifi version.                                                                                                                                                         |
+| `parts-list-lan.csv`, `parts-list-wifi.csv` | Everything to buy for one reader, including the display panel JLCPCB does not fit.                                                                                                    |
 
 Order form:
 
-| | |
-|---|---|
-| Board | 6 layers, 86 x 145.5 mm, 1.6 mm FR-4 |
-| Stack-up | JLC06161H-3313: "Specify Stackup" = "Yes" and pick it (no charge). Prepreg 0.0994, core 0.55, prepreg 0.1088, core 0.55, prepreg 0.0994 mm |
-| Smallest track and gap | 0.11 mm and 0.127 mm (JLCPCB limit with inner layers: 0.09 mm). Two segments are 0.112 mm, all others 0.126 mm or more. Pads of two nets at least 0.15 mm apart (MCU pins). Margins: [design notes](hardware/touch-p4/design-notes.md) |
-| Smallest via | 0.45 mm pad, 0.2 mm hole (about one via in five; most have 0.5 mm pads). Free with inner layers at 0.45 mm or wider: leave "Min via hole size/diameter" at "0.3mm/(0.4/0.45mm)"; smaller choices cost 39 USD and more |
-| Vias | "Epoxy Filled & Capped", no charge, and required: C208, C223 and C226 at the MCU have a via in the pad, and the twelve ground vias between the Wi-Fi module's ground pads touch the pads (Espressif's land pattern). No other via lies under paste. "Tented" is not offered with inner layers |
-| Solder mask | green: the 0.1 mm webs between the MCU's pins are JLCPCB's limit for green |
-| Milled openings | flex slot 10.5 x 21.6 mm, 16 LED windows 3.4 x 3.0 mm with relieved corners, a cut 28.9 x 6.0 mm in the top edge under the Wi-Fi antenna, two cut-away corners, plated slots at the DC jack and USB-C |
-| Outline tolerance | the regular +/-0.2 mm |
-| Surface finish | ENIG (18 USD on 5 boards, 48 on 100, 336 on 1000). Not the free OSP: JLCPCB excludes it for contact areas, and the four display ground pads and 26 test points would stay bare copper |
-| Impedance control | "Yes", +/-10 % (33 USD per order): USB pair 90 ohm differential (0.14 mm lines, 0.15 mm gap, back layer over In4), Ethernet 50 ohm (0.155 mm, component side over In1), from JLCPCB's calculator for this stack-up; the fab may adjust widths |
-| Assembly | Standard PCBA, top side only: 266 parts in 89 lines (wifi), 303 parts in 100 lines (lan). Edge rails "Added by JLCPCB": the panel becomes 96 x 145.5 mm |
-| Through-hole parts | DC jack J102, DC terminal J103, and on the lan version the jack J401 |
-| Not assembled | the display panel (taped on, flex plugged into J601) |
-| Serial number | "Mark on PCB" = "2D barcode (Serial Number)", printing "Number Only", position "Specify Position": JLCPCB prints a unique number into the 10 x 2 mm white field beside `S/N` on the component side. Without it the field stays white to write on |
+|                        |                                                                                                                                                                                                                                                                                               |
+| ---------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Board                  | 6 layers, 86 x 145.5 mm, 1.6 mm FR-4                                                                                                                                                                                                                                                          |
+| Stack-up               | JLC06161H-3313: "Specify Stackup" = "Yes" and pick it (no charge). Prepreg 0.0994, core 0.55, prepreg 0.1088, core 0.55, prepreg 0.0994 mm                                                                                                                                                    |
+| Smallest track and gap | 0.11 mm and 0.127 mm (JLCPCB limit with inner layers: 0.09 mm). Two segments are 0.112 mm, all others 0.126 mm or more. Pads of two nets at least 0.15 mm apart (MCU pins). Margins: [design notes](hardware/touch-p4/design-notes.md)                                                        |
+| Smallest via           | 0.45 mm pad, 0.2 mm hole (about one via in five; most have 0.5 mm pads). Free with inner layers at 0.45 mm or wider: leave "Min via hole size/diameter" at "0.3mm/(0.4/0.45mm)"; smaller choices cost 39 USD and more                                                                         |
+| Vias                   | "Epoxy Filled & Capped", no charge, and required: C208, C223 and C226 at the MCU have a via in the pad, and the twelve ground vias between the Wi-Fi module's ground pads touch the pads (Espressif's land pattern). No other via lies under paste. "Tented" is not offered with inner layers |
+| Solder mask            | green: the 0.1 mm webs between the MCU's pins are JLCPCB's limit for green                                                                                                                                                                                                                    |
+| Milled openings        | flex slot 10.5 x 21.6 mm, 16 LED windows 3.4 x 3.0 mm with relieved corners, a cut 28.9 x 6.0 mm in the top edge under the Wi-Fi antenna, two cut-away corners, plated slots at the DC jack and USB-C                                                                                         |
+| Outline tolerance      | the regular +/-0.2 mm                                                                                                                                                                                                                                                                         |
+| Surface finish         | ENIG (18 USD on 5 boards, 48 on 100, 336 on 1000). Not the free OSP: JLCPCB excludes it for contact areas, and the four display ground pads and 26 test points would stay bare copper                                                                                                         |
+| Impedance control      | "Yes", +/-10 % (33 USD per order): USB pair 90 ohm differential (0.14 mm lines, 0.15 mm gap, back layer over In4), Ethernet 50 ohm (0.155 mm, component side over In1), from JLCPCB's calculator for this stack-up; the fab may adjust widths                                                 |
+| Assembly               | Standard PCBA, top side only: 266 parts in 89 lines (wifi), 303 parts in 100 lines (lan). Edge rails "Added by JLCPCB": the panel becomes 96 x 145.5 mm                                                                                                                                       |
+| Through-hole parts     | DC jack J102, DC terminal J103, and on the lan version the jack J401                                                                                                                                                                                                                          |
+| Not assembled          | the display panel (taped on, flex plugged into J601)                                                                                                                                                                                                                                          |
+| Serial number          | "Mark on PCB" = "2D barcode (Serial Number)", printing "Number Only", position "Specify Position": JLCPCB prints a unique number into the 10 x 2 mm white field beside `S/N` on the component side. Without it the field stays white to write on                                              |
 
 The silkscreen carries a designator wherever one fits (about half the parts); the assembly drawing
 has them all. Cost and sourcing: [parts and sourcing](hardware/touch-p4/parts.md).
@@ -298,14 +299,14 @@ another one). It runs `simulate` and takes 10 to 15 minutes. On macOS `kicad-cli
 privacy settings keep it out of `~/Documents`; the script gives it a folder of its own
 (`KICAD_DOCUMENTS_HOME`).
 
-| File in `review/` | What it does |
-|---|---|
-| `guide/` | The guide's source: `shell.html` with `style.css`, the steps in `steps/` and the script in `js/` (one script, joined in file-name order), which `build.py` joins into one `guide.html`. Its text is written by hand: when the design changes, update the figures it quotes |
-| `build.sh` | The whole chain: SVGs of every sheet and layer, `simulate`, waveforms, positions, package, zip |
-| `positions.py`, `waves.py` | Part positions on sheets and board; chart data from the SPICE decks and the NFC model |
-| `build.py` | Puts the package together and renders the docs to HTML |
-| `parse_feedback.py` | Reads a reviewer's answers back (below) |
-| `package-readme.txt` | The package's `README.txt` |
+| File in `review/`          | What it does                                                                                                                                                                                                                                                               |
+| -------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `guide/`                   | The guide's source: `shell.html` with `style.css`, the steps in `steps/` and the script in `js/` (one script, joined in file-name order), which `build.py` joins into one `guide.html`. Its text is written by hand: when the design changes, update the figures it quotes |
+| `build.sh`                 | The whole chain: SVGs of every sheet and layer, `simulate`, waveforms, positions, package, zip                                                                                                                                                                             |
+| `positions.py`, `waves.py` | Part positions on sheets and board; chart data from the SPICE decks and the NFC model                                                                                                                                                                                      |
+| `build.py`                 | Puts the package together and renders the docs to HTML                                                                                                                                                                                                                     |
+| `parse_feedback.py`        | Reads a reviewer's answers back (below)                                                                                                                                                                                                                                    |
+| `package-readme.txt`       | The package's `README.txt`                                                                                                                                                                                                                                                 |
 
 The reviewer answers the questions at the end of each step, comments on any element of the guide (text, table
 row, chart, parts-list line, or a spot pinned on a schematic or board view) and exports everything as one
@@ -331,24 +332,24 @@ The same lines stand in the root sheet's title block (`HISTORY` in `scripts/boot
 a test fails when the two differ. Revision A is final since 2026-12-04, checked by Jan Jaap, and not ordered yet; these are the dated
 states of its design.
 
-| Revision | Date | Change |
-|---|---|---|
-| A | 2026-11-15 | First design, generated from the circuit description |
-| A | 2026-11-21 | Review: Ethernet jack, silkscreen, tamper sensors (accelerometer, hall switch, proximity) |
-| A | 2026-11-22 | Six layers; checked against the datasheets: PN532 paste, DC input capacitors |
-| A | 2026-11-24 | Simulated: NFC matching; ESP32-C6-MINI-1U with an antenna connector |
-| A | 2026-11-25 | Industry review: core divider 499k, 3 kV barrier capacitors, schematic redrawn, TVS symbols |
-| A | 2026-11-25 | Industry review: parts data and alternates, fab drawing, IPC-D-356 netlist, 3D models, land patterns of USB-C, ESP32-C6 and display connector |
-| A | 2026-11-25 | Industry review: eFuse and ideal diodes on the 5 V rail, reset supervisor, damped DC input, TLV62569 3.3 V converter, test points, DC and PoE present to the firmware |
-| A | 2026-11-25 | Industry review: layout rework (ESP32-P4 land pattern, decoupling, USB pair, impedance), 2.0 x 1.6 mm crystal, designators on the silkscreen, assembly drawing |
-| A | 2026-11-25 | Wi-Fi module ESP32-C5-MINI-1 (2.4 and 5 GHz, PCB antenna) instead of the ESP32-C6-MINI-1U, with a 3.3 V converter of its own |
-| A | 2026-11-27 | Tap tile: 16 LEDs in a ring round the NFC loop, the loop on the case centre line, the PN532 below the display, the fourth mounting hole left of the tile |
-| A | 2026-11-27 | LED ring behind a current-limited switch (TPS2553, 255 to 334 mA) |
-| A | 2026-11-29 | Outside review: no USB fuse, polymer capacitors at the LEDs and the PoE output, 100 nF at the DC converter pins, six test points fewer, a via in every test pad, 5 V track off the 3.3 V inductor |
-| A | 2026-11-30 | DC input: C120 a 10000 h hybrid capacitor with a 0.33 ohm damping resistor (R120) |
-| A | 2026-12-03 | NFC loop copied from the red PN532 module V3 (3 turns), matching retuned, board 145.5 mm tall |
-| A | 2026-12-03 | Shield over the MCU: nine SMD clips on ground pads, a 0.2 mm snap-on lid (fab/shield) |
-| A | 2026-12-04 | Final: checked by Jan Jaap, frozen for the first order |
+| Revision | Date       | Change                                                                                                                                                                                            |
+| -------- | ---------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| A        | 2026-11-15 | First design, generated from the circuit description                                                                                                                                              |
+| A        | 2026-11-21 | Review: Ethernet jack, silkscreen, tamper sensors (accelerometer, hall switch, proximity)                                                                                                         |
+| A        | 2026-11-22 | Six layers; checked against the datasheets: PN532 paste, DC input capacitors                                                                                                                      |
+| A        | 2026-11-24 | Simulated: NFC matching; ESP32-C6-MINI-1U with an antenna connector                                                                                                                               |
+| A        | 2026-11-25 | Industry review: core divider 499k, 3 kV barrier capacitors, schematic redrawn, TVS symbols                                                                                                       |
+| A        | 2026-11-25 | Industry review: parts data and alternates, fab drawing, IPC-D-356 netlist, 3D models, land patterns of USB-C, ESP32-C6 and display connector                                                     |
+| A        | 2026-11-25 | Industry review: eFuse and ideal diodes on the 5 V rail, reset supervisor, damped DC input, TLV62569 3.3 V converter, test points, DC and PoE present to the firmware                             |
+| A        | 2026-11-25 | Industry review: layout rework (ESP32-P4 land pattern, decoupling, USB pair, impedance), 2.0 x 1.6 mm crystal, designators on the silkscreen, assembly drawing                                    |
+| A        | 2026-11-25 | Wi-Fi module ESP32-C5-MINI-1 (2.4 and 5 GHz, PCB antenna) instead of the ESP32-C6-MINI-1U, with a 3.3 V converter of its own                                                                      |
+| A        | 2026-11-27 | Tap tile: 16 LEDs in a ring round the NFC loop, the loop on the case centre line, the PN532 below the display, the fourth mounting hole left of the tile                                          |
+| A        | 2026-11-27 | LED ring behind a current-limited switch (TPS2553, 255 to 334 mA)                                                                                                                                 |
+| A        | 2026-11-29 | Outside review: no USB fuse, polymer capacitors at the LEDs and the PoE output, 100 nF at the DC converter pins, six test points fewer, a via in every test pad, 5 V track off the 3.3 V inductor |
+| A        | 2026-11-30 | DC input: C120 a 10000 h hybrid capacitor with a 0.33 ohm damping resistor (R120)                                                                                                                 |
+| A        | 2026-12-03 | NFC loop copied from the red PN532 module V3 (3 turns), matching retuned, board 145.5 mm tall                                                                                                     |
+| A        | 2026-12-03 | Shield over the MCU: nine SMD clips on ground pads, a 0.2 mm snap-on lid (fab/shield)                                                                                                             |
+| A        | 2026-12-04 | Final: checked by Jan Jaap, frozen for the first order                                                                                                                                            |
 
 ### Before an order
 

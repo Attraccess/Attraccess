@@ -1,4 +1,5 @@
 # Attractap Touch P4 installation manual
+
 <!-- llms-description: How to assemble the Attractap Touch P4 reader in its printed case and mount it on a wall or a desk stand. -->
 
 ## At a glance
@@ -17,31 +18,31 @@ This manual describes the CAD design, revision 3 (core and shell, December 2026)
 
 One reader needs five printed parts for the wall, six for the desk. The print files are in [`case/cad/`](https://github.com/Attraccess/Attraccess/tree/main/apps/attractap/hardware/touch-p4/case/cad); each 3MF already lies on its print face.
 
-| Printed part | File | Qty | Colour | Prints lying on |
-| --- | --- | --- | --- | --- |
-| Core (inner part) | `attractap-core.3mf` | 1 | Any | its front face |
-| Shell (front and side walls) | `attractap-shell.3mf`, or `attractap-shell-logo.3mf` with the wordmark | 1 | RAL 5021, stripe and wordmark white | its front face |
-| Tap tile | `attractap-tile.3mf` | 1 | Three colours: light lines and halo transparent ABS, top and a layer in the roof black, keyhole, outline ring and body white. Supports in the light channel, from the build plate only, in white; 0.1 mm layers from 3.8 mm up | its back |
-| Dock (back plate) | `attractap-dock.3mf` | 1 | Marble white | its back |
-| Display frame | `attractap-display-frame.3mf` | 1 | Any | its PCB side |
-| Stand (desk only) | `attractap-stand.3mf` | 1 | Marble white | its desk face |
+| Printed part                 | File                                                                   | Qty | Colour                                                                                                                                                                                                                         | Prints lying on |
+| ---------------------------- | ---------------------------------------------------------------------- | --- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | --------------- |
+| Core (inner part)            | `attractap-core.3mf`                                                   | 1   | Any                                                                                                                                                                                                                            | its front face  |
+| Shell (front and side walls) | `attractap-shell.3mf`, or `attractap-shell-logo.3mf` with the wordmark | 1   | RAL 5021, stripe and wordmark white                                                                                                                                                                                            | its front face  |
+| Tap tile                     | `attractap-tile.3mf`                                                   | 1   | Three colours: light lines and halo transparent ABS, top and a layer in the roof black, keyhole, outline ring and body white. Supports in the light channel, from the build plate only, in white; 0.1 mm layers from 3.8 mm up | its back        |
+| Dock (back plate)            | `attractap-dock.3mf`                                                   | 1   | Marble white                                                                                                                                                                                                                   | its back        |
+| Display frame                | `attractap-display-frame.3mf`                                          | 1   | Any                                                                                                                                                                                                                            | its PCB side    |
+| Stand (desk only)            | `attractap-stand.3mf`                                                  | 1   | Marble white                                                                                                                                                                                                                   | its desk face   |
 
 A shell of aluminium or another metal also needs the antenna window, `attractap-antenna-window.3mf`, glued into the opening in its top wall. All shells use the same screws. An aluminium shell can have M3 threads instead of inserts, and in a wooden one the inserts are glued in with epoxy; see the [shell interface](hardware/touch-p4/case.md#shell-interface).
 
-| Hardware | Qty | Where it goes |
-| --- | --- | --- |
-| M3 heat-set insert, short (3 mm long) | 4 | PCB bosses in the core |
-| M3 heat-set insert, standard (5.7 mm long) | 6, plus 4 for the desk stand | Two in the core's lock bar, four in the shell, four in the stand (desk only) |
-| M3 × 4 pan head screw (ISO 14583), Torx | 4 | PCB to core |
-| M3 × 8 pan head screw (ISO 14583), ideally Torx with pin | 6, plus 4 for the desk stand | Four hold the shell on the core, two lock the reader from below, four hold the dock on the stand (desk only) |
-| Double-sided tape, thin and strong, about 0.2 mm thick (for example tesa 4965 or 3M 9495LE), 25 mm wide | about 250 mm | Floor of the display frame to the display's metal back |
-| Polyimide tape (Kapton), 25 mm wide | 30 mm, plus 80 mm | Back of the display, over the Ethernet jack's solder pins (Ethernet version); over the display's flex where it leaves the display |
-| Conductive gasket, fabric over foam, 5 × 5 mm, about 2 mm thick, self-adhesive | 2 to 4 | On the bare square ground pads on the PCB's display side, against the display's metal back. It ties the metal back to ground, which the reader needs to pass the static-discharge test |
-| Neodymium disc magnet, 10 mm across, 3 mm thick (N42 or stronger) | 1 | In the ring on the dock's inner face: the reader senses it and knows when it is taken off the dock |
-| Self-adhesive silicone or rubber pad, 6 mm across, 1 mm thick | 6 | On the dock's six posts, where they support the PCB |
-| Superglue gel or two-part epoxy | a drop | Magnet into the dock |
-| Countersunk wall screw, 4 mm shank, head up to 8.6 mm, with plugs | 3 to 5 | Dock to wall |
-| Cable tie, 2.5 mm wide, about 100 mm long | 1 per cable | Strain relief, only for a cable that leaves through the bottom notch or on the desk stand |
+| Hardware                                                                                                | Qty                          | Where it goes                                                                                                                                                                          |
+| ------------------------------------------------------------------------------------------------------- | ---------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| M3 heat-set insert, short (3 mm long)                                                                   | 4                            | PCB bosses in the core                                                                                                                                                                 |
+| M3 heat-set insert, standard (5.7 mm long)                                                              | 6, plus 4 for the desk stand | Two in the core's lock bar, four in the shell, four in the stand (desk only)                                                                                                           |
+| M3 × 4 pan head screw (ISO 14583), Torx                                                                 | 4                            | PCB to core                                                                                                                                                                            |
+| M3 × 8 pan head screw (ISO 14583), ideally Torx with pin                                                | 6, plus 4 for the desk stand | Four hold the shell on the core, two lock the reader from below, four hold the dock on the stand (desk only)                                                                           |
+| Double-sided tape, thin and strong, about 0.2 mm thick (for example tesa 4965 or 3M 9495LE), 25 mm wide | about 250 mm                 | Floor of the display frame to the display's metal back                                                                                                                                 |
+| Polyimide tape (Kapton), 25 mm wide                                                                     | 30 mm, plus 80 mm            | Back of the display, over the Ethernet jack's solder pins (Ethernet version); over the display's flex where it leaves the display                                                      |
+| Conductive gasket, fabric over foam, 5 × 5 mm, about 2 mm thick, self-adhesive                          | 2 to 4                       | On the bare square ground pads on the PCB's display side, against the display's metal back. It ties the metal back to ground, which the reader needs to pass the static-discharge test |
+| Neodymium disc magnet, 10 mm across, 3 mm thick (N42 or stronger)                                       | 1                            | In the ring on the dock's inner face: the reader senses it and knows when it is taken off the dock                                                                                     |
+| Self-adhesive silicone or rubber pad, 6 mm across, 1 mm thick                                           | 6                            | On the dock's six posts, where they support the PCB                                                                                                                                    |
+| Superglue gel or two-part epoxy                                                                         | a drop                       | Magnet into the dock                                                                                                                                                                   |
+| Countersunk wall screw, 4 mm shank, head up to 8.6 mm, with plugs                                       | 3 to 5                       | Dock to wall                                                                                                                                                                           |
+| Cable tie, 2.5 mm wide, about 100 mm long                                                               | 1 per cable                  | Strain relief, only for a cable that leaves through the bottom notch or on the desk stand                                                                                              |
 
 Tools: soldering iron with a tip slimmer than 6 mm and at least 10 mm long, one driver for all M3 screws (T10; with a hole for the pin if you use such screws), side cutters, flush cutters for the jack's pins (Ethernet version), and a drill for the wall.
 

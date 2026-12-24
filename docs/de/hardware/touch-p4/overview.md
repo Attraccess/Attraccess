@@ -1,4 +1,5 @@
 # Attractap Touch P4
+
 <!-- llms-description: Die Leserplatine Attractap Touch P4: was auf ihr sitzt, ihre zwei Versionen, ihr Stand, Renderings und Zeichnungen, ihr Gehäuse und wo der Rest ihrer Dokumentation steht. -->
 
 Eine eigene Platine für den Attractap-Touch-Leser, Revision A. Sie ersetzt die Waveshare-Entwicklungsplatine
@@ -15,17 +16,17 @@ die Liste [Dokumentation](#dokumentation) am Ende führt zu den Einzelheiten.
 
 ## Was auf der Platine sitzt
 
-| Funktion | Bauteil | Hinweise |
-|---|---|---|
-| MCU | ESP32-P4NRW32X | 400 MHz, zwei Kerne, 32 MB PSRAM im Gehäuse, 16 MB Flash |
-| Wi-Fi 6 (2,4 und 5 GHz), Bluetooth LE | Modul ESP32-C5-MINI-1 | Funk-Coprozessor über SDIO (esp-hosted); EU-Baumusterprüfbescheinigung; eigene Platinenantenne in der oberen linken Ecke der Platine |
-| Display | 4,0"-Panel 480 x 480, ST7701S + GT911 | derselbe Paneltyp wie heute, 40-poliges Flexkabel, RGB565 |
-| NFC | PN532 + Platinen-Schleifenantenne | derselbe Chip und dasselbe I2C-Protokoll wie heute |
-| Ethernet (LAN-Version) | PHY IP101GRI + Buchse HY931147C | 10/100, RMII |
-| PoE (LAN-Version) | isoliertes Modul DP9900M-5V | IEEE 802.3af |
-| Stromversorgung | DC 12 bis 24 V (Hohlstecker oder WAGO-Klemme), PoE oder USB-C 5 V | beliebige Kombinationen dürfen angeschlossen sein; USB-C ist der Serviceport zum Flashen und Debuggen |
-| Rückmeldung | 16 RGB-LEDs (SK6812MINI-E), Summer | die LEDs leuchten in einem Ring um den NFC-Bereich durch die Platine, in den Rand der Tap-Kachel |
-| Manipulationserkennung | Beschleunigungssensor LIS2DH12, Näherungssensor VCNL4040, Hall-Schalter DRV5032 | Klopfen, Kippen und der Leser, der sein Dock verlässt; die Firmware liest sie noch nicht aus |
+| Funktion                              | Bauteil                                                                         | Hinweise                                                                                                                             |
+| ------------------------------------- | ------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------ |
+| MCU                                   | ESP32-P4NRW32X                                                                  | 400 MHz, zwei Kerne, 32 MB PSRAM im Gehäuse, 16 MB Flash                                                                             |
+| Wi-Fi 6 (2,4 und 5 GHz), Bluetooth LE | Modul ESP32-C5-MINI-1                                                           | Funk-Coprozessor über SDIO (esp-hosted); EU-Baumusterprüfbescheinigung; eigene Platinenantenne in der oberen linken Ecke der Platine |
+| Display                               | 4,0"-Panel 480 x 480, ST7701S + GT911                                           | derselbe Paneltyp wie heute, 40-poliges Flexkabel, RGB565                                                                            |
+| NFC                                   | PN532 + Platinen-Schleifenantenne                                               | derselbe Chip und dasselbe I2C-Protokoll wie heute                                                                                   |
+| Ethernet (LAN-Version)                | PHY IP101GRI + Buchse HY931147C                                                 | 10/100, RMII                                                                                                                         |
+| PoE (LAN-Version)                     | isoliertes Modul DP9900M-5V                                                     | IEEE 802.3af                                                                                                                         |
+| Stromversorgung                       | DC 12 bis 24 V (Hohlstecker oder WAGO-Klemme), PoE oder USB-C 5 V               | beliebige Kombinationen dürfen angeschlossen sein; USB-C ist der Serviceport zum Flashen und Debuggen                                |
+| Rückmeldung                           | 16 RGB-LEDs (SK6812MINI-E), Summer                                              | die LEDs leuchten in einem Ring um den NFC-Bereich durch die Platine, in den Rand der Tap-Kachel                                     |
+| Manipulationserkennung                | Beschleunigungssensor LIS2DH12, Näherungssensor VCNL4040, Hall-Schalter DRV5032 | Klopfen, Kippen und der Leser, der sein Dock verlässt; die Firmware liest sie noch nicht aus                                         |
 
 Werte, Bereiche und Grenzen stehen in der [Spezifikation](hardware/touch-p4/spec.md); die
 Gründe für jedes Bauteil in den [Designnotizen](hardware/touch-p4/design-notes.md).
@@ -34,18 +35,18 @@ Gründe für jedes Bauteil in den [Designnotizen](hardware/touch-p4/design-notes
 
 Beide Versionen werden aus derselben Platine bestückt:
 
-| Version | Enthält |
-|---|---|
+| Version  | Enthält                                                                               |
+| -------- | ------------------------------------------------------------------------------------- |
 | **wifi** | alles außer den Bauteilen, deren Feld `Variant` den Wert `lan` hat (Ethernet und PoE) |
-| **lan** | alle Bauteile: Ethernet, PoE und WLAN |
+| **lan**  | alle Bauteile: Ethernet, PoE und WLAN                                                 |
 
 Auf 5 GHz ist der Leser nur für den Betrieb in Innenräumen gedacht, und seine Firmware hält die Kanal-
 und Leistungsregeln der EU ein ([Firmware-Portierung](hardware/touch-p4/firmware-port.md), [Konformität](hardware/touch-p4/compliance.md)).
 
 ## Renderings und Zeichnungen
 
-| Bestückungsseite (zur Wand) | Displayseite |
-| --- | --- |
+| Bestückungsseite (zur Wand)                                                                 | Displayseite                                                                               |
+| ------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------ |
 | ![KiCad-3D-Rendering der Bestückungsseite](../../../_media/hardware/touch-p4/board-top.png) | ![KiCad-3D-Rendering der Displayseite](../../../_media/hardware/touch-p4/board-bottom.png) |
 
 - [Schaltplan](_media/hardware/touch-p4/schematic.pdf ':ignore') (PDF, alle Blätter)

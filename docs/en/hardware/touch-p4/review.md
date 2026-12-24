@@ -1,4 +1,5 @@
 # Design standards and review criteria
+
 <!-- llms-description: The standards, grading scale, per-item criteria, layout rules and review method the Touch P4 design is held to, with its current grades. -->
 
 The standards the Touch P4 board is designed and reviewed against, for hardware developers.
@@ -32,13 +33,13 @@ Project rules that apply to every change and every review:
 
 ## Grading
 
-| Grade | Value | Meaning |
-|---|---|---|
-| A | 4.0 | What a professional design review passes without remarks |
-| A− | 3.7 | Passes, with small remarks that need no change before ordering |
-| B+ / B / B− | 3.3 / 3.0 / 2.7 | Good, with gaps worth fixing |
-| C+ / C / C− | 2.3 / 2.0 / 1.7 | Acceptable for a prototype, with real gaps |
-| D+ / D | 1.3 / 1.0 | Needs rework |
+| Grade       | Value           | Meaning                                                        |
+| ----------- | --------------- | -------------------------------------------------------------- |
+| A           | 4.0             | What a professional design review passes without remarks       |
+| A−          | 3.7             | Passes, with small remarks that need no change before ordering |
+| B+ / B / B− | 3.3 / 3.0 / 2.7 | Good, with gaps worth fixing                                   |
+| C+ / C / C− | 2.3 / 2.0 / 1.7 | Acceptable for a prototype, with real gaps                     |
+| D+ / D      | 1.3 / 1.0       | Needs rework                                                   |
 
 An area's grade is the average of its items. The overall grade is the average of the areas,
 weighted as shown in each area's heading below.
@@ -163,18 +164,18 @@ The rules the generator sets and the layout must meet. What the routed board rea
 
 Net classes (`scripts/bootstrap/board_setup.py`, mm):
 
-| Class | Track | Clearance | Nets |
-|---|---|---|---|
-| Default | 0.15 | 0.127 | Signals |
-| Power | 0.25 | 0.127 | 3.3 V, core rail, small supply rails |
-| Power5V | 0.5 | 0.15 | 5 V rails, the 5 V converter switch nodes, the Wi-Fi module's 3.3 V |
-| DCIN | 0.6 | 0.25 | DC input up to the converter (up to 28 V) |
-| DCSig | 0.25 | 0.2 | DC converter enable and bootstrap |
-| VBUS | 0.6 | 0.127 | USB VBUS (the USB-C pads are 0.2 mm apart) |
-| PoE | 0.6 | 0.3, and 3 mm to every other net (custom rule) | 48 V side |
-| NFC_RF | 0.3 | 0.127 | Transmitter to antenna |
-| USB | 0.14, gap 0.15 | 0.127 | USB data, coupled pair, 90 Ω |
-| MDI | 0.155, gap 1.115 | 0.127 | Ethernet pairs, 50 Ω lines, 100 Ω pair |
+| Class   | Track            | Clearance                                      | Nets                                                                |
+| ------- | ---------------- | ---------------------------------------------- | ------------------------------------------------------------------- |
+| Default | 0.15             | 0.127                                          | Signals                                                             |
+| Power   | 0.25             | 0.127                                          | 3.3 V, core rail, small supply rails                                |
+| Power5V | 0.5              | 0.15                                           | 5 V rails, the 5 V converter switch nodes, the Wi-Fi module's 3.3 V |
+| DCIN    | 0.6              | 0.25                                           | DC input up to the converter (up to 28 V)                           |
+| DCSig   | 0.25             | 0.2                                            | DC converter enable and bootstrap                                   |
+| VBUS    | 0.6              | 0.127                                          | USB VBUS (the USB-C pads are 0.2 mm apart)                          |
+| PoE     | 0.6              | 0.3, and 3 mm to every other net (custom rule) | 48 V side                                                           |
+| NFC_RF  | 0.3              | 0.127                                          | Transmitter to antenna                                              |
+| USB     | 0.14, gap 0.15   | 0.127                                          | USB data, coupled pair, 90 Ω                                        |
+| MDI     | 0.155, gap 1.115 | 0.127                                          | Ethernet pairs, 50 Ω lines, 100 Ω pair                              |
 
 Other rules:
 
@@ -237,7 +238,7 @@ Check these first in the next review:
   the eFuse's cut-off, above some loads' limits).
 - A TVS diode's clamping voltage at its rated current can exceed the protected part's rating.
   Find out which surge test applies, then check the clamp at the current that test drives.
-- Check an IC's pin *functions*, not only its package drawing, before leaving pins open.
+- Check an IC's pin _functions_, not only its package drawing, before leaving pins open.
 - Every capacitor on a converter's output counts towards its stability limit, including those
   at the loads and a module's own capacitors.
 - A source that offers less current than the board can draw needs a rule (here: the USB-only
@@ -261,28 +262,28 @@ As of November 2026, revision A. The grades were given to the board with the
 ESP32-C6-MINI-1U. Area 9 (EMC, radio) and the items the switch to the ESP32-C5-MINI-1 touched
 (2.4, 4.1 to 4.4, 5.2, 9.3) need re-grading at the next review.
 
-| # | Area | Weight | Grade |
-|---|---|---|---|
-| 1 | Circuit correctness | 15 % | A |
-| 2 | Power and protection | 12 % | A |
-| 3 | Schematic readability | 10 % | A− |
-| 4 | Parts and BOM | 8 % | A− |
-| 5 | Stack-up and layout | 15 % | B+ |
-| 6 | Fabrication | 7 % | A− |
-| 7 | Assembly and silkscreen | 8 % | A− |
-| 8 | Test and bring-up | 5 % | A− |
-| 9 | EMC, radio and safety | 10 % | A− |
-| 10 | Verification | 5 % | A− |
-| 11 | Process and documentation | 5 % | A |
-| | **Overall** | | **A− (3.75)** |
+| #   | Area                      | Weight | Grade         |
+| --- | ------------------------- | ------ | ------------- |
+| 1   | Circuit correctness       | 15 %   | A             |
+| 2   | Power and protection      | 12 %   | A             |
+| 3   | Schematic readability     | 10 %   | A−            |
+| 4   | Parts and BOM             | 8 %    | A−            |
+| 5   | Stack-up and layout       | 15 %   | B+            |
+| 6   | Fabrication               | 7 %    | A−            |
+| 7   | Assembly and silkscreen   | 8 %    | A−            |
+| 8   | Test and bring-up         | 5 %    | A−            |
+| 9   | EMC, radio and safety     | 10 %   | A−            |
+| 10  | Verification              | 5 %    | A−            |
+| 11  | Process and documentation | 5 %    | A             |
+|     | **Overall**               |        | **A− (3.75)** |
 
 Items below A−, each with its entry in [limitations](hardware/touch-p4/limitations.md):
 
-| Item | Grade | Reached |
-|---|---|---|
-| 5.3 MCU decoupling | C+ | 4 of 21 supply pins within target |
-| 5.5 Crystal tracks | B+ | 6.5 / 6.8 mm |
-| 9.3 Radio | B | Graded for the C6's external antenna; re-grade for the C5's PCB antenna |
+| Item               | Grade | Reached                                                                 |
+| ------------------ | ----- | ----------------------------------------------------------------------- |
+| 5.3 MCU decoupling | C+    | 4 of 21 supply pins within target                                       |
+| 5.5 Crystal tracks | B+    | 6.5 / 6.8 mm                                                            |
+| 9.3 Radio          | B     | Graded for the C6's external antenna; re-grade for the C5's PCB antenna |
 
 Items at A− that also have a deviation entry: 2.4 (USB-only supply held to 500 mA; the PoE module's
 headroom at 85 °C, added after grading), 6.2 (five

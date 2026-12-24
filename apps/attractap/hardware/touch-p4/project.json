@@ -78,7 +78,12 @@
       "executor": "nx:run-commands",
       "cache": true,
       "parallelism": false,
-      "inputs": ["{projectRoot}/kicad/**/*", "{projectRoot}/tools/**/*", "{projectRoot}/sim/**/*", "{projectRoot}/scripts/bootstrap/**/*"],
+      "inputs": [
+        "{projectRoot}/kicad/**/*",
+        "{projectRoot}/tools/**/*",
+        "{projectRoot}/sim/**/*",
+        "{projectRoot}/scripts/bootstrap/**/*"
+      ],
       "outputs": ["{projectRoot}/fab/reports/simulation.txt"],
       "options": {
         "command": "bash apps/attractap/hardware/touch-p4/tools/pcb.sh simulate"
@@ -119,7 +124,10 @@
       "cache": true,
       "parallelism": false,
       "inputs": ["{projectRoot}/kicad/**/*", "{projectRoot}/tools/**/*"],
-      "outputs": ["{workspaceRoot}/docs/_media/hardware/touch-p4/board-top.png", "{workspaceRoot}/docs/_media/hardware/touch-p4/board-bottom.png"],
+      "outputs": [
+        "{workspaceRoot}/docs/_media/hardware/touch-p4/board-top.png",
+        "{workspaceRoot}/docs/_media/hardware/touch-p4/board-bottom.png"
+      ],
       "options": {
         "command": "bash apps/attractap/hardware/touch-p4/tools/pcb.sh render"
       }

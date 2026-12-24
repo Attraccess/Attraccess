@@ -19,6 +19,10 @@ pnpm-lock.yaml
 /apps/attractap/firmware/tests/efuse-report/golden-efuse-report.json
 # Written by tests/reference-recordings/record.sh in its own one-exchange-per-line layout
 /apps/attractap/firmware/tests/reference-recordings/recordings/
+# Written by the Touch P4 board generator, which records a hash of every KiCad file in it
+/apps/attractap/hardware/touch-p4/kicad/generated-from.json
+# Fragments that review/build.py joins into one page and parse_feedback.py reads with regular expressions
+/apps/attractap/hardware/touch-p4/review/guide/
 # Vendored verbatim by tools/vendor-openscad.mjs (NOTICE.md promises no modification)
 /apps/frontend/public/openscad/
 # Written by Apple Icon Composer

@@ -1,4 +1,5 @@
 # Designstandards und Review-Kriterien
+
 <!-- llms-description: Die Standards, die Notenskala, die Kriterien je Punkt, die Layout-Regeln und die Review-Methode, an denen das Touch-P4-Design gemessen wird, mit seinen aktuellen Noten. -->
 
 Die Standards, nach denen die Touch-P4-Platine entworfen und geprüft wird, für Hardware-Entwickler.
@@ -35,13 +36,13 @@ Projektregeln, die für jede Änderung und jedes Review gelten:
 
 ## Bewertung
 
-| Note | Wert | Bedeutung |
-|---|---|---|
-| A | 4,0 | Was ein professionelles Design-Review ohne Anmerkungen besteht |
-| A− | 3,7 | Besteht, mit kleinen Anmerkungen, die vor der Bestellung keine Änderung brauchen |
-| B+ / B / B− | 3,3 / 3,0 / 2,7 | Gut, mit Lücken, die eine Korrektur lohnen |
-| C+ / C / C− | 2,3 / 2,0 / 1,7 | Für einen Prototyp akzeptabel, mit echten Lücken |
-| D+ / D | 1,3 / 1,0 | Muss überarbeitet werden |
+| Note        | Wert            | Bedeutung                                                                        |
+| ----------- | --------------- | -------------------------------------------------------------------------------- |
+| A           | 4,0             | Was ein professionelles Design-Review ohne Anmerkungen besteht                   |
+| A−          | 3,7             | Besteht, mit kleinen Anmerkungen, die vor der Bestellung keine Änderung brauchen |
+| B+ / B / B− | 3,3 / 3,0 / 2,7 | Gut, mit Lücken, die eine Korrektur lohnen                                       |
+| C+ / C / C− | 2,3 / 2,0 / 1,7 | Für einen Prototyp akzeptabel, mit echten Lücken                                 |
+| D+ / D      | 1,3 / 1,0       | Muss überarbeitet werden                                                         |
 
 Die Note eines Bereichs ist der Mittelwert seiner Punkte. Die Gesamtnote ist der Mittelwert der
 Bereiche, gewichtet wie in der Überschrift jedes Bereichs unten angegeben.
@@ -168,18 +169,18 @@ erreicht, steht unter [Design](hardware/touch-p4/design-notes.md).
 
 Netzklassen (`scripts/bootstrap/board_setup.py`, mm):
 
-| Klasse | Leiterbahn | Abstand | Netze |
-|---|---|---|---|
-| Default | 0,15 | 0,127 | Signale |
-| Power | 0,25 | 0,127 | 3,3 V, Kernschiene, kleine Versorgungsschienen |
-| Power5V | 0,5 | 0,15 | 5-V-Schienen, die Schaltknoten des 5-V-Wandlers, die 3,3 V des WLAN-Moduls |
-| DCIN | 0,6 | 0,25 | DC-Eingang bis zum Wandler (bis 28 V) |
-| DCSig | 0,25 | 0,2 | Enable und Bootstrap des DC-Wandlers |
-| VBUS | 0,6 | 0,127 | USB-VBUS (die USB-C-Pads liegen 0,2 mm auseinander) |
-| PoE | 0,6 | 0,3, und 3 mm zu jedem anderen Netz (eigene Regel) | 48-V-Seite |
-| NFC_RF | 0,3 | 0,127 | Sender zur Antenne |
-| USB | 0,14, Abstand 0,15 | 0,127 | USB-Daten, gekoppeltes Paar, 90 Ω |
-| MDI | 0,155, Abstand 1,115 | 0,127 | Ethernet-Paare, 50-Ω-Leitungen, 100-Ω-Paar |
+| Klasse  | Leiterbahn           | Abstand                                            | Netze                                                                      |
+| ------- | -------------------- | -------------------------------------------------- | -------------------------------------------------------------------------- |
+| Default | 0,15                 | 0,127                                              | Signale                                                                    |
+| Power   | 0,25                 | 0,127                                              | 3,3 V, Kernschiene, kleine Versorgungsschienen                             |
+| Power5V | 0,5                  | 0,15                                               | 5-V-Schienen, die Schaltknoten des 5-V-Wandlers, die 3,3 V des WLAN-Moduls |
+| DCIN    | 0,6                  | 0,25                                               | DC-Eingang bis zum Wandler (bis 28 V)                                      |
+| DCSig   | 0,25                 | 0,2                                                | Enable und Bootstrap des DC-Wandlers                                       |
+| VBUS    | 0,6                  | 0,127                                              | USB-VBUS (die USB-C-Pads liegen 0,2 mm auseinander)                        |
+| PoE     | 0,6                  | 0,3, und 3 mm zu jedem anderen Netz (eigene Regel) | 48-V-Seite                                                                 |
+| NFC_RF  | 0,3                  | 0,127                                              | Sender zur Antenne                                                         |
+| USB     | 0,14, Abstand 0,15   | 0,127                                              | USB-Daten, gekoppeltes Paar, 90 Ω                                          |
+| MDI     | 0,155, Abstand 1,115 | 0,127                                              | Ethernet-Paare, 50-Ω-Leitungen, 100-Ω-Paar                                 |
 
 Weitere Regeln:
 
@@ -246,7 +247,7 @@ Diese im nächsten Review zuerst prüfen:
 - Die Klemmspannung einer TVS-Diode bei ihrem Nennstrom kann die Nennwerte des geschützten Bauteils
   übersteigen. Klären, welche Stoßprüfung gilt, dann die Klemmung bei dem Strom prüfen, den diese Prüfung
   treibt.
-- Die Pin-*Funktionen* eines ICs prüfen, nicht nur seine Gehäusezeichnung, bevor Pins offen bleiben.
+- Die Pin-_Funktionen_ eines ICs prüfen, nicht nur seine Gehäusezeichnung, bevor Pins offen bleiben.
 - Jeder Kondensator am Ausgang eines Wandlers zählt zu dessen Stabilitätsgrenze, auch die an den Lasten
   und die eigenen Kondensatoren eines Moduls.
 - Eine Quelle, die weniger Strom bietet, als die Platine ziehen kann, braucht eine Regel (hier: der reine
@@ -273,28 +274,28 @@ Stand November 2026, Revision A. Die Noten wurden der Platine mit dem ESP32-C6-M
 Bereich 9 (EMV, Funk) und die Punkte, die der Wechsel auf das ESP32-C5-MINI-1 berührt hat (2.4, 4.1 bis
 4.4, 5.2, 9.3), müssen im nächsten Review neu benotet werden.
 
-| # | Bereich | Gewicht | Note |
-|---|---|---|---|
-| 1 | Schaltungskorrektheit | 15 % | A |
-| 2 | Spannungsversorgung und Schutz | 12 % | A |
-| 3 | Lesbarkeit des Schaltplans | 10 % | A− |
-| 4 | Bauteile und Stückliste | 8 % | A− |
-| 5 | Lagenaufbau und Layout | 15 % | B+ |
-| 6 | Fertigung | 7 % | A− |
-| 7 | Bestückung und Bestückungsdruck | 8 % | A− |
-| 8 | Test und Inbetriebnahme | 5 % | A− |
-| 9 | EMV, Funk und Sicherheit | 10 % | A− |
-| 10 | Verifikation | 5 % | A− |
-| 11 | Prozess und Dokumentation | 5 % | A |
-| | **Gesamt** | | **A− (3,75)** |
+| #   | Bereich                         | Gewicht | Note          |
+| --- | ------------------------------- | ------- | ------------- |
+| 1   | Schaltungskorrektheit           | 15 %    | A             |
+| 2   | Spannungsversorgung und Schutz  | 12 %    | A             |
+| 3   | Lesbarkeit des Schaltplans      | 10 %    | A−            |
+| 4   | Bauteile und Stückliste         | 8 %     | A−            |
+| 5   | Lagenaufbau und Layout          | 15 %    | B+            |
+| 6   | Fertigung                       | 7 %     | A−            |
+| 7   | Bestückung und Bestückungsdruck | 8 %     | A−            |
+| 8   | Test und Inbetriebnahme         | 5 %     | A−            |
+| 9   | EMV, Funk und Sicherheit        | 10 %    | A−            |
+| 10  | Verifikation                    | 5 %     | A−            |
+| 11  | Prozess und Dokumentation       | 5 %     | A             |
+|     | **Gesamt**                      |         | **A− (3,75)** |
 
 Punkte unter A−, jeweils mit ihrem Eintrag unter [Bekannte Einschränkungen](hardware/touch-p4/limitations.md):
 
-| Punkt | Note | Erreicht |
-|---|---|---|
-| 5.3 MCU-Abblockung | C+ | 4 von 21 Versorgungspins im Ziel |
-| 5.5 Quarz-Leiterbahnen | B+ | 6,5 / 6,8 mm |
-| 9.3 Funk | B | Für die externe Antenne des C6 benotet; für die Leiterplattenantenne des C5 neu benoten |
+| Punkt                  | Note | Erreicht                                                                                |
+| ---------------------- | ---- | --------------------------------------------------------------------------------------- |
+| 5.3 MCU-Abblockung     | C+   | 4 von 21 Versorgungspins im Ziel                                                        |
+| 5.5 Quarz-Leiterbahnen | B+   | 6,5 / 6,8 mm                                                                            |
+| 9.3 Funk               | B    | Für die externe Antenne des C6 benotet; für die Leiterplattenantenne des C5 neu benoten |
 
 Punkte bei A−, die auch einen Abweichungseintrag haben: 2.4 (reine USB-Versorgung auf 500 mA begrenzt;
 die Reserve des PoE-Moduls bei 85 °C, nach der Benotung hinzugekommen),

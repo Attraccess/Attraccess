@@ -1,4 +1,5 @@
 # Pin map and firmware port
+
 <!-- llms-description: Pin map of the Touch P4 board and the rules the reader firmware must follow on it: Wi-Fi co-processor, EU radio settings, power and heat limits. -->
 
 What the firmware needs to know to run on the Touch P4 board: the rules it must keep, the pin map, the
@@ -11,35 +12,35 @@ has been measured on hardware yet. It follows Espressif's documentation for the 
 Each rule is something the board cannot protect itself against, or a known trap of its parts. Rules
 marked **hard** are requirements, not advice.
 
-| # | Rule | Otherwise | Detail |
-|---|---|---|---|
-| 1 | Never leave the buzzer pin (GPIO46) high; stop the tone in every error path | 180 mA DC through the coil, twice its rating; its resistor overloaded | [NFC, buzzer and LEDs](#nfc-buzzer-and-leds) |
-| 2 | LEDs: white at 70 % at most, only for seconds. Steady light at 30 % or less | The LEDs sit on narrow copper between cut-outs; steady white at 70 % makes them about 10 K warmer than the rest of the board | [Temperature](#temperature) |
-| 3 | Read the chip's temperature sensor; dim LEDs, then backlight, above about 80 °C | In a 40 °C room on PoE the display and the PoE module get close to their limits | [Temperature](#temperature) |
-| 4 | Pulse the Ethernet PHY's reset through the IO expander before the EMAC starts | The PHY may come up with the wrong address or without its clock | [Ethernet](#ethernet) |
-| 5 | esp-hosted: board "none", SDMMC slot 0, reset GPIO 45; the reset line must end high | Defaults are those of Espressif's board (slot 1, GPIO54); the C5 stays in reset: `send_op_cond returned 0x107` | [Wi-Fi co-processor](#wi-fi-co-processor-esp-hosted) |
-| 6 | The same esp-hosted release on P4 and C5, 3.1.0 or newer; `esp_wifi_remote` pinned to match | No association, dropped packets, a dead link, a double free | [Wi-Fi co-processor](#wi-fi-co-processor-esp-hosted) |
-| 7 | The first image flashed into the C5 is a current release | After a first image of 2.1 to 2.8 the C5 cannot be updated over SDIO | [Wi-Fi co-processor](#wi-fi-co-processor-esp-hosted) |
-| 8 | Drive strength of GPIO33 to 35 and GPIO39 to 44 at the default or lower | No series resistors. Simulated overshoot: 0.13 V at the default, 0.8 V at the strongest | [Ethernet](#ethernet) |
-| 9 | C5 SDIO timing at its default edges; bring the link up at 20 MHz, then 40 MHz | CRC errors (`0x109`) | [Wi-Fi co-processor](#wi-fi-co-processor-esp-hosted) |
-| 10 | No ROM cache functions (`Cache_WriteBack_Addr()` and relatives) in display code; use `esp_cache_msync()` | SDIO times out: "Unrecoverable host sdio state" | [Wi-Fi co-processor](#wi-fi-co-processor-esp-hosted) |
-| 11 | No LED data during an NFC exchange | LED data (800 kHz) sits next to the card's answer (848 kHz) | [NFC, buzzer and LEDs](#nfc-buzzer-and-leds) |
-| 12 | Backlight PWM at 25 to 40 kHz | Below 2.5 kHz the driver restarts its soft start every cycle | [Display and backlight](#display-and-backlight) |
-| 13 | Keep GPIO34 to 36 high or undriven up to a reset | Strapping pins: driven low, the chip starts in the wrong mode | [GPIO map](#esp32-p4-gpio-map); the board's pull-ups hold them high unless the firmware drives them low |
-| 14 | On PoE keep the board above 100 mA: no deep sleep with the backlight off | Below the PoE module's minimum load the switch may cycle the port | [design notes](hardware/touch-p4/design-notes.md#power) |
-| 15 | Bluetooth: scan window well below the scan interval; test connecting to the devices in use | Wi-Fi and Bluetooth share the C5's one radio; central connections failed for some devices before a fix of July 2026 | [Wi-Fi co-processor](#wi-fi-co-processor-esp-hosted) |
-| 16 | 802.11ax is a setting, not a constant | Some access points stall the link in 802.11ax mode | [Wi-Fi co-processor](#wi-fi-co-processor-esp-hosted) |
-| 17 | Secure boot with RSA-3072. Check the chip revision before enabling Secure Download Mode | ECDSA secure boot has an erratum; on v3.1 the chip could no longer be flashed through its ROM | [Secure boot and chip revision](#secure-boot-and-chip-revision) |
-| 18 | The hall switch counts only after it has read 0 once; ignore the accelerometer while the buzzer sounds | A reader without a dock magnet looks removed; the buzzer shakes the board | [Tamper detection](#tamper-detection) |
-| 19 | **Hard.** On USB alone, keep within what the USB source offers | A USB 2.0 port gives 500 mA, the board draws up to 0.9 A: the port shuts down or the eFuse turns the board off | [Power limits per source](#power-limits-per-source) |
-| 20 | **Hard.** All LED channels together at most 192 mA: one colour on all 16 LEDs at full range, mixed colours and white scaled down to that sum | The 5 V sources' headroom assumes it ([design notes](hardware/touch-p4/design-notes.md#power-budget)). Above it the ring's current-limited switch dims the ring | [NFC, buzzer and LEDs](#nfc-buzzer-and-leds) |
-| 21 | **Hard.** The buzzer sounds only while the NFC field is off | The power budget counts either the buzzer or the NFC transmitter, not both | [NFC, buzzer and LEDs](#nfc-buzzer-and-leds) |
-| 22 | **Hard.** Wi-Fi country fixed to the EU rules: manual country policy, 802.11d off, 5 GHz channels 36 to 140 only; no user setting for country or band | The radio would adopt an access point's country, or the user could pick one, which the 5 GHz rules forbid | [EU radio rules](#eu-radio-rules) |
-| 23 | **Hard.** No SoftAP (provisioning) on channels 52 to 140: only 2.4 GHz or channels 36 to 48 | The C5 has no radar detection of its own | [EU radio rules](#eu-radio-rules) |
-| 24 | **Hard.** Transmit power a setting, capped at what the test lab measured on the reader; never above 20 dBm EIRP at 2.4 GHz and in 5250 to 5725 MHz | The module's certificate is 0.15 dB below the 2.4 GHz limit, measured with the antenna elsewhere | [EU radio rules](#eu-radio-rules) |
-| 25 | **Hard.** The C5 sends at most 40 % of the time, averaged over a minute | The air beside the module would pass its 85 °C rating on PoE in a 40 °C room | [Temperature](#temperature) |
-| 26 | Never burn the C5's eFuse JTAG_SEL_ENABLE | The C5 would then read SDIO D1 (its GPIO7) at start to choose its JTAG source | [Wi-Fi co-processor](#wi-fi-co-processor-esp-hosted) |
-| 27 | Every P4 pin the variant does not use is an input with the internal pull-down, set at start: GPIO27, 48, 53 and 54 on both versions; on the wifi version also the pins to the Ethernet PHY that is not fitted (GPIO28 to 33); on the lan version the pins to the Wi-Fi module that is not fitted (GPIO39 to 45). GPIO34 to 36 stay inputs without a pull: the board's pull-ups hold them high (rule 13) | A floating input picks up the RGB bus and the NFC field, switches at random and draws cross-current; the open tracks to the missing PHY or module act as antennas | [GPIO map](#esp32-p4-gpio-map), second outside review point 2 ([design notes](hardware/touch-p4/design-notes.md#second-outside-review-december-2026)) |
+| #   | Rule                                                                                                                                                                                                                                                                                                                                                                                                    | Otherwise                                                                                                                                                         | Detail                                                                                                                                                |
+| --- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 1   | Never leave the buzzer pin (GPIO46) high; stop the tone in every error path                                                                                                                                                                                                                                                                                                                             | 180 mA DC through the coil, twice its rating; its resistor overloaded                                                                                             | [NFC, buzzer and LEDs](#nfc-buzzer-and-leds)                                                                                                          |
+| 2   | LEDs: white at 70 % at most, only for seconds. Steady light at 30 % or less                                                                                                                                                                                                                                                                                                                             | The LEDs sit on narrow copper between cut-outs; steady white at 70 % makes them about 10 K warmer than the rest of the board                                      | [Temperature](#temperature)                                                                                                                           |
+| 3   | Read the chip's temperature sensor; dim LEDs, then backlight, above about 80 °C                                                                                                                                                                                                                                                                                                                         | In a 40 °C room on PoE the display and the PoE module get close to their limits                                                                                   | [Temperature](#temperature)                                                                                                                           |
+| 4   | Pulse the Ethernet PHY's reset through the IO expander before the EMAC starts                                                                                                                                                                                                                                                                                                                           | The PHY may come up with the wrong address or without its clock                                                                                                   | [Ethernet](#ethernet)                                                                                                                                 |
+| 5   | esp-hosted: board "none", SDMMC slot 0, reset GPIO 45; the reset line must end high                                                                                                                                                                                                                                                                                                                     | Defaults are those of Espressif's board (slot 1, GPIO54); the C5 stays in reset: `send_op_cond returned 0x107`                                                    | [Wi-Fi co-processor](#wi-fi-co-processor-esp-hosted)                                                                                                  |
+| 6   | The same esp-hosted release on P4 and C5, 3.1.0 or newer; `esp_wifi_remote` pinned to match                                                                                                                                                                                                                                                                                                             | No association, dropped packets, a dead link, a double free                                                                                                       | [Wi-Fi co-processor](#wi-fi-co-processor-esp-hosted)                                                                                                  |
+| 7   | The first image flashed into the C5 is a current release                                                                                                                                                                                                                                                                                                                                                | After a first image of 2.1 to 2.8 the C5 cannot be updated over SDIO                                                                                              | [Wi-Fi co-processor](#wi-fi-co-processor-esp-hosted)                                                                                                  |
+| 8   | Drive strength of GPIO33 to 35 and GPIO39 to 44 at the default or lower                                                                                                                                                                                                                                                                                                                                 | No series resistors. Simulated overshoot: 0.13 V at the default, 0.8 V at the strongest                                                                           | [Ethernet](#ethernet)                                                                                                                                 |
+| 9   | C5 SDIO timing at its default edges; bring the link up at 20 MHz, then 40 MHz                                                                                                                                                                                                                                                                                                                           | CRC errors (`0x109`)                                                                                                                                              | [Wi-Fi co-processor](#wi-fi-co-processor-esp-hosted)                                                                                                  |
+| 10  | No ROM cache functions (`Cache_WriteBack_Addr()` and relatives) in display code; use `esp_cache_msync()`                                                                                                                                                                                                                                                                                                | SDIO times out: "Unrecoverable host sdio state"                                                                                                                   | [Wi-Fi co-processor](#wi-fi-co-processor-esp-hosted)                                                                                                  |
+| 11  | No LED data during an NFC exchange                                                                                                                                                                                                                                                                                                                                                                      | LED data (800 kHz) sits next to the card's answer (848 kHz)                                                                                                       | [NFC, buzzer and LEDs](#nfc-buzzer-and-leds)                                                                                                          |
+| 12  | Backlight PWM at 25 to 40 kHz                                                                                                                                                                                                                                                                                                                                                                           | Below 2.5 kHz the driver restarts its soft start every cycle                                                                                                      | [Display and backlight](#display-and-backlight)                                                                                                       |
+| 13  | Keep GPIO34 to 36 high or undriven up to a reset                                                                                                                                                                                                                                                                                                                                                        | Strapping pins: driven low, the chip starts in the wrong mode                                                                                                     | [GPIO map](#esp32-p4-gpio-map); the board's pull-ups hold them high unless the firmware drives them low                                               |
+| 14  | On PoE keep the board above 100 mA: no deep sleep with the backlight off                                                                                                                                                                                                                                                                                                                                | Below the PoE module's minimum load the switch may cycle the port                                                                                                 | [design notes](hardware/touch-p4/design-notes.md#power)                                                                                               |
+| 15  | Bluetooth: scan window well below the scan interval; test connecting to the devices in use                                                                                                                                                                                                                                                                                                              | Wi-Fi and Bluetooth share the C5's one radio; central connections failed for some devices before a fix of July 2026                                               | [Wi-Fi co-processor](#wi-fi-co-processor-esp-hosted)                                                                                                  |
+| 16  | 802.11ax is a setting, not a constant                                                                                                                                                                                                                                                                                                                                                                   | Some access points stall the link in 802.11ax mode                                                                                                                | [Wi-Fi co-processor](#wi-fi-co-processor-esp-hosted)                                                                                                  |
+| 17  | Secure boot with RSA-3072. Check the chip revision before enabling Secure Download Mode                                                                                                                                                                                                                                                                                                                 | ECDSA secure boot has an erratum; on v3.1 the chip could no longer be flashed through its ROM                                                                     | [Secure boot and chip revision](#secure-boot-and-chip-revision)                                                                                       |
+| 18  | The hall switch counts only after it has read 0 once; ignore the accelerometer while the buzzer sounds                                                                                                                                                                                                                                                                                                  | A reader without a dock magnet looks removed; the buzzer shakes the board                                                                                         | [Tamper detection](#tamper-detection)                                                                                                                 |
+| 19  | **Hard.** On USB alone, keep within what the USB source offers                                                                                                                                                                                                                                                                                                                                          | A USB 2.0 port gives 500 mA, the board draws up to 0.9 A: the port shuts down or the eFuse turns the board off                                                    | [Power limits per source](#power-limits-per-source)                                                                                                   |
+| 20  | **Hard.** All LED channels together at most 192 mA: one colour on all 16 LEDs at full range, mixed colours and white scaled down to that sum                                                                                                                                                                                                                                                            | The 5 V sources' headroom assumes it ([design notes](hardware/touch-p4/design-notes.md#power-budget)). Above it the ring's current-limited switch dims the ring   | [NFC, buzzer and LEDs](#nfc-buzzer-and-leds)                                                                                                          |
+| 21  | **Hard.** The buzzer sounds only while the NFC field is off                                                                                                                                                                                                                                                                                                                                             | The power budget counts either the buzzer or the NFC transmitter, not both                                                                                        | [NFC, buzzer and LEDs](#nfc-buzzer-and-leds)                                                                                                          |
+| 22  | **Hard.** Wi-Fi country fixed to the EU rules: manual country policy, 802.11d off, 5 GHz channels 36 to 140 only; no user setting for country or band                                                                                                                                                                                                                                                   | The radio would adopt an access point's country, or the user could pick one, which the 5 GHz rules forbid                                                         | [EU radio rules](#eu-radio-rules)                                                                                                                     |
+| 23  | **Hard.** No SoftAP (provisioning) on channels 52 to 140: only 2.4 GHz or channels 36 to 48                                                                                                                                                                                                                                                                                                             | The C5 has no radar detection of its own                                                                                                                          | [EU radio rules](#eu-radio-rules)                                                                                                                     |
+| 24  | **Hard.** Transmit power a setting, capped at what the test lab measured on the reader; never above 20 dBm EIRP at 2.4 GHz and in 5250 to 5725 MHz                                                                                                                                                                                                                                                      | The module's certificate is 0.15 dB below the 2.4 GHz limit, measured with the antenna elsewhere                                                                  | [EU radio rules](#eu-radio-rules)                                                                                                                     |
+| 25  | **Hard.** The C5 sends at most 40 % of the time, averaged over a minute                                                                                                                                                                                                                                                                                                                                 | The air beside the module would pass its 85 °C rating on PoE in a 40 °C room                                                                                      | [Temperature](#temperature)                                                                                                                           |
+| 26  | Never burn the C5's eFuse JTAG_SEL_ENABLE                                                                                                                                                                                                                                                                                                                                                               | The C5 would then read SDIO D1 (its GPIO7) at start to choose its JTAG source                                                                                     | [Wi-Fi co-processor](#wi-fi-co-processor-esp-hosted)                                                                                                  |
+| 27  | Every P4 pin the variant does not use is an input with the internal pull-down, set at start: GPIO27, 48, 53 and 54 on both versions; on the wifi version also the pins to the Ethernet PHY that is not fitted (GPIO28 to 33); on the lan version the pins to the Wi-Fi module that is not fitted (GPIO39 to 45). GPIO34 to 36 stay inputs without a pull: the board's pull-ups hold them high (rule 13) | A floating input picks up the RGB bus and the NFC field, switches at random and draws cross-current; the open tracks to the missing PHY or module act as antennas | [GPIO map](#esp32-p4-gpio-map), second outside review point 2 ([design notes](hardware/touch-p4/design-notes.md#second-outside-review-december-2026)) |
 
 What the board does itself: resistors hold the LEDs, backlight, buzzer and PN532 off until the firmware
 drives their pins, and the supervisor U204 holds the MCU in reset for 120 to 280 ms after the 3.3 V rail is up (the
@@ -48,38 +49,38 @@ firmware sends; it is always on.
 
 ## ESP32-P4 GPIO map
 
-| GPIO | Signal | Notes |
-|---|---|---|
-| 0 | TP_RST | GT911 touch reset |
-| 1 | I2C0_SCL | touch, IO expander, tamper sensors; 2.2 k pull-up |
-| 2 | I2C0_SDA | |
-| 3 | TP_INT | GT911 interrupt; also selects the touch I2C address at reset |
-| 4 to 8 | LCD R5, R4, R3, R2, R1 | through 33 ohm |
-| 9 to 14 | LCD G5, G4, G3, G2, G1, G0 | through 33 ohm |
-| 15 to 19 | LCD B5, B4, B3, B2, B1 | through 33 ohm |
-| 20 / 21 / 22 / 23 | LCD_HSYNC / LCD_VSYNC / LCD_DE / LCD_PCLK | |
-| 24 / 25 | USB D- / D+ | USB Serial/JTAG |
-| 26 | BL_PWM | backlight, PWM 25 to 40 kHz, high = on, pulled low at reset |
-| 27 | not connected | |
-| 28 / 29 / 30 | RMII CRS_DV / RXD0 / RXD1 | |
-| 31 | ETH MDC | |
-| 32 | RMII REF_CLK | 50 MHz input from the PHY |
-| 33 | RMII TX_EN | |
-| 34 | RMII TXD0 | strapping pin, 10 k pull-up |
-| 35 | RMII TXD1 | strapping pin, BOOT button, 10 k pull-up |
-| 36 | ETH MDIO | strapping pin, 1.5 k pull-up |
-| 37 / 38 | UART0 TX / RX | test points TX0, RX0 |
-| 39 to 42 | SDIO D0 to D3 | to the ESP32-C5, 51 k pull-ups |
-| 43 | SDIO CLK | 22 ohm series |
-| 44 | SDIO CMD | 51 k pull-up |
-| 45 | C5_EN | resets the ESP32-C5, through 1 k |
-| 46 | BUZZER | 2.7 kHz square wave, high = coil on |
-| 47 | LED_DATA | 16 x SK6812 in a ring, GRB, 800 kbit/s; 100 k pull-down |
-| 48 | not connected | |
-| 49 | NFC_IRQ | PN532 P70_IRQ, active low |
-| 50 | NFC_RST | PN532 RSTPD_N, 10 k pull-down: drive high to run |
-| 51 / 52 | NFC_SDA / NFC_SCL | second I2C bus, 2.2 k pull-ups |
-| 53, 54 | not connected | |
+| GPIO              | Signal                                    | Notes                                                        |
+| ----------------- | ----------------------------------------- | ------------------------------------------------------------ |
+| 0                 | TP_RST                                    | GT911 touch reset                                            |
+| 1                 | I2C0_SCL                                  | touch, IO expander, tamper sensors; 2.2 k pull-up            |
+| 2                 | I2C0_SDA                                  |                                                              |
+| 3                 | TP_INT                                    | GT911 interrupt; also selects the touch I2C address at reset |
+| 4 to 8            | LCD R5, R4, R3, R2, R1                    | through 33 ohm                                               |
+| 9 to 14           | LCD G5, G4, G3, G2, G1, G0                | through 33 ohm                                               |
+| 15 to 19          | LCD B5, B4, B3, B2, B1                    | through 33 ohm                                               |
+| 20 / 21 / 22 / 23 | LCD_HSYNC / LCD_VSYNC / LCD_DE / LCD_PCLK |                                                              |
+| 24 / 25           | USB D- / D+                               | USB Serial/JTAG                                              |
+| 26                | BL_PWM                                    | backlight, PWM 25 to 40 kHz, high = on, pulled low at reset  |
+| 27                | not connected                             |                                                              |
+| 28 / 29 / 30      | RMII CRS_DV / RXD0 / RXD1                 |                                                              |
+| 31                | ETH MDC                                   |                                                              |
+| 32                | RMII REF_CLK                              | 50 MHz input from the PHY                                    |
+| 33                | RMII TX_EN                                |                                                              |
+| 34                | RMII TXD0                                 | strapping pin, 10 k pull-up                                  |
+| 35                | RMII TXD1                                 | strapping pin, BOOT button, 10 k pull-up                     |
+| 36                | ETH MDIO                                  | strapping pin, 1.5 k pull-up                                 |
+| 37 / 38           | UART0 TX / RX                             | test points TX0, RX0                                         |
+| 39 to 42          | SDIO D0 to D3                             | to the ESP32-C5, 51 k pull-ups                               |
+| 43                | SDIO CLK                                  | 22 ohm series                                                |
+| 44                | SDIO CMD                                  | 51 k pull-up                                                 |
+| 45                | C5_EN                                     | resets the ESP32-C5, through 1 k                             |
+| 46                | BUZZER                                    | 2.7 kHz square wave, high = coil on                          |
+| 47                | LED_DATA                                  | 16 x SK6812 in a ring, GRB, 800 kbit/s; 100 k pull-down      |
+| 48                | not connected                             |                                                              |
+| 49                | NFC_IRQ                                   | PN532 P70_IRQ, active low                                    |
+| 50                | NFC_RST                                   | PN532 RSTPD_N, 10 k pull-down: drive high to run             |
+| 51 / 52           | NFC_SDA / NFC_SCL                         | second I2C bus, 2.2 k pull-ups                               |
+| 53, 54            | not connected                             |                                                              |
 
 The map comes from `P4_GPIO` in `scripts/bootstrap/circuit_core.py`, which also generates the short
 version printed on the board's component side.
@@ -89,24 +90,24 @@ version printed on the board's component side.
 TCA9554 at 0x20 on I2C0. All pins are inputs with weak pull-ups after power-up. Its interrupt output is
 not connected: poll the input register.
 
-| Pin | Signal | Direction |
-|---|---|---|
-| P0 / P1 / P2 | LCD_CS / LCD_SCK / LCD_SDA | out |
-| P3 | LCD_RST | out |
-| P4 | ETH_RST_N | out, low = PHY in reset; must be pulsed (see [Ethernet](#ethernet)) |
-| P5 | DC_PRESENT | in: high while the DC converter's output is on (+5V_DC through 51 k / 100 k) |
-| P6 | DOCK_N | in: low while the reader is on its dock (hall switch U703) |
-| P7 | POE_PRESENT | in: high while the PoE module's output is on (+5V_POE through 51 k / 100 k) |
+| Pin          | Signal                     | Direction                                                                    |
+| ------------ | -------------------------- | ---------------------------------------------------------------------------- |
+| P0 / P1 / P2 | LCD_CS / LCD_SCK / LCD_SDA | out                                                                          |
+| P3           | LCD_RST                    | out                                                                          |
+| P4           | ETH_RST_N                  | out, low = PHY in reset; must be pulsed (see [Ethernet](#ethernet))          |
+| P5           | DC_PRESENT                 | in: high while the DC converter's output is on (+5V_DC through 51 k / 100 k) |
+| P6           | DOCK_N                     | in: low while the reader is on its dock (hall switch U703)                   |
+| P7           | POE_PRESENT                | in: high while the PoE module's output is on (+5V_POE through 51 k / 100 k)  |
 
 ## I2C addresses
 
-| Bus | Device | Address |
-|---|---|---|
-| I2C0 (GPIO1/2) | GT911 touch | 0x5D or 0x14 (INT level at reset) |
-| I2C0 | TCA9554 IO expander | 0x20 |
-| I2C0 | LIS2DH12 accelerometer | 0x19 |
-| I2C0 | VCNL4040 proximity and light sensor | 0x60 |
-| I2C1 (GPIO51/52) | PN532 | 0x24 |
+| Bus              | Device                              | Address                           |
+| ---------------- | ----------------------------------- | --------------------------------- |
+| I2C0 (GPIO1/2)   | GT911 touch                         | 0x5D or 0x14 (INT level at reset) |
+| I2C0             | TCA9554 IO expander                 | 0x20                              |
+| I2C0             | LIS2DH12 accelerometer              | 0x19                              |
+| I2C0             | VCNL4040 proximity and light sensor | 0x60                              |
+| I2C1 (GPIO51/52) | PN532                               | 0x24                              |
 
 - Use two controllers: `I2C_NUM_0` for GPIO1/2, `I2C_NUM_1` for GPIO51/52. The firmware's single shared
   bus (`getSharedI2CBus()`) has to be split.
@@ -196,14 +197,14 @@ The P4 has no radio. Add `esp_wifi_remote` and `esp_hosted` (SDIO, 4-bit) on the
 (PCB antenna, 2.4 and 5 GHz) runs the esp-hosted co-processor firmware. Background on this pair is in
 the [design notes](hardware/touch-p4/design-notes.md#wi-fi).
 
-| esp-hosted setting (main branch, November 2026) | Value |
-|---|---|
-| Board | "No specific PCB board" (`ESP_HOSTED_P4_DEV_BOARD_NONE`). For a P4 host the default is "ESP32-P4-Function-EV-Board", which fixes reset to GPIO54 and slot 1 on GPIO14 to 19 |
-| Slot | "Slot 0 (IOMUX-fixed pins)" (`ESP_HOSTED_SDIO_SLOT_0`) |
-| Reset GPIO | 45 (`ESP_HOSTED_HOST_RESET_GPIO`) |
-| Reset polarity (2.x releases) | `ESP_HOSTED_SDIO_RESET_ACTIVE_HIGH`, the default: the line goes to EN, low is reset, and it must end high. The other choice leaves the C5 in reset (`send_op_cond returned 0x107`). 3.x releases always pulse low |
-| C5 SDIO timing | Default (`EH_TRANSPORT_CP_SDIO_TIMING`: send and sample on the rising edge). The C5's edge strap pins (GPIO25, MTDI) are left open |
-| C5 partition table | `partitions_eh_cp_ota_4m.csv` (4 MB module) |
+| esp-hosted setting (main branch, November 2026) | Value                                                                                                                                                                                                             |
+| ----------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Board                                           | "No specific PCB board" (`ESP_HOSTED_P4_DEV_BOARD_NONE`). For a P4 host the default is "ESP32-P4-Function-EV-Board", which fixes reset to GPIO54 and slot 1 on GPIO14 to 19                                       |
+| Slot                                            | "Slot 0 (IOMUX-fixed pins)" (`ESP_HOSTED_SDIO_SLOT_0`)                                                                                                                                                            |
+| Reset GPIO                                      | 45 (`ESP_HOSTED_HOST_RESET_GPIO`)                                                                                                                                                                                 |
+| Reset polarity (2.x releases)                   | `ESP_HOSTED_SDIO_RESET_ACTIVE_HIGH`, the default: the line goes to EN, low is reset, and it must end high. The other choice leaves the C5 in reset (`send_op_cond returned 0x107`). 3.x releases always pulse low |
+| C5 SDIO timing                                  | Default (`EH_TRANSPORT_CP_SDIO_TIMING`: send and sample on the rising edge). The C5's edge strap pins (GPIO25, MTDI) are left open                                                                                |
+| C5 partition table                              | `partitions_eh_cp_ota_4m.csv` (4 MB module)                                                                                                                                                                       |
 
 - The slot's pins get 3.3 V straight from the board; the SD card supply setting of Espressif's board is
   not needed.

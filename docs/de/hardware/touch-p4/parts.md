@@ -1,4 +1,5 @@
 # Bauteile und Beschaffung
+
 <!-- llms-description: Lebenszyklus, freigegebene Alternativen, Beschaffungsplan, Kosten und Beschaffungsrisiken der Bauteile auf der Touch-P4-Platine. -->
 
 Was jeder IC und jedes Modul auf der Platine ist, ob sein Hersteller es noch fertigt, was es ersetzen
@@ -16,72 +17,72 @@ DigiKey zeigt. „Nicht angegeben“ heißt, dass keiner einen nennt; der Lagerb
 einzige Signal. Für kein Bauteil liegt eine Abkündigung (End of Life) oder Last-Time-Buy-Mitteilung
 seines Herstellers vor.
 
-| Bauteil | Ref | Status | Quelle |
-|---|---|---|---|
-| Espressif ESP32-P4NRW32X | U201 | Serienfertigung. Die Varianten ohne X (NRW32, NRW16) sind EOL: Bestellen Sie das X | [products.espressif.com](https://products.espressif.com/) |
-| Espressif ESP32-C5-MINI-1-N4-V1.2 | U301 | Serienfertigung: Sein Datenblatt ist v1.4, ein offizieller Release, den Espressif „for products in mass production“ herausgibt (Datenblatt, „Datasheet Versioning“) | [Datenblatt](https://documentation.espressif.com/esp32-c5-mini-1_mini-1u_datasheet_en.pdf) |
-| Winbond W25Q128JVSIQ | U203 | Aktiv | [DigiKey](https://www.digikey.com/en/products/detail/winbond-electronics/W25Q128JVSIQ/5803943) |
-| IC Plus IP101GRI | U401 | nicht angegeben (auf der Website des Herstellers gelistet) | [icplus.com.tw](https://www.icplus.com.tw/products/1?locale=en) |
-| Tokmas PN5321A3HN | U501 | nicht angegeben | keine gefunden |
-| NXP PN5321A3HN/C106 (Alternative zu U501) | | **Not Recommended for New Designs**; NXP verweist auf den PN7160 | [nxp.com](https://www.nxp.com/products/PN5321A3HN) |
-| TI TLV62569DBVR | U103, U202, U302 | ACTIVE | [ti.com](https://www.ti.com/product/TLV62569/part-details/TLV62569DBVR) |
-| TI TPS259470ARPWR | U105 | ACTIVE | [ti.com](https://www.ti.com/product/TPS25947/part-details/TPS259470ARPWR) |
-| TI LM74700QDBVRQ1 | U106, U107 | ACTIVE | [ti.com](https://www.ti.com/product/LM74700-Q1/part-details/LM74700QDBVRQ1) |
-| TI TLV803SDBZR | U204 | ACTIVE | [ti.com](https://www.ti.com/product/TLV803) |
-| Diodes AP63205WU-7 | U104 | Aktiv | [DigiKey](https://www.digikey.com/en/products/result?keywords=AP63205WU-7) |
-| Diodes AP3032KTR-G1 | U601 | Aktiv | [DigiKey](https://www.digikey.com/en/products/result?keywords=AP3032KTR-G1) |
-| TI TCA9554PWR | U602 | ACTIVE | [ti.com](https://www.ti.com/product/TCA9554/part-details/TCA9554PWR) |
-| TI SN74LV1T125DBVR | U701 | ACTIVE | [ti.com](https://www.ti.com/product/SN74LV1T125/part-details/SN74LV1T125DBVR) |
-| TI TPS2553DBVR | U705 | ACTIVE | [ti.com](https://www.ti.com/product/TPS2553/part-details/TPS2553DBVR) |
-| ST LIS2DH12TR | U702 | Aktiv | [DigiKey](https://www.digikey.com/en/products/result?keywords=LIS2DH12TR) |
-| TI DRV5032FADBZR | U703 | ACTIVE | [ti.com](https://www.ti.com/product/DRV5032/part-details/DRV5032FADBZR) |
-| Vishay VCNL4040M3OE | U704 | Aktiv. Das Suffix -H3 ist abgekündigt: nicht bestellen | [DigiKey](https://www.digikey.com/en/products/detail/vishay-semiconductor-opto-division/VCNL4040M3OE/5171283) |
-| ST USBLC6-2SC6 | U101, U603, U604 | Aktiv | [DigiKey](https://www.digikey.com/en/products/detail/stmicroelectronics/USBLC6-2SC6/1040559) |
-| SDAPO DP9900M-5V | U102 | nicht angegeben (als aktuelles Produkt gelistet) | [sdapo.com](https://www.sdapo.com/show/102.html) |
-| Silvertel Ag9905M (Alternative zu U102) | | nicht als NRND markiert; unter „Extended Range“ geführt | [silvertel.com](https://silvertel.com/Ag9900/) |
-| AOS AO3400A | Q701 | Full Production | [aosmd.com](https://aosmd.com/products/mosfets/low-voltage-mosfets-12v-30v/ao3400a) |
-| Infineon IRLML0030TRPBF | Q101, Q102 | Aktiv | [DigiKey](https://www.digikey.com/en/products/result?keywords=IRLML0030TRPBF) |
-| HanRun HY931147C | J401 | nicht angegeben | keine gefunden |
-| Hirose FH12-40S-0.5SH(55) | J601 | Aktiv | [DigiKey](https://www.digikey.com/en/products/result?keywords=FH12-40S-0.5SH(55)) |
-| HRO TYPE-C-31-M-12 | J101 | nicht angegeben | keine gefunden |
-| Same Sky (CUI) PJ-002A | J102 | Aktiv | [DigiKey](https://www.digikey.com/en/products/detail/same-sky-formerly-cui-devices/PJ-002A/96962) |
-| WAGO 250-202 | J103 | Aktiv | [DigiKey](https://www.digikey.com/en/products/detail/wago-corporation/250-202/15573398) |
-| OPSCO SK6812MINI-E | D701 bis D708, D710 bis D717 | nicht angegeben | keine gefunden |
-| Huaneng MLT-8530 | BZ701 | nicht angegeben | keine gefunden |
+| Bauteil                                   | Ref                          | Status                                                                                                                                                              | Quelle                                                                                                        |
+| ----------------------------------------- | ---------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------- |
+| Espressif ESP32-P4NRW32X                  | U201                         | Serienfertigung. Die Varianten ohne X (NRW32, NRW16) sind EOL: Bestellen Sie das X                                                                                  | [products.espressif.com](https://products.espressif.com/)                                                     |
+| Espressif ESP32-C5-MINI-1-N4-V1.2         | U301                         | Serienfertigung: Sein Datenblatt ist v1.4, ein offizieller Release, den Espressif „for products in mass production“ herausgibt (Datenblatt, „Datasheet Versioning“) | [Datenblatt](https://documentation.espressif.com/esp32-c5-mini-1_mini-1u_datasheet_en.pdf)                    |
+| Winbond W25Q128JVSIQ                      | U203                         | Aktiv                                                                                                                                                               | [DigiKey](https://www.digikey.com/en/products/detail/winbond-electronics/W25Q128JVSIQ/5803943)                |
+| IC Plus IP101GRI                          | U401                         | nicht angegeben (auf der Website des Herstellers gelistet)                                                                                                          | [icplus.com.tw](https://www.icplus.com.tw/products/1?locale=en)                                               |
+| Tokmas PN5321A3HN                         | U501                         | nicht angegeben                                                                                                                                                     | keine gefunden                                                                                                |
+| NXP PN5321A3HN/C106 (Alternative zu U501) |                              | **Not Recommended for New Designs**; NXP verweist auf den PN7160                                                                                                    | [nxp.com](https://www.nxp.com/products/PN5321A3HN)                                                            |
+| TI TLV62569DBVR                           | U103, U202, U302             | ACTIVE                                                                                                                                                              | [ti.com](https://www.ti.com/product/TLV62569/part-details/TLV62569DBVR)                                       |
+| TI TPS259470ARPWR                         | U105                         | ACTIVE                                                                                                                                                              | [ti.com](https://www.ti.com/product/TPS25947/part-details/TPS259470ARPWR)                                     |
+| TI LM74700QDBVRQ1                         | U106, U107                   | ACTIVE                                                                                                                                                              | [ti.com](https://www.ti.com/product/LM74700-Q1/part-details/LM74700QDBVRQ1)                                   |
+| TI TLV803SDBZR                            | U204                         | ACTIVE                                                                                                                                                              | [ti.com](https://www.ti.com/product/TLV803)                                                                   |
+| Diodes AP63205WU-7                        | U104                         | Aktiv                                                                                                                                                               | [DigiKey](https://www.digikey.com/en/products/result?keywords=AP63205WU-7)                                    |
+| Diodes AP3032KTR-G1                       | U601                         | Aktiv                                                                                                                                                               | [DigiKey](https://www.digikey.com/en/products/result?keywords=AP3032KTR-G1)                                   |
+| TI TCA9554PWR                             | U602                         | ACTIVE                                                                                                                                                              | [ti.com](https://www.ti.com/product/TCA9554/part-details/TCA9554PWR)                                          |
+| TI SN74LV1T125DBVR                        | U701                         | ACTIVE                                                                                                                                                              | [ti.com](https://www.ti.com/product/SN74LV1T125/part-details/SN74LV1T125DBVR)                                 |
+| TI TPS2553DBVR                            | U705                         | ACTIVE                                                                                                                                                              | [ti.com](https://www.ti.com/product/TPS2553/part-details/TPS2553DBVR)                                         |
+| ST LIS2DH12TR                             | U702                         | Aktiv                                                                                                                                                               | [DigiKey](https://www.digikey.com/en/products/result?keywords=LIS2DH12TR)                                     |
+| TI DRV5032FADBZR                          | U703                         | ACTIVE                                                                                                                                                              | [ti.com](https://www.ti.com/product/DRV5032/part-details/DRV5032FADBZR)                                       |
+| Vishay VCNL4040M3OE                       | U704                         | Aktiv. Das Suffix -H3 ist abgekündigt: nicht bestellen                                                                                                              | [DigiKey](https://www.digikey.com/en/products/detail/vishay-semiconductor-opto-division/VCNL4040M3OE/5171283) |
+| ST USBLC6-2SC6                            | U101, U603, U604             | Aktiv                                                                                                                                                               | [DigiKey](https://www.digikey.com/en/products/detail/stmicroelectronics/USBLC6-2SC6/1040559)                  |
+| SDAPO DP9900M-5V                          | U102                         | nicht angegeben (als aktuelles Produkt gelistet)                                                                                                                    | [sdapo.com](https://www.sdapo.com/show/102.html)                                                              |
+| Silvertel Ag9905M (Alternative zu U102)   |                              | nicht als NRND markiert; unter „Extended Range“ geführt                                                                                                             | [silvertel.com](https://silvertel.com/Ag9900/)                                                                |
+| AOS AO3400A                               | Q701                         | Full Production                                                                                                                                                     | [aosmd.com](https://aosmd.com/products/mosfets/low-voltage-mosfets-12v-30v/ao3400a)                           |
+| Infineon IRLML0030TRPBF                   | Q101, Q102                   | Aktiv                                                                                                                                                               | [DigiKey](https://www.digikey.com/en/products/result?keywords=IRLML0030TRPBF)                                 |
+| HanRun HY931147C                          | J401                         | nicht angegeben                                                                                                                                                     | keine gefunden                                                                                                |
+| Hirose FH12-40S-0.5SH(55)                 | J601                         | Aktiv                                                                                                                                                               | [DigiKey](https://www.digikey.com/en/products/result?keywords=FH12-40S-0.5SH%2855%29)                         |
+| HRO TYPE-C-31-M-12                        | J101                         | nicht angegeben                                                                                                                                                     | keine gefunden                                                                                                |
+| Same Sky (CUI) PJ-002A                    | J102                         | Aktiv                                                                                                                                                               | [DigiKey](https://www.digikey.com/en/products/detail/same-sky-formerly-cui-devices/PJ-002A/96962)             |
+| WAGO 250-202                              | J103                         | Aktiv                                                                                                                                                               | [DigiKey](https://www.digikey.com/en/products/detail/wago-corporation/250-202/15573398)                       |
+| OPSCO SK6812MINI-E                        | D701 bis D708, D710 bis D717 | nicht angegeben                                                                                                                                                     | keine gefunden                                                                                                |
+| Huaneng MLT-8530                          | BZ701                        | nicht angegeben                                                                                                                                                     | keine gefunden                                                                                                |
 
 ## Freigegebene Alternativen
 
 Eine Alternative wird aufgeführt, wenn Pintabelle und Gehäuse ihres Herstellers zum verbauten Bauteil
 passen. „Kein Bestand“ heißt: keiner bei LCSC oder JLCPCB im November 2026.
 
-| Verbaut | Alternative | Hinweis |
-|---|---|---|
-| Winbond W25Q128JVSIQ (C97521) | GigaDevice GD25Q128ESIGR (C2928891) | Gleiche SOP-8-208-mil-Pintabelle; ESP-IDF aktiviert seinen Quad-Modus |
-| IC Plus IP101GRI (C703537) | dasselbe Bauteil, LCSC C910373 | Nicht der IP101GRR, der die Variante für den kommerziellen Temperaturbereich ist |
-| Tokmas PN5321A3HN (C53457895) | NXP PN5321A3HN/C106 (C28925) | Gegenseitige Alternativen: Tokmas kopiert die Pintabelle von NXP. Prüfen Sie auf der ersten Platine die Firmware-Version und die Antennenabstimmung |
-| TI TLV62569DBVR (C141836) | SGMICRO SGM61020XN5G/TR (C5153643) | Nur für U103 und U302. Gleiche SOT-23-5-Pins, 0,6 V Referenz, 2 A: Der Teiler bleibt. Der Kernwandler U202 muss der TLV62569 bleiben ([Designnotizen](hardware/touch-p4/design-notes.md#stromversorgung)) |
-| TI LM74700QDBVRQ1 (C2941042) | Maxinmicro MX74700T (C22468156) | Gleiche Pins; 300 uA statt 80 uA, nicht nach Automotive-Standard qualifiziert |
-| TI TLV803SDBZR (C132016) | 3PEAK TPV803S-3STR (C2842356) | Gleiche Pins; setzt bei 2,85 bis 3,00 V zurück, hält den Reset 140 bis 280 ms |
-| Infineon IRLML0030TRPBF (C67272) | Diodes DMN3023L-7 (C443825) | Gleiche SOT-23-Pins; 25 mOhm bei 10 V, +-20 V Gate |
-| Littelfuse SMBJ28CA (C151259) | MDD SMBJ28CA (C115825) | Gleiche Nennwerte |
-| R+O SS310 (C7420364) | MDD SS310 (C15874) | 100 V 3 A, 0,85 V bei 3 A; Sperrschicht für 125 C statt 150 C ausgelegt |
-| YAGEO RT0603BRD07330KL, 330 k 0,1 % (C861327) | Uniroyal TC0325B3303T5F (C2989388) | Gleiche Nennwerte |
-| YAGEO RT0402BRD0729K4L, 29,4 k 0,1 % (C852690) | Panasonic ERA-2AEB2942X (C2074881) | Gleiche Nennwerte; kein Bestand. FH TD03G2942BT (C667085) hat Wert und Toleranz, ist aber 0603 |
-| YAGEO RT0402BRD0797K6L, 97,6 k 0,1 % (C852964) | Viking ARG02BTC9762 (C2686423) | Gleiche Nennwerte |
-| Diodes AP63205WU-7 (C2071056) | SCT SCT2325TVBR (C509064) | Gleiche Pins, fest 5 V; die Beispiele von SCT verwenden 6,8 bis 10 uH |
-| Diodes AP3032KTR-G1 (C264086) | MSKSEMI MSAP3032KTR-G1 (C49208388) | Gleiche Pins und 0,2 V Rückkopplung; 1,2 MHz, PWM-Dimmung 20 kHz bis 1 MHz |
-| TI TCA9554PWR (C477924) | NXP PCA9554PW,118 (C17230) | Gleicher Adressbereich 0x20 bis 0x27; nicht der PCA9554A |
-| TI SN74LV1T125DBVR (C473338) | I-core AiP74LV1T125GB235.TR (C5354320) | Gleiche Pins und Eingangsschwellen |
-| TI DRV5032FADBZR (C140921) | TI DRV5032FBDBZR (C2655033) | Gleiche Pins, tastet mit 5 Hz statt 20 Hz ab; geringer Bestand |
-| ST USBLC6-2SC6 (C7519) | ST USBLC6-2SC6Y (C2969755) | Automotive-Qualität, gleiche Pins |
-| AOS AO3400A (C20917) | UMW AO3400A (C347475) | Gleiche SOT-23-Pins und Nennwerte |
-| HRO TYPE-C-31-M-12 (C165948) | HRO TYPE-C-31-M-12A (C5337088) | Identische Zeichnung und identisches Land Pattern |
-| CUI PJ-002A (C3096082) | Same Sky PJ-002AH (C2961147) | Identische Zeichnung und identisches Land Pattern |
-| OPSCO SK6812MINI-E (C5149201) | OPSCO SK6812MINI-EA (C5378731) | Gleiches Datenblatt bis auf die Teilenummer |
-| Huaneng MLT-8530 (C94599) | XHXDZ SMD8530-16 ohm (C49246948) | 16 Ohm, 2,7 kHz, gleiche Größe; prüfen Sie, welches Pad + ist |
-| ESP32-C5-MINI-1-N4-V1.2 (C54951860) | ESP32-C5-MINI-1-N4 (C50346179) | Dasselbe Modul ohne das Revisionssuffix gelistet; kein Bestand. Das ESP32-C5-MINI-1-N8R2 hat die gleichen Pins und dasselbe Land Pattern (8 MB Flash, 2 MB PSRAM an IO15, der hier offen ist), ist aber weder bei JLCPCB noch bei LCSC zu haben |
-| ESP32-P4NRW32X (C54540373) | ESP32-P4NRW16X (JLCPCB C55820335) | 16 MB PSRAM: Die Firmware muss passen; kein Bestand |
-| SDAPO DP9900M-5V (C5380106) | Silvertel Ag9905M | Gleiche Pintabelle und Pinpositionen (SDAPO-Datenblatt Abschnitt 4.1, Silvertel Ag9900 Abb. 3). Nur die Ag9905-M und Ag9905-MT passen; die -MTB und -LPB haben fünf Pins in anderer Reihenfolge. Prüfen Sie seine Einbauhöhe gegen das Gehäuse, das 13,9 mm lässt. Nicht bei JLCPCB |
+| Verbaut                                        | Alternative                            | Hinweis                                                                                                                                                                                                                                                                             |
+| ---------------------------------------------- | -------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Winbond W25Q128JVSIQ (C97521)                  | GigaDevice GD25Q128ESIGR (C2928891)    | Gleiche SOP-8-208-mil-Pintabelle; ESP-IDF aktiviert seinen Quad-Modus                                                                                                                                                                                                               |
+| IC Plus IP101GRI (C703537)                     | dasselbe Bauteil, LCSC C910373         | Nicht der IP101GRR, der die Variante für den kommerziellen Temperaturbereich ist                                                                                                                                                                                                    |
+| Tokmas PN5321A3HN (C53457895)                  | NXP PN5321A3HN/C106 (C28925)           | Gegenseitige Alternativen: Tokmas kopiert die Pintabelle von NXP. Prüfen Sie auf der ersten Platine die Firmware-Version und die Antennenabstimmung                                                                                                                                 |
+| TI TLV62569DBVR (C141836)                      | SGMICRO SGM61020XN5G/TR (C5153643)     | Nur für U103 und U302. Gleiche SOT-23-5-Pins, 0,6 V Referenz, 2 A: Der Teiler bleibt. Der Kernwandler U202 muss der TLV62569 bleiben ([Designnotizen](hardware/touch-p4/design-notes.md#stromversorgung))                                                                           |
+| TI LM74700QDBVRQ1 (C2941042)                   | Maxinmicro MX74700T (C22468156)        | Gleiche Pins; 300 uA statt 80 uA, nicht nach Automotive-Standard qualifiziert                                                                                                                                                                                                       |
+| TI TLV803SDBZR (C132016)                       | 3PEAK TPV803S-3STR (C2842356)          | Gleiche Pins; setzt bei 2,85 bis 3,00 V zurück, hält den Reset 140 bis 280 ms                                                                                                                                                                                                       |
+| Infineon IRLML0030TRPBF (C67272)               | Diodes DMN3023L-7 (C443825)            | Gleiche SOT-23-Pins; 25 mOhm bei 10 V, +-20 V Gate                                                                                                                                                                                                                                  |
+| Littelfuse SMBJ28CA (C151259)                  | MDD SMBJ28CA (C115825)                 | Gleiche Nennwerte                                                                                                                                                                                                                                                                   |
+| R+O SS310 (C7420364)                           | MDD SS310 (C15874)                     | 100 V 3 A, 0,85 V bei 3 A; Sperrschicht für 125 C statt 150 C ausgelegt                                                                                                                                                                                                             |
+| YAGEO RT0603BRD07330KL, 330 k 0,1 % (C861327)  | Uniroyal TC0325B3303T5F (C2989388)     | Gleiche Nennwerte                                                                                                                                                                                                                                                                   |
+| YAGEO RT0402BRD0729K4L, 29,4 k 0,1 % (C852690) | Panasonic ERA-2AEB2942X (C2074881)     | Gleiche Nennwerte; kein Bestand. FH TD03G2942BT (C667085) hat Wert und Toleranz, ist aber 0603                                                                                                                                                                                      |
+| YAGEO RT0402BRD0797K6L, 97,6 k 0,1 % (C852964) | Viking ARG02BTC9762 (C2686423)         | Gleiche Nennwerte                                                                                                                                                                                                                                                                   |
+| Diodes AP63205WU-7 (C2071056)                  | SCT SCT2325TVBR (C509064)              | Gleiche Pins, fest 5 V; die Beispiele von SCT verwenden 6,8 bis 10 uH                                                                                                                                                                                                               |
+| Diodes AP3032KTR-G1 (C264086)                  | MSKSEMI MSAP3032KTR-G1 (C49208388)     | Gleiche Pins und 0,2 V Rückkopplung; 1,2 MHz, PWM-Dimmung 20 kHz bis 1 MHz                                                                                                                                                                                                          |
+| TI TCA9554PWR (C477924)                        | NXP PCA9554PW,118 (C17230)             | Gleicher Adressbereich 0x20 bis 0x27; nicht der PCA9554A                                                                                                                                                                                                                            |
+| TI SN74LV1T125DBVR (C473338)                   | I-core AiP74LV1T125GB235.TR (C5354320) | Gleiche Pins und Eingangsschwellen                                                                                                                                                                                                                                                  |
+| TI DRV5032FADBZR (C140921)                     | TI DRV5032FBDBZR (C2655033)            | Gleiche Pins, tastet mit 5 Hz statt 20 Hz ab; geringer Bestand                                                                                                                                                                                                                      |
+| ST USBLC6-2SC6 (C7519)                         | ST USBLC6-2SC6Y (C2969755)             | Automotive-Qualität, gleiche Pins                                                                                                                                                                                                                                                   |
+| AOS AO3400A (C20917)                           | UMW AO3400A (C347475)                  | Gleiche SOT-23-Pins und Nennwerte                                                                                                                                                                                                                                                   |
+| HRO TYPE-C-31-M-12 (C165948)                   | HRO TYPE-C-31-M-12A (C5337088)         | Identische Zeichnung und identisches Land Pattern                                                                                                                                                                                                                                   |
+| CUI PJ-002A (C3096082)                         | Same Sky PJ-002AH (C2961147)           | Identische Zeichnung und identisches Land Pattern                                                                                                                                                                                                                                   |
+| OPSCO SK6812MINI-E (C5149201)                  | OPSCO SK6812MINI-EA (C5378731)         | Gleiches Datenblatt bis auf die Teilenummer                                                                                                                                                                                                                                         |
+| Huaneng MLT-8530 (C94599)                      | XHXDZ SMD8530-16 ohm (C49246948)       | 16 Ohm, 2,7 kHz, gleiche Größe; prüfen Sie, welches Pad + ist                                                                                                                                                                                                                       |
+| ESP32-C5-MINI-1-N4-V1.2 (C54951860)            | ESP32-C5-MINI-1-N4 (C50346179)         | Dasselbe Modul ohne das Revisionssuffix gelistet; kein Bestand. Das ESP32-C5-MINI-1-N8R2 hat die gleichen Pins und dasselbe Land Pattern (8 MB Flash, 2 MB PSRAM an IO15, der hier offen ist), ist aber weder bei JLCPCB noch bei LCSC zu haben                                     |
+| ESP32-P4NRW32X (C54540373)                     | ESP32-P4NRW16X (JLCPCB C55820335)      | 16 MB PSRAM: Die Firmware muss passen; kein Bestand                                                                                                                                                                                                                                 |
+| SDAPO DP9900M-5V (C5380106)                    | Silvertel Ag9905M                      | Gleiche Pintabelle und Pinpositionen (SDAPO-Datenblatt Abschnitt 4.1, Silvertel Ag9900 Abb. 3). Nur die Ag9905-M und Ag9905-MT passen; die -MTB und -LPB haben fünf Pins in anderer Reihenfolge. Prüfen Sie seine Einbauhöhe gegen das Gehäuse, das 13,9 mm lässt. Nicht bei JLCPCB |
 
 Keine Alternative gefunden für:
 
@@ -171,12 +172,12 @@ Oberseite, Randstreifen von JLCPCB, langsamste Fertigungszeit. In USD, umgerechn
 zu JLCPCBs eigenem Kurs (1 USD = 0,9102 EUR). Ohne Versand, Mehrwertsteuer und Zoll und ohne das
 Display-Panel, das JLCPCB nicht bestückt.
 
-| Platinen | Leiterplatte | Bauteile | Bestückungsgebühren | Bauteile, die JLCPCB fehlen | Gesamt | Pro Platine |
-|---|---|---|---|---|---|---|
-| 5 | 94,23 | 219,47 | 190,10 | 31,04 | 534,84 | 106,97 |
-| 10 | 104,74 | 380,18 | 207,06 | 54,07 | 746,04 | 74,60 |
-| 100 | 309,53 | 2984,22 | 366,93 | 450,99 | 4111,67 | 41,12 |
-| 1000 | 2134,73 | 13785,11 | 1291,94 | 16966,66 | 34178,43 | 34,18 |
+| Platinen | Leiterplatte | Bauteile | Bestückungsgebühren | Bauteile, die JLCPCB fehlen | Gesamt   | Pro Platine |
+| -------- | ------------ | -------- | ------------------- | --------------------------- | -------- | ----------- |
+| 5        | 94,23        | 219,47   | 190,10              | 31,04                       | 534,84   | 106,97      |
+| 10       | 104,74       | 380,18   | 207,06              | 54,07                       | 746,04   | 74,60       |
+| 100      | 309,53       | 2984,22  | 366,93              | 450,99                      | 4111,67  | 41,12       |
+| 1000     | 2134,73      | 13785,11 | 1291,94             | 16966,66                    | 34178,43 | 34,18       |
 
 - **Leiterplatte:** enthält die Engineering-Gebühr (33,00), die Impedanzkontrolle (33,08), ENIG und die
   Bestätigung der Produktionsdateien, ab 100 Platinen auch Test und Film.
@@ -213,19 +214,20 @@ Display-Panel, das JLCPCB nicht bestückt.
   Bestückungen. Die NFC-Anpassung nutzt seit Dezember 2026 kein 39 pF mehr, C727 behält diese Zeile allein.
 - **Externe Prüfung, 29. November 2026** (Live-Preise und Bestand bei JLCPCB an diesem Tag, alles Extended-Bauteile):
 
-  | Änderung | Bauteil | Preis bei 1 / 1000 | Bestand | Zeilen |
-  |---|---|---|---|---|
-  | USB-Sicherung F101 entfernt | Bourns MF-MSMF200L-2 (C89650) | -0,052 / -0,032 | | -1 |
-  | C725, C726 Festpolymer statt des FOSAN-Elektrolytkondensators | DMBJ JBLM2101M016C058RTM (C19270701) | je 0,154 / 0,096 (vorher 0,037 / 0,024) | 3336 | neue Zeile |
-  | C103 (lan) Festpolymer statt desselben Elektrolytkondensators | APAQ 160AV5K101M0645C (C54864097) | 0,160 / 0,093 bei 1500 (vorher 0,037 / 0,024) | 1841 | neue Zeile (lan) |
-  | FOSAN FVH016ADA101M0654 nicht mehr verwendet | (C7469977) | | | -1 |
-  | C122 100 nF / 50 V am DC-Wandler | Samsung CL05B104KB54PNC (C307331), das Bauteil der idealen Dioden | 0,008 / 0,006 | 20 Millionen | keine |
-  | C120 Hybridkondensator statt des Nichicon-Elektrolytkondensators (30. November 2026) | Panasonic EEHZA1H330XP (C178637) | 0,571 / 0,287 (vorher 0,173 / 0,093) | 1495 | ersetzt eine Zeile |
-  | R120 Dämpfungswiderstand (30. November 2026) | UNI-ROYAL 25121WF330LT4E (C25468) | 0,037 / 0,023 | 30845 | neue Zeile |
+  | Änderung                                                                             | Bauteil                                                           | Preis bei 1 / 1000                            | Bestand      | Zeilen             |
+  | ------------------------------------------------------------------------------------ | ----------------------------------------------------------------- | --------------------------------------------- | ------------ | ------------------ |
+  | USB-Sicherung F101 entfernt                                                          | Bourns MF-MSMF200L-2 (C89650)                                     | -0,052 / -0,032                               |              | -1                 |
+  | C725, C726 Festpolymer statt des FOSAN-Elektrolytkondensators                        | DMBJ JBLM2101M016C058RTM (C19270701)                              | je 0,154 / 0,096 (vorher 0,037 / 0,024)       | 3336         | neue Zeile         |
+  | C103 (lan) Festpolymer statt desselben Elektrolytkondensators                        | APAQ 160AV5K101M0645C (C54864097)                                 | 0,160 / 0,093 bei 1500 (vorher 0,037 / 0,024) | 1841         | neue Zeile (lan)   |
+  | FOSAN FVH016ADA101M0654 nicht mehr verwendet                                         | (C7469977)                                                        |                                               |              | -1                 |
+  | C122 100 nF / 50 V am DC-Wandler                                                     | Samsung CL05B104KB54PNC (C307331), das Bauteil der idealen Dioden | 0,008 / 0,006                                 | 20 Millionen | keine              |
+  | C120 Hybridkondensator statt des Nichicon-Elektrolytkondensators (30. November 2026) | Panasonic EEHZA1H330XP (C178637)                                  | 0,571 / 0,287 (vorher 0,173 / 0,093)          | 1495         | ersetzt eine Zeile |
+  | R120 Dämpfungswiderstand (30. November 2026)                                         | UNI-ROYAL 25121WF330LT4E (C25468)                                 | 0,037 / 0,023                                 | 30845        | neue Zeile         |
 
   Je Platine +0,63 USD (wifi) und +0,75 (lan) bei 5 Platinen, +0,34 und +0,41 bei 1000 (C120 und R120 allein: +0,44
   und +0,22). Die Version wifi hat so viele Extended-Zeilen wie vorher, die Version lan eine mehr (etwa 3 USD
   Feeder-Gebühr je Bestellung).
+
 - **Schirmung über dem MCU** (zweite externe Prüfung, Punkt 1, Dezember 2026;
   [Designnotizen](hardware/touch-p4/design-notes.md#schirmung-über-dem-mcu)):
   - Neun Klammern ICT ICSRC6508SFR (C238199), ein Extended-Bauteil, am 3. Dezember 2026 bei JLCPCB 1.018.797 auf
@@ -262,13 +264,13 @@ Display-Panel, das JLCPCB nicht bestückt.
 
 ### Geprüfte und nicht übernommene Einsparungen
 
-| Änderung | Spart pro Platine | Warum nicht |
-|---|---|---|
-| 16-MB-Flash GD25Q128ESIG (C2758105) statt des Winbond-Bauteils | 0,5 bis 0,8 | Ein Extended-Bauteil: Die Gebühr frisst die Einsparung unterhalb von etwa zehn Platinen auf. Gleiches Footprint, eine Änderung der LCSC-Nummer |
-| DC-Buchse DC-005C-20A (C84007, 24 V, 3 A) statt der PJ-002A | 0,8 | Pins 6,65 mm statt 6,0 mm auseinander: Das Footprint braucht breitere Langlöcher |
-| Generischer 40-poliger Displaysteckverbinder statt des Hirose FH12 | etwa 0,4 | Andere Lötlaschen: eine Footprint-Änderung am dichtesten Steckverbinder |
-| Lesechip der RC522-Familie (FM17580, Si522, MFRC522-Zweitquellen, 0,3 bis 1) statt des PN532 | etwa 5 | Nur Funk-Frontends: Die Firmware bräuchte einen neuen Treiber einschließlich ISO 14443-4, das der PN532 selbst ausführt, und die Platine ein neues Anpassnetzwerk |
-| SRV05-4-P-T7 (C85364, bevorzugtes Bauteil) statt des USBLC6-2SC6 | 3 pro Bestellung (eine Extended-Zeile weniger) | Gleiches Gehäuse und passt zur Verdrahtung, aber das Bauteil eines anderen Herstellers am einen Steckverbinder, den ein ESD-Test trifft, und sein Winkel in JLCPCBs Bibliothek ist ungeprüft |
+| Änderung                                                                                     | Spart pro Platine                              | Warum nicht                                                                                                                                                                                  |
+| -------------------------------------------------------------------------------------------- | ---------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 16-MB-Flash GD25Q128ESIG (C2758105) statt des Winbond-Bauteils                               | 0,5 bis 0,8                                    | Ein Extended-Bauteil: Die Gebühr frisst die Einsparung unterhalb von etwa zehn Platinen auf. Gleiches Footprint, eine Änderung der LCSC-Nummer                                               |
+| DC-Buchse DC-005C-20A (C84007, 24 V, 3 A) statt der PJ-002A                                  | 0,8                                            | Pins 6,65 mm statt 6,0 mm auseinander: Das Footprint braucht breitere Langlöcher                                                                                                             |
+| Generischer 40-poliger Displaysteckverbinder statt des Hirose FH12                           | etwa 0,4                                       | Andere Lötlaschen: eine Footprint-Änderung am dichtesten Steckverbinder                                                                                                                      |
+| Lesechip der RC522-Familie (FM17580, Si522, MFRC522-Zweitquellen, 0,3 bis 1) statt des PN532 | etwa 5                                         | Nur Funk-Frontends: Die Firmware bräuchte einen neuen Treiber einschließlich ISO 14443-4, das der PN532 selbst ausführt, und die Platine ein neues Anpassnetzwerk                            |
+| SRV05-4-P-T7 (C85364, bevorzugtes Bauteil) statt des USBLC6-2SC6                             | 3 pro Bestellung (eine Extended-Zeile weniger) | Gleiches Gehäuse und passt zur Verdrahtung, aber das Bauteil eines anderen Herstellers am einen Steckverbinder, den ein ESD-Test trifft, und sein Winkel in JLCPCBs Bibliothek ist ungeprüft |
 
 ### Basic- und Extended-Bauteile
 
@@ -294,13 +296,13 @@ NFC-Anpassung, die 3,9 k des Empfangsteilers). Die Ausnahmen:
 
 Über die Bauteile unter [Bauteile, die JLCPCB nicht führt](#bauteile-die-jlcpcb-nicht-führt) hinaus:
 
-| Bauteil | Risiko |
-|---|---|
-| PN532 (U501) | Das Tokmas-Bauteil (etwa 6 USD) hat Gehäuse und Pinbelegung des NXP-Bauteils, aber sein Datenblatt sagt nichts über die enthaltene Firmware, und es ist mit unserer noch nicht erprobt. Das NXP-Original (etwa 13 USD) passt auf dieselben Pads. JLCPCBs Bibliothek zeichnet die beiden Bauteile um eine Vierteldrehung versetzt: Die Platzierungsdatei korrigiert den Winkel nur für das Tokmas-Bauteil, also nach einer Änderung der Teilenummer `check-footprints` ausführen |
-| DP9900M-5V (U102) | Der Bestand sinkt schnell. JLCPCB führt keinen Ag9905 |
-| Hybridkondensator EEHZA1H330XP (C120) | 1495 auf Lager bei JLCPCB (30. November 2026). Alternative Nichicon GYA1H330MCQ1GS (C507620, gleiche Größe, 40 mOhm, 4000 h bei 125 °C, 1158 auf Lager). Kein nasser Elektrolytkondensator ohne Impedanzangabe: Für die Dämpfung muss R120 den Serienwiderstand bestimmen |
-| DC-Buchse PJ-002A (J102), Induktivität CKCSA252012-2.2uH/M (L103, L201, zwei pro Platine) | Etwa tausend auf Lager: genug für eine erste Bestellung, knapp für eine Serie |
-| Polymerkondensator 160AV5K101M0645C (C103, Version lan) | 1841 auf Lager bei JLCPCB (29. November 2026). Alternative APAQ 160AVEA101M0645L20 (C2681191, gleiche Größe, 2000 h statt 5000 h). APAQs Datenblatt erlaubt nur einen Reflow-Durchgang: auf dieser einseitig bestückten Platine kein Problem |
-| Induktivität CKCSA4020-6.8uH/M (L102) | JLCPCBs Bibliothek hat kein Footprint für diese Teilenummer, sodass `check-footprints` sie nicht vergleichen kann. Sie teilt ihr 4 x 4 mm großes Footprint mit L101, hat zwei Pads und keine Polarität. In der Platzierungsvorschau prüfen |
+| Bauteil                                                                                   | Risiko                                                                                                                                                                                                                                                                                                                                                                                                                                                                          |
+| ----------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| PN532 (U501)                                                                              | Das Tokmas-Bauteil (etwa 6 USD) hat Gehäuse und Pinbelegung des NXP-Bauteils, aber sein Datenblatt sagt nichts über die enthaltene Firmware, und es ist mit unserer noch nicht erprobt. Das NXP-Original (etwa 13 USD) passt auf dieselben Pads. JLCPCBs Bibliothek zeichnet die beiden Bauteile um eine Vierteldrehung versetzt: Die Platzierungsdatei korrigiert den Winkel nur für das Tokmas-Bauteil, also nach einer Änderung der Teilenummer `check-footprints` ausführen |
+| DP9900M-5V (U102)                                                                         | Der Bestand sinkt schnell. JLCPCB führt keinen Ag9905                                                                                                                                                                                                                                                                                                                                                                                                                           |
+| Hybridkondensator EEHZA1H330XP (C120)                                                     | 1495 auf Lager bei JLCPCB (30. November 2026). Alternative Nichicon GYA1H330MCQ1GS (C507620, gleiche Größe, 40 mOhm, 4000 h bei 125 °C, 1158 auf Lager). Kein nasser Elektrolytkondensator ohne Impedanzangabe: Für die Dämpfung muss R120 den Serienwiderstand bestimmen                                                                                                                                                                                                       |
+| DC-Buchse PJ-002A (J102), Induktivität CKCSA252012-2.2uH/M (L103, L201, zwei pro Platine) | Etwa tausend auf Lager: genug für eine erste Bestellung, knapp für eine Serie                                                                                                                                                                                                                                                                                                                                                                                                   |
+| Polymerkondensator 160AV5K101M0645C (C103, Version lan)                                   | 1841 auf Lager bei JLCPCB (29. November 2026). Alternative APAQ 160AVEA101M0645L20 (C2681191, gleiche Größe, 2000 h statt 5000 h). APAQs Datenblatt erlaubt nur einen Reflow-Durchgang: auf dieser einseitig bestückten Platine kein Problem                                                                                                                                                                                                                                    |
+| Induktivität CKCSA4020-6.8uH/M (L102)                                                     | JLCPCBs Bibliothek hat kein Footprint für diese Teilenummer, sodass `check-footprints` sie nicht vergleichen kann. Sie teilt ihr 4 x 4 mm großes Footprint mit L101, hat zwei Pads und keine Polarität. In der Platzierungsvorschau prüfen                                                                                                                                                                                                                                      |
 
 Jede andere Zeile beider Stücklisten hatte mehr als 2000 Stück auf Lager.
