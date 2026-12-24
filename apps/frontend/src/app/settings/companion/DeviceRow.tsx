@@ -27,7 +27,7 @@ import de from './de.json';
 interface DeviceRowProps {
   device: CompanionDevice;
   latestVersion: string | null;
-  onRenameStart: (device: CompanionDevice) => void;
+  onEditStart: (device: CompanionDevice) => void;
 }
 
 type DeviceWithConnected = CompanionDevice & { connected?: boolean };
@@ -37,7 +37,7 @@ function isOutdated(deviceVersion: string, latestVersion: string): boolean {
   return lt(deviceVersion, latestVersion);
 }
 
-export function DeviceRow({ device, latestVersion, onRenameStart }: DeviceRowProps) {
+export function DeviceRow({ device, latestVersion, onEditStart }: DeviceRowProps) {
   const { t } = useTranslations({ en, de });
   const formatDateTime = useDateTimeFormatter();
   const toast = useToastMessage();
@@ -87,10 +87,10 @@ export function DeviceRow({ device, latestVersion, onRenameStart }: DeviceRowPro
           itemName={device.name}
           actions={[
             {
-              key: 'rename',
-              label: t('devices.actions.rename'),
+              key: 'edit',
+              label: t('devices.actions.edit'),
               icon: PencilIcon,
-              onPress: () => onRenameStart(device),
+              onPress: () => onEditStart(device),
             },
             {
               key: 'delete',

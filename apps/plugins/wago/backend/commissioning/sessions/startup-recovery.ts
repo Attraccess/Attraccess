@@ -1,11 +1,9 @@
-import { ConflictException, NotFoundException } from '@nestjs/common';
+import { NotFoundException } from '@nestjs/common';
 
 import type { PluginContext } from '@attraccess/plugins-backend-sdk';
 
+import { WagoControllerBusyError } from '../../controllers/model';
 import type { WagoCommissioningSession } from './session.entity';
-
-/** Expected contention: the controller is leased or has an unfinished network change. Retried without a warning. */
-export class WagoControllerBusyError extends ConflictException {}
 
 /** Startup work. Work made of several parts returns only the parts that failed instead of throwing. */
 type StartupTask = () => Promise<WagoStartupFailure[] | void>;
@@ -24,9 +22,16 @@ interface StartupSteps {
   replay: () => Promise<WagoStartupFailure[]>;
 }
 
-const RETRY_MS = 30_000;
+export const RETRY_MS = 30_000;
 /** An MQTT publish has no time limit of its own, so shutdown must not wait for one longer than this. */
 const STOP_MS = 5_000;
+
+/** Waits for work in hand at shutdown, but not without limit. */
+export async function settleWithin(work: Promise<unknown>): Promise<void> {
+  let limit: NodeJS.Timeout | undefined;
+  await Promise.race([work, new Promise<void>((resolve) => (limit = setTimeout(resolve, STOP_MS)))]);
+  clearTimeout(limit);
+}
 
 /** Runs a task and returns it as a failure to retry when it throws. */
 export async function attemptStartupTask(retry: StartupTask): Promise<WagoStartupFailure[]> {
@@ -91,9 +96,7 @@ export class WagoStartupRecovery {
   async stop(): Promise<void> {
     this.stopping = true;
     clearTimeout(this.timer);
-    let limit: NodeJS.Timeout | undefined;
-    await Promise.race([this.running, new Promise<void>((resolve) => (limit = setTimeout(resolve, STOP_MS)))]);
-    clearTimeout(limit);
+    await settleWithin(this.running);
   }
 
   private async initialise(): Promise<WagoStartupFailure[] | null> {

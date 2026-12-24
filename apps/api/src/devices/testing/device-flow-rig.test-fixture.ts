@@ -11,6 +11,7 @@ import { DeviceNodeSchemaService } from '../flow/device-node-schema.service';
 import { DeviceReadService } from '../flow/device-read.service';
 import { DeviceTriggerService } from '../flow/device-trigger.service';
 import { DeviceWaitService } from '../flow/device-wait.service';
+import { testPictures } from '../pictures/device-picture.test-fixture';
 import type { Config } from '../model/node-config';
 import { DeviceProviderRegistry } from '../provider-registry.service';
 
@@ -62,7 +63,7 @@ export class DeviceFlowRig {
   readonly reads = new DeviceReadService(this.registry, this.watch);
   readonly waits = new DeviceWaitService(this.registry, this.watch);
   readonly controls = new DeviceControlService(this.registry);
-  readonly schemas = new DeviceNodeSchemaService(this.registry);
+  readonly schemas = new DeviceNodeSchemaService(this.registry, testPictures(this.registry).service);
   readonly triggers: DeviceTriggerService;
   readonly nodes: FlowNodeRecord[] = [];
   readonly started: StartedFlow[] = [];

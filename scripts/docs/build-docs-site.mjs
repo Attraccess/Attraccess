@@ -12,7 +12,7 @@ import { createRequire } from 'node:module';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { createHeadingIds, parseHeading, proseLines } from '../lib/docs-markdown.mjs';
-import { forwardOldLinks, notFoundPage, startPage } from '../lib/docs-site-pages.mjs';
+import { forwardOldLinks, forwardPage, notFoundPage, startPage } from '../lib/docs-site-pages.mjs';
 import { escapeHtml, renderMarkdown } from '../lib/docs-site-markdown.mjs';
 
 const require = createRequire(import.meta.url);
@@ -24,6 +24,11 @@ const HOME_TITLES = { en: 'Attraccess Documentation', de: 'Attraccess Dokumentat
 // docs/assets/app.js uses the same endings when it changes the page.
 const TITLE_ENDINGS = { en: 'Attraccess Docs', de: 'Attraccess Doku' };
 const MAX_DESCRIPTION_LENGTH = 200;
+/** Removed or renamed pages that search engines and old links still know -> the page that replaced them. */
+const REMOVED_PAGES = {
+  'en/devices/self-defined-devices': 'en/devices/overview',
+  'de/devices/self-defined-devices': 'de/devices/overview',
+};
 
 /** Page path without language and extension, e.g. "getting-started/overview". */
 function pagesOf(docsDir, language) {
@@ -215,6 +220,14 @@ function buildLanguage({ docsDir, outDir, baseUrl, template, language, pages, al
   });
 }
 
+function writeForwards(outDir, baseUrl) {
+  for (const [from, to] of Object.entries(REMOVED_PAGES)) {
+    if (fs.existsSync(path.join(outDir, `${from}.html`))) throw new Error(`REMOVED_PAGES: ${from} is a page again`);
+    if (!fs.existsSync(path.join(outDir, `${to}.html`))) throw new Error(`REMOVED_PAGES: ${to} doesn't exist`);
+    write(path.join(outDir, `${from}.html`), forwardPage(baseUrl, from.slice(0, 2), `/${to}`));
+  }
+}
+
 /** Builds the site for the checkout at `root` into `outDir` and returns the sitemap entries. */
 export function buildDocsSite({ root = repoRoot, outDir = path.join(root, 'dist/docs-site') } = {}) {
   const docsDir = path.join(root, 'docs');
@@ -253,6 +266,7 @@ export function buildDocsSite({ root = repoRoot, outDir = path.join(root, 'dist/
     buildLanguage({ docsDir, outDir, baseUrl, template, language, pages: pages[language], alternatesOf, dates }),
   ).filter((entry) => entry.listed);
 
+  writeForwards(outDir, baseUrl);
   write(path.join(outDir, 'assets/old-links.js'), `(${forwardOldLinks.toString()})(window);\n`);
   write(path.join(outDir, 'index.html'), startPage(baseUrl));
   write(path.join(outDir, '404.html'), notFoundPage());

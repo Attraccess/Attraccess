@@ -1,6 +1,7 @@
 import { Chip } from '@heroui/react';
 import type { CommissioningSession, RuntimeUpdateStatus, WagoController } from '../api/client';
 import { useCommissioningVerification } from '../commissioning/status/useCommissioningVerification';
+import { useEnrollmentExpired } from '../commissioning/workflow/useEnrollmentExpired';
 import { useWagoTranslations } from '../i18n';
 import { controllerStatusLabel } from './controllerStatusLabel';
 
@@ -16,6 +17,7 @@ export function ControllerStatus({
   unavailable: boolean;
 }) {
   const { t } = useWagoTranslations();
+  const enrollmentExpired = useEnrollmentExpired(session);
   const checkingEnrollment = session?.state === 'awaiting_verification';
   const verification = useCommissioningVerification(checkingEnrollment ? session : { id: 0, state: 'revoked' });
   const { key, color } = controllerStatusLabel({
@@ -23,6 +25,7 @@ export function ControllerStatus({
     session,
     status,
     unavailable,
+    enrollmentExpired,
     checkingEnrollment,
     verification,
   });

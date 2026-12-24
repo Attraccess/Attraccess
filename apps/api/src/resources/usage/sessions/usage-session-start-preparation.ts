@@ -220,7 +220,7 @@ export class UsageSessionStartPreparation {
 
         let formSubmissions: UsageFormSubmissionDraft[] = [];
         if (resource.type === ResourceType.Machine) {
-          const action = dto.forceTakeOver && !sharedMachine ? ResourceFormAction.TAKEOVER : ResourceFormAction.START;
+          const action = existingActiveSession ? ResourceFormAction.TAKEOVER : ResourceFormAction.START;
           formSubmissions = await this.resourceFormsService.prepareRequiredSubmissions({
             resourceId,
             action,
@@ -304,6 +304,18 @@ export class UsageSessionStartPreparation {
     const resource = await this.sessions.findResource(resourceId);
     if (!resource) throw new ResourceNotFoundException(resourceId);
     return resource.type === ResourceType.Machine ? this.lifecycle.findMeterStartRefusals(resourceId) : [];
+  }
+
+  /**
+   * The start request as it stands now: `forceTakeOver` stays set only on a single-session machine with a running
+   * session. Pass the result, not the request as sent, to every later step. It only ever clears the flag, so a
+   * request that waits (for a supervisor) is resolved again before it starts.
+   */
+  async resolveStartRequest<T extends { forceTakeOver?: boolean }>(resourceId: number, dto: T): Promise<T> {
+    if (!dto.forceTakeOver) return dto;
+    const sharedMachine = (await this.lifecycle.getSessionLimit(undefined, resourceId)) > 1;
+    const takeover = !sharedMachine && (await this.records.getActiveSession(resourceId)) !== null;
+    return takeover ? dto : { ...dto, forceTakeOver: false };
   }
 
   /**

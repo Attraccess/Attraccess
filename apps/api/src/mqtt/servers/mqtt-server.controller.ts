@@ -1,10 +1,12 @@
 import { Controller, Get, HttpCode, Post, Put, Delete, Body, Param, ParseIntPipe, Req } from '@nestjs/common';
 import { ApiTags, ApiOperation, ApiResponse, ApiExtraModels, getSchemaPath } from '@nestjs/swagger';
+import { MqttClientIds } from '../mqtt-client-ids';
 import { MqttServerService } from './mqtt-server.service';
 import { MqttServerDto, toMqttServerDto } from './dtos/mqtt-server-response.dto';
 import {
   CreateMqttServerDto,
   MqttConnectionTestResultDto,
+  MqttRunningServersDto,
   MqttServerConnectionStatusDto,
   TestMqttConnectionDto,
   UpdateMqttServerDto,
@@ -23,6 +25,7 @@ export class MqttServerController {
     private readonly mqttServerService: MqttServerService,
     private readonly statusService: MqttServerStatusService,
     private readonly connectionTest: MqttConnectionTestService,
+    private readonly clientIds: MqttClientIds,
   ) {}
 
   @Get()
@@ -49,6 +52,17 @@ export class MqttServerController {
   })
   async getStatus(): Promise<Record<string, MqttServerConnectionStatusDto>> {
     return this.statusService.statuses();
+  }
+
+  @Get('running-servers')
+  @ApiOperation({
+    summary: 'Get the names of the running API servers',
+    description: 'The names the client ID modes per_server and with_server_name use.',
+    operationId: 'mqttServersGetRunningServers',
+  })
+  @ApiResponse({ status: 200, description: 'The names, the answering server first', type: MqttRunningServersDto })
+  async getRunningServers(): Promise<MqttRunningServersDto> {
+    return { names: await this.clientIds.runningInstanceNames() };
   }
 
   @Post('test-connection')

@@ -1,3 +1,4 @@
+import { ClusterService } from '../../cluster/cluster.service';
 import { LoginRateLimitGuard, resolveIp } from './login.rate-limit.guard';
 import { Request, Response } from 'express';
 import { ExecutionContext, UnauthorizedException } from '@nestjs/common';
@@ -21,6 +22,7 @@ describe('concurrent account login attempts', () => {
           backoffMultiplier: 2,
         }),
       } as SettingsService,
+      ClusterService.local(),
     );
     await bruteForce.recordFailure('login', 'seed-ip', user.id);
     await bruteForce.recordFailure('login', 'seed-ip', user.id);

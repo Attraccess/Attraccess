@@ -77,21 +77,24 @@ Im Bereich **Ressourcen** sagt das Ereignis **Nutzung beendet** auch, wenn eine 
 
 Im Bereich **Identität und Zugang**:
 
-| Ereignis                                      | Festgehalten, wenn                                                                                                                          |
-| --------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Benutzer geändert**                         | Ein Passwort oder eine E-Mail-Adresse geändert wurde. Der Eintrag nennt das Feld, nie den Wert.                                             |
-| **Identitätsprüfung vor einer Kontoänderung** | Eine Person [nicht zeigen konnte, wer sie ist](settings/security.md#identitaetspruefung-bei-kontoaenderungen). Der Eintrag nennt den Grund. |
-| **Zwei-Faktor-Richtlinie geändert**           | Die Zwei-Faktor-Anforderung geändert wurde, mit altem und neuem Wert.                                                                       |
+| Ereignis                                      | Festgehalten, wenn                                                                                                                                  |
+| --------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Benutzer geändert**                         | Ein Passwort oder eine E-Mail-Adresse geändert wurde. Der Eintrag nennt das Feld, nie den Wert.                                                     |
+| **Benutzer entsperrt**                        | Ein Administrator [ein Konto entsperrt hat](settings/security.md#drosselung-und-kontosperre), das nach zu vielen falschen Passwörtern gesperrt war. |
+| **Identitätsprüfung vor einer Kontoänderung** | Eine Person [nicht zeigen konnte, wer sie ist](settings/security.md#identitaetspruefung-bei-kontoaenderungen). Der Eintrag nennt den Grund.         |
+| **Zwei-Faktor-Richtlinie geändert**           | Die Zwei-Faktor-Anforderung geändert wurde, mit altem und neuem Wert.                                                                               |
 
 ### Geräte aller Herkünfte
 
 Im Bereich **Administration** sehen Sie, was jemand auf einer [Geräteseite](devices/overview.md#die-seite-eines-geräts) getan hat, egal ob das Gerät Ihr eigenes ist oder aus einem Plugin stammt:
 
-| Ereignis                            | Details                                                                                         |
-| ----------------------------------- | ----------------------------------------------------------------------------------------------- |
-| **Gerät umbenannt**                 | Alter und neuer Name                                                                            |
-| **Gerät gelöscht**                  | Name des Geräts                                                                                 |
-| **Aktion eines Geräts ausprobiert** | Die Aktion und ob sie geklappt hat. Eingetippter Text, etwa ein Türcode, wird nie festgehalten. |
+| Ereignis                            | Details                                                                                                      |
+| ----------------------------------- | ------------------------------------------------------------------------------------------------------------ |
+| **Gerät umbenannt**                 | Alter und neuer Name                                                                                         |
+| **Gerät gelöscht**                  | Name des Geräts                                                                                              |
+| **Gerätebild hochgeladen**          | Name des Geräts, dessen [eigenes Bild](devices/overview.md#bilder-der-geräte) hinzugefügt oder ersetzt wurde |
+| **Gerätebild entfernt**             | Name des Geräts                                                                                              |
+| **Aktion eines Geräts ausprobiert** | Die Aktion und ob sie geklappt hat. Eingetippter Text, etwa ein Türcode, wird nie festgehalten.              |
 
 Bei [HTTP-](devices/http-devices.md) und [MQTT-Geräten](devices/mqtt-devices.md) wird auch das Anlegen und Ändern festgehalten, ohne Zugangsdaten. Was Flows mit Geräten tun, steht im [Protokoll des Flows](flows/flow-editor.md#ausführungsprotokolle).
 
@@ -103,15 +106,15 @@ Manche Plugins halten auch fest, was ein Gerät von selbst gemeldet hat. Das Mat
 
 Jedes Ereignis hat einen festen Namen. Seinen Anfang können Sie unter **Ereignispräfix** eingeben, und er steht in der CSV-Datei.
 
-| Namen                                                                                    | Bedeutung                                                     |
-| ---------------------------------------------------------------------------------------- | ------------------------------------------------------------- |
-| `resource_flow.created`, `.details_updated`, `.updated`, `.deleted`                      | Flow einer Ressource; `.updated` ist eine Änderung der Knoten |
-| `flow.created`, `.updated`, `.canvas_updated`, `.deleted`                                | Globaler Flow; `.canvas_updated` ist eine Änderung der Knoten |
-| `flow_variable.set`, `.deleted`                                                          | Flow-Variable                                                 |
-| `identity.user_updated`, `identity.identity_check`, `identity.two_factor_policy_updated` | Konten und Zwei-Faktor-Anforderung                            |
-| `custom_device.created`, `.updated`, `.deleted`, `.action_tested`                        | HTTP- und MQTT-Geräte                                         |
-| `device.renamed`, `.deleted`, `.action_tested`                                           | Geräte aller Herkünfte                                        |
-| `settings.updated`                                                                       | Einstellungen, zum Beispiel `app.defaultLanguage`             |
+| Namen                                                                                                              | Bedeutung                                                     |
+| ------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------- |
+| `resource_flow.created`, `.details_updated`, `.updated`, `.deleted`                                                | Flow einer Ressource; `.updated` ist eine Änderung der Knoten |
+| `flow.created`, `.updated`, `.canvas_updated`, `.deleted`                                                          | Globaler Flow; `.canvas_updated` ist eine Änderung der Knoten |
+| `flow_variable.set`, `.deleted`                                                                                    | Flow-Variable                                                 |
+| `identity.user_updated`, `identity.user_unlocked`, `identity.identity_check`, `identity.two_factor_policy_updated` | Konten und Zwei-Faktor-Anforderung                            |
+| `custom_device.created`, `.updated`, `.deleted`, `.action_tested`                                                  | HTTP- und MQTT-Geräte                                         |
+| `device.renamed`, `.deleted`, `.picture_uploaded`, `.picture_removed`, `.action_tested`                            | Geräte aller Herkünfte                                        |
+| `settings.updated`                                                                                                 | Einstellungen, zum Beispiel `app.defaultLanguage`             |
 
 ## Weitere Informationen
 

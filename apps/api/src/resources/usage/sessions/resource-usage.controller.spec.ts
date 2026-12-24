@@ -402,7 +402,11 @@ describe('a release the network restriction refuses', () => {
     'counts a refused start by %s as one not_permitted %s decision, before any side effect',
     async (method, origin) => {
       const decided: ReleaseDecision[] = [];
-      const services = { gateHttp: jest.fn(), startSession: jest.fn() };
+      const services = {
+        gateHttp: jest.fn(),
+        startSession: jest.fn(),
+        resolveStartRequest: jest.fn(async (_resourceId: number, dto: object) => dto) as jest.Mock,
+      };
       const controller = await build(decided, services);
 
       await expect(controller.startSession(5, {} as never, requestBy(method))).rejects.toBeInstanceOf(

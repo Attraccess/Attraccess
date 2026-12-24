@@ -3,6 +3,7 @@ import {
   MQTT_DEVICE_PROVIDER,
   MqttDeviceDefinitionSchema,
   type MqttDeviceDefinition,
+  type MqttDevicePicture,
   type MqttServerRecord,
 } from '@attraccess/application-models';
 import { ConflictException, Inject, Injectable, type OnModuleInit } from '@nestjs/common';
@@ -107,16 +108,24 @@ export class MqttDeviceService implements OnModuleInit {
     return this.lifecycle.remove(id, actor);
   }
 
+  /** What the discovery recognised a device by. Changes nothing else: its observations go on. */
+  setPicture(id: string, picture: MqttDevicePicture): Promise<void> {
+    return this.devices.setPicture(id, picture);
+  }
+
   /** A definition ready to be used and what is wrong with it. Throws when it is none. */
   async sealed(
     given: unknown,
-    _before: MqttDeviceRecord | null,
+    before: MqttDeviceRecord | null,
     placeOf: PlaceOf = (path) => path,
     others: readonly DefinitionIssue[] = [],
   ): Promise<SealedDefinition<MqttDeviceDefinition>> {
     const definition = parsedDefinition(MqttDeviceDefinitionSchema, given, placeOf, others, NO_SUCH_FIELD);
     const found = await this.servers.findExistingServerIds([definition.serverId]);
     const issues = [...others, ...placed(placeOf, checkMqttDefinition(definition, found))];
+    // The form does not show it, and whoever leaves it out does not mean to take it away.
+    definition.picture ??= before?.definition.picture;
+    if (!definition.picture) delete definition.picture;
     return { definition, issues, missing: [], kept: new Set() };
   }
 

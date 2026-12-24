@@ -95,7 +95,7 @@
     },
     "flow": {
       "label": "Ressourcen-Flow-Ausführung",
-      "description": "Erfasst die Ausführungsdauer von Flows und Nodes."
+      "description": "Erfasst die Ausführungsdauer von Flows und Knoten."
     }
   },
   "doneButton": "Fertig"

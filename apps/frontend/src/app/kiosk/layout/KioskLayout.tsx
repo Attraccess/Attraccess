@@ -8,16 +8,17 @@ import { useAutoLogoff } from '../hooks/useAutoLogoff';
 import { KioskScreensaver } from '../KioskScreensaver';
 import { useAuth } from '../../../hooks/useAuth';
 import { ThemeToggle } from '../../../components/themeToggle';
-
-const en = { signOut: 'Sign out' };
-const de = { signOut: 'Abmelden' };
+import de from './de.json';
+import en from './en.json';
 
 // Inactivity countdown shown as a thin bar at the very top of the page that
 // drains as the timer runs down and refills on activity (like the attractap UI).
 function AutoLogoffBar({ fraction }: { fraction: number }) {
+  const { t } = useTranslations({ en, de });
+
   return (
     <ProgressBar
-      aria-label="Auto sign-out countdown"
+      aria-label={t('autoLogoff')}
       value={Math.max(0, Math.min(1, fraction)) * 100}
       color="danger"
       // gap-0: drop the grid gap left by the (absent) label row so the bar sits flush at top.

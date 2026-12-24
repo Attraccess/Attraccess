@@ -709,6 +709,15 @@ describe('commissioning workflows with in-memory storage and mocked device trans
     });
   });
 
+  it('retires also a newer unfinished session when a claim succeeds in the running server', async () => {
+    const { id: _id, ...values } = session;
+    void _id;
+    const newer = await sessions().insert(values);
+    await service['retireSupersededSessions'](session.hardwareId, session.id);
+    expect(newer.id).toBeGreaterThan(session.id);
+    expect((await storedSession(newer.id)).state).toBe('revoked');
+  });
+
   it('retires superseded sessions without deadlocking a queued revocation', async () => {
     const { id: _id, ...values } = session;
     void _id;

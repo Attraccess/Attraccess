@@ -25,6 +25,7 @@ export function resetTestFixture(scope: AttractapSessionHandlerSessionFlowButton
   scope.mockResourceUsageService = {
     getActiveSession: jest.fn().mockResolvedValue(null),
     startSession: jest.fn().mockResolvedValue({}),
+    resolveStartRequest: jest.fn(async (_resourceId: number, request: object) => request),
     endSession: jest.fn().mockResolvedValue({ id: 99, userId: 1 }),
   };
 

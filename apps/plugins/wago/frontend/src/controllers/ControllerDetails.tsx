@@ -9,6 +9,7 @@ import { useRuntimeStatus } from '../runtime/useRuntimeStatus';
 import { CommissioningStatus } from './CommissioningStatus';
 import { ControllerModelFact } from './ControllerModelFact';
 import { ControllerStatus } from './ControllerStatus';
+import { SetupNotice } from './SetupNotice';
 
 interface ControllerDetailsProps {
   controller: WagoController | null;
@@ -78,7 +79,7 @@ export function ControllerDetails({ controller, session }: ControllerDetailsProp
       {claimed && <ControllerDropCountsWarning controllerId={controller.id} />}
       {target && <RuntimeUpdateDetails target={target} />}
       {claimed && <NetworkChangeDetails controllerId={controller.id} />}
-      {session?.failureReason && <p role="alert">{tBackendMessage(session.failureReason)}</p>}
+      {session && <SetupNotice session={session} controller={controller} />}
     </div>
   );
 }

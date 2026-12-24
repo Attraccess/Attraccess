@@ -10,7 +10,11 @@ import { AttractapSessionHandler } from './session.handler';
 const user = { id: 1, username: 'u' };
 
 function setup(sessionEndFailure: boolean) {
-  const usage = { startSession: jest.fn(), endSession: jest.fn() };
+  const usage = {
+    startSession: jest.fn(),
+    endSession: jest.fn(),
+    resolveStartRequest: jest.fn(async (_resourceId: number, request: object) => request),
+  };
   const handler: any = Object.assign(Object.create(AttractapSessionHandler.prototype), {
     logger: { log: jest.fn(), error: jest.fn(), warn: jest.fn(), debug: jest.fn() },
     usersService: { findOne: jest.fn().mockResolvedValue(user) },

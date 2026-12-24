@@ -19,7 +19,7 @@ Während des Updates kann sich am Reader kurz niemand anmelden. Ein Lite zeigt d
 
 ## Version prüfen
 
-Öffnen Sie **Geräte** > **Attractap-Lesegeräte**. Bei jedem Reader steht seine Version:
+Öffnen Sie **Geräte** > **Attractap (RFID-Terminal)**. Bei jedem Reader steht seine Version:
 
 ![Die Liste der Reader; einer zeigt noch eine alte und eine neue Version](../../_media/app/de/attractap-readers.webp)
 

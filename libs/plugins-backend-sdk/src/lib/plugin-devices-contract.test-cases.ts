@@ -71,6 +71,18 @@ export function runDeviceProviderContract(
 
     const describeDevice = async () => (await harness.provider.describe(harness.deviceId)) as DeviceDescription;
 
+    it('hands over a PNG, JPEG or WebP for the pictures it names, or null', async () => {
+      const { picture } = await describeDevice();
+      for (const kind of ['product', 'logo'] as const) {
+        const key = picture?.[kind];
+        if (!key || !harness.provider.picture) continue;
+        const bytes = await harness.provider.picture({ kind, key, signal: new AbortController().signal });
+        if (bytes === null) continue;
+        const start = [...bytes.slice(0, 12)].map((byte) => String.fromCharCode(byte)).join('');
+        expect(/^(\x89PNG|\xff\xd8\xff|RIFF[\s\S]{4}WEBP)/.test(start)).toBe(true);
+      }
+    });
+
     it('describes the same device in the list and alone, with unique keys and both languages', async () => {
       const device = await describeDevice();
       const listed = (await harness.provider.list()).find(({ id }) => id === harness.deviceId);

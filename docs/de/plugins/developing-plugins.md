@@ -1293,7 +1293,7 @@ flowchart LR
 ```
 
 Ein Plugin beschreibt nur **Daten** (einen Knotenbaum nach „Reader UI Schema v1“). Auf dem Reader läuft
-kein Plugin-Code; der Host prüft, bereinigt und rendert alles. Admins stellen das unter **Reader-Anzeige** ein,
+kein Plugin-Code; der Host prüft, bereinigt und rendert alles. Admins stellen das unter **Attractap-Anzeige** ein,
 siehe [Reader-Anzeige](attractap/reader-ui.md).
 
 | Was                            | Deklaration                                                               | Berechtigung   |
@@ -1592,7 +1592,7 @@ Ein Vertrag gilt für Reader, Web-UI, API-Clients und die Supervision-Freigabe. 
   Person nicht stellvertretend bestätigen kann.
 - Ein Reader mit Bildschirm, der die Bestätigung nicht anzeigen kann, blockiert den Start
   (`CONFIRMATION_UNAVAILABLE`). Reader, die den Schritt gar nicht anzeigen können (Attractap Lite, ältere Firmware
-  ohne Reader-UI, Reader nach wiederholten Abstürzen), folgen der Einstellung **Reader ohne Bildschirm** der
+  ohne Reader-UI, Reader nach wiederholten Abstürzen), folgen der Einstellung **Attractaps ohne Bildschirm** der
   Ressource: `block` (Standard), `card-confirm` (Lite: zweites Auflegen durch dieselbe Person) oder
   `allow-with-warning` (startet ohne Bestätigung). `PluginConfirmation.noScreenPolicy` setzt Ihren Standard;
   Admins können ihn pro Ressource überschreiben.
@@ -1724,9 +1724,9 @@ const sessionEndHook: SessionEndHook = async (ctx) => ({
   (zum Beispiel eine Bestätigung mit ungültigem Step-Key) zählen jeweils als Hook-Fehler. Standard ist **fail
   closed**: Der Start wird mit „Vorübergehend nicht startbar“ blockiert.
 - Ein `block` mit ungültigem `reason` (fehlend, einen Kernstatus nachahmend oder mit einem Host-Code wie
-  `CONFIRMATION_REQUIRED`, `CONFIRMATION_UNAVAILABLE`, `HOOK_UNAVAILABLE`, `STEP_EXPIRED`, `STEP_UNKNOWN` oder
-  `FORM_PHOTO_UNSUPPORTED`) blockiert trotzdem, auch bei fail open, mit „Vorübergehend nicht startbar“. Er wird
-  protokolliert und zählt nicht für den Circuit Breaker.
+  `CONFIRMATION_REQUIRED`, `CONFIRMATION_UNAVAILABLE`, `HOOK_UNAVAILABLE`, `STEP_EXPIRED`, `STEP_UNKNOWN`,
+  `FORM_PHOTO_UNSUPPORTED` oder `MACHINE_FREE_AGAIN`) blockiert trotzdem, auch bei fail open, mit
+  „Vorübergehend nicht startbar“. Er wird protokolliert und zählt nicht für den Circuit Breaker.
 - Nach 5 aufeinanderfolgenden Fehlern öffnet ein Circuit Breaker für das Plugin: Die Ausfallrichtlinie gilt, ohne
   den Hook aufzurufen; nach 60 s geht der nächste Aufruf als Probe durch und schließt den Breaker, wenn er gelingt;
   außerdem entsteht ein Admin-Alarm. Session-End-Hooks haben einen eigenen Breaker. Admins können den Alarm

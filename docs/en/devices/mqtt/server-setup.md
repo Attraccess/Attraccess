@@ -17,8 +17,7 @@ You need the permission **Update Resources** (`resources.update`).
 
 The server alone does nothing yet. Next, [add an MQTT device](devices/mqtt-devices.md).
 
-> [!WARNING]
-> **Give every connection its own client ID.** If the field **Client ID** under **Advanced** (in the step **Login**) is empty, Attraccess always uses `attraccess-client`. An MQTT server allows each ID only once and throws the older connection out, so the two connect and disconnect in turns. Enter a different ID, for example `attraccess-lab`, when a second Attraccess uses the same MQTT server or when you add the same server twice.
+Does your MQTT server only admit certain client IDs? Then [choose the client ID](#client-id) yourself.
 
 ## Test the connection
 
@@ -41,7 +40,7 @@ The step that failed tells you where to look:
 | **TLS**   | The certificate. Without TLS on the server, turn **Use TLS/SSL** off         |
 | **Login** | Username and password, and whether the server only allows certain client IDs |
 
-If you changed the address or TLS settings, type the password again to test: the saved one is never sent to another address. A server that only allows certain client IDs can refuse the test although the connection works: the test uses your client ID plus `-test-` and a random part.
+If you changed the address or TLS settings, type the password again to test: the saved one is never sent to another address. A server that only allows certain client IDs can refuse the test although the connection works: the test uses the [client ID](#client-id) of this Attraccess server plus `-test-` and a random part.
 
 ## Connection Status
 
@@ -60,10 +59,28 @@ If a server stays disconnected for 5 minutes, everyone with **Update Resources**
 Select the server in the list. The page has the same settings, plus the [SCADA feed](devices/mqtt/sparkplug-b.md), the [Message explorer](devices/mqtt/message-explorer.md) and, with its plugin, [RabbitMQ](plugins/rabbitmq/overview.md).
 
 - **Password**: a saved password is never shown. Leave the field empty to keep it, or tick **Clear saved password** to remove it.
-- **Advanced**: client ID and the defaults for QoS (how carefully a message is delivered) and retain. Leave QoS and retain as they are unless your device asks for something else.
+- **Advanced**: the [client ID](#client-id) and the defaults for QoS (how carefully a message is delivered) and retain. Leave QoS and retain as they are unless your device asks for something else.
 - **Delete** is refused while devices use the server. Attraccess lists them.
 
 With TLS you can add your own CA certificate and a certificate host name. Skip the certificate check only in a network you trust: the connection can then be read by somebody in between.
+
+## Client ID
+
+Every connection has a client ID, a kind of name. An MQTT server allows each ID only once and throws the older connection out. Attraccess takes care of this: at first it uses a random ID, so you have nothing to do.
+
+Choose the ID yourself only if your MQTT server admits just certain ones. You find the choice under **Advanced**, when adding a server in the step **Login**. "Server" here means one running Attraccess, called an API instance if you run several side by side:
+
+| Option                      | Client ID                                                                                                             |
+| --------------------------- | --------------------------------------------------------------------------------------------------------------------- |
+| **Automatic**               | A random one, new at each start, such as `attraccess-3f9c1a7b2e04`                                                    |
+| **Same ID for all servers** | Exactly what you enter. Only one server can be connected at a time                                                    |
+| **Own ID for each server**  | What you enter for each server name. The servers running now are offered. A server without an entry gets a random one |
+| **ID plus server name**     | What you enter, with the server name before or after it, such as `workshop-api-1`. You see a preview                  |
+
+The server name is [`ATTRACCESS_INSTANCE_NAME`](installation/environment-variables.md#sessions-and-several-instances), or the host name and port without it. For the last two options, set it on every server: the names must differ and stay the same after a restart.
+
+> [!WARNING]
+> Never enter the same ID twice for one MQTT server, for example in a second Attraccess. The two then connect and disconnect in turns.
 
 ## Which MQTT server?
 

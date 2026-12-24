@@ -50,6 +50,18 @@ describe('TypeOrmMqttDeviceStore on real PostgreSQL', () => {
     expect(await store.update(randomUUID(), { name: 'x', definition })).toBeNull();
   });
 
+  it('writes only the picture of only that device', async () => {
+    const [plug, other] = [randomUUID(), randomUUID()];
+    await store.create(plug, { name: 'Plug', definition });
+    await store.create(other, { name: 'Other', definition });
+    const picture = { logo: 'zigbee2mqtt' };
+    await store.setPicture(plug, picture);
+    const changed = (await store.find(plug))?.definition;
+    expect(changed).toEqual({ ...definition, picture });
+    expect(MqttDeviceDefinitionSchema.parse(changed)).toEqual(changed);
+    expect((await store.find(other))?.definition).toEqual(definition);
+  });
+
   it('says whether there was a device, and takes IDs that are no UUID for no device', async () => {
     const id = randomUUID();
     await store.create(id, { name: 'Laser', definition });

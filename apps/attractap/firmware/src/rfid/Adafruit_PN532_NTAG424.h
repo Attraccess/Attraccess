@@ -100,6 +100,7 @@ private:
   // Low level I2C communication functions.
   void readdata(uint8_t *buff, uint8_t n);
   void writecommand(uint8_t *cmd, uint8_t cmdlen);
+  void discardUnreadAnswers();
   bool isready();
   bool waitready(uint16_t timeout);
   bool readack();

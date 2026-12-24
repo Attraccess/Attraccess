@@ -1,3 +1,4 @@
+import { ClusterService } from '../../cluster/cluster.service';
 import { Test } from '@nestjs/testing';
 import { BruteForceProtectionService } from './brute-force.service';
 import { ACCOUNT_LOCKOUT_STORE, type AccountLockoutStore } from './account-lockout.port';
@@ -27,6 +28,7 @@ describe('BruteForceProtectionService', () => {
     const moduleRef = await Test.createTestingModule({
       providers: [
         BruteForceProtectionService,
+        { provide: ClusterService, useValue: ClusterService.local() },
         { provide: ACCOUNT_LOCKOUT_STORE, useValue: lockout },
         { provide: SettingsService, useValue: settings },
       ],
@@ -167,9 +169,91 @@ describe('BruteForceProtectionService', () => {
       await expect(service.assertAccountAllowed({ id: 1, lockedUntil: past })).resolves.toBeUndefined();
     });
 
-    it('unlocks an account', async () => {
-      await service.unlockAccount(7);
+    it('reports the end of the lock, whoever recorded it, and null for an unlocked account', async () => {
+      expect(service.lockedUntil({ id: 7, lockedUntil: null })).toBeNull();
+      expect(service.lockedUntil({ id: 7, lockedUntil: new Date(Date.now() - 1) })).toBeNull();
+      const stored = new Date(Date.now() + 60_000);
+      expect(service.lockedUntil({ id: 7, lockedUntil: stored })).toEqual(stored);
+      for (let i = 0; i < 3; i += 1) await service.recordFailure('login', '1.1.1.1', 7, 'jan');
+      expect(service.lockedUntil({ id: 7, lockedUntil: null })?.getTime()).toBeGreaterThan(Date.now() + 100_000);
+    });
+  });
+
+  describe('unlock by an administrator', () => {
+    const jan = { id: 7, username: 'Jan', email: 'jan@example.com' };
+    const fail = async (target: BruteForceProtectionService, times = 3) => {
+      for (let i = 0; i < times; i += 1) {
+        await target.recordFailure('login', '10.0.0.1', 7, 'jan');
+        await target.recordFailure('login', '10.0.0.1', 7, 'JAN@example.com');
+        await target.recordFailure('sso_link_account', 'fe80::1', 7, 'jan@example.com');
+      }
+    };
+    const expectFree = async (target: BruteForceProtectionService) => {
+      await expect(target.assertIpAllowed('login', '10.0.0.1', 'jan')).resolves.toBeUndefined();
+      await expect(target.assertIpAllowed('login', '10.0.0.1', 'JAN@example.com')).resolves.toBeUndefined();
+      await expect(target.assertIpAllowed('sso_link_account', 'fe80::1', 'jan@example.com')).resolves.toBeUndefined();
+      await expect(target.assertAccountAllowed({ id: 7, lockedUntil: null })).resolves.toBeUndefined();
+    };
+
+    it('lifts the account lock and the block of its login names, however they were typed', async () => {
+      await fail(service);
+      await expect(service.assertIpAllowed('login', '10.0.0.1', 'jan')).rejects.toBeInstanceOf(
+        TooManyAuthAttemptsException,
+      );
+      await service.unlockAccount(jan);
       expect(lockout.clearLockout).toHaveBeenCalledWith(7);
+      await expectFree(service);
+    });
+
+    it('locks again after as many wrong passwords as before', async () => {
+      await fail(service);
+      await service.unlockAccount(jan);
+      for (let i = 0; i < 3; i += 1) await service.recordFailure('login', '10.0.0.1', 7, 'jan');
+      await expect(service.assertAccountAllowed({ id: 7, lockedUntil: null })).rejects.toBeInstanceOf(
+        AccountLockedException,
+      );
+      await expect(service.assertIpAllowed('login', '10.0.0.1', 'jan')).rejects.toBeInstanceOf(
+        TooManyAuthAttemptsException,
+      );
+    });
+
+    it('leaves other accounts, other kinds of attempts and the limit per address alone', async () => {
+      for (let i = 0; i < 3; i += 1) {
+        await service.recordFailure('login', '10.0.0.1', 8, 'other:jan');
+        await service.recordFailure('sso_provisioning', '10.0.0.1', null, 'jan');
+      }
+      for (let i = 0; i < 30; i += 1) await service.recordFailure('login', '10.0.0.9', 7, 'jan');
+      await service.unlockAccount(jan);
+      for (const blocked of [
+        service.assertIpAllowed('login', '10.0.0.1', 'other:jan'),
+        service.assertIpAllowed('sso_provisioning', '10.0.0.1', 'jan'),
+        service.assertIpAllowed('login', '10.0.0.9', 'jan'),
+      ])
+        await expect(blocked).rejects.toBeInstanceOf(TooManyAuthAttemptsException);
+      await expect(service.assertAccountAllowed({ id: 8, lockedUntil: null })).rejects.toBeInstanceOf(
+        AccountLockedException,
+      );
+    });
+
+    it('also reaches the API instance that counted the failures', async () => {
+      const handlers: ((payload: unknown) => void)[] = [];
+      const instance = () => {
+        let own: ((payload: unknown) => void) | undefined;
+        const bus = {
+          on: (_type: string, handler: (payload: unknown) => void) => handlers.push((own = handler)),
+          // As over Valkey: every instance but the sender, and only what survives JSON.
+          broadcast: async (_type: string, payload: unknown) => {
+            for (const handler of handlers) if (handler !== own) handler(JSON.parse(JSON.stringify(payload)));
+          },
+        };
+        const created = new BruteForceProtectionService(lockout, settings as never, { enabled: true, bus } as never);
+        created.onModuleInit();
+        return created;
+      };
+      const [first, second] = [instance(), instance()];
+      await fail(first);
+      await second.unlockAccount(jan);
+      await expectFree(first);
     });
   });
 

@@ -95,6 +95,7 @@ const tasmotaPlug = template(
     const topic = text('topic');
     const [command, state] = [`cmnd/${topic}/POWER`, `stat/${topic}/POWER`];
     return {
+      picture: { logo: 'tasmota' },
       availability: { topic: `tele/${topic}/LWT`, online: 'Online', offline: 'Offline' },
       states: [
         { key: 'on', name: t(NAMES.on), source: fromTopic(state), type: 'boolean', onValue: 'ON', offValue: 'OFF' },
@@ -148,6 +149,7 @@ const ZIGBEE_INPUTS: readonly CustomDeviceTemplateInput[] = [
 const zigbee = ({ text, flag }: CustomDeviceTemplateReader) => {
   const topic = `${withoutTrailingSlash(text('baseTopic'))}/${text('friendlyName')}`;
   return {
+    picture: { logo: 'zigbee2mqtt' },
     topic,
     availability: flag('availability')
       ? { topic: `${topic}/availability`, path: 'state', online: 'online', offline: 'offline' }
@@ -327,6 +329,7 @@ const esphome = template(
     }
     const command = topic('switch', relay, 'command');
     return {
+      picture: { logo: 'esphome' },
       availability: { topic: `${prefix}/status`, online: 'online', offline: 'offline' },
       states,
       actions: relay

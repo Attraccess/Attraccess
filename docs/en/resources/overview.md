@@ -41,7 +41,7 @@ Open **Resources** in the sidebar. Resources without a group are listed under **
 | **Out of Order**   | A connected device [reports a problem](flows/node-types.md#health-changed) |
 
 - **Search** finds a resource by its name.
-- The **filter** button inside the search field narrows the list. **I am already introduced / authorized** is on at first. Turn it off to see machines you still need an introduction for.
+- The **filter** button inside the search field narrows the list. **I am already introduced / authorized** is on at first. People without any introduction see **Show all machines** instead of an empty list. Turn the filter off to see machines you still need an introduction for.
 - The **scanner** button reads the [QR code](resources/qr-codes.md) on a machine and opens its page.
 - If you have running sessions, a banner offers **Show mine** and **End all**. **End all** skips sessions that need a form at the end; end those on the page of the resource.
 

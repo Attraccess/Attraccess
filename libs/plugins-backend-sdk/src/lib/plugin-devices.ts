@@ -5,7 +5,7 @@
  * now (`read`) and do something (`execute`). It keeps its own storage and pairing; the pages for its devices come from
  * the plugin's frontend (`getDeviceUi`) and are shown by Attraccess. Attraccess owns the rest: the flow nodes, limits,
  * hysteresis, baselines, waiting, timeouts, the picker, the device page and the tile. Nothing a provider
- * says here is stored by Attraccess.
+ * says here is stored by Attraccess, except the pictures it hands over (`DeviceProvider.picture`).
  */
 
 /** A text in the languages of the user interface. */
@@ -149,6 +149,28 @@ export interface DeviceDescription {
   /** `rename` works: the device page offers a name field. */
   renamable?: boolean;
   attention?: readonly DeviceAttention[];
+  /** What picture stands for the device. Without it, or without a picture for it, a neutral icon is shown. */
+  picture?: DevicePictureKeys;
+}
+
+/**
+ * Names the pictures of a device; the provider hands them over in `picture`. Keys are unique within the provider and at
+ * most 200 characters long.
+ */
+export interface DevicePictureKeys {
+  /** Which product this is, stable. Devices with the same value share a picture. Never shown as text. */
+  product?: string;
+  /** Shown when there is no product picture. */
+  logo?: string;
+}
+
+export type DevicePictureKind = keyof DevicePictureKeys;
+
+export interface DevicePictureRequest {
+  kind: DevicePictureKind;
+  key: string;
+  /** Aborted when Attraccess stops waiting. */
+  signal: AbortSignal;
 }
 
 /** One value as it is known. Unavailable is explicit: `value` is then null, never 0, off or an empty text. */
@@ -356,6 +378,12 @@ export interface DeviceProvider {
   remove?(deviceId: string): Promise<void>;
   /** Gives the device another name. Only called for a device that said `renamable`. Throw when it cannot be done. */
   rename?(deviceId: string, name: string): Promise<void>;
+  /**
+   * A picture as PNG, JPEG or WebP of at most 5 MB, within 30 seconds; null when there is none. Attraccess asks in the
+   * background, shrinks the answer, keeps it and serves it itself: it is asked again only when the plugin's version
+   * changes, a week after the answer was null, and after an error. Throw when it cannot be found out now.
+   */
+  picture?(request: DevicePictureRequest): Promise<Uint8Array | null>;
 }
 
 export interface DeviceProviderRegistration {

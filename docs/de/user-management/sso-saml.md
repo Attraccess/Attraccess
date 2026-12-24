@@ -45,9 +45,6 @@ flowchart LR
 | NameID                       | Eine dauerhafte (persistent), die für jede Person gleich bleibt       |
 | Attribute                    | E-Mail-Adresse, möglichst auch Vorname, Nachname und Gruppen          |
 
-> [!WARNING]
-> Endet die kopierte ACS-URL mit `*`, entfernen Sie das `*`.
-
 ### 3. Testen
 
 1. Melden Sie sich ab, oder öffnen Sie ein privates Browserfenster.

@@ -1,6 +1,7 @@
 {
   "sections": {
     "details": "Details",
+    "retraining": "Retraining Requirement",
     "visibility": "Visibility"
   },
   "form": {

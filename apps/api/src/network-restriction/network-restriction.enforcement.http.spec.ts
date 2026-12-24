@@ -1,10 +1,11 @@
-import { CanActivate, ExecutionContext, INestApplication, ValidationPipe } from '@nestjs/common';
+import { BadRequestException, CanActivate, ExecutionContext, INestApplication, ValidationPipe } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
 import request from 'supertest';
 import { DualAuthGuard, EffectivePermissionsGuard } from '@attraccess/plugins-backend-sdk';
 import { NetworkIpSource, NetworkRestrictedAction } from '@attraccess/application-models';
 import { ResourceUsageController } from '../resources/usage/sessions/resource-usage.controller';
 import { ResourceUsageService } from '../resources/usage/sessions/resource-usage.service';
+import { UsageSessionStartPreparation } from '../resources/usage/sessions/usage-session-start-preparation';
 import { ResourceActivityVisibilityService } from '../resources/usage/authorization/resource-activity-visibility.service';
 import { SessionEndNotifier } from '../resources/usage/pre-start/session-end-notifier.service';
 import { SessionEndMaintenanceRequests } from '../resources/usage/sessions/session-end-maintenance-requests';
@@ -21,6 +22,10 @@ import type { NetworkRestrictionConfig } from './network-restriction.config';
 
 let allowedForUser: NetworkRestrictedAction[] = [];
 let accessOnlyDoor = false;
+let sessionLimit = 1;
+let runningSession: object | null = null;
+let mayUse = true;
+let supervised = true;
 
 class FakeAuth implements CanActivate {
   canActivate(context: ExecutionContext) {
@@ -60,6 +65,11 @@ describe('network restriction on the resource action endpoints', () => {
   beforeEach(async () => {
     allowedForUser = [];
     accessOnlyDoor = false;
+    // A machine in use, so a request with forceTakeOver is a takeover.
+    sessionLimit = 1;
+    runningSession = { id: 1 };
+    mayUse = true;
+    supervised = true;
     config = {
       enabled: true,
       allowedRanges: ['10.0.0.0/8', '127.0.0.0/8', '::1/128'],
@@ -79,7 +89,18 @@ describe('network restriction on the resource action endpoints', () => {
         },
         {
           provide: ResourceUsageService,
-          useValue: { ...sideEffects, isAccessOnlyDoor: async () => accessOnlyDoor },
+          useValue: {
+            ...sideEffects,
+            isAccessOnlyDoor: async () => accessOnlyDoor,
+            canControllResource: async () => mayUse,
+            assertSupportsSupervision: async () => {
+              if (!supervised) throw new BadRequestException();
+            },
+            resolveStartRequest: UsageSessionStartPreparation.prototype.resolveStartRequest.bind({
+              lifecycle: { getSessionLimit: async () => sessionLimit },
+              records: { getActiveSession: async () => runningSession },
+            } as never),
+          },
         },
         { provide: ResourceActivityVisibilityService, useValue: {} },
         // Machine list visibility (ATT-843) is not what this spec tests: every machine is visible here.
@@ -246,6 +267,69 @@ describe('network restriction on the resource action endpoints', () => {
       .set('x-real-ip', '203.0.113.9')
       .send({ forceTakeOver: true, readerId: 3 });
     expect(allowed.status).toBe(201);
+  });
+
+  describe.each([
+    ['an idle machine', 1, null],
+    ['a shared machine with sessions', 2, { id: 1 }],
+  ])('with forceTakeOver on %s', (_name, limit, running) => {
+    beforeEach(() => {
+      sessionLimit = limit;
+      runningSession = running;
+    });
+
+    const post = (path: string, body: object) =>
+      request(app.getHttpServer()).post(path).set('x-real-ip', '203.0.113.9').send(body);
+
+    it('judges the request as usage.start', async () => {
+      allowedForUser = [NetworkRestrictedAction.UsageTakeover];
+      const refused = await post('/resources/5/usage/start', { forceTakeOver: true });
+      expect(refused.status).toBe(403);
+      expect(refused.body.action).toBe('usage.start');
+      expect(sideEffects.startSession).not.toHaveBeenCalled();
+    });
+
+    it('hands the pre-start gate and the start a plain start', async () => {
+      allowedForUser = [NetworkRestrictedAction.UsageStart];
+      expect((await post('/resources/5/usage/start', { forceTakeOver: true })).status).toBe(201);
+      expect(sideEffects.gateHttp.mock.calls[0][2]).toMatchObject({ forceTakeOver: false });
+      expect(sideEffects.startSession.mock.calls[0][2]).toMatchObject({ forceTakeOver: false });
+    });
+
+    it('asks a supervised request for supervision.request only and stores a plain start', async () => {
+      allowedForUser = [NetworkRestrictedAction.SupervisionRequest];
+      const response = await post('/resources/5/usage/supervision/request', {
+        forceTakeOver: true,
+        supervisorUserId: 2,
+      });
+      expect(response.status).toBe(201);
+      expect(sideEffects.requestSupervisedSession.mock.calls[0][2]).toMatchObject({ forceTakeOver: false });
+    });
+  });
+
+  it.each([
+    ['idle', null],
+    ['in use', { id: 1 }],
+  ])('gives the same answer to users who may not see the machine being used while it is %s', async (_name, running) => {
+    runningSession = running;
+    mayUse = false;
+    supervised = false;
+    const post = (path: string, body: object) =>
+      request(app.getHttpServer()).post(path).set('x-real-ip', '203.0.113.9').send(body);
+
+    const start = await post('/resources/5/usage/start', { forceTakeOver: true });
+    expect([start.status, start.body.action]).toEqual([403, 'usage.takeover']);
+    allowedForUser = [NetworkRestrictedAction.UsageTakeover];
+    const startToo = await post('/resources/5/usage/start', { forceTakeOver: true });
+    expect([startToo.status, startToo.body.action]).toEqual([403, 'usage.start']);
+    expect(sideEffects.gateHttp).not.toHaveBeenCalled();
+
+    allowedForUser = [NetworkRestrictedAction.SupervisionRequest];
+    const supervision = await post('/resources/5/usage/supervision/request', {
+      forceTakeOver: true,
+      supervisorUserId: 2,
+    });
+    expect(supervision.status).toBe(400);
   });
 
   it('judges an unlock of an access-only door as door.open, because it opens the door', async () => {

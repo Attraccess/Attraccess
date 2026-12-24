@@ -32,7 +32,7 @@ export function DeviceDetails({ device, tabPath, isLive, seen, hasRefreshError }
   const pluginTab = pluginTabs.find(({ key }) => key === tab);
 
   const body = () => {
-    if (tab === 'settings') return isThere ? <SettingsTab device={plugged} /> : null;
+    if (tab === 'settings') return isThere ? <SettingsTab device={plugged} picture={device.picture} /> : null;
     if (tab === 'flows') return <FlowsTab device={device} />;
     if (pluginTab) return owner && isThere ? <PluginTab owner={owner} tab={pluginTab} device={plugged} /> : null;
     return <OverviewTab device={device} seen={seen} isLive={isLive} />;

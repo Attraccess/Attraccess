@@ -67,7 +67,7 @@ Der Hinweis **Nicht alle Geräte können angezeigt werden** bedeutet: Ein Plugin
 ![Die Seite einer Steckdose mit Status, den aktuellen Werten Energie und Leistung und den Testaktionen zum Ein- und Ausschalten](../../_media/app/de/devices-page.webp)
 
 - **Übersicht** zeigt **Aktuelle Werte**, **Aktionen testen** und die **Ereignisse**, die bei geöffneter Seite eintreffen. **Jetzt auslesen** fragt das Gerät nach frischen Werten.
-- **Einstellungen** enthält den Namen und alles, was diese Geräteart braucht.
+- **Einstellungen** enthält den Namen, alles, was diese Geräteart braucht, und die Karte [**Bild**](devices/overview.md#bilder-der-geräte). Ein Bild wird gespeichert, sobald Sie es auswählen.
 - **Flows** nennt die Flows, die das Gerät verwenden.
 - Plugins können eigene Tabs hinzufügen, zum Beispiel **Firmware · Shelly**.
 
@@ -89,6 +89,23 @@ Der Hinweis **Nicht alle Geräte können angezeigt werden** bedeutet: Ein Plugin
 
 Attraccess nennt vorher die Flows, die das Gerät verwenden. Löschen Sie es trotzdem, behalten diese Flows ihre Knoten, aber die Knoten zeigen einen Fehler: Sie starten, lesen und schalten nichts mehr. Dasselbe passiert, wenn das Plugin des Geräts entfernt, deaktiviert oder ohne Lizenz ist. Ist dasselbe Gerät wieder da, funktionieren die Flows weiter.
 
+## Bilder der Geräte
+
+Jedes Gerät hat ein kleines Bild neben seinem Namen: in der Liste, auf seiner Seite, in der Liste hinter der Kachel **Geräte** einer Ressource, bei den Geräten, die eine Suche gefunden hat, und in der Geräteauswahl eines Flow-Knotens. Attraccess zeigt das Erste davon, das vorhanden ist:
+
+1. **Ihr eigenes Bild**, für dieses Gerät hochgeladen.
+2. Das **Produktbild**: Der WAGO-CC100-Controller bringt sein Bild mit, und Plugins können eigene mitbringen. HTTP- und MQTT-Geräte haben keines; laden Sie ein eigenes hoch.
+3. Das **Logo** der Marke oder des Projekts: Shelly, Tasmota, ESPHome oder Zigbee2MQTT.
+4. Ein neutrales Gerätesymbol. Matter-Geräte, HTTP-Geräte, Companion-PCs, CESentry-Schlösser und Geräte, die Attraccess nicht erkennt, zeigen es.
+
+**Eigenes Bild:** Öffnen Sie das Gerät → **Einstellungen** → Karte **Bild** → **Bild hochladen** (JPEG, PNG oder WebP). Es gilt nur für dieses Gerät. **Bild ersetzen** tauscht es aus, **Bild entfernen** führt zurück zum Produktbild, zum Logo oder zum Symbol. Beim Löschen des Geräts wird auch Ihr Bild gelöscht, spätestens etwa eine Minute später.
+
+**Was erkannt wird:** Attraccess liest das aus der [Ankündigung](devices/mqtt-devices.md#geräte-suchen) eines Geräts, und die Vorlagen für Tasmota, ESPHome und Zigbee2MQTT setzen das Logo. Aus Namen oder Topics wird nichts geraten. MQTT-Geräte, die Sie früher aus einer Suche hinzugefügt haben, werden erneut nachgeschlagen, sobald ihr MQTT-Server verbunden ist; ist Ihr Topic-Präfix nicht `homeassistant`, genügt eine Suche mit Ihrem Präfix.
+
+**Keine fremden Seiten:** Für HTTP- und MQTT-Geräte lädt Attraccess nie ein Bild von einer anderen Seite. Die Logos sind in Attraccess enthalten.
+
+Ein Bild, das noch nicht da ist, wird im Hintergrund vorbereitet und erscheint von selbst. Die Logos und Produktbilder gehören ihren Inhabern.
+
 ## Geräte auf der Ressourcenseite
 
 ![Die Kachel „Geräte“ eines Lasercutters mit seinen zwei Steckdosen](../../_media/app/de/devices-on-resource.webp)
@@ -106,4 +123,4 @@ Alles rund um Geräte braucht die Berechtigung **Ressourcen bearbeiten** (`resou
 
 Das betrifft Sie nur, wenn Sie mehrere API-Instanzen von Attraccess nebeneinander betreiben. Eine Änderung an einem Gerät startet einen Flow trotzdem nur einmal. Fällt die zuständige Instanz aus, übernimmt innerhalb weniger Sekunden eine andere; was sich dazwischen geändert hat, startet nichts.
 
-Betreiben Sie eine **einzige** Instanz, wenn Sie [Companion-PCs](devices/companion.md) oder [MQTT-Server](mqtt/server-setup.md) nutzen: Ein PC ist nur mit einer Instanz verbunden, und alle Instanzen würden sich am MQTT-Server mit derselben Client-ID anmelden und sich gegenseitig hinauswerfen.
+Betreiben Sie eine **einzige** Instanz, wenn Sie [Companion-PCs](devices/companion.md) nutzen: Ein PC ist nur mit einer Instanz verbunden. [MQTT-Server](mqtt/server-setup.md) funktionieren mit mehreren Instanzen, außer mit **Gleiche ID für alle Server** als [Client-ID](mqtt/server-setup.md#client-id): Dann werfen sich die Instanzen gegenseitig hinaus.

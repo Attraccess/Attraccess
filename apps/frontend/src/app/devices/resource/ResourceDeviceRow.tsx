@@ -3,7 +3,7 @@ import { useTranslations } from '@attraccess/plugins-frontend-ui';
 import { Link } from 'react-router-dom';
 import { DeviceHealthChip } from '../shared/DeviceHealthChip';
 import { DeviceReadingText } from '../shared/DeviceReadingText';
-import { DeviceIcon } from '../shared/DeviceIcon';
+import { DeviceThumbnail } from '../shared/DeviceThumbnail';
 import { deviceName } from '../shared/deviceName';
 import { devicePath } from '../shared/devicePaths';
 import { deviceValueName } from '../shared/deviceValueName';
@@ -28,7 +28,7 @@ export function ResourceDeviceRow({ resourceId, device }: Readonly<ResourceDevic
     <li className="flex flex-col gap-1 py-3 text-sm" data-cy="resource-device">
       <div className="flex flex-wrap items-start justify-between gap-2">
         <div className="flex min-w-0 items-center gap-2">
-          <DeviceIcon />
+          <DeviceThumbnail picture={device.picture} />
           <div className="min-w-0 wrap-anywhere">
             <Link to={devicePath(device)} className="font-medium hover:underline">
               {deviceName(device, tShared)}

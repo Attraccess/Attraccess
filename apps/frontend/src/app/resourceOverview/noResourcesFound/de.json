@@ -4,6 +4,11 @@
     "description": "Passen Sie Ihre Suche oder die Filter-Optionen an, um Ressourcen zu finden",
     "clear": "Filter und Suche zurücksetzen"
   },
+  "notIntroduced": {
+    "title": "Sie sind noch in keine Maschine eingewiesen",
+    "description": "Bitten Sie das Werkstatt-Team oder einen Einweiser, Sie einzuweisen. Bis dahin können Sie sich alle Maschinen ansehen.",
+    "showAll": "Alle Maschinen anzeigen"
+  },
   "restricted": {
     "title": "Noch nichts zu sehen",
     "description": "Maschinen und Türen erscheinen hier, sobald Sie in sie eingewiesen sind. Bitten Sie das Werkstatt-Team oder einen Einweiser, Sie einzuweisen."

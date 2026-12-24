@@ -10,6 +10,7 @@ import { DeviceWatchService } from '../device-watch.service';
 import { DeviceControlService } from '../flow/device-control.service';
 import { DeviceReadService } from '../flow/device-read.service';
 import { DeviceProviderRegistry, DeviceProviderUnavailableError } from '../provider-registry.service';
+import { testPictures } from '../pictures/device-picture.test-fixture';
 import { FakeDeviceProvider, plugDescription } from '../testing/fake-device-provider.test-fixture';
 import { DeviceLookupService } from './device-lookup.service';
 import { auditedArguments, DeviceManagementService } from './device-management.service';
@@ -27,6 +28,7 @@ describe('the device management service', () => {
   let service: DeviceManagementService;
   let removed: string[];
   let renamed: [string, string][];
+  let pictures: ReturnType<typeof testPictures>;
 
   beforeEach(() => {
     const registry = new DeviceProviderRegistry();
@@ -64,6 +66,7 @@ describe('the device management service', () => {
     };
     registry.register('fake', provider).setReady(true);
     audit = { record: jest.fn().mockResolvedValue(undefined) };
+    pictures = testPictures(registry);
     service = new DeviceManagementService(
       registry,
       new DeviceLookupService(registry),
@@ -72,11 +75,37 @@ describe('the device management service', () => {
       new DeviceViewService(watch),
       {} as never,
       {} as never,
+      pictures.service,
       audit as never,
     );
   });
 
   afterEach(() => watch.onModuleDestroy());
+
+  describe('the uploaded picture', () => {
+    const upload = () => pictures.store.saveUpload({ ...device, filename: 'own.webp' });
+
+    it('goes with the device', async () => {
+      await upload();
+      await service.remove(device, actor, none);
+      expect(await pictures.store.uploads([device])).toEqual([]);
+    });
+
+    it('stays when the device cannot be deleted', async () => {
+      await upload();
+      (provider as unknown as { remove: unknown }).remove = async () => {
+        throw new Error('the sidecar broke');
+      };
+      await expect(service.remove(device, actor, none)).rejects.toBeInstanceOf(BadGatewayException);
+      expect(await pictures.store.uploads([device])).toHaveLength(1);
+    });
+
+    it('does not make a deletion fail that worked', async () => {
+      jest.spyOn(pictures.store, 'removeUpload').mockRejectedValue(new Error('no database'));
+      await expect(service.remove(device, actor, none)).resolves.toBeUndefined();
+      expect(removed).toEqual([device.deviceId]);
+    });
+  });
 
   it('runs an action as a test and writes it to the audit log', async () => {
     const result = await service.runAction(
@@ -324,6 +353,7 @@ describe('the device management service with HTTP and MQTT devices', () => {
       new DeviceViewService(watch),
       rig.httpDevices,
       rig.mqttDevices,
+      rig.pictures.service,
       audit as never,
     );
   });
@@ -352,8 +382,10 @@ describe('the device management service with HTTP and MQTT devices', () => {
 
   it('deletes an HTTP device through its service, with one entry in the audit log', async () => {
     const deviceId = await httpDevice();
+    await rig.pictures.store.saveUpload({ provider: 'http', deviceId, filename: 'own.webp' });
     await service.remove({ provider: 'http', deviceId }, actor, none);
     expect(await rig.httpDevices.record(deviceId)).toBeNull();
+    expect(await rig.pictures.store.uploads([{ provider: 'http', deviceId }])).toEqual([]);
     expect(rig.recorded.map(({ action }) => action)).toEqual(['custom_device.created', 'custom_device.deleted']);
     expect(rig.recorded[1]).toMatchObject({ actor });
     expect(audit.record).not.toHaveBeenCalled();

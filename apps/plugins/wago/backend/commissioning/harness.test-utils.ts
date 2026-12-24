@@ -39,6 +39,7 @@ export async function securityHarness(
     assertRemovableWithoutManualRevocation: jest.fn().mockResolvedValue(undefined),
     createEnrollment: jest.fn(),
     claim: jest.fn(),
+    isClaimLocked: jest.fn(() => false),
   };
   const context = {
     ...spy.context,

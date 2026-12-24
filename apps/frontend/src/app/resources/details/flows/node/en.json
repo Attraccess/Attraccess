@@ -3,6 +3,12 @@
     "required": "{{{field}}} is missing",
     "invalid": "{{{field}}}: {{{message}}}"
   },
+  "processingState": {
+    "processing": "Processing",
+    "completed": "Completed",
+    "failed": "Failed",
+    "idle": "Idle"
+  },
   "preview": {
     "configuration": "Configuration",
     "loading": "Loading summary…",
@@ -56,7 +62,9 @@
         "hint": "An expression, for example {{example}}. It is filled in when the flow runs."
       },
       "object": {
-        "remove": "Remove entry"
+        "remove": "Remove entry",
+        "keyPlaceholder": "Header name",
+        "valuePlaceholder": "Header value"
       }
     },
     "input": {

@@ -30,8 +30,8 @@ While nobody is signed in, plugin notes never show names or anything personal. T
 
 A Lite cannot show a question. For each machine you decide what happens instead:
 
-1. Open the machine in Attraccess and there **Settings** > **Reader display**.
-2. Choose under **Readers without a screen**:
+1. Open the machine in Attraccess and there **Settings** > **Attractap display**.
+2. Choose under **Attractaps without a screen**:
 
 | Setting                            | What happens                                                                                                         |
 | ---------------------------------- | -------------------------------------------------------------------------------------------------------------------- |
@@ -46,29 +46,29 @@ Readers with a screen always ask; this setting does not apply to them.
 
 ## Admin settings
 
-**For one machine** (**Settings** > **Reader display** of the machine):
+**For one machine** (**Settings** > **Attractap display** of the machine):
 
 ![The reader display settings of a machine](../../_media/app/en/attractap-resource-display.webp)
 
-- **Show widgets on readers:** whether this plugin may show notes and buttons for the machine.
+- **Show widgets on Attractaps:** whether this plugin may show notes and buttons for the machine.
 - **If the plugin's check fails:** what happens if the plugin does not answer. **Block the start** is recommended. With **Allow the start** people can use the machine, but nobody checks reservations, for example.
 
-**For one reader** (**⋮** > **Edit** > **Reader display** in the list of readers):
+**For one reader** (**⋮** > **Edit** > **Attractap display** in the list of readers):
 
 ![The Reader display tab of a reader](../../_media/app/en/attractap-reader-display.webp)
 
-- **Show plugin widgets on this reader** works at once. Notes only appear if both switches are on, this one and the one of the machine.
+- **Show plugin widgets on this Attractap** works at once. Notes only appear if both switches are on, this one and the one of the machine.
 - The list below shows what plugins show here right now. **Not shown** comes with the reason.
 
 ## Alerts
 
-If something is wrong, you see it under **Reader display alerts** at the bottom of **Settings** > **Plugins**, and in the **Reader display** tab of the reader concerned.
+If something is wrong, you see it under **Attractap display alerts** at the bottom of **Settings** > **Plugins**, and in the **Attractap display** tab of the reader concerned.
 
 | Alert                          | What it means                                                                                                  | What to do                                                                                                   |
 | ------------------------------ | -------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------ |
 | **Plugin check keeps failing** | The plugin does not answer, and is not asked for a while. The setting **If the plugin's check fails** applies. | It is asked again after a minute; **Clear** does so at once. If it keeps failing, switch off the plugin.     |
 | **Plugin failed to load**      | The plugin is not running. **Machines start without its checks and questions.**                                | Look at its error on the plugins page and install it again.                                                  |
-| **Reader keeps crashing**      | Plugin notes are paused on this reader. For questions the setting **Readers without a screen** applies.        | They come back after 30 minutes without a crash, or at once with **Clear**. If it goes on, report the crash. |
+| **Attractap keeps crashing**   | Plugin notes are paused on this reader. For questions the setting **Attractaps without a screen** applies.     | They come back after 30 minutes without a crash, or at once with **Clear**. If it goes on, report the crash. |
 
 Clearing an alert about a plugin needs the permission to manage plugins, one about a reader **Update Resources**. The [audit log](settings/audit-log.md) records alerts, changed settings and the decisions of plugins.
 

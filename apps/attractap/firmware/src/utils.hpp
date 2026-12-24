@@ -97,7 +97,8 @@ public:
  * @param sda SDA GPIO number
  * @param scl SCL GPIO number
  * @return false if a line is still held low: a slave stuck that way (for example
- *         a hung I/O expander MCU) only recovers when the reader loses power.
+ *         a PN532 written to while it held an unread answer) only recovers when
+ *         the reader loses power.
  */
 bool recoverI2CBus(int sda, int scl);
 

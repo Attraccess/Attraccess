@@ -37,7 +37,7 @@ You need the **Update Resources** permission.
 | **Metadata**                   | Your own notes as name and value, for example a cost center. The [CSV export](resources/csv-export.md) and flows can use them |
 | **Retraining**                 | When [introductions expire](resources/introductions.md#retraining)                                                            |
 | **Supervision**                | Whether people may or must work [under supervision](resources/introductions.md#supervision-mode)                              |
-| **Reader display**             | What plugins show on Attractap readers                                                                                        |
+| **Attractap display**          | What plugins show on Attractap readers                                                                                        |
 | **Groups**                     | The [groups](resources/resource-groups.md) of the resource                                                                    |
 | **Forms**                      | [Forms](forms/overview.md) people fill in                                                                                     |
 | **Flows**                      | [Flows](flows/overview.md), for example to switch the power                                                                   |
@@ -75,7 +75,7 @@ Both settings keep a machine from being blocked forever.
 
 - **Max session time** is the longest a session may run, up to 720 hours (30 days). Empty means no limit.
 - **Require duration estimate** asks everybody at the start how long they need. The session ends after that time. People can [extend it](resources/usage-tracking.md#automatic-stop-and-extending-a-session) while it runs, but never past the max session time.
-- **Default estimate for readers that cannot ask (minutes)** is used by readers without a screen when there is no max session time. Empty means 60 minutes.
+- **Default estimate for Attractaps that cannot ask (minutes)** is used by readers without a screen when there is no max session time. Empty means 60 minutes.
 
 Changes apply to sessions started afterwards.
 

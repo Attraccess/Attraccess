@@ -6,6 +6,11 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { DevicePropertyInput } from './DevicePropertyInput';
 import type { Property } from './index';
 
+vi.mock('@attraccess/react-query-client', async (original) => ({
+  ...(await original<typeof import('@attraccess/react-query-client')>()),
+  useDevicesGetPicture: () => ({ data: undefined }),
+}));
+
 afterEach(() => {
   cleanup();
   act(() => useTranslationState.getState().setLanguage('en'));

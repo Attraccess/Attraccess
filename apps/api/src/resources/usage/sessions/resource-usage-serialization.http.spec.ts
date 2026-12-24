@@ -58,6 +58,7 @@ const PRIVATE = ['@example.test', 'reset-token', 'verify-token', 'delete-token',
 describe('usage session responses', () => {
   let app: INestApplication;
   const service = {
+    resolveStartRequest: jest.fn(async (_resourceId: number, dto: object) => dto),
     startSession: jest.fn().mockResolvedValue(session),
     endSession: jest.fn().mockResolvedValue(session),
     lockDoor: jest.fn().mockResolvedValue(session),

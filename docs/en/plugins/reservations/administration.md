@@ -94,7 +94,7 @@ An update of the plugin never overwrites your templates. To get its newer texts,
 
 If the plugin cannot check a booking, for example because of an error, the machine does **not** start: the message is "Temporarily unavailable".
 
-To let people start in that case, open the settings of the resource, go to **Reader display** and set **If the plugin's check fails** to **Allow the start**. Starts are then possible even if somebody else has booked.
+To let people start in that case, open the settings of the resource, go to **Attractap display** and set **If the plugin's check fails** to **Allow the start**. Starts are then possible even if somebody else has booked.
 
 ## Audit log
 

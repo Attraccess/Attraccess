@@ -320,6 +320,14 @@ rules['device.renamed'] = {
   subject: 'device',
   fields: { provider: text, deviceId: text, deviceName: text, previousName: text },
 };
+rules['device.picture_uploaded'] = {
+  subject: 'device',
+  fields: { provider: text, deviceId: text, deviceName: text },
+};
+rules['device.picture_removed'] = {
+  subject: 'device',
+  fields: { provider: text, deviceId: text, deviceName: text },
+};
 rules['device.deleted'] = { subject: 'device', fields: { provider: text, deviceId: text, deviceName: text } };
 for (const action of ['added', 'removed', 'tested'])
   rules[`plugin.registry_${action}`] = { subject: 'plugin-registry', fields: registry };
@@ -391,7 +399,7 @@ export type AdministrationAuditAction =
   | `mqtt_server.${'created' | 'updated' | 'deleted' | 'message_subscribe' | 'message_publish'}`
   | `mqtt_server.scada_${'updated' | 'secret_regenerated'}`
   | `custom_device.${'created' | 'updated' | 'deleted' | 'action_tested'}`
-  | `device.${'action_tested' | 'renamed' | 'deleted'}`
+  | `device.${'action_tested' | 'renamed' | 'deleted' | 'picture_uploaded' | 'picture_removed'}`
   | `plugin.registry_${'added' | 'removed' | 'tested'}`
   | `plugin.${
       | 'installed'

@@ -1,6 +1,8 @@
 import { PartialType, ApiProperty } from '@nestjs/swagger';
 import { Type } from 'class-transformer';
 import {
+  ArrayMaxSize,
+  IsArray,
   IsBoolean,
   IsIn,
   IsInt,
@@ -8,34 +10,23 @@ import {
   IsNumber,
   IsOptional,
   IsString,
-  Matches,
   Max,
   MaxLength,
   Min,
+  ValidateNested,
 } from 'class-validator';
+import {
+  MQTT_CLIENT_ID_MODES,
+  MQTT_CLIENT_ID_NAME_POSITIONS,
+  type MqttClientIdMode,
+  type MqttClientIdNamePosition,
+} from '@attraccess/application-models';
 import { ToBoolean } from '../../../common/request-transformers';
+import { MqttServerClientIdDto } from './mqtt-server-client-id.dto';
+import { MQTT_SERVER_LIMITS, noControlCharacters, notBlank } from './mqtt-server-text-checks';
 
-/** Limits of the text fields; the columns are unbounded `text`, saved values are only checked when sent again. */
-export const MQTT_SERVER_LIMITS = {
-  name: 255,
-  host: 255,
-  username: 255,
-  password: 1024,
-  clientId: 255,
-  tlsServername: 255,
-  caCert: 65_536,
-} as const;
-
-/**
- * No ASCII control characters: a CONNECT sent to a port of another protocol (Valkey, SMTP) could otherwise carry a
- * line break and an inline command of that protocol.
- */
-// eslint-disable-next-line no-control-regex -- refusing control characters is the point
-const NO_CONTROL_CHARACTERS = /^[^\x00-\x1f\x7f]*$/;
-const noControlCharacters = (field: string) =>
-  Matches(NO_CONTROL_CHARACTERS, { message: `${field} must not contain control characters (such as line breaks)` });
-/** Something besides spaces. */
-const notBlank = (field: string) => Matches(/\S/, { message: `${field} must not be blank` });
+/** More API servers than an installation runs; keeps a request small. */
+const MAX_CLIENT_IDS_BY_SERVER = 100;
 
 /**
  * DTO for creating a new MQTT server
@@ -97,11 +88,49 @@ export class CreateMqttServerDto {
   @MaxLength(MQTT_SERVER_LIMITS.clientId)
   @noControlCharacters('clientId')
   @ApiProperty({
-    description: 'Optional client ID for MQTT connection',
+    description:
+      'The entered client ID: required in the modes shared and with_server_name, not used in the others. Without ' +
+      'clientIdMode, a new ID means shared and an empty one automatic.',
     required: false,
     maxLength: MQTT_SERVER_LIMITS.clientId,
   })
   clientId?: string;
+
+  @IsOptional()
+  @IsIn(MQTT_CLIENT_ID_MODES)
+  @ApiProperty({
+    description:
+      'How the client ID is chosen. automatic: random per start of an API server; shared: clientId on every server; ' +
+      "per_server: from clientIdsByServer, automatic without an entry; with_server_name: clientId and the server's name",
+    enum: MQTT_CLIENT_ID_MODES,
+    enumName: 'MqttClientIdMode',
+    required: false,
+  })
+  clientIdMode?: MqttClientIdMode;
+
+  @IsOptional()
+  @IsIn(MQTT_CLIENT_ID_NAME_POSITIONS)
+  @ApiProperty({
+    description: "Mode with_server_name: the server's name before or after clientId, joined with a hyphen",
+    enum: MQTT_CLIENT_ID_NAME_POSITIONS,
+    enumName: 'MqttClientIdNamePosition',
+    required: false,
+    default: 'after',
+  })
+  clientIdNamePosition?: MqttClientIdNamePosition;
+
+  @IsOptional()
+  @IsArray()
+  @ArrayMaxSize(MAX_CLIENT_IDS_BY_SERVER)
+  @ValidateNested({ each: true })
+  @Type(() => MqttServerClientIdDto)
+  @ApiProperty({
+    description: 'Mode per_server: the client ID of each API server. No name and no client ID may appear twice.',
+    type: [MqttServerClientIdDto],
+    required: false,
+    maxItems: MAX_CLIENT_IDS_BY_SERVER,
+  })
+  clientIdsByServer?: MqttServerClientIdDto[];
 
   @IsBoolean()
   @ToBoolean()

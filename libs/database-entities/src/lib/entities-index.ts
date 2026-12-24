@@ -42,6 +42,8 @@ export { Message } from './entities/message.entity';
 export { MqttServer } from './entities/mqttServer.entity';
 export { HttpDevice } from './entities/http-device.entity';
 export { MqttDevice } from './entities/mqtt-device.entity';
+export { DevicePicture, type DevicePictureStatus } from './entities/device-picture.entity';
+export { DevicePictureUpload } from './entities/device-picture-upload.entity';
 export { NotificationPreference } from './entities/notification-preference.entity';
 export { UserNotification } from './entities/user-notification.entity';
 export { OperationalAlert } from './entities/operational-alert.entity';
@@ -177,6 +179,8 @@ import { FormImage, FormImageHandoff } from './entities/form-image.entity';
 import { Message } from './entities/message.entity';
 import { HttpDevice } from './entities/http-device.entity';
 import { MqttDevice } from './entities/mqtt-device.entity';
+import { DevicePicture } from './entities/device-picture.entity';
+import { DevicePictureUpload } from './entities/device-picture-upload.entity';
 import { MqttServer } from './entities/mqttServer.entity';
 import { NotificationPreference } from './entities/notification-preference.entity';
 import { UserNotification } from './entities/user-notification.entity';
@@ -252,6 +256,8 @@ export const entities = {
   MqttServer,
   HttpDevice,
   MqttDevice,
+  DevicePicture,
+  DevicePictureUpload,
   SSOProvider,
   SSOProviderOIDCConfiguration,
   SSOProviderSAMLConfiguration,

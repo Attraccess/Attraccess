@@ -5,6 +5,7 @@ import {
 } from '@attraccess/react-query-client';
 import { useCallback, useRef, useState } from 'react';
 import { getApiErrorMessage } from '../../../../utils/apiError';
+import { clientIdBody } from './clientIdForm';
 import { connectionFingerprint, type MqttServerFormValues } from './serverForm';
 
 export interface ConnectionTestState {
@@ -52,8 +53,8 @@ export function useConnectionTest({ values, serverId, clearPassword = false }: O
         username: values.username,
         // "Clear saved password" tests without one, as Save would store none.
         password: clearPassword ? undefined : values.password,
-        clientId: values.clientId,
       }),
+      ...clientIdBody(values),
       ...(serverId === undefined ? {} : { serverId, clearPassword }),
     };
     setRequestError(null);

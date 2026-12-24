@@ -37,6 +37,7 @@ import { runtimeBundleStreamReceiver } from '../../runtime/install';
 
 import { WagoCommissioningServiceState } from '../state';
 
+import { WagoClaimRetries } from './claim-retries';
 import { WagoStartupRecovery } from './startup-recovery';
 
 export abstract class WagoCommissioningSessions extends WagoCommissioningServiceState {
@@ -251,7 +252,8 @@ export abstract class WagoCommissioningSessions extends WagoCommissioningService
       verifyNewKeyConnection: (target, username, privateKey, nonce, limits) =>
         this.verifyManagementKey(target, username, privateKey, nonce, limits),
     });
-    await this.startup?.stop();
+    await this.stopBackgroundWork();
+    this.claimRetries = new WagoClaimRetries(this.context.logger);
     this.startup = new WagoStartupRecovery(
       {
         recover: async () => [...(await this.recoverSessions()), ...(await this.reconcileCompletedSessions())],
@@ -265,6 +267,10 @@ export abstract class WagoCommissioningSessions extends WagoCommissioningService
   }
 
   async onModuleDestroy(): Promise<void> {
-    await this.startup?.stop();
+    await this.stopBackgroundWork();
+  }
+
+  private async stopBackgroundWork(): Promise<void> {
+    await Promise.all([this.claimRetries.stop(), this.startup?.stop()]);
   }
 }

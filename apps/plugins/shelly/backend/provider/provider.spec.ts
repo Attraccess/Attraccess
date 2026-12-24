@@ -25,6 +25,17 @@ const PROBED = {
 const read = (state: string, part = 'switch:0', timeoutMs = 2000) =>
   rig.provider.read({ deviceId: fake.mac, part, state, timeoutMs });
 
+it('hands over the whole logo its devices name, and nothing else', async () => {
+  await rig.add(fake);
+  const [{ picture }] = await rig.provider.list();
+  const ask = (kind: 'product' | 'logo', key: string) =>
+    rig.provider.picture({ kind, key, signal: new AbortController().signal });
+  const logo = Buffer.from((await ask('logo', picture?.logo ?? '')) ?? []);
+  expect(logo.subarray(1, 4).toString()).toBe('PNG');
+  expect(logo.subarray(-8, -4).toString()).toBe('IEND');
+  expect([await ask('product', 'shelly'), await ask('logo', 'other')]).toEqual([null, null]);
+});
+
 describe('the list', () => {
   it('names a device by its hardware ID and describes what it has, also while it is offline', async () => {
     await rig.add(fake);

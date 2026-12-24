@@ -580,7 +580,7 @@ describe('ReadersWidget', () => {
     );
     const { container } = renderWidget(<ReadersWidget {...at('small')} />);
 
-    expect(await screen.findByText('No paired readers yet')).toBeInTheDocument();
+    expect(await screen.findByText('No paired Attractaps yet')).toBeInTheDocument();
     expect(offline(container)).toBeNull();
   });
 
@@ -624,7 +624,7 @@ describe('ReadersWidget', () => {
       sdkResult([{ id: 1, name: 'Door', pairingState: 'paired', lastConnection: hoursAgo(1) }]),
     );
     const { container } = renderWidget(<ReadersWidget {...at('medium')} />);
-    expect(await screen.findByText('All readers connected')).toBeInTheDocument();
+    expect(await screen.findByText('All Attractaps connected')).toBeInTheDocument();
     expect(offline(container)).toHaveTextContent('0/1');
     expect(offline(container)).toHaveClass('text-success');
   });

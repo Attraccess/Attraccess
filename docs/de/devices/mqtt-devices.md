@@ -36,6 +36,8 @@ Fehlt ein Gerät, klicken Sie auf **Erneut suchen**. Unter **Erweitert** können
 
 Späteren Änderungen der Ankündigung folgt Attraccess nicht: Fügen Sie das Gerät neu hinzu, wenn sich viel geändert hat.
 
+Gefundene Geräte zeigen ein [Bild](devices/overview.md#bilder-der-geräte), wenn Attraccess sie erkennt: das Logo von Zigbee2MQTT, Tasmota oder ESPHome.
+
 ## Vorlagen
 
 Klicken Sie auf **Mein Gerät ist nicht dabei**. Wählen Sie die Vorlage und den MQTT-Server (danach fragt Attraccess nur, wenn Sie mehrere haben) und tragen Sie ein, wonach die Vorlage fragt. Klicken Sie auf **Weiter**, prüfen Sie den Namen und klicken Sie auf **Gerät anlegen**.

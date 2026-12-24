@@ -9,6 +9,7 @@ import { Chip, TableCell, TableRow, Tooltip, TooltipContent, TooltipTrigger } fr
 import { AlertTriangle, CheckCircle2, History, Info, KeyRound, Trash2 } from 'lucide-react';
 import { PluginClassificationBadge } from '../PluginClassificationBadge';
 import type { FailedPlugin, MarketplaceDetailRequest, VersionPlugin } from '../types';
+import { InstalledFromFileBadge } from './InstalledFromFileBadge';
 import { usePluginsTranslations } from '../usePluginsTranslations';
 
 interface Props {
@@ -28,6 +29,8 @@ export function PluginRow({ plugin, installed, onShowError, onShowDetails, onMan
   const showDetails = installed
     ? () => onShowDetails({ name: installed.name, registryId: installed.registryId ?? 'npm' })
     : undefined;
+  // Such a directory came from a registry; without its record nothing is known about it.
+  const isRegistryDirectory = plugin.pluginDirectory?.startsWith('npm-') ?? false;
   return (
     // The id is per plugin directory: a refused 1.x copy and a valid 2.0 copy of the same name are both listed, and
     // the table drops rows with a duplicate key.
@@ -35,7 +38,11 @@ export function PluginRow({ plugin, installed, onShowError, onShowDetails, onMan
       <TableCell>
         <div className="flex flex-wrap items-center gap-2">
           <span>{plugin.name}</span>
-          <PluginClassificationBadge classification={installed?.classification ?? 'community'} />
+          {installed ? (
+            <PluginClassificationBadge classification={installed.classification} />
+          ) : isRegistryDirectory ? null : (
+            <InstalledFromFileBadge />
+          )}
         </div>
         {plugin.status === 'license_missing' ? (
           <p className="mt-1 text-xs text-muted" data-cy={`plugins-list-license-missing-${plugin.id}`}>

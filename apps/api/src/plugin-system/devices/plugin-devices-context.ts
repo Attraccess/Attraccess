@@ -14,7 +14,11 @@ const logger = new Logger('PluginDevices');
 export const deviceProviderKeyOf = (pluginName: string): string => pluginName.replace(/^@attraccess\/plugin-/, '');
 
 /** Lets a plugin offer its devices under its own name. */
-export const createPluginDevicesContext = (pluginName: string, host: PluginHostRefs): PluginDevicesContext => ({
+export const createPluginDevicesContext = (
+  pluginName: string,
+  host: PluginHostRefs,
+  version = '',
+): PluginDevicesContext => ({
   register: (provider) => {
     const key = deviceProviderKeyOf(pluginName);
     if (CORE_PROVIDERS.includes(key)) {
@@ -22,7 +26,7 @@ export const createPluginDevicesContext = (pluginName: string, host: PluginHostR
         `The plugin "${pluginName}" cannot offer devices: Attraccess itself offers devices as "${key}". Rename the plugin.`,
       );
     }
-    return host.get(DeviceProviderRegistry).register(key, provider, pluginName);
+    return host.get(DeviceProviderRegistry).register(key, provider, pluginName, version);
   },
 });
 

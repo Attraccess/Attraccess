@@ -56,6 +56,16 @@ describe('templates of HTTP devices and of MQTT devices', () => {
     expect(build(id, FILLED[id], 'de').states[0].name).not.toBe(build(id, FILLED[id], 'en').states[0].name);
   });
 
+  it('name the logo of the project they are made for', () => {
+    expect(MQTT_DEVICE_TEMPLATES.map(({ id }) => [id, build(id, FILLED[id]).picture?.logo])).toEqual([
+      ['tasmota-plug', 'tasmota'],
+      ['zigbee2mqtt-plug', 'zigbee2mqtt'],
+      ['zigbee2mqtt-sensor', 'zigbee2mqtt'],
+      ['switch-mqtt', undefined],
+      ['esphome-mqtt', 'esphome'],
+    ]);
+  });
+
   it('switch-http makes a complete definition in both languages', () => {
     for (const language of ['en', 'de'] as const) {
       const definition = buildHttp('switch-http', FILLED['switch-http'], language);

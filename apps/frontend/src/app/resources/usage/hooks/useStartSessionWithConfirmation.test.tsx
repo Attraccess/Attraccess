@@ -2,7 +2,7 @@ import type { ReactNode } from 'react';
 import { act, cleanup, renderHook, waitFor } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
-import { ApiError } from '@attraccess/react-query-client';
+import { ApiError, UseResourceUsageGetActiveSessionKeyFn } from '@attraccess/react-query-client';
 import { useStartSessionWithConfirmation } from './useStartSessionWithConfirmation';
 
 const state = vi.hoisted(() => ({
@@ -35,6 +35,8 @@ vi.mock('@attraccess/react-query-client', async (original) => {
 
 const startError = (status: number, body: unknown) =>
   new ApiError({ method: 'POST', url: '/start' }, { url: '/start', ok: false, status, statusText: 'x', body }, 'x');
+
+const activeSession = { queryKey: UseResourceUsageGetActiveSessionKeyFn({ path: { resourceId: 3 } }) };
 
 let client: QueryClient;
 beforeEach(() => {
@@ -73,6 +75,8 @@ it('still reports a generic error after unmount, but never a plugin confirmation
     ),
   );
   await waitFor(() => expect(result.current.dialog).not.toBeNull());
+  // A reload could swap out the control that shows the question.
+  expect(invalidate).not.toHaveBeenCalledWith(activeSession);
   act(() => result.current.start({}));
   await waitFor(() => expect(client.isMutating()).toBe(1));
   await act(async () =>
@@ -81,6 +85,7 @@ it('still reports a generic error after unmount, but never a plugin confirmation
   await waitFor(() => expect(state.toastError).toHaveBeenCalledWith({ title: 'T', description: 'B' }));
   expect(options.onError).not.toHaveBeenCalled();
   expect(invalidate).toHaveBeenCalledWith({ queryKey: ['ResourceUsageStartBlocked'] });
+  expect(invalidate).toHaveBeenCalledWith(activeSession);
 
   act(() => result.current.start({}));
   await waitFor(() => expect(client.isMutating()).toBe(1));
@@ -111,4 +116,5 @@ it('shows the translated message for a network restriction and keeps it away fro
   expect(options.onError).not.toHaveBeenCalled();
   expect(onCallError).not.toHaveBeenCalled();
   expect(invalidate).toHaveBeenCalledWith({ queryKey: ['GetNetworkRestrictionStatus'] });
+  expect(invalidate).toHaveBeenCalledWith(activeSession);
 });

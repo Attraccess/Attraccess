@@ -94,7 +94,7 @@ Ein Update des Plugins überschreibt Ihre Vorlagen nie. Möchten Sie seine neuer
 
 Kann das Plugin eine Buchung nicht prüfen, zum Beispiel wegen eines Fehlers, startet die Maschine **nicht**: Die Meldung lautet „Vorübergehend nicht startbar“.
 
-Soll man dann trotzdem starten können, öffnen Sie die Einstellungen der Ressource, gehen zu **Reader-Anzeige** und stellen **Wenn die Prüfung des Plugins fehlschlägt** auf **Start erlauben**. Dann sind auch Starts möglich, wenn jemand anderes gebucht hat.
+Soll man dann trotzdem starten können, öffnen Sie die Einstellungen der Ressource, gehen zu **Attractap-Anzeige** und stellen **Wenn die Prüfung des Plugins fehlschlägt** auf **Start erlauben**. Dann sind auch Starts möglich, wenn jemand anderes gebucht hat.
 
 ## Audit-Log
 

@@ -26,6 +26,7 @@ const ENTITY: Readonly<Record<string, string>> = {
   hs_cmd_t: 'hs_command_topic',
   off_dly: 'off_delay',
   on_cmd_type: 'on_command_type',
+  o: 'origin',
   ops: 'options',
   p: 'platform',
   pl_avail: 'payload_available',
@@ -80,6 +81,7 @@ const DEVICE: Readonly<Record<string, string>> = {
   mdl: 'model',
   mdl_id: 'model_id',
   mf: 'manufacturer',
+  sw: 'sw_version',
 };
 
 export const isConfig = (value: unknown): value is Config =>

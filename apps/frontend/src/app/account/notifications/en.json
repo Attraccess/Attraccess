@@ -17,7 +17,7 @@
     },
     "admins": {
       "label": "Admins",
-      "description": "Notifications tied to system-level or access-management permissions."
+      "description": "Notifications tied to system-level permissions."
     },
     "plugin": {
       "description": "Categories declared by this plugin"

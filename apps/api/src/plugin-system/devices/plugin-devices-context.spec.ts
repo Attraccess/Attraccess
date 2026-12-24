@@ -28,6 +28,12 @@ describe('the devices of a plugin', () => {
     },
   );
 
+  it('are registered with the version of the plugin, which its pictures are kept for', () => {
+    createPluginDevicesContext('acme', refs, '2.0.0').register(new FakeDeviceProvider());
+    expect(registry.get('acme')?.version).toBe('2.0.0');
+    removePluginDevices(refs, 'acme');
+  });
+
   it('go away with the plugin that offers them only', () => {
     registry.register('http', new FakeDeviceProvider());
     register('@attraccess/plugin-shelly');

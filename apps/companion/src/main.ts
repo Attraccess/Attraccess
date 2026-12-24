@@ -15,6 +15,8 @@ import {
   handleLockPc,
   handleUnlockPc,
 } from './admin-override';
+import { setupAppMenu } from './app-menu';
+import { autoLogoffFrom } from './auto-logoff';
 import { startForegroundAppMonitoring, stopForegroundAppMonitoring } from './foreground-app';
 import { startIdleDetection, stopIdleDetection } from './idle-detection';
 import { clearCredentials, loadCredentials, loadPin, saveCredentials, savePin } from './keychain';
@@ -24,6 +26,7 @@ import { osAdapter } from './platform-adapter';
 import { normalizeServerUrl } from './server-url';
 import { CompanionSettings, loadSettings, saveSettings, SETTINGS_DEFAULTS } from './settings';
 import { state } from './state';
+import { t } from './translate';
 import { setTrayState, setupTray } from './tray';
 import { startUsbDevicesMonitoring, stopUsbDevicesMonitoring } from './usb-devices';
 import { openWizardWindow } from './wizard-window';
@@ -124,7 +127,7 @@ export async function applyUpdate(
       if (actual !== sha256) {
         fs.unlink(dest, () => undefined);
         console.error(`[companion] update v${version} checksum mismatch — expected ${sha256}, got ${actual}`);
-        state.tray?.setToolTip(`Attraccess Companion — update v${version} checksum failed`);
+        state.tray?.setToolTip(`Attraccess Companion — ${t('update.checksumFailed', { version })}`);
         return;
       }
     } else {
@@ -132,12 +135,12 @@ export async function applyUpdate(
       // should always supply sha256 for builds produced by copy-companion-into-assets.js.
       fs.unlink(dest, () => undefined);
       console.error(`[companion] update v${version} has no checksum — refusing to apply`);
-      state.tray?.setToolTip(`Attraccess Companion — update v${version} missing checksum`);
+      state.tray?.setToolTip(`Attraccess Companion — ${t('update.checksumMissing', { version })}`);
       return;
     }
   } catch (err) {
     console.error('[companion] update download failed:', err);
-    state.tray?.setToolTip(`Attraccess Companion — update v${version} download failed`);
+    state.tray?.setToolTip(`Attraccess Companion — ${t('update.downloadFailed', { version })}`);
     return;
   }
 
@@ -258,6 +261,7 @@ export function startWsClient(serverUrl: string, firstRun: boolean): void {
   state.wsClient.on('authenticated', async (payload: CompanionAuthenticatedDto) => {
     state.authenticatedPayload = payload;
     state.serverLocked = payload.locked;
+    state.autoLogoffSeconds = autoLogoffFrom(payload.autoLogoffSeconds);
     state.mainWindow?.webContents.send('authenticated', payload);
     openKiosk(payload);
     // restore persisted lock state so a restart doesn't silently unlock
@@ -281,13 +285,18 @@ export function startWsClient(serverUrl: string, firstRun: boolean): void {
     }
   });
 
+  // Only the next load of the kiosk page uses it, so that nobody signed in at the lock screen is thrown out.
+  state.wsClient.on('auto_logoff_changed', (payload) => {
+    state.autoLogoffSeconds = autoLogoffFrom(payload.autoLogoffSeconds);
+  });
+
   state.wsClient.on('update_available', (payload) => {
     if (state.updateInProgress) {
       console.info(`[companion] update already in progress, ignoring update_available for v${payload.version}`);
       return;
     }
     state.updateInProgress = true;
-    state.tray?.setToolTip(`Attraccess Companion — downloading update v${payload.version}…`);
+    state.tray?.setToolTip(`Attraccess Companion — ${t('update.downloading', { version: payload.version })}`);
     applyUpdate(state.creds?.serverUrl ?? serverUrl, payload.downloadUrl, payload.version, payload.sha256)
       .catch((err) => console.error('[companion] applyUpdate error:', err))
       .finally(() => {
@@ -382,10 +391,6 @@ ipcMain.handle('register', async (_evt, serverUrl: string) => {
   return true;
 });
 
-ipcMain.handle('set-auto-logoff', (_evt, seconds: number) => {
-  state.autoLogoffSeconds = seconds;
-});
-
 ipcMain.handle('get-settings', () => state.settings);
 
 ipcMain.handle('save-settings', (_evt, newSettings: CompanionSettings) => {
@@ -404,6 +409,7 @@ ipcMain.handle('save-settings', (_evt, newSettings: CompanionSettings) => {
 // ─── WebSocket wiring ─────────────────────────────────────────────────────────
 // ─── App lifecycle ────────────────────────────────────────────────────────────
 app.whenReady().then(async () => {
+  setupAppMenu();
   setupTray();
   state.settings = loadSettings();
   state.onAdminOverrideDisable = disableAdminOverride;

@@ -125,7 +125,7 @@ describe('AttractapSupervisionHandler', () => {
       });
       fixture.resourceUsageService.getActiveSessionsForResource.mockResolvedValueOnce([{ id: 5 }, { id: 6 }]);
 
-      await expect(fixture.arm()).rejects.toThrow('The selected reader has a session in progress');
+      await expect(fixture.arm()).rejects.toThrow('READER_SESSION_IN_PROGRESS');
       expect(socket.state.supervisionFlow ?? null).toBeNull();
     });
 

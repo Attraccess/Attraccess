@@ -4,6 +4,8 @@ import * as dns from 'node:dns';
 import * as net from 'node:net';
 import type { MqttServerRecord } from '@attraccess/application-models';
 import { buildMqttConnectionSettings, type MqttConnectionTarget } from '../mqtt-connection-options';
+import { MqttClientIds } from '../mqtt-client-ids';
+import { clientIdSettings } from './client-id-settings';
 import { MqttServerService } from './mqtt-server.service';
 import {
   MQTT_CONNECTION_TEST_STEPS,
@@ -38,7 +40,8 @@ type Lookup = NonNullable<ReturnType<LookupSlots['take']>>;
 
 /** The settings under test: the target, the password to log in with, and why the saved one is withheld, if it is. */
 interface TestTarget extends MqttConnectionTarget {
-  clientId: string | null;
+  /** The ID the live connection would use; the test appends its own ending. */
+  clientId: string;
   password: string | null;
   passwordWithheld: boolean;
 }
@@ -68,7 +71,10 @@ export function savedPasswordApplies(dto: TestMqttConnectionDto, saved: SavedTar
 export class MqttConnectionTestService {
   private readonly lookups = new LookupSlots(MAX_CONCURRENT_LOOKUPS);
 
-  constructor(private readonly servers: MqttServerService) {}
+  constructor(
+    private readonly servers: MqttServerService,
+    private readonly clientIds: MqttClientIds,
+  ) {}
 
   /** Throws 429 when the DNS lookups of other tests fill every slot, 404 for an unknown saved server. */
   async test(dto: TestMqttConnectionDto): Promise<MqttConnectionTestResultDto> {
@@ -93,7 +99,7 @@ export class MqttConnectionTestService {
       host,
       port: dto.port,
       username: dto.username || null,
-      clientId: dto.clientId || null,
+      clientId: this.clientIds.forSettings(clientIdSettings(dto), dto.serverId),
       useTls: dto.useTls === true,
       caCert: dto.caCert || null,
       tlsInsecure: dto.tlsInsecure === true,
@@ -194,10 +200,9 @@ export class MqttConnectionTestService {
           }
           case 'login': {
             if (target.passwordWithheld) throw new Error(SAVED_PASSWORD_WITHHELD_MESSAGE);
-            const base = target.clientId || 'attraccess';
             const { url, options } = buildMqttConnectionSettings(target, target.password, {
               // Not the live client's ID: the broker would drop that connection.
-              clientId: `${base}-test-${randomBytes(4).toString('hex')}`,
+              clientId: `${target.clientId}-test-${randomBytes(4).toString('hex')}`,
               clean: true,
               reconnectPeriod: 0,
               resubscribe: false,

@@ -1,3 +1,4 @@
+import { ClusterService } from '../../cluster/cluster.service';
 import { MailRequestLimitService } from '../rate-limiting/mail-request-limit.service';
 import { Logger, ValidationPipe } from '@nestjs/common';
 import { Reflector } from '@nestjs/core';
@@ -100,6 +101,7 @@ describe('POST /users/change-unverified-email (HTTP integration)', () => {
         UserDirectory,
         MailRequestLimitService,
         BruteForceProtectionService,
+        { provide: ClusterService, useValue: ClusterService.local() },
         AuthRateLimitInterceptor,
         Reflector,
         { provide: USER_STORE, useValue: store },

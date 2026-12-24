@@ -729,6 +729,8 @@ it('labels the verification email resend apart from the password reset request i
     'Bestätigungs-E-Mail erneut gesendet',
   );
   expect(auditLabel('events', 'identity.password_reset_requested', translate(en))).toBe('Password reset requested');
+  expect(auditLabel('events', 'identity.user_unlocked', translate(en))).toBe('User unlocked');
+  expect(auditLabel('events', 'identity.user_unlocked', translate(de))).toBe('Benutzer entsperrt');
 });
 
 it('labels every flow audit event, target and detail field in both languages', () => {

@@ -69,15 +69,15 @@
       },
       "card_tap": {
         "label": "Karte an einem Attractap",
-        "description": "Die Person hält ihre Karte an ein Lesegerät. Das belegt, dass sie die Karte besitzt.",
+        "description": "Die Person hält ihre Karte an einen Attractap (RFID-Terminal). Das belegt, dass sie die Karte besitzt.",
         "noAesCard": "Nicht verfügbar: Der Benutzer braucht eine aktive verschlüsselte Karte. Karten, die nur ihre Nummer senden (UID-only), werden nicht akzeptiert, weil sich eine Nummer kopieren lässt.",
         "inPersonOnly": "Aktuell nicht verfügbar: Ein Administrator hat das Passwort dieses Benutzers kürzlich gesetzt, daher ist nur Persönlich erlaubt."
       }
     },
     "card": {
-      "readerLabel": "Lesegerät",
-      "readerPlaceholder": "Lesegerät wählen",
-      "noReaders": "Aktuell ist kein Lesegerät online.",
+      "readerLabel": "Attractap",
+      "readerPlaceholder": "Attractap wählen",
+      "noReaders": "Aktuell ist kein Attractap online.",
       "start": "Kartenprüfung starten",
       "cancel": "Kartenprüfung abbrechen",
       "armed": "Warten auf die Karte. Noch {{seconds}} Sekunden.",

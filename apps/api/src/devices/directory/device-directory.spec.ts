@@ -3,6 +3,7 @@ import { deviceReading, type DeviceProvider } from '@attraccess/plugins-backend-
 import { NotFoundException } from '@nestjs/common';
 import { DeviceWatchService } from '../device-watch.service';
 import { DeviceProviderRegistry } from '../provider-registry.service';
+import { testPictures } from '../pictures/device-picture.test-fixture';
 import { FakeDeviceProvider, plugDescription } from '../testing/fake-device-provider.test-fixture';
 import { DeviceDirectoryController } from './device-directory.controller';
 import { DeviceDirectoryService } from './device-directory.service';
@@ -27,6 +28,7 @@ describe('the device directory', () => {
   let nodes: SavedDeviceNode[];
   let directory: DeviceDirectoryController;
   let tile: ResourceDevicesController;
+  let pictures: ReturnType<typeof testPictures>;
 
   const laser = {
     id: 1,
@@ -67,7 +69,8 @@ describe('the device directory', () => {
         ),
     };
     const lookup = new DeviceLookupService(registry);
-    const presenter = new DevicePresenterService(lookup, watch, view);
+    pictures = testPictures(registry);
+    const presenter = new DevicePresenterService(lookup, watch, view, pictures.service);
     // Deleting and renaming are not tried here: device-management.service.spec.ts does.
     directory = new DeviceDirectoryController(new DeviceDirectoryService(lookup, view, presenter, flows), {} as never);
     tile = new ResourceDevicesController(new ResourceDevicesService(lookup, view, presenter, flows));
@@ -85,6 +88,41 @@ describe('the device directory', () => {
       list: () => new Promise<never>(() => undefined),
       describe: () => new Promise<never>(() => undefined),
     });
+
+  it('gives every device its own picture, also one that is gone', async () => {
+    registry.register(
+      'shop',
+      new FakeDeviceProvider(
+        { ...plugDescription('saw'), name: 'Saw', picture: { product: 'saw' } },
+        { ...plugDescription('drill'), name: 'Drill', picture: { product: 'drill' } },
+      ),
+    );
+    add('gone', health, { provider: 'shop', deviceId: 'gone' });
+    add('saw', health, { provider: 'shop', deviceId: 'saw' });
+    add('drill', health, { provider: 'shop', deviceId: 'drill' });
+    const device = (deviceId: string) => ({ provider: 'shop', deviceId });
+    await pictures.store.saveUpload({ ...device('gone'), filename: 'gone.webp' });
+    await pictures.store.saveUpload({ ...device('drill'), filename: 'drill.webp' });
+    const shown = ({ id, picture }: { id: string; picture: { product: string | null; images: { url: string }[] } }) => [
+      id,
+      picture.product,
+      ...picture.images.map(({ url }) => url),
+    ];
+    const expected = [
+      ['drill', 'drill', '/cdn/device-pictures/uploads/drill.webp'],
+      ['gone', null, '/cdn/device-pictures/uploads/gone.webp'],
+      ['saw', 'saw'],
+    ];
+    const { devices } = await directory.getAll();
+    expect(
+      devices
+        .filter(({ provider: key }) => key === 'shop')
+        .map(shown)
+        .sort(),
+    ).toEqual(expected);
+    expect((await tile.getAll(1)).devices.map(shown).sort()).toEqual(expected);
+    expect(shown(await directory.getOne('shop', 'drill'))).toEqual(expected[0]);
+  });
 
   describe('all devices', () => {
     it('gives every device with its values and the flows that use it, each flow once', async () => {

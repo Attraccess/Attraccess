@@ -45,9 +45,6 @@ Open the saved provider again and copy the addresses under **Setup instructions*
 | NameID                  | A persistent one, which stays the same for each person                |
 | Attributes              | Email address, and if possible first name, last name and groups       |
 
-> [!WARNING]
-> If the copied ACS URL ends with `*`, remove the `*`.
-
 ### 3. Test
 
 1. Sign out, or open a private browser window.
