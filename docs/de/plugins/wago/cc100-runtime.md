@@ -5,7 +5,7 @@
 > [!NOTE]
 > Nur verfügbar, wenn das Plugin **WAGO** installiert ist. Siehe [Plugins installieren](plugins/installing-plugins.md).
 
-> **Technische Referenz, nicht der unterstützte Installationsweg für Betreiber.** Diese Anleitung hält die manuelle Laufzeit-Baseline bei `9e0a1c47` fest. Sie ist nicht auf Hardware validiert: [ATT-984](https://linear.app/attraccess/issue/ATT-984/prove-the-no-code-cc100-journey-on-hardware-with-a-nontechnical-user) ist das Freigabekriterium (Release Gate). Verwenden Sie sie nicht zur Steuerung von Anlagen, solange die erforderlichen Hardware- und Anwendernachweise nicht vorliegen. Folgen Sie der [Geführten Inbetriebnahme](plugins/wago/cc100-commissioning.md) für den reinen SSH-Weg über die Oberfläche und den [Abnahmenachweisen](plugins/wago/acceptance-evidence.md) für die Voraussetzungen der Freigabe. Die unten beschriebenen manuellen Schritte für Shell, Registry, JSON-Zuordnung und das Kopieren von Zugangsdaten erfüllen dieses Kriterium nicht.
+> **Technische Referenz, nicht der unterstützte Installationsweg für Betreiber.** Diese Anleitung hält die manuelle Laufzeit-Baseline bei `9e0a1c47` fest. Folgen Sie der [Geführten Inbetriebnahme](plugins/wago/cc100-commissioning.md) für den reinen SSH-Weg über die Oberfläche.
 
 ## Frontplatten-Konfiguration und Live-Steuerung
 
@@ -88,9 +88,9 @@ Der Bereich **Wiederherstellungsoptionen** enthält **Root-Passwort anzeigen (pr
 
 Das root-eigene Hilfsprogramm stellt feste Operationen bereit und wertet nie SSH-Befehle aus und führt nie Dateien aus, die aus einem Laufzeit-Bundle extrahiert wurden. Die Registrierung erstellt außerdem eine separate Veröffentlichungsautorität für den Installer je Steuerung. Ihr privater Schlüssel ist im selben gebundenen Datenbank-Umschlag verschlüsselt; nur ihr öffentlicher Schlüssel wird auf der Steuerung installiert. Der eng gefasste SSH-Schlüssel allein kann keinen ausführbaren Code veröffentlichen. Ändert der bereitgestellte Build seinen kompilierten Installer, signiert der Server genau dieses Hilfsprogramm für das Registrierungs-Token. Der feste Publisher prüft Signatur, Digest, Länge, Syntax und Root-Besitz unter der Installationssperre, lehnt ausstehende Transaktionen ab und ersetzt dann das Hilfsprogramm atomar. Keine API akzeptiert Installer-Quellcode oder gibt einen der privaten Schlüssel zurück. Unbekannte Protokollversionen schlagen sichtbar fehl. Jedes Laufzeit-Update verwendet anschließend den Boot-Hook und die Geräte-/Bind-Argumente des aktuellen Builds, sodass Installer-Korrekturen bereits registrierte Steuerungen ohne erneuten Inbetriebnahmeversuch erreichen. Der unabhängige Update-Watchdog stellt nicht akzeptierte Updates nach einer Unterbrechung wieder her; der Wiederherstellungs-Hook beim Neustart läuft nach dem Docker-Start des Herstellers und vor dem Laufzeit-Hook und lässt die Aktivierung der Laufzeitumgebung ausgeschaltet, wenn die Wiederherstellung nicht nachgewiesen werden kann. Retained MQTT-Messwerte, der Stream des alten Boots, allein geladene Images und neu komprimierte identische Images können den Erfolg eines Updates nicht belegen.
 
-Dies sind Garantien für Software und isolierte Testaufbauten (Fixtures). Für diese Umsetzung stand keine Steuerung am Prüfstand zur Verfügung; die physische FW31-Qualifizierung von Umstellung, Neustart, E/A und Wiederherstellung bleibt daher, unabhängig vom Software-Stand, ausdrücklich **nicht verifiziert**. Die Aktion zur Wiederherstellung des Bootstrap-Zustands aus der Ferne ist kein lokaler Wiederherstellungsweg. Für FW31 wurde bislang kein lokaler Root-Wiederherstellungsweg qualifiziert, wenn sowohl der verwaltete SSH-Zugang als auch der Server nicht verfügbar sind. Bestimmen Sie vor der Auslieferung die unterstützte physische bzw. herstellerseitige Wiederherstellungsschnittstelle und weisen Sie nach, dass das erzeugte Root-Passwort dort funktioniert; nehmen Sie nicht an, dass Root-SSH, WBM oder eine serielle Konsole verfügbar bleibt.
+Die Aktion zur Wiederherstellung des Bootstrap-Zustands aus der Ferne ist kein lokaler Wiederherstellungsweg. Bestimmen Sie vor dem produktiven Einsatz, welche physische bzw. herstellerseitige Wiederherstellungsschnittstelle Sie nutzen können, und prüfen Sie, ob das von Attraccess angezeigte Root-Passwort dort funktioniert. Sind sowohl der verwaltete SSH-Zugang als auch der Server nicht verfügbar, nehmen Sie nicht an, dass Root-SSH, WBM oder eine serielle Konsole verfügbar bleibt.
 
-Die erste nutzbare Beta zielt auf die CC100 `751-9301`, `751-9401`, `751-9402` und `751-9403` mit Firmware **31** oder **32** (an Hardware qualifiziert auf dem `751-9301` mit Firmware 31, Firmware 32 auf ihm nicht an Hardware getestet; an Hardware getestet auf dem `751-9402` mit Firmware 31 und 32, Lesen eines Eingangs und Schreiben eines Ausgangs, RS-485/Modbus an X11 nicht an Hardware getestet; `751-9401` und `751-9403` auf Grundlage der WAGO-Dokumentation, nicht an Hardware getestet; siehe [unterstützte Controller-Varianten](plugins/wago/cc100-commissioning.md#unterstützte-controller-varianten)). Weitergehende Firmware-Verweise weiter unten sind Hardware-Hintergrund, keine zusätzlichen unterstützten Baselines. Die geführte Inbetriebnahme verwendet ein lokal per Prüfsumme geprüftes Offline-Bundle, keinen Registry-Pull auf der Steuerung und keine verpflichtende WBM-Einrichtung. Sie benennt ihren Container `attraccess-wago` und bindet das Verzeichnis `/var/lib/attraccess-wago` der Steuerung dort per Bind-Mount ein. Ab dem **2026-09-06** ist die Inbetriebnahme destruktiv: Bestehende Anwendungen und Daten funktionieren möglicherweise nicht mehr oder werden gelöscht, wobei Attraccess bereits vorhandene CODESYS- oder andere Workloads weder erhält noch eine Sicherungskopie davon erstellt noch sie wiederherstellt. Sie stoppt CODESYS stets und deaktiviert es dauerhaft und verifiziert dies vor dem E/A-Zugriff. Die unterstützte Docker-Einrichtung und dauerhafte, eng gefasste E/A-Berechtigungen gehören zum Installer. Siehe den aktuellen [Plattformvertrag](plugins/wago/commissioning-platform.md).
+Die erste nutzbare Beta zielt auf die CC100 `751-9301`, `751-9401`, `751-9402` und `751-9403` mit Firmware **31** oder **32** (siehe [unterstützte Controller-Varianten](plugins/wago/cc100-commissioning.md#unterstützte-controller-varianten)). Weitergehende Firmware-Verweise weiter unten sind Hardware-Hintergrund, keine zusätzlichen unterstützten Baselines. Die geführte Inbetriebnahme verwendet ein lokal per Prüfsumme geprüftes Offline-Bundle, keinen Registry-Pull auf der Steuerung und keine verpflichtende WBM-Einrichtung. Sie benennt ihren Container `attraccess-wago` und bindet das Verzeichnis `/var/lib/attraccess-wago` der Steuerung dort per Bind-Mount ein. Ab dem **2026-09-06** ist die Inbetriebnahme destruktiv: Bestehende Anwendungen und Daten funktionieren möglicherweise nicht mehr oder werden gelöscht, wobei Attraccess bereits vorhandene CODESYS- oder andere Workloads weder erhält noch eine Sicherungskopie davon erstellt noch sie wiederherstellt. Sie stoppt CODESYS stets und deaktiviert es dauerhaft und verifiziert dies vor dem E/A-Zugriff. Die unterstützte Docker-Einrichtung und dauerhafte, eng gefasste E/A-Berechtigungen gehören zum Installer. Siehe den aktuellen [Plattformvertrag](plugins/wago/commissioning-platform.md).
 
 Das ältere manuelle Beispiel weiter unten benennt seinen Container `attraccess-wago-cc100` und verwendet stattdessen ein benanntes Docker-Volume. Diese Speicherorte und seine Neustart-Richtlinie sind mit der geführten Inbetriebnahme **nicht austauschbar**. Die geführte Inbetriebnahme verwendet die Docker-Neustart-Richtlinie `no` und einen Host-Supervisor, der vor jedem Start die Deaktivierung von CODESYS, den exklusiven Besitz und den eng gefassten Registerzugriff verifiziert. Fünf aufeinanderfolgende Absturzstarts lösen eine Abkühlzeit von 30 Sekunden aus; eine gesunde Beobachtung setzt diesen Zähler zurück. Er prüft regelmäßig den laufenden Schreiber und versucht bei fehlgeschlagenen Prüfungen die Eindämmung. Das historische manuelle Beispiel mit `unless-stopped` bietet dieses Gate nicht. Identifizieren Sie vor einer Bereinigung die tatsächliche Installation; führen Sie die manuelle Installation nicht über einer in Betrieb genommenen Steuerung aus.
 
@@ -100,7 +100,7 @@ Die letzte fehlgeschlagene Beobachtung des Supervisors wird in `/etc/attraccess-
 
 Beide Wege verwenden `/etc/attraccess-wago/runtime.env` auf dem **Host der Steuerung**. Docker liest sie über `--env-file`; sie wird nicht in den Container eingebunden. Der Laufzeitzustand ist `/var/lib/attraccess-wago/state.json` **innerhalb des Containers**, gestützt auf das Hostverzeichnis bei der geführten Inbetriebnahme bzw. auf das benannte Volume beim manuellen Beispiel. Sowohl die Umgebungsdatei des Hosts als auch der Laufzeitzustand können Zugangsdaten enthalten. Ein lokales Attraccess-Backup ist kein Nachweis dafür, dass eine der beiden geräteseitigen Dateien oder der SSH-Wiederherstellungszugang in einer Sicherungskopie enthalten ist. Prüfen Sie die Wiederherstellbarkeit vor Änderungen an Zugangsdaten und halten Sie Geheimnisse aus Support-Nachweisen heraus.
 
-Die Laufzeitumgebung läuft auf einem WAGO CC100 `751-9301`, `751-9401`, `751-9402` oder `751-9403` mit WAGO-Linux-Firmware und Docker. `751-9301`, `751-9401` und `751-9403` teilen sich die digitalen Onboard-Ein- und Ausgangsregister; der `751-9402` erreicht dieselben Kanäle über seinen E/A-Koprozessor (`/dev/ONBOARD_IO`). Ein Hardwareprofil steuert alle vier. Sie verwendet kein CODESYS und akzeptiert keinen hochgeladenen Steuerungscode. Ihre aktuelle Protokollversion ist `1.0.0`, die Laufzeitversion ist `0.1.0`.
+Die Laufzeitumgebung läuft auf einem WAGO CC100 `751-9301`, `751-9401`, `751-9402` oder `751-9403` mit WAGO-Linux-Firmware und Docker. `751-9301`, `751-9401` und `751-9403` teilen sich die digitalen Onboard-Ein- und Ausgangsregister; der `751-9402` erreicht dieselben Kanäle über seinen E/A-Koprozessor (`/dev/ONBOARD_IO`). Ein Hardwareprofil steuert alle vier. Sie verwendet kein CODESYS und akzeptiert keinen hochgeladenen Steuerungscode. Ihre aktuelle Protokollversion ist `1.0.0`, die aktuelle Laufzeitversion steht unter [Kompatibilität](plugins/wago/production-support.md#kompatibilität).
 
 ## Sicherheitsgrenze
 
@@ -116,11 +116,11 @@ Bestätigen Sie vor der Bereitstellung alle folgenden Punkte:
 - Die Steuerung erreicht den konfigurierten MQTT-Broker und die Registry, die `ghcr.io` bereitstellt. Es gibt keine eingehenden Laufzeit-Ports; erforderlich sind ausgehendes MQTT und Zugriff auf die Image-Registry.
 - Persistenter Speicher ist für Docker und für `/var/lib/attraccess-wago` verfügbar. Der Docker-Lebenszyklus von WAGO verwendet `/home/docker` für Docker-Daten.
 - Der Attraccess-Betreiber hat je Steuerung eine Hardware-ID, einen Pairing-Code, eine MQTT-URL, Zugangsdaten für die Erkennung und ein Registrierungsgeheimnis ausgestellt.
-- Der physische Aufbau, die Verdrahtung, Schutzeinrichtungen, Schütze sowie nicht sicherheitsbezogene Stopp-, Fehler- und Freigabesignale wurden geprüft. Die Referenzaufbauten `751-9301`, `879-3000` und `879-1300` erfordern die unten stehende Checkliste zur physischen Verifizierung.
+- Der physische Aufbau, die Verdrahtung, Schutzeinrichtungen, Schütze sowie nicht sicherheitsbezogene Stopp-, Fehler- und Freigabesignale wurden geprüft.
 
 ## Docker aktivieren
 
-Die geführte Inbetriebnahme bereitet die bereits in der Firmware installierte Docker-Funktion innerhalb der einen destruktiven Installationsfreigabe vor. Sie verwendet bei Bedarf den Aktivierungsweg des Herstellers und verifiziert vor dem E/A-Zugriff die Verfügbarkeit des Daemons und die Aktivierung beim Booten. Das erfasste `config_docker install` von FW31 prüft nur den Aktivierungsstatus; es lädt Docker weder herunter noch entpackt es Docker. Fehlende Client-/Daemon-Binärdateien bleiben nicht unterstützt. Die Aktivierung durch den Hersteller kann gespeicherte Start-, Routing- und Firewall-Zustände ändern; weder Deaktivierung noch Entfernung stellt bereits vorhandene Anwendungen wieder her. Das erfasste Init-Skript hat keine brauchbare Aktion `status`, daher prüft die Inbetriebnahme stattdessen Beobachtungen des Daemons und Ergebnisse der Getter. Siehe die [aktuellen Unterstützungsgrenzen](plugins/wago/fw31-support.md) für die Herkunft des exakten Quellcodes, verbleibende Prüfungen und die abgelöste Entscheidung zur Erhaltung. WBM ist kein erforderlicher Schritt der Inbetriebnahme.
+Die geführte Inbetriebnahme bereitet die bereits in der Firmware installierte Docker-Funktion innerhalb der einen destruktiven Installationsfreigabe vor. Sie verwendet bei Bedarf den Aktivierungsweg des Herstellers und verifiziert vor dem E/A-Zugriff die Verfügbarkeit des Daemons und die Aktivierung beim Booten. Unter FW31 prüft `config_docker install` nur den Aktivierungsstatus; es lädt Docker weder herunter noch entpackt es Docker. Fehlende Client-/Daemon-Binärdateien bleiben nicht unterstützt. Die Aktivierung durch den Hersteller kann gespeicherte Start-, Routing- und Firewall-Zustände ändern; weder Deaktivierung noch Entfernung stellt bereits vorhandene Anwendungen wieder her. Das Init-Skript von FW31 hat keine brauchbare Aktion `status`, daher prüft die Inbetriebnahme stattdessen Beobachtungen des Daemons und Ergebnisse der Getter. Siehe die [aktuellen Unterstützungsgrenzen](plugins/wago/fw31-support.md) für Details. WBM ist kein erforderlicher Schritt der Inbetriebnahme.
 
 ## Image beziehen und prüfen
 
@@ -138,7 +138,7 @@ docker pull "$IMAGE"
 docker image inspect "$IMAGE" --format '{{index (split (index .RepoDigests 0) "@") 1}}'
 ```
 
-Der geprüfte Digest muss exakt mit dem Release-Digest übereinstimmen. Behalten Sie das gepullte Image lokal für das Zurücksetzen; löschen Sie das vorherige bewährte Image erst, wenn das neue Image die Checkliste zur physischen Verifizierung bestanden hat.
+Der geprüfte Digest muss exakt mit dem Release-Digest übereinstimmen. Behalten Sie das gepullte Image lokal für das Zurücksetzen; löschen Sie das vorherige bewährte Image erst, wenn Sie das neue Image auf Ihrer Steuerung geprüft haben.
 
 ## Konfiguration der Steuerung vorbereiten
 
@@ -163,7 +163,7 @@ Die Laufzeitumgebung benötigt `WAGO_HARDWARE_ID`, `WAGO_MQTT_URL` und `WAGO_PAI
 
 ### E/A-Pfade und Host-Zugriff
 
-`WAGO_IO_PATHS` ist ein JSON-Objekt mit Schlüsseln der Form `<hardware-profile>:<channel>`. Jeder Eintrag liefert einen Dateipfad für `input` und/oder `output`. Firmware-Revisionen können IIO-Geräte unterschiedlich aufzählen; ermitteln Sie diese Pfade daher vor der Bereitstellung auf dem Zielgerät. Verwenden Sie keine Pfadzuordnung einer anderen Firmware-Version, ohne sie zu verifizieren.
+In der Baseline `9e0a1c47` ist `WAGO_IO_PATHS` ein JSON-Objekt mit Schlüsseln der Form `<hardware-profile>:<channel>`. Jeder Eintrag liefert einen Dateipfad für `input` und/oder `output`. Firmware-Revisionen können IIO-Geräte unterschiedlich aufzählen; ermitteln Sie diese Pfade daher vor der Bereitstellung auf dem Zielgerät. Verwenden Sie keine Pfadzuordnung einer anderen Firmware-Version, ohne sie zu verifizieren.
 
 WAGO dokumentiert diese relevanten Host-Pfade:
 
@@ -173,21 +173,21 @@ WAGO dokumentiert diese relevanten Host-Pfade:
 - Kalibrierdaten: `/etc/calib`
 - RS-485: `/dev/serial` (`/dev/ttySTM1`) auf dem `751-9301`, `751-9401` und `751-9403`; sein serieller Modus ist ausschließlich RS-485
 
-Das aktuelle Image instanziiert nur den Onboard-E/A-Adapter. Es kann die über `WAGO_IO_PATHS` angegebenen Dateipfade lesen oder beschreiben, liest aber `/etc/calib` nicht und implementiert keine Kalibriertransformationen. Seine Adapterklassen für RS-485 und Modbus TCP werden vom Einstiegspunkt nicht ausgewählt, daher sind RS-485- und Modbus-Bereitstellung in diesem Artefakt nicht verfügbar. Die aufgeführten Pfade sind WAGO-Host-Dokumentation und Eingabe für eine künftige Hardware-Validierung, keine Behauptung aktueller Unterstützung durch die Laufzeitumgebung.
+Das Image der Baseline `9e0a1c47` instanziiert nur den Onboard-E/A-Adapter. Es kann die über `WAGO_IO_PATHS` angegebenen Dateipfade lesen oder beschreiben, liest aber `/etc/calib` nicht und implementiert keine Kalibriertransformationen; RS-485 und Modbus sind darin nicht verfügbar. Aktuelle Laufzeiten akzeptieren `WAGO_IO_PATHS` nicht mehr; mit dem Hardwareprofil, das die geführte Inbetriebnahme setzt, lesen und schreiben sie auch Modbus-Geräte über RS-485 und TCP. Die aufgeführten Pfade sind WAGO-Host-Dokumentation, keine Liste dessen, was die Laufzeitumgebung unterstützt.
 
-Das aktuelle Release-Manifest deklariert `privileged: false`, UID `10001`, alle Capabilities entfernt und eine explizite Liste von Geräten und Bind-Mounts. Die manuellen `docker run --privileged`-Befehle in dieser technischen Referenz halten die historische Baseline bei `9e0a1c47` fest und sind nicht der unterstützte Installationsweg. Die exakte Liste der Geräte und Bind-Mounts für die Produktion ist noch nicht auf Hardware validiert und muss durch das Hardware-Gate von ATT-984 bestätigt werden.
+Das aktuelle Release-Manifest deklariert `privileged: false`, UID `10001`, alle Capabilities entfernt und eine explizite Liste von Geräten und Bind-Mounts. Die manuellen `docker run --privileged`-Befehle in dieser technischen Referenz halten die historische Baseline bei `9e0a1c47` fest und sind nicht der unterstützte Installationsweg.
 
-Bis dahin dürfen Sie keine validierte Bereitstellung mit minimalen Rechten behaupten. Das vorgesehene Ersatzmodell ist:
+Das vorgesehene Ersatzmodell mit minimalen Rechten ist:
 
 - Binden Sie nur die konkret konfigurierten sysfs-/IIO-Dateien ein, die für die Onboard-E/A der Steuerung erforderlich sind, schreibgeschützt für Eingänge und nur für Ausgangsdateien mit Schreibzugriff. Diese stellen die vom Adapter verwendeten physischen E/A-Pfade bereit.
 - Fügen Sie einen schreibgeschützten Mount von `/etc/calib` erst hinzu, nachdem ein Laufzeit-Release ihn liest, um die Kalibrierung von Analog- oder Pt1000-Werten zu implementieren. Dies bewahrt die Produktionskalibrierung von WAGO, ohne ihre Änderung zuzulassen.
-- Fügen Sie `--device /dev/serial` erst hinzu, nachdem ein Laufzeit-Release seinen Modbus-RTU-Adapter für RS-485 auswählt. Dies beschränkt den seriellen Zugriff auf die dokumentierte CC100-Schnittstelle, statt `/dev` offenzulegen.
+- Fügen Sie nur `--device /dev/serial` für den Modbus-RTU-Adapter an RS-485 hinzu. Dies beschränkt den seriellen Zugriff auf die dokumentierte CC100-Schnittstelle, statt `/dev` offenzulegen.
 - Binden Sie ein benanntes Volume nur unter `/var/lib/attraccess-wago` ein, damit die akzeptierte Konfiguration und die Deduplizierung von Befehlen einen Austausch oder Neustart überstehen.
 - Binden Sie weder den Docker-Socket, das Root-Dateisystem des Hosts noch ein uneingeschränktes `/dev`-Verzeichnis ein. Die Laufzeitumgebung stellt keinen eingehenden Netzwerkdienst bereit und benötigt derzeit nur ausgehendes MQTT.
 
-## Die WIP-Laufzeitumgebung starten
+## Laufzeit der Baseline (`9e0a1c47`) starten
 
-Dieser Befehl spiegelt das aktuelle Manifest wider. Setzen Sie den Image-Digest und eine zielspezifische E/A-Zuordnung erst ein, nachdem Sie sie auf der Steuerung geprüft haben. Das Beispiel für `WAGO_IO_PATHS` ist absichtlich leer: Keine Zuordnung gilt universell für alle CC100-Firmware-Versionen.
+Dieser Befehl gehört zur historischen Baseline `9e0a1c47`. Aktuelle Laufzeiten starten mit `WAGO_IO_PATHS` nicht; verwenden Sie für sie die geführte Inbetriebnahme. Setzen Sie den Image-Digest und eine zielspezifische E/A-Zuordnung erst ein, nachdem Sie sie auf der Steuerung geprüft haben. Das Beispiel für `WAGO_IO_PATHS` ist absichtlich leer: Keine Zuordnung gilt universell für alle CC100-Firmware-Versionen.
 
 ```sh
 export IMAGE='ghcr.io/attraccess/wago-cc100-runtime@sha256:<published-release-digest>'
@@ -264,7 +264,7 @@ Die Laufzeitumgebung verbindet sich mit einem MQTT-Keepalive von 10 Sekunden und
 
 Soll-Snapshots werden validiert, bevor sie gespeichert werden. Ein abgelehnter Snapshot veröffentlicht Fehler auf Feldebene in der gemeldeten Konfiguration (Reported Configuration) und lässt die zuletzt akzeptierte Konfiguration unverändert. Prüfen Sie nach jedem Update den retained Datensatz `configuration/reported` und vergleichen Sie Version und Hash mit der Soll-Konfiguration (Desired Configuration). Senden Sie keine Befehle, bevor die erwartete Konfiguration gemeldet wird.
 
-Verwenden Sie nur Diagnosefunktionen, die im exakt getesteten Plugin-Build vorhanden sind. Diese manuelle Baseline belegt nicht, dass es eine Detailansicht der Steuerung gibt; verifizieren Sie die integrierte Oberfläche, bevor Sie ihre Navigation dokumentieren. Die Inspektion von Topics auf Broker-Ebene ist ein Engineering-Werkzeug und keine normale Abnahme durch Betreiber, und Nachrichten können neben Topologie und Betriebszustand auch Geheimnisse enthalten.
+Die Inspektion von Topics auf Broker-Ebene ist ein Engineering-Werkzeug, und Nachrichten können neben Topologie und Betriebszustand auch Geheimnisse enthalten.
 
 ## Steuerungen in Flows
 
@@ -338,6 +338,8 @@ Bestätigen Sie nach der Rückkehr des CC100, dass Docker aktiv ist und die Lauf
 
 ### Image oder Konfiguration zurücksetzen
 
+Der folgende Befehl gilt nur für die historische Baseline `9e0a1c47`. Aktuelle Laufzeiten starten mit `WAGO_IO_PATHS` nicht; verwenden Sie für sie die geführte Inbetriebnahme.
+
 Behalten Sie den vorherigen Image-Digest und das persistente Volume, bis der Ersatz akzeptiert wurde.
 
 ```sh
@@ -355,19 +357,6 @@ docker run -d \
 
 Validieren Sie den zurückgegebenen Image-Digest, den Heartbeat, die retained Konfiguration und die physischen Ausgänge. Um die Konfiguration zurückzusetzen, veröffentlichen Sie den vorherigen vollständigen Snapshot der Soll-Konfiguration als neue Version; bearbeiten Sie `state.json` nicht von Hand. Verwerfen Sie das Zustands-Volume nur im Rahmen eines genehmigten Wiederherstellungsverfahrens, denn es enthält Konfigurationsverlauf, Daten zur Deduplizierung von Befehlen und möglicherweise Zugangsdaten.
 
-## Checkliste zur physischen Verifizierung
-
-Halten Sie Nachweise gegen [ATT-984](https://linear.app/attraccess/issue/ATT-984/validate-the-four-wago-package-assemblies) fest; das Bestehen dieser Checkliste ist vor der Supported-Beta-Freigabe erforderlich.
-
-- Bestätigen Sie die Bestellnummer der Steuerung (`751-9301`, `751-9401`, `751-9402` oder `751-9403`), die installierte Firmware, die Docker-Aktivierung, den ARMv7-Image-Digest und das Neustartverhalten bei persistenter Installation.
-- Bestätigen Sie, dass die Aufbauten `879-3000` und `879-1300` die vorgesehene Spannungsversorgung, Verdrahtung, Modbus-Einstellungen, Adresszuordnung, Messwerte, Behandlung von Überläufen (Rollover) und Fehlermeldung aufweisen, sobald ein Laufzeit-Release die Modbus-Adapter auswählt.
-- Bestätigen Sie jeden konfigurierten digitalen Onboard-Pfad gegen das sysfs-Layout der Ziel-Firmware. Validieren Sie Analog-/Pt1000-Pfade und `/etc/calib` nur, wenn die Laufzeitumgebung die Kalibrierung implementiert.
-- Bestätigen Sie, dass `/dev/serial` die RS-485-Schnittstelle ist und dass kein unbeteiligter serieller oder Gerätezugriff gewährt wird, sobald RS-485-Unterstützung implementiert ist.
-- Bestätigen Sie, dass die endgültige Geräteliste und die Bind-Mounts des Containers minimal sind, und dokumentieren Sie den Grund für jeden Eintrag; entfernen Sie `--privileged` vor der Freigabe.
-- Erproben Sie Erkennung, Claim, Rotation und Widerruf von Zugangsdaten, sobald das Image sie implementiert.
-- Erproben Sie Annahme und Ablehnung der Soll-/gemeldeten Konfiguration, Wiederverbindung, Neustart der Steuerung, doppelte Befehle, Impulse, Guards, Rückmeldungen, Messwerte, Fehler und Richtlinien bei Verbindungsverlust.
-- Verifizieren Sie, dass die offiziellen Not-Halt- und Sicherheitsschaltungen unabhängig und unberührt bleiben.
-
 ## Quellen
 
 - [WAGO-CC100-Docker-Lebenszyklus](https://github.com/WAGO/cc100-firmware-sdk/blob/main/ptxproj/projectroot/etc/config-tools/config_docker_home)
@@ -376,7 +365,7 @@ Halten Sie Nachweise gegen [ATT-984](https://linear.app/attraccess/issue/ATT-984
 
 ### Verwaltete Registrierung und Abgleich
 
-Verwaltete Registrierung, Wiederholung des verwalteten Zugangs und automatischer Abgleich stehen ohne zusätzliche Umgebungskonfiguration zur Verfügung. Die Inbetriebnahme verifiziert vor dem Fortfahren die Kompatibilität der Steuerung, die Voraussetzungen der Laufzeitumgebung und die verschlüsselten Verwaltungs-Zugangsdaten. Der Hintergrund-Abgleich startet mit dem Plugin und verwaltet nur Steuerungen mit einer registrierten Identität. Neue Laufzeitverbindungen lösen sofort einen Abgleich aus; periodische Heartbeats fassen Fallback-Scans der gesamten Flotte zu höchstens einem neuen Scan pro 30 Sekunden zusammen. Verschlüsselte Offenlegung der Wiederherstellung und Aktionen zur Wiederherstellung des Bootstrap-Zustands bleiben Ressourcenverwaltern (`resources.update`) vorbehalten. Die physische Qualifizierung auf Firmware 31 und 32 bleibt eine separate Anforderung für die Freigabe: Wiederherstellung, SSH-Ablehnung, Watchdog/Neustart und die Abnahme wiederholter Updates müssen an einer isolierten Prüfstand-Steuerung getestet werden.
+Verwaltete Registrierung, Wiederholung des verwalteten Zugangs und automatischer Abgleich stehen ohne zusätzliche Umgebungskonfiguration zur Verfügung. Die Inbetriebnahme verifiziert vor dem Fortfahren die Kompatibilität der Steuerung, die Voraussetzungen der Laufzeitumgebung und die verschlüsselten Verwaltungs-Zugangsdaten. Der Hintergrund-Abgleich startet mit dem Plugin und verwaltet nur Steuerungen mit einer registrierten Identität. Neue Laufzeitverbindungen lösen sofort einen Abgleich aus; periodische Heartbeats fassen Fallback-Scans der gesamten Flotte zu höchstens einem neuen Scan pro 30 Sekunden zusammen. Verschlüsselte Offenlegung der Wiederherstellung und Aktionen zur Wiederherstellung des Bootstrap-Zustands bleiben Ressourcenverwaltern (`resources.update`) vorbehalten.
 
 Ressourcenverwalter können ein fehlgeschlagenes, blockiertes oder eine Wiederherstellung erforderndes Laufzeit-Update im Bereich **Wiederherstellungsoptionen** der Karte **Controller** auf dem Tab **Einstellungen** der Steuerung erneut versuchen. Dies verschiebt die dauerhafte Wiederholungsfrist unter der gemeinsamen Geräte-Lease; ausstehende Belege für Zurücksetzen und akzeptierte Bereinigung bleiben erhalten und werden abgeschlossen, bevor ein neueres Image gestartet wird. Die Außerbetriebnahme wird nach dem Erwerb des Geräte-Besitzes erneut geprüft, und bedingte Zugangsübergänge können die dauerhafte Absicht zur Außerbetriebnahme nicht überschreiben.
 

@@ -843,10 +843,6 @@
         "partial": "Teilweise unterstützt",
         "unsupported": "Nicht unterstützt"
       },
-      "tested": {
-        "tested_by_attraccess": "Von Attraccess getestet",
-        "not_tested": "Nicht von Attraccess getestet"
-      },
       "unknown": {
         "not_reported": "Noch nicht gemeldet",
         "null_from_device": "Unbekannt (das Gerät hat keinen Wert gesendet)",

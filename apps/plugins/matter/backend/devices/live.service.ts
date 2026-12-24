@@ -103,15 +103,12 @@ export function summaryView(node: SidecarNode, health: NodeHealth | undefined): 
 }
 
 export function endpointView(
-  node: SidecarNode,
   endpoint: SidecarEndpoint,
   health: NodeHealth | undefined,
   endpointReachable: boolean | null = null,
 ): EndpointView {
   const input = matchInputOf(endpoint);
   const context = {
-    vendorId: node.vendorId,
-    productId: node.productId,
     health: health ? { state: health.state, since: health.stateSince } : null,
     endpointReachable: endpointReachable ?? reachableFrom(endpoint.bridged?.reachable),
   };
@@ -197,7 +194,7 @@ export class MatterDeviceReadService {
       administrators: node.administrators as NodeDetailView['administrators'],
       attestationOverridden: node.attestation.status === 'unverified',
       observedAt: node.observedAt,
-      endpoints: node.endpoints.map((endpoint) => endpointView(node, endpoint, health)),
+      endpoints: node.endpoints.map((endpoint) => endpointView(endpoint, health)),
     };
   }
 

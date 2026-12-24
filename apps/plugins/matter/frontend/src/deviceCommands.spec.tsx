@@ -54,7 +54,6 @@ const capability = (
   variant: null,
   variantLabelKey: null,
   support: 'supported',
-  tested: 'not_tested',
   missing: [],
   safetyClass: 'non_safety',
   warning: 'nonSafety',
