@@ -66,7 +66,7 @@ Einmal, und erneut, wenn der Server Ihre Installation nicht mehr kennt: die Anwe
 
 ### Synchronisierung
 
-Stündlich, wenn der Server eine Änderung meldet und wenn Sie **Jetzt synchronisieren** drücken: die Anwendungs-URL, die Attraccess-Version und die Version Ihrer Lizenzliste. Nichts über Benutzer, Ressourcen oder Nutzung.
+Stündlich, wenn der Server eine Änderung meldet und wenn Sie **Jetzt synchronisieren** oder während der Einrichtung **Erneut prüfen** drücken: die Anwendungs-URL, die Attraccess-Version und die Version Ihrer Lizenzliste. Nichts über Benutzer, Ressourcen oder Nutzung.
 
 ### Telemetrie
 

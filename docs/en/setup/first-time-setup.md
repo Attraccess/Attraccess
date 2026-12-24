@@ -47,6 +47,8 @@ The wizard asks how you use Attraccess:
   1. Click **Write email**. The email already contains your **Instance ID**; add your organization and what you need.
   2. Leave the page open or go on. As soon as we have assigned your license, it arrives by itself.
 
+  If the license server is switched off or cannot be reached, the step says so. You then get a key by email and enter it here.
+
 The server may restart for a moment. More about the conditions: [Licensing](getting-started/overview.md#licensing). How a license gets to you: [License server](installation/license-server.md#how-licenses-arrive).
 
 ### Without a License

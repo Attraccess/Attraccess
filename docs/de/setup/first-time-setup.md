@@ -10,7 +10,7 @@ Legen Sie bereit:
 
 - die Adresse, unter der Personen Attraccess öffnen werden
 - die Zugangsdaten eines E-Mail-Kontos, von dem Attraccess senden darf
-- bei gewerblicher Nutzung: Ihren Lizenzschlüssel, falls Sie schon einen haben. Sie können eine Lizenz auch während der Einrichtung anfordern.
+- bei kommerzieller Nutzung: Ihren Lizenzschlüssel, falls Sie schon einen haben. Sie können eine Lizenz auch während der Einrichtung anfordern.
 
 ## Schritt 1: Anwendungseinstellungen
 
@@ -42,10 +42,12 @@ Tragen Sie die Daten Ihres Mailservers ein und klicken Sie auf **Weiter**. Welch
 Der Assistent fragt, wie Sie Attraccess nutzen:
 
 - **Privat oder gemeinnützig:** Klicken Sie auf **Ja, privat oder gemeinnützig**, lesen Sie die Bedingungen und bestätigen Sie mit **Ja, ich erfülle die Bedingungen**. Die kostenlose Community-Lizenz ist sofort aktiv.
-- **Gewerblich, mit Schlüssel:** Klicken Sie auf **Nein, kommerziell** und **Ja, Schlüssel eingeben**, fügen Sie Ihren **Lizenzschlüssel** ein und klicken Sie auf **Lizenz speichern**.
-- **Gewerblich, ohne Schlüssel:** Klicken Sie auf **Nein, kommerziell** und **Nein**. Fordern Sie dann eine Lizenz an:
+- **Kommerziell, mit Schlüssel:** Klicken Sie auf **Nein, kommerziell** und **Ja, Schlüssel eingeben**, fügen Sie Ihren **Lizenzschlüssel** ein und klicken Sie auf **Lizenz speichern**.
+- **Kommerziell, ohne Schlüssel:** Klicken Sie auf **Nein, kommerziell** und **Nein**. Fordern Sie dann eine Lizenz an:
   1. Klicken Sie auf **E-Mail schreiben**. Die E-Mail enthält schon Ihre **Instanz-ID**; ergänzen Sie Ihre Organisation und was Sie brauchen.
   2. Lassen Sie die Seite offen oder machen Sie weiter. Sobald wir Ihre Lizenz zugewiesen haben, kommt sie von selbst an.
+
+  Ist der Lizenzserver ausgeschaltet oder nicht erreichbar, steht das in diesem Schritt. Sie erhalten dann einen Schlüssel per E-Mail und geben ihn hier ein.
 
 Der Server startet eventuell kurz neu. Mehr zu den Bedingungen: [Lizenzierung](getting-started/overview.md#lizenzierung). Wie eine Lizenz zu Ihnen kommt: [Lizenzserver](installation/license-server.md#wie-lizenzen-ankommen).
 

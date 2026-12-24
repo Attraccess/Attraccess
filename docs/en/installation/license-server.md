@@ -66,7 +66,7 @@ Once, and again if the server no longer knows your installation: the application
 
 ### Sync
 
-Every hour, when the server reports a change, and when you press **Sync now**: the application URL, the Attraccess version and the version of the license list you have. Nothing about users, resources or use.
+Every hour, when the server reports a change, and when you press **Sync now**, or **Check again** during the setup: the application URL, the Attraccess version and the version of the license list you have. Nothing about users, resources or use.
 
 ### Telemetry
 

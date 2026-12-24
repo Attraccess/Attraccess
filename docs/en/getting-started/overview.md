@@ -49,7 +49,7 @@ The linked `LICENSE.md` contains the full terms in German and takes precedence o
 
 ### Activation
 
-Attraccess needs a license, including for free installations. In the **License** step of the [Setup Wizard](setup/first-time-setup.md#step-3-license) you activate the free community license, enter a license key, or request a license that then [arrives by itself](installation/license-server.md#how-licenses-arrive). You can also do this later under **Settings → General → License keys**.
+Attraccess needs a license, including for free installations. In the **License** step of the [Setup Wizard](setup/first-time-setup.md#step-3-license) you activate the free community license, enter a license key, or request a license that then [arrives by itself](installation/license-server.md#how-licenses-arrive). Later you add a key or the community license under **Settings → General → License keys**, and request a license from the notice administrators see while there is none.
 
 Several license keys can be combined: the installation gets every module of each valid key and the most generous usage limits (see [License keys](settings/overview.md#license-keys)). For example, a non-profit organization keeps the special key below and adds a commercial key for the Reservations plugin next to it.
 

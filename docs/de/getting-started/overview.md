@@ -49,7 +49,7 @@ Für kommerzielle Lizenzen und Unterstützung bei der Integration wenden Sie sic
 
 ### Aktivierung
 
-Attraccess benötigt eine Lizenz, auch bei kostenlosen Installationen. Im Schritt **Lizenz** des [Einrichtungsassistenten](setup/first-time-setup.md#schritt-3-lizenz) aktivieren Sie die kostenlose Community-Lizenz, geben einen Lizenzschlüssel ein oder fordern eine Lizenz an, die dann [von selbst ankommt](installation/license-server.md#wie-lizenzen-ankommen). Das geht auch später unter **Einstellungen → Allgemein → Lizenzschlüssel**.
+Attraccess benötigt eine Lizenz, auch bei kostenlosen Installationen. Im Schritt **Lizenz** des [Einrichtungsassistenten](setup/first-time-setup.md#schritt-3-lizenz) aktivieren Sie die kostenlose Community-Lizenz, geben einen Lizenzschlüssel ein oder fordern eine Lizenz an, die dann [von selbst ankommt](installation/license-server.md#wie-lizenzen-ankommen). Später fügen Sie einen Schlüssel oder die Community-Lizenz unter **Einstellungen → Allgemein → Lizenzschlüssel** hinzu. Anfordern können Sie eine Lizenz dann über den Hinweis, den Administratoren sehen, solange keine da ist.
 
 Mehrere Lizenzschlüssel lassen sich kombinieren: Die Installation erhält alle Module jedes gültigen Schlüssels und die großzügigsten Nutzungsgrenzen (siehe [Lizenzschlüssel](settings/overview.md#lizenzschlüssel)). Eine gemeinnützige Organisation behält zum Beispiel den speziellen Schlüssel unten und fügt daneben einen kommerziellen Schlüssel für das Plugin Reservierungen hinzu.
 
