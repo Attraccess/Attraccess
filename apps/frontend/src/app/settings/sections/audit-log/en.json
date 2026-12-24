@@ -606,6 +606,9 @@
       "maintenance-active": "Second failed try, maintenance was already active",
       "maintenance-requested": "Second failed try, maintenance requested",
       "maintenance-request-failed": "Second failed try, maintenance request could not be filed"
+    },
+    "formSkipped": {
+      "yes": "Yes"
     }
   },
   "eventType": "Event type",

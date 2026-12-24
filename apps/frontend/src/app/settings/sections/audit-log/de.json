@@ -606,6 +606,9 @@
       "maintenance-active": "Zweiter Fehlversuch, Wartung lief bereits",
       "maintenance-requested": "Zweiter Fehlversuch, Wartung angefragt",
       "maintenance-request-failed": "Zweiter Fehlversuch, Wartungsanfrage nicht möglich"
+    },
+    "formSkipped": {
+      "yes": "Ja"
     }
   },
   "eventType": "Ereignistyp",

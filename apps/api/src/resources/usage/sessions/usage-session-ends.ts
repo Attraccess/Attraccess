@@ -323,7 +323,8 @@ export class UsageSessionEnds {
               ...(options.triggeredByUserId === undefined ? {} : { triggeredByUserId: options.triggeredByUserId }),
               ...(options.autoEndReason ? { endReason: `auto_${options.autoEndReason}` } : {}),
               ...(endedDespite ? { endedDespite } : {}),
-              ...(formSkipped ? { formSkipped } : {}),
+              // Resource events hold strings and numbers only; one with a boolean is not recorded at all.
+              ...(formSkipped ? { formSkipped: 'yes' } : {}),
             },
           },
           scope,

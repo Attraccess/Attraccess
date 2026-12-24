@@ -1,6 +1,8 @@
 // Ending somebody else's session without its end forms (ATT-831).
+import { randomUUID } from 'node:crypto';
 import { ResourceFormAction } from '@attraccess/application-models';
 import type { UsageSessionUser } from '@attraccess/application-models';
+import { projectResourceAuditEvent } from '../../../audit/policies/resources';
 import { NotAllowedToEndSessionError } from '../errors/not-allowed-to-end-session.error';
 import { OwnSessionFormRequiredError } from '../errors/own-session-form-required.error';
 import { arrangeIntroducedUser, InMemoryUsageScope, runningSession } from './fixtures/arrangements.test-fixture';
@@ -33,7 +35,11 @@ describe('Skipping the end forms', () => {
 
     expect(scope.forms.getFormsForAction).toHaveBeenCalledWith(1, ResourceFormAction.END);
     expect(scope.forms.prepareRequiredSubmissions).not.toHaveBeenCalled();
-    expect(JSON.stringify(endedAudit())).toContain('"formSkipped":true');
+    const { action, subject, details } = endedAudit();
+    expect(details).toMatchObject({ formSkipped: 'yes' });
+    // An event the policy does not accept is dropped without an error.
+    const stored = { action, operationId: randomUUID(), actorId: user.id, subjectId: subject.id, details };
+    expect(projectResourceAuditEvent(stored)).toEqual(stored);
   });
 
   it('records nothing when no form was required', async () => {
