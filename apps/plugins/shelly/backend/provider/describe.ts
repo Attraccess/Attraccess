@@ -59,6 +59,7 @@ export function describeDevice(device: IdentifiedDevice, health: DeviceHealth): 
     parts: device.components.map(describePart),
     health,
     removable: true,
+    picture: { logo: 'shelly' },
     attention: attentionOf(device, device.hardwareId),
   };
 }

@@ -67,7 +67,7 @@ The notice **Not all devices can be shown** means that a plugin is not ready, do
 ![The page of a plug with its status, the current values energy and power, and the test actions Switch on and Switch off](../../_media/app/en/devices-page.webp)
 
 - **Overview** shows the **Current values**, the **Test actions** and the **Events** that arrive while the page is open. **Read now** asks the device for fresh values.
-- **Settings** has the name and everything the kind of device needs.
+- **Settings** has the name, everything the kind of device needs and the card [**Picture**](devices/overview.md#pictures-of-devices). A picture is saved as soon as you choose it.
 - **Flows** lists the flows that use the device.
 - Plugins can add tabs of their own, for example **Firmware · Shelly**.
 
@@ -88,6 +88,23 @@ The notice **Not all devices can be shown** means that a plugin is not ready, do
 ### When a device is deleted
 
 Attraccess first lists the flows that use the device. If you delete it anyway, these flows keep their nodes, but the nodes show an error: they no longer start anything, read or switch. The same happens when the plugin of the device is removed, disabled or without a license. When the same device comes back, the flows work again.
+
+## Pictures of devices
+
+Every device has a small picture next to its name: in the list, on its page, in the list behind the **Devices** tile of a resource, on the devices a search found and in the device picker of a flow node. Attraccess shows the first of these that it has:
+
+1. **Your own picture**, uploaded for this device.
+2. The **product picture**: the WAGO CC100 controller has its picture built in, and plugins can bring their own. HTTP and MQTT devices have none; upload your own.
+3. The **logo** of the brand or project: Shelly, Tasmota, ESPHome or Zigbee2MQTT.
+4. A neutral device icon. Matter devices, HTTP devices, Companion PCs, CESentry locks and devices that Attraccess does not recognize show it.
+
+**Your own picture:** open the device → **Settings** → card **Picture** → **Upload picture** (JPEG, PNG or WebP). It applies to this device only. **Replace picture** exchanges it, **Remove picture** goes back to the product picture, the logo or the icon. Deleting the device also deletes your picture, at the latest about a minute later.
+
+**What is recognized:** Attraccess reads this from the [announcement](devices/mqtt-devices.md#find-devices) of a device, and the templates for Tasmota, ESPHome and Zigbee2MQTT set the logo. It guesses nothing from names or topics. MQTT devices that you added from a search before are looked up again when their MQTT server is connected; if your topic prefix is not `homeassistant`, one search with your prefix does it.
+
+**No other sites:** Attraccess never loads a picture from another site for an HTTP or MQTT device. The logos come with Attraccess.
+
+A picture that is not there yet is prepared in the background and appears by itself. The logos and product pictures belong to their owners.
 
 ## Devices on the resource page
 

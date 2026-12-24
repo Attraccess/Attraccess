@@ -36,6 +36,8 @@ If a device is missing, press **Search again**. Under **Advanced** you can chang
 
 Later changes of the announcement are not followed: add the device again if it changed a lot.
 
+Found devices show a [picture](devices/overview.md#pictures-of-devices) if Attraccess recognizes them: the logo of Zigbee2MQTT, Tasmota or ESPHome.
+
 ## Templates
 
 Press **My device is not listed**. Choose the template, the MQTT server (only asked when you have several) and enter what it asks for. Press **Continue**, check the name and press **Create device**.

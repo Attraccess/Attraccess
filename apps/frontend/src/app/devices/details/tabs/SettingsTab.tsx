@@ -1,8 +1,10 @@
 import { isCustomDeviceProvider } from '@attraccess/application-models';
 import type { PluginDeviceDetails } from '@attraccess/plugins-frontend-sdk';
+import type { DeviceDetailsDto } from '@attraccess/react-query-client';
 import { Card } from '@heroui/react';
 import { memo, useCallback, useMemo } from 'react';
 import { GeneralCard } from '../settings/GeneralCard';
+import { PictureCard } from '../settings/PictureCard';
 import { useDeviceUis } from '../../ui/useDeviceUis';
 import { useRefreshDevices } from '../../shared/useRefreshDevices';
 import { PluginPart } from './PluginPart';
@@ -11,10 +13,12 @@ import { PluginRender } from './PluginRender';
 interface SettingsTabProps {
   /** Kept while it does not change (`usePluginDevice`): live values do not render the forms again. */
   device: PluginDeviceDetails;
+  /** Core's own, so it is not part of what plugins are handed. */
+  picture: DeviceDetailsDto['picture'];
 }
 
-/** "General" first (not for HTTP and MQTT devices, their form has the name), then the cards the provider's plugin plugs in, each with its own form and Save. */
-export const SettingsTab = memo(function SettingsTab({ device }: Readonly<SettingsTabProps>) {
+/** "General" first (not for HTTP and MQTT devices, their form has the name), "Picture", then the cards the provider's plugin plugs in, each with its own form and Save. */
+export const SettingsTab = memo(function SettingsTab({ device, picture }: Readonly<SettingsTabProps>) {
   const owner = useDeviceUis().find(({ ui }) => ui.provider === device.provider);
   const refresh = useRefreshDevices();
   const onSaved = useCallback(() => void refresh(), [refresh]);
@@ -31,6 +35,7 @@ export const SettingsTab = memo(function SettingsTab({ device }: Readonly<Settin
     <div className="flex flex-col gap-6" data-cy="device-settings">
       {/* The form of an HTTP or MQTT device has the name in its General card: two fields would say the same. */}
       {!isCustomDeviceProvider(device.provider) && <GeneralCard key={device.name} device={device} />}
+      <PictureCard device={device} picture={picture} />
       {owner &&
         sections.map((section) => (
           <PluginPart key={section.key} owner={owner} slot="device.section" partKey={section.key}>

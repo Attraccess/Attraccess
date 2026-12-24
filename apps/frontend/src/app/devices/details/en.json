@@ -29,5 +29,30 @@
     "renameError": "Renaming was not completed",
     "renameForbidden": "You are not allowed to rename this device.",
     "fixedName": "This device cannot be renamed here."
+  },
+  "picture": {
+    "title": "Picture",
+    "upload": "Upload picture",
+    "replace": "Replace picture",
+    "remove": "Remove picture",
+    "ownHint": "Shown for this device only.",
+    "hint": "A picture you upload is shown for this device only.",
+    "formats": "JPEG, PNG or WebP.",
+    "source": {
+      "upload": "Your picture",
+      "product": "Product picture",
+      "logo": "Logo",
+      "none": "No picture known",
+      "pending": "The picture is being loaded…"
+    },
+    "saved": "Picture saved",
+    "saveError": "The picture could not be saved",
+    "tooLarge": "The file is too large. Choose a smaller picture.",
+    "forbidden": "You are not allowed to change the picture of this device.",
+    "unusable": "Choose a JPEG, PNG or WebP picture of at most 50 megapixels.",
+    "removed": "Picture removed",
+    "removeError": "The picture could not be removed",
+    "removeTitle": "Remove this picture?",
+    "removeText": "The device then shows its product picture or logo again, or a neutral icon if it has neither."
   }
 }

@@ -51,6 +51,7 @@ import { InstallationState1798400000000 } from './1798400000000-installation-sta
 import { OrphanedSsoRoleAssignments1798500000000 } from './1798500000000-orphaned-sso-role-assignments';
 import { FailedSessionEnd1798600000000 } from './1798600000000-failed-session-end';
 import { MachineHelpConversations1798600000001 } from './1798600000001-machine-help-conversations';
+import { DevicePictures1798700000000 } from './1798700000000-device-pictures';
 
 /** The released PostgreSQL migration track, in order. Later schema changes are appended here as new migrations. */
 export const postgresMigrations = [
@@ -107,4 +108,5 @@ export const postgresMigrations = [
   OrphanedSsoRoleAssignments1798500000000,
   FailedSessionEnd1798600000000,
   MachineHelpConversations1798600000001,
+  DevicePictures1798700000000,
 ];

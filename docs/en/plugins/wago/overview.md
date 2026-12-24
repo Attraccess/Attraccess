@@ -48,6 +48,8 @@ an output, react to an input or an event).
 - Every claimed controller on the page **All devices** and in the [device nodes](flows/device-nodes.md) of flows, with
   one part for each channel. See [Controllers in flows](plugins/wago/cc100-runtime.md#controllers-in-flows).
 
+Controllers show a picture of the CC100 as their [picture](devices/overview.md#pictures-of-devices), the same one for all variants. It is part of the plugin and needs no download. The picture belongs to its owner; you can upload your own for each controller.
+
 ## Start here
 
 | Page                                                              | Covers                                                       |

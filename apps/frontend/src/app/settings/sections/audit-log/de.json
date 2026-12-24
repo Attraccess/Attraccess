@@ -232,6 +232,8 @@
     "custom_device.action_tested": "Aktion eines Geräts ausprobiert",
     "device.action_tested": "Aktion eines Geräts ausprobiert",
     "device.renamed": "Gerät umbenannt",
+    "device.picture_removed": "Gerätebild entfernt",
+    "device.picture_uploaded": "Gerätebild hochgeladen",
     "device.deleted": "Gerät gelöscht",
     "plugin.registry_added": "Plugin-Registry hinzugefügt",
     "plugin.registry_removed": "Plugin-Registry entfernt",

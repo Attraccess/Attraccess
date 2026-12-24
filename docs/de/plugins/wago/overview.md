@@ -50,6 +50,8 @@ im Browser in Betrieb, benennen seine Ein- und Ausgänge, lesen Modbus-Zähler u
 - Jeder beanspruchte Controller auf der Seite **Alle Geräte** und in den [Geräteknoten](flows/device-nodes.md) der
   Flows, mit einem Teil je Kanal. Siehe [Steuerungen in Flows](plugins/wago/cc100-runtime.md#steuerungen-in-flows).
 
+Controller zeigen als [Bild](devices/overview.md#bilder-der-geräte) eine Abbildung des CC100, für alle Varianten dieselbe. Sie ist Teil des Plugins und braucht keinen Download. Das Bild gehört seinem Inhaber; Sie können für jeden Controller ein eigenes hochladen.
+
 ## Hier beginnen
 
 | Seite                                                                     | Inhalt                                                              |

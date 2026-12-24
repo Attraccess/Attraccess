@@ -232,6 +232,8 @@
     "custom_device.action_tested": "Device action tried out",
     "device.action_tested": "Device action tried out",
     "device.renamed": "Device renamed",
+    "device.picture_removed": "Device picture removed",
+    "device.picture_uploaded": "Device picture uploaded",
     "device.deleted": "Device deleted",
     "plugin.registry_added": "Plugin registry added",
     "plugin.registry_removed": "Plugin registry removed",

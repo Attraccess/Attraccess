@@ -38,6 +38,8 @@ flowchart LR
 
 Der Name, den Sie beim Hinzufügen vergeben, bleibt: Später lässt sich ein Shelly in Attraccess nicht umbenennen.
 
+Shelly-Geräte zeigen als [Bild](devices/overview.md#bilder-der-geräte) das Shelly-Logo. Produktfotos von Shelly-Geräten liefert Attraccess nicht mit; Sie können für jedes Gerät ein eigenes hochladen. Das Logo gehört seinem Inhaber.
+
 ## Neues Gerät über Bluetooth einrichten
 
 So nehmen Sie einen fabrikneuen Shelly aus Ihrem Browser heraus in Ihr WLAN auf.

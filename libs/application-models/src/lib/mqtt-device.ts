@@ -102,6 +102,14 @@ export const MqttDeviceDefinitionSchema = z
   .object({
     /** What the discovery search found it by; null for a device that was not found that way. */
     discoveryId: z.string().max(500).nullable().default(null),
+    /**
+     * The logo of the project the discovery search or a template recognised it by; not shown in the form. Kept when a change leaves
+     * it out.
+     */
+    picture: z
+      .object({ logo: z.string().min(1).max(50) })
+      .strict()
+      .optional(),
     /** The MQTT server the device is on. */
     serverId: z.number().int().positive(),
     availability: MqttDeviceAvailabilitySchema.nullable().default(null),
@@ -113,6 +121,8 @@ export const MqttDeviceDefinitionSchema = z
   .superRefine(checkUniqueKeys);
 
 export type MqttDeviceDefinition = z.output<typeof MqttDeviceDefinitionSchema>;
+/** What a device is recognised by; not every device has it. */
+export type MqttDevicePicture = NonNullable<MqttDeviceDefinition['picture']>;
 export type MqttDeviceDefinitionInput = z.input<typeof MqttDeviceDefinitionSchema>;
 export type MqttDeviceAvailability = z.output<typeof MqttDeviceAvailabilitySchema>;
 export type MqttDeviceState = z.output<typeof MqttDeviceStateSchema>;

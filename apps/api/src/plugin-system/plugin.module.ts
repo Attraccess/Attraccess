@@ -453,7 +453,7 @@ export class PluginModule {
         getImplementationClass().hostRefs().get(PluginBleService),
       ),
       cards: createHostCardsContext(manifest, getImplementationClass().hostRefs()),
-      devices: createPluginDevicesContext(manifest.name, getImplementationClass().hostRefs()),
+      devices: createPluginDevicesContext(manifest.name, getImplementationClass().hostRefs(), manifest.version),
       readers: createHostReadersContext(manifest.id, getImplementationClass().hostRefs()),
       startBlocked: {
         invalidate: ({ resourceId }) => {

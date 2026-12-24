@@ -77,6 +77,7 @@ const plug = {
   id: 'd-1',
   name: 'Plug',
   health: { state: 'reachable', reason: null, since: null },
+  picture: { provider: 'mqtt', product: null, logo: null, pending: false, images: [] },
   removable: true,
   renamable: true,
   attention: [],
@@ -120,6 +121,15 @@ function show(path: string) {
   render(page(path));
 }
 const tabs = () => screen.getAllByRole('tab').map((tab) => tab.textContent);
+
+it('shows an own picture in the header and on the Picture card, which offers to remove it', async () => {
+  const images = [{ source: 'upload', url: '/cdn/own.webp' }];
+  state.one = loaded({ ...lamp, picture: { ...plug.picture, images } });
+  show('/devices/shelly/s-1/settings');
+  expect(await screen.findByText('Your picture')).toBeInTheDocument();
+  expect(screen.getByRole('button', { name: 'Remove picture' })).toBeInTheDocument();
+  expect(document.querySelectorAll('img[src$="/cdn/own.webp"]')).toHaveLength(2);
+});
 
 beforeEach(() => {
   state.uis = [];

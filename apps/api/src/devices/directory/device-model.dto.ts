@@ -15,6 +15,7 @@ import {
   type DeviceValue,
 } from '@attraccess/plugins-backend-sdk';
 import { ApiProperty, ApiPropertyOptional, type ApiPropertyOptions } from '@nestjs/swagger';
+import { DevicePictureDto } from '../pictures/device-picture.dto';
 
 const VALUE: ApiPropertyOptions = { oneOf: [{ type: 'number' }, { type: 'boolean' }, { type: 'string' }] };
 const ARGUMENT_TYPES = ['text', 'number', 'boolean', 'choice', 'color', 'duration'] as const;
@@ -297,4 +298,7 @@ export class DeviceSummaryDto {
 
   @ApiProperty({ type: DeviceAttentionDto, isArray: true })
   attention!: readonly DeviceAttention[];
+
+  @ApiProperty({ type: DevicePictureDto })
+  picture!: DevicePictureDto;
 }

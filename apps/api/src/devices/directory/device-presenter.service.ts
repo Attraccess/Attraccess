@@ -5,6 +5,7 @@ import { DeviceWatchService } from '../device-watch.service';
 import { partOf, stateOf } from '../model/device-model';
 import type { DeviceRef } from '../model/node-config';
 import { shownHealth } from '../model/shown-health';
+import { DevicePictureService } from '../pictures/device-picture.service';
 import type { DeviceFlowWithNodesDto, DeviceNodeUseDto } from './device-directory.dto';
 import { DeviceLookupService } from './device-lookup.service';
 import type { DevicePartDto, DeviceSummaryDto, DeviceValueDto } from './device-model.dto';
@@ -41,10 +42,11 @@ export class DevicePresenterService {
     private readonly lookup: DeviceLookupService,
     private readonly devices: DeviceWatchService,
     private readonly view: DeviceViewService,
+    private readonly devicePictures: DevicePictureService,
   ) {}
 
   /** `description`: null for a device that is missing. */
-  summary(device: DeviceRef, description: DeviceDescription | null): DeviceSummaryDto {
+  summary(device: DeviceRef, description: DeviceDescription | null): Omit<DeviceSummaryDto, 'picture'> {
     return {
       provider: device.provider,
       providerName: this.lookup.nameOf(device.provider),
@@ -55,6 +57,13 @@ export class DevicePresenterService {
       renamable: description?.renamable ?? false,
       attention: description?.attention ?? [],
     };
+  }
+
+  /** The pictures of each device, in the order given; fetching what is missing does not hold up the answer. */
+  pictures(devices: readonly { device: DeviceRef; description: DeviceDescription | null }[]) {
+    return this.devicePictures.views(
+      devices.map(({ device, description }) => ({ ...device, picture: description?.picture })),
+    );
   }
 
   /** A provider may learn how a device is only by observing it. */

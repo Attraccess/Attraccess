@@ -29,5 +29,30 @@
     "renameError": "Das Umbenennen wurde nicht abgeschlossen",
     "renameForbidden": "Sie dürfen dieses Gerät nicht umbenennen.",
     "fixedName": "Dieses Gerät lässt sich hier nicht umbenennen."
+  },
+  "picture": {
+    "title": "Bild",
+    "upload": "Bild hochladen",
+    "replace": "Bild ersetzen",
+    "remove": "Bild entfernen",
+    "ownHint": "Wird nur bei diesem Gerät angezeigt.",
+    "hint": "Ein hochgeladenes Bild wird nur bei diesem Gerät angezeigt.",
+    "formats": "JPEG, PNG oder WebP.",
+    "source": {
+      "upload": "Ihr Bild",
+      "product": "Produktbild",
+      "logo": "Logo",
+      "none": "Kein Bild bekannt",
+      "pending": "Das Bild wird geladen…"
+    },
+    "saved": "Bild gespeichert",
+    "saveError": "Das Bild konnte nicht gespeichert werden",
+    "tooLarge": "Die Datei ist zu groß. Wählen Sie ein kleineres Bild.",
+    "forbidden": "Sie dürfen das Bild dieses Geräts nicht ändern.",
+    "unusable": "Wählen Sie ein JPEG-, PNG- oder WebP-Bild mit höchstens 50 Megapixeln.",
+    "removed": "Bild entfernt",
+    "removeError": "Das Bild konnte nicht entfernt werden",
+    "removeTitle": "Dieses Bild entfernen?",
+    "removeText": "Das Gerät zeigt dann wieder sein Produktbild oder Logo, oder ein neutrales Symbol, wenn es beides nicht hat."
   }
 }

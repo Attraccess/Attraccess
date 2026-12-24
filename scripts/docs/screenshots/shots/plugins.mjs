@@ -91,6 +91,7 @@ const plug = (t) => ({
   renamable: true,
   attention: [],
   missing: null,
+  picture: { provider: 'matter', product: null, logo: null, images: [], pending: false },
   parts: [
     {
       key: '1',
@@ -298,7 +299,10 @@ export default [
   {
     name: 'matter-device-share',
     path: withAnswers({ ...readyFabric, ...device }, '/devices/matter/5/settings'),
-    run: (page) => page.locator(cy('matter-share')).waitFor(),
+    run: async (page) => {
+      await tall(page, 950);
+      await page.locator(cy('matter-share')).waitFor();
+    },
     clip: 'main',
     padding: 0,
   },
