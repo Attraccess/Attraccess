@@ -15,7 +15,7 @@ class MemoryRepository {
 }
 
 function makeService(repository: MemoryRepository) {
-  const real = new EncryptionService({ get: () => ({ AUTH_SESSION_SECRET: 'test-secret' }) } as never);
+  const real = new EncryptionService({ get: () => ({ MAIN_SECRET: 'test-secret' }) } as never);
   return new InstallationIdentityService(repository as never, real);
 }
 

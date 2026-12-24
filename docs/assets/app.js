@@ -84,6 +84,47 @@ var docsBase = (function () {
   return path;
 })();
 
+// ===== Phones: the menu lies over the page and there is a bar at the top (responsive.css) =====
+var phone = window.matchMedia('(max-width: 767px)');
+var TOP_BAR_HEIGHT = 52; // --top-bar-height in responsive.css
+
+// Docsify only knows the class "close" on the body. On phones it means "menu open", on wide screens "menu hidden".
+function setUpMenu() {
+  var sidebar = document.querySelector('.sidebar');
+  var toggle = document.querySelector('button.sidebar-toggle');
+  if (!sidebar || !toggle) return;
+  var body = document.body;
+
+  function closeMenu() {
+    if (phone.matches) body.classList.remove('close');
+  }
+  function syncMenu() {
+    var hasClass = body.classList.contains('close');
+    toggle.setAttribute('aria-expanded', String(phone.matches === hasClass));
+    document.querySelector('.content').inert = phone.matches && hasClass;
+  }
+
+  toggle.setAttribute('aria-label', currentLang === 'de' ? 'Menü' : 'Menu');
+  // Docsify closes the menu on every tap. Only a link may do that: a group title just opens or closes its group.
+  sidebar.addEventListener('click', function (e) {
+    if (!e.target.closest('a[href]')) e.stopPropagation();
+  });
+  // Not on the document: Safari on iPhones only reports a tap next to the menu to an element that listens itself.
+  document.querySelector('main').addEventListener('click', closeMenu);
+  document.querySelector('.top-bar').addEventListener('click', closeMenu);
+  document.addEventListener('keydown', function (e) {
+    if (e.key !== 'Escape' || !phone.matches || !body.classList.contains('close')) return;
+    closeMenu();
+    toggle.focus();
+  });
+  phone.addEventListener('change', function () {
+    body.classList.remove('close');
+    syncMenu();
+  });
+  new MutationObserver(syncMenu).observe(body, { attributes: true, attributeFilter: ['class'] });
+  syncMenu();
+}
+
 // ===== Docsify Configuration =====
 window.$docsify = {
   // Pages with their own URL carry the language in the path, so Docsify works from the site root there.
@@ -98,6 +139,7 @@ window.$docsify = {
   onlyCover: false,
   subMaxLevel: 3,
   auto2top: true,
+  topMargin: phone.matches ? TOP_BAR_HEIGHT + 12 : 0, // Headings opened by a link stop below the bar.
   basePath: sitePages ? docsBase : docsBase + currentLang + '/',
   search: {
     maxAge: 86400000,
@@ -119,6 +161,12 @@ window.$docsify = {
     errorText: currentLang === 'de' ? 'Fehler' : 'Error',
     successText: currentLang === 'de' ? 'Kopiert!' : 'Copied!',
   },
+  // Titles of the note, tip and warning boxes.
+  'flexible-alerts': {
+    note: { label: currentLang === 'de' ? 'Hinweis' : 'Note' },
+    tip: { label: currentLang === 'de' ? 'Tipp' : 'Tip' },
+    warning: { label: currentLang === 'de' ? 'Achtung' : 'Warning' },
+  },
   themeable: {
     readyTransition: true,
     responsiveTables: true,
@@ -135,11 +183,13 @@ window.$docsify = {
         dropSearchTerm();
         rememberScroll();
       });
+      hook.mounted(setUpMenu);
       hook.afterEach(wrapTables);
       hook.doneEach(function () {
         updateLangSwitcher();
         updatePageHead();
         restoreScroll();
+        drawDiagrams();
       });
     },
   ],
@@ -152,6 +202,103 @@ function wrapTables(html) {
   return html.replace(/<table\b[^>]*>[\s\S]*?<\/table>/g, function (table) {
     return '<div class="table-scroll">' + table + '</div>';
   });
+}
+
+// ===== Diagrams: ```mermaid code blocks become drawings =====
+// Mermaid is large, so it is only loaded on pages with a diagram. If it can't be loaded, the diagram stays readable text.
+var MERMAID = {
+  src: 'https://cdn.jsdelivr.net/npm/mermaid@13.0.0/dist/mermaid.min.js',
+  integrity: 'sha384-TxQHtmX41zT7+Usuq2Lc2q3Scx8O5jnvSSzQp9Gc4i6ikEsihcZ8gi3eLehP3b5F',
+};
+var mermaidLoading = null;
+function loadMermaid() {
+  mermaidLoading =
+    mermaidLoading ||
+    new Promise(function (resolve, reject) {
+      var script = document.createElement('script');
+      script.src = MERMAID.src;
+      script.integrity = MERMAID.integrity;
+      script.crossOrigin = 'anonymous';
+      script.onload = function () {
+        resolve(window.mermaid);
+      };
+      script.onerror = function () {
+        mermaidLoading = null;
+        reject(new Error('Mermaid could not be loaded'));
+      };
+      document.head.appendChild(script);
+    });
+  return mermaidLoading;
+}
+
+/** Colours of the docs theme, so a diagram matches the page in light and dark mode. */
+function diagramTheme() {
+  var dark = document.documentElement.getAttribute('data-theme') === 'dark';
+  return {
+    startOnLoad: false,
+    securityLevel: 'strict',
+    theme: 'base',
+    // Mermaid measures the labels outside the page content, so it needs the font by name.
+    fontFamily: window.getComputedStyle(document.body).fontFamily,
+    flowchart: { padding: 14 },
+    themeVariables: dark
+      ? {
+          darkMode: true,
+          background: '#141c1f',
+          primaryColor: '#1d3b42',
+          primaryTextColor: '#e6eeee',
+          primaryBorderColor: '#5fb3c2',
+          secondaryColor: '#2c3438',
+          tertiaryColor: '#1a2326',
+          lineColor: '#8fa5aa',
+          textColor: '#e6eeee',
+          noteBkgColor: '#3a3420',
+          noteTextColor: '#f3ead0',
+          noteBorderColor: '#a98f45',
+        }
+      : {
+          background: '#ffffff',
+          primaryColor: '#e3f0f2',
+          primaryTextColor: '#202b30',
+          primaryBorderColor: '#256d7b',
+          secondaryColor: '#f4f6f6',
+          tertiaryColor: '#fafbfb',
+          lineColor: '#536369',
+          textColor: '#202b30',
+          noteBkgColor: '#fdf6e0',
+          noteTextColor: '#202b30',
+          noteBorderColor: '#c9a94f',
+        },
+  };
+}
+
+var diagramCount = 0;
+function drawDiagrams() {
+  document.querySelectorAll('.markdown-section pre[data-lang="mermaid"]').forEach(function (block) {
+    var code = block.querySelector('code') || block;
+    var figure = document.createElement('div');
+    figure.className = 'diagram';
+    figure.diagramSource = code.textContent;
+    figure.textBlock = block;
+    drawDiagram(figure);
+  });
+}
+function drawDiagram(figure) {
+  return loadMermaid()
+    .then(function (mermaid) {
+      mermaid.initialize(diagramTheme());
+      return mermaid.render('diagram-' + ++diagramCount, figure.diagramSource);
+    })
+    .then(function (result) {
+      figure.innerHTML = result.svg;
+      if (figure.textBlock.parentNode) figure.textBlock.parentNode.replaceChild(figure, figure.textBlock);
+    })
+    .catch(function (error) {
+      console.warn('Diagram shown as text:', error);
+    });
+}
+function redrawDiagrams() {
+  document.querySelectorAll('.markdown-section .diagram').forEach(drawDiagram);
 }
 
 // ===== Language Switching =====
@@ -249,6 +396,7 @@ function updateLangSwitcher() {
   });
 }
 updateLangSwitcher();
+document.getElementById('topBarName').setAttribute('href', window.$docsify.nameLink);
 
 document.getElementById('langSwitcher').addEventListener('click', function (e) {
   if (sitePages) e.stopPropagation(); // Docsify would open the link itself, with the settings of this language.
@@ -273,4 +421,5 @@ toggleBtn.addEventListener('click', function () {
   storage.setItem('attraccess-docs-theme', next);
   toggleBtn.textContent = next === 'dark' ? '☀️' : '🌙';
   toggleBtn.setAttribute('aria-pressed', next === 'dark' ? 'true' : 'false');
+  redrawDiagrams();
 });

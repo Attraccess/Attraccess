@@ -1,110 +1,67 @@
 # Detail Page
 
-<!-- llms-description: Describes the resource detail page: the action card, the summary cards and drawers, and the region for people who run the machine. -->
+<!-- llms-description: Tour of the page of a resource: start and end a session, see what needs attention, and reach history, people, maintenance and settings. -->
 
-The resource detail page puts the thing you came for first: starting or ending a session. Everything else is a card that shows the most important value and opens the details.
+Every resource has its own page. The most important thing comes first: starting or ending a session. Below and beside it you find everything else about the machine.
 
-<!-- TODO: Add screenshot of detail page -->
+![The page of a laser cutter as its managers see it: start button on the left, open tasks and tiles on the right](../../_media/app/en/resources-detail.webp)
 
-## Header
+## What You Find Where
 
-- **Name** of the resource with a status: **Available**, **In use**, **In use by you**, **Under maintenance** or **Cannot start**
-- **Description** of the resource
-- One line of facts: price (when [billing](billing/overview.md) applies), next booking (with the Reservations plugin), next service (for people who may see maintenance) and the [resource groups](resources/resource-groups.md)
-- The **⋮ menu**: pin the resource to the dashboard, show the QR code, delete the resource (each only if you may)
+| Place           | What is there                                                                           | Who sees it                                                   |
+| --------------- | --------------------------------------------------------------------------------------- | ------------------------------------------------------------- |
+| **Top**         | Name, status, price, next booking and next service                                      | Everybody                                                     |
+| **Overview**    | Session, documentation, own sessions; for managers also open tasks                      | Everybody                                                     |
+| **History**     | [All sessions](resources/usage-tracking.md#usage-history)                               | Everybody, some only their own sessions                       |
+| **People**      | [Introductions](resources/introductions.md) and roles                                   | Introducers, **Update Resources**, **Manage Resource Access** |
+| **Maintenance** | [Requests, planned maintenance and schedules](resources/maintenance.md)                 | People who manage maintenance                                 |
+| **Settings**    | [All settings](resources/creating-resources.md#changing-the-settings)                   | **Update Resources**                                          |
+| **⋮** menu      | Pin to the [dashboard](end-user/dashboard.md), [QR code](resources/qr-codes.md), delete | Pin: everybody. The others: only with the permission for it   |
 
-The tabs are **Overview**, **History**, **People**, **Maintenance** and **Settings**. You see only the tabs you may use; **Settings** needs the permission to manage resources.
+## Starting and Ending a Session
 
-## The action card
+The first card always shows what is possible right now:
 
-The first card of the Overview tab holds everything about using the resource.
+| Card shows                         | Meaning                                                                                                                                          |
+| ---------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------ |
+| **Start Using Resource**           | The machine is free                                                                                                                              |
+| **End Session**                    | You are using it. Cost, meters and [automatic stop](resources/usage-tracking.md#automatic-stop-and-extending-a-session) are shown here, too      |
+| **Resource currently in use by**   | Somebody else is using it. You can contact them, or use [**Takeover Resource**](resources/creating-resources.md#allow-takeover) if it is allowed |
+| **In use 2/4**                     | A [shared machine](resources/usage-tracking.md#shared-machines-parallel-sessions) with free places                                               |
+| **You need an introduction first** | You need an [introduction](resources/introductions.md#asking-for-an-introduction)                                                                |
+| **Under maintenance**              | Nobody can start until the [maintenance](resources/maintenance.md) is done                                                                       |
+| **Cannot start**                   | The setup is incomplete. Managers see the reason and how to fix it                                                                               |
 
-- **Start Using Resource**, **End Session** and **Takeover Resource** (if the resource allows takeover)
-- **Stop Alex's session…** (with the name of the person using the resource) for resource managers, introducers, maintainers and the supervisor of the session; it asks before it ends that person's session
-- The cost of your running session and its meter values
-- The buttons of the resource's [flows](flows/overview.md)
-- **Report a problem**, or **Instant maintenance** for people who may do that
-- While a maintenance is active, the maintenance instead of the start button
+**Report a problem** is on the same card. People who manage maintenance see **Instant maintenance** instead. Buttons from your [flows](flows/overview.md) also appear here.
 
-Depending on configuration, you may need to fill in a [form](forms/overview.md) when starting, taking over or ending a session.
+## Running This Machine
 
-### Without an introduction
+Only people who look after the machine see this part. **Needs attention** lists what is wrong or due, the most urgent first, each with a button that leads to the solution. For example:
 
-The card says **You need an introduction first** and lists the introducers. **Ask …** opens a conversation with them with a first message ready to send, see [Asking for an introduction](resources/introductions.md#asking-for-an-introduction). If the resource has documentation, **Read the safety rules first** opens it.
+- an open [maintenance request](resources/maintenance.md#maintenance-requests) or a maintenance in the next 7 days
+- a [device](devices/overview.md#devices-on-the-resource-page) that cannot be reached, or a device problem that blocks the machine. When it is solved, you can click **Mark as healthy**
+- a [flow](flows/flow-editor.md#a-flow-that-is-stopped) that is stopped
+- a missing setup that prevents sessions
 
-### Cannot start
+The tiles below show the most important figure and open the details:
 
-If the setup of the resource would refuse every session (for example a billed meter that no flow measures), the status shows **Cannot start**, the start button is disabled and the card says **Sessions cannot start right now**. People who manage the resource see the reason and get a fix button under **Needs attention**. Everybody else reads that the machine is not fully set up yet.
+| Tile            | Shows                                                              | Who sees it                                       |
+| --------------- | ------------------------------------------------------------------ | ------------------------------------------------- |
+| **Meters**      | [Meters](flows/energy-metering.md) and their readings              | **Update Resources**                              |
+| **Devices**     | Devices used in the flows of the machine                           | **Update Resources**                              |
+| **Maintenance** | Open requests, next service, progress of schedules                 | People who manage maintenance                     |
+| **Prices**      | What a session costs                                               | **Update Resources** or people who manage billing |
+| **People**      | How many people are introduced                                     | Same as the **People** tab                        |
+| **Usage**       | Sessions and hours this month                                      | People who manage the resource or its maintenance |
+| **Settings**    | All settings, also the [documentation](resources/documentation.md) | **Update Resources**                              |
 
-### Machines with parallel sessions
+Parts that need the billing or maintenance module are missing without that license.
 
-If the machine allows more than one [parallel session](resources/creating-resources.md#max-parallel-sessions), or its limit was lowered while several sessions still run, the action card shows:
+## On a Phone
 
-- **Your own session** with an **End Session** button
-- **Other active sessions** as a list with user, start time and supervisor (if any). Resource managers, introducers, maintainers and the supervisor of a session see an **End Session** button for each entry to end that person's session
-- **In use k/N** while other people use the machine, with the **Start Using Resource** button while there is room for another person and you do not have a session yet
-- **Full (N/N)** when as many people as allowed are using the machine
-
-Everybody starts and stops their own session. Stopping without picking an entry from the list ends your own session and never someone else's. Maintenance and health state only block new starts; running sessions continue and can be stopped normally. The view updates live without reloading.
-
-> [!WARNING]
-> On a machine with parallel sessions, flows run for every session start and stop, and meters and running time are charged to a single session only. See [Shared machines](resources/usage-tracking.md#shared-machines-parallel-sessions).
-
-### Automatic stop
-
-If the machine has a max session time or requires a duration estimate, the action card shows **Stops automatically at HH:MM** with a live countdown and the extend buttons (**+1 h** to **+24 h**, **Extend to maximum**). See [Automatic stop and extending a session](resources/usage-tracking.md#automatic-stop-and-extending-a-session).
-
-## Cards for everyone
-
-| Card                 | Content                                                                                            |
-| -------------------- | -------------------------------------------------------------------------------------------------- |
-| **This week**        | Bookings, with the [Reservations plugin](plugins/reservations/using-reservations.md)               |
-| **Before you start** | The documentation of the resource, with the number of safety steps                                 |
-| **You**              | Your balance, the prices, a cost estimate and your own recent sessions, with a link to the history |
-
-Plugins can add their own cards. A card without content is not shown.
-
-## Running this machine
-
-People who run the machine get a second region. It starts with **Needs attention**: everything that is wrong or due, the most urgent first, each with a button that fixes it. The tabs also show **N need attention**, which opens the full list.
-
-Needs attention lists, for example:
-
-- sessions cannot start, or a billed meter is not configured
-- operating time tracking is set up but still waiting for its first signal
-- an **Unhealthy** [health state](resources/overview.md) entry, with **Mark as healthy**
-- open [maintenance requests](resources/maintenance.md#maintenance-requests), maintenance within the next 7 days, and maintenance schedules that are due
-- [devices](devices/overview.md#devices-on-the-resource-page) of the flows that are not reachable, report a fault, need attention or no longer exist
-- flows that are [stopped](flows/flow-editor.md#a-flow-that-is-stopped) until somebody repairs them
-- problems reported by plugins
-
-Meters and operating time tracking are optional. A resource without them gets no item here.
-
-Below it are the tiles. Which ones you see depends on your rights:
-
-| Tile            | Who sees it                                         | Content                                                                                                                |
-| --------------- | --------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------- |
-| **Meters**      | Manage resources                                    | The [meters](flows/energy-metering.md) and their readings                                                              |
-| **Devices**     | Manage resources                                    | The [devices](devices/overview.md#devices-on-the-resource-page) used in the resource's flows: status, values, problems |
-| **Maintenance** | People who may manage maintenance                   | Open requests, next planned maintenance, schedule progress                                                             |
-| **Prices**      | Manage resources or billing                         | The price of a session                                                                                                 |
-| **People**      | Introducers, resource access or resource management | Introduced users and introducers                                                                                       |
-| **Usage**       | Manage resources or maintenance                     | Sessions and operating time this month                                                                                 |
-| **Settings**    | Manage resources                                    | Every settings page of the resource, including documentation, flows, forms and groups                                  |
-
-The devices of all plugins (Shelly, Matter, WAGO and others), your HTTP and MQTT devices and Companion PCs share the one tile **Devices**. It appears as soon as a flow of the resource uses a device.
-
-An introducer without other rights sees only **People**. Without the **maintenance** or **billing** license module the parts that need it are not shown.
-
-## Desktop and phone
-
-On a wide screen the action card, **This week** and **Before you start** are in the left column, the manager region and **You** in the right one.
-
-On a phone the name is in the app bar, the status and facts are below it, and the action card follows at full size. All other content appears as small cards in two columns that open a sheet from the bottom. The manager region comes last; its **Needs attention** card quotes the most urgent problem.
+The session card comes first in full size. Everything else is shown as small cards that open from the bottom of the screen.
 
 ## See Also
 
-- [Creating Resources](resources/creating-resources.md)
-- [Introductions](resources/introductions.md)
-- [Flows](flows/overview.md)
-- [Forms](forms/overview.md)
+- [Creating and setting up resources](resources/creating-resources.md)
+- [Using resources](end-user/using-resources.md): the guide for users

@@ -1,40 +1,58 @@
 # Einfacher Modus
 
-<!-- llms-description: Wie der einfache Modus den Flow einer Maschine einrichtet (Geräte bei Nutzungsbeginn und -ende schalten, Zustand überwachen) und wie man zur Arbeitsfläche wechselt. -->
+<!-- llms-description: Wie der einfache Modus den Flow einer Maschine mit einem kurzen Formular einrichtet (Geräte schalten, Zustand überwachen) und wie Sie zur Arbeitsfläche wechseln. -->
 
-Die meisten Flows einer Maschine schalten nur ein Gerät ein, wenn eine Nutzung beginnt, schalten es aus, wenn sie endet, und behalten das Gerät im Blick. Der **einfache Modus** richtet das mit einem kurzen Formular statt mit der Arbeitsfläche des [Flow-Editors](flows/flow-editor.md) ein. Das Formular speichert einen ganz normalen Flow: Alles, was es baut, lässt sich auf der Arbeitsfläche sehen und ändern.
+Der einfache Modus richtet den Flow einer Maschine mit einem kurzen Formular ein: welche Geräte angehen, wenn jemand beginnt, und ausgehen, wenn die Nutzung endet. Neue Flows von Maschinen öffnen sich darin. Türen und [globale Flows](flows/global-flows.md) nutzen immer den [Flow-Editor](flows/flow-editor.md).
 
-Neue Flows einer Maschine beginnen im einfachen Modus. Flows von [Türen](resources/creating-resources.md) und [globale Flows](flows/global-flows.md) haben keinen einfachen Modus und öffnen immer die Arbeitsfläche.
+![Einfacher Modus: eine Steckdose, die bei Nutzungsbeginn ein- und bei Nutzungsende ausgeschaltet wird](../../_media/app/de/flows-simple-mode.webp)
 
-## Der Assistent
+## Das Formular ausfüllen
 
-Öffnen Sie einen Flow in den **Einstellungen** der Ressource unter **Flows**. Im einfachen Modus zeigt der Editor ein Formular:
+1. Öffnen Sie die **Einstellungen** der Maschine, dann **Flows**, und klicken Sie auf den Flow (oder auf **Flow erstellen**).
+2. Klicken Sie auf **Bearbeiten**. Der Flow ist für alle pausiert, bis Sie fertig sind.
+3. Klicken Sie auf **Gerät hinzufügen** und wählen Sie das Gerät. Hat es mehrere Teile, wählen Sie auch den Teil.
+4. Wählen Sie je eine Aktion für **Bei Nutzungsbeginn** und **Bei Nutzungsende** oder **Nichts tun**. Mindestens eine der beiden braucht eine Aktion. Bei einer Steckdose sind Ein und Aus schon gewählt.
+5. Fügen Sie bei Bedarf weitere Geräte hinzu. Derselbe Teil eines Geräts kann nur einmal in der Liste stehen.
+6. Klicken Sie auf **Speichern**. Ab jetzt läuft der Flow.
 
-- **Welche Geräte schaltet diese Ressource?** Wählen Sie ein Gerät und, wenn es mehrere hat, dessen Teil. Mit **Gerät hinzufügen** schalten Sie weitere Geräte. Ein Gerät mit demselben Teil kann nur einmal in der Liste stehen.
-- **Bei Nutzungsbeginn** und **Bei Nutzungsende** -- Wählen Sie für jeden Zeitpunkt die Aktion des Geräts oder **Nichts tun**. Mindestens eine der beiden braucht eine Aktion. Der Assistent wählt `on` für den Beginn und `off` für das Ende vor. Geräte, deren `set`-Aktion genau einen Ein/Aus-Schalter erhält, bekommen ihn zu Beginn eingeschaltet und am Ende ausgeschaltet. Jede andere Aktion können Sie selbst wählen. Aktionen mit Argumenten zeigen ihre Eingaben unter der Auswahl.
-- **Ressource als ungesund markieren, solange ein Gerät nicht erreichbar oder gestört ist** -- Ist es angehakt, markiert ein Gerät, das nicht erreichbar ist oder einen Fehler meldet, die Ressource als [ungesund](resources/creating-resources.md): Neue Sitzungen sind gesperrt und die Wartenden werden nach der Karenzzeit benachrichtigt. Ist das Gerät wieder erreichbar, ist die Ressource wieder gesund. Als Begründung erscheinen Name und Zustand des Geräts, zum Beispiel _Laser-Steckdose is unreachable_. Ein Gerät in mehreren Zeilen wird einmal überwacht.
-
-Die [Flow-Logs](flows/flow-editor.md) finden Sie auf der Arbeitsfläche: Wechseln Sie dafür zu **Erweitert**.
-
-Mit **Speichern** übernehmen Sie die Änderungen. Die Warnung vor ungespeicherten Änderungen schützt das Formular wie die Arbeitsfläche. Probleme, die die Knotenprüfung im gespeicherten Flow findet, etwa ein Gerät, das es nicht mehr gibt, stehen über dem Formular.
+Manche Aktionen brauchen weitere Angaben, etwa eine Helligkeit. Die Felder dafür erscheinen unter der Aktion. Stimmt mit einem gespeicherten Gerät etwas nicht, zum Beispiel weil es gelöscht wurde, steht das über dem Formular.
 
 > [!WARNING]
-> Auf einer Maschine, die mehrere Personen gleichzeitig nutzen können (mehr als eine parallele Sitzung), schaltet der Assistent die Geräte bei Beginn und Ende jeder Sitzung. Ein Gerät geht also aus, sobald die erste von mehreren Personen aufhört. Der Assistent zeigt dann eine Warnung. Damit die Geräte erst mit der letzten Sitzung ausgehen, wechseln Sie zu **Erweitert** und prüfen Sie zuerst die Zahl der aktiven Sitzungen.
+> Auf einer Maschine, die mehrere Personen gleichzeitig nutzen können, schaltet der einfache Modus bei **jedem** Beginn und Ende. Das Gerät geht also aus, sobald die erste Person geht, während die anderen noch arbeiten. Nehmen Sie dafür [dieses Rezept](flows/recipes.md#für-eine-maschine-die-mehrere-gleichzeitig-nutzen).
 
-## Erweitert
+## Den Zustand der Geräte überwachen
 
-Der Schalter **Erweitert** in der Kopfzeile öffnet die Arbeitsfläche.
+Haken Sie **Ressource als ungesund markieren, solange ein Gerät nicht erreichbar oder gestört ist** an, um die Maschine zu sperren, solange eines ihrer Geräte offline oder defekt ist:
 
-- **Einfach zu Erweitert** -- Die Arbeitsfläche zeigt genau die Knoten, die der Assistent gebaut hat, ordentlich angeordnet. Hat das Formular ungespeicherte Änderungen, werden Sie zuerst gefragt, ob Sie **Speichern und wechseln** möchten. Änderungen, die sich noch nicht speichern lassen (ein Gerät ohne Aktion oder doppelt in der Liste), können Sie nur mit **Verwerfen und wechseln** verwerfen.
-- **Erweitert zu Einfach** -- Enthält der Flow nur, was der Assistent zeigen kann, wechselt der Editor sofort. Sonst listet eine Warnung alles auf, was entfernt wird: Knoten, die der Assistent nicht zeigen kann, zusätzliche Verbindungen, Einstellungen, die entfernt werden, und Einstellungen, die auf den Wert des einfachen Modus zurückgehen, zum Beispiel _Gerät steuern „Laser-Steckdose“: Die Fehlerbehandlung wird auf den Standard zurückgesetzt_. Bestätigen Sie, um alles zu entfernen und zu wechseln, oder brechen Sie ab, dann ändert sich nichts. Ungespeicherte Änderungen der Arbeitsfläche werden vorher nach einer Rückfrage gespeichert.
+- Niemand kann eine neue Sitzung beginnen, solange die Ressource [ungesund](resources/creating-resources.md) ist.
+- Wer die Maschine betreut, bekommt nach der Karenzzeit eine Nachricht.
+- Ist das Gerät wieder da, ist die Maschine von selbst wieder gesund.
+
+Die Begründung an der Maschine nennt das Gerät, zum Beispiel _Laser-Steckdose is unreachable_.
+
+## Zur Arbeitsfläche und zurück
+
+Der Schalter **Erweitert** oben öffnet denselben Flow auf der Arbeitsfläche, wo Sie alles andere ergänzen können. Klicken Sie zuerst auf **Bearbeiten**: Der Schalter geht nur beim Bearbeiten.
+
+| Wechsel                  | Was geschieht                                                                                                                                                   |
+| ------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Einfach zu Erweitert** | Es geht nichts verloren. Bei ungespeicherten Änderungen wählen Sie **Speichern und wechseln** oder **Verwerfen und wechseln**                                   |
+| **Erweitert zu Einfach** | Kann das Formular nicht alles zeigen, sagt eine Liste, was entfernt oder zurückgesetzt würde. **Entfernen und wechseln** bestätigt, **Abbrechen** ändert nichts |
+
+Import, Export, Tests, Variablen und die [Flow-Logs](flows/flow-editor.md#ausführungsprotokolle) gibt es nur auf der Arbeitsfläche.
+
+## Was dabei entsteht
+
+```mermaid
+flowchart LR
+  accTitle: Die Knoten, die der einfache Modus für ein Gerät baut
+  A["Nutzung gestartet"] --> B["Gerät steuern<br/>ein"]
+  C["Nutzung beendet"] --> D["Gerät steuern<br/>aus"]
+  E["Geräteerreichbarkeit geändert<br/>nicht erreichbar oder gestört"] --> F["Gesundheitszustand setzen<br/>ungesund"]
+  G["Geräteerreichbarkeit geändert<br/>erreichbar"] --> H["Gesundheitszustand setzen<br/>gesund"]
+```
+
+Die letzten beiden Zeilen gibt es nur, wenn Sie den Zustand überwachen. Ein Flow, der etwas anderes enthält, öffnet sich auf der Arbeitsfläche, auch nach einer Änderung durch einen Import oder die API.
 
 > [!NOTE]
-> Der einfache Modus entfernt nie etwas ohne diese Warnung. Wird ein Flow im einfachen Modus über die API oder einen Import so geändert, dass der Assistent ihn nicht mehr zeigen kann, wechselt der Flow zu Erweitert und bleibt unangetastet. Öffnen Sie einen solchen Flow, erscheint die Arbeitsfläche mit einem Hinweis.
-
-## Was der Assistent baut
-
-Für jedes Gerät ein **Gerät steuern**-Knoten pro Aktion, unter einem Auslöser **Nutzung gestartet** oder **Nutzung beendet**. Bei eingeschalteter Überwachung bekommt jedes Gerät außerdem zwei Auslöser **Geräteerreichbarkeit geändert** (nicht erreichbar oder gestört, und erreichbar), die jeweils den Zustand der Ressource setzen. Die Kennung des Zustands ist `device:<Anbieter>:<Gerät>`, sie kollidiert also nicht mit Zustandsquellen, die Sie selbst einrichten. Ändert der Wechsel zurück in den einfachen Modus die Kennung einer Zustandsquelle, die gerade ungesund ist, entfernen Sie den alten Eintrag an der Ressource mit **Als gesund markieren**.
-
-Ein Flow passt genau dann zum einfachen Modus, wenn er nur das enthält. Nach einem Update öffnen sich bestehende Flows von Maschinen, die passen, im einfachen Modus, alle anderen bleiben auf der Arbeitsfläche. Import und Export gibt es nur auf der Arbeitsfläche: Wird eine Datei importiert, die der Assistent nicht zeigen kann, bleibt der Flow auf Erweitert.
-
-Siehe auch [Übersicht](flows/overview.md), [Flow-Editor](flows/flow-editor.md) und [Geräteknoten](flows/device-nodes.md).
+> Bleibt die Maschine nach dem Wechsel zurück in den einfachen Modus ungesund, obwohl alle Geräte gehen, entfernen Sie den alten Eintrag an der Maschine mit **Als gesund markieren**.

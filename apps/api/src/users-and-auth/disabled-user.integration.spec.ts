@@ -10,8 +10,7 @@ import request from 'supertest';
 import { DataSource } from 'typeorm';
 import { AuditModule } from '../audit/audit.module';
 import { SecurityModule } from '../common/security/security.module';
-import appConfiguration, { AppConfigType } from '../config/app.config';
-import sessionConfig from '../config/session.config';
+import appConfiguration from '../config/app.config';
 import storageConfigObject from '../config/storage.config';
 import valkeyConfig from '../config/valkey.config';
 import { configureBootstrapHttp } from '../main.bootstrap';
@@ -22,8 +21,6 @@ import { RbacService } from './rbac/rbac.service';
 import { UserAdministrationService } from './users/user-administration.service';
 import { UsersService } from './users/users.service';
 import { UsersAndAuthModule } from './users-and-auth.module';
-
-process.env.AUTH_SESSION_SECRET ??= 'disabled-user-spec-session-secret-0123456789';
 
 jest.setTimeout(60_000);
 
@@ -70,7 +67,7 @@ describe('a disabled user', () => {
     const moduleRef = await Test.createTestingModule({
       imports: [
         ConfigModule.forRoot({
-          load: [appConfiguration, storageConfigObject, sessionConfig, valkeyConfig],
+          load: [appConfiguration, storageConfigObject, valkeyConfig],
           isGlobal: true,
         }),
         EventEmitterModule.forRoot(),
@@ -83,7 +80,7 @@ describe('a disabled user', () => {
       ],
     }).compile();
     app = moduleRef.createNestApplication<NestExpressApplication>({ logger: false });
-    configureBootstrapHttp(app, {} as AppConfigType, new Logger('Bootstrap'));
+    configureBootstrapHttp(app);
     // The validation of the real API (configureBootstrapApi), without its global prefix.
     app.useGlobalPipes(
       new ValidationPipe({ whitelist: true, transform: true, transformOptions: { enableImplicitConversion: true } }),

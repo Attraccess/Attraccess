@@ -1,90 +1,53 @@
 # SSL Setup
 
-<!-- llms-description: How to serve Attraccess over HTTPS using a reverse proxy, self-signed or custom certificates, and what SSO requires. -->
+<!-- llms-description: How to give Attraccess an HTTPS address with Nginx Proxy Manager or Traefik, and how to use a self-signed certificate for tests. -->
 
-HTTPS is strongly recommended for running Attraccess in production, especially if you want to use SSO (Single Sign-On).
+HTTPS encrypts the connection between the browser and Attraccess. Use it for everything except a first try: [single sign-on](user-management/sso-oidc.md), passkeys and the app on phones don't work without it.
+
+A **reverse proxy** in front of Attraccess does this for you. It gets a free certificate from Let's Encrypt and renews it by itself.
+
+```mermaid
+flowchart LR
+  accTitle: HTTPS with a reverse proxy
+  B[Browser] -->|HTTPS| P[Reverse proxy]
+  P -->|inside the server| A[Attraccess, port 3000]
+  L[Let's Encrypt] -.->|certificate| P
+```
+
+You need a domain that points to your server, and the ports 80 and 443 must be reachable from the internet.
+
+> [!WARNING]
+> With every reverse proxy, set the **Trusted proxies** under **Settings → Security**, usually to `1`. Without it, all visitors seem to have [the same address](settings/security.md#reverse-proxies-and-the-real-client-ip).
 
 ## Option 1: Reverse Proxy (Recommended)
 
-The easiest method is a reverse proxy that automatically obtains SSL certificates via Let's Encrypt.
-
 ### Nginx Proxy Manager
 
-Nginx Proxy Manager provides a graphical interface for managing proxy hosts and SSL certificates.
+You set it up in the browser. The [second file of our Docker Compose guide](installation/docker-compose.md#with-reverse-proxy-recommended) already contains it.
 
-Add the proxy to your `docker-compose.yml` (the `attraccess` and `postgres` services are the ones from [Docker Compose Installation](installation/docker-compose.md)):
+1. Open `http://your-server:81` and create the administrator account. Older versions ask you to sign in with `admin@example.com` and `changeme` instead; change both right away.
+2. Go to **Hosts → Proxy Hosts** and add a proxy host:
 
-```yaml
-services:
-  attraccess:
-    image: ghcr.io/attraccess/attraccess:latest
-    expose:
-      - '3000'
-    volumes:
-      - attraccess-storage:/app/storage
-    env_file:
-      - .env
-    environment:
-      DATABASE_URL: postgres://attraccess:${POSTGRES_PASSWORD}@postgres:5432/attraccess
-    depends_on:
-      postgres:
-        condition: service_healthy
-    restart: unless-stopped
+   | Field                     | Value                                          |
+   | ------------------------- | ---------------------------------------------- |
+   | **Domain Names**          | Your domain, e.g. `attraccess.your-domain.com` |
+   | **Forward Hostname / IP** | `attraccess`                                   |
+   | **Forward Port**          | `3000`                                         |
+   | **Websockets Support**    | On. Readers and live updates need it.          |
 
-  postgres:
-    image: postgres:18.7-alpine
-    environment:
-      POSTGRES_USER: attraccess
-      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
-      POSTGRES_DB: attraccess
-    volumes:
-      - postgres-data:/var/lib/postgresql
-    healthcheck:
-      test: ['CMD-SHELL', 'pg_isready -U attraccess -d attraccess']
-      interval: 10s
-      timeout: 5s
-      retries: 5
-    restart: unless-stopped
+3. On the tab **SSL**, request a new certificate and switch on **Force SSL**.
+4. Open your domain. The browser shows a lock.
 
-  proxy:
-    image: jc21/nginx-proxy-manager:latest
-    ports:
-      - '80:80'
-      - '443:443'
-      - '81:81'
-    volumes:
-      - proxy-data:/data
-      - proxy-letsencrypt:/etc/letsencrypt
-    restart: unless-stopped
-
-volumes:
-  attraccess-storage:
-  postgres-data:
-  proxy-data:
-  proxy-letsencrypt:
-```
-
-**Configuration:**
-
-1. Open `http://your-server:81` in your browser
-2. Log in (default: `admin@example.com` / `changeme`)
-3. Create a **Proxy Host**:
-   - **Domain:** Your domain (e.g. `attraccess.your-domain.com`)
-   - **Forward Hostname:** `attraccess`
-   - **Forward Port:** `3000`
-   - **Websockets Support:** Enable
-4. In the **SSL** tab:
-   - Request a Let's Encrypt certificate
-   - Enable **Force SSL**
+> [!WARNING]
+> Port 81 is the administration of the proxy. Block it in the firewall for the internet.
 
 ### Traefik
 
-If you prefer Traefik, add labels to the Attraccess container:
+If Traefik already runs on your server, add these lines to the service `attraccess` in your [`docker-compose.yml`](installation/docker-compose.md) and remove its `ports:`. `letsencrypt` is the name of the certificate resolver in your Traefik settings.
 
 ```yaml
 services:
   attraccess:
-    image: ghcr.io/attraccess/attraccess:latest
     labels:
       - 'traefik.enable=true'
       - 'traefik.http.routers.attraccess.rule=Host(`attraccess.your-domain.com`)'
@@ -92,54 +55,32 @@ services:
       - 'traefik.http.services.attraccess.loadbalancer.server.port=3000'
     expose:
       - '3000'
-    volumes:
-      - attraccess-storage:/app/storage
-    env_file:
-      - .env
-    restart: unless-stopped
 ```
+
+Traefik must be in the same Docker network as Attraccess.
+
+### After that
+
+Check that **Settings → General → Application URL** starts with `https://`. Links in emails and [licenses](settings/overview.md#license-keys) use this address. The setup wizard fills it in when you open Attraccess there.
+
+Then set the [trusted proxies](settings/security.md#reverse-proxies-and-the-real-client-ip) under **Settings → Security**.
 
 ## Option 2: Self-Signed Certificates
 
-Attraccess can automatically generate self-signed certificates. This is only suitable for test environments.
+Only for tests. Attraccess creates a certificate for itself, and every browser warns about it.
 
-Set in your `.env`:
+1. Set the **Application URL** in Attraccess first; the certificate is made for its domain and for `localhost`. Before the first-time setup, the certificate is for `localhost` only: restart Attraccess after the setup.
+2. Set `SSL_GENERATE_SELF_SIGNED_CERTIFICATES=true` in `.env` and restart Attraccess.
+3. Open Attraccess with `https://` and accept the warning.
 
-```bash
-SSL_GENERATE_SELF_SIGNED_CERTIFICATES=true
-```
+To switch it off, remove the line. The value `false` does not switch it off.
 
-Certificates are generated automatically at startup and stored in the storage directory.
+## Your own certificate
 
-> [!WARNING]
-> Browsers will show a warning for self-signed certificates. Do not use this option in production environments.
-
-## Option 3: Custom Certificates
-
-If you have your own SSL certificates, you can use them directly:
-
-```bash
-SSL_KEY_FILE=/app/storage/ssl/privkey.pem
-SSL_CERT_FILE=/app/storage/ssl/fullchain.pem
-```
-
-Mount the certificate files into the container:
-
-```yaml
-services:
-  attraccess:
-    volumes:
-      - attraccess-storage:/app/storage
-      - ./ssl/privkey.pem:/app/storage/ssl/privkey.pem:ro
-      - ./ssl/fullchain.pem:/app/storage/ssl/fullchain.pem:ro
-```
-
-## Important for SSO
-
-If you use [OIDC](user-management/sso-oidc.md) or [SAML](user-management/sso-saml.md), your Attraccess URL **must** use HTTPS. SSO providers redirect users back to your URL after login – without HTTPS, session cookies will not work correctly.
+Attraccess cannot load a certificate file itself. Give your certificate to the reverse proxy, for example in Nginx Proxy Manager under **SSL Certificates** → **Custom**.
 
 ## See Also
 
-- [Docker Compose Installation](installation/docker-compose.md)
-- [Environment Variables](installation/environment-variables.md)
+- [Installation with Docker Compose](installation/docker-compose.md)
 - [Security](settings/security.md)
+- [Environment variables](installation/environment-variables.md)

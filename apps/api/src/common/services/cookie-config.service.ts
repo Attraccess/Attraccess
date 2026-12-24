@@ -1,7 +1,6 @@
 import { Injectable } from '@nestjs/common';
-import { ConfigService } from '@nestjs/config';
 import { Response } from 'express';
-import { SessionConfigType } from '../../config/session.config';
+import { serverSettings } from '../../settings/server-settings';
 import { SettingsService } from '../../settings/settings.service';
 
 export const AUTH_COOKIE_NAME = 'auth-session';
@@ -18,22 +17,14 @@ export type CookieConfigType = {
 @Injectable()
 export class CookieConfigService {
   private readonly cookieName: string = AUTH_COOKIE_NAME;
-  private readonly cookieStaticOptions: Omit<CookieConfigType, 'secure'>;
+  private readonly cookieStaticOptions: Omit<CookieConfigType, 'secure' | 'maxAge'> = {
+    name: AUTH_COOKIE_NAME,
+    httpOnly: true,
+    sameSite: 'strict',
+    path: '/',
+  };
 
-  constructor(
-    private readonly configService: ConfigService,
-    private readonly settingsService: SettingsService,
-  ) {
-    const sessionConfig = this.configService.get<SessionConfigType>('session');
-
-    this.cookieStaticOptions = {
-      name: this.cookieName,
-      httpOnly: true,
-      sameSite: 'strict',
-      maxAge: sessionConfig.SESSION_COOKIE_MAX_AGE,
-      path: '/',
-    };
-  }
+  constructor(private readonly settingsService: SettingsService) {}
 
   /**
    * Returns the name of the auth session cookie.
@@ -59,7 +50,7 @@ export class CookieConfigService {
       httpOnly: this.cookieStaticOptions.httpOnly,
       secure,
       sameSite: this.cookieStaticOptions.sameSite,
-      maxAge: this.cookieStaticOptions.maxAge,
+      maxAge: serverSettings().sessionCookieMaxAgeMs,
       path: this.cookieStaticOptions.path,
     });
   }

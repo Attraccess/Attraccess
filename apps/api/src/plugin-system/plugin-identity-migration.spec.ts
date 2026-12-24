@@ -174,7 +174,7 @@ describe('migratePluginIdentities', () => {
 
   it('keeps decrypting values of an npm install after the plugin is installed from a ZIP instead', async () => {
     const encryption = new EncryptionService({
-      get: (key: string) => (key === 'app' ? { AUTH_SESSION_SECRET: 'identity-switch-secret' } : undefined),
+      get: (key: string) => (key === 'app' ? { MAIN_SECRET: 'identity-switch-secret' } : undefined),
     } as never);
     const npmKeyId = oldId(npmFolder('@acme/demo'));
     const store = fakeStore();

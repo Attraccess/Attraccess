@@ -2,20 +2,42 @@
 
 <!-- llms-description: Plugins auf Attraccess 2.0 umstellen: kein Datenbankzugriff, Host-Ports statt Host-Entitäten, deklarierte Tabellen mit neutralen Migrationen und Record-Port, Portierungsanleitung und Ablehnungsregeln. -->
 
-Attraccess 2.0 nimmt Plugins die Datenbank weg. Für Plugins, die für 1.x gebaut wurden, ist das ein Breaking Change.
+Sie haben ein Plugin, das für Attraccess 1.x gebaut wurde, und es soll auf 2.x laufen. Die große Änderung: **Ein Plugin hat keinen Datenbankzugriff.** Was es über Attraccess wissen darf, fragt es über **Host-Ports** ab. Was es sich merken möchte, legt es im **Plugin-Speicher** ab.
 
-**Ein Plugin hat keinen Datenbankzugriff.** Es gibt keinen `DataSource`, `EntityManager`, kein TypeORM-Repository, kein
-rohes SQL, keine Entity-Dekoratoren, kein Engine-Handle und keinen Unterpfad `@attraccess/plugins-backend-sdk/sqlite`,
-und keinen Weg, eine Kerntabelle zu lesen. Stattdessen bekommt ein Plugin zwei Dinge:
+```mermaid
+flowchart TD
+  accTitle: Was sich an einem Plugin für 1.x ändern muss
+  A[Plugin für 1.x] -->|liest Benutzer,<br>Ressourcen, Einstellungen| B[Host-Ports<br>nutzen]
+  A -->|speichert<br>eigene Daten| C[Tabellen deklarieren,<br>context.storage nutzen]
+  A -->|hat Flow-Knoten<br>für Geräte| D[Stattdessen Geräte<br>anbieten]
+  B --> E[Versionen anheben,<br>neu bauen]
+  C --> E
+  D --> E
+```
 
-- **Host-Ports** für alles, was der Host besitzt (Benutzer, Ressourcen, Einstellungen, Autorisierung, Audit,
-  Benachrichtigungen, Hooks, Events, Flows).
-- **Plugin-Speicher** für eigene Daten: Tabellen, die das Plugin in einem neutralen Schema _deklariert_, neutrale
-  Migrationen und der Record-Port `context.storage`. Engine, DDL, Transaktionen, Migrationen und Backups gehören dem Host.
+| Bedarf                                                                                                                          | Was Sie nutzen                                                                                                                            |
+| ------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------- |
+| Etwas, das dem Host gehört: Benutzer, Ressourcen, Einstellungen, Autorisierung, Audit, Benachrichtigungen, Hooks, Events, Flows | [Host-Ports](#host-entitäten-werden-zu-host-ports)                                                                                        |
+| Eigene Daten                                                                                                                    | [Plugin-Speicher](plugins/plugin-storage.md): Tabellen, die Sie _deklarieren_, neutrale Migrationen und der Record-Port `context.storage` |
+| Hardware in Flows                                                                                                               | [Geräte](#von-flow-knoten-zu-geräten-21), ab 2.1                                                                                          |
 
-Für ein Plugin mit Flow-Knoten für Geräte kommt ab 2.1 ein Schritt dazu: [Von Flow-Knoten zu Geräten](#von-flow-knoten-zu-geräten-21).
-
+Es gibt keinen `DataSource`, `EntityManager`, kein TypeORM-Repository, kein rohes SQL, keine Entity-Dekoratoren, kein
+Engine-Handle und keinen Unterpfad `@attraccess/plugins-backend-sdk/sqlite`, und keinen Weg, eine Kerntabelle zu lesen.
 Plugins, die ihre eigene Persistenz mitbringen (eigene Verbindung, eigenen Treiber oder eigenes ORM), werden abgelehnt.
+
+## Checkliste
+
+1. `attraccessVersion.min` auf `2.0.0-0` setzen (bei npm-Paketen auch `attraccess.host` auf `^2.0.0-0`).
+2. Die Peer-Abhängigkeits- und `attraccess.sdk`-Bereiche für `@attraccess/plugins-backend-sdk`, `-frontend-sdk` und
+   `-frontend-ui` auf `^2.0.0-0` anheben.
+3. Zugriff auf Host-Entitäten durch [Host-Ports](#host-entitäten-werden-zu-host-ports) ersetzen.
+4. Speichert das Plugin Daten: `DATABASE_ACCESS` durch `PLUGIN_STORAGE` ersetzen, `persistence.backends` und den
+   Migrationseintrag entfernen und [Entitäten und Migrationen portieren](#typeorm-entitäten-und-migrationen-portieren).
+5. `getRepository`/`dataSource`/`runSerialized` durch [`context.storage` und
+   `context.persistence.transaction`](#record-port-und-transaktionen) ersetzen.
+6. `@attraccess/plugins-backend-sdk/sqlite` aus Importen und esbuild-Externals entfernen und die eigene
+   `typeorm`-Abhängigkeit streichen.
+7. Neu bauen und gegen einen 2.0-Host testen (Unit-Tests mit dem [In-Memory-Fake](#tests)).
 
 ## Was der Host durchsetzt
 
@@ -35,20 +57,6 @@ Plugins, die ihre eigene Persistenz mitbringen (eigene Verbindung, eigenen Treib
 Ein abgelehntes Plugin wird nicht entpackt, installiert, registriert, migriert oder gestartet, und die Datenbank bleibt
 unberührt. Der Fehler nennt das Plugin, gibt den Grund an und verweist bei den meisten Ablehnungen auf diese Anleitung
 (siehe [Ablehnungen](#ablehnungen)).
-
-## Checkliste
-
-1. `attraccessVersion.min` auf `2.0.0-0` setzen (bei npm-Paketen auch `attraccess.host` auf `^2.0.0-0`).
-2. Die Peer-Abhängigkeits- und `attraccess.sdk`-Bereiche für `@attraccess/plugins-backend-sdk`, `-frontend-sdk` und
-   `-frontend-ui` auf `^2.0.0-0` anheben.
-3. Zugriff auf Host-Entitäten durch [Host-Ports](#host-entitäten-werden-zu-host-ports) ersetzen.
-4. Speichert das Plugin Daten: `DATABASE_ACCESS` durch `PLUGIN_STORAGE` ersetzen, `persistence.backends` und den
-   Migrationseintrag entfernen und [Entitäten und Migrationen portieren](#typeorm-entitäten-und-migrationen-portieren).
-5. `getRepository`/`dataSource`/`runSerialized` durch [`context.storage` und
-   `context.persistence.transaction`](#record-port-und-transaktionen) ersetzen.
-6. `@attraccess/plugins-backend-sdk/sqlite` aus Importen und esbuild-Externals entfernen und die eigene
-   `typeorm`-Abhängigkeit streichen.
-7. Neu bauen und gegen einen 2.0-Host testen (Unit-Tests mit dem [In-Memory-Fake](#tests)).
 
 ## Host-Entitäten werden zu Host-Ports
 

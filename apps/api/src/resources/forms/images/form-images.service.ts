@@ -17,6 +17,7 @@ import { FormImageDto } from './form-image.dto';
 import { FormImageFileStorage } from './form-image-file-storage';
 import { processFormImage } from './form-image-processor';
 import { FORM_IMAGE_STORE, type FormImageStore, type StoredFormImage } from './form-image-store.port';
+import { serverSettings } from '../../../settings/server-settings';
 
 /**
  * How many images one user may have waiting for a submission (uploaded within the orphan lifetime, not attached). A
@@ -50,7 +51,6 @@ export const toImageDto = (image: StoredFormImage): FormImageDto => ({
 /** Uploads, serves and deletes the processed images of image form fields (ATT-879). */
 @Injectable()
 export class FormImagesService {
-  private readonly maxFileSize: number;
   private readonly allowedMimeTypes: readonly string[];
 
   constructor(
@@ -61,7 +61,6 @@ export class FormImagesService {
   ) {
     const storage = configService.get<StorageConfigType>('storage');
     if (!storage) throw new Error("Storage configuration ('storage') not found. Check ConfigModule setup.");
-    this.maxFileSize = storage.maxFileSize;
     this.allowedMimeTypes = storage.allowedMimeTypes;
   }
 
@@ -75,8 +74,9 @@ export class FormImagesService {
     if (!file?.buffer) {
       throw new BadRequestException('Send the image in the "image" field of a multipart body.');
     }
-    if (file.size > this.maxFileSize) {
-      throw new FileUploadValidationError(`File size exceeds maximum allowed size of ${this.maxFileSize} bytes`);
+    const maxBytes = serverSettings().maxFileSizeBytes;
+    if (file.size > maxBytes) {
+      throw new FileUploadValidationError(`File size exceeds maximum allowed size of ${maxBytes} bytes`);
     }
     if (!this.allowedMimeTypes.includes(file.mimetype)) {
       throw new FileUploadValidationError(

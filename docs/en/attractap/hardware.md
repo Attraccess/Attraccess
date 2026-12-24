@@ -1,81 +1,52 @@
 # Attractap Hardware
 
-<!-- llms-description: Describes the Attractap hardware variants, core components, connectivity, firmware updates and mounting. -->
+<!-- llms-description: Compares the Attractap reader models, shows what each one has and where to mount it, and lists the supported card types and connections. -->
 
-Attractap readers are available in several hardware variants. This page describes the different configurations, their components, and connectivity options.
+There are two kinds of readers, with and without a screen, and a bridge for Bluetooth devices. This page helps you choose one and find the right place for it.
 
-## Hardware Variants
+```mermaid
+flowchart TD
+  accTitle: Which Attractap do I need
+  start{Do people hold up cards here?} -- No, only Bluetooth devices --> bridge[BLE Bridge]
+  start -- Yes --> several{More than one machine, or prices, forms and reservations at the reader?}
+  several -- Yes --> touch[Attractap Touch or Touch V2]
+  several -- No, one machine or door --> lite[Attractap Lite]
+```
 
-| Variant                      | Display   | Connectivity   | Best For                                        |
-| ---------------------------- | --------- | -------------- | ----------------------------------------------- |
-| **Attractap Lite Ethernet**  | Basic LCD | Wired Ethernet | Stationary setups with existing network cabling |
-| **Attractap Touch WiFi**     | Touch LCD | WiFi           | Flexible placement without network cables       |
-| **Attractap Touch Ethernet** | Touch LCD | Wired Ethernet | Reliable connection with touch interface        |
+## Hardware variants
 
-> [!TIP]
-> Choose an Ethernet variant when you need maximum reliability. Choose WiFi when running a network cable to the mounting location is impractical.
+|                           | Attractap Touch / Touch V2     | Attractap Lite    | [BLE Bridge](attractap/ble-bridge.md) |
+| ------------------------- | ------------------------------ | ----------------- | ------------------------------------- |
+| **Shows**                 | Touch screen, 480 × 480 pixels | Ring of 24 lights | Three small lights                    |
+| **Sounds**                | Beeper                         | Beeper            | None                                  |
+| **Reads cards**           | Yes                            | Yes               | No                                    |
+| **Network**               | Wi-Fi                          | Ethernet cable    | Ethernet cable or Wi-Fi               |
+| **Machines and doors**    | Up to 10                       | One               | None                                  |
+| **Bluetooth for plugins** | Yes                            | Yes               | Yes, this is all it does              |
 
-### Attractap BLE Bridge
+The **Touch V2** can also be switched off: pull down the handle at the top edge of the screen, tap **Settings**, enter the device PIN and use the button on the **Device** tab.
 
-The **Attractap BLE Bridge** is firmware for the GL.iNet GL-S10 BLE gateway (classic ESP32, Ethernet with PoE, Wi-Fi). It has no RFID reader, display or buzzer and only relays Bluetooth Low Energy for plugins, for example for Bluetooth door locks. The components below do not apply to it. See [Attractap BLE Bridge](attractap/ble-bridge.md) for flashing, LEDs and mounting.
-
-## Core Components
-
-Every Attractap reader contains the following components:
-
-| Component             | Description                                                                                          |
-| --------------------- | ---------------------------------------------------------------------------------------------------- |
-| **ESP32 MCU**         | Microcontroller that runs the Attractap firmware and manages all peripherals                         |
-| **PN532 RFID Reader** | Reads RFID cards (MIFARE Classic, MIFARE Ultralight, NTAG series)                                    |
-| **Display**           | Shows status information, user feedback, and access decisions. LCD or touch LCD depending on variant |
-| **Buzzer**            | Provides audio feedback -- short beep for access granted, error tone for denied                      |
-
-<!-- TODO: Screenshot of Attractap hardware with labeled components -->
+Readers work with common 13.56 MHz cards; see [Card types](attractap/rfid-cards.md#card-types).
 
 ## Connectivity
 
-### WiFi
+### Wi-Fi
 
-WiFi variants connect to your local wireless network. You enter the network over USB, on the reader's screen or over Bluetooth; see [Attractap Setup](attractap/setup.md). The reader does not open an access point of its own.
-
-| Setting      | Description            |
-| ------------ | ---------------------- |
-| **SSID**     | Your WiFi network name |
-| **Password** | Your WiFi password     |
-| **Channel**  | Auto-detected          |
-| **Security** | WPA2 recommended       |
+The Touch readers connect to your Wi-Fi. You enter the network [during the setup](attractap/setup.md). The place where the reader hangs needs a good signal.
 
 ### Ethernet
 
-Ethernet variants connect via a standard RJ45 cable. DHCP is used by default for automatic network configuration.
-
-| Setting        | Description                           |
-| -------------- | ------------------------------------- |
-| **IP Address** | Assigned via DHCP (default) or static |
-| **Gateway**    | Auto-detected via DHCP                |
-| **DNS**        | Auto-detected via DHCP                |
+Plug the cable into the Attractap Lite. It gets its address from your network by itself (DHCP).
 
 > [!NOTE]
-> Ethernet variants require Power over Ethernet (PoE) or a separate USB power supply, depending on your hardware revision.
-
-## Firmware Updates
-
-All variants support OTA (Over-The-Air) firmware updates. Updates are managed through the Attraccess backend and pushed to the reader devices over the network.
-
-See [Firmware Updates](attractap/firmware-updates.md) for details on managing firmware.
+> Depending on its hardware revision, the Lite gets its power through the network cable (PoE) or needs its own USB power supply.
 
 ## Mounting
 
-Attractap readers are designed to be mounted next to a machine or door. Consider the following when choosing a mounting location:
+- Everybody must be able to reach the reader with their card and see its screen or lights.
+- Mount it next to the machine or door it belongs to, so that people see what they are switching.
+- Check the Wi-Fi signal, or that the network cable reaches, before you drill.
 
-- The RFID reader area must be accessible to users
-- The display should be easily readable
-- WiFi variants need adequate wireless signal at the mounting location
-- Ethernet variants need access to a network port
+## Firmware updates
 
-## See Also
-
-- [Overview](attractap/overview.md) -- What is Attractap?
-- [Setup](attractap/setup.md) -- Register and configure readers
-- [BLE Bridge](attractap/ble-bridge.md) -- Bluetooth-only bridge for plugins on a GL.iNet GL-S10
-- [Firmware Updates](attractap/firmware-updates.md) -- Update reader firmware
+Readers [update themselves](attractap/firmware-updates.md) from your Attraccess server.

@@ -1,53 +1,49 @@
 # Projekte
 
-<!-- llms-description: Stellt Projekte vor, die Nutzungssitzungen über Ressourcen hinweg unter einem gemeinsamen Zweck bündeln und Teams zusammenbringen. -->
+<!-- llms-description: Projekte bündeln Sitzungen an verschiedenen Maschinen, damit Sie Stunden und Kosten einer Arbeit sehen, allein oder im Team. -->
 
-Projekte helfen Ihnen, Arbeit über mehrere Ressourcen hinweg zu organisieren. Sie ermöglichen es, Nutzungssitzungen unter einem gemeinsamen Zweck zu gruppieren und Teams von Personen zu verwalten, die an gemeinsamen Aufgaben zusammenarbeiten.
+Ein Projekt bündelt Ihre Arbeit an verschiedenen Maschinen. Sie sehen auf einen Blick, wie viele Stunden und wie viel Geld hineingeflossen sind, allein oder gemeinsam mit anderen.
 
-## Was ist ein Projekt?
+![Die Seite eines Projekts mit Sitzungen, Personenstunden, Maschinenstunden, Ausgaben und zwei Diagrammen](../../_media/app/de/projects-details.webp)
 
-Ein Projekt in Attraccess ermöglicht:
+```mermaid
+flowchart LR
+  accTitle: So kommen Sitzungen in ein Projekt
+  A[Projekt erstellen] --> B[Bei Bedarf andere einladen]
+  B --> C[Beim Start an der Maschine wählen]
+  C --> D[Stunden und Kosten sehen]
+```
 
-- **Arbeit organisieren** -- Zusammengehörige Nutzungssitzungen gruppieren (z.B. alle Laserschnitt- und 3D-Druck-Arbeiten für einen Prototyp)
-- **Teams verwalten** -- Mitglieder einladen und koordinieren, wer an was arbeitet
-- **Nutzung verfolgen** -- Alle Ressourcennutzung eines bestimmten Projekts einsehen
+## Ihre Projekte
 
-## Projektübersicht
+Öffnen Sie **Projekte** in der Seitenleiste. Die Liste zeigt Ihre eigenen Projekte und die, zu denen Sie eingeladen wurden. Klicken Sie auf eine Zeile, um ein Projekt zu öffnen.
 
-Die Seite **Projekte** in der Seitenleiste zeigt alle Projekte, auf die Sie Zugriff haben, in einer Tabelle mit Logo, Name, Beschreibung, Besitzer und Erstellungsdatum. Auf schmaleren Bildschirmen wird die Spalte Beschreibung ausgeblendet, auf Smartphones auch die Spalte Besitzer. Von hier aus können Sie:
+![Die Liste der Projekte mit Suchfeld und Filter](../../_media/app/de/projects-list.webp)
 
-- Projekte nach Namen **suchen**. Die Suche unterscheidet nicht zwischen Groß- und Kleinschreibung und findet den Text an jeder Stelle des Namens.
-- Nach Namen oder Erstellungsdatum auf- oder absteigend **sortieren**, indem Sie auf die Spaltenüberschrift klicken. Standardmäßig ist die Tabelle nach Namen sortiert.
-- Durch die Liste **blättern**, 25 Projekte pro Seite.
-- **Archivierte Projekte** auf **Anzeigen** stellen, um auch archivierte Projekte einzublenden. Sie sind als **Archiviert** markiert.
-- Neue Projekte **erstellen**.
-- Ein Projekt mit Details und Teammitgliedern **öffnen**, indem Sie seine Zeile anklicken oder sie mit den Pfeiltasten ansteuern und Enter drücken.
-
-Suche, Sortierung, der Archiv-Filter und die Seite bleiben in der Adresse der Seite erhalten. Nach dem Neuladen oder über einen geteilten Link sehen Sie dieselbe Ansicht.
-
-<!-- TODO: Screenshot der Projektübersichtsseite -->
+- Mit **Projekt erstellen** [legen Sie ein Projekt an](projects/creating-projects.md).
+- [Archivierte](projects/creating-projects.md#projekt-archivieren) Projekte erscheinen, wenn Sie **Archivierte Projekte** auf **Anzeigen** stellen.
 
 > [!NOTE]
-> Sie sehen alle Projekte, in denen Sie Mitglied sind. Administratoren können alle Projekte im System sehen.
+> Nur der Besitzer und die eingeladenen Mitglieder sehen ein Projekt. Auch Administratoren sehen fremde Projekte nicht.
 
 ## Nutzung mit Projekten verknüpfen
 
-Beim Starten einer Nutzungssitzung an einer Ressource können Benutzer ein Projekt auswählen, dem die Sitzung zugeordnet wird. So lässt sich leicht nachverfolgen, welche Ressourcen für welches Projekt verwendet wurden. Die Person, der eine laufende Maschinensitzung gehört, kann deren Projekt auch mit **Projekt wechseln** ändern: für die **ganze Sitzung** (Standard) oder durch **Aufteilen**, sodass die Nutzung bis dahin beim bisherigen Projekt bleibt (siehe [Das Projekt einer laufenden Sitzung wechseln](resources/usage-tracking.md#das-projekt-einer-laufenden-sitzung-wechseln)).
+Wählen Sie das Projekt unter **Projekt**, bevor Sie auf **Ressource verwenden** klicken. Vergessen oder falsch gewählt? Sie können es [während der Sitzung wechseln](resources/usage-tracking.md#das-projekt-einer-laufenden-sitzung-wechseln) oder später in der Historie.
 
-> [!TIP]
-> Ermutigen Sie Ihre Teammitglieder, beim Starten einer Sitzung immer ein Projekt auszuwählen. So erhalten Sie einen vollständigen Überblick über die Ressourcennutzung pro Projekt.
+Das Projekt bezahlt die Sitzung nicht. Sie wird weiterhin der Person berechnet, die die Maschine genutzt hat.
 
 ## Nutzungsstatistiken
 
-Die Projektseite zeigt die Nutzung des Projekts in Übersichtskarten, einem Tagesdiagramm und einer Tabelle der meistgenutzten Ressourcen. Dauern werden in Stunden angezeigt:
+| Angabe               | Bedeutung                                                                                     |
+| -------------------- | --------------------------------------------------------------------------------------------- |
+| **Sitzungen**        | Abgeschlossene Sitzungen des Projekts                                                         |
+| **Personenstunden**  | Alle Sitzungen zusammengezählt                                                                |
+| **Maschinenstunden** | Zeit, in der mindestens eine Sitzung des Projekts lief. Gleichzeitige Sitzungen zählen einmal |
+| **Ausgaben**         | Was die Sitzungen gekostet haben                                                              |
 
-- **Personenstunden**: die Dauer aller Sitzungen des Projekts addiert.
-- **Maschinenstunden**: die Zeit, in der mindestens eine Sitzung des Projekts auf einer Ressource lief. Sich überlappende Sitzungen des Projekts auf einer gemeinsam genutzten Maschine zählen einmal. Sitzungen anderer Projekte auf derselben Maschine sind nicht enthalten.
-
-Bei einer Maschine, die nur eine Sitzung gleichzeitig erlaubt, sind beide Werte gleich. Siehe [Maschinenstunden und Personenstunden](resources/usage-tracking.md#maschinenstunden-und-personenstunden).
+Darunter finden Sie ein Diagramm mit Stunden und Kosten pro Tag, die **Top-Ressourcen** und die **Nutzungshistorie** mit allen Sitzungen der Mitglieder. Den Unterschied zwischen den beiden Stundenarten erklärt [Maschinenstunden und Personenstunden](resources/usage-tracking.md#maschinenstunden-und-personenstunden).
 
 ## Siehe auch
 
-- [Projekte erstellen](projects/creating-projects.md) -- Ein neues Projekt anlegen
-- [Teamverwaltung](projects/team-management.md) -- Teammitglieder einladen und verwalten
-- [Nutzungsverfolgung](resources/usage-tracking.md) -- Nutzungshistorie anzeigen
+- [Projekte erstellen](projects/creating-projects.md)
+- [Im Team arbeiten](projects/team-management.md)

@@ -1,7 +1,7 @@
 {
   "title": "Reader-Sicherheit",
   "description": "Schlüssel, um Attractap-Reader über das Netzwerk abzusichern. Abgesicherte Reader akzeptieren nur Updates, die mit diesen Schlüsseln signiert sind.",
-  "warning": "Der Signaturschlüssel geht verloren, wenn die Datenbank oder AUTH_SESSION_SECRET und zugleich jedes Backup des Signaturschlüssels verloren gehen. Geht dann auch der Wiederherstellungsschlüssel verloren, können abgesicherte Reader nie wieder aktualisiert werden. Bewahren Sie die Wiederherstellungsdatei und ein Backup des Signaturschlüssels samt ihrer Passphrasen sicher und getrennt voneinander auf.",
+  "warning": "Der Signaturschlüssel geht verloren, wenn die Datenbank oder das Hauptgeheimnis und zugleich jedes Backup des Signaturschlüssels verloren gehen. Geht dann auch der Wiederherstellungsschlüssel verloren, können abgesicherte Reader nie wieder aktualisiert werden. Bewahren Sie die Wiederherstellungsdatei und ein Backup des Signaturschlüssels samt ihrer Passphrasen sicher und getrennt voneinander auf.",
   "loadFailed": "Der Schlüsselstatus konnte nicht geladen werden.",
   "retry": "Erneut versuchen",
   "error": "Das hat nicht geklappt",
@@ -30,7 +30,7 @@
   "locked": "Bei {{count}} Reader(n) sind Secure-Boot-Digests eingebrannt, deshalb können die Schlüssel nicht neu erzeugt werden.",
   "whatToBackup": {
     "title": "Was gesichert werden muss",
-    "secret": "AUTH_SESSION_SECRET: ohne ihn lassen sich die gespeicherten Schlüssel nicht entschlüsseln.",
+    "secret": "Das Hauptgeheimnis dieser Installation (die Datei main-secret im Ordner secrets des Storage-Volumes, bei balena im Volume main-secret): Ohne es lassen sich die gespeicherten Schlüssel nicht entschlüsseln.",
     "database": "Die Datenbank mit dem verschlüsselten Signaturschlüssel und den Reader-Einträgen.",
     "recovery": "Die Wiederherstellungsdatei und ihre Passphrase.",
     "signingBackup": "Ein Backup des Signaturschlüssels und seine Passphrase."

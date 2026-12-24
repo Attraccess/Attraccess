@@ -2,15 +2,41 @@
 
 <!-- llms-description: Erklärt, wie MCP-Clients per API-Token oder OAuth verbunden werden, wie Berechtigungen die Tools bestimmen und wie Sie eine App widerrufen. -->
 
-Attraccess stellt seine REST-API als [Model-Context-Protocol](https://modelcontextprotocol.io/)-Server (MCP) bereit. KI-Clients wie Claude Code, MCP Inspector oder eigene Agenten können damit nach denselben Regeln wie jeder andere Zugriff Daten lesen und ändern.
+Verbinden Sie einen KI-Assistenten wie Claude Code mit Attraccess und stellen Sie ihm Fragen wie „Welche Maschinen sind frei?“ oder Aufgaben wie „Setze den Lasercutter in Wartung“. Der Assistent arbeitet unter Ihrem Namen und kann nie mehr, als Sie selbst dürfen.
 
-- **Endpunkt:** `https://<ihre-attraccess-adresse>/api/mcp` (Streamable HTTP, nur Tools). Angemeldete Nutzer finden die genaue URL mit Kopier-Button und den dort möglichen Anmeldewegen unter Konto → Erweitert → KI-Clients (MCP).
+Die Verbindung nutzt das [Model Context Protocol](https://modelcontextprotocol.io/) (MCP), eine gemeinsame Sprache zwischen KI-Assistenten und anderen Programmen.
+
+```mermaid
+sequenceDiagram
+  accTitle: Ein KI-Assistent beantwortet eine Frage mit Daten aus Attraccess
+  participant Y as Sie
+  participant K as KI-Assistent
+  participant A as Attraccess
+  Y->>K: Welche Maschinen sind frei?
+  K->>A: ruft das Tool getAllResources auf
+  A->>A: prüft Ihre Berechtigungen
+  A-->>K: die Maschinen, die Sie sehen dürfen
+  K-->>Y: Der 3D-Drucker und die Bandsäge
+```
+
+Es gibt zwei Wege:
+
+| Weg                                         | Wählen Sie ihn, wenn                                                                        | Voraussetzung                                      |
+| ------------------------------------------- | ------------------------------------------------------------------------------------------- | -------------------------------------------------- |
+| [OAuth](#mit-oauth-verbinden)               | der Assistent eine Anmeldung anbietet. Sie stimmen im Browser zu und müssen nichts kopieren | eine `https`-Adresse (oder localhost)              |
+| [API-Token](#mit-einem-api-token-verbinden) | der Assistent oder Ihr eigener Agent nur ein festes Token senden kann                       | die Berechtigung `users.api-tokens.manage`, Valkey |
+
+Die Adresse Ihrer Instanz finden Sie mit Kopierschaltfläche und den dort möglichen Anmeldewegen unter **Konto → Erweitert → KI-Clients (MCP)**.
+
+Gut zu wissen:
+
+- **Endpunkt:** `https://<ihre-attraccess-adresse>/api/mcp` (Streamable HTTP, nur Tools).
 - **Tools:** ein Tool pro REST-Operation. Der Tool-Name ist die Operation-ID aus dem OpenAPI-Dokument (zum Beispiel `getAllResources`). Die Tools werden aus der laufenden API erzeugt und passen deshalb immer zu ihr. Ein Client sieht nur die Tools, die seine Berechtigungen erlauben: Ein Tool, das er nicht nutzen könnte, erscheint nicht in der Liste, und sein Aufruf schlägt fehl wie der Aufruf eines unbekannten Tools.
 - **Jeder Aufruf ist ein REST-Aufruf.** Validierung, Berechtigungsprüfung, Audit-Log-Einträge und Fehlermeldungen entsprechen genau dem REST-Endpunkt. Ein REST-Fehler (400, 403, 404, ...) kommt als Tool-Fehler mit HTTP-Status und Meldung zurück.
 
 ## Mit einem API-Token verbinden
 
-1. Erstellen Sie unter **Konto → Erweitert → API-Tokens** einen Token (dafür brauchen Sie die Berechtigung `users.api-tokens.manage`) und geben Sie ihm nur die Berechtigungen, die der Client braucht ([API-Referenz](developer/api-reference.md)).
+1. Erstellen Sie unter **Konto → Erweitert → API-Tokens** einen Token (dafür brauchen Sie die Berechtigung `users.api-tokens.manage`) und geben Sie ihm nur die Berechtigungen, die der Client braucht ([API-Referenz](developer/api-reference.md#authentifizierung)).
 2. Senden Sie ihn als `Authorization: Bearer <token>`.
 
 ```bash
@@ -36,7 +62,7 @@ MCP-Clients, die den MCP-Autorisierungsablauf unterstützen, brauchen keinen Tok
 
 Ist die App unbekannt oder möchte sie zu einer Adresse zurückkehren, die sie nicht registriert hat, zeigt Attraccess eine Fehlerseite und leitet den Browser nie an diese Adresse weiter. Fehler in der Anfrage einer selbst registrierten App mit `https`-Weiterleitungs-URI erscheinen ebenfalls auf dieser Seite. Vom Betreiber registrierte Apps und Apps auf diesem Gerät (`localhost`) erhalten den Fehler als OAuth-Fehlerweiterleitung zurück.
 
-Zugriffstoken gelten 15 Minuten. Refresh-Token werden bei jeder Nutzung rotiert und enden nach insgesamt 7 Tagen. Wird ein bereits benutzter Refresh-Token erneut vorgelegt, wird die gesamte Verbindung widerrufen. Token werden nur als Hashes mit einem aus `AUTH_SESSION_SECRET` abgeleiteten Schlüssel gespeichert. Ändern Sie dieses Geheimnis, enden daher alle OAuth-Verbindungen, genau wie alle Anmeldesitzungen.
+Zugriffstoken gelten 15 Minuten. Refresh-Token werden bei jeder Nutzung rotiert und enden nach insgesamt 7 Tagen. Wird ein bereits benutzter Refresh-Token erneut vorgelegt, wird die gesamte Verbindung widerrufen. Token werden nur als Hashes mit einem Schlüssel aus dem [Hauptgeheimnis](settings/security.md#hauptgeheimnis) gespeichert. [Ändern Sie es](settings/security.md#hauptgeheimnis-ändern), enden daher alle OAuth-Verbindungen, genau wie alle Anmeldesitzungen.
 
 Ein Client kann die benötigten Berechtigungen als durch Leerzeichen getrennten `scope` nennen. Ohne Scope fragt er alle Ihre Berechtigungen an. Die Zustimmungsseite markiert Berechtigungen, die Sie nicht haben. Die ausgewählten Berechtigungen sind das, was die Verbindung bekommt; die Token-Antwort meldet sie als `scope`. Wird die Zustimmung ohne Auswahl gesendet (ein Aufruf ohne Body), gilt der angefragte Scope. Übersteigt er Ihre Berechtigungen oder haben Sie gar keine Berechtigungen, erhält der Client `invalid_scope` und keinen Zugriff. Bei jeder Anfrage hat der Client die Berechtigungen, die gewährt wurden **und** die Sie gerade haben. Entfernen Sie in Attraccess eine Rolle, entfällt der Zugriff beim nächsten Aufruf.
 
@@ -44,23 +70,47 @@ Ein OAuth-Zugriffstoken funktioniert nur unter `/api/mcp`. REST-Endpunkte lehnen
 
 Pro IP-Adresse (bei IPv6 pro /64-Netz) erlauben die Endpunkte 600 Anfragen pro Minute unter `/api/mcp` (jede Nachricht eines JSON-RPC-Batches zählt), 60 pro Minute an den Discovery-, Autorisierungs-, Token- und Zustimmungsendpunkten und 20 Registrierungen pro Stunde. Mit einem API-Token zählt jeder Tool-Aufruf einmal gegen das eigene REST-Anfragelimit des Tokens, ebenso jede MCP-Anfrage ohne Tool-Aufruf.
 
+```mermaid
+sequenceDiagram
+  accTitle: Wie eine App per OAuth Zugriff bekommt
+  participant C as KI-App
+  participant A as Attraccess
+  participant Y as Sie
+  C->>A: Aufruf ohne Zugangsdaten
+  A-->>C: 401 mit der Adresse für die Anmeldung
+  C->>A: registriert sich selbst
+  C->>Y: öffnet die Zustimmungsseite im Browser
+  Y->>A: meldet sich an, wählt Berechtigungen, Erlauben
+  A-->>C: einmaliger Code
+  C->>A: tauscht den Code ein
+  A-->>C: Zugriffstoken und Refresh-Token
+```
+
+Gilt die [Netzwerkbeschränkung](settings/security.md#netzwerkbeschränkung) für eine Aktion, wird ein Tool-Aufruf von außerhalb Ihrer Netzwerke wie jede andere Anfrage mit `403` abgelehnt.
+
 ### Verbundene Apps
 
 Unter **Konto → Erweitert → KI-Clients (MCP)** zeigt die Liste **Verbundene KI-Apps** jede App, der Sie den Zugriff per OAuth erlaubt haben, mit ihren Berechtigungen, dem Zeitpunkt Ihrer Zustimmung, der letzten Nutzung und dem Ablauf des Zugriffs. Selbst registrierte Apps sind als nicht verifiziert markiert. **Widerrufen** im Zeilenmenü beendet (nach einer Bestätigung) die Verbindung sofort: Zugriffs- und Refresh-Token funktionieren nicht mehr, und die App muss neu anfragen. Sie sehen und widerrufen nur Ihre eigenen Verbindungen, und nur in einer angemeldeten Browser-Sitzung; API-Token und MCP-Clients können das nicht.
 
 ### Statische Clients
 
-Clients, die sich nicht selbst registrieren können, lassen sich über die optionale Umgebungsvariable `MCP_OAUTH_CLIENTS` konfigurieren, ein JSON-Array:
+Clients, die sich nicht selbst registrieren können, tragen Sie unter **Einstellungen → Sicherheit**, **MCP-OAuth-Clients**, als JSON-Array ein:
 
-```bash
-MCP_OAUTH_CLIENTS='[{"client_id":"mein-agent","client_name":"Mein Agent","redirect_uris":["http://localhost:8123/callback"]}]'
+```json
+[
+  {
+    "client_id": "mein-agent",
+    "client_name": "Mein Agent",
+    "redirect_uris": ["http://localhost:8123/callback"]
+  }
+]
 ```
 
-Ein ungültiger Wert für `MCP_OAUTH_CLIENTS` wird mit einem Fehler im Log ignoriert; Attraccess startet trotzdem.
+`client_name` ist optional. Die Weiterleitungs-URIs müssen `https` verwenden, oder `http` auf diesem Gerät (`localhost`). Ein ungültiger Wert wird beim Speichern abgelehnt. Eine Änderung gilt ohne Neustart; entfernen Sie einen Client, enden seine Verbindungen.
 
 ### HTTPS-Voraussetzung
 
-OAuth gibt es nur, wenn die öffentliche URL (Einstellungen oder `ATTRACCESS_URL`) `https` nutzt oder auf localhost zeigt. Bei einer reinen HTTP-Adresse im LAN startet Attraccess trotzdem, und `/api/mcp` funktioniert mit API-Token. Die OAuth-Endpunkte antworten dann mit `404` (Fehler `oauth_disabled`), und beim Start wird eine Warnung protokolliert.
+OAuth gibt es nur, wenn die öffentliche URL (**Anwendungs-URL** in den Einstellungen) `https` nutzt oder auf localhost zeigt. Bei einer reinen HTTP-Adresse im LAN startet Attraccess trotzdem, und `/api/mcp` funktioniert mit API-Token. Die OAuth-Endpunkte antworten dann mit `404` (Fehler `oauth_disabled`), und beim Start wird eine Warnung protokolliert.
 
 Steht ein Reverse-Proxy vor Attraccess, muss er `/.well-known/*` und `/api/mcp` an die API weiterleiten und darf `/api/mcp` nicht puffern.
 

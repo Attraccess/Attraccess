@@ -2,7 +2,8 @@ import { Injectable, Logger, OnApplicationBootstrap } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import type { Request } from 'express';
 import type { AppConfigType } from '../config/app.config';
-import { originOfUrl } from '../common/security/approved-origins.service';
+import { originOfUrl } from '../common/security/trusted-origins';
+import { serverSettings } from '../settings/server-settings';
 import { SettingsService } from '../settings/settings.service';
 import { isSecureOrLoopbackOrigin } from './mcp-oauth-rules';
 
@@ -26,7 +27,7 @@ export interface McpEndpoints {
 
 /**
  * The public URLs of the MCP server, resolved from the same Settings URL the rest of the application uses
- * (`SettingsService.getUrl()`, then `ATTRACCESS_URL`). A request only fills in when neither is configured.
+ * (`SettingsService.getUrl()`). A request only fills in while none is configured.
  */
 @Injectable()
 export class McpPublicUrls implements OnApplicationBootstrap {
@@ -50,13 +51,11 @@ export class McpPublicUrls implements OnApplicationBootstrap {
       return null;
     });
     const origin =
-      originOfUrl(configured) ??
-      originOfUrl(app?.ATTRACCESS_URL) ??
-      (request?.host ? originOfUrl(`${request.protocol}://${request.host}`) : null);
+      originOfUrl(configured) ?? (request?.host ? originOfUrl(`${request.protocol}://${request.host}`) : null);
     if (!origin) throw new Error('The application URL is not configured');
 
     const prefix = app?.GLOBAL_PREFIX ? `/${app.GLOBAL_PREFIX}` : '';
-    const frontend = originOfUrl(app?.ATTRACCESS_FRONTEND_URL) ?? origin;
+    const frontend = originOfUrl(serverSettings().frontendUrl) ?? origin;
     const oauthEnabled = isSecureOrLoopbackOrigin(origin);
     if (!oauthEnabled && this.warnedAbout !== origin) {
       this.warnedAbout = origin;

@@ -133,6 +133,7 @@ export function fillTemplate(
       '<script src="./assets/site-pages.js"></script>\n    <script src="./assets/app.js">',
     ],
   ];
+  replacements.push([/id="topBarName" href="[^"]*"/, `id="topBarName" href="/${language}/"`]);
   for (const code of LANGUAGES) {
     const href = alternates[code] ?? `/${code}/`;
     replacements.push([

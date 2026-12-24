@@ -21,7 +21,6 @@ describe('Fresh PostgreSQL install (e2e)', () => {
   let lifecycle: LifecycleDatabase;
 
   beforeEach(async () => {
-    process.env.AUTH_SESSION_SECRET = process.env.AUTH_SESSION_SECRET || 'e2e-postgres-lifecycle-secret';
     lifecycle = await createLifecycleDatabase();
   });
 
@@ -81,6 +80,7 @@ describe('Fresh PostgreSQL install (e2e)', () => {
       'MqttServerDropManagementPort1797900000000',
       'DeviceWithoutTypeAndModel1797900000001',
       'FlowEditLease1798000000000',
+      'ListSortCollation1798300000000',
     ]);
     expect(postgresBackend.migrationTrack.tableName).toBe('migrations');
     const [{ count }] = await source.query(

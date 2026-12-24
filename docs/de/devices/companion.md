@@ -1,38 +1,103 @@
 # Companion-PCs
 
-<!-- llms-description: PCs mit Windows, macOS und Linux über die Companion-App verbinden und als Geräte in Flows verwenden: sperren und entsperren, Untätigkeit, App im Vordergrund, USB-Geräte und die Grenzen. -->
+<!-- llms-description: Die Companion-App auf PCs mit Windows, macOS oder Linux installieren, damit Attraccess sie mit einer Sitzung sperrt und entsperrt, und Untätigkeit, Programme und USB-Geräte in Flows nutzen. -->
 
-Die Companion-App läuft auf einem PC und verbindet ihn mit Attraccess. Der PC ist dann ein [Gerät](devices/overview.md): Flows können ihn sperren und entsperren und reagieren, wenn ihn niemand mehr benutzt, ein anderes Programm geöffnet oder ein USB-Gerät eingesteckt wird. Typisch ist der PC an einem Lasercutter oder ein CAD-Arbeitsplatz, der nur während einer Sitzung entsperrt ist.
+Die **Companion-App** macht einen PC zu einem [Gerät](devices/overview.md). Der PC neben dem Lasercutter bleibt zum Beispiel gesperrt, bis jemand an der Maschine eine Sitzung startet. So kann niemand ohne Einweisung die Software der Maschine benutzen, und Sie müssen dem PC nicht den Strom abschalten, was seine Dateien beschädigen könnte.
 
-## Einen PC verbinden
+```mermaid
+sequenceDiagram
+  accTitle: Ein gesperrter PC wird durch eine Sitzung entsperrt
+  actor P as Person
+  participant C as Gesperrter PC
+  participant A as Attraccess
+  P->>C: meldet sich am Sperrbildschirm an
+  C->>A: Sitzung starten
+  A-->>C: Flow sagt: entsperren
+  P->>C: arbeitet
+  P->>A: beendet die Sitzung
+  A-->>C: Flow sagt: sperren
+```
 
-1. Öffnen Sie **Geräte** → **Companion** (`/devices/companion`). Sie brauchen **Ressourcen verwalten**.
-2. Laden Sie die App für Windows, macOS oder Linux herunter, installieren Sie sie auf dem PC und starten Sie sie. Unter macOS:
-   1. Laden Sie die Datei herunter, die zu Ihrem Mac passt: **macOS (Apple Silicon)** für Macs mit M-Chip, **macOS (Intel)** für ältere Macs.
-   2. Entpacken Sie sie und verschieben Sie **Attraccess Companion.app** in den Ordner **Programme**.
-   3. Die App ist nicht von Apple notariell beglaubigt, deshalb blockiert macOS sie beim ersten Start. Versuchen Sie einmal, sie zu öffnen, und wählen Sie dann unter **Systemeinstellungen** → **Datenschutz & Sicherheit** die Option **Dennoch öffnen**.
-3. Geben Sie im Einrichtungsassistenten die Adresse Ihres Attraccess-Servers ein. Der PC registriert sich selbst und erscheint in der Tabelle **Registrierte Geräte**.
-4. Öffnen Sie das Menü in seiner Zeile und wählen Sie **Umbenennen**, um ihm einen erkennbaren Namen zu geben.
+## Einen PC einrichten
 
-Wenn Sie viele PCs auf einmal einrichten, registrieren sich höchstens 20 PCs mit derselben IP-Adresse innerhalb von 10 Minuten und insgesamt höchstens 60 pro Stunde. Die übrigen warten und versuchen es von selbst erneut. Lassen Sie die App dort laufen, bis die Einrichtung abgeschlossen ist.
+![Die Companion-Seite mit zwei registrierten PCs, den Download-Schaltflächen und der Einrichtungsanleitung](../../_media/app/de/devices-companion.webp)
 
-Ein Mac mit einer Companion-App aus dem früheren DMG aktualisiert sich nicht selbst auf die ZIP-Version. Installieren Sie das ZIP einmal wie in Schritt 2 und ersetzen Sie die App in **Programme**; spätere Updates installieren sich von selbst.
+1. Öffnen Sie am PC Attraccess → **Geräte** → **Companion** und laden Sie die App herunter. Installieren und starten Sie sie. Für einen Mac siehe [unten](#auf-einem-mac-installieren).
+2. Legen Sie eine **PIN** mit mindestens 4 Zeichen fest (**Set PIN**). Alle, die den PC betreuen, brauchen sie: Die App fragt danach, bevor sie ihre Einstellungen öffnet oder sich beendet. Bewahren Sie die PIN sicher auf.
+3. Tragen Sie die Adresse Ihres Attraccess-Servers ein und klicken Sie auf **Connect**. Der PC erscheint unter **Registrierte Geräte**.
+4. Öffnen Sie in Attraccess das ⋮-Menü des PCs, wählen Sie **Umbenennen** und geben Sie ihm einen erkennbaren Namen.
+5. Sagen Sie Attraccess mit einem [Flow](#einen-pc-für-eine-sitzung-entsperren), wann es ihn sperren und entsperren soll.
 
-Der PC steht nun unter **Geräte** → **Alle Geräte** und in der Geräteliste jedes Flow-Knotens. Beim Umbenennen behält er seinen Platz in Flows.
+Die App selbst ist auf Englisch. Sie startet, wenn sich jemand am PC anmeldet, und installiert Updates von selbst von Ihrem Attraccess-Server.
 
-**Löschen** beendet die Verbindung, und der PC kann sich nicht mehr verbinden. Flow-Knoten, die ihn verwenden, zeigen einen Fehler und schlagen fehl.
+Für diese Seite brauchen Sie **Ressourcen bearbeiten** (`resources.update`). Um die Downloads zu sehen, brauchen Sie außerdem **Systemeinstellungen verwalten** (`system.settings.manage`), um einen PC zu löschen **Ressourcen löschen** (`resources.delete`).
+
+### Auf einem Mac installieren
+
+1. Laden Sie **macOS (Apple Silicon)** für Macs mit M-Chip herunter, **macOS (Intel)** für ältere.
+2. Entpacken Sie die Datei und verschieben Sie **Attraccess Companion.app** in den Ordner **Programme**.
+3. Öffnen Sie die App. macOS blockiert sie beim ersten Mal: Wählen Sie unter **Systemeinstellungen** → **Datenschutz & Sicherheit** die Option **Dennoch öffnen**.
+4. Die App bittet um die Berechtigung **Bedienungshilfen** (Accessibility). Klicken Sie auf **Grant** und erlauben Sie sie. Ohne diese Berechtigung kann die App Maus und Tastatur nicht blockieren, während der PC gesperrt ist.
+
+## Einen PC für eine Sitzung entsperren
+
+Öffnen Sie die Flows der Maschine und verbinden Sie:
+
+1. **Nutzung gestartet** → **Gerät steuern**: der PC, **Entsperren**.
+2. **Nutzung beendet** → **Gerät steuern**: der PC, **Sperren**, mit **Bei Fehler** auf **Protokollieren und weiter**. Ein ausgeschalteter PC verhindert dann nicht das Ende einer Sitzung.
+
+An einer Maschine für mehrere Personen sperren Sie den PC erst nach der letzten Sitzung: Ergänzen Sie ein [Wenn auf `activeSessions.after`](flows/payloads-variables-templates.md#aktive-sitzungen-auf-gemeinsam-genutzten-maschinen).
+
+Um eine vergessene Sitzung zu beenden, verbinden Sie **Geräteereignis** „Nicht mehr in Benutzung“ mit [**Aktive Sitzung beenden**](flows/node-types.md#nutzungssitzung-beenden).
+
+## Was Personen am PC sehen
+
+**Solange der PC gesperrt ist**, deckt der Sperrbildschirm alle Bildschirme ab und zeigt die Maschine in Attraccess. Dort melden sich Personen an und starten ihre Sitzung. Steuern Flows mehrerer Maschinen den PC, wählen sie die Maschine aus einer Liste. Nach 30 Sekunden ohne Eingabe werden sie wieder abgemeldet.
+
+**Solange er entsperrt ist**, bleibt nur ein kleines Symbol in der Taskleiste oder Menüleiste:
+
+| Symbol | Bedeutung                      |
+| ------ | ------------------------------ |
+| Grün   | Entsperrt                      |
+| Rot    | Gesperrt                       |
+| Grau   | Keine Verbindung zu Attraccess |
+
+Sein Menü hat **Open resource panel** (die Seite der Maschine), **Settings** (Einstellungen) und **Quit** (Beenden). **Settings** und **Quit** fragen nach der PIN, und solange der PC gesperrt ist, lässt sich die App nicht beenden. Auch nach einem Neustart bleibt der PC gesperrt.
+
+### Ohne Sitzung entsperren
+
+Klicken Sie für Wartungsarbeiten mit der rechten Maustaste auf den Sperrbildschirm, wählen Sie **Admin Override…** und geben Sie die PIN ein. Der PC ist entsperrt und hört nicht mehr auf Attraccess, bis Sie im Menü des Symbols **Disable Admin Override** wählen.
+
+> [!WARNING]
+> Ein gesperrter PC verhindert, dass ihn jemand aus Versehen benutzt. Er hält keine Maschine an, die schon läuft, und schützt nicht vor jemandem, der weiß, wie man die Sperre umgeht.
+
+### Einstellungen der App
+
+| Einstellung               | Bedeutung                                                                                                                        |
+| ------------------------- | -------------------------------------------------------------------------------------------------------------------------------- |
+| **Idle timeout**          | Minuten ohne Maus oder Tastatur, bis der PC als nicht mehr in Benutzung gilt. Standard 15, 0 schaltet es ab                      |
+| **Report foreground app** | Meldet Attraccess, welches Programm vorne ist                                                                                    |
+| **Report USB devices**    | Meldet Attraccess, wenn ein USB-Gerät angeschlossen oder getrennt wird                                                           |
+| **Change PIN**            | Legt eine neue PIN fest                                                                                                          |
+| **Disconnect**            | Vergisst den Server. Beim nächsten Verbinden registriert sich der PC als **neues** Gerät, das Sie in den Flows neu wählen müssen |
+
+> [!NOTE]
+> Das Programm im Vordergrund und angeschlossene USB-Geräte können personenbezogene Daten sein. Informieren Sie die Personen, die den PC benutzen, und schalten Sie ab, was Sie nicht brauchen.
 
 ## Was Flows nutzen können
 
-### Zustände
+| Zustand                | Wert                                                                         |
+| ---------------------- | ---------------------------------------------------------------------------- |
+| **Gesperrt**           | Ja oder Nein: was Attraccess dem PC zuletzt gesagt hat                       |
+| **In Benutzung**       | Ja oder Nein: ob Maus oder Tastatur in der eingestellten Zeit benutzt wurden |
+| **App im Vordergrund** | Der Name des Programms, das vorne ist                                        |
 
-| Zustand                | Werte                                                                                             |
-| ---------------------- | ------------------------------------------------------------------------------------------------- |
-| **Gesperrt**           | Ja oder Nein. Das ist, was Attraccess dem PC zuletzt gesagt hat, kein Blick auf seinen Bildschirm |
-| **In Benutzung**       | Ja oder Nein: ob jemand innerhalb der eingestellten Zeit Maus oder Tastatur benutzt hat           |
-| **App im Vordergrund** | Der Name des Programms, das vorne ist                                                             |
+| Aktion         | Was sie tut               |
+| -------------- | ------------------------- |
+| **Sperren**    | Zeigt den Sperrbildschirm |
+| **Entsperren** | Entfernt ihn wieder       |
 
-Der PC meldet diese Werte von selbst. Fragen lässt er sich nicht, deshalb liefert **Gerätezustand lesen** immer den zuletzt gemeldeten Wert. Nach dem Verbinden sind **In Benutzung** und **App im Vordergrund** nicht verfügbar, bis der PC sie zum ersten Mal meldet. „Nicht verfügbar“ heißt nicht „nicht in Benutzung“.
+Ist der PC nicht verbunden, [schlägt die Aktion fehl](flows/device-nodes.md#wenn-ein-knoten-fehlschlägt), **aber Attraccess merkt sie sich**: Der PC wird gesperrt oder entsperrt, sobald er sich wieder verbindet. „Erledigt“ heißt, dass der Befehl gesendet wurde; der PC bestätigt ihn nicht.
 
 ### Ereignisse
 
@@ -42,48 +107,17 @@ Der PC meldet diese Werte von selbst. Fragen lässt er sich nicht, deshalb liefe
 | **App im Vordergrund gewechselt**                    | `appName`, `pid`, unter macOS auch `bundleId`                                        |
 | **USB-Gerät angeschlossen**, **USB-Gerät getrennt**  | `vendorId`, `productId` und, wenn bekannt, `manufacturer`, `product`, `serialNumber` |
 
-Im Flow lesen Sie sie zum Beispiel als `{{device.data.appName}}`. Die USB-Ereignisse haben die Filter **Hersteller-ID (dezimal)** und **Produkt-ID (dezimal)**. Programme zeigen diese IDs oft hexadezimal: Rechnen Sie sie vorher um (`0x0403` ist `1027`).
+Ein Flow liest sie zum Beispiel als `{{device.data.appName}}`. Die Filter **Hersteller-ID** und **Produkt-ID** der USB-Ereignisse erwarten Dezimalzahlen. Viele Programme zeigen Hexadezimalzahlen: `0x0403` ist `1027`.
 
-Nach 15 Minuten ohne Eingabe gilt der PC als nicht mehr in Benutzung. Das ändern Sie in den Einstellungen der App (**Settings**), in ihrem Menü im Infobereich der Taskleiste. Dort schalten Sie auch ab, was der PC nicht melden soll.
+## Wenn etwas nicht funktioniert
 
-> [!NOTE]
-> Der Name des Programms im Vordergrund und angeschlossene USB-Geräte können personenbezogene Daten sein. Informieren Sie die Personen, die den PC benutzen, und schalten Sie ab, was Sie nicht brauchen.
+| Was Sie sehen                                             | Grund und Hilfe                                                                                                                       |
+| --------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------- |
+| Der PC ist **Nicht erreichbar**                           | Er ist aus, im Ruhezustand oder ohne Netz, oder die App läuft nicht                                                                   |
+| Der PC ist **Unbekannt**                                  | Attraccess wurde gerade gestartet. Warten Sie eine Minute                                                                             |
+| **Kein Download verfügbar**                               | Ihr Server enthält keine App-Dateien, oder Ihnen fehlt die Berechtigung **Systemeinstellungen verwalten**                             |
+| **Update verfügbar** neben einem PC                       | Die App ist älter als die auf dem Server und aktualisiert sich selbst. Bleibt der Hinweis, installieren Sie die neue Version von Hand |
+| Viele PCs, einige registrieren sich nicht                 | Je Netzwerkadresse registrieren sich 20 PCs in 10 Minuten, insgesamt 60 pro Stunde. Die übrigen folgen von selbst                     |
+| Bei mehreren API-Instanzen erreicht ein Flow den PC nicht | Betreiben Sie [eine einzige Instanz](devices/overview.md#mehrere-api-instanzen)                                                       |
 
-### Aktionen
-
-| Aktion         | Was sie tut                                           |
-| -------------- | ----------------------------------------------------- |
-| **Sperren**    | Legt den Sperrbildschirm der Companion-App über alles |
-| **Entsperren** | Entfernt ihn wieder                                   |
-
-Der PC bestätigt nicht. **Erledigt** heißt, dass der Befehl an einen verbundenen PC gesendet wurde. Ist der PC nicht verbunden, schlägt der Knoten fehl (siehe [Wenn ein Knoten fehlschlägt](flows/device-nodes.md#wenn-ein-knoten-fehlschlägt)), **aber Attraccess merkt sich den Befehl**: Der PC wird gesperrt oder entsperrt, sobald er sich wieder verbindet. `device.data.delivered` ist entsprechend `true` oder `false`.
-
-> [!WARNING]
-> Ein gesperrter PC verhindert, dass ihn jemand aus Versehen benutzt. Er hält keine Maschine an, die schon läuft, und schützt nicht vor jemandem, der weiß, wie man die Sperre umgeht.
-
-## Beispiel: einen PC für eine Sitzung entsperren
-
-1. **Nutzung gestartet** → **Gerät steuern**: der PC, **Entsperren**.
-2. **Nutzung beendet** → **Gerät steuern**: der PC, **Sperren**, mit **Bei Fehler** auf **Protokollieren und weiter**. Ein ausgeschalteter PC verhindert dann nicht das Ende einer Sitzung und wird gesperrt, wenn er wieder da ist.
-
-An einer Maschine für mehrere Personen sperren Sie den PC erst nach der letzten Sitzung: Ergänzen Sie ein [Wenn auf `activeSessions.after`](flows/payloads-variables-templates.md#aktive-sitzungen-auf-gemeinsam-genutzten-maschinen).
-
-Um eine vergessene Sitzung zu beenden, verbinden Sie **Geräteereignis** „Nicht mehr in Benutzung“ mit [**Aktive Sitzung beenden**](flows/node-types.md#nutzungssitzung-beenden).
-
-## Status eines PCs
-
-| Status               | Bedeutung                                                                                 |
-| -------------------- | ----------------------------------------------------------------------------------------- |
-| **Erreichbar**       | Die App ist verbunden                                                                     |
-| **Nicht erreichbar** | Der PC ist aus, im Ruhezustand oder ohne Netz, oder die App läuft nicht                   |
-| **Unbekannt**        | Attraccess wurde vor weniger als einer Minute gestartet, und der PC ist noch nicht zurück |
-
-## Mehrere API-Instanzen
-
-Ein PC ist mit genau **einer** API-Instanz von Attraccess verbunden. Bei mehreren Instanzen kann ein Flow, der auf einer anderen läuft, den PC nicht erreichen. Betreiben Sie eine einzige API-Instanz, wenn Sie Companion-PCs nutzen.
-
-## Siehe auch
-
-- [Geräte](devices/overview.md) -- Was ein Gerät ist
-- [Geräteknoten](flows/device-nodes.md) -- PCs in Flows verwenden
-- [Erscheinungsbild](setup/branding.md) -- Farben der Companion-App
+**Löschen** im ⋮-Menü eines PCs beendet seine Verbindung endgültig. Attraccess nennt vorher die Flows, die ihn verwenden; deren Knoten zeigen danach einen Fehler.

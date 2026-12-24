@@ -1,121 +1,144 @@
 # Using Resources
 
-<!-- llms-description: How to find resources, get introduced, start supervised sessions and start and end usage sessions. -->
+<!-- llms-description: How to find a machine, get introduced, start, extend and end a session, use it under supervision, pay, open doors and report a problem. -->
 
-Resources are the machines, tools and equipment managed in Attraccess. This page explains how to find, access and use them.
+A **resource** is a machine, a tool, a workstation or a door. You start a session when you begin to work and end it when you are done.
 
-## Browse Resources
+```mermaid
+flowchart LR
+  accTitle: From finding a machine to ending the session
+  find[Find the machine] --> intro[Get introduced once]
+  intro --> start[Start your session]
+  start --> stop[End your session]
+```
 
-The Attraccess home page shows all available resources. You can:
+If there is a card reader at the machine, you can also use your card: see [Using the Reader](attractap/using-the-reader.md).
 
-- **Search** for a resource by name
-- **Filter by group** to narrow down the list
-- **Show only your resources** to see only resources you have been introduced to
-- See which resources are **currently in use**
+## Find a machine
 
-<!-- TODO: Screenshot of resource overview / home page -->
+1. Open **Resources**
+2. Type a name into the search field, or select a machine in the list
 
-## View Resource Details
+| All your machines                                                                                                 | The filter                                                                                                                                    |
+| ----------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------- |
+| ![Resource list on a phone with search field and status per machine](../../_media/app/en/end-user-resources.webp) | ![Filter with the switches for machines in use by you and machines you are introduced to](../../_media/app/en/end-user-resources-filter.webp) |
 
-Click on a resource to open its detail page. Here you can see:
+> [!TIP]
+> **Is a machine missing, or is the list empty?** At first the list shows only machines you are already introduced to. Select the filter button next to the search field and switch off **I am already introduced / authorized**.
 
-- **Description** – What the resource is and how to use it
-- **Documentation** – Operating instructions or links to external documentation
-- **Status** – Whether the resource is available, in use (on shared machines **In use k/N**), full, under maintenance, or out of order (a connected device or check reports a problem)
-- **Introduction status** – Whether you have been introduced to this resource
+**Is there a QR code on the machine?** Scan it with your phone's camera, or with the QR button next to the search field. It takes you straight to the machine. Some codes start or stop it right away.
 
-<!-- TODO: Screenshot of resource detail page -->
+The status says whether you can start:
 
-## Get Introduced
+| Status             | Meaning                                            |
+| ------------------ | -------------------------------------------------- |
+| **Available**      | Nobody is using it                                 |
+| **In Use**         | Somebody is using it                               |
+| **In use 2/3**     | Two of three places are taken, you can still start |
+| **Full**           | All places are taken                               |
+| **In Maintenance** | It is being repaired or serviced, you cannot start |
+| **Out of Order**   | A connected device or a check reports a problem    |
 
-Before you can use most resources, you need a safety introduction (also called a briefing). This ensures you know how to operate the machine safely.
+## Get introduced
 
-- On the resource detail page, check your **introduction status**
-- If you are not yet introduced, you need to receive an introduction from an authorized **introducer**
-- The introduction is typically done in person at the machine
-- Once the introducer confirms your introduction in Attraccess, you can start using the resource
+For most machines somebody has to show you first how to use them safely. This is called an introduction, and the person who gives it is an introducer.
 
-> [!NOTE]
-> Not all resources require an introduction. Some resources may be available to all users without a briefing.
+1. Open the machine
+2. Select **Read the safety rules first**, if the button is there
+3. Select **Ask …** with the name of the introducer, or **Ask the introducers** if there are several
+4. A message is already written for you. Change it if you like and select **Send** (the arrow)
+5. Meet the introducer at the machine. Afterwards they confirm the introduction in Attraccess, and you can start
 
-## Start a Supervised Session
+| You need an introduction                                                                                            | The message to the introducer                                                                                   |
+| ------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------- |
+| ![Machine page with the note that an introduction is needed](../../_media/app/en/end-user-introduction-needed.webp) | ![Conversation with a prepared request for an introduction](../../_media/app/en/end-user-introduction-ask.webp) |
 
-Some resources allow or require supervised usage. In a supervised session, you start the resource while a qualified supervisor is present. Only an introducer for that resource can supervise.
+**In a group briefing** you scan a QR code with your phone, sign in and enter the six-digit code from the screen. You are introduced right away.
 
-You may need a supervised session when:
+Some machines need no introduction. If a machine says **Retraining due**, let an introducer show it to you again soon, before it is blocked for you.
 
-- You are not introduced yet, but the resource allows supervised usage
-- The resource requires supervision for every session
-- An introducer wants to supervise your training or first usage attempts
+## Start a session
 
-To start a supervised session:
+1. Open the machine
+2. Choose a **Project** if the work belongs to one
+3. Select **Start Using Resource**
+4. Fill in the form or say how long you will need, if the machine asks for it
 
-1. Open the resource detail page
-2. Choose the supervised start option. At an Attractap touch reader, sign in with your card and tap **Aufsicht** next to the resource.
-3. Ask the supervisor to confirm the session when Attraccess prompts them
-4. Fill in any required form information
-5. Start the session once supervision has been confirmed
+| Start                                                                                                | How long will it take?                                                                                 |
+| ---------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------ |
+| ![Machine page with project field and start button](../../_media/app/en/end-user-session-start.webp) | ![Dialog asking how long you will use the machine](../../_media/app/en/end-user-session-duration.webp) |
 
-The supervisor sees the pending supervision request and the resource you want to use. When the session is active, the usage history records the supervisor together with the session. The supervisor can also end the supervised session.
+To leave a note, open the menu next to the button and select **Start with Notes**.
 
-After you complete enough supervised sessions, Attraccess may automatically grant you an introduction for the resource or for a configured resource group. If this is enabled, the required number of supervised sessions is configured by the resource manager.
+## While your session runs
 
-## Start a Usage Session
+![Running session with elapsed time, automatic stop and the button to end the session](../../_media/app/en/end-user-session-running.webp)
 
-Once you are introduced to a resource, you can start a usage session:
+**More time:** some machines stop by themselves. The page shows when, and Attraccess warns you 15 and 5 minutes before. Select one of the **+** buttons or **Extend to maximum** if you need longer.
 
-1. Open the resource detail page
-2. Click **Start Usage**. At an Attractap touch reader, scan your card to sign in, then tap **Start** next to the resource in the list.
-3. If the resource has a **form** attached, fill in the required information
-4. The session is now active
+**Another project:** select **Change project**. **Whole session** corrects a wrong choice, **Split from now** books only the time from now on to the new project. More in [Usage Tracking](resources/usage-tracking.md#changing-the-project-of-a-running-session).
 
-<!-- TODO: Screenshot of start usage button -->
+## End your session
 
-## End a Usage Session
-
-When you are done using the resource:
-
-1. Open the resource detail page. At an Attractap touch reader, scan your card to sign in if needed.
-2. Click **End Usage** in the app, or tap **Stop** next to the resource on the reader.
-3. Complete any required form and wait for the usage to end. The session is recorded in your usage history.
+1. Open the machine
+2. Select **End Session**
+3. Answer the question whether the machine is OK, or fill in the form, if the machine asks for it
 
 > [!WARNING]
-> Always end your usage session when you are finished. Leaving a session open may prevent other users from starting the resource.
+> Always end your session when you are done. Otherwise it blocks the machine for others and may keep costing you money.
 
-## Use a Shared Machine
+## Work under supervision
 
-Some machines allow several people to work at the same time. On such a machine:
+Some machines may also be used while an introducer stands next to you, for example during training.
 
-- Everybody has their own session. You can have only one active session per machine; starting again shows **Session already active**.
-- The status shows **In use k/N** while other people are using it but there is still room (you can start), and **Full** when as many people as allowed are using it. Then a start is refused with **Machine is full**. Wait until someone finishes.
-- On the detail page you see your own session with **End Session**, and a list of the other active sessions. If you are a resource manager, introducer or maintainer, or the supervisor of a session, you can end someone else's session with **End Session** in that list.
-- Stopping without picking a session ends your own session. On a shared machine it never ends someone else's session; if you have no session there, nothing is ended and you see **No session of your own** (a Lite reader plays the error beep).
-- The view updates live without reloading.
+1. Select **Start Using Resource** and fill in what the machine asks for
+2. Choose an introducer in the list. They get a request and have 30 seconds to accept it
+3. Or choose a reader and let the introducer hold their card to it
+4. The session starts by itself as soon as the introducer has agreed
 
-If a machine is under maintenance or reported as defective, you cannot start a new session, but running sessions continue and can be stopped normally.
+![Dialog for choosing an introducer as supervisor](../../_media/app/en/end-user-supervision.webp)
 
-## Link a Session to a Project
+The supervisor can also end the session. On some machines you are introduced automatically after enough supervised sessions.
 
-If you are working on a project, you can link your usage session to it:
+## Use a shared machine
 
-1. When starting a usage session, select a **project** from the dropdown
-2. The session will be associated with the selected project
-3. This helps track resource usage per project
+Several people can work at some machines at the same time. Everybody has a session of their own, one per machine.
 
-While a machine session runs, **Change project** in your session changes its project, or removes it, without stopping the machine. Choose **Whole session** (preselected) to fix a wrong choice, or **Split from now** when you start working on something else. See [Changing the project of a running session](resources/usage-tracking.md#changing-the-project-of-a-running-session).
+- You can start as long as the status is not **Full**
+- **End Session** ends your own session, never that of somebody else
+- Below your session you see who else is working at the machine
 
-## View Usage History
+## If somebody else is using the machine
 
-To see your past usage sessions:
+Select **Contact current user** to write to that person. On some machines you can also select **Takeover Resource**: this ends their session and starts yours.
 
-1. Navigate to the resource detail page
-2. Check the **Usage History** section
-3. You can see when you used the resource and for how long
+## Open a door
 
-## See Also
+Open the door in the resource list and select **Open**. Some doors show **Unlock**, **Lock** and **Unlatch** instead. For most doors you need an introduction too.
 
-- [Using the Reader](attractap/using-the-reader.md) – Sign in with your card and use machines or doors
-- [Overview](end-user/overview.md) – End user guide overview
-- [Logging In](end-user/login.md) – How to sign in
-- [Resources Overview](resources/overview.md) – What are resources? (admin perspective)
-- [Projects](projects/overview.md) – Organizing work in projects
+## Prices and your balance
+
+If using a machine costs something, the price is at the top of its page. The **You** card shows your balance and an example of what a session costs.
+
+Under **Billing** you find your balance and all bookings. If your workshop has a card terminal for payments, you top up your balance there; otherwise ask your workshop staff.
+
+![Billing page with balance and transactions](../../_media/app/en/billing-own.webp)
+
+If your balance is too low, the machine does not start and shows **Insufficient Balance**.
+
+## Report a problem
+
+Something is broken or needs cleaning? Select **Report a problem** on the machine's page, describe it and select **Send request**. The people who look after the machine are told.
+
+![Dialog for reporting a problem](../../_media/app/en/end-user-report-problem.webp)
+
+## See your past sessions
+
+Open the machine and choose **History**. You see your own sessions there. If you chose the wrong project, you can still change it.
+
+## See also
+
+- [Messages and Notifications](end-user/messages.md)
+- [Projects](projects/overview.md)
+- [Common Issues](faq/common-issues.md)
+- [Reserve a machine](plugins/reservations/using-reservations.md), if your workshop offers reservations

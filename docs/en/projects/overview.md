@@ -1,53 +1,49 @@
 # Projects
 
-<!-- llms-description: Introduces projects that group usage sessions across resources under a common purpose and for collaborating teams. -->
+<!-- llms-description: Projects bundle sessions on different machines, so you see hours and costs of a piece of work, alone or as a team. -->
 
-Projects help you organize work across multiple resources. They let you group usage sessions under a common purpose and manage teams of people who collaborate on shared tasks.
+A project bundles your work on different machines. You see at a glance how many hours and how much money went into it, alone or together with others.
 
-## What is a Project?
+![A project page with sessions, person hours, machine hours, spending and two charts](../../_media/app/en/projects-details.webp)
 
-A project in Attraccess is a way to:
+```mermaid
+flowchart LR
+  accTitle: How sessions get into a project
+  A[Create a project] --> B[Invite others, if you like]
+  B --> C[Choose it when you start a machine]
+  C --> D[See hours and costs]
+```
 
-- **Organize work** -- Group related usage sessions together (e.g. all laser cutting and 3D printing for a prototype)
-- **Manage teams** -- Invite members and coordinate who works on what
-- **Track usage** -- See all resource usage linked to a specific project
+## Your Projects
 
-## Project Overview
+Open **Projects** in the sidebar. The list shows your own projects and those you were invited to. Click a row to open a project.
 
-The **Projects** page in the sidebar shows all projects you have access to in a table with their logo, name, description, owner and creation date. On narrower screens the description column is hidden, and on phones the owner column too. From here you can:
+![The list of projects with search field and filter](../../_media/app/en/projects-list.webp)
 
-- **Search** projects by name. The search ignores upper and lower case and finds the text anywhere in the name.
-- **Sort** by name or by creation date, ascending or descending, by clicking the column header. By default the table is sorted by name.
-- **Page** through the list, 25 projects per page.
-- Set **Archived projects** to **Show** to include archived projects. They are marked **Archived**.
-- **Create** new projects.
-- **Open** a project with its details and team members by clicking its row, or by moving to the row with the arrow keys and pressing Enter.
-
-Search, sort, the archived filter and page are kept in the page address, so reloading the page or sharing the link shows the same view.
-
-<!-- TODO: Screenshot of the projects overview page -->
+- [Create a project](projects/creating-projects.md) with **Create Project**.
+- [Archived](projects/creating-projects.md#archiving-a-project) projects appear when you set **Archived projects** to **Show**.
 
 > [!NOTE]
-> You see all projects you are a member of. Administrators can see all projects in the system.
+> Only the owner and the invited members see a project. Administrators do not see projects of others either.
 
 ## Linking Usage to Projects
 
-When starting a usage session on a resource, users can select a project to link the session to. This makes it easy to track which resources were used for which project. The owner of a running machine session can also change its project with **Change project**: for the **whole session** (the default), or by **splitting** it, so that the usage up to then stays with the previous project (see [Changing the project of a running session](resources/usage-tracking.md#changing-the-project-of-a-running-session)).
+Choose the project under **Project** before you click **Start Using Resource**. Did you forget, or choose the wrong one? You can [change it while the session is running](resources/usage-tracking.md#changing-the-project-of-a-running-session) or later in the history.
 
-> [!TIP]
-> Encourage your team members to always select a project when starting a session. This gives you a complete overview of resource usage per project.
+The project does not pay for the session. It is still charged to the person who used the machine.
 
 ## Usage Statistics
 
-The project page shows the usage of the project in summary cards, a daily chart and a table of the most used resources. Durations are shown in hours:
+| Figure            | Meaning                                                                                        |
+| ----------------- | ---------------------------------------------------------------------------------------------- |
+| **Sessions**      | Finished sessions of the project                                                               |
+| **Person hours**  | All sessions added up                                                                          |
+| **Machine hours** | Time in which at least one session of the project was running. Overlapping sessions count once |
+| **Spend**         | What the sessions cost                                                                         |
 
-- **Person hours**: the duration of all sessions of the project added up.
-- **Machine hours**: the time in which at least one session of the project was running on a resource. Sessions of the project that overlap on a shared machine count once. Sessions of other projects on the same machine are not included.
-
-On a machine that allows only one session at a time, both figures are equal. See [Machine hours and person hours](resources/usage-tracking.md#machine-hours-and-person-hours).
+Below them you find a chart of hours and costs per day, the **Top resources** and the **Usage history** with all sessions of the members. The difference between the two kinds of hours is explained under [Machine hours and person hours](resources/usage-tracking.md#machine-hours-and-person-hours).
 
 ## See Also
 
-- [Creating Projects](projects/creating-projects.md) -- How to create a new project
-- [Team Management](projects/team-management.md) -- Inviting and managing team members
-- [Usage Tracking](resources/usage-tracking.md) -- Viewing usage history
+- [Creating projects](projects/creating-projects.md)
+- [Working as a team](projects/team-management.md)

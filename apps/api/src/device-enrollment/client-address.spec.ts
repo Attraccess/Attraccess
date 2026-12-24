@@ -6,7 +6,7 @@ function request(remote: string, forwarded?: string): IncomingMessage {
 }
 
 describe('resolveClientAddress', () => {
-  it('ignores X-Forwarded-For without TRUST_PROXY', () => {
+  it('ignores X-Forwarded-For without a trusted proxy', () => {
     expect(resolveClientAddress(request('10.0.0.2', '1.2.3.4'), undefined)).toBe('10.0.0.2');
   });
 
@@ -25,9 +25,9 @@ describe('resolveClientAddress', () => {
     expect(resolveClientAddress(request('8.8.8.8', '1.2.3.4'), 'uniquelocal')).toBe('8.8.8.8');
   });
 
-  it('matches preset names case-sensitively, like Express', () => {
+  it('accepts preset names in any case, like the check in Settings', () => {
     expect(resolveClientAddress(request('127.0.0.1', '1.2.3.4'), 'loopback')).toBe('1.2.3.4');
-    expect(resolveClientAddress(request('127.0.0.1', '1.2.3.4'), 'Loopback')).toBe('127.0.0.1');
+    expect(resolveClientAddress(request('127.0.0.1', '1.2.3.4'), 'Loopback')).toBe('1.2.3.4');
   });
 
   it('does not let a spoofed header past an untrusted peer', () => {
@@ -35,14 +35,14 @@ describe('resolveClientAddress', () => {
   });
 
   it.each(['10.0.0.0/33', 'fe80::/129', 'not-an-ip', '10.0.0.1/8/8', 'loopback,', '1.2.3.4/abc'])(
-    'trusts no proxy for the invalid TRUST_PROXY value %s instead of throwing',
+    'trusts no proxy for the invalid value %s instead of throwing',
     (value) => {
       expect(() => resolveClientAddress(request('10.0.0.2', '1.2.3.4'), value)).not.toThrow();
       expect(resolveClientAddress(request('10.0.0.2', '1.2.3.4'), value)).toBe('10.0.0.2');
     },
   );
 
-  it('picks up a changed TRUST_PROXY value', () => {
+  it('picks up a changed value', () => {
     expect(resolveClientAddress(request('10.0.0.2', '1.2.3.4'), '10.0.0.0/33')).toBe('10.0.0.2');
     expect(resolveClientAddress(request('10.0.0.2', '1.2.3.4'), '10.0.0.0/8')).toBe('1.2.3.4');
     expect(resolveClientAddress(request('10.0.0.2', '1.2.3.4'), undefined)).toBe('10.0.0.2');

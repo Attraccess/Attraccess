@@ -1,14 +1,34 @@
 # Persistence Guarantees
 
-<!-- llms-description: The transaction and concurrency contract of the PostgreSQL persistence layer, which guarantee is enforced and tested where, and which assumptions only hold for a single API instance. -->
+<!-- llms-description: The transaction and concurrency contract of the PostgreSQL persistence layer, which guarantee is enforced where, and which assumptions only hold for a single API instance. -->
 
-This page states what the persistence layer promises on PostgreSQL, how each promise is tested, and what is **not**
-promised when more than one API instance runs. It does not claim horizontal scaling.
+What can you rely on when two people press **Start** at the same second, or when the server stops in the middle of a change? This page lists the promises of the persistence layer, where each one is enforced, and what is **not** promised when several API instances run.
+
+```mermaid
+sequenceDiagram
+  accTitle: Two starts on one machine at the same time
+  participant A as Request A
+  participant D as PostgreSQL
+  participant B as Request B
+  A->>D: lock machine 7
+  B->>D: lock machine 7
+  Note over B: waits
+  A->>D: save the session, commit
+  D-->>B: your turn
+  B->>D: machine is taken, stop
+  Note over A: after the commit: switch power on
+```
+
+In short:
+
+- A change is saved completely or not at all.
+- Work on one machine happens one after the other. Work on different machines runs in parallel.
+- Effects on the outside world (switching a device, sending an email, a payment) happen only after the change is saved, and only once.
 
 ## PostgreSQL semantics
 
 PostgreSQL is the only runtime backend (SQLite is only read by the one-time [import migration](installation/updating.md#moving-from-sqlite-to-postgresql)).
-There is no process-wide write lock: independent transactions run in parallel, and correctness comes from the database.
+Independent transactions run in parallel, and correctness comes from the database.
 
 - **Isolation.** Transactions run at `READ COMMITTED`. Anything that must not interleave is guarded explicitly, not by a
   stricter isolation level.
@@ -55,27 +75,24 @@ There is no process-wide write lock: independent transactions run in parallel, a
   parent's writes. The work runs again from the start, so it must not perform external effects. Effects belong in `afterCommit`: only the attempt that committed runs them. Device commands, payment calls,
   MQTT publishes and emails are therefore never replayed by a database retry.
 
-The mail-after-commit pattern for invitations and e-mail changes (ATT-1269) follows the same rule: SMTP is sent after
-the commit and compensated if sending fails.
+Emails for invitations and changed addresses follow the same rule: they are sent after the commit, and the change is
+compensated if sending fails.
 
 ## Guarantees and their tests
 
 | Guarantee                                                                  | Where it is enforced                                                                                                          | Test                                                                                                                                                                               |
 | -------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| No lost update on one account from independent connections                 | Row locks and balance triggers in the PostgreSQL baseline                                                                     | `database/conformance` (`persistence.conformance.test-fixture.ts`, `ports/billing-ledger`), `e2e/migrations/billing-balance-triggers`                                              |
+| No lost update on one account from independent connections                 | Row locks and balance triggers in the PostgreSQL baseline                                                                     | `database/conformance` (`persistence.conformance.test-fixture.ts`, `ports/billing-ledger`)                                                                                         |
 | Independent resources are not forced through an application-wide mutex     | No global mutex: row locks and per-resource advisory locks (`pg_advisory_xact_lock`) only                                     | `conformance/ports`: a read on another connection proceeds while a unit is open, a write on another account runs during an open unit, and a second writer commits without deadlock |
 | Atomic multi-write units, rollback leaves nothing                          | `UnitOfWork`                                                                                                                  | `unit-of-work.spec.ts`, `conformance`                                                                                                                                              |
 | Post-commit work after commit, never after rollback                        | `UnitOfWork.afterCommit`                                                                                                      | same, plus visibility from a second connection                                                                                                                                     |
 | Bounded retry without replaying external effects                           | `runWithRetry`                                                                                                                | `conformance`: a real lock timeout or deadlock induced from another connection, classified as `busy` or `conflict`; effects run once                                               |
 | Duplicate claims on one key: exactly one wins, loser is a unique violation | Unique constraints, `isUniqueViolation`                                                                                       | `conformance`                                                                                                                                                                      |
 | No duplicate active session or conflicting reservation on one resource     | Usage integrity triggers and partial indexes (PostgreSQL baseline), per-resource advisory locks in the lifecycle transactions | `resources/usage/lifecycle-persistence/*.spec.ts`                                                                                                                                  |
-| Audit acknowledgement durability and ordering (ATT-1212)                   | Audit store (`database/adapters/audit`), records immutable by trigger                                                         | `audit/*.spec.ts`                                                                                                                                                                  |
+| Audit acknowledgement durability and ordering                              | Audit store (`database/adapters/audit`), records immutable by trigger                                                         | `audit/*.spec.ts`                                                                                                                                                                  |
 | Token rotation, logout receipt, SSO revocation atomic and idempotent       | `SessionStore` (PostgreSQL, Valkey)                                                                                           | `conformance/ports/session-store`, `adapters/sessions/postgres-session-store.persistence.spec.ts`                                                                                  |
 | Passkey challenge consumed exactly once                                    | `PasskeyStore` (`DELETE … RETURNING`)                                                                                         | `conformance/ports/passkey-store`                                                                                                                                                  |
-| Busy database answers 503 and is not counted as a brute-force failure      | `persistence-errors.ts`, session strategy, rate limiters (ATT-1269)                                                           | `session.strategy.spec.ts`, rate-limit specs                                                                                                                                       |
-
-Existing durable-audit, balance, usage-recovery and device-effect tests stay where they are; the conformance suite adds
-the engine-independent contract next to them.
+| Busy database answers 503 and is not counted as a brute-force failure      | `persistence-errors.ts`, session strategy, rate limiters                                                                      | `session.strategy.spec.ts`, rate-limit specs                                                                                                                                       |
 
 ## Plugin transactions
 
@@ -108,36 +125,44 @@ These are covered by the plugin-storage conformance suite that every backend ada
 
 ## Single instance versus several replicas
 
-Attraccess is designed and tested as **one API process per database**. PostgreSQL removes the file lock of the old
-SQLite setup, and the database-level guarantees above hold for several processes, but the application does not claim
-horizontal scaling.
+Attraccess is built for **one API process per database**. Several instances behind a load balancer work with
+[`VALKEY_URL`](installation/environment-variables.md), within the limits below.
 
-Process-local assumptions that a second replica would break:
+```mermaid
+flowchart TD
+  accTitle: Which component keeps several API instances in step
+  A[API instance 1] --> P[(PostgreSQL<br>data, balances, leaders)]
+  B[API instance 2] --> P
+  A --> V[(Valkey<br>sessions, machine locks,<br>readers, codes)]
+  B --> V
+```
 
-- In-memory chains and locks such as the session change queue, reader session handling and plugin upload locks.
-- Schedulers, for example the maintenance schedule evaluation (ATT-627), which would run in every replica.
-- Live update fan-out for most topics, and the companion device websockets, which only reach clients connected to
-  the same process (mass introductions and supervision are shared, see below).
-- The MQTT client connections and plugin event bus.
-- A Companion PC can only be reached from the instance it is connected to.
-- Rate-limit state, for example of sign-in, requests that send email, messages and MCP. It lives in process memory, also
-  with Valkey. Shared through Valkey are only the request limit of API tokens, the wrong-code counts of reader pairing
-  and mass introductions, and the password attempts per SSO account link. An account lockout is stored in the database.
+What each instance keeps to itself, also with Valkey:
 
-What PostgreSQL already provides for a shared database: the atomic balance and usage-integrity guarantees
-(constraints, triggers, advisory locks), single-winner claims on unique keys and atomic session and token rotation.
-Still missing for several replicas: a leader or lock for schedulers and shared live updates for the topics other than
-mass introductions and supervision; the scaling follow-ups own them.
+- **Timers.** Scheduled jobs, for example the evaluation of maintenance schedules, run on every instance.
+- **Live updates** of most topics reach only browsers connected to the same instance. Mass introductions and supervision
+  are shared, see below.
+- **A Companion PC** can only be reached from the instance it is connected to.
+- **MQTT connections and the plugin event bus.**
+- **Most rate limits**, for example of sign-in, requests that send email, messages and MCP. Shared through Valkey are only
+  the request limit of API tokens, the wrong-code counts of reader pairing and mass introductions, and the password
+  attempts per SSO account link. An account lockout is stored in the database.
 
-Changes and events of [devices](devices/overview.md#several-api-instances) already have such a leader: for each provider of devices, one instance holds a PostgreSQL advisory lock and starts the flows. The others try to take the lock over every 5 seconds.
+What PostgreSQL provides for all instances: exact balances, usage integrity, single winners on unique keys, atomic
+rotation of sessions and tokens, and a **leader** for work that only one instance may do:
 
-License key changes are safe with several instances: each one runs in a transaction that takes a PostgreSQL advisory lock and reads the stored keys again inside it, so two changes on different instances cannot overwrite each other. The other instances drop their cached keys through the cluster bus.
+- For each provider of [devices](devices/overview.md#several-api-instances), one instance holds an advisory lock and starts the flows. The others try to take the lock over every 5 seconds.
+- SCADA feeds and the contact with the license server work the same way: one instance does the job.
+- License key changes run in a transaction that takes an advisory lock and reads the stored keys again inside it, so two changes on different instances cannot overwrite each other. The other instances drop their cached keys through the cluster bus.
 
-### Shared through Valkey (ATT-1163)
+### Shared through Valkey
 
-With `VALKEY_URL` set, these hold across API instances. Without it the same guarantees hold within the one process,
-as before.
+With `VALKEY_URL` set, these hold across API instances. Without it the same guarantees hold within the one process.
 
+- **Session changes**: starts, ends and project switches of one machine happen one after the other on all instances. The
+  lock on the machine lapses after 15 s unless its holder renews it (every 5 s). Who waits too long gets `MachineBusyError`.
+- **Permissions**: a changed role clears the cached permissions on every instance. If that message is lost, the caches
+  expire after 30 s.
 - **Instance liveness**: each instance renews a heartbeat every 5 s that lapses after 15 s. A surviving instance (exactly
   one, by an atomic claim) then drops the gone instance's readers, frees their screen claims and ends the supervision
   requests whose requester it held.
@@ -160,7 +185,7 @@ as before.
 - **Deadlines** (mass-introduction and supervision expiry): a sorted set swept by every instance every 500 ms; removing
   an item is the claim, so each deadline fires exactly once, within about a second. No keyspace notifications.
 - **Live updates** of the `mass-introduction` and `supervision` topics (and the supervision SSE endpoint) reach the
-  user's streams on every instance. Other topics stay per process (follow-up).
+  user's streams on every instance. Other topics stay per process.
 
 Still per process: the requester's blocked supervision call and a plugin BLE link routed through another instance
 (both fail cleanly when that instance dies, they are not migrated), the metrics gauges, most rate limits (see above),
@@ -182,5 +207,4 @@ Also per instance, on purpose or as a known limit:
   the reader.
 
 Valkey must be standalone or behind Sentinel: the coordination runs Lua scripts on several keys, which a sharded cluster
-does not allow. Instances from before this change keep the shared state in their own process, so restart all instances
-together when upgrading; a rolling upgrade across that version is not supported.
+does not allow. When you update, restart all instances together: instances of different versions may not understand each other.

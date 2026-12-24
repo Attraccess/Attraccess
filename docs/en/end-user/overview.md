@@ -1,34 +1,33 @@
 # End User Guide
 
-<!-- llms-description: Starting page of the end user guide for operators, employees, researchers and students who use machines through Attraccess. -->
+<!-- llms-description: Starting page for everybody who uses machines with Attraccess: the way from your account to your first session, and where to find help. -->
 
-Welcome to Attraccess! This guide is for machine operators, employees, researchers and students who use Attraccess to access machines, tools, workstations and other resources in their organization.
+Attraccess is where you find the machines of your workshop, see whether they are free, and start and end your work at them. This guide is for everybody who uses the machines.
 
-## What Can You Do with Attraccess?
+```mermaid
+flowchart TD
+  accTitle: Your way to the first session
+  account[1. Get an account and sign in] --> find[2. Find your machine]
+  find --> ready{Already introduced?}
+  ready -- No --> intro[3. Ask for an introduction]
+  intro --> start[4. Start your session]
+  ready -- Yes --> start
+  start --> stop[5. End it when you are done]
+```
 
-As a user, you can:
+You can do all this on a computer, on your phone, or with your card at the reader next to the machine.
 
-- **Browse resources** – See the machines, tools and equipment available at your site
-- **Start and stop usage sessions** – Record when you use a resource
-- **View your usage history** – See what you have used and when
-- **Manage your account** – Update your profile, change your password, enable two-factor authentication
-- **Work on projects** – Organize your work and collaborate with others
-- **Use Attraccess on your phone** – Install it as a mobile app on your home screen
+## Where do I find what?
 
-## Getting Started
-
-If you are new to Attraccess, follow these steps:
-
-1. **Get an account** – Your administrator provides access through your organization's identity provider, creates an account for you or enables self-registration
-2. **Log in** – Use your credentials or SSO provider to sign in
-3. **Browse resources** – Explore the available machines and tools on the home page
-4. **Get introduced** – Before you can use a resource, you may need a safety introduction from an authorized introducer
-5. **Start using resources** – Once introduced, you can start usage sessions
-
-## Next Steps
-
-- [Logging In](end-user/login.md) – How to sign in to Attraccess
-- [My Account](end-user/account.md) – Manage your profile and security settings
-- [Using Resources](end-user/using-resources.md) – How to use machines and tools
-- [Using the Reader](attractap/using-the-reader.md) – Sign in with your card and use machines or doors
-- [Mobile Usage (PWA)](end-user/mobile-pwa.md) – Install Attraccess on your phone
+| I want to …                                     | Page                                               |
+| ----------------------------------------------- | -------------------------------------------------- |
+| sign in, create an account, reset my password   | [Logging In](end-user/login.md)                    |
+| find, start and end a machine                   | [Using Resources](end-user/using-resources.md)     |
+| use my card at the machine                      | [Using the Reader](attractap/using-the-reader.md)  |
+| write to an introducer, choose my notifications | [Messages and Notifications](end-user/messages.md) |
+| have my most used machines on one page          | [Dashboard](end-user/dashboard.md)                 |
+| change my name, password or card                | [My Account](end-user/account.md)                  |
+| have Attraccess as an app on my phone           | [Mobile Usage](end-user/mobile-pwa.md)             |
+| work on something together with others          | [Projects](projects/overview.md)                   |
+| solve a problem                                 | [Common Issues](faq/common-issues.md)              |
+| look up a word                                  | [Glossary](faq/glossary.md)                        |

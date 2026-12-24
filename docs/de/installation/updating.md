@@ -1,46 +1,224 @@
 # Aktualisierung
 
-<!-- llms-description: So aktualisieren Sie Attraccess mit Docker Compose, Docker oder Portainer, was das Update auf 2.1 an Flows ändert und wie eine 1.x-Installation von SQLite auf PostgreSQL umzieht. -->
+<!-- llms-description: Attraccess mit Docker, Portainer oder Coolify aktualisieren, welche Umgebungsvariablen Sie löschen und die besonderen Schritte für 2.1 (Flows) und den Umstieg von 1.x (SQLite). -->
 
-So aktualisieren Sie Attraccess auf die neueste Version.
+Aktualisierungen bringen Fehlerbehebungen, geschlossene Sicherheitslücken und neue Funktionen. Kleine, häufige Schritte gehen seltener schief als ein großer im Jahr.
+
+```mermaid
+flowchart LR
+  accTitle: Die Schritte einer Aktualisierung
+  A[Hinweise lesen] --> B[Backup erstellen]
+  B --> C[Neue Version laden]
+  C --> D[Prüfen, ob alles läuft]
+```
+
+Attraccess passt seine Datenbank selbst an, wenn die neue Version startet. Zurück zu einer älteren Version kommen Sie nur mit einem Backup.
 
 ## Prüfen, ob eine neue Version verfügbar ist
 
-Wenn Sie die Berechtigung **Systemkonfiguration verwalten** besitzen, zeigt Attraccess oben auf jeder Seite ein Banner an, sobald eine neuere Version auf GitHub verfügbar ist. Das Banner verlinkt auf:
+Wenn Sie die Systemeinstellungen verwalten dürfen, weist Sie auf jeder Seite ein Banner auf eine neue Version hin. Sie können auch unter **Einstellungen → Über** nachsehen: Dort stehen Ihre Version, die neueste und ob ein Update verfügbar ist.
 
-- Die vollständigen Release-Notes der neuen Version
-- Diese Update-Anleitung
-
-Sie können den Stand auch jederzeit manuell prüfen, indem Sie Ihre laufende Version (abrufbar unter `GET /api/version`) mit der [GitHub-Releases-Seite](https://github.com/Attraccess/Attraccess/releases) vergleichen.
+![Der Bereich Über mit der installierten und der neuesten Version](../../_media/app/de/settings-about.webp)
 
 ## Vor der Aktualisierung
 
-> [!TIP]
-> Erstellen Sie vor jeder Aktualisierung ein [Backup](installation/backup-restore.md) Ihrer Daten.
+1. Lesen Sie die [Release-Notes](https://github.com/Attraccess/Attraccess/releases) aller Versionen zwischen Ihrer und der neuen.
+2. Erstellen Sie ein [Backup](installation/backup-restore.md).
+3. Wählen Sie eine Zeit, in der keine Maschine benutzt wird.
+4. Prüfen Sie in dieser Tabelle, ob Ihr Update besondere Schritte braucht:
 
-Überprüfen Sie die [Release-Notes](https://github.com/Attraccess/Attraccess/releases) auf Breaking Changes, bevor Sie aktualisieren.
+| Sie aktualisieren von                          | Lesen Sie zuerst                                                                                                                                                           |
+| ---------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Jeder Version, die `AUTH_SESSION_SECRET` setzt | [Weniger Umgebungsvariablen](#weniger-umgebungsvariablen). **Jede Installation** muss einmal einige Variablen löschen.                                                     |
+| balena                                         | [balena-Gerät aktualisieren](installation/balena-update.md)                                                                                                                |
+| Einer Version vor **2.1**                      | [Flows arbeiten jetzt mit Geräten](#flows-arbeiten-jetzt-mit-geräten). Manche Flows werden vielleicht gestoppt, und alle Plugin-Knoten werden entfernt.                    |
+| Einer Version **1.x**                          | [Umzug von SQLite auf PostgreSQL](#umzug-von-sqlite-auf-postgresql). Sie brauchen einen Datenbankdienst, und Plugins beginnen leer.                                        |
+| Einer Version vor dem Lizenzserver             | [Lizenzserver und Telemetrie](#lizenzserver-und-telemetrie-nach-einem-update). Er startet von selbst.                                                                      |
+| Attractap-Firmware vor **2.6.0**               | [Jeder Reader koppelt neu](attractap/pairing.md#nach-dem-upgrade-jeder-reader-koppelt-neu). Der erste Start löscht alle Reader mit Namen, Verknüpfungen und Einstellungen. |
+| balena mit **Duplicati**                       | [Von Duplicati zum restic-Sidecar](#balena-von-duplicati-zum-restic-sidecar). Ohne die neuen Backup-Einstellungen startet Attraccess nicht.                                |
 
 > [!WARNING]
-> **Das Update auf Attraccess 2.1 verändert Ihre Flows. Erstellen Sie zuerst ein [Backup der Datenbank](installation/backup-restore.md): Ohne Backup gibt es kein Zurück.**
->
-> - MQTT-, HTTP- und Companion-Knoten werden automatisch in [Geräte](devices/overview.md) umgewandelt.
-> - **Ein Flow, der sich nicht sicher umwandeln lässt, wird gestoppt. Nichts darin läuft, bis Sie ihn reparieren.** Eine Maschine, die ein solcher Flow einschaltet, ausschaltet oder abrechnet, wird dann von Attraccess nicht mehr geschaltet oder abgerechnet.
-> - **Alle Flow-Knoten von Plugins werden entfernt**: Shelly, Matter, WAGO und die anderer Anbieter. Sie müssen sie neu aufbauen.
-> - Flow-Dateien, die vor 2.1 exportiert wurden, lassen sich nicht mehr importieren.
->
-> Planen Sie dafür Zeit ein, in der keine Maschine benutzt wird. Lesen Sie [Flows arbeiten jetzt mit Geräten](#flows-arbeiten-jetzt-mit-geräten), **bevor** Sie aktualisieren.
+> **Attraccess hält an, bis die alten Variablen gelöscht sind.** Es braucht jetzt nur noch `DATABASE_URL`. Behalten Sie `AUTH_SESSION_SECRET` für den ersten Start, und lesen Sie [Weniger Umgebungsvariablen](#weniger-umgebungsvariablen), **bevor** Sie aktualisieren.
 
 > [!WARNING]
-> **Attractap-Lesegeräte koppeln nach dem Release, das die Token-Anmeldung entfernt (Attractap-Firmware 2.6.0), neu.**
-> Sein erster Start löscht alle Einträge der Lesegeräte, samt Namen, Ressourcen-Verknüpfungen, Einstellungen
-> pro Lesegerät und der Auswahl der Lesegeräte für das Schreiben von Karten. Jedes Lesegerät muss neu gekoppelt
-> werden. Lesegeräte, die sich noch mit einem Token anmelden, aktualisieren sich zuerst per Funk und zeigen dann
-> ihren Kopplungscode. Siehe
-> [Nach dem Upgrade: jeder Reader koppelt neu](attractap/pairing.md#nach-dem-upgrade-jeder-reader-koppelt-neu).
+> **Das Update auf 2.1 kann Flows stoppen, die Maschinen schalten oder abrechnen.** Eine solche Maschine wird dann von Attraccess nicht mehr ausgeschaltet oder abgerechnet, bis Sie den Flow reparieren. Erstellen Sie zuerst ein Backup der Datenbank: Ohne Backup gibt es kein Zurück.
+
+## Docker Compose
+
+Im Ordner mit Ihrer `docker-compose.yml`:
+
+```bash
+# Neue Version laden
+docker compose pull
+
+# Starten
+docker compose up -d
+```
+
+Prüfen Sie danach:
+
+1. `docker compose logs -f attraccess` zeigt keine Fehler.
+2. Melden Sie sich an, starten und beenden Sie eine Sitzung an einer Maschine.
+3. Aktualisieren Sie unter **Einstellungen → Plugins** die Plugins.
+
+**Mit dem Matter-Plugin:** Aktualisieren Sie den Sidecar vor dem Plugin. Die Befehle oben tun das. Bis beide zusammenpassen, zeigt die Matter-Seite `incompatible`, und Attraccess läuft weiter. Wenn sich [Plugins selbst aktualisieren](plugins/installing-plugins.md#automatische-updates), ist das Plugin vielleicht schneller; laden Sie zuerst den Sidecar oder stellen Sie die **Automatische Update-Regel des Plugins** für das Matter-Plugin auf **Aus** ([Einstellungen für ein einzelnes Plugin](plugins/installing-plugins.md#einstellungen-für-ein-einzelnes-plugin)). Mehr dazu: [Matter: Updates und Versionsunterschiede](plugins/matter/operator.md#updates-und-versionsunterschiede).
+
+## Portainer
+
+1. Öffnen Sie **Stacks** → `attraccess` → **Editor**.
+2. Klicken Sie auf **Update the stack**.
+3. Schalten Sie **Re-pull image and redeploy** ein und bestätigen Sie.
+
+## Coolify
+
+Öffnen Sie die Ressource und stellen Sie sie mit den neuesten Images neu bereit. Hat sich die [Compose-Datei](https://github.com/Attraccess/Attraccess/blob/main/coolify.docker-compose.yml) geändert, übernehmen Sie zuerst die neue und tragen Ihre eigenen Änderungen wieder ein.
+
+## Klassisches Docker
+
+```bash
+# Laufenden Container stoppen und entfernen (Volumes bleiben erhalten)
+docker stop attraccess && docker rm attraccess
+
+# Neue Version laden
+docker pull ghcr.io/attraccess/attraccess:latest
+
+# Container mit denselben Volumes und Variablen wie vorher neu erstellen
+docker run -d --name attraccess ... ghcr.io/attraccess/attraccess:latest
+```
+
+Wenn Sie von 1.x kommen, brauchen Sie zusätzlich einen [PostgreSQL-Dienst](#umzug-von-sqlite-auf-postgresql) und `DATABASE_URL`.
+
+## Eine feste Version festlegen
+
+`latest` ist immer der neueste Release. Um bei einer Version zu bleiben, schreiben Sie sie in Ihre `docker-compose.yml`, zum Beispiel `v2.0.3`:
+
+```yaml
+services:
+  attraccess:
+    image: ghcr.io/attraccess/attraccess:v2.0.3
+```
+
+Führen Sie danach `docker compose up -d` aus.
+
+## Fehlerbehebung
+
+1. Lesen Sie das Protokoll: `docker compose logs -f attraccess`. Die letzten Zeilen nennen die Ursache.
+2. Brauchen Sie die alte Version zurück, stellen Sie das [Backup](installation/backup-restore.md) von vor dem Update wieder her **und** starten Sie die alte Version. Eine alte Version kann keine Datenbank öffnen, die eine neue geändert hat.
+3. Melden Sie uns das Problem auf [GitHub](https://github.com/Attraccess/Attraccess/issues).
+
+## Weniger Umgebungsvariablen
+
+Es sind jetzt weniger Einstellungen auszufüllen: Attraccess braucht nur noch `DATABASE_URL`. Sein [Hauptgeheimnis](settings/security.md#hauptgeheimnis) legt es selbst an und bewahrt es im Speicherverzeichnis auf, im Ordner `secrets`. Die Adresse, Anmelde- und Proxy-Optionen und Grenzen für Uploads sind Einstellungen im Browser. [In die Einstellungen umgezogen](installation/environment-variables.md#in-die-einstellungen-umgezogen) nennt für jeden Wert die neue Stelle.
+
+Diese Variablen gibt es nicht mehr: `AUTH_SESSION_SECRET`, `ATTRACCESS_URL`, `ATTRACCESS_PUBLIC_INTERNET_URL`, `ATTRACCESS_FRONTEND_URL`, `ATTRACCESS_TRUSTED_ORIGINS`, `TRUST_PROXY`, `SESSION_COOKIE_MAX_AGE`, `MAX_FILE_SIZE_BYTES`, `CACHE_MAX_AGE_DAYS` und `MCP_OAUTH_CLIENTS`.
+
+**Jede bestehende Installation muss einmal angepasst werden.** Das Update braucht zwei Starts: Der erste liest die alten Variablen noch und übernimmt ihre Werte, der zweite läuft ohne sie.
+
+> [!WARNING]
+>
+> - **Löschen Sie `AUTH_SESSION_SECRET` nicht vor dem ersten Start mit der neuen Version.** Ihre gespeicherten Passwörter und Schlüssel sind damit verschlüsselt.
+> - Eine Installation mit dem Tag `latest` bleibt nach dem Laden des Images stehen, bis Sie die Zeilen gelöscht haben. Werden Ihre Images automatisch aktualisiert, [legen Sie die Version fest](#eine-feste-version-festlegen), bis Sie Zeit dafür haben.
+> - **Jede Coolify-Installation ist betroffen**, auch wenn Sie nie eine Variable geändert haben: Die Compose-Datei setzt einige davon.
+> - Für ein balena-Gerät folgen Sie stattdessen [balena-Gerät aktualisieren](installation/balena-update.md).
+
+### Was danach neu eingerichtet werden muss
+
+Benutzer, Ressourcen, Buchungen, Reader, Karten und Plugins bleiben erhalten. Folgendes geht mit Absicht verloren, weil es am alten Geheimnis hing:
+
+- Alle werden abgemeldet und müssen sich neu anmelden.
+- API-Tokens und verbundene MCP-Clients: Legen Sie die Tokens neu an und verbinden Sie die Clients neu.
+- Zwei-Faktor-Wiederherstellungscodes: Benutzer erzeugen in ihrem Konto neue. Die Authenticator-App selbst funktioniert weiter.
+- Noch nicht geöffnete Links in E-Mails zum Zurücksetzen eines Passworts oder zum Bestätigen einer Adresse: Fordern Sie sie neu an.
+
+### In zwei Starts aktualisieren
+
+1. **Sichern Sie die Datenbank und das Speicherverzeichnis**, beide vom selben Zeitpunkt, siehe [Backup & Wiederherstellung](installation/backup-restore.md). Notieren Sie auch den Wert von `AUTH_SESSION_SECRET`.
+2. **Lassen Sie alle Variablen, wie sie sind**, holen Sie die neue Version und starten Sie sie. Attraccess prüft das alte Geheimnis, verschlüsselt alles in einem Schritt mit dem neuen Hauptgeheimnis und übernimmt die Werte der übrigen Variablen in die Einstellungen. Stimmt etwas nicht, ändert es nichts und sagt, was zu tun ist. Eine Adresse, die schon in den Einstellungen steht, bleibt; eine abweichende aus den Variablen wird eine [zugelassene Website](settings/security.md#zugelassene-websites).
+3. **Danach bleibt Attraccess mit einer einzigen Meldung stehen**, die jede noch gesetzte alte Variable nennt:
+
+   ```text
+   Attraccess does not start while these environment variables are set: AUTH_SESSION_SECRET, ATTRACCESS_URL.
+   Your data is ready for this version: …
+   It is safe to delete them now. Remove them from your compose file, .env file or hosting panel, then start again.
+   ```
+
+   Der Container startet immer wieder neu und wiederholt die Meldung, bis die Variablen gelöscht sind. Das schadet nicht.
+
+4. **Löschen Sie diese Variablen** (siehe [Wo Sie die Variablen löschen](#wo-sie-die-variablen-löschen)) und starten Sie erneut. Eine Variable ohne Wert gilt als gelöscht.
+5. Melden Sie sich an und prüfen Sie **Einstellungen → Allgemein** und **Einstellungen → Sicherheit**. Hat das Log des ersten Starts gemeldet, dass ein Wert ungültig war und nicht übernommen wurde, tragen Sie ihn dort ein.
+6. **Erstellen Sie ein neues Backup** der Datenbank und des Speicherverzeichnisses. Ab jetzt liegt das Hauptgeheimnis im Speicherverzeichnis: Ein Backup der Datenbank allein reicht nicht.
+
+Betreiben Sie mehrere API-Instanzen, stoppen Sie vor dem Update alle, geben Sie ihnen dasselbe Speicherverzeichnis und starten Sie zuerst eine. Siehe [Mehrere API-Instanzen](installation/backup-restore.md#mehrere-api-instanzen).
+
+### Wo Sie die Variablen löschen
+
+- **Docker Compose:** in `docker-compose.yml` die Zeilen unter `environment:` des Dienstes `attraccess` und dieselben Namen in `.env`. Führen Sie danach `docker compose up -d` aus.
+- **Klassisches Docker:** Lassen Sie die `-e`-Optionen weg und löschen Sie die Zeilen aus der Datei, die Sie mit `--env-file` übergeben. Erstellen Sie den Container mit denselben Volumes neu.
+- **Portainer:** Öffnen Sie **Stacks** → Ihren Stack → **Editor**, löschen Sie die Zeilen, löschen Sie die Namen auch unter **Environment variables** und klicken Sie auf **Update the stack**.
+- **Coolify:**
+  1. Öffnen Sie vor dem Deployment der neuen Version **Environment Variables** der Ressource und kopieren Sie den Wert von `SERVICE_BASE64_64_AUTHSESSION`. Das ist Ihr `AUTH_SESSION_SECRET`.
+  2. Lädt Coolify die Compose-Datei aus dem Git-Repository, übergibt die neue Datei das alte Geheimnis nicht mehr. Legen Sie für den ersten Start eine Variable `AUTH_SESSION_SECRET` mit dem kopierten Wert an. Haben Sie die Compose-Datei in Coolify eingefügt, lassen Sie ihre Zeilen für den ersten Start stehen.
+  3. Starten Sie das Deployment und warten Sie auf die Meldung aus Schritt 3 oben.
+  4. Löschen Sie `AUTH_SESSION_SECRET`, `ATTRACCESS_URL` und `ATTRACCESS_PUBLIC_INTERNET_URL` aus einer eingefügten Compose-Datei **und** unter **Environment Variables**: Coolify übergibt alles, was dort steht, an den Container. Behalten Sie die Zeile `SERVICE_FQDN_ATTRACCESS_3000`, sie verbindet Ihre Domain. Starten Sie das Deployment erneut.
+- **Eigener Server oder Installation aus dem Quellcode:** in der Datei `.env`, in der Service-Unit oder wo immer Sie die Variablen setzen.
+- **balena:** siehe [balena-Gerät aktualisieren](installation/balena-update.md).
+
+### Wenn der erste Start mit einer anderen Meldung stehen bleibt
+
+In diesen Fällen wurde nichts geändert. Beheben Sie die Ursache und starten Sie erneut.
+
+| Meldung                                                                                              | Was zu tun ist                                                                                                                                                                            |
+| ---------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `… holds data encrypted with AUTH_SESSION_SECRET, which is not set`                                  | Setzen Sie `AUTH_SESSION_SECRET` für diesen einen Start auf den Wert, den die frühere Version verwendet hat.                                                                              |
+| `AUTH_SESSION_SECRET is not the secret this database was written with, or a stored value is damaged` | Suchen Sie den Wert, den die frühere Version wirklich verwendet hat, zum Beispiel in Ihrem Backup oder im alten Container. Achten Sie auf Anführungszeichen und Leerzeichen.              |
+| `AUTH_SESSION_SECRET opens the stored data, but not all of it`                                       | Die Meldung nennt die Werte, die sich nicht öffnen lassen. Siehe [Werte mit einem früheren Geheimnis](#werte-mit-einem-früheren-geheimnis).                                               |
+| `These environment variables have an invalid value: …`                                               | Korrigieren Sie die Werte, oder löschen Sie diese Variablen und tragen Sie die Werte später in den Einstellungen ein.                                                                     |
+| `The main secret of this installation is missing`                                                    | Das Speicherverzeichnis gehört nicht zu dieser Datenbank. Binden Sie das richtige Volume ein, oder stellen Sie Speicher und Datenbank aus demselben Backup wieder her.                    |
+| `The main secret in … does not belong to this database`                                              | Stellen Sie Speicher und Datenbank aus demselben Backup wieder her.                                                                                                                       |
+| `The main secret file in … is damaged`, `The main secret in … cannot be read`                        | Prüfen Sie Besitzer und Rechte der Datei `secrets/main-secret`, oder stellen Sie Speicher und Datenbank aus demselben Backup wieder her. Löschen Sie die Datei nicht.                     |
+| `previous-secrets.json in … cannot be read`                                                          | Korrigieren Sie die Datei: Sie muss gültiges JSON sein, und der Benutzer, unter dem Attraccess läuft (`10001` im Docker-Image), muss sie lesen dürfen.                                    |
+| `The main secret cannot be stored in …`                                                              | Machen Sie das Speicherverzeichnis oder den Ordner aus `MAIN_SECRET_DIR` für den Benutzer beschreibbar, den die Meldung nennt (`10001` im Docker-Image): `chown -R 10001:10001 <Ordner>`. |
+| `This database has no main secret yet`                                                               | Diese Instanz läuft mit `SKIP_DATABASE_MIGRATIONS`. Starten Sie zuerst die Instanz, die die Migrationen ausführt.                                                                         |
+
+Steht in der Meldung aus Schritt 3 `Some stored values cannot be read`, hat eine frühere Version nach dem Update in die Datenbank geschrieben, oder ein Wert ist beschädigt. Werte, die sich mit dem aktuellen `AUTH_SESSION_SECRET` öffnen lassen, wurden übernommen. Setzen Sie für die genannten Werte das `AUTH_SESSION_SECRET`, das diese frühere Version verwendet hat, und starten Sie noch einmal, bevor Sie die Variablen löschen. Kennen Sie es nicht, löschen Sie die Variablen und geben Sie die Zugangsdaten neu ein, sobald Attraccess läuft.
+
+Auch eine **neue** Installation, die eine der alten Variablen setzt, bleibt mit der Meldung aus Schritt 3 stehen. Löschen Sie die Variable und starten Sie erneut.
+
+#### Werte mit einem früheren Geheimnis
+
+Wurde `AUTH_SESSION_SECRET` irgendwann geändert, ohne die Daten umzustellen, gehören einige gespeicherte Zugangsdaten noch zum Wert davor. Auch die frühere Version konnte sie nicht mehr verwenden. Dieselbe Meldung erscheint, wenn ein gespeicherter Wert beschädigt ist oder ein Text wie ein Name zufällig wie ein verschlüsselter Wert aussieht (`v1.` und viele Buchstaben). Wählen Sie einen Weg:
+
+- **Neu eingeben.** Starten Sie die frühere Version, öffnen Sie die genannten Stellen, geben Sie die Zugangsdaten noch einmal ein oder löschen Sie sie, ändern Sie einen Namen, der nur verschlüsselt aussieht, und aktualisieren Sie erneut.
+- **Attraccess auch das frühere Geheimnis geben**, wenn Sie es noch kennen. Speichern Sie es bei gestopptem Attraccess im Speicherverzeichnis und starten Sie danach wieder mit dem bisherigen `AUTH_SESSION_SECRET`:
+
+  ```bash
+  docker compose run --rm --no-deps -T --entrypoint sh attraccess -c \
+    'umask 077 && mkdir -p /app/storage/secrets && cat > /app/storage/secrets/previous-secrets.json \
+     && chown -R 10001:10001 /app/storage/secrets' <<'EOF'
+  [{ "kind": "session-secret", "secret": "DAS-FRUEHERE-GEHEIMNIS" }]
+  EOF
+  ```
+
+  Schreiben Sie ein `"` im Geheimnis als `\"` und ein `\` als `\\`.
+
+### Zurück zur Version davor
+
+Stoppen Sie Attraccess, stellen Sie die Datenbank **und** das Speicherverzeichnis aus dem Backup von vor dem Update wieder her, setzen Sie die alten Variablen wieder und starten Sie die vorherige Version. Alles, was seit dem Backup passiert ist, geht verloren.
+
+Sie können ein Datenbank-Backup von vor dem Update auch in der neuen Version wiederherstellen. Attraccess stellt es dann noch einmal um. Das alte Geheimnis findet es im Speicherverzeichnis (`secrets/previous-secrets.json`). Fehlt dieser Ordner, zum Beispiel weil Sie auch den alten Speicher wiederhergestellt haben, setzen Sie `AUTH_SESSION_SECRET` noch einmal für einen Start und löschen es danach.
 
 ## Flows arbeiten jetzt mit Geräten
 
 Ab Attraccess 2.1 arbeiten Flows mit [Geräten](devices/overview.md): einem Shelly, einem Matter-Schloss, einem Companion-PC oder einem Gerät, das Sie selbst anlegen, einem [HTTP-Gerät](devices/http-devices.md) oder einem [MQTT-Gerät](devices/mqtt-devices.md). Sechs [Geräteknoten](flows/device-nodes.md) ersetzen die MQTT-, HTTP- und Companion-Knoten und die Knoten von Plugins. Der erste Start von 2.1 wandelt alle Flows einmal um, auch Flows aus einer 1.x-Installation.
+
+```mermaid
+flowchart TD
+  accTitle: Was mit einem Flow beim Update auf 2.1 geschieht
+  A[Ihr Flow] --> B{Lässt er sich sicher umwandeln?}
+  B -->|Ja| C[Er läuft mit Geräten weiter]
+  B -->|Nein| D[Er ist gestoppt, bis Sie ihn reparieren]
+  A -.->|Knoten von Plugins| E[Entfernt, neu aufbauen]
+```
 
 ### Vor dem Update auf 2.1
 
@@ -48,7 +226,7 @@ Ab Attraccess 2.1 arbeiten Flows mit [Geräten](devices/overview.md): einem Shel
 2. **Notieren Sie jeden Plugin-Knoten**, oder machen Sie Bildschirmfotos: das Gerät, was der Knoten tut, Grenzwerte und womit er verbunden ist. Diese Knoten und ihre Einstellungen sind nach dem Update weg. Exportieren Sie die Flows zusätzlich, um darin nachsehen zu können.
 3. **Beenden Sie alle Sitzungen und bringen Sie die Maschinen in einen sicheren Zustand.** Attraccess schaltet während des Updates nichts: Eine eingeschaltete Maschine bleibt an, und der Flow, der sie ausschalten würde, ist danach vielleicht gestoppt.
 4. Aktualisieren Sie die Plugins zusammen mit Attraccess. Die Plugins Shelly, Matter und WAGO bieten in ihren Versionen für 2.0 keine Geräte an. Fragen Sie die Anbieter anderer Plugins nach einer Version, die das tut.
-5. Lassen Sie `AUTH_SESSION_SECRET` unverändert. Attraccess verschlüsselt damit die Passwörter aus Ihren alten HTTP-Knoten. Fehlt es, obwohl es solche Passwörter gibt, schlägt der Start fehl, und nichts wird geändert.
+5. Lassen Sie `AUTH_SESSION_SECRET` für den ersten Start gesetzt, siehe [Weniger Umgebungsvariablen](#weniger-umgebungsvariablen). Fehlt es, schlägt der Start fehl, und nichts wird geändert.
 
 ### Was das Update macht
 
@@ -117,88 +295,47 @@ Die Umwandlung lässt sich nicht rückgängig machen. Um zur alten Version zurü
 
 ## Umzug von SQLite auf PostgreSQL
 
-Attraccess läuft jetzt ausschließlich auf PostgreSQL. Das ist ein Breaking Change und erscheint in einem Major-Release. Installationen früherer Versionen, die ihre Daten in `<STORAGE_ROOT>/attraccess.sqlite` gespeichert haben, übernehmen ihre Daten beim ersten Start automatisch.
+Attraccess 1.x hatte seine Daten in der Datei `attraccess.sqlite` im Speicherordner. Ab 2.0 nutzt es PostgreSQL. Der erste Start kopiert Ihre Daten von selbst.
+
+```mermaid
+flowchart TD
+  accTitle: Der erste Start beim Umstieg von 1.x
+  A[Alte Version gestoppt, Backup erstellt] --> B[Leeres PostgreSQL bereit]
+  B --> C[Erster Start der neuen Version]
+  C --> D{Alles kopiert?}
+  D -->|Ja| E[Die SQLite-Datei kommt nach sqlite-backup]
+  D -->|Nein| F[Nichts ist kopiert, der Start endet mit einer Meldung]
+  F -->|Ursache beheben| C
+```
 
 ### Vor dem Upgrade
 
-1. **Stoppen Sie die alte Instanz** (jeden Container, der das Storage-Volume nutzt) und erstellen Sie ein [Backup](installation/backup-restore.md) des Storage-Volumes (es enthält `attraccess.sqlite`). Der erste Start migriert die SQLite-Datei an Ort und Stelle; dieses Backup ist deshalb die einzige unveränderte Kopie. Eine 1.x-Instanz, die weiterläuft, würde in eine Datei schreiben, die bereits kopiert wurde.
-2. **Fügen Sie einen PostgreSQL-Dienst hinzu** und lassen Sie `DATABASE_URL` auf eine **leere** Datenbank zeigen. Die mitgelieferten Compose-Dateien (Docker Compose, Portainer, Coolify, balena) enthalten bereits einen (`postgres:18.7-alpine`, nicht Teil des Attraccess-Images); siehe [Docker Compose](installation/docker-compose.md) und [Portainer](installation/portainer.md). Haben Sie Attraccess mit einem einfachen `docker run` gestartet, müssen Sie einen PostgreSQL-Container starten und `DATABASE_URL` setzen, **bevor** Sie das neue Image laden, denn die neue Version startet ohne beides nicht.
-3. Planen Sie Speicherplatz ein: Die alte SQLite-Datei bleibt nach dem Import auf dem Datenträger (siehe unten), neben den neuen PostgreSQL-Daten. Der Storage-Ordner und die SQLite-Datei müssen für den Attraccess-Container beschreibbar sein, denn die Datei wird an Ort und Stelle migriert und danach verschoben. Braucht die Datei noch SQLite-Migrationen, beendet eine schreibgeschützte Datei den Start, bevor etwas importiert wird (`attempt to write a readonly database`); andernfalls läuft der Import durch und nur das Verschieben schlägt fehl (siehe [Fehler und Wiederholung](#fehler-und-wiederholung)).
-4. Notieren Sie, wie Ihre Plugins eingerichtet sind. Plugin-Daten werden nicht übernommen (siehe [Plugin-Daten werden nicht übernommen](#plugin-daten-werden-nicht-übernommen)).
-5. **balena:** Das Update entfernt Duplicati samt seinen Backup-Jobs, und Attraccess startet erst, wenn der neue [restic-Sidecar](installation/backup-restore.md#balena-restic-sidecar) eingerichtet ist. Übernehmen Sie die Duplicati-Einstellungen und setzen Sie die neuen Variablen **vor** dem Update, wie in [balena: von Duplicati zum restic-Sidecar](#balena-von-duplicati-zum-restic-sidecar) beschrieben.
+1. **Stoppen Sie die alte Version**, also jeden Container, der das Storage-Volume nutzt. Eine 1.x, die weiterläuft, würde in eine Datei schreiben, die schon kopiert ist.
+2. **Erstellen Sie ein [Backup](installation/backup-restore.md) des Storage-Volumes.** Der erste Start verändert die SQLite-Datei; dieses Backup ist deshalb die einzige unveränderte Kopie.
+3. **Fügen Sie einen PostgreSQL-Dienst hinzu** und setzen Sie `DATABASE_URL` auf eine **leere** Datenbank. Unsere Dateien für [Docker Compose](installation/docker-compose.md), [Portainer](installation/portainer.md), Coolify und balena enthalten schon einen. Bei einem einfachen `docker run` starten Sie PostgreSQL selbst, **bevor** Sie das neue Image laden.
+4. **Prüfen Sie den Speicherplatz.** Die alte Datei bleibt neben der neuen Datenbank liegen.
+5. **Prüfen Sie, ob Attraccess schreiben darf**, in den Speicherordner und in die SQLite-Datei. Eine schreibgeschützte Datei kann den Start verhindern (`attempt to write a readonly database`).
+6. **Notieren Sie, wie Ihre Plugins eingerichtet sind.** [Ihre Daten werden nicht übernommen](#plugin-daten-werden-nicht-übernommen).
+7. **Auf balena:** Richten Sie zuerst die [neuen Backups](#balena-von-duplicati-zum-restic-sidecar) ein und aktualisieren Sie dann auf **2.0.3**; diese Version kopiert die Daten. Eine neuere hält auf einem Gerät an, das noch SQLite nutzt.
 
-Setzen Sie nicht `DATABASE_TYPE=sqlite`: Der Start schlägt dann mit einer Meldung fehl, die auf diese Seite verweist.
+Lassen Sie `AUTH_SESSION_SECRET` und die anderen Variablen der alten Version für den ersten Start gesetzt. Attraccess braucht das alte Secret, um die kopierten Daten zu lesen, und nennt Ihnen danach, [welche Variablen Sie löschen](#weniger-umgebungsvariablen). Die Datei in `sqlite-backup` nutzt weiterhin das alte Secret. Bewahren Sie den Wert so lange auf wie die Datei.
 
-### balena: von Duplicati zum restic-Sidecar
-
-Frühere balena-Releases sicherten mit Duplicati, das Sie in seiner Weboberfläche eingerichtet haben. Das neue Release enthält kein Duplicati: Das Update entfernt den Dienst, seine Backup-Jobs und die dort eingegebenen Einstellungen. An seine Stelle tritt der neue Dienst `backup` (restic), den Sie über Gerätevariablen einrichten. Er **startet nicht ohne seine Einstellungen, und Attraccess wartet auf ihn**: Ein Gerät ohne Backup bleibt nicht unbemerkt. Lesen Sie die Duplicati-Einstellungen aus, solange Duplicati noch läuft, und setzen Sie die neuen Variablen vor dem Update.
-
-**1. Duplicati-Einstellungen auslesen (altes Release, vor dem Update).** Öffnen Sie die Duplicati-Weboberfläche wie bisher (Port `8200` des Dienstes `duplicati`, meist über einen Proxy-Host im Nginx Proxy Manager). Wählen Sie für jeden Backup-Job **Export**, dann **Als Kommandozeile**, und setzen Sie den Haken bei **Exportiere Passwörter**. Bewahren Sie das Ergebnis in einem Passwortmanager auf. Der Befehl enthält die Ziel-URL mit ihren Optionen, `--passphrase` und `--retention-policy`; der Zeitplan gehört nicht dazu, notieren Sie ihn daher zusätzlich von der Zeitplan-Seite des Jobs. Verwenden Sie die Werte so (Wert im Duplicati-Export → Einstellung des Sidecars):
-
-- Ziel-URL `s3://<bucket>/<ordner>?s3-server-name=<server>&…` → `BACKUP_REPOSITORY=s3:https://<server>/<bucket>/<neuer ordner>` (mit `use-ssl=false`: `s3:http://…`; Amazon S3: `s3:s3.amazonaws.com/<bucket>/<neuer ordner>`)
-- `auth-username` (oder `aws-access-key-id`) → `AWS_ACCESS_KEY_ID`
-- `auth-password` (oder `aws-secret-access-key`) → `AWS_SECRET_ACCESS_KEY`
-- `s3-location-constraint` (Region), falls gesetzt → `AWS_DEFAULT_REGION`
-- Ziel-URL `b2://<bucket>/<ordner>?auth-username=<key id>&auth-password=…` (oder `b2-accountid`, `b2-applicationkey`) → `BACKUP_REPOSITORY=b2:<bucket>:<neuer ordner>`, `B2_ACCOUNT_ID=<key id>`, `B2_ACCOUNT_KEY=<application key>`
-- `--passphrase` → Nicht übertragbar: restic legt ein neues Repository an. Wählen Sie ein neues `BACKUP_PASSWORD` und **behalten Sie die Duplicati-Passphrase** für die alten Backups.
-- Zeitplan-Seite des Jobs (z. B. täglich um 03:00 Uhr; nicht im Export) → `BACKUP_SCHEDULE` (Cron mit 5 Feldern, `0 3 * * *` ist der Standard)
-- `--retention-policy` (z. B. „intelligent" = `1W:1D,4W:1W,12M:1M`) → `BACKUP_KEEP_DAILY`, `BACKUP_KEEP_WEEKLY`, `BACKUP_KEEP_MONTHLY` (für „intelligent": `7`, `4`, `12`)
-
-Nutzen Sie für das restic-Repository einen **neuen Ordner**, nicht den Ordner der Duplicati-Dateien: Die beiden Formate dürfen sich nicht mischen, und die alten Duplicati-Backups bleiben daneben lesbar. Der Sidecar sichert dieselben Volumes, die in den mitgelieferten Dienst `duplicati` eingebunden waren, und zusätzlich einen Dump der PostgreSQL-Datenbank; weitere Ordner, die Sie Ihrem Duplicati-Job hinzugefügt haben, werden nicht übernommen. Andere Duplicati-Ziele (SFTP, WebDAV, …) entsprechen [restic-Repositories](https://restic.readthedocs.io/en/stable/030_preparing_a_new_repo.html); prüfen Sie vor dem Update, dass der Sidecar sie erreicht.
-
-**2. Die neuen Variablen setzen, noch auf dem alten Release.** Setzen Sie `BACKUP_REPOSITORY`, `BACKUP_PASSWORD`, die Zugangsdaten (`AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY`, …) und bei Bedarf `BACKUP_SCHEDULE` und `BACKUP_KEEP_*` als **Gerätevariablen** (nicht als Flottenvariablen, siehe [restic-Sidecar](installation/backup-restore.md#balena-restic-sidecar)). Den Dienst `backup` gibt es noch nicht, daher können es keine Dienstvariablen sein; balena startet die laufenden Dienste einmal neu, um sie zu übernehmen, was nicht schadet. Muss das Gerät vorerst ohne Backup laufen, setzen Sie stattdessen `BACKUP_DISABLED=true`: Attraccess startet dann und protokolliert eine Warnung.
-
-**3. Ein letztes Duplicati-Backup erstellen.** Sobald balena die Variablen übernommen hat, stoppen Sie den Dienst `attraccess` im balena-Dashboard (Schritt 1 von [Vor dem Upgrade](#vor-dem-upgrade)): Ihn vor Schritt 2 zu stoppen reicht nicht, denn das Übernehmen der Variablen kann ihn wieder starten. Starten Sie den Job auf der Startseite von Duplicati mit seiner Schaltfläche **Start** und warten Sie, bis er erfolgreich ist. Dieses Backup enthält die unveränderte `attraccess.sqlite`. Lassen Sie `attraccess` bis zum Update gestoppt.
-
-**4. Aktualisieren Sie das Gerät** auf das neue Release.
-
-**5. Den Sidecar prüfen.** Sein Log zeigt `backups enabled: schedule …`, und Attraccess startet. Der Start prüft nur die Einstellungen selbst (vorhanden und gültig), nicht, ob das Ziel funktioniert; führen Sie daher gleich ein erstes Backup aus und listen Sie es auf:
-
-```bash
-balena-engine exec -it <backup-container> attraccess-backup backup
-balena-engine exec -it <backup-container> attraccess-backup snapshots
-```
-
-Protokolliert der Dienst `attraccess` stattdessen `waiting for the backup service`, nennt das Log des Dienstes `backup` die fehlende oder ungültige Einstellung. Korrigieren Sie die Variable; die Dienste starten neu, und Attraccess startet von selbst. Endet das Backup selbst mit `BACKUP FAILED`, nennen die Zeilen davor die Ursache (Adresse, Zugangsdaten, ein falsches Passwort für ein bestehendes Repository); bis zum nächsten erfolgreichen Lauf löst der Alarm [`BackupFailed`](monitoring/prometheus-grafana.md#backup-alarme) aus.
-
-**6. Behalten Sie die alten Duplicati-Backups**, bis die restic-Snapshots weit genug zurückreichen. Um eines davon später wiederherzustellen, installieren Sie Duplicati an beliebiger Stelle (zum Beispiel auf einem Laptop), öffnen **Wiederherstellungen** und wählen **Direkte Wiederherstellung aus Sicherungsdateien** und geben Ziel-URL und Passphrase aus Schritt 1 ein. Löschen Sie danach den Duplicati-Ordner im Bucket.
-
-Wurde das Gerät schon ohne Schritt 1 aktualisiert, sind die Duplicati-Einstellungen mit dem Dienst verschwunden; entnehmen Sie Adresse und Zugangsdaten des Ziels dann Ihrem Speicheranbieter.
+Laden Sie danach die neue Version wie oben beschrieben. Setzen Sie nicht `DATABASE_TYPE=sqlite`; Attraccess verweigert dann den Start.
 
 ### Was beim ersten Start passiert
 
-Bei jedem Start wartet Attraccess auf PostgreSQL und wendet die ausstehenden Datenbankmigrationen an, **bevor** es die Lizenz prüft, Plugins startet, HTTP-Anfragen annimmt oder mit Geräten spricht. Beim ersten Start von 2.0 sind das:
+1. Attraccess wartet auf PostgreSQL und legt die Tabellen an.
+2. Es sucht `<STORAGE_ROOT>/attraccess.sqlite`, bringt die Datei auf den neuesten Stand und kopiert alles **in einem Schritt**: alles oder nichts. IDs, Zeiten, Beträge und Guthaben bleiben genau gleich.
+3. Es legt die SQLite-Datei beiseite und startet wie gewohnt.
 
-1. Die Baseline-Migration legt das PostgreSQL-Schema an, das dem letzten SQLite-Schema entspricht.
-2. Die Import-Migration sucht nach `<STORAGE_ROOT>/attraccess.sqlite`. Ohne die Datei tut sie nichts (eine neue Installation) und protokolliert `No SQLite file at <file>: nothing to import.` Prüfen Sie diese Zeile, wenn Sie einen Import erwartet haben: Der Import läuft nur einmal, ein erster Start ohne die Datei (Volume nicht eingebunden, anderes `STORAGE_ROOT`) hinterlässt also eine leere Installation. Mit der Datei wendet sie zuerst die veröffentlichten SQLite-Migrationen **auf die Datei selbst** an; die Datei wird also an Ort und Stelle verändert.
-3. Sie kopiert jede Kerntabelle in **einer Transaktion** nach PostgreSQL. IDs und Sequenzen bleiben erhalten (neue IDs schließen an die höchste an, die SQLite je vergeben hat), Zeitpunkte werden als UTC gespeichert (eine Zeit ohne Offset gilt als UTC), Dezimalwerte bleiben exakt, JSON bleibt erhalten, und Guthaben werden unverändert übernommen und nicht doppelt verbucht. Fremdschlüssel werden vor dem Commit geprüft.
-4. Nach dem Commit wird die SQLite-Datei beiseitegelegt (siehe unten). Spätere Migrationen, etwa die globalen Formulare, laufen danach wie bei jeder anderen Installation auf den importierten Daten.
+Bei vielen Daten dauert das länger als sonst.
 
-Die Import-Migration läuft nur einmal. Große Installationen brauchen beim ersten Start länger.
-
-### Wohin die SQLite-Datei kommt
-
-Nach einem erfolgreichen Import werden die SQLite-Datei und ihre `-wal`-, `-shm`- und `-journal`-Dateien nach `<STORAGE_ROOT>/sqlite-backup/` verschoben. Eine vorhandene Datei wird nie überschrieben: Existiert `sqlite-backup/attraccess.sqlite` bereits, erhält die neue Datei einen UTC-Zeitstempel im Namen, etwa `attraccess-20261121T093000123Z.sqlite`.
-
-Attraccess **bewahrt die Datei auf und löscht sie nie**. Löschen Sie sie selbst, sobald Sie die Installation geprüft und ein PostgreSQL-Backup haben. Die Datei in `sqlite-backup/` ist die migrierte Datei, nicht das Original: Um zu 1.x zurückzukehren, spielen Sie das Backup des Storage-Volumes ein, das Sie vor dem Upgrade erstellt haben.
-
-### Plugin-Daten werden nicht übernommen
-
-Der Import kopiert nur die Kerntabellen. Tabellen, für die PostgreSQL keine Tabelle hat, also die Tabellen der Plugins, ihre `plugin_migrations_*`-Tabellen und die Verwaltungsdaten des Plugin-Speichers, werden nicht kopiert. Ihre Namen werden einmal als Warnung protokolliert, die auch die Backup-Datei nennt.
-
-Plugins starten auf PostgreSQL deshalb mit leerem Speicher. Installieren Sie ihre 2.0-Builds wie gewohnt und richten Sie sie neu ein; für 1.x gebaute Plugins laden unter 2.0 nicht (siehe [Upgrade auf Attraccess 2.0](plugins/installing-plugins.md#upgrade-auf-attraccess-20)). Die alten Plugin-Daten liegen in der Backup-Datei (und in Ihrem Backup von vor dem Upgrade).
-
-### Fehler und Wiederholung
-
-Schlägt der Import vor dem Commit fehl, wird nichts importiert, die SQLite-Datei bleibt, wo sie ist, und die API beendet sich mit einer Fehlermeldung. Eine Zeile, die sich nicht speichern lässt (ein ungültiger Zeitpunkt, ein gebrochener Fremdschlüssel, eine verletzte Integritätsbedingung), lässt den gesamten Import scheitern; die Meldung nennt die Tabelle, die Zeile (über ihren Schlüssel) und die Spalte oder Integritätsbedingung; ein gebrochener Fremdschlüssel nennt die Bedingung und bis zu fünf betroffene Schlüssel. Andere Werte der Zeile werden nie angezeigt. Korrigieren oder löschen Sie die Zeile in `attraccess.sqlite` (etwa mit dem Werkzeug `sqlite3`, zuerst an einer Kopie) oder melden Sie die Meldung auf GitHub, und starten Sie dann erneut: Der nächste Start wiederholt den Import. Die Datei steht dann womöglich schon auf dem letzten SQLite-Schema; das ist unschädlich. Jede Migration läuft in ihrer eigenen Transaktion, die Baseline bleibt also angewendet; der Import leert die Ausgangsdaten (Seed-Daten) der Baseline, bevor er kopiert.
-
-- **PostgreSQL enthält bereits Benutzer und die SQLite-Datei ist vorhanden.** Der Start schlägt mit einer Fehlermeldung fehl, die die Datei nennt, und nichts wird verändert. Leeren Sie entweder die PostgreSQL-Datenbank (die Datenbank oder ihr Schema löschen und neu anlegen) und starten Sie erneut, oder verschieben Sie die SQLite-Datei aus dem Storage-Ordner, wenn PostgreSQL Ihre Daten bereits enthält. Das passiert auch, wenn ein früherer Start die Datei importiert, aber vor dem Verschieben angehalten hat (das Log zeigt dann `Copied <rows> rows into PostgreSQL (committed).`): PostgreSQL enthält Ihre Daten, verschieben Sie die Datei also nach `<STORAGE_ROOT>/sqlite-backup/`.
-- **Zwei Instanzen starten gleichzeitig.** Die Migrationen laufen unter einem PostgreSQL-Advisory-Lock: Eine Instanz führt sie aus, die andere protokolliert `Waiting for another instance to finish the database migrations...`, wartet und findet danach nichts mehr zu tun.
-- **Das Verschieben der Datei schlägt nach dem Commit fehl** (etwa weil eine Datei namens `sqlite-backup` im Weg ist). Attraccess protokolliert eine Warnung und startet trotzdem: Die Daten liegen bereits in PostgreSQL, und der Import gilt als erledigt, er läuft also nie wieder. Verschieben oder löschen Sie `attraccess.sqlite` (und ihre `-wal`-, `-shm`- und `-journal`-Dateien) selbst.
+> [!WARNING]
+> Kopiert wird **nur einmal**. Findet der erste Start die Datei nicht, etwa weil das Volume fehlt oder `STORAGE_ROOT` anders ist, erhalten Sie eine leere Installation, und im Protokoll steht `No SQLite file at <file>: nothing to import.` Leeren Sie dann die PostgreSQL-Datenbank, beheben Sie die Ursache und starten Sie erneut.
 
 ### Logzeilen, auf die Sie achten sollten
 
-Verfolgen Sie den Start mit `docker compose logs -f attraccess`. Der Import protokolliert unter `SqliteImport` (englische Meldungen):
+Beobachten Sie den Start mit `docker compose logs -f attraccess`:
 
 ```text
 Importing the SQLite database <file> into PostgreSQL...
@@ -209,94 +346,116 @@ SQLite import complete: <rows> rows in <n> tables; the SQLite file is at <path>.
 Not imported (plugin data and other tables PostgreSQL has no table for): ...
 ```
 
-Auf die Abschlusszeile folgt eine Zeile je Tabelle. Davor protokolliert `DatabaseStartup` die Zeile `Database: PostgreSQL <url> (schema ...)`, ohne das Passwort in der URL.
+Danach folgt eine Zeile je Tabelle.
+
+### Wohin die SQLite-Datei kommt
+
+Nach dem erfolgreichen Kopieren liegt die SQLite-Datei in `<STORAGE_ROOT>/sqlite-backup/`. Gibt es dort schon eine Datei mit diesem Namen, bekommt die neue die Uhrzeit in den Namen, zum Beispiel `attraccess-20261121T093000123Z.sqlite`.
+
+Attraccess löscht sie nie. Löschen Sie sie selbst, sobald alles läuft und Sie ein PostgreSQL-Backup haben.
+
+> [!NOTE]
+> Das Update hat diese Datei verändert. Um zu 1.x zurückzukehren, nehmen Sie das Backup, das Sie vorher erstellt haben.
+
+### Plugin-Daten werden nicht übernommen
+
+Kopiert werden nur die Daten von Attraccess selbst. Plugins beginnen leer: Installieren Sie ihre Versionen für 2.0 und richten Sie sie neu ein. Versionen für 1.x laden nicht; siehe [Upgrade auf Attraccess 2.0](plugins/installing-plugins.md#upgrade-auf-attraccess-20). Die alten Plugin-Daten bleiben in der SQLite-Datei und in Ihrem Backup.
+
+### Fehler und Wiederholung
+
+Schlägt das Kopieren fehl, ist nichts kopiert, die SQLite-Datei bleibt, wo sie ist, und Attraccess beendet sich mit einer Meldung. Beheben Sie die Ursache und starten Sie erneut; der nächste Start wiederholt das Kopieren.
+
+| Was Sie sehen                                                       | Was zu tun ist                                                                                                                                                                                                                                                                                                                   |
+| ------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Eine Meldung, die eine Tabelle und eine Zeile nennt                 | Diese Zeile lässt sich nicht speichern. Korrigieren oder löschen Sie sie in `attraccess.sqlite` mit dem Werkzeug `sqlite3`, zuerst an einer Kopie. Oder schicken Sie uns die Meldung über GitHub. Andere Werte der Zeile werden nie angezeigt.                                                                                   |
+| PostgreSQL enthält schon Benutzer, und die SQLite-Datei ist da      | Es wurde nichts verändert. **Enthält PostgreSQL Ihre Daten**, verschieben Sie die SQLite-Datei nach `<STORAGE_ROOT>/sqlite-backup/`. Das ist so, wenn im Protokoll eines früheren Starts `Copied <rows> rows into PostgreSQL (committed).` steht. **Wenn nicht**, leeren Sie die PostgreSQL-Datenbank (löschen und neu anlegen). |
+| „Waiting for another instance to finish the database migrations...“ | Zwei Instanzen sind gleichzeitig gestartet. Warten Sie; eine davon erledigt die Arbeit.                                                                                                                                                                                                                                          |
+| Eine Warnung, dass sich die Datei nicht verschieben ließ            | Ihre Daten sind schon in PostgreSQL, und Attraccess läuft. Verschieben oder löschen Sie `attraccess.sqlite` und ihre `-wal`-, `-shm`- und `-journal`-Dateien selbst.                                                                                                                                                             |
+
+### balena: von Duplicati zum restic-Sidecar
+
+Ältere balena-Releases haben Backups mit Duplicati erstellt. Das neue nutzt den Dienst `backup` (restic), den Sie mit Variablen einrichten. Das Update **entfernt Duplicati samt Jobs und Einstellungen**, und **Attraccess wartet, bis die neuen Backup-Einstellungen da sind**. Halten Sie deshalb diese Reihenfolge ein:
+
+```mermaid
+flowchart TD
+  accTitle: Die Reihenfolge beim Wechsel von Duplicati zu restic
+  A[1 Duplicati-Einstellungen auslesen] --> B[2 Neue Variablen setzen]
+  B --> C[3 Letztes Duplicati-Backup]
+  C --> D[4 Gerät aktualisieren]
+  D --> E[5 Neues Backup prüfen]
+```
+
+**1. Duplicati-Einstellungen auslesen, noch auf dem alten Release.** Öffnen Sie Duplicati wie bisher (Port `8200` des Dienstes `duplicati`, meist über einen Proxy-Host). Wählen Sie für jeden Backup-Job **Export**, dann **Als Kommandozeile**, und setzen Sie den Haken bei **Exportiere Passwörter**. Bewahren Sie das Ergebnis in einem Passwortmanager auf. Notieren Sie auch den Zeitplan von der Zeitplan-Seite des Jobs; er steht nicht im Export.
+
+Die erste Zeile jedes Paares stammt aus dem Duplicati-Export, die zweite ist Ihre neue Variable:
+
+```text
+S3-Speicher
+  s3://<bucket>/<ordner>?s3-server-name=<server>&…
+  BACKUP_REPOSITORY=s3:https://<server>/<bucket>/<neuer ordner>
+
+S3-Speicher mit use-ssl=false
+  s3://<bucket>/<ordner>?s3-server-name=<server>&use-ssl=false&…
+  BACKUP_REPOSITORY=s3:http://<server>/<bucket>/<neuer ordner>
+
+Amazon S3
+  s3://<bucket>/<ordner>?…
+  BACKUP_REPOSITORY=s3:s3.amazonaws.com/<bucket>/<neuer ordner>
+
+Backblaze B2
+  b2://<bucket>/<ordner>?auth-username=<key id>&auth-password=…
+  BACKUP_REPOSITORY=b2:<bucket>:<neuer ordner>
+```
+
+Die übrigen Werte:
+
+| Im Duplicati-Export                                                        | Neue Variable                                                                                                                      |
+| -------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------- |
+| `auth-username` oder `aws-access-key-id` bei einer Adresse mit `s3://`     | `AWS_ACCESS_KEY_ID`                                                                                                                |
+| `auth-password` oder `aws-secret-access-key` bei einer Adresse mit `s3://` | `AWS_SECRET_ACCESS_KEY`                                                                                                            |
+| `s3-location-constraint` (Region), falls gesetzt                           | `AWS_DEFAULT_REGION`                                                                                                               |
+| `auth-username` oder `b2-accountid` bei einer Adresse mit `b2://`          | `B2_ACCOUNT_ID`                                                                                                                    |
+| `auth-password` oder `b2-applicationkey` bei einer Adresse mit `b2://`     | `B2_ACCOUNT_KEY`                                                                                                                   |
+| `--passphrase`                                                             | Nicht übertragbar. Wählen Sie ein neues `BACKUP_PASSWORD` und **behalten Sie die alte Passphrase**, um die alten Backups zu lesen. |
+| Zeitplan, z. B. täglich um 03:00 Uhr                                       | `BACKUP_SCHEDULE`, ein Cron-Ausdruck mit 5 Feldern (`0 3 * * *` ist der Standard)                                                  |
+| `--retention-policy`, z. B. „intelligent“ = `1W:1D,4W:1W,12M:1M`           | `BACKUP_KEEP_DAILY`, `BACKUP_KEEP_WEEKLY`, `BACKUP_KEEP_MONTHLY` (für „intelligent“: `7`, `4`, `12`)                               |
+
+Nehmen Sie für die neuen Backups einen **neuen Ordner**; die beiden Formate dürfen sich nicht mischen. Der neue Dienst sichert dieselben Volumes wie das mitgelieferte Duplicati und zusätzlich die PostgreSQL-Datenbank. Andere Ordner, die Sie selbst ergänzt hatten, sind nicht dabei. Zu anderen Zielen (SFTP, WebDAV, …) siehe die [restic-Dokumentation](https://restic.readthedocs.io/en/stable/030_preparing_a_new_repo.html); prüfen Sie vor dem Update, ob das Gerät sie erreicht.
+
+**2. Neue Variablen setzen, noch auf dem alten Release.** Setzen Sie `BACKUP_REPOSITORY`, `BACKUP_PASSWORD`, die Zugangsdaten und bei Bedarf `BACKUP_SCHEDULE` und `BACKUP_KEEP_*` als **Gerätevariablen**, nicht als Flottenvariablen ([warum](installation/backup-restore.md#balena-restic-sidecar)). balena startet die Dienste danach einmal neu; das schadet nicht. Muss das Gerät vorerst ohne Backup laufen, setzen Sie stattdessen `BACKUP_DISABLED=true`.
+
+**3. Ein letztes Duplicati-Backup erstellen.** Sobald balena die Variablen übernommen hat, stoppen Sie den Dienst `attraccess` im balena-Dashboard. Ihn vor Schritt 2 zu stoppen reicht nicht, denn das Übernehmen der Variablen kann ihn wieder starten. Starten Sie dann den Job in Duplicati mit **Start** und warten Sie, bis er erfolgreich ist. Dieses Backup enthält die unveränderte `attraccess.sqlite`. Lassen Sie `attraccess` bis zum Update gestoppt.
+
+**4. Aktualisieren Sie das Gerät auf Version 2.0.3** und lassen Sie es einmal starten: Diese Version kopiert die SQLite-Datei. Ein neueres Release hält auf einem Gerät an, das noch SQLite nutzt. Aktualisieren Sie danach auf das neueste Release, wie unter [balena-Gerät aktualisieren](installation/balena-update.md) beschrieben.
+
+**5. Das neue Backup prüfen.** Das Protokoll des Dienstes `backup` zeigt `backups enabled: schedule …`, und Attraccess startet. Attraccess prüft nur, ob die Einstellungen gültig sind, nicht, ob das Ziel funktioniert. Erstellen Sie deshalb gleich ein erstes Backup und listen Sie es auf:
+
+```bash
+balena-engine exec -it <backup-container> attraccess-backup backup
+balena-engine exec -it <backup-container> attraccess-backup snapshots
+```
+
+- Protokolliert `attraccess` die Zeile `waiting for the backup service`, nennt das Protokoll von `backup` die fehlende oder ungültige Einstellung. Korrigieren Sie sie; der Rest geschieht von selbst.
+- Endet das Backup mit `BACKUP FAILED`, nennen die Zeilen davor die Ursache: die Adresse, die Zugangsdaten oder ein falsches Passwort für ein bestehendes Repository. Der Alarm [`BackupFailed`](monitoring/prometheus-grafana.md#backup-alarme) bleibt an, bis ein Backup gelingt.
+
+**6. Behalten Sie die alten Duplicati-Backups**, bis die neuen weit genug zurückreichen. Um ein altes wiederherzustellen, installieren Sie Duplicati an beliebiger Stelle, öffnen **Wiederherstellungen**, wählen **Direkte Wiederherstellung aus Sicherungsdateien** und geben Adresse und Passphrase aus Schritt 1 ein. Löschen Sie den Duplicati-Ordner erst danach.
+
+Wurde das Gerät schon ohne Schritt 1 aktualisiert, sind die Duplicati-Einstellungen weg. Nehmen Sie Adresse und Zugangsdaten dann von Ihrem Speicheranbieter.
 
 ## Lizenzserver und Telemetrie nach einem Update
 
-Versionen mit dem [Lizenzserver](installation/license-server.md) nehmen nach dem Update von selbst Kontakt zu `https://license.attraccess.com` auf: Die Instanz registriert sich im Hintergrund und sendet täglich einen Telemetriebericht mit Zahlen, Summen und Installationsangaben, gespeichert mit der URL der Instanz (nicht anonym; siehe [Datenschutz / DSGVO](installation/license-server.md#datenschutz-dsgvo)). Dafür muss niemand etwas tun.
+Ab der Version mit dem [Lizenzserver](installation/license-server.md) verbindet sich Attraccess von selbst mit `https://license.attraccess.com`. Es holt Lizenzen und sendet einmal am Tag einen Bericht mit Zahlen. Der Bericht wird mit der Adresse Ihrer Installation gespeichert, ist also nicht anonym; siehe [Datenschutz / DSGVO](installation/license-server.md#datenschutz-dsgvo).
 
-Um **vor** dem Update zu widersprechen, tragen Sie zuerst die Variablen in Ihre Konfiguration ein:
-
-```bash
-LICENSE_SERVER_ENABLED=false   # gar kein Kontakt
-# oder nur:
-TELEMETRY_ENABLED=false        # Lizenzsynchronisierung bleibt, keine Telemetrie
-```
-
-Von Hand eingefügte Schlüssel bleiben **manuell** und werden nie angetastet.
-
-## Docker Compose
+Wenn Sie das nicht möchten, tragen Sie **vor** dem Update eine dieser Zeilen in Ihre Konfiguration ein:
 
 ```bash
-cd /pfad/zu/attraccess
-
-# Neuestes Image herunterladen
-docker compose pull
-
-# Container mit neuem Image neustarten
-docker compose up -d
+# Gar kein Kontakt
+LICENSE_SERVER_ENABLED=false
+# Oder: Lizenzen ja, täglicher Bericht nein
+TELEMETRY_ENABLED=false
 ```
 
-Attraccess führt Datenbankmigrationen automatisch beim Start durch. Lesen Sie zuerst
-[Vor der Aktualisierung](#vor-der-aktualisierung). Das Upgrade von 1.x braucht zusätzliche Schritte, siehe
-[Umzug von SQLite auf PostgreSQL](#umzug-von-sqlite-auf-postgresql).
-
-`docker compose pull` holt auch den Matter-Sidecar. Wenn Sie das Matter-Plugin nutzen, aktualisieren Sie den Sidecar vor
-dem Plugin: Image holen und Container neu erstellen (`docker compose up -d matter-sidecar`), dann das Plugin unter
-**Einstellungen → Plugins** aktualisieren. Bis beide zusammenpassen, zeigt die Matter-Seite `incompatible`; Attraccess
-läuft weiter. Der Sidecar speichert keine Daten, das ist also gefahrlos. Siehe
-[Matter: Updates und Versionsunterschiede](plugins/matter/operator.md#updates-und-versionsunterschiede).
-
-Sind [automatische Plugin-Updates](plugins/installing-plugins.md#automatische-updates) eingeschaltet, kann sich das
-Matter-Plugin aktualisieren, bevor das neue Sidecar-Image geholt ist. Aktualisieren Sie zuerst das Sidecar-Image, oder
-stellen Sie die **Automatische Update-Regel des Plugins** für das Matter-Plugin auf **Aus**
-([Einstellungen für ein einzelnes Plugin](plugins/installing-plugins.md#einstellungen-für-ein-einzelnes-plugin)).
-
-## Klassisches Docker
-
-```bash
-# Laufenden Container stoppen und entfernen (Volumes bleiben erhalten)
-docker stop attraccess && docker rm attraccess
-
-# Neuestes Image von Docker Hub oder GHCR laden
-docker pull attraccess/attraccess:latest
-# oder:
-docker pull ghcr.io/attraccess/attraccess:latest
-
-# Container mit den gleichen Volumes/Umgebungsvariablen neu erstellen, plus DATABASE_URL eines
-# zuvor gestarteten PostgreSQL-Dienstes (siehe "Umzug von SQLite auf PostgreSQL")
-docker run -d --name attraccess ... attraccess/attraccess:latest
-```
-
-## Portainer
-
-1. Öffnen Sie Portainer
-2. Navigieren Sie zu **Stacks** → `attraccess`
-3. Klicken Sie auf **Pull and redeploy**
-4. Bestätigen Sie die Aktion
-
-## Eine feste Version festlegen
-
-Standardmäßig verweist der Tag `latest` auf den neuesten Release. Um eine feste Version zu verwenden, ersetzen Sie `latest` in Ihrer `docker-compose.yml` durch den gewünschten SemVer-Tag (z. B. `v0.1.2`):
-
-```yaml
-services:
-  attraccess:
-    image: attraccess/attraccess:v0.1.2
-```
-
-Anschließend mit `docker compose up -d` anwenden.
-
-## Fehlerbehebung
-
-Falls nach einer Aktualisierung Probleme auftreten:
-
-1. Prüfen Sie die Logs:
-   ```bash
-   docker compose logs -f attraccess
-   ```
-2. Stellen Sie bei Bedarf ein [Backup](installation/backup-restore.md) wieder her
-3. Melden Sie Probleme auf [GitHub](https://github.com/Attraccess/Attraccess/issues)
+Selbst eingefügte Lizenzschlüssel bleiben, wie sie sind.
 
 ## Siehe auch
 

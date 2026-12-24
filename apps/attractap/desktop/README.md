@@ -96,7 +96,7 @@ ArduinoJson sources. Ordinary API unit and E2E targets exclude this suite.
 
 Each invocation creates its own PostgreSQL database, storage, empty plugin folder,
 control directory and reader profiles. The dedicated Jest setup ignores `.env`
-and inherited application settings, uses a random session secret and disables
+and inherited application settings, creates its own main secret and disables
 plugins. Real migrations, authentication and permissions remain enabled.
 Prerequisite users, resources, introductions, projects and forms are seeded only
 in that disposable database. Successful enrollment, usage and approval are

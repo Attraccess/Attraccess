@@ -1,23 +1,26 @@
 # Schnellstart
 
-<!-- llms-description: Anleitung, um Attraccess in wenigen Minuten mit Docker Compose zu starten und die Ersteinrichtung abzuschließen. -->
+<!-- llms-description: Schritt-für-Schritt-Anleitung, um Attraccess mit Docker Compose in wenigen Minuten zu starten und die Ersteinrichtung abzuschließen. -->
 
-Diese Anleitung bringt Attraccess in wenigen Minuten zum Laufen.
+Bringen Sie Attraccess in wenigen Minuten auf Ihrem Computer oder Server zum Laufen. Sie müssen dafür Befehle in ein Terminal eingeben können.
 
-## Voraussetzungen
+```mermaid
+flowchart LR
+  accTitle: Von null zum laufenden Attraccess
+  A["Eine Datei anlegen"] --> B["Starten"] --> C["Ersteinrichtung"] --> D["Anmelden"]
+```
 
-- Docker und Docker Compose sind installiert ([Anleitung](https://docs.docker.com/get-docker/))
-- Ein freier Port (Standard: 3000)
+**Bevor Sie beginnen:** Installieren Sie [Docker](https://docs.docker.com/get-docker/), Docker Compose ist darin enthalten. Port 3000 muss frei sein.
 
-## 1. Projektverzeichnis erstellen
+## 1. Einen Ordner anlegen
 
 ```bash
 mkdir attraccess && cd attraccess
 ```
 
-## 2. Docker-Compose-Datei erstellen
+## 2. Die Datei anlegen
 
-Erstellen Sie eine Datei `docker-compose.yml`:
+Speichern Sie das als `docker-compose.yml` in dem Ordner:
 
 ```yaml
 services:
@@ -28,8 +31,6 @@ services:
     volumes:
       - attraccess-storage:/app/storage
     environment:
-      - AUTH_SESSION_SECRET=bitte-aendern-sie-diesen-wert
-      - ATTRACCESS_URL=http://localhost:3000
       - DATABASE_URL=postgres://attraccess:bitte-aendern-sie-dieses-passwort@postgres:5432/attraccess
     depends_on:
       postgres:
@@ -56,12 +57,10 @@ volumes:
   postgres-data:
 ```
 
-Attraccess speichert seine Daten in PostgreSQL, das nicht im Attraccess-Image enthalten ist. Der Dienst `postgres` startet die Datenbank, und `DATABASE_URL` teilt Attraccess mit, wie es sie erreicht: Ohne `DATABASE_URL` startet Attraccess nicht.
-
 > [!WARNING]
-> Ändern Sie `AUTH_SESSION_SECRET` unbedingt in einen zufälligen, sicheren Wert. Dieser Schlüssel verschlüsselt Sitzungsdaten.
->
-> Ersetzen Sie auch das Datenbankpasswort, in `POSTGRES_PASSWORD` **und** in `DATABASE_URL` (verwenden Sie Buchstaben und Ziffern, z. B. `openssl rand -hex 24`). PostgreSQL legt das Passwort fest, wenn es beim ersten Start das Volume `postgres-data` anlegt; eine spätere Änderung von `POSTGRES_PASSWORD` wirkt nicht mehr.
+> Ersetzen Sie vor dem ersten Start `bitte-aendern-sie-dieses-passwort`: ein Passwort für die Datenbank, **an beiden Stellen dasselbe**. Verwenden Sie nur Buchstaben und Ziffern, zum Beispiel aus `openssl rand -hex 24`. Nach dem ersten Start lässt es sich hier nicht mehr ändern.
+
+Alles andere stellen Sie im Browser ein. Beim ersten Start erzeugt Attraccess sein [Hauptgeheimnis](settings/security.md#hauptgeheimnis) im Volume `attraccess-storage`. Sichern Sie dieses Volume zusammen mit der Datenbank.
 
 ## 3. Starten
 
@@ -69,25 +68,16 @@ Attraccess speichert seine Daten in PostgreSQL, das nicht im Attraccess-Image en
 docker compose up -d
 ```
 
-## 4. Ersteinrichtung
+## 4. Einrichten
 
-Öffnen Sie Ihren Browser und navigieren Sie zu:
+Öffnen Sie `http://localhost:3000` im Browser. Die [Ersteinrichtung](setup/first-time-setup.md) erscheint.
 
-```
-http://localhost:3000
-```
+![Erster Schritt der Ersteinrichtung](../../_media/app/de/setup-wizard-start.webp)
 
-Da noch kein Benutzerkonto existiert, werden Sie automatisch zum **Einrichtungsassistenten** weitergeleitet. Dort konfigurieren Sie:
-
-1. **Anwendungseinstellungen** – URL und Lizenzschlüssel
-2. **E-Mail-Einstellungen** – SMTP-Server für E-Mail-Versand
-3. **Administrator-Konto** – Ihr erstes Benutzerkonto
-4. **E-Mail-Bestätigung** – Überprüfen Sie Ihr Postfach
-
-Details finden Sie unter [Ersteinrichtung](setup/first-time-setup.md).
+Sie fragt nach Ihrer Adresse, Ihrem Mailserver, Ihrer Lizenz und Ihrem Administratorkonto.
 
 ## Nächste Schritte
 
-- [Ersteinrichtung](setup/first-time-setup.md) – Detaillierte Anleitung zum Einrichtungsassistenten
-- [Docker Compose Installation](installation/docker-compose.md) – Produktionsreife Installation
-- [SSL einrichten](installation/ssl-setup.md) – HTTPS aktivieren
+- [Installation für den Alltag](installation/docker-compose.md)
+- [HTTPS einrichten](installation/ssl-setup.md), nötig für Handys, Single Sign-on und Passkeys
+- [Ihre erste Maschine anlegen](resources/creating-resources.md)

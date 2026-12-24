@@ -39,23 +39,38 @@ it('uploads a small photo as it is', async () => {
   expect(scale).not.toHaveBeenCalled();
 });
 
-it('shrinks a photo over the size limit in the browser before uploading it', async () => {
+it('shrinks a very large photo in the browser before uploading it', async () => {
   const smaller = file('image/jpeg', 100);
   scale.mockResolvedValue(smaller);
   const upload = vi.fn().mockResolvedValue('id-2');
   await addWith(upload, file('image/jpeg', 11 * MB));
-  expect(scale).toHaveBeenCalledWith(expect.any(File), expect.objectContaining({ maxBytes: 10 * MB, output: 'jpeg' }));
-  expect(upload).toHaveBeenCalledWith(smaller);
+  expect(scale).toHaveBeenCalledWith(expect.any(File), expect.objectContaining({ maxBytes: MB, output: 'jpeg' }));
+  expect(upload).toHaveBeenCalledExactlyOnceWith(smaller);
 });
 
-it('reports a too large photo that cannot be shrunk', async () => {
-  scale.mockImplementation(async () => {
-    throw new Error('no canvas');
-  });
-  const upload = vi.fn();
-  const { problem } = await addWith(upload, file('image/webp', 11 * MB));
-  expect(problem).toEqual({ kind: 'size' });
-  expect(upload).not.toHaveBeenCalled();
+const refused = apiError(400, { message: 'FileUploadValidationError' });
+
+it.each([refused, apiError(413)])('tries a smaller version once when the server refuses the photo', async (error) => {
+  const smaller = file('image/jpeg', 100);
+  scale.mockResolvedValue(smaller);
+  const picked = file('image/jpeg', 2 * MB);
+  const upload = vi.fn().mockRejectedValueOnce(error).mockResolvedValue('id-3');
+  const { problem, onUploaded } = await addWith(upload, picked);
+  expect(upload.mock.calls).toEqual([[picked], [smaller]]);
+  expect(onUploaded).toHaveBeenCalledWith('id-3');
+  expect(problem).toBeNull();
+});
+
+it('leaves the answer to the server when the browser cannot shrink a photo', async () => {
+  scale.mockRejectedValue(new Error('no canvas'));
+  const picked = file('image/webp', 11 * MB);
+  const accepting = vi.fn().mockResolvedValue('id-4');
+  expect((await addWith(accepting, picked)).problem).toBeNull();
+  expect(accepting).toHaveBeenCalledExactlyOnceWith(picked);
+
+  const refusing = vi.fn().mockRejectedValue(refused);
+  expect((await addWith(refusing, picked)).problem).toEqual({ kind: 'refused' });
+  expect(refusing).toHaveBeenCalledTimes(1);
 });
 
 it.each([

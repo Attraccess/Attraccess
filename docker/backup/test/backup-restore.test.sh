@@ -367,3 +367,41 @@ for good in '0 3 * * *' '*/5 * * * *' '0,30 6-18 * * 1-5' '15 2 1 jan mon'; do
   printf '%s\n' "$out" | grep -qF "backups enabled: schedule '$good'" || die "schedule '$good' must be accepted, got: $out"
 done
 pass "an invalid BACKUP_SCHEDULE is rejected, valid ones are accepted"
+
+# 11. The balena stack: the setup service hands DATABASE_URL over in a file (docker/setup/README.md).
+export SERVICE_SECRETS_DIR="$work/services"
+mkdir -p "$SERVICE_SECRETS_DIR/backup" "$SERVICE_SECRETS_DIR/grafana" "$work/state/before-update"
+out="$(env -u DATABASE_URL -u BACKUP_DATABASE_URL timeout 3 "$lib/entrypoint.sh" run 2>&1 || true)"
+printf '%s\n' "$out" | grep -q 'waiting for the setup service' || die "the start must wait for the setup service, got: $out"
+printf "export DATABASE_URL='%s'\n" "$(url_for "$db_src")" >"$SERVICE_SECRETS_DIR/backup/env"
+printf '' | sha256sum >"$SERVICE_SECRETS_DIR/backup/inputs"
+out="$(env -u DATABASE_URL -u BACKUP_DATABASE_URL -u POSTGRES_DB -u POSTGRES_USER -u POSTGRES_PASSWORD timeout 5 "$lib/entrypoint.sh" run 2>&1 || true)"
+printf '%s\n' "$out" | grep -q 'backups enabled' || die "the start must use the values of the setup service, got: $out"
+pass "the start waits for the setup service and uses its values"
+
+# 12. The dump from before an update goes once a backup holds the converted database, and not earlier.
+echo dump >"$work/state/before-update/attraccess.dump"
+env -u DATABASE_URL -u BACKUP_DATABASE_URL sh "$lib/backup.sh" >"$work/update.log" 2>&1 || { cat "$work/update.log"; die "backup with the values of the setup service failed"; }
+[ -f "$work/state/before-update/attraccess.dump" ] || die "the dump must stay while the database is not converted"
+# In a schema whose name needs quotes (DATABASE_SCHEMA).
+psql -X -q -v ON_ERROR_STOP=1 -d "$(admin_url_for "$db_src")" -c 'CREATE SCHEMA "Main"' \
+  -c 'CREATE TABLE "Main".setting (parent text, key text, value text)' \
+  -c "INSERT INTO \"Main\".setting VALUES ('system', 'main_secret_check', 'x')"
+DATABASE_SCHEMA=Main env -u DATABASE_URL -u BACKUP_DATABASE_URL sh "$lib/backup.sh" >"$work/update.log" 2>&1 || { cat "$work/update.log"; die "backup of the converted database failed"; }
+[ ! -e "$work/state/before-update" ] || die "the dump must be removed after a backup of the converted database"
+pass "the dump from before an update is removed by the first backup of the converted database"
+
+# 12b. The backup from before the update stays, although the retention keeps one snapshot a day.
+sh "$lib/backup.sh" >/dev/null 2>&1 || die "the backup after the update failed"
+[ "$("$lib/entrypoint.sh" restic snapshots --tag before-update --json | grep -o '"short_id"' | wc -l | tr -d ' ')" = 1 ] || die "exactly the last backup before the update must be kept"
+pass "the last backup before an update survives the retention"
+
+# 13. After a restore every service waits until the setup service has applied the restored main secret.
+echo hash >"$SERVICE_SECRETS_DIR/grafana/inputs"
+mkdir -p "$work/data/proxy/data/nginx/proxy_host" "$work/data/config-ui"
+touch "$work/data/proxy/data/nginx/proxy_host/99.conf" "$work/data/config-ui/proxy.json"
+env -u DATABASE_URL -u BACKUP_DATABASE_URL sh "$lib/restore.sh" --force >"$work/restore-setup.log" 2>&1 || { cat "$work/restore-setup.log"; die "restore with the values of the setup service failed"; }
+[ ! -e "$SERVICE_SECRETS_DIR/grafana/inputs" ] && [ ! -e "$SERVICE_SECRETS_DIR/backup/inputs" ] || die "a restore must make the services wait for the setup service"
+pass "a restore makes the services wait for the setup service"
+[ ! -e "$work/data/proxy/data/nginx/proxy_host/99.conf" ] && [ ! -e "$work/data/config-ui/proxy.json" ] || die "a restore must remove the addresses that are not in the snapshot"
+pass "a restore removes addresses that are not in the snapshot"

@@ -60,6 +60,10 @@ case "${1:-run}" in
     schedule="${BACKUP_SCHEDULE:-0 3 * * *}"
     schedule_valid "$schedule" ||
       not_configured "BACKUP_SCHEDULE must be a 5-field cron expression (minute hour day month weekday) with values in range, got: $schedule"
+    # Stopping the container ends the wait at once (sh as PID 1 ignores TERM without a trap).
+    trap 'exit 0' TERM INT
+    wait_for_setup
+    trap - TERM INT
     database_problem="$(database_url_problem)"
     [ -z "$database_problem" ] || not_configured "$database_problem"
     max_age_valid || not_configured "BACKUP_MAX_AGE_HOURS must be a whole number of hours above 0, got: ${BACKUP_MAX_AGE_HOURS:-}"
