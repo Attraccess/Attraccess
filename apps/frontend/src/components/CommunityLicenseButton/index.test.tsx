@@ -10,15 +10,10 @@ vi.mock('@attraccess/plugins-frontend-ui', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@attraccess/plugins-frontend-ui')>()),
   ...(await (async () => {
     const React = await import('react');
+    const { default: en } = await import('./en.json');
     const translations: Record<string, string> = {
-      button: 'Use community / non-profit license',
-      'modal.title': 'Confirm community / non-profit use',
-      'modal.question':
-        'Do you use Attraccess privately as a hobby, or for a non-profit organization that can legally prove its status, has at most 5 employees and €500,000 yearly income and uses it non-commercially, and do you agree to the <link>Prosperity Public License</link> terms?',
-      'modal.commercialNotice':
-        'Everyone else needs a paid license key after the 30-day trial, also larger non-profits, and also for education and research.',
-      'modal.cancel': 'Cancel',
-      'modal.confirm': 'Yes, I qualify',
+      button: en.button,
+      ...Object.fromEntries(Object.entries(en.modal).map(([key, text]) => [`modal.${key}`, text])),
     };
 
     const useTranslations = () => {

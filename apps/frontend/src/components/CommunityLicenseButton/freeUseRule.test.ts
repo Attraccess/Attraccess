@@ -39,8 +39,10 @@ describe.each([
     texts: textsOf(wizardEn, dialogEn, refusalEn, donationEn),
     hobby: /\bprivate(ly)?\b.*\bhobby\b/,
     proof: /non-profit organizations? (that can legally prove|with legal proof)/,
-    small: /\bsmall non-profit|at most 5 employees and €500,000 yearly income/,
+    small:
+      /\bsmall non-profit|prove its status(,| and) normally has at most 5 employees \(counted as full-time\) and €500,000 total yearly income/,
     larger: /larger non-profits/i,
+    nonCommercial: / and uses? it non-commercially/,
     purpose: /education|research/i,
   },
   {
@@ -48,26 +50,36 @@ describe.each([
     texts: textsOf(wizardDe, dialogDe, refusalDe, donationDe),
     hobby: /privat.*Hobby/,
     proof: /nachweislich gemeinnützige|gemeinnützige Organisation.*(rechtlich nachweisen k|mit rechtlichem Nachweis)/,
-    small: /\bkleine,? (nachweislich )?gemeinnützige|höchstens 5 Beschäftigte und 500\.000 € Einnahmen im Jahr/,
+    small:
+      /\bkleine,? (nachweislich )?gemeinnützige|nachweisen kann(,| und) normalerweise höchstens 5 Beschäftigte \(in Vollzeit gerechnet\) und 500\.000 € Einnahmen im Jahr/,
     larger: /größere gemeinnützige Organisationen/i,
+    nonCommercial: / und (es|Attraccess) nicht-kommerziell nutz/,
     purpose: /Bildung|Forschung/i,
   },
-])('who may use Attraccess for free, in $language', ({ texts, hobby, proof, small, larger, purpose }) => {
-  it.each(Object.entries(texts.free))(
-    '%s: private hobby use or a small, proven non-profit, no other purpose',
-    (_, text) => {
-      expect(text).toMatch(hobby);
-      expect(text).toMatch(proof);
-      expect(text).toMatch(small);
-      expect(text).not.toMatch(purpose);
-    },
-  );
+])(
+  'who may use Attraccess for free, in $language',
+  ({ texts, hobby, proof, small, larger, nonCommercial, purpose }) => {
+    it.each(Object.entries(texts.free))(
+      '%s: private hobby use or a small, proven non-profit, no other purpose',
+      (_, text) => {
+        expect(text).toMatch(hobby);
+        expect(text).toMatch(proof);
+        expect(text).toMatch(small);
+        expect(text).not.toMatch(purpose);
+      },
+    );
 
-  it.each(Object.entries(texts.larger))('%s: larger non-profits need a paid license', (_, text) => {
-    expect(text).toMatch(larger);
-  });
+    // Where the user agrees to the terms, the use must be non-commercial too.
+    it.each(['wizard summary', 'settings dialog'] as const)('%s: only for non-commercial use', (place) => {
+      expect(texts.free[place]).toMatch(nonCommercial);
+    });
 
-  it.each(Object.entries(texts.paid))('%s: education and research are not free by themselves', (_, text) => {
-    expect(text).toMatch(purpose);
-  });
-});
+    it.each(Object.entries(texts.larger))('%s: larger non-profits need a paid license', (_, text) => {
+      expect(text).toMatch(larger);
+    });
+
+    it.each(Object.entries(texts.paid))('%s: education and research are not free by themselves', (_, text) => {
+      expect(text).toMatch(purpose);
+    });
+  },
+);
