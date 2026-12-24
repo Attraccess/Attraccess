@@ -76,7 +76,13 @@ export function LicenseStep({ isLicensed, isActive, url, onSuccess, onSkip }: Re
               <>
                 <p>{t('use.question')}</p>
                 <div className="flex flex-wrap gap-2">
-                  <Button variant="primary" onPress={() => open('community')} data-cy="setup-license-non-profit">
+                  {/* The German label is wider than a small phone. */}
+                  <Button
+                    variant="primary"
+                    className="h-auto min-h-10 max-w-full py-2 text-start whitespace-normal md:min-h-9"
+                    onPress={() => open('community')}
+                    data-cy="setup-license-non-profit"
+                  >
                     {t('use.yes')}
                   </Button>
                   <Button variant="secondary" onPress={() => open('keyQuestion')} data-cy="setup-license-commercial">
