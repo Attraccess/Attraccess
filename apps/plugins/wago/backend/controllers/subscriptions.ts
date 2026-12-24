@@ -4,6 +4,7 @@ import {
   heartbeatFromObject,
   type WagoHeartbeat,
   DISCOVERY_ROOT,
+  discoveryTopic,
   parseAnnouncement,
   type WagoAnnouncement,
   acknowledgementHardwareId,
@@ -26,6 +27,7 @@ import { WagoController } from './entity';
 import {
   PluginStorageUniqueViolation,
   type PluginContext,
+  type PluginMqttMessage,
   type PluginMqttSubscription,
 } from '@attraccess/plugins-backend-sdk';
 
@@ -297,14 +299,10 @@ export abstract class WagoSubscriptions extends WagoControllerEnrollment {
     const generation = this.activeSubscriptionGeneration + 1;
     const replacements: PluginMqttSubscription[] = [];
     const retainedStates = new Map<number, Buffer>();
+    const earlyAnnouncements: PluginMqttMessage[] = [];
     try {
       for (const serverId of serverIds) {
-        replacements.push(
-          await this.subscribeMqtt(serverId, `${DISCOVERY_ROOT}/+`, async (message) => {
-            if (!this.isActiveSubscriptionGeneration(generation)) return;
-            await this.onDiscovery(serverId, message.topic, message.payload);
-          }),
-        );
+        await this.subscribeDiscovery(serverId, enrollments, generation, replacements, earlyAnnouncements);
         if (this.destroyed) {
           replacements.forEach((subscription) => subscription.unsubscribe());
           return;
@@ -417,6 +415,49 @@ export abstract class WagoSubscriptions extends WagoControllerEnrollment {
     this.unsubscribe();
     this.subscriptions.push(...replacements);
     this.controllersChanged();
+    for (const { serverId, topic, payload } of earlyAnnouncements)
+      void this.onDiscovery(serverId, topic, payload).catch((error) =>
+        this.context.logger.warn(`Could not read the WAGO announcement on ${topic}: ${String(error)}`),
+      );
+  }
+
+  /**
+   * Listens for announcements. A controller announces itself only when it connects, so one that did so while
+   * Attraccess was away is known from the message the broker kept. RabbitMQ hands that out for the exact topic only,
+   * never for a wildcard: every open enrollment therefore has a subscription of its own.
+   */
+  private async subscribeDiscovery(
+    serverId: number,
+    enrollments: WagoEnrollment[],
+    generation: number,
+    replacements: PluginMqttSubscription[],
+    early: PluginMqttMessage[],
+  ): Promise<void> {
+    const enrolledTopics = new Set(
+      enrollments.filter((one) => one.mqttServerId === serverId).map((one) => discoveryTopic(one.hardwareId)),
+    );
+    replacements.push(
+      await this.subscribeMqtt(serverId, `${DISCOVERY_ROOT}/+`, async ({ topic, payload }) => {
+        if (!this.isActiveSubscriptionGeneration(generation) || enrolledTopics.has(topic)) return;
+        await this.onDiscovery(serverId, topic, payload);
+      }),
+    );
+    for (const enrolledTopic of enrolledTopics) {
+      if (this.destroyed) return;
+      replacements.push(
+        await this.subscribeMqtt(serverId, enrolledTopic, async (message) => {
+          if (this.isActiveSubscriptionGeneration(generation))
+            await this.onDiscovery(serverId, message.topic, message.payload);
+          // The kept announcement usually arrives before this set of subscriptions takes over.
+          else if (
+            !this.destroyed &&
+            generation > this.activeSubscriptionGeneration &&
+            message.payload.length <= 65_536
+          )
+            early.push({ ...message, serverId, payload: Buffer.from(message.payload) });
+        }),
+      );
+    }
   }
 
   protected async subscribeConfiguredServers(): Promise<void> {

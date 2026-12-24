@@ -225,4 +225,52 @@ describe('WagoService discovery', () => {
 
     await expect(discover(announcement())).rejects.toThrow('database unavailable');
   });
+
+  describe('an announcement the broker kept', () => {
+    type Handler = (message: { serverId: number; topic: string; payload: Buffer }) => Promise<void>;
+    /** Starts listening on a broker that hands out kept messages for the exact topic only, as RabbitMQ does. */
+    async function listen(enrollments = [enrollment()]) {
+      const fixture = await setup([], enrollments);
+      const offered = jest.fn().mockResolvedValue(undefined);
+      fixture.service.registerCommissioningDiscoveryHandler(offered);
+      const handlers = new Map<string, Handler>();
+      const kept = { serverId: 2, topic, payload: announcement() };
+      jest.mocked(fixture.context.mqtt.subscribe).mockImplementation(async (_serverId, filter, handler) => {
+        handlers.set(filter, handler as Handler);
+        if (filter === topic) await handler(kept);
+        return { unsubscribe: jest.fn() };
+      });
+      const service = fixture.service as unknown as { subscribeConfiguredServers(): Promise<void> };
+      await service.subscribeConfiguredServers();
+      await new Promise((resolve) => setImmediate(resolve));
+      return { ...fixture, offered, handlers, kept };
+    }
+
+    it('is taken up when Attraccess starts to listen after the controller announced itself', async () => {
+      const { test, offered } = await listen();
+
+      expect(test.rows('controllers')).toEqual([expect.objectContaining({ hardwareId: 'cc100-01' })]);
+      expect(offered).toHaveBeenCalledTimes(1);
+    });
+
+    it('is asked for only while the enrollment is open and belongs to that broker', async () => {
+      const revoked = enrollment({ revokedAt: '2026-01-01T00:00:00.000Z' });
+      const elsewhere = enrollment({ id: 4, mqttServerId: 5, secretHash: hash('other') });
+      const { context, offered } = await listen([revoked, elsewhere]);
+
+      const asked = jest.mocked(context.mqtt.subscribe).mock.calls.filter(([, filter]) => filter === topic);
+      expect(asked.map(([serverId]) => serverId)).toEqual([5]);
+      expect(offered).not.toHaveBeenCalled();
+    });
+
+    it('handles a live announcement once although two subscriptions match it', async () => {
+      const { offered, handlers, kept } = await listen();
+      offered.mockClear();
+
+      await handlers.get('attraccess/wago/discovery/+')?.(kept);
+      await handlers.get(topic)?.(kept);
+
+      expect(offered).toHaveBeenCalledTimes(1);
+    });
+  });
 });

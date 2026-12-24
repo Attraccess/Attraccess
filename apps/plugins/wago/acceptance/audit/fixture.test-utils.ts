@@ -75,8 +75,10 @@ export class FixtureMqtt implements PluginMqttClient {
     }
   }
   async announce(hardwareId: string, enrollmentSecret: string) {
-    const handlers = [...(this.handlers.get('attraccess/wago/discovery/+') ?? [])];
-    expect(handlers).toHaveLength(1);
+    expect(this.handlers.get('attraccess/wago/discovery/+')?.size).toBe(1);
+    const handlers = ['attraccess/wago/discovery/+', discoveryTopic(hardwareId)].flatMap((topic) => [
+      ...(this.handlers.get(topic) ?? []),
+    ]);
     for (const handler of handlers)
       await handler({
         serverId: 1,
