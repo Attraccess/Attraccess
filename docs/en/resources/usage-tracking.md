@@ -53,7 +53,7 @@ flowchart TD
 - What happens after the second failed try is a [setting of the machine](resources/maintenance.md#when-a-session-cannot-be-ended). Without the **maintenance** module in your license, the session keeps running until a try works or somebody forces the end.
 - It does not matter who tries, or where. A try at the reader counts like one in the web app.
 - If the time is up, Attraccess tries by itself every minute, by the same rules.
-- A flow that refuses the end on purpose, with the node [**Error**](flows/node-types.md#error), always wins. Then not even **Force end** helps.
+- A flow that refuses the end on purpose, with the node [**Error**](flows/node-types.md#error), always wins. Then not even **Force end** helps. The same goes for a mistake in the flow, such as a template that does not work.
 
 > [!WARNING]
 > After a session has ended this way, **the machine may still be on**. Go there and check.

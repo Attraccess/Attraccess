@@ -121,10 +121,10 @@ Tut ein Gerät, ein Plugin oder ein anderer Dienst außerhalb, den ein Flow brau
 
 **Beenden.** `PUT /api/resources/{resourceId}/usage/end` zählt solche Fehler pro Sitzung. Der zweite beendet die Sitzung trotzdem, so wie es das Ressourcenfeld `failedSessionEndAction` sagt: `start-maintenance`, `request-maintenance` (Standard) oder `keep-running`, das sie nie beendet. Ohne das Lizenzmodul für Wartung verhält sich jede Maschine wie `keep-running`. Der Body nimmt zwei weitere optionale Felder:
 
-| Feld        | Bedeutung                                                                                                                                                                                                                     |
-| ----------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `force`     | `true` beendet die Sitzung trotz eines Gerätefehlers. Nur mit `resources.update` oder als Einweiser oder Wartungsverantwortlicher, sonst `403` mit `NOT_ALLOWED_TO_FORCE_END`. Ein Knoten **Fehler** lehnt das Ende weiter ab |
-| `skipForms` | `true` überspringt die Endformulare der Sitzung einer anderen Person. Bei der eigenen Sitzung: `403` mit `OWN_SESSION_FORM_REQUIRED`                                                                                          |
+| Feld        | Bedeutung                                                                                                                                                                                                                                     |
+| ----------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `force`     | `true` beendet die Sitzung trotz eines Gerätefehlers. Nur mit `resources.update` oder als Einweiser oder Wartender, sonst `403` mit `NOT_ALLOWED_TO_FORCE_END`. Ein Knoten **Fehler** oder ein Fehler im Flow selbst lehnt das Ende weiter ab |
+| `skipForms` | `true` überspringt die Endformulare der Sitzung einer anderen Person. Bei der eigenen Sitzung: `403` mit `OWN_SESSION_FORM_REQUIRED`                                                                                                          |
 
 Endete die Sitzung trotz eines Gerätefehlers, enthält die Antwort `endedDespite`: `forced`, `maintenance-started`, `maintenance-active` (es lief schon eine), `maintenance-requested` oder `maintenance-request-failed`. Die Maschine ist dann möglicherweise noch an.
 
@@ -280,13 +280,13 @@ Antwort ohne Gebühr (einschließlich Nullbeträgen):
 
 **Gerätefehler.** Ein Reader, der `capabilities.sessionEndFailure: true` in `READER_FIRMWARE_INFO` meldet, erhält die Ursache eines fehlgeschlagenen Stopps und weitere Möglichkeiten. `START_DEVICE_FAILED` erhält jeder Reader; ältere Firmware zeigt dafür ihre allgemeine Fehlermeldung.
 
-| Wo                                  | Felder                                                                                                                                                                                                                           |
-| ----------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Antwort `SESSION_END_DEVICE_FAILED` | `failure`: `kind` (`no-answer`, `refused`, `unconfirmed` oder `failed`), `deviceName?`, `reason?` (`en`, `de`), `usageId` (die weiterlaufende Sitzung), `canForceEnd`, `canContactManager`                                       |
-| Startantwort `START_DEVICE_FAILED`  | `failure`: `kind`, `deviceName?`, `reason?`                                                                                                                                                                                      |
-| `STOP_RESOURCE_USAGE_SESSION`       | `force: true` beendet die Sitzung trotz eines Gerätefehlers                                                                                                                                                                      |
-| Erfolgsantwort eines Stopps         | `endedDespite` mit denselben Werten wie der Web-Aufruf                                                                                                                                                                           |
-| `CONTACT_MACHINE_MANAGER`           | Der Reader sendet `resourceId`, `usageId`, `requestId` und `cardSessionId`. Die Antwort ist `success: true` oder `error`: `NO_MANAGER`, `RATE_LIMITED`, `SESSION_NOT_ACTIVE`, `NOT_ALLOWED_TO_END_SESSION` oder `CONTACT_FAILED` |
+| Wo                                                                | Felder                                                                                                                                                                                                                           |
+| ----------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Antwort `SESSION_END_DEVICE_FAILED`                               | `failure`: `kind` (`no-answer`, `refused`, `unconfirmed` oder `failed`), `deviceName?`, `reason?` (`en`, `de`), `usageId` (die weiterlaufende Sitzung), `canForceEnd`, `canContactManager`                                       |
+| Startantwort und `SUPERVISION_RESOLVED` mit `START_DEVICE_FAILED` | `failure`: `kind`, `deviceName?`, `reason?`                                                                                                                                                                                      |
+| `STOP_RESOURCE_USAGE_SESSION`                                     | `force: true` beendet die Sitzung trotz eines Gerätefehlers                                                                                                                                                                      |
+| Erfolgsantwort eines Stopps                                       | `endedDespite` mit denselben Werten wie der Web-Aufruf                                                                                                                                                                           |
+| `CONTACT_MACHINE_MANAGER`                                         | Der Reader sendet `resourceId`, `usageId`, `requestId` und `cardSessionId`. Die Antwort ist `success: true` oder `error`: `NO_MANAGER`, `RATE_LIMITED`, `SESSION_NOT_ACTIVE`, `NOT_ALLOWED_TO_END_SESSION` oder `CONTACT_FAILED` |
 
 ## Attractap-WebSocket: Problem melden
 

@@ -53,7 +53,7 @@ flowchart TD
 - Was nach dem zweiten Fehlversuch geschieht, ist eine [Einstellung der Maschine](resources/maintenance.md#wenn-sich-eine-sitzung-nicht-beenden-lässt). Ohne das Modul **maintenance** in Ihrer Lizenz läuft die Sitzung weiter, bis ein Versuch klappt oder jemand das Beenden erzwingt.
 - Es spielt keine Rolle, wer es versucht und wo. Ein Versuch am Leser zählt wie einer in der Web-App.
 - Ist die Zeit abgelaufen, versucht Attraccess es jede Minute von selbst, nach denselben Regeln.
-- Ein Flow, der das Beenden absichtlich mit dem Knoten [**Fehler**](flows/node-types.md#fehler) ablehnt, hat immer Vorrang. Dann hilft auch **Beenden erzwingen** nicht.
+- Ein Flow, der das Beenden absichtlich mit dem Knoten [**Fehler**](flows/node-types.md#fehler) ablehnt, hat immer Vorrang. Dann hilft auch **Beenden erzwingen** nicht. Dasselbe gilt für einen Fehler im Flow selbst, etwa eine Vorlage, die nicht funktioniert.
 
 > [!WARNING]
 > Nachdem eine Sitzung so beendet wurde, **ist die Maschine möglicherweise noch an**. Gehen Sie hin und sehen Sie nach.

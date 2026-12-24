@@ -121,10 +121,10 @@ If a device, a plugin or another outside service that a flow needs does not do i
 
 **Ending.** `PUT /api/resources/{resourceId}/usage/end` counts such failures per session. The second one ends the session anyway, as the resource field `failedSessionEndAction` says: `start-maintenance`, `request-maintenance` (default) or `keep-running`, which never ends it. Without the maintenance license module every machine behaves like `keep-running`. The body takes two more optional fields:
 
-| Field       | Meaning                                                                                                                                                                                                |
-| ----------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `force`     | `true` ends the session although a device fails. Only with `resources.update` or as introducer or maintainer; otherwise `403` with `NOT_ALLOWED_TO_FORCE_END`. An **Error** node still refuses the end |
-| `skipForms` | `true` skips the end forms of another person's session. For your own session: `403` with `OWN_SESSION_FORM_REQUIRED`                                                                                   |
+| Field       | Meaning                                                                                                                                                                                                                         |
+| ----------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `force`     | `true` ends the session although a device fails. Only with `resources.update` or as introducer or maintainer; otherwise `403` with `NOT_ALLOWED_TO_FORCE_END`. An **Error** node or a mistake in the flow still refuses the end |
+| `skipForms` | `true` skips the end forms of another person's session. For your own session: `403` with `OWN_SESSION_FORM_REQUIRED`                                                                                                            |
 
 If the session ended although a device failed, the response has `endedDespite`: `forced`, `maintenance-started`, `maintenance-active` (there was one already), `maintenance-requested` or `maintenance-request-failed`. The machine may then still be on.
 
@@ -280,13 +280,13 @@ Unbilled reply (including zero charges):
 
 **Device failures.** A reader that announces `capabilities.sessionEndFailure: true` in `READER_FIRMWARE_INFO` gets the cause of a failed stop, and more ways to go on. Every reader gets `START_DEVICE_FAILED`; older firmware shows its general error for it.
 
-| Where                             | Fields                                                                                                                                                                                                                   |
-| --------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| Reply `SESSION_END_DEVICE_FAILED` | `failure`: `kind` (`no-answer`, `refused`, `unconfirmed` or `failed`), `deviceName?`, `reason?` (`en`, `de`), `usageId` (the session that keeps running), `canForceEnd`, `canContactManager`                             |
-| Start reply `START_DEVICE_FAILED` | `failure`: `kind`, `deviceName?`, `reason?`                                                                                                                                                                              |
-| `STOP_RESOURCE_USAGE_SESSION`     | `force: true` ends the session although a device fails                                                                                                                                                                   |
-| Success reply of a stop           | `endedDespite`, with the same values as the web call                                                                                                                                                                     |
-| `CONTACT_MACHINE_MANAGER`         | The reader sends `resourceId`, `usageId`, `requestId` and `cardSessionId`. The reply is `success: true` or `error`: `NO_MANAGER`, `RATE_LIMITED`, `SESSION_NOT_ACTIVE`, `NOT_ALLOWED_TO_END_SESSION` or `CONTACT_FAILED` |
+| Where                                                             | Fields                                                                                                                                                                                                                   |
+| ----------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Reply `SESSION_END_DEVICE_FAILED`                                 | `failure`: `kind` (`no-answer`, `refused`, `unconfirmed` or `failed`), `deviceName?`, `reason?` (`en`, `de`), `usageId` (the session that keeps running), `canForceEnd`, `canContactManager`                             |
+| Start reply and `SUPERVISION_RESOLVED` with `START_DEVICE_FAILED` | `failure`: `kind`, `deviceName?`, `reason?`                                                                                                                                                                              |
+| `STOP_RESOURCE_USAGE_SESSION`                                     | `force: true` ends the session although a device fails                                                                                                                                                                   |
+| Success reply of a stop                                           | `endedDespite`, with the same values as the web call                                                                                                                                                                     |
+| `CONTACT_MACHINE_MANAGER`                                         | The reader sends `resourceId`, `usageId`, `requestId` and `cardSessionId`. The reply is `success: true` or `error`: `NO_MANAGER`, `RATE_LIMITED`, `SESSION_NOT_ACTIVE`, `NOT_ALLOWED_TO_END_SESSION` or `CONTACT_FAILED` |
 
 ## Attractap WebSocket: report a problem
 
