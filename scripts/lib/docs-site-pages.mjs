@@ -1,4 +1,4 @@
-// The two pages of docs.attraccess.com that have no markdown source: the start page and 404.html.
+// The pages of docs.attraccess.com that have no markdown source: the start page, 404.html and forwards of removed pages.
 
 /**
  * Runs in the browser on the start page. Opens the page an old "#/en/getting-started/overview?id=x" link meant, or the
@@ -25,8 +25,8 @@ export function forwardOldLinks(win) {
   win.location.replace(`/${language}/${target === 'home' ? '' : target}${match?.[3] ?? ''}`);
 }
 
-const shell = (title, head, body) => `<!doctype html>
-<html lang="en">
+const shell = (title, head, body, language = 'en') => `<!doctype html>
+<html lang="${language}">
   <head>
     <meta charset="UTF-8" />
     <title>${title}</title>
@@ -65,5 +65,20 @@ export function notFoundPage() {
     <p>This page doesn’t exist or has moved. <a href="/en/">Go to the documentation</a>.</p>
     <h2 lang="de">Seite nicht gefunden</h2>
     <p lang="de">Diese Seite gibt es nicht oder sie ist umgezogen. <a href="/de/">Zur Dokumentation</a>.</p>`,
+  );
+}
+
+/** Stands at the address of a removed page. GitHub Pages can't redirect; search engines follow this like a redirect. */
+export function forwardPage(baseUrl, language, url) {
+  const [title, text] =
+    language === 'de'
+      ? ['Seite umgezogen | Attraccess Doku', 'Diese Seite ist umgezogen. <a href="%">Zur neuen Seite</a>.']
+      : ['Page moved | Attraccess Docs', 'This page has moved. <a href="%">Go to the new page</a>.'];
+  return shell(
+    title,
+    `<meta http-equiv="refresh" content="0; url=${url}" />
+    <link rel="canonical" href="${baseUrl}${url}" />`,
+    `    <p>${text.replace('%', url)}</p>`,
+    language,
   );
 }
