@@ -38,4 +38,4 @@ New here? The [overview](getting-started/overview.md) shows everything Attracces
 
 ## License
 
-Attraccess is **source-available** under the [modified Prosperity Public License 3.0](https://github.com/Attraccess/Attraccess/blob/main/LICENSE.md). Commercial use requires a license after a 30-day evaluation; qualifying non-commercial use is free. Every installation needs a license key, also a free one. See [Licensing and activation](getting-started/overview.md#licensing).
+Attraccess is **source-available** under the [modified Prosperity Public License 3.0](https://github.com/Attraccess/Attraccess/blob/main/LICENSE.md). It is free only for private hobby use and for non-profit organizations that can legally prove their status and use it non-commercially. Everyone else needs a paid license after a 30-day evaluation. Every installation needs a license key, also a free one. See [Licensing and activation](getting-started/overview.md#licensing).

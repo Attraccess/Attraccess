@@ -180,7 +180,7 @@ A plugin can require an Attraccess license. The host enforces the requirement wi
 features (a valid key, optionally with named modules), so a plugin never re-implements a license check.
 
 A plugin without its own license terms is under the core license (see the `LICENSE.md` of the repository), including
-its free use by private individuals and non-profit organizations. A plugin with its own commercial license is not
+its [free use](getting-started/overview.md#licensing) by private individuals and proven non-profit organizations. A plugin with its own commercial license is not
 covered by that non-profit permission: it ships its own `LICENSE.md` and declares its paid module as below. The
 non-profit key grants the core modules only and **never a plugin module**.
 

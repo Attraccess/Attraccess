@@ -1,7 +1,7 @@
 {
   "title": "Blocked by the license",
   "LICENSE_KEY_NOT_CONFIGURED": {
-    "admin": "No license key is set up, so this action is blocked. Add a license key in the settings, or use \"Use community / non-profit license\" for non-profit use.",
+    "admin": "No license key is set up, so this action is blocked. Add a license key in the settings, or, for private hobby use or a non-profit organization with legal proof of its status, use \"Use community / non-profit license\".",
     "other": "No license key is set up, so this action is blocked. Ask an administrator to add a license key."
   },
   "LICENSE_NOT_VALID": {
@@ -30,7 +30,7 @@
       "LICENSE_MODULE_MISSING": "Not included in the license"
     },
     "LICENSE_KEY_NOT_CONFIGURED": {
-      "admin": "No license key is set up, so this page is not available. Add a license key in the settings, or use \"Use community / non-profit license\" for non-profit use.",
+      "admin": "No license key is set up, so this page is not available. Add a license key in the settings, or, for private hobby use or a non-profit organization with legal proof of its status, use \"Use community / non-profit license\".",
       "other": "No license key is set up, so this page is not available. Ask an administrator to add a license key."
     },
     "LICENSE_NOT_VALID": {

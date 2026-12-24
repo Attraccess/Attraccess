@@ -5,23 +5,28 @@ Project: Attraccess
 
 ## 1. Zweck
 
-Diese Lizenz erlaubt die kostenlose Nutzung, Weitergabe und Änderung der Software für **nicht-kommerzielle Zwecke**. Für jede **kommerzielle Nutzung** ist eine separate Lizenz erforderlich.
+Diese Lizenz erlaubt **nur den in Abschnitt 2.1 genannten Privatpersonen und gemeinnützigen Organisationen** die kostenlose Nutzung, Weitergabe und Änderung der Software für **nicht-kommerzielle Zwecke**. Für **jede andere Nutzung** ist nach der Testphase (Abschnitt 2.2) eine separate kommerzielle Lizenz erforderlich.
 
-Ziel ist es, Privatpersonen und gemeinnützigen Organisationen volle Freiheit zu gewähren, während Unternehmen oder gewerbliche Nutzer eine faire Lizenzierung erwerben müssen.
+Ziel ist es, diesen Privatpersonen und gemeinnützigen Organisationen volle Freiheit zu gewähren, während alle anderen Nutzer, insbesondere Unternehmen und gewerbliche Nutzer, eine faire Lizenzierung erwerben müssen.
 
 ## 2. Rechte und Einschränkungen
 
-### 2.1 Erlaubt ist:
+### 2.1 Kostenlos erlaubt ist:
 
-- Nutzung, Modifikation, Verbreitung und Forks durch **Privatpersonen** oder **gemeinnützige Organisationen**,
-- Nutzung für Bildung, Forschung, Hobbyprojekte oder interne, nicht-kommerzielle Zwecke.
+Nutzung, Modifikation, Verbreitung und Forks sind kostenlos **nur** erlaubt für:
+
+- **Privatpersonen** zu ihren eigenen, rein privaten und nicht-kommerziellen Hobbyzwecken,
+- **gemeinnützige Organisationen** zu nicht-kommerziellen Zwecken, wenn sie über einen rechtlichen Nachweis ihrer Gemeinnützigkeit verfügen, zum Beispiel einen Freistellungsbescheid oder einen vergleichbaren Nachweis nach dem Recht ihres Landes.
+
+Alle anderen benötigen nach der Testphase (Abschnitt 2.2) eine kommerzielle Lizenz. Ein Zweck wie Bildung oder Forschung berechtigt für sich allein nicht zur kostenlosen Nutzung.
 
 ### 2.2 Testphase für kommerzielle Nutzung:
 
 - Kommerzielle Nutzer (z. B. Firmen) dürfen die Software für **bis zu 30 Tage kostenlos evaluieren**.
 - Nach Ablauf der Testphase ist eine kommerzielle Lizenz erforderlich.
 - „Kommerzielle Nutzung“ umfasst insbesondere:
-  - Nutzung in oder durch Unternehmen, unabhängig von Gewinnerzielung,
+  - Nutzung in oder durch Unternehmen, unabhängig von Gewinnerzielung; gemeinnützige Organisationen nach Abschnitt 2.1 gelten dabei unabhängig von ihrer Rechtsform nicht als Unternehmen,
+  - Nutzung durch Organisationen ohne rechtlichen Nachweis ihrer Gemeinnützigkeit, auch für Bildung oder Forschung,
   - Integration in Produkte, Dienstleistungen oder Systeme mit wirtschaftlicher Zielsetzung,
   - interne Verwendung in kommerziellen Prozessen oder Infrastruktur.
 

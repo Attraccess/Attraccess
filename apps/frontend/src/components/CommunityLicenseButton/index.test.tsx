@@ -14,8 +14,9 @@ vi.mock('@attraccess/plugins-frontend-ui', async (importOriginal) => ({
       button: 'Use community / non-profit license',
       'modal.title': 'Confirm community / non-profit use',
       'modal.question':
-        'Are you a private user or non-profit organization and do you agree to the <link>Prosperity Public License</link> terms?',
-      'modal.commercialNotice': 'Commercial use beyond the 30-day trial requires a paid license key.',
+        'Do you use Attraccess privately as a hobby, or for a non-profit organization that can legally prove its status, and do you agree to the <link>Prosperity Public License</link> terms?',
+      'modal.commercialNotice':
+        'Everyone else needs a paid license key after the 30-day trial, also for education and research.',
       'modal.cancel': 'Cancel',
       'modal.confirm': 'Yes, I qualify',
     };
@@ -69,9 +70,7 @@ describe('CommunityLicenseButton', () => {
     expect(await screen.findByRole('alertdialog', { name: 'Confirm community / non-profit use' })).toHaveAccessibleName(
       'Confirm community / non-profit use',
     );
-    expect(
-      screen.getByText(/Commercial use beyond the 30-day trial requires a paid license key\./i),
-    ).toBeInTheDocument();
+    expect(screen.getByText(/Everyone else needs a paid license key after the 30-day trial/i)).toBeInTheDocument();
     const link = screen.getByRole('link', { name: /Prosperity Public License/i });
     expect(link).toHaveAttribute('href', LICENSE_URL);
     expect(link).toHaveAttribute('target', '_blank');

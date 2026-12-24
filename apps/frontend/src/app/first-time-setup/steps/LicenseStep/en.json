@@ -3,17 +3,17 @@
   "subtitle": "Activate Attraccess.",
   "back": "Back",
   "use": {
-    "question": "Do you use Attraccess privately or for a non-profit organization?",
+    "question": "Do you use Attraccess privately as a hobby, or for a non-profit organization that can legally prove its status?",
     "yes": "Yes, private or non-profit",
-    "no": "No, commercially"
+    "no": "No, any other use"
   },
   "community": {
     "title": "Free community license",
     "summary": {
       "title": "The terms in short",
-      "free": "Free for private individuals and non-profit organizations, and for education, research, hobby projects and internal non-commercial use.",
-      "commercial": "Any use in or by a company is commercial, whether or not it makes a profit. So is use in products, services or systems with a commercial purpose, and internal use in commercial processes or infrastructure.",
-      "trial": "Commercial users may evaluate Attraccess for up to 30 days, but without activating the free license here: go back and choose “No, commercially”. After the 30 days, they need a paid license.",
+      "free": "Free only for private individuals, for their own private hobby use, and for non-profit organizations that can legally prove their status and use it non-commercially.",
+      "commercial": "Everyone else needs a paid license, also for education and research, and also companies that make no profit. So does any commercial use, for example in products, services or internal processes.",
+      "trial": "Before buying, they may evaluate Attraccess for up to 30 days. Do not activate the free license for that: go back and choose “No, any other use”.",
       "sharing": "You may change and share Attraccess, but only under the same license. Using or offering changed versions commercially needs the author's permission.",
       "plugins": "Plugins with their own commercial license, for example WAGO and Reservations, are not covered."
     },
@@ -21,7 +21,7 @@
     "confirm": "Yes, I qualify"
   },
   "keyQuestion": {
-    "title": "Commercial use requires a paid license",
+    "title": "This use requires a paid license",
     "question": "Do you already have a license key?",
     "yes": "Yes, enter key",
     "no": "No"

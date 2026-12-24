@@ -5,7 +5,7 @@ Project: Attraccess
 
 ## 1. Geltungsbereich
 
-Diese Lizenz gilt für das Plugin `@attraccess/plugin-reservations` (Ordner `apps/plugins/reservations`). Sie ersetzt für dieses Plugin die Lizenz des Attraccess-Kerns (Prosperity Public License 3.0 – Modified Version). Die Lizenz des Kerns erlaubt die kostenlose nicht-kommerzielle Nutzung; **diese Erlaubnis erstreckt sich nicht auf dieses Plugin.**
+Diese Lizenz gilt für das Plugin `@attraccess/plugin-reservations` (Ordner `apps/plugins/reservations`). Sie ersetzt für dieses Plugin die Lizenz des Attraccess-Kerns (Prosperity Public License 3.0 – Modified Version). Die Lizenz des Kerns erlaubt nur Privatpersonen und nachweislich gemeinnützigen Organisationen die kostenlose nicht-kommerzielle Nutzung; **diese Erlaubnis erstreckt sich nicht auf dieses Plugin.**
 
 ## 2. Nur kommerziell
 

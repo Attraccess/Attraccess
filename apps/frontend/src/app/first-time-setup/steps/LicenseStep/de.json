@@ -3,17 +3,17 @@
   "subtitle": "Aktivieren Sie Attraccess.",
   "back": "Zurück",
   "use": {
-    "question": "Nutzen Sie Attraccess privat oder für eine gemeinnützige Organisation?",
+    "question": "Nutzen Sie Attraccess privat als Hobby oder für eine gemeinnützige Organisation, die ihre Gemeinnützigkeit rechtlich nachweisen kann?",
     "yes": "Ja, privat oder gemeinnützig",
-    "no": "Nein, kommerziell"
+    "no": "Nein, andere Nutzung"
   },
   "community": {
     "title": "Kostenlose Community-Lizenz",
     "summary": {
       "title": "Die Bedingungen in Kürze",
-      "free": "Kostenlos für Privatpersonen und gemeinnützige Organisationen sowie für Bildung, Forschung, Hobbyprojekte und interne, nicht-kommerzielle Zwecke.",
-      "commercial": "Jede Nutzung in oder durch Unternehmen ist kommerziell, unabhängig davon, ob Gewinn erzielt wird. Kommerziell ist auch die Nutzung in Produkten, Dienstleistungen oder Systemen mit wirtschaftlichem Zweck und die interne Nutzung in kommerziellen Prozessen oder kommerzieller Infrastruktur.",
-      "trial": "Kommerzielle Nutzer dürfen Attraccess bis zu 30 Tage testen, aber ohne hier die kostenlose Lizenz zu aktivieren: Gehen Sie zurück und wählen Sie „Nein, kommerziell“. Nach den 30 Tagen ist eine kostenpflichtige Lizenz erforderlich.",
+      "free": "Kostenlos nur für Privatpersonen zu eigenen, rein privaten Hobbyzwecken und für gemeinnützige Organisationen, die ihre Gemeinnützigkeit rechtlich nachweisen können und Attraccess nicht-kommerziell nutzen.",
+      "commercial": "Alle anderen brauchen eine kostenpflichtige Lizenz, auch für Bildung und Forschung und auch Unternehmen ohne Gewinn. Das gilt auch für jede kommerzielle Nutzung, zum Beispiel in Produkten, Dienstleistungen oder internen Prozessen.",
+      "trial": "Vor dem Kauf dürfen sie Attraccess bis zu 30 Tage testen. Aktivieren Sie dafür nicht die kostenlose Lizenz: Gehen Sie zurück und wählen Sie „Nein, andere Nutzung“.",
       "sharing": "Sie dürfen Attraccess ändern und weitergeben, aber nur unter derselben Lizenz. Geänderte Versionen kommerziell zu nutzen oder anzubieten, braucht die Genehmigung des Autors.",
       "plugins": "Plugins mit eigener kommerzieller Lizenz, zum Beispiel WAGO und Reservierungen, sind nicht abgedeckt."
     },
@@ -21,7 +21,7 @@
     "confirm": "Ja, ich erfülle die Bedingungen"
   },
   "keyQuestion": {
-    "title": "Kommerzielle Nutzung erfordert eine kostenpflichtige Lizenz",
+    "title": "Für diese Nutzung ist eine kostenpflichtige Lizenz erforderlich",
     "question": "Haben Sie bereits einen Lizenzschlüssel?",
     "yes": "Ja, Schlüssel eingeben",
     "no": "Nein"

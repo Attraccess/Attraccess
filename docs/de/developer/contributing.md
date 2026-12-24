@@ -4,7 +4,7 @@
 
 Attraccess ist ein Projekt mit öffentlich einsehbarem Quellcode (source-available) und begrüßt Beiträge von Anwendern, Integrationspartnern und Entwicklern. Diese Anleitung erklärt, wie Sie sich beteiligen können.
 
-Der Quellcode, Forks und weitergegebene Änderungen unterliegen der [modifizierten Prosperity Public License 3.0](https://github.com/Attraccess/Attraccess/blob/main/LICENSE.md). Kommerzielle Nutzung erfordert nach der 30-tägigen Testphase eine Lizenz; weitere Informationen finden Sie unter [Lizenzierung](getting-started/overview.md#lizenzierung).
+Der Quellcode, Forks und weitergegebene Änderungen unterliegen der [modifizierten Prosperity Public License 3.0](https://github.com/Attraccess/Attraccess/blob/main/LICENSE.md). Kostenlos sind nur die private Hobbynutzung und gemeinnützige Organisationen mit rechtlichem Nachweis; alle anderen brauchen nach der 30-tägigen Testphase eine Lizenz. Weitere Informationen finden Sie unter [Lizenzierung](getting-started/overview.md#lizenzierung).
 
 ## Quellcode
 

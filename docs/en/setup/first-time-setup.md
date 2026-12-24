@@ -10,7 +10,7 @@ Have ready:
 
 - the address under which people will open Attraccess
 - the login data of an email account that Attraccess may send from
-- for commercial use: your license key, if you already have one. You can also request a license during the setup.
+- unless you may use Attraccess for [free](getting-started/overview.md#licensing): your license key, if you already have one. You can also request a license during the setup.
 
 ## Step 1: Application Settings
 
@@ -41,9 +41,9 @@ Fill in the data of your mail server and click **Next**. Which values your provi
 
 The wizard asks how you use Attraccess:
 
-- **Private use or non-profit:** click **Yes, private or non-profit**, read the short summary of the conditions (the full license is linked) and confirm with **Yes, I qualify**. The free community license is active at once.
-- **Commercial use, with a key:** click **No, commercially** and **Yes, enter key**, paste your **License key** and click **Save license**.
-- **Commercial use, without a key:** click **No, commercially** and **No**. Then request a license:
+- **Private hobby use, or a non-profit organization with legal proof of its status:** click **Yes, private or non-profit**, read the short summary of the conditions (the full license is linked) and confirm with **Yes, I qualify**. The free community license is active at once.
+- **Any other use, with a key:** click **No, any other use** and **Yes, enter key**, paste your **License key** and click **Save license**.
+- **Any other use, without a key:** click **No, any other use** and **No**. Then request a license:
   1. Click **Write email**. The email already contains your **Instance ID**; add your organization and what you need.
   2. Leave the page open or go on. As soon as we have assigned your license, it arrives by itself.
 

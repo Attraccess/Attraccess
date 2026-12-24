@@ -13,7 +13,7 @@ interface CommunityLicenseProps {
   onBack: () => void;
 }
 
-/** Private and non-profit use: agreeing to the terms stores the license at once. */
+/** Private hobby use and proven non-profits: agreeing to the terms stores the license at once. */
 export function CommunityLicense({ onSuccess, onBack }: Readonly<CommunityLicenseProps>) {
   const { t } = useTranslations({ en, de });
   const { save, isSaving } = useSaveSetupLicense(onSuccess);

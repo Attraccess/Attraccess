@@ -80,7 +80,7 @@ const press = async (...names: string[]) => {
 const openRequest = async (connection: Connection | undefined) => {
   state.connection = connection;
   const view = render(<LicenseStep {...props} />, { wrapper });
-  await press('No, commercially', 'No');
+  await press('No, any other use', 'No');
   return view;
 };
 const mail = () => decodeURIComponent(screen.getByRole('link', { name: 'Write email' }).getAttribute('href') ?? '');
@@ -133,7 +133,7 @@ describe('LicenseStep', () => {
 
   it('stores a pasted key, and shows why an invalid one was refused', async () => {
     render(<LicenseStep {...props} />, { wrapper });
-    await press('No, commercially', 'Yes, enter key');
+    await press('No, any other use', 'Yes, enter key');
     expect(screen.getByRole('button', { name: 'Save license' })).toBeDisabled();
     await userEvent.setup().type(screen.getByLabelText(/License key/), ' my-key ');
     await press('Save license');
@@ -150,10 +150,10 @@ describe('LicenseStep', () => {
     const { container } = render(<LicenseStep {...props} />, { wrapper });
     // Not when the step first shows: the wizard may open with another one.
     expect(document.body).toHaveFocus();
-    await press('No, commercially');
+    await press('No, any other use');
     expect(container.querySelector('[data-part="keyQuestion"]')?.parentElement).toHaveFocus();
     await press('No', 'Back', 'Back');
-    expect(screen.getByText(/privately or for a non-profit/)).toBeInTheDocument();
+    expect(screen.getByText(en.use.question)).toBeInTheDocument();
   });
 
   it('shows the Instance ID and a filled-in mail, and waits for the license', async () => {
@@ -204,7 +204,7 @@ describe('LicenseStep', () => {
 
   it('goes back from the key form to the question it was opened from', async () => {
     render(<LicenseStep {...props} />, { wrapper });
-    await press('No, commercially', 'Yes, enter key', 'Back');
+    await press('No, any other use', 'Yes, enter key', 'Back');
     expect(screen.getByText('Do you already have a license key?')).toBeInTheDocument();
   });
 

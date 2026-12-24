@@ -7,7 +7,7 @@ Dieses Plugin hat keine eigene Lizenz. Es steht unter der Lizenz des Attraccess-
 
 Kurz zusammengefasst (maßgeblich ist allein der Text der Kernlizenz):
 
-- Kostenlos für Privatpersonen und gemeinnützige Organisationen, für nicht-kommerzielle Zwecke.
+- Kostenlos nur für Privatpersonen zu eigenen, rein privaten Hobbyzwecken und für gemeinnützige Organisationen mit rechtlichem Nachweis ihrer Gemeinnützigkeit, jeweils nicht-kommerziell.
 - Kommerzielle Nutzer dürfen 30 Tage kostenlos evaluieren, danach ist eine kommerzielle Lizenz erforderlich.
 - Forks und abgeleitete Werke nur unter exakt denselben Lizenzbedingungen.
 

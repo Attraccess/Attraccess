@@ -39,8 +39,10 @@ Der Attraccess-Server und seine PostgreSQL-Datenbank laufen als Docker-Container
 
 Attraccess ist **source-available** unter der [modifizierten Prosperity Public License 3.0](https://github.com/Attraccess/Attraccess/blob/main/LICENSE.md).
 
-- **Kommerzielle Nutzung**, einschließlich interner Nutzung in Unternehmen, erfordert nach einer kostenlosen Testphase von bis zu **30 Tagen** eine kommerzielle Lizenz.
-- **Nicht-kommerzielle Nutzung** durch Privatpersonen und gemeinnützige Organisationen ist im Rahmen der Lizenzbedingungen kostenlos.
+- **Kostenlos** ist die Nutzung nur für:
+  - Privatpersonen zu ihren eigenen, rein privaten und nicht-kommerziellen Hobbyzwecken
+  - gemeinnützige Organisationen, die ihre Gemeinnützigkeit rechtlich nachweisen können und Attraccess nicht-kommerziell nutzen
+- **Alle anderen** brauchen nach einer kostenlosen Testphase von bis zu **30 Tagen** eine kommerzielle Lizenz. Das gilt auch für die interne Nutzung in Unternehmen und für Bildung und Forschung durch Organisationen ohne diesen Nachweis.
 - **Forks und weitergegebene Änderungen** unterliegen denselben Lizenzbedingungen. Separat lizenzierte Komponenten behalten ihre jeweilige Lizenz.
 - **Fortführung** – stellt der Lizenzgeber seine Geschäftstätigkeit ein, bietet er keine kommerziellen Lizenzen mehr an oder veröffentlicht er 12 Monate lang weder eine neue Version noch eine Sicherheitskorrektur, dürfen Inhaber einer gültigen kommerziellen Lizenz sie ohne neue Lizenz weiter nutzen und für eigene interne Zwecke ändern und pflegen. Eine Hinterlegung des Quellcodes bei einer neutralen Hinterlegungsstelle (Source-Code-Escrow) kann im kommerziellen Lizenzvertrag vereinbart werden.
 - **Plugins** stehen unter dieser Lizenz, sofern sie keine eigene mitbringen. Die Plugins **WAGO** und **Reservierungen** haben eine eigene kommerzielle Lizenz: Sie brauchen immer ein bezahltes Lizenzmodul (`wago`, `reservations`), der Schlüssel für gemeinnützige Nutzung schaltet sie nicht frei, und es gibt keine kostenlose Testphase. Das Fortführungsrecht gilt auch für sie. Siehe [Lizenz fehlt](plugins/installing-plugins.md#lizenz-fehlt).
@@ -53,13 +55,13 @@ Attraccess benötigt eine Lizenz, auch bei kostenlosen Installationen. Im Schrit
 
 Mehrere Lizenzschlüssel lassen sich kombinieren: Die Installation erhält alle Module jedes gültigen Schlüssels und die großzügigsten Nutzungsgrenzen (siehe [Lizenzschlüssel](settings/overview.md#lizenzschlüssel)). Eine gemeinnützige Organisation behält zum Beispiel den speziellen Schlüssel unten und fügt daneben einen kommerziellen Schlüssel für das Plugin Reservierungen hinzu.
 
-Für zulässige nicht-kommerzielle Nutzung kopieren Sie nach Prüfung der Lizenzbedingungen den folgenden speziellen Schlüssel exakt:
+Wenn Sie Attraccess kostenlos nutzen dürfen, kopieren Sie nach Prüfung der Lizenzbedingungen den folgenden speziellen Schlüssel exakt:
 
 ```text
 I AM USING THIS SOFTWARE ONLY FOR NON-PROFIT AND COMPLY TO ALL TERMS OF THE LICENSE.md at https://github.com/Attraccess/Attraccess/blob/main/LICENSE.md
 ```
 
-Für eine kommerzielle Testphase oder kommerzielle Nutzung fordern Sie eine Lizenz bei [contact@attraccess.com](mailto:contact@attraccess.com) an.
+Für eine Testphase oder jede andere Nutzung fordern Sie eine Lizenz bei [contact@attraccess.com](mailto:contact@attraccess.com) an.
 
 ## Nächste Schritte
 

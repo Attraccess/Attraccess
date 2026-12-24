@@ -16,16 +16,16 @@ describe.each([
   {
     language: 'English',
     texts: en,
-    free: /private individuals and non-profit organizations/,
-    commercial: /by a company is commercial/,
-    trial: /30 days, but without activating the free license.*need a paid license/,
+    free: /^Free only for private individuals, for their own private hobby.*non-profit.*legally prove/,
+    commercial: /Everyone else needs a paid license, also for education and research/,
+    trial: /30 days\. Do not activate the free license/,
   },
   {
     language: 'German',
     texts: de,
-    free: /Privatpersonen und gemeinnützige Organisationen/,
-    commercial: /durch Unternehmen ist kommerziell/,
-    trial: /30 Tage testen, aber ohne hier die kostenlose Lizenz zu aktivieren.*kostenpflichtige Lizenz/,
+    free: /^Kostenlos nur für Privatpersonen zu eigenen, rein privaten Hobby.*Gemeinnützigkeit rechtlich nachweisen/,
+    commercial: /Alle anderen brauchen eine kostenpflichtige Lizenz, auch für Bildung und Forschung/,
+    trial: /30 Tage testen\. Aktivieren Sie dafür nicht die kostenlose Lizenz/,
   },
 ])('the license summary in $language', ({ texts, free, commercial, trial }) => {
   const { summary, question } = texts.community;
