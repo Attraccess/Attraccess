@@ -373,14 +373,14 @@ class SwitchPowerDriver(Driver, PowerProtocol):
     """Switch a reader's USB power from the lab host.
 
     For readers without a power button, like the Touch V2: cutting the power for
-    ``delay`` (10 s) is what frees its CH32 I/O expander when that holds I2C SCL
-    low. The power runs through either a port of a USB hub with per-port power
-    switching or a Tasmota USB switch in the reader's cable. Only the lab host
-    may switch either (root for the hub, a root-only password for the switch),
-    so the driver runs ``attractap-lab-reader-switch`` there, over the SSH
-    connection labgrid uses for the reader's port; the host's sudo rule runs it
-    as root (README "Reader power"). The reader's serial port appearing or
-    disappearing confirms each switch.
+    ``delay`` (10 s) is what frees its PN532 when that holds I2C SCL low. The
+    power runs through either a port of a USB hub with per-port power switching
+    or a Tasmota USB switch in the reader's cable. Only the lab host may switch
+    either (root for the hub, a root-only password for the switch), so the
+    driver runs ``attractap-lab-reader-switch`` there, over the SSH connection
+    labgrid uses for the reader's port; the host's sudo rule runs it as root
+    (README "Reader power"). The reader's serial port appearing or disappearing
+    confirms each switch.
 
     ``get()`` reports that port, like ReaderPowerDriver, so callers can treat
     both drivers alike and need no SSH round trip to ask.
@@ -392,7 +392,7 @@ class SwitchPowerDriver(Driver, PowerProtocol):
     # Time for the reader's port to appear or disappear after switching.
     timeout = attr.ib(default=20.0, converter=float)
     # Off time for cycle(); `labgrid-client power cycle --delay` sets it. The
-    # Touch V2's I/O expander needs about 10 s without power to reset.
+    # Touch V2 frees a stuck I2C bus after about 10 s without power.
     delay = attr.ib(default=10.0, converter=float)
 
     @Driver.check_active

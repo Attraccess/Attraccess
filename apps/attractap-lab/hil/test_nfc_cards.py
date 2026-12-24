@@ -176,7 +176,9 @@ def authenticate(reader, emulator, hooks, profile, timeout=60, ignore_radio_drop
                         return code
                 time.sleep(0.1)
             emulator.command("remove")
-            time.sleep(1.5)
+            # The reader ignores a card it just refused until that card was away for 2 s (ATT-882),
+            # counted from when it notices the removal, up to about 1.3 s after it.
+            time.sleep(4)
         raise AssertionError(f"the reader never reported a result for {profile}: {console.since(mark)[-600:]}")
     finally:
         emulator.command("remove")
