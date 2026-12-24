@@ -75,6 +75,11 @@ describe('area persistence adapters (real PostgreSQL)', () => {
       expect(await stats.countAccounts()).toBe(before + 2);
       expect(await stats.countVerifiedAccounts()).toBe(verifiedBefore + 1);
       expect(await stats.isSetupCompleted()).toBe(false);
+
+      const settings = source.getRepository(Setting);
+      await settings.insert({ parent: 'installation', key: 'setup_completed', value: 'true' });
+      expect(await stats.isSetupCompleted()).toBe(true);
+      await settings.delete({ parent: 'installation', key: 'setup_completed' });
     });
   });
 

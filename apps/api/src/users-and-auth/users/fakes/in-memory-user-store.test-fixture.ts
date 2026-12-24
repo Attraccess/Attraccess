@@ -13,6 +13,7 @@ import type {
   DeleteAccountRequest,
   EmailChangeSnapshot,
   FirstTimeSetupAccountSnapshot,
+  RegisteredAccount,
   UserIdentity,
   UserLookup,
   UserStore,
@@ -219,15 +220,18 @@ export class InMemoryUserStore implements UserStore {
     return true;
   }
 
-  async restoreFirstTimeSetupAccount(replacementUserId: number, original: FirstTimeSetupAccountSnapshot) {
-    this.users = this.users.filter((user) => user.id !== replacementUserId);
+  async restoreFirstTimeSetupAccount(replacement: RegisteredAccount, original: FirstTimeSetupAccountSnapshot) {
+    if (!(await this.discardUser(replacement))) return false;
     const user = this.users.find((candidate) => candidate.id === original.id);
     const { username, email, emailVerificationToken, emailVerificationTokenExpiresAt } = original;
     if (user) Object.assign(user, { username, email, emailVerificationToken, emailVerificationTokenExpiresAt });
+    return true;
   }
 
-  async discardUser(userId: number) {
-    this.users = this.users.filter((user) => user.id !== userId);
+  async discardUser({ id, email }: RegisteredAccount) {
+    const before = this.users.length;
+    this.users = this.users.filter((user) => user.id !== id || user.email !== email || user.isEmailVerified);
+    return this.users.length < before;
   }
 
   async discardUnacceptedInvitations(userIds: number[]) {

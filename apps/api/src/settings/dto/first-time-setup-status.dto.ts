@@ -14,14 +14,14 @@ export class FirstTimeSetupStepsDto {
   smtp!: boolean;
 
   @ApiProperty({
-    description: 'Whether at least one admin user has been created.',
+    description: 'Whether at least one admin user has been created, or the setup is recorded as done.',
     example: false,
   })
   admin!: boolean;
 
   @ApiProperty({
     description:
-      'Whether the first admin user has verified their email. False during the unverified-admin limbo state.',
+      'Whether the first admin user has verified their email, or the setup is recorded as done. False during the unverified-admin limbo state.',
     example: false,
   })
   adminEmailVerified!: boolean;
@@ -29,7 +29,8 @@ export class FirstTimeSetupStepsDto {
 
 export class FirstTimeSetupStatusDto {
   @ApiProperty({
-    description: 'Whether first-time setup is still available (no users exist yet).',
+    description:
+      'Whether first-time setup is still available (no account yet, or only one whose email address is not confirmed, and the setup is not recorded as done).',
     example: true,
   })
   available!: boolean;

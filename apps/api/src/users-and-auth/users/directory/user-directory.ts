@@ -229,8 +229,6 @@ export class UserDirectory {
     let updated: UserAccount;
     try {
       updated = await this.uow.run(async (scope) => {
-        // Also covers an account that was verified outside the application, for example by a script.
-        if (targetUser.isEmailVerified) await this.store.recordSetupCompleted(scope);
         await this.store.updateUser(
           targetUserId,
           {
@@ -244,6 +242,8 @@ export class UserDirectory {
           },
           scope,
         );
+        // Also covers an account that was verified outside the application, for example by a script.
+        if (targetUser.isEmailVerified) await this.store.recordSetupCompleted(scope);
 
         const changed = await this.accounts.findOne({ id: targetUserId }, undefined, scope);
         if (!changed) {

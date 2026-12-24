@@ -44,6 +44,7 @@ import {
   USER_STORE,
   UserIdentityTakenError,
   type FirstTimeSetupAccountSnapshot,
+  type RegisteredAccount,
   type UserStore,
 } from './user-store.port';
 
@@ -110,8 +111,8 @@ export class UsersService {
     this.accounts.recordCreatedUser(user);
   }
 
-  public async rollbackFailedRegistration(userId: number): Promise<void> {
-    return this.accounts.rollbackFailedRegistration(userId);
+  public async rollbackFailedRegistration(user: RegisteredAccount): Promise<boolean> {
+    return this.accounts.rollbackFailedRegistration(user);
   }
 
   public async releaseFirstTimeSetupAdminIdentifiers(context?: TransactionContext): Promise<UserRecord> {
@@ -119,10 +120,10 @@ export class UsersService {
   }
 
   public async rollbackFirstTimeSetupAdminReplacement(
-    replacementUserId: number,
+    replacement: RegisteredAccount,
     existingAdmin: FirstTimeSetupAccountSnapshot,
-  ): Promise<void> {
-    return this.accounts.rollbackFirstTimeSetupAdminReplacement(replacementUserId, existingAdmin);
+  ): Promise<boolean> {
+    return this.accounts.rollbackFirstTimeSetupAdminReplacement(replacement, existingAdmin);
   }
 
   public validateUsernameOrThrow(username: string): void {
@@ -284,8 +285,7 @@ export class UsersService {
     const run = async (context: TransactionContext) => {
       // Like a single registration: only one creation at a time may see the installation empty.
       await this.store.lockAccountCreation(context);
-      const bootstrapping =
-        (await this.store.countUsers({}, context)) === 0 && !(await this.store.isSetupCompleted(context));
+      const bootstrapping = await this.accounts.isFirstAccount(context);
 
       const newUsers = normalized.map((data) => {
         this.accounts.validateUsernameOrThrow(data.username);

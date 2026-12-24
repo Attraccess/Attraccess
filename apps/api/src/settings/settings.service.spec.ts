@@ -445,6 +445,26 @@ describe('SettingsService', () => {
     });
   });
 
+  it.each([
+    { count: 0, verified: 0, available: true, first: true },
+    { count: 1, verified: 0, available: true, first: false },
+    { count: 1, verified: 1, available: false, first: false },
+    { count: 2, verified: 0, available: false, first: false },
+  ])(
+    'reports the setup without a record: $count accounts, $verified verified',
+    async ({ count, verified, available, first }) => {
+      smtpSettings.getSettings.mockResolvedValue({});
+      accounts.countAccounts.mockResolvedValue(count);
+      accounts.countVerifiedAccounts.mockResolvedValue(verified);
+
+      expect(await service.getFirstTimeSetupStatus()).toMatchObject({
+        available,
+        stepsCompleted: { admin: count > 0, adminEmailVerified: verified > 0 },
+      });
+      expect(await service.isFirstTimeSetupAvailable()).toBe(first);
+    },
+  );
+
   describe('once the setup is recorded as completed', () => {
     beforeEach(() => {
       smtpSettings.getSettings.mockResolvedValue({});

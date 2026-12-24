@@ -232,7 +232,7 @@ export class SettingsService {
     ]);
 
     const adminEmailVerified = completed || (userCount > 0 && verifiedAdminCount > 0);
-    const empty = !completed && userCount === 0;
+    const notStarted = !completed && userCount === 0;
 
     const stepsCompleted: FirstTimeSetupStepsDto = {
       app: !!app.url?.trim() && app.licenseKeyConfigured === true,
@@ -246,10 +246,10 @@ export class SettingsService {
     };
 
     return {
-      available: empty || (userCount === 1 && !adminEmailVerified),
+      available: notStarted || (userCount === 1 && !adminEmailVerified),
       stepsCompleted,
-      url: empty ? (app.url ?? null) : null,
-      publicInternetUrl: empty ? (app.publicInternetUrl ?? null) : null,
+      url: notStarted ? (app.url ?? null) : null,
+      publicInternetUrl: notStarted ? (app.publicInternetUrl ?? null) : null,
     };
   }
 

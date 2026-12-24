@@ -8,6 +8,7 @@ import { UserDirectory } from '../../../users-and-auth/users/directory/user-dire
 import { UserRegistrationService } from '../../../users-and-auth/users/user-registration.service';
 import { UsersService } from '../../../users-and-auth/users/users.service';
 import { PostgresDatabaseFixture } from '../postgres-database.test-fixture';
+import type { TransactionScope } from '../../unit-of-work';
 import { unitOfWorkFor } from '../shared-unit-of-work';
 import { TransactionContextResolver } from '../transaction-context';
 import { TypeOrmRbacStore } from './typeorm-rbac.store';
@@ -55,7 +56,8 @@ async function instanceOn(fixture: PostgresDatabaseFixture) {
     addAuthenticationDetails: async () => ({ id: 1 }),
     generateEmailVerificationToken: async (user: { id: number }, context?: never) => {
       const token = `token-${user.id}`;
-      await store.updateUser(user.id, { emailVerificationToken: token }, context);
+      const emailVerificationTokenExpiresAt = new Date('2030-01-01T00:00:00Z');
+      await store.updateUser(user.id, { emailVerificationToken: token, emailVerificationTokenExpiresAt }, context);
       return token;
     },
   };
@@ -83,6 +85,7 @@ describe('the setup_completed record on real PostgreSQL', () => {
   const accountRows = () =>
     first.source.query(
       `SELECT u."id", u."username", u."email", u."isEmailVerified", u."emailVerificationToken",
+              u."emailVerificationTokenExpiresAt",
               u."deletedAt" IS NOT NULL AS "deleted",
               array_remove(array_agg(r."key" ORDER BY r."key"), NULL) AS "roles"
          FROM "user" u
@@ -96,6 +99,11 @@ describe('the setup_completed record on real PostgreSQL', () => {
     email: `${username}@example.com`,
     externalIdentifier: null,
     isEmailVerified,
+  });
+
+  const aNewUser = (username: string, isEmailVerified: boolean) => ({
+    ...aUser(username, isEmailVerified),
+    locale: 'en',
   });
 
   const signUp = (on: typeof first, username: string, overwriteFirstTimeAdmin = false) =>
@@ -138,7 +146,7 @@ describe('the setup_completed record on real PostgreSQL', () => {
     expect(await recorded()).toBe(false);
   });
 
-  it('stays complete through later account changes, on every instance', async () => {
+  it('keeps the record on every instance', async () => {
     const admin = await signUp(first, 'alice');
     await confirm(first, admin.id);
     const other = await signUp(first, 'other');
@@ -187,6 +195,49 @@ describe('the setup_completed record on real PostgreSQL', () => {
     expect(await recorded()).toBe(false);
   });
 
+  /** Mail that arrives and is used, while the mail server still reports a failure. */
+  const confirmedDespiteMailFailure = async (user: { id: number }) => {
+    expect(await confirm(second, user.id)).toBe(true);
+    throw new Error('mail down');
+  };
+
+  it('keeps a first registration that is confirmed before its mail fails', async () => {
+    first.email.sendVerificationEmail.mockImplementationOnce(confirmedDespiteMailFailure);
+
+    await signUp(first, 'alice');
+
+    expect(await accountRows()).toMatchObject([
+      { username: 'alice', isEmailVerified: true, roles: ['administrator'], deleted: false },
+    ]);
+    expect(await recorded()).toBe(true);
+  });
+
+  it('keeps a first registration that has another address before its mail fails', async () => {
+    first.email.sendVerificationEmail.mockImplementationOnce(async (user: { id: number }) => {
+      await confirm(second, user.id);
+      await second.users.changeEmail(user.id, 'alice@new.example', { id: user.id });
+      throw new Error('mail down');
+    });
+
+    await signUp(first, 'alice');
+
+    expect(await accountRows()).toMatchObject([
+      { username: 'alice', email: 'alice@new.example', roles: ['administrator'], deleted: false },
+    ]);
+  });
+
+  it('keeps a replacement that is confirmed before its mail fails', async () => {
+    await signUp(first, 'typo');
+    first.email.sendVerificationEmail.mockImplementationOnce(confirmedDespiteMailFailure);
+
+    await signUp(first, 'alice', true);
+
+    expect((await accountRows()).filter((row: { deleted: boolean }) => !row.deleted)).toMatchObject([
+      { username: 'alice', isEmailVerified: true, roles: ['administrator'] },
+    ]);
+    expect(await recorded()).toBe(true);
+  });
+
   it('records a confirmation in the same transaction', async () => {
     const admin = await signUp(first, 'alice');
 
@@ -226,7 +277,43 @@ describe('the setup_completed record on real PostgreSQL', () => {
     expect(await recorded()).toBe(true);
   });
 
-  it('records an account verified outside the application when its address changes', async () => {
+  it.each<[string, (on: typeof first, userId: number, scope: TransactionScope) => Promise<unknown>]>([
+    ['a verified insert', (on, _userId, scope) => on.store.insertUser(aNewUser('sso', true), scope)],
+    ['a verifying update', (on, userId, scope) => on.store.updateUser(userId, { isEmailVerified: true }, scope)],
+    [
+      'an account that was verified outside the application',
+      (on, userId) => on.users.changeEmail(userId, 'alice@new.example', { id: userId }),
+    ],
+  ])('records %s in the same transaction', async (_name, write) => {
+    const admin = await signUp(first, 'alice');
+    await first.source.query(`UPDATE "user" SET "isEmailVerified" = true WHERE "id" = $1`, [admin.id]);
+
+    await expect(
+      first.uow.run(async (scope) => {
+        await write(first, admin.id, scope);
+        expect(await first.store.isSetupCompleted(scope)).toBe(true);
+        throw new Error('roll back');
+      }),
+    ).rejects.toThrow('roll back');
+
+    expect(await recorded()).toBe(false);
+  });
+
+  it('records nothing for an update without a matching account', async () => {
+    await first.store.updateUser(4711, { isEmailVerified: true });
+
+    expect(await recorded()).toBe(false);
+  });
+
+  it('records nothing while no address was ever verified', async () => {
+    const admin = await signUp(first, 'alice');
+
+    await first.users.changeEmail(admin.id, 'alice@new.example', { id: admin.id });
+
+    expect(await recorded()).toBe(false);
+  });
+
+  it('records an account that was verified outside the application', async () => {
     const admin = await signUp(first, 'alice');
     await first.source.query(`UPDATE "user" SET "isEmailVerified" = true WHERE "id" = $1`, [admin.id]);
 
@@ -235,15 +322,26 @@ describe('the setup_completed record on real PostgreSQL', () => {
     expect(await recorded()).toBe(true);
   });
 
-  it('grants no administrator role once recorded, also without any account', async () => {
+  it('assigns the default roles to a single first account once recorded', async () => {
     await first.store.recordSetupCompleted();
 
     await first.accounts.createOne(aUser('single'));
-    await first.source.query(`DELETE FROM "user_role"`);
-    await first.source.query(`DELETE FROM "user"`);
+
+    expect(await accountRows()).toMatchObject([{ roles: ['member'] }]);
+  });
+
+  it('assigns the default roles to several first accounts once recorded', async () => {
+    await first.store.recordSetupCompleted();
+
     await first.users.createMany([aUser('one'), aUser('two')], { grantAllPermissionsToFirst: true });
 
     expect(await accountRows()).toMatchObject([{ roles: ['member'] }, { roles: ['member'] }]);
+  });
+
+  it('assigns the administrator role to the first of several accounts without the record', async () => {
+    await first.users.createMany([aUser('one'), aUser('two')], { grantAllPermissionsToFirst: true });
+
+    expect(await accountRows()).toMatchObject([{ roles: ['administrator'] }, { roles: ['member'] }]);
   });
 
   it('refuses a claim that waited for a confirmation', async () => {
@@ -258,6 +356,22 @@ describe('the setup_completed record on real PostgreSQL', () => {
 
     await claim;
     expect(await accountRows()).toMatchObject([{ username: 'alice', isEmailVerified: true, deleted: false }]);
+  });
+
+  it('refuses a claim when the record is written while it runs', async () => {
+    const admin = await signUp(first, 'alice');
+    const findFirstUser = second.store.findFirstUser.bind(second.store);
+    jest.spyOn(second.store, 'findFirstUser').mockImplementationOnce(async (context) => {
+      await confirm(first, admin.id);
+      await first.users.changeEmail(admin.id, 'alice@new.example', { id: admin.id });
+      return findFirstUser(context);
+    });
+
+    await expect(signUp(second, 'bob', true)).rejects.toThrow(ForbiddenException);
+
+    expect(await accountRows()).toMatchObject([
+      { username: 'alice', email: 'alice@new.example', roles: ['administrator'], deleted: false },
+    ]);
   });
 
   it('refuses a confirmation that waited for a claim', async () => {

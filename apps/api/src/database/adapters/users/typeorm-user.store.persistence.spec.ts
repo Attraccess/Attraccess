@@ -61,6 +61,7 @@ describe('user store on real PostgreSQL', () => {
       'role',
       'authentication_detail',
       'user',
+      'setting',
     ]) {
       await source.query(`DELETE FROM "${table}"`);
     }
@@ -497,7 +498,7 @@ describe('user store on real PostgreSQL', () => {
       const [other] = await store.insertUsers([aNewUser('other')]);
       expect(await store.claimFirstTimeSetupAccount(setup.id, identity)).toBe(false);
 
-      await store.discardUser(other.id);
+      await store.discardUser(other);
       await store.updateUser(setup.id, { isEmailVerified: true });
       expect(await store.claimFirstTimeSetupAccount(setup.id, identity)).toBe(false);
     });
@@ -505,7 +506,7 @@ describe('user store on real PostgreSQL', () => {
     it('restores the first-time setup identity and removes the replacement together', async () => {
       const [setup, replacement] = await store.insertUsers([aNewUser('setup'), aNewUser('replacement')]);
 
-      await store.restoreFirstTimeSetupAccount(replacement.id, {
+      await store.restoreFirstTimeSetupAccount(replacement, {
         id: setup.id,
         username: 'original',
         email: 'original@example.com',
@@ -515,6 +516,30 @@ describe('user store on real PostgreSQL', () => {
 
       expect((await store.findFirstUser())?.username).toBe('original');
       expect(await store.countUsers()).toBe(1);
+    });
+
+    it('neither discards nor replaces a user that is in use by now', async () => {
+      const [setup, verified] = await store.insertUsers([
+        aNewUser('setup'),
+        aNewUser('verified', { isEmailVerified: true }),
+      ]);
+
+      expect(await store.discardUser(verified)).toBe(false);
+      expect(await store.discardUser({ id: setup.id, email: 'other@example.com' })).toBe(false);
+      expect(
+        await store.restoreFirstTimeSetupAccount(verified, {
+          id: setup.id,
+          username: 'original',
+          email: 'original@example.com',
+          emailVerificationToken: null,
+          emailVerificationTokenExpiresAt: null,
+        }),
+      ).toBe(false);
+
+      expect((await source.getRepository(User).find({ order: { id: 'ASC' } })).map((user) => user.username)).toEqual([
+        'setup',
+        'verified',
+      ]);
     });
 
     it('discards only unaccepted invitations', async () => {

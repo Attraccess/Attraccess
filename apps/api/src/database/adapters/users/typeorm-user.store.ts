@@ -20,6 +20,7 @@ import {
   type UserIdentityField,
   type UserLookup,
   type FirstTimeSetupAccountSnapshot,
+  type RegisteredAccount,
   type UserStore,
 } from '../../../users-and-auth/users/user-store.port';
 import { uniqueViolationConstraint } from '../../persistence-errors';
@@ -134,7 +135,7 @@ export class TypeOrmUserStore implements UserStore {
     await this.manager(context).query('SELECT pg_advisory_xact_lock($1)', [ACCOUNT_CREATION_LOCK]);
   }
 
-  async isSetupCompleted(context?: TransactionContext): Promise<boolean> {
+  async isSetupCompleted(context: TransactionContext): Promise<boolean> {
     return isSetupCompleted(this.manager(context));
   }
 
@@ -216,21 +217,28 @@ export class TypeOrmUserStore implements UserStore {
   }
 
   async restoreFirstTimeSetupAccount(
-    replacementUserId: number,
+    replacement: RegisteredAccount,
     original: FirstTimeSetupAccountSnapshot,
-  ): Promise<void> {
-    await this.tx.run(undefined, async (manager) => {
-      await manager.delete(User, replacementUserId);
+  ): Promise<boolean> {
+    return this.tx.run(undefined, async (manager) => {
+      const removed = await manager.delete(User, {
+        id: replacement.id,
+        email: replacement.email,
+        isEmailVerified: false,
+      });
+      if (!removed.affected) return false;
       const { id, username, email, emailVerificationToken, emailVerificationTokenExpiresAt } = original;
       await manager
         .getRepository(User)
         .update(id, { username, email, emailVerificationToken, emailVerificationTokenExpiresAt });
+      return true;
     });
   }
 
-  async discardUser(userId: number, context?: TransactionContext): Promise<void> {
-    await this.tx.run(context, async (manager) => {
-      await manager.delete(User, userId);
+  async discardUser(user: RegisteredAccount, context?: TransactionContext): Promise<boolean> {
+    return this.tx.run(context, async (manager) => {
+      const removed = await manager.delete(User, { id: user.id, email: user.email, isEmailVerified: false });
+      return !!removed.affected;
     });
   }
 
