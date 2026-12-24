@@ -61,14 +61,14 @@ A non-profit organization may use Attraccess for free with **at most 5 employees
 
 All examples have legal proof of their non-profit status and use Attraccess non-commercially:
 
-| Example                                                         | Free? |
-| --------------------------------------------------------------- | ----- |
-| Volunteer club without employees, €40,000 income                | Yes   |
-| Association with 2 employees, €150,000 income                   | Yes   |
-| Association with 8 employees, €600,000 income, for two years    | No    |
-| 3 employees, €900,000 in one year because of a grant, else less | Yes   |
-| Lab of a university with more than 5 employees                  | No    |
-| Independent support association of a school, no employees       | Yes   |
+| Free? | Example                                                         |
+| ----- | --------------------------------------------------------------- |
+| Yes   | Volunteer club without employees, €40,000 income                |
+| Yes   | Association with 2 employees, €150,000 income                   |
+| No    | Association with 8 employees, €600,000 income, for two years    |
+| Yes   | 3 employees, €900,000 in one year because of a grant, else less |
+| No    | Lab of a university with more than 5 employees                  |
+| Yes   | Independent support association of a school, no employees       |
 
 ### Activation
 

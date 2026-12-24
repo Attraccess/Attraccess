@@ -61,14 +61,14 @@ Eine gemeinnützige Organisation darf Attraccess mit **höchstens 5 Beschäftigt
 
 Alle Beispiele können ihre Gemeinnützigkeit rechtlich nachweisen und nutzen Attraccess nicht-kommerziell:
 
-| Beispiel                                                                    | Kostenlos? |
-| --------------------------------------------------------------------------- | ---------- |
-| Ehrenamtlicher Verein ohne Beschäftigte, 40.000 € Einnahmen                 | Ja         |
-| Verein mit 2 Beschäftigten, 150.000 € Einnahmen                             | Ja         |
-| Verein mit 8 Beschäftigten, 600.000 € Einnahmen, zwei Jahre lang            | Nein       |
-| 3 Beschäftigte, durch einen Zuschuss in einem Jahr 900.000 €, sonst weniger | Ja         |
-| Labor einer Universität mit mehr als 5 Beschäftigten                        | Nein       |
-| Selbstständiger Förderverein einer Schule ohne Beschäftigte                 | Ja         |
+| Kostenlos? | Beispiel                                                                    |
+| ---------- | --------------------------------------------------------------------------- |
+| Ja         | Ehrenamtlicher Verein ohne Beschäftigte, 40.000 € Einnahmen                 |
+| Ja         | Verein mit 2 Beschäftigten, 150.000 € Einnahmen                             |
+| Nein       | Verein mit 8 Beschäftigten, 600.000 € Einnahmen, zwei Jahre lang            |
+| Ja         | 3 Beschäftigte, durch einen Zuschuss in einem Jahr 900.000 €, sonst weniger |
+| Nein       | Labor einer Universität mit mehr als 5 Beschäftigten                        |
+| Ja         | Selbstständiger Förderverein einer Schule ohne Beschäftigte                 |
 
 ### Aktivierung
 
