@@ -71,11 +71,15 @@ describe('LicenseMissingBanner', () => {
     expect(screen.getByText('License settings')).toBeInTheDocument();
   });
 
-  it('leaves the Instance ID out when there is none', () => {
-    state.licenseServer = { enabled: false, instanceId: null };
+  it.each([
+    ['there is none', { enabled: true, instanceId: null }],
+    ['the license server is off', { enabled: false, instanceId: 'inst-1' }],
+  ])('leaves the Instance ID out when %s', (_case, licenseServer) => {
+    state.licenseServer = licenseServer;
     show();
 
     expect(screen.getByRole('status')).not.toHaveTextContent('Instance ID');
+    expect(screen.getByRole('link', { name: 'Write email' }).getAttribute('href')).not.toContain('inst-1');
     expect(screen.getByRole('link', { name: 'Write email' }).getAttribute('href')).not.toContain('null');
     expect(screen.queryByRole('button', { name: 'Copy Instance ID' })).toBeNull();
   });

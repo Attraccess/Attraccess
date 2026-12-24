@@ -61,6 +61,11 @@ describe('the license server during the first-time setup, over HTTP', () => {
     expect((await check().expect(200)).body).toEqual(expected);
   });
 
+  it('leaves out the Instance ID of an earlier registration while the license server is off', async () => {
+    sync.getStatus.mockResolvedValue({ ...FULL_STATUS, enabled: false, connection: 'disabled' });
+    expect((await get().expect(200)).body).toEqual({ enabled: false, instanceId: null, connection: 'disabled' });
+  });
+
   it('refuses both as soon as an account exists', async () => {
     isFirstTimeSetupAvailable.mockResolvedValue(false);
     await get().expect(403);

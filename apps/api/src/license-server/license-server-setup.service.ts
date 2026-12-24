@@ -41,7 +41,8 @@ export class LicenseServerSetupService {
 
   private async publicStatus(): Promise<LicenseServerSetupStatusDto> {
     const { enabled, instanceId, connection } = await this.sync.getStatus();
-    return { enabled, instanceId, connection };
+    // An instance that registered before the server was switched off keeps its ID, but no license can arrive for it.
+    return { enabled, instanceId: enabled ? instanceId : null, connection };
   }
 
   private async assertSetupAvailable(): Promise<void> {

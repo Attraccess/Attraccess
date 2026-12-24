@@ -19,7 +19,8 @@ export function AdminLicenseNotice() {
     refetchInterval: ({ state: { data } }) => (data?.enabled && !data.instanceId ? INSTANCE_ID_POLL_MS : false),
   });
   const { data: settings } = useGetSystemSettings();
-  const instanceId = licenseServer?.instanceId;
+  // Switched off after a registration: the ID is still known, but no license can arrive for it.
+  const instanceId = licenseServer?.enabled ? licenseServer.instanceId : null;
 
   return (
     <>
