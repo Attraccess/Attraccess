@@ -10,6 +10,7 @@
       "cache": true,
       "inputs": [
         "default",
+        "^production",
         "{workspaceRoot}/tsconfig.base.json",
         {
           "externalDependencies": ["typescript", "@typescript/native"]

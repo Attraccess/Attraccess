@@ -12,6 +12,7 @@
         "production",
         "^production",
         "generatedClients",
+        { "dependentTasksOutputFiles": "apps/frontend/public/dependencies.json" },
         {
           "externalDependencies": ["vite"]
         }
@@ -61,7 +62,7 @@
       "executor": "nx:run-commands",
       "dependsOn": ["react-query-client:generate", "typecheck-tests"],
       "cache": true,
-      "// inputs": "Not `production`: tsconfig.app.json also compiles src/test-setup.ts, which that leaves out.",
+      "// inputs": "Not `production`: it leaves out src/test-setup.ts, which tsconfig.app.json compiles.",
       "inputs": [
         "default",
         "!{projectRoot}/**/?(*.)+(spec|test).[jt]s?(x)?(.snap)",
