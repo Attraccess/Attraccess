@@ -136,6 +136,8 @@ describe('ResourceRetrainingService.evaluate', () => {
         .mockResolvedValue({ createdAt: fixture.trainedAt, action: IntroductionHistoryAction.GRANT }),
       markRetrainingRequiredAudited: jest.fn().mockResolvedValue(undefined),
       markRetrainingNotified: jest.fn().mockResolvedValue(undefined),
+      findOfUser: jest.fn().mockResolvedValue({ id: 3, createdAt: fixture.trainedAt }),
+      findOfGroupUser: jest.fn().mockResolvedValue(null),
     };
     const retrainingStore = {
       findResourceTarget: jest.fn().mockResolvedValue(options.resource ?? null),
@@ -146,9 +148,11 @@ describe('ResourceRetrainingService.evaluate', () => {
     const service = new ResourceRetrainingService(
       retrainingStore as never,
       introductionStore as never,
-      null as never,
+      { getGroupsOfResource: jest.fn().mockResolvedValue([]) } as never,
       (options.email ?? { sendUserRetrainingEmail: jest.fn() }) as never,
       options.audit as never,
+      { canMaintain: jest.fn().mockResolvedValue(false) } as never,
+      { getEffectivePermissions: jest.fn().mockResolvedValue(new Set()) } as never,
     );
     const notify = (introduction: object, now: Date) =>
       (service as never as { notifyIfDue: (introduction: object, now: Date) => Promise<void> }).notifyIfDue(

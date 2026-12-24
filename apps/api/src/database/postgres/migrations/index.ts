@@ -43,6 +43,7 @@ import { SystemAlertEmailTemplate1797800000001 } from './1797800000001-system-al
 import { MqttServerDropManagementPort1797900000000 } from './1797900000000-mqtt-server-drop-management-port';
 import { DeviceWithoutTypeAndModel1797900000001 } from './1797900000001-device-without-type-and-model';
 import { FlowEditLease1798000000000 } from './1798000000000-flow-edit-lease';
+import { RetrainingEmailConditionals1798100000000 } from './1798100000000-retraining-email-conditionals';
 import { ListSortCollation1798300000000 } from './1798300000000-list-sort-collation';
 import { OrphanedSsoRoleAssignments1798500000000 } from './1798500000000-orphaned-sso-role-assignments';
 import { FailedSessionEnd1798600000000 } from './1798600000000-failed-session-end';
@@ -95,6 +96,7 @@ export const postgresMigrations = [
   MqttServerDropManagementPort1797900000000,
   DeviceWithoutTypeAndModel1797900000001,
   FlowEditLease1798000000000,
+  RetrainingEmailConditionals1798100000000,
   ListSortCollation1798300000000,
   OrphanedSsoRoleAssignments1798500000000,
   FailedSessionEnd1798600000000,
