@@ -72,13 +72,13 @@ export function notFoundPage() {
 export function forwardPage(baseUrl, language, url) {
   const [title, text] =
     language === 'de'
-      ? ['Seite umgezogen | Attraccess Doku', 'Diese Seite ist umgezogen. <a href="%">Zur neuen Seite</a>.']
-      : ['Page moved | Attraccess Docs', 'This page has moved. <a href="%">Go to the new page</a>.'];
+      ? ['Seite umgezogen | Attraccess Doku', `Diese Seite ist umgezogen. <a href="${url}">Zur neuen Seite</a>.`]
+      : ['Page moved | Attraccess Docs', `This page has moved. <a href="${url}">Go to the new page</a>.`];
   return shell(
     title,
     `<meta http-equiv="refresh" content="0; url=${url}" />
     <link rel="canonical" href="${baseUrl}${url}" />`,
-    `    <p>${text.replace('%', url)}</p>`,
+    `    <p>${text}</p>`,
     language,
   );
 }
