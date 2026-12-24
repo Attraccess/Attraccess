@@ -1,7 +1,8 @@
 import 'reflect-metadata';
 import { ValidationPipe, type Type } from '@nestjs/common';
 import type { ValidationError } from 'class-validator';
-import { CreateMqttServerDto, MQTT_SERVER_LIMITS, TestMqttConnectionDto, UpdateMqttServerDto } from './mqtt-server.dto';
+import { MQTT_SERVER_LIMITS } from './mqtt-server-text-checks';
+import { CreateMqttServerDto, TestMqttConnectionDto, UpdateMqttServerDto } from './mqtt-server.dto';
 
 class Refused extends Error {
   constructor(readonly errors: ValidationError[]) {

@@ -296,6 +296,25 @@ describe('details of a pending entry', () => {
     expect(within(drawer).getByText('Commissioning was interrupted.')).toBeTruthy();
   });
 
+  it.each([
+    ['while it is repeated by itself', 60_000, 'Setting up'],
+    ['once the enrollment has expired', -1000, 'Needs attention'],
+  ])('labels a failed automatic claim %s', async (_case, left, label) => {
+    const enrollmentExpiresAt = new Date(Date.now() + left).toISOString();
+    const failureReason = 'Automatic claim failed.';
+    // The controller announced itself before the claim failed.
+    mount(
+      [{ ...reported, hardwareId: session.hardwareId }],
+      [{ ...session, state: 'awaiting_discovery', failureReason, enrollmentExpiresAt }],
+    );
+    expect(await screen.findByText(label)).toBeTruthy();
+  });
+
+  it('asks for attention when the enrollment expired before the controller connected', async () => {
+    mount([], [{ ...session, state: 'awaiting_discovery', enrollmentExpiresAt: new Date(0).toISOString() }]);
+    expect(await screen.findByText('Needs attention')).toBeTruthy();
+  });
+
   it('keeps session recovery reachable for a controller that is not enrolled yet', async () => {
     api.getManagedAccessStatus.mockResolvedValue({ management: 'recovery_required', sessionId: 7, update: null });
     mount([{ ...controller, trustState: 'untrusted' }], [{ ...session, managedAccessAvailable: true }]);

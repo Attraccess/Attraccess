@@ -29,7 +29,7 @@ export function TransactionItemsTable({ transaction, minorUnit }: Readonly<Trans
       <div className="mb-2 font-semibold">{t('items.title')}</div>
       {/* Receipt order: the line items are not sortable. */}
       <DataTable<TransactionItemRow>
-        aria-label="Transaction items"
+        aria-label={t('items.title')}
         columns={columns}
         rows={rows}
         getRowId={(row) => row.item.id}

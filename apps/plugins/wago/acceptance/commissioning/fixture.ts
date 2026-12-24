@@ -1,4 +1,4 @@
-import { controllerRow } from '../../backend/rows.test-utils';
+import { announceController } from '../../backend/rows.test-utils';
 import { createWagoTestStorage } from '../../backend/storage/testing';
 import 'reflect-metadata';
 import { createCipheriv, createDecipheriv, generateKeyPairSync, randomBytes } from 'node:crypto';
@@ -120,7 +120,10 @@ export async function commissioningFixture() {
         expiresAt: new Date(Date.now() + 60_000).toISOString(),
       })),
       revokeEnrollmentById: jest.fn(async () => undefined),
-      claim: jest.fn(async () => undefined),
+      claim: jest.fn(async (id: number) => {
+        await storage.tables.controllers.update({ id }, { trustState: 'claimed' });
+      }),
+      isClaimLocked: () => false,
     };
     const encryptionKey = randomBytes(32);
     const secrets = {
@@ -229,21 +232,19 @@ export async function commissioningFixture() {
       const session = await storage.tables.commissioningSessions.get(1);
       if (!session) throw new Error('The fixture commissioning session is missing');
       const now = new Date().toISOString();
-      const controller = await storage.tables.controllers.insert(
-        controllerRow({
-          id: 91058,
-          hardwareId: session.hardwareId,
-          name: session.controllerName,
-          mqttServerId: 1,
-          enrollmentId: session.enrollmentId,
-          trustState: 'claimed',
-          pairingCodeHash: 'fixture',
-          lastSeenAt: now,
-          lastHeartbeatAt: now,
-          createdAt: now,
-          updatedAt: now,
-        }),
-      );
+      if (session.enrollmentId === null) throw new Error('The fixture commissioning session has no enrollment');
+      const controller = await announceController(storage.tables, {
+        id: 91058,
+        hardwareId: session.hardwareId,
+        name: session.controllerName,
+        mqttServerId: 1,
+        enrollmentId: session.enrollmentId,
+        pairingCodeHash: 'fixture',
+        lastSeenAt: now,
+        lastHeartbeatAt: now,
+        createdAt: now,
+        updatedAt: now,
+      });
       if (!discovery) throw new Error('Discovery transport was not registered');
       await discovery(controller);
     }

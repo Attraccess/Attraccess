@@ -5,8 +5,7 @@
     "setPassword": "Set Password"
   },
   "errors": {
-    "passwordsDoNotMatch": "Passwords do not match",
-    "passwordTooShort": "Password must be at least 8 characters"
+    "passwordsDoNotMatch": "Passwords do not match"
   },
   "passwordUpdated": "Password updated successfully"
 }

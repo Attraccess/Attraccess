@@ -5,6 +5,7 @@ import * as fs from 'fs';
 import * as os from 'os';
 import * as path from 'path';
 import type { OsAdapter } from './platform-adapter';
+import { t } from './translate';
 import { hasAccessibilityPermission, promptAccessibilityPermission, installLaunchAgent } from './macos-lock';
 
 export class MacosAdapter implements OsAdapter {
@@ -104,9 +105,9 @@ export class MacosAdapter implements OsAdapter {
       shell.showItemInFolder(dest);
       await dialog.showMessageBox({
         type: 'info',
-        title: 'Attraccess Companion — Install Update Manually',
-        message: `Version ${version} could not be installed automatically.\n\nThe downloaded ZIP is shown in Finder. Unzip it, drag "Attraccess Companion" into your Applications folder to replace the existing app, then open it again.`,
-        buttons: ['OK'],
+        title: t('update.manual.title'),
+        message: t('update.manual.message', { version }),
+        buttons: [t('update.manual.ok')],
       });
     }
   }

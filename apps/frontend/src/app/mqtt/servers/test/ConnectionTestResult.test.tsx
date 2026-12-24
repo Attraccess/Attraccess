@@ -1,6 +1,6 @@
 import '@testing-library/jest-dom/vitest';
 import { cleanup, render, screen, within } from '@testing-library/react';
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { MqttConnectionTestResult } from '@attraccess/react-query-client';
 import { ConnectionTestResult, type ConnectionTestResultProps } from './ConnectionTestResult';
 
@@ -50,6 +50,7 @@ describe('ConnectionTestResult', () => {
   });
 
   it('lists every step of a passing test, marking the skipped TLS step', () => {
+    const consoleError = vi.spyOn(console, 'error');
     renderResult({ result: passing });
     expect(screen.getByText('Connection works')).toBeInTheDocument();
     expect(document.querySelector('[data-cy="mqtt-connection-test-result-summary"]')).toHaveTextContent(
@@ -59,6 +60,8 @@ describe('ConnectionTestResult', () => {
     expect(steps.getAllByRole('listitem')).toHaveLength(4);
     expect(document.querySelector('[data-step="tls"]')).toHaveAttribute('data-status', 'skipped');
     expect(steps.getByText('Resolved to 10.0.0.2')).toBeInTheDocument();
+    // No text is looked up for a failed step there is none of.
+    expect(consoleError).not.toHaveBeenCalled();
   });
 
   it('names the failed step and its error, and shows the later steps as not run', () => {

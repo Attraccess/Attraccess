@@ -87,11 +87,11 @@
     }
   },
   "readers": {
-    "title": "Leserstatus",
-    "description": "Lesegeräte, die sich seit 24 Stunden nicht verbunden haben",
+    "title": "Attractap-Status",
+    "description": "Attractaps (RFID-Terminals), die sich seit 24 Stunden nicht verbunden haben",
     "keywords": "Attractap, offline, NFC, Geräte",
     "offlineLabel": "offline",
-    "allConnected": "Alle Lesegeräte verbunden",
-    "noPaired": "Noch keine gekoppelten Lesegeräte"
+    "allConnected": "Alle Attractaps verbunden",
+    "noPaired": "Noch keine gekoppelten Attractaps"
   }
 }

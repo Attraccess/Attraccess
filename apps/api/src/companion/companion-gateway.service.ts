@@ -105,6 +105,10 @@ export class CompanionGatewayService {
     this.signal({ kind: 'renamed', deviceId, name: deviceName });
   }
 
+  public sendAutoLogoffChanged(deviceId: number, autoLogoffSeconds: number): void {
+    this.sendCommandToDevice(deviceId, CompanionEventType.COMPANION_AUTO_LOGOFF_CHANGED, { autoLogoffSeconds });
+  }
+
   public handleIdleEvent(deviceId: number, payload: CompanionIdleDto): void {
     this.signal({ kind: 'idle', deviceId, payload });
   }

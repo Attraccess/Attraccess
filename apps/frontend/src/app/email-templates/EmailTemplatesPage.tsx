@@ -97,7 +97,7 @@ export function EmailTemplatesPage() {
       <PageHeader title={t('title')} subtitle={t('subtitle')} icon={<Mail className="w-6 h-6" />} backTo={basePath} />
 
       <DataTable
-        aria-label="Email templates table"
+        aria-label={t('table.ariaLabel')}
         columns={columns}
         rows={tableItems}
         {...templatesState}

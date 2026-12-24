@@ -14,26 +14,17 @@ import {
   Res,
   UseInterceptors,
 } from '@nestjs/common';
-import { ApiBody, ApiOperation, ApiParam, ApiProperty, ApiResponse, ApiTags } from '@nestjs/swagger';
-import { IsNotEmpty, IsString, MaxLength } from 'class-validator';
+import { ApiBody, ApiOperation, ApiParam, ApiResponse, ApiTags } from '@nestjs/swagger';
 import { Auth, AuthenticatedRequest } from '@attraccess/plugins-backend-sdk';
 import { Response } from 'express';
 import { CompanionService } from './companion.service';
 import { CompanionGateway } from './companion.gateway';
 import { CompanionGatewayService } from './companion-gateway.service';
 import { CompanionDeviceDetailDto, CompanionDeviceDto, toCompanionDeviceDto } from './dtos/companion-device.dto';
+import { UpdateCompanionDeviceDto } from './dtos/update-companion-device.dto';
 import { CompanionManifestDto } from './dtos/companion.dto';
 import { MetricsService } from '../metrics/metrics.service';
 import { ResourceListVisibilityService } from '../resources/visibility/resource-list-visibility.service';
-
-/** Needs validators: the global ValidationPipe whitelists, so an undecorated `name` is stripped and the update is empty. */
-export class RenameCompanionDeviceDto {
-  @ApiProperty({ description: 'The new display name of the device' })
-  @IsString()
-  @IsNotEmpty()
-  @MaxLength(255)
-  name!: string;
-}
 
 /** A fixed reply of this public route: plain text the browser may not reinterpret, never request data. */
 function sendPlainText(res: Response, status: number, message: string): void {
@@ -177,19 +168,28 @@ export class CompanionController {
 
   @Patch(':id')
   @Auth('resources.update')
-  @ApiOperation({ summary: 'Rename a companion device', operationId: 'renameCompanionDevice' })
+  @ApiOperation({
+    summary: 'Change the name or the automatic sign-out of a companion device',
+    operationId: 'renameCompanionDevice',
+  })
   @ApiParam({ name: 'id', type: Number })
-  @ApiBody({ type: RenameCompanionDeviceDto })
+  @ApiBody({ type: UpdateCompanionDeviceDto })
   @ApiResponse({ status: 200, type: CompanionDeviceDto })
   @ApiResponse({ status: 404 })
-  async rename(
+  async update(
     @Param('id', ParseIntPipe) id: number,
-    @Body() dto: RenameCompanionDeviceDto,
+    @Body() dto: UpdateCompanionDeviceDto,
   ): Promise<CompanionDeviceDto> {
     const device = await this.service.findById(id);
     if (!device) throw new NotFoundException(`Companion device ${id} not found`);
-    const updated = await this.service.updateName(id, dto.name);
-    this.gatewayService.sendDeviceRenamed(id, dto.name);
+    const { name, autoLogoffSeconds } = dto;
+    const updated = await this.service.update(id, {
+      ...(name !== undefined && { name }),
+      ...(autoLogoffSeconds !== undefined && { autoLogoffSeconds }),
+    });
+    if (updated.name !== device.name) this.gatewayService.sendDeviceRenamed(id, updated.name);
+    if (updated.autoLogoffSeconds !== device.autoLogoffSeconds)
+      this.gatewayService.sendAutoLogoffChanged(id, updated.autoLogoffSeconds);
     return toCompanionDeviceDto(updated);
   }
 

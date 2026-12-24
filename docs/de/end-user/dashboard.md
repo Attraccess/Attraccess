@@ -51,7 +51,7 @@ Sie sehen nur Widgets zu Seiten, die Sie öffnen dürfen. Die Standardgröße is
 | **Gerade in Benutzung** | Welche Maschinen gerade benutzt werden und, wenn Sie es sehen dürfen, von wem               | Klein, **Mittel**, Groß |
 | **Guthaben**            | Ihr Guthaben; in Mittel auch Ihre letzten 3 Buchungen                                       | **Klein**, Mittel       |
 | **Benutzer**            | Eine Suche nach Benutzern und **Benutzer einladen**, für Administratoren                    | **Mittel**, Groß        |
-| **Leserstatus**         | Kartenleser, die sich seit 24 Stunden nicht verbunden haben, für Administratoren            | **Klein**, Mittel       |
+| **Attractap-Status**    | Kartenleser, die sich seit 24 Stunden nicht verbunden haben, für Administratoren            | **Klein**, Mittel       |
 
 Plugins können eigene Widgets mitbringen, zum Beispiel **Anstehende Reservierungen**.
 

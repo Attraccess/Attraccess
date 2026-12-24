@@ -89,10 +89,10 @@ You read the console with `docker compose logs -f attraccess`. A log file grows 
 
 ## Sessions and Several Instances
 
-| Variable                   | Default             | Description                                                                                                                                                                              |
-| -------------------------- | ------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `VALKEY_URL`               | –                   | Address of a Valkey or Redis server for sessions, e.g. `redis://valkey:6379` (`rediss://` with encryption). Without it, sessions are in the database. Coolify and balena set it for you. |
-| `ATTRACCESS_INSTANCE_NAME` | `<hostname>:<PORT>` | Name of this instance, only used with `VALKEY_URL`. Every instance needs its own, and it must stay the same after a restart. No `\|` in it.                                              |
+| Variable                   | Default             | Description                                                                                                                                                                                             |
+| -------------------------- | ------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `VALKEY_URL`               | –                   | Address of a Valkey or Redis server for sessions, e.g. `redis://valkey:6379` (`rediss://` with encryption). Without it, sessions are in the database. Coolify and balena set it for you.                |
+| `ATTRACCESS_INSTANCE_NAME` | `<hostname>:<PORT>` | Name of this instance, used with `VALKEY_URL` and in [MQTT client IDs](devices/mqtt/server-setup.md#client-id). Every instance needs its own, and it must stay the same after a restart. No `\|` in it. |
 
 Most installations run Attraccess once and need none of this. If you run **several instances** behind a load balancer:
 
@@ -118,14 +118,13 @@ Attraccess can check new passwords against [known data leaks](settings/security.
 | Variable                      | Default                  | Description                                                                                                                                                  |
 | ----------------------------- | ------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | `PLUGIN_DIR`                  | `<STORAGE_ROOT>/plugins` | Folder for the installed plugins                                                                                                                             |
-| `DISABLE_PLUGINS`             | off                      | Any value starts Attraccess without plugins, for example to find a broken one                                                                                |
-| `RESTART_BY_EXIT`             | off                      | Any value: after a plugin or license change, Attraccess stops, and Docker or systemd must start it again. Otherwise Attraccess restarts itself.              |
+| `DISABLE_PLUGINS`             | `false`                  | `true` starts Attraccess without plugins, for example to find a broken one                                                                                   |
+| `RESTART_BY_EXIT`             | `false`                  | `true`: after a plugin or license change, Attraccess stops, and Docker or systemd must start it again. Otherwise Attraccess restarts itself.                 |
 | `ATTRACCESS_PLUGIN_CHANNEL`   | `latest`                 | `latest` for released plugins, `next` for nightly builds. Nightly images use `next`. See [release channels](plugins/installing-plugins.md#release-channels). |
 | `READER_UI_HOOK_TIMEOUT_MS`   | `1500`                   | How long a reader waits for a plugin before it goes on, in milliseconds. At most 3,000.                                                                      |
 | `READER_UI_BREAKER_THRESHOLD` | `5`                      | After this many failures in a row, a plugin is no longer asked for its reader screens for a while                                                            |
 
-> [!WARNING]
-> For `DISABLE_PLUGINS` and `RESTART_BY_EXIT`, **every** value means "on", even `false`. To switch one off, remove the line.
+`DISABLE_PLUGINS` and `RESTART_BY_EXIT` take `true` or `false`. With any other word, Attraccess does not start and names the variable in its log.
 
 ## License Server and Telemetry
 

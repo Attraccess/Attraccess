@@ -1,5 +1,5 @@
 import { Inject, Injectable, NotFoundException } from '@nestjs/common';
-import { ProjectMemberRole, type ProjectMemberRecord, type ProjectRecord } from '@attraccess/application-models';
+import { type ProjectMemberRecord, type ProjectRecord } from '@attraccess/application-models';
 import { ProjectAccessInfoDto } from './dto/project-access.dto';
 import { PROJECT_STORE, type ProjectStore } from './project.port';
 
@@ -71,17 +71,9 @@ export class ProjectAccessService {
     const access: ProjectAccessInfoDto = {
       isOwner,
       role: membership?.role ?? null,
-      canManageProject: isOwner || this.canMemberManageProject(membership),
+      canManageProject: isOwner,
     };
 
     return { ...project, access };
-  }
-
-  private canMemberManageProject(membership: ProjectMemberRecord | null): boolean {
-    if (!membership) {
-      return false;
-    }
-
-    return membership.role === ProjectMemberRole.VIEWER ? false : false;
   }
 }

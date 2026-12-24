@@ -21,7 +21,7 @@ inline constexpr Entry sessionsCatalog[] = {
     {Message::ElsewhereMore, "+{0} weitere", "+{0} more"},
     {Message::ElsewhereNone, "Keine laufenden Sitzungen mehr an anderen Maschinen", "No more running sessions on other machines"},
     {Message::ElsewhereEndTitle, "Sitzung an \"{0}\" beenden?", "End the session on \"{0}\"?"},
-    {Message::ElsewhereEndHint, "Die Maschine ist nicht an diesem Lesegerät. Sie kann sofort stromlos werden, auch mitten in der Arbeit.", "The machine is not at this reader. It can lose power at once, even in the middle of work."},
+    {Message::ElsewhereEndHint, "Die Maschine ist nicht an diesem Attractap. Sie kann sofort stromlos werden, auch mitten in der Arbeit.", "The machine is not at this Attractap. It can lose power at once, even in the middle of work."},
     {Message::EndNow, "Beenden", "End"},
     // Why a stop failed, short enough for the button of its row.
     {Message::MachineIsBusy, "Maschine ist beschäftigt", "Machine is busy"},

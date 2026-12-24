@@ -1,4 +1,5 @@
 import { Button, FieldError, Heading, Input, Label, TextField } from '@heroui/react';
+import { t } from '../translate';
 
 interface Props {
   title: string;
@@ -18,8 +19,8 @@ export function PinEntryStep({ title, description, submitLabel, pinEntry, error,
         <p className="text-sm leading-5 text-muted">{description}</p>
       </div>
       <TextField value={pinEntry} onChange={onPinEntryChange} type="password" isInvalid={!!error} fullWidth>
-        <Label>PIN</Label>
-        <Input placeholder="Enter PIN" />
+        <Label>{t('pin.label')}</Label>
+        <Input placeholder={t('pin.placeholder')} />
         <FieldError>{error}</FieldError>
       </TextField>
       <Button variant="primary" fullWidth onPress={onSubmit}>

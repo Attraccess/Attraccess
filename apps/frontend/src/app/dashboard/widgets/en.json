@@ -87,11 +87,11 @@
     }
   },
   "readers": {
-    "title": "Reader health",
-    "description": "Readers that have not connected for 24 hours",
+    "title": "Attractap status",
+    "description": "Attractaps (RFID terminals) that have not connected for 24 hours",
     "keywords": "attractap, offline, nfc, devices",
     "offlineLabel": "offline",
-    "allConnected": "All readers connected",
-    "noPaired": "No paired readers yet"
+    "allConnected": "All Attractaps connected",
+    "noPaired": "No paired Attractaps yet"
   }
 }

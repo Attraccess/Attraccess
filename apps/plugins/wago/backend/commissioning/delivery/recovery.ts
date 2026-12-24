@@ -8,7 +8,7 @@ import { type CommissioningOperationGuard } from '../../runtime/operation-guard'
 
 import { WagoDeviceOperations } from '../../runtime/device-operations';
 
-import { SSH_TIMEOUT_MS } from '../model';
+import { BACKGROUND_OPERATION_MS, SSH_TIMEOUT_MS } from '../model';
 
 import { WagoRecoveryError } from '../../runtime/recovery-error';
 
@@ -34,11 +34,12 @@ import { WagoCommissioningSession } from '../sessions/session.entity';
 import { RuntimeDeliveryBundle } from '../model';
 
 import { WagoCommissioningPlatform } from './platform';
-import { WagoControllerBusyError } from '../sessions/startup-recovery';
+import { WagoControllerBusyError } from '../../controllers/model';
 
 import { isPlaceholderHostKey } from './host-identity';
 
 export abstract class WagoCommissioningRecovery extends WagoCommissioningPlatform {
+  /** Background work passes `wait: false`: it never queues behind another operation and holds the controller briefly. */
   protected async withControllerLock<T>(
     id: number,
     operation: () => Promise<T>,
@@ -58,7 +59,7 @@ export abstract class WagoCommissioningRecovery extends WagoCommissioningPlatfor
     this.controllerLocks.set(key, queued);
     await previous;
     const controller = new AbortController();
-    const deadline = Date.now() + SSH_TIMEOUT_MS;
+    const deadline = Date.now() + (wait ? SSH_TIMEOUT_MS : BACKGROUND_OPERATION_MS);
     let finished = false;
     const guard: CommissioningOperationGuard = {
       signal: controller.signal,

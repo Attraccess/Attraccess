@@ -43,7 +43,7 @@ flowchart TD
 - **Reparieren wird schwerer.** Die Firmware lässt sich nicht mehr per USB aufspielen.
 - **Es kann schiefgehen.** Fällt beim Sichern im falschen Moment der Strom aus, ist der Reader unter Umständen für immer kaputt.
 
-**Nicht jeder Reader lässt sich sichern.** Öffnen Sie seine Einstellungen und den Tab **Kopplung**: Fehlt dort die Schaltfläche **Diesen Reader sichern**, kann diese Version von Attraccess ihn nicht sichern.
+**Nicht jeder Reader lässt sich sichern.** Öffnen Sie seine Einstellungen und den Tab **Kopplung**: Fehlt dort die Schaltfläche **Diesen Attractap sichern**, kann diese Version von Attraccess ihn nicht sichern.
 
 Mehr dazu, wie viel Schutz angemessen ist: [Wie viel Sicherheit brauche ich?](best-practices/security.md)
 
@@ -74,7 +74,7 @@ Verschlüsselt mit dem Server spricht jeder [gekoppelte](attractap/pairing.md) R
 
 ## Einrichten
 
-Öffnen Sie **Einstellungen** > **Reader-Sicherheit**. Sie brauchen die Berechtigung **Systemeinstellungen verwalten**.
+Öffnen Sie **Einstellungen** > **Attractap-Sicherheit**. Sie brauchen die Berechtigung **Systemeinstellungen verwalten**.
 
 ![Die Schlüssel mit ihrem Status und den Schaltflächen für den Wiederherstellungsschlüssel](../../_media/app/de/attractap-security-keys.webp)
 
@@ -124,7 +124,7 @@ Fehlt etwas, ist die Schaltfläche grau und nennt den Grund.
 ### Ablauf
 
 1. Öffnen Sie die Einstellungen des Readers und dort den Tab **Kopplung**.
-2. Klicken Sie auf **Diesen Reader sichern**, und lesen Sie die Warnung.
+2. Klicken Sie auf **Diesen Attractap sichern**, und lesen Sie die Warnung.
 3. Geben Sie den Namen des Readers ein, und klicken Sie auf **Vorabprüfung starten**. Dabei wird nur geprüft und noch nichts geändert.
 4. Ist alles in Ordnung, klicken Sie auf **Starten**.
 5. Warten Sie auf **Gesichert**. Die Seite zeigt jeden Schritt.
@@ -164,7 +164,7 @@ Das ändert sich **für immer**:
 - Er lässt sich nicht mehr per USB flashen oder einrichten.
 - Er kann nicht zu einer anderen Attraccess-Installation umziehen. Auch das Entfernen der Kopplung ändert daran nichts.
 
-Zeigt ein Reader **Kein Signaturschlüssel für diesen Reader**, bekommt er keine Updates mehr. [Stellen Sie den Signaturschlüssel wieder her](#wiederherstellen).
+Zeigt ein Reader **Kein Signaturschlüssel für diesen Attractap**, bekommt er keine Updates mehr. [Stellen Sie den Signaturschlüssel wieder her](#wiederherstellen).
 
 Jetzt können Sie auch nur noch gesicherte Reader Karten beschreiben lassen: [Welche Reader Karten registrieren und zurücksetzen dürfen](attractap/rfid-cards.md#welche-reader-karten-registrieren-und-zurücksetzen-dürfen).
 

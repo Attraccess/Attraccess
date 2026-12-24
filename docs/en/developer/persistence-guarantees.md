@@ -146,7 +146,8 @@ What each instance keeps to itself, also with Valkey:
 - **MQTT connections and the plugin event bus.**
 - **Most rate limits**, for example of sign-in, requests that send email, messages and MCP. Shared through Valkey are only
   the request limit of API tokens, the wrong-code counts of reader pairing and mass introductions, and the password
-  attempts per SSO account link. An account lockout is stored in the database.
+  attempts per SSO account link. An account lockout is stored in the database. Unlocking an account clears
+  its wrong attempts on every instance.
 
 What PostgreSQL provides for all instances: exact balances, usage integrity, single winners on unique keys, atomic
 rotation of sessions and tokens, and a **leader** for work that only one instance may do:

@@ -65,7 +65,7 @@ export function ObjectPropertyInput<TValue>(props: PropertyViewProps<TValue>) {
                 isRequired
                 className="min-w-0 flex-1"
               >
-                <Input placeholder="Header name" />
+                <Input placeholder={t('nodes.genericConfig.object.keyPlaceholder')} />
               </TextField>
               <TextField
                 value={currentValueOfKey as string}
@@ -73,7 +73,7 @@ export function ObjectPropertyInput<TValue>(props: PropertyViewProps<TValue>) {
                 isRequired
                 className="min-w-0 flex-1"
               >
-                <Input placeholder="Header value" />
+                <Input placeholder={t('nodes.genericConfig.object.valuePlaceholder')} />
               </TextField>
               {readOnly ? null : (
                 <Button

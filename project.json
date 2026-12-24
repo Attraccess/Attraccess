@@ -40,10 +40,20 @@
         "{workspaceRoot}/tools/config-ui/entrypoint.sh",
         "{workspaceRoot}/package.json",
         "{workspaceRoot}/pnpm-lock.yaml",
+        "{workspaceRoot}/apps/frontend/src/**/*.{ts,tsx,json}",
+        "{workspaceRoot}/apps/plugins/*/frontend/src/**/*.{ts,tsx,json}",
+        "{workspaceRoot}/libs/plugins-frontend-ui/src/**/*.{ts,tsx,json}",
+        "{workspaceRoot}/apps/plugins/*/shared/**/{en,de}.json",
+        "{workspaceRoot}/apps/companion/src/translations/{en,de}.json",
+        "{workspaceRoot}/apps/api/src/**/*.{en,de}.json",
+        "{workspaceRoot}/apps/api/src/**/{en,de}.json",
         "{workspaceRoot}/apps/frontend/public/logo.png",
         "{workspaceRoot}/apps/frontend/public/resource-no-picture.png",
         "{workspaceRoot}/apps/attractap/firmware/src/display/images/resource_default_72.rgb565",
         "{workspaceRoot}/apps/attractap/firmware/src/display/images/resource_default_136.rgb565",
+        {
+          "runtime": "git ls-files -s examples/plugin-hello-world && git diff -- examples/plugin-hello-world"
+        },
         {
           "runtime": "node -p \"process.platform + '-' + process.arch + '-' + process.version\""
         }

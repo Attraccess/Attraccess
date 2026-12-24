@@ -1,6 +1,6 @@
 {
   "nfcCards": "RFID Cards",
-  "readers": "Attractap Readers",
+  "readers": "Attractaps",
   "noNfcCardsFound": "No RFID Cards found",
   "nfcCardsTable": {
     "headers": {
@@ -42,13 +42,13 @@
     },
     "deleteUidOnlyModal": {
       "title": "Delete UID-only card",
-      "description": "You are about to delete the UID-only RFID Card with the ID {{id}}. Nothing is written to such a card, so no reader is needed. This action cannot be undone."
+      "description": "You are about to delete the UID-only RFID Card with the ID {{id}}. Nothing is written to such a card, so no Attractap is needed. This action cannot be undone."
     }
   },
   "enroll": "Enroll RFID Card",
   "enrollModal": {
     "title": "Enroll RFID Card",
-    "description": "To enroll a new RFID Card, choose a connected Attractap in the list below. Then click on the button \"Enroll new RFID Card\" and follow the instructions on the Attractap.",
+    "description": "To enroll a new RFID Card, choose a connected Attractap in the list below. Then click \"Enroll\" and follow the instructions on the Attractap.",
     "readerLabel": "Select Attractap",
     "readerPlaceholder": "Select an Attractap",
     "cancel": "Cancel",

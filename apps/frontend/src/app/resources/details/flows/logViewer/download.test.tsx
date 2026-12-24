@@ -132,7 +132,7 @@ describe('flow log download', () => {
     expect(JSON.parse(lines[0])).toMatchObject({ nodeType: 'input.button', nodeTitle: 'Button' });
     expect(fetchSpy).not.toHaveBeenCalled();
     // the drawer keeps showing what it showed
-    expect(screen.getAllByRole('button', { name: 'Button -> node.processing.started' })).toHaveLength(3);
+    expect(screen.getAllByRole('button', { name: 'Button -> Step started' })).toHaveLength(3);
   });
 
   it('saves the fetched entries after the recording was stopped', async () => {

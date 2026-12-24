@@ -123,4 +123,4 @@ Alles rund um Geräte braucht die Berechtigung **Ressourcen bearbeiten** (`resou
 
 Das betrifft Sie nur, wenn Sie mehrere API-Instanzen von Attraccess nebeneinander betreiben. Eine Änderung an einem Gerät startet einen Flow trotzdem nur einmal. Fällt die zuständige Instanz aus, übernimmt innerhalb weniger Sekunden eine andere; was sich dazwischen geändert hat, startet nichts.
 
-Betreiben Sie eine **einzige** Instanz, wenn Sie [Companion-PCs](devices/companion.md) oder [MQTT-Server](mqtt/server-setup.md) nutzen: Ein PC ist nur mit einer Instanz verbunden, und alle Instanzen würden sich am MQTT-Server mit derselben Client-ID anmelden und sich gegenseitig hinauswerfen.
+Betreiben Sie eine **einzige** Instanz, wenn Sie [Companion-PCs](devices/companion.md) nutzen: Ein PC ist nur mit einer Instanz verbunden. [MQTT-Server](mqtt/server-setup.md) funktionieren mit mehreren Instanzen, außer mit **Gleiche ID für alle Server** als [Client-ID](mqtt/server-setup.md#client-id): Dann werfen sich die Instanzen gegenseitig hinaus.

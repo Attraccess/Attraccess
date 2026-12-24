@@ -96,9 +96,9 @@ Zuerst darf jeder Reader mit Bildschirm Karten beschreiben. Einschränken könne
 
 ![Die Einstellung, welche Reader Karten beschreiben dürfen](../../_media/app/de/attractap-card-enrollment.webp)
 
-- **Allen Readern**
-- **Ausgewählten Readern:** nur denen, die Sie auswählen
-- **Nur gesicherten Readern:** nur Readern, die gerade [gesichert](attractap/reader-security.md#einen-reader-sichern) sind
+- **Allen Attractaps**
+- **Ausgewählten Attractaps:** nur denen, die Sie auswählen
+- **Nur gesicherten Attractaps:** nur Readern, die gerade [gesichert](attractap/reader-security.md#einen-reader-sichern) sind
 
 Anmelden können sich alle weiterhin an jedem Reader.
 

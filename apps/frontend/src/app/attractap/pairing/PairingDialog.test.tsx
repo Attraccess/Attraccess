@@ -113,7 +113,7 @@ function open(props: Partial<PairingDialogProps> = {}) {
 }
 
 const approveButton = () => screen.getByRole('button', { name: 'Approve' });
-const codeInput = () => screen.getByRole('textbox', { name: /code on the reader/i });
+const codeInput = () => screen.getByRole('textbox', { name: /code on the Attractap/i });
 const type = (text: string) => fireEvent.change(codeInput(), { target: { value: text } });
 const paste = (text: string) => fireEvent.paste(codeInput(), { clipboardData: { getData: () => text } });
 const codeBoxes = () => document.querySelectorAll('[data-slot="input-otp-slot"]');
@@ -185,7 +185,7 @@ describe('PairingDialog', () => {
       expect(mocks.scanner.current?.isOpen).toBe(false);
       fireEvent.click(screen.getByRole('button', { name: /scan/i }));
       expect(mocks.scanner.current?.isOpen).toBe(true);
-      expect(mocks.scanner.current?.findProblem('https://att.example/resources')).toBe('Not a reader code');
+      expect(mocks.scanner.current?.findProblem('https://att.example/resources')).toBe('Not an Attractap code');
       const link = 'https://att.example/?enroll=K7P3XQ';
       expect(mocks.scanner.current?.findProblem(link)).toBeNull();
       act(() => mocks.scanner.current?.onScan(link));
@@ -239,7 +239,7 @@ describe('PairingDialog', () => {
 
     it('asks whether the reader is new or takes over one, and offers the name only for a new reader', () => {
       open({ pairingId: 'p1' });
-      expect(screen.getByText('What is this reader?')).toBeInTheDocument();
+      expect(screen.getByText('What is this Attractap?')).toBeInTheDocument();
       expect(document.querySelector('[data-cy="attractap-pairing-name"]')).not.toBeNull();
     });
 
@@ -259,7 +259,7 @@ describe('PairingDialog', () => {
       open({ presetCode: 'K7P-3XQ', presetTargetReaderId: 7 });
       expect(mocks.resolve).toHaveBeenCalledWith({ body: { code: 'K7P3XQ' } });
       act(() => mocks.resolveOptions.current?.onSuccess?.(waiting()));
-      expect(screen.getByText(/Reader found for code K7P-3XQ/)).toBeInTheDocument();
+      expect(screen.getByText(/Attractap found for code K7P-3XQ/)).toBeInTheDocument();
       await userEvent.click(approveButton());
       expect(mocks.approve).toHaveBeenCalledWith({
         path: { pairingId: 'p1' },
@@ -272,7 +272,7 @@ describe('PairingDialog', () => {
       await act(async () => {
         await mocks.approveOptions.current?.onSuccess?.(waiting({ state: 'completed', targetReaderId: 9 }));
       });
-      expect(mocks.toast.success).toHaveBeenCalledWith(expect.objectContaining({ title: 'Reader paired' }));
+      expect(mocks.toast.success).toHaveBeenCalledWith(expect.objectContaining({ title: 'Attractap paired' }));
       expect(onPaired).toHaveBeenCalledWith(9);
     });
 
@@ -290,7 +290,7 @@ describe('PairingDialog', () => {
       await act(async () => {
         await mocks.approveOptions.current?.onSuccess?.(waiting({ state: 'completed', targetReaderId: 9 }));
       });
-      expect(mocks.toast.success).toHaveBeenCalledWith(expect.objectContaining({ title: 'Reader paired again' }));
+      expect(mocks.toast.success).toHaveBeenCalledWith(expect.objectContaining({ title: 'Attractap paired again' }));
     });
   });
 
@@ -299,7 +299,7 @@ describe('PairingDialog', () => {
       open({ pairingId: 'p1' });
       type('K7P3XQ');
       act(() => mocks.approveOptions.current?.onError?.(apiError(404, { message: 'PairingCodeNotFound' })));
-      expect(screen.getByText(/does not match the reader/)).toBeInTheDocument();
+      expect(screen.getByText(/does not match the Attractap/)).toBeInTheDocument();
     });
 
     it('shows Too many attempts with the wait time', () => {
@@ -321,15 +321,15 @@ describe('PairingDialog', () => {
     it('explains an unknown code and an ambiguous code when looking up', () => {
       open({ presetCode: 'K7P3XQ' });
       act(() => mocks.resolveOptions.current?.onError?.(apiError(404, { message: 'PairingCodeNotFound' })));
-      expect(screen.getByText(/No waiting reader shows this code/)).toBeInTheDocument();
+      expect(screen.getByText(/No waiting Attractap shows this code/)).toBeInTheDocument();
       act(() => mocks.resolveOptions.current?.onError?.(apiError(409, { message: 'PairingCodeAmbiguous' })));
-      expect(screen.getByText(/Two readers show this code/)).toBeInTheDocument();
+      expect(screen.getByText(/Two Attractaps show this code/)).toBeInTheDocument();
     });
 
     it('explains why a request ended', () => {
       mocks.pairing.current = waiting({ state: 'failed', failureReason: 'cancelled-at-reader' });
       open({ pairingId: 'p1' });
-      expect(screen.getByText('It was cancelled at the reader.')).toBeInTheDocument();
+      expect(screen.getByText('It was cancelled at the Attractap.')).toBeInTheDocument();
       expect(approveButton).toThrow();
     });
   });
@@ -423,7 +423,7 @@ describe('PairingDialog', () => {
       expect(document.querySelector('[data-cy="attractap-pairing-lite-list"]')).not.toBeNull();
       // Each waiting Lite reader is told apart by when it started waiting.
       expect(
-        screen.getByRole('button', { name: 'Lite reader waiting since at 2026-10-30T07:00:00.000Z' }),
+        screen.getByRole('button', { name: 'Attractap Lite waiting since at 2026-10-30T07:00:00.000Z' }),
       ).toBeInTheDocument();
       mocks.pairing.current = lite(1);
       await userEvent.click(document.querySelector('[data-cy="attractap-pairing-pick-p1"]') as HTMLElement);
@@ -439,8 +439,8 @@ describe('PairingDialog', () => {
     it('mentions Lite readers only when some are listed', () => {
       mocks.pairing.current = undefined;
       open({ presetTargetReaderId: 7 });
-      expect(screen.getByText('Enter the code shown on the reader.')).toBeInTheDocument();
-      expect(screen.queryByText(/For a Lite reader/)).toBeNull();
+      expect(screen.getByText('Enter the code shown on the Attractap.')).toBeInTheDocument();
+      expect(screen.queryByText(/For an Attractap Lite/)).toBeNull();
     });
 
     it('goes back to the list after a Lite reader was picked', async () => {
@@ -451,7 +451,7 @@ describe('PairingDialog', () => {
       await userEvent.click(document.querySelector('[data-cy="attractap-pairing-pick-p1"]') as HTMLElement);
       expect(document.querySelector('[data-cy="attractap-pairing-lite-list"]')).toBeNull();
       mocks.pairing.current = undefined;
-      await userEvent.click(screen.getByRole('button', { name: 'Choose another reader' }));
+      await userEvent.click(screen.getByRole('button', { name: 'Choose another Attractap' }));
       expect(document.querySelector('[data-cy="attractap-pairing-lite-list"]')).not.toBeNull();
       expect(document.querySelector('[data-cy="attractap-pairing-pick-p2"]')).not.toBeNull();
     });
@@ -491,7 +491,7 @@ describe('PairingDialog', () => {
       [409, 'PairingKeyInUse', /already paired with another record/],
       [409, 'PairingNotWaiting', /no longer waiting/],
       [404, 'Reader not found', /to take over no longer exists/],
-      [400, 'targetReaderId is required', /Choose which reader this one takes over/],
+      [400, 'targetReaderId is required', /Choose which Attractap this one takes over/],
     ];
     it.each(cases)('explains %i %s in its own words', (status, message, text) => {
       open({ pairingId: 'p1' });
@@ -503,7 +503,7 @@ describe('PairingDialog', () => {
     it('keeps the server message for anything it does not know', () => {
       open({ pairingId: 'p1' });
       act(() => mocks.approveOptions.current?.onError?.(apiError(400, { message: 'name too long' })));
-      expect(screen.getByText('The reader could not be paired: name too long')).toBeInTheDocument();
+      expect(screen.getByText('The Attractap could not be paired: name too long')).toBeInTheDocument();
     });
 
     it('re-reads an ended request and lets the result explain it instead of the error', async () => {
@@ -513,8 +513,10 @@ describe('PairingDialog', () => {
       expect(mocks.refetch).toHaveBeenCalled();
       mocks.pairing.current = waiting({ state: 'failed', failureReason: 'reader-disconnected' });
       rerender(<PairingDialog isOpen pairingId="p1" onClose={vi.fn()} />);
-      expect(screen.getByText('Pairing failed. The reader starts over with a new code by itself.')).toBeInTheDocument();
-      expect(screen.getByText('The reader disconnected before pairing finished.')).toBeInTheDocument();
+      expect(
+        screen.getByText('Pairing failed. The Attractap starts over with a new code by itself.'),
+      ).toBeInTheDocument();
+      expect(screen.getByText('The Attractap disconnected before pairing finished.')).toBeInTheDocument();
       expect(document.querySelector('[data-cy="attractap-pairing-error"]')).toBeNull();
     });
   });
@@ -573,7 +575,7 @@ describe('PairingDialog', () => {
       await userEvent.click(approveButton());
       act(() => mocks.approveOptions.current?.onError?.(apiError(404, { message: 'PairingCodeNotFound' })));
 
-      expect(screen.getByText(/does not match the reader/)).toBeInTheDocument();
+      expect(screen.getByText(/does not match the Attractap/)).toBeInTheDocument();
       expect(document.querySelector('[data-cy="attractap-pairing-code-input"]')).toHaveValue('');
       expect(approveButton()).toBeDisabled();
       type('mnp4rs');
@@ -589,7 +591,7 @@ describe('PairingDialog', () => {
       const { rerender } = render(<PairingDialog {...props} />);
       act(() => mocks.resolveOptions.current?.onSuccess?.(waiting()));
       rerender(<PairingDialog {...props} presetCode="MNP-4RS" />);
-      expect(screen.getByText(/Reader found for code MNP-4RS/)).toBeInTheDocument();
+      expect(screen.getByText(/Attractap found for code MNP-4RS/)).toBeInTheDocument();
       await userEvent.click(approveButton());
       expect(mocks.approve).toHaveBeenLastCalledWith({
         path: { pairingId: 'p1' },
@@ -616,7 +618,7 @@ describe('PairingDialog', () => {
     it('looks the reader up when its code is needed, once even when pressed twice', async () => {
       mocks.pairing.current = undefined;
       open({});
-      const input = screen.getByRole('textbox', { name: /code on the reader/i });
+      const input = screen.getByRole('textbox', { name: /code on the Attractap/i });
       await userEvent.type(input, 'k7p3xq{enter}{enter}');
       expect(mocks.resolve).toHaveBeenCalledTimes(1);
       expect(mocks.resolve).toHaveBeenCalledWith({ body: { code: 'K7P3XQ' } });
@@ -624,13 +626,13 @@ describe('PairingDialog', () => {
 
     it('approves when the reader is known', async () => {
       open({ pairingId: 'p1' });
-      await userEvent.type(screen.getByRole('textbox', { name: /code on the reader/i }), 'K7P3XQ{enter}');
+      await userEvent.type(screen.getByRole('textbox', { name: /code on the Attractap/i }), 'K7P3XQ{enter}');
       expect(mocks.approve).toHaveBeenCalledWith({ path: { pairingId: 'p1' }, body: { mode: 'new', code: 'K7P3XQ' } });
     });
 
     it('does nothing without a valid code', async () => {
       open({ pairingId: 'p1' });
-      await userEvent.type(screen.getByRole('textbox', { name: /code on the reader/i }), 'K7P{enter}');
+      await userEvent.type(screen.getByRole('textbox', { name: /code on the Attractap/i }), 'K7P{enter}');
       expect(mocks.approve).not.toHaveBeenCalled();
     });
   });
@@ -665,7 +667,7 @@ describe('PairingDialog', () => {
       };
       expect(modeSelect.disabledKeys).toEqual(['takeover']);
       expect(modeSelect.items.find((item) => item.key === 'takeover')?.description).toBe(
-        'There is no reader yet that it could take over.',
+        'There is no Attractap yet that it could take over.',
       );
     });
 
@@ -682,7 +684,7 @@ describe('PairingDialog', () => {
     it('names a preset target that is only in the list of readers to pair', () => {
       mocks.pairings.current = [];
       open({ presetTargetReaderId: 9 });
-      expect(screen.getByText('This reader takes over Removed reader.')).toBeInTheDocument();
+      expect(screen.getByText('This Attractap takes over Removed reader.')).toBeInTheDocument();
     });
   });
 });

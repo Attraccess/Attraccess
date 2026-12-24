@@ -40,7 +40,7 @@ Jede Änderung startet die Sitzung des Edge-Nodes neu: ein NDEATH, danach neue B
 
 ### Eine Identität je Feed
 
-Jeder Feed auf einem Broker braucht eine eigene Group-ID und Edge-Node-ID und eine eigene MQTT-Client-ID (Client-ID des Servers plus Edge-Node-ID). Attraccess lehnt es ab, zwei Feeds auf demselben Host und Port zu speichern, die sich in die Quere kämen: Ändern Sie bei einem die Edge-Node-ID. Andere Attraccess-Installationen oder eine zweite Adresse desselben Brokers kann es nicht prüfen. Meldet der Status immer wieder, dass die Verbindung geschlossen wurde, suchen Sie nach einem solchen Zwilling.
+Jeder Feed auf einem Broker braucht eine eigene Group-ID und Edge-Node-ID und eine eigene MQTT-Client-ID (die für den Server eingetragene Client-ID, ohne eine `attraccess`, plus Edge-Node-ID). Attraccess lehnt es ab, zwei Feeds auf demselben Host und Port zu speichern, die sich in die Quere kämen: Ändern Sie bei einem die Edge-Node-ID. Andere Attraccess-Installationen oder eine zweite Adresse desselben Brokers kann es nicht prüfen. Meldet der Status immer wieder, dass die Verbindung geschlossen wurde, suchen Sie nach einem solchen Zwilling.
 
 ### Abonnieren mit VC Hub oder Ignition
 
@@ -66,7 +66,7 @@ Jeder Feed auf einem Broker braucht eine eigene Group-ID und Edge-Node-ID und ei
 | `spBv1.0/<group>/NCMD/<node>`            | Rebirth-Befehl (abonniert)                                                                                              |
 | `spBv1.0/STATE/<hostId>`                 | Zustand des Primary Hosts (abonniert). Das 2.2-Topic `STATE/<hostId>` mit `ONLINE`/`OFFLINE` wird ebenfalls akzeptiert. |
 
-- Das Verhalten folgt Sparkplug B 3.0. Jeder Feed hat eine eigene MQTT-Verbindung (Client-ID `<Client-ID des Servers oder attraccess>-spb-<Edge-Node-ID>`, Clean Session). `bdSeq` zählt mit jeder Verbindung hoch und beginnt nach 255 wieder bei 0.
+- Das Verhalten folgt Sparkplug B 3.0. Jeder Feed hat eine eigene MQTT-Verbindung (Client-ID `<eingetragene Client-ID oder attraccess>-spb-<Edge-Node-ID>`, Clean Session). `bdSeq` zählt mit jeder Verbindung hoch und beginnt nach 255 wieder bei 0.
 - Birth- und Datennachrichten nutzen QoS 0, nicht retained. Jede Nachricht und jede Metrik hat einen UTC-Zeitstempel in Millisekunden. `seq` zählt von 0 bis 255 und beginnt dann von vorn.
 - Abgesehen von den Werten nach Births (nächster Punkt) werden Daten nur bei Änderungen gesendet. Änderungen innerhalb von etwa 200 ms werden zusammengefasst.
 - Ist **Aktuelle Werte nach Births senden** an (Standard), folgen auf jeden Birth die aktuellen Werte als Daten, aus demselben Lesevorgang: Die Reihenfolge ist NBIRTH (`seq` 0), alle DBIRTHs, ein NDATA mit allen Node-Metriken außer `bdSeq`, dann je Gerät ein DDATA in der Reihenfolge der DBIRTHs, jeweils mit allen Metriken seines DBIRTH. `seq` zählt einfach weiter. Bei einer neuen Verbindung folgen die Werte 10 Sekunden nach den Births, weil VC Hub Daten verwirft, die zu kurz nach den Births eines zuvor offline gewesenen Nodes ankommen; nach einem Rebirth folgen sie sofort. Ein Gerät, das erst später ein DBIRTH erhält (eine neue Ressource, ein neuer Leser oder ein Gerät mit geänderten Metriken), erhält sein DDATA direkt nach seinem DBIRTH. Eine Änderung während eines Birth oder dieser Wartezeit wird nach den Werten wie üblich als Daten gesendet.

@@ -22,6 +22,7 @@ describe('TypeOrmCompanionDeviceStore on real PostgreSQL', () => {
   it('registers, finds, renames, locks and deletes a device with neutral records', async () => {
     const created = await store.registerDevice({ name: 'abcd', tokenHash: 'hash' });
     expect(created).toMatchObject({ name: 'abcd', tokenHash: 'hash', locked: false, appVersion: null, resources: [] });
+    expect(created.autoLogoffSeconds).toBe(30);
 
     await store.recordConnection(created.id, '1.2.3');
     await store.setLocked(created.id, true);
@@ -29,7 +30,15 @@ describe('TypeOrmCompanionDeviceStore on real PostgreSQL', () => {
     expect(found).toMatchObject({ id: created.id, locked: true, appVersion: '1.2.3' });
     expect(found?.lastConnection).toBeInstanceOf(Date);
 
-    expect((await store.renameDevice(created.id, 'Desk PC')).name).toBe('Desk PC');
+    expect(await store.updateDevice(created.id, { name: 'Desk PC' })).toMatchObject({
+      name: 'Desk PC',
+      autoLogoffSeconds: 30,
+    });
+    expect(await store.updateDevice(created.id, { autoLogoffSeconds: 90 })).toMatchObject({
+      name: 'Desk PC',
+      autoLogoffSeconds: 90,
+    });
+    expect(await store.updateDevice(created.id, {})).toMatchObject({ name: 'Desk PC', autoLogoffSeconds: 90 });
     expect(await store.listDevices()).toHaveLength(1);
 
     await store.deleteDevice(created.id);

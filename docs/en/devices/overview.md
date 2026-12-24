@@ -123,4 +123,4 @@ Everything about devices needs the permission **Update Resources** (`resources.u
 
 This matters only when you run several API instances of Attraccess side by side. A change of a device still starts a flow only once. If the instance in charge stops, another one takes over within a few seconds; what changed in between starts nothing.
 
-Run a **single** instance when you use [Companion PCs](devices/companion.md) or [MQTT servers](devices/mqtt/server-setup.md): a PC is connected to one instance only, and all instances would use the same client ID on the MQTT server and throw each other out.
+Run a **single** instance when you use [Companion PCs](devices/companion.md): a PC is connected to one instance only. [MQTT servers](devices/mqtt/server-setup.md) work with several instances, except with **Same ID for all servers** as [client ID](devices/mqtt/server-setup.md#client-id): the instances then throw each other out.

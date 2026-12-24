@@ -5,10 +5,10 @@
     "many": "Sie können noch {{count}} Fotos hinzufügen."
   },
   "removeError": "Das Foto konnte nicht entfernt werden. Versuchen Sie es erneut.",
-  "done": "Fertig, Sie können zurück zum Leser gehen.",
-  "doneUsedUp": "Fertig, alle Fotos sind hinzugefügt. Sie können zurück zum Leser gehen.",
+  "done": "Fertig, Sie können zurück zum Attractap gehen.",
+  "doneUsedUp": "Fertig, alle Fotos sind hinzugefügt. Sie können zurück zum Attractap gehen.",
   "expiredTitle": "Link abgelaufen",
-  "expired": "Dieser Link ist abgelaufen — öffnen Sie das Formular am Leser erneut.",
+  "expired": "Dieser Link ist abgelaufen — öffnen Sie das Formular am Attractap erneut.",
   "loadErrorTitle": "Seite nicht verfügbar",
   "loadError": "Die Seite konnte nicht geladen werden. Prüfen Sie Ihre Verbindung und versuchen Sie es erneut."
 }

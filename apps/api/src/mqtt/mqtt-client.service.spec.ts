@@ -74,6 +74,7 @@ describe('MqttClientService', () => {
     name: 'Test MQTT Server',
     host: 'localhost',
     port: 1883,
+    clientIdMode: 'shared' as const,
     clientId: 'test-client',
     username: 'testuser',
     password: 'testpass',

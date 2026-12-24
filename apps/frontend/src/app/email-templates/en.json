@@ -10,6 +10,9 @@
     "type": "Type",
     "subject": "Subject"
   },
+  "table": {
+    "ariaLabel": "Email templates"
+  },
   "editButton": "Edit",
   "noTemplates": "No email templates found.",
   "loading": "Loading email templates...",

@@ -6,15 +6,17 @@ import * as https from 'https';
 import * as fs from 'fs';
 import { CompanionWsClient } from '@attraccess/companion-ws-client';
 import { state } from './state';
+import { setupAppMenu } from './app-menu';
 import { osAdapter } from './platform-adapter';
 import { loadCredentials, loadPin, saveCredentials } from './keychain';
 import { openWizardWindow } from './wizard-window';
-import { showKioskOverlay, hideKioskOverlay } from './kiosk';
+import { showKioskOverlay, hideKioskOverlay, openKiosk, reloadKiosk } from './kiosk';
 import { startIdleDetection } from './idle-detection';
 jest.mock('electron', () => ({
   app: {
     whenReady: jest.fn(() => ({ then: jest.fn() })),
     on: jest.fn(),
+    getLocale: () => 'en-US',
     getVersion: () => '1.0.0',
     getPath: () => '/fixture-temp',
     quit: jest.fn(),
@@ -65,6 +67,7 @@ jest.mock('./kiosk', () => ({
   showKioskOverlay: jest.fn(),
   hideKioskOverlay: jest.fn(),
 }));
+jest.mock('./app-menu', () => ({ setupAppMenu: jest.fn() }));
 jest.mock('./tray', () => ({ setupTray: jest.fn(), setTrayState: jest.fn() }));
 jest.mock('./wizard-window', () => ({ openWizardWindow: jest.fn() }));
 function makeSocket() {
@@ -136,6 +139,7 @@ async function register() {
 }
 it('opens setup for missing credentials or PIN and connects only when both exist', async () => {
   await ready();
+  expect(setupAppMenu).toHaveBeenCalledTimes(1);
   expect(openWizardWindow).toHaveBeenCalledTimes(1);
   expect(CompanionWsClient).not.toHaveBeenCalled();
   jest.mocked(loadCredentials).mockResolvedValue({ id: 4, token: 'fixture', serverUrl: 'https://workspace.test' });
@@ -168,6 +172,24 @@ it('registers then authenticates immediately and restores the server lock state'
   expect(state.serverLocked).toBe(true);
   socket.emit('disconnected');
   expect(state.wsConnected).toBe(false);
+});
+it('takes the automatic sign-out time from the server and leaves the open kiosk page alone when it changes', async () => {
+  const socket = await register();
+  // The page is opened with the time, so it must be known by then.
+  let secondsAtOpen: number | undefined;
+  jest.mocked(openKiosk).mockImplementationOnce(() => {
+    secondsAtOpen = state.autoLogoffSeconds;
+  });
+  socket.emit('authenticated', { deviceId: 4, resources: [], locked: true, autoLogoffSeconds: 90 });
+  expect(secondsAtOpen).toBe(90);
+  jest.mocked(openKiosk).mockClear();
+  socket.emit('auto_logoff_changed', { autoLogoffSeconds: 120 });
+  expect(state.autoLogoffSeconds).toBe(120);
+  expect(openKiosk).not.toHaveBeenCalled();
+  expect(reloadKiosk).not.toHaveBeenCalled();
+  // An older server does not send the time.
+  socket.emit('authenticated', { deviceId: 4, resources: [], locked: true });
+  expect(state.autoLogoffSeconds).toBe(30);
 });
 it.each([
   { version: '../escape', downloadUrl: '/update.bin', sha256: 'fixture' },

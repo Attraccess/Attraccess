@@ -178,7 +178,7 @@ describe('CompanionService', () => {
     it('renames, lists and deletes devices', async () => {
       const svc = makeService(false);
       const device = await store.registerDevice({ name: 'abcd', tokenHash: 'h' });
-      expect((await svc.updateName(device.id, 'Desk PC')).name).toBe('Desk PC');
+      expect((await svc.update(device.id, { name: 'Desk PC' })).name).toBe('Desk PC');
       expect(await svc.findAll()).toHaveLength(1);
       await svc.delete(device.id);
       expect(await svc.findById(device.id)).toBeNull();

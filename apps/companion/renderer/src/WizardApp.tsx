@@ -8,6 +8,7 @@ import { PinSetupStep } from './steps/PinSetupStep';
 import { RegisterStep } from './steps/RegisterStep';
 import { SettingsStep } from './steps/SettingsStep';
 import { UrlStep } from './steps/UrlStep';
+import { t } from './translate';
 import type { CompanionSettings, Permissions, Step } from './types';
 
 export function WizardApp() {
@@ -69,7 +70,7 @@ export function WizardApp() {
 
     window.companion.onWsStatus((s) => {
       setConnected(s === 'connected');
-      setStatusText(s === 'connected' ? 'Connected — awaiting registration…' : 'Reconnecting…');
+      setStatusText(s === 'connected' ? t('setup.wsConnected') : t('setup.wsReconnecting'));
     });
     window.companion.onRegistered(({ id }) => {
       setDeviceId(id);
@@ -101,11 +102,11 @@ export function WizardApp() {
 
   async function handleSetPin() {
     if (pinInput.length < 4) {
-      setPinSetupError('PIN must be at least 4 characters.');
+      setPinSetupError(t('pin.setup.tooShort'));
       return;
     }
     if (pinInput !== pinConfirm) {
-      setPinSetupError('PINs do not match.');
+      setPinSetupError(t('pin.setup.mismatch'));
       return;
     }
     await window.companion.savePin(pinInput);
@@ -120,7 +121,7 @@ export function WizardApp() {
       // Main process re-verifies the PIN itself; treat a false return as wrong PIN
       const ok = await window.companion.enableAdminOverride(pinEntry);
       if (!ok) {
-        setPinEntryError('Incorrect PIN.');
+        setPinEntryError(t('pin.incorrect'));
       } else {
         setPinEntry(''); // clear plaintext PIN on success — window closes via main process
       }
@@ -128,7 +129,7 @@ export function WizardApp() {
     }
     const ok = await window.companion.verifyPin(pinEntry);
     if (!ok) {
-      setPinEntryError('Incorrect PIN.');
+      setPinEntryError(t('pin.incorrect'));
       return;
     }
     setPinEntry(''); // clear plaintext PIN — settings path keeps the window open
@@ -150,7 +151,7 @@ export function WizardApp() {
   async function handleConnect() {
     const url = serverUrl.trim().replace(/\/$/, '');
     if (!url) {
-      setConnectError('Please enter a server URL.');
+      setConnectError(t('connection.urlMissing'));
       return;
     }
     setConnectError('');
@@ -158,7 +159,7 @@ export function WizardApp() {
 
     const ok = await window.companion.checkHealth(url);
     if (!ok) {
-      setConnectError('Could not reach server. Check the URL and try again.');
+      setConnectError(t('connection.unreachable'));
       setConnecting(false);
       return;
     }
@@ -167,15 +168,17 @@ export function WizardApp() {
     try {
       await window.companion.register(url);
     } catch {
-      setConnectError('Permissions are required before connecting.');
+      setConnectError(t('permissions.requiredBeforeConnect'));
       setStep('permissions');
       setConnecting(false);
     }
   }
+
+  const pinAction = pendingAction ?? 'settings';
   return (
     <div className="flex h-full flex-col bg-background">
       <header className="flex shrink-0 justify-end px-4 pt-2">
-        <ThemeToggle label="Dark mode" />
+        <ThemeToggle label={t('setup.darkMode')} />
       </header>
       <main className="min-h-0 flex-1 overflow-y-auto px-6 pb-6">
         <section className="mx-auto flex min-h-full w-full max-w-md flex-col justify-center gap-4 px-8 py-4">
@@ -191,41 +194,17 @@ export function WizardApp() {
               onSubmit={handleSetPin}
             />
           )}
-          {step === 'pin-entry' &&
-            (() => {
-              const pinCopy = {
-                quit: {
-                  title: 'Confirm quit',
-                  description: 'Enter your PIN to quit Attraccess Companion.',
-                  submitLabel: 'Quit',
-                },
-                'admin-override': {
-                  title: 'Admin override',
-                  description: 'Enter your admin PIN to unlock the kiosk and ignore server commands.',
-                  submitLabel: 'Enable override',
-                },
-                settings: {
-                  title: 'Access settings',
-                  description: 'Enter your PIN to access settings.',
-                  submitLabel: 'Confirm',
-                },
-              }[pendingAction ?? 'settings'] ?? {
-                title: 'Access settings',
-                description: 'Enter your PIN to access settings.',
-                submitLabel: 'Confirm',
-              };
-              return (
-                <PinEntryStep
-                  title={pinCopy.title}
-                  description={pinCopy.description}
-                  submitLabel={pinCopy.submitLabel}
-                  pinEntry={pinEntry}
-                  error={pinEntryError}
-                  onPinEntryChange={setPinEntry}
-                  onSubmit={handleVerifyPin}
-                />
-              );
-            })()}
+          {step === 'pin-entry' && (
+            <PinEntryStep
+              title={t(`pin.${pinAction}.title`)}
+              description={t(`pin.${pinAction}.description`)}
+              submitLabel={t(`pin.${pinAction}.submit`)}
+              pinEntry={pinEntry}
+              error={pinEntryError}
+              onPinEntryChange={setPinEntry}
+              onSubmit={handleVerifyPin}
+            />
+          )}
           {step === 'url' && (
             <UrlStep
               serverUrl={serverUrl}

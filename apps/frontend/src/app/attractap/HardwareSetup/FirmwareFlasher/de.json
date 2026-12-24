@@ -2,7 +2,7 @@
   "success": {
     "toast": {
       "title": "Installation erfolgreich",
-      "description": "Sie können den Reader nun einrichten und verwenden."
+      "description": "Sie können den Attractap nun einrichten und verwenden."
     }
   },
   "action": {
@@ -16,9 +16,10 @@
     "FLASH_FAILED": "Installation fehlgeschlagen",
     "DEVICE_NOT_FOUND": "Gerät nicht gefunden",
     "FIRMWARE_READ_FAILED": "Firmware konnte nicht gelesen werden",
-    "RESET_FAILED": "Neustart des RFID-Lesers fehlgeschlagen",
+    "RESET_FAILED": "Neustart des Attractaps fehlgeschlagen",
     "CHIP_MISMATCH": "Falscher Chip für diese Firmware",
-    "UNKNOWN_ERROR": "Unbekannter Fehler"
+    "UNKNOWN_ERROR": "Unbekannter Fehler",
+    "unknown": "Ein unbekannter Fehler ist aufgetreten."
   },
   "downloading": {
     "label": "Firmware wird heruntergeladen..."

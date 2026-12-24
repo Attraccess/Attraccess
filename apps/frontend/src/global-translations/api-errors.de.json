@@ -91,10 +91,6 @@
     "title": "Betrag höher als Transaktionsbetrag",
     "description": "Der Betrag übersteigt den noch erstattbaren Betrag (Transaktionsbetrag abzüglich bisheriger Erstattungen)."
   },
-  "password must be longer than or equal to 8 characters": {
-    "title": "Passwort zu kurz",
-    "description": "Das Passwort muss mindestens 8 Zeichen lang sein."
-  },
   "Invalid username format": {
     "title": "Ungültiger Benutzername",
     "description": "Nur Buchstaben, Zahlen, Unterstrich, Bindestrich und Punkt sind erlaubt."
@@ -114,6 +110,10 @@
   "UserDisabledException": {
     "title": "Konto deaktiviert",
     "description": "Ihr Konto wurde deaktiviert. Wenden Sie sich an einen Administrator."
+  },
+  "CannotUnlockOwnAccount": {
+    "title": "Für das eigene Konto nicht möglich",
+    "description": "Sie können Ihr eigenes Konto nicht entsperren. Die Sperre endet von selbst, oder eine andere Administratorin oder ein anderer Administrator hebt sie auf."
   },
   "CannotDisableOwnAccount": {
     "title": "Eigenes Konto kann nicht deaktiviert werden",
@@ -264,32 +264,56 @@
     "description": "Änderungen von dieser Website werden abgelehnt. Öffnen Sie Attraccess über die übliche Adresse. Falls Sie das schon tun, bitten Sie eine Administratorin oder einen Administrator, die zugelassenen Websites unter Einstellungen → Sicherheit zu prüfen."
   },
   "READER_OFFLINE": {
-    "title": "Reader nicht verbunden",
+    "title": "Attractap nicht verbunden",
     "description": "Der gewählte Attractap ist nicht mit dem Server verbunden. Prüfen Sie, ob er eingeschaltet und online ist, und versuchen Sie es erneut."
   },
   "READER_BUSY": {
-    "title": "Reader beschäftigt",
-    "description": "Der gewählte Attractap bearbeitet gerade eine Karte. Warten Sie, bis er fertig ist, und versuchen Sie es erneut."
+    "title": "Attractap beschäftigt",
+    "description": "Der gewählte Attractap ist gerade mit etwas anderem beschäftigt. Warten Sie, bis er fertig ist, und versuchen Sie es erneut."
+  },
+  "READER_NOT_LINKED_TO_RESOURCE": {
+    "title": "Attractap nicht verknüpft",
+    "description": "Der gewählte Attractap ist nicht mit dieser Ressource verknüpft. Wählen Sie einen anderen oder verknüpfen Sie ihn zuerst auf seiner Seite."
+  },
+  "READER_MASS_INTRODUCTION_NOT_SUPPORTED": {
+    "title": "Attractap kann das nicht",
+    "description": "Dieses Attractap-Modell unterstützt keine Masseneinweisungen. Wählen Sie einen anderen Attractap."
+  },
+  "READER_SUPERVISION_NOT_SUPPORTED": {
+    "title": "Attractap kann das nicht",
+    "description": "An diesem Attractap-Modell kann keine Aufsicht bestätigen. Wählen Sie einen Attractap mit Display."
+  },
+  "READER_SESSION_IN_PROGRESS": {
+    "title": "Sitzung läuft",
+    "description": "An einer Maschine des gewählten Attractaps läuft gerade eine Sitzung. Wählen Sie einen anderen Attractap oder warten Sie, bis die Sitzung beendet ist."
+  },
+  "READER_DID_NOT_RESPOND": {
+    "title": "Attractap antwortet nicht",
+    "description": "Der gewählte Attractap hat nicht geantwortet. Prüfen Sie, ob er eingeschaltet und online ist, und versuchen Sie es erneut."
+  },
+  "SUPERVISION_REQUEST_ALREADY_WAITING": {
+    "title": "Anfrage wartet bereits",
+    "description": "Eine Ihrer Anfragen wartet bereits an einem Attractap. Bestätigen oder beenden Sie sie dort, oder warten Sie, bis sie abläuft."
   },
   "READER_FIRMWARE_UPDATE_REQUIRED": {
     "title": "Firmware-Update erforderlich",
     "description": "Der gewählte Attractap braucht für Kartenfunktionen Firmware 2.0.0 oder neuer. Das Update wird ihm automatisch angeboten; versuchen Sie es erneut, sobald er es installiert hat."
   },
   "READER_NOT_PAIRED": {
-    "title": "Reader nicht gekoppelt",
-    "description": "Dieser Attractap ist noch nicht gekoppelt. Koppeln Sie ihn zuerst auf der Seite „Attractap-Lesegeräte“ unter „Nicht gekoppelt“."
+    "title": "Attractap nicht gekoppelt",
+    "description": "Dieser Attractap ist noch nicht gekoppelt. Koppeln Sie ihn zuerst auf der Seite „Attractap (RFID-Terminal)“ unter „Nicht gekoppelt“."
   },
   "READER_NOT_ALLOWED_TO_WRITE_CARDS": {
-    "title": "Reader nicht erlaubt",
-    "description": "Dieser Attractap darf keine RFID-Karten registrieren oder zurücksetzen. Wählen Sie einen anderen Reader oder bitten Sie eine Administratorin oder einen Administrator, ihn unter Einstellungen → RFID-Kartenregistrierung zu erlauben."
+    "title": "Attractap nicht erlaubt",
+    "description": "Dieser Attractap darf keine RFID-Karten registrieren oder zurücksetzen. Wählen Sie einen anderen Attractap oder bitten Sie eine Administratorin oder einen Administrator, ihn unter Einstellungen → RFID-Kartenregistrierung zu erlauben."
   },
   "READER_NOT_FOUND": {
-    "title": "Reader nicht gefunden",
-    "description": "Der gewählte Attractap existiert nicht mehr. Laden Sie die Seite neu und wählen Sie einen anderen Reader."
+    "title": "Attractap nicht gefunden",
+    "description": "Der gewählte Attractap existiert nicht mehr. Laden Sie die Seite neu und wählen Sie einen anderen Attractap."
   },
   "READER_CARD_ENROLLMENT_NOT_SUPPORTED": {
-    "title": "Reader kann keine Karten registrieren",
-    "description": "Dieses Attractap-Modell kann keine Karten registrieren oder zurücksetzen. Wählen Sie einen Reader mit Display."
+    "title": "Attractap kann keine Karten registrieren",
+    "description": "Dieses Attractap-Modell kann keine Karten registrieren oder zurücksetzen. Wählen Sie einen Attractap mit Display."
   },
   "USER_NOT_FOUND": {
     "title": "Benutzer nicht gefunden",
@@ -369,7 +393,7 @@
   },
   "CARD_NOT_UID_ONLY": {
     "title": "Sichere Karte",
-    "description": "Nur UID-only-Karten werden ohne Lesegerät gelöscht. Setzen Sie diese Karte über ein Lesegerät zurück."
+    "description": "Nur UID-only-Karten werden ohne Attractap gelöscht. Setzen Sie diese Karte über einen Attractap zurück."
   },
   "UID_ONLY_CARDS_DISABLED": {
     "title": "UID-only-Karten sind deaktiviert",
@@ -405,7 +429,7 @@
   },
   "UserPermissionsExceedYourOwn": {
     "title": "Für dieses Konto nicht erlaubt",
-    "description": "Dieser Benutzer hat Berechtigungen, die Sie nicht haben. Deshalb können Sie weder Passwort noch E-Mail-Adresse ändern oder das Konto löschen. Wenden Sie sich an eine Person, die mindestens dieselben Berechtigungen hat."
+    "description": "Dieser Benutzer hat Berechtigungen, die Sie nicht haben. Deshalb können Sie weder Passwort noch E-Mail-Adresse ändern und das Konto weder entsperren noch löschen. Wenden Sie sich an eine Person, die mindestens dieselben Berechtigungen hat."
   },
   "ChangeOwnPasswordUseSelfEndpoint": {
     "title": "Das ist Ihr eigenes Konto",

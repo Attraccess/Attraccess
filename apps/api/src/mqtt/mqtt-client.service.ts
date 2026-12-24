@@ -1,6 +1,6 @@
 import type { MqttServerRecord } from '@attraccess/application-models';
 
-import { Inject, Injectable, Logger, OnModuleDestroy } from '@nestjs/common';
+import { Inject, Injectable, Logger, OnModuleDestroy, Optional } from '@nestjs/common';
 import { MQTT_SERVER_STORE, type MqttServerStore } from './mqtt-server-store.port';
 
 import { EventEmitter2, OnEvent } from '@nestjs/event-emitter';
@@ -14,6 +14,8 @@ import { EncryptionService } from '../encryption/encryption.service';
 import { ExternalCallTimer } from '../metrics/instrumentation/external/external.helper';
 
 import { MetricsService } from '../metrics/metrics.service';
+
+import { MqttClientIds } from './mqtt-client-ids';
 
 import { buildMqttConnectionSettings } from './mqtt-connection-options';
 
@@ -42,6 +44,7 @@ export class MqttClientService implements OnModuleDestroy {
     protected readonly encryptionService: EncryptionService,
     protected readonly metricsService: MetricsService,
     protected readonly externalCallTimer: ExternalCallTimer,
+    @Optional() protected readonly clientIds: MqttClientIds = new MqttClientIds(),
   ) {}
 
   protected clients: Map<number, MqttClient> = new Map();
@@ -454,7 +457,7 @@ export class MqttClientService implements OnModuleDestroy {
 
     return new Promise((resolve, reject) => {
       const { url, options, tlsVerificationDisabled } = buildMqttConnectionSettings(server, password, {
-        clientId: server.clientId || `attraccess-client`,
+        clientId: this.clientIds.forServer(server),
         clean: true,
         reconnectPeriod: 5000,
         // The client library would not tell when the broker refuses a topic after a reconnect.

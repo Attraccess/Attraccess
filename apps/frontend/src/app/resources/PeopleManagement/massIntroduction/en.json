@@ -4,10 +4,10 @@
   },
   "setup": {
     "description": "Start a QR code that stays valid for 15 minutes. Everyone who scans it and signs in is introduced immediately, with you recorded as their introducer.",
-    "useReader": "Also let people tap their NFC card on an Attractap reader",
-    "readerLabel": "Reader",
-    "readerPlaceholder": "Select a reader",
-    "readerDescription": "Only connected readers linked to this resource (or a resource of this group) are listed.",
+    "useReader": "Also let people tap their NFC card on an Attractap (RFID terminal)",
+    "readerLabel": "Attractap",
+    "readerPlaceholder": "Select an Attractap",
+    "readerDescription": "Only connected Attractaps linked to this resource (or a resource of this group) are listed.",
     "cancel": "Cancel",
     "start": "Start"
   },

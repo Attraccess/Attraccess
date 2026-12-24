@@ -1,22 +1,22 @@
 {
-  "loading": "Reader werden geladen...",
+  "loading": "Attractaps werden geladen...",
   "bleBridgeLabel": "{{name}} (Bluetooth-Bridge)",
   "empty": {
     "noConnectedReader": {
-      "title": "Kein gekoppelter Reader verbunden",
-      "description": "Gerade ist kein gekoppelter Attractap verbunden. Reader müssen gekoppelt sein, bevor sie hier verwendet werden können; eine Administratorin oder ein Administrator koppelt sie auf der Seite „Attractap-Lesegeräte“ unter „Nicht gekoppelt“. Ist ein gekoppelter Reader ausgeschaltet, schalten Sie ihn ein und warten Sie, bis er online ist."
+      "title": "Kein gekoppelter Attractap verbunden",
+      "description": "Gerade ist kein gekoppelter Attractap (RFID-Terminal) verbunden. Ein Attractap muss gekoppelt sein, bevor er hier verwendet werden kann; eine Administratorin oder ein Administrator koppelt ihn auf der Seite „Attractap (RFID-Terminal)“ unter „Nicht gekoppelt“. Ist ein gekoppelter Attractap ausgeschaltet, schalten Sie ihn ein und warten Sie, bis er online ist."
     },
     "firmwareUpdateRequired": {
       "title": "Firmware-Update erforderlich",
-      "description": "Die verbundenen Attractap-Reader brauchen Firmware 2.0.0 oder neuer, um RFID-Karten zu registrieren und zurückzusetzen. Das Update wird ihnen automatisch angeboten."
+      "description": "Die verbundenen Attractaps brauchen Firmware 2.0.0 oder neuer, um RFID-Karten zu registrieren und zurückzusetzen. Das Update wird ihnen automatisch angeboten."
     },
     "noCardEnrollment": {
-      "title": "Kein geeigneter Reader",
-      "description": "Keiner der verbundenen Attractap-Reader kann RFID-Karten registrieren oder zurücksetzen."
+      "title": "Kein geeigneter Attractap",
+      "description": "Keiner der verbundenen Attractaps kann RFID-Karten registrieren oder zurücksetzen."
     },
     "notAllowed": {
-      "title": "Kein Reader erlaubt",
-      "description": "Keiner der verbundenen Attractap-Reader darf RFID-Karten registrieren oder zurücksetzen. Eine Administratorin oder ein Administrator kann Reader unter Einstellungen → RFID-Kartenregistrierung erlauben."
+      "title": "Kein Attractap erlaubt",
+      "description": "Keiner der verbundenen Attractaps darf RFID-Karten registrieren oder zurücksetzen. Eine Administratorin oder ein Administrator kann Attractaps unter Einstellungen → RFID-Kartenregistrierung erlauben."
     }
   }
 }

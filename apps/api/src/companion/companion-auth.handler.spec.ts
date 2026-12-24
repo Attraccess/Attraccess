@@ -243,7 +243,7 @@ describe('CompanionAuthHandler', () => {
 
   describe('existing device authentication', () => {
     it('sends COMPANION_AUTHENTICATED on valid credentials', async () => {
-      const device = { id: 5, name: 'Lab PC', tokenHash: 'hash', locked: false };
+      const device = { id: 5, name: 'Lab PC', tokenHash: 'hash', locked: false, autoLogoffSeconds: 90 };
       mockService.findById.mockResolvedValue(device);
       mockService.verifyToken.mockResolvedValue(true);
       mockService.touchLastConnection.mockResolvedValue(undefined);
@@ -258,6 +258,7 @@ describe('CompanionAuthHandler', () => {
         name: 'Lab PC',
         resources: [{ id: 42, name: '3D Printer' }],
         locked: false,
+        autoLogoffSeconds: 90,
       });
       expect(socket.deviceId).toBe(5);
     });

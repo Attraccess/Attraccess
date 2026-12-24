@@ -21,7 +21,7 @@ sequenceDiagram
 
 Sie brauchen die Berechtigung **Ressourcen bearbeiten**. Der Reader muss [sein Netzwerk und Ihren Server](attractap/setup.md#schritt-1-pin-netzwerk-und-server-einstellen) schon kennen.
 
-1. **Scannen Sie den QR-Code** am Reader mit dem Handy, und melden Sie sich an. Oder öffnen Sie **Geräte** > **Attractap-Lesegeräte**, und klicken Sie unter **Nicht gekoppelt** neben dem Reader auf **Koppeln**.
+1. **Scannen Sie den QR-Code** am Reader mit dem Handy, und melden Sie sich an. Oder öffnen Sie **Geräte** > **Attractap (RFID-Terminal)**, und klicken Sie unter **Nicht gekoppelt** neben dem Reader auf **Koppeln**.
 2. Geben Sie den Code vom Reader ein, falls er noch nicht dasteht, und klicken Sie auf **Weiter**.
 3. Wählen Sie, ob es **ein neuer Reader** ist oder ob er einen vorhandenen übernimmt.
 4. Geben Sie ihm bei Bedarf einen Namen, und klicken Sie auf **Freigeben**.

@@ -42,7 +42,7 @@ You only open the box once. All later [updates](attractap/firmware-updates.md) a
    | GND     | GND |
 
 3. Hold down the download button (**GPIO0**, not the button on the case) and plug in the micro-USB power. Then release the button. The box is now waiting for its firmware.
-4. In Attraccess open **Devices** > **Attractap Readers**, click **Set up Attractap** and then **Connect via USB**. Choose the adapter.
+4. In Attraccess open **Devices** > **Attractap (RFID terminal)**, click **Set up Attractap** and then **Connect via USB**. Choose the adapter.
 5. On the **Firmware** tab, choose **Attractap BLE Bridge** and click **Install Now**. Read the warning and confirm.
 6. Unplug the power and plug it in again, **without** holding the button.
 7. Disconnect the adapter and close the box.
@@ -60,7 +60,7 @@ This brings it back: `esptool.py --chip esp32 --port <port> write_flash 0 gl-s10
 ## Step 2: Connect it over Bluetooth
 
 1. Hold the **button on the case** for 3 seconds, until all lights blink fast. Then release it.
-2. In Attraccess open **Devices** > **Attractap Readers**, click **Set up Attractap** and then **Set up over Bluetooth**.
+2. In Attraccess open **Devices** > **Attractap (RFID terminal)**, click **Set up Attractap** and then **Set up over Bluetooth**.
 3. Choose **Attractap Bridge** in the list, and accept if your computer asks whether to pair.
 4. Set a PIN and click **Apply current server** on the **Server** tab. Set the Wi-Fi only if you don't use a cable.
 
