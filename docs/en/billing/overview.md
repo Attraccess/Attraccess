@@ -33,6 +33,8 @@ flowchart LR
 3. Click **Topup**. The amount appears on the card reader.
 4. Pay there with your bank card. It can take up to a minute until the money is on your balance.
 
+A top-up that nobody finishes at the card reader is marked **Failed** after about a day. If SumUp reports the payment later, the money is still added to your balance.
+
 You can also [top up at an Attractap reader](attractap/using-the-reader.md#top-up-your-balance). If the page says **Top-up unavailable**, no card reader is set up; ask an administrator.
 
 ## For administrators

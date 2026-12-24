@@ -15,6 +15,8 @@ import { SumUpService } from './sumup.service';
 
 jest.mock('@sumup/sdk', () => {
   return {
+    // The real error classes: the service tells SumUp's "not found" apart by its class.
+    ...jest.requireActual('@sumup/sdk'),
     SumUp: jest.fn().mockImplementation(() => ({
       get: mockSumUpGet,
       merchants: { get: mockMerchantsGet },
@@ -55,7 +57,7 @@ export function registerSumUpServiceFixture() {
     insertTransaction: jest.fn(),
     findTransactionByExternalReference: jest.fn(),
     findTransactionRecord: jest.fn(),
-    listPendingTransactions: jest.fn(),
+    listPendingTransactionsByReferencePrefix: jest.fn(),
     updateTransactionStatus: jest.fn(),
   };
 

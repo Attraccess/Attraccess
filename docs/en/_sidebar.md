@@ -122,7 +122,7 @@
     - [WAGO CC100 Docker Runtime](plugins/wago/cc100-runtime.md)
     - [WAGO Production Support](plugins/wago/production-support.md)
     - [WAGO Recovery Runbooks](plugins/wago/recovery-runbooks.md)
-    - [WAGO Threat Model and Pen-Test Brief](plugins/wago/threat-model.md)
+    - [WAGO Threat Model](plugins/wago/threat-model.md)
     - [WAGO Safety Boundary](plugins/wago/safety-boundary.md)
   - **Matter**
     - [Overview](plugins/matter/overview.md)

@@ -27,8 +27,8 @@ function remainingStates(states: readonly StateEntryView[], capabilities: readon
 }
 
 /**
- * The current state of one endpoint: its capabilities (standard profiles) with normalized values, units, support,
- * tested and freshness markers, then any other named state entries. Follows the `device-state` topic; while that
+ * The current state of one endpoint: its capabilities (standard profiles) with normalized values, units, support
+ * and freshness markers, then any other named state entries. Follows the `device-state` topic; while that
  * topic is unavailable a small "not live" chip says so (the page-level alert explains it). Every state it loads goes
  * to `onLoaded` (Diagnostics shows its provenance from it).
  */

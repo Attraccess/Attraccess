@@ -5,8 +5,8 @@ import { RuntimeCommandReservations } from '../commands/reservations';
 import { type RuntimeState } from '../types';
 
 /**
- * An unchanged reading is re-published at least this often, so a sample is at most this old.
- * A device polled less often than this publishes every acquisition.
+ * An unchanged reading is re-published on the first poll after this time. A device polled less often publishes every
+ * scheduled poll; only one that follows an off-schedule read within this time, such as a new reading's first, is silent.
  */
 export const MAX_SILENCE_MS = 30_000;
 

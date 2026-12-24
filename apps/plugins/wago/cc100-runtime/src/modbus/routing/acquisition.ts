@@ -28,9 +28,11 @@ export async function* acquireMeasurements(snapshot: Snapshot, device: DeviceAda
   }
   if (device.readMeasurements) {
     const pending = new Map<string, Source>();
+    // One clock reading per sweep: due times a few milliseconds apart would split a meter's block into several requests.
+    const now = Date.now();
     for (const source of sources.values()) {
       try {
-        if (!device.shouldPoll || device.shouldPoll(source.point, Date.now())) pending.set(source.point.id, source);
+        if (!device.shouldPoll || device.shouldPoll(source.point, now)) pending.set(source.point.id, source);
       } catch (error) {
         yield { ok: false, channels: source.channels, error };
       }
