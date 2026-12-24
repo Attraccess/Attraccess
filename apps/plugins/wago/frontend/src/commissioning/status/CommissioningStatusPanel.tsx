@@ -4,8 +4,9 @@ import { AlertCircleIcon, CheckCircle2Icon, CpuIcon } from 'lucide-react';
 import type { CommissioningSession } from '../../api/client';
 import { commissioningLabel } from '../../controllers/commissioningLabel';
 import { useWagoTranslations } from '../../i18n';
-import { failureNextStep, parseActivityLog } from '../model';
+import { failureNextStep, isClaimInterrupted, parseActivityLog } from '../model';
 
+/** The saved progress of a setup. The caller wraps it in a live region that stays when this turns into an alert. */
 export function CommissioningStatusPanel({ isActive, session }: { isActive: boolean; session: CommissioningSession }) {
   const { t, tBackendMessage } = useWagoTranslations();
   const percent = session.progressPercent ?? 0;
@@ -23,6 +24,13 @@ export function CommissioningStatusPanel({ isActive, session }: { isActive: bool
   const detail = isQueued
     ? t('commissioningUI.approvalDescription')
     : (session.progressDetail ?? t('commissioningUI.waiting'));
+  if (isClaimInterrupted(session)) {
+    return (
+      <StatusAlert status="warning" title={tBackendMessage(title)}>
+        {tBackendMessage(detail)}
+      </StatusAlert>
+    );
+  }
   if (hasFailure) {
     return (
       <StatusAlert status="danger" title={t('commissioningUI.deliveryError')}>
@@ -34,7 +42,7 @@ export function CommissioningStatusPanel({ isActive, session }: { isActive: bool
     );
   }
   return (
-    <div aria-live="polite" className="wg:rounded-large wg:border wg:border-primary/30 wg:bg-primary/5 wg:p-4">
+    <div className="wg:rounded-large wg:border wg:border-primary/30 wg:bg-primary/5 wg:p-4">
       <div className="wg:flex wg:items-start wg:gap-3">
         {isActive ? (
           <Spinner color="accent" size="sm" />

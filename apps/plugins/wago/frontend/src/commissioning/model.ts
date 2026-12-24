@@ -1,3 +1,4 @@
+import { AUTOMATIC_CLAIM_FAILED } from '../../../backend/commissioning/sessions/claim-failure';
 import { CommissioningSession } from '../api/client';
 
 export interface CommissioningModalProps {
@@ -51,13 +52,43 @@ export function failureNextStep(session: CommissioningSession): 'cleanup' | 'new
   return session.deliveryRetryable === false ? 'newSession' : 'retry';
 }
 
-/** A delivered runtime whose enrollment ran out before the controller connected can be enrolled again. */
-export function canRestartEnrollment(session: CommissioningSession, now = Date.now()) {
+/** The controller did not connect in time: its enrollment can no longer be used and the server stopped claiming. */
+export function isEnrollmentExpired(session: CommissioningSession, now = Date.now()) {
   return (
     session.state === 'awaiting_discovery' &&
-    session.runtimeRecoveryAvailable === true &&
     (!session.enrollmentExpiresAt || Date.parse(session.enrollmentExpiresAt) <= now)
   );
+}
+
+/** The automatic claim failed, but the server repeats it by itself until the enrollment expires. */
+export function isClaimRetryPending(session: CommissioningSession, now = Date.now()) {
+  return (
+    session.state === 'awaiting_discovery' &&
+    session.failureReason === AUTOMATIC_CLAIM_FAILED &&
+    !isEnrollmentExpired(session, now)
+  );
+}
+
+/**
+ * The claim stopped after the permanent credentials may have been sent. The saved step says how to recover; a failed
+ * recovery saves a reason of its own instead.
+ */
+export function isClaimInterrupted(session: CommissioningSession) {
+  return (
+    session.state === 'claim_interrupted' &&
+    (!session.failureReason || session.failureReason === AUTOMATIC_CLAIM_FAILED)
+  );
+}
+
+/** Setup does not go on without the operator. A claim that the server repeats by itself needs nobody. */
+export function needsOperator(session: CommissioningSession, now = Date.now()) {
+  if (isEnrollmentExpired(session, now) || isClaimInterrupted(session)) return true;
+  return Boolean(session.failureReason) && !isClaimRetryPending(session, now);
+}
+
+/** A delivered runtime whose enrollment ran out before the controller connected can be enrolled again. */
+export function canRestartEnrollment(session: CommissioningSession, now = Date.now()) {
+  return session.runtimeRecoveryAvailable === true && isEnrollmentExpired(session, now);
 }
 
 export function latestCommissioningSession(...candidates: Array<CommissioningSession | null | undefined>) {

@@ -2,7 +2,7 @@ import type { PluginContext } from '@attraccess/plugins-backend-sdk';
 import { ConflictException } from '@nestjs/common';
 
 import type { WagoService } from '../../controllers/service';
-import { controllerRow, sessionRow } from '../../rows.test-utils';
+import { announceController, sessionRow } from '../../rows.test-utils';
 import { WagoDeviceOperations } from '../../runtime/device-operations';
 import type { WagoManagedRuntimeService } from '../../runtime/managed/service';
 import { spyOnWagoStorage } from '../../storage-spy.test-utils';
@@ -44,6 +44,7 @@ async function harness(...sessions: Record<string, unknown>[]) {
     registerCommissioningDiscoveryHandler: jest.fn(),
     revokeEnrollmentById: jest.fn().mockResolvedValue(undefined),
     claim: jest.fn().mockResolvedValue(undefined),
+    isClaimLocked: jest.fn(() => false),
   };
   const context = {
     ...spy.context,
@@ -86,7 +87,7 @@ async function harness(...sessions: Record<string, unknown>[]) {
     },
     /** Saved announcement of the controller a session in `awaiting_discovery` waits for. */
     announce: (id: number, hardwareId: string, enrollmentId: number) =>
-      storage.tables.controllers.insert(controllerRow({ id, hardwareId, mqttServerId: 2, enrollmentId })),
+      announceController(storage.tables, { id, hardwareId, mqttServerId: 2, enrollmentId }),
     async boot() {
       await service.onApplicationBootstrap();
       await jest.advanceTimersByTimeAsync(0);
@@ -94,8 +95,8 @@ async function harness(...sessions: Record<string, unknown>[]) {
   };
 }
 
-const completed = { id: 1, hardwareId: 'cc100-busy', state: 'completed', pairingCode: null };
-const superseded = { id: 2, hardwareId: 'cc100-busy', state: 'awaiting_delivery' };
+const completed = { id: 2, hardwareId: 'cc100-busy', state: 'completed', pairingCode: null };
+const superseded = { id: 1, hardwareId: 'cc100-busy', state: 'awaiting_delivery' };
 const interrupted = { id: 1, hardwareId: 'cc100-busy', state: 'delivering', enrollmentId: 7 };
 const waiting = {
   id: 3,
@@ -123,13 +124,39 @@ describe('WAGO commissioning startup recovery', () => {
     await h.announce(4, 'cc100-free', 9);
     await h.hold();
     await h.boot();
-    expect(h.wago.claim).toHaveBeenCalledWith(4, 'Test', verifier, 2, expect.any(Function));
+    expect(h.wago.claim).toHaveBeenCalledWith(4, 'Test', verifier, 2, expect.any(Function), undefined, {
+      automatic: true,
+    });
     await jest.advanceTimersByTimeAsync(3 * RETRY);
-    expect((await h.stored(2))?.state).toBe('awaiting_delivery');
+    expect((await h.stored(1))?.state).toBe('awaiting_delivery');
     await h.release();
     await jest.advanceTimersByTimeAsync(RETRY);
-    expect((await h.stored(2))?.state).toBe('revoked');
+    expect((await h.stored(1))?.state).toBe('revoked');
     expect(h.context.logger.warn.mock.calls).toEqual([]);
+    expect(jest.getTimerCount()).toBe(0);
+  });
+
+  it('retires the older setup of a controller and keeps a newer one with its enrollment', async () => {
+    const h = await harness(
+      { ...superseded, enrollmentId: 6 },
+      completed,
+      { ...superseded, id: 3, enrollmentId: 7 },
+      { ...completed, id: 4 },
+      { ...superseded, id: 5, enrollmentId: 8 },
+    );
+    await h.boot();
+    expect((await h.stored(1))?.state).toBe('revoked');
+    expect((await h.stored(3))?.state).toBe('revoked');
+    expect(await h.stored(5)).toMatchObject({ state: 'awaiting_delivery', enrollmentId: 8 });
+    expect(h.wago.revokeEnrollmentById).not.toHaveBeenCalledWith(8, expect.anything());
+    expect(jest.getTimerCount()).toBe(0);
+  });
+
+  it('takes no lease when only newer setups exist', async () => {
+    const h = await harness(completed, { ...superseded, id: 3, hostKeyFingerprint: FREE_KEY });
+    await h.hold();
+    await h.boot();
+    expect((await h.stored(3))?.state).toBe('awaiting_delivery');
     expect(jest.getTimerCount()).toBe(0);
   });
 
@@ -152,7 +179,9 @@ describe('WAGO commissioning startup recovery', () => {
     await h.boot();
     await h.release();
     await jest.advanceTimersByTimeAsync(RETRY);
-    expect(h.wago.claim).toHaveBeenCalledWith(4, 'Test', verifier, 2, expect.any(Function));
+    expect(h.wago.claim).toHaveBeenCalledWith(4, 'Test', verifier, 2, expect.any(Function), undefined, {
+      automatic: true,
+    });
     expect((await h.stored(1))?.state).toBe('awaiting_verification');
   });
 
@@ -166,10 +195,10 @@ describe('WAGO commissioning startup recovery', () => {
     await h.boot();
     expect(h.wago.claim).toHaveBeenCalledTimes(1);
     await jest.advanceTimersByTimeAsync(RETRY);
-    expect((await h.stored(2))?.state).toBe('awaiting_delivery');
+    expect((await h.stored(1))?.state).toBe('awaiting_delivery');
     pending = false;
     await jest.advanceTimersByTimeAsync(RETRY);
-    expect((await h.stored(2))?.state).toBe('revoked');
+    expect((await h.stored(1))?.state).toBe('revoked');
     expect(h.context.logger.warn.mock.calls).toEqual([]);
   });
 
@@ -199,7 +228,7 @@ describe('WAGO commissioning startup recovery', () => {
 
     let finish!: () => void;
     h.wago.revokeEnrollmentById.mockReturnValue(new Promise<void>((resolve) => (finish = resolve)));
-    await jest.advanceTimersByTimeAsync(10 * RETRY);
+    await jest.advanceTimersByTimeAsync(5 * RETRY);
     expect(h.wago.revokeEnrollmentById).toHaveBeenCalledTimes(5);
     finish();
     await jest.advanceTimersByTimeAsync(0);
@@ -248,14 +277,14 @@ describe('WAGO commissioning startup recovery', () => {
     await h.boot();
     jest.advanceTimersByTime(1);
     const now = new Date().toISOString();
-    await h.storage.tables.commissioningSessions.update({ id: 2 }, { updatedAt: now });
+    await h.storage.tables.commissioningSessions.update({ id: 1 }, { updatedAt: now });
     await h.storage.tables.commissioningSessions.update({ id: 4 }, { updatedAt: now });
     await h.storage.tables.commissioningSessions.insert(
       sessionRow({ id: 5, hardwareId: 'cc100-busy', createdAt: now, updatedAt: now }),
     );
     await h.release();
     await jest.advanceTimersByTimeAsync(RETRY);
-    expect((await h.stored(2))?.state).toBe('awaiting_delivery');
+    expect((await h.stored(1))?.state).toBe('awaiting_delivery');
     expect((await h.stored(4))?.state).toBe('delivering');
     expect((await h.stored(5))?.state).toBe('awaiting_delivery');
     expect(h.wago.revokeEnrollmentById).not.toHaveBeenCalled();
@@ -274,7 +303,7 @@ describe('WAGO commissioning startup recovery', () => {
     expect(jest.getTimerCount()).toBe(0);
     expect(h.spied.commissioningSessions.get).not.toHaveBeenCalled();
     expect(h.spied.commissioningSessions.count).not.toHaveBeenCalled();
-    expect((await h.stored(2))?.state).toBe('awaiting_delivery');
+    expect((await h.stored(1))?.state).toBe('awaiting_delivery');
   });
 
   it('ends a running replay after the claim in flight when the module is destroyed', async () => {
@@ -306,7 +335,7 @@ describe('WAGO commissioning startup recovery', () => {
   });
 
   it('starts although an operation of this process holds a controller that needs recovery', async () => {
-    const h = await harness(interrupted, { ...completed, id: 5 }, superseded);
+    const h = await harness(interrupted, { ...completed, id: 5 }, { ...superseded, id: 2 });
     h.service['sessions'] = h.spied.commissioningSessions as never;
     let finish!: () => void;
     const operation = h.service['withControllerLock'](1, () => new Promise<void>((resolve) => (finish = resolve)));
@@ -347,12 +376,12 @@ describe('WAGO commissioning startup recovery', () => {
     const h = await harness(completed, { ...superseded, enrollmentId: 7 });
     h.wago.revokeEnrollmentById.mockRejectedValueOnce(new Error('unlabelled-secret'));
     await h.boot();
-    expect(await h.stored(2)).toMatchObject({ state: 'awaiting_delivery', enrollmentId: 7 });
+    expect(await h.stored(1)).toMatchObject({ state: 'awaiting_delivery', enrollmentId: 7 });
     h.failWrite(2);
     await jest.advanceTimersByTimeAsync(RETRY);
-    expect(await h.stored(2)).toMatchObject({ state: 'awaiting_delivery', enrollmentId: null });
+    expect(await h.stored(1)).toMatchObject({ state: 'awaiting_delivery', enrollmentId: null });
     await jest.advanceTimersByTimeAsync(RETRY);
-    expect((await h.stored(2))?.state).toBe('revoked');
+    expect((await h.stored(1))?.state).toBe('revoked');
     expect(h.context.logger.warn.mock.calls).toEqual([[INCOMPLETE]]);
     expect(jest.getTimerCount()).toBe(0);
   });
@@ -373,7 +402,9 @@ describe('WAGO commissioning startup recovery', () => {
     await h.release();
     h.wago.revokeEnrollmentById.mockRejectedValueOnce(new Error('unlabelled-secret'));
     const announced = { id: 4, hardwareId: 'cc100-busy', mqttServerId: 2, enrollmentId: 7 };
-    await expect(h.service.claimDiscovered(announced)).rejects.toThrow('requires attention');
+    await h.announce(4, 'cc100-busy', 7);
+    await h.service.claimDiscovered(announced);
+    expect(h.context.logger.warn).toHaveBeenCalledTimes(1);
     expect(await h.stored(1)).toMatchObject({ state: 'revoked', pairingCode: null, enrollmentId: 7 });
     await jest.advanceTimersByTimeAsync(RETRY);
     expect((await h.stored(1))?.enrollmentId).toBeNull();
@@ -387,7 +418,7 @@ describe('WAGO commissioning startup recovery', () => {
     const h = await harness(...sessions);
     await h.hold();
     await h.boot();
-    await h.storage.tables.commissioningSessions.delete({ id: 1 });
+    await h.storage.tables.commissioningSessions.delete({ id: sessions[0].id });
     await h.release();
     await jest.advanceTimersByTimeAsync(RETRY);
     expect(h.context.logger.warn.mock.calls).toEqual([]);
@@ -406,7 +437,7 @@ describe('WAGO commissioning startup recovery', () => {
     expect((await h.stored(2))?.enrollmentId).toBeNull();
   });
 
-  it('claims each controller once when a repeated replay finds one of them busy', async () => {
+  it('never claims a controller in parallel when a repeated replay finds another one busy', async () => {
     const h = await harness({ ...interrupted, state: 'awaiting_discovery' }, waiting);
     await h.announce(4, 'cc100-busy', 7);
     await h.announce(5, 'cc100-free', 9);
@@ -418,11 +449,13 @@ describe('WAGO commissioning startup recovery', () => {
       .mockRejectedValueOnce(new Error('unavailable'));
     await h.hold();
     await h.boot();
-    await jest.advanceTimersByTimeAsync(5 * RETRY);
-    expect(h.wago.claim.mock.calls.map(([id]) => id)).toEqual([5]);
+    // The repeated replay claims once; from then on the claim's own retry repeats it.
+    await jest.advanceTimersByTimeAsync(2 * RETRY);
+    expect(h.wago.claim.mock.calls.map(([id]) => id)).toEqual([5, 5]);
     await h.release();
+    h.wago.claim.mockResolvedValue(undefined);
     await jest.advanceTimersByTimeAsync(RETRY);
-    expect(h.wago.claim.mock.calls.map(([id]) => id)).toEqual([5, 4]);
+    expect(h.wago.claim.mock.calls.map(([id]) => id).sort()).toEqual([4, 5, 5, 5]);
   });
 
   it('warns about a genuine failure of the network check, without its text', async () => {

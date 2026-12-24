@@ -22,7 +22,7 @@ import { manualRevocationConfirmed } from './removal';
 
 import { WagoController } from './entity';
 
-import { WagoEnrollment } from './enrollment.entity';
+import { isActiveEnrollment, WagoEnrollment } from './enrollment.entity';
 
 import { hash, safeEqual, isClaimAcknowledgement } from './model';
 
@@ -108,6 +108,11 @@ export class WagoService extends WagoSubscriptions implements OnApplicationBoots
     }
   }
 
+  /** Whether a claim, also a manual one, or a removal of this controller is running in this process. */
+  isClaimLocked(id: number): boolean {
+    return this.claimLocks.has(id);
+  }
+
   protected async withClaimLock<T>(id: number, operation: () => Promise<T>): Promise<T> {
     const previous = this.claimLocks.get(id) ?? Promise.resolve();
     let release!: () => void;
@@ -185,7 +190,7 @@ export class WagoService extends WagoSubscriptions implements OnApplicationBoots
   }
 
   protected isActiveEnrollment(enrollment: WagoEnrollment): boolean {
-    return !enrollment.consumedAt && !enrollment.revokedAt && Date.parse(enrollment.expiresAt) > Date.now();
+    return isActiveEnrollment(enrollment);
   }
 
   protected activeEnrollments(): Promise<WagoEnrollment[]> {

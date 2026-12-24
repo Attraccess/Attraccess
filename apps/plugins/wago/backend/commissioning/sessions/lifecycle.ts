@@ -14,6 +14,7 @@ import { commissioningCheckpoints, type CommissioningCheckpoint } from '../deliv
 import { WagoCommissioningTransport } from '../delivery/transport';
 
 import { isPlaceholderHostKey } from '../delivery/host-identity';
+import { appendSessionEvent, markClaimInterrupted } from './claim-retries';
 import { attemptStartupTask, type WagoStartupFailure, type WagoStartupRecovery } from './startup-recovery';
 
 const VERIFIER_UNAVAILABLE = 'Commissioning verifier is unavailable; credential revocation requires attention.';
@@ -64,7 +65,10 @@ export abstract class WagoCommissioningProgress extends WagoCommissioningTranspo
     };
   }
 
-  /** With `startup`, only sessions that did not change since startup are retired. */
+  /**
+   * With `startup`, only older sessions that did not change since startup are retired: a restart must not revoke a
+   * setup that was begun after the completed one.
+   */
   protected async retireSupersededSessions(
     hardwareId: string,
     completedSessionId: number,
@@ -82,7 +86,9 @@ export abstract class WagoCommissioningProgress extends WagoCommissioningTranspo
         sessions
           .filter(
             (session) =>
-              session.id !== completedSessionId && session.state !== 'completed' && session.state !== 'revoked',
+              (startup ? session.id < completedSessionId : session.id !== completedSessionId) &&
+              session.state !== 'completed' &&
+              session.state !== 'revoked',
           )
           .map((session) =>
             this.withDeliveryLock(session.id, async () => {
@@ -128,7 +134,8 @@ export abstract class WagoCommissioningProgress extends WagoCommissioningTranspo
 
   private async reconcileCompletedSession({ id, hardwareId }: WagoCommissioningSession): Promise<void> {
     // Nothing to retire: do not take a lease that another operation may need.
-    if (!(await this.sessions.count({ hardwareId, state: { notIn: ['completed', 'revoked'] } }))) return;
+    const older = { hardwareId, id: { lt: id }, state: { notIn: ['completed' as const, 'revoked' as const] } };
+    if (!(await this.sessions.count(older))) return;
     await this.withControllerLock(
       id,
       async () => {
@@ -211,23 +218,7 @@ export abstract class WagoCommissioningProgress extends WagoCommissioningTranspo
       return;
     }
     if (session.state === 'awaiting_claim') {
-      const controller =
-        session.enrollmentId === null
-          ? null
-          : await openWagoStorage(this.context).controllers.findOne({
-              where: {
-                hardwareId: session.hardwareId,
-                mqttServerId: session.mqttServerId,
-                enrollmentId: session.enrollmentId,
-              },
-            });
-      // A persisted claim may already have reached the device. Do not reinstall
-      // or rotate its permanent identity merely because the API restarted.
-      session.state = controller?.trustState === 'claimed' ? 'claim_interrupted' : 'awaiting_discovery';
-      session.progressStep = 'Claim interrupted; recovery required';
-      session.progressDetail =
-        'Permanent credentials may or may not have reached the runtime. Do not retry installation; recover the saved runtime and remove its controller registration before creating a new session.';
-      await this.save(session, 'claim_reconciled_after_restart');
+      await this.settleInterruptedClaim(session, 'claim_reconciled_after_restart');
     }
     if (session.state === 'delivering') {
       session.state = 'delivery_failed';
@@ -239,6 +230,28 @@ export abstract class WagoCommissioningProgress extends WagoCommissioningTranspo
     }
     // Also when an earlier attempt saved the interruption but could not revoke the credential.
     if (owesRevocation(session)) await this.revokeSessionEnrollment(session);
+  }
+
+  /**
+   * Saves how a claim that stopped midway ended. Only while this process holds the controller: no claim runs then.
+   * Returns whether the credential may be on the device, so that the claim must not be repeated.
+   */
+  protected async settleInterruptedClaim(session: WagoCommissioningSession, event: string): Promise<boolean> {
+    const controller =
+      session.enrollmentId === null
+        ? null
+        : await openWagoStorage(this.context).controllers.findOne({
+            where: {
+              hardwareId: session.hardwareId,
+              mqttServerId: session.mqttServerId,
+              enrollmentId: session.enrollmentId,
+            },
+          });
+    // Claimed means the credential may be on the device: claiming again would replace it.
+    const delivered = controller?.trustState === 'claimed';
+    markClaimInterrupted(session, delivered);
+    await this.save(session, event);
+    return delivered;
   }
 
   protected async invalidateVerifier(session: WagoCommissioningSession): Promise<void> {
@@ -364,9 +377,7 @@ export abstract class WagoCommissioningProgress extends WagoCommissioningTranspo
 
   protected async save(session: WagoCommissioningSession, event: string): Promise<WagoCommissioningSession> {
     await this.operationContext.getStore()?.assertOwned();
-    const audit = JSON.parse(session.auditLog) as Array<{ at: string; event: string }>;
-    audit.push({ at: new Date().toISOString(), event });
-    session.auditLog = JSON.stringify(audit.slice(-50));
+    session.auditLog = appendSessionEvent(session.auditLog, event);
     const updatedAt = new Date().toISOString();
     await this.persist({ ...session, updatedAt });
     // Only after the write: startup recovery recognises its own rows by the last version it really saved.
