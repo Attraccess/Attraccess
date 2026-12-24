@@ -10,6 +10,7 @@ export type HostReasonCode =
   | 'STEP_UNKNOWN'
   /** A required form has an image field, and the reader's firmware cannot show one (ATT-879). */
   | 'FORM_PHOTO_UNSUPPORTED'
+  /** The reader asked for a takeover, but there is none on this machine now: free, or shared by several people. */
   | 'MACHINE_FREE_AGAIN';
 
 /**
@@ -66,8 +67,11 @@ const TEXTS: Record<HostReasonCode, Record<ReaderUiLanguage, { title: string; bo
     de: { title: 'Formular mit Foto', body: 'Formular mit Foto bitte in der Web-App ausfüllen.' },
   },
   MACHINE_FREE_AGAIN: {
-    en: { title: 'Machine is free now', body: 'Nobody is using this machine any more. Please start again.' },
-    de: { title: 'Maschine ist jetzt frei', body: 'Diese Maschine wird nicht mehr benutzt. Bitte starten Sie erneut.' },
+    en: { title: 'Takeover not needed', body: 'The status of this machine has changed. Please start again.' },
+    de: {
+      title: 'Keine Übernahme nötig',
+      body: 'Der Status dieser Maschine hat sich geändert. Bitte starten Sie erneut.',
+    },
   },
 };
 

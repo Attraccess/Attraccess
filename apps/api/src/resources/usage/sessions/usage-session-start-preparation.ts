@@ -307,6 +307,18 @@ export class UsageSessionStartPreparation {
   }
 
   /**
+   * The start request as it stands now: `forceTakeOver` stays set only on a single-session machine with a running
+   * session. Pass the result, not the request as sent, to every later step. It only ever clears the flag, so a
+   * request that waits (for a supervisor) is resolved again before it starts.
+   */
+  async resolveStartRequest<T extends { forceTakeOver?: boolean }>(resourceId: number, dto: T): Promise<T> {
+    if (!dto.forceTakeOver) return dto;
+    const sharedMachine = (await this.lifecycle.getSessionLimit(undefined, resourceId)) > 1;
+    const takeover = !sharedMachine && (await this.records.getActiveSession(resourceId)) !== null;
+    return takeover ? dto : { ...dto, forceTakeOver: false };
+  }
+
+  /**
    * Read-only can-start precheck (ATT-1187): raises the refusals `prepareSessionStart` would raise, except
    * balance, flows and form handling. Plugin pre-start hooks only run for users who pass it.
    */

@@ -84,6 +84,11 @@ export class ReaderStartGate {
     return this.confirm(socket, input, { ...outcome, action, satisfied, card });
   }
 
+  /** Closes the confirmation of a start that is not carried on. */
+  withdraw(socket: AuthenticatedWebSocket, stepId: unknown): void {
+    this.steps.handleResult(socket, { stepId, action: 'cancel' });
+  }
+
   private async confirm(
     socket: AuthenticatedWebSocket,
     input: StartGateInput,

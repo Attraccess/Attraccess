@@ -982,7 +982,7 @@ export type AttractapSessionHandlerSessionFlowButtonTestScope = {
     sendBinaryData: jest.Mock;
   };
   mockUsersService: { findOne: jest.Mock };
-  mockResourceUsageService: { startSession: jest.Mock; endSession: jest.Mock; getActiveSession: jest.Mock };
+  mockResourceUsageService: Record<string, jest.Mock>;
   mockResourceFlowsExecutorService: { pressButton: jest.Mock };
   mockSumUpService: { getIsEnabled: jest.Mock };
   mockResourceActionGuard: { validateResourceAction: jest.Mock };

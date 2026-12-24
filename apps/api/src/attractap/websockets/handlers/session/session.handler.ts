@@ -326,7 +326,7 @@ export class AttractapSessionHandler {
   public async handleStartResourceUsageSession(socket: AuthenticatedWebSocket, data: AttractapEvent['data']) {
     // The reader may end its login (READER_SESSION_ENDED) while this runs: act for the user who asked.
     const userId = socket.state.verifiedUserId;
-    const { resourceId, projectId, stepId, estimatedDurationMinutes } = data.payload as {
+    const request = data.payload as {
       resourceId: number;
       projectId?: number;
       /** Minutes the card holder will use the machine at most (capabilities.sessionDuration readers). */
@@ -334,6 +334,7 @@ export class AttractapSessionHandler {
       forceTakeOver?: boolean;
       stepId?: string;
     };
+    const { resourceId, projectId, stepId, estimatedDurationMinutes } = request;
     this.resumeCardSession(socket, data);
 
     if (
@@ -349,10 +350,11 @@ export class AttractapSessionHandler {
 
     const reject = (payload: Record<string, unknown>) =>
       this.reply(socket, data, AttractapEventType.START_RESOURCE_USAGE_SESSION, payload);
-    const { forceTakeOver } = await this.resourceUsageService.resolveStartRequest(resourceId, data.payload);
+    const { forceTakeOver } = await this.resourceUsageService.resolveStartRequest(resourceId, request);
     const formAction = forceTakeOver ? ResourceFormAction.TAKEOVER : ResourceFormAction.START;
-    const claimDropped = data.payload.forceTakeOver && !forceTakeOver;
+    const claimDropped = request.forceTakeOver && !forceTakeOver;
     if (claimDropped && (await this.formsHandler.askToStartAgain(socket, resourceId, reject))) {
+      this.startGate.withdraw(socket, stepId);
       await this.resourceListService.sendResourceListToSocket(socket, { resourceIds: new Set([resourceId]) });
       return;
     }

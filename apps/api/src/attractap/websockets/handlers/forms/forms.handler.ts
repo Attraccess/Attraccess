@@ -115,7 +115,8 @@ export class AttractapFormsHandler {
 
   /**
    * Touch firmware drops a form request for another action than its pending one. So when a start needs start forms
-   * the reader is not asking for, it is told to start again. Returns whether that reply was sent.
+   * the reader is not asking for, it is told to start again. Returns whether that reply was sent; the takeover
+   * answers are dropped either way.
    */
   public async askToStartAgain(
     socket: AuthenticatedWebSocket,
