@@ -53,22 +53,22 @@ The linked `LICENSE.md` contains the full terms in German and takes precedence o
 
 A non-profit organization may use Attraccess for free with **at most 5 employees and at most €500,000 yearly income**.
 
-- **Two years count:** it needs a paid license only when it was above at least one of the two limits in **each** of its last two completed financial years. A single year above, for example because of a one-off grant, does not matter. A new organization is within the limit until it, or an organization counted together with it, has two completed years.
+- **Two years count:** it needs a paid license only when it was above at least one of the two limits in **each** of its last two completed financial years. A single year above, for example because of a one-off grant, does not matter. A new organization is within the limit until it, or an organization counted together with it, has two completed years. If only the other organization has them, its years count.
 - **Employees** are counted as full-time equivalents, on average over the year. Volunteers and members who are not employed do not count.
 - **Income** is all income of the financial year, including grants, donations and membership fees. Other currencies are converted to euros at the rate on the last day of the financial year.
 - **The whole legal entity counts**, together with organizations it controls, that control it, or that are under common control. For a university lab, the whole university counts. A legally independent support association that is not controlled in this way counts on its own.
-- **Growing past the limit:** an organization that already uses Attraccess for free may continue until the end of the financial year after its second year above. An organization that is already above when it starts only has the 30-day evaluation.
+- **Growing past the limit:** an organization that already uses Attraccess for free may continue until the end of the financial year after the second of its two consecutive years above. An organization that did not use it for free before it passed the limit only has the 30-day evaluation.
 
 All examples have legal proof of their non-profit status and use Attraccess non-commercially:
 
-| Free? | Example                                                         |
-| ----- | --------------------------------------------------------------- |
-| Yes   | Volunteer club without employees, €40,000 income                |
-| Yes   | Association with 2 employees, €150,000 income                   |
-| No    | Association with 8 employees, €600,000 income, for two years    |
-| Yes   | 3 employees, €900,000 in one year because of a grant, else less |
-| No    | Lab of a university with more than 5 employees                  |
-| Yes   | Independent support association of a school, no employees       |
+| Free? | Example                                                                        |
+| ----- | ------------------------------------------------------------------------------ |
+| Yes   | Volunteer club without employees, €40,000 income                               |
+| Yes   | Association with 2 employees, €150,000 income                                  |
+| No    | Association with 8 employees, €600,000 income, for two years                   |
+| Yes   | 3 employees, €900,000 in one year because of a grant, otherwise below €500,000 |
+| No    | Lab with 2 employees at a university with 3,000 employees                      |
+| Yes   | Independent support association of a school, no employees                      |
 
 ### Activation
 

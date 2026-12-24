@@ -53,22 +53,22 @@ Für kommerzielle Lizenzen und Unterstützung bei der Integration wenden Sie sic
 
 Eine gemeinnützige Organisation darf Attraccess mit **höchstens 5 Beschäftigten und höchstens 500.000 € Einnahmen im Jahr** kostenlos nutzen.
 
-- **Zwei Jahre zählen:** Sie braucht erst dann eine kostenpflichtige Lizenz, wenn sie in **jedem** ihrer beiden letzten abgeschlossenen Geschäftsjahre über mindestens einem der beiden Werte lag. Ein einzelnes Jahr darüber, zum Beispiel durch einen einmaligen Zuschuss, ist unschädlich. Eine neue Organisation hält die Grenze ein, solange weder sie noch eine mit ihr zusammengerechnete Organisation zwei abgeschlossene Geschäftsjahre hat.
+- **Zwei Jahre zählen:** Sie braucht erst dann eine kostenpflichtige Lizenz, wenn sie in **jedem** ihrer beiden letzten abgeschlossenen Geschäftsjahre über mindestens einem der beiden Werte lag. Ein einzelnes Jahr darüber, zum Beispiel durch einen einmaligen Zuschuss, ist unschädlich. Eine neue Organisation hält die Grenze ein, solange weder sie noch eine mit ihr zusammengerechnete Organisation zwei abgeschlossene Geschäftsjahre hat. Hat nur die andere Organisation sie, zählen deren Jahre.
 - **Beschäftigte** werden in Vollzeitäquivalenten im Jahresdurchschnitt gezählt. Ehrenamtliche und Mitglieder, die nicht angestellt sind, zählen nicht.
 - **Einnahmen** sind alle Einnahmen des Geschäftsjahres, einschließlich Zuschüssen, Spenden und Mitgliedsbeiträgen. Andere Währungen werden zum Kurs am letzten Tag des Geschäftsjahres in Euro umgerechnet.
 - **Die gesamte rechtliche Einheit zählt**, zusammen mit Organisationen, die sie beherrscht, von denen sie beherrscht wird oder die mit ihr unter gemeinsamer Beherrschung stehen. Für das Labor einer Universität zählt die ganze Universität. Ein rechtlich selbstständiger Förderverein, der nicht so beherrscht wird, zählt für sich allein.
-- **Über die Grenze gewachsen:** Wer Attraccess bereits kostenlos nutzt, darf das bis zum Ende des Geschäftsjahres, das auf das zweite Jahr über der Grenze folgt. Wer schon beim Start darüber liegt, hat nur die 30-tägige Testphase.
+- **Über die Grenze gewachsen:** Wer Attraccess bereits kostenlos nutzt, darf das bis zum Ende des Geschäftsjahres, das auf das zweite der beiden aufeinanderfolgenden Jahre über der Grenze folgt. Wer es nicht schon vor dem Überschreiten der Grenze kostenlos genutzt hat, hat nur die 30-tägige Testphase.
 
 Alle Beispiele können ihre Gemeinnützigkeit rechtlich nachweisen und nutzen Attraccess nicht-kommerziell:
 
-| Kostenlos? | Beispiel                                                                    |
-| ---------- | --------------------------------------------------------------------------- |
-| Ja         | Ehrenamtlicher Verein ohne Beschäftigte, 40.000 € Einnahmen                 |
-| Ja         | Verein mit 2 Beschäftigten, 150.000 € Einnahmen                             |
-| Nein       | Verein mit 8 Beschäftigten, 600.000 € Einnahmen, zwei Jahre lang            |
-| Ja         | 3 Beschäftigte, durch einen Zuschuss in einem Jahr 900.000 €, sonst weniger |
-| Nein       | Labor einer Universität mit mehr als 5 Beschäftigten                        |
-| Ja         | Selbstständiger Förderverein einer Schule ohne Beschäftigte                 |
+| Kostenlos? | Beispiel                                                                            |
+| ---------- | ----------------------------------------------------------------------------------- |
+| Ja         | Ehrenamtlicher Verein ohne Beschäftigte, 40.000 € Einnahmen                         |
+| Ja         | Verein mit 2 Beschäftigten, 150.000 € Einnahmen                                     |
+| Nein       | Verein mit 8 Beschäftigten, 600.000 € Einnahmen, zwei Jahre lang                    |
+| Ja         | 3 Beschäftigte, durch einen Zuschuss in einem Jahr 900.000 €, sonst unter 500.000 € |
+| Nein       | Labor mit 2 Beschäftigten an einer Universität mit 3.000 Beschäftigten              |
+| Ja         | Selbstständiger Förderverein einer Schule ohne Beschäftigte                         |
 
 ### Aktivierung
 
