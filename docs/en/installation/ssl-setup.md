@@ -1,6 +1,6 @@
 # SSL Setup
 
-<!-- llms-description: How to give Attraccess an HTTPS address with Nginx Proxy Manager or Traefik, and how to use a self-signed certificate for tests. -->
+<!-- llms-description: How to give Attraccess an HTTPS address with Nginx Proxy Manager or Traefik, how to use your own certificate, and a self-signed one for tests. -->
 
 HTTPS encrypts the connection between the browser and Attraccess. Use it for everything except a first try: [single sign-on](user-management/sso-oidc.md), passkeys and the app on phones don't work without it.
 
@@ -67,17 +67,55 @@ Then set the [trusted proxies](settings/security.md#reverse-proxies-and-the-real
 
 ## Option 2: Self-Signed Certificates
 
-Only for tests. Attraccess creates a certificate for itself, and every browser warns about it.
+Only for tests. Attraccess creates a certificate for itself, and every browser warns about it. Attractap readers do not accept it.
 
 1. Set the **Application URL** in Attraccess first; the certificate is made for its domain and for `localhost`. Before the first-time setup, the certificate is for `localhost` only: restart Attraccess after the setup.
-2. Set `SSL_GENERATE_SELF_SIGNED_CERTIFICATES=true` in `.env` and restart Attraccess.
+2. Set `SSL_GENERATE_SELF_SIGNED_CERTIFICATES=true` in `.env` and run `docker compose up -d`.
 3. Open Attraccess with `https://` and accept the warning.
 
-To switch it off, remove the line. The value `false` does not switch it off.
+The certificate stays the same after a restart. Attraccess makes a new one at a start when the address has changed or when 30 days or less are left.
 
-## Your own certificate
+**To switch it off:**
 
-Attraccess cannot load a certificate file itself. Give your certificate to the reverse proxy, for example in Nginx Proxy Manager under **SSL Certificates** → **Custom**.
+1. Set the **Application URL** to its `http://` address and sign out. Otherwise you cannot sign in afterwards. Behind a proxy with HTTPS, keep the `https://` address and let the proxy forward to `http` after step 2.
+2. Remove the line or set it to `false`, and run `docker compose up -d`.
+3. Anyone who still cannot sign in deletes the cookies of this address in the browser.
+
+## Option 3: Your Own Certificate
+
+**With a reverse proxy:** give your certificate to the proxy, for example in Nginx Proxy Manager under **SSL Certificates** → **Custom**. Do not set the variables below: with them, Attraccess answers only `https`, and the proxy no longer reaches it.
+
+**Without a proxy:** Attraccess uses the certificate itself.
+
+1. Put two files into a folder `ssl` next to your `docker-compose.yml`:
+   - `fullchain.pem`: the certificate of your server first, then the intermediate ones
+   - `privkey.pem`: the key, without a password
+2. Make them readable for user `10001`. Attraccess runs as this user in the Docker image.
+
+   ```bash
+   sudo chown 10001 ssl/fullchain.pem ssl/privkey.pem
+   sudo chmod 400 ssl/privkey.pem
+   ```
+
+3. Add these lines to the service `attraccess`:
+
+   ```yaml
+   services:
+     attraccess:
+       volumes:
+         - ./ssl:/certs:ro
+       environment:
+         SSL_CERT_FILE: /certs/fullchain.pem
+         SSL_KEY_FILE: /certs/privkey.pem
+   ```
+
+4. Run `docker compose up -d` and open Attraccess with `https://` and the same port as before, for example `https://attraccess.your-domain.com:3000`. The port now answers only `https`.
+5. Set **Settings → General → Application URL** to this address.
+6. Switch your Attractap readers to SSL; until then they are offline. On a [Touch reader](attractap/setup.md#on-a-touch-reader): **Settings** → **API** → **Use SSL** → **Save**. All others: connect them over USB and click **Apply current server**. Readers accept only certificates from a public authority such as Let's Encrypt.
+
+**After every renewal**, copy the new files into the folder `ssl`, repeat step 2 and run `docker compose restart attraccess`. Attraccess reads the files only at the start. Copy the files themselves: a link, for example to `/etc/letsencrypt/live/`, does not work inside the container.
+
+If Attraccess does not start, `docker compose logs attraccess` names the variable and the problem. Look for the last line that contains `Error:`.
 
 ## See Also
 
