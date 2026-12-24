@@ -180,3 +180,20 @@ it('opens the dialog for the session a device kept running, and lists it as ende
   expect(state.end).toHaveBeenLastCalledWith({ path: { resourceId: 2 }, body: { usageId: 20 } });
   await waitFor(() => expect(screen.queryByText('end.noAnswer.unnamed')).toBeNull());
 });
+it('keeps the open dialogs usable while the list of sessions reloads after a failed end', async () => {
+  const body = { code: 'DEVICE_ACTION_FAILED', failureKind: 'transport-dispatch', usageId: 20, canForceEnd: false };
+  state.end.mockRejectedValue({ status: 503, body });
+  const show = vi.fn();
+  const view = render(<ActiveUsageSessionsBanner onShowMySessions={show} />);
+  fireEvent.click(screen.getByRole('button', { name: 'endAll' }));
+  fireEvent.click(await screen.findByRole('button', { name: 'modal.confirm' }));
+  const retry = await screen.findByRole('button', { name: 'retry' });
+  state.loading = true;
+  view.rerender(<ActiveUsageSessionsBanner onShowMySessions={show} />);
+  expect(screen.getByText('loadingDescription')).toBeTruthy();
+  state.loading = false;
+  view.rerender(<ActiveUsageSessionsBanner onShowMySessions={show} />);
+  // The same button: dialogs that mount again together would make each other inert.
+  expect(retry.isConnected).toBe(true);
+  expect(retry.closest('[inert]')).toBeNull();
+});

@@ -9,7 +9,7 @@ import {
   Spinner,
 } from '@heroui/react';
 import { Check, CheckCircle2, Loader2, XCircle } from 'lucide-react';
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { type ReactNode, useCallback, useEffect, useMemo, useState } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import { Button, StandardModal, useTranslations } from '@attraccess/plugins-frontend-ui';
 import { NetworkRestrictedAction } from '@attraccess/application-models';
@@ -165,8 +165,9 @@ export function ActiveUsageSessionsBanner({ onShowMySessions }: ActiveUsageSessi
     toast,
   ]);
 
+  let banner: ReactNode = null;
   if (isLoading || isFetching) {
-    return (
+    banner = (
       <div className="mb-4">
         <Alert status="default">
           <AlertContent>
@@ -179,31 +180,32 @@ export function ActiveUsageSessionsBanner({ onShowMySessions }: ActiveUsageSessi
         </Alert>
       </div>
     );
+  } else if (activeCount > 0 || isModalOpen) {
+    banner = (
+      <div className="mb-4">
+        <Alert status="warning">
+          <AlertContent>
+            <AlertTitle>{t('title', { count: activeCount })}</AlertTitle>
+            <AlertDescription>{t('description', { count: activeCount })}</AlertDescription>
+            <div className="mt-2 flex w-full flex-col gap-2 sm:w-auto sm:flex-row">
+              <Button variant="primary" onPress={onShowMySessions}>
+                {t('showMine')}
+              </Button>
+              <Button variant="danger-soft" isDisabled={endRestricted} onPress={openConfirmModal}>
+                {t('endAll')}
+              </Button>
+            </div>
+            <NetworkRestrictedHint actions={NetworkRestrictedAction.UsageEnd} className="mt-2" />
+          </AlertContent>
+        </Alert>
+      </div>
+    );
   }
 
-  // Keep component mounted while modal is open to allow success state to show
-  const hideBanner = activeCount === 0 && !isModalOpen;
-  if (hideBanner) {
-    return null;
-  }
-
+  // The dialogs stay mounted while the banner reloads: two that mount in one go each make the other one inert.
   return (
-    <div className="mb-4">
-      <Alert status="warning">
-        <AlertContent>
-          <AlertTitle>{t('title', { count: activeCount })}</AlertTitle>
-          <AlertDescription>{t('description', { count: activeCount })}</AlertDescription>
-          <div className="mt-2 flex w-full flex-col gap-2 sm:w-auto sm:flex-row">
-            <Button variant="primary" onPress={onShowMySessions}>
-              {t('showMine')}
-            </Button>
-            <Button variant="danger-soft" isDisabled={endRestricted} onPress={openConfirmModal}>
-              {t('endAll')}
-            </Button>
-          </div>
-          <NetworkRestrictedHint actions={NetworkRestrictedAction.UsageEnd} className="mt-2" />
-        </AlertContent>
-      </Alert>
+    <>
+      {banner}
 
       <StandardModal
         dialogProps={{ 'aria-label': allCompleted ? t('modal.completedTitle') : t('modal.title') }}
@@ -292,6 +294,6 @@ export function ActiveUsageSessionsBanner({ onShowMySessions }: ActiveUsageSessi
         )}
       </StandardModal>
       {endFailedDialog}
-    </div>
+    </>
   );
 }
