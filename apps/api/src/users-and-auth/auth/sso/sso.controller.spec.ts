@@ -156,9 +156,9 @@ describe('SsoController', () => {
 
   describe('deleteProvider', () => {
     it('should delete a provider when user has permission', async () => {
-      await fixture.controller.deleteOne('1', { user: { id: 1 } } as AuthenticatedRequest);
+      await fixture.deletionController.deleteOne(1, { user: { id: 1 } } as AuthenticatedRequest);
 
-      expect(fixture.ssoService.deleteProvider).toHaveBeenCalledWith(1, ACTOR);
+      expect(fixture.ssoService.deleteProvider).toHaveBeenCalledWith(1, ACTOR, expect.any(Function));
     });
   });
 
@@ -174,7 +174,13 @@ describe('SsoController', () => {
         subject: { type: 'sso.provider', id: fixture.mockSSOProvider.id },
         details: { before: 'null', after: expect.not.stringContaining('test-client-secret') },
       });
-      expect(ssoProviderAuditEvent('deleted', actor, fixture.mockSSOProvider)).toMatchObject({
+      expect(
+        ssoProviderAuditEvent('deleted', actor, fixture.mockSSOProvider, {
+          handling: null,
+          affectedUsers: 0,
+          administratorKept: false,
+        }),
+      ).toMatchObject({
         action: 'sso.provider.deleted',
         details: expect.objectContaining({ after: 'null' }),
       });

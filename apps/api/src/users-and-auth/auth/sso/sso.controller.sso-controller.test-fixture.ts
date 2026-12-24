@@ -9,6 +9,8 @@ import { MetricsService } from '../../../metrics/metrics.service';
 import { SettingsService } from '../../../settings/settings.service';
 import { ApprovedOriginsService } from '../../../common/security/approved-origins.service';
 import { RbacService } from '../../rbac/rbac.service';
+import { SsoProviderRolesService } from '../../rbac/sso-provider-roles.service';
+import { SsoProviderDeletionController } from './sso-provider-deletion.controller';
 import { AuthAuditLogger } from '../../rate-limiting/auth-audit.logger';
 import { BruteForceProtectionService } from '../../rate-limiting/brute-force.service';
 import { UsersService } from '../../users/users.service';
@@ -29,6 +31,7 @@ const mockMetricsService = {
 };
 export function registerSsoControllerFixture() {
   let controller: SSOController;
+  let deletionController: SsoProviderDeletionController;
 
   let ssoService: SSOService;
 
@@ -162,7 +165,13 @@ export function registerSsoControllerFixture() {
           useValue: {
             syncSsoRoles: jest.fn().mockResolvedValue({ added: ['user-manager'], removed: [], updated: [] }),
             getRoles: jest.fn().mockResolvedValue([]),
+            getGrantCeiling: jest.fn().mockResolvedValue(new Set()),
+            invalidateAllPermissions: jest.fn(),
           },
+        },
+        {
+          provide: SsoProviderRolesService,
+          useValue: { impact: jest.fn(), release: jest.fn() },
         },
         {
           provide: CookieConfigService,
@@ -235,10 +244,11 @@ export function registerSsoControllerFixture() {
         SSOOIDCGuard,
         ...SSO_CONTROLLER_SERVICES,
       ],
-      controllers: [SSOController],
+      controllers: [SSOController, SsoProviderDeletionController],
     }).compile();
 
     controller = module.get<SSOController>(SSOController);
+    deletionController = module.get(SsoProviderDeletionController);
     ssoService = module.get<SSOService>(SSOService);
     cookieConfigService = module.get<CookieConfigService>(CookieConfigService);
     linkTokenService = module.get<SSOLinkTokenService>(SSOLinkTokenService);
@@ -249,6 +259,9 @@ export function registerSsoControllerFixture() {
   return {
     get controller() {
       return controller;
+    },
+    get deletionController() {
+      return deletionController;
     },
     get ssoService() {
       return ssoService;
