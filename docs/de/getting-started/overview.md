@@ -59,6 +59,8 @@ Eine gemeinnützige Organisation darf Attraccess mit **höchstens 5 Beschäftigt
 - **Die gesamte rechtliche Einheit zählt**, zusammen mit Organisationen, die sie beherrscht, von denen sie beherrscht wird oder die mit ihr unter gemeinsamer Beherrschung stehen. Für das Labor einer Universität zählt die ganze Universität. Ein rechtlich selbstständiger Förderverein, der nicht so beherrscht wird, zählt für sich allein.
 - **Über die Grenze gewachsen:** Wer Attraccess bereits kostenlos nutzt, darf das bis zum Ende des Geschäftsjahres, das auf das zweite Jahr über der Grenze folgt. Wer schon beim Start darüber liegt, hat nur die 30-tägige Testphase.
 
+Alle Beispiele können ihre Gemeinnützigkeit rechtlich nachweisen und nutzen Attraccess nicht-kommerziell:
+
 | Beispiel                                                                    | Kostenlos? |
 | --------------------------------------------------------------------------- | ---------- |
 | Ehrenamtlicher Verein ohne Beschäftigte, 40.000 € Einnahmen                 | Ja         |

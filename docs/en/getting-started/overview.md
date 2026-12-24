@@ -59,6 +59,8 @@ A non-profit organization may use Attraccess for free with **at most 5 employees
 - **The whole legal entity counts**, together with organizations it controls, that control it, or that are under common control. For a university lab, the whole university counts. A legally independent support association that is not controlled in this way counts on its own.
 - **Growing past the limit:** an organization that already uses Attraccess for free may continue until the end of the financial year after its second year above. An organization that is already above when it starts only has the 30-day evaluation.
 
+All examples have legal proof of their non-profit status and use Attraccess non-commercially:
+
 | Example                                                         | Free? |
 | --------------------------------------------------------------- | ----- |
 | Volunteer club without employees, €40,000 income                | Yes   |
