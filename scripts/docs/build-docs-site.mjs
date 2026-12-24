@@ -49,6 +49,7 @@ export const pageUrl = (language, page) => `/${language}/${page === 'home' ? '' 
 /**
  * Page links are written from the language root ("flows/overview.md"); on the built site that root is /en/ or /de/.
  * The home page is that root itself: Docsify would open "home.md" as /en/home, an address the server doesn't have.
+ * Links to files ("_media/x.pdf ':ignore'") are written from the docs folder, which is the root of the site.
  */
 export function rootPageLinks(markdown, language) {
   const lines = markdown.split('\n');
@@ -60,7 +61,8 @@ export function rootPageLinks(markdown, language) {
           ? part
           : part
               .replace(/(\]\()\/?((?![a-z][a-z0-9+.-]*:|[#.])[^)\s]*\.md)(?=[#?)\s])/gi, `$1/${language}/$2`)
-              .replace(`](/${language}/home.md`, `](/${language}/`),
+              .replace(`](/${language}/home.md`, `](/${language}/`)
+              .replace(/\]\(_media\//g, '](/_media/'),
       )
       .join('');
   }

@@ -50,3 +50,8 @@ Stecken Sie das Netzwerkkabel in den Attractap Lite. Seine Adresse bekommt er vo
 ## Firmware-Updates
 
 Reader [aktualisieren sich selbst](attractap/firmware-updates.md) von Ihrem Attraccess-Server.
+
+## Siehe auch
+
+- [Waveshare ESP32-S3-Touch-LCD-4](hardware/waveshare-esp32-s3-touch-lcd-4.md): Schaltpläne der Platine in den Touch-Readern
+- [Attractap Touch P4](hardware/touch-p4/overview.md): die Reader-Platine in Entwicklung mit Design, Zeichnungen, Gehäuse und Anleitung

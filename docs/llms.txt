@@ -309,6 +309,25 @@ The documentation pages are plain Markdown files. English pages live under https
 - [Reader-Anzeige](https://docs.attraccess.com/de/attractap/reader-ui.md): Was Plugins auf den Bildschirmen der Attractap-Reader zeigen und fragen, was Reader ohne Bildschirm stattdessen tun, dazu Einstellungen, Alarme und Uhrzeit.
 - [LED-Anzeige (Lite)](https://docs.attraccess.com/de/attractap/led-guide.md): So benutzen Sie den Attractap Lite ohne Bildschirm, und das bedeuten die Farben und Bewegungen seines Leuchtrings.
 
+## Deutsch: Hardware
+- [Waveshare ESP32-S3-Touch-LCD-4 (Touch V1, V2)](https://docs.attraccess.com/de/hardware/waveshare-esp32-s3-touch-lcd-4.md): Referenzschaltpläne der Waveshare-Platine ESP32-S3-Touch-LCD-4, V3.0 und V4.0, auf der die Attractap-Touch-V1- und V2-Leser aufbauen.
+
+## Deutsch: Attractap Touch P4 (in Entwicklung)
+- [Überblick](https://docs.attraccess.com/de/hardware/touch-p4/overview.md): Die Leserplatine Attractap Touch P4 (Revision A, in Entwicklung): was auf ihr sitzt, Zeichnungen und Renderings, wie das KiCad-Projekt erzeugt und geprüft wird und wie man sie bestellt.
+- [Spezifikation](https://docs.attraccess.com/de/hardware/touch-p4/spec.md): Spezifikation der Leserplatine Touch P4: Funktion, Versorgung, Umgebung, Schnittstellen und EMV-Ziele.
+- [Designnotizen](https://docs.attraccess.com/de/hardware/touch-p4/design-notes.md): Warum die Touch-P4-Platine so entworfen ist: Bauteile, Stromversorgung, Layout, Antennen, Simulationen, das Design-Review und die akzeptierten Abweichungen.
+- [Design-Review](https://docs.attraccess.com/de/hardware/touch-p4/review.md): Die Aufzeichnung des Design-Reviews der Touch P4: Noten, Kriterien, Entscheidungen und was das Review gefunden hat.
+- [Bauteile](https://docs.attraccess.com/de/hardware/touch-p4/parts.md): Lebenszyklus, freigegebene Alternativen und Beschaffung jedes Bauteils auf der Touch-P4-Platine.
+- [Simulationen](https://docs.attraccess.com/de/hardware/touch-p4/simulations.md): Die Feld- und Schaltungssimulationen auf der gerouteten Touch-P4-Platine, was sie modellieren und wo ihre Grenzen liegen.
+- [Platinengenerator](https://docs.attraccess.com/de/hardware/touch-p4/board-generator.md): Der Python-Generator, der Bibliothek, Schaltplan und Platine der Touch P4 aus einer einzigen Schaltungsbeschreibung schreibt, und wie man seine Schritte ausführt.
+- [Firmware-Portierung](https://docs.attraccess.com/de/hardware/touch-p4/firmware-port.md): Pin-Belegung der Touch-P4-Platine und die Regeln, die die Leser-Firmware darauf einhalten muss: WLAN-Co-Prozessor, EU-Funkeinstellungen, Leistungs- und Wärmegrenzen.
+- [Inbetriebnahmeplan](https://docs.attraccess.com/de/hardware/touch-p4/bring-up.md): Schritt-für-Schritt-Plan zum Einschalten und Testen der ersten bestückten Touch-P4-Platinen, von den Versorgungsschienen bis zu WLAN, NFC, Wärme und Vorab-Konformitätsprüfungen.
+- [Konformität](https://docs.attraccess.com/de/hardware/touch-p4/compliance.md): Was CE-Kennzeichnung und EU-Marktregeln vom Touch-P4-Leser verlangen: Funk (2,4 und 5 GHz), EMV, Sicherheit, Cybersicherheit, Registrierungen und was noch offen ist.
+- [Konformitätsquellen](https://docs.attraccess.com/de/hardware/touch-p4/compliance-sources.md): Die Primärquelle, die Version und das Ergebnis der Prüfung zu jeder Aussage der CE- und Marktcheckliste des Touch P4.
+- [Freigabe](https://docs.attraccess.com/de/hardware/touch-p4/release.md): Wie eine Revision der Touch-P4-Platine freigegeben und bestellt wird und die datierten Stände der Revision A.
+- [Gehäuse](https://docs.attraccess.com/de/hardware/touch-p4/case.md): Das 3D-druckbare Wand- und Tischgehäuse des Attractap-Touch-P4-Lesers: Teile, Druck, Konstruktionsdateien und was noch nicht geprüft ist.
+- [Installationsanleitung](https://docs.attraccess.com/de/hardware/touch-p4/installation-manual.md): Wie Sie den Attractap-Touch-P4-Leser in seinem gedruckten Gehäuse zusammenbauen und an einer Wand oder auf einem Tischständer montieren.
+
 ## Deutsch: Geräte
 - [Alle Geräte](https://docs.attraccess.com/de/devices/overview.md): Was ein Gerät in Attraccess ist, welche Geräteart passt, wie Sie Geräte hinzufügen, testen und löschen, die Kachel „Geräte“ einer Ressource und die Berechtigungen.
 - [HTTP-Geräte](https://docs.attraccess.com/de/devices/http-devices.md): So fügen Sie ein HTTP-Gerät oder einen Webdienst hinzu: Adresse und Anmeldung, über HTTP gelesene Werte, Aktionen als HTTP-Anfragen, mit Beispielen und Grenzen.

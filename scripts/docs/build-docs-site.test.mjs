@@ -192,13 +192,14 @@ test('old "#/" links and the bare domain open the right page', () => {
   assert.equal(open('', { language: 'fr', blocked: true }), '/en/');
 });
 
-test('page links move to the language root, but not inside code, pictures or external links', () => {
+test('page links move to the language root and file links to the site root, but not inside code, pictures or external links', () => {
   const markdown = [
     '[A](flows/overview.md#x) [`b`](home.md) ![c](../_media/c.png) `[d](e.md)`',
     '```',
     '[f](g.md)',
     '```',
     '[h](https://example.org/i.md) [j](#k) [l](m.md "tip")',
+    "[PDF](_media/n.pdf ':ignore') `[o](_media/p.pdf)`",
   ].join('\n');
   assert.equal(
     rootPageLinks(markdown, 'de'),
@@ -208,6 +209,7 @@ test('page links move to the language root, but not inside code, pictures or ext
       '[f](g.md)',
       '```',
       '[h](https://example.org/i.md) [j](#k) [l](/de/m.md "tip")',
+      "[PDF](/_media/n.pdf ':ignore') `[o](_media/p.pdf)`",
     ].join('\n'),
   );
   assert.equal(staticHref('/en/home.md'), '/en/');
