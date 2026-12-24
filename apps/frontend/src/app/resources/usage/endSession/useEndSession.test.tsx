@@ -5,7 +5,11 @@ import type { EndUsageSessionDto } from '@attraccess/react-query-client';
 import { useEndSession } from './useEndSession';
 
 type Variables = { path: { resourceId: number }; body: EndUsageSessionDto };
-type Callbacks<V> = { onSuccess?: (data: unknown, v: V) => void; onError?: (error: unknown, v: V) => void };
+type Callbacks<V> = {
+  onSuccess?: (data: unknown, v: V) => void;
+  onError?: (error: unknown, v: V) => void;
+  onSettled?: () => void;
+};
 
 const state = vi.hoisted(() => ({
   end: vi.fn(),
@@ -33,6 +37,8 @@ vi.mock('@attraccess/react-query-client', async () => {
         options.onError?.(error, variables);
         setStatus({ isPending: false, error });
         throw error;
+      } finally {
+        options.onSettled?.();
       }
     };
     return {
@@ -124,6 +130,34 @@ it('stays open and says so when another try fails', async () => {
   state.end.mockRejectedValueOnce(deviceFailure());
   press('Retry');
   expect(await screen.findByText('It did not work this time either.')).toBeInTheDocument();
+});
+
+it('takes a double click for one try and one message', async () => {
+  await failOnce();
+  const doubleClick = (name: string) => {
+    const button = screen.getByRole('button', { name });
+    // In one go, so that nothing renders between the two clicks.
+    act(() => {
+      button.click();
+      button.click();
+    });
+  };
+  state.end.mockRejectedValue(deviceFailure());
+  doubleClick('Retry');
+  await screen.findByText('It did not work this time either.');
+  expect(state.end).toHaveBeenCalledTimes(2);
+  // The next try still goes through.
+  press('Retry');
+  await waitFor(() => expect(state.end).toHaveBeenCalledTimes(3));
+
+  state.contact.mockRejectedValueOnce({ status: 429 });
+  doubleClick('Contact manager');
+  await screen.findByText(/too quickly/);
+  expect(state.contact).toHaveBeenCalledOnce();
+  state.contact.mockResolvedValueOnce({});
+  doubleClick('Contact manager');
+  await screen.findByRole('button', { name: 'Message sent' });
+  expect(state.contact).toHaveBeenCalledTimes(2);
 });
 
 it.each([

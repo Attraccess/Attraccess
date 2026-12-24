@@ -1,3 +1,4 @@
+import { useRef } from 'react';
 import { ModalBody, ModalFooter, ModalHeader, ModalHeading } from '@heroui/react';
 import { TriangleAlert } from 'lucide-react';
 import { Button, ConfirmableButton, StandardModal, useTranslations } from '@attraccess/plugins-frontend-ui';
@@ -36,9 +37,19 @@ export function EndSessionFailedDialog(props: Readonly<EndSessionFailedDialogPro
   const { t } = useTranslations({ en, de });
   const { describe } = useDeviceFailureText();
   const { title, description } = describe(failure, 'end');
+  // A double click comes before `isPending` renders, and must not send the message twice.
+  const isContacting = useRef(false);
   const contact = useMessagingRequestSessionEndHelp(undefined, {
     onSuccess: () => onContacted(failure.usageId),
+    onSettled: () => {
+      isContacting.current = false;
+    },
   });
+  const contactManager = () => {
+    if (isContacting.current) return;
+    isContacting.current = true;
+    contact.mutate({ path: { resourceId }, body: { usageId: failure.usageId } });
+  };
 
   return (
     <StandardModal
@@ -65,7 +76,7 @@ export function EndSessionFailedDialog(props: Readonly<EndSessionFailedDialogPro
           variant="secondary"
           isPending={contact.isPending}
           isDisabled={isContacted}
-          onPress={() => contact.mutate({ path: { resourceId }, body: { usageId: failure.usageId } })}
+          onPress={contactManager}
           data-cy="end-session-failed-contact"
         >
           {isContacted ? t('contact.sent') : t('contact.button')}

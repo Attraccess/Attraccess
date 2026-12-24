@@ -66,6 +66,8 @@ export function useEndSession(options: Options) {
   optionsRef.current = options;
   // The mutation's callbacks get its variables only.
   const running = useRef(new Map<number, { resourceName?: string; isRetry: boolean }>());
+  // A double click comes before `isPending` renders; its second click must not count as one more try.
+  const isTryingAgain = useRef(false);
   const requestOf = ({ path: { resourceId }, body }: ReturnType<typeof variablesOf>): EndSessionRequest => ({
     resourceId,
     body,
@@ -128,11 +130,16 @@ export function useEndSession(options: Options) {
 
   const [failedEnd] = failedEnds;
   const tryAgain = async (force?: true) => {
-    if (!failedEnd) return;
+    if (!failedEnd || isTryingAgain.current) return;
     const { resourceId, resourceName, body, failure } = failedEnd;
     // By id: whoever starts next must not lose their session to this dialog.
     const nextBody = { ...body, usageId: failure.usageId, ...(force && { force }) };
-    await run({ resourceId, resourceName, body: nextBody }, true);
+    isTryingAgain.current = true;
+    try {
+      await run({ resourceId, resourceName, body: nextBody }, true);
+    } finally {
+      isTryingAgain.current = false;
+    }
   };
 
   const dialog = failedEnd && (
