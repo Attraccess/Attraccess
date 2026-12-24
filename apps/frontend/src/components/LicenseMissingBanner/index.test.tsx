@@ -131,6 +131,8 @@ describe('LicenseMissingBanner', () => {
     const { refetchInterval } = state.serverOptions as {
       refetchInterval: (query: { state: { data?: { enabled: boolean; instanceId: string | null } } }) => number | false;
     };
+    expect(refetchInterval({ state: {} })).toBeLessThanOrEqual(60_000);
+    expect(refetchInterval({ state: {} })).not.toBe(false);
     expect(refetchInterval({ state: { data: { enabled: true, instanceId: null } } })).toBeLessThanOrEqual(60_000);
     expect(refetchInterval({ state: { data: { enabled: true, instanceId: 'inst-1' } } })).toBe(false);
     expect(refetchInterval({ state: { data: { enabled: false, instanceId: null } } })).toBe(false);

@@ -16,7 +16,9 @@ export function AdminLicenseNotice() {
   const { t } = useTranslations({ en, de });
   const navigate = useNavigate();
   const { data: licenseServer } = useGetLicenseServerStatus({}, undefined, {
-    refetchInterval: ({ state: { data } }) => (data?.enabled && !data.instanceId ? INSTANCE_ID_POLL_MS : false),
+    // Also while there is no answer yet: the API may be restarting.
+    refetchInterval: ({ state: { data } }) =>
+      !data || (data.enabled && !data.instanceId) ? INSTANCE_ID_POLL_MS : false,
   });
   const { data: settings } = useGetSystemSettings();
   // Switched off after a registration: the ID is still known, but no license can arrive for it.
