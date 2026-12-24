@@ -8,6 +8,7 @@ import { Resource, User } from '@attraccess/database-entities';
 import { ResourceType } from '@attraccess/application-models';
 import { bootstrap } from '../main.bootstrap';
 import { AUTH_COOKIE_NAME } from '../common/services/cookie-config.service';
+import { ServerSettingsService } from '../settings/server-settings.service';
 import { SessionService } from '../users-and-auth/auth/session.service';
 import { disposeStorage, provisionDatabase } from '../test/desktop-real-api.test-fixture';
 import { SESSION_SUBPROTOCOL } from '../attractap/security/session-framing';
@@ -16,7 +17,7 @@ import { SESSION_SUBPROTOCOL } from '../attractap/security/session-framing';
  * Sibling hostnames share one registrable domain, so the browser treats them
  * as the same *site* (SameSite=Strict cookies are sent) but different
  * *origins*. The app's own address is approved because it is the served
- * address, the portal through ATTRACCESS_TRUSTED_ORIGINS, the sibling not at all.
+ * address, the portal through the approved websites in Settings, the sibling not at all.
  */
 const APP_HOST = 'app.attraccess.test';
 const SIBLING_HOST = 'help.attraccess.test';
@@ -50,13 +51,12 @@ describe('sibling website against a real API in headless Chromium', () => {
     portalUrl = `http://${PORTAL_HOST}:${pagesPort}`;
 
     // First-time setup state: no application URL is configured anywhere.
-    delete process.env.ATTRACCESS_URL;
-    process.env.ATTRACCESS_TRUSTED_ORIGINS = portalUrl;
     await provisionDatabase();
     const boot = await bootstrap();
     app = boot.app;
     db = app.get(DataSource);
     await app.listen(0, '127.0.0.1');
+    await app.get(ServerSettingsService).update({ trustedOrigins: [portalUrl] });
     appUrl = `http://${APP_HOST}:${(app.getHttpServer().address() as AddressInfo).port}`;
     (app.getHttpServer() as Server).on('request', (req: IncomingMessage, res: ServerResponse) => {
       const record = () =>
@@ -106,7 +106,6 @@ describe('sibling website against a real API in headless Chromium', () => {
     (app?.getHttpServer() as Server | undefined)?.closeAllConnections();
     await step('app', async () => app?.close());
     await step('db', async () => (db?.isInitialized ? db.destroy() : undefined));
-    delete process.env.ATTRACCESS_TRUSTED_ORIGINS;
     await disposeStorage();
   }, 90_000);
 

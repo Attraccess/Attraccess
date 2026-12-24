@@ -118,9 +118,11 @@ export class TypeOrmUserStore implements UserStore {
 
     const builder = repository.createQueryBuilder('user');
     applyUserListFilters(builder, query);
-    builder.addSelect(USER_DISPLAY_NAME_SORT_SQL, 'user_display_name_sort');
     if (!applyListSort(builder, query, USER_SORT_COLUMNS, 'user.id')) {
-      builder.orderBy('user_display_name_sort', 'ASC').addOrderBy('user.id', 'ASC');
+      builder
+        .addSelect(USER_DISPLAY_NAME_SORT_SQL, 'user_display_name_sort')
+        .orderBy('user_display_name_sort', 'ASC')
+        .addOrderBy('user.id', 'ASC');
     }
     const [users, total] = await builder.skip(skip).take(query.limit).getManyAndCount();
     return { users: users.map(toUserAccount), total };

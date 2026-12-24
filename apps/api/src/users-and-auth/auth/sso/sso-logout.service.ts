@@ -1,6 +1,4 @@
-import { ConfigService } from '@nestjs/config';
-import { AppConfigType } from '../../../config/app.config';
-import { BadRequestException, Inject, Injectable, Logger, Optional } from '@nestjs/common';
+import { BadRequestException, Inject, Injectable, Logger } from '@nestjs/common';
 import { ModuleRef } from '@nestjs/core';
 import { SSOProviderType, SsoSessionContext } from '@attraccess/application-models';
 import { randomBytes, createHash } from 'node:crypto';
@@ -16,6 +14,7 @@ import { SSOSamlStrategy } from './saml/saml.strategy';
 import { trustedEndpoint } from './logout-endpoints';
 import { isValkeyUnavailableError } from '../../../valkey/valkey-unavailable';
 import { CentralLogoutResult, LogoutCapability, LogoutReturnResult } from './logout.types';
+import { serverSettings } from '../../../settings/server-settings';
 
 const TTL_MS = 300000;
 const receiptKey = (protocol: string, providerId: number, id: string) =>
@@ -34,8 +33,6 @@ export class SsoLogoutService {
     private readonly encryption: EncryptionService,
     private readonly oidc: OidcTokenVerifier,
     private readonly moduleRef: ModuleRef,
-    // optional: only picks a preferred frontend URL; falls back to settings.getUrl(), not a protection control
-    @Optional() private readonly appConfig?: ConfigService,
   ) {}
 
   async callbackURL(protocol: 'OIDC' | 'SAML', providerId: number): Promise<string> {
@@ -49,7 +46,7 @@ export class SsoLogoutService {
   }
 
   async returnURL(): Promise<string> {
-    const base = this.appConfig?.get<AppConfigType>('app')?.ATTRACCESS_FRONTEND_URL || (await this.settings.getUrl());
+    const base = serverSettings().frontendUrl || (await this.settings.getUrl());
     if (!base) throw new BadRequestException('Application URL not configured');
     const url = trustedEndpoint(base);
     url.pathname = '/';

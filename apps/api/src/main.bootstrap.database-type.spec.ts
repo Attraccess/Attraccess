@@ -24,7 +24,7 @@ describe('bootstrap with an unsupported DATABASE_TYPE', () => {
       DATABASE_TYPE: secret,
       STORAGE_ROOT: storage,
       PLUGIN_DIR: join(storage, 'plugins'),
-      AUTH_SESSION_SECRET: 'session-secret-for-test',
+      MAIN_SECRET: 'session-secret-for-test',
     };
     for (const stream of [process.stdout, process.stderr]) {
       jest.spyOn(stream, 'write').mockImplementation((chunk: string | Uint8Array) => {

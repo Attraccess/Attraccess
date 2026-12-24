@@ -29,23 +29,16 @@ mkdir attraccess && cd attraccess
 Create a file named `.env` in this folder:
 
 ```bash
-AUTH_SESSION_SECRET=your-random-secure-key
 POSTGRES_PASSWORD=your-database-password
-ATTRACCESS_URL=https://attraccess.your-domain.com
 TZ=Europe/Berlin
 ```
 
-| Value                 | What to enter                                                                                     |
-| --------------------- | ------------------------------------------------------------------------------------------------- |
-| `AUTH_SESSION_SECRET` | A long random key. Create one with `openssl rand -base64 32`.                                     |
-| `POSTGRES_PASSWORD`   | A new password for the database, only letters and digits. Create one with `openssl rand -hex 24`. |
-| `ATTRACCESS_URL`      | The address people will type into the browser                                                     |
-| `TZ`                  | Your time zone, for emails, reservations and the clocks of the readers                            |
+| Value               | What to enter                                                                                     |
+| ------------------- | ------------------------------------------------------------------------------------------------- |
+| `POSTGRES_PASSWORD` | A new password for the database, only letters and digits. Create one with `openssl rand -hex 24`. |
+| `TZ`                | Your time zone, for emails, reservations and the clocks of the readers                            |
 
-> [!WARNING]
-> Keep this file safe and don't change `AUTH_SESSION_SECRET` later. Stored passwords and card keys can only be read with it.
-
-There are more settings, but you don't need them now: [all environment variables](installation/environment-variables.md).
+Attraccess creates its [main secret](settings/security.md#main-secret) itself, and you enter the address and everything else in the browser. There are more variables, but you don't need them now: [all environment variables](installation/environment-variables.md).
 
 ## 3. Create Docker Compose File
 
@@ -124,19 +117,17 @@ The first start takes a minute or two. Watch it with `docker compose logs -f att
 
 Open `http://your-server:3000` in the browser and follow the [setup wizard](setup/first-time-setup.md).
 
+Then set up a [backup](installation/backup-restore.md) of the database **and** the volume `attraccess-storage`. The volume holds the [main secret](settings/security.md#main-secret). Without it, stored passwords and card keys cannot be read.
+
 ## With Reverse Proxy (Recommended)
 
 A reverse proxy gives Attraccess an address with HTTPS. Single sign-on, passkeys and the app on phones need it. This file also contains Nginx Proxy Manager, which you set up by clicking.
 
-1. Add this line to `.env`, so that Attraccess sees the [real addresses of visitors](settings/security.md#reverse-proxies-and-the-real-client-ip):
-
-   ```bash
-   TRUST_PROXY=1
-   ```
-
-2. Replace the content of `docker-compose.yml` with the file below.
-3. Run `docker compose up -d`.
-4. Create the proxy host with a certificate as shown under [SSL Setup](installation/ssl-setup.md#nginx-proxy-manager).
+1. Replace the content of `docker-compose.yml` with the file below.
+2. Run `docker compose up -d`.
+3. Create the proxy host with a certificate as shown under [SSL Setup](installation/ssl-setup.md#nginx-proxy-manager).
+4. Open Attraccess at this address and follow the [setup wizard](setup/first-time-setup.md).
+5. Set the **Trusted proxies** to `1` under **Settings → Security**, so that Attraccess sees the [real addresses of visitors](settings/security.md#reverse-proxies-and-the-real-client-ip).
 
 ```yaml
 services:
@@ -239,7 +230,7 @@ flowchart LR
 ```
 
 > [!WARNING]
-> fail2ban works only on **Linux** servers. Behind a reverse proxy, set `TRUST_PROXY` first. Otherwise fail2ban blocks the proxy and with it everyone.
+> fail2ban works only on **Linux** servers. Behind a reverse proxy, set the [trusted proxies](settings/security.md#reverse-proxies-and-the-real-client-ip) first. Otherwise fail2ban blocks the proxy and with it everyone.
 
 1. Load the rules into the folder of your `docker-compose.yml`:
 

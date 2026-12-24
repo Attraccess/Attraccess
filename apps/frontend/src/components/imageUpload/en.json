@@ -1,11 +1,13 @@
 {
   "label": "File upload",
   "dragAndDrop": "Drag and drop an image here, or click to select",
-  "acceptedFormats": "Accepted formats: JPEG, PNG, WebP (max {{maxSize}}MB)",
+  "acceptedFormats": "Accepted formats: JPEG, PNG, WebP",
   "preview": "{{fileName}} ({{fileSize}}MB)",
   "invalidFileType": "Invalid file type",
   "invalidFileTypeDescription": "Please upload a valid image file ({{allowedTypes}})",
   "fileTooLarge": "File too large",
   "fileTooLargeDescription": "File size must be less than {{maxSize}}MB",
-  "removeImage": "Remove image"
+  "removeImage": "Remove image",
+  "unreadable": "Image cannot be read",
+  "unreadableDescription": "Choose another file. Nothing was changed."
 }

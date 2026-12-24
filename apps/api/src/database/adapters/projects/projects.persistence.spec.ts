@@ -23,6 +23,7 @@ import {
   createTestDataSource,
   type TestDatabaseLocation,
 } from '../../../test-utils/test-database';
+import { LIST_SORT_NAMES, LIST_SORT_NAMES_ASCENDING, readSortedPages } from '../list-sort-names.test-fixture';
 import { unitOfWorkFor } from '../shared-unit-of-work';
 import type { TransactionScope } from '../../unit-of-work';
 import { TypeOrmProjectInvitationStore } from './typeorm-project-invitation.store';
@@ -217,6 +218,19 @@ describe('project persistence adapters on real PostgreSQL', () => {
       ]);
       expect(await ids({ sortBy: 'name', sortDirection: 'desc', page: 2, limit: 3 })).toEqual([alpha.id]);
       expect(await projects.countAccessible(1, { search: 'twin' })).toBe(3);
+    });
+
+    it('sorts names ignoring case and accents, the id ordering equal names across pages', async () => {
+      for (const name of LIST_SORT_NAMES) await projects.create({ ownerId: 1, name, description: null });
+      const names = (sortDirection: 'asc' | 'desc') =>
+        readSortedPages(async (paging) =>
+          (await projects.listAccessible(1, { ...paging, sortBy: 'name', sortDirection })).map(
+            (project) => project.name,
+          ),
+        );
+
+      expect(await names('asc')).toEqual(LIST_SORT_NAMES_ASCENDING);
+      expect(await names('desc')).toEqual([...LIST_SORT_NAMES_ASCENDING].reverse());
     });
 
     it('lists by name, then newest first when no sort is given', async () => {
@@ -543,6 +557,28 @@ describe('project persistence adapters on real PostgreSQL', () => {
       ]);
       const secondPage = await usage.listUsageHistory(1, {}, { page: 2, limit: 2 }, { sortBy: 'resource' });
       expect(secondPage.data.map((row) => row.resource?.name)).toEqual(['Lathe']);
+    });
+
+    it('sorts resource names ignoring case and accents, sessions of deleted resources last', async () => {
+      // One session per resource. The last two resources are soft-deleted, so their sessions have no resource name.
+      const sessionIds: number[] = [];
+      for (const [index, name] of [...LIST_SORT_NAMES, 'Gone', 'Gone too'].entries()) {
+        await query("INSERT INTO resource (id, name, type) VALUES ($1, $2, 'machine')", [index + 10, name]);
+        sessionIds.push((await addUsage(index + 10, 1, '2024-01-01T10:00:00Z', '2024-01-01T11:00:00Z')).id);
+      }
+      const [gone, goneToo] = sessionIds.slice(-2);
+      await query('UPDATE resource SET "deletedAt" = CURRENT_TIMESTAMP WHERE name LIKE $1', ['Gone%']);
+      const namesOrIds = (sortDirection: 'asc' | 'desc') =>
+        readSortedPages(async (paging) =>
+          (await usage.listUsageHistory(1, {}, paging, { sortBy: 'resource', sortDirection })).data.map(
+            (row) => row.resource?.name ?? row.id,
+          ),
+        );
+
+      expect(await namesOrIds('asc')).toEqual([...LIST_SORT_NAMES_ASCENDING, gone, goneToo]);
+      expect(await namesOrIds('desc')).toEqual([...[...LIST_SORT_NAMES_ASCENDING].reverse(), goneToo, gone]);
+      // Without a requested order, too, the sessions of deleted resources are listed.
+      expect((await usage.listUsageHistory(1, {}, { page: 1, limit: 20 })).data).toHaveLength(14);
     });
 
     it('reads the billing currency setting', async () => {

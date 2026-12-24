@@ -122,11 +122,11 @@ Everything is on the page of the Shelly (**Devices** → **All devices**):
 
 A password protects the web interface of the Shelly. Attraccess stores it encrypted, never shows it again and uses it for everything it does with the device. The card **Shelly connection** says how it stands:
 
-| Shown                 | What to do                                                                                            |
-| --------------------- | ----------------------------------------------------------------------------------------------------- |
-| **Password stored**   | Nothing                                                                                               |
-| **Password missing**  | Enter the password under **Shelly admin password** and press **Check and store**                      |
-| **Password rejected** | It was changed on the Shelly. Enter the new one. This also happens when `AUTH_SESSION_SECRET` changed |
+| Shown                 | What to do                                                                       |
+| --------------------- | -------------------------------------------------------------------------------- |
+| **Password stored**   | Nothing                                                                          |
+| **Password missing**  | Enter the password under **Shelly admin password** and press **Check and store** |
+| **Password rejected** | It was changed on the Shelly. Enter the new one.                                 |
 
 After a factory reset the Shelly has no password any more, and Attraccess forgets the old one.
 

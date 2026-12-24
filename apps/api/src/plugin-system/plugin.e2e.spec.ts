@@ -15,6 +15,7 @@ import { PluginModule } from './plugin.module';
 import { LoadedPluginManifest } from './plugin.manifest';
 import { zipFileUpload } from './__test__/make-zip';
 import { MqttClientService } from '../mqtt/mqtt-client.service';
+import { ServerSettingsService } from '../settings/server-settings.service';
 import { MqttServerService } from '../mqtt/servers/mqtt-server.service';
 import { PluginMigrationService } from './plugin-migration.service';
 import {
@@ -149,6 +150,8 @@ describe('Plugin system end-to-end (upload, load, endpoints, event round-trip, p
     const moduleRef = await Test.createTestingModule({
       imports: [EventEmitterModule.forRoot(), HostModule, pluginModule],
     })
+      .overrideProvider(ServerSettingsService)
+      .useValue({})
       .overrideProvider(EventEmitter2)
       .useValue(events)
       .overrideProvider(MqttClientService)

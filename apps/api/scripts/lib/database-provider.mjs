@@ -1,8 +1,12 @@
-// The database provider of the operational scripts (dev seed, re-encryption) and the setup scripts.
+// The database provider of the operational scripts (dev seed, main secret) and the setup scripts.
 //
 // Plain Node only: the production image has no TypeScript sources and only ships this folder beside the script, so
 // nothing here may import a .ts file. The only dependency is the `pg` driver the deployed API package ships.
 // PostgreSQL is the only runtime database: DATABASE_TYPE may be unset or `postgres`, and DATABASE_URL names it.
+
+import { existsSync, readFileSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
+import { parseEnv } from 'node:util';
 
 export const DEFAULT_DATABASE_TYPE = 'postgres';
 
@@ -53,6 +57,27 @@ export function resolveSsl(env = process.env) {
     throw new Error(`DATABASE_SSL must be one of ${SSL_MODES.join(', ')} (value not shown).`);
   }
   return SSL_OPTIONS[mode];
+}
+
+/** The `.env` the API of a source checkout reads. The production image has none. */
+export const REPOSITORY_ENV_FILE = fileURLToPath(new URL('../../../../.env', import.meta.url));
+
+/**
+ * The environment of the server, for an operator command. In a source checkout that is the `.env` of the repository;
+ * variables that are already set win, as in the API.
+ *
+ * ATTRACCESS_ENV_FILE: values the start command of the server reads from a file (`export NAME='value'` lines). A
+ * terminal in the container does not have them, so the operator commands read the same file.
+ */
+export function loadEnvironmentFile(env = process.env, repositoryFile = REPOSITORY_ENV_FILE) {
+  if (existsSync(repositoryFile)) {
+    for (const [name, value] of Object.entries(parseEnv(readFileSync(repositoryFile, 'utf8')))) env[name] ??= value;
+  }
+  const file = env.ATTRACCESS_ENV_FILE?.trim();
+  if (!file || !existsSync(file)) return;
+  for (const [, name, value] of readFileSync(file, 'utf8').matchAll(/^export ([A-Z_]+)='((?:[^']|'\\'')*)'$/gm)) {
+    env[name] = value.replaceAll("'\\''", "'");
+  }
 }
 
 /** Host and database name of a connection URL, without credentials. */

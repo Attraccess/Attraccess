@@ -152,7 +152,7 @@ export async function bootHost(options: HostOptions = {}): Promise<Host> {
   const auditLog = options.auditLog ?? createAuditLog();
   const host = auditHost(auditLog);
   const encryption = new EncryptionService(
-    new ConfigService({ app: { AUTH_SESSION_SECRET: 'matter-acceptance-encryption-key' } }),
+    new ConfigService({ app: { MAIN_SECRET: 'matter-acceptance-encryption-key' } }),
   );
   const logs: string[] = [];
   const sink = (level: string) => (message: unknown) => logs.push(`${level}: ${String(message)}`);

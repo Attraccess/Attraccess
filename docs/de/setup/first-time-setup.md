@@ -20,6 +20,11 @@ Legen Sie bereit:
 | **Öffentliche Internet-URL**    | Nur, wenn Dienste von außen wie SumUp Attraccess unter einer anderen Adresse erreichen müssen                      |
 | **Standardsprache des Systems** | Deutsch oder Englisch                                                                                              |
 
+Die Adresse ist schon eingetragen: die gespeicherte, zum Beispiel auf einem balena-Gerät, sonst die aus Ihrem Browser. Meldet der Assistent, dass die Seite unter einer anderen Adresse geöffnet ist, ist das während der Einrichtung in Ordnung. Melden Sie sich danach unter der Anwendungs-URL an.
+
+> [!WARNING]
+> Passkeys gehören zu dieser Adresse. Ändert sie sich später, müssen sie neu registriert werden.
+
 Klicken Sie auf **Weiter**.
 
 ## Schritt 2: E-Mail
@@ -54,6 +59,9 @@ Das ist Ihr eigenes Konto. Es darf alles.
 2. Melden Sie sich an.
 
 Keine E-Mail da? Klicken Sie auf **Etwas Falsches eingegeben? Admin-Daten korrigieren.** und prüfen Sie die Adresse. Bis die Adresse bestätigt ist, können Sie hier den Administrator korrigieren. Alles andere ändern Sie später unter **Einstellungen**.
+
+> [!TIP]
+> Läuft Attraccess hinter einem Reverse Proxy, stellen Sie jetzt unter **Einstellungen → Sicherheit** die [vertrauenswürdigen Proxys](settings/security.md#reverse-proxies-und-die-echte-client-ip) ein. Dann sieht es die Adressen Ihrer Besucher.
 
 ## Standardrichtlinie für Registrierung und Sichtbarkeit
 

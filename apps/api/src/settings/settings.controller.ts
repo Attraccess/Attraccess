@@ -9,6 +9,7 @@ import { auditActorOf } from '../audit/recorder/audit-event';
 import { SettingsAdministrationService } from './settings-administration.service';
 import { AuditSettingsDto, UpdateAuditSettingsDto } from './dto/audit-settings.dto';
 
+import { FirstTimeSetupSettingsDto } from './dto/first-time-setup-settings.dto';
 import { FirstTimeSetupStatusDto } from './dto/first-time-setup-status.dto';
 
 import { SystemSettingsDto } from './dto/system-settings.dto';
@@ -105,7 +106,7 @@ export class SettingsController {
   @ApiOperation({ summary: 'Apply first-time setup settings', operationId: 'applyFirstTimeSetupSettings' })
   @ApiResponse({ status: 200, description: 'System settings updated.', type: SystemSettingsDto })
   @ApiResponse({ status: 403, description: 'First-time setup is not available.' })
-  async applyFirstTimeSetupSettings(@Body() body: UpdateSystemSettingsDto): Promise<SystemSettingsDto> {
+  async applyFirstTimeSetupSettings(@Body() body: FirstTimeSetupSettingsDto): Promise<SystemSettingsDto> {
     const available = await this.settingsService.isFirstTimeSetupAvailable();
     if (!available) {
       throw new ForbiddenException('First-time setup is no longer available');

@@ -1,3 +1,4 @@
+import { SERVER_SETTINGS_DEFAULTS, useServerSettings } from '../../settings/server-settings';
 import { createServer, Server } from 'http';
 import { AddressInfo } from 'net';
 import { ECDH, webcrypto } from 'crypto';
@@ -67,7 +68,7 @@ describe('PairingService', () => {
   let registry: Record<string, unknown>;
   let identity: Record<string, unknown>;
   let getUrl: () => Promise<string | null>;
-  let trustProxy: string | undefined;
+  const trustProxies = (trustProxy: string) => useServerSettings({ ...SERVER_SETTINGS_DEFAULTS, trustProxy });
   // What the gateway passes in: the Attractap license check.
   let admission: () => Promise<void> = () => Promise.resolve();
 
@@ -89,7 +90,7 @@ describe('PairingService', () => {
     nextId = 1;
     appUrl = 'https://attraccess.example';
     getUrl = async () => appUrl;
-    trustProxy = undefined;
+    trustProxies('');
     admission = () => Promise.resolve();
     const attractap = {
       findReaderById: async (id: number) => readers.get(id),
@@ -191,7 +192,6 @@ describe('PairingService', () => {
       } as never,
       limits,
       { getUrl: () => getUrl() } as never,
-      { get: (key: string) => (key === 'app' ? { TRUST_PROXY: trustProxy } : undefined) } as never,
     );
   });
 
@@ -804,11 +804,11 @@ describe('PairingService', () => {
     };
 
     // The validated app config, the same value the HTTP server uses.
-    trustProxy = undefined;
+    trustProxies('');
     await hello('203.0.113.9');
     expect(admit).toHaveBeenLastCalledWith(expect.any(String), '127.0.0.1');
 
-    trustProxy = 'loopback';
+    trustProxies('loopback');
     await hello('203.0.113.9');
     expect(admit).toHaveBeenLastCalledWith(expect.any(String), '203.0.113.9');
   });

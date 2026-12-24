@@ -34,8 +34,28 @@ jobs:
     uses: ./.github/workflows/attractap-firmware.yml
     secrets: inherit
 
+  # The same runners as pull requests (scripts/ci/ci-test-projects.mjs, SHARDS).
   test:
+    name: test (${{ matrix.shard }})
     runs-on: ubuntu-latest
+    # No remote build cache here, so runs are slower than in the release.
+    timeout-minutes: 90
+    strategy:
+      fail-fast: false
+      matrix:
+        shard:
+          [
+            api-test-1,
+            api-test-2,
+            api-test-3,
+            api-test-4,
+            api-test-5,
+            frontend-test-1,
+            frontend-test-2,
+            frontend-test-3,
+            api-test-alerting,
+            core-rest,
+          ]
     env:
       DATABASE_TYPE: postgres
       DATABASE_URL: postgres://attraccess:attraccess@127.0.0.1:5432/attraccess
@@ -47,15 +67,44 @@ jobs:
           fetch-depth: 0
       - uses: ./.github/actions/start-postgres
       - uses: ./.github/actions/setup
+        with:
+          esp-idf: 'false'
+      - name: Test core projects (${{ matrix.shard }})
+        run: node scripts/ci/ci-test-projects.mjs --group=core --shard=${{ matrix.shard }}
+
+  plugins:
+    name: plugins (${{ matrix.shard }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [plugin-wago-test-1, plugin-wago-test-2, plugin-wago-test-3, plugin-wago-test-4, plugins-rest]
+    env:
+      REST: ${{ matrix.shard == 'plugins-rest' }}
+      DATABASE_TYPE: postgres
+      DATABASE_URL: postgres://attraccess:attraccess@127.0.0.1:5432/attraccess
+      # Admin connection the tests create one database per test from.
+      TEST_DATABASE_URL: postgres://attraccess:attraccess@127.0.0.1:5432/postgres
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - uses: ./.github/actions/start-postgres
+      - uses: ./.github/actions/setup
+        with:
+          esp-idf: 'false'
       - uses: ./.github/actions/setup-browser-tests
-      - name: Test all core projects and plugins
-        run: node scripts/ci/ci-test-projects.mjs --group=software
+      - name: Test and pack plugin apps (${{ matrix.shard }})
+        run: node scripts/ci/ci-test-projects.mjs --group=plugins --shard=${{ matrix.shard }}
       - name: Test packed Hello World fixture
+        if: env.REST == 'true'
         run: pnpm --dir examples/plugin-hello-world run pack-test
 
   balena:
-    needs: [build-companion, build-attractap-firmware, test]
+    needs: [build-companion, build-attractap-firmware, test, plugins]
     runs-on: ubuntu-latest
+    timeout-minutes: 90
     steps:
       - name: Checkout repository
         uses: actions/checkout@v7

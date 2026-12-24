@@ -122,3 +122,6 @@ input:focus-visible {
 .btn-secondary:hover {
   background: #e6ecec;
 }
+tbody th {
+  text-transform: none;
+}

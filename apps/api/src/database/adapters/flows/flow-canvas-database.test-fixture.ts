@@ -34,9 +34,7 @@ export async function openFlowCanvasDatabase() {
   const graph = new TypeOrmFlowGraphStore(source, unitOfWorkFor(source), audit as never);
   const directory = new TypeOrmFlowResourceDirectory(source);
   const resourceFlows = new ResourceFlowsService(graph, directory, new DeviceFlowRig().schemas);
-  const encryption = new EncryptionService(
-    new ConfigService({ app: { AUTH_SESSION_SECRET: 'the secret of the flow tests' } }),
-  );
+  const encryption = new EncryptionService(new ConfigService({ app: { MAIN_SECRET: 'the secret of the flow tests' } }));
   const namedFlows = new NamedFlowsService(
     graph,
     resourceFlows,

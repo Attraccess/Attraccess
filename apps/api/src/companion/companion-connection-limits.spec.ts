@@ -1,5 +1,5 @@
 import { Logger } from '@nestjs/common';
-import type { ConfigService } from '@nestjs/config';
+import { SERVER_SETTINGS_DEFAULTS, useServerSettings } from '../settings/server-settings';
 import { EventEmitter } from 'events';
 import type { IncomingMessage } from 'http';
 import { HandshakeRefusedError } from '../attractap/security/handshake-limiter';
@@ -17,10 +17,9 @@ function request(address: string, headers: Record<string, string> = {}): Incomin
   return { headers, socket: { remoteAddress: address } } as unknown as IncomingMessage;
 }
 
-function limitsFor(trustProxy?: string): CompanionConnectionLimits {
-  return new CompanionConnectionLimits({
-    get: (key: string) => (key === 'app' ? { TRUST_PROXY: trustProxy } : undefined),
-  } as unknown as ConfigService);
+function limitsFor(trustProxy = ''): CompanionConnectionLimits {
+  useServerSettings({ ...SERVER_SETTINGS_DEFAULTS, trustProxy });
+  return new CompanionConnectionLimits();
 }
 
 class FakeSocket extends EventEmitter {
@@ -100,7 +99,7 @@ describe('CompanionConnectionLimits', () => {
       [undefined, '1.1.1.1', '2.2.2.2', 503],
       ['1', '2001:db8:1:1::1', '2001:db8:1:1::2', 503],
       ['1', '2001:db8:1:1::1', '2001:db8:1:2::1', null],
-    ])('with TRUST_PROXY %s, a full %s refuses %s: %s', (trustProxy, full, other, expected) => {
+    ])('with the trusted proxies %s, a full %s refuses %s: %s', (trustProxy, full, other, expected) => {
       limits = limitsFor(trustProxy);
       for (let i = 0; i < COMPANION_MAX_UNAUTHENTICATED_PER_ADDRESS; i++) open('10.0.0.1', { 'x-forwarded-for': full });
       expect(limits.refusal(request('10.0.0.1', { 'x-forwarded-for': other }))).toBe(expected);

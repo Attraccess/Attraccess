@@ -7,7 +7,8 @@ const GROUPS = ['core', 'plugins', 'software'];
  * How each group is spread over CI runners. A split task runs on `count` runners, each with its test runner's own
  * `--shard=i/count` (Jest and Vitest both take it), so every test file runs on exactly one of them. An isolated task
  * gets a runner of its own. Every other selected test task runs on the group's `rest` shard, so a new test target is
- * never left out. The shard names are the CI matrix (pull-requests.yml, main-nx-cache.yml); a test keeps them equal.
+ * never left out. The shard names are the CI matrix (pull-requests.yml, main-nx-cache.yml, the nightly, release.yml
+ * and balena-manual.yml); a test keeps them equal.
  */
 export const SHARDS = {
   core: { split: { 'api:test': 5, 'frontend:test': 3 }, isolated: ['api:test-alerting'] },

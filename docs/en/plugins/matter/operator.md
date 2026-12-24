@@ -26,7 +26,7 @@ The [Docker Compose files](installation/docker-compose.md#matter-sidecar), the C
 
 2. Enter it as `MATTER_SIDECAR_AUTH_TOKEN`:
    - **Docker Compose**: in `.env`
-   - **balena**: as a device or fleet variable
+   - **balena**: nothing to do. The device creates the token itself.
    - **Coolify**: nothing to do, it creates the token itself
 3. Start both services again, for example with `docker compose up -d`.
 4. Open the [firewall](#firewall).
@@ -81,14 +81,14 @@ In between, Matter pauses and shows **Incompatible**. Attraccess itself keeps ru
 
 The **Health** tab shows more:
 
-| What you see                             | What to do                                                                                                                                         |
-| ---------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Storage detached**                     | Normal while Attraccess or the database restarts. Matter goes on by itself.                                                                        |
-| **Held by another instance**             | A second Attraccess uses the same sidecar. Every installation needs its own.                                                                       |
-| **Insecure connection**                  | Use `https://`, or run the sidecar on the same machine.                                                                                            |
-| **Storage failed**                       | Look into the logs of the sidecar and Attraccess. Was `AUTH_SESSION_SECRET` changed? Then restore the [old key](plugins/matter/backup-restore.md). |
-| A device is **Stale** or **Unreachable** | Check its power and Wi-Fi. A sleeping lock can take up to about 90 minutes to be shown as unreachable.                                             |
-| The history of a device stays empty      | Under **Settings → Audit log → Logging settings**, recording and the domain **Matter** have to be on.                                              |
+| What you see                             | What to do                                                                                             |
+| ---------------------------------------- | ------------------------------------------------------------------------------------------------------ |
+| **Storage detached**                     | Normal while Attraccess or the database restarts. Matter goes on by itself.                            |
+| **Held by another instance**             | A second Attraccess uses the same sidecar. Every installation needs its own.                           |
+| **Insecure connection**                  | Use `https://`, or run the sidecar on the same machine.                                                |
+| **Storage failed**                       | Look into the logs of the sidecar and Attraccess. Check the database too.                              |
+| A device is **Stale** or **Unreachable** | Check its power and Wi-Fi. A sleeping lock can take up to about 90 minutes to be shown as unreachable. |
+| The history of a device stays empty      | Under **Settings → Audit log → Logging settings**, recording and the domain **Matter** have to be on.  |
 
 You can also ask the sidecar itself, on its host:
 

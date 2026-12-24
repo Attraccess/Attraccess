@@ -200,7 +200,9 @@ export class SecureBootKeyService {
     try {
       pem = this.encryption.decrypt(row.privateKeyEncrypted);
     } catch {
-      throw new ConflictException('The stored key cannot be decrypted. Was AUTH_SESSION_SECRET changed?');
+      throw new ConflictException(
+        'The stored key cannot be decrypted. Was the main secret of this installation replaced?',
+      );
     }
     return createPrivateKey(pem);
   }
@@ -311,7 +313,7 @@ export class SecureBootKeyService {
     }
     const key = this.importKey(pem, passphrase);
     const digest = secureBootKeyDigest(key);
-    // Readers rely on the current key, which only AUTH_SESSION_SECRET can no longer open: replace it
+    // Readers rely on the current key, which only the main secret can no longer open: replace it
     // only with a key those readers trust, so a wrong file cannot drop a key a fixed secret would bring back.
     if (current && (await this.burnedReaderCount(current.digest)) > 0 && !(await this.burnedReaderCount(digest))) {
       throw new ConflictException('Readers are secured with the current signing key; restore a key they trust');

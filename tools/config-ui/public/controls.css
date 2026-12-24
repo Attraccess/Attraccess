@@ -146,6 +146,10 @@ input[type='checkbox'] {
   font-size: 0.85rem;
   margin-bottom: 0.75rem;
 }
+#proxy-status td,
+#hetzner-status td {
+  overflow-wrap: anywhere;
+}
 @media (max-width: 600px) {
   .add-form {
     flex-direction: column;

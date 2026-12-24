@@ -50,6 +50,7 @@ export class CrossSiteWriteGuard implements CanActivate {
     const origin = request.headers.origin;
     if (origin !== undefined) {
       if (await this.approvedOrigins.isApproved(origin, request)) return true;
+      if (await this.approvedOrigins.isSetupPage(origin, request)) return true;
       return this.deny(request, 'origin_not_approved');
     }
     if (request.headers['sec-fetch-site'] === 'cross-site') return this.deny(request, 'cross_site_request');
@@ -65,8 +66,8 @@ export class CrossSiteWriteGuard implements CanActivate {
       `Refused ${request.method} ${request.path}: ${reason} (origin=${origin}, ` +
         `served-as=${this.approvedOrigins.servedOrigin(request) ?? 'unknown'}, ` +
         `sec-fetch-site=${fetchSite}). ` +
-        'To approve a website, set ATTRACCESS_URL or add it to ATTRACCESS_TRUSTED_ORIGINS; behind a reverse proxy, ' +
-        'set TRUST_PROXY.',
+        'To approve a website, set it as the application URL (Settings → General) or add it to the approved websites ' +
+        '(Settings → Security); behind a reverse proxy, set the trusted proxies there.',
     );
     throw new ForbiddenException('This website is not approved to make changes');
   }
