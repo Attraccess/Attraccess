@@ -1,0 +1,218 @@
+import { useEffect, useId, useState } from 'react';
+import {
+  Alert,
+  Button,
+  Description,
+  Label,
+  ModalBody,
+  ModalFooter,
+  ModalHeader,
+  ModalHeading,
+  Radio,
+  RadioGroup,
+  Spinner,
+} from '@heroui/react';
+import { useQueryClient } from '@tanstack/react-query';
+import { StandardModal, useTranslations } from '@attraccess/plugins-frontend-ui';
+import {
+  ApiError,
+  DeleteOneSsoProviderData,
+  SsoProvider,
+  useDeleteOneSsoProvider,
+  useGetSsoProviderRoleImpact,
+  useGetSsoProviderRoleImpactKey,
+} from '@attraccess/react-query-client';
+import { useToastMessage } from '../../../components/toastProvider';
+import en from './en.json';
+import de from './de.json';
+
+type RoleHandling = NonNullable<NonNullable<DeleteOneSsoProviderData['query']>['roleHandling']>;
+
+const HANDLINGS: RoleHandling[] = ['convert', 'delete'];
+
+interface Props {
+  provider: SsoProvider;
+  onClose: () => void;
+}
+
+/** Asks what happens to the roles the provider gave, then deletes it. Mounted while it is open. */
+export function DeleteSSOProviderModal({ provider, onClose }: Readonly<Props>) {
+  const { t } = useTranslations({ en, de });
+  const queryClient = useQueryClient();
+  const { success, warning, error: showError, licenseRefusal } = useToastMessage();
+  const [handling, setHandling] = useState<RoleHandling | null>(null);
+  const [rolesAppeared, setRolesAppeared] = useState(false);
+  const refusalId = useId();
+
+  // never a cached number: it decides what the user is asked
+  const impact = useGetSsoProviderRoleImpact({ path: { id: provider.id } }, undefined, {
+    gcTime: 0,
+    staleTime: 0,
+    retry: false,
+    // a reload replaces the choice with the loading state, so returning to the tab must not start one
+    refetchOnWindowFocus: false,
+    refetchOnReconnect: false,
+  });
+  const loadFailed = impact.isError && !impact.isFetching;
+  const data = impact.isFetching || impact.isError ? undefined : impact.data;
+  const mustChoose = (data?.affectedUserCount ?? 0) > 0;
+  // a reload may refuse what was chosen before it
+  const choice = handling === 'delete' && data?.deleteRolesRefusal ? null : handling;
+
+  const deleteProvider = useDeleteOneSsoProvider();
+
+  // providers, users, their roles and the role counts all change with a deletion; only the question about the provider
+  // that is gone must not be asked again
+  const closeAndRefresh = async () => {
+    onClose();
+    await queryClient.invalidateQueries({
+      predicate: ({ queryKey }) => queryKey[0] !== useGetSsoProviderRoleImpactKey,
+    });
+  };
+
+  // deleted by someone else: there is nothing left to ask, and the list behind the dialog is out of date
+  const closeAsGone = async () => {
+    warning({ title: t('deleteModal.alreadyDeleted') });
+    await closeAndRefresh();
+  };
+  const isGone = (impact.error as ApiError | null)?.status === 404;
+  useEffect(() => {
+    if (isGone) void closeAsGone();
+  }, [isGone]); // eslint-disable-line react-hooks/exhaustive-deps -- once, not on every render
+
+  const handleDelete = async () => {
+    if (!data) return;
+    // assignments of deleted accounts only: nobody's access changes, so they are kept without asking
+    const unaskedHandling = data.hasRoleAssignments ? 'convert' : undefined;
+    try {
+      await deleteProvider.mutateAsync({
+        path: { id: provider.id },
+        query: { roleHandling: mustChoose ? (choice ?? undefined) : unaskedHandling },
+      });
+    } catch (error) {
+      const { status } = error as ApiError;
+      if (status === 404) return closeAsGone();
+      if (status === 409) {
+        setHandling(null);
+        setRolesAppeared(true);
+        await impact.refetch();
+        return;
+      }
+      if (licenseRefusal(error)) return;
+      if (status === 403 && choice === 'delete') {
+        // the roles or the user's own permissions changed meanwhile: the reloaded dialog says why it is refused
+        const reloaded = await impact.refetch();
+        if (reloaded.isSuccess && reloaded.data.deleteRolesRefusal) return;
+      }
+      showError({
+        title: t('errorGeneric'),
+        description: error instanceof Error ? error.message : t('failedToDelete'),
+      });
+      return;
+    }
+    success({ title: t('providerDeleted'), description: t('providerDeletedDesc') });
+    await closeAndRefresh();
+  };
+
+  return (
+    // stays open while deleting, so that its result is not lost
+    <StandardModal isOpen onOpenChange={(open) => !open && !deleteProvider.isPending && onClose()} size="md">
+      {({ close }) => (
+        <>
+          <ModalHeader>
+            <ModalHeading>{t('deleteConfirmTitle', { name: provider.name })}</ModalHeading>
+          </ModalHeader>
+          <ModalBody>
+            <div className="flex flex-col gap-4">
+              <p>{t('deleteConfirmation', { name: provider.name })}</p>
+
+              {!data && !loadFailed ? (
+                <div role="status" className="flex items-center gap-2" data-cy="sso-provider-delete-loading">
+                  <Spinner size="sm" />
+                  <span>{t('deleteModal.loading')}</span>
+                </div>
+              ) : null}
+
+              {loadFailed ? (
+                <Alert status="danger" role="alert">
+                  <Alert.Indicator />
+                  <Alert.Content>
+                    <Alert.Description>{t('deleteModal.loadFailed')}</Alert.Description>
+                    <Button size="sm" variant="secondary" onPress={() => impact.refetch()} className="mt-2">
+                      {t('deleteModal.retry')}
+                    </Button>
+                  </Alert.Content>
+                </Alert>
+              ) : null}
+
+              {data && mustChoose ? (
+                <>
+                  {rolesAppeared ? (
+                    <Alert status="warning" role="alert">
+                      <Alert.Indicator />
+                      <Alert.Content>
+                        <Alert.Description>{t('deleteModal.choiceRequired')}</Alert.Description>
+                      </Alert.Content>
+                    </Alert>
+                  ) : null}
+                  <p data-cy="sso-provider-delete-affected">
+                    {t('deleteModal.affected', { count: data.affectedUserCount })}
+                  </p>
+                  {/* Not inside the disabled option, which would dim the reason until it cannot be read. Announced when it
+                      takes back a choice; otherwise it is read together with that option. */}
+                  {data.deleteRolesRefusal ? (
+                    <Alert status="warning" role={handling === 'delete' ? 'alert' : undefined}>
+                      <Alert.Indicator />
+                      <Alert.Content>
+                        <Alert.Description id={refusalId}>
+                          {t(`deleteModal.refusal.${data.deleteRolesRefusal}`)}
+                        </Alert.Description>
+                      </Alert.Content>
+                    </Alert>
+                  ) : null}
+                  <RadioGroup value={choice} onChange={(value) => setHandling(value as RoleHandling)}>
+                    <Label className="sr-only">{t('deleteModal.choiceLabel')}</Label>
+                    {HANDLINGS.map((option) => {
+                      const refused = option === 'delete' && !!data.deleteRolesRefusal;
+                      return (
+                        <Radio
+                          key={option}
+                          value={option}
+                          isDisabled={refused}
+                          aria-describedby={refused ? refusalId : undefined}
+                          data-cy={`sso-provider-delete-roles-${option}`}
+                        >
+                          <Radio.Content>
+                            <Radio.Control>
+                              <Radio.Indicator />
+                            </Radio.Control>
+                            <Label>{t(`deleteModal.${option}.label`)}</Label>
+                          </Radio.Content>
+                          <Description>{t(`deleteModal.${option}.description`)}</Description>
+                        </Radio>
+                      );
+                    })}
+                  </RadioGroup>
+                </>
+              ) : null}
+            </div>
+          </ModalBody>
+          <ModalFooter>
+            <Button variant="ghost" onPress={close} isDisabled={deleteProvider.isPending}>
+              {t('cancel')}
+            </Button>
+            <Button
+              variant="danger"
+              onPress={handleDelete}
+              isPending={deleteProvider.isPending}
+              isDisabled={!data || (mustChoose && !choice)}
+              data-cy="sso-provider-delete-confirm-button"
+            >
+              {t('deleteText')}
+            </Button>
+          </ModalFooter>
+        </>
+      )}
+    </StandardModal>
+  );
+}

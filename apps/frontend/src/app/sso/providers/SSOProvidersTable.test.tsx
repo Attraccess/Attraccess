@@ -1,5 +1,5 @@
 import '@testing-library/jest-dom/vitest';
-import { cleanup, render, screen, waitFor } from '@testing-library/react';
+import { cleanup, render, screen } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it, vi } from 'vitest';
@@ -24,22 +24,15 @@ describe('SSOProvidersTable', () => {
     expect(onEdit).toHaveBeenCalledWith(provider);
   });
 
-  it('deletes only after the confirmation', async () => {
-    const onDelete = vi.fn().mockResolvedValue(undefined);
+  it('asks its owner to delete the provider', async () => {
+    const onDelete = vi.fn();
     render(<SSOProvidersTable providers={[provider]} onEdit={vi.fn()} onDelete={onDelete} />, {
       wrapper: MemoryRouter,
     });
 
     await userEvent.click(screen.getByRole('button', { name: 'Actions for Company' }));
     await userEvent.click(await screen.findByRole('menuitem', { name: 'Delete' }));
-    expect(onDelete).not.toHaveBeenCalled();
-    const confirm = await waitFor(() => {
-      const element = document.querySelector('[data-cy="sso-provider-delete-confirm-button"]');
-      if (!element) throw new Error('no confirmation');
-      return element;
-    });
-    await userEvent.click(confirm);
-    expect(onDelete).toHaveBeenCalledWith(7);
+    expect(onDelete).toHaveBeenCalledWith(provider);
   });
 
   it('names the row actions menu in German', () => {

@@ -1,4 +1,4 @@
-import type { SsoProviderRecord } from '@attraccess/application-models';
+import type { SsoProviderRecord, SsoRoleRelease } from '@attraccess/application-models';
 import { SSOProviderType } from '@attraccess/application-models';
 import { randomUUID } from 'node:crypto';
 import { isDeepStrictEqual } from 'node:util';
@@ -237,9 +237,15 @@ export function ssoProviderRotations(before: SsoProviderRecord, after: SsoProvid
  * that changed nothing.
  */
 export function ssoProviderAuditEvent(
-  action: 'created' | 'deleted',
+  action: 'created',
   actor: AuditActor,
   provider: SsoProviderRecord,
+): AuditEvent<'sso'>;
+export function ssoProviderAuditEvent(
+  action: 'deleted',
+  actor: AuditActor,
+  provider: SsoProviderRecord,
+  release: SsoRoleRelease,
 ): AuditEvent<'sso'>;
 export function ssoProviderAuditEvent(
   action: 'updated',
@@ -251,8 +257,9 @@ export function ssoProviderAuditEvent(
   action: 'created' | 'updated' | 'deleted',
   actor: AuditActor,
   provider: SsoProviderRecord,
-  before?: SsoProviderRecord,
+  extra?: SsoProviderRecord | SsoRoleRelease,
 ): AuditEvent<'sso'> | null {
+  const before = action === 'updated' ? (extra as SsoProviderRecord) : undefined;
   const snapshot = ssoAuditSnapshot(provider);
   const previous = before ?? provider;
   const changes = ssoProviderChanges(previous, provider, before ? ssoProviderRotations(before, provider) : []);
@@ -267,7 +274,7 @@ export function ssoProviderAuditEvent(
       action === 'created'
         ? { before: 'null', after: snapshot }
         : action === 'deleted'
-          ? { before: snapshot, after: 'null' }
+          ? { before: snapshot, after: 'null', roles: JSON.stringify(extra) }
           : { before: ssoAuditSnapshot(previous), after: snapshot, changes },
   };
 }

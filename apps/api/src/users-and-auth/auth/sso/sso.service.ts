@@ -1,3 +1,5 @@
+import type { SsoRoleRelease } from '@attraccess/application-models';
+import type { TransactionContext } from '../../../database/transaction-context';
 import { SSOProviderType } from '@attraccess/application-models';
 import type {
   NewSsoOidcConfiguration,
@@ -147,13 +149,20 @@ export class SSOService {
     return updated;
   }
 
-  public async deleteProvider(id: number, actor: AuditActor): Promise<void> {
+  /** Deletes the provider; `releaseRoles` deals with its role assignments in the same transaction. */
+  public async deleteProvider(
+    id: number,
+    actor: AuditActor,
+    releaseRoles: (provider: SsoProviderRecord, context: TransactionContext) => Promise<SsoRoleRelease>,
+  ): Promise<void> {
     await this.assertSsoLicensed();
     await this.getProviderById(id);
-    await this.store.remove(id, (removed) => {
+    const released = await this.store.remove(id, releaseRoles, (removed, released) => {
       this.decryptProviderSecrets(removed);
-      return ssoProviderAuditEvent('deleted', actor, removed);
+      return ssoProviderAuditEvent('deleted', actor, removed, released);
     });
+    // deleted by someone else meanwhile: this caller's choice for the roles was not applied
+    if (!released) throw new SSOProviderNotFoundException();
   }
 
   /** A license refusal is a 403 with its code, not a 500. */
