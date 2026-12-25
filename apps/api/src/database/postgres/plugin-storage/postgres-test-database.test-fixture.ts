@@ -15,7 +15,7 @@ export interface TestPostgresDatabase {
 }
 
 /**
- * Creates a uniquely named database on the test server (TEST_DATABASE_URL, see test-utils/test-database): empty, or a
+ * Creates a uniquely named database on the test server (TEST_DATABASE_URL, see test-utils/test-database-server): empty, or a
  * copy of `template`. Never recreate it afterwards: that loses the time record the leftover cleanup reads.
  */
 export async function createTestPostgresDatabase(

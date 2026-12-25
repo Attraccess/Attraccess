@@ -4,7 +4,9 @@ import { POSTGRES_MIGRATIONS_TRANSACTION_MODE } from '../database/postgres/postg
 import { postgresConnectionOptions } from '../database/postgres/postgres-connection';
 import {
   currentTemplateName,
+  databaseComment,
   databaseUrl,
+  parseRecord,
   quoteIdent,
   recordUse,
   TEMPLATE_BUILD_LOCK,
@@ -41,7 +43,8 @@ export interface TestDatabaseOptions {
   empty?: boolean;
 }
 
-export { databaseUrl, testAdminUrl };
+/** Every spec file looks its template up; writing the time of use each time would only make them wait for clones. */
+const USE_RECORDED_FOR = 3_600_000;
 
 let templateName: Promise<string> | undefined;
 
@@ -54,9 +57,13 @@ function migratedTemplate(): Promise<string> {
     await withAdmin(async (admin) => {
       await admin.query('SELECT pg_advisory_lock($1)', [TEMPLATE_BUILD_LOCK]);
       try {
-        const exists = await admin.query('SELECT 1 FROM pg_database WHERE datname = $1', [name]);
-        // The cleanup removes templates that nobody used for a while.
-        if (exists.rowCount) return await recordUse(admin, name);
+        const comment = await databaseComment(admin, name);
+        if (comment !== undefined) {
+          // The cleanup removes templates that nobody used for a while.
+          const used = parseRecord(comment)?.at ?? 0;
+          if (Date.now() - used > USE_RECORDED_FOR) await recordUse(admin, name);
+          return;
+        }
         const building = `${name}_building`;
         await admin.query(`DROP DATABASE IF EXISTS ${quoteIdent(building)}`);
         await admin.query(`CREATE DATABASE ${quoteIdent(building)}`);

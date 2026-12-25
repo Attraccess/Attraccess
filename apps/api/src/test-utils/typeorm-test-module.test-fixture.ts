@@ -11,7 +11,8 @@ const sources: Promise<DataSource>[] = [];
 
 export const testTypeOrmModule = (): DynamicModule =>
   TypeOrmModule.forRootAsync({
-    useFactory: () => ({ type: 'postgres' }),
+    // One attempt: a retry would create another database, perhaps after `dropTestDatabases()`.
+    useFactory: () => ({ type: 'postgres', retryAttempts: 1 }),
     // Registered before it is open: a module graph that fails to compile rejects while the database is still made.
     dataSourceFactory: () => {
       const opening = createTestDataSource({ synchronize: true });

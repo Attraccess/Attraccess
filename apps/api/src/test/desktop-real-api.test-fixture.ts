@@ -2,12 +2,11 @@ import { ConfigModule } from '@nestjs/config';
 import { mkdirSync, mkdtempSync, rmSync } from 'fs';
 import { tmpdir } from 'os';
 import { join } from 'path';
-import { Client } from 'pg';
-import { createTestDatabaseLocation, databaseUrl, testAdminUrl } from '../test-utils/test-database';
-import { testDatabaseName } from '../test-utils/test-database-server';
+import { createTestDatabaseLocation } from '../test-utils/test-database';
+import { databaseUrl, testAdminUrl, testDatabaseName, withAdmin } from '../test-utils/test-database-server';
 
 // The test server's admin URL: read before the caller's environment is cleaned out below, then handed on to the
-// helper that creates the isolated database.
+// helpers that create and drop the isolated database.
 const databaseAdminUrl = testAdminUrl();
 
 // Keep only host/tool variables. In particular, migrations must never seed real
@@ -39,16 +38,6 @@ process.env.TELEMETRY_ENABLED = 'false';
 // .env file (including in bootstrap's early plugin configuration context).
 const forRoot = ConfigModule.forRoot.bind(ConfigModule);
 jest.spyOn(ConfigModule, 'forRoot').mockImplementation((options) => forRoot({ ...options, ignoreEnvFile: true }));
-
-async function withAdmin<T>(work: (client: Client) => Promise<T>): Promise<T> {
-  const client = new Client({ connectionString: databaseAdminUrl });
-  await client.connect();
-  try {
-    return await work(client);
-  } finally {
-    await client.end();
-  }
-}
 
 let provisioned = false;
 

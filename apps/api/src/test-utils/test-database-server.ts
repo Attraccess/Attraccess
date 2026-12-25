@@ -1,7 +1,7 @@
 import { createHash, randomBytes } from 'node:crypto';
 import { readdirSync, readFileSync, statSync } from 'node:fs';
-import { join } from 'node:path';
-import { Client } from 'pg';
+import { join, relative } from 'node:path';
+import { Client, DatabaseError } from 'pg';
 
 /**
  * What the test helpers and the cleanup of leftover test databases share: the server, the names, the locks and the
@@ -30,10 +30,20 @@ export const CLEANUP_LOCK = 584003;
 /** Set by Jest's global setup; part of every database name of the run. */
 export const RUN_VARIABLE = 'ATT_TEST_RUN';
 
+/**
+ * The only names the cleanup ever removes. A new kind of test database belongs in this list; everything else, such as
+ * the `attraccess*` databases of checkouts and lab runs, is never touched.
+ */
+export const TEST_DATABASE =
+  /^att_(?:t|plugin_storage(?:_template)?|step_guard|real_api|packed_plugins|wago_legacy)(?:_[0-9a-f]+)+$/;
+export const TEMPLATE = /^att_tpl_[0-9a-f]+(?:_building)?$/;
+
 /** `att_<kind>_<run>_<random>`: the run is in the name, so it is known from the moment the database exists. */
 export function testDatabaseName(kind: string, bytes = 4): string {
   const run = process.env[RUN_VARIABLE];
-  return `att_${kind}_${run ? `${run}_` : ''}${randomBytes(bytes).toString('hex')}`;
+  const name = `att_${kind}_${run ? `${run}_` : ''}${randomBytes(bytes).toString('hex')}`;
+  if (!TEST_DATABASE.test(name)) throw new Error(`${name} would never be cleaned up: add its kind to TEST_DATABASE`);
+  return name;
 }
 
 export const applicationName = (run = process.env[RUN_VARIABLE]) => `att-test-${run ?? 'unknown'}`;
@@ -44,25 +54,27 @@ async function connect(url: string): Promise<Client> {
     application_name: applicationName(),
     connectionTimeoutMillis: 10_000,
   });
+  // A lost connection also rejects the next query; unhandled, this event would end the whole Jest run.
+  client.on('error', () => undefined);
   await client.connect();
   return client;
 }
 
 /**
- * A connection for administrative work. Advisory locks only count within one database, so it moves to `postgres`,
- * where checkouts with different admin URLs meet.
+ * A connection for administrative work. Advisory locks only count within one database, so it goes to `postgres`,
+ * where checkouts with different admin URLs meet, and to the given database only when the server refuses that one.
  */
 export async function connectAdmin(adminUrl = testAdminUrl()): Promise<Client> {
-  const client = await connect(adminUrl);
-  if (new URL(adminUrl).pathname === '/postgres') return client;
-  const shared = await connect(databaseUrl(adminUrl, 'postgres')).catch(() => undefined);
-  if (!shared) return client;
-  await client.end();
-  return shared;
+  try {
+    return await connect(databaseUrl(adminUrl, 'postgres'));
+  } catch (error) {
+    if (!(error instanceof DatabaseError)) throw error;
+    return connect(adminUrl);
+  }
 }
 
-export async function withAdmin<T>(work: (client: Client) => Promise<T>, adminUrl?: string): Promise<T> {
-  const client = await connectAdmin(adminUrl);
+export async function withAdmin<T>(work: (client: Client) => Promise<T>): Promise<T> {
+  const client = await connectAdmin();
   try {
     return await work(client);
   } finally {
@@ -73,7 +85,7 @@ export async function withAdmin<T>(work: (client: Client) => Promise<T>, adminUr
 /** When a test database was created, or a template last used, kept as the comment of the database. */
 export interface DatabaseRecord {
   at: number;
-  /** The spec file that created the database. */
+  /** The spec file that created the database, relative to the repository. */
   spec?: string;
 }
 
@@ -89,14 +101,26 @@ export function parseRecord(comment: string | null): DatabaseRecord | undefined 
   }
 }
 
+/** The comment of a database, or `undefined` when there is no such database. */
+export async function databaseComment(client: Client, name: string): Promise<string | null | undefined> {
+  const { rows } = await client.query(
+    `SELECT shobj_description(oid, 'pg_database') AS comment FROM pg_database WHERE datname = $1`,
+    [name],
+  );
+  return rows[0]?.comment;
+}
+
 export async function writeRecord(client: Client, name: string, record: DatabaseRecord): Promise<void> {
   const comment = client.escapeLiteral(`${RECORD_PREFIX}${JSON.stringify(record)}`);
   await client.query(`COMMENT ON DATABASE ${quoteIdent(name)} IS ${comment}`);
 }
 
+const REPOSITORY = join(__dirname, '..', '..', '..', '..');
+
 /** Records that the database was created or used now. A server that refuses the comment does not fail the test. */
 export async function recordUse(client: Client, name: string): Promise<void> {
-  const spec = (globalThis as { expect?: { getState?: () => { testPath?: string } } }).expect?.getState?.().testPath;
+  const path = (globalThis as { expect?: { getState?: () => { testPath?: string } } }).expect?.getState?.().testPath;
+  const spec = path && relative(REPOSITORY, path);
   await writeRecord(client, name, { at: Date.now(), spec }).catch(() => undefined);
 }
 

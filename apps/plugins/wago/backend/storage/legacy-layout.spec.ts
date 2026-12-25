@@ -24,7 +24,7 @@ interface ForeignKeyInfo {
   onDelete: string;
 }
 
-// The same server as the host's specs (testAdminUrl in apps/api/src/test-utils/test-database.ts, which a plugin may
+// The same server as the host's specs (testAdminUrl in apps/api/src/test-utils/test-database-server.ts, which a plugin may
 // not import): TEST_DATABASE_URL, then DATABASE_URL, then the shared dev PostgreSQL on its default port.
 const ADMIN_URL =
   process.env.TEST_DATABASE_URL ||
@@ -41,6 +41,7 @@ const toPostgres = (statement: string) =>
 
 /** The schema an installed 1.x database has: every legacy migration replayed in order, on an isolated database. */
 async function legacyDatabase(): Promise<{ client: Client; drop(): Promise<void> }> {
+  // A killed run leaves it to the cleanup of the API tests (TEST_DATABASE in the same file).
   const name = `att_wago_legacy_${randomBytes(6).toString('hex')}`;
   const admin = new Client({ connectionString: ADMIN_URL });
   await admin.connect();
@@ -48,8 +49,8 @@ async function legacyDatabase(): Promise<{ client: Client; drop(): Promise<void>
   const url = new URL(ADMIN_URL);
   url.pathname = `/${name}`;
   const client = new Client({ connectionString: url.toString() });
-  await client.connect();
   try {
+    await client.connect();
     for (const [, statements] of WAGO_LEGACY_MIGRATION_SQL)
       for (const statement of statements) await client.query(toPostgres(statement));
   } catch (error) {

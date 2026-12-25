@@ -16,7 +16,9 @@ it('keeps the time record of a database cloned from the core template', async ()
     const [row] = await database.committed(
       `SELECT shobj_description(oid, 'pg_database') AS comment FROM pg_database WHERE datname = current_database()`,
     );
-    expect(parseRecord(row.comment as string | null)?.spec).toBe(__filename);
+    expect(parseRecord(row.comment as string | null)?.spec).toBe(
+      'apps/api/src/database/conformance/postgres-plugin-storage.conformance.spec.ts',
+    );
   } finally {
     await database.close();
   }
