@@ -35,7 +35,7 @@ Jede Art hat ihre eigene Seite: [Shelly](plugins/shelly/overview.md), [Matter](p
 
 ## Ein Gerät hinzufügen
 
-![Das Fenster „Gerät hinzufügen“ mit den Arten HTTP-Gerät, MQTT-Gerät, Matter-Gerät, Shelly und WAGO-CC100-Controller](../../_media/app/de/devices-kinds.webp)
+![Das Fenster „Gerät hinzufügen“ mit den Arten HTTP-Gerät, MQTT-Gerät, Companion-PC, Matter-Gerät, Shelly und WAGO-CC100-Controller](../../_media/app/de/devices-kinds.webp)
 
 1. Öffnen Sie **Geräte** → **Alle Geräte** und klicken Sie auf **Gerät hinzufügen**.
 2. Wählen Sie die Art. MQTT-Geräte und Shellys, die Attraccess von selbst findet, werden zuerst angeboten.
@@ -43,7 +43,7 @@ Jede Art hat ihre eigene Seite: [Shelly](plugins/shelly/overview.md), [Matter](p
 
 Danach verwenden Sie es: Öffnen Sie die Ressource, gehen Sie zu ihren Flows und fügen Sie einen [Geräteknoten](flows/device-nodes.md) hinzu.
 
-Eine Art fehlt in der Liste, wenn ihr Plugin nicht läuft oder Ihnen die Berechtigung dafür fehlt. PCs fügen Sie nicht hier hinzu: Sie erscheinen von selbst, sobald die [Companion-App](devices/companion.md) installiert ist.
+Eine Art fehlt in der Liste, wenn ihr Plugin nicht läuft oder Ihnen die Berechtigung dafür fehlt. Für einen PC bietet die Seite die [Companion-App](devices/companion.md) zum Herunterladen an; der PC erscheint von selbst, sobald die App verbunden ist.
 
 ## Die Geräteseite
 

@@ -20,17 +20,17 @@ sequenceDiagram
 
 ## Set up a PC
 
-![The Companion page with two registered PCs, the download buttons and the setup instructions](../../_media/app/en/devices-companion.webp)
+![The page Add a new Companion PC with the download buttons, the setup instructions and two PCs that have just registered](../../_media/app/en/devices-companion.webp)
 
-1. On the PC, open Attraccess → **Devices** → **Companion** and download the app. Install it and start it. On a Mac, see [below](#install-on-a-mac).
+1. On the PC, open Attraccess → **Devices** → **All devices**, press **Add device** and choose **Companion PC**. Download the app, install it and start it. On a Mac, see [below](#install-on-a-mac).
 2. **Set a PIN** with at least 4 characters. Everyone who looks after the PC needs it: the app asks for it before it opens its settings or quits. Keep it safe.
-3. Enter the address of your Attraccess server and press **Connect**. The PC appears under **Registered Devices**.
-4. In Attraccess, open the ⋮ menu of the PC, choose **Edit** and give it a name you recognize.
+3. Enter the address of your Attraccess server and press **Connect**. If the page from step 1 is still open, the PC appears there under **New PCs**. It is in the list of all devices, too.
+4. Choose the PC to open its page, and give it a name you recognize in the tab **Settings**. Two PCs cannot have the same name.
 5. Tell Attraccess when to lock and unlock it, with a [flow](#unlock-a-pc-for-a-session).
 
 The app speaks German on a PC set to German, and English on every other one. It starts when somebody logs in to the PC, and it installs updates from your Attraccess server by itself.
 
-You need **Update Resources** (`resources.update`) for this page. Seeing the downloads also needs **Manage System Settings** (`system.settings.manage`), and deleting a PC needs **Delete Resources** (`resources.delete`).
+You need **Update Resources** (`resources.update`) to see the PCs, rename them and change their automatic sign-out. Adding a PC with its downloads, and the hint **Update available**, also need **Manage System Settings** (`system.settings.manage`). Deleting a PC also needs **Delete Resources** (`resources.delete`).
 
 ### Install on a Mac
 
@@ -66,8 +66,8 @@ Its menu has **Open resource panel** (the page of the machine), **Settings** and
 
 ### Change the automatic sign-out
 
-1. In Attraccess, open **Devices** → **Companion** and choose **Edit** in the ⋮ menu of the PC.
-2. Enter the **Automatic sign-out (seconds)**, from 10 to 3600, and save.
+1. In Attraccess, open **Devices** → **All devices** and choose **Edit** in the ⋮ menu of the PC. To see only PCs, set **Comes from** to **Companion**.
+2. Under **Companion**, enter the **Automatic sign-out (seconds)**, from 10 to 3600, and save.
 
 The new time counts from the next time the lock screen loads, so nobody is thrown out. It cannot be switched off: otherwise the next person would work under the name of the one before.
 
@@ -122,9 +122,9 @@ A flow reads them for example as `{{device.data.appName}}`. The filters **Vendor
 | ------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------ |
 | The PC is **Not reachable**                            | It is off, asleep or without a network, or the app does not run                                              |
 | The PC is **Unknown**                                  | Attraccess has just started. Wait a minute                                                                   |
-| **No download available**                              | Your server has no app files, or you lack the permission **Manage System Settings**                          |
-| **Update available** next to a PC                      | The app is older than the one on the server and updates itself. If it stays, install the new version by hand |
+| **No download available**                              | Your server has no app files                                                                                 |
+| **Update available** in the settings of a PC           | The app is older than the one on the server and updates itself. If it stays, install the new version by hand |
 | Many PCs, some do not register                         | 20 PCs per network address register within 10 minutes, 60 per hour in total. The rest follow by themselves   |
 | With several API instances, a flow cannot reach the PC | Run a [single instance](devices/overview.md#several-api-instances)                                           |
 
-**Delete** in the ⋮ menu of a PC ends its connection for good. Flows that use it are named first; their nodes then show an error.
+**Delete** in the ⋮ menu of a PC, in the list or on its page, ends its connection for good. Flows that use it are named first; their nodes then show an error.
