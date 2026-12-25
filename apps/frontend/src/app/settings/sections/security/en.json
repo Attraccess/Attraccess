@@ -204,6 +204,7 @@
   },
   "errorToast": {
     "title": "Could not save the password policy",
-    "description": "Please review the values and try again."
+    "description": "Please review the values and try again.",
+    "lengthConflict": "The minimum length would be greater than the maximum length, in the global rules or together with a per-role override. Change one of the two values."
   }
 }

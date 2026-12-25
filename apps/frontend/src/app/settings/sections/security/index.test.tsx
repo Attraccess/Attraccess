@@ -430,7 +430,7 @@ describe('SecuritySection', () => {
     for (const [hook, data, key, successTitle, errorTitle] of cases) {
       const options = vi.mocked(hook).mock.calls.at(-1)?.[1] as {
         onSuccess: (data: unknown) => void;
-        onError: () => void;
+        onError: (error?: unknown) => void;
       };
       await act(async () => options.onSuccess(data));
       expect(feedback.success).toHaveBeenLastCalledWith(expect.objectContaining({ title: successTitle }));
@@ -440,6 +440,24 @@ describe('SecuritySection', () => {
       expect(feedback.error).toHaveBeenLastCalledWith(expect.objectContaining({ title: errorTitle }));
     }
   });
+
+  it('says that the lengths contradict each other when the password policy is refused', () => {
+    render(<SecuritySection />);
+    const options = vi.mocked(useUpdateAdminPasswordPolicy).mock.calls.at(-1)?.[1] as {
+      onError: (error: unknown) => void;
+    };
+    act(() => options.onError({ status: 400 }));
+    expect(feedback.error).toHaveBeenLastCalledWith({
+      title: 'errorToast.title',
+      description: 'errorToast.lengthConflict',
+    });
+    act(() => options.onError({ status: 500 }));
+    expect(feedback.error).toHaveBeenLastCalledWith({
+      title: 'errorToast.title',
+      description: 'errorToast.description',
+    });
+  });
+
   it.each([
     ['network restriction', network],
     ['connections', serverAccess],

@@ -21,6 +21,7 @@ import {
 } from '@attraccess/react-query-client';
 import { SettingsRow } from '../../components/SettingsRow';
 import { POLICY_BOOL_FIELDS, POLICY_NUMBER_FIELDS, POLICY_FIELD_KEYS } from './policy-fields';
+import { policyErrorKey } from './policyErrorKey';
 import { useEffect, useState } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import { useToastMessage } from '../../../../components/toastProvider';
@@ -100,7 +101,7 @@ export function RoleOverridesModal({ role, existing, globalPolicy, onClose }: Ro
       });
       onClose();
     },
-    onError: () => toast.error({ title: t('errorToast.title'), description: t('errorToast.description') }),
+    onError: (error) => toast.error({ title: t('errorToast.title'), description: t(policyErrorKey(error)) }),
   });
 
   const { mutate: remove, isPending: isRemoving } = useDeletePasswordPolicyOverride(undefined, {
@@ -112,7 +113,7 @@ export function RoleOverridesModal({ role, existing, globalPolicy, onClose }: Ro
       });
       onClose();
     },
-    onError: () => toast.error({ title: t('errorToast.title'), description: t('errorToast.description') }),
+    onError: (error) => toast.error({ title: t('errorToast.title'), description: t(policyErrorKey(error)) }),
   });
 
   const isSaving = isUpserting || isRemoving;
