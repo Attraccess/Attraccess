@@ -13,6 +13,7 @@ import {
   Put,
   Query,
 } from '@nestjs/common';
+import { RabbitmqPermissionDto, UpsertRabbitmqUserDto } from './dto';
 import { ParseMqttServerIdPipe } from '../management/mqtt-server-id.pipe';
 import { RabbitmqManagementClient } from '../management/client';
 import { requireMqttServerConfig, type RabbitmqServerConfig } from '../management/config';
@@ -49,25 +50,6 @@ export interface RabbitmqUserList {
   readonly mqttServerId: number;
   readonly users: RabbitmqUser[];
   readonly vhosts: string[];
-}
-
-// Body of PUT /rabbitmq/users/:mqttServerId/:username (create or update).
-// - `password` is required when the user does not exist yet; on update an
-//   absent/empty password keeps the current one (we re-send the stored hash).
-// - `tags` replaces the user's tags (empty array = no tags).
-// - `permissions`, when present, is applied per vhost after the user upsert.
-export interface UpsertRabbitmqUserDto {
-  password?: string;
-  tags?: string[];
-  permissions?: RabbitmqPermission[];
-}
-
-// Body of PUT /rabbitmq/users/:mqttServerId/:username/permissions.
-export interface SetRabbitmqPermissionDto {
-  vhost: string;
-  configure: string;
-  write: string;
-  read: string;
 }
 
 // The permissions an MQTT client needs on a RabbitMQ broker: it may only
@@ -205,7 +187,7 @@ export class RabbitmqUsersService {
     await this.client.request(config, 'DELETE', `/users/${encodeURIComponent(username)}`);
   }
 
-  async setPermissions(mqttServerId: number, username: string, dto: SetRabbitmqPermissionDto): Promise<void> {
+  async setPermissions(mqttServerId: number, username: string, dto: RabbitmqPermissionDto): Promise<void> {
     this.assertValidName(username, 'Username');
     this.assertValidName(dto.vhost, 'Vhost');
     const config = await requireMqttServerConfig(this.context, mqttServerId);
@@ -226,7 +208,7 @@ export class RabbitmqUsersService {
   private async putPermission(
     config: RabbitmqServerConfig,
     username: string,
-    permission: RabbitmqPermission | SetRabbitmqPermissionDto,
+    permission: RabbitmqPermission,
   ): Promise<void> {
     await this.client.request(
       config,
@@ -295,7 +277,7 @@ export class RabbitmqUsersController {
     @Param('username') username: string,
     @Body() dto: UpsertRabbitmqUserDto,
   ): Promise<void> {
-    return this.users.upsertUser(mqttServerId, username, dto ?? {});
+    return this.users.upsertUser(mqttServerId, username, dto);
   }
 
   @Auth(RABBITMQ_MANAGE_PERMISSION)
@@ -312,11 +294,8 @@ export class RabbitmqUsersController {
   setPermissions(
     @Param('mqttServerId', ParseMqttServerIdPipe) mqttServerId: number,
     @Param('username') username: string,
-    @Body() dto: SetRabbitmqPermissionDto,
+    @Body() dto: RabbitmqPermissionDto,
   ): Promise<void> {
-    if (!dto || typeof dto.vhost !== 'string') {
-      throw new HttpException('A vhost is required.', HttpStatus.BAD_REQUEST);
-    }
     return this.users.setPermissions(mqttServerId, username, dto);
   }
 
