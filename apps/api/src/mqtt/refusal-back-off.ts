@@ -1,7 +1,7 @@
 import type { MqttClient } from 'mqtt';
 
 /** The waits after 1, 2, … refused logins in a row; the last one stays. */
-export const REFUSAL_WAITS_MS = [5_000, 10_000, 20_000, 40_000, 60_000] as const;
+const REFUSAL_WAITS_MS = [5_000, 10_000, 20_000, 40_000, 60_000] as const;
 
 /**
  * Spaces out the attempts of a client with `reconnectOnConnackError` while the broker refuses its login: wrong

@@ -18,14 +18,21 @@ describe('MqttClientService after a refused login', () => {
   /** What the broker answers the CONNECT with this number. */
   let answer: (attempt: number) => number;
 
+  /** Every state seen between two turns of the event loop. */
+  const states = new Set<string>();
+  const nextTurn = async () => {
+    await new Promise((resolve) => setImmediate(resolve));
+    const { state, lastError } = service.connectionState(1);
+    states.add(`${state}: ${lastError}`);
+  };
   /** Lets the sockets work until `check` holds; the clock stands still. */
   const until = async (check: () => boolean) => {
-    for (let turn = 0; turn < 20_000 && !check(); turn++) await new Promise((resolve) => setImmediate(resolve));
+    for (let turn = 0; turn < 20_000 && !check(); turn++) await nextTurn();
     expect(check()).toBe(true);
   };
   /** Time for whatever a socket would still do. */
   const settle = async () => {
-    for (let turn = 0; turn < 200; turn++) await new Promise((resolve) => setImmediate(resolve));
+    for (let turn = 0; turn < 200; turn++) await nextTurn();
   };
   const attempts = () => broker.seen.length;
   const refused = (attempt: number) =>
@@ -105,12 +112,9 @@ describe('MqttClientService after a refused login', () => {
     answer = () => (accepted ? 0 : NOT_AUTHORIZED);
     hold();
     await refused(1);
-    const states = new Set<string>();
-    for (const wait of [5_000, 10_000, 20_000, 40_000, 60_000, 60_000]) {
-      await nextAttemptAfter(wait);
-      const { state, lastError } = service.connectionState(1);
-      states.add(`${state}: ${lastError}`);
-    }
+    states.clear();
+    for (const wait of [5_000, 10_000, 20_000, 40_000, 60_000, 60_000]) await nextAttemptAfter(wait);
+    // Also during the attempts: it never goes back to connecting.
     expect([...states]).toEqual(['error: Connection refused: Not authorized']);
 
     accepted = true;

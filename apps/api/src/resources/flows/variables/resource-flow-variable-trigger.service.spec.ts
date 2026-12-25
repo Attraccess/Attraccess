@@ -148,10 +148,11 @@ describe('ResourceFlowVariableTriggerService', () => {
     const started = () => executor.startFlow.mock.calls.map(([n]) => (n as FlowNodeRecord).id);
     const settle = () => new Promise((resolve) => setImmediate(resolve));
     let logged: jest.SpyInstance;
+    let warned: jest.SpyInstance;
 
     beforeEach(() => {
       logged = jest.spyOn(Logger.prototype, 'error').mockImplementation(() => undefined);
-      jest.spyOn(Logger.prototype, 'warn').mockImplementation(() => undefined);
+      warned = jest.spyOn(Logger.prototype, 'warn').mockImplementation(() => undefined);
     });
     afterEach(() => jest.restoreAllMocks());
 
@@ -164,6 +165,18 @@ describe('ResourceFlowVariableTriggerService', () => {
       await settle();
 
       expect(started()).toEqual(names);
+    });
+
+    it('keeps the order of the lookup when the variables of the first flow take longer to read', async () => {
+      nodeRepo.findVariableTriggerNodes.mockResolvedValueOnce([watching('a'), watching('b')]);
+      variables.getMany.mockImplementationOnce(async () => {
+        await settle();
+        return {};
+      });
+
+      await triggerService.handle(changed());
+
+      expect(started()).toEqual(['a', 'b']);
     });
 
     it('starts the runs of a later change while those of an earlier one wait', async () => {
@@ -197,6 +210,7 @@ describe('ResourceFlowVariableTriggerService', () => {
       nodeRepo.findVariableTriggerNodes.mockResolvedValueOnce([invalid, watching('b')]);
       await triggerService.handle(changed());
       expect(started()).toEqual(['b']);
+      expect(warned).toHaveBeenCalledWith('Variable trigger node a of flow 11 has invalid data');
     });
   });
 

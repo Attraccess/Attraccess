@@ -304,11 +304,39 @@ describe('TypeOrmFlowTriggerStore (PostgreSQL)', () => {
     await flows.update({ id: enabledFlowId }, { editLeaseUntil: new Date(Date.now() + 60_000) });
     try {
       expect((await found()).sort()).toEqual(['beat-global:true', 'beat-laser:false']);
+      // The unsaved canvas of a waiting test watches nothing.
+      const leases = new TypeOrmFlowEditLeaseStore(source);
+      const now = new Date();
+      const soon = new Date(now.getTime() + 60_000);
+      await leases.acquire(enabledFlowId, { userId: 1, displayName: 'Editor' }, now, soon);
+      const draft = {
+        nodes: [
+          {
+            id: 'beat-draft',
+            type: ResourceFlowNodeType.OUTPUT_RESOURCE_HEALTH_HEARTBEAT,
+            position: { x: 0, y: 0 },
+            data: {},
+          },
+        ],
+        edges: [],
+      };
+      const test = {
+        id: 'test',
+        startedAt: now.toISOString(),
+        expiresAt: soon.toISOString(),
+        targetNodeId: null,
+        claimedAt: null,
+        finishedAt: null,
+        failed: null,
+      };
+      expect(await leases.setTest(enabledFlowId, 1, now, test, draft as never)).toBe(true);
+      expect(await leases.armedTests(now)).toHaveLength(1);
+      expect((await found()).sort()).toEqual(['beat-global:true', 'beat-laser:false']);
       // A lease that ran out pauses nothing.
       await flows.update({ id: enabledFlowId }, { editLeaseUntil: new Date(Date.now() - 1_000) });
       expect((await found()).sort()).toEqual(['beat-global:false', 'beat-laser:false']);
     } finally {
-      await flows.update({ id: enabledFlowId }, { editLeaseUntil: null });
+      await flows.update({ id: enabledFlowId }, { editLeaseUntil: null, editLease: null, editTestDraft: null });
     }
   });
 

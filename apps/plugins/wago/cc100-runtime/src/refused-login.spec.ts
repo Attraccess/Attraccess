@@ -142,4 +142,21 @@ describe('a controller whose login the broker refuses', () => {
     await settle();
     expect(logins).toHaveLength(4);
   });
+
+  test('starts the waits over for new credentials the broker does not know yet', async () => {
+    answer = (_login, attempt) => (attempt <= 4 ? NOT_AUTHORIZED : ACCEPTED);
+    await import('./main');
+    await until(() => logins.length === 1);
+    await settle();
+    await nextLoginAfter(5_000);
+    await nextLoginAfter(10_000);
+
+    const { WagoRuntime } = await import('./runtime');
+    const { reconnectCredentials } = jest.mocked(WagoRuntime).mock.calls[0][0];
+    await reconnectCredentials?.({ username: 'permanent', password: 'new-password' } as never);
+    await until(() => logins.length === 4);
+    await settle();
+    await nextLoginAfter(5_000);
+    await until(() => mockRuntime.start.mock.calls.length === 1);
+  });
 });
