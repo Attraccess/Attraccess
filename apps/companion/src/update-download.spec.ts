@@ -16,22 +16,27 @@ afterEach(async () => {
   fs.rmSync(dir, { recursive: true, force: true });
 });
 
-/** Downloads from a server that answers each request with `answer`, with a short stall timeout. */
-async function download(answer: (socket: net.Socket) => void): Promise<void> {
+/** Downloads from a server that answers each request with `answer`. */
+async function download(answer: (socket: net.Socket) => void, stallTimeoutMs?: number): Promise<void> {
   server = net.createServer((socket) => {
     socket.on('error', () => undefined);
     socket.once('data', () => answer(socket));
   });
   await new Promise<void>((resolve) => server?.listen(0, '127.0.0.1', resolve));
   const { port } = server.address() as net.AddressInfo;
-  await downloadFile(new URL(`http://127.0.0.1:${port}/file`), path.join(dir, 'file'), 100, 100);
+  await downloadFile(new URL(`http://127.0.0.1:${port}/file`), path.join(dir, 'file'), 100, stallTimeoutMs);
 }
 
 const head = 'HTTP/1.1 200 OK\r\nContent-Length: 10\r\n\r\n';
 
+it.each<[string, (socket: net.Socket) => void]>([
+  ['never answers', () => undefined],
+  ['stalls in the middle', (socket) => socket.write(`${head}12345`)],
+])('gives up when the server %s', async (_name, answer) => {
+  await expect(download(answer, 100)).rejects.toThrow('timed out');
+});
+
 it.each<[string, (socket: net.Socket) => void, string]>([
-  ['never answers', () => undefined, 'timed out'],
-  ['stalls in the middle', (socket) => socket.write(`${head}12345`), 'timed out'],
   ['closes in the middle', (socket) => socket.end(`${head}12345`), 'aborted'],
   ['closes without an answer', (socket) => socket.destroy(), 'socket hang up'],
   [

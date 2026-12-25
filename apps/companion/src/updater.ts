@@ -24,6 +24,12 @@ function setRefusedNote(refused: boolean): void {
   setTrayState(state.currentTrayState);
 }
 
+/** A message in the tooltip until the next state change, below the lasting note if there is one. */
+function setUpdateTooltip(message: string): void {
+  const note = state.updateRefused ? `${t('update.refused')}\n` : '';
+  state.tray?.setToolTip(`${note}Attraccess Companion — ${message}`);
+}
+
 async function untilUnlocked(): Promise<void> {
   while (state.kioskLocked) await new Promise((resolve) => setTimeout(resolve, UNLOCK_POLL_MS));
 }
@@ -44,7 +50,7 @@ async function update(serverUrl: string, offer: UpdateOffer): Promise<void> {
   const dir = fs.mkdtempSync(path.join(app.getPath('temp'), 'attraccess-companion-update-'));
   const dest = path.join(dir, `companion-update-${version}${osAdapter.updateExtension}`);
   try {
-    state.tray?.setToolTip(`Attraccess Companion — ${t('update.downloading', { version })}`);
+    setUpdateTooltip(t('update.downloading', { version }));
     console.info(`[companion] downloading update v${version} from ${url.href}`);
     await downloadFile(url, dest, file.size);
     await verifyDownload(dest, file);
@@ -84,7 +90,7 @@ async function tryUpdate({ serverUrl, offer }: ServerOffer): Promise<boolean> {
       setRefusedNote(true);
     } else {
       console.error('[companion] update failed:', err);
-      state.tray?.setToolTip(`Attraccess Companion — ${t('update.failed', { version: offer.version })}`);
+      setUpdateTooltip(t('update.failed', { version: offer.version }));
     }
     return false;
   }

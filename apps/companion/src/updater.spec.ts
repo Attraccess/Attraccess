@@ -220,6 +220,9 @@ it('keeps the note when a retried download fails before it could be checked', as
   respond = (res) => res.writeHead(500).end();
   await run();
   expect(state.updateRefused).toBe(true);
+  expect(state.tray?.setToolTip).toHaveBeenLastCalledWith(
+    expect.stringMatching(/^Update not installed: .*\n.*could not be installed$/),
+  );
 });
 
 it('keeps the note and the reason when the download cannot be removed', async () => {
