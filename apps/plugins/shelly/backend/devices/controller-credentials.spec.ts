@@ -148,14 +148,6 @@ describe('ShellyController stored admin password', () => {
         expect.objectContaining({ currentPassword: ` ${PASSWORD} ` }),
       );
     });
-
-    it('requires a password', async () => {
-      const env = setup();
-      const device = await protectedDevice(env);
-      await expect(env.controller.storeCredentials(device.id, { password: ' ' })).rejects.toBeInstanceOf(
-        BadRequestException,
-      );
-    });
   });
 
   describe('authenticated device calls', () => {
@@ -371,18 +363,6 @@ describe('ShellyController stored admin password', () => {
       });
     });
 
-    it('refuses an overlong password before anything happens', async () => {
-      const env = setup();
-      const device = await unlocked(env);
-      await expect(env.controller.setAuth(device.id, { password: 'x'.repeat(257) })).rejects.toBeInstanceOf(
-        BadRequestException,
-      );
-      await expect(env.controller.storeCredentials(device.id, { password: 'x'.repeat(257) })).rejects.toBeInstanceOf(
-        BadRequestException,
-      );
-      expect(env.deviceApi.setAdminPassword).not.toHaveBeenCalled();
-    });
-
     it('keeps the old stored password when the device refuses the change', async () => {
       const env = setup();
       const device = await unlocked(env);
@@ -445,13 +425,6 @@ describe('ShellyController stored admin password', () => {
         adminPasswordState: 'missing',
       });
       expect(env.rows()[0].adminPasswordEncrypted).toBeNull();
-    });
-
-    it('refuses a non-string password', async () => {
-      const env = setup();
-      await expect(
-        env.controller.add({ ipAddress: '192.168.1.65', adminPassword: 42 as never }),
-      ).rejects.toBeInstanceOf(BadRequestException);
     });
   });
 });

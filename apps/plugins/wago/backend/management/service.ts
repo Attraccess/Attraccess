@@ -19,7 +19,7 @@ import type { ManagementOwner } from './model';
 
 import { validId, publicStatus, validateCredential, exactKeys, cleanInspection, validateTarget } from './model';
 
-import { identifier, LEASE_MS, exceptionNames } from './model';
+import { identifier, LEASE_MS, exceptionNames, managementModes } from './model';
 
 import { ManagementError } from './model';
 
@@ -266,7 +266,7 @@ export class WagoManagementService {
   ): Promise<ManagementPublicStatus> {
     exactKeys(input, ['mode', 'exceptions']);
     if (
-      !['key_only', 'baseline'].includes(input.mode) ||
+      !managementModes.includes(input.mode) ||
       !Array.isArray(input.exceptions) ||
       input.exceptions.length > 3 ||
       input.exceptions.some((value) => !exceptionNames.includes(value))

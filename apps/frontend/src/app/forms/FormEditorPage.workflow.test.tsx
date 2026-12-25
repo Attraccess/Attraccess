@@ -341,11 +341,15 @@ it('lists submissions filtered to the resource it was opened for, with their ans
   expect(screen.getByText('No')).toBeTruthy();
   expect(screen.queryByText('false')).toBeNull();
 });
-it('forwards mutation errors to the API error presenter and shows edit loading', () => {
+it('shows edit loading', () => {
   state.loading = true;
   const view = mount('/forms/11');
   expect(view.container.querySelector('.spinner')).toBeTruthy();
   expect(screen.queryByRole('button', { name: 'Save form' })).toBeNull();
+});
+it('forwards mutation errors to the API error presenter', () => {
+  state.form = saved;
+  mount('/forms/11');
   const error = new Error('Forbidden');
   for (const name of ['create', 'update', 'remove']) state.callbacks[name].onError(error);
   expect(state.apiError).toHaveBeenCalledTimes(3);

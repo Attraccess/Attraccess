@@ -100,13 +100,18 @@ export function TransactionDetailsModalView({
             <ModalHeader>
               <div className="flex w-full items-center justify-between gap-2">
                 <ModalHeading>{t('title')}</ModalHeading>
-                <RefundModal userId={userId} transactionId={transactionId}>
-                  {(onOpen) => (
-                    <Button variant="danger-soft" onPress={onOpen}>
-                      {t('actions.refund')}
-                    </Button>
-                  )}
-                </RefundModal>
+                {transaction?.status === BillingTransactionStatus.COMPLETED && (
+                  <RefundModal userId={userId} transactionId={transactionId}>
+                    {/* Only the button goes when a reload fails: an open refund drawer keeps its amount. */}
+                    {(onOpen) =>
+                      !error && (
+                        <Button variant="danger-soft" onPress={onOpen}>
+                          {t('actions.refund')}
+                        </Button>
+                      )
+                    }
+                  </RefundModal>
+                )}
               </div>
             </ModalHeader>
             <ModalBody>

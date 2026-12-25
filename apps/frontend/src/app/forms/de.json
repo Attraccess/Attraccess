@@ -2,6 +2,8 @@
   "editor": {
     "createTitle": "Formular erstellen",
     "editTitle": "{{formName}}",
+    "fallbackTitle": "Formular",
+    "loadError": "Das Formular konnte nicht geladen werden",
     "sections": {
       "identity": "Formularidentität",
       "behavior": "Standardwerte: wann dieses Formular erforderlich ist",

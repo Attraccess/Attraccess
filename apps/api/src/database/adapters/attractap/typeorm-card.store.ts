@@ -9,7 +9,11 @@ import type {
   NewAttractapNfcCardPendingChange,
 } from '@attraccess/application-models';
 import { EntityManager, Repository } from 'typeorm';
-import { type AttractapCardStore, CardAlreadyEnrolledError } from '../../../attractap/card-store.port';
+import {
+  type AttractapCardStore,
+  CardAlreadyEnrolledError,
+  CardOwnerDeletedError,
+} from '../../../attractap/card-store.port';
 import { uniqueViolationConstraint } from '../../persistence-errors';
 import { toCardOwner, toNfcCard, toPendingChange } from './attractap-mappers';
 
@@ -91,10 +95,13 @@ export class TypeOrmAttractapCardStore implements AttractapCardStore {
     const saved = await this.cards.manager.transaction(async (manager) => {
       const owner = await manager.findOne(NFCCard, { where: { id }, relations: { user: true } });
       if (!owner) throw new Error(`Card with ID ${id} not found`);
+      // A soft-deleted owner is not joined.
+      if (!owner.user) throw new CardOwnerDeletedError();
       await lockCardOwner(manager, owner.user.id);
       // Read again under the lock: a card the owner changed meanwhile is saved as it is now.
       const card = await manager.findOne(NFCCard, { where: { id }, relations: { user: true } });
       if (!card) throw new Error(`Card with ID ${id} not found`);
+      if (!card.user) throw new CardOwnerDeletedError();
       await manager
         .createQueryBuilder()
         .update(NFCCard)

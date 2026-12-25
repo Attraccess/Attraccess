@@ -2,7 +2,7 @@ import { NotFoundException, ConflictException } from '@nestjs/common';
 
 import { commissioningVerification } from './verification';
 
-import { CommissioningSessionResponse } from '../model';
+import { CommissioningSessionResponse, trustMethods, type TrustMethod } from '../model';
 
 import { randomBytes } from 'node:crypto';
 
@@ -76,11 +76,11 @@ export abstract class WagoCommissioningSessions extends WagoCommissioningService
   async confirmHostKey(
     id: number,
     hostKeyFingerprint: string,
-    trustMethod: 'trusted_inventory' | 'isolated_service_connection' = 'trusted_inventory',
+    trustMethod: TrustMethod = 'trusted_inventory',
     physicalIdentityConfirmed = false,
   ): Promise<CommissioningSessionResponse> {
     if (
-      !['trusted_inventory', 'isolated_service_connection'].includes(trustMethod) ||
+      !trustMethods.includes(trustMethod) ||
       (trustMethod === 'isolated_service_connection' && physicalIdentityConfirmed !== true)
     )
       throw new ConflictException('Confirm the isolated service connection and physical controller identity.');
@@ -118,7 +118,6 @@ export abstract class WagoCommissioningSessions extends WagoCommissioningService
   ): Promise<CommissioningSessionResponse> {
     if (!isPrivateAddress(input.targetHost))
       throw new ConflictException('commissioning is limited to a protected controller address');
-    if (!input.name.trim()) throw new ConflictException('a controller name is required');
     if (!configuredFirmwareBaseline)
       throw new ConflictException(
         'no CC100 firmware baseline is configured; commissioning is disabled until an exact supported baseline is set',

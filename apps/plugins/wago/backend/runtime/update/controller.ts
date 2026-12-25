@@ -30,6 +30,7 @@ export class WagoUpdatesController {
     return this.network.status(id);
   }
 
+  // No DTO class: the network change parser refuses unknown keys.
   @Post('controllers/:id/network-change')
   @Header('Cache-Control', 'no-store')
   changeNetwork(@Param('id', ParseIntPipe) id: number, @Body() body: unknown, @Req() request: AuthenticatedRequest) {

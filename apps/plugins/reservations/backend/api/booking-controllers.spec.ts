@@ -1,3 +1,4 @@
+import { ValidationPipe } from '@nestjs/common';
 import {
   DualAuthGuard,
   EffectivePermissionsGuard,
@@ -6,7 +7,6 @@ import {
 import { Harness, createHarness } from '../testing/harness.test-utils';
 import { BookingOptionsController } from './booking-options.controller';
 import { ChangeReservationBody } from './dto.request';
-import { validated } from './pipes';
 import { ReservationChangesController } from './reservation-changes.controller';
 import { ReservationsController } from './reservations.controller';
 
@@ -172,7 +172,10 @@ describe('booking controllers', () => {
 
   it('validates the body of a change', async () => {
     const run = (value: unknown) =>
-      validated(ChangeReservationBody).transform(value, { type: 'body', metatype: Object });
+      new ValidationPipe({ whitelist: true, transform: true }).transform(value, {
+        type: 'body',
+        metatype: ChangeReservationBody,
+      });
     await expect(run({ startTime: 'tomorrow' })).rejects.toMatchObject({ status: 400 });
     await expect(run({ durationMinutes: 0 })).rejects.toMatchObject({ status: 400 });
     expect(await run({ startTime: at(8), userId: 1 })).not.toHaveProperty('userId');

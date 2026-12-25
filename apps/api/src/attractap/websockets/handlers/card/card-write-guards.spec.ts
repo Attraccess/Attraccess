@@ -32,13 +32,16 @@ describe('AttractapCardHandler card write guards', () => {
       new ForbiddenException('This reader is not allowed to enroll or reset cards'),
     );
 
-  it('refuses to arm a reset for a UID-only card: it is deleted without a reader', async () => {
+  it.each([
+    ['', { id: 1 }],
+    [' of a deleted user', undefined],
+  ])('refuses to arm a reset for a UID-only card%s: it is deleted without a reader', async (_label, user) => {
     const socket = connected();
     scope.attractapService.getNFCCardByID.mockResolvedValue({
       id: 7,
       uid: '04aabbcc',
       type: 'uid-only',
-      user: { id: 1 },
+      user,
     });
 
     await expect(scope.handler.startResetOfNfcCard({ readerId: 42, userId: 1, cardId: 7 })).rejects.toThrow(

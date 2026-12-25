@@ -5,6 +5,7 @@ import {
   type CredentialRecord,
   type NotificationRecipient,
   type SsoCredentialRecord,
+  type UserRecord,
 } from '@attraccess/application-models';
 
 import { Inject, Injectable, Logger, ForbiddenException, UnauthorizedException } from '@nestjs/common';
@@ -183,6 +184,11 @@ export class AuthService {
 
   async verifyEmail(email: string, token: string): Promise<void> {
     this.logger.debug(`Verifying email: ${email} with token: ${token.substring(0, 5)}...`);
+    await this.consumeEmailVerificationToken(await this.checkEmailVerificationToken(email, token));
+  }
+
+  /** The account a verification link belongs to, once its token and expiry are accepted. Changes nothing. */
+  async checkEmailVerificationToken(email: string, token: string): Promise<UserRecord> {
     const user = await this.usersService.findOne({ email });
 
     if (!user) {
@@ -201,6 +207,11 @@ export class AuthService {
       throw new UserEmailVerificationTokenExpiredException();
     }
 
+    return user;
+  }
+
+  /** Uses up the token that {@link checkEmailVerificationToken} accepted and marks the address as verified. */
+  async consumeEmailVerificationToken(user: UserRecord): Promise<void> {
     this.logger.debug(`Marking email as verified for user ID: ${user.id}`);
     // Exactly one of any number of concurrent requests with the same token gets to consume it.
     if (!(await this.usersService.consumeEmailVerificationToken(user.id, user.emailVerificationToken))) {
