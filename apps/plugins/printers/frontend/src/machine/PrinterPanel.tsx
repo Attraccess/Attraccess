@@ -75,8 +75,10 @@ export function PrinterPanel({ resourceId, compact = false }: { resourceId: numb
               </Button>
             )}
           </div>
-          {!rights.manager && !rights.hasSession && rights.mayStartSession && (
-            <p className="pr:text-sm pr:text-muted">{t('card.needSession')}</p>
+          {!rights.hasSession && rights.mayStartSession && (
+            <p className="pr:text-sm pr:text-muted">
+              {t(rights.manager ? 'card.startNeedsSession' : 'card.needSession')}
+            </p>
           )}
         </div>
       </div>

@@ -146,6 +146,17 @@ it('keeps the files of a person without a session and reports a refused upload',
   expect(await screen.findByText('Too large')).toBeTruthy();
 });
 
+it('tells a manager without a session that only starting needs one', async () => {
+  vi.mocked(fetchMachineView).mockResolvedValue({
+    ...machineView,
+    state: 'idle',
+    rights: { ...machineView.rights, manager: true, hasSession: false, start: false },
+  });
+  mount(<PrinterPanel resourceId={1} />);
+  expect(await screen.findByText('To start a print, start a session on this machine.')).toBeTruthy();
+  expect(screen.queryByRole('button', { name: 'Print a file' })).toBeNull();
+});
+
 it('hides a camera that gives no picture and keeps asking', () => {
   mount(<CameraPicture printerId={3} />);
   const image = screen.getByAltText('Camera of the printer');

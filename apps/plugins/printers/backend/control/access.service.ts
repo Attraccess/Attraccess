@@ -71,7 +71,8 @@ export class PrinterAccess {
       control: manager || (member && printer.membersControl),
       cancel: manager || (member && printer.membersControl),
       upload: manager || (printer.membersUpload && mayUseMachine),
-      start: manager || (hasSession && printer.membersUpload),
+      // Nobody starts without their own session, so no print lands on a machine somebody else is using.
+      start: hasSession && (manager || printer.membersUpload),
       camera: manager || (hasSession && printer.membersCamera),
       details: manager || (hasSession && attribution),
       mayStartSession,

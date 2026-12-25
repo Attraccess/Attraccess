@@ -94,7 +94,7 @@ Ein abgebrochener oder einfach fehlgeschlagener Druck sperrt die Maschine nicht.
 
 - Ohne laufende Sitzung sehen Sie nur Zustand, Fortschritt und Restzeit.
 - Mit einer Sitzung können Sie pausieren, fortsetzen und abbrechen, wenn die Druckereinstellungen es erlauben.
-- Verwalter, also Personen mit **3D-Drucker verwalten** oder Wartungsrecht für die Maschine, dürfen immer alles. Auch sie brauchen zum **Starten** eines Drucks eine laufende Sitzung.
+- Verwalter, also Personen mit **3D-Drucker verwalten** oder Wartungsrecht für die Maschine, dürfen ohne Sitzung alles außer einen Druck starten: Zum **Starten** brauchen auch sie, wie alle anderen, eine laufende Sitzung.
 
 ### Eine eigene Datei drucken
 

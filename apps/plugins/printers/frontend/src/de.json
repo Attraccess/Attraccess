@@ -188,6 +188,7 @@
     "printFile": "Datei drucken",
     "myFiles": "Meine Dateien",
     "needSession": "Starten Sie eine Sitzung an dieser Maschine, um den Drucker zu nutzen.",
+    "startNeedsSession": "Zum Starten eines Drucks beginnen Sie eine Sitzung an dieser Maschine.",
     "loaded": "Geladen: {{materials}}",
     "unknownMaterial": "unbekanntes Material",
     "faultHelp": "Was bedeutet das?",

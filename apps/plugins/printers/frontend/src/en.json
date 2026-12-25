@@ -188,6 +188,7 @@
     "printFile": "Print a file",
     "myFiles": "My files",
     "needSession": "Start a session on this machine to use the printer.",
+    "startNeedsSession": "To start a print, start a session on this machine.",
     "loaded": "Loaded: {{materials}}",
     "unknownMaterial": "unknown material",
     "faultHelp": "What does this mean?",

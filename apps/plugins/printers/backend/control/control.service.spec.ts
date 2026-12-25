@@ -67,6 +67,23 @@ describe('who may do what with a printer', () => {
     await rig.control.command(actor(ADMIN), await printer(), 'pause');
   });
 
+  it('lets nobody start a print without their own session, managers included', async () => {
+    const file = await upload(ADMIN);
+    const start = async () => rig.control.start(actor(ADMIN), await printer(), { fileId: file.id, bedConfirmed: true });
+    await expect(rig.control.rightsOf(actor(ADMIN), await printer())).resolves.toMatchObject({
+      start: false,
+      upload: true,
+      control: true,
+      cancel: true,
+    });
+    expect(await code(start())).toBe('no_session');
+    expect(device.uploads).toEqual([]);
+
+    rig.startSession(ADMIN);
+    await start();
+    expect(device.commands).toEqual([expect.objectContaining({ type: 'start' })]);
+  });
+
   it('lets a manager without a session only stop things at a reader', async () => {
     const rights = await rig.control.rightsOf({ id: ADMIN, viaReader: true }, await printer());
     expect(rights).toMatchObject({ start: false, control: false, cancel: true });

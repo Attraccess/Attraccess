@@ -42,9 +42,9 @@ export class PrinterControl {
 
   async rightsOf(actor: PrinterActor, printer: PrinterRow): Promise<PrinterRights> {
     const rights = await this.access.rights(actor, printer, await this.openPrint(printer.id));
-    // At a reader a manager without a session may only stop things, not start them.
+    // At a reader a manager without a session may only stop things, not resume or switch the light.
     if (!actor.viaReader || !rights.manager || rights.hasSession) return rights;
-    return { ...rights, start: false, control: false };
+    return { ...rights, control: false };
   }
 
   private requireOnline(printerId: number): PrinterSnapshot {
@@ -122,7 +122,7 @@ export class PrinterControl {
 
   async start(actor: PrinterActor, printer: PrinterRow, request: StartRequest): Promise<void> {
     let rights = await this.rightsOf(actor, printer);
-    if (!rights.start) throw new PrinterFailure(rights.hasSession || rights.manager ? 'not_allowed' : 'no_session');
+    if (!rights.start) throw new PrinterFailure(rights.hasSession ? 'not_allowed' : 'no_session');
     const snapshot = this.requireOnline(printer.id);
     const file = await this.files.get(printer.id, request.fileId, rights.manager ? null : actor.id);
     const { plate, mapping } = this.prepare(printer, snapshot, file, request);

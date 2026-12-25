@@ -94,7 +94,7 @@ Open the machine. The card **3D printer** shows the state, progress, time left, 
 
 - Without a running session you see only the state, the progress and the time left.
 - With a session you can pause, resume and cancel, if the printer settings allow it.
-- Managers, that is people with **Manage 3D printers** or who maintain the machine, can always do everything. Who **starts** a print needs a running session, too.
+- Managers, that is people with **Manage 3D printers** or who maintain the machine, can do everything without a session except start a print: to **start** one, they need a running session like everybody else.
 
 ### Print your own file
 
