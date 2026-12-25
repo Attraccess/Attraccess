@@ -32,6 +32,11 @@ on:
 permissions:
   contents: read
 
+# A push to a pull request cancels its previous run. Every push to main gets a group of its own and runs to the end.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.sha }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
 jobs:
   runtime:
     runs-on: ubuntu-latest
