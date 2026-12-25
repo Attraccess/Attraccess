@@ -36,6 +36,7 @@ export const identityPolicies = {
   user_disabled: [],
   user_enabled: [],
   user_unlocked: [],
+  user_sso_disconnected: ['providerId'],
   user_role_assigned: ['role'],
   user_role_removed: ['role'],
   role_created: ['role'],

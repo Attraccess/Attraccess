@@ -93,6 +93,51 @@ export class UserPasswordService {
     }
   }
 
+  /**
+   * Tells users whose sign-in with an SSO provider was removed, with a link to set a password. In the background and
+   * one after the other: the removal is committed, so a slow or failing mail server is only logged. Disabled users get
+   * nothing, and without mail settings nobody does.
+   */
+  public notifySsoAccessRemoved(userIds: number[]): void {
+    if (userIds.length === 0) return;
+    this.mailRequests.start('SSO access removed emails', 'sso-access-removed', async () => {
+      if (!(await this.isMailConfigured())) return;
+      for (const userId of userIds) {
+        await this.sendSsoAccessRemoved(userId);
+      }
+    });
+  }
+
+  public async isMailConfigured(): Promise<boolean> {
+    return this.emailService.assertSmtpConfigured().then(
+      () => true,
+      () => false,
+    );
+  }
+
+  private async sendSsoAccessRemoved(userId: number): Promise<void> {
+    let email = '';
+    try {
+      const user = await this.usersService.findOne({ id: userId });
+      if (!user || user.isDisabled) return;
+      email = user.email;
+      // as for a reset request: after a two-factor recovery only a notice goes out
+      const blockedUntil = await this.resetBlockedUntil(userId);
+      if (blockedUntil) {
+        await this.recoveryNotices.passwordResetBlocked(user, blockedUntil);
+        return;
+      }
+      const token = await this.authService.generatePasswordResetToken(user.email);
+      if (!token) return;
+      await this.emailService.sendSsoAccessRemovedEmail(user, token);
+    } catch (error) {
+      this.logger.error(
+        `Could not send the SSO access removed email to user ID: ${userId}`,
+        stackWithoutAddress(error, email),
+      );
+    }
+  }
+
   public async changePasswordViaResetToken(userId: number, body: ChangePasswordDto): Promise<void> {
     this.logger.debug(`Changing password for user ID: ${userId}`);
 

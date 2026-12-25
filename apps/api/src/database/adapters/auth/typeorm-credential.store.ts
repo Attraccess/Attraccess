@@ -7,12 +7,14 @@ import {
   type SsoCredentialRecord,
   type SSOProviderType,
 } from '@attraccess/application-models';
-import { AuthenticationDetail } from '@attraccess/database-entities';
-import { Repository } from 'typeorm';
+import { AuthenticationDetail, SSOProvider } from '@attraccess/database-entities';
+import { EntityManager, Repository } from 'typeorm';
 import type { TransactionContext } from '../../transaction-context';
 import { TransactionContextResolver } from '../transaction-context';
 import type { CredentialStore } from '../../../users-and-auth/auth/credentials/credential-store.port';
 import { appendPasswordHistory } from './password-history';
+import { lockUserSsoLink } from './sso-link-lock';
+import { SSOProviderNotFoundException } from '../../../users-and-auth/auth/sso/errors';
 
 /** Advisory lock namespace (first key of the two-key form) for changes of a user's local password. */
 const LOCAL_PASSWORD_LOCK = 584_401;
@@ -44,9 +46,71 @@ export class TypeOrmCredentialStore implements CredentialStore {
     return detail?.userId ?? null;
   }
 
-  async findSso(userId: number): Promise<SsoCredentialRecord | null> {
-    const detail = await this.details.findOne({ where: { userId, type: AuthenticationType.SSO } });
+  async findSso(userId: number, context?: TransactionContext): Promise<SsoCredentialRecord | null> {
+    const detail = await this.transactions
+      .manager(context)
+      .getRepository(AuthenticationDetail)
+      .findOne({ where: { userId, type: AuthenticationType.SSO } });
     return detail ? toSsoCredentialRecord(detail) : null;
+  }
+
+  async findSsoUserIds(
+    providerType: SSOProviderType,
+    providerId: number,
+    context?: TransactionContext,
+  ): Promise<number[]> {
+    const rows = await this.transactions
+      .manager(context)
+      .getRepository(AuthenticationDetail)
+      .createQueryBuilder('detail')
+      // soft-deleted users are left out: their credentials are removed when they are deleted
+      .innerJoin('detail.user', 'user')
+      .select('detail.userId', 'userId')
+      .where('detail.type = :type', { type: AuthenticationType.SSO })
+      .andWhere('detail.providerId = :providerId', { providerId })
+      .andWhere('LOWER(CAST(detail.providerType AS text)) = LOWER(:providerType)', { providerType })
+      .orderBy('detail.userId', 'ASC')
+      .getRawMany<{ userId: number }>();
+    return rows.map((row) => Number(row.userId));
+  }
+
+  async removeSsoByProvider(
+    providerType: SSOProviderType,
+    providerId: number,
+    context: TransactionContext,
+  ): Promise<void> {
+    await this.transactions
+      .manager(context)
+      .query(
+        `DELETE FROM "authentication_detail" WHERE "type" = $1 AND "providerId" = $2 AND LOWER("providerType"::text) = LOWER($3)`,
+        [AuthenticationType.SSO, providerId, providerType],
+      );
+  }
+
+  async removeSsoByUser(userId: number, context: TransactionContext): Promise<void> {
+    await this.transactions
+      .manager(context)
+      .getRepository(AuthenticationDetail)
+      .delete({ userId, type: AuthenticationType.SSO });
+  }
+
+  async lockSsoProvider(providerId: number, context: TransactionContext): Promise<boolean> {
+    return this.lockProvider(this.transactions.manager(context), providerId);
+  }
+
+  async lockSsoLink(userId: number, context: TransactionContext): Promise<void> {
+    await lockUserSsoLink(this.transactions.manager(context), userId);
+  }
+
+  /** The lock a role sync takes too: it conflicts only with the deletion of the provider. */
+  private async lockProvider(manager: EntityManager, providerId: number): Promise<boolean> {
+    const provider = await manager
+      .getRepository(SSOProvider)
+      .createQueryBuilder('provider')
+      .where('provider.id = :providerId', { providerId })
+      .setLock('for_key_share')
+      .getOne();
+    return !!provider;
   }
 
   async updateSsoSubject(credentialId: number, subject: string): Promise<void> {
@@ -68,6 +132,10 @@ export class TypeOrmCredentialStore implements CredentialStore {
       detail.providerType = credential.providerType;
       detail.providerId = credential.providerId;
       detail.ssoSubject = credential.subject;
+      return this.transactions.run(context, async (manager) => {
+        if (!(await this.lockProvider(manager, credential.providerId))) throw new SSOProviderNotFoundException();
+        return toCredentialRecord(await manager.save(detail));
+      });
     }
     return toCredentialRecord(await this.transactions.manager(context).save(detail));
   }

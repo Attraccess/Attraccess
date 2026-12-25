@@ -141,14 +141,29 @@ export class RbacService {
       if (actor.authenticationMethod === 'session') return;
       throw new ForbiddenException('UserPermissionsExceedYourOwn');
     }
-    const [actorCeiling, targetPermissions] = await Promise.all([
-      this.getGrantCeiling(actor),
-      this.getEffectivePermissions(targetId, true),
-    ]);
-    const targetCeiling = await this.getGrantCeiling({ id: targetId, effectivePermissions: targetPermissions });
-    if ([...targetCeiling].some((key) => !actorCeiling.has(key))) {
+    if ((await this.findAccountsExceeding(actor, [targetId])).size > 0) {
       throw new ForbiddenException('UserPermissionsExceedYourOwn');
     }
+  }
+
+  /** Those of the accounts that hold a permission the actor lacks, unloaded plugins included. */
+  async findAccountsExceeding(
+    actor: {
+      id: number;
+      effectivePermissions?: Set<string>;
+      authenticationMethod?: string;
+      permissionScope?: readonly string[];
+    },
+    targetIds: number[],
+  ): Promise<Set<number>> {
+    const actorCeiling = await this.getGrantCeiling(actor);
+    const exceeding = new Set<number>();
+    for (const targetId of targetIds) {
+      const effectivePermissions = await this.getEffectivePermissions(targetId, true);
+      const targetCeiling = await this.getGrantCeiling({ id: targetId, effectivePermissions });
+      if ([...targetCeiling].some((key) => !actorCeiling.has(key))) exceeding.add(targetId);
+    }
+    return exceeding;
   }
 
   async getEffectivePermissions(userId: number, bypassCache = false): Promise<Set<string>> {

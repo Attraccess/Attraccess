@@ -65,7 +65,7 @@ export interface RbacStore {
   removeAssignments(assignmentIds: number[], context: TransactionContext): Promise<void>;
   /**
    * Makes the user's SSO-sourced assignments of one provider match `targets`, in `scope`. A transient claim omission
-   * never strips the last administrator. Changes nothing when the provider no longer exists.
+   * never strips the last administrator. Changes nothing when the provider no longer exists or the user is not linked to it.
    */
   syncSsoAssignments(
     userId: number,

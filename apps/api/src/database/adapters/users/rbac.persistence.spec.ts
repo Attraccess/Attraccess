@@ -78,6 +78,11 @@ describe('RBAC persistence adapter on real PostgreSQL', () => {
       `INSERT INTO "user" ("id", "username", "email") VALUES (10,'a','a@example.test'),(11,'b','b@example.test'),(12,'c','c@example.test')`,
     );
     await query(`INSERT INTO "sso_provider" ("id", "name", "type") VALUES (5,'Five','OIDC'),(9,'Nine','OIDC')`);
+    // a role sync writes only for users who are linked to the provider
+    await query(
+      `INSERT INTO "authentication_detail" ("userId", "type", "providerType", "providerId")
+       VALUES (10,'sso','OIDC',5),(11,'sso','OIDC',5),(12,'sso','OIDC',5)`,
+    );
     // rows with explicit ids do not advance the sequences
     await query(
       `SELECT setval(pg_get_serial_sequence('role', 'id'), 100), setval(pg_get_serial_sequence('user', 'id'), 100)`,

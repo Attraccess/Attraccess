@@ -42,6 +42,28 @@ export class SsoProviderRolesService {
     };
   }
 
+  /** The users who are not deleted and hold a role through the provider, with the roles. */
+  async assignments(providerType: string, providerId: number): Promise<SsoProviderAssignmentRecord[]> {
+    return this.store.findSsoProviderAssignments(providerType, providerId);
+  }
+
+  /** Why the actor may not delete these assignments; null when they may. */
+  refusalFor(assignments: SsoProviderAssignmentRecord[], actor: SsoRoleActor): Promise<DeleteRolesRefusal | null> {
+    return this.deleteRefusal(assignments, actor);
+  }
+
+  /**
+   * Removes the assignments of deleted accounts: deleting their users has settled what happens to them. The caller
+   * holds the lock on the provider and the administrator guard.
+   */
+  async discardDeletedUsers(providerType: string, providerId: number, context: TransactionContext): Promise<void> {
+    const assignments = await this.store.findSsoProviderAssignments(providerType, providerId, context);
+    await this.store.removeAssignments(
+      assignments.filter((a) => a.userDeleted).map((a) => a.id),
+      context,
+    );
+  }
+
   /**
    * Deletes or keeps the provider's assignments, in the transaction that deletes the provider. The caller holds the
    * lock on the provider, so no sync adds assignments meanwhile. Refuses without changing anything.
@@ -52,9 +74,12 @@ export class SsoProviderRolesService {
     handling: SsoRoleHandling | undefined,
     actor: SsoRoleActor,
     context: TransactionContext,
+    /** Only this user's assignments, when one user is disconnected. */
+    onlyUserId?: number,
   ): Promise<SsoRoleRelease> {
     await this.store.lockAdministratorGuard(context);
-    const assignments = await this.store.findSsoProviderAssignments(providerType, providerId, context);
+    const all = await this.store.findSsoProviderAssignments(providerType, providerId, context);
+    const assignments = onlyUserId === undefined ? all : all.filter((a) => a.userId === onlyUserId);
     if (assignments.length === 0) return { handling: null, affectedUsers: 0, administratorKept: false };
     if (!handling) throw new ConflictException('SSO_ROLE_HANDLING_REQUIRED');
     const release: SsoRoleRelease = { handling, affectedUsers: countUsers(assignments), administratorKept: false };

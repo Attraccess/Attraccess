@@ -367,20 +367,40 @@ export class UsersService {
 
   async deleteOne(id: number): Promise<void> {
     this.logger.debug(`Deleting user with ID: ${id}`);
-    await this.anonymizeAndSoftDelete(id);
-    this.metricsService.usersTotal.dec();
+    this.recordDeletedUser(await this.anonymizeAndSoftDelete(id));
     this.logger.debug(`User deleted with ID: ${id}`);
+  }
+
+  /**
+   * Deletes a user inside the caller's transaction, under the rules of {@link deleteOne}. Call {@link recordDeletedUser}
+   * with the result once that transaction has committed.
+   */
+  async deleteWithin(id: number, context: TransactionContext): Promise<{ locale: string | null } | null> {
+    return this.anonymizeAndSoftDelete(id, context);
+  }
+
+  /** `deleted` is what the deletion returned: null when the account was already deleted. */
+  recordDeletedUser(deleted: { locale: string | null } | null): void {
+    this.metricsService.usersTotal.dec();
+    this.recordDeletedLocale(deleted);
+  }
+
+  private recordDeletedLocale(deleted: { locale: string | null } | null): void {
+    if (deleted) this.metricsService.usersPerLocale.dec({ locale: deleted.locale ?? 'en' });
   }
 
   async deleteMany(ids: number[]): Promise<void> {
     if (!ids.length) {
       return;
     }
-    await this.uow.run(async (scope) => {
+    const deleted = await this.uow.run(async (scope) => {
+      const results: Array<{ locale: string | null } | null> = [];
       for (const id of ids) {
-        await this.anonymizeAndSoftDelete(id, scope);
+        results.push(await this.anonymizeAndSoftDelete(id, scope));
       }
+      return results;
     });
+    deleted.forEach((result) => this.recordDeletedLocale(result));
   }
 
   async requestSelfDeletion(userId: number): Promise<void> {
@@ -417,10 +437,13 @@ export class UsersService {
       return;
     }
 
-    await this.anonymizeAndSoftDelete(user.id);
+    this.recordDeletedLocale(await this.anonymizeAndSoftDelete(user.id));
   }
 
-  private async anonymizeAndSoftDelete(id: number, context?: TransactionContext): Promise<void> {
+  private async anonymizeAndSoftDelete(
+    id: number,
+    context?: TransactionContext,
+  ): Promise<{ locale: string | null } | null> {
     // ponytail: wrap check-then-delete in a transaction to close the TOCTOU race where two concurrent
     // deletions of the last two administrators could both pass the isLastAdministrator guard and both proceed
     const run = async (transaction: TransactionContext) => {
@@ -444,16 +467,12 @@ export class UsersService {
         case 'active-usage':
           throw new UserHasActiveUsageSessionsException();
         case 'already-deleted':
-          return;
+          return null;
         case 'anonymized':
-          this.metricsService.usersPerLocale.dec({ locale: result.locale ?? 'en' });
+          return { locale: result.locale };
       }
     };
 
-    if (context) {
-      await run(context);
-    } else {
-      await this.uow.run(run);
-    }
+    return context ? run(context) : this.uow.run(run);
   }
 }

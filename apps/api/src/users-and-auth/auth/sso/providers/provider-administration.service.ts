@@ -1,14 +1,23 @@
 import { isDeepStrictEqual } from 'node:util';
 
-import type { SsoProviderRecord, SsoRoleHandling } from '@attraccess/application-models';
+import type { SsoProviderRecord, SsoRoleHandling, SsoUserHandling } from '@attraccess/application-models';
 
 import { AuthenticatedUser } from '@attraccess/plugins-backend-sdk';
 
-import { ForbiddenException, Injectable, Optional } from '@nestjs/common';
+import { ForbiddenException, Inject, Injectable, Optional } from '@nestjs/common';
 
 import { EventEmitter2 } from '@nestjs/event-emitter';
 
-import { auditActorOf } from '../../../../audit/recorder/audit-event';
+import { identityAuditEvent } from '../../../../audit/policies/identity';
+import {
+  AUDIT_RECORDER,
+  auditActorOf,
+  type AuditOrigin,
+  type AuditRecorder,
+} from '../../../../audit/recorder/audit-event';
+import { SsoProviderUsersService, type KeptSsoUsers } from '../../../users/sso-provider-users.service';
+import { UserPasswordService } from '../../../users/user-password.service';
+import { UsersService } from '../../../users/users.service';
 
 import { RbacService } from '../../../rbac/rbac.service';
 import {
@@ -37,6 +46,24 @@ function sameRolePaths(incoming: string[] | null | undefined, stored: string[] |
   return incoming === undefined || isDeepStrictEqual(customRolePaths(incoming), customRolePaths(stored));
 }
 
+export interface SsoProviderImpact extends SsoRoleImpact {
+  linkedUserCount: number;
+  ownAccountLinked: boolean;
+  emailConfigured: boolean;
+  mayDeleteUsers: boolean;
+  /** Linked users "delete users" would delete; the others are kept, for the reasons counted in `keptUsers`. */
+  deletableUserCount: number;
+  keptUsers: KeptSsoUsers;
+  /** The roles to decide about when the deletable users are deleted. */
+  afterUserDeletion: Pick<SsoRoleImpact, 'affectedUserCount' | 'deleteRolesRefusal'>;
+}
+
+export interface SsoProviderDeletionResult {
+  /** Linked users whose accounts stay. */
+  keptUsers: number;
+  deletedUsers: number;
+}
+
 /**
  * Creating, changing and deleting SSO providers. Role settings need users.roles.manage, and a mapped role may
  * grant no permission the actor lacks. SSOService audits every change.
@@ -47,6 +74,10 @@ export class SsoProviderAdministrationService {
     private readonly ssoService: SSOService,
     private readonly rbacService: RbacService,
     private readonly providerRoles: SsoProviderRolesService,
+    private readonly providerUsers: SsoProviderUsersService,
+    private readonly usersService: UsersService,
+    private readonly passwordService: UserPasswordService,
+    @Inject(AUDIT_RECORDER) private readonly audit: AuditRecorder,
     // optional: only the system alerts listen; a missing emitter (unit tests) just means nobody is told
     @Optional() private readonly events?: EventEmitter2,
   ) {}
@@ -109,19 +140,73 @@ export class SsoProviderAdministrationService {
     return this.ssoService.updateProvider(providerId, updateDto, auditActorOf(actor));
   }
 
-  async getRoleImpact(providerId: number, actor: AuthenticatedUser): Promise<SsoRoleImpact> {
+  /** What deleting the provider would mean for its users and their roles. */
+  async getImpact(providerId: number, actor: AuthenticatedUser): Promise<SsoProviderImpact> {
     const provider = await this.ssoService.getProviderById(providerId);
-    return this.providerRoles.impact(provider.type, providerId, await this.roleActor(actor));
+    const roleActor = await this.roleActor(actor);
+    const [roles, plan, emailConfigured, assignments] = await Promise.all([
+      this.providerRoles.impact(provider.type, providerId, roleActor),
+      this.providerUsers.plan(provider.type, providerId, actor),
+      this.passwordService.isMailConfigured(),
+      this.providerRoles.assignments(provider.type, providerId),
+    ]);
+    // with "delete users", only the accounts that stay have roles to decide about
+    const deletable = new Set(plan.deletableUserIds);
+    const remaining = assignments.filter((a) => !a.userDeleted && !deletable.has(a.userId));
+    return {
+      ...roles,
+      linkedUserCount: plan.linkedUserIds.length,
+      ownAccountLinked: plan.linkedUserIds.includes(actor.id),
+      emailConfigured,
+      mayDeleteUsers: actor.effectivePermissions?.has('users.delete') ?? false,
+      deletableUserCount: plan.deletableUserIds.length,
+      keptUsers: plan.kept,
+      afterUserDeletion: {
+        affectedUserCount: new Set(remaining.map((a) => a.userId)).size,
+        deleteRolesRefusal: remaining.length > 0 ? await this.providerRoles.refusalFor(remaining, roleActor) : null,
+      },
+    };
   }
 
-  async delete(providerId: number, actor: AuthenticatedUser, handling?: SsoRoleHandling): Promise<void> {
+  async delete(
+    providerId: number,
+    actor: AuthenticatedUser,
+    origin: AuditOrigin,
+    { roleHandling, userHandling }: { roleHandling?: SsoRoleHandling; userHandling?: SsoUserHandling } = {},
+  ): Promise<SsoProviderDeletionResult> {
     const roleActor = await this.roleActor(actor);
-    await this.ssoService.deleteProvider(providerId, auditActorOf(actor), (provider, context) =>
-      this.providerRoles.release(provider.type, provider.id, handling, roleActor, context),
+    const emailConfigured = await this.passwordService.isMailConfigured();
+    const { users, freedUserIds, deleted } = await this.ssoService.deleteProvider(
+      providerId,
+      auditActorOf(actor),
+      async (provider, context) => {
+        const released = await this.providerUsers.release(
+          provider.type,
+          provider.id,
+          userHandling,
+          actor,
+          emailConfigured,
+          context,
+        );
+        if (released.summary.handling === 'delete') {
+          await this.providerRoles.discardDeletedUsers(provider.type, provider.id, context);
+        }
+        const roles = await this.providerRoles.release(provider.type, provider.id, roleHandling, roleActor, context);
+        return { roles, users: released.summary, freedUserIds: released.freedUserIds, deleted: released.deleted };
+      },
     );
-    // after the commit: removed rights must stop at once, here and on other instances
+
+    // everything below happens only after the commit
+    for (const { id, result } of deleted) {
+      this.usersService.recordDeletedUser(result);
+      await this.audit.record(identityAuditEvent('user_deleted', origin, { id }));
+    }
+    // removed rights must stop at once, here and on other instances
     await this.rbacService.invalidateAllPermissions();
     this.events?.emit(SsoProviderDeletedEvent.EVENT_NAME, new SsoProviderDeletedEvent(providerId));
+    this.passwordService.notifySsoAccessRemoved(freedUserIds);
+
+    return { keptUsers: users.kept, deletedUsers: users.deleted };
   }
 
   private async roleActor(actor: AuthenticatedUser): Promise<SsoRoleActor> {

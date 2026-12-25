@@ -115,6 +115,18 @@ export class TypeOrmUserStore implements UserStore {
     return first ? toUserRecord(first) : null;
   }
 
+  async findUserIdsWithActiveUsage(userIds: number[], context?: TransactionContext): Promise<number[]> {
+    if (!userIds.length) return [];
+    const rows = await this.manager(context)
+      .getRepository(ResourceUsage)
+      .createQueryBuilder('usage')
+      .select('DISTINCT usage.userId', 'userId')
+      .where('usage.userId = ANY(:userIds)', { userIds })
+      .andWhere('usage.endTime IS NULL')
+      .getRawMany<{ userId: number }>();
+    return rows.map((row) => Number(row.userId));
+  }
+
   async listUsers(query: UserListQuery): Promise<{ users: UserAccount[]; total: number }> {
     const skip = (query.page - 1) * query.limit;
     const repository = this.source.getRepository(User);

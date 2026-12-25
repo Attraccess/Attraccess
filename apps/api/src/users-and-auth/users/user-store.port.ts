@@ -74,6 +74,8 @@ export interface UserStore {
   findByEmailsOrUsernames(emails: string[], usernames: string[]): Promise<UserRecord[]>;
   /** The first active user by id, or null on an empty installation. */
   findFirstUser(context?: TransactionContext): Promise<UserRecord | null>;
+  /** Those of `userIds` with a running usage session, which keeps them from being deleted. */
+  findUserIdsWithActiveUsage(userIds: number[], context?: TransactionContext): Promise<number[]>;
   listUsers(query: UserListQuery): Promise<{ users: UserAccount[]; total: number }>;
 
   /**

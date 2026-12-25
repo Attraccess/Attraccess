@@ -1,6 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import { InjectDataSource } from '@nestjs/typeorm';
 import {
+  AuthenticationType,
   UserRoleSource,
   type PermissionRecord,
   type RoleRecord,
@@ -10,13 +11,22 @@ import {
   type SsoRoleChanges,
   type UserRoleRecord,
 } from '@attraccess/application-models';
-import { Permission, Role, RolePermission, SSOProvider, User, UserRole } from '@attraccess/database-entities';
+import {
+  AuthenticationDetail,
+  Permission,
+  Role,
+  RolePermission,
+  SSOProvider,
+  User,
+  UserRole,
+} from '@attraccess/database-entities';
 import { DataSource, EntityManager, In } from 'typeorm';
 import type { RbacStore } from '../../../users-and-auth/rbac/rbac.port';
 import { isUniqueViolation } from '../../persistence-errors';
 import type { TransactionContext } from '../../transaction-context';
 import { TransactionContextResolver } from '../transaction-context';
 import { findRelations } from '../find-options';
+import { lockUserSsoLink } from '../auth/sso-link-lock';
 
 const toRolePermission = (rp: RolePermission) => ({
   id: rp.id,
@@ -356,6 +366,13 @@ export class TypeOrmRbacStore implements RbacStore {
     if (!provider || provider.type.toLowerCase() !== ssoProviderType.toLowerCase()) {
       return { added: [], removed: [], updated: [] };
     }
+    // A user who was disconnected gets nothing back from a session that is still running. Locked first, so that a
+    // disconnect either removes what this sync writes or the sync sees the link gone.
+    await lockUserSsoLink(manager, userId);
+    const linked = await manager
+      .getRepository(AuthenticationDetail)
+      .existsBy({ userId, type: AuthenticationType.SSO, providerId: ssoProviderId });
+    if (!linked) return { added: [], removed: [], updated: [] };
     // roleKey -> external claim value that granted it (source metadata for the UI)
     const targetByKey = new Map(targets.map((r) => [r.roleKey, r.externalValue ?? null]));
 
