@@ -16,6 +16,7 @@ export function choicesFor(plugins: string[]): Choice[] {
     { id: 'kiosk', label: 'Companion (kiosk) installers' },
     { id: 'attractap', label: 'Attractap firmware' },
     { id: 'matter', label: 'Matter sidecar (also installs the Matter plugin)' },
+    { id: 'slicer', label: 'Slicer sidecar (also installs the 3D Printers plugin)' },
     ...plugins.map((name) => ({ id: `plugin:${name}`, label: `Plugin: ${name}` })),
   ];
 }
@@ -25,6 +26,7 @@ export function featuresToIds(features: Features): string[] {
     ...(features.kiosk ? ['kiosk'] : []),
     ...(features.attractap ? ['attractap'] : []),
     ...(features.matter ? ['matter'] : []),
+    ...(features.slicer ? ['slicer'] : []),
     ...features.plugins.map((name) => `plugin:${name}`),
   ];
 }
@@ -35,6 +37,7 @@ export function idsToFeatures(ids: Iterable<string>): Features {
     kiosk: selected.includes('kiosk'),
     attractap: selected.includes('attractap'),
     matter: selected.includes('matter'),
+    slicer: selected.includes('slicer'),
     plugins: selected
       .filter((id) => id.startsWith('plugin:'))
       .map((id) => id.slice('plugin:'.length))

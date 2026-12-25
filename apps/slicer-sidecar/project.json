@@ -28,6 +28,14 @@
         "command": "node apps/slicer-sidecar/scripts/build.mjs"
       }
     },
+    "serve": {
+      "executor": "nx:run-commands",
+      "continuous": true,
+      "dependsOn": ["build"],
+      "options": {
+        "command": "node dist/apps/slicer-sidecar/main.js"
+      }
+    },
     "docker-build": {
       "executor": "nx:run-commands",
       "cache": false,

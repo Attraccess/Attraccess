@@ -1,4 +1,4 @@
-// Optional parts of a `pnpm serve` launch: API assets, the Matter sidecar and dev-installed plugins.
+// Optional parts of a `pnpm serve` launch: API assets, the Matter and slicer sidecars and dev-installed plugins.
 
 import { randomBytes } from 'node:crypto';
 import { appendFileSync, existsSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
@@ -9,13 +9,19 @@ export interface Features {
   attractap: boolean;
   /** Runs the Matter sidecar next to the API and installs the Matter plugin. */
   matter: boolean;
+  /** Runs the slicer sidecar and installs the 3D Printers plugin. */
+  slicer: boolean;
   /** Plugin directory names under `apps/plugins` to build and install before the API starts. */
   plugins: string[];
 }
 
-export const NO_FEATURES: Features = { kiosk: false, attractap: false, matter: false, plugins: [] };
+export const NO_FEATURES: Features = { kiosk: false, attractap: false, matter: false, slicer: false, plugins: [] };
 
 export const MATTER_PLUGIN = 'matter';
+export const SLICER_PLUGIN = 'printers';
+
+export const SLICER_TOKEN_ENV = 'SLICER_SIDECAR_AUTH_TOKEN';
+export const SLICER_TOKEN_FILE_ENV = 'SLICER_SIDECAR_AUTH_TOKEN_FILE';
 
 export const MATTER_TOKEN_ENV = 'MATTER_SIDECAR_AUTH_TOKEN';
 
@@ -47,6 +53,7 @@ export function discoverPlugins(workspaceRoot: string): string[] {
 export function pluginsToInstall(features: Features): string[] {
   const plugins = new Set(features.plugins);
   if (features.matter) plugins.add(MATTER_PLUGIN);
+  if (features.slicer) plugins.add(SLICER_PLUGIN);
   return [...plugins].sort();
 }
 
@@ -81,27 +88,56 @@ export function readDotenvValue(text: string, name: string): string | undefined 
   return undefined;
 }
 
+interface ServiceToken {
+  env: string;
+  fileEnv: string;
+  /** The comment written above a new token in `.env`. */
+  comment: string;
+}
+
 /**
- * The sidecar's service token: from the environment, else from `.env`, else a new one appended to `.env` so the same
- * token works across restarts (the Matter plugin stores it once). Undefined when a token file is configured instead:
- * the sidecar then reads its token from that file.
+ * A sidecar's service token: from the environment, else from `.env`, else a new one appended to `.env` so the same
+ * token works across restarts (a plugin stores it once). Undefined when a token file is configured instead: the
+ * sidecar then reads its token from that file.
  */
-export function ensureMatterToken(envFile: string, env: NodeJS.ProcessEnv = process.env): string | undefined {
+function ensureServiceToken(
+  { env: tokenEnv, fileEnv, comment }: ServiceToken,
+  envFile: string,
+  env: NodeJS.ProcessEnv,
+): string | undefined {
   const text = existsSync(envFile) ? readFileSync(envFile, 'utf8') : '';
-  if (env[MATTER_TOKEN_FILE_ENV] || readDotenvValue(text, MATTER_TOKEN_FILE_ENV)) return undefined;
-  const fromEnv = env[MATTER_TOKEN_ENV];
+  if (env[fileEnv] || readDotenvValue(text, fileEnv)) return undefined;
+  const fromEnv = env[tokenEnv];
   if (fromEnv) return fromEnv;
-  const stored = readDotenvValue(text, MATTER_TOKEN_ENV);
+  const stored = readDotenvValue(text, tokenEnv);
   if (stored) return stored;
   const token = randomBytes(48).toString('base64');
   const separator = text === '' || text.endsWith('\n') ? '' : '\n';
-  appendFileSync(
-    envFile,
-    `${separator}\n# Matter sidecar service token for \`pnpm serve --with-matter\` (development only).\n` +
-      `${MATTER_TOKEN_ENV}=${token}\n`,
-  );
+  appendFileSync(envFile, `${separator}\n# ${comment}\n${tokenEnv}=${token}\n`);
   return token;
 }
+
+export const ensureMatterToken = (envFile: string, env: NodeJS.ProcessEnv = process.env): string | undefined =>
+  ensureServiceToken(
+    {
+      env: MATTER_TOKEN_ENV,
+      fileEnv: MATTER_TOKEN_FILE_ENV,
+      comment: 'Matter sidecar service token for `pnpm serve --with-matter` (development only).',
+    },
+    envFile,
+    env,
+  );
+
+export const ensureSlicerToken = (envFile: string, env: NodeJS.ProcessEnv = process.env): string | undefined =>
+  ensureServiceToken(
+    {
+      env: SLICER_TOKEN_ENV,
+      fileEnv: SLICER_TOKEN_FILE_ENV,
+      comment: 'Slicer sidecar service token for `pnpm serve --with-slicer` (development only).',
+    },
+    envFile,
+    env,
+  );
 
 export const LICENSE_SERVER_ENABLED_ENV = 'LICENSE_SERVER_ENABLED';
 
@@ -125,6 +161,7 @@ export function loadChoices(file: string, knownPlugins: string[]): Features | un
       kiosk: saved.kiosk === true,
       attractap: saved.attractap === true,
       matter: saved.matter === true,
+      slicer: saved.slicer === true,
       plugins: Array.isArray(saved.plugins) ? saved.plugins.filter((name) => knownPlugins.includes(name)) : [],
     };
   } catch {
