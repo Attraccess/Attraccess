@@ -469,7 +469,7 @@ export class PrintRecorder implements OnModuleInit, OnApplicationBootstrap, OnMo
 
   private async printerOf(resourceId: number): Promise<PrinterRow | null> {
     return this.store.byResource(resourceId).catch((error) => {
-      this.warn('The printer of a machine could not be read', error);
+      this.warn('The printer of a resource could not be read', error);
       return null;
     });
   }

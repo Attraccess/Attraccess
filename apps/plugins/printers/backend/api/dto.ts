@@ -140,7 +140,7 @@ export class PluginSettingsDto {
 
 /** Omitted values stay as they are. */
 export class PrinterSettingsDto implements PrinterSettingsInput {
-  @ApiPropertyOptional({ type: Number, nullable: true, description: 'The machine; null takes the printer off it' })
+  @ApiPropertyOptional({ type: Number, nullable: true, description: 'The resource; null takes the printer off it' })
   @IsOptional()
   @IsInt()
   @Min(1)

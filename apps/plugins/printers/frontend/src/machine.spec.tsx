@@ -62,7 +62,7 @@ it('shows a person without a session neither the file name nor a button', async 
     faults: [],
   });
   mount(<PrinterPanel resourceId={1} />);
-  expect(await screen.findByText('Start a session on this machine to use the printer.')).toBeTruthy();
+  expect(await screen.findByText('Start a session on this resource to use the printer.')).toBeTruthy();
   expect(screen.queryByRole('button', { name: 'Pause' })).toBeNull();
   expect(screen.queryByText('bracket.gcode')).toBeNull();
 });
@@ -74,7 +74,7 @@ it('tells a manager without a session that only starting needs one', async () =>
     rights: { ...machineView.rights, manager: true, hasSession: false, start: false },
   });
   mount(<PrinterPanel resourceId={1} />);
-  expect(await screen.findByText('To start a print, start a session on this machine.')).toBeTruthy();
+  expect(await screen.findByText('To start a print, start a session on this resource.')).toBeTruthy();
   expect(screen.queryByRole('button', { name: 'Print a file' })).toBeNull();
 });
 
@@ -137,7 +137,7 @@ it('lists running printers first in the widget and counts what does not fit', as
 it('says so when no printer belongs to a machine the person sees', async () => {
   vi.mocked(fetchOverview).mockResolvedValue([]);
   mount(<PrintersWidget />);
-  expect(await screen.findByText('No printer is assigned to a machine you can see.')).toBeTruthy();
+  expect(await screen.findByText('No printer is assigned to a resource you can see.')).toBeTruthy();
 });
 
 it('shows nothing live of a printer that does not answer', async () => {

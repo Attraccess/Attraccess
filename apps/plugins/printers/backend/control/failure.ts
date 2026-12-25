@@ -3,7 +3,7 @@ import type { DeviceText } from '@attraccess/plugins-backend-sdk';
 
 const FAILURES = {
   not_allowed: [403, 'You may not do this.', 'Das dürfen Sie nicht.'],
-  no_session: [403, 'Start a session on the machine first.', 'Starten Sie zuerst eine Sitzung an der Maschine.'],
+  no_session: [403, 'Start a session on the resource first.', 'Starten Sie zuerst eine Sitzung an der Ressource.'],
   no_printer: [404, 'No printer found.', 'Kein Drucker gefunden.'],
   not_supported: [409, 'This printer cannot do this.', 'Dieser Drucker kann das nicht.'],
   status_only: [

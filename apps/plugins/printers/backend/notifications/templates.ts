@@ -54,7 +54,7 @@ const SPECS: Spec[] = [
       '{{printer.name}} has been printing “{{print.fileName}}” for five minutes and nobody has started a session on {{resource.name}}.',
       '{{printer.name}} druckt seit fünf Minuten „{{print.fileName}}“, ohne dass jemand eine Sitzung an {{resource.name}} gestartet hat.',
     ],
-    button: ['Open the machine', 'Maschine öffnen'],
+    button: ['Open the resource', 'Ressource öffnen'],
     variables: ['printer.name', 'print.fileName', 'resource.name'],
   },
 ];

@@ -45,8 +45,8 @@ const TEXTS = {
   sending: ['Sending to the printer...', 'Wird an den Drucker gesendet...'],
   sent: ['The printer has started.', 'Der Drucker hat begonnen.'],
   needsSession: [
-    'Start a session on this machine to use the printer.',
-    'Starten Sie eine Sitzung an dieser Maschine, um den Drucker zu verwenden.',
+    'Start a session on this resource to use the printer.',
+    'Starten Sie eine Sitzung an dieser Ressource, um den Drucker zu verwenden.',
   ],
   membersMayNot: ['Only managers can control this printer.', 'Diesen Drucker können nur Verantwortliche steuern.'],
   statusOnly: ['This printer can only be watched here.', 'Dieser Drucker kann hier nur beobachtet werden.'],

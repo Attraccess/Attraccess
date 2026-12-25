@@ -103,25 +103,25 @@
     "unreadable": "The printer shows no certificate now. Check that it is switched on and reachable."
   },
   "settings": {
-    "machine": "Machine",
-    "machineHelp": "The printer card appears on the page of this machine.",
-    "noMachine": "No machine",
-    "printer": "Printer of this machine",
+    "machine": "Resource",
+    "machineHelp": "The printer card appears on the page of this resource.",
+    "noMachine": "No resource",
+    "printer": "Printer of this resource",
     "printerHelp": "Printers are added under Devices.",
     "noPrinter": "No printer",
     "noPrinters": "There is no printer yet. Add one under Devices.",
     "membersControl": "Members may pause, resume and cancel",
     "membersUpload": "Members may upload and start files",
     "membersCamera": "Members see the camera",
-    "blockOnError": "Block the machine while the printer has a serious error",
-    "blockOnOffline": "Also block the machine while the printer is not reachable",
-    "blockOnOfflineHelp": "Leave this off if a session on the resource switches the printer's power. A blocked resource cannot be started, so the printer would stay off.",
+    "blockOnError": "Block the resource while the printer has a serious error",
+    "blockOnOffline": "Also block the resource while the printer is not reachable",
+    "blockOnOfflineHelp": "Leave this off if a session on the resource switches the printer's power. Members cannot start a blocked resource, so the printer would stay off.",
     "noSessionAction": "A print without a session",
     "noSessionHelp": "Acts after 5 minutes. A session started in that time takes over the print.",
-    "chooseMachine": "Choose machine",
+    "chooseMachine": "Choose resource",
     "assign": "Assign",
-    "printerKept": "The machine keeps “{{name}}”.",
-    "printerLost": "The machine has no printer now. Choose “{{name}}” again."
+    "printerKept": "The resource keeps “{{name}}”.",
+    "printerLost": "The resource has no printer now. Choose “{{name}}” again."
   },
   "noSession": {
     "none": "Do nothing",
@@ -186,8 +186,8 @@
     "commandFailed": "That did not work",
     "printFile": "Print a file",
     "myFiles": "My files",
-    "needSession": "Start a session on this machine to use the printer.",
-    "startNeedsSession": "To start a print, start a session on this machine.",
+    "needSession": "Start a session on this resource to use the printer.",
+    "startNeedsSession": "To start a print, start a session on this resource.",
     "loaded": "Loaded: {{materials}}",
     "unknownMaterial": "unknown material",
     "faultHelp": "What does this mean?",
@@ -209,13 +209,13 @@
     "lateText": "Your session ends at {{end}}. The print needs until about {{done}}.",
     "bed": "The print bed is empty and clean",
     "start": "Start print",
-    "startNeedsSession": "You can keep files here now. To start one, start a session on the machine.",
+    "startNeedsSession": "You can keep files here now. To start one, start a session on the resource.",
     "slot": "Material slot",
     "sending": "The file is being sent to the printer …",
     "notReady": "No print can be started now. You can prepare files for later."
   },
   "widget": {
-    "empty": "No printer is assigned to a machine you can see.",
+    "empty": "No printer is assigned to a resource you can see.",
     "more": {
       "one": "and 1 more",
       "many": "and {{count}} more"
@@ -227,7 +227,7 @@
     "upload": "Largest file to upload (MB)"
   },
   "sessionEnd": {
-    "text": "The session does not end with the print. A flow of the machine can do that: Device event “Print finished” → End active session.",
+    "text": "The session does not end with the print. A flow of the resource can do that: Device event “Print finished” → End active session.",
     "docs": "How to build the flow",
     "docsUrl": "https://docs.attraccess.com/#/en/plugins/printers/overview?id=end-the-session-when-the-print-is-finished"
   }

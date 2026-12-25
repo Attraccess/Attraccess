@@ -69,7 +69,7 @@ export class PrintersController {
   }
 
   @Get('list')
-  @ApiOperation({ summary: 'All printers with their machine' })
+  @ApiOperation({ summary: 'All printers with their resource' })
   async list() {
     return (await this.store.list()).map(({ id, name, driver, resourceId }) => ({ id, name, driver, resourceId }));
   }
@@ -169,7 +169,7 @@ export class PrintersController {
   }
 
   @Put(':id/settings')
-  @ApiOperation({ summary: 'Assigns a machine and sets what members may do' })
+  @ApiOperation({ summary: 'Assigns a resource and sets what members may do' })
   async changeSettings(
     @Param('id', ParseIntPipe) id: number,
     @Body() body: PrinterSettingsDto,

@@ -115,7 +115,7 @@ it('keeps the files of a person without a session and reports a refused upload',
   mount(<PrinterPanel resourceId={1} />);
   fireEvent.click(await screen.findByRole('button', { name: 'My files' }));
   expect(
-    await screen.findByText('You can keep files here now. To start one, start a session on the machine.'),
+    await screen.findByText('You can keep files here now. To start one, start a session on the resource.'),
   ).toBeTruthy();
   expect(input().accept).toBe('.gcode');
   fireEvent.change(input(), { target: { files: [new File(['x'], 'a.gcode')] } });

@@ -103,25 +103,25 @@
     "unreadable": "Der Drucker zeigt gerade kein Zertifikat. Prüfen Sie, ob er eingeschaltet und erreichbar ist."
   },
   "settings": {
-    "machine": "Maschine",
-    "machineHelp": "Die Druckerkarte erscheint auf der Seite dieser Maschine.",
-    "noMachine": "Keine Maschine",
-    "printer": "Drucker dieser Maschine",
+    "machine": "Ressource",
+    "machineHelp": "Die Druckerkarte erscheint auf der Seite dieser Ressource.",
+    "noMachine": "Keine Ressource",
+    "printer": "Drucker dieser Ressource",
     "printerHelp": "Drucker fügen Sie unter Geräte hinzu.",
     "noPrinter": "Kein Drucker",
     "noPrinters": "Es gibt noch keinen Drucker. Fügen Sie unter Geräte einen hinzu.",
     "membersControl": "Mitglieder dürfen pausieren, fortsetzen und abbrechen",
     "membersUpload": "Mitglieder dürfen Dateien hochladen und starten",
     "membersCamera": "Mitglieder sehen die Kamera",
-    "blockOnError": "Maschine sperren, solange der Drucker einen schweren Fehler hat",
-    "blockOnOffline": "Maschine auch sperren, solange der Drucker nicht erreichbar ist",
-    "blockOnOfflineHelp": "Lassen Sie dies aus, wenn eine Sitzung an der Ressource den Strom des Druckers schaltet. Eine gesperrte Ressource lässt sich nicht starten, der Drucker bliebe also aus.",
+    "blockOnError": "Ressource sperren, solange der Drucker einen schweren Fehler hat",
+    "blockOnOffline": "Ressource auch sperren, solange der Drucker nicht erreichbar ist",
+    "blockOnOfflineHelp": "Lassen Sie dies aus, wenn eine Sitzung an der Ressource den Strom des Druckers schaltet. Mitglieder können eine gesperrte Ressource nicht starten, der Drucker bliebe also aus.",
     "noSessionAction": "Ein Druck ohne Sitzung",
     "noSessionHelp": "Greift nach 5 Minuten. Eine in dieser Zeit gestartete Sitzung übernimmt den Druck.",
-    "chooseMachine": "Maschine wählen",
+    "chooseMachine": "Ressource wählen",
     "assign": "Zuordnen",
-    "printerKept": "Die Maschine behält „{{name}}“.",
-    "printerLost": "Die Maschine hat jetzt keinen Drucker. Wählen Sie „{{name}}“ erneut."
+    "printerKept": "Die Ressource behält „{{name}}“.",
+    "printerLost": "Die Ressource hat jetzt keinen Drucker. Wählen Sie „{{name}}“ erneut."
   },
   "noSession": {
     "none": "Nichts tun",
@@ -186,8 +186,8 @@
     "commandFailed": "Das hat nicht geklappt",
     "printFile": "Datei drucken",
     "myFiles": "Meine Dateien",
-    "needSession": "Starten Sie eine Sitzung an dieser Maschine, um den Drucker zu nutzen.",
-    "startNeedsSession": "Zum Starten eines Drucks beginnen Sie eine Sitzung an dieser Maschine.",
+    "needSession": "Starten Sie eine Sitzung an dieser Ressource, um den Drucker zu nutzen.",
+    "startNeedsSession": "Zum Starten eines Drucks beginnen Sie eine Sitzung an dieser Ressource.",
     "loaded": "Geladen: {{materials}}",
     "unknownMaterial": "unbekanntes Material",
     "faultHelp": "Was bedeutet das?",
@@ -209,13 +209,13 @@
     "lateText": "Sitzungsende: {{end}}. Der Druck braucht voraussichtlich bis {{done}}.",
     "bed": "Das Druckbett ist leer und sauber",
     "start": "Druck starten",
-    "startNeedsSession": "Sie können hier schon Dateien ablegen. Zum Starten beginnen Sie eine Sitzung an der Maschine.",
+    "startNeedsSession": "Sie können hier schon Dateien ablegen. Zum Starten beginnen Sie eine Sitzung an der Ressource.",
     "slot": "Materialplatz",
     "sending": "Die Datei wird an den Drucker gesendet …",
     "notReady": "Gerade kann kein Druck gestartet werden. Sie können Dateien für später vorbereiten."
   },
   "widget": {
-    "empty": "Keiner für Sie sichtbaren Maschine ist ein Drucker zugeordnet.",
+    "empty": "Keiner für Sie sichtbaren Ressource ist ein Drucker zugeordnet.",
     "more": {
       "one": "und 1 weiterer",
       "many": "und {{count}} weitere"
@@ -227,7 +227,7 @@
     "upload": "Größte hochladbare Datei (MB)"
   },
   "sessionEnd": {
-    "text": "Die Sitzung endet nicht mit dem Druck. Ein Flow der Maschine kann das übernehmen: Geräteereignis „Druck fertig“ → Aktive Sitzung beenden.",
+    "text": "Die Sitzung endet nicht mit dem Druck. Ein Flow der Ressource kann das übernehmen: Geräteereignis „Druck fertig“ → Aktive Sitzung beenden.",
     "docs": "So bauen Sie den Flow",
     "docsUrl": "https://docs.attraccess.com/#/de/plugins/printers/overview?id=sitzung-beenden-wenn-der-druck-fertig-ist"
   }

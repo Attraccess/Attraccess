@@ -72,7 +72,7 @@ export class PrinterMachineController {
   ) {}
 
   @Get('overview')
-  @ApiOperation({ summary: 'State and progress of the printers on the machines the caller may see' })
+  @ApiOperation({ summary: 'State and progress of the printers on the resources the caller may see' })
   overview(@Req() request: AuthenticatedRequest, @Query('resourceIds') resourceIds?: string) {
     const ids = String(resourceIds ?? '')
       .split(',')
@@ -83,7 +83,7 @@ export class PrinterMachineController {
 
   @Get('resources/:resourceId')
   @ResourceVisible()
-  @ApiOperation({ summary: 'The printer of a machine as the caller may see it, or null' })
+  @ApiOperation({ summary: 'The printer of a resource as the caller may see it, or null' })
   async ofResource(
     @Param('resourceId', ParseIntPipe) resourceId: number,
     @Req() request: AuthenticatedRequest,

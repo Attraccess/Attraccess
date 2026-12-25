@@ -176,12 +176,12 @@ it('assigns any machine and takes the printer off it again', async () => {
   expect(screen.getByRole('link', { name: /How to build the flow/ }).getAttribute('href')).toContain(
     '/en/plugins/printers/overview',
   );
-  fireEvent.click(button('Choose machine'));
+  fireEvent.click(button('Choose resource'));
   fireEvent.click(await screen.findByText('pick machine 77'));
   fireEvent.click(button('Assign'));
   await waitFor(() => expect(updatePrinterSettings).toHaveBeenCalledWith(3, { resourceId: 77 }));
-  await waitFor(() => expect(button('No machine').disabled).toBe(false));
-  fireEvent.click(button('No machine'));
+  await waitFor(() => expect(button('No resource').disabled).toBe(false));
+  fireEvent.click(button('No resource'));
   await waitFor(() => expect(updatePrinterSettings).toHaveBeenLastCalledWith(3, { resourceId: null }));
 });
 
@@ -210,10 +210,10 @@ it('puts the old printer back when the machine cannot get the new one', async ()
     id === 4 ? Promise.reject(new Error('Refused.')) : Promise.resolve(adminPrinter),
   );
   mount(<MachineSettings resourceId={1} />);
-  await screen.findByText('Printer of this machine');
+  await screen.findByText('Printer of this resource');
   fireEvent.click(document.querySelector('[data-cy=printers-resource-printer] button') as HTMLButtonElement);
   fireEvent.click(await screen.findByRole('option', { name: 'Voron' }));
-  expect(await screen.findByText('Refused. The machine keeps “Ender”.')).toBeTruthy();
+  expect(await screen.findByText('Refused. The resource keeps “Ender”.')).toBeTruthy();
   expect(vi.mocked(updatePrinterSettings).mock.calls).toEqual([
     [3, { resourceId: null }],
     [4, { resourceId: 1 }],

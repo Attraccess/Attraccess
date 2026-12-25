@@ -38,8 +38,8 @@ const ERRORS = {
     'Another printer uses this address already.',
     'Ein anderer Drucker verwendet diese Adresse bereits.',
   ],
-  machine_missing: ['resource_missing', 'The machine does not exist.', 'Die Maschine gibt es nicht.'],
-  machine_taken: ['assigned', 'The machine has a printer already.', 'Die Maschine hat bereits einen Drucker.'],
+  machine_missing: ['resource_missing', 'The resource does not exist.', 'Die Ressource gibt es nicht.'],
+  machine_taken: ['assigned', 'The resource has a printer already.', 'Die Ressource hat bereits einen Drucker.'],
   not_added: [
     'connection',
     'The printer could not be added. {why}',
