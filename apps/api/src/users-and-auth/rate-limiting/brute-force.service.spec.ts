@@ -359,6 +359,13 @@ describe('BruteForceProtectionService', () => {
         }
       });
 
+      it('counts attempts that fail during a block toward no further block', async () => {
+        for (let i = 0; i < perBlock * 5; i += 1) await fail();
+        expect(await blocked()).toBe(900);
+        wait(901);
+        expect(await block()).toBe(1800);
+      });
+
       it('starts over once a full window passed after the block', async () => {
         await block();
         wait(900);
