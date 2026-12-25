@@ -296,12 +296,15 @@ export class FakeBillingLedgerStore implements BillingLedgerStore {
     return Promise.resolve(this.receipts.get(transactionId) ?? null);
   }
 
-  /** Mirrors the database triggers: a completed transaction moves the balance once. */
+  /** Mirrors the database triggers: a transaction counts towards the balance while it is completed. */
   private applied = new Set<number>();
   private applyBalance(record: BillingTransactionRecord): void {
-    if (record.status !== BillingTransactionStatus.Completed || this.applied.has(record.id)) return;
-    this.applied.add(record.id);
-    this.balances.set(record.userId, (this.balances.get(record.userId) ?? 0) + record.amount);
+    const counts = record.status === BillingTransactionStatus.Completed;
+    if (counts === this.applied.has(record.id)) return;
+    if (counts) this.applied.add(record.id);
+    else this.applied.delete(record.id);
+    const change = counts ? record.amount : -record.amount;
+    this.balances.set(record.userId, (this.balances.get(record.userId) ?? 0) + change);
   }
 }
 
