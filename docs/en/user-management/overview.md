@@ -53,12 +53,14 @@ From then on:
 
 This is not possible while the person has a running session.
 
-| Removed                                                                   | Kept, without the person's name                       |
-| ------------------------------------------------------------------------- | ----------------------------------------------------- |
-| Name, email address, password, passkeys and two-factor authentication     | Past sessions, bookings and form answers with photos  |
-| RFID cards, API tokens and connected programs                             | Introductions and their history                       |
-| Roles, the right to introduce others, project memberships and invitations | Messages, maintenance, own projects and the audit log |
-| Notifications and their settings                                          |                                                       |
+| Removed                                                                   | Kept, without the person's name                             |
+| ------------------------------------------------------------------------- | ----------------------------------------------------------- |
+| Name, email address, password, passkeys and two-factor authentication     | Past sessions, billing records and form answers with photos |
+| RFID cards, API tokens and connected programs                             | Introductions and their history                             |
+| Roles, the right to introduce others, project memberships and invitations | Messages, maintenance and own projects                      |
+| Notifications and their settings                                          |                                                             |
+
+The [audit log](settings/audit-log.md) stays as it was recorded, including the username, so that you can still see who did something.
 
 > [!TIP]
 > A card you did not delete at a reader first can still be enrolled for somebody else. But the old key stays on it and takes up one of its 5 places for Attraccess.

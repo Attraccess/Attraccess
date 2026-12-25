@@ -32,7 +32,7 @@ Jedes Feld hat eine **Beschriftung** (Ihre Frage), einen **Typ** und bei Bedarf 
 | **Einzelauswahl** | **Option hinzufügen** für jeden Eintrag der Liste                                                       |
 | **Bild**          | **Max. Bilder**, von 1 bis 10                                                                           |
 
-Eine Zahl unter dem **Minimalen Wert** oder über dem **Maximalen Wert** wird nicht angenommen, weder in der Web-App noch am Leser. Die beiden Werte selbst sind erlaubt. Die **Schrittweite** ist nur eine Eingabehilfe.
+Eine Zahl unter dem **Minimalen Wert** oder über dem **Maximalen Wert** wird nicht angenommen, weder in der Web-App noch am Reader. Die beiden Werte selbst sind erlaubt. Die **Schrittweite** ist nur eine Eingabehilfe.
 
 > [!TIP]
 > Sollen Personen etwas bestätigen? Verwenden Sie ein Feld vom Typ **Ja / Nein** und machen Sie es zum **Pflichtfeld**. Dann geht es nur mit **Ja** weiter.

@@ -53,12 +53,14 @@ Ab dann gilt:
 
 Das geht nicht, solange die Person eine laufende Sitzung hat.
 
-| Wird entfernt                                                              | Bleibt ohne den Namen der Person                             |
-| -------------------------------------------------------------------------- | ------------------------------------------------------------ |
-| Name, E-Mail-Adresse, Passwort, Passkeys und Zwei-Faktor-Authentifizierung | Frühere Sitzungen, Buchungen und Formularantworten mit Fotos |
-| RFID-Karten, API-Tokens und verbundene Programme                           | Einweisungen und ihr Verlauf                                 |
-| Rollen, das Recht einzuweisen, Projektmitgliedschaften und Einladungen     | Nachrichten, Wartungen, eigene Projekte und Audit-Protokoll  |
-| Benachrichtigungen und ihre Einstellungen                                  |                                                              |
+| Wird entfernt                                                              | Bleibt ohne den Namen der Person                                |
+| -------------------------------------------------------------------------- | --------------------------------------------------------------- |
+| Name, E-Mail-Adresse, Passwort, Passkeys und Zwei-Faktor-Authentifizierung | Frühere Sitzungen, Abrechnungen und Formularantworten mit Fotos |
+| RFID-Karten, API-Tokens und verbundene Programme                           | Einweisungen und ihr Verlauf                                    |
+| Rollen, das Recht einzuweisen, Projektmitgliedschaften und Einladungen     | Nachrichten, Wartungen und eigene Projekte                      |
+| Benachrichtigungen und ihre Einstellungen                                  |                                                                 |
+
+Das [Auditprotokoll](settings/audit-log.md) bleibt so, wie es erfasst wurde, auch mit dem Benutzernamen. So sehen Sie weiterhin, wer etwas getan hat.
 
 > [!TIP]
 > Eine Karte, die Sie nicht vorher an einem Reader gelöscht haben, lässt sich trotzdem für jemand anderen registrieren. Der alte Schlüssel bleibt aber darauf und belegt einen ihrer 5 Plätze für Attraccess.
