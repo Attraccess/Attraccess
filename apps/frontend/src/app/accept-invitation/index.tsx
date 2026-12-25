@@ -5,6 +5,8 @@ import { Alert, AlertContent, AlertDescription, AlertTitle, Form } from '@heroui
 import { useTranslations } from '@attraccess/plugins-frontend-ui';
 import en from './en.json';
 import de from './de.json';
+import API_ERROR_TRANSLATIONS_EN from '../../global-translations/api-errors.en.json';
+import API_ERROR_TRANSLATIONS_DE from '../../global-translations/api-errors.de.json';
 import { ApiError, useAcceptInvitation } from '@attraccess/react-query-client';
 import { PasswordField } from '../../components/PasswordField';
 import { useLogin } from '../../hooks/useAuth';
@@ -15,7 +17,11 @@ import { extractPolicyErrors } from '../../utils/policyErrors';
 export function AcceptInvitation() {
   const query = useUrlQuery();
   const navigate = useNavigate();
-  const { t, tExists } = useTranslations({ en, de });
+  // The page's own texts win: the token errors mean something else here than on the verify-email page.
+  const { t, tExists } = useTranslations({
+    en: { ...en, api: { ...API_ERROR_TRANSLATIONS_EN, ...en.api } },
+    de: { ...de, api: { ...API_ERROR_TRANSLATIONS_DE, ...de.api } },
+  });
   const toast = useToastMessage();
 
   const token = useMemo(() => query.get('token'), [query]);
