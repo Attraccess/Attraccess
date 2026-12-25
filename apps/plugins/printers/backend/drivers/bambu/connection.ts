@@ -107,6 +107,8 @@ export class BambuConnection implements PrinterConnection {
     const generation = ++this.generation;
     const current = () => !this.closed && generation === this.generation;
     this.report = {};
+    // Another job may have begun without contact.
+    this.metadata = null;
     try {
       // A certificate seen earlier only binds this connection: a printer may get a new one.
       const session = await openMqttSession(

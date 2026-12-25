@@ -271,6 +271,15 @@ describe('bambu driver', () => {
     await finish();
     fake.ftps.files.set('/cache/Cube.gcode', file(100));
     expect(await weigh()).toBe(100);
+
+    // The next one began while there was no contact.
+    fake.ftps.files.set('/cache/Cube.gcode', file(50));
+    await fake.setOffline(true);
+    await until(() => !snapshot().online, 'offline');
+    await fake.setOffline(false);
+    await until(() => snapshot().online, 'online again');
+    const next = snapshot().job;
+    expect(next && (await opened.jobMetadata(next))?.grams).toBe(50);
   });
 
   it('knows the path of a job only when it was started here', async () => {
