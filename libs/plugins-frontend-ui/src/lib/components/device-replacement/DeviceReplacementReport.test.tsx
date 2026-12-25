@@ -12,6 +12,8 @@ const flow = (flowId: number, name: string, status: 'converted' | 'convertible' 
   flowId,
   name,
   status,
+  enabled: true,
+  stopped: false,
   scope: 'global' as const,
   resourceId: null,
   resourceName: null,
@@ -46,6 +48,16 @@ it('lists the flows by what happens to them, with the reason for those that stay
   expect(screen.getByRole('link', { name: 'Billing' })).toHaveAttribute('target', '_blank');
   expect(screen.getByText('Step: Other unit')).toBeInTheDocument();
   expect(screen.getByText('Stopped for repair')).toBeInTheDocument();
+});
+
+it('says which flows are off or stopped', () => {
+  show([
+    { ...flow(1, 'Night', 'converted'), enabled: false },
+    { ...flow(2, 'Billing', 'conflict'), stopped: true },
+    flow(3, 'Start', 'converted'),
+  ]);
+  const items = screen.getAllByRole('listitem').map((item) => item.textContent);
+  expect(items).toEqual(['Night · switched off', 'Start', expect.stringMatching(/^Billing · \w+/)]);
 });
 
 it('counts flows the person may not see, and says when no flow uses the device', () => {

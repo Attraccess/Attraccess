@@ -229,6 +229,7 @@ export class TypeOrmFlowGraphStore implements FlowGraphStore {
         select: { id: true, resourceId: true, stopped: true, editorMode: true },
       });
       if (!flow) return null;
+      await options.assertMayWrite?.(scope);
       const previous = await this.loadCanvasWith(manager, flowId);
 
       // Delete the existing rows first (cascading handles relationships), then check the new ids.

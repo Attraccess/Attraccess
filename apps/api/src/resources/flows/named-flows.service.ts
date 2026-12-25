@@ -16,6 +16,7 @@ import {
   FlowGraphStore,
   FlowOwnerRef,
   FlowSummary,
+  ReplaceCanvasOptions,
 } from './flow-graph.port';
 import { FLOW_RESOURCE_DIRECTORY, FlowResourceDirectory } from './flow-resource-directory.port';
 import { AUDIT_RECORDER, AuditActor, AuditEvent, AuditRecorder } from '../../audit/recorder/audit-event';
@@ -393,7 +394,8 @@ export class NamedFlowsService {
 
   /**
    * Replaces the canvas by one derived from `expected`, such as when a device of it is replaced. Nothing is written
-   * when the canvas changed since it was read: that would undo somebody's work.
+   * when the canvas changed since it was read (that would undo somebody's work), when `assertMayWrite` refuses inside
+   * the transaction, or when the flow was deleted.
    */
   public async rewriteCanvas(
     owner: FlowOwnerRef,
@@ -401,6 +403,7 @@ export class NamedFlowsService {
     expected: FlowCanvas,
     next: FlowCanvasInput,
     actor: AuditActor,
+    assertMayWrite?: ReplaceCanvasOptions['assertMayWrite'],
   ): Promise<void> {
     const flow = await this.get(owner, flowId);
     const result = await this.graph.replaceCanvas(
@@ -410,9 +413,11 @@ export class NamedFlowsService {
         if (diffCanvas(expected, previous)) throw new ConflictException('The flow changed while it was converted.');
         return this.canvasEvent(owner, flow, actor, previous, next);
       },
-      { fitsSimpleMode: fitsSimpleFlow },
+      { fitsSimpleMode: fitsSimpleFlow, assertMayWrite },
     );
-    if (result) this.flowsChanged(owner);
+    // Deleted while it was converted.
+    if (!result) throw new NotFoundException(`Flow with ID ${flowId} not found`);
+    this.flowsChanged(owner);
   }
 
   /** The only copy of a stopped flow's old canvas goes with a save, so the save must say that it is the repair. */

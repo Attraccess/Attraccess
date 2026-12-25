@@ -398,7 +398,7 @@ Ein falscher Body wird mit `400` und einer Meldung je Feld beantwortet, unbekann
 | `context.getMqttServerConfig(serverId)`                   | Verbindungseinstellungen eines MQTT-Servers samt entschlüsseltem Passwort, oder `null` bei unbekanntem Server.                                                                                | `ACCESS_MQTT_SERVERS`    |
 | `context.mqtt.subscribe(serverId, topicFilter, handler)`  | Über die gemeinsame MQTT-Verbindung des Hosts abonnieren; fertig, sobald der Broker bestätigt hat.                                                                                            | `ACCESS_MQTT_SERVERS`    |
 | `context.mqtt.publish(serverId, topic, payload, options)` | Über die gemeinsame MQTT-Verbindung des Hosts veröffentlichen.                                                                                                                                | `ACCESS_MQTT_SERVERS`    |
-| `context.mqtt.onConnection?.(serverId, listener)`         | Benachrichtigt, wenn die Verbindung zum Server abbricht oder wieder steht. Optional: vor der Nutzung prüfen.                                                                                  | `ACCESS_MQTT_SERVERS`    |
+| `context.mqtt.onConnection?.(serverId, listener)`         | Benachrichtigt, wenn die Verbindung zum Server abbricht oder wieder steht, nicht über ihren aktuellen Zustand. Optional: vor der Nutzung prüfen.                                              | `ACCESS_MQTT_SERVERS`    |
 | `context.mqtt.refreshConnection?.(serverId)`              | Mit den aktuellen Servereinstellungen neu verbinden und alle Abonnements wiederherstellen, etwa nach einer Passwortänderung. Optional: vor der Nutzung prüfen.                                | `ACCESS_MQTT_SERVERS`    |
 | `context.getMqttCredentialProvisioning()`                 | Broker-Konten für Ihre Geräte anlegen, wechseln und widerrufen. Siehe [Broker-Konten für Geräte](#broker-konten-für-geräte).                                                                  | `ACCESS_MQTT_SERVERS`    |
 | `context.flows.trigger(nodeType, matches, payload)`       | Die Flows starten, die einen Trigger-Knoten Ihres Plugins enthalten. Siehe [Flow-Knoten](#flow-knoten).                                                                                       | `TRIGGER_FLOWS`          |
@@ -1029,9 +1029,20 @@ subscription.unsubscribe();
 
 `message.retained` sagt, dass der Broker die Nachricht gespeichert hatte. Ein Abonnement bekommt die gespeicherten Nachrichten auch dann, wenn ein anderes denselben Filter schon hält.
 
-`publish` schlägt nach begrenzter Zeit fehl, wenn der Server nicht erreichbar ist oder nicht bestätigt. Die Nachricht kann trotzdem gesendet worden sein; werten Sie so einen Fehler also nicht als „nicht zugestellt“: Widerrufen Sie zum Beispiel keine Zugangsdaten, die das Gerät schon nutzen könnte.
+`publish` schlägt nach begrenzter Zeit fehl, wenn der Server nicht erreichbar ist oder nicht bestätigt. Ohne Bestätigung kann die Nachricht trotzdem gesendet worden sein. `mayHaveBeenSent(error)` aus dem SDK unterscheidet beides. Gibt es `true` zurück, werten Sie den Fehler nicht als „nicht zugestellt“: Widerrufen Sie zum Beispiel keine Zugangsdaten, die das Gerät schon nutzen könnte.
 
-`onConnection(serverId, listener)` gibt eine Funktion zurück, die das Zuhören beendet; beim Stoppen Ihres Plugins beendet Attraccess es ebenfalls.
+```ts
+import { mayHaveBeenSent } from '@attraccess/plugins-backend-sdk';
+
+try {
+  await context.mqtt.publish(serverId, topic, JSON.stringify(credential), { qos: 1 });
+} catch (error) {
+  if (!mayHaveBeenSent(error)) await revoke(credential);
+  throw error;
+}
+```
+
+`onConnection(serverId, listener)` ruft Ihren Listener auf, wenn die Verbindung ab jetzt zustande kommt oder abbricht, aber nicht mit ihrem aktuellen Zustand. Bis zum ersten Aufruf wissen Sie nicht, ob der Server verbunden ist; eine eintreffende Nachricht oder ein erfolgreiches `publish` zeigt es. Zurück kommt eine Funktion, die das Zuhören beendet; beim Stoppen Ihres Plugins beendet Attraccess es ebenfalls.
 
 Ihr Handler bekommt eine Nachricht nach der anderen. Solange er arbeitet, warten je Abonnement bis zu 100 Nachrichten; weitere werden verworfen. Geben Sie langsame Arbeit an eine eigene Warteschlange ab.
 

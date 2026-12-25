@@ -1,17 +1,18 @@
 // What a saved node that names one device looks like for another one that does the same. Nothing is guessed: whatever
 // could mean something else on the other device is a conflict, and the flow stays as it is.
-import { healthIdentifierOf } from '@attraccess/application-models';
+import { healthIdentifierOf, isCustomDeviceProvider, ResourceFlowNodeType } from '@attraccess/application-models';
 import type {
   DeviceAction,
   DeviceArgument,
   DeviceDescription,
+  DeviceEvent,
   DevicePart,
   DeviceState,
   DeviceText,
 } from '@attraccess/plugins-backend-sdk';
 import { deviceNodeKindOf } from '../../../devices/flow/device-node-kind';
 import { settingErrors } from '../../../devices/flow/device-node-validation';
-import { argumentValue, isTemplate } from '../../../devices/model/arguments';
+import { argumentValue, isMissing, isTemplate, valueWhenEmpty } from '../../../devices/model/arguments';
 import { partOf } from '../../../devices/model/device-model';
 import {
   actionKeyOf,
@@ -25,7 +26,7 @@ import {
   type DeviceRef,
 } from '../../../devices/model/node-config';
 
-export const HEALTH_SET_NODE = 'output.resource.health.set';
+const HEALTH_SET_NODE: string = ResourceFlowNodeType.OUTPUT_RESOURCE_HEALTH_SET;
 
 export interface Replacement {
   from: { device: DeviceRef; description: DeviceDescription };
@@ -99,19 +100,61 @@ const values = (options: readonly { value: string }[] | undefined) => (options ?
 const lacks = (offered: readonly string[], wanted: readonly string[]) =>
   wanted.some((value) => !offered.includes(value));
 
-function sameState(source: DeviceState, target: DeviceState): void {
-  const differs = (en: string, de: string) =>
-    conflict(
-      'state_differs',
-      `"${target.name.en}" of the replacement device ${en}.`,
-      `„${target.name.de}“ des Ersatzgeräts ${de}.`,
-    );
-  if (source.type !== target.type) differs('has another kind of value', 'hat eine andere Art von Wert');
-  if ((source.unit ?? null) !== (target.unit ?? null)) differs('has another unit', 'hat eine andere Einheit');
-  if ((source.cumulative ?? false) !== (target.cumulative ?? false))
-    differs('does not count the same way', 'zählt nicht auf dieselbe Weise');
-  if (source.type === 'enum' && lacks(values(target.options), values(source.options)))
-    differs('does not know all values', 'kennt nicht alle Werte');
+type StateUse = { kind: 'changed' | 'read' | 'wait'; data: Config };
+/** Looks at one field of two descriptions; a difference that matters is a conflict. */
+type Compare<T, Use> = (source: T, target: T, use: Use) => void;
+/** Every field has a rule, so a field the SDK gains does not compile until somebody decided what it means here. */
+type Rules<T, Use> = { readonly [Field in keyof Required<T>]: Compare<T, Use> };
+
+function compare<T, Use>(rules: Rules<T, Use>, source: T, target: T, use: Use): void {
+  for (const rule of Object.values(rules) as Compare<T, Use>[]) rule(source, target, use);
+}
+
+/** For fields that change nothing about what a flow does. */
+const irrelevant = () => undefined;
+
+const stateDiffers = (target: DeviceState, en: string, de: string) =>
+  conflict(
+    'state_differs',
+    `"${target.name.en}" of the replacement device ${en}.`,
+    `„${target.name.de}“ des Ersatzgeräts ${de}.`,
+  );
+
+const STATE_RULES: Rules<DeviceState, StateUse> = {
+  // The target was found by it.
+  key: irrelevant,
+  name: irrelevant,
+  type: (source, target) => {
+    if (source.type !== target.type) stateDiffers(target, 'has another kind of value', 'hat eine andere Art von Wert');
+  },
+  unit: (source, target) => {
+    if ((source.unit ?? null) !== (target.unit ?? null))
+      stateDiffers(target, 'has another unit', 'hat eine andere Einheit');
+  },
+  // With a unit the values mean the same whatever the range. Without one, the range is the scale.
+  min: (source, target) => sameScale(source, target, 'min'),
+  max: (source, target) => sameScale(source, target, 'max'),
+  options: (source, target) => {
+    if (source.type === 'enum' && lacks(values(target.options), values(source.options)))
+      stateDiffers(target, 'does not know all values', 'kennt nicht alle Werte');
+  },
+  cumulative: (source, target) => {
+    if ((source.cumulative ?? false) !== (target.cumulative ?? false))
+      stateDiffers(target, 'does not count the same way', 'zählt nicht auf dieselbe Weise');
+  },
+  readable: (source, target, { kind, data }) => {
+    if (kind === 'read' && data.readFrom !== 'last' && source.readable && !target.readable)
+      conflict(
+        'not_readable',
+        `The replacement device cannot be asked for "${target.name.en}" right away.`,
+        `Das Ersatzgerät lässt sich nicht direkt nach „${target.name.de}“ fragen.`,
+      );
+  },
+};
+
+function sameScale(source: DeviceState, target: DeviceState, end: 'min' | 'max'): void {
+  if (source.unit || source[end] === undefined || target[end] === undefined) return;
+  if (source[end] !== target[end]) stateDiffers(target, 'has another range', 'hat einen anderen Wertebereich');
 }
 
 /** Whether every value the old argument allows is allowed by the new one. */
@@ -119,13 +162,15 @@ const covers = (source: { min?: number; max?: number }, target: { min?: number; 
   (target.min === undefined || (source.min !== undefined && source.min >= target.min)) &&
   (target.max === undefined || (source.max !== undefined && source.max <= target.max));
 
+const argumentDiffers = (target: DeviceArgument) =>
+  conflict(
+    'argument_differs',
+    `"${target.name.en}" means something else on the replacement device.`,
+    `„${target.name.de}“ bedeutet beim Ersatzgerät etwas anderes.`,
+  );
+
 function sameArgument(source: DeviceArgument, target: DeviceArgument, value: unknown): void {
-  const differs = () =>
-    conflict(
-      'argument_differs',
-      `"${target.name.en}" means something else on the replacement device.`,
-      `„${target.name.de}“ bedeutet beim Ersatzgerät etwas anderes.`,
-    );
+  const differs = () => argumentDiffers(target);
   if (source.type !== target.type) differs();
   if (source.type === 'number' && target.type === 'number' && (source.unit ?? null) !== (target.unit ?? null))
     differs();
@@ -145,63 +190,100 @@ function sameArgument(source: DeviceArgument, target: DeviceArgument, value: unk
   }
 }
 
-function sameAction(source: DeviceAction, target: DeviceAction, data: Config): void {
-  // Without a confirmation, "sent" counts as done: a failure the flow reacts to now would never happen.
-  if (source.confirms && !target.confirms)
-    conflict(
-      'action_unconfirmed',
-      `The replacement device cannot confirm "${target.name.en}".`,
-      `Das Ersatzgerät kann „${target.name.de}“ nicht bestätigen.`,
-    );
-  const given = Object.keys(data).filter((key) => key.startsWith(ARGUMENT_PREFIX));
-  for (const field of given) {
-    const key = field.slice(ARGUMENT_PREFIX.length);
-    const value = data[field];
-    if (value === undefined || value === null || value === '') continue;
-    const before = (source.arguments ?? []).find((argument) => argument.key === key);
-    if (!before) continue;
-    sameArgument(before, find(target.arguments ?? [], key, ['setting', 'keine Einstellung'], before), value);
-  }
+function sameArguments(source: DeviceAction, target: DeviceAction, data: Config): void {
+  const given = ({ key }: DeviceArgument) => data[`${ARGUMENT_PREFIX}${key}`];
   for (const argument of target.arguments ?? []) {
-    const value = data[`${ARGUMENT_PREFIX}${argument.key}`];
-    if (argument.required && argument.default === undefined && (value === undefined || value === ''))
+    if (argument.required && isMissing(argument, given(argument)) && valueWhenEmpty(argument) === undefined)
       conflict(
         'argument_required',
         `The replacement device also needs "${argument.name.en}".`,
         `Das Ersatzgerät braucht zusätzlich „${argument.name.de}“.`,
       );
   }
-}
-
-function checkEvent(pair: Pair, data: Config): void {
-  const key = eventKeyOf(data);
-  if (!key) return;
-  const source = find(pair.source.events, key, ['event', 'kein Ereignis']);
-  const target = find(pair.target.events, key, ['event', 'kein Ereignis'], source);
-  for (const filter of source.filters ?? []) {
-    const value = data[`${FILTER_PREFIX}${filter.key}`];
-    if (value === undefined || value === null || value === '') continue;
-    const other = find(target.filters ?? [], filter.key, ['filter', 'keinen Filter'], filter);
-    if (other.type !== filter.type || (other.type === 'choice' && !values(other.options).includes(String(value))))
-      conflict(
-        'filter_differs',
-        `The replacement device does not report "${String(value)}" for "${target.name.en}".`,
-        `Das Ersatzgerät meldet „${String(value)}“ nicht bei „${target.name.de}“.`,
-      );
+  for (const before of source.arguments ?? []) {
+    const value = given(before);
+    const isEmpty = isMissing(before, value);
+    const offered = (target.arguments ?? []).find(({ key }) => key === before.key);
+    // Left empty, each device gets what its own provider fills in: nothing on both sides, or the same.
+    if (isEmpty && valueWhenEmpty(before) === (offered && valueWhenEmpty(offered))) continue;
+    const after = find(target.arguments ?? [], before.key, ['setting', 'keine Einstellung'], before);
+    if (isEmpty) argumentDiffers(after);
+    sameArgument(before, after, value);
   }
 }
 
-function checkState(pair: Pair, data: Config, kind: 'changed' | 'read' | 'wait'): void {
-  const key = typeof data.state === 'string' ? data.state : '';
+const ACTION_RULES: Rules<DeviceAction, Config> = {
+  key: irrelevant,
+  name: irrelevant,
+  arguments: sameArguments,
+  // Only the last resort: how long an answer may take belongs to the device.
+  timeoutSeconds: irrelevant,
+  // Without a confirmation, "sent" counts as done: a failure the flow reacts to now would never happen.
+  confirms: (source, target) => {
+    if (source.confirms && !target.confirms)
+      conflict(
+        'action_unconfirmed',
+        `The replacement device cannot confirm "${target.name.en}".`,
+        `Das Ersatzgerät kann „${target.name.de}“ nicht bestätigen.`,
+      );
+  },
+  // Asked on the device page only, never in a flow.
+  guard: irrelevant,
+};
+
+type EventUse = { kind: 'event' | 'wait'; data: Config };
+
+const EVENT_RULES: Rules<DeviceEvent, EventUse> = {
+  key: irrelevant,
+  name: irrelevant,
+  filters: (source, target, { data }) => {
+    for (const filter of source.filters ?? []) {
+      const value = data[`${FILTER_PREFIX}${filter.key}`];
+      if (value === undefined || value === null || value === '') continue;
+      const other = find(target.filters ?? [], filter.key, ['filter', 'keinen Filter'], filter);
+      if (other.type !== filter.type || (other.type === 'choice' && !values(other.options).includes(String(value))))
+        conflict(
+          'filter_differs',
+          `The replacement device does not report "${String(value)}" for "${target.name.en}".`,
+          `Das Ersatzgerät meldet „${String(value)}“ nicht bei „${target.name.de}“.`,
+        );
+    }
+  },
+  recoversMissed: (source, target, { kind, data }) => {
+    if (kind === 'event' && data.includeMissed === true && source.recoversMissed && !target.recoversMissed)
+      conflict(
+        'missed_events',
+        `The replacement device cannot report "${target.name.en}" later when it was missed.`,
+        `Das Ersatzgerät kann „${target.name.de}“ nicht nachmelden, wenn das Ereignis verpasst wurde.`,
+      );
+  },
+};
+
+function checkEvent(pair: Pair, use: EventUse): void {
+  const key = eventKeyOf(use.data);
+  if (!key) return;
+  const source = find(pair.source.events, key, ['event', 'kein Ereignis']);
+  compare(EVENT_RULES, source, find(pair.target.events, key, ['event', 'kein Ereignis'], source), use);
+}
+
+function checkState(pair: Pair, use: StateUse): void {
+  const key = typeof use.data.state === 'string' ? use.data.state : '';
   if (!key) return;
   const source = find(pair.source.states, key, ['value', 'keinen Wert']);
-  const target = find(pair.target.states, key, ['value', 'keinen Wert'], source);
-  sameState(source, target);
-  if (kind === 'read' && data.readFrom !== 'last' && source.readable && !target.readable)
+  compare(STATE_RULES, source, find(pair.target.states, key, ['value', 'keinen Wert'], source), use);
+}
+
+/** Only devices administrators define tell a lost connection to the MQTT server from a device that is away. */
+function checkHealth({ from, to }: Replacement, data: Config): void {
+  if (
+    data.ignoreConnectionLoss === true &&
+    isCustomDeviceProvider(from.device.provider) &&
+    !isCustomDeviceProvider(to.device.provider)
+  )
     conflict(
-      'not_readable',
-      `The replacement device cannot be asked for "${target.name.en}" right away.`,
-      `Das Ersatzgerät lässt sich nicht direkt nach „${target.name.de}“ fragen.`,
+      'connection_loss',
+      'The flow ignores a lost connection to the MQTT server. The replacement device has no such setting.',
+      'Der Flow ignoriert einen Verbindungsverlust zum MQTT-Server. Das Ersatzgerät hat diese Einstellung nicht.',
     );
 }
 
@@ -221,19 +303,19 @@ function converted(type: string, data: Config, replacement: Replacement): Record
       const pair = partPair(replacement, key);
       if (action) {
         const source = find(pair.source.actions, action, ['action', 'keine Aktion']);
-        sameAction(source, find(pair.target.actions, action, ['action', 'keine Aktion'], source), data);
+        compare(ACTION_RULES, source, find(pair.target.actions, action, ['action', 'keine Aktion'], source), data);
       }
     }
     if (chosen.length) next.parts = chosen.map(map);
   } else if (kind === 'health') {
-    if (Array.isArray(data.parts)) next.parts = partKeysOf(data).map(map);
+    checkHealth(replacement, data);
   } else {
     const key = partKeyOf(data);
     if (key) {
       const pair = partPair(replacement, key);
       next.part = map(key);
-      if (kind === 'event' || (kind === 'wait' && waitForOf(data) === 'event')) checkEvent(pair, data);
-      else checkState(pair, data, kind);
+      if (kind === 'event' || (kind === 'wait' && waitForOf(data) === 'event')) checkEvent(pair, { kind, data });
+      else checkState(pair, { kind, data });
     }
   }
   // What the old node had wrong already stays the same; only what the other device adds counts.

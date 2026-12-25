@@ -24,8 +24,8 @@ export interface ArmedFlowTest {
  * restarts. Every method takes the time it acts at; a lease whose `expiresAt` is not after it does not exist.
  */
 export interface FlowEditLeaseStore {
-  /** The active lease of the flow, or null. */
-  read(flowId: number, now: Date): Promise<FlowEditLease | null>;
+  /** The active lease of the flow, or null; with `context`, read inside that transaction. */
+  read(flowId: number, now: Date, context?: TransactionContext): Promise<FlowEditLease | null>;
 
   /**
    * Takes or extends the lease for `holder` until `until`, unless someone else holds an active one. Returns the lease

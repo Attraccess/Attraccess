@@ -1,6 +1,7 @@
-import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
+import { ApiProperty, ApiPropertyOptional, OmitType } from '@nestjs/swagger';
 import { IsNotEmpty, IsObject, IsOptional, IsString, MaxLength, ValidateNested } from 'class-validator';
 import { Type } from 'class-transformer';
+import { DeviceFlowDto } from '../../../devices/directory/device-directory.dto';
 import { DeviceTextDto } from '../../../devices/directory/device-model.dto';
 
 export class ReplacementDeviceDto {
@@ -59,21 +60,9 @@ export class ReplacementConflictDto {
   text!: DeviceTextDto;
 }
 
-export class ReplacementFlowDto {
+export class ReplacementFlowDto extends OmitType(DeviceFlowDto, ['id'] as const) {
   @ApiProperty({ type: Number })
   flowId!: number;
-
-  @ApiProperty({ type: String })
-  name!: string;
-
-  @ApiProperty({ enum: ['resource', 'global'] })
-  scope!: 'resource' | 'global';
-
-  @ApiProperty({ type: Number, nullable: true })
-  resourceId!: number | null;
-
-  @ApiProperty({ type: String, nullable: true })
-  resourceName!: string | null;
 
   @ApiProperty({ enum: ['convertible', 'converted', 'conflict'] })
   status!: 'convertible' | 'converted' | 'conflict';
@@ -102,6 +91,13 @@ export class ReplacementReportDto {
 
   @ApiProperty({ type: ReplacementHiddenDto })
   hidden!: ReplacementHiddenDto;
+
+  @ApiProperty({
+    type: Number,
+    description:
+      'Flows, hidden ones included, that only have to wait: for the end of a session or of an edit, or because they changed meanwhile. Another try can change them.',
+  })
+  waiting!: number;
 }
 
 export class ReplacementOverviewDto {

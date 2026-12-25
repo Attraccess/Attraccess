@@ -2,8 +2,8 @@
 // when everything it does with the device means the same on the other one. Running sessions and open editors are never
 // changed underneath.
 import { flowsOfResource, GLOBAL_FLOWS, NamedFlowsService } from '../named-flows.service';
-import { healthIdentifierOf } from '@attraccess/application-models';
-import type { AuthenticatedUser } from '@attraccess/plugins-backend-sdk';
+import { healthIdentifierOf, ResourceHealthStatus } from '@attraccess/application-models';
+import type { AuthenticatedUser, DeviceDescription } from '@attraccess/plugins-backend-sdk';
 import { ConflictException, Inject, Injectable, Logger, NotFoundException } from '@nestjs/common';
 import { auditActorOf } from '../../../audit/recorder/audit-event';
 import {
@@ -12,6 +12,7 @@ import {
   type SavedDeviceNode,
 } from '../../../devices/directory/device-flow-lookup.port';
 import { DeviceLookupService } from '../../../devices/directory/device-lookup.service';
+import type { TransactionScope } from '../../../database/unit-of-work';
 import { deviceKeyOf } from '../../../devices/directory/node-use';
 import type { DeviceRef } from '../../../devices/model/node-config';
 import { replacementOf } from '../../../devices/model/replaced';
@@ -32,6 +33,14 @@ import type {
 
 type Viewer = Pick<AuthenticatedUser, 'id' | 'effectivePermissions'> & Parameters<typeof auditActorOf>[0];
 type Flow = SavedDeviceNode['flow'];
+
+const stackOf = (error: unknown) => (error instanceof Error ? error.stack : String(error));
+
+const entryOf = (
+  { id, ...flow }: Flow,
+  conflicts: ReplacementConflictDto[],
+  status: ReplacementFlowDto['status'] = 'conflict',
+): ReplacementFlowDto => ({ flowId: id, ...flow, status, conflicts });
 
 const flowConflict = (code: string, en: string, de: string): ReplacementConflictDto => ({
   nodeId: null,
@@ -56,6 +65,21 @@ const IN_USE = flowConflict(
   'Die Ressource wird gerade benutzt. Versuchen Sie es erneut, wenn die Sitzung beendet ist.',
 );
 const CHANGED = flowConflict('changed', 'The flow changed meanwhile.', 'Der Flow wurde inzwischen geändert.');
+const DELETED = flowConflict('deleted', 'The flow was deleted meanwhile.', 'Der Flow wurde inzwischen gelöscht.');
+const FAILED = flowConflict(
+  'failed',
+  'The flow could not be changed. The log of the server says why.',
+  'Der Flow konnte nicht geändert werden. Den Grund nennt das Protokoll des Servers.',
+);
+/** What passes by itself: another try can change the flow without anybody repairing it. */
+const PASSING: readonly string[] = [EDITED, IN_USE, CHANGED].map(({ code }) => code);
+
+/** Something came in the way between the look at the flow and its write. */
+class BlockedError extends Error {
+  constructor(readonly conflicts: ReplacementConflictDto[]) {
+    super('The flow must not be changed now.');
+  }
+}
 
 const unavailable = () =>
   new ConflictException({
@@ -89,41 +113,57 @@ export class DeviceReplacementService {
 
   /** What a device page says about replacements. */
   async overview(device: DeviceRef, viewer: Viewer): Promise<ReplacementOverviewDto> {
-    const all = (await Promise.all(this.lookup.registered().map((key) => this.lookup.list(key)))).flatMap(
-      ({ provider, devices }) =>
-        (devices ?? []).map((description) => ({
-          device: { provider: provider.key, deviceId: description.id },
-          description,
-        })),
-    );
-    const byKey = new Map(all.map((entry) => [deviceKeyOf(entry.device), entry]));
-    const named = ({ device: ref, description }: (typeof all)[number]): NamedReplacementDeviceDto => ({
+    const [self, lists] = await Promise.all([
+      this.lookup.find(device),
+      Promise.all(this.lookup.registered().map((key) => this.lookup.listRecent(key))),
+    ]);
+    const named = (ref: DeviceRef, { name }: DeviceDescription): NamedReplacementDeviceDto => ({
       ...ref,
-      name: description.name,
+      name,
       providerName: this.lookup.nameOf(ref.provider),
     });
-    const self = byKey.get(deviceKeyOf(device));
-    const target = self && replacementOf(self.description);
-    const by = target ? byKey.get(deviceKeyOf(target)) : undefined;
-    const replaced = all.filter(({ description }) => {
-      const ref = replacementOf(description);
-      return ref && deviceKeyOf(ref) === deviceKeyOf(device);
-    });
-    const pairs = [...(by && self ? [self] : []), ...replaced];
-    const pending = await Promise.all(pairs.map(({ device: from }) => this.run(from, {}, viewer, false)));
+    // The device itself knows best what stands for it; what it stands for only the others know.
+    const target = self.description && replacementOf(self.description);
+    const by = target && (await this.lookup.find(target)).description;
+    const replaces = lists.flatMap(({ provider, devices }) =>
+      (devices ?? []).flatMap((description) => {
+        const ref = replacementOf(description);
+        const isThis = ref && deviceKeyOf(ref) === deviceKeyOf(device);
+        return isThis ? [named({ provider: provider.key, deviceId: description.id }, description)] : [];
+      }),
+    );
+    const replaced = [...(by ? [device] : []), ...replaces.map(({ provider, deviceId }) => ({ provider, deviceId }))];
+    const pending = await Promise.all(replaced.map((from) => this.pending(from, viewer)));
     return {
-      replacedBy: by ? named(by) : null,
-      replaces: replaced.map(named),
-      pending: pending.filter(({ flows, hidden }) => flows.length || hidden.converted || hidden.conflicts),
+      replacedBy: target && by ? named(target, by) : null,
+      replaces,
+      pending: pending.filter(
+        (report) =>
+          report !== null && (report.flows.length > 0 || report.hidden.converted > 0 || report.hidden.conflicts > 0),
+      ) as ReplacementReportDto[],
     };
+  }
+
+  /** The flows still to change; null when one of the two devices went away since it was listed. */
+  private async pending(from: DeviceRef, viewer: Viewer): Promise<ReplacementReportDto | null> {
+    try {
+      return await this.run(from, {}, viewer, false);
+    } catch (error) {
+      if (error instanceof ConflictException || error instanceof NotFoundException) return null;
+      throw error;
+    }
   }
 
   preview(from: DeviceRef, body: ReplaceDeviceDto, viewer: Viewer): Promise<ReplacementReportDto> {
     return this.run(from, body, viewer, false);
   }
 
-  apply(from: DeviceRef, body: ReplaceDeviceDto, viewer: Viewer): Promise<ReplacementReportDto> {
-    return this.run(from, body, viewer, true);
+  async apply(from: DeviceRef, body: ReplaceDeviceDto, viewer: Viewer): Promise<ReplacementReportDto> {
+    try {
+      return await this.run(from, body, viewer, true);
+    } finally {
+      this.lookup.forgetRecent();
+    }
   }
 
   private async replacement(from: DeviceRef, body: ReplaceDeviceDto): Promise<Replacement> {
@@ -161,14 +201,45 @@ export class DeviceReplacementService {
       to: replacement.to.device,
       flows: [],
       hidden: { converted: 0, conflicts: 0 },
+      waiting: 0,
     };
+    const startedAt = new Date();
+    const changedResources = new Set<number>();
     // One after another: each flow is written on its own, and a device with many flows must not flood the database.
     for (const flow of flows.values()) {
-      const entry = await this.flow(flow, replacement, viewer, write);
-      if (flow.resourceId === null || (await this.visibility.canSee(viewer, flow.resourceId))) report.flows.push(entry);
+      const entry = await this.flow(flow, replacement, viewer, write).catch((error: unknown) => {
+        this.logger.error(`Flow ${flow.id} could not be changed to another device`, stackOf(error));
+        return entryOf(flow, [FAILED]);
+      });
+      if (entry.conflicts.some(({ code }) => PASSING.includes(code))) report.waiting += 1;
+      if (entry.status === 'converted' && flow.resourceId !== null) changedResources.add(flow.resourceId);
+      if (await this.isVisible(flow, viewer)) report.flows.push(entry);
       else report.hidden[entry.status === 'conflict' ? 'conflicts' : 'converted'] += 1;
     }
+    for (const resourceId of changedResources) {
+      await this.moveHealth(resourceId, replacement, startedAt, viewer).catch((error: unknown) =>
+        this.logger.error(`The health of resource ${resourceId} still names the replaced device`, stackOf(error)),
+      );
+    }
     return report;
+  }
+
+  /** What was changed is reported in any case: a flow nobody can say is visible is only counted. */
+  private async isVisible({ resourceId }: Flow, viewer: Viewer): Promise<boolean> {
+    if (resourceId === null) return true;
+    return this.visibility.canSee(viewer, resourceId).catch((error: unknown) => {
+      this.logger.error(`Nobody can say whether resource ${resourceId} is visible`, stackOf(error));
+      return false;
+    });
+  }
+
+  /** What stands in the way of a flow for a while; with `scope`, as that transaction sees it. */
+  private async blockedBy({ id, resourceId }: Flow, scope?: TransactionScope): Promise<ReplacementConflictDto[]> {
+    const blocked: ReplacementConflictDto[] = [];
+    if (await this.leases.read(id, new Date(), scope)) blocked.push(EDITED);
+    // A global flow belongs to no resource, and nothing says which ones its device serves.
+    if (resourceId !== null && (await this.sessions.countActiveSessions(resourceId, scope)) > 0) blocked.push(IN_USE);
+    return blocked;
   }
 
   private async flow(
@@ -177,17 +248,9 @@ export class DeviceReplacementService {
     viewer: Viewer,
     write: boolean,
   ): Promise<ReplacementFlowDto> {
-    const { id: flowId, name, scope, resourceId, resourceName } = flow;
-    const entry = { flowId, name, scope, resourceId, resourceName };
-    const refused = (conflicts: ReplacementConflictDto[]): ReplacementFlowDto => ({
-      ...entry,
-      status: 'conflict',
-      conflicts,
-    });
-    if (flow.stopped) return refused([STOPPED]);
-    const blocked: ReplacementConflictDto[] = [];
-    if (await this.leases.read(flowId, new Date())) blocked.push(EDITED);
-    if (resourceId !== null && (await this.sessions.countActiveSessions(resourceId)) > 0) blocked.push(IN_USE);
+    const { id: flowId, resourceId } = flow;
+    if (flow.stopped) return entryOf(flow, [STOPPED]);
+    const blocked = await this.blockedBy(flow);
     const canvas = await this.graph.loadCanvas(flowId);
     const nodes = canvas.nodes.map((node) => {
       const data = (node.data ?? {}) as Record<string, unknown>;
@@ -197,8 +260,8 @@ export class DeviceReplacementService {
     const conflicts = nodes.flatMap(({ node, converted }) =>
       converted && 'conflict' in converted ? [{ nodeId: node.id, nodeType: node.type, ...converted.conflict }] : [],
     );
-    if (blocked.length || conflicts.length) return refused([...blocked, ...conflicts]);
-    if (!write) return { ...entry, status: 'convertible', conflicts: [] };
+    if (blocked.length || conflicts.length) return entryOf(flow, [...blocked, ...conflicts]);
+    if (!write) return entryOf(flow, [], 'convertible');
 
     const next = {
       nodes: nodes.map(({ node, converted }) => ({
@@ -209,23 +272,61 @@ export class DeviceReplacementService {
     };
     try {
       const owner = resourceId === null ? GLOBAL_FLOWS : flowsOfResource(resourceId);
-      await this.namedFlows.rewriteCanvas(owner, flowId, canvas, next, auditActorOf(viewer));
+      // Looked at again within the write: a session or an edit may have begun since.
+      await this.namedFlows.rewriteCanvas(owner, flowId, canvas, next, auditActorOf(viewer), async (scope) => {
+        const begun = await this.blockedBy(flow, scope);
+        if (begun.length) throw new BlockedError(begun);
+      });
     } catch (error) {
-      if (!(error instanceof ConflictException)) throw error;
-      return refused([CHANGED]);
+      if (error instanceof BlockedError) return entryOf(flow, error.conflicts);
+      if (error instanceof ConflictException) return entryOf(flow, [CHANGED]);
+      if (error instanceof NotFoundException) return entryOf(flow, [DELETED]);
+      throw error;
     }
-    if (resourceId !== null) await this.clearOldHealth(resourceId, replacement.from.device, viewer);
-    return { ...entry, status: 'converted', conflicts: [] };
+    return entryOf(flow, [], 'converted');
   }
 
-  /** The health entry of the old device would stay as it was for ever: nothing reports it any more. */
-  private async clearOldHealth(resourceId: number, { provider, deviceId }: DeviceRef, viewer: Viewer): Promise<void> {
-    const identifier = healthIdentifierOf(provider, deviceId);
-    for (const entry of await this.health.listForResource(resourceId)) {
-      if (entry.identifier !== identifier) continue;
-      await this.health
-        .clearEntry(resourceId, entry.id, auditActorOf(viewer))
-        .catch((error) => this.logger.warn(`The health entry "${identifier}" was not cleared: ${error}`));
+  /**
+   * Once no flow of the resource names the old device, nothing reports its health any more: the entry would stay as it
+   * is for ever. A fault only goes with it when the new device is known to be reachable. Otherwise the new device takes
+   * it over, and the same flow that would report a fault of it clears it: the first health a moved health node finds
+   * counts (`DeviceTriggerService`), so "reachable" ends the fault whenever it comes.
+   */
+  private async moveHealth(
+    resourceId: number,
+    { from, to }: Replacement,
+    startedAt: Date,
+    viewer: Viewer,
+  ): Promise<void> {
+    const identifier = healthIdentifierOf(from.device.provider, from.device.deviceId);
+    const old = (await this.health.listForResource(resourceId)).find((entry) => entry.identifier === identifier);
+    if (!old || (await this.isNamedIn(resourceId, from.device))) return;
+    if (old.status === ResourceHealthStatus.UNHEALTHY) {
+      const { description } = await this.lookup.find(to.device);
+      const next = healthIdentifierOf(to.device.provider, to.device.deviceId);
+      // The changed flow may have reported the new device by now, and it knows better.
+      const isReported = (await this.health.listForResource(resourceId)).some(
+        (entry) => entry.identifier === next && new Date(entry.lastReportedAt) >= startedAt,
+      );
+      if (description?.health.state !== 'reachable' && !isReported) {
+        await this.health.reportHealth({
+          resourceId,
+          identifier: next,
+          status: old.status,
+          reason: old.reason,
+          source: old.source,
+          auditOrigin: auditActorOf(viewer),
+        });
+      }
     }
+    await this.health.clearEntry(resourceId, old.id, auditActorOf(viewer));
+  }
+
+  /** Whether a flow of the resource still uses the device, also one that is off or stopped, or reports its health. */
+  private async isNamedIn(resourceId: number, device: DeviceRef): Promise<boolean> {
+    if ((await this.deviceFlows.findDeviceNodes({ ...device, resourceId })).length > 0) return true;
+    return (await this.graph.loadEnabledResourceCanvases(resourceId)).some(({ canvas }) =>
+      canvas.nodes.some(({ type, data }) => namesDevice({ type, data: data ?? {} }, device)),
+    );
   }
 }

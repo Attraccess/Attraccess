@@ -58,7 +58,10 @@
   "replacement": {
     "replacedBy": "Dieses Gerät ist jetzt {{name}}",
     "replaces": "Übernimmt von {{name}} ({{provider}})",
-    "open": "Öffnen",
-    "pending": "Einige Flows nutzen noch das ersetzte Gerät"
+    "open": "{{provider}}-Seite öffnen",
+    "settingsStay": "Einstellungen der Hardware selbst bleiben dort.",
+    "pending": "Einige Flows nutzen noch das ersetzte Gerät",
+    "failed": "Nicht jeder Flow ließ sich ändern",
+    "forbidden": "Sie dürfen die Flows dieses Geräts nicht ändern."
   }
 }

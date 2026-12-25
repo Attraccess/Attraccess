@@ -58,7 +58,10 @@
   "replacement": {
     "replacedBy": "This device is now {{name}}",
     "replaces": "Takes over from {{name}} ({{provider}})",
-    "open": "Open",
-    "pending": "Some flows still use the replaced device"
+    "open": "Open the {{provider}} page",
+    "settingsStay": "Settings of the hardware itself stay there.",
+    "pending": "Some flows still use the replaced device",
+    "failed": "Not every flow could be changed",
+    "forbidden": "You are not allowed to change the flows of this device."
   }
 }

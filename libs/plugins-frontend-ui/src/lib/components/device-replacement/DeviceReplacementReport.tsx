@@ -25,17 +25,7 @@ export function DeviceReplacementReport({ flows, hidden }: Readonly<DeviceReplac
           <ul className="list-disc pl-5 wrap-anywhere">
             {entries.map((flow) => (
               <li key={flow.flowId}>
-                <FlowLink
-                  flow={{
-                    id: flow.flowId,
-                    name: flow.name,
-                    enabled: true,
-                    stopped: false,
-                    resourceId: flow.resourceId,
-                    resourceName: flow.resourceName,
-                  }}
-                  opensNewTab
-                />
+                <FlowLink flow={{ ...flow, id: flow.flowId }} opensNewTab />
                 {flow.conflicts.length > 0 && (
                   <ul className="text-sm text-muted">
                     {flow.conflicts.map((conflict) => (
