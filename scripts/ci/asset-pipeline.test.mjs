@@ -618,6 +618,24 @@ test("the lab client keeps labgrid's own pyserial", () => {
   assert.match(run.run, /esp-idf\/export\.sh/);
 });
 
+test('a firmware variant restores its own compiler cache, not one of a variant whose name starts the same', () => {
+  const { steps } = action('build-attractap-firmware').runs;
+  const cache = (kind) => steps.find((step) => step.uses?.startsWith(`actions/cache/${kind}@`)).with;
+  const key = (template, variant) =>
+    template.replace('${{ steps.ccache.outputs.key }}', `ccache-${variant}`).replace('${{ github.sha }}', '0123abc');
+  const source = fs.readFileSync('apps/attractap/firmware/build_firmwares.py', 'utf8');
+  const [, list] = source.match(/^RELEASE_VARIANTS = \[([^\]]*)\]/m);
+  const variants = [...list.matchAll(/^ *"([^"]+)"/gm)].map(([, name]) => name);
+  assert.ok(variants.length > 1, 'found the release variants');
+  const [prefix] = cache('restore')['restore-keys'].split('\n');
+  for (const variant of variants) {
+    assert.deepEqual(
+      variants.filter((other) => key(cache('save').key, other).startsWith(key(prefix, variant))),
+      [variant],
+    );
+  }
+});
+
 test('deliverable workflows avoid overlapping automatic PR builds and require downloaded artifacts', () => {
   for (const name of ['companion', 'attractap-firmware']) {
     const events = workflow(name).on;
