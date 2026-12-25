@@ -3,7 +3,7 @@ import type {
   CompanionDeviceChanges,
   CompanionDeviceRecord,
 } from '@attraccess/application-models';
-import type { CompanionDeviceStore } from './companion-device.port';
+import { CompanionNameTakenError, type CompanionDeviceStore } from './companion-device.port';
 
 /** In-memory CompanionDeviceStore for unit tests. */
 export class FakeCompanionDeviceStore implements CompanionDeviceStore {
@@ -52,6 +52,8 @@ export class FakeCompanionDeviceStore implements CompanionDeviceStore {
   async updateDevice(id: number, changes: CompanionDeviceChanges): Promise<CompanionDeviceRecord> {
     const device = this.devices.get(id);
     if (!device) throw new Error(`Companion device ${id} not found`);
+    if ([...this.devices.values()].some((other) => other.id !== id && other.name === changes.name))
+      throw new CompanionNameTakenError();
     Object.assign(device, changes);
     return { ...device };
   }

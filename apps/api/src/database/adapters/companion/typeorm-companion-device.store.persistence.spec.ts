@@ -3,6 +3,7 @@ import { ResourceFlowNodeType, ResourceType } from '@attraccess/application-mode
 import { DataSource } from 'typeorm';
 import { closeTestDataSource, createTestDataSource } from '../../../test-utils/test-database';
 import { seedResourceFlow } from '../../../test-utils/resource-flow.test-fixture';
+import { CompanionNameTakenError } from '../../../companion/companion-device.port';
 import { TypeOrmCompanionDeviceStore } from './typeorm-companion-device.store';
 
 describe('TypeOrmCompanionDeviceStore on real PostgreSQL', () => {
@@ -43,6 +44,13 @@ describe('TypeOrmCompanionDeviceStore on real PostgreSQL', () => {
 
     await store.deleteDevice(created.id);
     expect(await store.findDevice(created.id)).toBeNull();
+  });
+
+  it('says that another PC has the name', async () => {
+    await store.registerDevice({ name: 'Laser PC', tokenHash: 'hash' });
+    const { id } = await store.registerDevice({ name: 'abcd', tokenHash: 'hash' });
+    await expect(store.updateDevice(id, { name: 'Laser PC' })).rejects.toBeInstanceOf(CompanionNameTakenError);
+    expect((await store.findDevice(id))?.name).toBe('abcd');
   });
 
   it('keeps the app version when a connection reports none', async () => {

@@ -18,7 +18,7 @@ import { ApiBody, ApiOperation, ApiParam, ApiResponse, ApiTags } from '@nestjs/s
 import { Auth, AuthenticatedRequest } from '@attraccess/plugins-backend-sdk';
 import { Response } from 'express';
 import { CompanionService } from './companion.service';
-import { CompanionGateway } from './companion.gateway';
+import { CompanionDeviceManagementService } from './companion-device-management.service';
 import { CompanionGatewayService } from './companion-gateway.service';
 import { CompanionDeviceDetailDto, CompanionDeviceDto, toCompanionDeviceDto } from './dtos/companion-device.dto';
 import { UpdateCompanionDeviceDto } from './dtos/update-companion-device.dto';
@@ -113,7 +113,7 @@ export class CompanionDownloadController {
 export class CompanionController {
   public constructor(
     @Inject(CompanionService) private readonly service: CompanionService,
-    @Inject(CompanionGateway) private readonly gateway: CompanionGateway,
+    @Inject(CompanionDeviceManagementService) private readonly management: CompanionDeviceManagementService,
     @Inject(CompanionGatewayService) private readonly gatewayService: CompanionGatewayService,
     private readonly listVisibility: ResourceListVisibilityService,
   ) {}
@@ -176,20 +176,16 @@ export class CompanionController {
   @ApiBody({ type: UpdateCompanionDeviceDto })
   @ApiResponse({ status: 200, type: CompanionDeviceDto })
   @ApiResponse({ status: 404 })
+  @ApiResponse({ status: 409, description: 'Another companion device has this name' })
   async update(
     @Param('id', ParseIntPipe) id: number,
     @Body() dto: UpdateCompanionDeviceDto,
   ): Promise<CompanionDeviceDto> {
-    const device = await this.service.findById(id);
-    if (!device) throw new NotFoundException(`Companion device ${id} not found`);
     const { name, autoLogoffSeconds } = dto;
-    const updated = await this.service.update(id, {
+    const updated = await this.management.update(id, {
       ...(name !== undefined && { name }),
       ...(autoLogoffSeconds !== undefined && { autoLogoffSeconds }),
     });
-    if (updated.name !== device.name) this.gatewayService.sendDeviceRenamed(id, updated.name);
-    if (updated.autoLogoffSeconds !== device.autoLogoffSeconds)
-      this.gatewayService.sendAutoLogoffChanged(id, updated.autoLogoffSeconds);
     return toCompanionDeviceDto(updated);
   }
 
@@ -200,11 +196,6 @@ export class CompanionController {
   @ApiResponse({ status: 200 })
   @ApiResponse({ status: 404 })
   async remove(@Param('id', ParseIntPipe) id: number): Promise<void> {
-    const device = await this.service.findById(id);
-    if (!device) throw new NotFoundException(`Companion device ${id} not found`);
-
-    this.gateway.disconnectDevice(id);
-    await this.service.delete(id);
-    this.gatewayService.deviceRemoved(id);
+    await this.management.remove(id);
   }
 }

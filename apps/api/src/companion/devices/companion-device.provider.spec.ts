@@ -240,11 +240,39 @@ describe('CompanionDeviceProvider', () => {
     const { observer: spoken, calls } = observer();
     rig.provider.observe(deviceId, spoken);
     await tick();
-    rig.gateway.sendDeviceRenamed(id, 'Desk PC');
+    await rig.provider.rename(deviceId, 'Desk PC');
     expect(calls.at(-1)).toEqual(['device', expect.objectContaining({ name: 'Desk PC' })]);
-    await rig.remove(id);
+    await rig.provider.remove(deviceId);
     expect(calls.at(-1)).toEqual(['device', null]);
     expect(changes.mock.calls).toEqual([['changed'], ['changed'], ['changed']]);
+  });
+
+  it('renames a PC, tells it, and refuses a name another PC has', async () => {
+    const { told } = await rig.connect(id);
+    await rig.store.registerDevice({ name: 'CNC PC', tokenHash: 'hash' });
+
+    await rig.provider.rename(deviceId, 'Desk PC');
+    expect(await rig.provider.describe(deviceId)).toMatchObject({ name: 'Desk PC', renamable: true, removable: true });
+    expect(told).toEqual([CompanionEventType.COMPANION_DEVICE_RENAMED]);
+
+    await expect(rig.provider.rename(deviceId, 'CNC PC')).rejects.toMatchObject({
+      status: 409,
+      response: { text: { en: 'Another PC already has this name.' } },
+    });
+    expect((await rig.provider.describe(deviceId))?.name).toBe('Desk PC');
+  });
+
+  it('deletes a PC with its token and its connection, for those who may delete', async () => {
+    const { socket } = await rig.connect(id);
+    expect(rig.provider.permissions.remove).toEqual(['resources.delete']);
+
+    await rig.provider.remove(deviceId);
+
+    expect(rig.gateway.sockets.has(socket.id)).toBe(false);
+    expect(await rig.store.findDevice(id)).toBeNull();
+    await expect(rig.provider.describe(deviceId)).resolves.toBeNull();
+    await expect(rig.provider.remove(deviceId)).rejects.toMatchObject({ status: 404 });
+    await expect(rig.provider.remove('abc')).rejects.toMatchObject({ status: 404 });
   });
 
   it('asks again when the PC could not be looked up', async () => {

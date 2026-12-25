@@ -2,7 +2,7 @@ import { BadRequestException, NotFoundException, ValidationPipe } from '@nestjs/
 import { CompanionController } from './companion.controller';
 import { UpdateCompanionDeviceDto } from './dtos/update-companion-device.dto';
 import { CompanionService } from './companion.service';
-import type { CompanionGateway } from './companion.gateway';
+import { CompanionDeviceManagementService } from './companion-device-management.service';
 import { CompanionGatewayService } from './companion-gateway.service';
 import { FakeCompanionDeviceStore } from './fake-companion-device.store';
 
@@ -11,12 +11,12 @@ describe('CompanionController device endpoints', () => {
   let controller: CompanionController;
   let gatewayService: {
     isConnected: jest.Mock;
+    disconnectDevice: jest.Mock;
     deviceRemoved: jest.Mock;
     sendDeviceRenamed: jest.Mock;
     sendAutoLogoffChanged: jest.Mock;
     getResourcesForDevice: jest.Mock;
   };
-  let gateway: { disconnectDevice: jest.Mock };
   // Machine list visibility (ATT-843): machine 2 is hidden from the caller.
   const listVisibility = {
     filterVisible: jest.fn(async (_user: unknown, ids: number[]) => ids.filter((id) => id !== 2)),
@@ -28,15 +28,15 @@ describe('CompanionController device endpoints', () => {
     const service = new CompanionService(store);
     gatewayService = {
       isConnected: jest.fn(() => false),
+      disconnectDevice: jest.fn(),
       deviceRemoved: jest.fn(),
       sendDeviceRenamed: jest.fn(),
       sendAutoLogoffChanged: jest.fn(),
       getResourcesForDevice: jest.fn(),
     };
-    gateway = { disconnectDevice: jest.fn() };
     controller = new CompanionController(
       service,
-      gateway as unknown as CompanionGateway,
+      new CompanionDeviceManagementService(store, gatewayService as unknown as CompanionGatewayService),
       gatewayService as unknown as CompanionGatewayService,
       listVisibility as never,
     );
@@ -84,9 +84,11 @@ describe('CompanionController device endpoints', () => {
 
   it('reports 404 for unknown devices and disconnects before deleting', async () => {
     await expect(controller.getOne(7)).rejects.toThrow(NotFoundException);
+    await expect(controller.update(7, { name: 'x' })).rejects.toThrow(NotFoundException);
+    await expect(controller.remove(7)).rejects.toThrow(NotFoundException);
     const device = await store.registerDevice({ name: 'abcd', tokenHash: 'h' });
     await controller.remove(device.id);
-    expect(gateway.disconnectDevice).toHaveBeenCalledWith(device.id);
+    expect(gatewayService.disconnectDevice).toHaveBeenCalledWith(device.id);
     expect(await store.findDevice(device.id)).toBeNull();
     expect(gatewayService.deviceRemoved).toHaveBeenCalledWith(device.id);
   });

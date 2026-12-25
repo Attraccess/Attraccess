@@ -20,7 +20,6 @@ export const BUILT_IN_DASHBOARD_PAGE_PATHS: readonly string[] = [
   '/devices/flows',
   '/forms',
   '/devices/mqtt/servers',
-  '/devices/companion',
   '/balena',
   '/settings',
   '/dependencies',
