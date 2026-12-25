@@ -101,12 +101,17 @@
     },
     "test": {
       "dependsOn": ["test-frontend", "test-runtime-build", "test-devices"],
+      "// inputs": "No ^production: its only path to apps/api is acceptance/, which has targets of its own, so an API change would rerun this suite for nothing. The lockfile stands in for the npm versions ^production hashes. scripts/test-inputs.test.mjs fails when a backend spec loads anything these inputs miss.",
       "inputs": [
-        "testing",
-        "^production",
+        "default",
+        { "input": "production", "projects": ["plugins-backend-sdk", "application-models", "shared"] },
         "{workspaceRoot}/apps/plugins/scripts/built-plugin.test-utils.ts",
         "{workspaceRoot}/apps/plugins/scripts/esbuild-backend.mjs",
-        "{workspaceRoot}/apps/plugins/scripts/dto-metadata.mjs"
+        "{workspaceRoot}/apps/plugins/scripts/dto-metadata.mjs",
+        "{workspaceRoot}/jest.preset.js",
+        "{workspaceRoot}/tools/jest/**/*",
+        "{workspaceRoot}/pnpm-lock.yaml",
+        "{workspaceRoot}/patches/**/*"
       ],
       "options": {
         "passWithNoTests": true,
@@ -505,10 +510,16 @@
     "test-scripts": {
       "executor": "nx:run-commands",
       "cache": true,
-      "inputs": ["default"],
+      "inputs": [
+        "default",
+        { "input": "production", "projects": ["plugins-backend-sdk", "application-models", "shared"] },
+        "{workspaceRoot}/apps/plugins/scripts/built-plugin.test-utils.ts",
+        "{workspaceRoot}/apps/plugins/scripts/esbuild-backend.mjs",
+        "{workspaceRoot}/apps/plugins/scripts/dto-metadata.mjs"
+      ],
       "outputs": ["{workspaceRoot}/coverage/apps/plugins/wago/test-scripts"],
       "options": {
-        "command": "node scripts/crap-score/node-test.mjs apps/plugins/wago coverage/apps/plugins/wago/test-scripts apps/plugins/wago/scripts/check-acceptance.test.mjs apps/plugins/wago/scripts/legacy-sdk-persistence.test.mjs"
+        "command": "node scripts/crap-score/node-test.mjs apps/plugins/wago coverage/apps/plugins/wago/test-scripts apps/plugins/wago/scripts/check-acceptance.test.mjs apps/plugins/wago/scripts/legacy-sdk-persistence.test.mjs apps/plugins/wago/scripts/test-inputs.test.mjs"
       }
     }
   }

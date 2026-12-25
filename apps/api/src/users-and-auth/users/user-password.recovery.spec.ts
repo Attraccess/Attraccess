@@ -24,7 +24,11 @@ describe('UserPasswordService two-factor recovery rules (ATT-1471)', () => {
     changePassword: jest.fn(),
     notifyPasswordChanged: jest.fn(),
   };
-  const emailService = { sendPasswordResetEmail: jest.fn(), assertSmtpConfigured: jest.fn() };
+  const emailService = {
+    sendPasswordResetEmail: jest.fn(),
+    sendSsoAccessRemovedEmail: jest.fn(),
+    assertSmtpConfigured: jest.fn(),
+  };
   const tokenHash = { hashToken: jest.fn((token: string) => `hashed-${token}`) };
   const policy = { validate: jest.fn(), resolveRole: jest.fn() };
   const recoveryStore = {
@@ -72,6 +76,7 @@ describe('UserPasswordService two-factor recovery rules (ATT-1471)', () => {
     jest.clearAllMocks();
     usersService.findOne.mockResolvedValue({ ...user, passwordResetToken: 'hashed-raw-token' });
     usersService.isSSOUser.mockResolvedValue(false);
+    emailService.sendSsoAccessRemovedEmail.mockReset();
     usersService.consumePasswordResetToken.mockResolvedValue(true);
     authService.generatePasswordResetToken.mockResolvedValue('raw-token');
     authService.changePassword.mockResolvedValue(undefined);
@@ -80,6 +85,80 @@ describe('UserPasswordService two-factor recovery rules (ATT-1471)', () => {
     policy.validate.mockResolvedValue({ ok: true });
     recoveryStore.getUserState.mockResolvedValue(state(null));
     mailLimits.countMail.mockImplementation((_kind, _email, send: () => Promise<void>) => send());
+  });
+
+  describe('telling a user that their SSO sign-in was removed', () => {
+    const notify = async () => {
+      service.notifySsoAccessRemoved([7]);
+      await service.mailRequests.settled();
+    };
+
+    it('sends the link when no administrator recovery is recent', async () => {
+      await notify();
+
+      expect(emailService.sendSsoAccessRemovedEmail).toHaveBeenCalledWith(
+        expect.objectContaining({ id: 7 }),
+        'raw-token',
+      );
+    });
+
+    it('sends only the notice for 7 days after a recovery', async () => {
+      const issuedAt = new Date(Date.now() - 2 * DAY);
+      recoveryStore.getUserState.mockResolvedValue(state(issuedAt));
+
+      await notify();
+
+      expect(notices.passwordResetBlocked).toHaveBeenCalledWith(
+        expect.objectContaining({ id: 7 }),
+        new Date(issuedAt.getTime() + RECOVERY_CHAIN_BLOCK_MS),
+      );
+      expect(authService.generatePasswordResetToken).not.toHaveBeenCalled();
+      expect(emailService.sendSsoAccessRemovedEmail).not.toHaveBeenCalled();
+    });
+
+    it('does nothing without mail settings, and reports settings it cannot read', async () => {
+      const logged = jest.spyOn(Logger.prototype, 'error').mockImplementation();
+      emailService.assertSmtpConfigured.mockRejectedValueOnce(new Error('SMTP configuration not set'));
+      await notify();
+      expect(logged).not.toHaveBeenCalled();
+
+      emailService.assertSmtpConfigured.mockRejectedValueOnce(new Error('timeout exceeded when trying to connect'));
+      await expect(service.isMailConfigured()).rejects.toThrow('timeout');
+      emailService.assertSmtpConfigured.mockRejectedValueOnce(new Error('timeout exceeded when trying to connect'));
+      await notify();
+
+      expect(logged).toHaveBeenCalledTimes(1);
+      expect(emailService.sendSsoAccessRemovedEmail).not.toHaveBeenCalled();
+      logged.mockRestore();
+    });
+
+    it('keeps the order of the links to one address, without holding up users of another deletion', async () => {
+      let finish!: () => void;
+      const held = new Promise<void>((resolve) => (finish = resolve));
+      emailService.sendSsoAccessRemovedEmail.mockImplementation(async ({ id }: { id: number }) => {
+        if (id === 1) await held;
+      });
+      usersService.findOne.mockImplementation(async ({ id }: { id?: number }) => ({
+        ...user,
+        id: id ?? 1,
+        email: `user-${id ?? 1}@example.test`,
+      }));
+      const sentTo = () => emailService.sendSsoAccessRemovedEmail.mock.calls.map(([to]) => to.id);
+      const soon = () => new Promise((resolve) => setTimeout(resolve, 20));
+
+      service.notifySsoAccessRemoved([1, 2]);
+      await soon();
+      service.notifySsoAccessRemoved([9]);
+      await service.requestPasswordReset('user-1@example.test');
+      await soon();
+
+      expect(sentTo()).toEqual([1, 9]);
+      expect(emailService.sendPasswordResetEmail).not.toHaveBeenCalled();
+      finish();
+      await service.mailRequests.settled();
+      expect(sentTo()).toEqual([1, 9, 2]);
+      expect(emailService.sendPasswordResetEmail).toHaveBeenCalledTimes(1);
+    });
   });
 
   describe('requesting a reset link', () => {

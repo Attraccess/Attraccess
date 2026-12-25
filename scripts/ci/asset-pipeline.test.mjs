@@ -618,6 +618,24 @@ test("the lab client keeps labgrid's own pyserial", () => {
   assert.match(run.run, /esp-idf\/export\.sh/);
 });
 
+test('a firmware variant restores its own compiler cache, not one of a variant whose name starts the same', () => {
+  const { steps } = action('build-attractap-firmware').runs;
+  const cache = (kind) => steps.find((step) => step.uses?.startsWith(`actions/cache/${kind}@`)).with;
+  const key = (template, variant) =>
+    template.replace('${{ steps.ccache.outputs.key }}', `ccache-${variant}`).replace('${{ github.sha }}', '0123abc');
+  const source = fs.readFileSync('apps/attractap/firmware/build_firmwares.py', 'utf8');
+  const [, list] = source.match(/^RELEASE_VARIANTS = \[([^\]]*)\]/m);
+  const variants = [...list.matchAll(/^ *"([^"]+)"/gm)].map(([, name]) => name);
+  assert.ok(variants.length > 1, 'found the release variants');
+  const [prefix] = cache('restore')['restore-keys'].split('\n');
+  for (const variant of variants) {
+    assert.deepEqual(
+      variants.filter((other) => key(cache('save').key, other).startsWith(key(prefix, variant))),
+      [variant],
+    );
+  }
+});
+
 test('deliverable workflows avoid overlapping automatic PR builds and require downloaded artifacts', () => {
   for (const name of ['companion', 'attractap-firmware']) {
     const events = workflow(name).on;
@@ -680,6 +698,23 @@ test('no workflow or composite action uses a macOS runner', () => {
   const uploadStep = macos.steps[upload];
   assert.equal(uploadStep.with['if-no-files-found'], 'error');
   for (const arch of ['x64', 'arm64']) assert.match(uploadStep.with.path, new RegExp(`companion_mac_${arch}\\.zip`));
+});
+
+test('no job removes its Docker builder from a runner that is thrown away anyway', () => {
+  const files = [
+    ...fs.readdirSync('.github/workflows').map((name) => `.github/workflows/${name}`),
+    ...fs.readdirSync('.github/actions').map((name) => `.github/actions/${name}/action.yml`),
+  ].filter((file) => fs.existsSync(file));
+  let found = 0;
+  for (const file of files) {
+    const { jobs, runs } = parse(fs.readFileSync(file, 'utf8'));
+    const steps = [...Object.values(jobs ?? {}), runs ?? {}].flatMap((job) => job.steps ?? []);
+    for (const step of steps.filter(({ uses }) => uses?.startsWith('docker/setup-buildx-action@'))) {
+      found += 1;
+      assert.equal(step.with?.cleanup, false, file);
+    }
+  }
+  assert.ok(found > 0, 'found the builder setups');
 });
 
 test('manual builds use the dispatch ref without accepting a separate checkout ref', () => {

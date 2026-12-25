@@ -160,6 +160,9 @@ describe('SumUpService pending top-up poll', () => {
     it.each([
       ['PENDING', Pending],
       ['SUCCESSFUL', Completed],
+      ['FAILED', Failed],
+      ['CANCELLED', Failed],
+      ['REFUNDED', Failed],
     ])('follows SumUp when it answers %s for an old top-up', async (status, expected) => {
       const record = await topUp('a', 25 * HOUR);
       fixture.mockTransactionsGet.mockResolvedValue({ status });
@@ -182,6 +185,20 @@ describe('SumUpService pending top-up poll', () => {
       expect(record.status).toBe(Completed);
       expect(ledger.balances.get(1)).toBe(500);
       expect(audited().map(({ status }) => status)).toEqual([Failed, Completed]);
+    });
+
+    it('waits again for a failed top-up when SumUp reports it as pending', async () => {
+      const warn = jest.spyOn(Logger.prototype, 'warn');
+      const record = await topUp('a', MINUTE);
+      fixture.mockTransactionsGet.mockResolvedValue({ status: 'FAILED' });
+      await webhook('a');
+      expect(record.status).toBe(Failed);
+
+      fixture.mockTransactionsGet.mockResolvedValue({ status: 'PENDING' });
+      await webhook('a');
+
+      expect(record.status).toBe(Pending);
+      expect(warn).not.toHaveBeenCalled();
     });
 
     it.each([
@@ -219,6 +236,43 @@ describe('SumUpService pending top-up poll', () => {
       expect(record.status).toBe(Completed);
       expect(audited().map(({ status }) => status)).toEqual([Completed]);
       expect(log).not.toHaveBeenCalledWith(expect.stringContaining('marked failed'));
+    });
+  });
+
+  describe('webhook on a credited top-up', () => {
+    const ignored = (id: number, status: string) =>
+      `Ignored SumUp status ${status} for top-up ${id}: the top-up is already credited`;
+    const credited = async () => {
+      const record = await topUp('a', MINUTE);
+      fixture.mockTransactionsGet.mockResolvedValue({ status: 'SUCCESSFUL' });
+      await webhook('a');
+      fixture.mockAuditService.record.mockClear();
+      fixture.liveNotificationsService.notifyTransactionUpdate.mockClear();
+      return record;
+    };
+
+    it.each(['REFUNDED', 'CANCELLED', 'FAILED', 'PENDING'])('ignores %s and logs that', async (status) => {
+      const warn = jest.spyOn(Logger.prototype, 'warn');
+      const record = await credited();
+      fixture.mockTransactionsGet.mockResolvedValue({ status });
+
+      await webhook('a');
+
+      expect(warn.mock.calls).toEqual([[ignored(record.id, status)]]);
+      expect(record.status).toBe(Completed);
+      expect(ledger.balances.get(1)).toBe(500);
+      expect(fixture.liveNotificationsService.notifyTransactionUpdate).not.toHaveBeenCalled();
+      expect(fixture.mockAuditService.record).not.toHaveBeenCalled();
+    });
+
+    it('does not warn about a repeated SUCCESSFUL', async () => {
+      const warn = jest.spyOn(Logger.prototype, 'warn');
+      await credited();
+
+      await webhook('a');
+
+      expect(warn).not.toHaveBeenCalled();
+      expect(ledger.balances.get(1)).toBe(500);
     });
   });
 

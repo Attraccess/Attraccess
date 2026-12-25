@@ -21,6 +21,8 @@ import de from './de.json';
 import { useGetFirstTimeSetupStatus, useGetSystemLanguage } from '@attraccess/react-query-client';
 
 const WIZARD_STEPS = ['step-1', 'step-2', 'step-3', 'step-4', 'step-5'] as const;
+/** How often the wizard looks for a license that arrived by itself. */
+const LICENSE_POLL_MS = 5_000;
 type WizardStepKey = (typeof WIZARD_STEPS)[number];
 
 export function FirstTimeSetupPage() {
@@ -29,31 +31,47 @@ export function FirstTimeSetupPage() {
   const [currentStep, setCurrentStep] = useState<WizardStepKey>(WIZARD_STEPS[0]);
   const hasInitializedStep = useRef(false);
   const hasSeenSetupAvailable = useRef(false);
-  const [localCompleted, setLocalCompleted] = useState({ url: false, smtp: false, license: false });
+  /** The API reports the license only while the setup is available: an open wizard keeps the last answer. */
+  const wasLicensed = useRef(false);
+  const [localCompleted, setLocalCompleted] = useState({ url: false, smtp: false });
 
-  const { data: setupStatus, isLoading: isCheckingSetup } = useGetFirstTimeSetupStatus();
-  const { data: systemLanguage } = useGetSystemLanguage();
+  const [licenseSkipped, setLicenseSkipped] = useState(false);
+
+  const { data: setupStatus, isLoading: isCheckingStatus } = useGetFirstTimeSetupStatus({}, undefined, {
+    // A license can arrive from the license server at any time, also while another step is open.
+    refetchInterval: ({ state: { data } }) =>
+      data?.available && !data.stepsCompleted.license && !data.stepsCompleted.admin ? LICENSE_POLL_MS : false,
+  });
+  const { data: systemLanguage, isLoading: isCheckingLanguage } = useGetSystemLanguage();
+  // Only for the first step to open: a later request must not take the open form away.
+  const isCheckingSetup = isCheckingStatus || (isCheckingLanguage && !hasInitializedStep.current);
 
   if (setupStatus?.available) {
     hasSeenSetupAvailable.current = true;
+    wasLicensed.current = setupStatus.stepsCompleted?.license ?? false;
   }
+  const isLicensed = wasLicensed.current;
 
   const stepCompleted = useMemo(() => {
     const s = setupStatus?.stepsCompleted;
-    const serverApp = s?.app ?? false;
+    // The language is stored with the address; the address alone may come from the domain of the device.
+    const urlDone = (s?.app ?? false) && !!systemLanguage?.configured;
     const smtpDone = localCompleted.smtp || (s?.smtp ?? false);
     const adminDone = s?.admin ?? false;
     const adminEmailVerified = !!s?.adminEmailVerified;
     return [
-      localCompleted.url || serverApp,
+      localCompleted.url || urlDone,
       smtpDone,
-      localCompleted.license || serverApp,
+      // Only what the server says: a saved license stops being valid when the address changes afterwards.
+      isLicensed,
       adminDone,
       adminEmailVerified,
     ] as const;
-  }, [setupStatus?.stepsCompleted, localCompleted]);
+  }, [setupStatus?.stepsCompleted, systemLanguage?.configured, localCompleted, isLicensed]);
 
   const firstIncompleteIndex = useMemo(() => {
+    // The steps before the administrator cannot be stored any more once the account exists.
+    if (stepCompleted[3]) return WIZARD_STEPS.length - 1;
     const i = stepCompleted.findIndex((done) => !done);
     return i >= 0 ? i : WIZARD_STEPS.length - 1;
   }, [stepCompleted]);
@@ -73,24 +91,43 @@ export function FirstTimeSetupPage() {
   }, [isCheckingSetup, firstIncompleteIndex, setupStatus]);
 
   // Steps can be opened in any order: the first missing one comes next, the administrator last.
-  const finishStep = useCallback(
-    (step: keyof typeof localCompleted) => {
-      setLocalCompleted((prev) => ({ ...prev, [step]: true }));
-      // After a reload the server reports the address and the license as one step. The language is stored with the
-      // address; the address alone may come from the domain of the device.
-      const urlDone = stepCompleted[0] || Boolean(systemLanguage?.configured);
-      const done = { url: urlDone, smtp: stepCompleted[1], license: stepCompleted[2], [step]: true };
+  const openNextStep = useCallback(
+    (step: 'url' | 'smtp' | 'license') => {
+      const done = {
+        url: stepCompleted[0],
+        smtp: stepCompleted[1],
+        license: stepCompleted[2] || licenseSkipped,
+        [step]: true,
+      };
       const missing = [done.url, done.smtp, done.license].indexOf(false);
       setCurrentStep(missing >= 0 ? WIZARD_STEPS[missing] : 'step-4');
     },
-    [systemLanguage?.configured, stepCompleted],
+    [licenseSkipped, stepCompleted],
+  );
+  const finishStep = useCallback(
+    (step: keyof typeof localCompleted) => {
+      setLocalCompleted((prev) => ({ ...prev, [step]: true }));
+      openNextStep(step);
+    },
+    [openNextStep],
   );
   const finishUrl = useCallback(() => finishStep('url'), [finishStep]);
   const finishSmtp = useCallback(() => finishStep('smtp'), [finishStep]);
-  const finishLicense = useCallback(() => finishStep('license'), [finishStep]);
+  const finishLicense = useCallback(() => openNextStep('license'), [openNextStep]);
+  // The step stays open work: it gets no check mark, and a reload asks again.
+  const skipLicense = useCallback(() => {
+    setLicenseSkipped(true);
+    openNextStep('license');
+  }, [openNextStep]);
   const goToStep4 = useCallback(() => setCurrentStep('step-4'), []);
   const goToStep5 = useCallback(() => setCurrentStep('step-5'), []);
   const adminEmailVerified = !!setupStatus?.stepsCompleted?.adminEmailVerified;
+  const isReadyForAdmin = stepCompleted[0] && stepCompleted[1] && (stepCompleted[2] || licenseSkipped);
+  const isAdminStepLocked = !isReadyForAdmin && !stepCompleted[3];
+  // The step can lock while it is open: a changed address made the license invalid. The missing step opens instead.
+  useEffect(() => {
+    if (currentStep === 'step-4' && isAdminStepLocked) setCurrentStep(WIZARD_STEPS[firstIncompleteIndex]);
+  }, [currentStep, firstIncompleteIndex, isAdminStepLocked]);
   const isAdminStepOverwrite = stepCompleted[3] && !adminEmailVerified;
 
   if (isCheckingSetup) {
@@ -145,7 +182,13 @@ export function FirstTimeSetupPage() {
             </AccordionBody>
           </AccordionPanel>
         </AccordionItem>
-        <AccordionItem key="step-3" id="step-3" aria-label={t('steps.license')}>
+        {/* Without a license it stays open work after the administrator exists: from then on Settings adds one. */}
+        <AccordionItem
+          key="step-3"
+          id="step-3"
+          aria-label={t('steps.license')}
+          isDisabled={stepCompleted[3] && !stepCompleted[2]}
+        >
           <AccordionHeading>
             <AccordionTrigger>
               <span className="flex items-center gap-2">
@@ -156,17 +199,18 @@ export function FirstTimeSetupPage() {
           </AccordionHeading>
           <AccordionPanel>
             <AccordionBody>
-              <LicenseStep onSuccess={finishLicense} />
+              <LicenseStep
+                isLicensed={stepCompleted[2]}
+                isActive={currentStep === 'step-3'}
+                url={setupStatus?.url}
+                onSuccess={finishLicense}
+                onSkip={skipLicense}
+              />
             </AccordionBody>
           </AccordionPanel>
         </AccordionItem>
         {/* Creating the admin closes the setup endpoint and sends a mail with the address: the steps before come first. */}
-        <AccordionItem
-          key="step-4"
-          id="step-4"
-          aria-label={t('steps.admin')}
-          isDisabled={!stepCompleted.slice(0, 3).every(Boolean) && !stepCompleted[3]}
-        >
+        <AccordionItem key="step-4" id="step-4" aria-label={t('steps.admin')} isDisabled={isAdminStepLocked}>
           <AccordionHeading>
             <AccordionTrigger>
               <span className="flex items-center gap-2">

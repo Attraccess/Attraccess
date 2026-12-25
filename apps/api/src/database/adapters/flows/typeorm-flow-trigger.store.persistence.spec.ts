@@ -280,6 +280,66 @@ describe('TypeOrmFlowTriggerStore (PostgreSQL)', () => {
     }
   });
 
+  it('finds the heartbeat nodes of enabled flows and marks those of the flows someone edits', async () => {
+    const nodes = source.getRepository(ResourceFlowNode);
+    const heartbeat = (id: string, resourceId: number | null, flowId: number) =>
+      nodes.create({
+        id,
+        type: ResourceFlowNodeType.OUTPUT_RESOURCE_HEALTH_HEARTBEAT,
+        position: { x: 0, y: 0 },
+        data: {},
+        resourceId,
+        flowId,
+      });
+    await nodes.save([
+      heartbeat('beat-laser', laserId, laserFlowId),
+      heartbeat('beat-laser-off', laserId, laserOffFlowId),
+      heartbeat('beat-global', null, enabledFlowId),
+      heartbeat('beat-global-off', null, disabledFlowId),
+    ]);
+    const found = async () => (await store.findHeartbeatNodes()).map(({ node, paused }) => `${node.id}:${paused}`);
+    expect((await found()).sort()).toEqual(['beat-global:false', 'beat-laser:false']);
+
+    const flows = source.getRepository(Flow);
+    await flows.update({ id: enabledFlowId }, { editLeaseUntil: new Date(Date.now() + 60_000) });
+    try {
+      expect((await found()).sort()).toEqual(['beat-global:true', 'beat-laser:false']);
+      // The unsaved canvas of a waiting test watches nothing.
+      const leases = new TypeOrmFlowEditLeaseStore(source);
+      const now = new Date();
+      const soon = new Date(now.getTime() + 60_000);
+      await leases.acquire(enabledFlowId, { userId: 1, displayName: 'Editor' }, now, soon);
+      const draft = {
+        nodes: [
+          {
+            id: 'beat-draft',
+            type: ResourceFlowNodeType.OUTPUT_RESOURCE_HEALTH_HEARTBEAT,
+            position: { x: 0, y: 0 },
+            data: {},
+          },
+        ],
+        edges: [],
+      };
+      const test = {
+        id: 'test',
+        startedAt: now.toISOString(),
+        expiresAt: soon.toISOString(),
+        targetNodeId: null,
+        claimedAt: null,
+        finishedAt: null,
+        failed: null,
+      };
+      expect(await leases.setTest(enabledFlowId, 1, now, test, draft as never)).toBe(true);
+      expect(await leases.armedTests(now)).toHaveLength(1);
+      expect((await found()).sort()).toEqual(['beat-global:true', 'beat-laser:false']);
+      // A lease that ran out pauses nothing.
+      await flows.update({ id: enabledFlowId }, { editLeaseUntil: new Date(Date.now() - 1_000) });
+      expect((await found()).sort()).toEqual(['beat-global:false', 'beat-laser:false']);
+    } finally {
+      await flows.update({ id: enabledFlowId }, { editLeaseUntil: null, editLease: null, editTestDraft: null });
+    }
+  });
+
   it('reads the resource a run acts on', async () => {
     expect(await store.findResource(laserId)).toEqual({
       id: laserId,

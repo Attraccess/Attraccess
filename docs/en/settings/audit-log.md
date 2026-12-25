@@ -77,12 +77,13 @@ In the domain **Resources**, the event **Usage ended** also says when a session 
 
 In the domain **Identity and access**:
 
-| Event                                       | Recorded when                                                                                                                       |
-| ------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------- |
-| **User updated**                            | A password or email address was changed. The entry names the field, never the value.                                                |
-| **User unlocked**                           | An administrator [unlocked an account](settings/security.md#auth-rate-limiting-and-account-lockout) after too many wrong passwords. |
-| **Identity check before an account change** | A person could not [prove who they are](settings/security.md#identity-check-for-account-changes). The entry names the reason.       |
-| **Two-factor policy updated**               | The two-factor requirement was changed, with the old and the new value.                                                             |
+| Event                                       | Recorded when                                                                                                                                                                                     |
+| ------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **User updated**                            | A password or email address was changed. The entry names the field, never the value.                                                                                                              |
+| **User unlocked**                           | An administrator [unlocked an account](settings/security.md#auth-rate-limiting-and-account-lockout) after too many wrong passwords.                                                               |
+| **Identity check before an account change** | A person could not [prove who they are](settings/security.md#identity-check-for-account-changes). The entry names the reason.                                                                     |
+| **Two-factor policy updated**               | The two-factor requirement was changed, with the old and the new value.                                                                                                                           |
+| **User disconnected from SSO**              | An administrator [disconnected a person](user-management/sso-overview.md#disconnect-a-person) from single sign-on. The entry holds the ID of the provider and what happened to the roles from it. |
 
 ### Devices of all sources
 
@@ -106,15 +107,15 @@ Some plugins also record what a device reported by itself. The Matter plugin, fo
 
 Each event has a fixed name. You can type its beginning into **Event prefix**, and it is in the CSV file.
 
-| Names                                                                                                              | Meaning                                                 |
-| ------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------- |
-| `resource_flow.created`, `.details_updated`, `.updated`, `.deleted`                                                | Flow of a resource; `.updated` is a change of its nodes |
-| `flow.created`, `.updated`, `.canvas_updated`, `.deleted`                                                          | Global flow; `.canvas_updated` is a change of its nodes |
-| `flow_variable.set`, `.deleted`                                                                                    | Flow variable                                           |
-| `identity.user_updated`, `identity.user_unlocked`, `identity.identity_check`, `identity.two_factor_policy_updated` | Accounts and two-factor requirement                     |
-| `custom_device.created`, `.updated`, `.deleted`, `.action_tested`                                                  | HTTP and MQTT devices                                   |
-| `device.renamed`, `.deleted`, `.picture_uploaded`, `.picture_removed`, `.action_tested`                            | Devices of all sources                                  |
-| `settings.updated`                                                                                                 | Settings, for example `app.defaultLanguage`             |
+| Names                                                                                                                                                | Meaning                                                 |
+| ---------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------- |
+| `resource_flow.created`, `.details_updated`, `.updated`, `.deleted`                                                                                  | Flow of a resource; `.updated` is a change of its nodes |
+| `flow.created`, `.updated`, `.canvas_updated`, `.deleted`                                                                                            | Global flow; `.canvas_updated` is a change of its nodes |
+| `flow_variable.set`, `.deleted`                                                                                                                      | Flow variable                                           |
+| `identity.user_updated`, `identity.user_unlocked`, `identity.identity_check`, `identity.two_factor_policy_updated`, `identity.user_sso_disconnected` | Accounts and two-factor requirement                     |
+| `custom_device.created`, `.updated`, `.deleted`, `.action_tested`                                                                                    | HTTP and MQTT devices                                   |
+| `device.renamed`, `.deleted`, `.picture_uploaded`, `.picture_removed`, `.action_tested`                                                              | Devices of all sources                                  |
+| `settings.updated`                                                                                                                                   | Settings, for example `app.defaultLanguage`             |
 
 ## Related pages
 

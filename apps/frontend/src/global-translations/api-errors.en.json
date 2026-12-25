@@ -437,7 +437,7 @@
   },
   "UserPermissionsExceedYourOwn": {
     "title": "Not allowed for this account",
-    "description": "This user has permissions you do not have, so you cannot change their password or email address, unlock them or delete them. Ask someone who has at least the same permissions."
+    "description": "This user has permissions you do not have, so you cannot change their password or email address, disconnect them from SSO, unlock them or delete them. Ask someone who has at least the same permissions."
   },
   "ChangeOwnPasswordUseSelfEndpoint": {
     "title": "This is your own account",
@@ -502,5 +502,25 @@
   "File too large": {
     "title": "File too large",
     "description": "The file is larger than this server allows. Choose a smaller one."
+  },
+  "SSO_SELF_LOCKOUT": {
+    "title": "Not possible for your own account",
+    "description": "Email is not set up, so you could not set a password afterwards. Set up email, or ask another administrator."
+  },
+  "SSO_NOT_LINKED": {
+    "title": "Not linked to SSO",
+    "description": "This user is no longer linked to single sign-on."
+  },
+  "SSO_ROLE_HANDLING_REQUIRED": {
+    "title": "Roles have changed",
+    "description": "The user now holds roles from the provider. Try again and choose what happens to them."
+  },
+  "MISSING_ROLE_MANAGEMENT": {
+    "title": "Roles cannot be removed",
+    "description": "This needs the permission “Manage User Roles”."
+  },
+  "ROLES_EXCEED_OWN_PERMISSIONS": {
+    "title": "Roles cannot be removed",
+    "description": "The roles grant permissions you do not have."
   }
 }

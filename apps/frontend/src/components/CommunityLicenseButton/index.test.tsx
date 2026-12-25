@@ -10,14 +10,10 @@ vi.mock('@attraccess/plugins-frontend-ui', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@attraccess/plugins-frontend-ui')>()),
   ...(await (async () => {
     const React = await import('react');
+    const { default: en } = await import('./en.json');
     const translations: Record<string, string> = {
-      button: 'Use community / non-profit license',
-      'modal.title': 'Confirm community / non-profit use',
-      'modal.question':
-        'Are you a private user or non-profit organization and do you agree to the <link>Prosperity Public License</link> terms?',
-      'modal.commercialNotice': 'Commercial use beyond the 30-day trial requires a paid license key.',
-      'modal.cancel': 'Cancel',
-      'modal.confirm': 'Yes, I qualify',
+      button: en.button,
+      ...Object.fromEntries(Object.entries(en.modal).map(([key, text]) => [`modal.${key}`, text])),
     };
 
     const useTranslations = () => {
@@ -70,7 +66,7 @@ describe('CommunityLicenseButton', () => {
       'Confirm community / non-profit use',
     );
     expect(
-      screen.getByText(/Commercial use beyond the 30-day trial requires a paid license key\./i),
+      screen.getByText(/Everyone else needs a paid license key after the one-time 30-day trial/i),
     ).toBeInTheDocument();
     const link = screen.getByRole('link', { name: /Prosperity Public License/i });
     expect(link).toHaveAttribute('href', LICENSE_URL);

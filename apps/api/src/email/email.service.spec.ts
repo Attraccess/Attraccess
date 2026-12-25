@@ -106,6 +106,21 @@ describe('EmailService', () => {
     );
   });
 
+  it('sends the link to set a password to a user whose SSO sign-in was removed', async () => {
+    const { service, sendMail } = scope.setup();
+    const user = scope.makeUser({ id: 42, email: 'charlie@example.com' });
+
+    await service.sendSsoAccessRemovedEmail(user, 'reset-token-XYZ');
+
+    expect(sendMail).toHaveBeenCalledTimes(1);
+    const callArg = (sendMail as jest.Mock).mock.calls[0][0];
+    expect(callArg.to).toBe('charlie@example.com');
+    expect(callArg.subject).toBe('Set a password for your account');
+    expect(callArg.html).toMatch(
+      /https:\/\/frontend\.example\/reset-password\?userId(?:=|&#x3D;)42(?:&|&amp;)token(?:=|&#x3D;)reset-token-XYZ/,
+    );
+  });
+
   it('bubbles up errors when sending fails', async () => {
     const { service, sendMail } = scope.setup();
     (sendMail as jest.Mock).mockRejectedValueOnce(new Error('SMTP down'));
