@@ -1,3 +1,4 @@
+import { monotonicNow } from '../../monotonic-clock';
 import { BusRecovery, MAX_RECOVERY_DELAY_MS } from './contracts';
 import { ModbusTransportError } from './errors';
 
@@ -20,14 +21,14 @@ export function quarantineBus(bus: Bus, message: string, recovery?: BusRecovery)
   );
   bus.markQuarantined(bus.quarantined);
   bus.recovery = recovery;
-  bus.lastRecoveryFailureAt = Date.now();
+  bus.lastRecoveryFailureAt = monotonicNow();
   if (recovery) scheduleRecovery(bus, recovery.delayMs);
 }
 export function scheduleRecovery(bus: Bus, delayMs: number): void {
   const timer = setTimeout(async () => {
     const recovery = bus.recovery;
     if (!recovery) return;
-    const quietRemaining = (bus.lastRecoveryFailureAt ?? 0) + recovery.delayMs - Date.now();
+    const quietRemaining = (bus.lastRecoveryFailureAt ?? 0) + recovery.delayMs - monotonicNow();
     if (quietRemaining > 0) {
       scheduleRecovery(bus, quietRemaining);
       return;
@@ -36,7 +37,7 @@ export function scheduleRecovery(bus: Bus, delayMs: number): void {
       await bus.tail;
       await recovery.probe();
     } catch {
-      bus.lastRecoveryFailureAt = Date.now();
+      bus.lastRecoveryFailureAt = monotonicNow();
       scheduleRecovery(bus, Math.min(Math.max(delayMs * 2, bus.recovery?.delayMs ?? 0), MAX_RECOVERY_DELAY_MS));
       return;
     }

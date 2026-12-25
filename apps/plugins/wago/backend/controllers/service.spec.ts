@@ -499,6 +499,38 @@ describe('WagoService connection monitoring', () => {
     expect(test.rows('settings')[0]).toMatchObject({ defaultMqttServerId: 2, operationalPrefix: 'customer/wago' });
   });
 
+  it('saves settings while a broker is offline and subscribes again later', async () => {
+    const { service, context, test } = await createService([], [], 2);
+    Object.assign(context, { getMqttServerConfig: jest.fn(async () => ({ id: 3 })) });
+    await service.onApplicationBootstrap();
+    (context.mqtt.subscribe as jest.Mock).mockRejectedValue(new Error('broker unavailable'));
+    jest.useFakeTimers();
+    try {
+      await expect(service.setSettings(3)).resolves.toMatchObject({ defaultMqttServerId: 3 });
+      expect(test.rows('settings')[0]).toMatchObject({ defaultMqttServerId: 3 });
+      expect(context.logger.warn).toHaveBeenCalledWith(
+        expect.stringContaining('Could not refresh WAGO MQTT subscriptions after a settings change'),
+      );
+
+      const subscribe = (context.mqtt.subscribe as jest.Mock).mockClear();
+      await jest.runOnlyPendingTimersAsync();
+      expect(subscribe).toHaveBeenCalledWith(3, expect.any(String), expect.any(Function));
+    } finally {
+      service.onModuleDestroy();
+      jest.useRealTimers();
+    }
+  });
+
+  it('still refuses invalid settings without storing them', async () => {
+    const { service, context, test } = await createService([{ ...controller(), trustState: 'claimed' }], [], 2);
+    const getMqttServerConfig = jest.fn<Promise<{ id: number } | null>, []>(async () => ({ id: 2 }));
+    Object.assign(context, { getMqttServerConfig });
+    await expect(service.setSettings(2, 'customer/wago')).rejects.toThrow('prefix cannot change');
+    getMqttServerConfig.mockResolvedValue(null);
+    await expect(service.setSettings(99)).rejects.toThrow('MQTT server 99 not found');
+    expect(test.rows('settings')[0]).toMatchObject({ defaultMqttServerId: 2, operationalPrefix: 'attraccess/wago' });
+  });
+
   it('requires a non-empty matching fingerprint', async () => {
     const { service } = await createService();
     const matchesVerifier = Reflect.get(service, 'matchesVerifier') as (item: WagoController, value: string) => boolean;

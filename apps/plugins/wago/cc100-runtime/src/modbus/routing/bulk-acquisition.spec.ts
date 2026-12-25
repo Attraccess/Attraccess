@@ -230,7 +230,7 @@ describe('acquisition of a meter fleet with disabled readings', () => {
   it('keeps reading a meter in whole blocks when planning a sweep takes time', async () => {
     let clock = 0;
     let planningMs = 0;
-    const now = jest.spyOn(Date, 'now').mockImplementation(() => (clock += planningMs));
+    const now = jest.spyOn(performance, 'now').mockImplementation(() => (clock += planningMs));
     try {
       const request = jest.fn(async (_unit: number, pdu: Buffer) => Buffer.alloc(pdu.readUInt16BE(3) * 2));
       const router = new ModbusDeviceRouter({ read: async () => 0, write: async () => undefined }, () => ({ request }));
@@ -260,7 +260,7 @@ describe('acquisition of a meter fleet with disabled readings', () => {
     let now: jest.SpyInstance;
     beforeEach(() => {
       clock = 1_000_000;
-      now = jest.spyOn(Date, 'now').mockImplementation(() => clock);
+      now = jest.spyOn(performance, 'now').mockImplementation(() => clock);
     });
     afterEach(() => now.mockRestore());
 
