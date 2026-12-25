@@ -20,6 +20,7 @@ CONTAINER="attraccess-fail2ban-smoke"
 TEST_IP="10.99.0.42"
 RESEND_IP="10.99.0.43"
 OUTAGE_IP="10.99.0.44"
+QUOTED_IP="10.99.0.45"
 MAXRETRY=5
 FAILURES=6
 TIMEOUT_S=60
@@ -45,6 +46,9 @@ for i in $(seq 1 "$FAILURES"); do
   # Written before the other two, so it has been read by the time they are banned.
   printf 'auth.failed type=login outcome=dependency_failure ip=%s user_id=- username=alice ts=%s reason=Error\n' \
     "$OUTAGE_IP" "$TS" >> "$LOG"
+  # A value that looks like a log line of its own, separated by a character only some tools treat as white space.
+  printf 'auth.failed type=login outcome=dependency_failure ip=%s user_id=- username=auth.failed\302\205type=login\302\205outcome=x\302\205ip=%s\302\205 ts=%s reason=Error\n' \
+    "$OUTAGE_IP" "$QUOTED_IP" "$TS" >> "$LOG"
   printf 'auth.failed type=login outcome=invalid_credentials ip=%s user_id=- username=mallory ts=%s reason=bad_password\n' \
     "$TEST_IP" "$TS" >> "$LOG"
   printf 'auth.failed type=verification_email_resend outcome=invalid_input ip=%s user_id=- username=- ts=%s reason=BadRequestException\n' \
@@ -75,6 +79,10 @@ while [[ $(date +%s) -lt $deadline ]]; do
   if grep -qF "$TEST_IP" <<<"$status" && grep -qF "$RESEND_IP" <<<"$status"; then
     if grep -qF "$OUTAGE_IP" <<<"$status"; then
       echo "smoke: FAIL — ${OUTAGE_IP} is banned although only the server failed" >&2
+      exit 1
+    fi
+    if grep -qF "$QUOTED_IP" <<<"$status"; then
+      echo "smoke: FAIL — ${QUOTED_IP} is banned although it only appears inside a logged value" >&2
       exit 1
     fi
     echo "smoke: PASS — ${TEST_IP} and ${RESEND_IP} are banned, ${OUTAGE_IP} is not"
