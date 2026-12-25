@@ -60,6 +60,9 @@ export function EditEmailTemplatePage() {
   const headMjmlRef = useRef('');
   const isWrappedRef = useRef(false);
   const layoutBodyRef = useRef('');
+  // The template as it was loaded, and what the canvas was seeded with for it. Wrapping rewrites markup (`<br />` to
+  // `<br/>`), so as long as the canvas reported no change the loaded template counts, not what is left after unwrapping.
+  const loadedRef = useRef({ fragment: '', seed: '' });
   const [editorSeed, setEditorSeed] = useState(0);
   const editorRef = useRef<MjmlVisualEditorHandle>(null);
 
@@ -70,6 +73,7 @@ export function EditEmailTemplatePage() {
     isWrappedRef.current = wrapped !== null;
     initialBodyRef.current = wrapped ?? fragment;
     bodyRef.current = wrapped ?? fragment;
+    loadedRef.current = { fragment, seed: bodyRef.current };
     setEditorSeed((seed) => seed + 1);
   }, []);
 
@@ -81,6 +85,12 @@ export function EditEmailTemplatePage() {
       seedEditor(template.data.body);
     }
   }, [template.data, layoutSettled, layout.data, seedEditor]);
+
+  /** The template as shown in the canvas, or null when it cannot be taken out of the layout around it. */
+  const readFragment = useCallback((): string | null => {
+    if (bodyRef.current === loadedRef.current.seed) return loadedRef.current.fragment;
+    return isWrappedRef.current ? extractTemplateFragment(bodyRef.current) : bodyRef.current;
+  }, []);
 
   const handleBodyChange = useCallback((mjml: string) => {
     bodyRef.current = mjml;
@@ -109,7 +119,7 @@ export function EditEmailTemplatePage() {
       setSaving(false);
       return;
     }
-    const body = isWrappedRef.current ? extractTemplateFragment(bodyRef.current) : bodyRef.current;
+    const body = readFragment();
     if (body === null) {
       toast.error({ title: t('toast.saveError'), description: t('toast.extractError') });
       setSaving(false);
@@ -127,7 +137,7 @@ export function EditEmailTemplatePage() {
         onSettled: () => setSaving(false),
       },
     );
-  }, [updateTemplate, subject, templateType, toast, t]);
+  }, [updateTemplate, subject, templateType, toast, t, readFragment]);
 
   const resetTemplate = useResetTemplateToDefault();
   const onResetConfirm = useCallback(async () => {
@@ -168,10 +178,9 @@ export function EditEmailTemplatePage() {
   const [translationsContent, setTranslationsContent] = useState('');
   const openTranslations = useCallback(async () => {
     await editorRef.current?.flush();
-    const body = (isWrappedRef.current ? extractTemplateFragment(bodyRef.current) : null) ?? bodyRef.current;
-    setTranslationsContent(subject + '\n' + body);
+    setTranslationsContent(subject + '\n' + (readFragment() ?? bodyRef.current));
     setTranslationsOpen(true);
-  }, [subject]);
+  }, [subject, readFragment]);
 
   return (
     <div className="h-full flex flex-col gap-3" data-cy="edit-email-template-page">

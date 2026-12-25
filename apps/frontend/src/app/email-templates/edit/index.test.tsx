@@ -260,6 +260,12 @@ describe('text the canvas has not reported yet', () => {
   });
 });
 it('sends an untouched body unchanged, also after a language change', async () => {
+  // Wrapping it in the layout and taking it out again writes `<br />` as `<br/>`.
+  state.layout = `<mjml><mj-body>${CONTENT_PLACEHOLDER}</mj-body></mjml>`;
+  state.template = {
+    ...state.template,
+    body: '<mj-section>\n  <mj-column><mj-text>Hello<br />you</mj-text></mj-column>\n</mj-section>',
+  };
   render(<Fixture />);
   await screen.findByRole('textbox');
   state.language = 'de';
