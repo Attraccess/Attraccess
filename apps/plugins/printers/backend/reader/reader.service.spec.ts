@@ -109,6 +109,31 @@ describe('the printer at a reader', () => {
     expect(flat(await press('main'))).not.toContain('"id":"files"');
   });
 
+  it('says why nothing can be done, and when a file is on its way', async () => {
+    rig.host.starters.set(1, new Set([7]));
+    expect(flat(await press('main'))).toContain('Starten Sie eine Sitzung');
+    await rig.admin.settings(actor(1), id, { membersControl: false, membersUpload: false, membersCamera: false });
+    expect(flat(await press('main'))).toContain('nur Verantwortliche');
+    await rig.admin.settings(actor(1), id, { membersControl: true, membersUpload: true });
+    device.report({ controllable: false });
+    expect(flat(await press('main'))).toContain('nur beobachtet');
+    device.report({ controllable: true });
+    rig.startSession(7);
+    const pendingStart = { userId: 7, usageId: 107, fileName: 'a', fileMg: null, at: rig.now.toISOString() };
+    await rig.store.tables.printers.update({ id }, { pendingStart });
+    const main = flat(await press('main'));
+    expect(main).toContain('gesendet');
+    expect(main).not.toContain('"id":"files"');
+  });
+
+  it('sends the same contribution within a minute and names a pause in the list', async () => {
+    device.printing('a.gcode', { state: 'paused', progress: 62 });
+    const first = flat(await reader.slots(context()));
+    expect(first).toContain('Pausiert · 62 %');
+    rig.passes(20);
+    expect(flat(await reader.slots(context()))).toBe(first);
+  });
+
   it('keeps the page of the file list when going back and shows details only for own files', async () => {
     rig.startSession(7);
     const printer = await rig.admin.require(id);

@@ -17,10 +17,11 @@ import { PLUGIN_CONTEXT, PRINTERS_CLOCK, type Clock } from '../constants';
 import { PrinterControl, type ControlAction } from '../control/control.service';
 import { failureText, PrinterFailure } from '../control/failure';
 import { matchMaterials } from '../control/materials';
-import { PrinterFiles, type StoredPlate } from '../files/file.service';
+import { isStarting } from '../control/starting';
+import { platesOf, PrinterFiles } from '../files/file.service';
+import { isActive } from '../drivers/contract';
 import { PrinterConnections } from '../printers/connections.service';
 import { PrinterStore } from '../printers/store';
-import { isActive } from '../prints/material';
 import type { PrinterRow } from '../storage';
 import { publishReaderServices } from './runtime';
 import { cancelScreen, fileScreen, filesScreen, mainScreen, messageScreen } from './screens';
@@ -59,7 +60,7 @@ export class PrinterReader implements OnModuleInit, OnModuleDestroy {
     publishReaderServices({ slots: (ctx) => this.slots(ctx), action: (ctx) => this.action(ctx) });
     this.stop = this.connections.subscribe(({ printerId, previous, snapshot }) => {
       const changed = previous.state !== snapshot.state || previous.online !== snapshot.online;
-      if (changed || previous.progress !== snapshot.progress) void this.invalidate(printerId, changed);
+      if (changed || previous.progress !== snapshot.progress) this.invalidate(printerId, changed);
     });
   }
 
@@ -70,24 +71,26 @@ export class PrinterReader implements OnModuleInit, OnModuleDestroy {
     this.trailing.clear();
   }
 
-  private async invalidate(printerId: number, now: boolean): Promise<void> {
-    const printer = await this.store.get(printerId);
-    if (!printer?.resourceId) return;
+  private invalidate(printerId: number, now: boolean): void {
     const at = this.clock().getTime();
     const wait = (this.lastInvalidated.get(printerId) ?? 0) + this.invalidateMs - at;
     if (!now && wait > 0) {
       // The last change of a burst must still arrive.
-      if (!this.trailing.has(printerId))
-        this.trailing.set(
-          printerId,
-          setTimeout(() => void this.invalidate(printerId, true), wait),
-        );
+      if (this.trailing.has(printerId)) return;
+      const timer = setTimeout(() => this.invalidate(printerId, true), wait);
+      timer.unref();
+      this.trailing.set(printerId, timer);
       return;
     }
     clearTimeout(this.trailing.get(printerId));
     this.trailing.delete(printerId);
     this.lastInvalidated.set(printerId, at);
-    this.context.readerUi?.invalidate({ resourceId: printer.resourceId });
+    this.store
+      .get(printerId)
+      .then((printer) => {
+        if (printer?.resourceId) this.context.readerUi?.invalidate({ resourceId: printer.resourceId });
+      })
+      .catch((error) => this.context.logger.warn?.(`The readers were not told about printer ${printerId}: ${error}`));
   }
 
   async slots(ctx: ReaderUiContext): Promise<ReaderSlotContribution[]> {
@@ -99,12 +102,14 @@ export class PrinterReader implements OnModuleInit, OnModuleDestroy {
     if (snapshot.online && isActive(snapshot.state)) {
       const percent = snapshot.progress === null ? '' : `${snapshot.progress} %`;
       const left = snapshot.remainingSeconds === null ? null : duration(snapshot.remainingSeconds);
-      const short = [percent, left].filter(Boolean).join(' · ') || stateText(lang, snapshot.state, true);
+      const paused = snapshot.state === 'paused' ? stateText(lang, 'paused', true) : null;
+      const short = [paused, percent, left].filter(Boolean).join(' · ') || stateText(lang, snapshot.state, true);
       const long = [stateText(lang, snapshot.state, true), percent, left && text(lang, 'timeLeft', { t: left })]
         .filter(Boolean)
         .join(' · ')
         .slice(0, 80);
-      const expiresAt = new Date(this.clock().getTime() + 60_000);
+      // The host sends a contribution again when anything in it differs, so the time moves in whole minutes.
+      const expiresAt = new Date((Math.floor(this.clock().getTime() / 60_000) + 2) * 60_000);
       contributions.push({
         slotId: READER_UI_SLOTS.RESOURCE_LIST_ROW_STATUS,
         key: 'print',
@@ -217,7 +222,7 @@ export class PrinterReader implements OnModuleInit, OnModuleDestroy {
     await this.ownFiles({ id: ctx.userId }, printer);
     const file = await this.files.get(printer.id, fileId, ctx.userId);
     const snapshot = this.connections.snapshot(printer.id);
-    const plates = file.plates as StoredPlate[];
+    const plates = platesOf(file);
     const needsWeb =
       plates.length > 1 ||
       (snapshot.capabilities.has('materials') &&
@@ -238,7 +243,10 @@ export class PrinterReader implements OnModuleInit, OnModuleDestroy {
         : text(ctx.language, late.key)
       : null;
     return {
-      screen: mainScreen(ctx.language, printer.name, this.connections.snapshot(printer.id), rights, notice),
+      screen: mainScreen(ctx.language, printer, this.connections.snapshot(printer.id), rights, {
+        notice,
+        starting: isStarting(printer, this.clock()),
+      }),
     };
   }
 

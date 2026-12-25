@@ -1,9 +1,9 @@
 // The screens of the reader tile. They show what `onAction` decided; nothing here checks rights.
 import type { ReaderUiButtonNode, ReaderUiNode, ReaderUiScreen } from '@attraccess/plugins-backend-sdk';
 import type { PrinterRights } from '../control/access.service';
-import type { PrinterSnapshot } from '../drivers/contract';
-import type { StoredPlate } from '../files/file.service';
-import type { FileRow } from '../storage';
+import { isActive, type PrinterSnapshot } from '../drivers/contract';
+import { platesOf } from '../files/file.service';
+import type { FileRow, PrinterRow } from '../storage';
 import { duration, stateText, text, type Lang } from './texts';
 
 export const FILES_PER_PAGE = 4;
@@ -53,24 +53,38 @@ function controlButtons(lang: Lang, snapshot: PrinterSnapshot, rights: PrinterRi
   return controls;
 }
 
+/** Why the person can do nothing here at the moment; null when there is nothing to add. */
+function whyNothing(lang: Lang, snapshot: PrinterSnapshot, rights: PrinterRights): string | null {
+  if (!snapshot.online) return null;
+  if (!snapshot.controllable) return text(lang, 'statusOnly');
+  if (rights.control || rights.start) return null;
+  if (!rights.sessionHelps && !rights.manager) return text(lang, 'membersMayNot');
+  return rights.hasSession || !rights.mayStartSession ? null : text(lang, 'needsSession');
+}
+
 export function mainScreen(
   lang: Lang,
-  name: string,
+  printer: Pick<PrinterRow, 'name'>,
   snapshot: PrinterSnapshot,
   rights: PrinterRights,
-  notice: string | null,
+  { notice, starting }: { notice: string | null; starting: boolean },
 ): ReaderUiScreen {
   const { state, online, progress, remainingSeconds } = snapshot;
-  const busy = online && (state === 'printing' || state === 'paused' || state === 'preparing');
+  const busy = online && isActive(state);
+  const sending = starting && !busy;
   const nodes: ReaderUiNode[] = [line(stateText(lang, state, online), 'large')];
   if (notice) nodes.push(line(notice));
+  if (sending) nodes.push(line(text(lang, 'sending')));
   if (busy && progress !== null) nodes.push(...progressNodes(lang, progress, remainingSeconds));
   if (online) nodes.push(...temperatureLine(lang, snapshot.temperatures));
   const controls = online && snapshot.controllable ? controlButtons(lang, snapshot, rights, busy) : [];
   if (controls.length) nodes.push({ t: 'row', gap: 8, c: controls });
-  const startable = online && !busy && state !== 'error' && snapshot.controllable && snapshot.capabilities.has('start');
+  const why = whyNothing(lang, snapshot, rights);
+  if (why) nodes.push(line(why, 'small'));
+  const startable =
+    online && !busy && !sending && state !== 'error' && snapshot.controllable && snapshot.capabilities.has('start');
   const actions = rights.start && startable ? [button('files', text(lang, 'printMine'), 'primary')] : undefined;
-  return { key: 'main', title: name.slice(0, 40), body: column(nodes), actions };
+  return { key: 'main', title: printer.name.slice(0, 40), body: column(nodes), actions };
 }
 
 export function cancelScreen(lang: Lang): ReaderUiScreen {
@@ -121,11 +135,12 @@ export function fileScreen(
   bedConfirmed: boolean,
   page: number,
 ): ReaderUiScreen {
-  const plate = (file.plates as StoredPlate[])[0];
-  const estimate =
-    plate?.durationSeconds && plate.grams
-      ? text(lang, 'estimate', { t: duration(plate.durationSeconds), g: Math.round(plate.grams) })
-      : text(lang, 'unknown');
+  const [plate] = platesOf(file);
+  const known = [
+    plate?.durationSeconds ? duration(plate.durationSeconds) : null,
+    plate?.grams ? `${Math.max(1, Math.round(plate.grams))} g` : null,
+  ].filter(Boolean);
+  const estimate = known.length ? text(lang, 'estimate', { v: known.join(', ') }) : text(lang, 'unknown');
   const nodes: ReaderUiNode[] = [line(file.name), line(estimate, 'small')];
   let actions: ReaderUiButtonNode[] = [];
   if (needsWeb) nodes.push(line(text(lang, 'needsWeb')));

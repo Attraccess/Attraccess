@@ -26,6 +26,7 @@ import { PrinterConnections } from './printers/connections.service';
 import { PrinterHealth } from './printers/health.service';
 import { PrinterStore } from './printers/store';
 import { PrinterCounters } from './prints/counters';
+import { PrinterHousekeeping } from './prints/housekeeping.service';
 import { PrintRecorder } from './prints/recorder.service';
 import { PrinterDeviceProvider } from './provider/provider.service';
 import { readerUiProvider } from './reader/runtime';
@@ -57,6 +58,7 @@ const plugin: PluginBackendModule = {
         PrinterCounters,
         PrinterHealth,
         PrinterFiles,
+        PrinterHousekeeping,
         PrinterAccess,
         PrinterControl,
         PrinterCamera,

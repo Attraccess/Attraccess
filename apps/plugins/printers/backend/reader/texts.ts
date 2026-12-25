@@ -33,7 +33,7 @@ const TEXTS = {
   noFiles: ['Upload a sliced file in the web app first.', 'Laden Sie zuerst im Web eine Slicer-Datei hoch.'],
   previous: ['Previous', 'Vorherige'],
   next: ['More', 'Weitere'],
-  estimate: ['About {t}, {g} g', 'Etwa {t}, {g} g'],
+  estimate: ['About {v}', 'Etwa {v}'],
   unknown: ['No estimate', 'Keine Schätzung'],
   needsWeb: [
     'Choose the plate or materials in the web app to start this file.',
@@ -44,6 +44,12 @@ const TEXTS = {
   start: ['Start print', 'Druck starten'],
   sending: ['Sending to the printer...', 'Wird an den Drucker gesendet...'],
   sent: ['The printer has started.', 'Der Drucker hat begonnen.'],
+  needsSession: [
+    'Start a session on this machine to use the printer.',
+    'Starten Sie eine Sitzung an dieser Maschine, um den Drucker zu verwenden.',
+  ],
+  membersMayNot: ['Only managers can control this printer.', 'Diesen Drucker können nur Verantwortliche steuern.'],
+  statusOnly: ['This printer can only be watched here.', 'Dieser Drucker kann hier nur beobachtet werden.'],
   status: ['Show status', 'Status anzeigen'],
   done: ['Done', 'Erledigt'],
 } as const;

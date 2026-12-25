@@ -22,8 +22,8 @@ import {
   type OnModuleInit,
 } from '@nestjs/common';
 import { PLUGIN_CONTEXT, PRINTERS_CLOCK, type Clock } from '../constants';
-import { failureText } from '../control/failure';
 import type { Capability, PrinterCommand, PrinterSnapshot } from '../drivers/contract';
+import { driverById } from '../drivers/registry';
 import { MANAGE_PRINTERS } from '../permissions';
 import { PrinterAdmin } from '../printers/admin.service';
 import { PrinterConnections } from '../printers/connections.service';
@@ -43,6 +43,8 @@ interface Observation {
   released: boolean;
   started: boolean;
 }
+
+const faultCodes = (snapshot: PrinterSnapshot): string => snapshot.faults.map((fault) => fault.code).join();
 
 @Injectable()
 export class PrinterDeviceProvider implements DeviceProvider, OnModuleInit, OnApplicationBootstrap, OnModuleDestroy {
@@ -220,7 +222,7 @@ export class PrinterDeviceProvider implements DeviceProvider, OnModuleInit, OnAp
       if (wentOnline) return this.sendSnapshot(observation);
       if (!snapshot.online) return;
       if (
-        previous.faults.length !== snapshot.faults.length ||
+        faultCodes(previous) !== faultCodes(snapshot) ||
         previous.controllable !== snapshot.controllable ||
         previous.capabilities.size !== snapshot.capabilities.size
       )
@@ -261,7 +263,8 @@ export class PrinterDeviceProvider implements DeviceProvider, OnModuleInit, OnAp
     const connection = this.connections.connection(printer.id);
     const snapshot = connection?.snapshot();
     if (!connection || !snapshot?.online) return { outcome: 'unreachable', reason: 'device_unreachable' };
-    if (!snapshot.controllable) return { outcome: 'refused', reason: failureText('status_only').en };
+    if (!snapshot.controllable)
+      return { outcome: 'refused', reason: driverById(printer.driver)?.statusOnlyHelp.en ?? null };
     return deviceResult(await connection.execute(command));
   }
 

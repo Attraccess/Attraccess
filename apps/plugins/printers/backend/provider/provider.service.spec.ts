@@ -52,7 +52,7 @@ describe('the printer as a device', () => {
     device.report({ controllable: false });
     await expect(run('pause')).resolves.toEqual({
       outcome: 'refused',
-      reason: expect.stringContaining('only reports its status'),
+      reason: 'Allow control.',
     });
   });
 
