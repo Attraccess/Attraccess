@@ -134,7 +134,7 @@ void FormsScreen::showFormPageErrors(const API::ResourceUsageFormPageResult &res
       FormFieldWidget *widget = this->findFieldWidget(result.formId, result.errors[i].fieldId);
       if (widget && widget->errorLabel)
       {
-         FirmwareI18n::setLabel(widget->errorLabel, FirmwareI18n::formError(result.errors[i].code));
+         FirmwareI18n::setLabel(widget->errorLabel, FirmwareI18n::formError(result.errors[i].code, result.errors[i].min, result.errors[i].max));
          shown = true;
       }
       else if (unmatched < 0)
@@ -144,8 +144,21 @@ void FormsScreen::showFormPageErrors(const API::ResourceUsageFormPageResult &res
    }
    if (this->formsErrorLabel)
    {
-      FirmwareI18n::setLabel(this->formsErrorLabel, unmatched >= 0 ? FirmwareI18n::formError(result.errors[unmatched].code)
+      FirmwareI18n::setLabel(this->formsErrorLabel, unmatched >= 0 ? FirmwareI18n::formError(result.errors[unmatched].code, result.errors[unmatched].min, result.errors[unmatched].max)
          : shown ? FirmwareI18n::Text(FirmwareI18n::Message::PleaseCorrectYourInput) : FirmwareI18n::formError(""));
+   }
+   if (shown) this->revealFieldErrors();
+}
+void FormsScreen::revealFieldErrors()
+{
+   for (uint16_t i = 0; i < this->formFieldWidgetCount; ++i)
+   {
+      lv_obj_t *error = this->formFieldWidgets[i].errorLabel;
+      if (error && lv_label_get_text(error)[0] != '\0')
+      {
+         lv_obj_scroll_to_view_recursive(error, LV_ANIM_OFF);
+         return;
+      }
    }
 }
 void FormsScreen::resetForm()
@@ -216,6 +229,8 @@ void FormsScreen::buildFormsView()
    FirmwareI18n::setLabel(this->formsErrorLabel, FirmwareI18n::Text::literal("") /* i18n-data: Empty control caption; no prose. */);
     lv_obj_set_style_text_color(this->formsErrorLabel, DisplayTheme::danger(), LV_PART_MAIN | LV_STATE_DEFAULT);
     lv_obj_set_style_text_font(this->formsErrorLabel, &attractap_font_montserrat_latin1_14, LV_PART_MAIN | LV_STATE_DEFAULT);
+    lv_obj_set_width(this->formsErrorLabel, lv_pct(100));
+    lv_label_set_long_mode(this->formsErrorLabel, LV_LABEL_LONG_WRAP);
 
 
    lv_obj_t *list = lv_obj_create(content);

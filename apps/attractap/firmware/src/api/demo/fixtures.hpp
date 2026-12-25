@@ -44,6 +44,9 @@ namespace
     // The demo image field: a made-up photo link and a count that grows as if the phone uploaded.
     constexpr uint32_t CNC_IMAGE_MAX = 3;
     constexpr const char *CNC_IMAGE_URL = "https://demo.attraccess.invalid/form-photo/DemoToken0123456789abc";
+    // The limits of the number field.
+    constexpr int CNC_NUMBER_MIN = 1;
+    constexpr int CNC_NUMBER_MAX = 480;
     constexpr uint32_t CNC_FIELD_COUNT = sizeof(CNC_FIELDS_DE) / sizeof(CNC_FIELDS_DE[0]);
     // Stable submitted values. The demo-only display mapping in
     // display/demoFormOptions.hpp gives them bilingual, refreshable captions.

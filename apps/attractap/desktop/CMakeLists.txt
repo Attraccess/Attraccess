@@ -264,6 +264,7 @@ add_test(NAME attractap-reader-ack-message-id-tests COMMAND attractap-reader-wor
 add_test(NAME attractap-reader-clock-journey-tests COMMAND attractap-reader-workflow-tests --with-clock)
 add_test(NAME attractap-reader-refused-card-tests COMMAND attractap-reader-workflow-tests --refused-card)
 add_test(NAME attractap-reader-display-name-tests COMMAND attractap-reader-workflow-tests --display-names)
+add_test(NAME attractap-reader-form-limit-tests COMMAND attractap-reader-workflow-tests --form-limits)
 add_test(NAME attractap-reader-manage-tests COMMAND attractap-reader-workflow-tests --manage)
 add_test(NAME attractap-reader-introduction-tests COMMAND attractap-reader-workflow-tests --introductions)
 add_test(NAME attractap-reader-picture-tests COMMAND attractap-reader-workflow-tests --pictures)

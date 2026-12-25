@@ -186,10 +186,8 @@ void API::onResourceUsageFormFields(JsonObject data)
                 }
                 else if (valueVariant.is<double>())
                 {
-                    // Match Arduino String(double): 2 decimal places
-                    char numBuf[32];
-                    snprintf(numBuf, sizeof(numBuf), "%.2f", valueVariant.as<double>());
-                    field.value = numBuf;
+                    // Every digit: going back to a number and on again must not change it.
+                    serializeJson(valueVariant, field.value);
                 }
                 else
                 {
@@ -241,6 +239,8 @@ void API::onResourceUsageFormPageResult(JsonObject data)
             error.fieldId = errorObj["fieldId"].is<uint32_t>() ? errorObj["fieldId"].as<uint32_t>() : 0;
             error.message = errorObj["message"].is<const char *>() ? errorObj["message"].as<const char *>() : "";
             error.code = errorObj["code"].is<const char *>() ? errorObj["code"].as<const char *>() : "";
+            error.min = errorObj["limits"]["min"] | "";
+            error.max = errorObj["limits"]["max"] | "";
             this->logger.debug((std::string("Form validation error: ") + error.message).c_str());
             errorIndex++;
         }
@@ -462,9 +462,6 @@ void API::serializeFormPageSubmission(JsonObject payload, const FormPageSubmissi
         answerObj["fieldId"] = answer.fieldId;
         switch (answer.type)
         {
-        case FormSubmissionAnswer::ValueType::NUMBER:
-            answerObj["value"] = answer.numberValue;
-            break;
         case FormSubmissionAnswer::ValueType::BOOLEAN:
             answerObj["value"] = answer.boolValue;
             break;

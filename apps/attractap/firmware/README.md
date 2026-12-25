@@ -149,6 +149,24 @@ left, cancelled or submitted. On Next/Submit the field is sent in `answers` with
 the photo ids it holds for the attempt and answers `REQUIRED_FIELD` in `RESOURCE_USAGE_FORM_PAGE_RESULT` when a
 required field has none.
 
+## Number form fields (2.32.0)
+
+The reader sends the answer of a `number` field in `RESOURCE_USAGE_FORM_SUBMIT_PAGE` as text, exactly as typed on the
+keypad (`"12.5"`), and never converts it: the server reads and checks it. Every server that has reader forms accepts
+numbers as text. Firmware before 2.32.0 sends a JSON number.
+
+A number the server refuses comes back in the `errors` of `RESOURCE_USAGE_FORM_PAGE_RESULT` with the code
+`INVALID_NUMBER`. If it is a number outside the limits of its field, the error also carries them:
+
+```json
+{ "fieldId": 12, "code": "INVALID_NUMBER", "message": "…", "limits": { "min": "1", "max": "10" } }
+```
+
+`min` and `max` are strings that can be typed as they are (a decimal point, no grouping, no exponent); a limit that is
+not set is left out. The reader names them in its own language ("Enter a number from 1 to 10", "of at least 1", "of at
+most 10"). Without `limits` (the answer is no number, or the server is older) it asks for a valid number. Older
+firmware ignores `limits` and does the same.
+
 ## Card relay protocol (2.0.0)
 
 Firmware 2.0.0 holds no card keys and no card session state (ATT-1145). The server runs all

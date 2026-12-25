@@ -152,6 +152,9 @@ void FormsScreen::buildCurrentFormField()
          FirmwareI18n::setLabel(widget.errorLabel, FirmwareI18n::Text::literal("") /* i18n-data: Empty control caption; no prose. */);
           lv_obj_set_style_text_color(widget.errorLabel, DisplayTheme::danger(), LV_PART_MAIN | LV_STATE_DEFAULT);
           lv_obj_set_style_text_font(widget.errorLabel, &attractap_font_montserrat_latin1_14, LV_PART_MAIN | LV_STATE_DEFAULT);
+          // Long limits wrap instead of running off the screen.
+          lv_obj_set_width(widget.errorLabel, lv_pct(100));
+          lv_label_set_long_mode(widget.errorLabel, LV_LABEL_LONG_WRAP);
       }
    }
 
@@ -530,16 +533,9 @@ bool FormsScreen::collectCurrentField(API::FormPageSubmission &outPage)
       API::FormSubmissionAnswer &answer = outPage.answers[outPage.answerCount++];
       answer.fieldId = widget.fieldId;
 
-      if (widget.type == API::ResourceUsageFormFieldType::NUMBER)
-      {
-         answer.type = API::FormSubmissionAnswer::ValueType::NUMBER;
-         answer.numberValue = strtod(value.c_str(), nullptr);
-      }
-      else
-      {
-         answer.type = API::FormSubmissionAnswer::ValueType::STRING;
-         answer.stringValue = value;
-      }
+      // Numbers go out as typed: converting them here would round them and turn "-" into 0.
+      answer.type = API::FormSubmissionAnswer::ValueType::STRING;
+      answer.stringValue = value;
    }
 
    if (hasErrors)
@@ -548,6 +544,7 @@ bool FormsScreen::collectCurrentField(API::FormPageSubmission &outPage)
       {
          FirmwareI18n::setLabel(this->formsErrorLabel, FirmwareI18n::Message::PleaseCompleteTheHighlightedFields);
       }
+      this->revealFieldErrors();
       return false;
    }
 

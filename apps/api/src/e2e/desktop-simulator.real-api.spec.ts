@@ -519,6 +519,52 @@ describe('desktop simulator against an isolated real API', () => {
     }
   }, 120_000);
 
+  it('names the limits of a refused number and keeps the accepted one as typed', async () => {
+    await start('number-limits');
+    const owner = await user('operator');
+    const form = await db.getRepository(Form).save({
+      name: 'Meter',
+      resourceId: resource.id,
+      isRequiredOnResourceUsageStart: true,
+    });
+    const hours = await db.getRepository(FormField).save({
+      formId: form.id,
+      name: 'Hours',
+      type: FormFieldType.NUMBER,
+      isRequired: true,
+      options: { min: -2.5, max: 10 },
+      position: 0,
+    });
+    await enroll(owner);
+    await authenticate();
+    await desktop().click('Ressource verwenden');
+    await desktop().text('Hours *');
+    let shown = 'Antippen zum Eingeben';
+    for (const [typed, reason] of [
+      ['11', 'Bitte eine Zahl von -2.5 bis 10 eingeben'],
+      ['-3', 'Bitte eine Zahl von -2.5 bis 10 eingeben'],
+      ['-', 'Bitte eine gültige Zahl eingeben'],
+    ]) {
+      await desktop().click(shown);
+      await desktop().command('edit', { text: typed });
+      await desktop().click('Absenden');
+      await desktop().text(reason);
+      shown = typed;
+    }
+    expect(await db.getRepository(ResourceUsage).countBy({ resourceId: resource.id })).toBe(0);
+    await desktop().click(shown);
+    await desktop().command('edit', { text: '-1.2345' });
+    await desktop().click('Absenden');
+    await waitFor(() => db.getRepository(FormSubmission).exists({ where: { formId: form.id } }), 'form submission');
+    const [submission] = await db.getRepository(FormSubmission).findBy({ formId: form.id });
+    expect(
+      await db.getRepository(ResourceUsage).exists({
+        where: { id: submission.resourceUsageId, resourceId: resource.id, userId: owner.id },
+      }),
+    ).toBe(true);
+    expect(submission.data[String(hours.id)].value).toBe('-1.2345');
+  }, 120_000);
+
   it('searches the operator projects across pages with access and archive filters applied', async () => {
     await start('project-search');
     const operator = await user('searcher');
