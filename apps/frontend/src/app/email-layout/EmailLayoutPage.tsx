@@ -2,7 +2,8 @@ import { DrawerBody, DrawerFooter, DrawerHeader, DrawerHeading, Spinner } from '
 import { ArrowLeft, Palette, RotateCcw } from 'lucide-react';
 import Editor from '@monaco-editor/react';
 import './monacoSetup';
-import { MjmlVisualEditor } from '../email-templates/edit/MjmlVisualEditor';
+import { MjmlVisualEditor, type MjmlVisualEditorHandle } from '../email-templates/edit/MjmlVisualEditor';
+import { useEditorLanguage } from '../email-templates/edit/useEditorLanguage';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import type { OnMount } from '@monaco-editor/react';
@@ -58,6 +59,7 @@ export function EmailLayoutPage() {
   const headRef = useRef('');
   const docRef = useRef<string | null>(null);
   const [editorSeed, setEditorSeed] = useState(0);
+  const editorRef = useRef<MjmlVisualEditorHandle>(null);
 
   const seedFromStored = useCallback(
     (storedBody: string) => {
@@ -79,11 +81,30 @@ export function EmailLayoutPage() {
     docRef.current = mjml;
   }, []);
 
+  const editorLanguage = useEditorLanguage(language, async () => editorRef.current?.flush());
+
   const updateLayout = useEmailLayoutControllerUpdate();
-  const onSave = useCallback(() => {
+  // One save is the flush and the request: the ref keeps a second press from starting another.
+  const saveInFlight = useRef(false);
+  const [isSaving, setIsSaving] = useState(false);
+  const onSave = useCallback(async () => {
+    if (saveInFlight.current) return;
+    const setSaving = (saving: boolean) => {
+      saveInFlight.current = saving;
+      setIsSaving(saving);
+    };
+    setSaving(true);
+    try {
+      await editorRef.current?.flush();
+    } catch {
+      toast.error({ title: t('toast.saveError') });
+      setSaving(false);
+      return;
+    }
     const body = toStorable(docRef.current ?? '', headRef.current);
     if (!body.includes(CONTENT_PLACEHOLDER)) {
       toast.error({ title: t('toast.missingPlaceholder') });
+      setSaving(false);
       return;
     }
     updateLayout.mutate(
@@ -95,6 +116,7 @@ export function EmailLayoutPage() {
           const message = Array.isArray(responseBody?.message) ? responseBody?.message[0] : responseBody?.message;
           toast.error({ title: t('toast.saveError'), description: message });
         },
+        onSettled: () => setSaving(false),
       },
     );
   }, [updateLayout, toast, t]);
@@ -119,7 +141,9 @@ export function EmailLayoutPage() {
     setHeadDraft(headRef.current);
     setStylesOpen(true);
   }, []);
-  const applyStyles = useCallback(() => {
+  const applyStyles = useCallback(async () => {
+    // The styles reload the canvas from what it reported last.
+    await editorRef.current?.flush();
     headRef.current = headDraft;
     setEditorSeed((seed) => seed + 1);
     setStylesOpen(false);
@@ -180,13 +204,7 @@ export function EmailLayoutPage() {
               </Button>
             )}
           />
-          <Button
-            variant="primary"
-            size="sm"
-            onPress={onSave}
-            isPending={updateLayout.isPending}
-            data-cy="email-layout-save-button"
-          >
+          <Button variant="primary" size="sm" onPress={onSave} isPending={isSaving} data-cy="email-layout-save-button">
             {t('actions.save')}
           </Button>
         </div>
@@ -206,10 +224,11 @@ export function EmailLayoutPage() {
           </div>
         ) : (
           <MjmlVisualEditor
-            key={`${editorSeed}-${language}`}
+            key={`${editorSeed}-${editorLanguage}`}
+            ref={editorRef}
             initialValue={docRef.current}
             onChange={handleDocChange}
-            language={language}
+            language={editorLanguage}
             headMjml={headRef.current}
             lockClass={PLACEHOLDER_CLASS}
             exportFullDocument

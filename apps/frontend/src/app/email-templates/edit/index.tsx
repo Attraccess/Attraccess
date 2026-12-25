@@ -21,8 +21,9 @@ import {
 } from '@heroui/react';
 import { ArrowLeft, Braces, Languages, RotateCcw } from 'lucide-react';
 import { buttonVariants } from '@heroui/styles';
-import { MjmlVisualEditor } from './MjmlVisualEditor';
+import { MjmlVisualEditor, type MjmlVisualEditorHandle } from './MjmlVisualEditor';
 import { TranslationsSection } from './TranslationsSection';
+import { useEditorLanguage } from './useEditorLanguage';
 import { CHROME_CLASS, extractTemplateFragment, splitHead, wrapInLayoutChrome } from './mjmlLayout';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
@@ -60,6 +61,7 @@ export function EditEmailTemplatePage() {
   const isWrappedRef = useRef(false);
   const layoutBodyRef = useRef('');
   const [editorSeed, setEditorSeed] = useState(0);
+  const editorRef = useRef<MjmlVisualEditorHandle>(null);
 
   const seedEditor = useCallback((fragment: string) => {
     const { head, body: layoutBody } = splitHead(layoutBodyRef.current);
@@ -84,12 +86,33 @@ export function EditEmailTemplatePage() {
     bodyRef.current = mjml;
   }, []);
 
+  const editorLanguage = useEditorLanguage(language, async () => {
+    await editorRef.current?.flush();
+    initialBodyRef.current = bodyRef.current;
+  });
+
   const updateTemplate = useUpdateEmailTemplate();
-  const onSave = useCallback(() => {
-    if (!templateType) return;
+  // One save is the flush and the request: the ref keeps a second press from starting another.
+  const saveInFlight = useRef(false);
+  const [isSaving, setIsSaving] = useState(false);
+  const onSave = useCallback(async () => {
+    if (!templateType || saveInFlight.current) return;
+    const setSaving = (saving: boolean) => {
+      saveInFlight.current = saving;
+      setIsSaving(saving);
+    };
+    setSaving(true);
+    try {
+      await editorRef.current?.flush();
+    } catch {
+      toast.error({ title: t('toast.saveError') });
+      setSaving(false);
+      return;
+    }
     const body = isWrappedRef.current ? extractTemplateFragment(bodyRef.current) : bodyRef.current;
     if (body === null) {
       toast.error({ title: t('toast.saveError'), description: t('toast.extractError') });
+      setSaving(false);
       return;
     }
     updateTemplate.mutate(
@@ -101,6 +124,7 @@ export function EditEmailTemplatePage() {
           const message = Array.isArray(responseBody?.message) ? responseBody?.message[0] : responseBody?.message;
           toast.error({ title: t('toast.saveError'), description: message });
         },
+        onSettled: () => setSaving(false),
       },
     );
   }, [updateTemplate, subject, templateType, toast, t]);
@@ -142,7 +166,8 @@ export function EditEmailTemplatePage() {
   // canvas edit would force the page re-renders the ref setup exists to avoid.
   const [translationsOpen, setTranslationsOpen] = useState(false);
   const [translationsContent, setTranslationsContent] = useState('');
-  const openTranslations = useCallback(() => {
+  const openTranslations = useCallback(async () => {
+    await editorRef.current?.flush();
     const body = (isWrappedRef.current ? extractTemplateFragment(bodyRef.current) : null) ?? bodyRef.current;
     setTranslationsContent(subject + '\n' + body);
     setTranslationsOpen(true);
@@ -231,7 +256,7 @@ export function EditEmailTemplatePage() {
             variant="primary"
             size="sm"
             onPress={onSave}
-            isPending={updateTemplate.isPending}
+            isPending={isSaving}
             data-cy="edit-email-template-save-button"
           >
             {t('actions.save')}
@@ -246,10 +271,11 @@ export function EditEmailTemplatePage() {
           </div>
         ) : (
           <MjmlVisualEditor
-            key={`${editorSeed}-${language}`}
+            key={`${editorSeed}-${editorLanguage}`}
+            ref={editorRef}
             initialValue={initialBodyRef.current}
             onChange={handleBodyChange}
-            language={language}
+            language={editorLanguage}
             headMjml={headMjmlRef.current || undefined}
             lockClass={isWrappedRef.current ? CHROME_CLASS : undefined}
             exportFullDocument={isWrappedRef.current}

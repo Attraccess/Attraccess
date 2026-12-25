@@ -1,7 +1,7 @@
-import { useReducer } from 'react';
+import { useImperativeHandle, useReducer, type Ref } from 'react';
 import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
-import { afterEach, beforeEach, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { EditEmailTemplatePage } from './index';
 import { CONTENT_PLACEHOLDER, CHROME_CLASS } from './mjmlLayout';
 const state = vi.hoisted(() => ({
@@ -18,7 +18,17 @@ const state = vi.hoisted(() => ({
   reset: vi.fn(),
   success: vi.fn(),
   error: vi.fn(),
-  editor: {} as { initialValue: string; onChange: (body: string) => void; headMjml?: string; lockClass?: string },
+  editor: {} as {
+    ref?: Ref<{ flush: () => Promise<void> }>;
+    initialValue: string;
+    onChange: (body: string) => void;
+    language: string;
+    headMjml?: string;
+    lockClass?: string;
+  },
+  /** What was typed into the canvas but not reported yet. */
+  unreported: undefined as string | undefined,
+  language: 'en',
   liveContent: '',
   refresh: () => undefined as void,
 }));
@@ -39,7 +49,7 @@ vi.mock('@attraccess/react-query-client', () => ({
 vi.mock('@attraccess/plugins-frontend-ui', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@attraccess/plugins-frontend-ui')>()),
   ...(await (() => ({
-    useTranslations: () => ({ t: (key: string) => key, language: 'en' }),
+    useTranslations: () => ({ t: (key: string) => key, language: state.language }),
   }))()),
 }));
 vi.mock('../../../components/toastProvider', () => ({
@@ -48,6 +58,14 @@ vi.mock('../../../components/toastProvider', () => ({
 vi.mock('./MjmlVisualEditor', () => ({
   MjmlVisualEditor: (props: typeof state.editor) => {
     state.editor = props;
+    // Like the real editor: the text being typed is reported asynchronously, and only when there is any.
+    useImperativeHandle(props.ref, () => ({
+      flush: async () => {
+        await Promise.resolve();
+        if (state.unreported !== undefined) props.onChange(state.unreported);
+        state.unreported = undefined;
+      },
+    }));
     return (
       <textarea
         aria-label="Email body"
@@ -84,8 +102,11 @@ beforeEach(() => {
   state.layout = '';
   state.settled = true;
   state.loaded = true;
+  state.language = 'en';
+  state.unreported = undefined;
 });
 afterEach(cleanup);
+const save = () => fireEvent.click(screen.getByRole('button', { name: 'actions.save' }));
 it('waits for layout resolution and preserves unsaved canvas changes across background refetches', async () => {
   state.settled = false;
   render(<Fixture />);
@@ -99,7 +120,8 @@ it('waits for layout resolution and preserves unsaved canvas changes across back
   state.template = { ...state.template, body: '<mj-section>Server update</mj-section>', subject: 'Server subject' };
   act(() => state.refresh());
   expect(editor).toHaveValue('<mj-section>Draft</mj-section>');
-  fireEvent.click(screen.getByRole('button', { name: 'actions.save' }));
+  save();
+  await waitFor(() => expect(state.update).toHaveBeenCalledOnce());
   expect(state.update).toHaveBeenCalledWith(
     { path: { type: 'welcome' }, body: { subject: 'Welcome', body: '<mj-section>Draft</mj-section>' } },
     expect.any(Object),
@@ -154,7 +176,8 @@ it('wraps global chrome for display and strips it from saved template content', 
   expect(state.editor.lockClass).toBe(CHROME_CLASS);
   expect(state.editor.headMjml).toContain('Brand');
   expect(state.editor.initialValue).toContain('Header');
-  fireEvent.click(screen.getByRole('button', { name: 'actions.save' }));
+  save();
+  await waitFor(() => expect(state.update).toHaveBeenCalledOnce());
   expect(state.update.mock.calls[0][0].body.body).toBe(state.template.body);
   fireEvent.click(screen.getByRole('button', { name: 'actions.translations' }));
   expect(await screen.findByText('Translations editor')).toBeTruthy();
@@ -164,14 +187,20 @@ it('reports save errors and blocks malformed wrapped documents', async () => {
   state.layout = `<mjml><mj-body>${CONTENT_PLACEHOLDER}</mj-body></mjml>`;
   render(<Fixture />);
   const editor = await screen.findByRole('textbox');
-  fireEvent.click(screen.getByRole('button', { name: 'actions.save' }));
-  act(() => state.update.mock.calls[0][1].onError({ body: { message: ['Invalid template', 'Second'] } }));
+  save();
+  await waitFor(() => expect(state.update).toHaveBeenCalledOnce());
+  act(() => {
+    state.update.mock.calls[0][1].onError({ body: { message: ['Invalid template', 'Second'] } });
+    state.update.mock.calls[0][1].onSettled();
+  });
   expect(state.error).toHaveBeenCalledWith({ title: 'toast.saveError', description: 'Invalid template' });
   state.update.mockClear();
   fireEvent.change(editor, { target: { value: '<mjml><broken>' } });
-  fireEvent.click(screen.getByRole('button', { name: 'actions.save' }));
+  save();
+  await waitFor(() =>
+    expect(state.error).toHaveBeenLastCalledWith({ title: 'toast.saveError', description: 'toast.extractError' }),
+  );
   expect(state.update).not.toHaveBeenCalled();
-  expect(state.error).toHaveBeenLastCalledWith({ title: 'toast.saveError', description: 'toast.extractError' });
 });
 it('requires reset confirmation and reseeds the editor from the reset response', async () => {
   render(<Fixture />);
@@ -191,4 +220,52 @@ it('requires reset confirmation and reseeds the editor from the reset response',
   expect(state.success).toHaveBeenCalledWith({ title: 'toast.resetSuccess' });
   fireEvent.click(screen.getByRole('button', { name: 'actions.back' }));
   expect(screen.getByText('Template list')).toBeTruthy();
+});
+describe('text the canvas has not reported yet', () => {
+  const typed = '<mj-section>Typed</mj-section>';
+  async function mount() {
+    const view = render(<Fixture />);
+    await screen.findByRole('textbox');
+    state.unreported = typed;
+    return view;
+  }
+  it('is part of a save, which is sent once however often Save is pressed', async () => {
+    await mount();
+    save();
+    save();
+    await waitFor(() => expect(state.update).toHaveBeenCalledOnce());
+    expect(state.update.mock.calls[0][0].body.body).toBe(typed);
+    save();
+    await act(async () => undefined);
+    expect(state.update).toHaveBeenCalledOnce();
+    act(() => state.update.mock.calls[0][1].onSettled());
+    save();
+    await waitFor(() => expect(state.update).toHaveBeenCalledTimes(2));
+  });
+  it('is part of what the translations drawer shows', async () => {
+    await mount();
+    fireEvent.click(screen.getByRole('button', { name: 'actions.translations' }));
+    expect(await screen.findByText('Translations editor')).toBeTruthy();
+    expect(state.liveContent).toBe('Welcome\n' + typed);
+  });
+  it('stays in the canvas when the app language changes, and is what Save sends', async () => {
+    await mount();
+    state.language = 'de';
+    act(() => state.refresh());
+    await waitFor(() => expect(state.editor.language).toBe('de'));
+    expect(screen.getByRole('textbox', { name: 'Email body' })).toHaveValue(typed);
+    save();
+    await waitFor(() => expect(state.update).toHaveBeenCalledOnce());
+    expect(state.update.mock.calls[0][0].body.body).toBe(typed);
+  });
+});
+it('sends an untouched body unchanged, also after a language change', async () => {
+  render(<Fixture />);
+  await screen.findByRole('textbox');
+  state.language = 'de';
+  act(() => state.refresh());
+  await waitFor(() => expect(state.editor.language).toBe('de'));
+  save();
+  await waitFor(() => expect(state.update).toHaveBeenCalledOnce());
+  expect(state.update.mock.calls[0][0].body.body).toBe(state.template.body);
 });

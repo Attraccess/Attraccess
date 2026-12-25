@@ -1,5 +1,7 @@
 import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { useImperativeHandle, type Ref } from 'react';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
+import { useTranslationState } from '@attraccess/plugins-frontend-ui';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { EmailLayoutPage } from './EmailLayoutPage';
 const state = vi.hoisted(() => ({
@@ -13,6 +15,8 @@ const state = vi.hoisted(() => ({
   toastError: vi.fn(),
   register: vi.fn(),
   setLanguage: vi.fn(),
+  /** Typed into the canvas but not reported yet, as a change of the whole document. */
+  unreported: undefined as undefined | ((document: string) => string),
 }));
 vi.mock('@attraccess/react-query-client', () => ({
   useEmailLayoutControllerFindGlobal: () => ({
@@ -29,23 +33,36 @@ vi.mock('../../components/toastProvider', () => ({
 }));
 vi.mock('../email-templates/edit/MjmlVisualEditor', () => ({
   MjmlVisualEditor: ({
+    ref,
     initialValue,
     onChange,
     headMjml,
+    language,
   }: {
+    ref: Ref<{ flush: () => Promise<void> }>;
     initialValue: string;
     onChange: (value: string) => void;
     headMjml: string;
-  }) => (
-    <>
-      <textarea
-        aria-label="Layout body"
-        defaultValue={initialValue}
-        onChange={(event) => onChange(event.target.value)}
-      />
-      <output>{headMjml}</output>
-    </>
-  ),
+    language: string;
+  }) => {
+    useImperativeHandle(ref, () => ({
+      flush: async () => {
+        await Promise.resolve();
+        if (state.unreported) onChange(state.unreported(initialValue));
+        state.unreported = undefined;
+      },
+    }));
+    return (
+      <div data-testid="canvas" lang={language}>
+        <textarea
+          aria-label="Layout body"
+          defaultValue={initialValue}
+          onChange={(event) => onChange(event.target.value)}
+        />
+        <output>{headMjml}</output>
+      </div>
+    );
+  },
 }));
 // Keeps the real Monaco (and its worker) out of jsdom.
 vi.mock('./monacoSetup', () => ({}));
@@ -80,8 +97,19 @@ beforeEach(() => {
   vi.clearAllMocks();
   state.body = '<mjml><mj-head><mj-title>Brand</mj-title></mj-head><mj-body>{{content}}</mj-body></mjml>';
   state.error = false;
+  state.unreported = undefined;
 });
-afterEach(cleanup);
+afterEach(() => {
+  cleanup();
+  useTranslationState.setState({ language: 'en' });
+});
+const save = () => fireEvent.click(screen.getByRole('button', { name: 'Save' }));
+const savedBody = async () => {
+  save();
+  await waitFor(() => expect(state.update).toHaveBeenCalledOnce());
+  return state.update.mock.calls[0][0].body.body as string;
+};
+const typed = (document: string) => document.replace('<mj-body>', '<mj-body><mj-text>Typed</mj-text>');
 function mount() {
   return render(
     <MemoryRouter>
@@ -101,9 +129,10 @@ it('preserves the placeholder and applies styles to the saved full document', as
   expect(code).toHaveValue('<mj-head><mj-title>Brand</mj-title></mj-head>');
   fireEvent.change(code, { target: { value: '<mj-head><mj-title>New brand</mj-title></mj-head>' } });
   fireEvent.click(screen.getByRole('button', { name: 'Apply' }));
+  await waitFor(() => expect(screen.getByText(/New brand/, { selector: 'output' })).toBeTruthy());
   expect(state.register).toHaveBeenCalledWith({ id: 'mjml', extensions: ['.mjml'], aliases: ['MJML', 'mjml'] });
   expect(state.setLanguage).toHaveBeenCalledWith(expect.anything(), 'mjml');
-  fireEvent.click(screen.getByRole('button', { name: 'Save' }));
+  await savedBody();
   expect(state.update).toHaveBeenCalledWith(
     {
       body: {
@@ -133,9 +162,11 @@ it('rejects missing content placeholders and cancels unapplied style edits', asy
   fireEvent.change(screen.getByRole('textbox', { name: 'Layout body' }), {
     target: { value: '<mjml><mj-body /></mjml>' },
   });
-  fireEvent.click(screen.getByRole('button', { name: 'Save' }));
+  save();
+  await waitFor(() =>
+    expect(state.toastError).toHaveBeenCalledWith({ title: 'The layout is missing the content placeholder.' }),
+  );
   expect(state.update).not.toHaveBeenCalled();
-  expect(state.toastError).toHaveBeenCalledWith({ title: 'The layout is missing the content placeholder.' });
 });
 it('requires reset confirmation and reseeds from the returned default', async () => {
   mount();
@@ -166,4 +197,38 @@ it('offers retry after a failed initial load', () => {
   fireEvent.click(screen.getByRole('button', { name: 'Retry' }));
   expect(state.refetch).toHaveBeenCalledOnce();
   expect(screen.queryByRole('textbox')).toBeNull();
+});
+it('saves text the canvas has not reported yet, once however often Save is pressed', async () => {
+  mount();
+  await screen.findByRole('textbox');
+  state.unreported = typed;
+  save();
+  expect(await savedBody()).toContain('<mj-body><mj-text>Typed</mj-text>{{content}}</mj-body>');
+  save();
+  await act(async () => undefined);
+  expect(state.update).toHaveBeenCalledOnce();
+});
+it('sends an untouched layout unchanged', async () => {
+  mount();
+  await screen.findByRole('textbox');
+  expect(await savedBody()).toBe(state.body);
+});
+it('keeps text the canvas has not reported yet when styles are applied', async () => {
+  mount();
+  await screen.findByRole('textbox', { name: 'Layout body' });
+  fireEvent.click(screen.getByRole('button', { name: 'Styles' }));
+  state.unreported = typed;
+  fireEvent.click(screen.getByRole('button', { name: 'Apply' }));
+  await waitFor(() => expect((screen.getByLabelText('Layout body') as HTMLTextAreaElement).value).toContain('Typed'));
+});
+it('keeps text the canvas has not reported yet when the app language changes', async () => {
+  mount();
+  await screen.findByRole('textbox');
+  state.unreported = typed;
+  act(() => useTranslationState.setState({ language: 'de' }));
+  await waitFor(() => expect(screen.getByTestId('canvas')).toHaveAttribute('lang', 'de'));
+  expect((screen.getByLabelText('Layout body') as HTMLTextAreaElement).value).toContain('Typed');
+  fireEvent.click(screen.getByRole('button', { name: 'Speichern' }));
+  await waitFor(() => expect(state.update).toHaveBeenCalledOnce());
+  expect(state.update.mock.calls[0][0].body.body).toContain('Typed');
 });
