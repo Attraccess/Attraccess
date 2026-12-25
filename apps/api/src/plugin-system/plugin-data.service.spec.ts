@@ -1,10 +1,12 @@
 import { registerPluginServiceFixture } from './plugin.service.plugin-service.test-fixture';
 import { BadRequestException, NotFoundException } from '@nestjs/common';
+import { mkdirSync, writeFileSync } from 'fs';
+import { join } from 'path';
 import type { PluginDataRecord, PluginDataStore, PluginOwnedRowCounts } from './persistence/plugin-data-store.port';
 import { PLUGIN_DATA_TARGET, PluginDataService } from './plugin-data.service';
 import { PluginMigrationService } from './plugin-migration.service';
 import { PluginService } from './plugin.service';
-import { legacyPluginIdsOf, pluginIdOf } from './runtime/plugin-identity';
+import { legacyPluginIdsOf, npmPluginDirectory, pluginIdOf } from './runtime/plugin-identity';
 import {
   clearRemovedPlugins,
   markPluginInstalled,
@@ -219,6 +221,29 @@ describe('PluginDataService', () => {
         { pluginName: null, pluginId: 'npm-unknown', installed: false },
       ]);
       await expect(serviceWith(store).findRemoved(pluginIdOf('kept'))).rejects.toBeInstanceOf(NotFoundException);
+    });
+
+    it('keeps the data of an installed npm plugin whose manifest is damaged', async () => {
+      const folder = npmPluginDirectory('@acme/demo');
+      mkdirSync(join(fixture.root, folder));
+      writeFileSync(join(fixture.root, folder, 'plugin.json'), 'not JSON');
+      writeFileSync(
+        join(fixture.root, '.npm-plugin-state.json'),
+        JSON.stringify([{ name: '@acme/demo', version: '1.0.0', installPath: folder }]),
+      );
+      PluginService.configure({ PLUGIN_DIR: fixture.root, RESTART_BY_EXIT: true });
+      const { store } = fakeStore([record('@acme/demo', { namespace: 'acme_demo' }), record('gone')], {
+        [pluginIdOf('@acme/demo')]: { readers: 1, bleEndpoints: 0 },
+      });
+
+      expect((await serviceWith(store).listRemoved()).map(({ pluginName }) => pluginName)).toEqual(['gone']);
+
+      // Once the damaged plugin is removed, its data is a removed plugin's.
+      markPluginRemoved((manifestOf(folder) as { id: string }).id);
+      expect((await serviceWith(store).listRemoved()).map(({ pluginName }) => pluginName)).toEqual([
+        '@acme/demo',
+        'gone',
+      ]);
     });
 
     it('lists the data of a plugin removed before the restart, although discovery still lists it', async () => {

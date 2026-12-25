@@ -11,6 +11,7 @@ import { join } from 'path';
 import { PluginBleService } from './ble/plugin-ble.service';
 
 import { PluginService } from './plugin.service';
+import { pluginIdOf } from './runtime/plugin-identity';
 import { markPluginRestartRequired } from './runtime/restart-required';
 import { markPluginRemoved, markPluginUninstalled } from './runtime/removed-plugins';
 
@@ -101,13 +102,16 @@ export class PluginUninstallService {
     // afterwards from the host's data record (PluginDataService), without the bundle.
     await this.stopRemovedPlugin(plugin.id);
 
-    await this.clearHealthEntries(plugin.name);
+    // Another folder can hold the plugin of this name: what is kept by name is that plugin's then.
+    const nameId = typeof plugin.name === 'string' ? pluginIdOf(plugin.name) : plugin.id;
+    const ownsName = plugin.id === nameId || !PluginService.getManifestById(nameId);
+    if (ownsName) await this.clearHealthEntries(plugin.name);
 
     // delete folder. The plugin's RBAC permission rows stay: deleting them would cascade to every role and
     // API-token grant. The next boot marks them unavailable, and a reinstall brings them back with their grants.
     await rm(pluginFolder, { recursive: true });
     // Its table and index names are free again: a reinstall before the restart must not meet its old claim.
-    releaseStorageNames(plugin.name);
+    if (ownsName) releaseStorageNames(plugin.name);
     try {
       PluginService.clearPluginQuarantine(plugin.pluginDirectory);
     } catch (error) {
@@ -120,6 +124,6 @@ export class PluginUninstallService {
     // Its files are gone; the code that runs from memory stops at the next restart.
     markPluginRestartRequired();
     // An install earlier in this process is undone: the plugin's data is a removed plugin's again.
-    if (typeof plugin.name === 'string') markPluginUninstalled(plugin.name);
+    if (ownsName && typeof plugin.name === 'string') markPluginUninstalled(plugin.name);
   }
 }

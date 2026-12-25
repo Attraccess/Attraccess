@@ -1,14 +1,18 @@
 import { registerPluginServiceFixture } from './plugin.service.plugin-service.test-fixture';
+import { Logger } from '@nestjs/common';
 import { existsSync, mkdirSync, writeFileSync } from 'fs';
 import { join } from 'path';
 import { PluginService } from './plugin.service';
 import { PluginUninstallService } from './plugin-uninstall.service';
 import { pluginIdOf } from './runtime/plugin-identity';
+import { clearRemovedPlugins, markPluginInstalled, pluginsInstalledInThisProcess } from './runtime/removed-plugins';
 
-/** A damaged plugin.json: the server keeps starting, and the plugin is listed as refused and can be removed. */
+/** A plugin with a damaged plugin.json is listed as refused and can be removed. */
 describe('PluginService damaged manifests', () => {
   const fixture = registerPluginServiceFixture();
   const { VALID_MANIFEST } = fixture;
+
+  afterEach(() => clearRemovedPlugins());
 
   function writeRaw(folder: string, content: string) {
     mkdirSync(join(fixture.root, folder), { recursive: true });
@@ -20,10 +24,15 @@ describe('PluginService damaged manifests', () => {
     const damaged = PluginService.getPluginsWithLoadStatus().find((plugin) => plugin.pluginDirectory === folder);
     expect(damaged).toMatchObject({ name: folder, status: 'error', refused: true, main: {} });
     expect(damaged?.error).toContain(folder);
+    expect(logged).toHaveBeenCalledWith(expect.stringMatching(`Error loading plugin ${folder}@`));
     return damaged;
   }
 
-  beforeEach(() => fixture.writePlugin(fixture.root, 'working', VALID_MANIFEST));
+  let logged: jest.SpyInstance;
+  beforeEach(() => {
+    logged = jest.spyOn(Logger.prototype, 'error').mockImplementation(() => undefined);
+    fixture.writePlugin(fixture.root, 'working', VALID_MANIFEST);
+  });
 
   it.each([
     ['is not JSON', '{ "name": '],
@@ -44,6 +53,7 @@ describe('PluginService damaged manifests', () => {
       'has an object as frontend directory',
       JSON.stringify({ ...VALID_MANIFEST, main: { frontend: { directory: {}, entryPoint: 'index.js' } } }),
     ],
+    ['has a number as version', JSON.stringify({ ...VALID_MANIFEST, version: 1 })],
     ['has an object as name', JSON.stringify({ ...VALID_MANIFEST, name: { toString: 1 } })],
   ])('lists a plugin whose plugin.json %s as refused and loads the others', (_name, content) => {
     writeRaw('damaged', content);
@@ -75,5 +85,23 @@ describe('PluginService damaged manifests', () => {
 
     expect(existsSync(join(fixture.root, 'damaged'))).toBe(false);
     expect(existsSync(join(fixture.root, 'working'))).toBe(true);
+  });
+
+  it('leaves what is kept for the working plugin of the same name when it is removed', async () => {
+    writeRaw(VALID_MANIFEST.name, 'not JSON');
+    const damaged = expectOnlyRefused(VALID_MANIFEST.name);
+    const uninstaller = new PluginUninstallService({
+      closePluginSessions: jest.fn().mockResolvedValue(undefined),
+    } as never);
+    const cleared = jest.spyOn(uninstaller, 'clearHealthEntries').mockResolvedValue(undefined);
+    markPluginInstalled(VALID_MANIFEST.name);
+
+    await uninstaller.deletePlugin(damaged?.id ?? '');
+
+    expect(cleared).not.toHaveBeenCalled();
+    expect(pluginsInstalledInThisProcess().has(VALID_MANIFEST.name)).toBe(true);
+
+    await uninstaller.deletePlugin(pluginIdOf(VALID_MANIFEST.name));
+    expect(cleared).toHaveBeenCalledWith(VALID_MANIFEST.name);
   });
 });

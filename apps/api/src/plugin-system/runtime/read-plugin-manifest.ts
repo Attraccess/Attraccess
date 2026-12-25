@@ -17,7 +17,7 @@ const isTextOrMissing = (value: unknown) => value === undefined || value === nul
 function damageOf(manifest: unknown): string | undefined {
   if (!isObject(manifest)) return 'it is not a JSON object';
   for (const field of ['name', 'version']) {
-    if (!isTextOrMissing(manifest[field])) return `"${field}" is not a text`;
+    if (!isTextOrMissing(manifest[field])) return `"${field}" is not text`;
   }
   const { main } = manifest;
   if (!isObject(main)) return '"main" is missing or not an object';
@@ -26,7 +26,7 @@ function damageOf(manifest: unknown): string | undefined {
     if (entry === undefined || entry === null) continue;
     if (!isObject(entry)) return `"main.${part}" is not an object`;
     for (const field of ['directory', 'entryPoint']) {
-      if (!isTextOrMissing(entry[field])) return `"main.${part}.${field}" is not a text`;
+      if (!isTextOrMissing(entry[field])) return `"main.${part}.${field}" is not text`;
     }
   }
   return undefined;
@@ -34,9 +34,8 @@ function damageOf(manifest: unknown): string | undefined {
 
 /**
  * Reads a plugin folder's plugin.json, with the plugin's directories relative to the plugins folder. Null without a
- * plugin.json. Never throws, so the server and the other plugins keep starting when a manifest is damaged: that is
- * returned as an error with a manifest that names the folder and has nothing to load, so an administrator can see
- * and remove the plugin.
+ * plugin.json. Never throws: a damaged manifest is returned as an error with a manifest that names the folder and has
+ * nothing to load, so an administrator can see and remove the plugin.
  */
 export function readPluginManifest(rootFolder: string, pluginFolder: string): PluginManifestReading | null {
   const manifestPath = join(rootFolder, pluginFolder, 'plugin.json');

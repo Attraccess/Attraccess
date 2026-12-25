@@ -539,9 +539,9 @@ export class PluginService {
         manifest.pluginDirectory = pluginFolder;
         // The id follows the plugin name, not the folder: it stays the same whichever way the plugin is installed,
         // so its secrets, readers and BLE endpoints survive a switch between npm and a ZIP or folder install.
-        manifest.id = typeof manifest.name === 'string' ? pluginIdOf(manifest.name) : folderPluginId(pluginFolder);
         // The name of a damaged plugin is unknown: it must not pass for the plugin that has its folder's name.
         if (reading.error) manifest.id = duplicatePluginId(pluginFolder);
+        else manifest.id = typeof manifest.name === 'string' ? pluginIdOf(manifest.name) : folderPluginId(pluginFolder);
 
         const failure = PluginBootGuard.pluginQuarantineError(pluginFolder);
         if (failure !== undefined) {
