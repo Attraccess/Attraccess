@@ -1,7 +1,7 @@
 import { Test } from '@nestjs/testing';
 import { createTestDatabaseEnv } from '../test/test-database-env';
 import { createTestDatabaseLocation } from './test-database';
-import { RUN_VARIABLE, withAdmin } from './test-database-server';
+import { databaseUrl, RUN_VARIABLE, testAdminUrl, withAdmin } from './test-database-server';
 import { dropTestDatabases, testTypeOrmModule } from './typeorm-test-module.test-fixture';
 
 jest.setTimeout(120_000);
@@ -26,7 +26,8 @@ describe('a teardown that overtakes the creation of its database', () => {
 
   it('drops the database of a test environment, and leaves DATABASE_URL as it was', async () => {
     const previous = process.env.DATABASE_URL;
-    const url = 'postgres://unused:unused@127.0.0.1:1/unused';
+    // The same server: without TEST_DATABASE_URL the creation goes to this one.
+    const url = databaseUrl(testAdminUrl(), 'attraccess_of_the_checkout');
     process.env.DATABASE_URL = url;
     try {
       const env = createTestDatabaseEnv();

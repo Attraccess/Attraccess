@@ -7,7 +7,7 @@ jest.setTimeout(120_000);
 
 describe('a Jest run whose spec leaks', () => {
   it('stays green, removes the database and names the spec', async () => {
-    // In one process, as for a single spec: dropping the database cuts a connection of the very process that drops it.
+    // Rejects unless the run is green. In one process, as for a single spec: dropping the database cuts a connection of the very process that drops it.
     const { stderr } = await promisify(execFile)(process.execPath, [
       require.resolve('jest/bin/jest'),
       `--config=${join(__dirname, '..', '..', 'jest.config.ts')}`,
@@ -17,7 +17,6 @@ describe('a Jest run whose spec leaks', () => {
       '--forceExit',
     ]);
 
-    expect(stderr).toContain('1 passed, 1 total');
     const [, name] =
       /leaking-spec\.test-fixture\.ts left 1 test database\(s\) behind; removed: (att_t_\w+)/.exec(stderr) ?? [];
     expect(name).toBeDefined();

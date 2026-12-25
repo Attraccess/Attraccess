@@ -60,8 +60,9 @@ function migratedTemplate(): Promise<string> {
         const comment = await databaseComment(admin, name);
         if (comment !== undefined) {
           // The cleanup removes templates that nobody used for a while.
-          const used = parseRecord(comment)?.at ?? 0;
-          if (Date.now() - used > USE_RECORDED_FOR) await recordUse(admin, name);
+          const record = parseRecord(comment);
+          const outdated = record && Date.now() - record.at > USE_RECORDED_FOR;
+          if (comment === null || outdated) await recordUse(admin, name);
           return;
         }
         const building = `${name}_building`;
