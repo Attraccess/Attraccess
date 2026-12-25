@@ -30,12 +30,20 @@ export interface InactivityTarget {
   paused?: boolean;
 }
 
+/** A saved heartbeat node of an enabled flow. */
+export interface HeartbeatNode {
+  node: FlowNodeRecord;
+  /** Someone edits the node's flow: no beat gets through it. */
+  paused: boolean;
+}
+
 /**
  * What a flow run reads while it starts and walks the graph: trigger nodes, the edges leaving a node and the node
  * they lead to. A transaction context makes the reads part of the caller's transaction. Trigger and button lookups only
  * match nodes of enabled flows that nobody edits (paused); "global" nodes are those of global flows, "resource" nodes
  * those of resource flows. They also return the nodes of an unsaved canvas a test in the editor waits with, marked with
- * `testRunId` (not `findInactivityTargets` and `findPluginTriggerPage`; see `findTestTriggerNodes`).
+ * `testRunId` (not `findInactivityTargets`, `findHeartbeatNodes` and `findPluginTriggerPage`; see
+ * `findTestTriggerNodes`).
  */
 export interface FlowTriggerStore {
   /**
@@ -106,6 +114,9 @@ export interface FlowTriggerStore {
    * marked `paused`.
    */
   findInactivityTargets(): Promise<InactivityTarget[]>;
+
+  /** The heartbeat nodes of every enabled flow; those of paused flows are marked `paused`. */
+  findHeartbeatNodes(): Promise<HeartbeatNode[]>;
 
   /** The resource a run acts on, or null when it no longer exists. */
   findResource(resourceId: number, context?: TransactionContext): Promise<FlowResourceRecord | null>;

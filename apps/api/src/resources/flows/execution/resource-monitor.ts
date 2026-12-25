@@ -3,7 +3,6 @@ import {
   FlowNodeRecord,
   ResourceHealthHeartbeatNodeDataSchema,
   InputResourceActivityNoActivityNodeDataSchema,
-  ResourceFlowNodeType,
   ResourceHealthSource,
   ResourceHealthStatus,
 } from '@attraccess/application-models';
@@ -17,7 +16,7 @@ import {
   parseGlobalHeartbeatKey,
 } from '../node-executors';
 import type { FlowExecutionOptions } from './flow-execution.types';
-import type { FlowTriggerStore, InactivityTarget } from '../flow-trigger-store.port';
+import type { FlowTriggerStore, HeartbeatNode, InactivityTarget } from '../flow-trigger-store.port';
 import { isGlobalFlowNode } from './flow-node-queries';
 
 const NO_ACTIVITY_CONCURRENCY = 10;
@@ -25,7 +24,7 @@ const NO_ACTIVITY_CONCURRENCY = 10;
 /** Minute-based activity triggers and heartbeat expiry share the executor's live state. */
 export class FlowResourceMonitor {
   constructor(
-    private readonly store: Pick<FlowTriggerStore, 'findTriggerNodes' | 'findInactivityTargets'>,
+    private readonly store: Pick<FlowTriggerStore, 'findHeartbeatNodes' | 'findInactivityTargets'>,
     private readonly resourceActivity: Map<number, Date>,
     private readonly heartbeatLastSeen: Map<string, Date>,
     private readonly resourceHealthService: ResourceHealthService,
@@ -41,22 +40,42 @@ export class FlowResourceMonitor {
   /** When a no-activity node last fired for a resource; every (node, resource) pair keeps its own schedule. */
   private readonly noActivityFiredAt = new Map<string, Date>();
 
+  /** Global heartbeat nodes whose flow someone edits. */
+  private readonly pausedHeartbeatNodes = new Set<string>();
+
   /**
-   * The heartbeat nodes of saved flows. A test's canvas (nodes with `testRunId`) runs once; its heartbeat node watches
-   * nothing, and would else mark a machine unhealthy that no saved flow watches.
+   * Notices which global flows someone edits, also between two checks: an edit can be shorter than their interval.
+   * Beats get lost during the edit, so every machine the node watches has its full timeout again once it ends.
    */
-  private async heartbeatNodes() {
-    const nodes = await this.store.findTriggerNodes(ResourceFlowNodeType.OUTPUT_RESOURCE_HEALTH_HEARTBEAT);
-    return nodes.filter((node) => !node.testRunId);
+  public async trackHeartbeatPauses() {
+    this.notePauses(await this.store.findHeartbeatNodes());
+  }
+
+  private notePauses(nodes: HeartbeatNode[]) {
+    const global = nodes.filter(({ node }) => isGlobalFlowNode(node));
+    const known = new Set(global.map(({ node }) => node.id));
+    for (const id of this.pausedHeartbeatNodes) if (!known.has(id)) this.pausedHeartbeatNodes.delete(id);
+    const now = new Date();
+    for (const { node, paused } of global) {
+      if (paused) this.pausedHeartbeatNodes.add(node.id);
+      else if (this.pausedHeartbeatNodes.delete(node.id)) {
+        for (const key of this.heartbeatLastSeen.keys()) {
+          if (key.startsWith(globalHeartbeatKeyPrefix(node.id))) this.heartbeatLastSeen.set(key, now);
+        }
+      }
+    }
   }
 
   public async checkHealthHeartbeats() {
-    const heartbeatNodes = await this.heartbeatNodes();
+    const savedNodes = await this.store.findHeartbeatNodes();
+    this.notePauses(savedNodes);
+    // A paused global node keeps the machines it watches. A resource node watches its own one anyway.
+    const watchingNodes = savedNodes.filter(({ node, paused }) => !paused || isGlobalFlowNode(node));
 
     // Resource-flow nodes own `resourceId::identifier` keys; global nodes own keys prefixed with their node id.
     const validKeys = new Set<string>();
     const globalIdentifiers = new Map<string, string>();
-    for (const node of heartbeatNodes) {
+    for (const { node } of watchingNodes) {
       const parsed = ResourceHealthHeartbeatNodeDataSchema.safeParse(node.data ?? {});
       if (!parsed.success) {
         continue;
@@ -77,10 +96,7 @@ export class FlowResourceMonitor {
       }
     }
 
-    if (heartbeatNodes.length === 0) {
-      return;
-    }
-
+    const heartbeatNodes = watchingNodes.filter(({ paused }) => !paused).map(({ node }) => node);
     const now = new Date();
 
     await Promise.all(
