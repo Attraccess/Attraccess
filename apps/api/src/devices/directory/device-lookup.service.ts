@@ -1,8 +1,9 @@
 // Asks the providers for their devices on behalf of a page: one that hangs or fails says so and holds up nobody.
-import type { DeviceDescription } from '@attraccess/plugins-backend-sdk';
+import type { DeviceAttention, DeviceDescription } from '@attraccess/plugins-backend-sdk';
 import { Injectable } from '@nestjs/common';
 import { within } from '../model/deadline';
 import type { DeviceRef } from '../model/node-config';
+import { replacementOf } from '../model/replaced';
 import { DeviceProviderRegistry, DeviceProviderUnavailableError } from '../provider-registry.service';
 import type { DeviceProviderDto } from './device-directory.dto';
 import type { MissingReason } from './node-use';
@@ -65,6 +66,26 @@ export class DeviceLookupService {
     return answer.value
       ? { description: answer.value, missing: null }
       : { description: null, missing: 'device_missing' };
+  }
+
+  /** A warning for a device that is replaced but still named by flows; empty when its replacement is gone. */
+  async replacedAttention(
+    { provider, deviceId }: DeviceRef,
+    description: DeviceDescription | null,
+  ): Promise<DeviceAttention[]> {
+    const by = description && replacementOf(description);
+    if (!by || !(await this.find(by)).description) return [];
+    return [
+      {
+        key: 'replaced',
+        severity: 'warning',
+        text: {
+          en: 'Another device stands for this one, but flows still use it. Open the device to see why, and try again.',
+          de: 'Ein anderes Gerät ersetzt dieses, aber Flows nutzen es noch. Öffnen Sie das Gerät, um den Grund zu sehen, und versuchen Sie es erneut.',
+        },
+        link: `/devices/${encodeURIComponent(provider)}/${encodeURIComponent(deviceId)}`,
+      },
+    ];
   }
 
   private async ask<T>(work: () => Promise<T>): Promise<{ value: T } | { missing: MissingReason }> {

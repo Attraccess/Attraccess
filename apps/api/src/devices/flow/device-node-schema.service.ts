@@ -3,7 +3,9 @@
 import type { DeviceAction, DeviceDescription, DevicePart, DeviceText } from '@attraccess/plugins-backend-sdk';
 import { MAIN_DEVICE_PART } from '@attraccess/plugins-backend-sdk';
 import { Injectable } from '@nestjs/common';
+import { deviceKeyOf } from '../directory/node-use';
 import { within } from '../model/deadline';
+import { replacedKeys } from '../model/replaced';
 import { partOf, stateOf } from '../model/device-model';
 import type { DevicePictureDto } from '../pictures/device-picture.dto';
 import { DevicePictureService } from '../pictures/device-picture.service';
@@ -152,18 +154,34 @@ export class DeviceNodeSchemaService {
     return devices;
   }
 
-  /** Every device of every provider that can be listed now, by name. */
-  async choices(): Promise<{ devices: DeviceChoice[]; unavailable: RegisteredProvider[] }> {
+  /**
+   * Every device of every provider that can be listed now, by name. Replaced devices are left out, except `keep`: a
+   * node that names one still shows it.
+   */
+  async choices(
+    keep: DeviceRef | null = null,
+  ): Promise<{ devices: DeviceChoice[]; unavailable: RegisteredProvider[] }> {
     const providers = this.registry.all();
     const lists = await Promise.all(providers.map(({ key }) => this.listed(key)));
+    const hidden = replacedKeys(
+      providers.flatMap(({ key }, index) =>
+        (lists[index] ?? []).map((description) => ({
+          device: { provider: key, deviceId: description.id },
+          description,
+        })),
+      ),
+    );
+    if (keep) hidden.delete(deviceKeyOf(keep));
     const devices = providers.flatMap(({ key, provider }, index) =>
-      (lists[index] ?? []).map((device) => ({
-        provider: key,
-        providerName: provider.name,
-        deviceId: device.id,
-        title: device.name,
-        keys: device.picture,
-      })),
+      (lists[index] ?? [])
+        .filter(({ id }) => !hidden.has(deviceKeyOf({ provider: key, deviceId: id })))
+        .map((device) => ({
+          provider: key,
+          providerName: provider.name,
+          deviceId: device.id,
+          title: device.name,
+          keys: device.picture,
+        })),
     );
     devices.sort((a, b) => a.title.localeCompare(b.title) || a.providerName.localeCompare(b.providerName));
     const pictures = await this.pictures.views(
@@ -208,7 +226,7 @@ export class DeviceNodeSchemaService {
   /** The node's config schema for what is selected so far (`dynamic`, refreshed on every selection). */
   async schema(kind: DeviceNodeKind, config: Config): Promise<Record<string, unknown>> {
     const device = deviceRefOf(config);
-    const [{ devices, unavailable }, found] = await Promise.all([this.choices(), this.find(device)]);
+    const [{ devices, unavailable }, found] = await Promise.all([this.choices(device), this.find(device)]);
     const fields: Fields = {
       properties: {
         provider: hidden({ type: 'string' }),

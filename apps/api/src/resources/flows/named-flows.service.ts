@@ -1,4 +1,5 @@
 import {
+  type FlowCanvasInput,
   type FlowEditorMode,
   FlowRecord,
   ResourceType,
@@ -10,6 +11,7 @@ import { EventEmitter2 } from '@nestjs/event-emitter';
 import { ResourceFlowResponseDto, ResourceFlowSaveDto } from './dto/index';
 import {
   FLOW_GRAPH_STORE,
+  FlowCanvas,
   FlowCanvasIdConflictError,
   FlowGraphStore,
   FlowOwnerRef,
@@ -387,6 +389,30 @@ export class NamedFlowsService {
       edges: result.saved.edges,
       ...(validationErrors.length > 0 ? { validationErrors } : {}),
     };
+  }
+
+  /**
+   * Replaces the canvas by one derived from `expected`, such as when a device of it is replaced. Nothing is written
+   * when the canvas changed since it was read: that would undo somebody's work.
+   */
+  public async rewriteCanvas(
+    owner: FlowOwnerRef,
+    flowId: number,
+    expected: FlowCanvas,
+    next: FlowCanvasInput,
+    actor: AuditActor,
+  ): Promise<void> {
+    const flow = await this.get(owner, flowId);
+    const result = await this.graph.replaceCanvas(
+      flowId,
+      next,
+      (previous) => {
+        if (diffCanvas(expected, previous)) throw new ConflictException('The flow changed while it was converted.');
+        return this.canvasEvent(owner, flow, actor, previous, next);
+      },
+      { fitsSimpleMode: fitsSimpleFlow },
+    );
+    if (result) this.flowsChanged(owner);
   }
 
   /** The only copy of a stopped flow's old canvas goes with a save, so the save must say that it is the repair. */

@@ -1,0 +1,248 @@
+// What a saved node that names one device looks like for another one that does the same. Nothing is guessed: whatever
+// could mean something else on the other device is a conflict, and the flow stays as it is.
+import { healthIdentifierOf } from '@attraccess/application-models';
+import type {
+  DeviceAction,
+  DeviceArgument,
+  DeviceDescription,
+  DevicePart,
+  DeviceState,
+  DeviceText,
+} from '@attraccess/plugins-backend-sdk';
+import { deviceNodeKindOf } from '../../../devices/flow/device-node-kind';
+import { settingErrors } from '../../../devices/flow/device-node-validation';
+import { argumentValue, isTemplate } from '../../../devices/model/arguments';
+import { partOf } from '../../../devices/model/device-model';
+import {
+  actionKeyOf,
+  ARGUMENT_PREFIX,
+  eventKeyOf,
+  FILTER_PREFIX,
+  partKeyOf,
+  partKeysOf,
+  waitForOf,
+  type Config,
+  type DeviceRef,
+} from '../../../devices/model/node-config';
+
+export const HEALTH_SET_NODE = 'output.resource.health.set';
+
+export interface Replacement {
+  from: { device: DeviceRef; description: DeviceDescription };
+  to: { device: DeviceRef; description: DeviceDescription };
+  /** Part keys of `from` to those of `to`; a part not listed keeps its key. */
+  parts: Readonly<Record<string, string>>;
+}
+
+export type NodeConflict = { code: string; text: DeviceText };
+export type ConvertedNode = { data: Record<string, unknown> } | { conflict: NodeConflict };
+
+class Conflict {
+  constructor(
+    readonly code: string,
+    readonly text: DeviceText,
+  ) {}
+}
+
+const conflict = (code: string, en: string, de: string): never => {
+  throw new Conflict(code, { en, de });
+};
+
+/** Whether a saved node names the replaced device, as a device node or as the health entry of the simple mode. */
+export function namesDevice(
+  { type, data }: { type: string; data: Config },
+  { provider, deviceId }: DeviceRef,
+): boolean {
+  if (type === HEALTH_SET_NODE) return data.identifier === healthIdentifierOf(provider, deviceId);
+  return deviceNodeKindOf(type) !== null && data.provider === provider && data.deviceId === deviceId;
+}
+
+interface Pair {
+  source: DevicePart;
+  target: DevicePart;
+}
+
+function partPair(replacement: Replacement, key: string): Pair {
+  const source = partOf(replacement.from.description, key);
+  const target = partOf(replacement.to.description, replacement.parts[key] ?? key);
+  if (!source)
+    return conflict('part_unknown', `The device has no part "${key}".`, `Das Gerät hat keinen Teil „${key}“.`);
+  return target
+    ? { source, target }
+    : conflict(
+        'part_missing',
+        `The other device has nothing like "${source.name.en}".`,
+        `Das andere Gerät hat nichts wie „${source.name.de}“.`,
+      );
+}
+
+const find = <T extends { key: string; name: DeviceText }>(
+  list: readonly T[],
+  key: string,
+  what: [en: string, de: string],
+): T => {
+  const found = list.find((entry) => entry.key === key);
+  return (
+    found ??
+    conflict('missing', `The other device has no ${what[0]} "${key}".`, `Das andere Gerät hat ${what[1]} „${key}“.`)
+  );
+};
+
+const values = (options: readonly { value: string }[] | undefined) => (options ?? []).map(({ value }) => value);
+const lacks = (offered: readonly string[], wanted: readonly string[]) =>
+  wanted.some((value) => !offered.includes(value));
+
+function sameState(source: DeviceState, target: DeviceState): void {
+  const differs = (en: string, de: string) =>
+    conflict(
+      'state_differs',
+      `"${target.name.en}" of the other device ${en}.`,
+      `„${target.name.de}“ des anderen Geräts ${de}.`,
+    );
+  if (source.type !== target.type) differs('has another kind of value', 'hat eine andere Art von Wert');
+  if ((source.unit ?? null) !== (target.unit ?? null)) differs('has another unit', 'hat eine andere Einheit');
+  if ((source.cumulative ?? false) !== (target.cumulative ?? false))
+    differs('does not count the same way', 'zählt nicht auf dieselbe Weise');
+  if (source.type === 'enum' && lacks(values(target.options), values(source.options)))
+    differs('does not know all values', 'kennt nicht alle Werte');
+}
+
+/** Whether every value the old argument allows is allowed by the new one. */
+const covers = (source: { min?: number; max?: number }, target: { min?: number; max?: number }): boolean =>
+  (target.min === undefined || (source.min !== undefined && source.min >= target.min)) &&
+  (target.max === undefined || (source.max !== undefined && source.max <= target.max));
+
+function sameArgument(source: DeviceArgument, target: DeviceArgument, value: unknown): void {
+  const differs = () =>
+    conflict(
+      'argument_differs',
+      `"${target.name.en}" means something else on the other device.`,
+      `„${target.name.de}“ bedeutet beim anderen Gerät etwas anderes.`,
+    );
+  if (source.type !== target.type) differs();
+  if (source.type === 'number' && target.type === 'number' && (source.unit ?? null) !== (target.unit ?? null))
+    differs();
+  // A value that a template makes is only known when the flow runs: then everything the old one took must fit.
+  if (isTemplate(value)) {
+    if (source.type === 'number' || source.type === 'duration') {
+      if (!covers(source, target as { min?: number; max?: number })) differs();
+    }
+    if (source.type === 'choice' && target.type === 'choice' && lacks(values(target.options), values(source.options)))
+      differs();
+    return;
+  }
+  try {
+    if (argumentValue(target, value) !== argumentValue(source, value)) differs();
+  } catch {
+    differs();
+  }
+}
+
+function sameAction(source: DeviceAction, target: DeviceAction, data: Config): void {
+  // Without a confirmation, "sent" counts as done: a failure the flow reacts to now would never happen.
+  if (source.confirms && !target.confirms)
+    conflict(
+      'action_unconfirmed',
+      `The other device cannot confirm "${target.name.en}".`,
+      `Das andere Gerät kann „${target.name.de}“ nicht bestätigen.`,
+    );
+  const given = Object.keys(data).filter((key) => key.startsWith(ARGUMENT_PREFIX));
+  for (const field of given) {
+    const key = field.slice(ARGUMENT_PREFIX.length);
+    const value = data[field];
+    if (value === undefined || value === null || value === '') continue;
+    const before = (source.arguments ?? []).find((argument) => argument.key === key);
+    if (!before) continue;
+    sameArgument(before, find(target.arguments ?? [], key, ['setting', 'keine Einstellung']), value);
+  }
+  for (const argument of target.arguments ?? []) {
+    const value = data[`${ARGUMENT_PREFIX}${argument.key}`];
+    if (argument.required && argument.default === undefined && (value === undefined || value === ''))
+      conflict(
+        'argument_required',
+        `The other device also needs "${argument.name.en}".`,
+        `Das andere Gerät braucht zusätzlich „${argument.name.de}“.`,
+      );
+  }
+}
+
+function checkEvent(pair: Pair, data: Config): void {
+  const key = eventKeyOf(data);
+  if (!key) return;
+  const source = find(pair.source.events, key, ['event', 'kein Ereignis']);
+  const target = find(pair.target.events, key, ['event', 'kein Ereignis']);
+  for (const filter of source.filters ?? []) {
+    const value = data[`${FILTER_PREFIX}${filter.key}`];
+    if (value === undefined || value === null || value === '') continue;
+    const other = find(target.filters ?? [], filter.key, ['filter', 'keinen Filter']);
+    if (other.type !== filter.type || (other.type === 'choice' && !values(other.options).includes(String(value))))
+      conflict(
+        'filter_differs',
+        `The other device does not report "${String(value)}" for "${target.name.en}".`,
+        `Das andere Gerät meldet „${String(value)}“ nicht bei „${target.name.de}“.`,
+      );
+  }
+}
+
+function checkState(pair: Pair, data: Config, kind: 'changed' | 'read' | 'wait'): void {
+  const key = typeof data.state === 'string' ? data.state : '';
+  if (!key) return;
+  const source = find(pair.source.states, key, ['value', 'keinen Wert']);
+  const target = find(pair.target.states, key, ['value', 'keinen Wert']);
+  sameState(source, target);
+  if (kind === 'read' && data.readFrom !== 'last' && source.readable && !target.readable)
+    conflict(
+      'not_readable',
+      `The other device cannot be asked for "${target.name.en}" right away.`,
+      `Das andere Gerät lässt sich nicht direkt nach „${target.name.de}“ fragen.`,
+    );
+}
+
+/** The data of a node for the other device. */
+function converted(type: string, data: Config, replacement: Replacement): Record<string, unknown> {
+  const { from, to, parts } = replacement;
+  if (type === HEALTH_SET_NODE)
+    return { ...data, identifier: healthIdentifierOf(to.device.provider, to.device.deviceId) };
+  const kind = deviceNodeKindOf(type);
+  if (!kind) return { ...data };
+  const next: Record<string, unknown> = { ...data, provider: to.device.provider, deviceId: to.device.deviceId };
+  const map = (key: string) => parts[key] ?? key;
+  if (kind === 'control') {
+    const action = actionKeyOf(data);
+    const chosen = partKeysOf(data);
+    for (const key of chosen) {
+      const pair = partPair(replacement, key);
+      if (action)
+        sameAction(
+          find(pair.source.actions, action, ['action', 'keine Aktion']),
+          find(pair.target.actions, action, ['action', 'keine Aktion']),
+          data,
+        );
+    }
+    if (chosen.length) next.parts = chosen.map(map);
+  } else if (kind === 'health') {
+    if (Array.isArray(data.parts)) next.parts = partKeysOf(data).map(map);
+  } else {
+    const key = partKeyOf(data);
+    if (key) {
+      const pair = partPair(replacement, key);
+      next.part = map(key);
+      if (kind === 'event' || (kind === 'wait' && waitForOf(data) === 'event')) checkEvent(pair, data);
+      else checkState(pair, data, kind);
+    }
+  }
+  // What the old node had wrong already stays the same; only what the other device adds counts.
+  const before = settingErrors(kind, data, from.description).map(({ field }) => field);
+  const added = settingErrors(kind, next, to.description).find(({ field }) => !before.includes(field));
+  if (added) conflict('invalid', added.message, added.translations.de);
+  return next;
+}
+
+export function convertNode(node: { type: string; data: Config }, replacement: Replacement): ConvertedNode {
+  try {
+    return { data: converted(node.type, node.data, replacement) };
+  } catch (error) {
+    if (error instanceof Conflict) return { conflict: { code: error.code, text: error.text } };
+    throw error;
+  }
+}
