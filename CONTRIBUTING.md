@@ -242,23 +242,25 @@ The Companion app installs only updates whose release description is signed with
 
 The release, nightly and manual Balena (on `main`) workflows sign in the job `sign-companion`. It needs the GitHub
 environment `companion-signing` (branch `main` and tags `v*`, no reviewers, admins cannot bypass) with the secret
-`COMPANION_SIGNING_PRIVATE_KEY`. A missing or wrong key fails the job and nothing is published. Pull request and merge
+`COMPANION_SIGNING_PRIVATE_KEY`. Protect `v*` with a tag rule before you store the secret. A missing or wrong key fails the job and nothing is published. Pull request and merge
 queue builds are unsigned.
 
-**Creating the keys** (on your own machine, not in a chat or an agent session):
+**Creating the keys** (on your own machine with OpenSSL 3, outside every Git checkout, not in a chat or an agent
+session). Each public key must come out 43 characters long:
 
 ```bash
 umask 077
+mkdir ~/companion-signing-keys && cd ~/companion-signing-keys
 openssl genpkey -algorithm ed25519 -out companion-active.pem
 openssl genpkey -algorithm ed25519 -out companion-spare.pem
 for name in active spare; do
   echo "$name PUBLIC key: $(openssl pkey -in companion-$name.pem -pubout -outform DER | tail -c 32 | base64 | tr '+/' '-_' | tr -d '=')"
 done
-gh secret set COMPANION_SIGNING_PRIVATE_KEY --env companion-signing < companion-active.pem
+gh secret set COMPANION_SIGNING_PRIVATE_KEY -R Attraccess/Attraccess --env companion-signing < companion-active.pem
 ```
 
 Put the two public keys into `release-keys.ts`. Keep `companion-spare.pem` offline (password manager or a USB stick in
-a safe) and delete `companion-active.pem`. Private keys never go into the repository, a chat, a ticket or a command line
+a safe), then delete `~/companion-signing-keys`. Private keys never go into the repository, a chat, a ticket or a command line
 argument. Losing both means a manual reinstall on every PC.
 
 **Switching to the spare** (active key lost or exposed): set the secret from `companion-spare.pem`; in
@@ -266,5 +268,5 @@ argument. Losing both means a manual reinstall on every PC.
 installed accept the old spare, so the next release reaches them; raise the Companion version in that change.
 
 **Version rule:** every pull request that changes what the app ships (`apps/companion` without docs, tests and check
-configuration, `libs/companion-ws-client`, `libs/ui`, or the Electron version) raises `version` in `apps/companion/package.json`.
+configuration, `libs/companion-ws-client`, `libs/ui`, the app icon, or the Electron version) raises `version` in `apps/companion/package.json`.
 The check `companion-version` enforces it.

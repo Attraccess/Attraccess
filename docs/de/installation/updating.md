@@ -69,7 +69,7 @@ Prüfen Sie danach:
 
 ## Companion-PCs
 
-Die [Companion-App](devices/companion.md#updates-der-app) auf Ihren PCs installiert die Version, die Ihr Server mitbringt, von selbst, sobald der PC entsperrt ist. Ihre Updates tragen unsere Signatur. Updates von einem Server, den Sie selbst bauen, werden nicht automatisch installiert: Installieren Sie die App auf diesen PCs von Hand. Ein Mac, der mit einer DMG-Datei eingerichtet wurde, braucht einmal eine Installation von Hand.
+Die [Companion-App](devices/companion.md#updates-der-app) auf Ihren PCs installiert die Version, die Ihr Server mitbringt, von selbst, sobald der PC entsperrt ist. Ihre Updates tragen die Signatur des Attraccess-Projekts. Updates von einem Server, den Sie selbst bauen, werden nicht automatisch installiert: Installieren Sie die App auf diesen PCs von Hand. Ein Mac, der mit einer DMG-Datei eingerichtet wurde, braucht einmal eine Installation von Hand. Prüfen Sie unter Linux nach dem Update von 1.8 auf 1.9, ob die App läuft, und starten Sie sie sonst von Hand: Bis dahin kann Attraccess diesen PC nicht sperren.
 
 ## Portainer
 

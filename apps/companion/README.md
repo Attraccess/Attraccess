@@ -26,7 +26,7 @@ bash apps/companion/tools/verify-macos-zips.sh apps/companion/dist   # the check
 
 ## Updates and their signature
 
-The server offers an update with `version`, `downloadUrl`, `sha256` (read by apps up to 1.8.x) and `signedRelease`. The
+The server offers an update with `version`, `downloadUrl`, `sha256` and `signedRelease`. The
 app installs it only when `signedRelease` verifies against a public key in `src/release-keys.ts` and names a newer
 version with a file for this platform and architecture. Size and checksum of the download come from the signed data.
 
@@ -36,16 +36,20 @@ size, sha256}]}`; the Ed25519 signature covers `attraccess-companion-release:v1\
 `src/update-signature.ts`, signer `tools/sign-release.mjs`.
 
 A build without a signature (local, pull request) offers no update that an app accepts. To try an update locally, sign
-with a throwaway key and never commit it:
+with a throwaway key and never commit it. The server offers only a version newer than the installed one, so build and
+install the app with the public key first, then raise `version` in `package.json`, build again and sign:
 
 ```bash
 openssl genpkey -algorithm ed25519 -out /tmp/throwaway.pem
-# The public key: put it into src/release-keys.ts as `active`, only in your working copy, and build the app.
-openssl pkey -in /tmp/throwaway.pem -pubout -outform DER | tail -c 32 | basenc --base64url | tr -d '='
+# The public key: put it into src/release-keys.ts as `active`, only in your working copy.
+openssl pkey -in /tmp/throwaway.pem -pubout -outform DER | tail -c 32 | base64 | tr '+/' '-_' | tr -d '='
 # All five installers must be in apps/companion/dist (stand-in files do for the platforms you do not try).
 COMPANION_SIGNING_PRIVATE_KEY="$(cat /tmp/throwaway.pem)" node apps/companion/tools/sign-release.mjs
 node apps/api/copy-companion-into-assets.js
 ```
+
+Afterwards delete `apps/companion/dist/companion-release.sig` and restore `release-keys.ts` and `package.json`: the copy
+step and the asset check refuse a signature that does not fit the installers or the keys.
 
 Every change to what ships needs a higher `version` in `package.json` (CI: `scripts/release/check-companion-version.mjs`).
 

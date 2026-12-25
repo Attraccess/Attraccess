@@ -93,14 +93,14 @@ For maintenance, right-click the lock screen, choose **Admin Override…** and e
 
 ## Updates of the app
 
-The app installs a newer version from your Attraccess server by itself and starts again. An update carries our signature, and the app installs only updates that have it.
+The app installs a newer version from your Attraccess server by itself and starts again. An update carries the signature of the Attraccess project, and the app installs only updates that have it.
 
 - **While the PC is locked**, nothing is installed. The update is installed after the PC is unlocked.
-- **Updates from a server that you build yourself** are not installed automatically: they do not carry our signature, and the app shows the note described below. Install a new version of the app by hand.
+- **Updates from a server that you build yourself** are not installed automatically: they do not carry this signature, and the app shows the note described below. Install a new version of the app by hand.
 - **On a Mac that was set up from a DMG file**, install the app [from the ZIP file](#install-on-a-mac) once by hand. After that it updates itself.
-- **On Linux, the update from 1.8 to 1.9** can leave the app closed. Start it once by hand.
+- **On Linux, the update from 1.8 to 1.9** can leave the app closed. Start it once by hand; until then Attraccess cannot lock this PC.
 
-The note **Update not installed: not confirmed as coming from Attraccess** in the menu of the icon means that the server offered an update which the app could not confirm as ours. The installed app keeps running and stays connected. Ask the person who runs the server, or install the new version by hand. The note stays until a later update can be confirmed, or until you install the new version by hand. Restarting the app removes it only until the server offers the same update again.
+The note **Update not installed: not confirmed as coming from Attraccess** in the menu of the icon means that the server offered an update which the app could not confirm as coming from the Attraccess project. The installed app keeps running and stays connected. Ask the person who runs the server about the new version. If they confirm it, install it by hand. The note stays until a later update can be confirmed, or until you install the new version by hand. Restarting the app removes it only until the server offers the same update again.
 
 ## What flows can use
 
