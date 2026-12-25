@@ -1,4 +1,8 @@
 import { INestApplication } from '@nestjs/common';
+import { createReadStream } from 'fs';
+import { get } from 'http';
+import type { AddressInfo } from 'net';
+import { once } from 'events';
 import { Test } from '@nestjs/testing';
 import request from 'supertest';
 import { CompanionDownloadController } from './companion.controller';
@@ -59,6 +63,24 @@ describe('companion download (HTTP)', () => {
       expect(res.headers['x-content-type-options']).toBe('nosniff');
       expect(res.text).toBe('Companion binary not found');
     });
+  });
+
+  it('closes the file when the client goes away before the end', async () => {
+    // Never ends by itself.
+    const stream = createReadStream('/dev/zero');
+    jest.spyOn(service, 'getBinaryStream').mockReturnValue({ stream, size: 1_000_000_000, filename: 'companion' });
+    const closed = once(stream, 'close');
+    await app.listen(0, '127.0.0.1');
+    const { port } = app.getHttpServer().address() as AddressInfo;
+
+    const req = get(`http://127.0.0.1:${port}/companion/download/linux/x64`, (res) => {
+      res.on('error', () => undefined);
+      res.once('data', () => req.destroy());
+    });
+    req.on('error', () => undefined);
+
+    await closed;
+    expect(stream.destroyed).toBe(true);
   });
 
   it('answers a listed binary that is missing on disk with the same plain-text 404', async () => {

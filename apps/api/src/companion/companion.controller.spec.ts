@@ -15,6 +15,7 @@ function makeRes(): jest.Mocked<Partial<Response>> & { headersSent: boolean } {
   const stream = { on: jest.fn().mockReturnThis(), pipe };
   return {
     headersSent: false,
+    on: jest.fn().mockReturnThis(),
     set: jest.fn().mockReturnThis(),
     type: jest.fn().mockReturnThis(),
     status: jest.fn().mockReturnThis(),

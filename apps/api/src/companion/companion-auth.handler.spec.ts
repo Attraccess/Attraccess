@@ -394,7 +394,7 @@ describe('CompanionAuthHandler', () => {
       const socket = makeSocket();
       await handler.handleAuthenticate(socket, { id: 5, token: 'tok', platform: 'linux', appVersion: '1.8.1' });
 
-      // Apps up to 1.8.x read sha256, version and downloadUrl, so those stay.
+      // sha256, version and downloadUrl stay for compatibility.
       expect(socket.sendEvent).toHaveBeenCalledWith(CompanionEventType.COMPANION_UPDATE_AVAILABLE, {
         version: '2.0.0',
         downloadUrl: '/api/companion/download/linux/x64',

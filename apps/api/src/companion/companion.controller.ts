@@ -91,6 +91,8 @@ export class CompanionDownloadController {
       });
 
       this.metrics.companionDownloadsTotal.inc({ platform: safePlatform, arch: safeArch, status: 'success' });
+      // pipe() leaves the file open when the client goes away before the end.
+      res.on('close', () => stream.destroy());
       stream.pipe(res);
     } catch (err) {
       if (err instanceof NotFoundException) {
