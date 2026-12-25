@@ -145,16 +145,24 @@ export class PrinterHealth implements OnModuleInit, OnApplicationBootstrap, OnMo
     const printer = await this.store.get(printerId);
     const resourceId = printer?.resourceId ?? null;
     const snapshot = this.connections.snapshot(printerId);
-    if (!printer || resourceId === null || snapshot.online || !printer.blockOnOffline) this.disarm(printerId);
+    const blocking = !!printer && (printer.blockOnOffline || printer.blockOnError);
+    if (!blocking || resourceId === null || snapshot.online) this.disarm(printerId);
     if (!printer || resourceId === null) return void this.reported.delete(printerId);
-    if (!printer.blockOnOffline) await this.set(printer, resourceId, HEALTH_KEY_OFFLINE, null);
-    else if (snapshot.online) {
-      await this.seen(printer);
+    const error = printer.blockOnError && snapshot.online ? errorOf(snapshot) : null;
+    if (snapshot.online) {
+      if (printer.blockOnOffline || error) await this.seen(printer);
       await this.set(printer, resourceId, HEALTH_KEY_OFFLINE, null);
-    } else await this.away(printer, resourceId);
-    if (!printer.blockOnError) await this.set(printer, resourceId, HEALTH_KEY_ERROR, null);
-    // Offline says nothing about an error: it stays until the printer answers again.
-    else if (snapshot.online) await this.set(printer, resourceId, HEALTH_KEY_ERROR, errorOf(snapshot));
+      await this.set(printer, resourceId, HEALTH_KEY_ERROR, error);
+      return;
+    }
+    const contact = blocking ? this.contact(printer) : null;
+    if (!printer.blockOnOffline) await this.set(printer, resourceId, HEALTH_KEY_OFFLINE, null);
+    else if (contact?.gone) await this.set(printer, resourceId, HEALTH_KEY_OFFLINE, 'the printer is not reachable');
+    else if (contact?.elsewhere) await this.set(printer, resourceId, HEALTH_KEY_OFFLINE, null);
+    // Offline says nothing about an error, so it stays. But an unused machine whose printer is gone (switched off
+    // with its session, say) must not stay blocked: only a new session could bring the printer back.
+    const unused = contact?.gone && (await this.context.resourceAccess.getActiveSessions(resourceId)).length === 0;
+    if (!printer.blockOnError || unused) await this.set(printer, resourceId, HEALTH_KEY_ERROR, null);
   }
 
   /** Tells the other API instances that the printer is there. */
@@ -163,16 +171,18 @@ export class PrinterHealth implements OnModuleInit, OnApplicationBootstrap, OnMo
     await this.store.tables.printers.update({ id: printer.id }, { lastSeenAt: new Date() });
   }
 
-  /** A printer is away when no API instance has had contact for `offlineDelayMs`. */
-  private async away(printer: PrinterRow, resourceId: number): Promise<void> {
+  /**
+   * For a printer this instance cannot reach. It is gone when no API instance has had contact for `offlineDelayMs`;
+   * until then it looks again when that time is over.
+   */
+  private contact(printer: PrinterRow): { gone: boolean; elsewhere: boolean } {
     const now = Date.now();
     const since = this.awaySince.get(printer.id) ?? now;
     this.awaySince.set(printer.id, since);
     const lastSeen = printer.lastSeenAt?.getTime() ?? 0;
     const left = Math.max(since, lastSeen) + this.offlineDelayMs - now;
-    if (left <= 0) return this.set(printer, resourceId, HEALTH_KEY_OFFLINE, 'the printer is not reachable');
-    if (lastSeen > since) await this.set(printer, resourceId, HEALTH_KEY_OFFLINE, null);
-    this.arm(printer.id, left);
+    if (left > 0) this.arm(printer.id, left);
+    return { gone: left <= 0, elsewhere: lastSeen > since };
   }
 
   private arm(printerId: number, wait: number): void {

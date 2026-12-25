@@ -24,6 +24,7 @@ describe('machine health', () => {
   it('says nothing more once blocking is switched off, also while the printer is away', async () => {
     device.report({ faults: broken });
     await blocked(1);
+    rig.startSession(7);
     device.cutOff();
     await settle();
     // Offline is no sign that the error is gone.
@@ -109,5 +110,63 @@ describe('machine health', () => {
     await blocked(0);
     lost.mockRestore();
     await other.stop();
+  });
+
+  it('frees an error block once an unused machine has lost its printer, and blocks it again when it returns', async () => {
+    device.report({ faults: broken });
+    await blocked(1);
+    rig.startSession(7);
+    device.cutOff();
+    await new Promise((resolve) => setTimeout(resolve, 100));
+    await rig.printerHealth.reconcile();
+    await settle();
+    expect(rig.health.size).toBe(1);
+    // The plug cuts the power when the session ends: nobody could start it again while it stays blocked.
+    rig.endSessions();
+    await rig.printerHealth.reconcile();
+    await blocked(0);
+    device.report({ faults: broken });
+    await blocked(1);
+  });
+
+  it('keeps an error block through a short dropout', async () => {
+    rig.printerHealth.offlineDelayMs = 60_000;
+    device.report({ faults: broken });
+    await blocked(1);
+    device.cutOff();
+    await settle();
+    await rig.printerHealth.reconcile();
+    await settle();
+    expect(rig.health.size).toBe(1);
+  });
+
+  it('keeps an error block while another API instance has contact, and learns it again after a restart', async () => {
+    const other = new PrinterRig({ share: rig });
+    await other.start();
+    for (const { printerHealth } of [rig, other]) {
+      printerHealth.offlineDelayMs = 300;
+      printerHealth.checkMs = 20;
+    }
+    device.report({ faults: broken });
+    await blocked(1);
+    await other.connections.reconcile();
+    const lost = jest.spyOn(other.connections, 'snapshot').mockReturnValue({ ...device.snapshot, online: false });
+    for (let round = 0; round < 12; round++) {
+      await rig.printerHealth.reconcile();
+      await other.printerHealth.reconcile();
+      await settle();
+      expect(rig.health.size).toBe(1);
+    }
+    lost.mockRestore();
+    await other.stop();
+    // Restarted with the printer already without power: the stored entry is learned and cleared after the delay.
+    rig.printerHealth.onModuleDestroy();
+    device.cutOff();
+    const restarted = new PrinterRig({ share: rig });
+    restarted.printerHealth.offlineDelayMs = 20;
+    restarted.printerHealth.checkMs = 10;
+    await restarted.start();
+    await blocked(0);
+    await restarted.stop();
   });
 });
