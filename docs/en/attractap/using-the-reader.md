@@ -207,6 +207,10 @@ To move or cancel a booking, tap **Reserve** again, then the booking, then **Cha
 > [!NOTE]
 > You get a message whenever a booking of yours is changed, cancelled or ended. If that was not you, somebody may be using your card. Tell your workshop.
 
+## 3D printers
+
+With the [3D Printers](plugins/printers/overview.md) plugin a machine with a printer shows the progress and the time left. On a touch reader, hold up your card and tap **3D printer** to see the print, pause, resume or cancel it, or start a file you uploaded in the web app. See [At the reader](plugins/printers/overview.md#at-the-reader).
+
 ## Shared machines
 
 Some machines can be used by several people at the same time. The list then shows who is there and how many places are taken, for example **You, Anna · 2/3**. You only ever stop **your own** session; the others keep working.

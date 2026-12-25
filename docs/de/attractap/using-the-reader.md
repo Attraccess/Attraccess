@@ -207,6 +207,10 @@ Zum Verschieben oder Stornieren tippen Sie wieder auf **Reservieren**, dann auf 
 > [!NOTE]
 > Wird eine Buchung von Ihnen geändert, storniert oder beendet, bekommen Sie eine Nachricht. Waren Sie das nicht selbst, benutzt vielleicht jemand Ihre Karte. Sagen Sie Ihrer Werkstatt Bescheid.
 
+## 3D-Drucker
+
+Mit dem Plugin [3D-Drucker](plugins/printers/overview.md) zeigt eine Maschine mit Drucker den Fortschritt und die Restzeit. An einem Touch-Lesegerät halten Sie Ihre Karte vor und tippen auf **3D-Drucker**, um den Druck zu sehen, anzuhalten, fortzusetzen oder abzubrechen oder eine Datei zu starten, die Sie in der Web-App hochgeladen haben. Siehe [Am Lesegerät](plugins/printers/overview.md#am-lesegerät).
+
 ## Gemeinsam genutzte Maschinen
 
 An manchen Maschinen können mehrere Personen gleichzeitig arbeiten. Die Liste zeigt dann, wer dort ist und wie viele Plätze belegt sind, zum Beispiel **Sie, Anna · 2/3**. Sie beenden immer nur **Ihre eigene** Sitzung; die anderen arbeiten weiter.
