@@ -16,7 +16,7 @@
   "update.downloading": "downloading update v{{version}}…",
   "update.refused": "Update not installed: not confirmed as coming from Attraccess",
   "update.refusedHelp": "Ask whoever runs the server, or install the new version by hand",
-  "update.downloadFailed": "update v{{version}} download failed",
+  "update.failed": "update v{{version}} could not be installed",
   "update.manual.title": "Attraccess Companion — Install Update Manually",
   "update.manual.message": "Version {{version}} could not be installed automatically.\n\nThe downloaded ZIP is shown in Finder. Unzip it, drag \"Attraccess Companion\" into your Applications folder to replace the existing app, then open it again.",
   "update.manual.ok": "OK",

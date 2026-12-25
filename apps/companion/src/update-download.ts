@@ -11,7 +11,12 @@ const STALL_TIMEOUT_MS = 120_000;
 export class RefusedUpdate extends Error {}
 
 /** Downloads at most `maxBytes` into the new file `dest`. Redirects are not followed. */
-export function downloadFile(url: URL, dest: string, maxBytes: number): Promise<void> {
+export function downloadFile(
+  url: URL,
+  dest: string,
+  maxBytes: number,
+  stallTimeoutMs = STALL_TIMEOUT_MS,
+): Promise<void> {
   return new Promise((resolve, reject) => {
     const mod = url.protocol === 'https:' ? https : http;
     const req = mod.get(url, (res) => {
@@ -32,7 +37,12 @@ export function downloadFile(url: URL, dest: string, maxBytes: number): Promise<
       pipeline(res, limit, fs.createWriteStream(dest, { flags: 'wx' }), (err) => (err ? reject(err) : resolve()));
     });
     req.on('error', reject);
-    req.setTimeout(STALL_TIMEOUT_MS, () => req.destroy(new Error('Download timed out')));
+    // Without a listener, Node closes the socket of a 101 answer and reports neither a response nor an error.
+    req.on('upgrade', (_res, socket) => {
+      socket.destroy();
+      reject(new Error('Download failed: HTTP 101'));
+    });
+    req.setTimeout(stallTimeoutMs, () => req.destroy(new Error('Download timed out')));
   });
 }
 

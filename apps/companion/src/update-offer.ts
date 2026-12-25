@@ -39,6 +39,7 @@ function serverDownloadUrl(downloadUrl: string, serverUrl: string): URL | null {
 /** Everything that is decided without a network request. */
 export function checkUpdateOffer(offer: UpdateOffer, target: UpdateTarget): CheckedOffer {
   const refused = (reason: string): CheckedOffer => ({ ok: false, reason });
+  if (typeof offer !== 'object' || offer === null) return refused('no offer data');
   const verified = verifyRelease(offer.signedRelease, target.publicKeys);
   if ('reason' in verified) {
     return refused(offer.signedRelease === undefined ? 'no signed release' : `signed release: ${verified.reason}`);

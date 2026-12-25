@@ -9,6 +9,7 @@ import { osAdapter } from './platform-adapter';
 import { state } from './state';
 import { setTrayState } from './tray';
 import { signPayload, throwawayKey } from './update-test-keys';
+import * as updateDownload from './update-download';
 import { handleUpdateOffer } from './updater';
 
 jest.mock('electron', () => ({ app: { getVersion: jest.fn(), getPath: jest.fn(), getLocale: () => 'en-US' } }));
@@ -46,6 +47,8 @@ const offer = (changes: object = {}) => ({
   ...changes,
 });
 const run = (changes: object = {}) => handleUpdateOffer(serverUrl, offer(changes));
+const waitsForUnlock = () =>
+  until(() => jest.mocked(console.info).mock.calls.some(([line]) => String(line).includes('unlocked')));
 const until = async (condition: () => boolean) => {
   while (!condition()) await new Promise((resolve) => setTimeout(resolve, 10));
 };
@@ -82,7 +85,10 @@ beforeEach(() => {
     allowQuit();
   });
 });
-afterEach(() => fs.rmSync(temp, { recursive: true, force: true }));
+afterEach(() => {
+  jest.restoreAllMocks();
+  fs.rmSync(temp, { recursive: true, force: true });
+});
 
 function expectRefused() {
   expect(osAdapter.applyUpdate).not.toHaveBeenCalled();
@@ -127,6 +133,32 @@ it.each<[string, () => object]>([
   expectRefused();
 });
 
+it.each([
+  ['1.9.0', '1.10.0'],
+  ['1.9.9', '2.0.0'],
+])('updates %s to %s', async (current, version) => {
+  jest.mocked(app.getVersion).mockReturnValue(current);
+  await run({ version, signedRelease: signed({ version }) });
+  expect(installed).toEqual([content]);
+});
+
+it.each([
+  ['1.9.0', '1.8.5'],
+  ['2.0.0', '1.10.0'],
+  ['1.10.0', '1.9.0'],
+])('does not take %s back to %s', async (current, version) => {
+  jest.mocked(app.getVersion).mockReturnValue(current);
+  await run({ version, signedRelease: signed({ version }) });
+  expect(requests).toEqual([]);
+  expectRefused();
+});
+
+it.each([[undefined], [null], ['text']])('refuses an offer without data: %s', async (data) => {
+  await handleUpdateOffer(serverUrl, data as never);
+  expect(requests).toEqual([]);
+  expectRefused();
+});
+
 it('refuses everything while no public key is set', async () => {
   Object.assign(trusted, { active: null, spare: null });
   await run();
@@ -166,7 +198,7 @@ it('reports a failed download without the note, and takes the next offer', async
   respond = (res) => res.writeHead(500).end();
   await run();
   expect(state.updateRefused).toBe(false);
-  expect(state.tray?.setToolTip).toHaveBeenLastCalledWith(expect.stringContaining('download failed'));
+  expect(state.tray?.setToolTip).toHaveBeenLastCalledWith(expect.stringContaining('could not be installed'));
   expect(fs.readdirSync(temp)).toEqual([]);
   respond = (res) => res.end(content);
   await run();
@@ -181,6 +213,40 @@ it('keeps the note until a later valid update proceeds', async () => {
   expect(installed).toEqual([content]);
 });
 
+it('keeps the note when a retried download fails before it could be checked', async () => {
+  respond = (res) => res.end('something else');
+  await run();
+  expect(state.updateRefused).toBe(true);
+  respond = (res) => res.writeHead(500).end();
+  await run();
+  expect(state.updateRefused).toBe(true);
+});
+
+it('keeps the note and the reason when the download cannot be removed', async () => {
+  jest.spyOn(fs.promises, 'rm').mockRejectedValue(new Error('EBUSY'));
+  respond = (res) => res.end('something else');
+  await run();
+  expect(state.updateRefused).toBe(true);
+  expect(state.updateInProgress).toBe(false);
+  expect(console.error).toHaveBeenCalledWith(expect.stringMatching(/refused: download has \d+ bytes/));
+});
+
+it('tries the latest offer that arrived meanwhile when the running update fails', async () => {
+  let fail: () => void = () => undefined;
+  respond = (res) => (fail = () => res.destroy());
+  const running = run();
+  await until(() => requests.length === 1);
+  await run({ downloadUrl: '/second' });
+  await run({ downloadUrl: '/third' });
+  expect(requests).toEqual(['/download']);
+  respond = (res) => res.end(content);
+  fail();
+  await running;
+  expect(requests).toEqual(['/download', '/third']);
+  expect(installed).toEqual([content]);
+  expect(state.updateInProgress).toBe(false);
+});
+
 it('waits for the unlock, ignores repeated offers meanwhile, and installs once', async () => {
   // The lock arrives while the download runs.
   respond = (res) => {
@@ -188,7 +254,7 @@ it('waits for the unlock, ignores repeated offers meanwhile, and installs once',
     res.end(content);
   };
   const waiting = run();
-  await until(() => jest.mocked(console.info).mock.calls.some(([line]) => String(line).includes('unlocked')));
+  await waitsForUnlock();
   await run();
   await run({ signedRelease: undefined });
   expect(requests).toEqual(['/download']);
@@ -202,10 +268,26 @@ it('waits for the unlock, ignores repeated offers meanwhile, and installs once',
   expect(state.updateInProgress).toBe(false);
 });
 
+it('waits again when the PC is locked during the last check', async () => {
+  state.kioskLocked = true;
+  const verify = jest.spyOn(updateDownload, 'verifyDownload');
+  const waiting = run();
+  await waitsForUnlock();
+  jest.mocked(console.info).mockClear();
+  verify.mockImplementationOnce(async () => void (state.kioskLocked = true));
+  state.kioskLocked = false;
+  await waitsForUnlock();
+  expect(osAdapter.applyUpdate).not.toHaveBeenCalled();
+  expect(state.allowQuit).toBe(false);
+  state.kioskLocked = false;
+  await waiting;
+  expect(installed).toEqual([content]);
+});
+
 it('checks the file again after the unlock', async () => {
   state.kioskLocked = true;
   const waiting = run();
-  await until(() => jest.mocked(console.info).mock.calls.some(([line]) => String(line).includes('unlocked')));
+  await waitsForUnlock();
   const [dir] = fs.readdirSync(temp);
   fs.writeFileSync(path.join(temp, dir, 'companion-update-1.2.0.bin'), 'replaced meanwhile');
   state.kioskLocked = false;
@@ -222,4 +304,5 @@ it('keeps a download the adapter left in place, and removes it when the install 
   await run();
   expect(fs.readdirSync(temp)).toEqual([]);
   expect(state.updateInProgress).toBe(false);
+  expect(state.tray?.setToolTip).toHaveBeenLastCalledWith(expect.stringContaining('could not be installed'));
 });
