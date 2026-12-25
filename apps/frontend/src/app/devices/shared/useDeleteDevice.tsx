@@ -21,8 +21,12 @@ export function useDeleteDevice() {
       toast.success({ title: t('delete.success') });
       void refresh();
     },
-    onError: (error) =>
-      toast.error({ title: t('delete.error'), description: getApiErrorMessage(error as ApiError | Error) }),
+    onError: (error) => {
+      const reason = getApiErrorMessage(error as ApiError | Error);
+      // Some providers want more to delete a device than to change it, and "Delete" is offered nevertheless.
+      const description = reason === 'Insufficient permissions' ? t('delete.forbidden') : reason;
+      toast.error({ title: t('delete.error'), description });
+    },
   });
 
   const confirmFor = ({ provider, id, name }: DeviceToDelete): ConfirmableConfirmOptions => ({
