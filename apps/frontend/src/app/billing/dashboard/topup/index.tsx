@@ -61,6 +61,7 @@ export function BillingDashboardTopupCard(props: Props) {
 
   // isPending is only current after a re-render: a double click or double Enter would start two checkouts.
   const isSubmitted = useRef(false);
+  const finishedTransactionId = useRef<number | undefined>(undefined);
 
   const { data: configuration } = useGetBillingConfiguration();
   const {
@@ -90,6 +91,9 @@ export function BillingDashboardTopupCard(props: Props) {
 
   const DEFAULT_DESIRED_AMOUNT = 10;
   const [amount, setAmount] = useState<number>(desiredAmount ?? DEFAULT_DESIRED_AMOUNT);
+  // NumberField reports an amount only when the field is left. Until then the typed text decides whether the button is
+  // enabled: a click on a disabled one would only leave the field, and be lost.
+  const [typedText, setTypedText] = useState<string | null>(null);
   const [readerId, setReaderId] = useState<string>('');
 
   useEffect(() => {
@@ -116,6 +120,7 @@ export function BillingDashboardTopupCard(props: Props) {
 
   // An emptied field is NaN; less than one minor unit cannot be charged.
   const hasAmount = userCurrencyToDbCurrency(amount, configuration?.minorUnit ?? 2) >= 1;
+  const canPress = typedText === null ? hasAmount : /[1-9]/.test(typedText);
 
   const onSubmit = useCallback(() => {
     if (!readerId) {
@@ -169,8 +174,11 @@ export function BillingDashboardTopupCard(props: Props) {
   if (topUpTransaction) {
     return (
       <TransactionProcessingCard
-        transactionId={topUpTransaction?.id}
+        transactionId={topUpTransaction.id}
         onProcessingComplete={() => {
+          // The card can report one checkout several times, even once the next one has started.
+          if (finishedTransactionId.current === topUpTransaction.id) return;
+          finishedTransactionId.current = topUpTransaction.id;
           isSubmitted.current = false;
           setTopUpTransaction(null);
           onProcessingComplete?.();
@@ -202,14 +210,20 @@ export function BillingDashboardTopupCard(props: Props) {
         <NumberField
           aria-label={t('inputs.amount.label')}
           value={amount}
-          onChange={(value) => setAmount(value)}
+          onChange={(value) => {
+            setAmount(value);
+            setTypedText(null);
+          }}
           minValue={1}
           // The shown amount is the charged one: nothing below a minor unit.
           formatOptions={{ maximumFractionDigits: configuration?.minorUnit ?? 2 }}
         >
           <NumberFieldGroup>
             <NumberFieldDecrementButton>-</NumberFieldDecrementButton>
-            <NumberFieldInput />
+            <NumberFieldInput
+              onInput={(event) => setTypedText(event.currentTarget.value)}
+              onBlur={() => setTypedText(null)}
+            />
             <NumberFieldIncrementButton>+</NumberFieldIncrementButton>
           </NumberFieldGroup>
         </NumberField>
@@ -228,7 +242,7 @@ export function BillingDashboardTopupCard(props: Props) {
           variant="primary"
           onPress={onSubmit}
           isPending={isPendingTopUpWithSumUpReader}
-          isDisabled={!readerId || !hasAmount}
+          isDisabled={!readerId || !canPress}
         >
           {hasAmount
             ? t('actions.topUp', { amount: formatNumber(amount), currency: configuration?.currency })

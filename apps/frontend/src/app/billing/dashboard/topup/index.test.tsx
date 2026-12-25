@@ -17,6 +17,7 @@ const state = vi.hoisted(() => ({
   invalidate: vi.fn(),
   pending: false,
   toast: vi.fn(),
+  finish: (): void => undefined,
   callbacks: {} as { onSuccess: (transaction: { id: number }) => void; onError: (error: Error) => void },
 }));
 vi.mock('@attraccess/plugins-frontend-ui', async (importOriginal) => ({
@@ -36,7 +37,10 @@ vi.mock('./transactionProcessingStatus', () => ({
   }: {
     transactionId: number;
     onProcessingComplete: () => void;
-  }) => <button onClick={onProcessingComplete}>Complete transaction {transactionId}</button>,
+  }) => {
+    state.finish = onProcessingComplete;
+    return <button onClick={onProcessingComplete}>Complete transaction {transactionId}</button>;
+  },
 }));
 vi.mock('@attraccess/react-query-client', () => ({
   useGetBillingConfiguration: () => ({ data: state.configuration }),
@@ -117,6 +121,42 @@ it('offers no top-up and no amount in the label for an emptied field', async () 
   expect(screen.getByRole('button', { name: 'actions.topUpWithoutAmount' })).toBeDisabled();
   fireEvent.submit(input.closest('form') as HTMLFormElement);
   expect(state.mutate).not.toHaveBeenCalled();
+});
+it('offers no top-up of 0', () => {
+  render(<BillingDashboardTopupCard desiredAmount={0} />);
+  expect(screen.getByRole('button', { name: 'actions.topUpWithoutAmount' })).toBeDisabled();
+  fireEvent.submit(screen.getByRole('textbox').closest('form') as HTMLFormElement);
+  expect(state.mutate).not.toHaveBeenCalled();
+});
+it('starts a checkout on the first click after typing into a field that was left empty', async () => {
+  render(<BillingDashboardTopupCard />);
+  const input = screen.getByRole('textbox');
+  const button = screen.getByRole('button', { name: /^actions\.topUp/ });
+  await userEvent.clear(input);
+  await userEvent.tab();
+  await userEvent.type(input, '0');
+  expect(button).toBeDisabled();
+  await userEvent.clear(input);
+  await userEvent.type(input, '20');
+  await userEvent.click(button);
+  expect(state.mutate).toHaveBeenCalledExactlyOnceWith({ body: { amount: 2000, readerId: 'reader-1' } });
+});
+it('keeps the next checkout when the previous one is reported as finished again', () => {
+  const complete = vi.fn();
+  render(<BillingDashboardTopupCard onProcessingComplete={complete} />);
+  const start = () => fireEvent.click(screen.getByRole('button', { name: 'actions.topUp' }));
+  start();
+  act(() => state.callbacks.onSuccess({ id: 19 }));
+  const finishFirst = state.finish;
+  act(() => finishFirst());
+  start();
+  act(() => finishFirst());
+  start();
+  expect(state.mutate).toHaveBeenCalledTimes(2);
+  act(() => state.callbacks.onSuccess({ id: 20 }));
+  act(() => finishFirst());
+  expect(screen.getByRole('button', { name: 'Complete transaction 20' })).toBeTruthy();
+  expect(complete).toHaveBeenCalledOnce();
 });
 it('shows and charges the same amount when more decimals than the currency has are typed', async () => {
   render(<BillingDashboardTopupCard />);
