@@ -77,6 +77,10 @@ export function registerSsoOidcIntegrationE2eWithTestcontainersFixture() {
     // ── 2. Set up the PostgreSQL database ───────────────────────────────────────
 
     dataSource = await createTestDataSource({ synchronize: true });
+    // a login is only bound to a provider that exists
+    await dataSource.query(
+      `INSERT INTO "sso_provider" ("id", "name", "type") SELECT n, 'Provider ' || n, 'OIDC' FROM generate_series(1, 50) AS n`,
+    );
 
     ({ userRepo, rbacService, mockModuleRef } = createOidcTestServices(dataSource));
 
