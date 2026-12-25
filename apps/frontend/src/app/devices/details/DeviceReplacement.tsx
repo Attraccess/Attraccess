@@ -6,6 +6,7 @@ import {
 import { Button, DeviceReplacementReport, StatusAlert } from '@attraccess/plugins-frontend-ui';
 import { Link } from 'react-router-dom';
 import { devicePath } from '../shared/devicePaths';
+import { useRefreshDevices } from '../shared/useRefreshDevices';
 import { useDetailsTranslations } from './useDetailsTranslations';
 
 /**
@@ -15,7 +16,11 @@ import { useDetailsTranslations } from './useDetailsTranslations';
 export function DeviceReplacement({ provider, deviceId }: Readonly<{ provider: string; deviceId: string }>) {
   const { t } = useDetailsTranslations();
   const overview = useDevicesGetReplacement({ path: { provider, deviceId } }, undefined, { retry: false });
-  const apply = useDevicesApplyReplacement(undefined, { onSuccess: () => overview.refetch() });
+  const refreshDevices = useRefreshDevices();
+  // The device, its flows and its attention banner change with the flows, not only this overview.
+  const apply = useDevicesApplyReplacement(undefined, {
+    onSuccess: () => Promise.all([overview.refetch(), refreshDevices()]),
+  });
   if (!overview.data) return null;
   const { replacedBy, replaces, pending } = overview.data;
 
@@ -23,8 +28,12 @@ export function DeviceReplacement({ provider, deviceId }: Readonly<{ provider: s
 
   return (
     <>
+      {/* Both entries usually carry the same name: the provider tells them apart. */}
       {replacedBy && (
-        <StatusAlert status="accent" title={t('replacement.replacedBy', { name: replacedBy.name })}>
+        <StatusAlert
+          status="accent"
+          title={t('replacement.replacedBy', { name: `${replacedBy.name} · ${replacedBy.providerName}` })}
+        >
           <Link
             to={devicePath({ provider: replacedBy.provider, id: replacedBy.deviceId })}
             className="text-accent hover:underline"

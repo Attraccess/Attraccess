@@ -202,6 +202,7 @@ it('hides Settings and the plugin tabs of a device that is missing, and shows no
 
 it('names the device with its icon and provider, and offers Delete only when it can be removed', async () => {
   state.one = loaded(plug);
+  state.uis = [{ ui: { provider: 'mqtt', deleteNotice: 'It also leaves its network.' } }];
   show('/devices/mqtt/d-1');
   const header = screen.getByRole('heading', { level: 1, name: 'Plug' }).closest('header') ?? document.body;
   expect(header.querySelector('svg')).not.toBeNull();
@@ -210,6 +211,7 @@ it('names the device with its icon and provider, and offers Delete only when it 
   await userEvent.click(screen.getByRole('button', { name: 'More actions' }));
   await userEvent.click(await screen.findByRole('menuitem', { name: 'Delete' }));
   const dialog = await screen.findByRole('alertdialog', { name: 'Delete Plug?' });
+  expect(dialog).toHaveTextContent('It also leaves its network.');
   await userEvent.click(within(dialog).getByRole('button', { name: 'Delete device' }));
   await waitFor(() => expect(state.remove).toHaveBeenCalledWith({ path: { provider: 'mqtt', deviceId: 'd-1' } }));
   await waitFor(() => expect(screen.getByTestId('location')).toHaveTextContent(/^\/devices$/));

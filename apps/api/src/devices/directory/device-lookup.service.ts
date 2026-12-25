@@ -68,20 +68,27 @@ export class DeviceLookupService {
       : { description: null, missing: 'device_missing' };
   }
 
-  /** A warning for a device that is replaced but still named by flows; empty when its replacement is gone. */
+  /**
+   * A warning for a device that is replaced but still named by flows; empty when its replacement is gone. The device's
+   * own page shows the flows and why right there, so it gets no link to itself.
+   */
   async replacedAttention(
     { provider, deviceId }: DeviceRef,
     description: DeviceDescription | null,
+    onItsPage = false,
   ): Promise<DeviceAttention[]> {
     const by = description && replacementOf(description);
     if (!by || !(await this.find(by)).description) return [];
+    const en = 'Another device stands for this one, but flows still use it.';
+    const de = 'Ein anderes Gerät ersetzt dieses, aber Flows nutzen es noch.';
+    const attention = { key: 'replaced', severity: 'warning' as const };
+    if (onItsPage) return [{ ...attention, text: { en, de } }];
     return [
       {
-        key: 'replaced',
-        severity: 'warning',
+        ...attention,
         text: {
-          en: 'Another device stands for this one, but flows still use it. Open the device to see why, and try again.',
-          de: 'Ein anderes Gerät ersetzt dieses, aber Flows nutzen es noch. Öffnen Sie das Gerät, um den Grund zu sehen, und versuchen Sie es erneut.',
+          en: `${en} Open the device to see why, and try again.`,
+          de: `${de} Öffnen Sie das Gerät, um den Grund zu sehen, und versuchen Sie es erneut.`,
         },
         link: `/devices/${encodeURIComponent(provider)}/${encodeURIComponent(deviceId)}`,
       },

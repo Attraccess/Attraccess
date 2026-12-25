@@ -62,6 +62,19 @@ describe('a node that moves to another device', () => {
     expect(convertNode({ type, data: { ...ref, ...more } }, replacement())).toHaveProperty('conflict');
   });
 
+  it('says what the replacement device lacks by the name people know, not by its key', () => {
+    const silent = device('0x1', [part('main', { states: [] })]);
+    const node = { type: 'processing.device.read-state', data: { ...ref, part: 'switch:0', state: 'energy' } };
+    expect(convertNode(node, replacement(silent))).toMatchObject({
+      conflict: {
+        text: {
+          en: `The replacement device has no value "${energy.name.en}".`,
+          de: `Das Ersatzgerät hat keinen Wert „${energy.name.de}“.`,
+        },
+      },
+    });
+  });
+
   it('refuses a value that is measured in another unit or counted another way', () => {
     const wh = device('0x1', [part('main', { states: [{ ...energy, unit: 'Wh' }] })]);
     const node = { type: 'processing.device.read-state', data: { ...ref, part: 'switch:0', state: 'energy' } };

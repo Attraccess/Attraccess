@@ -34,7 +34,7 @@ export function AdminSettingsPluginSlot() {
   }, [isAllowed]);
   if (!isAllowed) return null;
   return (
-    <div id="plugins" ref={section}>
+    <div id="plugins" ref={section} className="flex flex-col gap-6">
       <PluginSlot<AdminSettingsSlotContext>
         slotId={ADMIN_SETTINGS_SLOT}
         context={{}}

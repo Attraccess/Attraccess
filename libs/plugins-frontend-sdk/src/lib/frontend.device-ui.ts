@@ -72,6 +72,11 @@ export interface PluginDeviceUi {
   providerName?: string;
   /** What is offered in the "Add device" picker: one entry per kind, usually exactly one. */
   kinds: DeviceKindUi[];
+  /**
+   * One sentence for the Delete confirmation of the provider's devices: what else deleting does, e.g. that the device
+   * also leaves its network. In the user's language. Hosts older than this ignore it.
+   */
+  deleteNotice?: string;
   sections?: DeviceSection[];
   tabs?: DeviceTab[];
 }

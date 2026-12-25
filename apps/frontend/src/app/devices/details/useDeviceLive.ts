@@ -1,6 +1,6 @@
 import { UseDevicesGetOneKeyFn, useDevicesGetOne, type DeviceDetailsDto } from '@attraccess/react-query-client';
 import { useQueryClient } from '@tanstack/react-query';
-import { useCallback, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { isNotFoundError } from '../../../api/isNotFoundError';
 import { useLiveUpdates } from '../../../utils/live-updates';
 import type { DeviceLiveUpdate } from '../../../utils/live-updates/types';
@@ -18,8 +18,22 @@ export interface SeenEvent {
 /** The events the page keeps. */
 export const SEEN_EVENTS = 10;
 
+/** An open page asks for the device again at most this often because of what it reports. */
+export const ATTENTION_REFRESH_MS = 5_000;
+
+type ValuesUpdate = Extract<DeviceLiveUpdate, { eventType: 'values' }>;
+
+/** Whether the server says something else than the loaded device: another value or another health. */
+const isNews = (device: DeviceDetailsDto, { health, readings }: ValuesUpdate) =>
+  device.health.state !== health.state ||
+  device.health.reason !== health.reason ||
+  readings.some(({ part, state, reading }) => {
+    const known = device.parts.find(({ key }) => key === part)?.states.find(({ key }) => key === state)?.reading;
+    return known !== undefined && known.value !== reading.value;
+  });
+
 /** Values and health pushed by the server, put into the loaded device. */
-const withValues = (device: DeviceDetailsDto, update: Extract<DeviceLiveUpdate, { eventType: 'values' }>) => {
+const withValues = (device: DeviceDetailsDto, update: ValuesUpdate) => {
   const readings = new Map(update.readings.map(({ part, state, reading }) => [`${part}/${state}`, reading]));
   return {
     ...device,
@@ -36,8 +50,9 @@ const withValues = (device: DeviceDetailsDto, update: Extract<DeviceLiveUpdate, 
 
 /**
  * The device of the page and what it reports while the page is open and visible: values and health go into the loaded
- * device at once, events are kept for the page. The device is asked again every few seconds while live updates are not
- * connected; a hidden browser tab neither observes the device nor asks.
+ * device at once, events are kept for the page. A live update carries no attention notes (such as a low battery), so
+ * news also has the device asked again, a few seconds later. The device is asked again every few seconds while live
+ * updates are not connected; a hidden browser tab neither observes the device nor asks.
  */
 export function useDeviceLive(provider: string, deviceId: string) {
   const queryClient = useQueryClient();
@@ -48,6 +63,14 @@ export function useDeviceLive(provider: string, deviceId: string) {
   const [connectedTo, setConnectedTo] = useState<string | null>(null);
   // Read when the query sets its timer, after the render that changed it.
   const isLiveRef = useRef(false);
+  const refresh = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+  useEffect(
+    () => () => {
+      clearTimeout(refresh.current);
+      refresh.current = undefined;
+    },
+    [target],
+  );
 
   const query = useDevicesGetOne({ path: { provider, deviceId } }, undefined, {
     refetchInterval: (current) => (isLiveRef.current ? false : refreshInterval(current)),
@@ -76,10 +99,15 @@ export function useDeviceLive(provider: string, deviceId: string) {
         }));
         return;
       }
-      queryClient.setQueryData<DeviceDetailsDto>(
-        UseDevicesGetOneKeyFn({ path: { provider, deviceId } }),
-        (device) => device && withValues(device, update),
-      );
+      const queryKey = UseDevicesGetOneKeyFn({ path: { provider, deviceId } });
+      const loaded = queryClient.getQueryData<DeviceDetailsDto>(queryKey);
+      if (!loaded) return;
+      queryClient.setQueryData<DeviceDetailsDto>(queryKey, withValues(loaded, update));
+      if (!isNews(loaded, update)) return;
+      refresh.current ??= setTimeout(() => {
+        refresh.current = undefined;
+        void queryClient.invalidateQueries({ queryKey, exact: true });
+      }, ATTENTION_REFRESH_MS);
     },
     [queryClient, provider, deviceId, target],
   );

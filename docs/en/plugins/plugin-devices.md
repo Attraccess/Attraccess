@@ -452,6 +452,7 @@ getDeviceUi(): PluginDeviceUi {
 - `isVisible` hides a kind, section or tab, for example for users without a permission of your plugin. A section or tab gets the `device` (`PluginDeviceDetails`: provider, id, name, `removable`, `renamable`, health) for it.
 - Keys are stable and unique in your plugin. A tab must not use `overview`, `settings` or `flows`.
 - The host renders every piece inside an error boundary: a piece that throws does not break the page.
+- `deleteNotice` is one optional sentence for the **Delete** confirmation of your devices, for what else deleting does, for example that the device also leaves its network.
 - `getDeviceUi()` is optional. Without it the devices still have the common pages, only without your add steps and settings.
 - Do not add a sidebar item or a page for your devices. If your plugin had them, return a route that redirects to `/devices?provider=<key>`, so that bookmarks still work.
 - What concerns the **plugin as a whole** (a connection, defaults, an overview of all devices) belongs to the admin settings: return a contribution for `ADMIN_SETTINGS_SLOT` from `getSlotContributions()`. It appears as its own section under **Settings**.

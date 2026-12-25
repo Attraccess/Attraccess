@@ -455,6 +455,7 @@ getDeviceUi(): PluginDeviceUi {
 - `getDeviceUi()` ist optional. Ohne sie haben die Geräte trotzdem die gemeinsamen Seiten, nur ohne Ihre Schritte und Einstellungen.
 - Ergänzen Sie keinen Seitenleisten-Eintrag und keine Seite für Ihre Geräte. Hatte Ihr Plugin welche, geben Sie eine Route zurück, die auf `/devices?provider=<Schlüssel>` weiterleitet, damit Lesezeichen weiter funktionieren.
 - Was das **Plugin als Ganzes** betrifft (eine Verbindung, Standardwerte, eine Übersicht aller Geräte), gehört in die Admin-Einstellungen: Geben Sie in `getSlotContributions()` einen Beitrag für `ADMIN_SETTINGS_SLOT` zurück. Er erscheint als eigener Abschnitt unter **Einstellungen**.
+- `deleteNotice` ist ein optionaler Satz für die Rückfrage beim **Löschen** Ihrer Geräte: was das Löschen sonst noch bewirkt, zum Beispiel dass das Gerät auch sein Netzwerk verlässt.
 
 ## Tests
 

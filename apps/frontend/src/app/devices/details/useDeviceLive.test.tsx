@@ -4,7 +4,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import type { ReactNode } from 'react';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import type { DeviceLiveUpdate } from '../../../utils/live-updates/types';
-import { useDeviceLive } from './useDeviceLive';
+import { ATTENTION_REFRESH_MS, useDeviceLive } from './useDeviceLive';
 
 interface LiveOptions {
   enabled: boolean;
@@ -141,4 +141,23 @@ it('does not observe a device that is gone, and does not ask again for it', () =
   expect(live.query.retry(0, gone)).toBe(false);
   expect(live.query.retry(1, new Error('offline'))).toBe(true);
   expect(live.query.retry(2, new Error('offline'))).toBe(false);
+});
+
+it('asks for the device again after news, for the notes a live update does not carry, but not for every report', () => {
+  vi.useFakeTimers();
+  try {
+    const { client, key } = setup();
+    const invalidate = vi.spyOn(client, 'invalidateQueries');
+    const unchanged = { ...values(1), health: { state: 'online', reason: undefined, since: null } };
+    act(() => live.options.onUpdate(unchanged as unknown as DeviceLiveUpdate));
+    act(() => void vi.advanceTimersByTime(ATTENTION_REFRESH_MS));
+    expect(invalidate).not.toHaveBeenCalled();
+    act(() => live.options.onUpdate(values(2)));
+    act(() => live.options.onUpdate(values(3)));
+    expect(invalidate).not.toHaveBeenCalled();
+    act(() => void vi.advanceTimersByTime(ATTENTION_REFRESH_MS));
+    expect(invalidate).toHaveBeenCalledExactlyOnceWith({ queryKey: key, exact: true });
+  } finally {
+    vi.useRealTimers();
+  }
 });

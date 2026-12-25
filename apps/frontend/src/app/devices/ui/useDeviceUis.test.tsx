@@ -65,3 +65,9 @@ it('names the HTTP and MQTT kinds in the active language', () => {
   expect(http.kinds?.[0]).toMatchObject({ name: de.http.name, description: de.http.description });
   expect(mqtt.kinds?.[0]).toMatchObject({ name: de.mqtt.name, description: de.mqtt.description });
 });
+
+it('does not offer the MQTT device for a Zigbee search', () => {
+  const [, mqtt] = renderHook(() => useDeviceUis()).result.current.map(({ ui }) => ui);
+
+  expect(mqtt.kinds?.[0].keywords?.filter((word) => word.includes('zigbee'))).toEqual([]);
+});

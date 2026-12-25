@@ -71,21 +71,28 @@ function partPair(replacement: Replacement, key: string): Pair {
     ? { source, target }
     : conflict(
         'part_missing',
-        `The other device has nothing like "${source.name.en}".`,
-        `Das andere Gerät hat nichts wie „${source.name.de}“.`,
+        `The replacement device has nothing like "${source.name.en}".`,
+        `Das Ersatzgerät hat nichts wie „${source.name.de}“.`,
       );
 }
 
+/** `wanted` is what the replaced device calls it, when the replacement device is searched: people know it by name. */
 const find = <T extends { key: string; name: DeviceText }>(
   list: readonly T[],
   key: string,
   what: [en: string, de: string],
+  wanted?: { name: DeviceText },
 ): T => {
   const found = list.find((entry) => entry.key === key);
-  return (
-    found ??
-    conflict('missing', `The other device has no ${what[0]} "${key}".`, `Das andere Gerät hat ${what[1]} „${key}“.`)
-  );
+  if (found) return found;
+  const [en, de] = what;
+  return wanted
+    ? conflict(
+        'missing',
+        `The replacement device has no ${en} "${wanted.name.en}".`,
+        `Das Ersatzgerät hat ${de} „${wanted.name.de}“.`,
+      )
+    : conflict('missing', `The device has no ${en} "${key}".`, `Das Gerät hat ${de} „${key}“.`);
 };
 
 const values = (options: readonly { value: string }[] | undefined) => (options ?? []).map(({ value }) => value);
@@ -96,8 +103,8 @@ function sameState(source: DeviceState, target: DeviceState): void {
   const differs = (en: string, de: string) =>
     conflict(
       'state_differs',
-      `"${target.name.en}" of the other device ${en}.`,
-      `„${target.name.de}“ des anderen Geräts ${de}.`,
+      `"${target.name.en}" of the replacement device ${en}.`,
+      `„${target.name.de}“ des Ersatzgeräts ${de}.`,
     );
   if (source.type !== target.type) differs('has another kind of value', 'hat eine andere Art von Wert');
   if ((source.unit ?? null) !== (target.unit ?? null)) differs('has another unit', 'hat eine andere Einheit');
@@ -116,8 +123,8 @@ function sameArgument(source: DeviceArgument, target: DeviceArgument, value: unk
   const differs = () =>
     conflict(
       'argument_differs',
-      `"${target.name.en}" means something else on the other device.`,
-      `„${target.name.de}“ bedeutet beim anderen Gerät etwas anderes.`,
+      `"${target.name.en}" means something else on the replacement device.`,
+      `„${target.name.de}“ bedeutet beim Ersatzgerät etwas anderes.`,
     );
   if (source.type !== target.type) differs();
   if (source.type === 'number' && target.type === 'number' && (source.unit ?? null) !== (target.unit ?? null))
@@ -143,8 +150,8 @@ function sameAction(source: DeviceAction, target: DeviceAction, data: Config): v
   if (source.confirms && !target.confirms)
     conflict(
       'action_unconfirmed',
-      `The other device cannot confirm "${target.name.en}".`,
-      `Das andere Gerät kann „${target.name.de}“ nicht bestätigen.`,
+      `The replacement device cannot confirm "${target.name.en}".`,
+      `Das Ersatzgerät kann „${target.name.de}“ nicht bestätigen.`,
     );
   const given = Object.keys(data).filter((key) => key.startsWith(ARGUMENT_PREFIX));
   for (const field of given) {
@@ -153,15 +160,15 @@ function sameAction(source: DeviceAction, target: DeviceAction, data: Config): v
     if (value === undefined || value === null || value === '') continue;
     const before = (source.arguments ?? []).find((argument) => argument.key === key);
     if (!before) continue;
-    sameArgument(before, find(target.arguments ?? [], key, ['setting', 'keine Einstellung']), value);
+    sameArgument(before, find(target.arguments ?? [], key, ['setting', 'keine Einstellung'], before), value);
   }
   for (const argument of target.arguments ?? []) {
     const value = data[`${ARGUMENT_PREFIX}${argument.key}`];
     if (argument.required && argument.default === undefined && (value === undefined || value === ''))
       conflict(
         'argument_required',
-        `The other device also needs "${argument.name.en}".`,
-        `Das andere Gerät braucht zusätzlich „${argument.name.de}“.`,
+        `The replacement device also needs "${argument.name.en}".`,
+        `Das Ersatzgerät braucht zusätzlich „${argument.name.de}“.`,
       );
   }
 }
@@ -170,16 +177,16 @@ function checkEvent(pair: Pair, data: Config): void {
   const key = eventKeyOf(data);
   if (!key) return;
   const source = find(pair.source.events, key, ['event', 'kein Ereignis']);
-  const target = find(pair.target.events, key, ['event', 'kein Ereignis']);
+  const target = find(pair.target.events, key, ['event', 'kein Ereignis'], source);
   for (const filter of source.filters ?? []) {
     const value = data[`${FILTER_PREFIX}${filter.key}`];
     if (value === undefined || value === null || value === '') continue;
-    const other = find(target.filters ?? [], filter.key, ['filter', 'keinen Filter']);
+    const other = find(target.filters ?? [], filter.key, ['filter', 'keinen Filter'], filter);
     if (other.type !== filter.type || (other.type === 'choice' && !values(other.options).includes(String(value))))
       conflict(
         'filter_differs',
-        `The other device does not report "${String(value)}" for "${target.name.en}".`,
-        `Das andere Gerät meldet „${String(value)}“ nicht bei „${target.name.de}“.`,
+        `The replacement device does not report "${String(value)}" for "${target.name.en}".`,
+        `Das Ersatzgerät meldet „${String(value)}“ nicht bei „${target.name.de}“.`,
       );
   }
 }
@@ -188,13 +195,13 @@ function checkState(pair: Pair, data: Config, kind: 'changed' | 'read' | 'wait')
   const key = typeof data.state === 'string' ? data.state : '';
   if (!key) return;
   const source = find(pair.source.states, key, ['value', 'keinen Wert']);
-  const target = find(pair.target.states, key, ['value', 'keinen Wert']);
+  const target = find(pair.target.states, key, ['value', 'keinen Wert'], source);
   sameState(source, target);
   if (kind === 'read' && data.readFrom !== 'last' && source.readable && !target.readable)
     conflict(
       'not_readable',
-      `The other device cannot be asked for "${target.name.en}" right away.`,
-      `Das andere Gerät lässt sich nicht direkt nach „${target.name.de}“ fragen.`,
+      `The replacement device cannot be asked for "${target.name.en}" right away.`,
+      `Das Ersatzgerät lässt sich nicht direkt nach „${target.name.de}“ fragen.`,
     );
 }
 
@@ -212,12 +219,10 @@ function converted(type: string, data: Config, replacement: Replacement): Record
     const chosen = partKeysOf(data);
     for (const key of chosen) {
       const pair = partPair(replacement, key);
-      if (action)
-        sameAction(
-          find(pair.source.actions, action, ['action', 'keine Aktion']),
-          find(pair.target.actions, action, ['action', 'keine Aktion']),
-          data,
-        );
+      if (action) {
+        const source = find(pair.source.actions, action, ['action', 'keine Aktion']);
+        sameAction(source, find(pair.target.actions, action, ['action', 'keine Aktion'], source), data);
+      }
     }
     if (chosen.length) next.parts = chosen.map(map);
   } else if (kind === 'health') {

@@ -77,7 +77,7 @@ export class DeviceDirectoryService {
     if (description) await this.view.look([{ ...device, focus: 'all' }]);
     const [picture] = await this.present.pictures([{ device, description }]);
     const summary = this.present.summary(device, description);
-    const replaced = flows.length > 0 ? await this.lookup.replacedAttention(device, description) : [];
+    const replaced = flows.length > 0 ? await this.lookup.replacedAttention(device, description, true) : [];
     return {
       ...summary,
       attention: [...summary.attention, ...replaced],
