@@ -69,7 +69,7 @@ Prüfen Sie danach:
 
 ## Companion-PCs
 
-Die [Companion-App](devices/companion.md#updates-der-app) auf Ihren PCs installiert die Version, die Ihr Server mitbringt, von selbst, sobald der PC entsperrt ist. Ihre Updates tragen unsere Signatur. Ein Server, den Sie selbst bauen, bietet kein automatisches Update an: Installieren Sie die App auf diesen PCs von Hand. Ein Mac, der mit einer DMG-Datei eingerichtet wurde, braucht einmal eine Installation von Hand.
+Die [Companion-App](devices/companion.md#updates-der-app) auf Ihren PCs installiert die Version, die Ihr Server mitbringt, von selbst, sobald der PC entsperrt ist. Ihre Updates tragen unsere Signatur. Updates von einem Server, den Sie selbst bauen, werden nicht automatisch installiert: Installieren Sie die App auf diesen PCs von Hand. Ein Mac, der mit einer DMG-Datei eingerichtet wurde, braucht einmal eine Installation von Hand.
 
 ## Portainer
 

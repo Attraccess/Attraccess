@@ -93,13 +93,13 @@ Klicken Sie für Wartungsarbeiten mit der rechten Maustaste auf den Sperrbildsch
 
 ## Updates der App
 
-Die App installiert eine neuere Version von Ihrem Attraccess-Server von selbst und startet danach neu. Ein Update trägt unsere Signatur, und die App installiert nur Updates, die sie haben.
+Die App installiert eine neuere Version von Ihrem Attraccess-Server von selbst und startet danach neu. Ein Update trägt unsere Signatur, und die App installiert nur Updates mit dieser Signatur.
 
 - **Solange der PC gesperrt ist**, wird nichts installiert. Das Update wird installiert, nachdem der PC entsperrt wurde.
-- **Ein Server, den Sie selbst bauen**, bietet kein automatisches Update an. Installieren Sie eine neue Version der App von Hand.
+- **Updates von einem Server, den Sie selbst bauen**, werden nicht automatisch installiert: Sie tragen unsere Signatur nicht, und die App zeigt den unten beschriebenen Hinweis. Installieren Sie eine neue Version der App von Hand.
 - **Auf einem Mac, der mit einer DMG-Datei eingerichtet wurde**, installieren Sie die App einmal von Hand [aus der ZIP-Datei](#auf-einem-mac-installieren). Danach aktualisiert sie sich selbst.
 
-Der Hinweis **Update nicht installiert: Herkunft von Attraccess nicht bestätigt** im Menü des Symbols bedeutet, dass der Server ein Update angeboten hat, das die App nicht als unseres bestätigen konnte. Die installierte App läuft weiter und bleibt verbunden. Fragen Sie die Person, die den Server betreibt, oder installieren Sie die neue Version von Hand. Der Hinweis verschwindet, wenn sich ein späteres Update bestätigen lässt oder wenn die App neu startet.
+Der Hinweis **Update nicht installiert: Herkunft von Attraccess nicht bestätigt** im Menü des Symbols bedeutet, dass der Server ein Update angeboten hat, das die App nicht als unseres bestätigen konnte. Die installierte App läuft weiter und bleibt verbunden. Fragen Sie die Person, die den Server betreibt, oder installieren Sie die neue Version von Hand. Der Hinweis bleibt, bis sich ein späteres Update bestätigen lässt oder bis Sie die neue Version von Hand installieren. Ein Neustart der App entfernt ihn nur, bis der Server dasselbe Update erneut anbietet.
 
 ## Was Flows nutzen können
 
@@ -128,13 +128,13 @@ Ein Flow liest sie zum Beispiel als `{{device.data.appName}}`. Die Filter **Hers
 
 ## Wenn etwas nicht funktioniert
 
-| Was Sie sehen                                             | Grund und Hilfe                                                                                                                       |
-| --------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------- |
-| Der PC ist **Nicht erreichbar**                           | Er ist aus, im Ruhezustand oder ohne Netz, oder die App läuft nicht                                                                   |
-| Der PC ist **Unbekannt**                                  | Attraccess wurde gerade gestartet. Warten Sie eine Minute                                                                             |
-| **Kein Download verfügbar**                               | Ihr Server enthält keine App-Dateien, oder Ihnen fehlt die Berechtigung **Systemeinstellungen verwalten**                             |
-| **Update verfügbar** neben einem PC                       | Die App ist älter als die auf dem Server und aktualisiert sich selbst. Bleibt der Hinweis, installieren Sie die neue Version von Hand |
-| Viele PCs, einige registrieren sich nicht                 | Je Netzwerkadresse registrieren sich 20 PCs in 10 Minuten, insgesamt 60 pro Stunde. Die übrigen folgen von selbst                     |
-| Bei mehreren API-Instanzen erreicht ein Flow den PC nicht | Betreiben Sie [eine einzige Instanz](devices/overview.md#mehrere-api-instanzen)                                                       |
+| Was Sie sehen                                             | Grund und Hilfe                                                                                                                 |
+| --------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------- |
+| Der PC ist **Nicht erreichbar**                           | Er ist aus, im Ruhezustand oder ohne Netz, oder die App läuft nicht                                                             |
+| Der PC ist **Unbekannt**                                  | Attraccess wurde gerade gestartet. Warten Sie eine Minute                                                                       |
+| **Kein Download verfügbar**                               | Ihr Server enthält keine App-Dateien, oder Ihnen fehlt die Berechtigung **Systemeinstellungen verwalten**                       |
+| **Update verfügbar** neben einem PC                       | Die App ist älter als die auf dem Server und aktualisiert sich, sobald der PC entsperrt ist. Sonst: [Updates](#updates-der-app) |
+| Viele PCs, einige registrieren sich nicht                 | Je Netzwerkadresse registrieren sich 20 PCs in 10 Minuten, insgesamt 60 pro Stunde. Die übrigen folgen von selbst               |
+| Bei mehreren API-Instanzen erreicht ein Flow den PC nicht | Betreiben Sie [eine einzige Instanz](devices/overview.md#mehrere-api-instanzen)                                                 |
 
 **Löschen** im ⋮-Menü eines PCs beendet seine Verbindung endgültig. Attraccess nennt vorher die Flows, die ihn verwenden; deren Knoten zeigen danach einen Fehler.

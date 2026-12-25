@@ -96,10 +96,10 @@ For maintenance, right-click the lock screen, choose **Admin Override…** and e
 The app installs a newer version from your Attraccess server by itself and starts again. An update carries our signature, and the app installs only updates that have it.
 
 - **While the PC is locked**, nothing is installed. The update is installed after the PC is unlocked.
-- **A server that you build yourself** offers no automatic update. Install a new version of the app by hand.
+- **Updates from a server that you build yourself** are not installed automatically: they do not carry our signature, and the app shows the note described below. Install a new version of the app by hand.
 - **On a Mac that was set up from a DMG file**, install the app [from the ZIP file](#install-on-a-mac) once by hand. After that it updates itself.
 
-The note **Update not installed: not confirmed as coming from Attraccess** in the menu of the icon means that the server offered an update which the app could not confirm as ours. The installed app keeps running and stays connected. Ask the person who runs the server, or install the new version by hand. The note goes away when a later update can be confirmed, or when the app starts again.
+The note **Update not installed: not confirmed as coming from Attraccess** in the menu of the icon means that the server offered an update which the app could not confirm as ours. The installed app keeps running and stays connected. Ask the person who runs the server, or install the new version by hand. The note stays until a later update can be confirmed, or until you install the new version by hand. Restarting the app removes it only until the server offers the same update again.
 
 ## What flows can use
 
@@ -128,13 +128,13 @@ A flow reads them for example as `{{device.data.appName}}`. The filters **Vendor
 
 ## When something does not work
 
-| What you see                                           | Reason and help                                                                                              |
-| ------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------ |
-| The PC is **Not reachable**                            | It is off, asleep or without a network, or the app does not run                                              |
-| The PC is **Unknown**                                  | Attraccess has just started. Wait a minute                                                                   |
-| **No download available**                              | Your server has no app files, or you lack the permission **Manage System Settings**                          |
-| **Update available** next to a PC                      | The app is older than the one on the server and updates itself. If it stays, install the new version by hand |
-| Many PCs, some do not register                         | 20 PCs per network address register within 10 minutes, 60 per hour in total. The rest follow by themselves   |
-| With several API instances, a flow cannot reach the PC | Run a [single instance](devices/overview.md#several-api-instances)                                           |
+| What you see                                           | Reason and help                                                                                                      |
+| ------------------------------------------------------ | -------------------------------------------------------------------------------------------------------------------- |
+| The PC is **Not reachable**                            | It is off, asleep or without a network, or the app does not run                                                      |
+| The PC is **Unknown**                                  | Attraccess has just started. Wait a minute                                                                           |
+| **No download available**                              | Your server has no app files, or you lack the permission **Manage System Settings**                                  |
+| **Update available** next to a PC                      | The app is older than the server's and updates itself once unlocked. If it stays, see [Updates](#updates-of-the-app) |
+| Many PCs, some do not register                         | 20 PCs per network address register within 10 minutes, 60 per hour in total. The rest follow by themselves           |
+| With several API instances, a flow cannot reach the PC | Run a [single instance](devices/overview.md#several-api-instances)                                                   |
 
 **Delete** in the ⋮ menu of a PC ends its connection for good. Flows that use it are named first; their nodes then show an error.

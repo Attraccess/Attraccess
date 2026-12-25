@@ -69,7 +69,7 @@ Then check:
 
 ## Companion PCs
 
-The [Companion app](devices/companion.md#updates-of-the-app) on your PCs installs the version that comes with your server by itself, once the PC is unlocked. Its updates carry our signature. A server that you build yourself offers no automatic update: install the app on those PCs by hand. A Mac that was set up from a DMG file needs one installation by hand.
+The [Companion app](devices/companion.md#updates-of-the-app) on your PCs installs the version that comes with your server by itself, once the PC is unlocked. Its updates carry our signature. Updates from a server that you build yourself are not installed automatically: install the app on those PCs by hand. A Mac that was set up from a DMG file needs one installation by hand.
 
 ## Portainer
 
