@@ -48,7 +48,7 @@ export function SAMLConfigForm({ form }: SAMLConfigFormProps) {
           {t('sections.samlIdentityProvider')}
         </h3>
         <TextField
-          isRequired={!!formValues.samlConfiguration?.logoutURL}
+          isRequired={isSigningImplied}
           value={formValues.samlConfiguration?.idpIssuer ?? ''}
           onChange={(v) => setSaml('idpIssuer', v)}
         >
@@ -213,13 +213,14 @@ export function SAMLConfigForm({ form }: SAMLConfigFormProps) {
           </p>
         </div>
 
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+        <div className="grid grid-cols-1 md:grid-cols-2 items-start gap-4">
           <div className="flex flex-col gap-1">
             <LabeledSwitch
               isSelected={isSigningImplied || (formValues.samlConfiguration?.signRequest ?? false)}
               isDisabled={isSigningImplied}
               onChange={(value) => handleSamlToggleChange('signRequest', value)}
               aria-describedby={isSigningImplied ? signRequestHintId : undefined}
+              contentClassName="items-start"
               data-cy="sso-provider-form-saml-sign-request-switch"
             >
               {t('signRequest')}
@@ -233,6 +234,7 @@ export function SAMLConfigForm({ form }: SAMLConfigFormProps) {
           <LabeledSwitch
             isSelected={formValues.samlConfiguration?.wantAssertionsSigned ?? false}
             onChange={(value) => handleSamlToggleChange('wantAssertionsSigned', value)}
+            contentClassName="items-start"
             data-cy="sso-provider-form-saml-assertions-signed-switch"
           >
             {t('wantAssertionsSigned')}
@@ -240,6 +242,7 @@ export function SAMLConfigForm({ form }: SAMLConfigFormProps) {
           <LabeledSwitch
             isSelected={formValues.samlConfiguration?.wantAuthnResponseSigned ?? true}
             onChange={(value) => handleSamlToggleChange('wantAuthnResponseSigned', value)}
+            contentClassName="items-start"
             data-cy="sso-provider-form-saml-response-signed-switch"
           >
             {t('wantAuthnResponseSigned')}
@@ -247,6 +250,7 @@ export function SAMLConfigForm({ form }: SAMLConfigFormProps) {
           <LabeledSwitch
             isSelected={formValues.samlConfiguration?.forceAuthn ?? false}
             onChange={(value) => handleSamlToggleChange('forceAuthn', value)}
+            contentClassName="items-start"
             data-cy="sso-provider-form-saml-force-authn-switch"
           >
             {t('forceAuthn')}

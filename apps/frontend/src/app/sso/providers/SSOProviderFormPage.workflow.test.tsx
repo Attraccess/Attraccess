@@ -249,3 +249,35 @@ it('enforces permission, license and provider loading gates', () => {
   expect(document.querySelector('[data-cy="sso-provider-form-page-loading-spinner"]')).toBeTruthy();
   expect(screen.queryByRole('button', { name: 'Save' })).toBeNull();
 });
+
+it('says why a SAML provider cannot be saved while its signing certificate or key is missing', async () => {
+  state.provider = {
+    id: 8,
+    name: 'Existing',
+    type: 'SAML',
+    samlConfiguration: {
+      entryPoint: 'https://idp.example/sso',
+      issuer: 'attraccess',
+      certificate: 'IDP',
+      signRequest: true,
+      spSigningCertificate: 'STORED',
+      spSigningKeyEncryptionKeyId: 'key-1',
+    },
+  };
+  mount('8');
+  await screen.findByDisplayValue('Existing');
+  const save = () => screen.getByRole('button', { name: 'Save' });
+  const reason = () => screen.queryByText(/need a Service Provider certificate and its private key/);
+  expect(save()).toBeEnabled();
+  expect(reason()).toBeNull();
+
+  // No certificate at all, then another certificate without the key that belongs to it.
+  for (const value of ['', 'OTHER']) {
+    fireEvent.change(input('saml-sp-certificate'), { target: { value } });
+    expect(save()).toBeDisabled();
+    expect(reason()).toBeVisible();
+  }
+  fireEvent.change(input('saml-sp-private-key'), { target: { value: 'KEY' } });
+  expect(save()).toBeEnabled();
+  expect(reason()).toBeNull();
+});

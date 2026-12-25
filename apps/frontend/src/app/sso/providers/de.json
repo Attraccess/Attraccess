@@ -48,7 +48,7 @@
   "spSigningPrivateKeyHint": "Fügen Sie den PEM-codierten privaten Schlüssel ein. Er wird verschlüsselt gespeichert und nicht erneut angezeigt.",
   "spSigningPrivateKeyHintExisting": "Leer lassen, um den bestehenden verschlüsselten Schlüssel zu behalten. Geben Sie einen PEM-Schlüssel an, um ihn zu rotieren.",
   "audience": "Audience (optional)",
-  "signingMaterialsMissing": "Für signierte AuthnRequests werden sowohl das Service-Provider-Zertifikat als auch der private Schlüssel benötigt.",
+  "signingMaterialsMissing": "Signierte AuthnRequests und Abmeldenachrichten benötigen ein Service-Provider-Zertifikat und dessen privaten Schlüssel. Ein neues Zertifikat benötigt seinen eigenen privaten Schlüssel.",
   "setupInstructions": "Einrichtungsanleitung",
   "setupInstructionsHint": "Verwenden Sie die folgenden URLs nach dem Speichern beim Identity Provider.",
   "oidcRedirectUri": "OIDC-Redirect-URI (Callback-URL)",

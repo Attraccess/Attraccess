@@ -77,6 +77,8 @@ export interface SSOProviderFormApi {
   isSamlProvider: boolean;
   isMutationPending: boolean;
   isSaveDisabled: boolean;
+  /** Signing is needed, but the certificate and key entered or stored are no usable pair. */
+  isSigningMaterialMissing: boolean;
   onAutoDiscovery: (config: OpenIDConfiguration) => void;
   setOidc: (field: OidcField, value: string | string[] | number | null) => void;
   setSaml: (field: SamlField, value: string) => void;
@@ -457,6 +459,7 @@ export function useSSOProviderForm(providerId?: number): SSOProviderFormApi {
     isSamlProvider,
     isMutationPending,
     isSaveDisabled,
+    isSigningMaterialMissing: !samlSigningMaterialsReady,
     onAutoDiscovery,
     setOidc,
     setSaml,
