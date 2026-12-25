@@ -33,6 +33,18 @@ function boundedString(value: string | null | undefined, field: string, omitted:
   return '';
 }
 
+/** A stored endpoint without its credentials, query and fragment; one that is no usable URL is named as left out. */
+function boundedUrl(value: string | null | undefined, field: string, omitted: OmittedFields): string {
+  const url = auditEndpointUrl(value);
+  if (!url) omitted[field] = { byteLength: Buffer.byteLength(value ?? '', 'utf8') };
+  return boundedString(url, field, omitted);
+}
+
+/** An endpoint that may be unset, which reads as null. */
+function boundedOptionalUrl(value: string | null | undefined, field: string, omitted: OmittedFields): string | null {
+  return value?.trim() ? boundedUrl(value, field, omitted) : null;
+}
+
 function boundedArray(value: string[] | null | undefined, field: string, omitted: OmittedFields): string[] | null {
   if (value === null || value === undefined) return null;
   const byteLength = Buffer.byteLength(JSON.stringify(value), 'utf8');
@@ -66,6 +78,11 @@ function auditSamlEntityId(value: string | null | undefined, field: string, omit
   } catch {
     // Plain public identifiers, for example passport-saml, have no URL components.
   }
+  // Empty, or with line breaks and other control characters the audit log does not keep.
+  if (!identifier || /\p{Cc}/u.test(identifier)) {
+    omitted[field] = { byteLength: Buffer.byteLength(identifier, 'utf8') };
+    return '';
+  }
   return boundedString(identifier, field, omitted);
 }
 
@@ -75,14 +92,13 @@ export function ssoAuditSnapshot(provider: SsoProviderRecord): string {
   const configuration =
     provider.type === SSOProviderType.OIDC
       ? {
-          issuer: boundedString(auditEndpointUrl(provider.oidcConfiguration?.issuer), 'issuer', omitted),
-          authorizationURL: boundedString(
-            auditEndpointUrl(provider.oidcConfiguration?.authorizationURL),
-            'authorizationURL',
-            omitted,
-          ),
-          tokenURL: boundedString(auditEndpointUrl(provider.oidcConfiguration?.tokenURL), 'tokenURL', omitted),
-          userInfoURL: boundedString(auditEndpointUrl(provider.oidcConfiguration?.userInfoURL), 'userInfoURL', omitted),
+          issuer: boundedUrl(provider.oidcConfiguration?.issuer, 'issuer', omitted),
+          authorizationURL: boundedUrl(provider.oidcConfiguration?.authorizationURL, 'authorizationURL', omitted),
+          tokenURL: boundedUrl(provider.oidcConfiguration?.tokenURL, 'tokenURL', omitted),
+          userInfoURL: boundedUrl(provider.oidcConfiguration?.userInfoURL, 'userInfoURL', omitted),
+          endSessionURL: boundedOptionalUrl(provider.oidcConfiguration?.endSessionURL, 'endSessionURL', omitted),
+          jwksURL: boundedOptionalUrl(provider.oidcConfiguration?.jwksURL, 'jwksURL', omitted),
+          signingAlgorithms: boundedArray(provider.oidcConfiguration?.signingAlgorithms, 'signingAlgorithms', omitted),
           clientId: boundedString(provider.oidcConfiguration?.clientId, 'clientId', omitted),
           clientSecretConfigured: Boolean(provider.oidcConfiguration?.clientSecret),
           scopes: boundedArray(provider.oidcConfiguration?.scopes, 'scopes', omitted),
@@ -101,11 +117,15 @@ export function ssoAuditSnapshot(provider: SsoProviderRecord): string {
           omitted,
         }
       : {
-          entryPoint: boundedString(auditEndpointUrl(provider.samlConfiguration?.entryPoint), 'entryPoint', omitted),
+          entryPoint: boundedUrl(provider.samlConfiguration?.entryPoint, 'entryPoint', omitted),
           issuer: auditSamlEntityId(provider.samlConfiguration?.issuer, 'issuer', omitted),
           audience: !provider.samlConfiguration?.audience
             ? null
             : auditSamlEntityId(provider.samlConfiguration?.audience, 'audience', omitted),
+          idpIssuer: !provider.samlConfiguration?.idpIssuer
+            ? null
+            : auditSamlEntityId(provider.samlConfiguration?.idpIssuer, 'idpIssuer', omitted),
+          logoutURL: boundedOptionalUrl(provider.samlConfiguration?.logoutURL, 'logoutURL', omitted),
           signRequest: provider.samlConfiguration?.signRequest ?? false,
           wantAssertionsSigned: provider.samlConfiguration?.wantAssertionsSigned ?? false,
           wantAuthnResponseSigned: provider.samlConfiguration?.wantAuthnResponseSigned ?? false,
@@ -184,6 +204,9 @@ export function ssoProviderChanges(before: SsoProviderRecord, after: SsoProvider
           'authorizationURL',
           'tokenURL',
           'userInfoURL',
+          'endSessionURL',
+          'jwksURL',
+          'signingAlgorithms',
           'clientId',
           'scopes',
           'usernameClaimPaths',
@@ -198,6 +221,8 @@ export function ssoProviderChanges(before: SsoProviderRecord, after: SsoProvider
           'entryPoint',
           'issuer',
           'audience',
+          'idpIssuer',
+          'logoutURL',
           'signRequest',
           'wantAssertionsSigned',
           'wantAuthnResponseSigned',

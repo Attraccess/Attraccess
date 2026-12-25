@@ -1,7 +1,8 @@
 import { SSOProviderType } from '@attraccess/application-models';
 import { randomUUID } from 'node:crypto';
-import { ssoAuditSnapshot } from '../users-and-auth/auth/sso/audit/provider-audit';
+import { ssoAuditSnapshot, ssoProviderAuditEvent } from '../users-and-auth/auth/sso/audit/provider-audit';
 import { projectSsoAuditEvent } from './audit-policy';
+import { projectAuditRow } from './recorder/audit-row';
 
 describe('SSO audit policy', () => {
   const provider = JSON.stringify({
@@ -418,5 +419,139 @@ describe('SSO audit policy', () => {
     expect(deleted(roles({ ...summary, handling: 'other' }))).toBeNull();
     expect(deleted(roles({ ...summary, affectedUsers: -1 }))).toBeNull();
     expect(deleted(roles({ ...summary, username: 'someone' }))).toBeNull();
+  });
+
+  describe('a change of a single provider field', () => {
+    const actor = { id: 7, authenticationMethod: 'session' as const };
+    const oidc = {
+      issuer: 'https://idp.example.com/',
+      authorizationURL: 'https://idp.example.com/authorize',
+      tokenURL: 'https://idp.example.com/token',
+      userInfoURL: 'https://idp.example.com/userinfo',
+      clientId: 'client-id',
+      endSessionURL: 'https://idp.example.com/logout',
+      jwksURL: 'https://idp.example.com/jwks',
+      signingAlgorithms: ['RS256'],
+    };
+    const saml = {
+      entryPoint: 'https://idp.example.com/sso',
+      issuer: 'https://app.example.com/',
+      certificate: 'CERT',
+      idpIssuer: 'urn:idp:old',
+      logoutURL: 'https://idp.example.com/slo',
+    };
+    const type = SSOProviderType;
+    const providerWith = (kind: SSOProviderType, configuration: object) =>
+      ({
+        id: 4,
+        name: 'Workforce',
+        type: kind,
+        [kind === type.OIDC ? 'oidcConfiguration' : 'samlConfiguration']: configuration,
+      }) as never;
+
+    /** The entry the audit log stores for an update; fails when the event would be dropped. */
+    function recordedUpdate(kind: SSOProviderType, before: object, after: object) {
+      const event = ssoProviderAuditEvent('updated', actor, providerWith(kind, after), providerWith(kind, before));
+      expect(event).not.toBeNull();
+      expect(projectAuditRow(event)).toMatchObject({ domain: 'sso', action: 'sso.provider.updated' });
+      const details = event?.details as Record<string, string>;
+      return {
+        changed: JSON.parse(details.changes).changed as string[],
+        before: JSON.parse(details.before).configuration,
+        after: JSON.parse(details.after).configuration,
+      };
+    }
+
+    it.each([
+      [type.OIDC, 'endSessionURL', 'https://new.example.com/logout'],
+      [type.OIDC, 'endSessionURL', null],
+      [type.OIDC, 'jwksURL', 'https://new.example.com/jwks'],
+      [type.OIDC, 'jwksURL', null],
+      [type.OIDC, 'signingAlgorithms', ['ES256', 'RS256']],
+      [type.OIDC, 'signingAlgorithms', null],
+      [type.SAML, 'idpIssuer', 'urn:idp:new'],
+      [type.SAML, 'idpIssuer', null],
+      [type.SAML, 'logoutURL', 'https://new.example.com/slo'],
+      [type.SAML, 'logoutURL', null],
+    ])('records the old and new value of %s %s (%j)', (kind, field, value) => {
+      const stored: Record<string, unknown> = kind === type.OIDC ? oidc : saml;
+      const entry = recordedUpdate(kind, stored, { ...stored, [field]: value });
+      expect(entry.changed).toEqual([`configuration.${field}`]);
+      expect(entry.before[field]).toEqual(stored[field]);
+      expect(entry.after[field]).toEqual(value);
+      // and the other way round
+      expect(recordedUpdate(kind, { ...stored, [field]: value }, stored).after[field]).toEqual(stored[field]);
+    });
+
+    it.each([
+      [type.OIDC, 'endSessionURL'],
+      [type.OIDC, 'jwksURL'],
+      [type.SAML, 'logoutURL'],
+      [type.SAML, 'idpIssuer'],
+    ])('keeps credentials, query and fragment of %s %s out of the entry', (kind, field) => {
+      const stored = kind === type.OIDC ? oidc : saml;
+      const entry = recordedUpdate(kind, stored, {
+        ...stored,
+        [field]: 'https://person:hidden@new.example.com/path?token=hidden#hidden',
+      });
+      expect(entry.after[field]).toBe('https://new.example.com/path');
+      expect(JSON.stringify(entry)).not.toContain('hidden');
+    });
+
+    // Every field at a size that is just kept, or omitted, on its own, with characters that need escaping.
+    it.each([
+      ['x', 60],
+      ['"', 40],
+      ['界', 25],
+      ['x', 400],
+    ])('is recorded for a provider with large settings (%j times %i)', (character, length) => {
+      const text = character.repeat(length);
+      const url = `https://idp.example.com/${'x'.repeat(length)}`;
+      const list = [text, 'y'];
+      const mappings = { roleMappings: Object.fromEntries(Array.from({ length: 40 }, (_, i) => [`role-${i}`, list])) };
+      const names = { firstNameClaimPath: text, lastNameClaimPath: text };
+      const largeOidc = {
+        ...mappings,
+        ...names,
+        ...{ issuer: url, authorizationURL: url, tokenURL: url, userInfoURL: url, endSessionURL: url, jwksURL: url },
+        clientId: text,
+        clientSecret: 'enc',
+        ...{ scopes: list, usernameClaimPaths: list, emailClaimPaths: list, roleClaimPaths: list },
+        signingAlgorithms: ['RS256', 'RS384', 'RS512', 'ES256', 'ES384', 'ES512', 'PS256', 'PS384', 'PS512', 'EdDSA'],
+      };
+      const largeSaml = {
+        ...mappings,
+        ...names,
+        ...{ entryPoint: url, logoutURL: url, issuer: text, idpIssuer: text, audience: text, certificate: 'CERT' },
+        ...{ emailAttributeKeys: list, roleAttributeKeys: list },
+      };
+      for (const field of ['endSessionURL', 'jwksURL', 'signingAlgorithms'])
+        expect(recordedUpdate(type.OIDC, largeOidc, { ...largeOidc, [field]: null }).changed).toHaveLength(1);
+      for (const field of ['idpIssuer', 'logoutURL'])
+        expect(recordedUpdate(type.SAML, largeSaml, { ...largeSaml, [field]: null }).changed).toHaveLength(1);
+      // Everything at once, which also needs the longest list of changed fields.
+      const reset = (config: object) => Object.fromEntries(Object.keys(config).map((key) => [key, `${url}/new`]));
+      const lists = { scopes: ['a'], usernameClaimPaths: ['a'], emailClaimPaths: ['a'], roleClaimPaths: ['a'] };
+      const all = { ...reset(largeOidc), ...lists, ...mappings, signingAlgorithms: ['ES256'] };
+      expect(recordedUpdate(type.OIDC, largeOidc, all).changed.length).toBeGreaterThan(12);
+    });
+
+    it.each([
+      [type.OIDC, 'issuer'],
+      [type.OIDC, 'authorizationURL'],
+      [type.OIDC, 'tokenURL'],
+      [type.OIDC, 'userInfoURL'],
+      [type.SAML, 'entryPoint'],
+      [type.SAML, 'issuer'],
+    ])('is recorded when a blank or unusable %s %s is repaired', (kind, field) => {
+      const stored = kind === type.OIDC ? oidc : saml;
+      for (const broken of ['', 'n/a\u0000']) {
+        const entry = recordedUpdate(kind, { ...stored, [field]: broken }, stored);
+        expect(entry.changed).toEqual([`configuration.${field}`]);
+        expect(entry.before[field]).toBe('');
+        expect(entry.before.omitted).toEqual({ [field]: { byteLength: broken.length } });
+        expect(entry.after.omitted).toEqual({});
+      }
+    });
   });
 });
