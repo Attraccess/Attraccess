@@ -149,6 +149,14 @@ describe('changing a username while the user is loaded again', () => {
     expect(input()).toHaveValue('typed');
   });
 
+  it('starts from the stored name of another user', () => {
+    const view = render(form);
+    fireEvent.change(input(), { target: { value: 'typed' } });
+    state.user = { ...stored, username: 'second' };
+    view.rerender(<ChangeUsernameForm userId={8} />);
+    expect(input()).toHaveValue('second');
+  });
+
   it('shows the stored name after a save, and later names from the server', () => {
     const view = render(form);
     fireEvent.change(input(), { target: { value: ' Typed ' } });

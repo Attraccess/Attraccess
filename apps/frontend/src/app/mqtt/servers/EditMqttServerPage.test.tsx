@@ -3,7 +3,7 @@ import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-libra
 import userEvent from '@testing-library/user-event';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { useReducer } from 'react';
-import { MemoryRouter, Route, Routes } from 'react-router-dom';
+import { Link, MemoryRouter, Route, Routes } from 'react-router-dom';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { EditMqttServerPage } from './EditMqttServerPage';
 
@@ -22,7 +22,7 @@ const server = {
 };
 
 interface UpdateOptions {
-  onSuccess: () => void;
+  onSuccess: (saved: object, variables: { path: { id: number } }) => void;
   onError: (err: unknown) => void;
 }
 
@@ -52,6 +52,7 @@ vi.mock('@attraccess/react-query-client', () => ({
   useMqttServersGetRunningServers: () => ({ data: { names: ['api-1', 'api-2'] } }),
   useMqttServersGetAllKey: 'MqttServersGetAll',
   useMqttServersGetStatusKey: 'MqttServersGetStatus',
+  UseMqttServersGetOneByIdKeyFn: (options: object) => ['MqttServersGetOneById', options],
   useMqttServersGetOneById: () => {
     const [, refresh] = useReducer((count: number) => count + 1, 0);
     mocks.refresh = refresh;
@@ -85,10 +86,13 @@ vi.mock('react-router-dom', async (importOriginal) => ({
   useNavigate: () => mocks.navigate,
 }));
 
+let queryClient = new QueryClient();
 function renderPage() {
+  queryClient = new QueryClient();
   render(
-    <QueryClientProvider client={new QueryClient()}>
+    <QueryClientProvider client={queryClient}>
       <MemoryRouter initialEntries={['/devices/mqtt/servers/4']}>
+        <Link to="/devices/mqtt/servers/5">Other server</Link>
         <Routes>
           <Route path="/devices/mqtt/servers/:serverId" element={<EditMqttServerPage />} />
         </Routes>
@@ -256,7 +260,11 @@ describe('EditMqttServerPage', () => {
 
   it('goes back to the list after a save', () => {
     renderPage();
-    mocks.updateOptions?.onSuccess();
+    const key = ['MqttServersGetOneById', { path: { id: 4 } }];
+    const saved = { ...server, host: 'saved.local' };
+    mocks.updateOptions?.onSuccess(saved, { path: { id: 4 } });
+    // Opened again before, or without, a reload, the page starts from what was saved.
+    expect(queryClient.getQueryData(key)).toEqual(saved);
     expect(mocks.success).toHaveBeenCalled();
     expect(mocks.navigate).toHaveBeenCalledWith('/devices/mqtt/servers');
   });
@@ -393,6 +401,16 @@ describe('EditMqttServerPage', () => {
         port: 8883,
         username: 'someone',
       });
+    });
+
+    it('starts from the stored values of another server', async () => {
+      renderPage();
+      await userEvent.type(input('host'), '-typed');
+      await userEvent.type(passwordInput(), 'secret');
+      mocks.server = { ...server, id: 5, host: 'second.local' };
+      await userEvent.click(screen.getByRole('link', { name: 'Other server' }));
+      expect(input('host')).toHaveValue('second.local');
+      expect(passwordInput()).toHaveValue('');
     });
 
     it('keeps the choice to clear the saved password', async () => {

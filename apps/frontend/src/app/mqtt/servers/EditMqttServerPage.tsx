@@ -4,6 +4,7 @@ import {
   useMqttServersGetAllKey,
   useMqttServersGetStatusKey,
   useMqttServersUpdateOne,
+  UseMqttServersGetOneByIdKeyFn,
 } from '@attraccess/react-query-client';
 import { Form, Spinner } from '@heroui/react';
 import { useQueryClient } from '@tanstack/react-query';
@@ -76,7 +77,11 @@ export function EditMqttServerPage() {
   const test = useConnectionTest({ values, serverId: id, clearPassword });
 
   const update = useMqttServersUpdateOne(undefined, {
-    onSuccess: () => {
+    onSuccess: (saved, { path }) => {
+      const serverKey = UseMqttServersGetOneByIdKeyFn({ path: { id: path.id } });
+      // Known at once: opened again before the reload, or when that fails, the page must build on what was just saved.
+      queryClient.setQueryData(serverKey, saved);
+      queryClient.invalidateQueries({ queryKey: serverKey });
       success({ title: t('edit.saved'), description: t('edit.savedDesc') });
       queryClient.invalidateQueries({ queryKey: [useMqttServersGetAllKey] });
       queryClient.invalidateQueries({ queryKey: [useMqttServersGetStatusKey] });
