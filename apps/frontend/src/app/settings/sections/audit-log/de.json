@@ -273,7 +273,8 @@
     "attractap.reader.secure_conversion_preflight": "Vorabprüfung eines Attractaps ausgewertet",
     "attractap.reader.secure_conversion_digests_burned": "Secure-Boot-Schlüssel in einen Attractap eingebrannt",
     "attractap.reader.secure_conversion_failed": "Sichern eines Attractaps fehlgeschlagen",
-    "attractap.reader.secure_conversion_interrupted": "Sichern eines Attractaps unterbrochen"
+    "attractap.reader.secure_conversion_interrupted": "Sichern eines Attractaps unterbrochen",
+    "identity.user_sso_disconnected": "Benutzer von SSO getrennt"
   },
   "targets": {
     "resource": "Ressource",
@@ -455,6 +456,7 @@
     "configuration.forceAuthn": "Erneute Anmeldung verlangen",
     "configuration.clientSecretConfigured": "Client-Secret konfiguriert",
     "provider": "Identitätsanbieter",
+    "providerId": "ID des Identitätsanbieters",
     "changes": "Angewendete Änderungen",
     "roles": "Rollen von diesem Anbieter",
     "method": "Methode",
@@ -540,7 +542,10 @@
     "approverId": "ID der freigebenden Person",
     "refusal": "Abgelehnt, weil",
     "endedDespite": "Trotz Gerätefehler beendet",
-    "formSkipped": "Formular übersprungen"
+    "formSkipped": "Formular übersprungen",
+    "users": "Benutzer dieses Anbieters",
+    "roleHandling": "Umgang mit den Rollen",
+    "administratorKept": "Administratorrolle behalten (letzter Administrator)"
   },
   "fieldValues": {
     "twoFactorPolicy": {
@@ -616,6 +621,13 @@
       "maintenance-request-failed": "Zweiter Fehlversuch, Wartungsanfrage nicht möglich"
     },
     "formSkipped": {
+      "yes": "Ja"
+    },
+    "roleHandling": {
+      "convert": "Als manuelle Rollen behalten",
+      "delete": "Entfernt"
+    },
+    "administratorKept": {
       "yes": "Ja"
     }
   },

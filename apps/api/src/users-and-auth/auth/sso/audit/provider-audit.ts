@@ -1,4 +1,4 @@
-import type { SsoProviderRecord, SsoRoleRelease } from '@attraccess/application-models';
+import type { SsoProviderRecord, SsoRoleRelease, SsoUserRelease } from '@attraccess/application-models';
 import { SSOProviderType } from '@attraccess/application-models';
 import { randomUUID } from 'node:crypto';
 import { isDeepStrictEqual } from 'node:util';
@@ -257,6 +257,12 @@ export function ssoProviderRotations(before: SsoProviderRecord, after: SsoProvid
   return rotated;
 }
 
+/** What a provider deletion did with the roles and the users of the provider. */
+export interface SsoProviderRelease {
+  roles: SsoRoleRelease;
+  users: SsoUserRelease;
+}
+
 /**
  * The `sso.provider.*` event for a provider lifecycle change, with before/after snapshots. Null for an update
  * that changed nothing.
@@ -270,7 +276,7 @@ export function ssoProviderAuditEvent(
   action: 'deleted',
   actor: AuditActor,
   provider: SsoProviderRecord,
-  release: SsoRoleRelease,
+  release: SsoProviderRelease,
 ): AuditEvent<'sso'>;
 export function ssoProviderAuditEvent(
   action: 'updated',
@@ -282,7 +288,7 @@ export function ssoProviderAuditEvent(
   action: 'created' | 'updated' | 'deleted',
   actor: AuditActor,
   provider: SsoProviderRecord,
-  extra?: SsoProviderRecord | SsoRoleRelease,
+  extra?: SsoProviderRecord | SsoProviderRelease,
 ): AuditEvent<'sso'> | null {
   const before = action === 'updated' ? (extra as SsoProviderRecord) : undefined;
   const snapshot = ssoAuditSnapshot(provider);
@@ -299,7 +305,12 @@ export function ssoProviderAuditEvent(
       action === 'created'
         ? { before: 'null', after: snapshot }
         : action === 'deleted'
-          ? { before: snapshot, after: 'null', roles: JSON.stringify(extra) }
+          ? {
+              before: snapshot,
+              after: 'null',
+              roles: JSON.stringify((extra as SsoProviderRelease).roles),
+              users: JSON.stringify((extra as SsoProviderRelease).users),
+            }
           : { before: ssoAuditSnapshot(previous), after: snapshot, changes },
   };
 }

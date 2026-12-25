@@ -216,7 +216,7 @@ describe('account-link modal errors and exits', () => {
   );
 
   it.each([
-    ['SSO_ALREADY_LINKED', 'This account is already linked to SSO.'],
+    ['SSO_ALREADY_LINKED', 'This account is already linked to SSO. Ask an administrator to disconnect it.'],
     [
       'PASSWORD_REQUIRED',
       'This account has no password yet. Use “Forgot password?” on the sign-in page to set one, then try again.',

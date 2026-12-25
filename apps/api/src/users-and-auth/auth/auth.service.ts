@@ -110,7 +110,7 @@ export class AuthService {
     await this.credentials.updateSsoSubject(detailId, ssoSubject);
   }
 
-  async generatePasswordResetToken(email: string): Promise<string> {
+  async generatePasswordResetToken(email: string): Promise<string | null> {
     const user = await this.usersService.findOne({ email });
     if (!user) {
       this.logger.debug(`No user found with email: ${email}`);
@@ -119,12 +119,10 @@ export class AuthService {
 
     const token = randomBytes(16).toString('base64url').slice(0, 21);
     const storedToken = this.tokenHashService.hashToken(token);
-    await this.usersService.updateOne(user.id, {
-      passwordResetToken: storedToken,
-      passwordResetTokenExpiresAt: addDays(new Date(), 1),
-    });
-
-    return token;
+    // using the link also verifies the address, so it must not reach an account whose address changed meanwhile
+    const expiresAt = addDays(new Date(), 1);
+    const issued = await this.usersService.issuePasswordResetToken(user.id, user.email, storedToken, expiresAt);
+    return issued ? token : null;
   }
 
   /** Whether the user can prove themselves with a local password. */

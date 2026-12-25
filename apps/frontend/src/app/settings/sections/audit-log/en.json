@@ -273,7 +273,8 @@
     "attractap.reader.secure_conversion_preflight": "Attractap preflight checked",
     "attractap.reader.secure_conversion_digests_burned": "Secure Boot keys burned into an Attractap",
     "attractap.reader.secure_conversion_failed": "Securing an Attractap failed",
-    "attractap.reader.secure_conversion_interrupted": "Securing an Attractap interrupted"
+    "attractap.reader.secure_conversion_interrupted": "Securing an Attractap interrupted",
+    "identity.user_sso_disconnected": "User disconnected from SSO"
   },
   "targets": {
     "resource": "Resource",
@@ -455,6 +456,7 @@
     "configuration.forceAuthn": "Require a new sign-in",
     "configuration.clientSecretConfigured": "Client secret configured",
     "provider": "Identity provider",
+    "providerId": "Identity provider ID",
     "changes": "Applied changes",
     "roles": "Roles from this provider",
     "method": "Method",
@@ -540,7 +542,10 @@
     "approverId": "Approving administrator ID",
     "refusal": "Refused because",
     "endedDespite": "Ended although the device failed",
-    "formSkipped": "Form skipped"
+    "formSkipped": "Form skipped",
+    "users": "Users of this provider",
+    "roleHandling": "What happened to the roles",
+    "administratorKept": "Administrator role kept (last administrator)"
   },
   "fieldValues": {
     "twoFactorPolicy": {
@@ -616,6 +621,13 @@
       "maintenance-request-failed": "Second failed try, maintenance request could not be filed"
     },
     "formSkipped": {
+      "yes": "Yes"
+    },
+    "roleHandling": {
+      "convert": "Kept as manual roles",
+      "delete": "Removed"
+    },
+    "administratorKept": {
       "yes": "Yes"
     }
   },

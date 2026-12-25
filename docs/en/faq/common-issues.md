@@ -54,14 +54,15 @@ Look in your [account](end-user/messages.md#choose-what-reaches-you) whether the
 
 _For administrators._ To check, request a password email for yourself with **Forgot password?** on the sign-in page.
 
-| Cause                        | Solution                                                                                                                                                                                                            |
-| ---------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| No mail server set up        | Enter it under [Email / SMTP](setup/smtp-email.md)                                                                                                                                                                  |
-| Wrong access data            | Check host, port, username and password                                                                                                                                                                             |
-| Blocked by a firewall        | The server must reach the mail server, usually on port 587 or 465                                                                                                                                                   |
-| In the spam folder           | Ask the person to look there                                                                                                                                                                                        |
-| Asked too often              | After 5 emails in an hour (10 in 24 hours) to one address, Attraccess pauses password and verification emails. The newest link stays valid. See [Security](settings/security.md#limits-on-requests-that-send-email) |
-| The person signs in with SSO | They get no password email. They change the password at their organization                                                                                                                                          |
+| Cause                           | Solution                                                                                                                                                                                                            |
+| ------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| No mail server set up           | Enter it under [Email / SMTP](setup/smtp-email.md)                                                                                                                                                                  |
+| Wrong access data               | Check host, port, username and password                                                                                                                                                                             |
+| Blocked by a firewall           | The server must reach the mail server, usually on port 587 or 465                                                                                                                                                   |
+| In the spam folder              | Ask the person to look there                                                                                                                                                                                        |
+| Asked too often                 | After 5 emails in an hour (10 in 24 hours) to one address, Attraccess pauses password and verification emails. The newest link stays valid. See [Security](settings/security.md#limits-on-requests-that-send-email) |
+| The person signs in with SSO    | They get no password email. They change the password at their organization                                                                                                                                          |
+| The sign-in service was deleted | [Disconnect the person](user-management/sso-overview.md#disconnect-a-person). They then get an email with a link to set a password                                                                                  |
 
 > [!NOTE]
 > If the only administrator forgets the password, email has to work. Set it up early, or have a second administrator.

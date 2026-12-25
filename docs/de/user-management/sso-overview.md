@@ -46,7 +46,7 @@ Sie können mehrere Dienste hinzufügen. Jeder erhält auf der Anmeldeseite eine
 ![Liste der Anmeldedienste in den Einstellungen](../../_media/app/de/sso-providers.webp)
 
 > [!WARNING]
-> Wenn Sie [einen Dienst löschen](user-management/sso-overview.md#einen-dienst-löschen), kann sich niemand mehr damit anmelden.
+> Wenn Sie [einen Dienst löschen](user-management/sso-overview.md#einen-dienst-löschen), wählen Sie, was mit den Personen geschieht, die sich damit anmelden.
 
 ## Berechtigungszuordnung
 
@@ -83,19 +83,42 @@ Danach meldet sich die Person nur noch per SSO an; das alte Passwort wird entfer
 
 - **Noch kein Passwort?** Legen Sie zuerst auf der Anmeldeseite über **Passwort vergessen?** eines fest.
 - **Dreimal falsch oder zehn Minuten vorbei?** Melden Sie sich erneut per SSO an, dann öffnet sich ein neues Fenster.
-- Ein Konto lässt sich nur mit einem Dienst verknüpfen.
+- Ein Konto lässt sich nur mit einem Dienst verknüpfen. Ist es schon verknüpft, muss es eine Administratorin oder ein Administrator zuerst [von SSO trennen](user-management/sso-overview.md#eine-person-trennen).
+- Attraccess verknüpft ein Konto nie allein über die E-Mail-Adresse mit einem neuen Dienst.
 
 ## Einen Dienst löschen
 
 1. Öffnen Sie **Einstellungen** > **Single Sign-on**.
 2. Öffnen Sie das Menü des Dienstes und wählen Sie **Löschen**.
-3. Haben Personen Rollen von diesem Dienst, wählen Sie, was damit geschieht, und klicken Sie auf **Löschen**.
+3. Melden sich Personen damit an, wählen Sie, was mit ihnen geschieht.
+4. Haben Personen, die bleiben, Rollen von diesem Dienst, wählen Sie, was damit geschieht.
+5. Klicken Sie auf **Löschen**.
+
+Für die Personen:
+
+- **Benutzer behalten**: Die Konten werden vom Dienst getrennt. Alle erhalten eine E-Mail mit einem Link, um ein Passwort festzulegen. Der Link gilt 24 Stunden; danach schickt **Passwort vergessen?** auf der Anmeldeseite einen neuen. Deaktivierte Konten erhalten keine E-Mail.
+- **Benutzer löschen**: Die Konten werden wie [jedes andere Konto](user-management/overview.md#benutzer-löschen) gelöscht. Das lässt sich nicht rückgängig machen. Sie brauchen zusätzlich die Berechtigung **Benutzer löschen**.
+  - Manche Konten bleiben erhalten und werden stattdessen getrennt: Ihr eigenes, der letzte Administrator, Personen mit Berechtigungen, die Ihnen fehlen, und Personen mit einer laufenden Sitzung an einer Maschine. Das Fenster nennt die Anzahl, bevor Sie löschen; danach sagt eine Meldung, wie viele behalten wurden und warum.
+
+Ist [E-Mail](setup/smtp-email.md) nicht eingerichtet, werden keine E-Mails versendet und eine Administratorin oder ein Administrator muss die Passwörter setzen. Einen Dienst, mit dem sich Ihr eigenes Konto anmeldet, können Sie dann nicht löschen: Richten Sie zuerst E-Mail ein oder verwenden Sie ein anderes Administratorkonto.
+
+Für die Rollen:
 
 - **Als manuelle Rollen behalten**: Die Personen behalten diese Rollen. Sie können sie später von Hand entziehen, außer **Benutzer** und **Administrator**.
 - **Rollen löschen**: Die Personen verlieren diese Rollen sofort. Von Hand erhaltene Rollen bleiben bestehen.
   - Sie brauchen zusätzlich die Berechtigung **Benutzerrollen verwalten** und alle Berechtigungen dieser Rollen.
   - Der letzte Administrator behält die Rolle **Administrator**, als manuelle Rolle.
   - Haben zwei Dienste jemandem dieselbe Rolle gegeben und Sie löschen den ersten samt Rollen, gibt der zweite sie bei der nächsten Anmeldung darüber wieder.
+
+## Eine Person trennen
+
+Um eine Person von Single Sign-on auf ein Passwort umzustellen, öffnen Sie sie unter **Benutzer** und klicken unter **SSO** auf **SSO trennen**. Das geht bei bestehenden und bei gelöschten Diensten. Eine SSO-Lizenz ist dafür nicht nötig.
+
+- Sie brauchen die Berechtigung **Benutzer bearbeiten** und alle Berechtigungen der Person.
+- Hat der Dienst ihr Rollen gegeben, wählen Sie, ob sie bleiben oder entfernt werden. Zum Entfernen gelten dieselben Bedingungen wie beim Löschen eines Dienstes.
+- Die Person erhält eine E-Mail mit einem Link, um ein Passwort festzulegen; ein deaktiviertes Konto erhält keine. Ist E-Mail nicht eingerichtet, setzen Sie das Passwort für sie.
+- Solange der Dienst besteht, wird sie abgemeldet. Danach klappt die Anmeldung über den Dienst erst wieder, wenn sie das Konto neu verknüpft.
+- Das eigene Konto können Sie nur trennen, wenn E-Mail eingerichtet ist.
 
 ## Auch beim Dienst abmelden
 

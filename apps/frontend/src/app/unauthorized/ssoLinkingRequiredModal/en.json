@@ -14,7 +14,7 @@
   },
   "errors": {
     "passwordRequired": "This account has no password yet. Use “Forgot password?” on the sign-in page to set one, then try again.",
-    "alreadyLinked": "This account is already linked to SSO.",
+    "alreadyLinked": "This account is already linked to SSO. Ask an administrator to disconnect it.",
     "subjectTaken": "This SSO identity is already linked to another account.",
     "invalidPassword": "Invalid password. Please try again."
   }

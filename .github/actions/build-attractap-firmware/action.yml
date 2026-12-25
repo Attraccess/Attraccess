@@ -50,8 +50,12 @@ runs:
       uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
       with:
         path: ~/.ccache
-        key: ${{ steps.ccache.outputs.key }}-${{ github.sha }}
-        restore-keys: ${{ steps.ccache.outputs.key }}-
+        key: ${{ steps.ccache.outputs.key }}-sha-${{ github.sha }}
+        # `-sha-` ends the variant name: without it, attractap-touch also matches the newer cache of attractap-touch-v2,
+        # which holds few of its objects. The second key is only a last resort for a variant without a cache of its own.
+        restore-keys: |
+          ${{ steps.ccache.outputs.key }}-sha-
+          ${{ steps.ccache.outputs.key }}-
 
     - name: Build all firmware variants
       if: inputs.build == 'true' && inputs.variant == ''
@@ -97,7 +101,7 @@ runs:
       uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
       with:
         path: ~/.ccache
-        key: ${{ steps.ccache.outputs.key }}-${{ github.sha }}
+        key: ${{ steps.ccache.outputs.key }}-sha-${{ github.sha }}
 
     - name: Test firmware
       if: inputs.test == 'true'
