@@ -84,6 +84,10 @@ Each printer belongs to at most one machine ([resource](resources/creating-resou
 | **Block the machine while the printer has a serious error**   | The machine needs attention until the printer recovers                        | On         |
 | **Also block the machine while the printer is not reachable** | The same when the printer does not answer                                     | Off        |
 
+**Leave the last setting off when a session on the resource switches the printer's power.** A blocked resource cannot be started, so the printer would stay switched off. The checkbox **Mark the resource unhealthy while a device is unreachable or faulted** of [simple mode](flows/simple-mode.md#watch-the-health-of-the-devices) has the same effect when the printer is one of the devices there.
+
+The block for a serious error is lifted when nobody has a session on the resource and the printer has not been reachable for a minute, for example because its power was switched off. If the error is still there when the printer comes back, the resource is blocked again.
+
 A cancelled or simply failed print does not block the machine. OctoPrint and Klipper run on their own computer: when that answers but the printer is switched off, the printer counts as not reachable, not as an error.
 
 ## Use the printer
@@ -169,6 +173,41 @@ People forget to end their session. This does it for them.
 
 > [!WARNING]
 > An **Error** node at **Usage stopped** also stops **Force end** and the automatic end of sessions. While the flow is switched on and the printer prints, nobody can end the session, not even an administrator. To end it anyway, switch the flow off.
+
+#### A printer on a switched plug
+
+If the session switches the printer's plug, the recipe above does not protect the print by itself. All **Usage stopped** triggers run side by side. With the plug's "off" in another flow or branch, which is what [simple mode](flows/simple-mode.md) builds, the session end is refused, but the plug is switched off all the same and the print is lost.
+
+Build one flow with a single chain from **Usage stopped** instead:
+
+```mermaid
+flowchart TD
+  accTitle: The session start switches the plug on. The session end reads the print state and switches the plug off only if the printer is not preparing, printing or paused, or is not available
+  A["Usage started"] --> B["Control device<br/>plug: on"]
+  C["Usage stopped"] --> D["Read device state<br/>print state"]
+  D -- Output --> E{"If<br/>printing?"} -- False --> F{"If<br/>paused?"} -- False --> G{"If<br/>preparing?"} -- False --> H["Control device<br/>plug: off"]
+  E -- True --> X["Error"]
+  F -- True --> X
+  G -- True --> X
+  D -- Unavailable --> H
+```
+
+The **Unavailable** output is for a printer that is switched off already. Without it the plug would stay on.
+
+> [!WARNING]
+> No other flow may switch this plug off at the end of usage, simple mode included.
+
+Attraccess cannot tell a switched off printer from one it cannot reach. If the connection to a printer is lost while it prints, ending the session switches its plug off.
+
+#### Let the nozzle cool first
+
+Switching the plug off right after a print also stops the cooling fan. To wait for the nozzle without making the person wait, change the flow like this:
+
+1. Between **Usage started** and **Control device**, add **Set variables**: key `printer_in_use`, scope **Resource**, value `true`.
+2. Behind the **false** output of the last **If**, replace **Control device** with **Set variables**: the same key and scope, value `false`. The **Unavailable** output still leads to **Control device** (plug: off).
+3. In the same flow add a second chain: **Variable changed** (`printer_in_use`, **Resource**) → **If** `change.newValue` is equal to `false` → **Wait for device** (the printer's nozzle temperature **Below** 50, time limit 30 minutes) → **Get variables** (`printer_in_use`, name in the data `in_use_now`) → **If** `in_use_now` is equal to `false` → **Control device** (plug: off).
+
+Connect all outputs of **Wait for device** to **Get variables**, so that the plug also goes off when the temperature does not arrive. The session ends at once, and a new session within the wait keeps the plug on. If Attraccess restarts during the wait, the plug stays on until the next session ends.
 
 ### Bill the material by gram
 

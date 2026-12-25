@@ -84,6 +84,10 @@ Jeder Drucker gehört zu höchstens einer Maschine ([Ressource](resources/creati
 | **Maschine sperren, solange der Drucker einen schweren Fehler hat** | Die Maschine braucht Aufmerksamkeit, bis der Drucker sich erholt                                      | An         |
 | **Maschine auch sperren, solange der Drucker nicht erreichbar ist** | Dasselbe, wenn der Drucker nicht antwortet                                                            | Aus        |
 
+**Lassen Sie die letzte Einstellung aus, wenn eine Sitzung an der Ressource den Strom des Druckers schaltet.** Eine gesperrte Ressource lässt sich nicht starten, der Drucker bliebe also ausgeschaltet. Das Häkchen **Ressource als ungesund markieren, solange ein Gerät nicht erreichbar oder gestört ist** im [einfachen Modus](flows/simple-mode.md#den-zustand-der-geräte-überwachen) wirkt genauso, wenn der Drucker dort eines der Geräte ist.
+
+Die Sperre wegen eines schweren Fehlers wird aufgehoben, wenn niemand eine Sitzung an der Ressource hat und der Drucker seit einer Minute nicht erreichbar ist, etwa weil sein Strom abgeschaltet wurde. Besteht der Fehler noch, wenn der Drucker zurückkommt, wird die Ressource wieder gesperrt.
+
 Ein abgebrochener oder einfach fehlgeschlagener Druck sperrt die Maschine nicht. OctoPrint und Klipper laufen auf einem eigenen Computer: Antwortet dieser, aber der Drucker ist ausgeschaltet, gilt der Drucker als nicht erreichbar, nicht als fehlerhaft.
 
 ## Den Drucker benutzen
@@ -169,6 +173,41 @@ Viele vergessen, ihre Sitzung zu beenden. Das erledigt dieser Flow.
 
 > [!WARNING]
 > Ein Knoten **Fehler** an **Nutzung beendet** stoppt auch **Beenden erzwingen** und das automatische Ende von Sitzungen. Solange der Flow eingeschaltet ist und der Drucker druckt, kann niemand die Sitzung beenden, auch kein Administrator. Um sie trotzdem zu beenden, schalten Sie den Flow aus.
+
+#### Drucker an einer geschalteten Steckdose
+
+Schaltet die Sitzung die Steckdose des Druckers, schützt das Rezept oben den Druck allein nicht. Alle Auslöser **Nutzung beendet** laufen nebeneinander. Steht das Ausschalten der Steckdose in einem anderen Flow oder Zweig, wie ihn der [einfache Modus](flows/simple-mode.md) baut, wird das Ende der Sitzung abgelehnt, die Steckdose aber trotzdem ausgeschaltet, und der Druck ist verloren.
+
+Bauen Sie stattdessen einen Flow mit einer einzigen Kette ab **Nutzung beendet**:
+
+```mermaid
+flowchart TD
+  accTitle: Der Beginn der Sitzung schaltet die Steckdose ein. Das Ende liest den Druckzustand und schaltet die Steckdose nur aus, wenn der Drucker nicht vorbereitet, druckt oder pausiert, oder wenn er nicht verfügbar ist
+  A["Nutzung gestartet"] --> B["Gerät steuern<br/>Steckdose: ein"]
+  C["Nutzung beendet"] --> D["Gerätezustand lesen<br/>Druckzustand"]
+  D -- Ausgabe --> E{"Wenn<br/>druckt?"} -- Falsch --> F{"Wenn<br/>pausiert?"} -- Falsch --> G{"Wenn<br/>bereitet vor?"} -- Falsch --> H["Gerät steuern<br/>Steckdose: aus"]
+  E -- Wahr --> X["Fehler"]
+  F -- Wahr --> X
+  G -- Wahr --> X
+  D -- Nicht verfügbar --> H
+```
+
+Der Ausgang **Nicht verfügbar** ist für einen Drucker, der schon ausgeschaltet ist. Ohne ihn bliebe die Steckdose an.
+
+> [!WARNING]
+> Kein anderer Flow darf diese Steckdose am Ende der Nutzung ausschalten, auch nicht der einfache Modus.
+
+Attraccess kann einen ausgeschalteten Drucker nicht von einem unterscheiden, den es nicht erreicht. Geht die Verbindung zu einem Drucker verloren, während er druckt, schaltet das Beenden der Sitzung seine Steckdose aus.
+
+#### Erst die Düse abkühlen lassen
+
+Wird die Steckdose direkt nach einem Druck ausgeschaltet, steht auch der Kühllüfter still. Damit auf die Düse gewartet wird, ohne dass die Person warten muss, ändern Sie den Flow so:
+
+1. Fügen Sie zwischen **Nutzung gestartet** und **Gerät steuern** den Knoten **Variablen setzen** ein: Schlüssel `printer_in_use`, Geltungsbereich **Ressource**, Wert `true`.
+2. Ersetzen Sie hinter dem Ausgang **Falsch** des letzten **Wenn** das **Gerät steuern** durch **Variablen setzen**: gleicher Schlüssel und Geltungsbereich, Wert `false`. Der Ausgang **Nicht verfügbar** führt weiter zu **Gerät steuern** (Steckdose: aus).
+3. Ergänzen Sie im selben Flow eine zweite Kette: **Variable geändert** (`printer_in_use`, **Ressource**) → **Wenn** `change.newValue` ist gleich `false` → **Auf Gerät warten** (Düsentemperatur des Druckers **Unter** 50, Zeitlimit 30 Minuten) → **Variablen lesen** (`printer_in_use`, Name in den Daten `in_use_now`) → **Wenn** `in_use_now` ist gleich `false` → **Gerät steuern** (Steckdose: aus).
+
+Verbinden Sie alle Ausgänge von **Auf Gerät warten** mit **Variablen lesen**, damit die Steckdose auch ausgeht, wenn keine Temperatur ankommt. Die Sitzung endet sofort, und eine neue Sitzung während des Wartens lässt die Steckdose an. Startet Attraccess während des Wartens neu, bleibt die Steckdose an, bis die nächste Sitzung endet.
 
 ### Material nach Gramm abrechnen
 
