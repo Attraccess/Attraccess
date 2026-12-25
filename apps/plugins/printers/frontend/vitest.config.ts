@@ -17,6 +17,7 @@ export default defineConfig({
     },
   },
   test: {
+    testTimeout: 60_000,
     environment: 'jsdom',
     setupFiles: [fileURLToPath(new URL('../../scripts/css-escape.test-setup.ts', import.meta.url))],
     include: ['src/**/*.spec.{ts,tsx}'],

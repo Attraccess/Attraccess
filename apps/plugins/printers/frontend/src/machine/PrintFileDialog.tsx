@@ -2,30 +2,21 @@
 // (no running session) it only keeps the files.
 import { useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { Checkbox, ModalBody, ModalCloseTrigger, ModalFooter, ModalHeader, ModalHeading, Spinner } from '@heroui/react';
-import {
-  Button,
-  SelectableCardList,
-  StandardModal,
-  StatusAlert,
-  TableRowActions,
-} from '@attraccess/plugins-frontend-ui';
-import { Trash2Icon } from 'lucide-react';
+import { ModalBody, ModalCloseTrigger, ModalFooter, ModalHeader, ModalHeading, Spinner } from '@heroui/react';
+import { Button, SelectableCardList, StandardModal, StatusAlert } from '@attraccess/plugins-frontend-ui';
 import {
   deleteFile,
   fetchActiveSession,
   fetchFiles,
   fetchResource,
-  previewUrl,
   startPrint,
   type MachineView,
   type PrinterFile,
 } from '../api';
 import { usePrinterTranslations } from '../i18n';
-import { ChoiceSelect } from '../shared/ChoiceSelect';
 import { errorText } from '../shared/errorText';
-import { formatClock, formatDuration, formatGrams } from '../shared/format';
 import { UploadButton } from '../shared/UploadButton';
+import { PrintSettings } from './PrintSettings';
 
 export function PrintFileDialog({
   resourceId,
@@ -60,7 +51,6 @@ export function PrintFileDialog({
     return mapping[index] ?? (suggested !== undefined && suggested >= 0 ? suggested : undefined);
   };
   const unmapped = used.some((filament) => slotOf(filament.index) === undefined);
-  const late = endsAt && chosen?.durationSeconds && Date.now() + chosen.durationSeconds * 1000 > endsAt.getTime();
 
   const select = (next: number | null) => {
     setFileId(next);
@@ -143,91 +133,22 @@ export function PrintFileDialog({
           />
         )}
         {file && chosen && (
-          <div className="pr:flex pr:flex-col pr:gap-3">
-            <div className="pr:flex pr:flex-wrap pr:items-start pr:gap-3">
-              {chosen.hasPreview && (
-                <img
-                  src={previewUrl(id, file.id, chosen.plate)}
-                  crossOrigin="use-credentials"
-                  alt={t('dialog.preview')}
-                  className="pr:size-28 pr:rounded-lg pr:bg-surface-secondary pr:object-contain"
-                />
-              )}
-              <div className="pr:flex pr:min-w-0 pr:flex-1 pr:flex-col pr:gap-1">
-                <p className="pr:font-medium" data-cy="printers-estimate">
-                  {[
-                    chosen.durationSeconds && t('dialog.about', { time: formatDuration(chosen.durationSeconds) }),
-                    chosen.grams !== null && formatGrams(chosen.grams, language),
-                    [...new Set(chosen.filaments.map((item) => item.type).filter(Boolean))].join(', '),
-                  ]
-                    .filter(Boolean)
-                    .join(' · ') || t('dialog.noEstimate')}
-                </p>
-              </div>
-              <TableRowActions
-                itemName={file.name}
-                actions={[
-                  {
-                    key: 'delete',
-                    label: t('files.delete'),
-                    icon: Trash2Icon,
-                    tone: 'danger',
-                    confirm: { title: t('files.deleteTitle'), message: t('files.deleteText', { name: file.name }) },
-                    onPress: () => remove(file),
-                  },
-                ]}
-              />
-            </div>
-            {file.plates.length > 1 && (
-              <ChoiceSelect
-                label={t('dialog.plate')}
-                value={String(chosen.plate)}
-                options={file.plates.map((item) => ({
-                  value: String(item.plate),
-                  label: t('dialog.plateNumber', { plate: item.plate }),
-                }))}
-                onChange={(value) => {
-                  setPlate(Number(value));
-                  setMapping({});
-                }}
-              />
-            )}
-            {view.rights.start &&
-              used.map((filament) => (
-                <ChoiceSelect
-                  key={filament.index}
-                  label={t('dialog.filament', {
-                    number: filament.index + 1,
-                    type: filament.type ?? t('card.unknownMaterial'),
-                  })}
-                  value={String(slotOf(filament.index) ?? '')}
-                  options={slots.map((slot) => ({
-                    value: String(slot.slot),
-                    label: [slot.name, slot.type, slot.color].filter(Boolean).join(' · '),
-                  }))}
-                  onChange={(value) => setMapping((current) => ({ ...current, [filament.index]: Number(value) }))}
-                  dataCy={`printers-mapping-${filament.index}`}
-                />
-              ))}
-            {view.rights.start && late && endsAt && chosen.durationSeconds && (
-              <StatusAlert status="warning" title={t('dialog.lateTitle')} data-cy="printers-late">
-                {t('dialog.lateText', {
-                  end: formatClock(endsAt, language),
-                  done: formatClock(new Date(Date.now() + chosen.durationSeconds * 1000), language),
-                })}
-              </StatusAlert>
-            )}
-            {view.rights.start && (
-              <Checkbox isSelected={bedConfirmed} onChange={setBedConfirmed} data-cy="printers-bed">
-                <Checkbox.Content>
-                  <Checkbox.Control>
-                    <Checkbox.Indicator />
-                  </Checkbox.Control>
-                  {t('dialog.bed')}
-                </Checkbox.Content>
-              </Checkbox>
-            )}
-          </div>
+          <PrintSettings
+            view={view}
+            file={file}
+            chosen={chosen}
+            used={used}
+            slotOf={slotOf}
+            endsAt={endsAt}
+            bedConfirmed={bedConfirmed}
+            onPlate={(next) => {
+              setPlate(next);
+              setMapping({});
+            }}
+            onMap={(index, slot) => setMapping((current) => ({ ...current, [index]: slot }))}
+            onBed={setBedConfirmed}
+            onDelete={() => remove(file)}
+          />
         )}
         {!view.rights.start && <p className="pr:text-sm pr:text-muted">{t('dialog.startNeedsSession')}</p>}
         {error && <StatusAlert status="danger" title={error} data-cy="printers-start-error" />}

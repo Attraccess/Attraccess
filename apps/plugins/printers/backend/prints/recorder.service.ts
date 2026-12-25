@@ -22,8 +22,8 @@ import { PrinterConnections, type SnapshotChange } from '../printers/connections
 import { PrinterStore } from '../printers/store';
 import type { PendingStart, PrinterRow, PrintResult, PrintRow } from '../storage';
 import { isActive, resultOf, sameJob, toMg, usedMaterial } from './material';
+import { progressPatch, TICK_MS } from './progress';
 
-export const TICK_MS = 30_000;
 const RETENTION_EVERY_MS = 6 * 3_600_000;
 
 export interface PrintEvent {
@@ -253,35 +253,10 @@ export class PrintRecorder implements OnModuleInit, OnApplicationBootstrap, OnMo
   }
 
   private async update(printer: PrinterRow, open: PrintRow, snapshot: PrinterSnapshot): Promise<void> {
-    const now = this.clock();
-    const progress = Math.max(open.progress, snapshot.progress ?? 0);
-    const material = usedMaterial(open, snapshot.measuredGrams, progress);
-    const printing = snapshot.state === 'printing';
-    const seconds =
-      open.countedUntil && open.state === 'printing'
-        ? Math.min(Math.floor((now.getTime() - open.countedUntil.getTime()) / 1000), (TICK_MS * 4) / 1000)
-        : 0;
-    const paused = snapshot.state === 'paused' && open.state !== 'paused';
-    const resumed = printing && open.state === 'paused';
-    const changed =
-      progress !== open.progress ||
-      snapshot.state !== open.state ||
-      material.measured !== open.measured ||
-      Math.abs((material.usedMg ?? -1000) - (open.usedMg ?? -1000)) >= 1000 ||
-      (printing ? !open.countedUntil || seconds >= TICK_MS / 1000 : open.countedUntil !== null) ||
-      (snapshot.job?.id !== undefined && snapshot.job?.id !== null && open.jobKey === null);
-    if (!changed) return this.armGrace(printer, open);
-    const pauses = open.pauses + (paused ? 1 : 0);
-    const patch = {
-      progress,
-      state: snapshot.state ?? open.state,
-      usedMg: material.usedMg,
-      measured: material.measured,
-      pauses,
-      jobKey: open.jobKey ?? snapshot.job?.id ?? null,
-      countedUntil: printing ? now : null,
-      printingSeconds: open.printingSeconds + seconds,
-    };
+    const next = progressPatch(open, snapshot, this.clock());
+    if (!next) return this.armGrace(printer, open);
+    const { patch, seconds, paused, resumed } = next;
+    const { pauses } = patch;
     // Compare-and-set on the time counted so far: two instances never count the same seconds.
     const wrote = await this.store.tables.prints.update(
       { id: open.id, openKey: String(printer.id), countedUntil: open.countedUntil, state: open.state },

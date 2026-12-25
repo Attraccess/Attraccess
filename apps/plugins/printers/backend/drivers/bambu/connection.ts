@@ -34,7 +34,18 @@ import { PrinterStorage, printable, withoutExtension } from './files';
 import { readJobMetadata } from './metadata';
 import { type BambuModel, modelOfSerial } from './models';
 import { type MqttSession, openMqttSession } from './mqtt-session';
-import { chamberLight, materials, mergeReport, printState, progress, signatureRequired, startsJob, temperatures, type Report, withoutLastJob } from './report';
+import {
+  chamberLight,
+  materials,
+  mergeReport,
+  printState,
+  progress,
+  signatureRequired,
+  startsJob,
+  temperatures,
+  type Report,
+  withoutLastJob,
+} from './report';
 import { CertificateChangedError, type CertificatePin } from './tls';
 
 interface Waiting {

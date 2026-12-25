@@ -30,13 +30,17 @@ import { duration, stateText, text, type Lang } from './texts';
 const ANSWER_BUDGET_MS = 2500;
 /** A reader is told about new progress at most this often. */
 const INVALIDATE_MS = 10_000;
+/** A late outcome is no news any more after this. */
+const NOTICE_MS = 10 * 60_000;
 
 @Injectable()
 export class PrinterReader implements OnModuleInit, OnModuleDestroy {
   private stop: (() => void) | null = null;
   private readonly lastInvalidated = new Map<number, number>();
+  private readonly trailing = new Map<number, NodeJS.Timeout>();
+  invalidateMs = INVALIDATE_MS;
   /** Outcome of work that took longer than an answer may, by reader and person. */
-  private readonly notices = new Map<string, { key: 'sent' | 'done'; failure?: PrinterFailure }>();
+  private readonly notices = new Map<string, { key: 'sent' | 'done'; failure?: PrinterFailure; at: number }>();
   answerBudgetMs = ANSWER_BUDGET_MS;
 
   constructor(
@@ -59,13 +63,26 @@ export class PrinterReader implements OnModuleInit, OnModuleDestroy {
   onModuleDestroy(): void {
     publishReaderServices(null);
     this.stop?.();
+    this.trailing.forEach(clearTimeout);
+    this.trailing.clear();
   }
 
   private async invalidate(printerId: number, now: boolean): Promise<void> {
     const printer = await this.store.get(printerId);
     if (!printer?.resourceId) return;
     const at = this.clock().getTime();
-    if (!now && at - (this.lastInvalidated.get(printerId) ?? 0) < INVALIDATE_MS) return;
+    const wait = (this.lastInvalidated.get(printerId) ?? 0) + this.invalidateMs - at;
+    if (!now && wait > 0) {
+      // The last change of a burst must still arrive.
+      if (!this.trailing.has(printerId))
+        this.trailing.set(
+          printerId,
+          setTimeout(() => void this.invalidate(printerId, true), wait),
+        );
+      return;
+    }
+    clearTimeout(this.trailing.get(printerId));
+    this.trailing.delete(printerId);
     this.lastInvalidated.set(printerId, at);
     this.context.readerUi?.invalidate({ resourceId: printer.resourceId });
   }
@@ -144,8 +161,8 @@ export class PrinterReader implements OnModuleInit, OnModuleDestroy {
     const lang = ctx.language;
     const actor = { id: ctx.userId, viaReader: true };
     const state = (ctx.screen?.state ?? {}) as { page?: number; fileId?: number; bed?: boolean };
-    const action =
-      ctx.actionId === READER_UI_BACK_ACTION ? (ctx.screen?.key === 'file' ? 'files' : 'main') : ctx.actionId;
+    const back = ctx.actionId === READER_UI_BACK_ACTION;
+    const action = back ? (ctx.screen?.key === 'file' ? 'files' : 'main') : ctx.actionId;
     switch (action) {
       case 'ask-cancel':
         return { screen: cancelScreen(lang) };
@@ -157,13 +174,13 @@ export class PrinterReader implements OnModuleInit, OnModuleDestroy {
           this.main(ctx, printer),
         );
       case 'files':
-        return { screen: filesScreen(lang, await this.ownFiles(actor, printer), 0) };
+        return { screen: filesScreen(lang, await this.ownFiles(actor, printer), back ? (state.page ?? 0) : 0) };
       case 'page':
         return { screen: filesScreen(lang, await this.ownFiles(actor, printer), ctx.value ?? 0) };
       case 'file':
-        return this.file(ctx, printer, ctx.value ?? 0, false);
+        return this.file(ctx, printer, ctx.value ?? 0, false, state.page ?? 0);
       case 'bed':
-        return this.file(ctx, printer, state.fileId ?? 0, true);
+        return this.file(ctx, printer, state.fileId ?? 0, true, state.page ?? 0);
       case 'start': {
         if (!state.bed || !state.fileId) return this.main(ctx, printer);
         const work = this.control.start(actor, printer, { fileId: state.fileId, bedConfirmed: true });
@@ -186,6 +203,7 @@ export class PrinterReader implements OnModuleInit, OnModuleDestroy {
     printer: PrinterRow,
     fileId: number,
     bedConfirmed: boolean,
+    page: number,
   ): Promise<ReaderUiActionResult> {
     await this.ownFiles({ id: ctx.userId }, printer);
     const file = await this.files.get(printer.id, fileId, ctx.userId);
@@ -196,14 +214,15 @@ export class PrinterReader implements OnModuleInit, OnModuleDestroy {
       (snapshot.capabilities.has('materials') &&
         snapshot.materials.length > 0 &&
         matchMaterials(plates[0]?.filaments ?? [], snapshot.materials) === null);
-    return { screen: fileScreen(ctx.language, file, needsWeb, bedConfirmed && !needsWeb) };
+    return { screen: fileScreen(ctx.language, file, needsWeb, bedConfirmed && !needsWeb, page) };
   }
 
   private async main(ctx: ReaderUiActionContext, printer: PrinterRow): Promise<ReaderUiActionResult> {
     const rights = await this.control.rightsOf({ id: ctx.userId, viaReader: true }, printer);
     const key = `${ctx.readerId}:${ctx.userId}`;
-    const late = this.notices.get(key);
+    const stored = this.notices.get(key);
     this.notices.delete(key);
+    const late = stored && this.clock().getTime() - stored.at < NOTICE_MS ? stored : null;
     const notice = late
       ? late.failure
         ? failureText(late.failure.code)[ctx.language]
@@ -233,10 +252,11 @@ export class PrinterReader implements OnModuleInit, OnModuleDestroy {
       clearTimeout(timer);
     }
     void work.then(
-      () => this.notices.set(key, { key: outcome }),
+      () => this.notices.set(key, { key: outcome, at: this.clock().getTime() }),
       (error) =>
         this.notices.set(key, {
           key: outcome,
+          at: this.clock().getTime(),
           failure: error instanceof PrinterFailure ? error : new PrinterFailure('rejected'),
         }),
     );

@@ -86,4 +86,39 @@ describe('the printer at a reader', () => {
     await rig.control.command(actor(7), await rig.admin.require(id), 'pause');
     expect(flat(await press('main'))).toContain('Erledigt');
   });
+
+  it('tells the reader about the last change of a quick burst too', async () => {
+    const invalidate = jest.spyOn(rig.context.readerUi!, 'invalidate');
+    reader.invalidateMs = 20;
+    device.printing('a.gcode', { progress: 60 });
+    await rig.settle(id);
+    invalidate.mockClear();
+    device.report({ progress: 61 });
+    await rig.settle(id);
+    device.report({ progress: 70 });
+    await new Promise((resolve) => setTimeout(resolve, 80));
+    expect(invalidate).toHaveBeenCalled();
+  });
+
+  it('offers no start while the printer is unreachable', async () => {
+    rig.startSession(7);
+    expect(flat(await press('main'))).toContain('"id":"files"');
+    device.cutOff();
+    expect(flat(await press('main'))).not.toContain('"id":"files"');
+  });
+
+  it('keeps the page of the file list when going back and shows details only for own files', async () => {
+    rig.startSession(7);
+    const printer = await rig.admin.require(id);
+    const content = () => Readable.from([Buffer.from('; filament used [g] = 2\n')]);
+    for (let i = 0; i < 6; i++) await rig.files.save(printer, 7, `file${i}.gcode`, content());
+    expect(flat(await press('page', { value: 1 }))).toContain('file0.gcode');
+    const [first] = await rig.files.list(id, 7);
+    const details = await press('file', { value: first.id, screen: { key: 'files', state: { page: 1 } } });
+    expect(flat(details)).toContain('"page":1');
+    const confirmed = await press('bed', { screen: { key: 'file', state: { fileId: first.id, page: 1 } } });
+    expect(flat(confirmed)).toContain('"bed":true');
+    const back = await press('_back', { screen: { key: 'file', state: { fileId: first.id, page: 1 } } });
+    expect(flat(back)).toContain('"page":1');
+  });
 });

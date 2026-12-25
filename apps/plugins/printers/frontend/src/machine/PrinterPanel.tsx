@@ -13,6 +13,7 @@ import { usePrinterLive } from '../shared/usePrinterLive';
 import { CameraPicture } from './CameraPicture';
 import { PrintControls } from './PrintControls';
 import { PrintFileDialog } from './PrintFileDialog';
+import { PrinterNotes } from './PrinterNotes';
 import { PrintStatus } from './PrintStatus';
 
 export const machineViewKey = (resourceId: number) => ['printers', 'machine', resourceId] as const;
@@ -37,7 +38,6 @@ export function PrinterPanel({ resourceId, compact = false }: { resourceId: numb
   const { rights } = view;
   const running = isRunning(view.state);
   const reload = () => client.invalidateQueries({ queryKey: machineViewKey(resourceId) });
-  const loaded = view.materials.filter((slot) => slot.loaded);
   const canPrint =
     !running && view.state !== 'error' && view.online && view.controllable && view.capabilities.includes('start');
   const camera = rights.camera && view.capabilities.includes('camera') && view.online && !compact;
@@ -60,29 +60,7 @@ export function PrinterPanel({ resourceId, compact = false }: { resourceId: numb
             )}
           </div>
           <PrintStatus view={view} />
-          {!running && view.online && loaded.length > 0 && (
-            <p className="pr:text-sm pr:text-muted">
-              {t('card.loaded', {
-                materials: loaded.map((slot) => slot.type ?? t('card.unknownMaterial')).join(', '),
-              })}
-            </p>
-          )}
-          {view.faults.map((fault) => (
-            <StatusAlert
-              key={fault.text}
-              status={fault.severity === 'serious' ? 'danger' : 'warning'}
-              title={fault.text}
-            >
-              {fault.url && (
-                <a className="pr:underline" href={fault.url} target="_blank" rel="noreferrer noopener">
-                  {t('card.faultHelp')}
-                </a>
-              )}
-            </StatusAlert>
-          ))}
-          {view.online && !view.controllable && rights.control && (
-            <p className="pr:text-sm pr:text-muted">{t('card.statusOnly')}</p>
-          )}
+          <PrinterNotes view={view} />
           <div className="pr:flex pr:flex-wrap pr:gap-2">
             <PrintControls view={view} onDone={reload} />
             {rights.start && canPrint && (

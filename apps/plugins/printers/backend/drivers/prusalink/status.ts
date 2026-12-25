@@ -55,55 +55,70 @@ export interface StatusInput {
   cancelRequested: boolean;
 }
 
+const isEnded = (state: PrinterState | null): boolean => state === 'finished' || state === 'cancelled';
+
+function stateOf(previous: PrinterSnapshot, raw: string, input: StatusInput): PrinterState | null {
+  if (raw === 'BUSY' && jobId(input.status) !== null) return 'preparing';
+  const state = STATES[raw] ?? previous.state;
+  if (state !== 'idle') return state;
+  // A job that ends between two polls: the printer is idle again without having been seen finished or stopped.
+  const hadJob = previous.job !== null || previous.progress !== null;
+  if (isActive(previous.state) && hadJob)
+    return !input.cancelRequested && (previous.progress ?? 0) >= 99 ? 'finished' : 'cancelled';
+  // How a job ended stays until the next job.
+  return isEnded(previous.state) ? previous.state : state;
+}
+
+/** The part of the snapshot that belongs to the current or just ended job. */
+function jobPart(previous: PrinterSnapshot, state: PrinterState | null, input: StatusInput) {
+  const { status } = input;
+  const id = jobId(status);
+  const terminal = isEnded(state);
+  const current = isActive(state) || state === 'error';
+  const sameJob = id === null || previous.job?.id === String(id);
+  const keep = sameJob ? previous : null;
+  const shown = current || terminal;
+  const progress = shown ? (clampPercent(asNumber(status.job?.progress)) ?? keep?.progress ?? null) : null;
+  return {
+    job: input.job ?? ((current && sameJob) || terminal ? previous.job : null),
+    progress: state === 'finished' ? 100 : progress,
+    remainingSeconds: isActive(state) ? asNumber(status.job?.time_remaining) : null,
+    elapsedSeconds: shown ? (asNumber(status.job?.time_printing) ?? keep?.elapsedSeconds ?? null) : null,
+  };
+}
+
+const temperaturesOf = (status: ApiStatus): PrinterSnapshot['temperatures'] => ({
+  nozzle: asNumber(status.printer?.temp_nozzle),
+  nozzleTarget: asNumber(status.printer?.target_nozzle),
+  bed: asNumber(status.printer?.temp_bed),
+  bedTarget: asNumber(status.printer?.target_bed),
+  chamber: null,
+});
+
+const diagnosticsOf = (raw: string, info: ApiInfo | null): PrinterSnapshot['diagnostics'] => ({
+  'prusalink.state': raw || null,
+  'prusalink.hostname': asText(info?.hostname),
+  'prusalink.nozzleDiameter': asNumber(info?.nozzle_diameter),
+  'prusalink.mmu': typeof info?.mmu === 'boolean' ? info.mmu : null,
+});
+
 export function toSnapshot(previous: PrinterSnapshot, input: StatusInput): PrinterSnapshot {
   const { status, info, capabilities } = input;
   const raw = asText(status.printer?.state, 40)?.toUpperCase() ?? '';
-  const id = jobId(status);
-  let state: PrinterState | null = STATES[raw] ?? previous.state;
-  if (raw === 'BUSY' && id !== null) state = 'preparing';
-
-  // A job that ends between two polls: the printer is idle again without having been seen finished or stopped.
-  const hadJob = previous.job !== null || previous.progress !== null;
-  if (state === 'idle' && isActive(previous.state) && hadJob)
-    state = !input.cancelRequested && (previous.progress ?? 0) >= 99 ? 'finished' : 'cancelled';
-  // How a job ended stays until the next job.
-  const ended = previous.state === 'finished' || previous.state === 'cancelled';
-  if (state === 'idle' && ended) state = previous.state;
-
-  const terminal = state === 'finished' || state === 'cancelled';
-  const current = isActive(state) || state === 'error';
-  const sameJob = id === null || previous.job?.id === String(id);
-  const job = input.job ?? ((current && sameJob) || terminal ? previous.job : null);
-  const keep = sameJob ? previous : null;
-  const progress = clampPercent(asNumber(status.job?.progress));
-
+  const state = stateOf(previous, raw, input);
   return {
     online: true,
     state,
-    progress: state === 'finished' ? 100 : current || terminal ? (progress ?? keep?.progress ?? null) : null,
-    remainingSeconds: isActive(state) ? asNumber(status.job?.time_remaining) : null,
-    elapsedSeconds: current || terminal ? (asNumber(status.job?.time_printing) ?? keep?.elapsedSeconds ?? null) : null,
+    ...jobPart(previous, state, input),
     layer: null,
     totalLayers: null,
-    job,
-    temperatures: {
-      nozzle: asNumber(status.printer?.temp_nozzle),
-      nozzleTarget: asNumber(status.printer?.target_nozzle),
-      bed: asNumber(status.printer?.temp_bed),
-      bedTarget: asNumber(status.printer?.target_bed),
-      chamber: null,
-    },
+    temperatures: temperaturesOf(status),
     light: null,
     materials: [],
     measuredGrams: null,
     faults: faults(raw, status),
     controllable: true,
     capabilities,
-    diagnostics: {
-      'prusalink.state': raw || null,
-      'prusalink.hostname': asText(info?.hostname),
-      'prusalink.nozzleDiameter': asNumber(info?.nozzle_diameter),
-      'prusalink.mmu': typeof info?.mmu === 'boolean' ? info.mmu : null,
-    },
+    diagnostics: diagnosticsOf(raw, info),
   };
 }

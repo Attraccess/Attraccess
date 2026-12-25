@@ -23,6 +23,33 @@ const line = (value: string, style?: 'small' | 'large' | 'title'): ReaderUiNode 
 
 const column = (nodes: ReaderUiNode[]): ReaderUiNode => ({ t: 'col', gap: 8, c: nodes });
 
+function temperatureLine(lang: Lang, { nozzle, bed }: PrinterSnapshot['temperatures']): ReaderUiNode[] {
+  const temps = [
+    nozzle === null ? null : text(lang, 'nozzle', { a: Math.round(nozzle) }),
+    bed === null ? null : text(lang, 'bed', { a: Math.round(bed) }),
+  ].filter(Boolean);
+  return temps.length ? [line(temps.join(' · '), 'small')] : [];
+}
+
+function progressNodes(lang: Lang, progress: number, remainingSeconds: number | null): ReaderUiNode[] {
+  const left = remainingSeconds === null ? '' : ` · ${text(lang, 'timeLeft', { t: duration(remainingSeconds) })}`;
+  return [{ t: 'progress', value: progress } as ReaderUiNode, line(`${progress} %${left}`)];
+}
+
+function controlButtons(lang: Lang, snapshot: PrinterSnapshot, rights: PrinterRights, busy: boolean) {
+  const { state, capabilities } = snapshot;
+  const pausable = capabilities.has('pause');
+  const controls: ReaderUiButtonNode[] = [];
+  if (state === 'printing' && rights.cancel && pausable) controls.push(button('pause', text(lang, 'pause')));
+  if (state === 'paused' && rights.control && pausable)
+    controls.push(button('resume', text(lang, 'resume'), 'primary'));
+  if (busy && rights.cancel && capabilities.has('cancel'))
+    controls.push(button('ask-cancel', text(lang, 'cancel'), 'danger'));
+  if (rights.control && capabilities.has('light') && snapshot.light !== null)
+    controls.push(button('light', text(lang, snapshot.light ? 'lightOff' : 'lightOn')));
+  return controls;
+}
+
 export function mainScreen(
   lang: Lang,
   name: string,
@@ -30,35 +57,16 @@ export function mainScreen(
   rights: PrinterRights,
   notice: string | null,
 ): ReaderUiScreen {
-  const { state, online, progress, remainingSeconds, temperatures, capabilities } = snapshot;
+  const { state, online, progress, remainingSeconds } = snapshot;
   const busy = online && (state === 'printing' || state === 'paused' || state === 'preparing');
   const nodes: ReaderUiNode[] = [line(stateText(lang, state, online), 'large')];
   if (notice) nodes.push(line(notice));
-  if (busy && progress !== null) {
-    nodes.push({ t: 'progress', value: progress } as ReaderUiNode);
-    const left = remainingSeconds === null ? '' : ` · ${text(lang, 'timeLeft', { t: duration(remainingSeconds) })}`;
-    nodes.push(line(`${progress} %${left}`));
-  }
-  if (online) {
-    const temps = [
-      temperatures.nozzle === null ? null : text(lang, 'nozzle', { a: Math.round(temperatures.nozzle) }),
-      temperatures.bed === null ? null : text(lang, 'bed', { a: Math.round(temperatures.bed) }),
-    ].filter(Boolean);
-    if (temps.length) nodes.push(line(temps.join(' · '), 'small'));
-  }
-  const controls: ReaderUiButtonNode[] = [];
-  if (online && snapshot.controllable) {
-    if (state === 'printing' && rights.cancel && capabilities.has('pause'))
-      controls.push(button('pause', text(lang, 'pause')));
-    if (state === 'paused' && rights.control && capabilities.has('pause'))
-      controls.push(button('resume', text(lang, 'resume'), 'primary'));
-    if (busy && rights.cancel && capabilities.has('cancel'))
-      controls.push(button('ask-cancel', text(lang, 'cancel'), 'danger'));
-    if (rights.control && capabilities.has('light') && snapshot.light !== null)
-      controls.push(button('light', text(lang, snapshot.light ? 'lightOff' : 'lightOn')));
-  }
+  if (busy && progress !== null) nodes.push(...progressNodes(lang, progress, remainingSeconds));
+  if (online) nodes.push(...temperatureLine(lang, snapshot.temperatures));
+  const controls = online && snapshot.controllable ? controlButtons(lang, snapshot, rights, busy) : [];
   if (controls.length) nodes.push({ t: 'row', gap: 8, c: controls });
-  const actions = rights.start && !busy ? [button('files', text(lang, 'printMine'), 'primary')] : undefined;
+  const startable = online && !busy && state !== 'error' && snapshot.controllable && snapshot.capabilities.has('start');
+  const actions = rights.start && startable ? [button('files', text(lang, 'printMine'), 'primary')] : undefined;
   return { key: 'main', title: name.slice(0, 40), body: column(nodes), actions };
 }
 
@@ -103,7 +111,13 @@ export function filesScreen(lang: Lang, files: FileRow[], page: number): ReaderU
   };
 }
 
-export function fileScreen(lang: Lang, file: FileRow, needsWeb: boolean, bedConfirmed: boolean): ReaderUiScreen {
+export function fileScreen(
+  lang: Lang,
+  file: FileRow,
+  needsWeb: boolean,
+  bedConfirmed: boolean,
+  page: number,
+): ReaderUiScreen {
   const plate = (file.plates as StoredPlate[])[0];
   const estimate =
     plate?.durationSeconds && plate.grams
@@ -123,7 +137,7 @@ export function fileScreen(lang: Lang, file: FileRow, needsWeb: boolean, bedConf
     body: column(nodes),
     actions,
     back: 'action',
-    state: { fileId: file.id, bed: bedConfirmed },
+    state: { fileId: file.id, bed: bedConfirmed, page },
   };
 }
 
