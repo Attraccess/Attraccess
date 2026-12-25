@@ -3,7 +3,7 @@ import { useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Card, Spinner } from '@heroui/react';
 import { Button, StatusAlert } from '@attraccess/plugins-frontend-ui';
-import { FileUpIcon } from 'lucide-react';
+import { FileUpIcon, PrinterIcon } from 'lucide-react';
 import { fetchMachineView } from '../api';
 import { usePrinterTranslations } from '../i18n';
 import { errorText } from '../shared/errorText';
@@ -15,13 +15,14 @@ import { PrintControls } from './PrintControls';
 import { PrintFileDialog } from './PrintFileDialog';
 import { PrinterNotes } from './PrinterNotes';
 import { PrintStatus } from './PrintStatus';
+import { usePrintDialog } from './usePrintDialog';
 
 export const machineViewKey = (resourceId: number) => ['printers', 'machine', resourceId] as const;
 
 export function PrinterPanel({ resourceId, compact = false }: { resourceId: number; compact?: boolean }) {
   const { t, language } = usePrinterTranslations();
   const client = useQueryClient();
-  const [printing, setPrinting] = useState(false);
+  const dialog = usePrintDialog(resourceId);
   const [interval, setInterval] = useState<number | false>(false);
   const query = useQuery({
     queryKey: machineViewKey(resourceId),
@@ -36,7 +37,7 @@ export function PrinterPanel({ resourceId, compact = false }: { resourceId: numb
   if (query.isLoading) return <Spinner />;
   if (!view) return null;
   const { rights } = view;
-  const running = isRunning(view.state);
+  const running = view.online && isRunning(view.state);
   const reload = () => client.invalidateQueries({ queryKey: machineViewKey(resourceId) });
   const canPrint =
     !running && view.state !== 'error' && view.online && view.controllable && view.capabilities.includes('start');
@@ -64,26 +65,38 @@ export function PrinterPanel({ resourceId, compact = false }: { resourceId: numb
           <div className="pr:flex pr:flex-wrap pr:gap-2">
             <PrintControls view={view} onDone={reload} />
             {rights.start && canPrint && (
-              <Button variant="primary" onPress={() => setPrinting(true)} data-cy="printers-print-file">
+              <Button variant="primary" onPress={dialog.show} data-cy="printers-print-file">
                 <FileUpIcon className="pr:size-4" /> {t('card.printFile')}
               </Button>
             )}
             {!rights.start && rights.upload && view.capabilities.includes('upload') && (
-              <Button variant="secondary" onPress={() => setPrinting(true)} data-cy="printers-my-files">
+              <Button variant="secondary" onPress={dialog.show} data-cy="printers-my-files">
                 <FileUpIcon className="pr:size-4" /> {t('card.myFiles')}
               </Button>
             )}
           </div>
-          {!rights.manager && !rights.hasSession && <p className="pr:text-sm pr:text-muted">{t('card.needSession')}</p>}
+          {!rights.manager && !rights.hasSession && rights.mayStartSession && (
+            <p className="pr:text-sm pr:text-muted">{t('card.needSession')}</p>
+          )}
         </div>
       </div>
-      {printing && (
-        <PrintFileDialog resourceId={resourceId} view={view} onClose={() => setPrinting(false)} onStarted={reload} />
+      {dialog.isOpen && (rights.start || rights.upload) && (
+        <PrintFileDialog resourceId={resourceId} view={view} onClose={dialog.close} onStarted={reload} />
       )}
     </div>
   );
 
-  if (!compact) return <div data-cy="printers-card">{body}</div>;
+  if (!compact)
+    return (
+      <section className="pr:flex pr:flex-col pr:gap-3" data-cy="printers-card">
+        <div className="pr:flex pr:min-w-0 pr:items-center pr:gap-2">
+          <PrinterIcon className="pr:size-4 pr:shrink-0 pr:text-muted" aria-hidden />
+          <h3 className="pr:text-sm pr:font-medium">{t('plugin.kind.name')}</h3>
+          <span className="pr:min-w-0 pr:truncate pr:text-sm pr:text-muted">{view.name}</span>
+        </div>
+        {body}
+      </section>
+    );
   return (
     <Card data-cy="printers-session-card">
       <Card.Header>

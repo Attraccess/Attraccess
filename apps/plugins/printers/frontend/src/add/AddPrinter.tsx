@@ -96,7 +96,11 @@ export function AddPrinter({ onAdded, onCancel }: { onAdded: (deviceId: string) 
           <Spinner size="sm" /> {t('add.searching')}
         </div>
       ) : printers.length === 0 ? (
-        <StatusAlert status={found.isError ? 'danger' : 'accent'} title={t('add.none')} data-cy="printers-none-found">
+        <StatusAlert
+          status={found.isError ? 'danger' : 'accent'}
+          title={t(found.isError ? 'add.failed' : 'add.none')}
+          data-cy="printers-none-found"
+        >
           {found.isError ? errorText(found.error, language) : t('add.noneHint')}
         </StatusAlert>
       ) : (

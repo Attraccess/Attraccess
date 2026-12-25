@@ -17,6 +17,7 @@ import { usePrinterTranslations } from '../i18n';
 import { errorText } from '../shared/errorText';
 import { UploadButton } from '../shared/UploadButton';
 import { PrintSettings } from './PrintSettings';
+import { usePrintDialog } from './usePrintDialog';
 
 export function PrintFileDialog({
   resourceId,
@@ -32,7 +33,7 @@ export function PrintFileDialog({
   const { t, language } = usePrinterTranslations();
   const client = useQueryClient();
   const id = view.printerId;
-  const [fileId, setFileId] = useState<number | null>(null);
+  const { fileId, selectFile } = usePrintDialog(resourceId);
   const [plate, setPlate] = useState<number | null>(null);
   const [mapping, setMapping] = useState<Record<number, number>>({});
   const [bedConfirmed, setBedConfirmed] = useState(false);
@@ -53,7 +54,7 @@ export function PrintFileDialog({
   const unmapped = used.some((filament) => slotOf(filament.index) === undefined);
 
   const select = (next: number | null) => {
-    setFileId(next);
+    selectFile(next);
     setPlate(null);
     setMapping({});
     setBedConfirmed(false);
@@ -125,7 +126,9 @@ export function PrintFileDialog({
               <>
                 <span className="pr:break-all pr:font-medium">{item.name}</span>
                 <span className="pr:text-sm pr:text-muted">
-                  {new Date(item.createdAt).toLocaleDateString(language)}
+                  {[new Date(item.createdAt).toLocaleDateString(language), item.uploader?.username]
+                    .filter(Boolean)
+                    .join(' · ')}
                 </span>
               </>
             )}
@@ -150,7 +153,9 @@ export function PrintFileDialog({
             onDelete={() => remove(file)}
           />
         )}
-        {!view.rights.start && <p className="pr:text-sm pr:text-muted">{t('dialog.startNeedsSession')}</p>}
+        {!view.rights.start && !view.rights.hasSession && view.rights.mayStartSession && (
+          <p className="pr:text-sm pr:text-muted">{t('dialog.startNeedsSession')}</p>
+        )}
         {error && <StatusAlert status="danger" title={error} data-cy="printers-start-error" />}
       </ModalBody>
       <ModalFooter className="pr:flex-wrap">

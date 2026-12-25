@@ -5,6 +5,7 @@ import { Trash2Icon } from 'lucide-react';
 import { previewUrl, type MachineView, type PrinterFile } from '../api';
 import { usePrinterTranslations } from '../i18n';
 import { ChoiceSelect } from '../shared/ChoiceSelect';
+import { ColorDot } from '../shared/ColorDot';
 import { formatClock, formatDuration, formatGrams } from '../shared/format';
 
 export function PrintSettings({
@@ -90,14 +91,20 @@ export function PrintSettings({
         used.map((filament) => (
           <ChoiceSelect
             key={filament.index}
-            label={t('dialog.filament', {
-              number: filament.index + 1,
-              type: filament.type ?? t('card.unknownMaterial'),
-            })}
+            label={
+              <span className="pr:inline-flex pr:items-center pr:gap-2">
+                <ColorDot color={filament.color} />
+                {t('dialog.filament', {
+                  number: filament.index + 1,
+                  type: filament.type ?? t('card.unknownMaterial'),
+                })}
+              </span>
+            }
             value={String(slotOf(filament.index) ?? '')}
             options={slots.map((slot) => ({
               value: String(slot.slot),
-              label: [slot.name, slot.type, slot.color].filter(Boolean).join(' · '),
+              label: [slot.name, slot.type].filter(Boolean).join(' · '),
+              color: slot.color,
             }))}
             onChange={(value) => onMap(filament.index, Number(value))}
             dataCy={`printers-mapping-${filament.index}`}

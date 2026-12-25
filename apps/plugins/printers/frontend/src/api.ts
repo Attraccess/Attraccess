@@ -115,6 +115,8 @@ export interface Rights {
   start: boolean;
   camera: boolean;
   details: boolean;
+  /** Whether a session on the machine would be accepted from this person. */
+  mayStartSession: boolean;
 }
 
 export interface MaterialSlot {
@@ -176,6 +178,8 @@ export interface PrinterFile {
   name: string;
   sizeBytes: number;
   userId: number;
+  /** Whose file it is; only told to managers. */
+  uploader?: { id: number; username: string } | null;
   printerModel: string | null;
   createdAt: string;
   plates: Plate[];
@@ -262,7 +266,7 @@ export const startAuthorization = (driver: DriverId, address: { host: string; po
     json('POST', { driver, ...address }),
   );
 export const pollAuthorization = (driver: DriverId, address: { host: string; port: number | null }, token: string) =>
-  request<{ state: 'pending' | 'granted' | 'denied'; apiKey?: string }>(
+  request<{ status: 'pending' | 'granted' | 'denied'; apiKey?: string }>(
     '/authorize/poll',
     json('POST', { driver, ...address, token }),
   );

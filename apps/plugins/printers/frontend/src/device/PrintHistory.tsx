@@ -15,7 +15,7 @@ import { formatDuration, formatGrams } from '../shared/format';
 
 const PAGE_SIZE = 20;
 const ALL = 'all';
-const SORTABLE = ['startedAt', 'fileName', 'result', 'usedMg', 'printingSeconds'];
+const SORTABLE = ['startedAt', 'fileName', 'result', 'usedMg', 'printingSeconds', 'person'];
 const RESULT_COLOR = { finished: 'success', cancelled: 'warning', failed: 'danger', unknown: 'default' } as const;
 
 export function PrintHistory({ deviceId }: { deviceId: string }) {
@@ -81,7 +81,7 @@ export function PrintHistory({ deviceId }: { deviceId: string }) {
       sortable: true,
       cell: (print) => <span className="pr:block pr:min-w-40 pr:break-words">{print.fileName || '–'}</span>,
     },
-    { id: 'person', header: t('prints.person'), cell: person },
+    { id: 'person', header: t('prints.person'), sortable: true, cell: person },
     {
       id: 'startedAt',
       header: t('prints.started'),

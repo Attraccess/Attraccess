@@ -36,12 +36,12 @@ export function OctoPrintAuthorize({
       try {
         const answer = await pollAuthorization(driver, { host, port }, waiting.token);
         if (stopped) return;
-        if (answer.state === 'pending' && Date.now() < giveUpAt) {
+        if (answer.status === 'pending' && Date.now() < giveUpAt) {
           timer = setTimeout(poll, POLL_MS);
           return;
         }
         setWaiting(null);
-        if (answer.state === 'granted' && answer.apiKey) {
+        if (answer.status === 'granted' && answer.apiKey) {
           done.current(answer.apiKey);
           setMessage({ status: 'success', text: t('authorize.granted') });
         } else setMessage({ status: 'warning', text: t('authorize.denied') });

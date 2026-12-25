@@ -30,6 +30,19 @@ export function FileList({ deviceId }: { deviceId: string }) {
       sortValue: (file) => file.name,
       cell: (file) => <span className="pr:block pr:min-w-40 pr:break-words">{file.name}</span>,
     },
+    // The API names the uploader to managers only, who see everybody's files.
+    ...(files.data?.some((file) => file.uploader)
+      ? [
+          {
+            id: 'uploader',
+            header: t('files.uploader'),
+            sortable: true,
+            searchable: true,
+            sortValue: (file: PrinterFile) => file.uploader?.username,
+            cell: (file: PrinterFile) => file.uploader?.username ?? '–',
+          },
+        ]
+      : []),
     {
       id: 'duration',
       header: t('files.duration'),

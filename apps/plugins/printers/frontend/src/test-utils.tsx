@@ -8,11 +8,11 @@ import type { AdminPrinter, DriverSetup, MachineView } from './api';
 // CI runs these beside everything else: a second is not enough for a dialog to appear.
 configure({ asyncUtilTimeout: 15_000 });
 
-export function mount(node: ReactNode) {
+export function mount(node: ReactNode, url = '/') {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   return render(
     <QueryClientProvider client={client}>
-      <MemoryRouter>{node}</MemoryRouter>
+      <MemoryRouter initialEntries={[url]}>{node}</MemoryRouter>
     </QueryClientProvider>,
   );
 }
@@ -72,6 +72,7 @@ export const machineView: MachineView = {
     start: true,
     camera: true,
     details: true,
+    mayStartSession: true,
   },
   controllable: true,
   capabilities: ['pause', 'cancel', 'start', 'upload', 'files', 'camera', 'light'],

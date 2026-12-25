@@ -72,7 +72,7 @@
     },
     "wrong_device": {
       "title": "Falsche Art von Gerät",
-      "text": "Es antwortet etwas, aber kein Drucker dieser Marke."
+      "text": "Es antwortet etwas, aber kein Drucker dieser Marke. Prüfen Sie bei Bambu Lab auch die Seriennummer."
     }
   },
   "authorize": {
@@ -93,14 +93,16 @@
     "chooseBrand": "Um welchen Drucker geht es?",
     "duplicate": "Dieser Drucker wurde bereits hinzugefügt.",
     "test": "Verbindung testen",
-    "submit": "Drucker hinzufügen"
+    "submit": "Drucker hinzufügen",
+    "failed": "Die Suche hat nicht geklappt"
   },
   "common": {
     "back": "Zurück",
     "cancel": "Abbrechen",
     "close": "Schließen",
     "save": "Speichern",
-    "saved": "Gespeichert"
+    "saved": "Gespeichert",
+    "networkError": "Attraccess ist nicht erreichbar. Prüfen Sie Ihre Netzwerkverbindung und versuchen Sie es erneut."
   },
   "certificate": {
     "title": "Das Zertifikat des Druckers hat sich geändert",
@@ -140,7 +142,8 @@
     "delete": "Löschen",
     "deleteTitle": "Datei löschen?",
     "deleteText": "„{{name}}“ wird aus Attraccess gelöscht.",
-    "empty": "Noch keine Dateien."
+    "empty": "Noch keine Dateien.",
+    "uploader": "Hochgeladen von"
   },
   "prints": {
     "file": "Datei",
@@ -188,7 +191,8 @@
     "loaded": "Geladen: {{materials}}",
     "unknownMaterial": "unbekanntes Material",
     "faultHelp": "Was bedeutet das?",
-    "statusOnly": "Dieser Drucker meldet nur seinen Status."
+    "statusOnly": "Dieser Drucker meldet nur seinen Status.",
+    "unreachable": "Der Drucker antwortet nicht, sein aktueller Zustand ist daher nicht bekannt."
   },
   "dialog": {
     "choose": "Wählen Sie eine geslicte Datei",
@@ -199,7 +203,7 @@
     "plateNumber": "Platte {{plate}}",
     "filament": "Dateifarbe {{number}} ({{type}})",
     "lateTitle": "Der Druck dauert länger als Ihre Sitzung",
-    "lateText": "Ihre Sitzung endet um {{end}}. Der Druck braucht etwa bis {{done}}.",
+    "lateText": "Sitzungsende: {{end}}. Der Druck braucht voraussichtlich bis {{done}}.",
     "bed": "Das Druckbett ist leer und sauber",
     "start": "Druck starten",
     "startNeedsSession": "Sie können hier schon Dateien ablegen. Zum Starten beginnen Sie eine Sitzung an der Maschine."

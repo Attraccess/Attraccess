@@ -81,8 +81,12 @@ function ConnectionForm({
 
   // The new certificate is read first, so that exactly the one shown is accepted.
   const accept = async () => {
-    const test = await testPrinter({ ...toInput(driver, values), printerId: printer.id, certificate: null });
-    await run('save', test.certificate);
+    try {
+      const test = await testPrinter({ ...toInput(driver, values), printerId: printer.id, certificate: null });
+      await run('save', test.certificate);
+    } catch (failure) {
+      setMessage({ status: 'danger', text: errorText(failure, language) });
+    }
   };
 
   return (

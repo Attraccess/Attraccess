@@ -72,7 +72,7 @@
     },
     "wrong_device": {
       "title": "Wrong kind of device",
-      "text": "Something answered, but it is not a printer of this brand."
+      "text": "Something answered, but it is not a printer of this brand. For Bambu Lab, also check the serial number."
     }
   },
   "authorize": {
@@ -93,14 +93,16 @@
     "chooseBrand": "Which printer is it?",
     "duplicate": "This printer has been added already.",
     "test": "Test connection",
-    "submit": "Add printer"
+    "submit": "Add printer",
+    "failed": "The search did not work"
   },
   "common": {
     "back": "Back",
     "cancel": "Cancel",
     "close": "Close",
     "save": "Save",
-    "saved": "Saved"
+    "saved": "Saved",
+    "networkError": "Attraccess cannot be reached. Check your network connection and try again."
   },
   "certificate": {
     "title": "The certificate of the printer has changed",
@@ -140,7 +142,8 @@
     "delete": "Delete",
     "deleteTitle": "Delete file?",
     "deleteText": "“{{name}}” is deleted from Attraccess.",
-    "empty": "No files yet."
+    "empty": "No files yet.",
+    "uploader": "Uploaded by"
   },
   "prints": {
     "file": "File",
@@ -188,7 +191,8 @@
     "loaded": "Loaded: {{materials}}",
     "unknownMaterial": "unknown material",
     "faultHelp": "What does this mean?",
-    "statusOnly": "This printer only reports its status."
+    "statusOnly": "This printer only reports its status.",
+    "unreachable": "The printer does not answer, so its current state is not known."
   },
   "dialog": {
     "choose": "Choose a sliced file",

@@ -34,6 +34,7 @@ import { PrintHistory } from './device/PrintHistory';
 import en from './en.json';
 import { ListRowStatus } from './machine/ListRowStatus';
 import { PrinterPanel } from './machine/PrinterPanel';
+import { SessionPrinterCard } from './machine/SessionPrinterCard';
 import { usePrinterSection } from './machine/usePrinterSection';
 import { MachineSettings } from './settings/MachineSettings';
 import { PrinterPluginSettings } from './settings/PrinterPluginSettings';
@@ -145,7 +146,7 @@ export default class PrintersPlugin implements AttraccessFrontendPlugin {
     const session: PluginSlotContribution<ResourceActiveSessionSlotContext> = {
       slotId: RESOURCE_ACTIVE_SESSION_SLOT,
       key: 'printers-session',
-      render: ({ resourceId }) => <PrinterPanel resourceId={resourceId} compact />,
+      render: ({ resourceId }) => <SessionPrinterCard resourceId={resourceId} />,
     };
     const row: PluginSlotContribution<ResourceSlotContext> = {
       slotId: RESOURCE_LIST_ROW_SLOT,

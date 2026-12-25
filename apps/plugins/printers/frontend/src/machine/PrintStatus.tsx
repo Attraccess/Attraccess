@@ -6,6 +6,8 @@ import { formatClock, formatDuration, formatGrams, isRunning } from '../shared/f
 
 export function PrintStatus({ view }: { view: MachineView }) {
   const { t, language } = usePrinterTranslations();
+  // What was last heard from an unreachable printer says nothing about now.
+  if (!view.online) return null;
   const running = isRunning(view.state);
   const facts: string[] = [];
   if (running && view.progress !== null) facts.push(`${Math.round(view.progress)} %`);

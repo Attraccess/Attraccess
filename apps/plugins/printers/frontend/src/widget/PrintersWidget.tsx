@@ -10,7 +10,8 @@ import { formatDuration, isRunning } from '../shared/format';
 import { StateChip } from '../shared/StateChip';
 import { OVERVIEW_KEY } from '../machine/ListRowStatus';
 
-const ROWS = { small: 2, medium: 4, large: 8 } as const;
+/** The tile has a fixed height; what does not fit in spite of this scrolls. */
+const ROWS = { small: 2, medium: 2, large: 6 } as const;
 const POLL_MS = 15_000;
 
 const rank = (printer: OverviewEntry) => (printer.online && isRunning(printer.state) ? 0 : printer.online ? 1 : 2);
@@ -30,34 +31,47 @@ export function PrintersWidget({ size = 'medium', isPreview }: Partial<Dashboard
   const rest = sorted.length - shown.length;
 
   return (
-    <ul className={`pr:grid pr:gap-3 ${size === 'large' ? 'pr:sm:grid-cols-2' : ''}`} data-cy="printers-widget">
-      {shown.map((printer) => {
-        const running = printer.online && isRunning(printer.state);
-        return (
-          <li key={printer.printerId} className="pr:flex pr:min-w-0 pr:flex-col pr:gap-1">
-            <div className="pr:flex pr:items-center pr:justify-between pr:gap-2">
-              <Link className="pr:truncate pr:text-sm pr:font-medium" to={`/resources/${printer.resourceId}`}>
+    <div className="pr:@container pr:flex pr:min-h-0 pr:flex-1 pr:flex-col pr:gap-1" data-cy="printers-widget">
+      <ul className="pr:grid pr:min-h-0 pr:content-start pr:gap-2 pr:overflow-y-auto pr:@lg:grid-cols-2">
+        {shown.map((printer) => {
+          const running = printer.online && isRunning(printer.state);
+          // A narrow tile gives the name a line of its own and leaves the bar out.
+          return (
+            <li
+              key={printer.printerId}
+              className="pr:grid pr:min-w-0 pr:grid-cols-[minmax(0,1fr)_auto] pr:items-center pr:gap-x-2 pr:gap-y-1"
+            >
+              <Link
+                className="pr:col-span-2 pr:truncate pr:text-sm pr:font-medium pr:@3xs:col-span-1"
+                to={`/resources/${printer.resourceId}`}
+              >
                 {printer.resourceName}
               </Link>
-              <StateChip online={printer.online} state={printer.state} />
-            </div>
-            {running && printer.progress !== null && (
-              <div className="pr:flex pr:items-center pr:gap-2">
-                <ProgressBar className="pr:flex-1" aria-label={printer.resourceName} value={printer.progress}>
-                  <ProgressBar.Track>
-                    <ProgressBar.Fill />
-                  </ProgressBar.Track>
-                </ProgressBar>
-                <span className="pr:text-xs pr:text-muted">
-                  {Math.round(printer.progress)} %
-                  {printer.remainingSeconds !== null && ` · ${formatDuration(printer.remainingSeconds)}`}
-                </span>
-              </div>
-            )}
-          </li>
-        );
-      })}
-      {rest > 0 && <li className="pr:text-xs pr:text-muted">{t('widget.more', { count: rest })}</li>}
-    </ul>
+              <span className="pr:justify-self-start pr:@3xs:justify-self-end">
+                <StateChip online={printer.online} state={printer.state} />
+              </span>
+              {running && printer.progress !== null && (
+                <>
+                  <ProgressBar
+                    className="pr:hidden pr:@3xs:grid"
+                    aria-label={printer.resourceName}
+                    value={printer.progress}
+                  >
+                    <ProgressBar.Track>
+                      <ProgressBar.Fill />
+                    </ProgressBar.Track>
+                  </ProgressBar>
+                  <span className="pr:justify-self-end pr:text-xs pr:text-muted">
+                    {Math.round(printer.progress)} %
+                    {printer.remainingSeconds !== null && ` · ${formatDuration(printer.remainingSeconds)}`}
+                  </span>
+                </>
+              )}
+            </li>
+          );
+        })}
+      </ul>
+      {rest > 0 && <p className="pr:shrink-0 pr:text-xs pr:text-muted">{t('widget.more', { count: rest })}</p>}
+    </div>
   );
 }

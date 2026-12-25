@@ -1,4 +1,6 @@
+import type { ReactNode } from 'react';
 import { Description, Label, ListBox, Select } from '@heroui/react';
+import { ColorDot } from './ColorDot';
 
 export function ChoiceSelect({
   label,
@@ -8,9 +10,9 @@ export function ChoiceSelect({
   description,
   dataCy,
 }: {
-  label: string;
+  label: ReactNode;
   value: string;
-  options: { value: string; label: string }[];
+  options: { value: string; label: string; color?: string | null }[];
   onChange: (value: string) => void;
   description?: string;
   dataCy?: string;
@@ -27,6 +29,7 @@ export function ChoiceSelect({
         <ListBox>
           {options.map((option) => (
             <ListBox.Item key={option.value} id={option.value} textValue={option.label}>
+              <ColorDot color={option.color} />
               {option.label}
               <ListBox.ItemIndicator />
             </ListBox.Item>

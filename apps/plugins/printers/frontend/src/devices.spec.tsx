@@ -103,7 +103,7 @@ it('fills the form from a found printer and takes the key OctoPrint hands out', 
     { driver: 'octoprint', name: 'Found one', host: '192.0.2.9', port: 5000, serial: null, model: null },
   ]);
   vi.mocked(startAuthorization).mockResolvedValue({ token: 't', confirmUrl: 'http://192.0.2.9/confirm' });
-  vi.mocked(pollAuthorization).mockResolvedValue({ state: 'granted', apiKey: 'handed-out' });
+  vi.mocked(pollAuthorization).mockResolvedValue({ status: 'granted', apiKey: 'handed-out' });
   mount(<AddPrinter onAdded={vi.fn()} onCancel={vi.fn()} />);
   fireEvent.click(await screen.findByText('Found one'));
   expect((screen.getByLabelText(/^Address/) as HTMLInputElement).value).toBe('192.0.2.9');
@@ -215,4 +215,30 @@ it('lists the files and the prints of a printer', async () => {
   expect(await screen.findByText('about 14 g')).toBeTruthy();
   expect(screen.getAllByText('Unknown').length).toBeGreaterThan(0);
   expect(screen.getByText('Not visible to you')).toBeTruthy();
+});
+
+it('titles a failed search as such and explains a request without an answer', async () => {
+  vi.mocked(discoverPrinters).mockRejectedValue(new TypeError('Failed to fetch'));
+  mount(<AddPrinter onAdded={vi.fn()} onCancel={vi.fn()} />);
+  expect(await screen.findByText('The search did not work')).toBeTruthy();
+  expect(screen.getByText(/Attraccess cannot be reached/)).toBeTruthy();
+  expect(screen.queryByText('No new printer found')).toBeNull();
+});
+
+it('tells a manager whose file it is', async () => {
+  const file = {
+    id: 8,
+    name: 'bracket.gcode',
+    sizeBytes: 1,
+    userId: 2,
+    uploader: { id: 2, username: 'ben' },
+    printerModel: null,
+    createdAt: '2026-01-02T10:00:00.000Z',
+    plates: [],
+  };
+  vi.mocked(fetchFiles).mockResolvedValue([file, { ...file, id: 9, uploader: { id: 3, username: 'clara' } }]);
+  mount(<FileList deviceId="3" />);
+  expect(await screen.findByText('clara')).toBeTruthy();
+  expect(screen.getByText('ben')).toBeTruthy();
+  expect(screen.getByRole('columnheader', { name: /Uploaded by/ })).toBeTruthy();
 });

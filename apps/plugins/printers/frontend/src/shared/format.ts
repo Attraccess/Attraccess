@@ -11,8 +11,13 @@ export function formatDuration(seconds: number): string {
   return `${Math.floor(minutes / 60)} h ${String(minutes % 60).padStart(2, '0')} min`;
 }
 
+/** The time of day, with the date when that is not today. */
 export const formatClock = (date: Date, language: string): string =>
-  date.toLocaleTimeString(language, { hour: '2-digit', minute: '2-digit' });
+  date.toLocaleString(language, {
+    ...(date.toDateString() === new Date().toDateString() ? {} : { day: 'numeric', month: 'numeric' }),
+    hour: '2-digit',
+    minute: '2-digit',
+  });
 
 export const formatGrams = (grams: number, language: string): string =>
   `${grams.toLocaleString(language, { maximumFractionDigits: grams < 10 ? 1 : 0 })} g`;
