@@ -18,7 +18,7 @@ const state = vi.hoisted(() => ({
   success: vi.fn(),
   error: vi.fn(),
   apiError: vi.fn(),
-  options: {} as { onSuccess: () => void; onError: (error: unknown) => void },
+  options: {} as { onSuccess: (saved: unknown, variables: unknown) => void; onError: (error: unknown) => void },
 }));
 vi.mock('@attraccess/plugins-frontend-ui', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@attraccess/plugins-frontend-ui')>()),
@@ -92,7 +92,8 @@ describe.each([
       ...(admin ? { path: { id: 7 } } : {}),
       body: email ? { email: 'new@example.test' } : { username: 'new-name' },
     });
-    act(() => state.options.onSuccess());
+    const [submitted] = state.mutate.mock.calls[0];
+    act(() => state.options.onSuccess({ ...state.user, ...submitted.body }, submitted));
     expect(state.invalidate.mock.calls).toEqual(
       admin
         ? [
@@ -130,5 +131,33 @@ describe.each([
     expect(state.error).toHaveBeenLastCalledWith({ title: 'errors.oncePerDay' });
     expect(state.success).not.toHaveBeenCalled();
     expect(state.invalidate).not.toHaveBeenCalled();
+  });
+});
+describe('changing a username while the user is loaded again', () => {
+  const form = <ChangeUsernameForm userId={7} />;
+  const input = () => screen.getByRole('textbox', { name: 'username.label' });
+  const stored = state.user;
+  afterEach(() => {
+    state.user = stored;
+  });
+
+  it('keeps the typed name when something else about the user changed', () => {
+    const view = render(form);
+    fireEvent.change(input(), { target: { value: 'typed' } });
+    state.user = { ...stored, email: 'changed@example.test' };
+    view.rerender(<ChangeUsernameForm userId={7} />);
+    expect(input()).toHaveValue('typed');
+  });
+
+  it('shows the stored name after a save, and later names from the server', () => {
+    const view = render(form);
+    fireEvent.change(input(), { target: { value: ' Typed ' } });
+    act(() =>
+      state.options.onSuccess({ ...stored, username: 'typed' }, { path: { id: 7 }, body: { username: ' Typed ' } }),
+    );
+    expect(input()).toHaveValue('typed');
+    state.user = { ...stored, username: 'renamed' };
+    view.rerender(<ChangeUsernameForm userId={7} />);
+    expect(input()).toHaveValue('renamed');
   });
 });

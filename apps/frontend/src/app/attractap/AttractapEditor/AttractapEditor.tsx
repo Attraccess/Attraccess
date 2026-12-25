@@ -18,7 +18,7 @@ import {
   TabPanel,
   Tabs,
 } from '@heroui/react';
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useMemo, useState } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import {
   useGetReaderById,
@@ -27,6 +27,7 @@ import {
   UseGetReaderByIdKeyFn,
 } from '@attraccess/react-query-client';
 import { useToastMessage } from '../../../components/toastProvider';
+import { useServerFormValues } from '../../../hooks/useServerFormValues';
 import { ReaderSecurity } from '../pairing/ReaderSecurity';
 import { ReaderUiReaderPanel } from '../../readerUi/ReaderUiReaderPanel';
 import { isBleBridge } from '../bleBridge';
@@ -39,6 +40,8 @@ interface Props {
   onSave: () => void;
   onCancel: () => void;
 }
+
+const EMPTY_VALUES = { name: '', ledBrightness: 255, allowPluginBle: false, connectedResourceIds: [] as number[] };
 
 export function AttractapEditor(props: Readonly<Props>) {
   const { t } = useTranslations({
@@ -57,10 +60,24 @@ export function AttractapEditor(props: Readonly<Props>) {
 
   const toast = useToastMessage();
 
-  const [name, setName] = useState('');
-  const [ledBrightness, setLedBrightness] = useState<number>(255);
-  const [allowPluginBle, setAllowPluginBle] = useState(false);
-  const [connectedResourceIds, setConnectedResourceIds] = useState<number[]>([]);
+  const serverValues = useMemo(
+    () =>
+      reader && {
+        name: reader.name ?? '',
+        ledBrightness: reader.ledBrightness ?? 255,
+        allowPluginBle: reader.allowPluginBle ?? false,
+        connectedResourceIds: reader.resources.map((r) => r.id),
+      },
+    [reader],
+  );
+  // Every heartbeat of the reader changes it, so it is loaded anew all the time while it is being edited.
+  const { values, setValues } = useServerFormValues({
+    serverValues,
+    emptyValues: EMPTY_VALUES,
+    recordKey: props.isOpen ? props.readerId : undefined,
+  });
+  const { name, ledBrightness, allowPluginBle, connectedResourceIds } = values;
+  const patch = (change: Partial<typeof values>) => setValues((previous) => ({ ...previous, ...change }));
   const [selectedTab, setSelectedTab] = useState<EditorTab>('general');
   // A BLE Bridge has no NFC, display or LEDs and serves no resource: only its name, plugin Bluetooth and pairing apply.
   const bleBridge = reader !== undefined && isBleBridge(reader);
@@ -85,13 +102,6 @@ export function AttractapEditor(props: Readonly<Props>) {
       });
     },
   });
-
-  useEffect(() => {
-    setName(reader?.name ?? '');
-    setLedBrightness(reader?.ledBrightness ?? 255);
-    setAllowPluginBle(reader?.allowPluginBle ?? false);
-    setConnectedResourceIds(reader?.resources.map((r) => r.id) ?? []);
-  }, [reader]);
 
   const save = useCallback(async () => {
     if (props.readerId === undefined) {
@@ -163,13 +173,13 @@ export function AttractapEditor(props: Readonly<Props>) {
               <TabPanel id="general" className="pt-4">
                 <GeneralSettings
                   name={name}
-                  onNameChange={setName}
+                  onNameChange={(name) => patch({ name })}
                   bleBridge={bleBridge}
                   showLedBrightness={!bleBridge && reader?.firmware.capabilities.hasLeds === true}
                   ledBrightness={ledBrightness}
-                  onLedBrightnessChange={setLedBrightness}
+                  onLedBrightnessChange={(ledBrightness) => patch({ ledBrightness })}
                   allowPluginBle={allowPluginBle}
-                  onAllowPluginBleChange={setAllowPluginBle}
+                  onAllowPluginBleChange={(allowPluginBle) => patch({ allowPluginBle })}
                 />
               </TabPanel>
               {tabs.includes('resources') && (
@@ -178,7 +188,7 @@ export function AttractapEditor(props: Readonly<Props>) {
                     <p className="text-sm text-default-500">{t('connectedResourcesDescription')}</p>
                     <ResourceSelector
                       selection={connectedResourceIds}
-                      onSelectionChange={setConnectedResourceIds}
+                      onSelectionChange={(connectedResourceIds) => patch({ connectedResourceIds })}
                       data-cy="attractap-editor-resource-selector"
                       multiple={reader?.firmware.capabilities.resourceSelection ?? true}
                     />

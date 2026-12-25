@@ -1,4 +1,4 @@
-import { Dispatch, SetStateAction, useCallback, useEffect, useState } from 'react';
+import { Dispatch, SetStateAction, useCallback, useMemo, useState } from 'react';
 import {
   CreateSsoProviderDtoWritable,
   Role,
@@ -12,18 +12,11 @@ import {
   useGetOneSsoProviderByIdKey,
   useListRoles,
 } from '@attraccess/react-query-client';
-import {
-  ensureOidcConfiguration,
-  ensureSamlConfiguration,
-  buildRoleMappingEntries,
-  getDefaultOidcConfiguration,
-  getDefaultSamlConfiguration,
-  defaultProviderValues,
-  RoleMappingEntry,
-} from './formDefaults';
+import { ensureOidcConfiguration, ensureSamlConfiguration, RoleMappingEntry } from './formDefaults';
 import { useNavigate } from 'react-router-dom';
 import { useQueryClient } from '@tanstack/react-query';
 import { useToastMessage } from '../../../components/toastProvider';
+import { useServerFormValues } from '../../../hooks/useServerFormValues';
 import { getApiErrorMessage } from '../../../utils/apiError';
 import { useTranslations } from '@attraccess/plugins-frontend-ui';
 import { OpenIDConfiguration } from './discovery/OpenIDC.data';
@@ -31,7 +24,7 @@ import { hasRequiredSamlSigningMaterial } from './signingMaterial';
 import en from './en.json';
 import de from './de.json';
 import { buildOidcPayload, buildSamlPayload } from './form-state/providerFormPayload';
-import { listValue, oidcFormValues, samlFormValues } from './form-state/providerFormValues';
+import { EMPTY_PROVIDER_FORM, providerForm, type ProviderForm } from './form-state/providerForm';
 
 /**
  * Where the provider list lives — the Single sign-on settings section, and the target for cancel,
@@ -90,17 +83,8 @@ export function useSSOProviderForm(providerId?: number): SSOProviderFormApi {
   const { t } = useTranslations({ en, de });
   const navigate = useNavigate();
   const isEditing = providerId !== undefined;
-  const [formValues, setFormValues] = useState<CreateSsoProviderDtoWritable>(defaultProviderValues);
   const [showClientSecret, setShowClientSecret] = useState(false);
   const [showSamlProvisioningSecret, setShowSamlProvisioningSecret] = useState(false);
-  const [scopes, setScopes] = useState<string[]>([]);
-  const [usernameClaimPaths, setUsernameClaimPaths] = useState<string[]>([]);
-  const [emailClaimPaths, setEmailClaimPaths] = useState<string[]>([]);
-  const [emailAttributeKeys, setEmailAttributeKeys] = useState<string[]>([]);
-  const [roleClaimPaths, setRoleClaimPaths] = useState<string[]>([]);
-  const [roleAttributeKeys, setRoleAttributeKeys] = useState<string[]>([]);
-  const [oidcRoleMappingEntries, setOidcRoleMappingEntries] = useState<RoleMappingEntry[]>([]);
-  const [samlRoleMappingEntries, setSamlRoleMappingEntries] = useState<RoleMappingEntry[]>([]);
   const queryClient = useQueryClient();
   const { data: roles, isLoading: isLoadingRoles } = useListRoles();
 
@@ -130,6 +114,45 @@ export function useSSOProviderForm(providerId?: number): SSOProviderFormApi {
     },
   );
 
+  const serverValues = useMemo(() => providerDetails && providerForm(providerDetails), [providerDetails]);
+  const { values, setValues } = useServerFormValues({
+    serverValues,
+    emptyValues: EMPTY_PROVIDER_FORM,
+    recordKey: providerId,
+  });
+  const {
+    formValues,
+    scopes,
+    usernameClaimPaths,
+    emailClaimPaths,
+    emailAttributeKeys,
+    roleClaimPaths,
+    roleAttributeKeys,
+    oidcRoleMappingEntries,
+    samlRoleMappingEntries,
+  } = values;
+  const setters = useMemo(() => {
+    const setterOf =
+      <K extends keyof ProviderForm>(key: K): Dispatch<SetStateAction<ProviderForm[K]>> =>
+      (action) =>
+        setValues((previous) => ({
+          ...previous,
+          [key]: typeof action === 'function' ? action(previous[key]) : action,
+        }));
+    return {
+      setFormValues: setterOf('formValues'),
+      setScopes: setterOf('scopes'),
+      setUsernameClaimPaths: setterOf('usernameClaimPaths'),
+      setEmailClaimPaths: setterOf('emailClaimPaths'),
+      setEmailAttributeKeys: setterOf('emailAttributeKeys'),
+      setRoleClaimPaths: setterOf('roleClaimPaths'),
+      setRoleAttributeKeys: setterOf('roleAttributeKeys'),
+      setOidcRoleMappingEntries: setterOf('oidcRoleMappingEntries'),
+      setSamlRoleMappingEntries: setterOf('samlRoleMappingEntries'),
+    };
+  }, [setValues]);
+  const { setFormValues } = setters;
+
   const isSamlProvider = formValues.type === SsoProviderType.SAML;
   const isSamlSigningEnabled =
     isSamlProvider &&
@@ -144,85 +167,28 @@ export function useSSOProviderForm(providerId?: number): SSOProviderFormApi {
   });
   const isSaveDisabled = isMutationPending || !samlSigningMaterialsReady;
 
-  const onAutoDiscovery = useCallback((config: OpenIDConfiguration) => {
-    setFormValues((prev) => ({
-      ...prev,
-      oidcConfiguration: {
-        ...prev.oidcConfiguration,
-        issuer: config.issuer,
-        endSessionURL: typeof config.end_session_endpoint === 'string' ? config.end_session_endpoint : '',
-        jwksURL: typeof config.jwks_uri === 'string' ? config.jwks_uri : '',
-        signingAlgorithms: prev.oidcConfiguration?.signingAlgorithms ?? ['RS256'],
-        authorizationURL: config.authorization_endpoint,
-        tokenURL: config.token_endpoint,
-        userInfoURL: config.userinfo_endpoint,
-        // We don't get clientId and clientSecret from the discovery endpoint
-        // Preserve existing values if they exist
-        clientId: prev.oidcConfiguration?.clientId ?? '',
-        clientSecret: prev.oidcConfiguration?.clientSecret ?? '',
-      },
-    }));
-  }, []);
-
-  // Populate form values when editing and the provider details are loaded
-  useEffect(() => {
-    if (!providerDetails) {
-      return;
-    }
-
-    const extendedProvider = providerDetails;
-    const updatedFormValues: CreateSsoProviderDtoWritable = {
-      name: extendedProvider.name,
-      type: extendedProvider.type as SsoProviderType,
-      oidcConfiguration: getDefaultOidcConfiguration(),
-      samlConfiguration: getDefaultSamlConfiguration(),
-    };
-
-    const oidcConfiguration = extendedProvider.type === SsoProviderType.OIDC && extendedProvider.oidcConfiguration;
-    if (oidcConfiguration) {
-      updatedFormValues.oidcConfiguration = oidcFormValues(oidcConfiguration);
-      setScopes(listValue(oidcConfiguration.scopes));
-      setUsernameClaimPaths(listValue(oidcConfiguration.usernameClaimPaths));
-      setEmailClaimPaths(listValue(oidcConfiguration.emailClaimPaths));
-      setRoleClaimPaths(listValue(oidcConfiguration.roleClaimPaths));
-      setOidcRoleMappingEntries(
-        buildRoleMappingEntries((oidcConfiguration.roleMappings ?? undefined) as Record<string, string[]> | undefined),
-      );
-    } else {
-      setScopes([]);
-      setUsernameClaimPaths([]);
-      setEmailClaimPaths([]);
-      setRoleClaimPaths([]);
-      setOidcRoleMappingEntries([]);
-    }
-
-    const samlConfiguration = extendedProvider.type === SsoProviderType.SAML && extendedProvider.samlConfiguration;
-    if (samlConfiguration) {
-      updatedFormValues.samlConfiguration = samlFormValues(samlConfiguration);
-      setEmailAttributeKeys(listValue(samlConfiguration.emailAttributeKeys));
-      setRoleAttributeKeys(listValue(samlConfiguration.roleAttributeKeys));
-      setSamlRoleMappingEntries(
-        buildRoleMappingEntries((samlConfiguration.roleMappings ?? undefined) as Record<string, string[]> | undefined),
-      );
-    } else {
-      setEmailAttributeKeys([]);
-      setRoleAttributeKeys([]);
-      setSamlRoleMappingEntries([]);
-    }
-
-    setFormValues(updatedFormValues);
-  }, [
-    providerDetails,
-    setFormValues,
-    setScopes,
-    setUsernameClaimPaths,
-    setEmailClaimPaths,
-    setOidcRoleMappingEntries,
-    setEmailAttributeKeys,
-    setRoleClaimPaths,
-    setRoleAttributeKeys,
-    setSamlRoleMappingEntries,
-  ]);
+  const onAutoDiscovery = useCallback(
+    (config: OpenIDConfiguration) => {
+      setFormValues((prev) => ({
+        ...prev,
+        oidcConfiguration: {
+          ...prev.oidcConfiguration,
+          issuer: config.issuer,
+          endSessionURL: typeof config.end_session_endpoint === 'string' ? config.end_session_endpoint : '',
+          jwksURL: typeof config.jwks_uri === 'string' ? config.jwks_uri : '',
+          signingAlgorithms: prev.oidcConfiguration?.signingAlgorithms ?? ['RS256'],
+          authorizationURL: config.authorization_endpoint,
+          tokenURL: config.token_endpoint,
+          userInfoURL: config.userinfo_endpoint,
+          // We don't get clientId and clientSecret from the discovery endpoint
+          // Preserve existing values if they exist
+          clientId: prev.oidcConfiguration?.clientId ?? '',
+          clientSecret: prev.oidcConfiguration?.clientSecret ?? '',
+        },
+      }));
+    },
+    [setFormValues],
+  );
 
   const setOidc = useCallback(
     (
@@ -418,33 +384,25 @@ export function useSSOProviderForm(providerId?: number): SSOProviderFormApi {
     usernameClaimPaths,
   ]);
   return {
+    ...setters,
     isEditing,
     isLoadingProvider,
     providerDetails,
     formValues,
-    setFormValues,
     showClientSecret,
     setShowClientSecret,
     showSamlProvisioningSecret,
     setShowSamlProvisioningSecret,
     scopes,
-    setScopes,
     usernameClaimPaths,
-    setUsernameClaimPaths,
     emailClaimPaths,
-    setEmailClaimPaths,
     emailAttributeKeys,
-    setEmailAttributeKeys,
     roleClaimPaths,
-    setRoleClaimPaths,
     roleAttributeKeys,
-    setRoleAttributeKeys,
     roles,
     isLoadingRoles,
     oidcRoleMappingEntries,
-    setOidcRoleMappingEntries,
     samlRoleMappingEntries,
-    setSamlRoleMappingEntries,
     isSamlProvider,
     isMutationPending,
     isSaveDisabled,
