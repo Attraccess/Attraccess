@@ -32,6 +32,8 @@ import { MqttServerChangedEvent } from './mqtt-server-changed.event';
 
 import { BrokerSubscriptions } from './broker-subscriptions';
 
+import { backOffWhileRefused } from './refusal-back-off';
+
 import { ServerReloads, type LoadedServer } from './server-reloads';
 
 import { isServed, type SubscriptionQos, type TopicSubscription } from './subscription-plan';
@@ -136,8 +138,9 @@ export class MqttClientService implements OnModuleDestroy {
 
   /**
    * The shared connections this instance must keep up, whether each is up: those something listens on (a wanted
-   * subscription). A held connection that is down keeps trying to reconnect. One used only for a publish, a
-   * discovery scan or a finished trial is not held, nor one dropped on purpose (ATT-1164 alerts on held ones only).
+   * subscription). A held connection that is down keeps trying to reconnect, also after a refused login. One used only
+   * for a publish, a discovery scan or a finished trial is not held, nor one dropped on purpose (ATT-1164 alerts on held
+   * ones only).
    */
   heldConnections(): Array<{ serverId: number; connected: boolean }> {
     return [...this.clients.entries()]
@@ -466,6 +469,8 @@ export class MqttClientService implements OnModuleDestroy {
         clientId: this.clientIds.forServer(server),
         clean: true,
         reconnectPeriod: 5000,
+        // A broker that refuses one login, for example while it starts, must not end the connection for good.
+        reconnectOnConnackError: true,
         // The client library would not tell when the broker refuses a topic after a reconnect.
         resubscribe: false,
       });
@@ -476,6 +481,7 @@ export class MqttClientService implements OnModuleDestroy {
       }
 
       const client = mqtt.connect(url, options);
+      backOffWhileRefused(client);
       this.connectionStates.connecting(serverId);
       // Track ownership before the first CONNACK, including attempts allowed to
       // reconnect after their initial wait has timed out.
