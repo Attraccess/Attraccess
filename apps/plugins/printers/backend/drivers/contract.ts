@@ -1,0 +1,293 @@
+// The one seam between the plugin and a printer brand. Everything above this file (provider, pages, storage, reader)
+// works with these types only; a further brand is one more `PrinterDriver`.
+import type { DeviceActionOutcome, DeviceText } from '@attraccess/plugins-backend-sdk';
+
+export const DRIVER_IDS = ['bambu', 'prusalink', 'octoprint', 'moonraker'] as const;
+export type DriverId = (typeof DRIVER_IDS)[number];
+
+/** Being unreachable is not a print state: see `PrinterSnapshot.online`. */
+export const PRINTER_STATES = [
+  'idle',
+  'preparing',
+  'printing',
+  'paused',
+  'finished',
+  'cancelled',
+  'failed',
+  'error',
+] as const;
+export type PrinterState = (typeof PRINTER_STATES)[number];
+
+export type Capability = 'pause' | 'cancel' | 'start' | 'upload' | 'files' | 'camera' | 'light' | 'materials';
+
+export interface SetupField {
+  key: 'host' | 'port' | 'serial' | 'accessCode' | 'apiKey' | 'username' | 'password';
+  label: DeviceText;
+  help?: DeviceText;
+  type: 'text' | 'password' | 'number';
+  required: boolean;
+  /** Stored encrypted, never returned by the API. */
+  secret?: boolean;
+}
+
+/** How to reach one printer. `options` are not secret, `secrets` are plain text here and stored encrypted. */
+export interface DriverConfig {
+  /** Host name or IP address, without scheme and port. */
+  host: string;
+  /** Null: the brand's usual port. */
+  port: number | null;
+  /** `serial`, `username`. */
+  options: Record<string, string>;
+  /** `accessCode`, `apiKey`, `password`. */
+  secrets: Record<string, string>;
+  /** SHA-256 fingerprint (upper case hex with colons) of the certificate remembered when the printer was added. */
+  pinnedCertificate: string | null;
+}
+
+export interface PrinterTemperatures {
+  nozzle: number | null;
+  nozzleTarget: number | null;
+  bed: number | null;
+  bedTarget: number | null;
+  chamber: number | null;
+}
+
+export interface MaterialSlot {
+  /** Position as the printer counts it, starting at 0; the value used in `materialMapping`. */
+  slot: number;
+  /** For example `Slot 1` or `External spool`. */
+  name: string;
+  /** `PLA`, `PETG` and so on; null when the printer does not say. */
+  type: string | null;
+  /** `#rrggbb`; null when unknown. */
+  color: string | null;
+  loaded: boolean;
+}
+
+export interface PrinterFault {
+  code: string;
+  /** `serious`: the printer stopped or cannot print until somebody acts. */
+  severity: 'info' | 'warning' | 'serious';
+  text: string;
+  /** A page that explains the fault. */
+  url?: string;
+}
+
+export interface PrinterJob {
+  /** Stable across reconnects when the printer has such an id, else null. */
+  id: string | null;
+  /** File name without folders, with extension when the printer tells it. */
+  fileName: string;
+  /** The path to hand to `execute({ type: 'start' })` or `jobMetadata`, when known. */
+  filePath: string | null;
+}
+
+export interface PrinterSnapshot {
+  /** The printer answers. While false every value below is the last known one. */
+  online: boolean;
+  /** Null until the printer told it. */
+  state: PrinterState | null;
+  /** 0 to 100. */
+  progress: number | null;
+  remainingSeconds: number | null;
+  elapsedSeconds: number | null;
+  layer: number | null;
+  totalLayers: number | null;
+  job: PrinterJob | null;
+  temperatures: PrinterTemperatures;
+  light: boolean | null;
+  materials: MaterialSlot[];
+  /** Grams used by the current (or just ended) job as measured by the printer itself. Null when it cannot measure. */
+  measuredGrams: number | null;
+  faults: PrinterFault[];
+  /** False: the printer only reports its status; pause, cancel, start and light are refused. */
+  controllable: boolean;
+  capabilities: ReadonlySet<Capability>;
+  /** Brand specific, namespaced by the driver id, never used outside the diagnostics view. No secrets. */
+  diagnostics: Record<string, string | number | boolean | null>;
+}
+
+export const EMPTY_TEMPERATURES: PrinterTemperatures = {
+  nozzle: null,
+  nozzleTarget: null,
+  bed: null,
+  bedTarget: null,
+  chamber: null,
+};
+
+export const offlineSnapshot = (capabilities: ReadonlySet<Capability> = new Set()): PrinterSnapshot => ({
+  online: false,
+  state: null,
+  progress: null,
+  remainingSeconds: null,
+  elapsedSeconds: null,
+  layer: null,
+  totalLayers: null,
+  job: null,
+  temperatures: { ...EMPTY_TEMPERATURES },
+  light: null,
+  materials: [],
+  measuredGrams: null,
+  faults: [],
+  controllable: false,
+  capabilities,
+  diagnostics: {},
+});
+
+export interface PrinterFile {
+  /** What `execute({ type: 'start' })` and `deleteFile` take. */
+  path: string;
+  name: string;
+  sizeBytes: number | null;
+  modifiedAt: string | null;
+}
+
+export interface FileMetadata {
+  /** Filament the whole file needs, in grams. */
+  grams: number | null;
+  durationSeconds: number | null;
+  /** `PLA`, `PETG`. */
+  materialType: string | null;
+  /** Printer model the file was sliced for, as the slicer names it. */
+  printerModel: string | null;
+}
+
+export interface CameraImage {
+  contentType: 'image/jpeg' | 'image/png' | 'image/webp';
+  data: Buffer;
+}
+
+export type PrinterCommand =
+  | { type: 'pause' }
+  | { type: 'resume' }
+  | { type: 'cancel' }
+  | { type: 'light'; on: boolean }
+  | {
+      type: 'start';
+      /** A path as `listFiles` or `uploadFile` gave it. */
+      path: string;
+      /** Plate inside a 3MF, starting at 1. */
+      plate?: number;
+      /** Per filament of the file (in file order) the printer slot to take it from; -1 when unused. */
+      materialMapping?: number[];
+    };
+
+export interface CommandResult {
+  outcome: DeviceActionOutcome;
+  /** A short stable code or sentence; never a secret, address or credential. */
+  reason?: string | null;
+}
+
+export interface FoundPrinter {
+  driver: DriverId;
+  name: string;
+  host: string;
+  port: number | null;
+  serial: string | null;
+  model: string | null;
+}
+
+export const TEST_RESULTS = ['ok', 'status_only', 'auth_failed', 'unreachable', 'wrong_device'] as const;
+export type TestResultCode = (typeof TEST_RESULTS)[number];
+
+export interface TestResult {
+  result: TestResultCode;
+  /** Stable identity of the physical printer (serial number or hardware id), when the printer tells one. */
+  serial: string | null;
+  name: string | null;
+  model: string | null;
+  /** The certificate the printer showed, for brands that pin it. */
+  certificate?: string | null;
+}
+
+export interface DriverLogger {
+  debug(message: string): void;
+  warn(message: string): void;
+}
+
+export interface DriverTiming {
+  /** Poll interval while printing and while idle, in ms (polling drivers). */
+  pollActiveMs: number;
+  pollIdleMs: number;
+  /** First and longest wait between reconnects, in ms. */
+  retryMinMs: number;
+  retryMaxMs: number;
+  /** Longest wait for one request or command, in ms. */
+  requestTimeoutMs: number;
+  /** A push driver that heard nothing for this long calls the printer offline, in ms. */
+  silenceMs: number;
+}
+
+export const DEFAULT_TIMING: DriverTiming = {
+  pollActiveMs: 5000,
+  pollIdleMs: 15_000,
+  retryMinMs: 2000,
+  retryMaxMs: 60_000,
+  requestTimeoutMs: 8000,
+  silenceMs: 30_000,
+};
+
+export interface DriverContext {
+  logger: DriverLogger;
+  timing: DriverTiming;
+}
+
+export interface PrinterConnection {
+  /** The latest snapshot; `offlineSnapshot()` before the printer was heard. */
+  snapshot(): PrinterSnapshot;
+  /** Does it once. Never repeats a command by itself. Never throws. */
+  execute(command: PrinterCommand): Promise<CommandResult>;
+  /** Printable files stored on the printer. Throws `PrinterError` when it cannot be asked. */
+  listFiles(): Promise<PrinterFile[]>;
+  deleteFile(path: string): Promise<void>;
+  /**
+   * Stores a local file on the printer under `fileName` (already a safe name, unicode kept) and answers with the path
+   * to start it. Overwrites an existing file of that name. Throws `PrinterError`.
+   */
+  uploadFile(localPath: string, fileName: string): Promise<string>;
+  /** What the printer (or the file on it) says about a job; null when nothing is known. */
+  jobMetadata(job: PrinterJob): Promise<FileMetadata | null>;
+  /** One current camera picture; null when there is no camera. At most `MAX_CAMERA_BYTES`. */
+  cameraSnapshot(): Promise<CameraImage | null>;
+  /** Stops all timers and connections. No sink call follows. */
+  close(): Promise<void>;
+}
+
+export const MAX_CAMERA_BYTES = 4 * 1024 * 1024;
+
+export interface PrinterDriver {
+  id: DriverId;
+  /** Brand name as shown, for example `Klipper`. */
+  name: string;
+  setup: SetupField[];
+  /** Lower case extensions with dot that can be printed, longest first. */
+  fileExtensions: readonly string[];
+  discover?(timeoutMs: number): Promise<FoundPrinter[]>;
+  /** Connects once, checks credentials and control, and disconnects. Never throws. */
+  test(config: DriverConfig, context: DriverContext): Promise<TestResult>;
+  /** Connects and keeps the connection; `sink` gets every change. Reconnects by itself with backoff. */
+  connect(config: DriverConfig, context: DriverContext, sink: (snapshot: PrinterSnapshot) => void): PrinterConnection;
+  /**
+   * The brand's own way to get an API key by confirming on the printer (OctoPrint Application Keys). `start` gives a
+   * token and the page to confirm on; `poll` answers until the user decided.
+   */
+  authorize?: {
+    start(config: DriverConfig, context: DriverContext): Promise<{ token: string; confirmUrl: string | null } | null>;
+    poll(
+      config: DriverConfig,
+      token: string,
+      context: DriverContext,
+    ): Promise<{ status: 'pending' | 'denied' } | { status: 'granted'; apiKey: string }>;
+  };
+}
+
+/** A failure with a stable `code`; its message never carries credentials or the printer's raw answer. */
+export class PrinterError extends Error {
+  constructor(
+    readonly code: 'unreachable' | 'auth_failed' | 'rejected' | 'not_supported' | 'invalid' | 'timeout',
+    message: string = code,
+  ) {
+    super(message);
+    this.name = 'PrinterError';
+  }
+}
