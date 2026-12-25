@@ -282,7 +282,11 @@ export class BillingController {
     }
 
     const transaction = await this.billingService.getTransaction(transactionId, userId);
-    return transaction ? toBillingTransactionDto(transaction) : (transaction as null);
+    if (!transaction) {
+      return transaction as null;
+    }
+    const refundableAmount = await this.billingService.getRefundableAmount(transaction);
+    return toBillingTransactionDto({ ...transaction, refundableAmount });
   }
 
   @Post('/users/:userId/billing/transactions')
@@ -303,6 +307,8 @@ export class BillingController {
   @Auth('billing.manage')
   @ApiOperation({
     summary: 'Refund a billing transaction',
+    description:
+      'Only completed payments can be refunded, and at most the amount not yet refunded: see refundableAmount of getBillingTransaction.',
     operationId: 'refundTransaction',
   })
   @ApiResponse({ status: 200, description: 'The billing transaction has been refunded.', type: BillingTransactionDto })

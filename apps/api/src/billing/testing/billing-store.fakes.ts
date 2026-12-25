@@ -181,9 +181,7 @@ export class FakeBillingLedgerStore implements BillingLedgerStore {
     if (original.status !== BillingTransactionStatus.Completed) {
       return Promise.resolve({ status: 'rejected', reason: 'not-completed' });
     }
-    const alreadyRefunded = this.transactions
-      .filter((t) => t.refundOfId === original.id)
-      .reduce((sum, t) => sum + Math.abs(t.amount), 0);
+    const alreadyRefunded = this.refundedAmountOf(original.id);
     const amount = signedRefundAmount(original.amount, alreadyRefunded, input.amount);
     if (amount === null) return Promise.resolve({ status: 'rejected', reason: 'exceeds-refundable' });
     const refund: BillingTransactionRecord = {
@@ -200,6 +198,14 @@ export class FakeBillingLedgerStore implements BillingLedgerStore {
     this.applyBalance(refund);
     this.audits.push({ event: input.audit(refund), context: undefined });
     return Promise.resolve({ status: 'refunded', refund });
+  }
+
+  async sumRefundedAmount(transactionId: number): Promise<number> {
+    return this.refundedAmountOf(transactionId);
+  }
+
+  private refundedAmountOf(originalId: number): number {
+    return this.transactions.filter((t) => t.refundOfId === originalId).reduce((sum, t) => sum + Math.abs(t.amount), 0);
   }
 
   settleUsageCharge(
