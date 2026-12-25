@@ -1,3 +1,4 @@
+import { Logger } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
 import { FlowNodeRecord, ResourceFlowNodeType, ResourceFlowVariableScope } from '@attraccess/application-models';
 import { FLOW_TRIGGER_STORE } from '../flow-trigger-store.port';
@@ -137,6 +138,79 @@ describe('ResourceFlowVariableTriggerService', () => {
       );
 
       expect(executor.startFlow.mock.calls.map(([n]) => (n as FlowNodeRecord).id)).toEqual(['other']);
+    });
+  });
+
+  describe('with several flows watching the same variable', () => {
+    const watching = (id: string) => node(id, 7, [{ scope: 'global', key: 'k' }]);
+    const changed = (value = 1) =>
+      new ResourceFlowVariableChangedEvent(ResourceFlowVariableScope.GLOBAL, null, 'k', 0, value, new Date(), 8);
+    const started = () => executor.startFlow.mock.calls.map(([n]) => (n as FlowNodeRecord).id);
+    const settle = () => new Promise((resolve) => setImmediate(resolve));
+    let logged: jest.SpyInstance;
+    let warned: jest.SpyInstance;
+
+    beforeEach(() => {
+      logged = jest.spyOn(Logger.prototype, 'error').mockImplementation(() => undefined);
+      warned = jest.spyOn(Logger.prototype, 'warn').mockImplementation(() => undefined);
+    });
+    afterEach(() => jest.restoreAllMocks());
+
+    it('starts all of them, in the order of the lookup, while the runs of others still wait', async () => {
+      const names = Array.from({ length: 12 }, (_, index) => `n${index}`);
+      nodeRepo.findVariableTriggerNodes.mockResolvedValueOnce(names.map(watching));
+      executor.startFlow.mockReturnValue(new Promise<never>(() => undefined));
+
+      void triggerService.handle(changed());
+      await settle();
+
+      expect(started()).toEqual(names);
+    });
+
+    it('keeps the order of the lookup when the variables of the first flow take longer to read', async () => {
+      nodeRepo.findVariableTriggerNodes.mockResolvedValueOnce([watching('a'), watching('b')]);
+      variables.getMany.mockImplementationOnce(async () => {
+        await settle();
+        return {};
+      });
+
+      await triggerService.handle(changed());
+
+      expect(started()).toEqual(['a', 'b']);
+    });
+
+    it('starts the runs of a later change while those of an earlier one wait', async () => {
+      nodeRepo.findVariableTriggerNodes.mockResolvedValue([watching('a'), watching('b')]);
+      executor.startFlow.mockReturnValue(new Promise<never>(() => undefined));
+
+      void triggerService.handle(changed(1));
+      await settle();
+      void triggerService.handle(changed(2));
+      await settle();
+
+      expect(started()).toEqual(['a', 'b', 'a', 'b']);
+    });
+
+    it.each([
+      ['its run fails', () => executor.startFlow.mockRejectedValueOnce(new Error('device unreachable'))],
+      ['its variables cannot be read', () => variables.getMany.mockRejectedValueOnce(new Error('device unreachable'))],
+    ])('goes on with the others when one cannot run because %s, and logs it', async (_why, fail) => {
+      nodeRepo.findVariableTriggerNodes.mockResolvedValueOnce([watching('a'), watching('b')]);
+      fail();
+
+      await expect(triggerService.handle(changed())).resolves.toBeUndefined();
+
+      expect(started()).toContain('b');
+      expect(logged).toHaveBeenCalledTimes(1);
+      expect(logged.mock.calls[0][0]).toBe('Variable trigger node a of flow 11 failed: device unreachable');
+    });
+
+    it('goes on with the others when one has invalid data', async () => {
+      const invalid = { ...watching('a'), data: { watches: 'none' } } as unknown as FlowNodeRecord;
+      nodeRepo.findVariableTriggerNodes.mockResolvedValueOnce([invalid, watching('b')]);
+      await triggerService.handle(changed());
+      expect(started()).toEqual(['b']);
+      expect(warned).toHaveBeenCalledWith('Variable trigger node a of flow 11 has invalid data');
     });
   });
 
