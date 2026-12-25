@@ -27,7 +27,8 @@ export interface TransactionItemRow {
 }
 
 const NUMBER_CELL = 'min-w-0 px-2 text-right whitespace-normal wrap-anywhere';
-const NUMBER_HEADER = 'w-[17.5%] px-2 whitespace-normal wrap-anywhere sm:w-[15%]';
+// The amount headers are the longest words: these widths keep the German ones ("Summe", "Zwischensumme") in one piece.
+const NUMBER_HEADER = 'px-1 whitespace-normal wrap-anywhere sm:px-2';
 
 /** The rows of `transaction`'s items and the columns showing them; unsortable, as the receipt order matters. */
 export function useTransactionItemsColumns(transaction: BillingTransaction, minorUnit: number) {
@@ -67,7 +68,7 @@ export function useTransactionItemsColumns(transaction: BillingTransaction, mino
       id: 'name',
       header: t('items.columns.name'),
       isRowHeader: true,
-      headerClassName: 'w-[40%] sm:w-[22%]',
+      headerClassName: 'w-[37%] sm:w-[22%]',
       cellClassName: 'min-w-0 whitespace-normal wrap-anywhere',
       cell: ({ item, isMeter, shared, label, notice }) => (
         <>
@@ -103,7 +104,7 @@ export function useTransactionItemsColumns(transaction: BillingTransaction, mino
     {
       id: 'quantity',
       header: t('items.columns.quantity'),
-      headerClassName: 'w-[25%] sm:w-[20%]',
+      headerClassName: 'w-[23%] sm:w-[14%]',
       cellClassName: NUMBER_CELL,
       cell: ({ item, isMeter, shared, value }) =>
         isMeter
@@ -116,11 +117,11 @@ export function useTransactionItemsColumns(transaction: BillingTransaction, mino
       id: 'unitPrice',
       header: (
         <>
-          <span className="sm:hidden">{t('items.columns.rateShort')}</span>
-          <span className="hidden sm:inline">{t('items.columns.unitPrice')}</span>
+          <span className="md:hidden">{t('items.columns.rateShort')}</span>
+          <span className="hidden md:inline">{t('items.columns.unitPrice')}</span>
         </>
       ),
-      headerClassName: NUMBER_HEADER,
+      headerClassName: `w-[20%] sm:w-[16%] ${NUMBER_HEADER}`,
       cellClassName: NUMBER_CELL,
       // A shared running-time charge is a sum of rounded segment shares: it has no single rate.
       cell: ({ item, isMeter, shared, rate }) =>
@@ -130,11 +131,11 @@ export function useTransactionItemsColumns(transaction: BillingTransaction, mino
       id: 'subtotal',
       header: (
         <>
-          <span className="sm:hidden">{t('items.columns.totalShort')}</span>
-          <span className="hidden sm:inline">{t('items.columns.subtotal')}</span>
+          <span className="md:hidden">{t('items.columns.totalShort')}</span>
+          <span className="hidden md:inline">{t('items.columns.subtotal')}</span>
         </>
       ),
-      headerClassName: NUMBER_HEADER,
+      headerClassName: `w-[20%] ${NUMBER_HEADER}`,
       cellClassName: NUMBER_CELL,
       cell: ({ item }) => formatCredits(toExactCredits(item.unitPrice) * toExactCredits(item.quantity)),
     },
