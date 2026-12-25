@@ -26,7 +26,7 @@ import {
   useGetSumUpReaders,
   useTopUpWithSumUpReader,
 } from '@attraccess/react-query-client';
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { useToastMessage } from '../../../../components/toastProvider';
 import { useQueryClient } from '@tanstack/react-query';
 import { useAuth } from '../../../../hooks/useAuth';
@@ -59,6 +59,9 @@ export function BillingDashboardTopupCard(props: Props) {
 
   const [topUpTransaction, setTopUpTransaction] = useState<BillingTransaction | null>(null);
 
+  // isPending is only current after a re-render: a double click or double Enter would start two checkouts.
+  const isSubmitted = useRef(false);
+
   const { data: configuration } = useGetBillingConfiguration();
   const {
     data: sumUpConfiguration,
@@ -74,6 +77,7 @@ export function BillingDashboardTopupCard(props: Props) {
         queryClient.invalidateQueries({ queryKey: [useGetBillingTransactionsKey] });
       },
       onError: (error: Error) => {
+        isSubmitted.current = false;
         toast.apiError({
           error,
           t,
@@ -110,6 +114,9 @@ export function BillingDashboardTopupCard(props: Props) {
     setAmount(Math.ceil(actualDesiredAmount));
   }, [balance, desiredAmount, configuration]);
 
+  // An emptied field is NaN; less than one minor unit cannot be charged.
+  const hasAmount = userCurrencyToDbCurrency(amount, configuration?.minorUnit ?? 2) >= 1;
+
   const onSubmit = useCallback(() => {
     if (!readerId) {
       return;
@@ -119,13 +126,18 @@ export function BillingDashboardTopupCard(props: Props) {
       return;
     }
 
+    if (!hasAmount || isPendingTopUpWithSumUpReader || isSubmitted.current) {
+      return;
+    }
+    isSubmitted.current = true;
+
     topUpWithSumUpReader({
       body: {
         amount: userCurrencyToDbCurrency(amount, configuration.minorUnit),
         readerId,
       },
     });
-  }, [amount, topUpWithSumUpReader, readerId, configuration]);
+  }, [amount, hasAmount, isPendingTopUpWithSumUpReader, topUpWithSumUpReader, readerId, configuration]);
 
   const formatNumber = useNumberFormatter();
 
@@ -159,6 +171,7 @@ export function BillingDashboardTopupCard(props: Props) {
       <TransactionProcessingCard
         transactionId={topUpTransaction?.id}
         onProcessingComplete={() => {
+          isSubmitted.current = false;
           setTopUpTransaction(null);
           onProcessingComplete?.();
         }}
@@ -213,9 +226,11 @@ export function BillingDashboardTopupCard(props: Props) {
           variant="primary"
           onPress={onSubmit}
           isPending={isPendingTopUpWithSumUpReader}
-          isDisabled={!readerId || amount === 0}
+          isDisabled={!readerId || !hasAmount}
         >
-          {t('actions.topUp', { amount: formatNumber(amount), currency: configuration?.currency })}
+          {hasAmount
+            ? t('actions.topUp', { amount: formatNumber(amount), currency: configuration?.currency })
+            : t('actions.topUpWithoutAmount')}
         </Button>
       </div>
     </div>

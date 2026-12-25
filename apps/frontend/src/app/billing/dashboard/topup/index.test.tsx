@@ -2,6 +2,7 @@ import { Providers } from '@attraccess/ui';
 import { MemoryRouter } from 'react-router-dom';
 import type { ReactElement } from 'react';
 import { act, cleanup, fireEvent, render as renderUI, screen } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { BillingDashboardTopupCard } from './index';
 const state = vi.hoisted(() => ({
@@ -9,10 +10,12 @@ const state = vi.hoisted(() => ({
   loading: false,
   error: false,
   balance: 0,
+  balanceData: undefined as { value: number } | undefined,
   readers: [{ id: 'reader-1', name: 'Front desk' }],
   configuration: { currency: 'EUR', minorUnit: 2 } as { currency: string; minorUnit: number } | undefined,
   mutate: vi.fn(),
   invalidate: vi.fn(),
+  pending: false,
   toast: vi.fn(),
   callbacks: {} as { onSuccess: (transaction: { id: number }) => void; onError: (error: Error) => void },
 }));
@@ -43,11 +46,15 @@ vi.mock('@attraccess/react-query-client', () => ({
     isError: state.error,
   }),
   useGetSumUpReaders: () => ({ data: state.readers }),
-  useGetBillingBalance: () => ({ data: { value: state.balance } }),
+  useGetBillingBalance: () => {
+    // The same object while the value stays, as react-query hands it out: the card resets its amount on a new one.
+    if (state.balanceData?.value !== state.balance) state.balanceData = { value: state.balance };
+    return { data: state.balanceData };
+  },
   useGetBillingTransactionsKey: 'transactions',
   useTopUpWithSumUpReader: (_mutationKey: unknown, callbacks: typeof state.callbacks) => {
     state.callbacks = callbacks;
-    return { mutate: state.mutate, isPending: false };
+    return { mutate: state.mutate, isPending: state.pending };
   },
 }));
 beforeEach(() => {
@@ -56,6 +63,7 @@ beforeEach(() => {
   state.loading = false;
   state.error = false;
   state.balance = 0;
+  state.pending = false;
   state.readers = [{ id: 'reader-1', name: 'Front desk' }];
   state.configuration = { currency: 'EUR', minorUnit: 2 };
 });
@@ -80,6 +88,35 @@ it('uses the default amount and reports mutation errors without starting transac
   act(() => state.callbacks.onError(error));
   expect(state.toast).toHaveBeenCalledWith(expect.objectContaining({ error, baseTranslationKey: 'api' }));
   expect(screen.queryByText(/Complete transaction/)).toBeNull();
+});
+it('starts one checkout for a double click or double Enter, and another after an error or a finished top-up', async () => {
+  render(<BillingDashboardTopupCard />);
+  const button = screen.getByRole('button', { name: 'actions.topUp' });
+  const form = screen.getByRole('textbox').closest('form') as HTMLFormElement;
+  // The mocked mutation never turns pending, like the render between a double click's two presses.
+  await userEvent.dblClick(button);
+  fireEvent.submit(form);
+  fireEvent.submit(form);
+  expect(state.mutate).toHaveBeenCalledOnce();
+
+  act(() => state.callbacks.onError(new Error('Reader offline')));
+  await userEvent.type(button, '{Enter}{Enter}', { skipClick: true });
+  fireEvent.submit(form);
+  expect(state.mutate).toHaveBeenCalledTimes(2);
+
+  act(() => state.callbacks.onSuccess({ id: 19 }));
+  fireEvent.click(screen.getByRole('button', { name: 'Complete transaction 19' }));
+  fireEvent.click(screen.getByRole('button', { name: 'actions.topUp' }));
+  expect(state.mutate).toHaveBeenCalledTimes(3);
+});
+it('offers no top-up and no amount in the label for an emptied field', async () => {
+  render(<BillingDashboardTopupCard />);
+  const input = screen.getByRole('textbox');
+  await userEvent.clear(input);
+  await userEvent.tab();
+  expect(screen.getByRole('button', { name: 'actions.topUpWithoutAmount' })).toBeDisabled();
+  fireEvent.submit(input.closest('form') as HTMLFormElement);
+  expect(state.mutate).not.toHaveBeenCalled();
 });
 it('does not submit without a reader or currency configuration', () => {
   state.readers = [];

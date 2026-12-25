@@ -10,7 +10,8 @@ const state = vi.hoisted(() => ({
   loading: false,
   permitted: true,
   refunding: false,
-  transaction: { id: 7, userId: 42, amount: -1234 },
+  transaction: { id: 7, userId: 42, amount: -1234, refundableAmount: 1234 },
+  refetch: vi.fn(),
   transactionQuery: vi.fn(),
   configuration: { minorUnit: 2, currency: 'EUR' } as { minorUnit: number; currency: string } | undefined,
   mutateKey: vi.fn(),
@@ -34,7 +35,7 @@ vi.mock('@attraccess/react-query-client', () => ({
   },
   useGetBillingTransaction: (...args: unknown[]) => {
     state.transactionQuery(...args);
-    return { data: state.transaction };
+    return { data: state.transaction, refetch: state.refetch };
   },
   useGetBillingConfiguration: () => ({ data: state.configuration }),
   useRefundTransaction: (_mutationKey: unknown, callbacks: (typeof state.callbacks)[string]) => {
@@ -84,6 +85,7 @@ beforeEach(() => {
   state.loading = false;
   state.permitted = true;
   state.refunding = false;
+  state.transaction = { id: 7, userId: 42, amount: -1234, refundableAmount: 1234 };
   state.configuration = { minorUnit: 2, currency: 'EUR' };
 });
 afterEach(() => {
@@ -137,16 +139,63 @@ it("submits a billing manager's partial refund of another user's transaction and
   fireEvent.blur(amount);
   fireEvent.click(screen.getByRole('button', { name: 'Refund' }));
   expect(state.refund).toHaveBeenCalledWith({ path: { transactionId: 7 }, body: { amount: 525 } });
+  const expectReload = () => {
+    expect(state.invalidate).toHaveBeenCalledWith({ queryKey: ['transactions'] });
+    expect(state.invalidate).toHaveBeenCalledWith({
+      queryKey: ['transaction', { path: { userId: 42, transactionId: 7 } }],
+    });
+    expect(state.invalidate).toHaveBeenCalledWith({ queryKey: ['balance', { path: { userId: 42 } }] });
+  };
   const error = new Error('Refund rejected');
   act(() => state.callbacks.refund.onError(error));
   expect(state.apiError).toHaveBeenCalledWith(expect.objectContaining({ error }));
+  expectReload();
+  expect(screen.getByRole('dialog')).toBeInTheDocument();
+  state.invalidate.mockClear();
   act(() => state.callbacks.refund.onSuccess());
-  expect(state.invalidate).toHaveBeenCalledWith({ queryKey: ['transactions'] });
-  expect(state.invalidate).toHaveBeenCalledWith({
-    queryKey: ['transaction', { path: { userId: 42, transactionId: 7 } }],
-  });
-  expect(state.invalidate).toHaveBeenCalledWith({ queryKey: ['balance', { path: { userId: 42 } }] });
+  expectReload();
+  expect(state.success).toHaveBeenCalledWith({ title: 'Refund successful', description: 'Refund was successful' });
   await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+});
+it('suggests what is still refundable and takes no more', () => {
+  state.transaction = { ...state.transaction, amount: 1000, refundableAmount: 600 };
+  render(<RefundHarness />);
+  fireEvent.click(screen.getByText('Open refund'));
+  expect(state.refetch).toHaveBeenCalled();
+  const amount = screen.getByRole('textbox', { name: 'Amount' });
+  expect(amount).toHaveValue('6.00');
+  const form = amount.closest('form') as HTMLFormElement;
+  for (const value of ['6.01', '0', '']) {
+    fireEvent.change(amount, { target: { value } });
+    expect(screen.getByRole('button', { name: 'Refund' })).toBeDisabled();
+    fireEvent.submit(form);
+  }
+  expect(state.refund).not.toHaveBeenCalled();
+});
+it('keeps a typed amount across a reload, lowers it when less is left and stays open when nothing is', () => {
+  const view = render(<RefundHarness />);
+  fireEvent.click(screen.getByText('Open refund'));
+  const amount = screen.getByRole('textbox', { name: 'Amount' });
+  const reload = (refundableAmount: number) => {
+    state.transaction = { ...state.transaction, refundableAmount };
+    view.rerender(<RefundHarness />);
+  };
+  fireEvent.change(amount, { target: { value: '5,25' } });
+  reload(1000);
+  expect(amount).toHaveValue('5,25');
+  reload(400);
+  expect(amount).toHaveValue('4.00');
+  reload(0);
+  expect(amount).toHaveValue('0.00');
+  expect(screen.getByRole('button', { name: 'Refund' })).toBeDisabled();
+  expect(screen.getByRole('dialog')).toBeInTheDocument();
+  // Nothing is left to open a drawer for.
+  expect(screen.queryByText('Open refund')).toBeNull();
+});
+it('offers no refund action when nothing is left', () => {
+  state.transaction = { ...state.transaction, refundableAmount: 0 };
+  render(<RefundHarness />);
+  expect(screen.queryByText('Open refund')).toBeNull();
 });
 it('opens the refund drawer with the full transaction amount again after a cancelled edit', async () => {
   render(
@@ -311,3 +360,11 @@ it('edits all resource rates and converts them to minor units', async () => {
   expect(state.success).toHaveBeenCalledWith(expect.objectContaining({ title: 'Billing updated' }));
   await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
 });
+
+function RefundHarness() {
+  return (
+    <RefundModal userId={42} transactionId={7}>
+      {(open) => <button onClick={open}>Open refund</button>}
+    </RefundModal>
+  );
+}

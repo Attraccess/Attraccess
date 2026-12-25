@@ -2,7 +2,8 @@
   "title": "Manuelle Transaktionen",
   "subtitle": "Manuelles Hinzufügen oder Entfernen von Guthaben zu einem Benutzer.",
   "inputs": {
-    "amount": "Betrag"
+    "amount": "Betrag",
+    "invalidAmount": "Geben Sie einen Betrag wie 12,50 ein, ohne Tausendertrennzeichen."
   },
   "actions": {
     "createTransaction": "Transaktion erstellen"

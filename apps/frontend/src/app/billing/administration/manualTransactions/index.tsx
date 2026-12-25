@@ -1,15 +1,9 @@
-import {
-  NumberField,
-  NumberFieldDecrementButton,
-  NumberFieldGroup,
-  NumberFieldIncrementButton,
-  NumberFieldInput,
-} from '@heroui/react';
+import { FieldError, Input, TextField } from '@heroui/react';
 import { HandCoinsIcon } from 'lucide-react';
 import { Button, PageHeader, useTranslations } from '@attraccess/plugins-frontend-ui';
 import en from './en.json';
 import de from './de.json';
-import { ComponentPropsWithoutRef, useCallback, useState } from 'react';
+import { ComponentPropsWithoutRef, useCallback, useRef, useState } from 'react';
 import { twMerge } from 'tailwind-merge';
 import {
   useCreateManualTransaction,
@@ -19,7 +13,7 @@ import {
 } from '@attraccess/react-query-client';
 import { useToastMessage } from '../../../../components/toastProvider';
 import { useQueryClient } from '@tanstack/react-query';
-import { userCurrencyToDbCurrency } from '@attraccess/shared';
+import { parseAmount } from '../../parseAmount';
 import API_ERROR_TRANSLATIONS_DE from '../../../../global-translations/api-errors.de.json';
 import API_ERROR_TRANSLATIONS_EN from '../../../../global-translations/api-errors.en.json';
 
@@ -40,29 +34,38 @@ export function ManualTransactionsCard(props: Props & Omit<ComponentPropsWithout
     },
   });
 
-  const [amount, setAmount] = useState<number>(0);
+  const [amountText, setAmountText] = useState('0');
 
   const queryClient = useQueryClient();
   const toast = useToastMessage();
   const { data: configuration } = useGetBillingConfiguration();
+  const amount = configuration ? parseAmount(amountText, configuration.minorUnit) : null;
+
+  // isPending is only current after a re-render: a double click or double Enter gets in before that. A successful
+  // booking keeps the flag until a new amount is typed, so a second press cannot book the old one again.
+  const isSubmitted = useRef(false);
+
+  /** The list and the balance of the user a booking was made for, who may no longer be the selected one. */
+  const reload = (bookedUserId: number) => {
+    queryClient.invalidateQueries({ queryKey: [useGetBillingTransactionsKey] });
+    queryClient.invalidateQueries({ queryKey: UseGetBillingBalanceKeyFn({ path: { userId: bookedUserId } }) });
+  };
 
   const { mutate: createManualTransaction, isPending: isCreatingManualTransaction } = useCreateManualTransaction(
     undefined,
     {
-      onSuccess: () => {
+      onSuccess: (_transaction, variables) => {
+        setAmountText('0');
         toast.success({
           title: t('toast.success.title'),
           description: t('toast.success.description'),
         });
 
-        queryClient.invalidateQueries({
-          queryKey: [useGetBillingTransactionsKey],
-        });
-        queryClient.invalidateQueries({
-          queryKey: UseGetBillingBalanceKeyFn({ path: { userId: userId as number } }),
-        });
+        reload(variables.path.userId);
       },
-      onError: (error: Error) => {
+      onError: (error: Error, variables) => {
+        isSubmitted.current = false;
+        reload(variables.path.userId);
         toast.apiError({
           error,
           t,
@@ -74,33 +77,37 @@ export function ManualTransactionsCard(props: Props & Omit<ComponentPropsWithout
   );
 
   const handleCreateTransaction = useCallback(() => {
-    if (!userId) {
+    if (!userId || !amount || isCreatingManualTransaction || isSubmitted.current) {
       return;
     }
-
-    if (!configuration) {
-      return;
-    }
-
-    const adjustedAmount = userCurrencyToDbCurrency(amount, configuration.minorUnit);
-
-    createManualTransaction({ path: { userId: userId }, body: { amount: adjustedAmount } });
-  }, [userId, amount, createManualTransaction, configuration]);
+    isSubmitted.current = true;
+    createManualTransaction({ path: { userId }, body: { amount } });
+  }, [userId, amount, createManualTransaction, isCreatingManualTransaction]);
 
   return (
     <section {...sectionProps} className={twMerge('w-full flex flex-col gap-4', className)}>
       <PageHeader title={t('title')} subtitle={t('subtitle')} icon={<HandCoinsIcon />} noMargin />
 
-      <NumberField aria-label={t('inputs.amount')} value={amount} onChange={(value) => setAmount(value)}>
-        <NumberFieldGroup>
-          <NumberFieldDecrementButton>-</NumberFieldDecrementButton>
-          <NumberFieldInput />
-          <NumberFieldIncrementButton>+</NumberFieldIncrementButton>
-        </NumberFieldGroup>
-      </NumberField>
+      <TextField
+        aria-label={t('inputs.amount')}
+        value={amountText}
+        onChange={(value) => {
+          setAmountText(value);
+          if (!isCreatingManualTransaction) isSubmitted.current = false;
+        }}
+        isInvalid={!!configuration && amountText !== '' && amount === null}
+      >
+        <Input />
+        <FieldError>{t('inputs.invalidAmount')}</FieldError>
+      </TextField>
 
       <div className="flex justify-end">
-        <Button variant="primary" onPress={handleCreateTransaction} isPending={isCreatingManualTransaction}>
+        <Button
+          variant="primary"
+          onPress={handleCreateTransaction}
+          isPending={isCreatingManualTransaction}
+          isDisabled={!amount}
+        >
           {t('actions.createTransaction')}
         </Button>
       </div>
