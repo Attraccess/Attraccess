@@ -92,7 +92,8 @@ it('still reports a generic error after unmount, but never a plugin confirmation
   unmount();
   const failure = startError(500, {});
   await act(async () => state.settle.reject(failure));
-  await waitFor(() => expect(options.onError).toHaveBeenCalledWith(failure, {}));
+  // Started without a call-level handler: nobody else answers the error.
+  await waitFor(() => expect(options.onError).toHaveBeenCalledWith(failure, {}, false));
 });
 
 it('shows the translated message for a network restriction and keeps it away from the caller error handlers', async () => {
