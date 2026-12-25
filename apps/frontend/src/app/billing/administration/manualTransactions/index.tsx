@@ -44,6 +44,8 @@ export function ManualTransactionsCard(props: Props & Omit<ComponentPropsWithout
   // isPending is only current after a re-render: a double click or double Enter gets in before that. A successful
   // booking keeps the flag until a new amount is typed, so a second press cannot book the old one again.
   const isSubmitted = useRef(false);
+  // Whether the field was typed in while the booking ran: that text is the next amount, so success must not reset it.
+  const isTypedSinceSubmit = useRef(false);
 
   /** The list and the balance of the user a booking was made for, who may no longer be the selected one. */
   const reload = (bookedUserId: number) => {
@@ -55,7 +57,11 @@ export function ManualTransactionsCard(props: Props & Omit<ComponentPropsWithout
     undefined,
     {
       onSuccess: (_transaction, variables) => {
-        setAmountText('0');
+        if (isTypedSinceSubmit.current) {
+          isSubmitted.current = false;
+        } else {
+          setAmountText('0');
+        }
         toast.success({
           title: t('toast.success.title'),
           description: t('toast.success.description'),
@@ -81,6 +87,7 @@ export function ManualTransactionsCard(props: Props & Omit<ComponentPropsWithout
       return;
     }
     isSubmitted.current = true;
+    isTypedSinceSubmit.current = false;
     createManualTransaction({ path: { userId }, body: { amount } });
   }, [userId, amount, createManualTransaction, isCreatingManualTransaction]);
 
@@ -93,6 +100,7 @@ export function ManualTransactionsCard(props: Props & Omit<ComponentPropsWithout
         value={amountText}
         onChange={(value) => {
           setAmountText(value);
+          isTypedSinceSubmit.current = true;
           if (!isCreatingManualTransaction) isSubmitted.current = false;
         }}
         isInvalid={!!configuration && amountText !== '' && amount === null}

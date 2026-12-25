@@ -112,6 +112,24 @@ it('reloads the balance of the user the booking was made for', () => {
   expect(state.success).toHaveBeenCalledOnce();
 });
 
+it('keeps an amount typed while the booking was pending, and books it', () => {
+  const view = render(<ManualTransactionsCard userId={42} />);
+  type('11');
+  fireEvent.click(button());
+  state.pending = true;
+  view.rerender(<ManualTransactionsCard userId={42} />);
+  type('2');
+  state.pending = false;
+  view.rerender(<ManualTransactionsCard userId={42} />);
+  act(() => state.callbacks.onSuccess({}, booked(1100)));
+  expect(input()).toHaveValue('2');
+
+  // The next key lands behind the typed text, not behind a reset "0".
+  type('25');
+  fireEvent.click(button());
+  expect(state.mutate).toHaveBeenLastCalledWith(booked(2500));
+});
+
 it('does not send again while a booking is pending, even for a changed amount', () => {
   const view = render(<ManualTransactionsCard userId={42} />);
   type('5');
