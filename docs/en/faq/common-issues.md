@@ -62,7 +62,7 @@ _For administrators._ To check, request a password email for yourself with **For
 | In the spam folder              | Ask the person to look there                                                                                                                                                                                        |
 | Asked too often                 | After 5 emails in an hour (10 in 24 hours) to one address, Attraccess pauses password and verification emails. The newest link stays valid. See [Security](settings/security.md#limits-on-requests-that-send-email) |
 | The person signs in with SSO    | They get no password email. They change the password at their organization                                                                                                                                          |
-| The sign-in service was removed | [Disconnect the person](user-management/sso-overview.md#disconnect-a-person). They then get an email with a link to set a password                                                                                  |
+| The sign-in service was deleted | [Disconnect the person](user-management/sso-overview.md#disconnect-a-person). They then get an email with a link to set a password                                                                                  |
 
 > [!NOTE]
 > If the only administrator forgets the password, email has to work. Set it up early, or have a second administrator.

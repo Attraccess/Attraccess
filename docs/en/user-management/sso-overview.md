@@ -90,7 +90,8 @@ Afterwards the person signs in with SSO only; the old password is removed.
 1. Open **Settings** > **Single sign-on**.
 2. Open the menu of the service and choose **Delete**.
 3. If people sign in with it, choose what happens to them.
-4. If people you keep got roles from it, choose what happens to these roles, then click **Delete**.
+4. If people you keep got roles from it, choose what happens to these roles.
+5. Click **Delete**.
 
 For the people:
 
@@ -98,7 +99,7 @@ For the people:
 - **Delete the users**: The accounts are deleted like [any other account](user-management/overview.md#deleting-users). This cannot be undone. You also need the permission **Delete Users**.
   - Some accounts are kept and disconnected instead: your own, the last administrator, people with permissions you don't have, and people with a running machine session. The window says how many before you delete.
 
-If [email](setup/smtp-email.md) is not set up, no emails are sent and an administrator has to set the passwords. If your own account signs in with the service, you cannot delete it then: set up email first, or use another administrator account.
+If [email](setup/smtp-email.md) is not set up, no emails are sent and an administrator has to set the passwords. If your own account signs in with the service, you cannot delete the service: set up email first, or use another administrator account.
 
 For the roles:
 
@@ -114,7 +115,7 @@ To move one person from single sign-on to a password, open them under **User Man
 
 - You need the permission **Update Users** and every permission the person has.
 - If the service gave them roles, you choose whether to keep or remove them. Removing has the same conditions as when you delete a service.
-- They get an email with a link to set a password. Without email set up, set the password for them.
+- They get an email with a link to set a password; a disabled account gets none. Without email set up, set the password for them.
 - While the service exists, they are signed out. After that, a sign-in with the service works again only if they link the account again.
 - You can disconnect your own account only if email is set up.
 
