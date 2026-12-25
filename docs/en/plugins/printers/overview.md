@@ -122,7 +122,7 @@ The tab **Prints** of a printer lists every print Attraccess saw, with person, r
 
 A print belongs to the person who started it in Attraccess. A print started at the printer belongs to the only running session of the machine; if nobody has one, the first session started within 5 minutes takes it over. Otherwise it is **Without a session**.
 
-The person gets a message when the print is finished, or failed or was paused by the printer. Managers are told about prints without a session if you choose that. Everybody sets the channels under their [notification settings](end-user/notifications.md); administrators can edit the [email texts](settings/overview.md).
+The person gets a message when the print is finished, or failed or was paused by the printer. Managers are told about prints without a session if you choose that. Everybody sets the channels under their [notification settings](end-user/messages.md#choose-what-reaches-you); administrators can edit the [email texts](settings/overview.md).
 
 The [dashboard](end-user/dashboard.md) has a widget **3D printers**.
 

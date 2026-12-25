@@ -122,7 +122,7 @@ Der Reiter **Drucke** eines Druckers listet jeden Druck, den Attraccess gesehen 
 
 Ein Druck gehört der Person, die ihn in Attraccess gestartet hat. Ein am Drucker gestarteter Druck gehört der einzigen laufenden Sitzung der Maschine; läuft keine, übernimmt ihn die erste Sitzung, die innerhalb von 5 Minuten beginnt. Sonst steht er **Ohne Sitzung**.
 
-Die Person bekommt eine Meldung, wenn der Druck fertig ist, fehlgeschlagen ist oder vom Drucker pausiert wurde. Über Drucke ohne Sitzung werden Verwalter informiert, wenn Sie das einstellen. Die Kanäle wählt jede Person in ihren [Benachrichtigungseinstellungen](end-user/notifications.md); Administratoren können die [E-Mail-Texte](settings/overview.md) anpassen.
+Die Person bekommt eine Meldung, wenn der Druck fertig ist, fehlgeschlagen ist oder vom Drucker pausiert wurde. Über Drucke ohne Sitzung werden Verwalter informiert, wenn Sie das einstellen. Die Kanäle wählt jede Person in ihren [Benachrichtigungseinstellungen](end-user/messages.md#wählen-was-sie-erreicht); Administratoren können die [E-Mail-Texte](settings/overview.md) anpassen.
 
 Das [Dashboard](end-user/dashboard.md) hat ein Widget **3D-Drucker**.
 

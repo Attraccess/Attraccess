@@ -34,6 +34,7 @@
       "cache": true,
       "inputs": [
         "^production",
+        "generatedClients",
         "{projectRoot}/*.ts",
         "{projectRoot}/backend/**/*",
         "{projectRoot}/acceptance/**/*",
