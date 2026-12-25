@@ -98,6 +98,7 @@ Die App installiert eine neuere Version von Ihrem Attraccess-Server von selbst u
 - **Solange der PC gesperrt ist**, wird nichts installiert. Das Update wird installiert, nachdem der PC entsperrt wurde.
 - **Updates von einem Server, den Sie selbst bauen**, werden nicht automatisch installiert: Sie tragen unsere Signatur nicht, und die App zeigt den unten beschriebenen Hinweis. Installieren Sie eine neue Version der App von Hand.
 - **Auf einem Mac, der mit einer DMG-Datei eingerichtet wurde**, installieren Sie die App einmal von Hand [aus der ZIP-Datei](#auf-einem-mac-installieren). Danach aktualisiert sie sich selbst.
+- **Unter Linux kann die App nach dem Update von 1.8 auf 1.9** geschlossen bleiben. Starten Sie sie einmal von Hand.
 
 Der Hinweis **Update nicht installiert: Herkunft von Attraccess nicht bestätigt** im Menü des Symbols bedeutet, dass der Server ein Update angeboten hat, das die App nicht als unseres bestätigen konnte. Die installierte App läuft weiter und bleibt verbunden. Fragen Sie die Person, die den Server betreibt, oder installieren Sie die neue Version von Hand. Der Hinweis bleibt, bis sich ein späteres Update bestätigen lässt oder bis Sie die neue Version von Hand installieren. Ein Neustart der App entfernt ihn nur, bis der Server dasselbe Update erneut anbietet.
 
