@@ -13,6 +13,7 @@ import {
 } from '@heroui/react';
 import { SumUpIcon } from '../../../../components/icons/sumup.icon';
 import { Select } from '../../../../components/select/index';
+import { ShownAmountReporter } from './ShownAmountReporter';
 import { TransactionProcessingCard } from './transactionProcessingStatus/index';
 import { Button, PageHeader, useNumberFormatter, useTranslations } from '@attraccess/plugins-frontend-ui';
 import en from './en.json';
@@ -90,10 +91,11 @@ export function BillingDashboardTopupCard(props: Props) {
   );
 
   const DEFAULT_DESIRED_AMOUNT = 10;
+  const MIN_AMOUNT = 1;
   const [amount, setAmount] = useState<number>(desiredAmount ?? DEFAULT_DESIRED_AMOUNT);
-  // NumberField reports an amount only when the field is left. Until then the typed text decides whether the button is
-  // enabled: a click on a disabled one would only leave the field, and be lost.
-  const [typedText, setTypedText] = useState<string | null>(null);
+  // `amount` changes only when the field is left. Until then what it shows decides whether the button is enabled: a
+  // click on a disabled one would only leave the field, and be lost.
+  const [shownAmount, setShownAmount] = useState<number>(amount);
   const [readerId, setReaderId] = useState<string>('');
 
   useEffect(() => {
@@ -115,12 +117,14 @@ export function BillingDashboardTopupCard(props: Props) {
       }
     }
 
-    setAmount(Math.ceil(actualDesiredAmount));
+    // The field never shows less than the minimum.
+    setAmount(Math.max(MIN_AMOUNT, Math.ceil(actualDesiredAmount)));
   }, [balance, desiredAmount, configuration]);
 
   // An emptied field is NaN; less than one minor unit cannot be charged.
   const hasAmount = userCurrencyToDbCurrency(amount, configuration?.minorUnit ?? 2) >= 1;
-  const canPress = typedText === null ? hasAmount : /[1-9]/.test(typedText);
+  // Leaving the field raises less to the minimum, which nobody has seen yet at that moment.
+  const isShownAmountPayable = shownAmount >= MIN_AMOUNT;
 
   const onSubmit = useCallback(() => {
     if (!readerId) {
@@ -210,22 +214,24 @@ export function BillingDashboardTopupCard(props: Props) {
         <NumberField
           aria-label={t('inputs.amount.label')}
           value={amount}
-          onChange={(value) => {
-            setAmount(value);
-            setTypedText(null);
-          }}
-          minValue={1}
+          onChange={(value) => setAmount(value)}
+          minValue={MIN_AMOUNT}
           // The shown amount is the charged one: nothing below a minor unit.
           formatOptions={{ maximumFractionDigits: configuration?.minorUnit ?? 2 }}
         >
-          <NumberFieldGroup>
-            <NumberFieldDecrementButton>-</NumberFieldDecrementButton>
-            <NumberFieldInput
-              onInput={(event) => setTypedText(event.currentTarget.value)}
-              onBlur={() => setTypedText(null)}
-            />
-            <NumberFieldIncrementButton>+</NumberFieldIncrementButton>
-          </NumberFieldGroup>
+          {({ state }) => (
+            <NumberFieldGroup>
+              <ShownAmountReporter amount={state.numberValue} onChange={setShownAmount} />
+              <NumberFieldDecrementButton>-</NumberFieldDecrementButton>
+              <NumberFieldInput
+                onKeyDown={(event) => {
+                  // Enter would submit the form with the minimum instead of what is shown.
+                  if (event.key === 'Enter' && !isShownAmountPayable) event.preventDefault();
+                }}
+              />
+              <NumberFieldIncrementButton>+</NumberFieldIncrementButton>
+            </NumberFieldGroup>
+          )}
         </NumberField>
         <input type="submit" hidden />
       </Form>
@@ -242,9 +248,9 @@ export function BillingDashboardTopupCard(props: Props) {
           variant="primary"
           onPress={onSubmit}
           isPending={isPendingTopUpWithSumUpReader}
-          isDisabled={!readerId || !canPress}
+          isDisabled={!readerId || !isShownAmountPayable}
         >
-          {hasAmount
+          {hasAmount && isShownAmountPayable
             ? t('actions.topUp', { amount: formatNumber(amount), currency: configuration?.currency })
             : t('actions.topUpWithoutAmount')}
         </Button>

@@ -116,7 +116,8 @@ it.each([
 
 it('replaces the "0" when a charge is typed, without an error on the way', async () => {
   render(<ManualTransactionsCard userId={42} />);
-  await userEvent.tab();
+  // Not tab(), which selects the text by itself.
+  act(() => input().focus());
   await userEvent.keyboard('-');
   expect(input()).not.toBeInvalid();
   await userEvent.keyboard('5');

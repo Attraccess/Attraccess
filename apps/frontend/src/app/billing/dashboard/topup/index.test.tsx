@@ -122,11 +122,32 @@ it('offers no top-up and no amount in the label for an emptied field', async () 
   fireEvent.submit(input.closest('form') as HTMLFormElement);
   expect(state.mutate).not.toHaveBeenCalled();
 });
-it('offers no top-up of 0', () => {
-  render(<BillingDashboardTopupCard desiredAmount={0} />);
-  expect(screen.getByRole('button', { name: 'actions.topUpWithoutAmount' })).toBeDisabled();
-  fireEvent.submit(screen.getByRole('textbox').closest('form') as HTMLFormElement);
+it.each(['0', '0.001', '0.5'])('charges nothing for a typed %s, by click or by Enter', async (typed) => {
+  render(<BillingDashboardTopupCard />);
+  const input = screen.getByRole('textbox');
+  await userEvent.clear(input);
+  await userEvent.type(input, typed);
+  const button = screen.getByRole('button', { name: 'actions.topUpWithoutAmount' });
+  expect(button).toBeDisabled();
+  await userEvent.type(input, '{Enter}');
   expect(state.mutate).not.toHaveBeenCalled();
+  // Only now the field shows the minimum, and the next press charges what it shows.
+  expect(input).toHaveValue('1');
+  await userEvent.type(input, '{Enter}');
+  expect(state.mutate).toHaveBeenCalledExactlyOnceWith({ body: { amount: 100, readerId: 'reader-1' } });
+});
+it('keeps the button enabled when the same amount is typed again', async () => {
+  render(<BillingDashboardTopupCard />);
+  const input = screen.getByRole('textbox');
+  await userEvent.clear(input);
+  await userEvent.paste('10');
+  expect(screen.getByRole('button', { name: 'actions.topUp' })).toBeEnabled();
+});
+it('charges the minimum it shows when less is asked for', () => {
+  render(<BillingDashboardTopupCard desiredAmount={0} />);
+  expect(screen.getByRole('textbox')).toHaveValue('1');
+  fireEvent.click(screen.getByRole('button', { name: 'actions.topUp' }));
+  expect(state.mutate).toHaveBeenCalledWith({ body: { amount: 100, readerId: 'reader-1' } });
 });
 it('starts a checkout on the first click after typing into a field that was left empty', async () => {
   render(<BillingDashboardTopupCard />);
