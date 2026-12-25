@@ -371,7 +371,7 @@
       "layer": "Layer {{layer}} of {{total}}",
       "layers": "{{number}} layers",
       "waste": "{{grams}} of it for colour changes",
-      "cannotStart": "Starting needs a running session on this machine. You can save the file to My files.",
+      "cannotStart": "Starting needs a running session on this resource. You can save the file to My files.",
       "saved": "Saved to My files.",
       "save": "Save to My files"
     },

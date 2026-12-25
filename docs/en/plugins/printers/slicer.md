@@ -53,7 +53,7 @@ Open **Settings** and go to the card **3D Printers**, part **Slicer**. Enter the
 
 ## Set up each printer
 
-A printer can slice once you have chosen its profiles under **Settings** → **Printer settings** of the printer, or in the settings of its machine, part **Slicing**.
+A printer can slice once you have chosen its profiles under **Settings** → **Printer settings** of the printer, or in the settings of its resource, part **Slicing**.
 
 - **Printer:** vendor, model and nozzle. Attraccess suggests them for a Bambu Lab printer and for a PrusaLink printer whose model it knows. Printers with two nozzles are not offered.
 - **Plate type** and the **offered materials**.

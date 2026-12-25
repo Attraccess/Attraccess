@@ -53,7 +53,7 @@ Der Sidecar spricht HTTPS mit einem aus dem Token erzeugten Zertifikat, mehr ist
 
 ## Jeden Drucker einrichten
 
-Ein Drucker kann slicen, sobald Sie seine Profile gewählt haben, unter **Einstellungen** → **Druckereinstellungen** des Druckers oder in den Einstellungen seiner Maschine, Teil **Slicen**.
+Ein Drucker kann slicen, sobald Sie seine Profile gewählt haben, unter **Einstellungen** → **Druckereinstellungen** des Druckers oder in den Einstellungen seiner Ressource, Teil **Slicen**.
 
 - **Drucker:** Hersteller, Modell und Düse. Attraccess schlägt sie für einen Bambu-Lab-Drucker vor und für einen PrusaLink-Drucker, dessen Modell es kennt. Drucker mit zwei Düsen werden nicht angeboten.
 - **Plattentyp** und die **angebotenen Materialien**.

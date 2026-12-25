@@ -371,7 +371,7 @@
       "layer": "Schicht {{layer}} von {{total}}",
       "layers": "{{number}} Schichten",
       "waste": "davon {{grams}} für Farbwechsel",
-      "cannotStart": "Zum Starten brauchen Sie eine laufende Nutzung dieser Maschine. Sie können die Datei unter „Meine Dateien“ speichern.",
+      "cannotStart": "Zum Starten brauchen Sie eine laufende Nutzung dieser Ressource. Sie können die Datei unter „Meine Dateien“ speichern.",
       "saved": "Unter „Meine Dateien“ gespeichert.",
       "save": "In „Meine Dateien“ speichern"
     },
