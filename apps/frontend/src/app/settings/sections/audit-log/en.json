@@ -273,7 +273,8 @@
     "attractap.reader.secure_conversion_preflight": "Attractap preflight checked",
     "attractap.reader.secure_conversion_digests_burned": "Secure Boot keys burned into an Attractap",
     "attractap.reader.secure_conversion_failed": "Securing an Attractap failed",
-    "attractap.reader.secure_conversion_interrupted": "Securing an Attractap interrupted"
+    "attractap.reader.secure_conversion_interrupted": "Securing an Attractap interrupted",
+    "identity.user_sso_disconnected": "User disconnected from SSO"
   },
   "targets": {
     "resource": "Resource",
@@ -535,7 +536,8 @@
     "approverId": "Approving administrator ID",
     "refusal": "Refused because",
     "endedDespite": "Ended although the device failed",
-    "formSkipped": "Form skipped"
+    "formSkipped": "Form skipped",
+    "users": "Users of this provider"
   },
   "fieldValues": {
     "twoFactorPolicy": {

@@ -1,5 +1,6 @@
-import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom';
 import { ApiError, SsoProviderType } from '@attraccess/react-query-client';
 import { UserManagementDetailsPage } from './index';
@@ -19,6 +20,8 @@ const state = vi.hoisted(() => ({
   }[],
   assignments: [] as { roleId: number }[],
   providers: [] as Record<string, unknown>[],
+  ssoLink: undefined as Record<string, unknown> | undefined,
+  disconnect: vi.fn(),
   loading: false,
   userLoading: false,
   userFetching: false,
@@ -43,6 +46,8 @@ vi.mock('@attraccess/react-query-client', async (importOriginal) => ({
   }),
   useGetLicenseInformation: () => ({ data: state.license }),
   useGetAllSsoProviders: () => ({ data: state.providers }),
+  useGetUserSsoLink: () => ({ data: state.ssoLink }),
+  useDisconnectUserSso: () => ({ mutateAsync: state.disconnect, isPending: false }),
   useListRoles: () => ({ data: state.roles, isLoading: state.loading }),
   useListPermissions: () => ({ data: state.permissions }),
   useGetUserRoleAssignments: () => ({ data: state.assignments }),
@@ -96,13 +101,15 @@ function show(path = '/users/7') {
 }
 function tree(path = '/users/7') {
   return (
-    <MemoryRouter initialEntries={[path]}>
-      <Location />
-      <Routes>
-        <Route path="/users/:id" element={<UserManagementDetailsPage />} />
-        <Route path="/users" element={<div>User list</div>} />
-      </Routes>
-    </MemoryRouter>
+    <QueryClientProvider client={new QueryClient()}>
+      <MemoryRouter initialEntries={[path]}>
+        <Location />
+        <Routes>
+          <Route path="/users/:id" element={<UserManagementDetailsPage />} />
+          <Route path="/users" element={<div>User list</div>} />
+        </Routes>
+      </MemoryRouter>
+    </QueryClientProvider>
   );
 }
 beforeEach(() => {
@@ -116,6 +123,7 @@ beforeEach(() => {
     permissions: [],
     assignments: [],
     providers: [],
+    ssoLink: undefined,
     loading: false,
     userLoading: false,
     userFetching: false,
@@ -350,4 +358,67 @@ it('links to the account page instead of offering the password and email editors
   expect(screen.getAllByRole('link').map((link) => link.getAttribute('href'))).toEqual(
     expect.arrayContaining(['/account?section=profile', '/account?section=password']),
   );
+});
+
+const linked = (overrides: object = {}) => {
+  state.manageCards = true;
+  state.user = {
+    id: 7,
+    username: 'Ada',
+    authenticationDetails: [{ providerId: 3, providerType: SsoProviderType.OIDC, ssoSubject: 'subject' }],
+  };
+  state.ssoLink = {
+    linked: true,
+    providerDeleted: false,
+    roles: [],
+    deleteRolesRefusal: null,
+    emailConfigured: true,
+    ...overrides,
+  };
+  state.disconnect.mockResolvedValue({ emailSent: true, administratorKept: false });
+};
+
+it.each([true, false])('marks the provider as deleted only when the server says so (%s)', (providerDeleted) => {
+  // the provider list is empty either way, as it is without an SSO license
+  linked({ providerDeleted });
+  show();
+  expect(screen.queryByText('sso.providerDeleted') !== null).toBe(providerDeleted);
+});
+
+it('disconnects after a confirmation when there are no roles to decide about', async () => {
+  linked();
+  show();
+  fireEvent.click(screen.getByRole('button', { name: 'sso.disconnect.button' }));
+  expect(state.disconnect).not.toHaveBeenCalled();
+  fireEvent.click(await screen.findByRole('button', { name: 'sso.disconnect.confirm' }));
+  await waitFor(() => expect(state.success).toHaveBeenCalled());
+  expect(state.disconnect).toHaveBeenCalledWith({ path: { id: 7 }, query: { roleHandling: undefined } });
+});
+
+it('asks what happens to the roles from the provider, preselecting nothing', async () => {
+  linked({ roles: ['Member'], deleteRolesRefusal: 'ROLES_EXCEED_OWN_PERMISSIONS' });
+  show();
+  fireEvent.click(screen.getByRole('button', { name: 'sso.disconnect.button' }));
+  const confirm = await screen.findByRole('button', { name: 'sso.disconnect.confirm' });
+  expect(confirm).toBeDisabled();
+  expect(screen.getByRole('radio', { name: /roles.delete.label/ })).toBeDisabled();
+  fireEvent.click(screen.getByRole('radio', { name: /roles.convert.label/ }));
+  fireEvent.click(confirm);
+  await waitFor(() => expect(state.success).toHaveBeenCalled());
+  expect(state.disconnect).toHaveBeenCalledWith({ path: { id: 7 }, query: { roleHandling: 'convert' } });
+});
+
+it('does not offer disconnecting the own account while email is not set up', () => {
+  linked({ emailConfigured: false });
+  state.me = 7;
+  show();
+  expect(screen.getByRole('button', { name: 'sso.disconnect.button' })).toBeDisabled();
+  expect(screen.getByText('sso.disconnect.selfNoEmail')).toBeTruthy();
+});
+
+it('offers disconnecting only to those who may update users', () => {
+  linked();
+  state.manageCards = false;
+  show();
+  expect(screen.queryByRole('button', { name: 'sso.disconnect.button' })).toBeNull();
 });

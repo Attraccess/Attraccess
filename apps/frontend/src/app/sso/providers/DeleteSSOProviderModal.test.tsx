@@ -291,6 +291,69 @@ describe('DeleteSSOProviderModal', () => {
     expect(keep()).toBeChecked();
   });
 
+  const userImpact = (overrides: object = {}) =>
+    impact(0, {
+      linkedUserCount: 4,
+      ownAccountLinked: false,
+      emailConfigured: true,
+      mayDeleteUsers: true,
+      deletableUserCount: 2,
+      keptUsers: { self: 0, missingPermissions: 0, activeSession: 2, lastAdministrator: 0 },
+      afterUserDeletion: { affectedUserCount: 0, deleteRolesRefusal: null },
+      ...overrides,
+    });
+  const keepUsers = () => screen.getByRole('radio', { name: /Keep the users/ });
+  const deleteUsers = () => screen.getByRole('radio', { name: /Delete the users/ });
+
+  it.each([
+    ['keep', keepUsers],
+    ['delete', deleteUsers],
+  ])('asks what happens to the users, preselecting nothing (%s)', async (userHandling, option) => {
+    mocks.impact.mockResolvedValue(userImpact());
+    mocks.mutateAsync.mockResolvedValue({ keptUsers: 2, deletedUsers: 2 });
+    open();
+
+    expect(await screen.findByText(/^4 users sign in with this provider/)).toBeInTheDocument();
+    expect(keepUsers()).not.toBeChecked();
+    expect(deleteUsers()).not.toBeChecked();
+    expect(confirm()).toBeDisabled();
+    expect(screen.queryByTestId('sso-provider-delete-own-account')).toBeNull();
+
+    await userEvent.click(option());
+    await userEvent.click(confirm());
+
+    await waitFor(() => expect(onClose).toHaveBeenCalled());
+    expect(sent()).toEqual({ path: { id: 7 }, query: { roleHandling: undefined, userHandling } });
+  });
+
+  it('says how many are deleted and why the others are kept', async () => {
+    mocks.impact.mockResolvedValue(userImpact());
+    open();
+
+    await userEvent.click(await screen.findByRole('radio', { name: /Delete the users/ }));
+
+    expect(screen.getByText(/2 accounts will be deleted/)).toBeInTheDocument();
+    expect(screen.getByText(/2 users are kept: they have running machine sessions/)).toBeInTheDocument();
+  });
+
+  it('does not offer deleting the users without the right to delete users', async () => {
+    mocks.impact.mockResolvedValue(userImpact({ mayDeleteUsers: false }));
+    open();
+
+    await screen.findByText(/^4 users sign in/);
+    expect(deleteUsers()).toBeDisabled();
+    expect(keepUsers()).toBeEnabled();
+  });
+
+  it('refuses when the own account would be locked out', async () => {
+    mocks.impact.mockResolvedValue(userImpact({ ownAccountLinked: true, emailConfigured: false }));
+    open();
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('email is not set up');
+    expect(screen.queryByRole('radio')).toBeNull();
+    expect(confirm()).toBeDisabled();
+  });
+
   it('asks in German', async () => {
     useTranslationState.setState({ language: 'de' });
     open();

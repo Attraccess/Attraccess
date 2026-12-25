@@ -494,5 +494,17 @@
   "File too large": {
     "title": "File too large",
     "description": "The file is larger than this server allows. Choose a smaller one."
+  },
+  "SSO_SELF_LOCKOUT": {
+    "title": "Not possible for your own account",
+    "description": "Email is not set up, so you could not set a password afterwards. Set up email, or ask another administrator."
+  },
+  "SSO_NOT_LINKED": {
+    "title": "Not connected to SSO",
+    "description": "This user is no longer connected to single sign-on."
+  },
+  "SSO_ROLE_HANDLING_REQUIRED": {
+    "title": "Roles have changed",
+    "description": "The user now holds roles from the provider. Try again and choose what happens to them."
   }
 }

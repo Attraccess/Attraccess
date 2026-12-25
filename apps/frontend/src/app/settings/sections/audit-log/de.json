@@ -273,7 +273,8 @@
     "attractap.reader.secure_conversion_preflight": "Vorabprüfung eines Attractaps ausgewertet",
     "attractap.reader.secure_conversion_digests_burned": "Secure-Boot-Schlüssel in einen Attractap eingebrannt",
     "attractap.reader.secure_conversion_failed": "Sichern eines Attractaps fehlgeschlagen",
-    "attractap.reader.secure_conversion_interrupted": "Sichern eines Attractaps unterbrochen"
+    "attractap.reader.secure_conversion_interrupted": "Sichern eines Attractaps unterbrochen",
+    "identity.user_sso_disconnected": "Benutzer von SSO getrennt"
   },
   "targets": {
     "resource": "Ressource",
@@ -535,7 +536,8 @@
     "approverId": "ID der freigebenden Person",
     "refusal": "Abgelehnt, weil",
     "endedDespite": "Trotz Gerätefehler beendet",
-    "formSkipped": "Formular übersprungen"
+    "formSkipped": "Formular übersprungen",
+    "users": "Benutzer dieses Anbieters"
   },
   "fieldValues": {
     "twoFactorPolicy": {
