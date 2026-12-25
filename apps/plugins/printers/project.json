@@ -34,13 +34,17 @@
       "cache": true,
       "inputs": [
         "^production",
+        "{workspaceRoot}/apps/plugins/scripts/built-plugin.test-utils.ts",
         "generatedClients",
         "{projectRoot}/*.ts",
         "{projectRoot}/backend/**/*",
+        "{projectRoot}/frontend/**/*",
         "{projectRoot}/acceptance/**/*",
         "{projectRoot}/tsconfig.spec.json",
         "{workspaceRoot}/tsconfig.base.json",
         "{workspaceRoot}/libs/plugins-backend-sdk/src/**/*",
+        "{workspaceRoot}/libs/plugins-frontend-sdk/src/**/*",
+        "{workspaceRoot}/libs/plugins-frontend-ui/src/**/*",
         "{workspaceRoot}/apps/api/src/**/*",
         {
           "externalDependencies": ["typescript", "@typescript/native"]
@@ -48,7 +52,7 @@
       ],
       "outputs": [],
       "options": {
-        "command": "tsc --noEmit -p apps/plugins/printers/tsconfig.spec.json --module esnext --moduleResolution bundler"
+        "command": "tsc --noEmit -p apps/plugins/printers/frontend/tsconfig.json && tsc --noEmit -p apps/plugins/printers/tsconfig.spec.json --module esnext --moduleResolution bundler"
       }
     },
     "test-frontend": {
@@ -56,6 +60,8 @@
       "cache": true,
       "inputs": [
         "{projectRoot}/frontend/**/*",
+        "{workspaceRoot}/apps/plugins/scripts/*.test-*.ts",
+        "{workspaceRoot}/libs/shared/src/**/*",
         "{workspaceRoot}/libs/plugins-frontend-sdk/src/**/*",
         "{workspaceRoot}/libs/plugins-frontend-ui/src/**/*"
       ],
@@ -67,6 +73,13 @@
     },
     "test": {
       "dependsOn": ["test-frontend", "test-acceptance"],
+      "inputs": [
+        "testing",
+        "^production",
+        "{workspaceRoot}/apps/plugins/scripts/built-plugin.test-utils.ts",
+        "{workspaceRoot}/apps/plugins/scripts/esbuild-backend.mjs",
+        "{workspaceRoot}/apps/plugins/scripts/dto-metadata.mjs"
+      ],
       "options": {
         "passWithNoTests": true
       }
@@ -97,7 +110,11 @@
     "build-backend": {
       "executor": "nx:run-commands",
       "cache": true,
-      "inputs": ["{projectRoot}/backend/**/*", "{workspaceRoot}/apps/plugins/scripts/esbuild-backend.mjs"],
+      "inputs": [
+        "{projectRoot}/backend/**/*",
+        "{workspaceRoot}/apps/plugins/scripts/esbuild-backend.mjs",
+        "{workspaceRoot}/apps/plugins/scripts/dto-metadata.mjs"
+      ],
       "outputs": ["{projectRoot}/package/dist"],
       "options": {
         "cwd": "apps/plugins/printers",

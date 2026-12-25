@@ -19,8 +19,10 @@ describe('managing printers over the API', () => {
     });
     await expect(controller.saveSettings({})).resolves.toEqual({ retentionDays: null, maxUploadMb: 300 });
     await expect(controller.saveSettings({ retentionDays: 30 })).resolves.toMatchObject({ retentionDays: 30 });
-    for (const body of [{ retentionDays: 0 }, { retentionDays: 1.5 }, { maxUploadMb: 0 }, { maxUploadMb: 5000 }])
-      await expect(controller.saveSettings(body)).rejects.toThrow('not valid');
+    for (const retentionDays of [0, 40_000])
+      await expect(controller.saveSettings({ retentionDays })).rejects.toThrow('between 1 and 36500');
+    for (const maxUploadMb of [0, 5000])
+      await expect(controller.saveSettings({ maxUploadMb })).rejects.toThrow('between 1 and 2000 MB');
   });
 
   it('asks only brands with a confirmation flow, and only at a plain address', async () => {
@@ -28,11 +30,12 @@ describe('managing printers over the API', () => {
     await expect(controller.authorizeStart({ driver: 'moonraker', host: 'a' })).rejects.toThrow('no confirmation flow');
     const authorize = {
       start: jest.fn(async () => null),
-      poll: jest.fn(async () => ({ state: 'pending' as const })),
+      poll: jest.fn(async () => ({ status: 'pending' as const })),
     };
     Object.assign(rig.brand.driver, { authorize });
     await expect(controller.authorizeStart({ driver: 'moonraker', host: 'a/b' })).rejects.toThrow('host name');
-    await expect(controller.authorizeStart({ driver: 'moonraker' })).rejects.toThrow('host name');
+    for (const port of [0, 65_536])
+      await expect(controller.authorizeStart({ driver: 'moonraker', host: 'a', port })).rejects.toThrow('port');
     await expect(controller.authorizeStart({ driver: 'moonraker', host: ' a ' })).resolves.toEqual({
       token: null,
       confirmUrl: null,
@@ -48,7 +51,15 @@ describe('managing printers over the API', () => {
 
   it('names the brands and the stored printers', async () => {
     const { id } = await rig.addPrinter('one.local');
-    expect(controller.setup()).toEqual([expect.objectContaining({ id: 'moonraker', authorize: false })]);
+    expect(controller.setup()).toEqual([
+      expect.objectContaining({
+        id: 'moonraker',
+        authorize: false,
+        description: rig.brand.driver.description,
+        steps: rig.brand.driver.steps,
+        statusOnlyHelp: rig.brand.driver.statusOnlyHelp,
+      }),
+    ]);
     await expect(controller.list()).resolves.toEqual([{ id, name: 'one.local', driver: 'moonraker', resourceId: 1 }]);
   });
 

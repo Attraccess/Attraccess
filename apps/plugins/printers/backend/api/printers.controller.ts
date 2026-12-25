@@ -18,27 +18,24 @@ import { ApiOperation, ApiTags } from '@nestjs/swagger';
 import type { DriverConfig } from '../drivers/contract';
 import { DRIVERS, driverById } from '../drivers/registry';
 import { MANAGE_PRINTERS } from '../permissions';
-import { hostOf, PrinterAdmin, type PrinterInput, type PrinterSettingsInput } from '../printers/admin.service';
+import { hostOf, PrinterAdmin } from '../printers/admin.service';
 import { PrinterConnections } from '../printers/connections.service';
 import { PrinterInputError } from '../printers/input-error';
 import { PrinterStore } from '../printers/store';
-import { DEFAULT_MAX_UPLOAD_MB } from '../constants';
+import {
+  AuthorizePollDto,
+  AuthorizeStartDto,
+  PluginSettingsDto,
+  PrinterInputDto,
+  PrinterSettingsDto,
+  TestPrinterDto,
+} from './dto';
 import { PrinterErrorsInterceptor } from './errors.interceptor';
 import { adminView } from './views';
 
-interface AuthorizeBody {
-  driver?: string;
-  host?: string;
-  port?: number | null;
-  token?: string;
-}
-
-interface PluginSettingsBody {
-  retentionDays?: number | null;
-  maxUploadMb?: number;
-}
-
 const MAX_UPLOAD_LIMIT_MB = 2000;
+const MAX_RETENTION_DAYS = 36_500;
+const MAX_PORT = 65_535;
 
 @ApiTags('3D Printers')
 @Auth(MANAGE_PRINTERS)
@@ -62,6 +59,9 @@ export class PrintersController {
     return DRIVERS.map((driver) => ({
       id: driver.id,
       name: driver.name,
+      description: driver.description,
+      steps: driver.steps,
+      statusOnlyHelp: driver.statusOnlyHelp,
       setup: driver.setup,
       fileExtensions: driver.fileExtensions,
       authorize: !!driver.authorize,
@@ -85,16 +85,18 @@ export class PrintersController {
   @HttpCode(200)
   @NotAnMcpTool('takes printer credentials and connects to an address')
   @ApiOperation({ summary: 'Connects to a printer once without storing anything' })
-  test(@Body() body: PrinterInput & { printerId?: number }) {
-    return this.admin.test(body ?? {}, body?.printerId);
+  test(@Body() { printerId, ...input }: TestPrinterDto) {
+    return this.admin.test(input, printerId);
   }
 
-  private authorization(body: AuthorizeBody) {
-    const driver = driverById(body?.driver ?? '');
+  private authorization(body: AuthorizeStartDto) {
+    const driver = driverById(body.driver);
     if (!driver?.authorize) throw new PrinterInputError('no_confirmation');
+    const port = body.port ?? null;
+    if (port !== null && (port < 1 || port > MAX_PORT)) throw new PrinterInputError('port');
     const config: DriverConfig = {
       host: hostOf(body.host),
-      port: body.port ?? null,
+      port,
       options: {},
       secrets: {},
       pinnedCertificate: null,
@@ -106,7 +108,7 @@ export class PrintersController {
   @HttpCode(200)
   @NotAnMcpTool('credential flow')
   @ApiOperation({ summary: 'Asks the printer for an API key that somebody confirms on it (OctoPrint)' })
-  async authorizeStart(@Body() body: AuthorizeBody) {
+  async authorizeStart(@Body() body: AuthorizeStartDto) {
     const { flow, config } = this.authorization(body);
     return (await flow.start(config, this.connections.driverContext())) ?? { token: null, confirmUrl: null };
   }
@@ -115,9 +117,9 @@ export class PrintersController {
   @HttpCode(200)
   @NotAnMcpTool('answers with an API key')
   @ApiOperation({ summary: 'Whether the confirmation was given' })
-  authorizePoll(@Body() body: AuthorizeBody) {
+  authorizePoll(@Body() body: AuthorizePollDto) {
     const { flow, config } = this.authorization(body);
-    return flow.poll(config, String(body.token ?? ''), this.connections.driverContext());
+    return flow.poll(config, body.token, this.connections.driverContext());
   }
 
   @Get('settings')
@@ -128,13 +130,14 @@ export class PrintersController {
 
   @Put('settings')
   @ApiOperation({ summary: 'Changes history retention (null keeps everything) and upload limit' })
-  async saveSettings(@Body() body: PluginSettingsBody) {
+  async saveSettings(@Body() body: PluginSettingsDto) {
     const current = await this.store.settings();
-    const days = body?.retentionDays === undefined ? current.retentionDays : body.retentionDays;
-    const upload = body?.maxUploadMb ?? current.maxUploadMb ?? DEFAULT_MAX_UPLOAD_MB;
-    if (days !== null && (!Number.isInteger(days) || days < 1 || days > 36500)) throw new PrinterInputError('days');
-    if (!Number.isInteger(upload) || upload < 1 || upload > MAX_UPLOAD_LIMIT_MB)
-      throw new PrinterInputError('upload_limit', { max: String(MAX_UPLOAD_LIMIT_MB) });
+    const days = body.retentionDays === undefined ? current.retentionDays : body.retentionDays;
+    const upload = body.maxUploadMb ?? current.maxUploadMb;
+    if (days !== null && (days < 1 || days > MAX_RETENTION_DAYS))
+      throw new PrinterInputError('days', { max: MAX_RETENTION_DAYS });
+    if (upload < 1 || upload > MAX_UPLOAD_LIMIT_MB)
+      throw new PrinterInputError('upload_limit', { max: MAX_UPLOAD_LIMIT_MB });
     await this.store.saveSettings({ retentionDays: days, maxUploadMb: upload });
     return this.store.settings();
   }
@@ -142,8 +145,8 @@ export class PrintersController {
   @Post()
   @NotAnMcpTool('takes printer credentials')
   @ApiOperation({ summary: 'Adds a printer after testing the connection' })
-  async add(@Body() body: PrinterInput, @Req() request: AuthenticatedRequest) {
-    const printer = await this.admin.add(request.user, body ?? {});
+  async add(@Body() body: PrinterInputDto, @Req() request: AuthenticatedRequest) {
+    const printer = await this.admin.add(request.user, body);
     return this.view(printer.id);
   }
 
@@ -158,10 +161,10 @@ export class PrintersController {
   @ApiOperation({ summary: 'Changes address or credentials, after testing them' })
   async update(
     @Param('id', ParseIntPipe) id: number,
-    @Body() body: PrinterInput,
+    @Body() body: PrinterInputDto,
     @Req() request: AuthenticatedRequest,
   ) {
-    await this.admin.update(request.user, id, body ?? {});
+    await this.admin.update(request.user, id, body);
     return this.view(id);
   }
 
@@ -169,10 +172,10 @@ export class PrintersController {
   @ApiOperation({ summary: 'Assigns a machine and sets what members may do' })
   async changeSettings(
     @Param('id', ParseIntPipe) id: number,
-    @Body() body: PrinterSettingsInput,
+    @Body() body: PrinterSettingsDto,
     @Req() request: AuthenticatedRequest,
   ) {
-    await this.admin.settings(request.user, id, body ?? {});
+    await this.admin.settings(request.user, id, body);
     return this.view(id);
   }
 

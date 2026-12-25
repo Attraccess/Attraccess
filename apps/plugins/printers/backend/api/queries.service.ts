@@ -1,7 +1,7 @@
 // Reads for the pages: which printers a person sees, and the history of prints.
 import { Inject, Injectable } from '@nestjs/common';
 import { type AuthenticatedUser, type PluginContext, type PluginStorageWhere } from '@attraccess/plugins-backend-sdk';
-import { PLUGIN_CONTEXT } from '../constants';
+import { PLUGIN_CONTEXT, PRINTERS_CLOCK, type Clock } from '../constants';
 import { PrinterAccess } from '../control/access.service';
 import { PrinterControl } from '../control/control.service';
 import { PrinterFailure } from '../control/failure';
@@ -35,6 +35,7 @@ export class PrinterQueries {
     @Inject(PrinterConnections) private readonly connections: PrinterConnections,
     @Inject(PrinterAccess) private readonly access: PrinterAccess,
     @Inject(PrinterControl) private readonly control: PrinterControl,
+    @Inject(PRINTERS_CLOCK) private readonly clock: Clock,
   ) {}
 
   /** The printer, when the person may see it; a printer of an invisible machine does not exist for them. */
@@ -56,7 +57,7 @@ export class PrinterQueries {
   async view(user: AuthenticatedUser, printer: PrinterRow) {
     const open = await this.control.openPrint(printer.id);
     const rights = await this.control.rightsOf(user, printer);
-    return machineView(printer, this.connections.snapshot(printer.id), rights, open);
+    return machineView(printer, this.connections.snapshot(printer.id), rights, open, this.clock());
   }
 
   async ofResource(user: AuthenticatedUser, resourceId: number) {
@@ -101,7 +102,9 @@ export class PrinterQueries {
   }
 
   async prints(user: AuthenticatedUser, printer: PrinterRow, query: PrintQuery) {
-    const where = this.where(printer.id, query);
+    // Who may not know the people must not find out by asking for the prints of each.
+    const person = typeof query.userId === 'number' && !(await this.seesPeople(user, printer)) ? null : query.userId;
+    const where = this.where(printer.id, { ...query, userId: person });
     const { sortBy, sortDirection: direction } = query;
     const search = query.search.toLowerCase();
     const offset = (query.page - 1) * query.limit;
@@ -190,12 +193,15 @@ export class PrinterQueries {
     });
   }
 
+  /** Whether the reader may know who uses the machine. */
+  private async seesPeople(user: AuthenticatedUser, printer: PrinterRow): Promise<boolean> {
+    return printer.resourceId === null || this.context.resourceAccess.canSeeUsageAttribution(user, printer.resourceId);
+  }
+
   /** The names of these people, as far as the reader may know who uses the machine. */
   async namesFor(user: AuthenticatedUser, printer: PrinterRow, ids: number[]): Promise<Map<number, string>> {
-    const attribution =
-      printer.resourceId === null ||
-      (await this.context.resourceAccess.canSeeUsageAttribution(user, printer.resourceId));
-    return attribution ? this.context.hostData.users.getDisplayNames([...new Set(ids)]) : new Map();
+    if (!(await this.seesPeople(user, printer))) return new Map();
+    return this.context.hostData.users.getDisplayNames([...new Set(ids)]);
   }
 
   private async describePrints(user: AuthenticatedUser, printer: PrinterRow, rows: PrintRow[]) {
@@ -211,6 +217,8 @@ export class PrinterQueries {
       hasUser: row.userId !== null,
       hasSession: row.usageId !== null,
       result: row.result,
+      /** What the printer does with it now; null once the print has ended. */
+      state: row.result === null ? row.state : null,
       progress: row.progress,
       startedAt: row.startedAt.toISOString(),
       endedAt: row.endedAt?.toISOString() ?? null,
@@ -221,16 +229,18 @@ export class PrinterQueries {
     }));
   }
 
-  /** The people who appear in the history, for the filter. */
-  async printUsers(printer: PrinterRow): Promise<{ id: number; name: string }[]> {
+  /** The people who appear in the history, for the filter; nobody for readers who may not know them. */
+  async printUsers(user: AuthenticatedUser, printer: PrinterRow): Promise<{ id: number; name: string }[]> {
     const rows = await this.store.tables.prints.find({
       where: { printerId: printer.id, userId: { isNull: false } },
       orderBy: [{ field: 'id', direction: 'desc' }],
       limit: 1000,
     });
-    const names = await this.context.hostData.users.getDisplayNames([
-      ...new Set(rows.flatMap((row) => row.userId ?? [])),
-    ]);
+    const names = await this.namesFor(
+      user,
+      printer,
+      rows.flatMap((row) => row.userId ?? []),
+    );
     return [...names].map(([id, name]) => ({ id, name })).sort((a, b) => a.name.localeCompare(b.name));
   }
 }

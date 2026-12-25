@@ -41,7 +41,7 @@ describe('the print history', () => {
       items: [{ userName: null, hasUser: false }],
     });
     await expect(query({ userId: '8', result: 'finished', sortBy: 'usedMg' })).resolves.toMatchObject({ total: 1 });
-    await expect(rig.queries.printUsers(printer)).resolves.toEqual([
+    await expect(rig.queries.printUsers(actor(1) as never, printer)).resolves.toEqual([
       { id: 7, name: 'user7' },
       { id: 8, name: 'user8' },
     ]);
@@ -57,7 +57,28 @@ describe('the print history', () => {
     await expect(people('desc')).resolves.toEqual(['user8', 'user7', null]);
 
     rig.host.noAttribution.add(1);
-    await expect(query({ userId: '7' })).resolves.toMatchObject({ items: [{ userName: null, hasUser: true }] });
+    // Not even by asking for the prints of one person after the other.
+    await expect(query({ userId: '7' })).resolves.toMatchObject({
+      total: 3,
+      items: [{ hasUser: false }, { userName: null, hasUser: true }, { userName: null, hasUser: true }],
+    });
+    await expect(query({ userId: 'none' })).resolves.toMatchObject({ total: 1 });
+    await expect(rig.queries.printUsers(actor(1) as never, printer)).resolves.toEqual([]);
+  });
+
+  it('says what the printer does with a running print', async () => {
+    const { id, device } = await rig.addPrinter();
+    device.report({});
+    device.printing('cube.gcode');
+    await rig.settle(id);
+    const shown = async () => rig.queries.prints(actor(1) as never, await rig.admin.require(id), parsePrintQuery({}));
+    await expect(shown()).resolves.toMatchObject({ items: [{ result: null, state: 'printing' }] });
+    device.report({ state: 'paused' });
+    await rig.settle(id);
+    await expect(shown()).resolves.toMatchObject({ items: [{ result: null, state: 'paused' }] });
+    device.report({ state: 'finished', progress: 100 });
+    await rig.settle(id);
+    await expect(shown()).resolves.toMatchObject({ items: [{ result: 'finished', state: null }] });
   });
 
   it('puts empty values last over all pages and shows the duration it sorts by', async () => {

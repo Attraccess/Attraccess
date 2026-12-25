@@ -3,7 +3,7 @@ import { Inject, Injectable } from '@nestjs/common';
 import type { PluginContext } from '@attraccess/plugins-backend-sdk';
 import { randomUUID } from 'node:crypto';
 import { createWriteStream } from 'node:fs';
-import { mkdir, readFile, rename, rm, writeFile } from 'node:fs/promises';
+import { mkdir, readdir, readFile, rename, rm, stat, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import type { Readable } from 'node:stream';
 import { pipeline } from 'node:stream/promises';
@@ -21,10 +21,22 @@ export type StoredPlate = Omit<SlicedPlate, 'preview'> & { hasPreview: boolean }
 
 /** Most files one person keeps per printer. */
 const MAX_FILES_PER_USER = 50;
+/** All files of one person per printer together, as a multiple of the upload limit. */
+const MAX_TOTAL_UPLOADS = 10;
+/** What an upload leaves behind when the process ends in the middle is deleted after this time. */
+const ORPHAN_AGE_MS = 24 * 3_600_000;
+/** `<stored name>`, `<stored name>.part` and `<stored name>.<plate>.preview`; nothing else in the folder is ours. */
+const STORED_FILE = /^([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})(?:\.part|\.\d+\.preview)?$/;
+const BATCH = 100;
+
+/** The plates of a stored file. */
+export const platesOf = (file: Pick<FileRow, 'plates'>): StoredPlate[] =>
+  Array.isArray(file.plates) ? (file.plates as StoredPlate[]) : [];
 
 @Injectable()
 export class PrinterFiles {
   folder = filesFolder();
+  private readonly uploading = new Set<number>();
 
   constructor(
     @Inject(PLUGIN_CONTEXT) private readonly context: PluginContext,
@@ -45,13 +57,33 @@ export class PrinterFiles {
     return driver;
   }
 
-  /** Stores the upload of `userId`. The stream is written to disk as it arrives and removed on any failure. */
+  /** Refuses when `bytes` more would be too much for one person on one printer. */
+  private async requireRoom(printerId: number, userId: number, bytes: number, maxUploadMb: number): Promise<void> {
+    const files = await this.store.tables.files.find({ where: { printerId, userId } });
+    const total = files.reduce((sum, file) => sum + file.sizeBytes, bytes);
+    if (files.length >= MAX_FILES_PER_USER || total > MAX_TOTAL_UPLOADS * maxUploadMb * 1024 * 1024)
+      throw new PrinterFailure('too_many_files');
+  }
+
+  /**
+   * Stores the upload of `userId`, one at a time per person. The stream is written to disk as it arrives and removed
+   * on any failure.
+   */
   async save(printer: PrinterRow, userId: number, originalName: string, body: Readable): Promise<FileRow> {
     const name = safeFileName(originalName, this.driverOf(printer).fileExtensions);
     if (!name) throw new PrinterFailure('file_type');
+    if (this.uploading.has(userId)) throw new PrinterFailure('upload_running');
+    this.uploading.add(userId);
+    try {
+      return await this.receive(printer, userId, name, body);
+    } finally {
+      this.uploading.delete(userId);
+    }
+  }
+
+  private async receive(printer: PrinterRow, userId: number, name: string, body: Readable): Promise<FileRow> {
     const { maxUploadMb } = await this.store.settings();
-    if ((await this.store.tables.files.count({ printerId: printer.id, userId })) >= MAX_FILES_PER_USER)
-      throw new PrinterFailure('too_many_files');
+    await this.requireRoom(printer.id, userId, 1, maxUploadMb);
     await mkdir(this.folder, { recursive: true });
     const storedName = randomUUID();
     const temporary = join(this.folder, `${storedName}.part`);
@@ -75,6 +107,8 @@ export class PrinterFiles {
       const target = join(this.folder, storedName);
       await rename(temporary, target);
       written.push(target);
+      // Again: the person may have uploaded through another API instance meanwhile.
+      await this.requireRoom(printer.id, userId, sizeBytes, maxUploadMb);
       return await this.store.tables.files.insert({
         printerId: printer.id,
         userId,
@@ -138,9 +172,63 @@ export class PrinterFiles {
     for (const file of await this.store.tables.files.find({ where: { printerId } })) await this.removeData(file);
   }
 
+  /**
+   * Deletes what no person can reach any more: files on disk without a row that are older than `olderThanMs`, and the
+   * files of people who no longer exist.
+   */
+  async removeOrphans(olderThanMs = ORPHAN_AGE_MS): Promise<void> {
+    await this.removeStrayData(Date.now() - olderThanMs);
+    await this.removeFilesOfDeletedUsers();
+  }
+
+  private async removeStrayData(before: number): Promise<void> {
+    const old = new Map<string, string[]>();
+    for (const entry of await readdir(this.folder).catch(() => [])) {
+      const storedName = STORED_FILE.exec(entry)?.[1];
+      if (!storedName) continue;
+      const path = join(this.folder, entry);
+      const changed = await stat(path).catch(() => null);
+      if (changed && changed.mtimeMs <= before) old.set(storedName, [...(old.get(storedName) ?? []), path]);
+    }
+    const names = [...old.keys()];
+    for (let at = 0; at < names.length; at += BATCH) {
+      const batch = names.slice(at, at + BATCH);
+      const rows = await this.store.tables.files.find({ where: { storedName: { in: batch } } });
+      const known = new Set(rows.map((row) => row.storedName));
+      const stray = batch.flatMap((name) =>
+        (old.get(name) ?? []).filter((path) => !known.has(name) || path.endsWith('.part')),
+      );
+      await this.deletePaths(stray);
+    }
+  }
+
+  private async removeFilesOfDeletedUsers(): Promise<void> {
+    const owners = new Set<number>();
+    let batch: FileRow[] = [];
+    do {
+      batch = await this.store.tables.files.find({
+        where: { id: { gt: batch.at(-1)?.id ?? 0 } },
+        orderBy: [{ field: 'id' }],
+        limit: BATCH,
+      });
+      for (const file of batch) owners.add(file.userId);
+    } while (batch.length === BATCH);
+    if (owners.size === 0) return;
+    const existing = await this.context.hostData.users.getDisplayNames([...owners]).catch(() => null);
+    // No answer or an empty one is a fault of the lookup rather than nobody left: then nothing is deleted.
+    if (!existing?.size) return;
+    for (const userId of owners)
+      if (!existing.has(userId))
+        for (const file of await this.store.tables.files.find({ where: { userId } })) await this.remove(file);
+  }
+
   private async removeData(file: FileRow): Promise<void> {
-    const plates = (file.plates ?? []) as StoredPlate[];
+    const plates = platesOf(file);
     const paths = [this.pathOf(file), ...plates.map((plate) => this.previewPath(file.storedName, plate.plate))];
+    await this.deletePaths(paths);
+  }
+
+  private async deletePaths(paths: string[]): Promise<void> {
     await Promise.all(paths.map((path) => rm(path, { force: true }))).catch((error) =>
       this.context.logger.warn?.(`A printer file could not be removed: ${error}`),
     );

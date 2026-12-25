@@ -3,6 +3,7 @@
 import type { PrinterRights } from '../control/access.service';
 import { driverById } from '../drivers/registry';
 import { CERTIFICATE_CHANGED_FAULT, currentFaults, type PrinterSnapshot } from '../drivers/contract';
+import { isStarting } from '../control/starting';
 import type { PrinterRow, PrintRow } from '../storage';
 
 export function machineView(
@@ -10,6 +11,7 @@ export function machineView(
   snapshot: PrinterSnapshot,
   rights: PrinterRights,
   open: PrintRow | null,
+  now: Date,
 ) {
   const seen = rights.manager || rights.hasSession;
   // What an offline printer said last is not shown as what it does now; `online` labels its state and file.
@@ -19,6 +21,7 @@ export function machineView(
     name: printer.name,
     online: snapshot.online,
     state: snapshot.state,
+    starting: isStarting(printer, now),
     progress: live ? snapshot.progress : null,
     remainingSeconds: live ? snapshot.remainingSeconds : null,
     rights,

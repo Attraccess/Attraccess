@@ -52,7 +52,9 @@ async function readEnds(path: string): Promise<string> {
     const tailStart = Math.max(head.length, size - TAIL_BYTES);
     const tail = Buffer.alloc(Math.max(0, size - tailStart));
     if (tail.length) await handle.read(tail, 0, tail.length, tailStart);
-    return `${head.toString('utf8')}\n${tail.toString('utf8')}`;
+    if (tailStart === head.length) return Buffer.concat([head, tail]).toString('utf8');
+    // The lines cut in two at the gap are left out: half a number would be a wrong one.
+    return `${head.toString('utf8', 0, head.lastIndexOf('\n') + 1)}${tail.toString('utf8', tail.indexOf('\n') + 1)}`;
   } finally {
     await handle.close();
   }
