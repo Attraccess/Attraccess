@@ -92,8 +92,6 @@ jobs:
     steps:
       - name: Checkout repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          fetch-depth: 0
       - uses: ./.github/actions/setup
         with:
           esp-idf: 'false'
@@ -215,7 +213,6 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          fetch-depth: 0
           persist-credentials: false
       - uses: ./.github/actions/setup
         with:
@@ -264,8 +261,10 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          fetch-depth: 0
+          # Only core-rest runs tests that may read git history.
+          fetch-depth: ${{ matrix.shard == 'core-rest' && '0' || '1' }}
       - uses: ./.github/actions/start-postgres
+        if: ${{ !startsWith(matrix.shard, 'frontend-test') }}
       - uses: ./.github/actions/setup
         with:
           esp-idf: 'false'
@@ -333,7 +332,8 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          fetch-depth: 0
+          # `nx affected` needs the merge base; only these two shards call it.
+          fetch-depth: ${{ (matrix.shard == 'plugins-rest' || matrix.shard == 'plugin-wago-test-3') && '0' || '1' }}
       - uses: ./.github/actions/start-postgres
       - uses: ./.github/actions/setup
         with:
@@ -345,7 +345,9 @@ jobs:
           pnpm exec vitest run --config apps/plugins/scripts/vitest.config.mts
           node --test apps/plugins/scripts/*.test.mjs
 
+      # plugin-wago:test starts no browser; its browser tests are targets of their own on plugins-rest.
       - uses: ./.github/actions/setup-browser-tests
+        if: env.REST == 'true'
       - name: Test and pack plugin apps (${{ matrix.shard }})
         run: node scripts/ci/ci-test-projects.mjs --group=plugins --shard=${{ matrix.shard }}
       - uses: ./.github/actions/upload-test-coverage
@@ -548,8 +550,6 @@ jobs:
     steps:
       - name: Checkout repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          fetch-depth: 0
       - uses: ./.github/actions/start-postgres
       - uses: ./.github/actions/setup
         with:
@@ -560,7 +560,8 @@ jobs:
       - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: ~/.cache/ms-playwright
-          key: playwright-node-${{ runner.os }}-${{ steps.playwright.outputs.version }}
+          # The key setup-browser-tests saves on main, so a pull request restores that copy instead of storing its own.
+          key: playwright-${{ runner.os }}-${{ steps.playwright.outputs.version }}
       - name: Install Chromium
         run: pnpm exec playwright install --with-deps chromium
       - name: Cross-site browser test

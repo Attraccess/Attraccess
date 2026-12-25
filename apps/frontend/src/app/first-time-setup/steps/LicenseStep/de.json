@@ -1,18 +1,71 @@
 {
   "title": "Lizenz",
-  "subtitle": "Aktivieren Sie Attraccess mit einem Lizenzschlüssel.",
-  "intro": "Wenn Sie ein privater Nutzer oder eine gemeinnützige Organisation sind, klicken Sie auf die Schaltfläche unten, um die kostenlose Community-Lizenz zu nutzen. Kommerzielle Nutzer fügen ihren bezahlten Lizenzschlüssel ein.",
-  "inputs": {
-    "licenseKey": {
-      "label": "Lizenzschlüssel",
-      "description": "Fügen Sie Ihren kommerziellen Lizenzschlüssel ein oder nutzen Sie die Community-Schaltfläche oben. Ändert der Schlüssel, welche Plugins geladen werden dürfen, startet der Server automatisch neu."
-    }
+  "subtitle": "Aktivieren Sie Attraccess.",
+  "back": "Zurück",
+  "use": {
+    "question": "Nutzen Sie Attraccess privat als Hobby oder für eine gemeinnützige Organisation, die ihre Gemeinnützigkeit rechtlich nachweisen kann und normalerweise höchstens 5 Beschäftigte (in Vollzeit gerechnet) und 500.000 € Einnahmen im Jahr hat?",
+    "yes": "Ja, privat oder klein und gemeinnützig",
+    "no": "Nein, andere Nutzung"
   },
-  "actions": {
+  "community": {
+    "title": "Kostenlose Community-Lizenz",
+    "summary": {
+      "title": "Die Bedingungen in Kürze",
+      "free": "Kostenlos nur für Privatpersonen zu eigenen, rein privaten Hobbyzwecken und für kleine gemeinnützige Organisationen, die ihre Gemeinnützigkeit rechtlich nachweisen können, zum Beispiel mit einem Freistellungsbescheid, und Attraccess für eigene, nicht-kommerzielle Zwecke nutzen, nicht anstelle einer anderen Organisation, die zahlen müsste. Diese Organisationen dürfen für ihren gemeinnützigen Zweck Mitglieds- und Nutzungsgebühren verlangen.",
+      "size": "Klein heißt: höchstens 5 Beschäftigte (zwei Halbtagskräfte zählen als eine, Ehrenamtliche zählen nicht) und höchstens 500.000 € Einnahmen im Jahr, einschließlich Zuschüssen und Spenden. Größere gemeinnützige Organisationen brauchen eine kostenpflichtige Lizenz. Ein einzelnes Jahr über der Grenze ist unschädlich, außer bei neuen Organisationen. Es zählt die ganze Organisation, zusammen mit allen, die sie beherrscht oder von denen sie beherrscht wird: für das Labor einer Universität die ganze Universität.",
+      "commercial": "Alle anderen brauchen eine kostenpflichtige Lizenz, auch für Bildung und Forschung und auch Unternehmen, die keinen Gewinn machen, aber diesen Nachweis nicht haben. Das gilt auch für jede kommerzielle Nutzung, zum Beispiel in Produkten, Dienstleistungen oder internen Geschäftsprozessen.",
+      "trial": "Vor dem Kauf dürfen alle anderen Attraccess einmalig bis zu 30 Tage testen. Aktivieren Sie dafür nicht die kostenlose Lizenz: Gehen Sie zurück und wählen Sie „Nein, andere Nutzung“.",
+      "sharing": "Sie dürfen Attraccess ändern und weitergeben, aber nur unter derselben Lizenz. Geänderte Versionen kommerziell zu nutzen oder anzubieten, braucht die Genehmigung des Autors.",
+      "plugins": "Plugins mit eigener kommerzieller Lizenz, zum Beispiel WAGO und Reservierungen, sind nicht abgedeckt."
+    },
+    "question": "Dies ist nur eine Zusammenfassung. Es gilt die vollständige <link>Prosperity Public License</link> (geänderte Fassung). Erfüllen Sie ihre Bedingungen und stimmen Sie ihnen zu?",
+    "confirm": "Ja, ich erfülle die Bedingungen"
+  },
+  "keyQuestion": {
+    "title": "Für diese Nutzung ist nach einer 30-tägigen Testphase eine kostenpflichtige Lizenz erforderlich",
+    "question": "Haben Sie bereits einen Lizenzschlüssel?",
+    "yes": "Ja, Schlüssel eingeben",
+    "no": "Nein"
+  },
+  "key": {
+    "label": "Lizenzschlüssel",
+    "description": "Ändert der Schlüssel, welche Plugins geladen werden dürfen, startet der Server automatisch neu.",
     "save": "Lizenz speichern"
+  },
+  "request": {
+    "title": "Lizenz anfordern",
+    "intro": "Schreiben Sie an {{email}} und geben Sie Ihre Instanz-ID an, auch wenn Sie Attraccess nur testen möchten. Wir weisen Ihnen die Lizenz zu, und sie kommt hier von selbst an.",
+    "loading": "Wird geladen…",
+    "instanceId": "Instanz-ID",
+    "waiting": "Warten auf Ihre Lizenz…",
+    "checkAgain": "Erneut prüfen",
+    "notYet": {
+      "title": "Noch keine Lizenz",
+      "description": "Sie kommt hier von selbst an, sobald sie zugewiesen ist."
+    },
+    "connecting": "Verbindung zum Lizenzserver wird hergestellt. Ihre Instanz-ID erscheint gleich hier.",
+    "off": {
+      "title": "Der Lizenzserver ist ausgeschaltet",
+      "description": "Schreiben Sie an {{email}}. Sie erhalten einen Lizenzschlüssel per E-Mail und geben ihn hier ein."
+    },
+    "unreachable": {
+      "title": "Der Lizenzserver ist nicht erreichbar",
+      "description": "Schreiben Sie an {{email}}. Sie erhalten einen Lizenzschlüssel per E-Mail und geben ihn hier ein."
+    },
+    "loadFailed": {
+      "title": "Die Verbindung zum Lizenzserver konnte nicht geprüft werden",
+      "description": "Attraccess versucht es weiter. Sie können auch einen Lizenzschlüssel eingeben."
+    },
+    "enterKey": "Schlüssel eingeben",
+    "skip": "Ohne Lizenz fortfahren"
+  },
+  "received": {
+    "title": "Lizenz erhalten",
+    "description": "Ihre Lizenz ist aktiv.",
+    "next": "Weiter"
   },
   "success": {
     "title": "Lizenz gespeichert",
-    "description": "Ihr Lizenzschlüssel wurde übernommen."
+    "description": "Ihre Lizenz ist aktiv."
   }
 }

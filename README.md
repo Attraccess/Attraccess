@@ -4,7 +4,7 @@ Attraccess is self-hosted machine access control software. A member of staff, a 
 
 It is in use in a university workshop, a makerspace and a woodworking coworking space, and built for manufacturing, labs and R&D as well. See [attraccess.com](https://attraccess.com) for an introduction and [docs.attraccess.com](https://docs.attraccess.com) for the documentation.
 
-Attraccess runs on your own infrastructure and is **source-available** under the [modified Prosperity Public License 3.0](LICENSE.md). Commercial use requires a license after a 30-day evaluation; qualifying non-commercial use is free under the license terms. The WAGO and Reservations plugins are paid add-ons for everyone.
+Attraccess runs on your own infrastructure and is **source-available** under the [modified Prosperity Public License 3.0](LICENSE.md). It is free only for private individuals, for their own private hobby use, and for small non-profit organizations (at most 5 employees and €500,000 yearly income) that can legally prove their status and use it for their own non-commercial purposes. Everyone else, also larger non-profits, needs a paid license after a one-time 30-day evaluation. The WAGO and Reservations plugins are paid add-ons for everyone.
 
 ## Features
 
@@ -199,8 +199,10 @@ Swagger documentation is available at `/api` when the server is running.
 
 Attraccess includes license verification. Enter your key in the setup wizard or add keys under **Settings → General → License keys** (several keys are combined); Attraccess does not read it from environment variables.
 
-- Commercial users: Use the license key you received after purchasing a license.
-- Non-profit organizations: You can use Attraccess for free by entering the following special key:
+- Private hobby use, and small non-profit organizations with legal proof of their status that use it for their own non-commercial purposes: You can use Attraccess for free by entering the special key below.
+- Everyone else: Use the license key you received after purchasing a license or requesting one for the one-time 30-day evaluation.
+
+The special key:
 
 ```
 I AM USING THIS SOFTWARE ONLY FOR NON-PROFIT AND COMPLY TO ALL TERMS OF THE LICENSE.md at https://github.com/Attraccess/Attraccess/blob/main/LICENSE.md
@@ -220,8 +222,8 @@ Dieses Projekt ist **source-available** und steht unter einer modifizierten Vers
 
 ### ✅ Erlaubt:
 
-- Nutzung, Veränderung und Weitergabe für **Privatpersonen** und **gemeinnützige Organisationen**
-- 30-tägige Testnutzung für **kommerzielle Nutzer**
+- Kostenlose Nutzung, Veränderung und Weitergabe nur für **Privatpersonen** zu eigenen, rein privaten Hobbyzwecken und für **gemeinnützige Organisationen** mit rechtlichem Nachweis ihrer Gemeinnützigkeit und höchstens 5 Beschäftigten und 500.000 € Einnahmen im Jahr, jeweils nur für eigene, nicht-kommerzielle Zwecke
+- Einmalige 30-tägige Testnutzung für **alle anderen**, auch für größere gemeinnützige Organisationen, danach nur mit kommerzieller Lizenz
 
 ### ❌ Nicht erlaubt:
 
