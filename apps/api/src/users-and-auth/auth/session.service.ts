@@ -100,6 +100,19 @@ export class SessionService implements OnModuleInit {
     this.logger.log(`Revoked sessions for user ${userId}`);
   }
 
+  /**
+   * Removes what the session store still holds of a deleted account (device, IP address). Such a session signs nobody
+   * in any more and expires on its own, so a failure is only logged: the deletion is already done.
+   */
+  async removeSessionsOfDeletedUser(userId: number): Promise<void> {
+    try {
+      await this.revokeAllUserSessions(userId);
+    } catch (error) {
+      // Only the message: Valkey AUTH errors carry the password in `error.command.args`.
+      this.logger.warn(`Could not remove the sessions of deleted user ${userId}: ${(error as Error).message}`);
+    }
+  }
+
   @Cron(CronExpression.EVERY_6_HOURS)
   async cleanupExpiredSessions(): Promise<void> {
     await this.cronTimer.time('session_cleanup', async () => {

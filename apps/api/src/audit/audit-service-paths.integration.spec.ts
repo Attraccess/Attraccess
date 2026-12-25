@@ -278,7 +278,7 @@ describe('audit recorded by the owning services, without the HTTP layer', () => 
     const provisioning = new SsoProvisioningService(
       {} as never,
       { findOneBySSO: jest.fn().mockResolvedValue({ id: 77 }) } as never,
-      { revokeAllUserSessions: jest.fn() } as never,
+      { revokeAllUserSessions: jest.fn(), removeSessionsOfDeletedUser: jest.fn() } as never,
       {} as never,
       {} as never,
       {} as never,

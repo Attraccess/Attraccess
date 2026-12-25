@@ -400,7 +400,8 @@ export class UsersService {
     await this.emailService.sendDeleteAccountConfirmationEmail(user, token);
   }
 
-  async confirmSelfDeletion(email: string, token: string): Promise<void> {
+  /** The id of the account deleted now, or null when the confirmation was already used. */
+  async confirmSelfDeletion(email: string, token: string): Promise<number | null> {
     const expected = this.tokenHashService.hashToken(token);
     // Raw tokens support confirmations created before tokens were stored as hashes.
     const user = await this.store.findForDeletionConfirmation(normalizeEmail(email), [expected, token]);
@@ -414,10 +415,11 @@ export class UsersService {
     }
 
     if (user.deletedAt) {
-      return;
+      return null;
     }
 
     await this.anonymizeAndSoftDelete(user.id);
+    return user.id;
   }
 
   private async anonymizeAndSoftDelete(id: number, context?: TransactionContext): Promise<void> {

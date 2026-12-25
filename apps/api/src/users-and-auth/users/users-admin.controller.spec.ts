@@ -65,7 +65,10 @@ describe('UsersAdminController', () => {
             setDisabled: jest.fn(),
           },
         },
-        { provide: SessionService, useValue: { revokeAllUserSessions: jest.fn().mockResolvedValue(undefined) } },
+        {
+          provide: SessionService,
+          useValue: { revokeAllUserSessions: jest.fn(), removeSessionsOfDeletedUser: jest.fn() },
+        },
         {
           provide: UserPasswordService,
           useValue: { setUserPassword: jest.fn() },

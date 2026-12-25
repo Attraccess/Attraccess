@@ -508,7 +508,7 @@ describe('UsersService', () => {
         },
       );
 
-      await expect(fixture.service.confirmSelfDeletion('deleted@example.com', 'tok')).resolves.toBeUndefined();
+      await expect(fixture.service.confirmSelfDeletion('deleted@example.com', 'tok')).resolves.toBeNull();
 
       expect(fixture.store.users.find((user) => user.id === 2)?.deletedAt).toBeNull();
     });
@@ -548,8 +548,9 @@ describe('UsersService', () => {
         deleteAccountTokenExpiresAt: futureDate,
       });
 
-      await fixture.service.confirmSelfDeletion('a@example.com', 'tok');
+      const deletedId = await fixture.service.confirmSelfDeletion('a@example.com', 'tok');
 
+      expect(deletedId).toBe(fixture.store.users[0].id);
       expect(fixture.store.users[0].deletedAt).toBeInstanceOf(Date);
     });
 
