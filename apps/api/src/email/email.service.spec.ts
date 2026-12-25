@@ -89,15 +89,26 @@ describe('EmailService', () => {
     },
   );
 
+  it.each(['Saw & Co', "O'Brien"])('sends the name %s unchanged in a subject without translation', async (name) => {
+    const { service, sendMail } = scope.setup();
+
+    await service.sendUsernameChangedEmail(scope.makeUser({ username: name }), 'old');
+
+    expect(sendMail.mock.calls[0][0].subject).toBe(`Username changed for ${name}`);
+  });
+
   it('sends every subject as one line', async () => {
     const { service, sendMail } = scope.setup();
 
     await service.sendUsernameChangedEmail(scope.makeUser({ username: 'Saw\r\nBcc: a@b.c' }), 'old');
     await service.deliverEmail(scope.makeUser(), 'Direct\nsubject\u2028here', '<p>Hi</p>');
+    // A plugin may leave the subject out.
+    await service.deliverEmail(scope.makeUser(), undefined as never, '<p>Hi</p>');
 
     expect(sendMail.mock.calls.map(([mail]) => mail.subject)).toEqual([
       'Username changed for Saw Bcc: a@b.c',
       'Direct subject here',
+      '',
     ]);
   });
 

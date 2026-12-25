@@ -30,7 +30,7 @@ export function renderEmailBody(body: string, context: Record<string, unknown>, 
   return render(body, context, lookup, true);
 }
 
-/** A subject is one header line, whatever the names in it contain. */
-export function singleLine(subject: string): string {
-  return subject.replace(/[\r\n\u2028\u2029]+/g, ' ');
+/** A subject is one header line, whatever the names in it contain. A plugin may leave the subject out. */
+export function singleLine(subject: string | undefined): string {
+  return (subject ?? '').replace(/[\r\n\v\f\u0085\u2028\u2029]+/g, ' ');
 }
