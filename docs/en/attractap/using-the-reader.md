@@ -220,6 +220,8 @@ Some machines ask questions before the start or the end.
 1. Tap each field and answer. Fields with **\*** are required.
 2. Tap **Next**, and **Submit** after the last question.
 
+Some number fields only accept numbers in a certain range. If your number is outside it, the reader stays on the question and shows what is allowed, for example "Enter a number from 1 to 10". Tap the field and change the number. Readers with firmware older than 2.32.0 only ask for a valid number.
+
 **Cancel** at the top left leaves the form. The machine then does not start, or your session does not end.
 
 ![A form at the end of a session with a required question](../../_media/attractap/en/usage-end-form.webp)
