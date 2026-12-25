@@ -29,6 +29,7 @@ const FAILURES = {
     'The file is too large. At most {max} MB are allowed.',
     'Die Datei ist zu groß. Erlaubt sind höchstens {max} MB.',
   ],
+  upload_running: [409, 'Wait until your other upload is finished.', 'Warten Sie, bis Ihr anderer Upload fertig ist.'],
   too_many_files: [400, 'Delete some of your files first.', 'Löschen Sie zuerst einige Ihrer Dateien.'],
   wrong_model: [
     400,
@@ -49,7 +50,7 @@ const FAILURES = {
   mapping_needed: [
     400,
     'Choose which material slot to use for each colour.',
-    'Wählen Sie für jede Farbe einen Materialschacht.',
+    'Wählen Sie für jede Farbe einen Materialplatz.',
   ],
   upload_failed: [
     502,

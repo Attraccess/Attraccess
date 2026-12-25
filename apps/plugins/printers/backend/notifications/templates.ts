@@ -40,8 +40,8 @@ const SPECS: Spec[] = [
     label: { en: '3D print failed or paused', de: '3D-Druck fehlgeschlagen oder pausiert' },
     subject: ['Problem with your print on {{printer.name}}', 'Problem mit Ihrem Druck auf {{printer.name}}'],
     text: [
-      'Your print “{{print.fileName}}” on {{printer.name}} stopped: {{print.reason}}',
-      'Ihr Druck „{{print.fileName}}“ auf {{printer.name}} wurde angehalten: {{print.reason}}',
+      'Your print “{{print.fileName}}” on {{printer.name}} did not go on: {{print.reason}}',
+      'Ihr Druck „{{print.fileName}}“ auf {{printer.name}} läuft nicht weiter: {{print.reason}}',
     ],
     button: ['Open in Attraccess', 'In Attraccess öffnen'],
     variables: ['printer.name', 'print.fileName', 'print.reason'],

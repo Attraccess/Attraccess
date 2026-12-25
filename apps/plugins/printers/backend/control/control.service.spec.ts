@@ -38,6 +38,7 @@ describe('who may do what with a printer', () => {
       device.snapshot,
       await rig.control.rightsOf(actor(userId), await printer()),
       await rig.control.openPrint(id),
+      rig.now,
     );
 
   it('lets only the person with the session control the print, and shows others only the progress', async () => {
@@ -189,7 +190,7 @@ describe('who may do what with a printer', () => {
 
   it.each([
     [
-      [spool(0, '#ffffff'), spool(1, '#000000')],
+      [spool(0, '#ffffff'), spool(1, '#000000'), spool(254, '#000000')],
       [0, 254],
     ],
     [[spool(0, '#ffffff'), spool(254, '#000000')], undefined],

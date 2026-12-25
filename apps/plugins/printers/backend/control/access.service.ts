@@ -19,19 +19,9 @@ export interface PrinterRights {
   details: boolean;
   /** The person could start a session on this machine: introduced, or otherwise allowed. */
   mayStartSession: boolean;
+  /** Whether a session gives members anything on this printer. */
+  sessionHelps: boolean;
 }
-
-export const NO_RIGHTS: PrinterRights = {
-  manager: false,
-  hasSession: false,
-  control: false,
-  cancel: false,
-  upload: false,
-  start: false,
-  camera: false,
-  details: false,
-  mayStartSession: false,
-};
 
 @Injectable()
 export class PrinterAccess {
@@ -74,8 +64,10 @@ export class PrinterAccess {
       // Nobody starts without their own session, so no print lands on a machine somebody else is using.
       start: hasSession && (manager || printer.membersUpload),
       camera: manager || (hasSession && printer.membersCamera),
-      details: manager || (hasSession && attribution),
+      // Everybody may know the name of the file they print themselves.
+      details: manager || (hasSession && (attribution || openPrint?.userId === userId)),
       mayStartSession,
+      sessionHelps: printer.membersControl || printer.membersUpload || printer.membersCamera,
     };
   }
 }

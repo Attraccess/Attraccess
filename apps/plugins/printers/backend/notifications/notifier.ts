@@ -5,7 +5,8 @@ import { PLUGIN_CONTEXT } from '../constants';
 import { CATEGORY_FINISHED, CATEGORY_NO_SESSION, CATEGORY_PROBLEM } from './templates';
 
 export interface PrintMessage {
-  printId: number;
+  /** Tells this message from others: a push with the same key replaces the one before. */
+  key: string;
   printerName: string;
   fileName: string;
   url: string;
@@ -39,7 +40,7 @@ export class PrinterNotifier {
       title: de ? 'Ihr Druck ist fertig' : 'Your print is finished',
       body: `${message.fileName} · ${message.printerName}`,
       url: message.url,
-      dedupeKey: `print-${message.printId}-finished`,
+      dedupeKey: `${message.key}-finished`,
       email: {
         template: 'print-finished',
         variables: { printer: { name: message.printerName, path: message.url }, print: { fileName: message.fileName } },
@@ -56,7 +57,7 @@ export class PrinterNotifier {
       body: `${message.fileName} · ${message.printerName}: ${de ? reason.de : reason.en}`,
       url: message.url,
       severity: 'warning',
-      dedupeKey: `print-${message.printId}-problem`,
+      dedupeKey: `${message.key}-problem`,
       email: {
         template: 'print-problem',
         variables: {
@@ -77,7 +78,7 @@ export class PrinterNotifier {
         body: `${message.fileName} · ${message.printerName} (${resourceName})`,
         url: message.url,
         severity: 'warning',
-        dedupeKey: `print-${message.printId}-no-session`,
+        dedupeKey: `${message.key}-no-session`,
         email: {
           template: 'print-without-session',
           variables: {
