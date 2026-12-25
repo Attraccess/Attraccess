@@ -76,6 +76,9 @@ export class UserEmailVerificationTokenExpiredException extends UnauthorizedExce
   }
 }
 
+/** The shape of a mailed link token. A stored hash is longer, so the two cannot be confused. */
+const LINK_TOKEN = /^[\w-]{21}$/;
+
 @Injectable()
 export class AuthService {
   constructor(
@@ -197,7 +200,10 @@ export class AuthService {
     }
 
     const expected = this.tokenHashService.hashToken(token);
-    if (user.emailVerificationToken !== expected && user.emailVerificationToken !== token) {
+    const stored = user.emailVerificationToken;
+    // Email changes used to store the link token itself. Those links are valid for 3 days, so the second comparison can
+    // be removed in a later release.
+    if (stored !== expected && !(stored === token && LINK_TOKEN.test(stored))) {
       this.logger.debug(`Invalid verification token for user ID: ${user.id}`);
       throw new UserEmailInvalidVerificationTokenException();
     }

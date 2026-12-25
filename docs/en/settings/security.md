@@ -74,7 +74,11 @@ flowchart LR
 | **Exponential backoff**        | Off              | Each further block lasts longer           |
 | **Backoff multiplier**         | 2                | How much longer: 2 doubles the time       |
 
-Failed attempts count per internet address and per account. This also covers registration, password reset, linking an SSO account and the [identity check](#identity-check-for-account-changes).
+Failed attempts count per internet address and per account. This also covers registration, password reset, linking an SSO account and the [identity check](#identity-check-for-account-changes). IPv6 addresses count per /64 network, because one connection usually owns a whole network of them.
+
+A new password that the [password rules](#password-policy) refuse does not count, and neither does an outage of the database or the mail server.
+
+With **Exponential backoff**, the server remembers earlier blocks. With the default times and a multiplier of 2, the first block lasts 15 minutes, the second 30 and the third 60. A block never grows beyond 24 hours, unless your lockout duration is longer. The next block of an account is short again after a successful sign-in, after **Unlock**, or when a full window passes after a block without a new failed attempt. A new failed attempt starts a new window: if it ends without a block, the next block is short again too. For an address with failed attempts under many different names, only the windows matter.
 
 A block ends by itself when the lockout duration is over. To let a person in sooner:
 
@@ -319,25 +323,25 @@ auth.failed type=login outcome=invalid_credentials ip=1.2.3.4 user_id=42 usernam
 auth.success type=login outcome=success ip=1.2.3.4 user_id=42 username=alice ts=2026-05-15T12:35:01.000Z
 ```
 
-| Field      | Meaning                                                                                                                                                                                                     |
-| ---------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Start      | `auth.success` or `auth.failed`                                                                                                                                                                             |
-| `type`     | `login`, `register`, `password_reset_request`, `verification_email_resend`, `unverified_email_change`, `password_reset_complete`, `sso_link_account`, `sso_provisioning`                                    |
-| `outcome`  | `success`, `invalid_credentials`, `account_locked`, `rate_limited`, `two_factor_required`, `two_factor_invalid`, `email_not_verified`, `account_disabled`, `invalid_token`, `invalid_input`, `unknown_user` |
-| `ip`       | Address of the visitor, or `unknown`                                                                                                                                                                        |
-| `user_id`  | Number of the user, or `-`                                                                                                                                                                                  |
-| `username` | Name of the user, or `-`. Spaces and quotes become `_`.                                                                                                                                                     |
-| `ts`       | Time in UTC                                                                                                                                                                                                 |
-| `reason`   | A short reason, only if there is one                                                                                                                                                                        |
+| Field      | Meaning                                                                                                                                                                                                                                                                |
+| ---------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Start      | `auth.success` or `auth.failed`                                                                                                                                                                                                                                        |
+| `type`     | `login`, `register`, `password_reset_request`, `verification_email_resend`, `unverified_email_change`, `password_reset_complete`, `sso_link_account`, `sso_provisioning`                                                                                               |
+| `outcome`  | `success`, `invalid_credentials`, `account_locked`, `rate_limited`, `two_factor_required`, `two_factor_invalid`, `email_not_verified`, `account_disabled`, `invalid_token`, `invalid_input`, `unknown_user`, `dependency_failure` (the server failed, not the visitor) |
+| `ip`       | Address of the visitor, or `unknown`                                                                                                                                                                                                                                   |
+| `user_id`  | Number of the user, or `-`                                                                                                                                                                                                                                             |
+| `username` | Name of the user, or `-`. Spaces and quotes become `_`.                                                                                                                                                                                                                |
+| `ts`       | Time in UTC                                                                                                                                                                                                                                                            |
+| `reason`   | A short reason, only if there is one                                                                                                                                                                                                                                   |
 
-Requests refused by the [email limits](#limits-on-requests-that-send-email) write no such line.
+Requests refused by the [email limits](#limits-on-requests-that-send-email) and new passwords refused by the password rules write no such line.
 
 ### Fail2ban regex
 
 fail2ban blocks addresses in the firewall. How to add it to your Docker Compose setup: [Brute-force IP banning](installation/docker-compose.md#brute-force-ip-banning-with-fail2ban). For an installation of your own, this is the filter, for example `/etc/fail2ban/filter.d/attraccess-auth.conf`:
 
 ```
-failregex = ^.*auth\.failed type=(?:login|register|password_reset_request|verification_email_resend|unverified_email_change|password_reset_complete|sso_link_account) outcome=\S+ ip=<HOST> .*$
+failregex = ^.*auth\.failed type=(?:login|register|password_reset_request|verification_email_resend|unverified_email_change|password_reset_complete|sso_link_account) outcome=(?!dependency_failure )\S+ ip=<HOST> .*$
 ignoreregex =
 ```
 
@@ -354,7 +358,7 @@ bantime  = 900
 ```
 
 > [!NOTE]
-> The filter leaves out `sso_provisioning` on purpose. Blocking the address of your identity provider would also stop the sign-outs it sends.
+> The filter leaves out `sso_provisioning` on purpose. Blocking the address of your identity provider would also stop the sign-outs it sends. It also leaves out `dependency_failure`, so that an outage of the server blocks nobody. If you copied an earlier version of this filter, replace it.
 
 ## fail2ban Administration
 
