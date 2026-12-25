@@ -118,7 +118,7 @@ Touch readers with [plugin screens](plugins/plugin-readers.md) have the tile **3
 
 ## History and messages
 
-The tab **Prints** of a printer lists every print Attraccess saw, with person, result, duration and material.
+The tab **Prints** of a printer lists every print Attraccess saw, with person, result, duration (the time it was printing, without pauses) and material.
 
 A print belongs to the person who started it in Attraccess. A print started at the printer belongs to the only running session of the machine; if nobody has one, the first session started within 5 minutes takes it over. Otherwise it is **Without a session**.
 
@@ -130,7 +130,9 @@ The [dashboard](end-user/dashboard.md) has a widget **3D printers**.
 
 The material is a value in grams that only goes up. Depending on the printer and file it is **measured** (Klipper) or **estimated** from the weight in the file and the progress. Do not treat it like a calibrated scale.
 
-While the material of a print is unknown, the value is not available. It is never counted as 0.
+When the material of a print cannot be determined, the value is not available while that print belongs to a running session. It is never counted as 0, and it does not stop the next person from starting a session.
+
+Deleting a printer also deletes its uploaded files and its print history.
 
 History older than 365 days is deleted. Change this, or the largest file that may be uploaded (200 MB), at the end of the **Settings** page, in the card **3D Printers**, see [system settings](settings/overview.md).
 
@@ -169,7 +171,7 @@ Create a [meter](flows/energy-metering.md) named "Filament (g)", give it a price
 - **Metering start** → **Read device state** (material used) → **Metering ready** with the baseline `{{device.value}}`
 - **Metering collection** → **Read device state** (material used) → **Report meter**, **Cumulative total**, value `{{device.value}}`
 
-A cancelled print costs its share. While the material is unknown, the cost of the meter stays pending instead of being 0; you can read it again or waive it.
+A cancelled print costs its share. While the material is unknown, the cost of the meter stays pending instead of being 0; you can waive it. Leave the **Unavailable** output of both **Read device state** nodes without a connection. If somebody takes over a session whose print has unknown material, the takeover is refused while the meter has a price.
 
 ### Record the operating time
 

@@ -118,7 +118,7 @@ Touch-Lesegeräte mit [Plugin-Bildschirmen](plugins/plugin-readers.md) haben die
 
 ## Verlauf und Meldungen
 
-Der Reiter **Drucke** eines Druckers listet jeden Druck, den Attraccess gesehen hat, mit Person, Ergebnis, Dauer und Material.
+Der Reiter **Drucke** eines Druckers listet jeden Druck, den Attraccess gesehen hat, mit Person, Ergebnis, Dauer (die Druckzeit ohne Pausen) und Material.
 
 Ein Druck gehört der Person, die ihn in Attraccess gestartet hat. Ein am Drucker gestarteter Druck gehört der einzigen laufenden Sitzung der Maschine; läuft keine, übernimmt ihn die erste Sitzung, die innerhalb von 5 Minuten beginnt. Sonst steht er **Ohne Sitzung**.
 
@@ -130,7 +130,9 @@ Das [Dashboard](end-user/dashboard.md) hat ein Widget **3D-Drucker**.
 
 Das Material ist ein Wert in Gramm, der nur steigt. Je nach Drucker und Datei ist er **gemessen** (Klipper) oder aus dem Gewicht in der Datei und dem Fortschritt **geschätzt**. Behandeln Sie ihn nicht wie eine geeichte Waage.
 
-Solange das Material eines Drucks unbekannt ist, ist der Wert nicht verfügbar. Er wird nie als 0 gezählt.
+Lässt sich das Material eines Drucks nicht bestimmen, ist der Wert nicht verfügbar, solange der Druck zu einer laufenden Sitzung gehört. Er wird nie als 0 gezählt und hält die nächste Person nicht davon ab, eine Sitzung zu starten.
+
+Wird ein Drucker gelöscht, werden auch seine hochgeladenen Dateien und sein Druckverlauf gelöscht.
 
 Ein Verlauf, der älter als 365 Tage ist, wird gelöscht. Dies und die größte Datei, die hochgeladen werden darf (200 MB), ändern Sie unter **Einstellungen**, Karte **3D-Drucker** am Ende der Seite.
 
@@ -169,7 +171,7 @@ Legen Sie einen [Zähler](flows/energy-metering.md) namens „Filament (g)“ an
 - **Messung starten** → **Gerätezustand lesen** (verbrauchtes Material) → **Messung bereit** mit dem Startwert `{{device.value}}`
 - **Messwert abfragen** → **Gerätezustand lesen** (verbrauchtes Material) → **Zähler melden**, **Kumulativer Zählerstand**, Wert `{{device.value}}`
 
-Ein abgebrochener Druck kostet seinen Anteil. Solange das Material unbekannt ist, bleiben die Kosten des Zählers ausstehend, statt 0 zu sein; Sie können erneut ablesen oder darauf verzichten.
+Ein abgebrochener Druck kostet seinen Anteil. Solange das Material unbekannt ist, bleiben die Kosten des Zählers ausstehend, statt 0 zu sein; Sie können darauf verzichten. Lassen Sie den Ausgang **Nicht verfügbar** beider Knoten **Gerätezustand lesen** unverbunden. Übernimmt jemand eine Sitzung, deren Druck unbekanntes Material hat, wird die Übernahme abgelehnt, solange der Zähler einen Preis hat.
 
 ### Betriebszeit erfassen
 
