@@ -97,6 +97,13 @@ describe('what a device can do, from its exposes', () => {
     expect(mapExposes(EXPOSES.plug).states.find(({ state }) => state.key === 'energy')?.state.cumulative).toBe(true);
   });
 
+  it('names the states of a switch in both languages', () => {
+    expect(mapExposes(EXPOSES.plug).states.find(({ state }) => state.key === 'on')?.state.name).toEqual({
+      en: 'State',
+      de: 'Zustand',
+    });
+  });
+
   it('leaves out what it cannot map', () => {
     const list = { type: 'list', name: 'schedule', property: 'schedule', access: 7 };
     expect(mapExposes([list, { type: 'numeric', access: 1 }]).parts).toEqual([]);

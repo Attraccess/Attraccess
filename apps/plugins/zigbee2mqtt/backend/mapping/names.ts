@@ -6,6 +6,7 @@ export const same = (label: string): DeviceText => ({ en: label, de: label });
 
 const NAMES: Record<string, DeviceText> = {
   state: text('State', 'Zustand'),
+  on: text('State', 'Zustand'),
   power: text('Power', 'Leistung'),
   energy: text('Energy counter', 'Energiezähler'),
   produced_energy: text('Produced energy counter', 'Zähler der erzeugten Energie'),
