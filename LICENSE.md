@@ -1,5 +1,7 @@
 # Prosperity Public License 3.0 – Modified Version
 
+**Fassung 2 vom 25. Dezember 2026.** Sie ersetzt für alle ab diesem Datum veröffentlichten Versionen der Software die frühere Fassung. Für ältere Versionen gilt der ihnen beiliegende Lizenztext.
+
 Copyright (c) 2025 Jan Jaap (Github: JappyJan, E-Mail: mail@janjaap.de)
 Project: Attraccess
 
