@@ -1,6 +1,8 @@
 import { ClusterService } from '../../cluster/cluster.service';
 import {
+  BadRequestException,
   Body,
+  ConflictException,
   Controller,
   ForbiddenException,
   Module,
@@ -35,6 +37,9 @@ const FAILURES = {
   internal: new Error('Connection terminated unexpectedly'),
   mailMissing: mailMissing(),
   wrongToken: new ForbiddenException('Invalid token'),
+  malformed: new BadRequestException('token must be a string'),
+  taken: new ConflictException('EmailAlreadyInUse'),
+  rejectedByDatabase: Object.assign(new Error('invalid byte sequence for encoding "UTF8"'), { code: '22021' }),
 };
 
 @Controller()
@@ -279,8 +284,15 @@ describe('AuthRateLimitInterceptor (HTTP integration)', () => {
         expect((await complete()).status).toBe(201);
       });
 
-      it('locks after repeated wrong tokens', async () => {
-        for (let i = 0; i < policy.maxAttempts; i += 1) expect((await complete('wrongToken')).status).toBe(403);
+      it.each([
+        ['wrongToken', 403, 'invalid_token'],
+        ['malformed', 400, 'invalid_input'],
+        ['taken', 409, 'invalid_input'],
+        // 500 here only because this app has no PersistenceErrorFilter, which answers 400.
+        ['rejectedByDatabase', 500, 'invalid_input'],
+      ] as const)('locks after repeated refusals of the kind "%s"', async (failure, status, outcome) => {
+        for (let i = 0; i < policy.maxAttempts; i += 1) expect((await complete(failure)).status).toBe(status);
+        expect(audit.log).toHaveBeenCalledWith(expect.objectContaining({ outcome }));
         expect(accountLocked()).toBe(true);
         expect((await complete()).status).toBe(429);
       });

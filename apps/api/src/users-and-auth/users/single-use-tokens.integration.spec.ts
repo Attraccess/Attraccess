@@ -392,7 +392,7 @@ describe('single-use reset and verification tokens (integration)', () => {
       const user = await createLocalUser();
       const mail = jest.spyOn(emailService, 'sendDeleteAccountConfirmationEmail').mockResolvedValue(undefined);
       await users.requestSelfDeletion(user.id);
-      const token = mail.mock.calls[0][1];
+      const token = mail.mock.lastCall?.[1] as string;
       const stored = (await persisted(user.id)).deleteAccountToken as string;
 
       await expect(users.confirmSelfDeletion(user.email, stored)).rejects.toThrow('DeleteAccountTokenInvalidException');
@@ -411,7 +411,7 @@ describe('single-use reset and verification tokens (integration)', () => {
 
       await users.changeEmail(user.id, email, user);
 
-      const token = mail.mock.calls[0][1];
+      const token = mail.mock.lastCall?.[1] as string;
       const stored = (await persisted(user.id)).emailVerificationToken;
       expect(stored).toHaveLength(43);
       expect(stored).not.toBe(token);

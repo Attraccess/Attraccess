@@ -46,7 +46,8 @@ export class LoginRateLimitGuard extends AuthGuard(['local']) {
       if (username) user = await this.usersService.findByLoginIdentifier(username);
     } catch (error) {
       // Without the account its lock cannot be checked, so the sign-in ends here.
-      await this.audit.log({ type: 'login', outcome: 'dependency_failure', ip, username, reason: errorName(error) });
+      const outcome = isServerFailure(error) ? 'dependency_failure' : 'invalid_input';
+      await this.audit.log({ type: 'login', outcome, ip, username, reason: errorName(error) });
       throw error;
     }
     const preCheckedUserId = user?.id ?? null;

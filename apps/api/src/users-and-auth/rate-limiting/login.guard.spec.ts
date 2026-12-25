@@ -121,6 +121,14 @@ describe('login guard authentication and audit boundaries', () => {
     expect(protection.assertAccountAllowed).not.toHaveBeenCalled();
     expect(protection.recordFailure).toHaveBeenCalledWith('login', '192.0.2.10', null, 'alice');
   });
+  it('stops when the database rejects the login name, as invalid input', async () => {
+    const error = Object.assign(new Error('invalid byte sequence for encoding "UTF8"'), { code: '22021' });
+    users.findByLoginIdentifier.mockRejectedValue(error);
+    await expect(guard.canActivate(context)).rejects.toBe(error);
+    expect(authenticate).not.toHaveBeenCalled();
+    expect(protection.recordFailure).not.toHaveBeenCalled();
+    expect(audit.log).toHaveBeenCalledWith(expect.objectContaining({ outcome: 'invalid_input' }));
+  });
   it('stops when the account cannot be looked up, without authenticating or counting', async () => {
     const error = new Error('Connection terminated unexpectedly');
     users.findByLoginIdentifier.mockRejectedValue(error);

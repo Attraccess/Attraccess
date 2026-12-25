@@ -128,6 +128,12 @@ describe('password sign-in (HTTP)', () => {
     expect((await signIn(GOOD, { ip: '198.51.100.1' })).status).toBe(200);
   });
 
+  it('checks the limit of the address before the input', async () => {
+    const ip = '198.51.100.3';
+    for (let i = 0; i < MAX_ATTEMPTS; i += 1) await signIn({ password: 'wrong' }, { ip });
+    expect((await signIn({ username: 1, password: 'wrong' }, { ip })).status).toBe(429);
+  });
+
   it.each([{}, { username: 'alice' }, { username: null, password: 'right' }, { username: '', password: '' }])(
     'keeps answering 401 for missing credentials: %j',
     async (body) => {
