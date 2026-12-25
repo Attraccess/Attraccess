@@ -69,6 +69,10 @@ export const checks = {
     ['-p', 'libs/sidecar-transport/tsconfig.lib.json'],
     ['-p', 'libs/sidecar-transport/tsconfig.spec.json'],
   ],
+  'libs/slicer-contract': [
+    ['-p', 'libs/slicer-contract/tsconfig.lib.json'],
+    ['-p', 'libs/slicer-contract/tsconfig.spec.json'],
+  ],
   'libs/ui': [
     ['-p', 'libs/ui/tsconfig.lib.json'],
     ['-p', 'libs/ui/tsconfig.spec.json'],

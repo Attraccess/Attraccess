@@ -1,0 +1,67 @@
+{
+  "name": "slicer-contract",
+  "$schema": "../../node_modules/nx/schemas/project-schema.json",
+  "sourceRoot": "libs/slicer-contract/src",
+  "projectType": "library",
+  "tags": ["type:lib", "scope:plugin-sdk"],
+  "targets": {
+    "typecheck": {
+      "executor": "nx:run-commands",
+      "cache": true,
+      "inputs": [
+        "default",
+        "^production",
+        "{workspaceRoot}/tsconfig.base.json",
+        {
+          "externalDependencies": ["typescript", "@typescript/native"]
+        }
+      ],
+      "options": {
+        "command": "tsc --noEmit -p libs/slicer-contract/tsconfig.lib.json && tsc --noEmit -p libs/slicer-contract/tsconfig.spec.json"
+      }
+    },
+    "build": {
+      "executor": "@nx/js:tsc",
+      "outputs": ["{options.outputPath}"],
+      "options": {
+        "outputPath": "dist/libs/slicer-contract",
+        "tsConfig": "libs/slicer-contract/tsconfig.lib.json",
+        "packageJson": "libs/slicer-contract/package.json",
+        "main": "libs/slicer-contract/src/index.ts",
+        "assets": []
+      }
+    },
+    "lint": {
+      "executor": "nx:run-commands",
+      "cache": true,
+      "inputs": [
+        "default",
+        "{workspaceRoot}/eslint.config.cjs",
+        "{workspaceRoot}/tools/eslint-rules/**/*",
+        {
+          "externalDependencies": ["eslint", "prettier"]
+        }
+      ],
+      "options": {
+        "command": "eslint libs/slicer-contract --max-warnings=0 && prettier --check libs/slicer-contract"
+      }
+    },
+    "test": {
+      "inputs": [
+        "default",
+        "{workspaceRoot}/jest.preset.js",
+        "{workspaceRoot}/package.json",
+        {
+          "externalDependencies": ["jest"]
+        }
+      ]
+    },
+    "crap-score": {
+      "dependsOn": ["test"],
+      "executor": "nx:run-commands",
+      "options": {
+        "command": "node scripts/crap-score/run.mjs libs/slicer-contract"
+      }
+    }
+  }
+}

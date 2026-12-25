@@ -21,6 +21,7 @@
       "@attraccess/attracces": ["./tools/attracces/src/index.ts"],
       "@attraccess/database-entities": ["./libs/database-entities/src/index.ts"],
       "@attraccess/env": ["./libs/env/src/index.ts"],
+      "@attraccess/slicer-contract": ["./libs/slicer-contract/src/index.ts"],
       "@attraccess/sidecar-transport": ["./libs/sidecar-transport/src/index.ts"],
       "@attraccess/matter-contract": ["./libs/matter-contract/src/index.ts"],
       "@attraccess/matter-contract/tls-identity": ["./libs/matter-contract/src/tls-identity.ts"],
