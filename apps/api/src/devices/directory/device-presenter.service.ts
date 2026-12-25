@@ -56,6 +56,7 @@ export class DevicePresenterService {
       removable: description?.removable ?? false,
       renamable: description?.renamable ?? false,
       attention: description?.attention ?? [],
+      features: description?.features ?? [],
     };
   }
 

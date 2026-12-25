@@ -155,6 +155,11 @@ export interface DeviceDescription {
    * name it, and its page opens by its address.
    */
   replacedBy?: DeviceReplacement;
+  /**
+   * What this device can do beyond its parts, as short codes of the provider. Passed to the provider's own pieces of
+   * the device page, for example to leave out a tab the device has no use for.
+   */
+  features?: readonly string[];
   /** What picture stands for the device. Without it, or without a picture for it, a neutral icon is shown. */
   picture?: DevicePictureKeys;
 }

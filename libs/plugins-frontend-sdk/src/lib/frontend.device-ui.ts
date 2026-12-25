@@ -15,6 +15,8 @@ export interface PluginDeviceDetails {
   /** The provider lets the page offer Delete / a name field. */
   removable: boolean;
   renamable: boolean;
+  /** `DeviceDescription.features` of the provider. Missing on hosts older than this. */
+  features?: readonly string[];
   health: { state: string; reason: string | null; since: string | null };
 }
 
