@@ -200,6 +200,8 @@ const sliceJobs = table(
     heartbeatAt: f.timestamp({ column: 'heartbeat_at' }).optional(),
     /** `Localized`. */
     error: f.json().optional(),
+    /** Fingerprint of the plate and choices the job was queued with. */
+    input: f.string({ length: 64 }),
     /** `JobResult` of a finished job. */
     result: f.json().optional(),
     /** The entry in "My files", once the result was saved there. */

@@ -69,7 +69,10 @@ it('offers one kind of device and plugs into pages, list, dashboard and settings
   expect(ui.tabs?.map((tab) => tab.key)).toEqual(['files', 'prints']);
   expect(plugin.getDashboardWidgets().map((widget) => widget.id)).toEqual(['printers-overview']);
   expect(plugin.getSlotContributions()).toHaveLength(5);
-  expect(plugin.getRoutes()).toEqual([]);
+  expect(plugin.getRoutes().map((route) => route.path)).toEqual([
+    '/printer-slicer/:printerId',
+    '/printer-slicer/:printerId/:projectId',
+  ]);
 });
 
 it('leads to the brands when nothing is found, tests and adds', async () => {

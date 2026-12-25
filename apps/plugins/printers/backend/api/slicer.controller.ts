@@ -27,6 +27,7 @@ import { PrinterFailure } from '../control/failure';
 import { PrinterFiles } from '../files/file.service';
 import { SlicerAccess } from '../slicer/access.service';
 import { SlicingData } from '../slicer/data.service';
+import { fingerprint } from '../slicer/fingerprint';
 import { SliceProjectDto } from '../slicer/dto';
 import { MAX_PREVIEW_BYTES } from '../slicer/limits';
 import { SliceProjects } from '../slicer/projects.service';
@@ -50,7 +51,7 @@ const projectView = (project: SliceProjectRow): ProjectView => ({
   lastUsedAt: project.lastUsedAt.toISOString(),
 });
 
-export function jobView(job: SliceJobRow): JobView {
+export function jobView(job: SliceJobRow, project: SliceProjectRow): JobView {
   const result = job.result as JobResult | null;
   return {
     id: job.id,
@@ -60,6 +61,7 @@ export function jobView(job: SliceJobRow): JobView {
     notices: result?.notices ?? [],
     stats: result?.stats ?? null,
     fileId: job.fileId,
+    outdated: job.input !== fingerprint(project),
   };
 }
 
@@ -216,7 +218,7 @@ export class SlicerController {
     if (!grant.advanced && Object.keys(advanced).length > 0) throw new PrinterFailure('not_allowed');
     // Refuses what cannot be sliced before it waits in the queue.
     await this.slicing.plan(printer, project);
-    return jobView(await this.queue.enqueue(project, request.user.id));
+    return jobView(await this.queue.enqueue(project, request.user.id), project);
   }
 
   @Get(':id/projects/:projectId/job')
@@ -227,9 +229,9 @@ export class SlicerController {
     @Req() request: AuthenticatedRequest,
     @Res() response: { json(body: unknown): void },
   ): Promise<void> {
-    await this.project(request, id, projectId);
+    const { project } = await this.project(request, id, projectId);
     const job = await this.queue.latest(projectId);
-    response.json(job ? jobView(job) : null);
+    response.json(job ? jobView(job, project) : null);
   }
 
   @Delete(':id/projects/:projectId/jobs/:jobId')

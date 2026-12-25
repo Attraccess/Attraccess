@@ -111,6 +111,8 @@ export interface JobView {
   /** Things to know before printing, in plain words. */
   notices: Localized[];
   stats: SliceStats | null;
+  /** The plate or the choices changed since this slice. */
+  outdated: boolean;
   /** Set once the result was saved to "My files". */
   fileId: number | null;
 }

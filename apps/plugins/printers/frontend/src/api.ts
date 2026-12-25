@@ -231,10 +231,10 @@ export class PrintersApiError extends PluginApiError {
   }
 }
 
-const client = createPluginApiClient('/api/printers');
+export const client = createPluginApiClient('/api/printers');
 const host = createPluginApiClient('');
 
-async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
+export async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
   const response = await client.fetch(path, init);
   const body = await response.text();
   if (!response.ok) {
@@ -255,7 +255,7 @@ async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
   return (body ? JSON.parse(body) : null) as T;
 }
 
-const json = (method: string, body: unknown): RequestInit => ({
+export const json = (method: string, body: unknown): RequestInit => ({
   method,
   headers: { 'Content-Type': 'application/json' },
   body: JSON.stringify(body),

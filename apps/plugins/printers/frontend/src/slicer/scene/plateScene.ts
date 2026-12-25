@@ -1,0 +1,162 @@
+// The plate of the editor: the objects in their colours; tap to select, drag to move, tap a face to lay it flat.
+import {
+  BufferAttribute,
+  BufferGeometry,
+  Color,
+  DoubleSide,
+  Mesh,
+  MeshLambertMaterial,
+  Plane,
+  Raycaster,
+  Vector2,
+  Vector3,
+} from 'three';
+import { layFlatRotation, multiplyQuat, placedPositions } from '../../../../shared/slicer/geometry';
+import type { BuildVolume, PlateObject } from '../../../../shared/slicer/types';
+import type { DisplayMesh } from './meshData';
+import { createStage, type Stage } from './stage';
+
+export interface PlateState {
+  objects: PlateObject[];
+  meshes: ReadonlyMap<string, DisplayMesh>;
+  /** Colour per colour state of each object. */
+  colors: ReadonlyMap<string, string[]>;
+  /** Objects that do not fit. */
+  marked: ReadonlySet<string>;
+  selected: string | null;
+  /** The next tap on a face turns it onto the plate. */
+  layFlat: boolean;
+}
+
+export interface PlateEvents {
+  onSelect(id: string | null): void;
+  onChange(object: PlateObject): void;
+}
+
+const MARKED = '#d9363e';
+const TAP_PIXELS = 6;
+
+export function createPlateScene(host: HTMLElement, volume: BuildVolume, events: PlateEvents) {
+  const stage: Stage = createStage(host, volume);
+  const shown = new Map<string, Mesh<BufferGeometry, MeshLambertMaterial>>();
+  const keys = new Map<string, string>();
+  const ray = new Raycaster();
+  const bed = new Plane(new Vector3(0, 0, 1), 0);
+  let state: PlateState | null = null;
+  let press: { x: number; y: number; id: string | null; offset: Vector2 | null; moved: boolean } | null = null;
+
+  const update = (next: PlateState) => {
+    state = next;
+    for (const [id, mesh] of shown)
+      if (!next.objects.some((object) => object.id === id)) {
+        stage.scene.remove(mesh);
+        mesh.geometry.dispose();
+        mesh.material.dispose();
+        shown.delete(id);
+        keys.delete(id);
+      }
+    for (const object of next.objects) {
+      const source = next.meshes.get(object.meshId);
+      if (!source) continue;
+      let mesh = shown.get(object.id);
+      if (!mesh) {
+        mesh = new Mesh(new BufferGeometry(), new MeshLambertMaterial({ vertexColors: true, side: DoubleSide }));
+        mesh.userData['id'] = object.id;
+        shown.set(object.id, mesh);
+        stage.scene.add(mesh);
+      }
+      const colors = next.colors.get(object.id) ?? [];
+      // Moving only shifts the mesh; vertices are worked out again when its shape or colours change.
+      const key = JSON.stringify([object.meshId, object.rotation, object.scale, colors]);
+      if (keys.get(object.id) !== key) {
+        keys.set(object.id, key);
+        const positions = Float32Array.from(placedPositions(source.positions, { ...object, x: 0, y: 0 }));
+        const vertexColors = new Float32Array(positions.length);
+        const palette = colors.map((color) => new Color(color));
+        for (let t = 0; t < source.states.length; t++) {
+          const color = palette[source.states[t]] ?? palette[0];
+          for (let corner = 0; corner < 3; corner++) color?.toArray(vertexColors, t * 9 + corner * 3);
+        }
+        mesh.geometry.dispose();
+        mesh.geometry = new BufferGeometry();
+        mesh.geometry.setAttribute('position', new BufferAttribute(positions, 3));
+        mesh.geometry.setAttribute('color', new BufferAttribute(vertexColors, 3));
+        mesh.geometry.computeVertexNormals();
+      }
+      mesh.position.set(object.x, object.y, 0);
+      mesh.material.emissive.set(next.marked.has(object.id) ? MARKED : '#000000');
+      mesh.material.emissiveIntensity = 0.7;
+      mesh.material.opacity = next.selected && next.selected !== object.id ? 0.75 : 1;
+      mesh.material.transparent = mesh.material.opacity < 1;
+    }
+    stage.draw();
+  };
+
+  const aim = (event: PointerEvent) => {
+    const box = stage.canvas.getBoundingClientRect();
+    ray.setFromCamera(
+      new Vector2(((event.clientX - box.left) / box.width) * 2 - 1, -((event.clientY - box.top) / box.height) * 2 + 1),
+      stage.camera,
+    );
+  };
+
+  const down = (event: PointerEvent) => {
+    if (!event.isPrimary) {
+      // A second finger turns the view instead.
+      press = null;
+      stage.controls.enabled = true;
+      return;
+    }
+    aim(event);
+    const hit = ray.intersectObjects([...shown.values()])[0];
+    const id = (hit?.object.userData['id'] as string) ?? null;
+    let offset: Vector2 | null = null;
+    // Only the selected object is dragged, so the view can still be turned across the others.
+    if (id && id === state?.selected && !state.layFlat) {
+      const object = state.objects.find((item) => item.id === id);
+      const at = ray.ray.intersectPlane(bed, new Vector3());
+      if (object && at) offset = new Vector2(object.x - at.x, object.y - at.y);
+      if (offset) stage.controls.enabled = false;
+    }
+    press = { x: event.clientX, y: event.clientY, id, offset, moved: false };
+  };
+
+  const move = (event: PointerEvent) => {
+    if (!press || !event.isPrimary) return;
+    if (Math.hypot(event.clientX - press.x, event.clientY - press.y) > TAP_PIXELS) press.moved = true;
+    if (!press.offset || !press.moved) return;
+    const object = state?.objects.find((item) => item.id === press?.id);
+    aim(event);
+    const at = ray.ray.intersectPlane(bed, new Vector3());
+    if (object && at)
+      events.onChange({
+        ...object,
+        x: Math.round((at.x + press.offset.x) * 10) / 10,
+        y: Math.round((at.y + press.offset.y) * 10) / 10,
+      });
+  };
+
+  const up = (event: PointerEvent) => {
+    stage.controls.enabled = true;
+    if (!press || !event.isPrimary) return;
+    if (!press.moved && state) {
+      aim(event);
+      const hit = ray.intersectObjects([...shown.values()])[0];
+      const object = state.objects.find((item) => item.id === press?.id);
+      if (state.layFlat && hit?.face && object) {
+        const { x, y, z } = hit.face.normal;
+        events.onChange({ ...object, rotation: multiplyQuat(layFlatRotation([x, y, z]), object.rotation) });
+      }
+      events.onSelect(press.id);
+    }
+    press = null;
+  };
+
+  // Captured, so the view's own controls are switched off before they see a drag of an object.
+  stage.canvas.addEventListener('pointerdown', down, true);
+  stage.canvas.addEventListener('pointermove', move);
+  stage.canvas.addEventListener('pointerup', up);
+  stage.canvas.addEventListener('pointercancel', up);
+
+  return { update, picture: () => stage.picture(), dispose: () => stage.dispose() };
+}

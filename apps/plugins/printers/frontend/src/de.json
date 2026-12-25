@@ -230,5 +230,233 @@
     "text": "Die Sitzung endet nicht mit dem Druck. Ein Flow der Ressource kann das übernehmen: Geräteereignis „Druck fertig“ → Aktive Sitzung beenden.",
     "docs": "So bauen Sie den Flow",
     "docsUrl": "https://docs.attraccess.com/#/de/plugins/printers/overview?id=sitzung-beenden-wenn-der-druck-fertig-ist"
+  },
+  "slicer": {
+    "title": "Slicer",
+    "notOffered": "Slicen steht Ihnen an diesem Drucker nicht zur Verfügung.",
+    "unavailable": "Der Slicer ist gerade nicht verfügbar. Ihr Projekt bleibt erhalten.",
+    "modelFailed": "Das Modell konnte nicht angezeigt werden.",
+    "noWebGl": "Dieser Browser kann kein 3D anzeigen. Alles andere funktioniert, auch die Zahlenfelder jedes Objekts.",
+    "slice": "Slicen",
+    "sliceAgain": "Neu slicen",
+    "choices": {
+      "quality": "Qualität",
+      "strength": "Stabilität",
+      "supports": "Stützen, nur wo nötig",
+      "overhangs": "Dieses Modell hat Überhänge. Wahrscheinlich sind Stützen nötig.",
+      "material": "Material",
+      "layer": "{{height}} mm Schichten"
+    },
+    "quality": {
+      "fine": "Fein",
+      "standard": "Standard",
+      "fast": "Schnell"
+    },
+    "strength": {
+      "light": "Leicht",
+      "normal": "Normal",
+      "strong": "Stabil"
+    },
+    "strengthText": {
+      "light": "Deko, spart Material",
+      "normal": "Für die meisten Teile",
+      "strong": "Belastete Teile"
+    },
+    "object": {
+      "x": "Position X (mm)",
+      "y": "Position Y (mm)",
+      "size0": "Breite (mm)",
+      "size1": "Tiefe (mm)",
+      "size2": "Höhe (mm)",
+      "scale": "Größe (%)",
+      "turnBy": "Um 90° drehen",
+      "turn0": "Um X drehen",
+      "turn1": "Um Y drehen",
+      "turn2": "Um Z drehen",
+      "layFlat": "Flach hinlegen",
+      "copy": "Kopieren",
+      "delete": "Löschen"
+    },
+    "colors": {
+      "base": "Eigene Farbe",
+      "object": "Objekt",
+      "painted": "Bemalte Farbe {{number}} ({{color}})",
+      "oneMaterial": "Dieser Drucker hat keinen Materialwechsler: Das Modell wird einfarbig gedruckt.",
+      "dropped": "Die Farben dieser Datei konnten nicht übernommen werden. Sie wird einfarbig geöffnet."
+    },
+    "more": {
+      "title": "Mehr Optionen",
+      "titleChanged": "Mehr Optionen ({{number}} geändert)",
+      "changed": "Geändert",
+      "reset": "{{name}} zurücksetzen"
+    },
+    "group": {
+      "shape": "Form",
+      "supportsBed": "Stützen und Druckbett",
+      "material": "Material",
+      "speed": "Geschwindigkeit",
+      "seam": "Naht und Oberfläche"
+    },
+    "option": {
+      "layer_height": "Schichthöhe",
+      "wall_loops": "Wände",
+      "sparse_infill_density": "Füllung",
+      "sparse_infill_pattern": "Füllmuster",
+      "top_shell_layers": "Deckschichten",
+      "bottom_shell_layers": "Bodenschichten",
+      "support_type": "Stützenart",
+      "support_threshold_angle": "Stützwinkel",
+      "brim_type": "Rand (Brim)",
+      "curr_bed_type": "Druckplatte",
+      "nozzle_temperature": "Düsentemperatur",
+      "bed_temperature": "Betttemperatur",
+      "filament_flow_ratio": "Flussrate",
+      "fan_min_speed": "Lüfter, mindestens",
+      "fan_max_speed": "Lüfter, höchstens",
+      "outer_wall_speed": "Außenwände",
+      "inner_wall_speed": "Innenwände",
+      "sparse_infill_speed": "Füllung",
+      "travel_speed": "Leerfahrten",
+      "initial_layer_speed": "Erste Schicht",
+      "seam_position": "Position der Naht",
+      "ironing_type": "Glätten",
+      "fuzzy_skin": "Raue Außenhaut"
+    },
+    "value": {
+      "grid": "Gitter",
+      "gyroid": "Gyroid",
+      "honeycomb": "Waben",
+      "cubic": "Würfel",
+      "line": "Linien",
+      "triangles": "Dreiecke",
+      "crosshatch": "Kreuzschraffur",
+      "lightning": "Blitz",
+      "concentric": "Konzentrisch",
+      "tree(auto)": "Baum",
+      "normal(auto)": "Normal",
+      "auto_brim": "Automatisch",
+      "outer_only": "Außen",
+      "inner_only": "Innen",
+      "outer_and_inner": "Außen und innen",
+      "no_brim": "Keiner",
+      "Cool Plate": "Cool Plate",
+      "Engineering Plate": "Engineering Plate",
+      "High Temp Plate": "High-Temp-/glatte PEI-Platte",
+      "Textured PEI Plate": "Strukturierte PEI-Platte",
+      "Textured Cool Plate": "Strukturierte Cool Plate",
+      "Supertack Plate": "Supertack Plate",
+      "aligned": "Ausgerichtet",
+      "nearest": "Nächstgelegen",
+      "back": "Hinten",
+      "random": "Zufällig",
+      "no ironing": "Aus",
+      "top": "Oberseiten",
+      "topmost": "Oberste Fläche",
+      "solid": "Alle massiven Schichten",
+      "none": "Aus",
+      "external": "Außen",
+      "all": "Überall"
+    },
+    "unit": {
+      "mm": "mm",
+      "deg": "Grad",
+      "c": "°C",
+      "mmps": "mm/s",
+      "%": "%"
+    },
+    "check": {
+      "view": "Ansicht",
+      "model": "Modell",
+      "layersTab": "Schichten",
+      "layer": "Schicht {{layer}} von {{total}}",
+      "layers": "{{number}} Schichten",
+      "waste": "davon {{grams}} für Farbwechsel",
+      "cannotStart": "Zum Starten brauchen Sie eine laufende Nutzung dieser Maschine. Sie können die Datei unter „Meine Dateien“ speichern.",
+      "saved": "Unter „Meine Dateien“ gespeichert.",
+      "save": "In „Meine Dateien“ speichern"
+    },
+    "prepare": {
+      "add": "Modell hinzufügen",
+      "arrange": "Anordnen",
+      "objects": "Objekte auf der Platte",
+      "outside": "Einige Objekte stehen über die Platte hinaus oder sind zu hoch. Verschieben oder verkleinern Sie sie.",
+      "noRoom": "Für alle Objekte ist nicht genug Platz.",
+      "gestures": "Antippen zum Auswählen, ziehen zum Verschieben, zwei Finger zum Zoomen. Dieselben Werte lassen sich unten eingeben."
+    },
+    "problem": {
+      "off_bed": "{{name}} steht über die Platte hinaus.",
+      "too_tall": "{{name}} ist für diesen Drucker zu hoch."
+    },
+    "job": {
+      "waiting": "Wartet auf das Slicen",
+      "running": "Wird gesliced …"
+    },
+    "projects": {
+      "name": "Projekt",
+      "used": "Zuletzt verwendet",
+      "title": "Meine Modelle",
+      "empty": "Noch keine Projekte. Fügen Sie zum Start ein Modell hinzu.",
+      "new": "Neu aus Modell",
+      "deleteTitle": "Projekt löschen",
+      "deleteText": "„{{name}}“ mit Modellen und Einstellungen löschen?"
+    },
+    "admin": {
+      "title": "Slicer",
+      "locked": "Die Verbindung wird von der Installation vorgegeben und kann hier nicht geändert werden.",
+      "url": "Adresse des Slicers",
+      "urlHelp": "Der Slicer ist ein optionaler zusätzlicher Container.",
+      "token": "Token",
+      "tokenHelp": "Dasselbe Token, mit dem der Slicer-Container gestartet wurde.",
+      "concurrency": "Gleichzeitige Slice-Vorgänge",
+      "timeout": "Zeitlimit (Minuten)",
+      "maxModel": "Größtes Modell (MB)",
+      "retention": "Ungenutzte Modelle löschen nach (Tagen)",
+      "check": "Verbindung prüfen",
+      "remove": "Verbindung entfernen",
+      "removeTitle": "Slicer-Verbindung entfernen",
+      "removeText": "Bis wieder ein Slicer verbunden ist, kann niemand slicen. Projekte und Einstellungen bleiben erhalten."
+    },
+    "state": {
+      "connected": "Verbunden, OrcaSlicer {{version}}",
+      "not_configured": "Es ist kein Slicer eingerichtet.",
+      "settings_invalid": "Adresse oder Token sind ungültig.",
+      "unauthorized": "Der Slicer hat das Token abgelehnt.",
+      "unreachable": "Der Slicer ist unter dieser Adresse nicht erreichbar.",
+      "certificate": "Das Zertifikat des Slicers ist nicht das erwartete.",
+      "incompatible": "Der Slicer hat eine Version, mit der dieses Plugin nicht arbeitet."
+    },
+    "profiles": {
+      "title": "Importierte Profile",
+      "help": "Aus OrcaSlicer exportierte JSON-Dateien: Drucker-, Prozess- und Filamentprofile.",
+      "kind": "Art",
+      "kinds": {
+        "machine": "Drucker",
+        "process": "Prozess",
+        "filament": "Filament"
+      },
+      "empty": "Keine importierten Profile.",
+      "import": "Profil importieren",
+      "deleteTitle": "Profil entfernen",
+      "deleteText": "„{{name}}“ entfernen? Drucker, die es verwenden, können erst wieder slicen, wenn ein anderes Profil gewählt ist."
+    },
+    "setup": {
+      "title": "Slicen",
+      "membersMaySlice": "Mitglieder dürfen slicen",
+      "membersAdvanced": "Mitglieder sehen „Mehr Optionen“",
+      "vendor": "Hersteller",
+      "model": "Druckermodell",
+      "nozzle": "Düse",
+      "ownMachine": "Eigenes Druckerprofil",
+      "ownMachineHelp": "Ersetzt das mitgelieferte Druckerprofil. Die Listen darunter richten sich weiter nach dem Modell oben.",
+      "none": "Keines",
+      "materials": "Angebotene Materialien",
+      "process": {
+        "fine": "Profil hinter „Fein“",
+        "standard": "Profil hinter „Standard“",
+        "fast": "Profil hinter „Schnell“"
+      },
+      "missing": "Dieser Drucker kann noch nicht slicen. Wählen Sie ein Druckermodell, mindestens ein Material und die drei Qualitätsprofile.",
+      "incomplete": "Es fehlt noch etwas. Die gespeicherten Profile bleiben, bis Drucker, Material und alle Qualitäten gewählt sind."
+    }
   }
 }

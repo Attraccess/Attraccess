@@ -119,6 +119,23 @@ describe('slicing', () => {
     await expect(rig.files.preview(file, 1)).resolves.toEqual(picture);
   });
 
+  it('marks a slice as outdated once the plate or the choices change', async () => {
+    const project = await createProject();
+    await controller.slice(printerId, project.id, request(2));
+    await finish(project.id);
+    const seen = async () => {
+      let body: unknown;
+      await controller.job(printerId, project.id, request(2), { json: (value) => (body = value) });
+      return body;
+    };
+    // The order of keys is not a change.
+    const reordered = { ...Object.fromEntries(Object.entries(project.choices).reverse()) } as typeof project.choices;
+    await controller.update(printerId, project.id, { name: 'Renamed', choices: reordered }, request(2));
+    await expect(seen()).resolves.toMatchObject({ outdated: false });
+    await controller.update(printerId, project.id, { choices: { ...project.choices, supports: true } }, request(2));
+    await expect(seen()).resolves.toMatchObject({ outdated: true });
+  });
+
   it('writes the chosen options into the profiles and refuses what is not allowed', async () => {
     const project = await createProject();
     const choices = {
@@ -207,6 +224,7 @@ describe('slicing', () => {
       state: 'running',
       slot: 1,
       heartbeatAt: rig.now,
+      input: '',
     });
     rig.passes(120);
     await rig.sliceQueue.tick();

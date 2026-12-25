@@ -13,6 +13,7 @@ import { failureText, PrinterFailure } from '../control/failure';
 import { PrinterStore } from '../printers/store';
 import type { SliceJobRow, SliceProjectRow } from '../storage';
 import { SlicerError } from './client';
+import { fingerprint } from './fingerprint';
 import { MAX_QUEUED_JOBS_PER_USER } from './limits';
 import { SliceProjects } from './projects.service';
 import { SlicerSettings } from './settings.service';
@@ -105,6 +106,7 @@ export class SliceQueue implements OnModuleInit, OnModuleDestroy, OnApplicationS
       printerId: project.printerId,
       userId,
       state: 'waiting',
+      input: fingerprint(project),
     });
     void this.tick().catch(() => undefined);
     return job;

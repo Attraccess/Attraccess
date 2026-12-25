@@ -1,9 +1,16 @@
+// Uploads a sliced file, or a model when slicing is offered: a model opens in the slicer.
 import { useRef, useState } from 'react';
+import { useQuery } from '@tanstack/react-query';
+import { useNavigate } from 'react-router-dom';
 import { Button, StatusDialog } from '@attraccess/plugins-frontend-ui';
-import { UploadIcon } from 'lucide-react';
+import { BoxesIcon, UploadIcon } from 'lucide-react';
 import { PrintersApiError, uploadFile, type PrinterFile } from '../api';
 import { usePrinterTranslations } from '../i18n';
+import { createProject, fetchSlicer, isModelFile, MODEL_ENDINGS, slicerPath } from '../slicer/slicerApi';
 import { errorText } from './errorText';
+
+/** A `.3mf` may hold G-code already; the server says so by refusing one that does not. */
+const NOT_SLICED = ['file_not_sliced', 'file_type'];
 
 export function UploadButton({
   printerId,
@@ -22,6 +29,30 @@ export function UploadButton({
   const input = useRef<HTMLInputElement>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const navigate = useNavigate();
+  const slicer = useQuery({
+    queryKey: ['printers', 'slicer', printerId],
+    queryFn: () => fetchSlicer(printerId),
+    retry: false,
+  });
+  const slicing = !!slicer.data;
+
+  const slice = async (file: File) => {
+    const project = await createProject(printerId, file);
+    navigate(slicerPath(printerId, project.id));
+  };
+
+  const take = async (file: File) => {
+    const name = file.name.toLowerCase();
+    const model = slicing && isModelFile(name) && !name.endsWith('.gcode.3mf');
+    if (model && !name.endsWith('.3mf')) return slice(file);
+    try {
+      await onUploaded(await uploadFile(printerId, file));
+    } catch (failure) {
+      if (!model || !(failure instanceof PrintersApiError) || !NOT_SLICED.includes(failure.code ?? '')) throw failure;
+      await slice(file);
+    }
+  };
 
   const report = (next: boolean) => {
     setBusy(next);
@@ -39,7 +70,7 @@ export function UploadButton({
     if (!file || busy) return;
     report(true);
     try {
-      await onUploaded(await uploadFile(printerId, file));
+      await take(file);
     } catch (failure) {
       setError(refusal(failure));
     } finally {
@@ -53,7 +84,7 @@ export function UploadButton({
         ref={input}
         type="file"
         hidden
-        accept={accept?.join(',')}
+        accept={accept && [...accept, ...(slicing ? MODEL_ENDINGS : [])].join(',')}
         data-cy="printers-upload-input"
         onChange={(event) => {
           void upload(event.target.files?.[0]);
@@ -64,6 +95,11 @@ export function UploadButton({
       <Button variant="secondary" onPress={() => input.current?.click()} isPending={busy} data-cy="printers-upload">
         <UploadIcon className="pr:size-4" /> {t(busy ? 'files.uploading' : 'files.upload')}
       </Button>
+      {slicing && (
+        <Button variant="secondary" onPress={() => navigate(slicerPath(printerId))} data-cy="printers-slicer-open">
+          <BoxesIcon className="pr:size-4" /> {t('slicer.title')}
+        </Button>
+      )}
       <StatusDialog
         isOpen={error !== null}
         onClose={() => setError(null)}

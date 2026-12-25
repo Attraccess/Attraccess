@@ -38,6 +38,7 @@ import { SessionPrinterCard } from './machine/SessionPrinterCard';
 import { usePrinterSection } from './machine/usePrinterSection';
 import { MachineSettings } from './settings/MachineSettings';
 import { PrinterPluginSettings } from './settings/PrinterPluginSettings';
+import { SlicerPage } from './slicer/SlicerPage';
 import { PrintersWidget } from './widget/PrintersWidget';
 
 const MANAGE = 'printers.manage';
@@ -77,7 +78,11 @@ export default class PrintersPlugin implements AttraccessFrontendPlugin {
   }
 
   getRoutes(): RouteConfig[] {
-    return [];
+    return ['/printer-slicer/:printerId', '/printer-slicer/:printerId/:projectId'].map((path) => ({
+      path,
+      authRequired: true,
+      element: <SlicerPage />,
+    }));
   }
 
   getDeviceUi(): PluginDeviceUi {
