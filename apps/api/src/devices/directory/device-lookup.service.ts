@@ -3,6 +3,7 @@ import type { DeviceAttention, DeviceDescription } from '@attraccess/plugins-bac
 import { Injectable } from '@nestjs/common';
 import { within } from '../model/deadline';
 import type { DeviceRef } from '../model/node-config';
+import { RecentLists } from '../model/recent-lists';
 import { replacementOf } from '../model/replaced';
 import { DeviceProviderRegistry, DeviceProviderUnavailableError } from '../provider-registry.service';
 import type { DeviceProviderDto } from './device-directory.dto';
@@ -33,7 +34,11 @@ export type ProviderDevices = { provider: DeviceProviderDto; devices: readonly D
 
 @Injectable()
 export class DeviceLookupService {
-  constructor(private readonly registry: DeviceProviderRegistry) {}
+  private readonly recent: RecentLists<ProviderDevices>;
+
+  constructor(private readonly registry: DeviceProviderRegistry) {
+    this.recent = new RecentLists(registry, (key) => this.list(key));
+  }
 
   nameOf(provider: string): string {
     return this.registry.get(provider)?.provider.name ?? provider;
@@ -58,6 +63,18 @@ export class DeviceLookupService {
       },
       devices: 'value' in devices ? devices.value : null,
     };
+  }
+
+  /**
+   * As {@link list}, but the same answer for some seconds, unless the provider reports a change: for a page that has to
+   * look through the devices of everybody.
+   */
+  listRecent(key: string): Promise<ProviderDevices> {
+    return this.recent.get(key);
+  }
+
+  forgetRecent(): void {
+    this.recent.forget();
   }
 
   async find({ provider, deviceId }: DeviceRef): Promise<FoundDevice> {

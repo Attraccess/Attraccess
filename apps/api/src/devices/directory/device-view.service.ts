@@ -48,11 +48,21 @@ export class DeviceViewService implements OnModuleDestroy {
   /** Observes the devices for the next moment. Waits shortly for those nobody looked at before. */
   async look(views: readonly View[]): Promise<void> {
     const fresh = views.filter((view) => this.renew(view));
-    const waitsFor = (said: (model: DeviceModel | null) => boolean) =>
-      fresh.some(({ provider, deviceId }) => !said(this.devices.model(provider, deviceId)));
     const deadline = Date.now() + FIRST_LOOK_MS;
-    await this.until(() => !waitsFor(answered), FIRST_LOOK_MS);
-    await this.until(() => !waitsFor(complete), Math.min(REST_MS, deadline - Date.now()));
+    await this.until(this.allSaid(fresh, answered), FIRST_LOOK_MS);
+    await this.until(this.allSaid(fresh, complete), Math.min(REST_MS, deadline - Date.now()));
+  }
+
+  /**
+   * Whether every device said something. Asked on every update of any device, so it goes on where it stopped: a device
+   * that said it once is not looked at again.
+   */
+  private allSaid(views: readonly View[], said: (model: DeviceModel | null) => boolean): () => boolean {
+    let next = 0;
+    return () => {
+      while (next < views.length && said(this.devices.model(views[next].provider, views[next].deviceId))) next += 1;
+      return next === views.length;
+    };
   }
 
   /** Observes the devices for the next moment, as `look` does, without waiting for anything they say. */

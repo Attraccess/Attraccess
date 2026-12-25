@@ -292,6 +292,23 @@ describe('device trigger nodes', () => {
       for (const id of [plain, other, any, late]) expect(rig.startsOf(id)).toEqual([]);
     });
 
+    it('checks the first health of the device a saved node moved to, also when it is known only later', async () => {
+      const other = new FakeDeviceProvider();
+      other.health('unknown');
+      rig.offer('other', other);
+      const back = { ...device, startWhen: 'becomes', states: ['reachable'] };
+      const [plain, optedIn] = [rig.addNode(HEALTH, back), rig.addNode(HEALTH, { ...back, checkCurrent: true })];
+      await rig.start();
+      expect(rig.startsOf(optedIn)).toHaveLength(1);
+      for (const node of rig.nodes) node.data = { ...node.data, provider: 'other' };
+      await rig.save();
+      expect(rig.startsOf(optedIn)).toHaveLength(1);
+      other.health('reachable');
+      await quiet();
+      expect(rig.startsOf(optedIn)).toHaveLength(2);
+      expect(rig.startsOf(plain)).toEqual([]);
+    });
+
     it.each([HTTP_DEVICE_PROVIDER, MQTT_DEVICE_PROVIDER])(
       'takes a lost connection to the MQTT server for no change with the opt-in of a device of the provider %s',
       async (provider) => {

@@ -279,6 +279,19 @@ describe('the device directory', () => {
       await expect(directory.getOne('fake', 'nothing')).resolves.toMatchObject({ missing: 'provider_unavailable' });
     });
 
+    it('leaves a replaced device out of the list while its replacement is there', async () => {
+      const successor = new FakeDeviceProvider({ ...plugDescription('successor'), name: 'Successor' });
+      const registration = registry.register('other', successor);
+      registration.setReady(true);
+      provider.devices.set('plug', { ...plugDescription(), replacedBy: { provider: 'other', deviceId: 'successor' } });
+      const listed = async () => (await directory.getAll()).devices.map(({ id }) => id).sort();
+      await expect(listed()).resolves.toEqual(['successor']);
+      // Its own page still opens, and it comes back when nothing stands for it any more.
+      await expect(directory.getOne('fake', 'plug')).resolves.toMatchObject({ id: 'plug', missing: null });
+      registration.unregister();
+      await expect(listed()).resolves.toEqual(['plug']);
+    });
+
     it('warns about flows left on a replaced device, with a link only away from its own page', async () => {
       provider.devices.set('plug', { ...plugDescription(), replacedBy: { provider: 'fake', deviceId: 'successor' } });
       provider.devices.set('successor', plugDescription('successor'));
