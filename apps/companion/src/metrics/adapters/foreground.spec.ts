@@ -1,5 +1,6 @@
 import { EventEmitter } from 'events';
 import { exec, execFile, spawn } from 'child_process';
+import { PassThrough } from 'stream';
 import { promisify } from 'util';
 import * as fs from 'fs/promises';
 import { existsSync } from 'fs';
@@ -86,6 +87,37 @@ it('resolves Linux foreground changes, ignores unrelated xprop output and emits 
   expect(child.kill).toHaveBeenCalledTimes(1);
   expect(stopUsb).toHaveBeenCalledTimes(1);
 });
+it('does not start xprop after stop() was called while Linux still looks up the open program', async () => {
+  processFixture();
+  let answer: (result: { stdout: string }) => void = () => undefined;
+  execute.mockReturnValue(new Promise((resolve) => (answer = resolve)));
+  const adapter = new LinuxMetricsAdapter(),
+    changed = jest.fn();
+  adapter.on('foregroundAppChanged', changed);
+  const starting = adapter.start();
+  adapter.stop();
+  await adapter.start(false);
+  answer({ stdout: '' });
+  await starting;
+  expect(spawn).not.toHaveBeenCalled();
+  expect(changed).not.toHaveBeenCalled();
+});
+it.each([
+  ['macOS', MacosMetricsAdapter],
+  ['Windows', WindowsMetricsAdapter],
+])('reports the open program again after a restart on %s', async (_name, Adapter) => {
+  const child = processFixture();
+  const adapter = new Adapter(),
+    changed = jest.fn();
+  adapter.on('foregroundAppChanged', changed);
+  await adapter.start();
+  child.stdout.emit('data', '12|Editor\n');
+  adapter.stop();
+  child.stdout.removeAllListeners();
+  await adapter.start();
+  child.stdout.emit('data', '12|Editor\n');
+  expect(changed).toHaveBeenCalledTimes(2);
+});
 it('does not start swift without the developer tools, and says so once', async () => {
   processFixture();
   developerTools(false);
@@ -145,17 +177,27 @@ describe('Windows foreground program', () => {
     expect(script).not.toMatch(/\$pid\s*=(?!=)/i);
     expect(script).not.toMatch(/\[ref\]\s*\$pid\b/i);
     expect(script).toContain('UTF8Encoding');
-    expect(script).toContain(`Get-Process -Id ${process.pid} `);
+    // It ends with the companion, and prints only changes, at once.
+    expect(script).toContain(`$companion = Get-Process -Id ${process.pid} `);
+    expect(script).toContain('while ($companion -and -not $companion.HasExited) {');
+    expect(script).toMatch(
+      /if \(\$line -cne \$last\) \{[^}]*WriteLine\(\$line\)[^}]*Flush\(\)[^}]*\$last = \$line[^}]*\}/,
+    );
   });
 
   it('reports each change once, also split into pieces, and ends the process on stop()', async () => {
     const child = processFixture();
+    const stdout = new PassThrough();
+    Object.assign(child, { stdout });
     const adapter = new WindowsMetricsAdapter(),
       changed = jest.fn();
     adapter.on('foregroundAppChanged', changed);
     await adapter.start();
-    child.stdout.emit('data', '12|Edi');
-    child.stdout.emit('data', 'tör\r\n12|Editör\r\n13|browser\r\n\r\n');
+    const bytes = Buffer.from('12|Editör\r\n12|Editör\r\n13|browser\r\n\r\n');
+    const insideUmlaut = bytes.indexOf(0xc3) + 1;
+    stdout.write(bytes.subarray(0, insideUmlaut));
+    stdout.write(bytes.subarray(insideUmlaut));
+    await new Promise<void>((resolve) => setImmediate(resolve));
     expect(changed.mock.calls.map(([app]) => app)).toEqual([
       { pid: 12, name: 'Editör' },
       { pid: 13, name: 'browser' },
@@ -176,6 +218,19 @@ describe('Windows foreground program', () => {
     adapter.stop();
     await adapter.start();
     child.emit('error', new Error('ENOENT'));
+    expect(warn).toHaveBeenCalledTimes(1);
+  });
+
+  it('logs a PowerShell that ends by itself, but not one that stop() ended', async () => {
+    const child = processFixture();
+    const warn = jest.spyOn(console, 'warn').mockImplementation(() => undefined);
+    const adapter = new WindowsMetricsAdapter();
+    await adapter.start();
+    adapter.stop();
+    child.emit('exit', null);
+    expect(warn).not.toHaveBeenCalled();
+    await adapter.start();
+    child.emit('exit', 1);
     expect(warn).toHaveBeenCalledTimes(1);
   });
 });

@@ -102,6 +102,7 @@ beforeEach(() => {
     creds: null,
     pinHash: null,
     wsClient: null,
+    wsConnected: false,
     mainWindow: null,
     authenticatedPayload: null,
     updateInProgress: false,
@@ -162,13 +163,19 @@ it.each([
 ])('repairs the startup entry of %s', async (_case, creds, calls) => {
   jest.mocked(loadCredentials).mockResolvedValue(creds);
   jest.mocked(osAdapter.repairStartupEntry as jest.Mock).mockRejectedValue(new Error('read-only home'));
+  const warn = jest.spyOn(console, 'warn').mockImplementation(() => undefined);
   await ready();
   await tick();
   expect(osAdapter.repairStartupEntry).toHaveBeenCalledTimes(calls);
+  expect(warn).toHaveBeenCalledTimes(calls);
+  warn.mockRestore();
   expect(openWizardWindow).toHaveBeenCalled();
 });
-it('stops both metrics watchers before it starts either again, so that changed settings reach the adapter', async () => {
-  await register();
+it('stops both metrics watchers before it starts either again, so that a changed setting reaches the adapter', async () => {
+  (await register()).emit('connected');
+  jest.mocked(startForegroundAppMonitoring).mockClear();
+  jest.mocked(startUsbDevicesMonitoring).mockClear();
+  state.settings = { idleTimeoutMinutes: 15, foregroundApp: true, usbDevices: true };
   handlers.get('save-settings')?.(null, { idleTimeoutMinutes: 15, foregroundApp: false, usbDevices: true });
   const order = [
     stopForegroundAppMonitoring,
@@ -177,6 +184,22 @@ it('stops both metrics watchers before it starts either again, so that changed s
     startUsbDevicesMonitoring,
   ].map((mock) => jest.mocked(mock).mock.invocationCallOrder[0]);
   expect(order).toEqual([...order].sort((a, b) => a - b));
+});
+it('starts no watcher when settings are saved without a connection', async () => {
+  const socket = await register();
+  socket.emit('disconnected');
+  handlers.get('save-settings')?.(null, { idleTimeoutMinutes: 5, foregroundApp: true, usbDevices: true });
+  for (const start of [startIdleDetection, startForegroundAppMonitoring, startUsbDevicesMonitoring])
+    expect(start).not.toHaveBeenCalled();
+});
+it('leaves the open program watcher running when its setting did not change', async () => {
+  (await register()).emit('connected');
+  jest.mocked(startForegroundAppMonitoring).mockClear();
+  jest.mocked(startUsbDevicesMonitoring).mockClear();
+  state.settings = { idleTimeoutMinutes: 15, foregroundApp: true, usbDevices: true };
+  handlers.get('save-settings')?.(null, { idleTimeoutMinutes: 5, foregroundApp: true, usbDevices: false });
+  expect(stopForegroundAppMonitoring).not.toHaveBeenCalled();
+  expect(stopUsbDevicesMonitoring).toHaveBeenCalledTimes(1);
 });
 it('registers then authenticates immediately and restores the server lock state', async () => {
   const socket = await register();
@@ -303,8 +326,10 @@ describe('a registered PC whose permission is missing at start', () => {
     expect(CompanionWsClient).toHaveBeenCalledTimes(1);
     expect(CompanionWsClient).toHaveBeenCalledWith(creds.serverUrl);
     expect(open.close).toHaveBeenCalledTimes(1);
+    state.pinVerified = true;
     await handlers.get('save-pin')?.(undefined, '5678');
     expect(CompanionWsClient).toHaveBeenCalledTimes(1);
+    expect(jest.getTimerCount()).toBe(0);
   });
 
   it('connects when the setup window was closed before the permission was granted', async () => {
@@ -320,8 +345,11 @@ describe('a registered PC whose permission is missing at start', () => {
     permission(true);
     await jest.advanceTimersByTimeAsync(10_000);
     expect(CompanionWsClient).not.toHaveBeenCalled();
+    const open = window();
+    state.mainWindow = open as unknown as typeof state.mainWindow;
     await handlers.get('save-pin')?.(undefined, '1234');
     expect(CompanionWsClient).toHaveBeenCalledTimes(1);
+    expect(open.close).toHaveBeenCalledTimes(1);
   });
 
   it('does not connect from the first PIN while the permission is still missing', async () => {
@@ -334,10 +362,15 @@ describe('a registered PC whose permission is missing at start', () => {
   });
 });
 
-it('disconnects a registered PC with a PIN only after that PIN was entered', async () => {
+it('changes the registration and the PIN of a registered PC only after that PIN was entered', async () => {
   const creds = { id: 4, token: 'fixture-token', serverUrl: 'https://workspace.test' };
   Object.assign(state, { creds, pinHash: createHash('sha256').update('1234').digest('hex') });
+  const { pinHash } = state;
   expect(await handlers.get('disconnect')?.()).toBe(false);
+  await expect(handlers.get('save-pin')?.(undefined, '5678')).rejects.toThrow('pin-required');
+  await expect(handlers.get('register')?.(undefined, creds.serverUrl)).rejects.toThrow('pin-required');
+  expect(state.pinHash).toBe(pinHash);
+  expect(CompanionWsClient).not.toHaveBeenCalled();
   await handlers.get('verify-pin')?.(undefined, '0000');
   expect(await handlers.get('disconnect')?.()).toBe(false);
   expect(state.creds).toEqual(creds);

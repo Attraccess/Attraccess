@@ -142,7 +142,11 @@ export function WizardApp() {
   }
 
   async function handleDisconnect() {
-    if ((await window.companion.disconnect()) === false) return;
+    if (!(await window.companion.disconnect())) {
+      setPendingAction('settings');
+      setStep('pin-entry');
+      return;
+    }
     setRegistered(false);
     setConnected(false);
     setConnectError('');

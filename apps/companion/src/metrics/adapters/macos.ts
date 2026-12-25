@@ -71,6 +71,8 @@ export class MacosMetricsAdapter extends SystemMetricsAdapter {
       this.missingToolsLogged = true;
       return;
     }
+    // The server forgets the program when the connection drops, so a new start reports it again.
+    this.lastForeground = null;
     const scriptPath = writeForegroundScript();
     this.foregroundProc = spawn('swift', [scriptPath], { stdio: ['ignore', 'pipe', 'ignore'] });
 

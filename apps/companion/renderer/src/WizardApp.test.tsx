@@ -37,6 +37,7 @@ beforeEach(() => {
   bridge.getPermissions.mockResolvedValue({ needed: false, accessibility: true });
   bridge.isPinSet.mockResolvedValue(true);
   bridge.checkHealth.mockResolvedValue(true);
+  bridge.disconnect.mockResolvedValue(true);
 });
 afterEach(() => {
   cleanup();
@@ -130,13 +131,14 @@ it('offers Disconnect only after the PIN was entered in this window', async () =
   expect(await screen.findByText('https://workspace.test')).toBeTruthy();
   expect(screen.queryByRole('button', { name: 'Disconnect' })).toBeNull();
 });
-it('stays registered when the main process refuses to disconnect', async () => {
+it('asks for the PIN when the main process refuses to disconnect', async () => {
   await mount({ requirePin: 'settings', serverUrl: 'https://workspace.test', registered: true, connected: true });
   bridge.verifyPin.mockResolvedValue(true);
   bridge.disconnect.mockResolvedValue(false);
   fireEvent.change(screen.getByLabelText('PIN'), { target: { value: '1234' } });
   fireEvent.click(screen.getByRole('button', { name: 'Confirm' }));
   fireEvent.click(await screen.findByRole('button', { name: 'Disconnect' }));
-  await waitFor(() => expect(bridge.disconnect).toHaveBeenCalledOnce());
+  expect(await screen.findByLabelText('PIN')).toBeTruthy();
+  expect(bridge.disconnect).toHaveBeenCalledOnce();
   expect(screen.queryByRole('button', { name: 'Connect' })).toBeNull();
 });
