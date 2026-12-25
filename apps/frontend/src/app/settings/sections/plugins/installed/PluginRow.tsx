@@ -37,7 +37,8 @@ export function PluginRow({ plugin, installed, onShowError, onShowDetails, onMan
     <TableRow key={plugin.id} id={plugin.id} {...dataTableRowProps({ onAction: showDetails })}>
       <TableCell>
         <div className="flex flex-wrap items-center gap-2">
-          <span>{plugin.name}</span>
+          {/* A plugin whose name cannot be read is listed under its directory, which can be such a token (see below). */}
+          <span className="wrap-anywhere">{plugin.name}</span>
           {installed ? (
             <PluginClassificationBadge classification={installed.classification} />
           ) : isRegistryDirectory ? null : (
@@ -86,7 +87,8 @@ export function PluginRow({ plugin, installed, onShowError, onShowDetails, onMan
             ))}
           </div>
         ) : (
-          <span className="text-muted">{t('noPermissions')}</span>
+          // Without a version its plugin.json could not be read, so its permissions are unknown.
+          <span className="text-muted">{plugin.version ? t('noPermissions') : '-'}</span>
         )}
       </TableCell>
       <TableCell className="hidden md:table-cell break-all text-xs text-muted">

@@ -74,8 +74,8 @@ export function fieldHasValue(type: FormFieldType, value: FieldValue | undefined
   return Boolean(value && String(value).trim().length > 0);
 }
 
-/** Limits are shown exactly as the form's author entered them. */
-const LIMIT_FORMAT: Intl.NumberFormatOptions = { maximumFractionDigits: 20 };
+/** Limits are shown with every digit and as they can be typed: a number field does not take thousands separators. */
+const LIMIT_FORMAT: Intl.NumberFormatOptions = { maximumFractionDigits: 20, useGrouping: false };
 
 /** The message for a number outside the field's limits, or null. The limits themselves are allowed. */
 export function numberLimitError(
@@ -175,13 +175,19 @@ export function renderNumberInput(
   value: FieldValue | undefined,
   onChange: (value: FieldValue) => void,
   error?: string | null,
+  fieldName?: string,
 ) {
   const min = typeof options.min === 'number' ? options.min : undefined;
   const max = typeof options.max === 'number' ? options.max : undefined;
   const step = typeof options.step === 'number' ? options.step : undefined;
 
   return (
-    <TextField value={(value as string) ?? ''} onChange={onChange as (v: string) => void} isInvalid={Boolean(error)}>
+    <TextField
+      aria-label={fieldName}
+      value={(value as string) ?? ''}
+      onChange={onChange as (v: string) => void}
+      isInvalid={Boolean(error)}
+    >
       <Input type="number" min={min} max={max} step={step} />
       {error && <FieldError>{error}</FieldError>}
     </TextField>
@@ -253,7 +259,7 @@ export function renderFieldInput(
     case FormFieldType.TEXT:
       return renderTextInput(options as TextFieldOptions, value, onChange, error);
     case FormFieldType.NUMBER:
-      return renderNumberInput(options as NumberFieldOptions, value, onChange, error);
+      return renderNumberInput(options as NumberFieldOptions, value, onChange, error, field.name);
     case FormFieldType.BOOLEAN:
       return renderBooleanInput(value, onChange, error, t);
     case FormFieldType.SELECT:

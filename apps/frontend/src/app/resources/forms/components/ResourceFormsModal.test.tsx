@@ -1,7 +1,9 @@
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, expect, it, vi } from 'vitest';
 import { FormFieldType, type FormResponseDto } from '@attraccess/react-query-client';
-import { ResourceFormsModal } from './ResourceFormsModal';
+import { numberLimitError, ResourceFormsModal } from './ResourceFormsModal';
+import de from '../translations/de.json';
+import en from '../translations/en.json';
 vi.mock('@attraccess/plugins-frontend-ui', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@attraccess/plugins-frontend-ui')>()),
   ...(await (() => ({ useTranslations: () => ({ t: (key: string) => key }) }))()),
@@ -136,7 +138,7 @@ it.each([
     render(
       <ResourceFormsModal resourceId={1} isOpen action="start" forms={forms} onSubmit={submit} onCancel={vi.fn()} />,
     );
-    const input = await screen.findByRole('spinbutton');
+    const input = await screen.findByRole('spinbutton', { name: 'Temperature' });
     for (const value of refused) {
       fireEvent.change(input, { target: { value } });
       expect(screen.queryByText(message)).toBeNull();
@@ -151,3 +153,22 @@ it.each([
     }
   },
 );
+it.each([
+  [{ min: -5, max: 100 }, 'Enter a number from -5 to 100', 'Bitte eine Zahl von -5 bis 100 eingeben'],
+  [{ min: 200 }, 'Enter a number of at least 200', 'Bitte eine Zahl ab 200 eingeben'],
+  [{ max: 100 }, 'Enter a number of at most 100', 'Bitte eine Zahl bis 100 eingeben'],
+])('names the limits %j in both languages', (options, english, german) => {
+  const messageIn = (texts: typeof en) =>
+    numberLimitError(
+      'max' in options ? 101 : 0,
+      options,
+      (key, params) =>
+        texts.modal[key.replace('modal.', '') as 'numberTooSmall'].replace(
+          /\{\{(\w+)\}\}/g,
+          (_, name) => params?.[name] ?? '?',
+        ),
+      String,
+    );
+  expect(messageIn(en)).toBe(english);
+  expect(messageIn(de)).toBe(german);
+});
