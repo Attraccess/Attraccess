@@ -1,5 +1,8 @@
 import {
   EmailTemplateType,
+  UseEmailTemplateControllerFindOneKeyFn as findOneEmailTemplateKey,
+  type EmailTemplate,
+  type ListedEmailTemplateDto,
   useEmailTemplateControllerFindOne as useFindOneEmailTemplate,
   useEmailTemplateControllerUpdate as useUpdateEmailTemplate,
   useEmailTemplateControllerResetToDefault as useResetTemplateToDefault,
@@ -19,6 +22,7 @@ import {
   Skeleton,
   Chip,
 } from '@heroui/react';
+import { useQueryClient } from '@tanstack/react-query';
 import { ArrowLeft, Braces, Languages, RotateCcw } from 'lucide-react';
 import { buttonVariants } from '@heroui/styles';
 import { MjmlVisualEditor, type MjmlVisualEditorHandle } from './MjmlVisualEditor';
@@ -98,10 +102,19 @@ export function EditEmailTemplatePage() {
 
   const editorLanguage = useEditorLanguage(language, async () => {
     await editorRef.current?.flush();
-    initialBodyRef.current = bodyRef.current;
+    // Before the first seed there is no canvas to carry over, and the null still has to ask for that seed.
+    if (initialBodyRef.current !== null) initialBodyRef.current = bodyRef.current;
   });
 
-  const updateTemplate = useUpdateEmailTemplate();
+  const queryClient = useQueryClient();
+  // The canvas starts from what is cached, so without this a template opened again would show, and save, the old one.
+  const cacheStored = (stored: EmailTemplate, { path }: { path: { type: string } }) => {
+    const queryKey = findOneEmailTemplateKey({ path: { type: path.type as EmailTemplateType } });
+    // The answer lacks which plugin the template is from.
+    queryClient.setQueryData<ListedEmailTemplateDto>(queryKey, (current) => current && { ...current, ...stored });
+    queryClient.invalidateQueries({ queryKey });
+  };
+  const updateTemplate = useUpdateEmailTemplate(undefined, { onSuccess: cacheStored });
   // One save is the flush and the request: the ref keeps a second press from starting another.
   const saveInFlight = useRef(false);
   const [isSaving, setIsSaving] = useState(false);
@@ -139,7 +152,7 @@ export function EditEmailTemplatePage() {
     );
   }, [updateTemplate, subject, templateType, toast, t, readFragment]);
 
-  const resetTemplate = useResetTemplateToDefault();
+  const resetTemplate = useResetTemplateToDefault(undefined, { onSuccess: cacheStored });
   const onResetConfirm = useCallback(async () => {
     if (!templateType) return;
     try {
@@ -267,6 +280,8 @@ export function EditEmailTemplatePage() {
             size="sm"
             onPress={onSave}
             isPending={isSaving}
+            // Nothing is loaded yet that could be saved; it would empty the stored template.
+            isDisabled={editorSeed === 0}
             data-cy="edit-email-template-save-button"
           >
             {t('actions.save')}

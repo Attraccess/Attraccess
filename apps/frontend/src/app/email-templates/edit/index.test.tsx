@@ -1,5 +1,6 @@
 import { useImperativeHandle, useReducer, type Ref } from 'react';
 import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { EditEmailTemplatePage } from './index';
@@ -15,6 +16,8 @@ const state = vi.hoisted(() => ({
   settled: true,
   loaded: true,
   update: vi.fn(),
+  /** What the page does with every stored template, whoever asked for it. */
+  stored: undefined as undefined | ((saved: object, variables: object) => void),
   reset: vi.fn(),
   success: vi.fn(),
   error: vi.fn(),
@@ -44,7 +47,11 @@ vi.mock('@attraccess/react-query-client', () => ({
     isSuccess: state.settled,
     isError: false,
   }),
-  useEmailTemplateControllerUpdate: () => ({ mutate: state.update }),
+  UseEmailTemplateControllerFindOneKeyFn: (options: object) => ['template', options],
+  useEmailTemplateControllerUpdate: (_key: unknown, options?: { onSuccess: typeof state.stored }) => {
+    state.stored = options?.onSuccess;
+    return { mutate: state.update };
+  },
   useEmailTemplateControllerResetToDefault: () => ({ mutateAsync: state.reset }),
 }));
 vi.mock('@attraccess/plugins-frontend-ui', async (importOriginal) => ({
@@ -83,18 +90,22 @@ vi.mock('./TranslationsSection', () => ({
     return <div>Translations editor</div>;
   },
 }));
+let queryClient = new QueryClient();
 function Fixture({ type = 'welcome' }: { type?: string }) {
   return (
-    <MemoryRouter initialEntries={[`/settings/email/templates/${type}`]}>
-      <Routes>
-        <Route path="/settings/email/templates/:type" element={<EditEmailTemplatePage />} />
-        <Route path="/settings/email/templates" element={<div>Template list</div>} />
-      </Routes>
-    </MemoryRouter>
+    <QueryClientProvider client={queryClient}>
+      <MemoryRouter initialEntries={[`/settings/email/templates/${type}`]}>
+        <Routes>
+          <Route path="/settings/email/templates/:type" element={<EditEmailTemplatePage />} />
+          <Route path="/settings/email/templates" element={<div>Template list</div>} />
+        </Routes>
+      </MemoryRouter>
+    </QueryClientProvider>
   );
 }
 beforeEach(() => {
   vi.clearAllMocks();
+  queryClient = new QueryClient();
   state.template = {
     subject: 'Welcome',
     body: '<mj-section><mj-column><mj-text>Hello</mj-text></mj-column></mj-section>',
@@ -204,6 +215,10 @@ it('reports save errors and blocks malformed wrapped documents', async () => {
     expect(state.error).toHaveBeenLastCalledWith({ title: 'toast.saveError', description: 'toast.extractError' }),
   );
   expect(state.update).not.toHaveBeenCalled();
+  // Corrected, it can be saved.
+  fireEvent.change(editor, { target: { value: state.editor.initialValue } });
+  save();
+  await waitFor(() => expect(state.update).toHaveBeenCalledOnce());
 });
 it('requires reset confirmation and reseeds the editor from the reset response', async () => {
   render(<Fixture />);
@@ -292,4 +307,40 @@ it('opens the translations and keeps the running editor when the typed text cann
   expect(state.editor.language).toBe('en');
   expect(canvas.isConnected).toBe(true);
   logged.mockRestore();
+});
+
+it('loads the canvas after a language change that came before the template, and saves nothing until then', async () => {
+  state.loaded = false;
+  render(<Fixture />);
+  state.language = 'de';
+  await act(async () => state.refresh());
+  expect(screen.getByRole('button', { name: 'actions.save' })).toBeDisabled();
+  state.loaded = true;
+  act(() => state.refresh());
+  expect(await screen.findByRole('textbox', { name: 'Email body' })).toHaveValue(state.template.body);
+  save();
+  await waitFor(() => expect(state.update).toHaveBeenCalledOnce());
+  expect(state.update.mock.calls[0][0].body).toEqual({ subject: 'Welcome', body: state.template.body });
+});
+
+it('sends nothing when the typed text cannot be read, and saves once it can', async () => {
+  render(<Fixture />);
+  await screen.findByRole('textbox');
+  state.flushError = new Error('GrapesJS failed');
+  save();
+  await waitFor(() => expect(state.error).toHaveBeenCalledWith({ title: 'toast.saveError' }));
+  expect(state.update).not.toHaveBeenCalled();
+  state.flushError = null;
+  save();
+  await waitFor(() => expect(state.update).toHaveBeenCalledOnce());
+});
+
+it('remembers the stored template for the next opening, with the plugin it is from', async () => {
+  const key = ['template', { path: { type: 'welcome' } }];
+  const plugin = { name: 'reservations', label: { en: 'Booking', de: 'Buchung' } };
+  queryClient.setQueryData(key, { ...state.template, plugin });
+  render(<Fixture />);
+  await screen.findByRole('textbox');
+  act(() => state.stored?.({ subject: 'Hi', body: '<mj-section>New</mj-section>' }, { path: { type: 'welcome' } }));
+  expect(queryClient.getQueryData(key)).toMatchObject({ subject: 'Hi', body: '<mj-section>New</mj-section>', plugin });
 });

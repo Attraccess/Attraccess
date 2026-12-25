@@ -148,17 +148,36 @@ describe('flush', () => {
   it('commits the text being typed, waits for it and reports it at once', async () => {
     const { handle } = mount();
     act(() => state.ready?.());
-    state.editing = {
-      view: {
-        disableEditing: async () => {
-          await Promise.resolve();
-          state.html = withText('Typed');
-        },
-      },
-    };
-    await handle.flush();
+    let commit = () => undefined as void;
+    const disableEditing = () => new Promise<void>((resolve) => (commit = resolve));
+    state.editing = { view: { disableEditing } };
+    const flushed = handle.flush();
+    // GrapesJS takes several ticks to bring the text into its model.
+    for (let tick = 0; tick < 10; tick += 1) await Promise.resolve();
+    expect(change).not.toHaveBeenCalled();
+    state.html = withText('Typed');
+    commit();
+    await flushed;
     expect(change).toHaveBeenCalledOnce();
     expect(change.mock.calls[0][0]).toContain('Typed');
+  });
+
+  it('relies on a method GrapesJS really has', async () => {
+    const { default: grapesjs } = await vi.importActual<typeof import('grapesjs')>('grapesjs');
+    const editor = grapesjs.init({ headless: true });
+    expect(editor.Components.getType('text')?.view.prototype.disableEditing).toBeTypeOf('function');
+    editor.destroy();
+  });
+
+  it('takes over a value still being typed in a field of the side panels', async () => {
+    const { handle, container } = mount();
+    act(() => state.ready?.());
+    const field = document.createElement('input');
+    field.addEventListener('blur', () => (state.html = withText('Panel')));
+    container.querySelector('[data-cy="mjml-visual-editor"]')?.append(field);
+    field.focus();
+    await handle.flush();
+    expect(change.mock.calls[0][0]).toContain('Panel');
   });
 
   it('reports a change GrapesJS has not announced yet, and one the debounce holds back only once', async () => {

@@ -1,4 +1,5 @@
 import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { useImperativeHandle, type Ref } from 'react';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { useTranslationState } from '@attraccess/plugins-frontend-ui';
@@ -10,6 +11,7 @@ const state = vi.hoisted(() => ({
   error: false,
   refetch: vi.fn(),
   update: vi.fn(),
+  stored: undefined as undefined | ((saved: object) => void),
   reset: vi.fn(),
   success: vi.fn(),
   toastError: vi.fn(),
@@ -25,7 +27,11 @@ vi.mock('@attraccess/react-query-client', () => ({
     isError: state.error,
     refetch: state.refetch,
   }),
-  useEmailLayoutControllerUpdate: () => ({ mutate: state.update }),
+  UseEmailLayoutControllerFindGlobalKeyFn: () => ['layout'],
+  useEmailLayoutControllerUpdate: (_key: unknown, options?: { onSuccess: typeof state.stored }) => {
+    state.stored = options?.onSuccess;
+    return { mutate: state.update };
+  },
   useEmailLayoutControllerResetToDefault: () => ({ mutateAsync: state.reset }),
 }));
 vi.mock('@attraccess/ui', () => ({ useAppTheme: () => ({ resolvedTheme: 'dark' }) }));
@@ -113,14 +119,16 @@ const savedBody = async () => {
   return state.update.mock.calls[0][0].body.body as string;
 };
 const typed = (document: string) => document.replace('<mj-body>', '<mj-body><mj-text>Typed</mj-text>');
-function mount() {
+function mount(queryClient = new QueryClient()) {
   return render(
-    <MemoryRouter>
-      <Routes>
-        <Route path="/" element={<EmailLayoutPage />} />
-        <Route path="/settings/email" element={<p>Email settings</p>} />
-      </Routes>
-    </MemoryRouter>,
+    <QueryClientProvider client={queryClient}>
+      <MemoryRouter>
+        <Routes>
+          <Route path="/" element={<EmailLayoutPage />} />
+          <Route path="/settings/email" element={<p>Email settings</p>} />
+        </Routes>
+      </MemoryRouter>
+    </QueryClientProvider>,
   );
 }
 it('preserves the placeholder and applies styles to the saved full document', async () => {
@@ -170,6 +178,11 @@ it('rejects missing content placeholders and cancels unapplied style edits', asy
     expect(state.toastError).toHaveBeenCalledWith({ title: 'The layout is missing the content placeholder.' }),
   );
   expect(state.update).not.toHaveBeenCalled();
+  // Corrected, it can be saved.
+  fireEvent.change(screen.getByRole('textbox', { name: 'Layout body' }), {
+    target: { value: '<mjml><mj-body>{{content}}</mj-body></mjml>' },
+  });
+  await savedBody();
 });
 it('requires reset confirmation and reseeds from the returned default', async () => {
   mount();
@@ -210,6 +223,26 @@ it('saves text the canvas has not reported yet, once however often Save is press
   save();
   await act(async () => undefined);
   expect(state.update).toHaveBeenCalledOnce();
+  act(() => state.update.mock.calls[0][1].onSettled());
+  save();
+  await waitFor(() => expect(state.update).toHaveBeenCalledTimes(2));
+});
+it('sends nothing when the typed text cannot be read, and saves once it can', async () => {
+  mount();
+  await screen.findByRole('textbox');
+  state.flushError = new Error('GrapesJS failed');
+  save();
+  await waitFor(() => expect(state.toastError).toHaveBeenCalledWith({ title: 'Failed to save layout.' }));
+  expect(state.update).not.toHaveBeenCalled();
+  state.flushError = null;
+  await savedBody();
+});
+it('remembers the stored layout for the next opening', async () => {
+  const queryClient = new QueryClient();
+  mount(queryClient);
+  await screen.findByRole('textbox');
+  act(() => state.stored?.({ body: '<mjml>New</mjml>' }));
+  expect(queryClient.getQueryData(['layout'])).toEqual({ body: '<mjml>New</mjml>' });
 });
 it('sends an untouched layout unchanged', async () => {
   // Line breaks around the head, as in the bundled layout: the head is taken out for the canvas.

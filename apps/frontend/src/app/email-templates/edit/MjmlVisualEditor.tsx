@@ -52,6 +52,18 @@ export const analyzeInitialValue = (initialValue: string) => {
   return { initialMjml, droppedHead: head, useXmlParser: isWellFormedXml(initialMjml), scriptsStripped };
 };
 
+/**
+ * Brings what is being typed into GrapesJS' model. It does that itself only on a mousedown elsewhere in the page, which
+ * the app's buttons do not let through, and asynchronously: `disableEditing` is the view method it runs then.
+ */
+async function commitOpenEdit(editor: ReturnType<typeof grapesjs.init>, container: HTMLElement): Promise<void> {
+  // A field of the side panels takes over its value when it loses the focus.
+  const focused = document.activeElement;
+  if (focused instanceof HTMLElement && container.contains(focused)) focused.blur();
+  const view = editor.getEditing()?.view as { disableEditing?: () => Promise<void> } | undefined;
+  await view?.disableEditing?.();
+}
+
 // grapesjs-mjml and the locale files ship as CJS; depending on the bundler's
 // interop the callable/plain export is either the module itself or `.default`.
 export const unwrapDefault = <T,>(mod: T): T => (mod as { default?: T })?.default ?? mod;
@@ -110,18 +122,6 @@ export interface MjmlVisualEditorProps {
 // Templates that rely on scripts must use the code editor tab.
 // Pure analysis of the initial value, shared between the mount effect (parser
 // selection) and render (warning banners).
-
-/**
- * Brings what is being typed into GrapesJS' model. It does that itself only on a mousedown elsewhere in the page, which
- * the app's buttons do not let through, and asynchronously: `disableEditing` is the view method it runs then.
- */
-async function commitOpenEdit(editor: ReturnType<typeof grapesjs.init>, container: HTMLElement): Promise<void> {
-  // A field of the side panels takes over its value when it loses the focus.
-  const focused = document.activeElement;
-  if (focused instanceof HTMLElement && container.contains(focused)) focused.blur();
-  const view = editor.getEditing()?.view as { disableEditing?: () => Promise<void> } | undefined;
-  await view?.disableEditing?.();
-}
 
 export function MjmlVisualEditor(props: MjmlVisualEditorProps) {
   const { t } = useTranslations(warningTranslations);

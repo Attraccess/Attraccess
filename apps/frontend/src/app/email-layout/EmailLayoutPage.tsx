@@ -1,4 +1,5 @@
 import { DrawerBody, DrawerFooter, DrawerHeader, DrawerHeading, Spinner } from '@heroui/react';
+import { useQueryClient } from '@tanstack/react-query';
 import { ArrowLeft, Palette, RotateCcw } from 'lucide-react';
 import Editor from '@monaco-editor/react';
 import './monacoSetup';
@@ -15,6 +16,8 @@ import {
   useEmailLayoutControllerFindGlobal,
   useEmailLayoutControllerUpdate,
   useEmailLayoutControllerResetToDefault as useResetLayoutToDefault,
+  UseEmailLayoutControllerFindGlobalKeyFn as findGlobalEmailLayoutKey,
+  type EmailLayoutResponseDto,
 } from '@attraccess/react-query-client';
 import en from './en.json';
 import de from './de.json';
@@ -87,7 +90,13 @@ export function EmailLayoutPage() {
 
   const editorLanguage = useEditorLanguage(language, async () => editorRef.current?.flush());
 
-  const updateLayout = useEmailLayoutControllerUpdate();
+  const queryClient = useQueryClient();
+  // The canvas starts from what is cached, so without this a layout opened again would show, and save, the old one.
+  const cacheStored = (stored: EmailLayoutResponseDto) => {
+    queryClient.setQueryData(findGlobalEmailLayoutKey(), stored);
+    queryClient.invalidateQueries({ queryKey: findGlobalEmailLayoutKey() });
+  };
+  const updateLayout = useEmailLayoutControllerUpdate(undefined, { onSuccess: cacheStored });
   // One save is the flush and the request: the ref keeps a second press from starting another.
   const saveInFlight = useRef(false);
   const [isSaving, setIsSaving] = useState(false);
@@ -127,7 +136,7 @@ export function EmailLayoutPage() {
     );
   }, [updateLayout, toast, t]);
 
-  const resetLayout = useResetLayoutToDefault();
+  const resetLayout = useResetLayoutToDefault(undefined, { onSuccess: cacheStored });
   const onResetConfirm = useCallback(async () => {
     try {
       const data = await resetLayout.mutateAsync(undefined);
