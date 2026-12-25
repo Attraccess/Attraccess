@@ -79,9 +79,27 @@ describe('RabbitMQ user management', () => {
       hashing_algorithm: 'rabbit_password_hashing_sha256',
     });
   });
-  it('writes nothing when the stored password cannot be read', async () => {
-    request.mockResolvedValueOnce({ name: 'device', tags: [] }).mockResolvedValueOnce({ users: [] });
-    await expect(service.upsertUser(2, 'device', { tags: [] })).rejects.toThrow('Enter a new password');
+  it('keeps a user without a password without one', async () => {
+    request.mockResolvedValueOnce({ name: 'device', tags: [], password_hash: '' });
+    await service.upsertUser(2, 'device', { tags: [] });
+    expect(request).toHaveBeenLastCalledWith(expect.anything(), 'PUT', '/users/device', {
+      tags: '',
+      password_hash: '',
+    });
+  });
+  it.each<[string, () => Promise<unknown>]>([
+    ['without the user', async () => ({ users: [] })],
+    ['with a null hash', async () => ({ users: [{ name: 'device', password_hash: null }] })],
+    ['without content', async () => undefined],
+    ['that does not exist', async () => Promise.reject(new HttpException('missing', 404))],
+  ])('writes nothing when the broker answers with an export %s', async (_case, definitions) => {
+    request
+      .mockResolvedValueOnce({ name: 'device', tags: [], password_hash: null })
+      .mockImplementationOnce(definitions);
+    await expect(service.upsertUser(2, 'device', { tags: [] })).rejects.toMatchObject({
+      message: expect.stringContaining('Enter a new password'),
+      status: 502,
+    });
     expect(request).not.toHaveBeenCalledWith(expect.anything(), 'PUT', expect.anything(), expect.anything());
   });
   it('requires a password for new users and does not write a partial account', async () => {

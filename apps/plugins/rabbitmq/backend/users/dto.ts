@@ -4,28 +4,33 @@ import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { Type } from 'class-transformer';
 import { IsArray, IsObject, IsOptional, IsString, Matches, MaxLength, ValidateNested } from 'class-validator';
 
-/** Permissions of one user on one vhost: RabbitMQ permission regexes. Omitted ones are saved empty. */
+const pattern = (right: string) => ({
+  type: String,
+  description: `RabbitMQ permission regex. Omitted or empty: no ${right} permission, also when the user had one`,
+});
+
+/** Permissions of one user on one vhost. They replace the saved ones. */
 export class RabbitmqPermissionDto {
   @ApiProperty({ type: String, maxLength: 255 })
-  @IsString({ message: 'A vhost is required.' })
-  @Matches(/\S/, { message: 'Vhost must not be empty.' })
+  @IsString({ message: 'vhost is required' })
+  @Matches(/\S/, { message: 'vhost must not be empty' })
   @MaxLength(255)
   vhost!: string;
 
-  @ApiPropertyOptional({ type: String })
+  @ApiPropertyOptional(pattern('configure'))
   @IsOptional()
   @IsString()
-  configure!: string;
+  configure?: string;
 
-  @ApiPropertyOptional({ type: String })
+  @ApiPropertyOptional(pattern('write'))
   @IsOptional()
   @IsString()
-  write!: string;
+  write?: string;
 
-  @ApiPropertyOptional({ type: String })
+  @ApiPropertyOptional(pattern('read'))
   @IsOptional()
   @IsString()
-  read!: string;
+  read?: string;
 }
 
 /**

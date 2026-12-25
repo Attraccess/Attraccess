@@ -185,7 +185,6 @@ export class RabbitmqUsersService {
 
   async setPermissions(mqttServerId: number, username: string, dto: RabbitmqPermissionDto): Promise<void> {
     this.assertValidName(username, 'Username');
-    this.assertValidName(dto.vhost, 'Vhost');
     const config = await requireMqttServerConfig(this.context, mqttServerId);
     await this.putPermission(config, username, dto);
   }
@@ -204,7 +203,7 @@ export class RabbitmqUsersService {
   private async putPermission(
     config: RabbitmqServerConfig,
     username: string,
-    permission: RabbitmqPermission,
+    permission: RabbitmqPermissionDto,
   ): Promise<void> {
     await this.client.request(
       config,
@@ -226,14 +225,9 @@ export class RabbitmqUsersService {
     username: string,
     existing: RawUser,
   ): Promise<Pick<PutUserBody, 'password_hash' | 'hashing_algorithm'>> {
-    const stored =
-      existing.password_hash === undefined
-        ? (await this.client.request<{ users?: RawUser[] }>(config, 'GET', '/definitions')).users?.find(
-            (user) => user.name === username,
-          )
-        : existing;
+    const stored = typeof existing.password_hash === 'string' ? existing : await this.exportedUser(config, username);
 
-    if (stored?.password_hash === undefined) {
+    if (typeof stored?.password_hash !== 'string') {
       // Writing the user without a hash would remove its password.
       throw new HttpException(
         'The broker does not reveal the stored password. Enter a new password to change this user.',
@@ -243,10 +237,20 @@ export class RabbitmqUsersService {
     return { password_hash: stored.password_hash, hashing_algorithm: stored.hashing_algorithm };
   }
 
+  private async exportedUser(config: RabbitmqServerConfig, username: string): Promise<RawUser | undefined> {
+    const definitions = await this.read<{ users?: RawUser[] }>(config, '/definitions');
+    return definitions?.users?.find((user) => user.name === username);
+  }
+
   // Reads one user; null when the broker doesn't know the name.
-  private async findUser(config: RabbitmqServerConfig, username: string): Promise<RawUser | null> {
+  private findUser(config: RabbitmqServerConfig, username: string): Promise<RawUser | null> {
+    return this.read<RawUser>(config, `/users/${encodeURIComponent(username)}`);
+  }
+
+  // Null when the broker answers 404.
+  private async read<T>(config: RabbitmqServerConfig, path: string): Promise<T | null> {
     try {
-      return await this.client.request<RawUser>(config, 'GET', `/users/${encodeURIComponent(username)}`);
+      return await this.client.request<T>(config, 'GET', path);
     } catch (error) {
       if (error instanceof HttpException && error.getStatus() === HttpStatus.NOT_FOUND) {
         return null;

@@ -15,6 +15,8 @@ describe('RabbitMQ request bodies', () => {
     ['a permission that is no object', UpsertRabbitmqUserDto, { permissions: ['/'] }],
     ['an array as permission', UpsertRabbitmqUserDto, { permissions: [[]] }],
     ['a permission without vhost', UpsertRabbitmqUserDto, { permissions: [{ read: '.*' }] }],
+    ['a blank vhost', UpsertRabbitmqUserDto, { permissions: [{ vhost: ' ' }] }],
+    ['an overlong vhost', RabbitmqPermissionDto, { vhost: 'x'.repeat(256) }],
     ['a numeric permission field', UpsertRabbitmqUserDto, { permissions: [{ vhost: '/', read: 1 }] }],
     ['an absent permission body', RabbitmqPermissionDto, undefined],
     ['a numeric vhost', RabbitmqPermissionDto, { vhost: 1 }],
