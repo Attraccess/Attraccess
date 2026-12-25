@@ -138,7 +138,8 @@ export class SliceProjects {
   ) {}
 
   private meshPath(id: string): string {
-    return join(this.folder, `${id}.mesh`);
+    // The ids are our own UUIDs; `basename` keeps any other value inside the folder.
+    return join(this.folder, basename(`${id}.mesh`));
   }
 
   list(printerId: number, userId: number | null): Promise<SliceProjectRow[]> {

@@ -7,13 +7,14 @@ export interface Tag {
   selfClosing: boolean;
 }
 
-const TAG = /<(\/?)([A-Za-z_][\w:.-]*)((?:\s+[\w:.-]+\s*=\s*(?:"[^"<]*"|'[^'<]*'))*)\s*(\/?)>/g;
+// A comment is matched as a whole, so that no tag inside one is read.
+const TAG = /<!--[\s\S]*?-->|<(\/?)([A-Za-z_][\w:.-]*)((?:\s+[\w:.-]+\s*=\s*(?:"[^"<]*"|'[^'<]*'))*)\s*(\/?)>/g;
 const ATTRIBUTE = /([\w:.-]+)\s*=\s*(?:"([^"]*)"|'([^']*)')/g;
 const ENTITIES: Record<string, string> = { lt: '<', gt: '>', amp: '&', quot: '"', apos: "'" };
 
 export function* tags(xml: string): Generator<Tag> {
-  const text = xml.replace(/<!--[\s\S]*?-->/g, '');
-  for (const match of text.matchAll(TAG)) {
+  for (const match of xml.matchAll(TAG)) {
+    if (match[2] === undefined) continue;
     const attributes: Record<string, string> = {};
     for (const [, key, double, single] of match[3].matchAll(ATTRIBUTE))
       attributes[key] = (double ?? single).replace(/&(lt|gt|amp|quot|apos);/g, (_, entity) => ENTITIES[entity]);

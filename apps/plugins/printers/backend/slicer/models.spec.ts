@@ -7,6 +7,7 @@ import { autoSlot } from '../../shared/slicer/colors';
 import { decodePaint, encodePaint, mapStates } from './mesh/paint';
 import { deserializeMesh, serializeMesh } from './mesh/mesh';
 import { parseModel } from './mesh/parse';
+import { tags } from './mesh/xml';
 import { writePlate } from './plate-3mf';
 import type { Placement } from '../../shared/slicer/types';
 
@@ -33,6 +34,11 @@ const mesh3mf = (paint: (string | null)[]) =>
   ).join('')}</triangles></mesh></object>`;
 
 describe('uploaded models', () => {
+  it('reads no tag out of a comment', () => {
+    const xml = '<a><!-- <b/> --><!-<!---->-<c x="1 &amp; 2"/></a>';
+    expect([...tags(xml)].map((tag) => tag.name)).toEqual(['a', 'c', 'a']);
+  });
+
   let folder: string;
   beforeAll(async () => {
     folder = await mkdtemp(join(tmpdir(), 'slicer-models-'));
