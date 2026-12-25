@@ -28,7 +28,7 @@ jobs:
           case "$AUTHOR" in
             'attraccess-deploy-bot[bot]' | jappyjan) ;;
             *)
-              echo "::error::Nothing is published for a release by $AUTHOR"
+              echo "::error::Nothing is published for a release by $AUTHOR, only for one by the deploy bot or the owner"
               exit 1
               ;;
           esac

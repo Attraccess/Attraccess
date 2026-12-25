@@ -230,8 +230,7 @@ test('the Nx cache credentials are set only on the jobs that call Nx', () => {
       }
       const rule = `${name}: ${id} calls Nx and must set`;
       assert.equal(job.env?.[server], serverValue, `${rule} ${server}`);
-      // The npm check runs code downloaded from npm.
-      assert.equal(job.env?.[token], id === 'check-npm-plugins' ? readOnly : tokens[name], `${rule} ${token}`);
+      assert.equal(job.env?.[token], tokens[name], `${rule} ${token}`);
     }
   }
 });
@@ -276,7 +275,11 @@ const environmentJobs = {
   'build-companion-binaries: build-companion-windows': [cacheWriteOnMainPush, cacheWrite],
   'dependency-track: sbom': [withoutRecord('sbom'), ['DEPENDENCYTRACK_API_KEY']],
 };
-const guarded = new Set(Object.values(environmentJobs).flatMap(([, secrets]) => secrets));
+// Every secret that is not a publishing one. Any other belongs to a job, with its environment, in `environmentJobs`.
+const repositorySecrets = [
+  ...['GITHUB_TOKEN', 'NX_CACHE_TOKEN_RO', 'WINDOWS_CERT_BASE64', 'WINDOWS_CERT_PASSWORD'],
+  ...['TS_OAUTH_CLIENT_ID', 'TS_AUDIENCE', 'LAB_SSH_PRIVATE_KEY', 'LAB_SSH_KNOWN_HOSTS'],
+];
 const environmentName = (environment) => environment?.name ?? environment;
 
 test('each job that publishes names its environment', () => {
@@ -289,7 +292,10 @@ test('each job that publishes names its environment', () => {
   for (const [name, { jobs }] of Object.entries(workflows)) {
     for (const [id, { environment }] of Object.entries(jobs)) {
       if (`${name}: ${id}` in environmentJobs) continue;
-      assert.ok(others.includes(environmentName(environment)), `${name}: ${id} must not use this environment`);
+      assert.ok(
+        others.includes(environmentName(environment)),
+        `${name}: ${id} must not use this environment, or is missing in environmentJobs`,
+      );
     }
   }
 });
@@ -298,52 +304,50 @@ test('no other job uses a publishing secret or the cache write token', () => {
   // A push to main passes the write token on to the companion builds by name.
   const passing = { 'main-deliverables-cache: companion': cacheWrite };
   const used = (value) => {
-    const text = JSON.stringify(value);
+    // An expression may have spaces around the dot.
+    const text = JSON.stringify(value).replace(/\s*\.\s*/g, '.');
     // `secrets['NAME']`, `secrets.*` or `toJSON(secrets)` would get past the name check.
-    assert.doesNotMatch(text, /secrets\s*(\[|\.\s*\*)|\(\s*secrets\s*\)/i);
+    assert.doesNotMatch(text, /secrets\s*(\[|\.\*)|\(\s*secrets\s*\)/i);
     return [...text.matchAll(/secrets\.(\w+)/gi)].map((match) => match[1].toUpperCase());
   };
   for (const [name, { jobs, ...rest }] of Object.entries(workflows)) {
     assert.deepEqual(
-      used(rest.env ?? {}).filter((secret) => guarded.has(secret)),
+      used(rest.env ?? {}).filter((secret) => !repositorySecrets.includes(secret)),
       [],
       `${name}: workflow env`,
     );
     for (const [id, job] of Object.entries(jobs)) {
       const key = `${name}: ${id}`;
       assert.notEqual(job.secrets, 'inherit', `${key} must pass its secrets by name`);
-      const allowed = environmentJobs[key]?.[1] ?? passing[key] ?? [];
-      const others = used(job).filter((secret) => guarded.has(secret) && !allowed.includes(secret));
-      assert.deepEqual(others, [], `${key} must not use these secrets`);
+      const allowed = [...repositorySecrets, ...(environmentJobs[key]?.[1] ?? passing[key] ?? [])];
+      const others = used(job).filter((secret) => !allowed.includes(secret));
+      assert.deepEqual(others, [], `${key} must not use these secrets, or is missing in environmentJobs`);
     }
   }
 });
 
 test('release publishes only for a release by the deploy bot or the owner', () => {
-  const { jobs } = workflows.release;
-  const guard = jobs['release-author'];
-  assert.equal(guard.if, undefined);
-  assert.equal(guard['continue-on-error'], undefined);
-  const [step, ...others] = guard.steps;
-  assert.deepEqual(others, []);
-  assert.equal(step.if, undefined);
-  assert.equal(step['continue-on-error'], undefined);
-  assert.deepEqual(step.env, { AUTHOR: '${{ github.event.release.author.login }}' });
-  // Trying a few names cannot show that no other author gets through, so the script is pinned as a whole.
-  assert.equal(
-    step.run.trim(),
-    [
-      'case "$AUTHOR" in',
-      "  'attraccess-deploy-bot[bot]' | jappyjan) ;;",
-      '  *)',
-      '    echo "::error::Nothing is published for a release by $AUTHOR"',
-      '    exit 1',
-      '    ;;',
-      'esac',
-    ].join('\n'),
-  );
-  const status = (author) =>
-    spawnSync('bash', ['-e', '-c', step.run], { env: { ...process.env, AUTHOR: author } }).status;
+  const { jobs, defaults } = workflows.release;
+  const run = [
+    'case "$AUTHOR" in',
+    "  'attraccess-deploy-bot[bot]' | jappyjan) ;;",
+    '  *)',
+    '    echo "::error::Nothing is published for a release by $AUTHOR, only for one by the deploy bot or the owner"',
+    '    exit 1',
+    '    ;;',
+    'esac',
+    '',
+  ].join('\n');
+  const env = { AUTHOR: '${{ github.event.release.author.login }}' };
+  // Trying a few names cannot show that no other author gets through, so the job is pinned as a whole.
+  assert.deepEqual(jobs['release-author'], {
+    'runs-on': 'ubuntu-latest',
+    'timeout-minutes': 5,
+    permissions: {},
+    steps: [{ name: 'Require a release by the deploy bot or the owner', env, run }],
+  });
+  assert.equal(defaults, undefined, 'no other shell');
+  const status = (author) => spawnSync('bash', ['-e', '-c', run], { env: { ...process.env, AUTHOR: author } }).status;
   for (const author of ['attraccess-deploy-bot[bot]', 'jappyjan']) assert.equal(status(author), 0, author);
   for (const author of ['someone', 'attraccess-deploy-botb', 'jappyjan2', '']) assert.equal(status(author), 1, author);
 
@@ -358,14 +362,23 @@ test('release publishes only for a release by the deploy bot or the owner', () =
 });
 
 test('a job that waited days for approval still finds what it needs', () => {
-  // An approval can take up to 30 days, and a manual Balena release downloads the firmware only after it.
+  // An approval can take up to 30 days, and a manual Balena release downloads the firmware and companion only after it.
   const upload = workflows['attractap-firmware'].jobs.build.steps.find(
     ({ name }) => name === 'Upload firmware artifacts',
   );
   assert.ok(upload.with['retention-days'] > 30, 'the firmware artifact must outlast the approval wait');
-  // Create Release takes the branch as it is after the approval, so it checks what it releases.
+  const companion = Object.values(workflows['build-companion-binaries'].jobs)
+    .flatMap(({ steps }) => steps)
+    .filter(({ uses }) => uses?.startsWith('actions/upload-artifact@'));
+  assert.equal(companion.length, 3);
+  // Without a value they are kept as long as the repository keeps artifacts, 90 days.
+  for (const { with: inputs } of companion) assert.ok((inputs['retention-days'] ?? 90) > 30, inputs.name);
+  // Create Release takes the branch as it is after the approval, so it checks what it releases; publish-only the tag.
   const checkout = workflows['create-release'].jobs.release.steps.find(({ uses }) =>
     uses?.startsWith('actions/checkout@'),
   );
-  assert.match(checkout.with.ref, /\|\| github\.ref_name \}\}$/);
+  assert.equal(
+    checkout.with.ref,
+    "${{ inputs.publish-only && format('refs/tags/v{0}', inputs.specifier) || github.ref_name }}",
+  );
 });
