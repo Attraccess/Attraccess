@@ -52,7 +52,7 @@ If you changed the address or TLS settings, type the password again to test: the
 | **Not in use**  | Nothing uses this server at the moment, so there is no connection. No problem |
 | **Unknown**     | The status could not be loaded. It is tried again by itself                   |
 
-If the connection breaks, Attraccess connects again by itself. This also holds when the server refuses the login, for example while it restarts: Attraccess tries again after 5, 10, 20 and 40 seconds, then every minute, and the status stays **Error** with the reason until the server accepts. Corrected login data is used at once.
+If the connection breaks, Attraccess connects again by itself. This also holds when the server refuses the login, for example while it restarts: Attraccess tries again after 5, 10, 20 and 40 seconds, then every minute, and the status stays **Error** with the reason until the server accepts. Login data you correct here is used at once. If Attraccess only sends to this server and the first connection fails, it gives up after 10 seconds and connects again for the next message; the status is then **Not in use**.
 
 If a server stays disconnected for 5 minutes, everyone with **Update Resources** gets a [system alert](settings/system-alerts.md).
 

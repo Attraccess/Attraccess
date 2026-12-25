@@ -302,6 +302,24 @@ describe('FlowResourceMonitor heartbeats', () => {
     });
 
     it.each([
+      ['nobody edits it', false],
+      ['someone edits it', true],
+    ])('starts over when the flow is switched off and on between two checks while %s', async (_when, editing) => {
+      const { monitor, heartbeats, node, save, reported, minutesLater } = edited();
+      if (editing) {
+        save(node, true);
+        await minutesLater(10);
+      }
+      save(null, false);
+      await monitor.trackHeartbeatPauses();
+      expect(heartbeats.size).toBe(0);
+      save(node, false);
+      await monitor.trackHeartbeatPauses();
+      await minutesLater(5);
+      expect(reported()).toEqual([]);
+    });
+
+    it.each([
       ['removed the node', () => null],
       ['changed its identifier', (node: FlowNodeRecord) => ({ ...node, data: { ...node.data, identifier: 'new' } })],
     ])('forgets the machines when the edit %s', async (_what, saved) => {

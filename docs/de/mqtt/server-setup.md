@@ -52,7 +52,7 @@ Haben Sie die Adresse oder die TLS-Einstellungen geändert, geben Sie zum Testen
 | **Nicht in Benutzung** | Nichts nutzt diesen Server gerade, deshalb gibt es keine Verbindung. Kein Problem |
 | **Unbekannt**          | Der Status konnte nicht geladen werden. Attraccess versucht es von selbst erneut  |
 
-Bricht die Verbindung ab, verbindet sich Attraccess von selbst wieder. Das gilt auch, wenn der Server die Anmeldung ablehnt, zum Beispiel während er neu startet: Attraccess versucht es nach 5, 10, 20 und 40 Sekunden erneut, danach jede Minute, und der Status bleibt **Fehler** mit dem Grund, bis der Server annimmt. Korrigierte Zugangsdaten gelten sofort.
+Bricht die Verbindung ab, verbindet sich Attraccess von selbst wieder. Das gilt auch, wenn der Server die Anmeldung ablehnt, zum Beispiel während er neu startet: Attraccess versucht es nach 5, 10, 20 und 40 Sekunden erneut, danach jede Minute, und der Status bleibt **Fehler** mit dem Grund, bis der Server annimmt. Zugangsdaten, die Sie hier korrigieren, gelten sofort. Sendet Attraccess nur an diesen Server und schlägt die erste Verbindung fehl, gibt es nach 10 Sekunden auf und verbindet sich für die nächste Nachricht erneut; der Status ist dann **Nicht in Benutzung**.
 
 Bleibt ein Server 5 Minuten lang getrennt, erhalten alle mit **Ressourcen bearbeiten** eine [Systemwarnung](settings/system-alerts.md).
 

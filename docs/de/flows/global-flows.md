@@ -55,7 +55,7 @@ Ohne Ressource fehlt `resource` in den Daten, und Knoten, die auf eine Ressource
 - **Tasten und Zähler** gibt es nicht: **Taste**, **Messung starten**, **Messwert abfragen**, **Messung bereit** und **Zähler melden** gehen nur im Flow einer Ressource. Eine Datei mit einem solchen Knoten wird abgelehnt.
 - **Variablen:** Das Fenster zeigt die Geltungsbereiche **Flow** und **Global**. Knoten können trotzdem den Bereich **Ressource** nutzen, und zwar für die Ressource des Ereignisses.
 - **An Flow senden** kann Empfänger auch **Nach Name** suchen: Ein globaler Flow geht dann in den Flows der Maschine weiter, an der etwas passiert ist. Siehe [An Flow senden](flows/node-types.md#an-flow-senden).
-- **Gesundheits-Lebenszeichen senden** überwacht nur Ressourcen, die seit dem letzten Start von Attraccess schon ein Lebenszeichen gesendet haben. Solange jemand den Flow bearbeitet, meldet er nichts; danach hat jede Ressource wieder ihr volles Timeout, und eine, die still bleibt, wird dann gemeldet.
+- **Gesundheits-Lebenszeichen senden** überwacht nur Ressourcen, die seit dem letzten Start von Attraccess schon ein Lebenszeichen gesendet haben. Solange jemand den Flow bearbeitet, meldet der Knoten nichts; danach hat jede Ressource wieder ihr volles Timeout, und eine, die still bleibt, wird dann ungesund. Schalten Sie den Flow aus oder ändern Sie den **Namen dieser Prüfung**, fängt der Knoten von vorn an: Er überwacht eine Ressource wieder ab ihrem nächsten Lebenszeichen.
 - **Flow-Logs** können alle globalen Flows gemeinsam zeigen.
 
 ## Siehe auch

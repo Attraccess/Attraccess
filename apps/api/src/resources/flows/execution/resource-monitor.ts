@@ -48,7 +48,24 @@ export class FlowResourceMonitor {
    * Beats get lost during the edit, so every machine the node watches has its full timeout again once it ends.
    */
   public async trackHeartbeatPauses() {
-    this.notePauses(await this.store.findHeartbeatNodes());
+    const nodes = await this.store.findHeartbeatNodes();
+    this.forgetGlobalBeats(nodes);
+    this.notePauses(nodes);
+  }
+
+  /** Forgets the machines of global nodes that are gone, switched off or have another identifier now. */
+  private forgetGlobalBeats(nodes: HeartbeatNode[]) {
+    const identifiers = new Map<string, string>();
+    for (const { node } of nodes) {
+      const parsed = ResourceHealthHeartbeatNodeDataSchema.safeParse(node.data ?? {});
+      if (parsed.success && isGlobalFlowNode(node)) {
+        identifiers.set(encodeURIComponent(node.id), (parsed.data.identifier ?? '').trim());
+      }
+    }
+    for (const key of this.heartbeatLastSeen.keys()) {
+      const global = parseGlobalHeartbeatKey(key);
+      if (global && identifiers.get(global.encodedNodeId) !== global.identifier) this.heartbeatLastSeen.delete(key);
+    }
   }
 
   private notePauses(nodes: HeartbeatNode[]) {
@@ -68,35 +85,29 @@ export class FlowResourceMonitor {
 
   public async checkHealthHeartbeats() {
     const savedNodes = await this.store.findHeartbeatNodes();
-    this.notePauses(savedNodes);
     // A paused global node keeps the machines it watches. A resource node watches its own one anyway.
-    const watchingNodes = savedNodes.filter(({ node, paused }) => !paused || isGlobalFlowNode(node));
+    this.forgetGlobalBeats(savedNodes);
+    this.notePauses(savedNodes);
+    const heartbeatNodes = savedNodes.filter(({ paused }) => !paused).map(({ node }) => node);
 
     // Resource-flow nodes own `resourceId::identifier` keys; global nodes own keys prefixed with their node id.
     const validKeys = new Set<string>();
-    const globalIdentifiers = new Map<string, string>();
-    for (const { node } of watchingNodes) {
+    for (const node of heartbeatNodes) {
       const parsed = ResourceHealthHeartbeatNodeDataSchema.safeParse(node.data ?? {});
       if (!parsed.success) {
         continue;
       }
-      const identifier = (parsed.data.identifier ?? '').trim();
-      if (isGlobalFlowNode(node)) {
-        globalIdentifiers.set(encodeURIComponent(node.id), identifier);
-      } else if (node.resourceId !== null) {
-        validKeys.add(heartbeatKey(node.resourceId, identifier));
+      if (!isGlobalFlowNode(node) && node.resourceId !== null) {
+        validKeys.add(heartbeatKey(node.resourceId, (parsed.data.identifier ?? '').trim()));
       }
     }
 
     for (const key of this.heartbeatLastSeen.keys()) {
-      const global = parseGlobalHeartbeatKey(key);
-      const valid = global ? globalIdentifiers.get(global.encodedNodeId) === global.identifier : validKeys.has(key);
-      if (!valid) {
+      if (!parseGlobalHeartbeatKey(key) && !validKeys.has(key)) {
         this.heartbeatLastSeen.delete(key);
       }
     }
 
-    const heartbeatNodes = watchingNodes.filter(({ paused }) => !paused).map(({ node }) => node);
     const now = new Date();
 
     await Promise.all(

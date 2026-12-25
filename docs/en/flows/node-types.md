@@ -115,7 +115,11 @@ Starts when somebody reports a problem with a resource.
 
 ### Add billing item :id=set-billing-items
 
-Action, for machines. Adds one item to the bill of the session, for example a consumable. Nothing can follow it. It needs a session that is still running and not billed yet; it never bills a session that somebody else started later. If the person switched to another project in the meantime, the item goes on the bill of the part that is running now.
+Action, for machines. Adds one item to the bill of the session, for example a consumable. Nothing can follow it. Which session that is depends on the flow:
+
+- **Usage stopped**, **Usage taken over**, **Project switched (split)**: the session or part that ends.
+- Another flow whose data names a session (`usageId` or `id`), for example after a button pressed during it: that session, as long as it is still running and not billed yet. If the session was split between projects in the meantime, the item goes on the bill of the part that is running now. It never goes to a session that somebody else started later.
+- A flow whose data names none, for example started by a device, a variable or a meter: the newest running session.
 
 | Setting                | Meaning                                                                                                                                                                            |
 | ---------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
