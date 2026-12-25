@@ -40,7 +40,7 @@ export function FirmwareTab({ deviceId }: { deviceId: string }) {
         </Card.Title>
         {updating && state.remainingSeconds !== null && (
           <Card.Description>
-            {t('firmware.remaining', { minutes: Math.max(1, Math.round(state.remainingSeconds / 60)) })}
+            {t('firmware.remaining', { count: Math.max(1, Math.round(state.remainingSeconds / 60)) })}
           </Card.Description>
         )}
       </Card.Header>

@@ -9,7 +9,7 @@ export function BridgeStatusChip({ bridge }: { bridge: Bridge }) {
     bridge.status === 'online'
       ? [
           `Zigbee2MQTT ${bridge.version ?? ''}`.trim(),
-          t('status.summary', { devices: bridge.deviceCount ?? 0, groups: bridge.groupCount ?? 0 }),
+          `${t('status.devices', { count: bridge.deviceCount ?? 0 })}, ${t('status.groups', { count: bridge.groupCount ?? 0 })}`,
           t(bridge.pairingOpen ? 'status.pairingOpen' : 'status.pairingClosed'),
           bridge.coordinator,
         ]
