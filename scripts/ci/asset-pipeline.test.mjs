@@ -183,7 +183,7 @@ test('nightly publishes plugins and the image from one gate and never moves nigh
   // The image is built and pushed as a GHCR-only candidate while the readers run; after the gate containerize copies
   // that very image to the nightly tags of both registries, and only then moves nightly-latest.
   const prebuild = jobs['prebuild-image'];
-  assert.deepEqual(prebuild.needs, ['changes', 'build-companion', 'build-attractap-firmware']);
+  assert.deepEqual(prebuild.needs, ['changes', 'build-companion', 'sign-companion', 'build-attractap-firmware']);
   assert.equal(prebuild.if, "needs.changes.outputs.changed == 'true'");
   const candidate = 'ghcr.io/${{ env.GHCR_IMAGE_NAME }}:nightly-candidate-${{ github.sha }}';
   const imageBuild = prebuild.steps.find((step) => step.uses === './.github/actions/docker-build-push');
@@ -489,6 +489,7 @@ test('release checks the plugins next to the lab tests and publishes only after 
     'build-companion',
     'lint',
     'plugins',
+    'sign-companion',
     'test',
     'typecheck',
   ]);
@@ -502,6 +503,7 @@ test('release checks the plugins next to the lab tests and publishes only after 
       "needs.build.result == 'success'",
       "needs.plugins.result == 'success'",
       "needs.build-companion.result == 'success'",
+      "needs.sign-companion.result == 'success'",
       "needs.build-attractap-firmware.result == 'success'",
       "needs.attractap-lab-hil.result != 'cancelled'",
     ].join(' && '),
@@ -586,8 +588,17 @@ test('manual Balena releases wait for every core and plugin shard', () => {
     assert.equal(step['continue-on-error'], undefined);
     assert.ok(jobs.balena.needs.includes(job), `balena needs ${job}`);
   }
-  // Without a condition of its own, GitHub runs balena only when every needed job succeeded.
-  assert.equal(jobs.balena.if, undefined);
+  // Its own condition only lets the signing job be skipped away from main; every other job must have succeeded.
+  assert.equal(
+    jobs.balena.if,
+    [
+      '!cancelled()',
+      ...jobs.balena.needs
+        .filter((need) => need !== 'sign-companion')
+        .map((need) => `needs.${need}.result == 'success'`),
+      "(needs.sign-companion.result == 'success' || (needs.sign-companion.result == 'skipped' && github.ref != 'refs/heads/main'))",
+    ].join(' && '),
+  );
   const { steps, env } = jobs.plugins;
   const browsers = steps.find((s) => s.uses === './.github/actions/setup-browser-tests');
   assert.ok(browsers && browsers.if === undefined, 'every plugin shard gets the browser');

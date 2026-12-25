@@ -50,8 +50,9 @@ test('reusable workflows get their secrets by name', () => {
   const cache = [...readOnly, 'NX_CACHE_TOKEN_RW'];
   const windows = ['WINDOWS_CERT_BASE64', 'WINDOWS_CERT_PASSWORD'];
   const lab = ['TS_OAUTH_CLIENT_ID', 'TS_AUDIENCE', 'LAB_SSH_PRIVATE_KEY', 'LAB_SSH_KNOWN_HOSTS'];
+  // Signed binaries are built without the Nx remote cache: no cache token.
   const publishing = {
-    'build-companion': [...cache, ...windows],
+    'build-companion': windows,
     'build-attractap-firmware': cache,
     'attractap-lab-hil': lab,
   };
@@ -63,7 +64,7 @@ test('reusable workflows get their secrets by name', () => {
       'test-attractap-firmware': readOnly,
     },
     companion: { 'build-companion': readOnly },
-    'balena-manual': { 'build-companion': [...readOnly, ...windows], 'build-attractap-firmware': readOnly },
+    'balena-manual': { 'build-companion': windows, 'build-attractap-firmware': readOnly },
     'main-deliverables-cache': { firmware: cache, companion: [...cache, ...windows] },
     'docker-nightly-latest': publishing,
     release: publishing,
@@ -248,4 +249,76 @@ test('pull request and merge queue runs hold no Docker Hub credentials or cache 
       .flatMap((line, index) => (/docker ?hub|NX_CACHE_TOKEN_RW/i.test(line) ? [`${index + 1}: ${line.trim()}`] : []));
     assert.deepEqual(offending, [], `${file} must not mention Docker Hub or NX_CACHE_TOKEN_RW`);
   }
+});
+
+test('only the signing jobs name the signing environment, and only their signing step gets the key', () => {
+  const signing = ['balena-manual', 'docker-nightly-latest', 'release'];
+  for (const [name, { jobs }] of Object.entries(workflows)) {
+    const inEnvironment = Object.keys(jobs).filter((id) =>
+      JSON.stringify(jobs[id].environment ?? '').includes('companion-signing'),
+    );
+    assert.deepEqual(inEnvironment, signing.includes(name) ? ['sign-companion'] : [], name);
+  }
+  for (const file of [...workflowFiles, ...actionFiles]) {
+    const uses = read(file).match(/secrets\.COMPANION_SIGNING_PRIVATE_KEY/g)?.length ?? 0;
+    assert.equal(uses, signing.includes(path.basename(file, '.yml')) ? 1 : 0, file);
+  }
+  for (const name of signing) {
+    const { jobs } = workflows[name];
+    const job = jobs['sign-companion'];
+    assert.equal(job.environment, 'companion-signing', name);
+    assert.deepEqual(job.permissions, { contents: 'read' }, name);
+    assert.equal(job.env, undefined, name);
+    // The key is in scope here: only the signer from the checkout runs, nothing installed or downloaded.
+    assert.deepEqual(
+      job.steps.map((step) => step.uses?.split('@')[0] ?? step.run),
+      [
+        'actions/checkout',
+        'actions/setup-node',
+        './.github/actions/download-companion',
+        'node apps/companion/tools/sign-release.mjs',
+        'actions/upload-artifact',
+      ],
+      name,
+    );
+    assert.equal(job.steps[1].with['package-manager-cache'], false, name);
+    assert.deepEqual(
+      job.steps.filter((step) => step.env).map((step) => [step.run, step.env]),
+      [
+        [
+          'node apps/companion/tools/sign-release.mjs',
+          { COMPANION_SIGNING_PRIVATE_KEY: '${{ secrets.COMPANION_SIGNING_PRIVATE_KEY }}' },
+        ],
+      ],
+      name,
+    );
+    for (const step of job.steps) assert.equal(step['continue-on-error'], undefined, name);
+    assert.ok([job.needs].flat().includes('build-companion'), name);
+    assert.equal(jobs['build-companion'].secrets.NX_CACHE_TOKEN_RO, undefined, `${name}: no remote cache`);
+    assert.equal(jobs['build-companion'].secrets.NX_CACHE_TOKEN_RW, undefined, `${name}: no remote cache`);
+    // Every job that puts the installers into an image or a fleet waits for the signature and requires it.
+    const consumers = Object.entries(jobs).filter(
+      ([id, other]) =>
+        id !== 'sign-companion' && other.steps?.some((s) => s.uses === './.github/actions/download-companion'),
+    );
+    assert.ok(consumers.length, name);
+    for (const [id, consumer] of consumers) {
+      assert.ok(consumer.needs.includes('sign-companion'), `${name}: ${id}`);
+      const download = consumer.steps.find((s) => s.uses === './.github/actions/download-companion');
+      const signed = name === 'balena-manual' ? "${{ needs.sign-companion.result == 'success' }}" : 'true';
+      assert.equal(download.with?.signed, signed, `${name}: ${id}`);
+    }
+  }
+  assert.equal(workflows['balena-manual'].jobs['sign-companion'].if, "github.ref == 'refs/heads/main'");
+  assert.equal(workflows.release.jobs['sign-companion'].if, undefined);
+  assert.equal(workflows['docker-nightly-latest'].jobs['sign-companion'].if, "needs.changes.outputs.changed == 'true'");
+});
+
+test('the download action adds the signature and the requirement only for signed builds', () => {
+  const { runs } = parse(read('.github/actions/download-companion/action.yml'));
+  const conditional = runs.steps.filter((step) => step.if);
+  assert.equal(conditional.length, 2);
+  for (const step of conditional) assert.equal(step.if, "inputs.signed == 'true'");
+  assert.equal(conditional[0].with.name, 'companion-signature-${{ github.run_id }}');
+  assert.equal(conditional[1].run, 'touch apps/companion/dist/release-signature.required');
 });

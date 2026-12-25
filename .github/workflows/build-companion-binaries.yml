@@ -10,7 +10,8 @@ name: Build Companion Binaries
 # cache or publishes a binary passes the WINDOWS_* signing secrets: the cache key
 # of companion:build does not know whether the build was signed. Pull request
 # callers and the manual companion run, which publishes nothing, pass only the
-# read-only cache token.
+# read-only cache token. Callers that go on to sign the installers (release,
+# nightly, manual Balena) pass no cache token, so those are built from source.
 
 on:
   workflow_call:

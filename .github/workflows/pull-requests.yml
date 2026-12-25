@@ -72,6 +72,8 @@ jobs:
         test-attractap-firmware,
         plugins,
         wago-runtime-version,
+        companion-version,
+        companion-release-public-keys,
         repo-checks,
         matter-sidecar-image,
       ]
@@ -125,6 +127,41 @@ jobs:
         run: node --test scripts/release/check-wago-runtime-version.test.mjs
       - name: Ensure CC100 runtime version was increased
         run: node scripts/release/check-wago-runtime-version.mjs "$NX_AFFECTED_BASE"
+
+  companion-version:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .nvmrc
+          package-manager-cache: false
+      - name: Ensure the Companion version was increased
+        run: node scripts/release/check-companion-version.mjs "$NX_AFFECTED_BASE"
+
+  # Red until apps/companion/src/release-keys.ts holds both public keys (CONTRIBUTING.md, "Companion release
+  # signature"): without them a released app could not install any later update.
+  companion-release-public-keys:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .nvmrc
+          package-manager-cache: false
+      - name: Both companion release public keys are present
+        run: node scripts/checks/check-release-keys.mjs
 
   lint-and-typecheck:
     runs-on: ubuntu-latest

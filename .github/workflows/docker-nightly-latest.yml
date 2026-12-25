@@ -223,6 +223,7 @@ jobs:
         build,
         plugins,
         build-companion,
+        sign-companion,
         build-attractap-firmware,
         attractap-lab-hil,
         prebuild-image,
@@ -330,13 +331,43 @@ jobs:
           REPLACED: ${{ matrix.dist-tag == 'next' && needs.publish-plugins.outputs.replaced || '' }}
         run: pnpm nx run api:verify-published-plugins --dist-tag="$DIST_TAG" ${REPLACED:+"--replaced=$REPLACED"}
 
+  # These binaries get signed, so they are built without the Nx remote cache: no cache token is passed.
   build-companion:
     uses: ./.github/workflows/build-companion-binaries.yml
     secrets:
-      NX_CACHE_TOKEN_RO: ${{ secrets.NX_CACHE_TOKEN_RO }}
-      NX_CACHE_TOKEN_RW: ${{ secrets.NX_CACHE_TOKEN_RW }}
       WINDOWS_CERT_BASE64: ${{ secrets.WINDOWS_CERT_BASE64 }}
       WINDOWS_CERT_PASSWORD: ${{ secrets.WINDOWS_CERT_PASSWORD }}
+
+  # Signs the companion installers for the apps' update check (CONTRIBUTING.md, "Companion release signature"). The
+  # job holds the private key, so it runs only the signer from this checkout: no install, no Nx, nothing downloaded.
+  sign-companion:
+    needs: [changes, build-companion]
+    if: needs.changes.outputs.changed == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    environment: companion-signing
+    permissions:
+      contents: read
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .nvmrc
+          package-manager-cache: false
+      - uses: ./.github/actions/download-companion
+      - name: Sign the companion installers
+        env:
+          COMPANION_SIGNING_PRIVATE_KEY: ${{ secrets.COMPANION_SIGNING_PRIVATE_KEY }}
+        run: node apps/companion/tools/sign-release.mjs
+      - name: Upload the signature
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: companion-signature-${{ github.run_id }}
+          path: apps/companion/dist/companion-release.sig
+          if-no-files-found: error
 
   attractap-lab-hil:
     # Real reader firmware against the NFC card emulator in the Attractap lab;
@@ -366,7 +397,7 @@ jobs:
   # (nightly-candidate-<sha7>; like the pr-<n> images, nothing points users at it). containerize copies it to the
   # nightly tags once the gate passed, so neither the build nor its layer cache export waits for the hardware tests.
   prebuild-image:
-    needs: [changes, build-companion, build-attractap-firmware]
+    needs: [changes, build-companion, sign-companion, build-attractap-firmware]
     if: needs.changes.outputs.changed == 'true'
     runs-on: ubuntu-latest
     permissions:
@@ -381,6 +412,8 @@ jobs:
       - uses: ./.github/actions/download-attractap-firmware
 
       - uses: ./.github/actions/download-companion
+        with:
+          signed: 'true'
 
       - name: Build and push the candidate image
         uses: ./.github/actions/docker-build-push
