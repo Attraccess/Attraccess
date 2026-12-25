@@ -1,8 +1,29 @@
+import { spawn } from 'child_process';
 import type { App } from 'electron';
 import { app } from 'electron';
 import * as fs from 'fs';
 import type { OsAdapter } from './platform-adapter';
 import { tryLockSession, installDesktopAutostart, tryVtLock, releaseVtLock } from './linux-lock';
+
+/**
+ * Starts `exe` with this process's arguments after this process has exited. Not `app.relaunch`: its child runs with
+ * no_new_privs, under which an AppImage cannot mount itself, and naming `execPath` there drops the arguments.
+ * The shell closes fd 3, the pipe that keeps the old AppImage's mount process running.
+ */
+function startAfterExit(exe: string): Promise<void> {
+  const script = 'exec 3<&-; while kill -0 "$0" 2>/dev/null; do sleep 1; done; exec "$@"';
+  return new Promise((resolve, reject) => {
+    const child = spawn('/bin/sh', ['-c', script, String(process.pid), exe, ...process.argv.slice(1)], {
+      detached: true,
+      stdio: 'ignore',
+    });
+    child.on('error', reject);
+    child.on('spawn', () => {
+      child.unref();
+      resolve();
+    });
+  });
+}
 
 export class LinuxAdapter implements OsAdapter {
   readonly updateExtension = '';
@@ -62,6 +83,7 @@ export class LinuxAdapter implements OsAdapter {
     // app.getPath('exe') returns the Electron binary inside the read-only FUSE
     // squashfs mount — writing there fails with EROFS. Always prefer APPIMAGE.
     const exePath = process.env.APPIMAGE || app.getPath('exe');
+    let target = exePath;
     try {
       // Atomic in-place replace: write to a sibling temp file then rename so a crash
       // mid-operation never leaves exePath truncated. rename(2) within the same
@@ -75,7 +97,6 @@ export class LinuxAdapter implements OsAdapter {
       } catch {
         /* best-effort cleanup */
       }
-      app.relaunch({ execPath: exePath });
     } catch (err) {
       console.error('[companion] failed to replace AppImage in-place, running from temp path:', err);
       try {
@@ -83,8 +104,9 @@ export class LinuxAdapter implements OsAdapter {
       } catch {
         /* ignore */
       }
-      app.relaunch({ execPath: dest });
+      target = dest;
     }
+    await startAfterExit(target);
     allowQuit();
     app.quit();
   }
