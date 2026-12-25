@@ -12,30 +12,46 @@ export const placedKeyOf = (input: DraftArgument): string => input.placedKey ?? 
 /** Rewrites each text of a request that may hold an input; each kind of device knows its own texts. */
 export type RequestRewriter<Request> = (request: Request, rewrite: (text: string) => string) => Request;
 
+/**
+ * Those of `wanting` whose key the request is free to take. An input stays behind while one that stays has its key in
+ * the request; those holding each other's key move together.
+ */
+function freeToMove(inputs: DraftArgument[], wanting: DraftArgument[]): DraftArgument[] {
+  const free = wanting.filter((input) =>
+    inputs.every((other) => other === input || wanting.includes(other) || placedKeyOf(other) !== input.key),
+  );
+  return free.length === wanting.length ? free : freeToMove(inputs, free);
+}
+
 /** Writes each key that can be used by now where the request still has the input's earlier one. */
 function withPlacedKeys<Request>(
   action: DraftAction<Request>,
   rewritten: RequestRewriter<Request>,
 ): DraftAction<Request> {
-  const waiting = action.arguments.find((input) => {
-    const { uid, key } = input;
-    if (key === placedKeyOf(input) || !USABLE_KEY.test(key)) return false;
-    return action.arguments.every((other) => other.uid === uid || (other.key !== key && placedKeyOf(other) !== key));
-  });
-  if (!waiting) return action;
-
-  const from = placedKeyOf(waiting);
-  const rewrite = (text: string) =>
-    text.replace(INSERTED, (placeholder, key: string) => (key === from ? placeholderOf(waiting.key) : placeholder));
-  // One key that moved may free the key another input waits for.
-  return withPlacedKeys(
-    {
-      ...action,
-      arguments: action.arguments.map((input) => (input === waiting ? { ...input, placedKey: input.key } : input)),
-      request: rewritten(action.request, rewrite),
-    },
-    rewritten,
+  const { arguments: inputs } = action;
+  const moving = freeToMove(
+    inputs,
+    inputs.filter(
+      (input) =>
+        input.key !== placedKeyOf(input) &&
+        USABLE_KEY.test(input.key) &&
+        inputs.every((other) => other === input || other.key !== input.key),
+    ),
   );
+  if (!moving.length) return action;
+
+  // All in one pass, so that swapped keys do not end up on the same placeholder.
+  const moved = new Map(moving.map((input) => [placedKeyOf(input), input.key]));
+  const rewrite = (text: string) =>
+    text.replace(INSERTED, (placeholder, key: string) => {
+      const next = moved.get(key);
+      return next === undefined ? placeholder : placeholderOf(next);
+    });
+  return {
+    ...action,
+    arguments: inputs.map((input) => (moving.includes(input) ? { ...input, placedKey: input.key } : input)),
+    request: rewritten(action.request, rewrite),
+  };
 }
 
 /** The action with one argument changed. A new key is also written where the request uses the old one. */

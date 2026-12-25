@@ -303,6 +303,13 @@ describe('keys', () => {
       expect(withoutArgument(taken, 'b', rewrittenHttpRequest).request.path).toBe('/{{args.two}}/{{args.two}}');
     });
 
+    it('follow two inputs whose keys were swapped in one step each', () => {
+      const action = httpOf('/{{args.value}}/{{args.value_2}}', inputOf('value', 'a'), inputOf('value_2', 'b'));
+      const first = typed(action, rewrittenHttpRequest, 'a', ['value_2']);
+      expect(first.request.path).toBe('/{{args.value}}/{{args.value_2}}');
+      expect(typed(first, rewrittenHttpRequest, 'b', ['value']).request.path).toBe('/{{args.value_2}}/{{args.value}}');
+    });
+
     it('do not give a new input a key the request still uses for another', () => {
       const emptied = typed(httpOf('/{{args.value}}', inputOf('value', 'a')), rewrittenHttpRequest, 'a', ['']);
       expect(newArgument(emptied.arguments).key).toBe('value_2');
