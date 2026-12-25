@@ -6,22 +6,34 @@ import { FirstTimeSetupPage } from './index';
 const state = vi.hoisted(() => ({
   loading: false,
   languageConfigured: false,
+  languageLoading: false,
   refresh: () => undefined as void,
   status: undefined as
     | undefined
     | {
         available: boolean;
         url?: string | null;
-        stepsCompleted?: { app?: boolean; smtp?: boolean; admin?: boolean; adminEmailVerified?: boolean };
+        stepsCompleted?: {
+          app?: boolean;
+          smtp?: boolean;
+          license?: boolean;
+          admin?: boolean;
+          adminEmailVerified?: boolean;
+        };
       },
+  statusOptions: undefined as unknown,
 }));
 vi.mock('@attraccess/plugins-frontend-ui', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@attraccess/plugins-frontend-ui')>()),
   ...(await (() => ({ useTranslations: () => ({ t: (key: string) => key }) }))()),
 }));
 vi.mock('@attraccess/react-query-client', () => ({
-  useGetSystemLanguage: () => ({ data: { configured: state.languageConfigured } }),
-  useGetFirstTimeSetupStatus: () => {
+  useGetSystemLanguage: () => ({
+    data: state.languageLoading ? undefined : { configured: state.languageConfigured },
+    isLoading: state.languageLoading,
+  }),
+  useGetFirstTimeSetupStatus: (_client: unknown, _key: unknown, options: unknown) => {
+    state.statusOptions = options;
     const [, refresh] = useReducer((n: number) => n + 1, 0);
     state.refresh = refresh;
     return { data: state.status, isLoading: state.loading };
@@ -36,7 +48,36 @@ vi.mock('../settings/forms/SmtpSettingsForm', () => ({
   SmtpSettingsForm: ({ onNext }: { onNext: () => void }) => <button onClick={onNext}>Save SMTP</button>,
 }));
 vi.mock('./steps/LicenseStep', () => ({
-  LicenseStep: ({ onSuccess }: { onSuccess: () => void }) => <button onClick={onSuccess}>Save license</button>,
+  LicenseStep: ({
+    isLicensed,
+    isActive,
+    url,
+    onSuccess,
+    onSkip,
+  }: {
+    isLicensed: boolean;
+    isActive: boolean;
+    url?: string | null;
+    onSuccess: () => void;
+    onSkip: () => void;
+  }) => (
+    <>
+      <button
+        onClick={() => {
+          // Like the real step: a saved license is in the status before the next step opens.
+          if (state.status) {
+            state.status = { ...state.status, stepsCompleted: { ...state.status.stepsCompleted, license: true } };
+          }
+          onSuccess();
+          state.refresh();
+        }}
+      >
+        {isLicensed ? 'Next' : 'Save license'}
+      </button>
+      <button onClick={onSkip}>Skip license</button>
+      <output data-testid="license-props">{`${isActive ? 'open' : 'closed'} ${url}`}</output>
+    </>
+  ),
 }));
 vi.mock('./steps/CreateAdminStep', () => ({
   CreateAdminStep: ({ onSuccess, isOverwrite }: { onSuccess: () => void; isOverwrite: boolean }) => (
@@ -64,9 +105,23 @@ function show() {
 beforeEach(() => {
   state.loading = false;
   state.languageConfigured = false;
+  state.languageLoading = false;
   state.status = { available: true };
 });
 afterEach(cleanup);
+it('waits for the language before it opens the first missing step', async () => {
+  state.languageConfigured = true;
+  state.languageLoading = true;
+  state.status = { available: true, url: 'https://space.example', stepsCompleted: { app: true, smtp: true } };
+  show();
+  expect(screen.getByText('loading')).toBeTruthy();
+  state.languageLoading = false;
+  act(() => state.refresh());
+  // The license step gets the address for the email, and knows whether it is the open one.
+  expect((await screen.findByTestId('license-props')).textContent).toBe('open https://space.example');
+  fireEvent.click(screen.getByRole('button', { name: 'steps.app' }));
+  expect(screen.getByTestId('license-props').textContent).toBe('closed https://space.example');
+});
 it('waits for setup status and redirects when setup is unavailable', () => {
   state.loading = true;
   const view = show();
@@ -86,11 +141,16 @@ it('progresses through all five steps and allows correcting the administrator', 
   fireEvent.click(await screen.findByRole('button', { name: 'Correct admin' }));
   expect(await screen.findByRole('button', { name: 'Create admin' })).toBeTruthy();
 });
-it('resumes at the first unfinished step and exposes admin replacement until verification', async () => {
-  state.status = { available: true, stepsCompleted: { app: true, smtp: true, admin: true, adminEmailVerified: false } };
+it('resumes at the last step once the administrator exists, also without a license', async () => {
+  state.languageConfigured = true;
+  state.status = {
+    available: true,
+    stepsCompleted: { app: true, smtp: true, license: false, admin: true, adminEmailVerified: false },
+  };
   show();
   fireEvent.click(await screen.findByRole('button', { name: 'Correct admin' }));
   expect(await screen.findByRole('button', { name: 'Replace admin' })).toBeTruthy();
+  expect(screen.getByRole('button', { name: 'steps.license' })).toBeDisabled();
 });
 it('keeps verification visible when an in-progress setup completes on the server', async () => {
   state.status = { available: true, stepsCompleted: { app: true, smtp: true, admin: true, adminEmailVerified: true } };
@@ -99,6 +159,16 @@ it('keeps verification visible when an in-progress setup completes on the server
   state.status = { ...state.status, available: false };
   act(() => state.refresh());
   expect(screen.queryByText('Home')).toBeNull();
+});
+it('keeps the check mark of the license when the finished setup no longer reports it', async () => {
+  const steps = { app: true, smtp: true, license: true, admin: true, adminEmailVerified: false };
+  state.status = { available: true, stepsCompleted: steps };
+  show();
+  const checkMark = () => screen.getByRole('button', { name: 'steps.license' }).querySelector('.text-success');
+  expect(checkMark()).not.toBeNull();
+  state.status = { available: false, stepsCompleted: { ...steps, license: false, adminEmailVerified: true } };
+  act(() => state.refresh());
+  expect(checkMark()).not.toBeNull();
 });
 it('opens the administrator step only after the address, the mail server and the license are stored', async () => {
   state.status = { available: true, stepsCompleted: { smtp: true } };
@@ -114,15 +184,16 @@ it('opens the administrator step only after the address, the mail server and the
 });
 it('goes on to the administrator after a reload when the address is already stored', async () => {
   state.languageConfigured = true;
-  state.status = { available: true, url: 'https://space.example', stepsCompleted: { app: false, smtp: true } };
+  state.status = { available: true, url: 'https://space.example', stepsCompleted: { app: true, smtp: true } };
   show();
   fireEvent.click(screen.getByRole('button', { name: 'steps.license' }));
   fireEvent.click(await screen.findByRole('button', { name: 'Save license' }));
   expect(await screen.findByRole('button', { name: 'Create admin' })).toBeTruthy();
 });
 it('still asks for the first step when only the domain of the device is known', async () => {
-  state.status = { available: true, url: 'https://device.example', stepsCompleted: { app: false, smtp: true } };
+  state.status = { available: true, url: 'https://device.example', stepsCompleted: { app: true, smtp: true } };
   show();
+  expect(await screen.findByRole('button', { name: 'Save URL first-time-setup' })).toBeTruthy();
   fireEvent.click(screen.getByRole('button', { name: 'steps.license' }));
   fireEvent.click(await screen.findByRole('button', { name: 'Save license' }));
   expect(await screen.findByRole('button', { name: 'Save URL first-time-setup' })).toBeTruthy();
@@ -134,4 +205,54 @@ it('does not open a finished step again', async () => {
   fireEvent.click(await screen.findByRole('button', { name: 'Save license' }));
   fireEvent.click(await screen.findByRole('button', { name: 'Save SMTP' }));
   expect(await screen.findByRole('button', { name: 'Create admin' })).toBeTruthy();
+});
+it('goes on to the administrator without a license, without marking the step as done', async () => {
+  state.languageConfigured = true;
+  state.status = { available: true, stepsCompleted: { app: true, smtp: true, license: false } };
+  show();
+  const licenseStep = screen.getByRole('button', { name: 'steps.license' });
+  expect(screen.getByRole('button', { name: 'steps.admin' })).toBeDisabled();
+  fireEvent.click(await screen.findByRole('button', { name: 'Skip license' }));
+  expect(await screen.findByRole('button', { name: 'Create admin' })).toBeTruthy();
+  expect(licenseStep.querySelector('.text-success')).toBeNull();
+  expect(screen.getByRole('button', { name: 'steps.smtp' }).querySelector('.text-success')).not.toBeNull();
+});
+it('opens the other missing steps first when the license is skipped early', async () => {
+  show();
+  fireEvent.click(screen.getByRole('button', { name: 'steps.license' }));
+  fireEvent.click(await screen.findByRole('button', { name: 'Skip license' }));
+  fireEvent.click(await screen.findByRole('button', { name: 'Save URL first-time-setup' }));
+  fireEvent.click(await screen.findByRole('button', { name: 'Save SMTP' }));
+  expect(await screen.findByRole('button', { name: 'Create admin' })).toBeTruthy();
+});
+it('marks the license step as done when a license arrives, and stays on it', async () => {
+  state.languageConfigured = true;
+  state.status = { available: true, stepsCompleted: { app: true, smtp: true, license: false } };
+  show();
+  expect(await screen.findByRole('button', { name: 'Save license' })).toBeTruthy();
+  const { refetchInterval } = state.statusOptions as {
+    refetchInterval: (query: { state: { data: unknown } }) => number | false;
+  };
+  expect(refetchInterval({ state: { data: state.status } })).toBeLessThanOrEqual(10_000);
+  state.status = { available: true, stepsCompleted: { app: true, smtp: true, license: true } };
+  expect(refetchInterval({ state: { data: state.status } })).toBe(false);
+  act(() => state.refresh());
+  expect(screen.getByRole('button', { name: 'steps.license' }).querySelector('.text-success')).not.toBeNull();
+  fireEvent.click(await screen.findByRole('button', { name: 'Next' }));
+  expect(await screen.findByRole('button', { name: 'Create admin' })).toBeTruthy();
+});
+it('opens the license step again when a changed address makes the saved license invalid', async () => {
+  state.languageConfigured = true;
+  state.status = { available: true, stepsCompleted: { app: true, smtp: true, license: false } };
+  show();
+  fireEvent.click(await screen.findByRole('button', { name: 'Save license' }));
+  expect(await screen.findByRole('button', { name: 'Create admin' })).toBeTruthy();
+  fireEvent.click(screen.getByRole('button', { name: 'steps.app' }));
+  fireEvent.click(await screen.findByRole('button', { name: 'Save URL first-time-setup' }));
+  // The status after the change arrives when the next step is already open.
+  state.status = { available: true, stepsCompleted: { app: true, smtp: true, license: false } };
+  act(() => state.refresh());
+  expect(await screen.findByRole('button', { name: 'Save license' })).toBeTruthy();
+  expect(screen.getByRole('button', { name: 'steps.license' }).querySelector('.text-success')).toBeNull();
+  expect(screen.getByRole('button', { name: 'steps.admin' })).toBeDisabled();
 });

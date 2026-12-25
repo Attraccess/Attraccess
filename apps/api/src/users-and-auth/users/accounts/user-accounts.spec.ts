@@ -1,4 +1,7 @@
 import { BadRequestException } from '@nestjs/common';
+import { LicenseRefusalCode } from '@attraccess/application-models';
+import { LicenseError } from '../../../license/license.service';
+import { LicenseRefusedException } from '../../../license/license-refused.exception';
 import { FakeUnitOfWork, InMemoryUserStore } from '../fakes/in-memory-user-store.test-fixture';
 import { UserIdentityTakenError } from '../user-store.port';
 import { UserAccounts } from './user-accounts';
@@ -60,6 +63,62 @@ describe('UserAccounts email normalisation', () => {
       excludedUserIdFromLicenseUsage: 1,
     });
     expect(spy).toHaveBeenCalledWith({ excludingUserId: 1 }, expect.anything());
+  });
+});
+
+describe('UserAccounts without a valid license', () => {
+  const setup = () => {
+    const store = new InMemoryUserStore();
+    const rbac = { assignDefaultRoles: jest.fn(), assignRoleByKey: jest.fn() };
+    const metrics = {
+      usersRegisteredTotal: { inc: jest.fn() },
+      usersTotal: { inc: jest.fn() },
+      usersPerLocale: { inc: jest.fn() },
+    };
+    const verifyLicense = jest.fn();
+    const uow = new FakeUnitOfWork();
+    const accounts = new UserAccounts(store, { verifyLicense } as never, uow, metrics as never, rbac as never);
+    return { accounts, store, uow, rbac, verifyLicense };
+  };
+  const aUser = (username: string) => ({ username, email: `${username}@example.com`, externalIdentifier: null });
+
+  it.each([LicenseRefusalCode.KeyNotConfigured, LicenseRefusalCode.NotValid])(
+    'creates only the first administrator (%s)',
+    async (code) => {
+      const { accounts, store, rbac, verifyLicense } = setup();
+      verifyLicense.mockRejectedValue(new LicenseError('refused', code));
+
+      const admin = await accounts.createOne(aUser('admin'));
+      expect(rbac.assignRoleByKey).toHaveBeenCalledWith(admin.id, 'administrator', expect.anything());
+
+      await expect(accounts.createOne(aUser('second'))).rejects.toBeInstanceOf(LicenseRefusedException);
+      expect(store.users.map((user) => user.username)).toEqual(['admin']);
+    },
+  );
+
+  it('makes no exception without accounts once the installation is recorded as set up', async () => {
+    const { accounts, store, verifyLicense } = setup();
+    verifyLicense.mockRejectedValue(new LicenseError('refused', LicenseRefusalCode.KeyNotConfigured));
+    jest.spyOn(store, 'isSetupCompleted').mockResolvedValue(true);
+
+    await expect(accounts.createOne(aUser('admin'))).rejects.toBeInstanceOf(LicenseRefusedException);
+    expect(store.users).toEqual([]);
+  });
+
+  it('lets the unverified first administrator be corrected, but not while another account exists', async () => {
+    const { accounts, uow, verifyLicense } = setup();
+    verifyLicense.mockRejectedValue(new LicenseError('refused', LicenseRefusalCode.KeyNotConfigured));
+    const replace = (username: string, id: number) =>
+      uow.run((scope) =>
+        accounts.createOne({ ...aUser(username), isFirstTimeSetupAdmin: true }, scope, {
+          excludedUserIdFromLicenseUsage: id,
+        }),
+      );
+
+    const admin = await accounts.createOne(aUser('admin'));
+    await expect(replace('corrected', admin.id)).resolves.toMatchObject({ username: 'corrected' });
+    // Now there are two accounts: leaving one out of the count is not enough.
+    await expect(replace('third', admin.id)).rejects.toBeInstanceOf(LicenseRefusedException);
   });
 });
 
