@@ -7,6 +7,7 @@ export default {
   },
   moduleFileExtensions: ['ts', 'js', 'json'],
   moduleNameMapper: {
+    '^@attraccess/sidecar-transport$': '<rootDir>/../../libs/sidecar-transport/src/index.ts',
     '^@attraccess/matter-contract$': '<rootDir>/../../libs/matter-contract/src/index.ts',
     '^@attraccess/matter-contract/tls-identity$': '<rootDir>/../../libs/matter-contract/src/tls-identity.ts',
   },

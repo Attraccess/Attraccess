@@ -522,7 +522,7 @@ jobs:
       - name: Detect Matter sidecar changes
         id: changes
         run: |
-          if git diff --quiet "$NX_AFFECTED_BASE"...HEAD -- apps/matter-sidecar libs/matter-contract apps/plugins/matter \
+          if git diff --quiet "$NX_AFFECTED_BASE"...HEAD -- apps/matter-sidecar libs/matter-contract libs/sidecar-transport apps/plugins/matter \
               package.json pnpm-lock.yaml pnpm-workspace.yaml patches .dockerignore tsconfig.base.json .nvmrc \
               .github/actions/matter-sidecar-image .github/workflows/pull-requests.yml; then
             echo "changed=false" >> "$GITHUB_OUTPUT"
