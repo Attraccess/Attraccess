@@ -128,7 +128,7 @@ Das [Dashboard](end-user/dashboard.md) hat ein Widget **3D-Drucker**.
 
 ## Material
 
-Das Material ist ein Wert in Gramm, der nur steigt. Je nach Drucker und Datei ist er **gemessen** (Klipper) oder aus dem Gewicht in der Datei und dem Fortschritt **geschätzt**. Behandeln Sie ihn nicht wie eine geeichte Waage.
+Das Material ist ein Wert in Gramm, der nur steigt. Je nach Drucker und Datei ist er **gemessen** (Klipper) oder aus dem Gewicht in der Datei und dem Fortschritt **geschätzt**. Die Prozentzahl eines Bambu-Druckers zählt auch Aufheizen und Kalibrieren mit, deshalb beginnt die Schätzung bei ihm erst, wenn der Drucker zu drucken beginnt. Behandeln Sie ihn nicht wie eine geeichte Waage.
 
 Lässt sich das Material eines Drucks nicht bestimmen, ist der Wert nicht verfügbar, solange der Druck zu einer laufenden Sitzung gehört. Er wird nie als 0 gezählt und hält die nächste Person nicht davon ab, eine Sitzung zu starten.
 

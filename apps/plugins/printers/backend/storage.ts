@@ -57,6 +57,8 @@ const prints = table(
     /** `finished`, `cancelled`, `failed` or `unknown`; null while the print runs. */
     result: f.string({ length: 16 }).optional(),
     progress: f.integer().withDefault(0),
+    /** `progress` when the printer began to extrude, when its percentage counts the start routine too. */
+    startProgress: f.integer({ column: 'start_progress' }).optional(),
     startedAt: f.timestamp({ column: 'started_at' }),
     endedAt: f.timestamp({ column: 'ended_at' }).optional(),
     /** Grams of the whole file in milligrams, when known. */

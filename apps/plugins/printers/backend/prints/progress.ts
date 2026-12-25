@@ -24,11 +24,19 @@ function worthWriting(open: PrintRow, patch: ReturnType<typeof patchOf>, seconds
   );
 }
 
+/** Noted once, when a job seen preparing starts to print. A percentage this high is still the job before. */
+function startProgressOf(open: PrintRow, snapshot: PrinterSnapshot, progress: number): number | null {
+  const began = open.state === 'preparing' && snapshot.state === 'printing';
+  return open.startProgress ?? (began && snapshot.progressIncludesStart && progress < 90 ? progress : null);
+}
+
 function patchOf(open: PrintRow, snapshot: PrinterSnapshot, now: Date, seconds: number) {
   const progress = Math.max(open.progress, snapshot.progress ?? 0);
-  const material = usedMaterial(open, snapshot.measuredGrams, progress);
+  const startProgress = startProgressOf(open, snapshot, progress);
+  const material = usedMaterial({ ...open, startProgress }, snapshot.measuredGrams, progress);
   return {
     progress,
+    startProgress,
     state: snapshot.state ?? open.state,
     usedMg: material.usedMg,
     measured: material.measured,

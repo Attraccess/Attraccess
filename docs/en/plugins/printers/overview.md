@@ -128,7 +128,7 @@ The [dashboard](end-user/dashboard.md) has a widget **3D printers**.
 
 ## Material
 
-The material is a value in grams that only goes up. Depending on the printer and file it is **measured** (Klipper) or **estimated** from the weight in the file and the progress. Do not treat it like a calibrated scale.
+The material is a value in grams that only goes up. Depending on the printer and file it is **measured** (Klipper) or **estimated** from the weight in the file and the progress. The percentage of a Bambu printer also counts heating and calibrating, so for it the estimate only counts from the moment the printer begins to print. Do not treat it like a calibrated scale.
 
 When the material of a print cannot be determined, the value is not available while that print belongs to a running session. It is never counted as 0, and it does not stop the next person from starting a session.
 

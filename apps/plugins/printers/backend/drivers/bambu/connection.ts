@@ -200,6 +200,8 @@ export class BambuConnection implements PrinterConnection {
       light: chamberLight(print),
       materials: slots,
       measuredGrams: null,
+      // Its percentage is one of time: the start routine is more than half of a small print.
+      progressIncludesStart: true,
       faults: faults(print, this.state),
       controllable: signature !== true && !this.refusedUnsigned,
       capabilities,

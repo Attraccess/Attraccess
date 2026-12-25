@@ -246,7 +246,8 @@ export class PrintRecorder implements OnModuleInit, OnApplicationBootstrap, OnMo
   private async settleClosed(printer: PrinterRow, printId: number): Promise<void> {
     const row = await this.store.tables.prints.get(printId);
     if (!row || row.measured || row.fileMg === null) return;
-    const usedMg = Math.max(row.usedMg ?? 0, Math.round((row.fileMg * row.progress) / 100));
+    const { usedMg } = usedMaterial(row, null, row.progress);
+    if (usedMg === null) return;
     await this.store.tables.prints.update({ id: printId }, { usedMg });
     await this.count(printer.id, { ...row, usedMg });
     this.changed(printer.id);

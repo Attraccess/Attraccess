@@ -73,6 +73,30 @@ describe('print records', () => {
     expect(await grams(added.id)).toBe(28);
   });
 
+  // A Bambu percentage is one of time: heating and calibrating are more than half of a small print.
+  it('estimates material from where printing began when the percentage counts the start routine too', async () => {
+    const added = await printingPrinter();
+    const start = async (fileName: string) => {
+      added.device.printing(fileName, { state: 'preparing', progressIncludesStart: true });
+      await rig.settle(added.id);
+      added.device.report({ state: 'printing', progress: 55 });
+      await rig.settle(added.id);
+    };
+    await start('part.gcode');
+    expect((await prints())[0]).toMatchObject({ progress: 55, usedMg: 0 });
+    await print(added, 64);
+    added.device.report({ state: 'cancelled' });
+    await rig.settle(added.id);
+    expect((await prints())[0]).toMatchObject({ result: 'cancelled', progress: 64, usedMg: 20_000 });
+
+    rig.passes(600);
+    await start('other.gcode');
+    await print(added, 100);
+    added.device.report({ state: 'finished' });
+    await rig.settle(added.id);
+    expect((await prints())[1]).toMatchObject({ result: 'finished', usedMg: 100_000 });
+  });
+
   it('never tells unknown material as 0, and does not hold up the next session', async () => {
     const added = await printingPrinter({ grams: null });
     rig.startSession(7);

@@ -105,6 +105,8 @@ export interface PrinterSnapshot {
   materials: MaterialSlot[];
   /** Grams used by the current (or just ended) job as measured by the printer itself. Null when it cannot measure. */
   measuredGrams: number | null;
+  /** `progress` also counts heating and calibrating, so material is estimated from where printing began. */
+  progressIncludesStart?: boolean;
   faults: PrinterFault[];
   /** False: the printer only reports its status; pause, cancel, start and light are refused. */
   controllable: boolean;

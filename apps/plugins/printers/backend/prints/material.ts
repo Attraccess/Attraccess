@@ -9,11 +9,18 @@ export const isActive = (state: PrinterState | null): boolean => state !== null 
 export const toMg = (grams: number | null | undefined): number | null =>
   grams === null || grams === undefined || !Number.isFinite(grams) || grams < 0 ? null : Math.round(grams * 1000);
 
+/** The part of the file's material that is used at `progress`, from 0 to 1. */
+function materialShare(progress: number, startProgress: number | null): number {
+  const start = startProgress ?? 0;
+  return Math.max(0, progress - start) / (100 - start);
+}
+
 /**
- * Material used so far: what the printer measured, else the file's weight times the progress. Never less than before.
+ * Material used so far: what the printer measured, else the file's weight times the share printed. Never less than
+ * before.
  */
 export function usedMaterial(
-  print: Pick<PrintRow, 'usedMg' | 'measured' | 'fileMg'>,
+  print: Pick<PrintRow, 'usedMg' | 'measured' | 'fileMg' | 'startProgress'>,
   measuredGrams: number | null,
   progress: number | null,
 ): { usedMg: number | null; measured: boolean } {
@@ -21,7 +28,7 @@ export function usedMaterial(
   if (measuredMg !== null) return { usedMg: Math.max(measuredMg, print.usedMg ?? 0), measured: true };
   if (print.measured) return { usedMg: print.usedMg, measured: true };
   if (print.fileMg === null || progress === null) return { usedMg: print.usedMg, measured: false };
-  const estimate = Math.round((print.fileMg * progress) / 100);
+  const estimate = Math.round(print.fileMg * materialShare(progress, print.startProgress));
   return { usedMg: Math.max(estimate, print.usedMg ?? 0), measured: false };
 }
 

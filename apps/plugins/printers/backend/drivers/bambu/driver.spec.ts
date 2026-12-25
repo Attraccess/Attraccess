@@ -78,6 +78,8 @@ describe('bambu driver', () => {
     fake.push({ gcode_state: 'PREPARE', subtask_name: 'b' });
     await until(() => snapshot().state === 'preparing', 'preparing');
     expect(snapshot().progress).toBe(0);
+    // Material is estimated from where printing begins, not from this percentage of time.
+    expect(snapshot().progressIncludesStart).toBe(true);
     fake.push({ gcode_state: 'RUNNING', stg_cur: 0 });
     await until(() => snapshot().state === 'printing', 'printing');
     expect(snapshot().progress).not.toBe(100);
