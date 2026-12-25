@@ -70,7 +70,7 @@ export function AttractapEditor(props: Readonly<Props>) {
       },
     [reader],
   );
-  // Every heartbeat of the reader changes it, so it is loaded anew all the time while it is being edited.
+  // Every heartbeat changes the reader, so each reload (polling above, window focus) brings new data while it is edited.
   const { values, setValues } = useServerFormValues({
     serverValues,
     emptyValues: EMPTY_VALUES,

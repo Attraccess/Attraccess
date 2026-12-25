@@ -13,6 +13,7 @@ const state = vi.hoisted(() => ({
   setRate: vi.fn().mockResolvedValue(undefined),
   setAllocation: vi.fn().mockResolvedValue(undefined),
   updateConfiguration: vi.fn(),
+  apiError: vi.fn(),
   billing: {} as Record<number, { data: { currency: string; minorUnit: number } }>,
   resourceConfiguration: {
     data: { configuration: { creditsPerUsage: 0, creditsPerMinute: 0, creditsPerOperatingMinute: 0 } },
@@ -46,7 +47,7 @@ vi.mock('@attraccess/plugins-frontend-ui', async (importOriginal) => ({
 }));
 vi.mock('../../../../../hooks/useAuth', () => ({ useAuth: () => ({ hasPermission: () => true }) }));
 vi.mock('../../../../../components/toastProvider', () => ({
-  useToastMessage: () => ({ success: vi.fn(), apiError: vi.fn() }),
+  useToastMessage: () => ({ success: vi.fn(), apiError: state.apiError }),
 }));
 vi.mock('../../meters/MeterNameEditor', () => ({ MeterNameEditor: () => null }));
 vi.mock('../metering/MeterNotices', () => ({ MeterSetupNotice: () => null }));
@@ -187,4 +188,16 @@ it('never lets Enter reload the page, and sends nothing more while a save is run
   expect(submitForm(input)).toBe(false);
   expect(state.setRate).toHaveBeenCalledTimes(2);
   expect(state.updateConfiguration).toHaveBeenCalledOnce();
+});
+it('can be saved again after a rate failed, and after a finished save', async () => {
+  const input = await openEditor();
+  state.setRate.mockRejectedValueOnce(new Error('offline'));
+  submitForm(input);
+  await waitFor(() => expect(state.apiError).toHaveBeenCalledOnce());
+  expect(state.updateConfiguration).not.toHaveBeenCalled();
+  submitForm(input);
+  await waitFor(() => expect(state.updateConfiguration).toHaveBeenCalledOnce());
+  act(() => state.updateConfiguration.mock.calls[0][1].onSettled());
+  submitForm(input);
+  await waitFor(() => expect(state.updateConfiguration).toHaveBeenCalledTimes(2));
 });
