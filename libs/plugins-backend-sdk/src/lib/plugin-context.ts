@@ -61,6 +61,11 @@ export interface PluginMqttMessage {
   readonly serverId: number;
   readonly topic: string;
   readonly payload: Buffer;
+  /**
+   * The broker replayed this message because it keeps it: it is not news. Only set by hosts from 2.1.0-beta.0; a
+   * message without it may be either.
+   */
+  readonly retained?: boolean;
 }
 
 /** Handle returned from an MQTT subscription. */
@@ -82,7 +87,11 @@ export interface PluginMqttClient {
     handler: (message: PluginMqttMessage) => void | Promise<void>,
   ): Promise<PluginMqttSubscription>;
 
-  /** Publish through the host's shared MQTT connection. */
+  /**
+   * Publish through the host's shared MQTT connection. Rejects after a bounded time. An error named
+   * `MqttAcknowledgementTimeoutError` means the broker did not answer in time: the message may have been sent, so never
+   * treat it as not delivered. Any other error, such as `MqttConnectionTimeoutError`, means it was not sent.
+   */
   publish(
     serverId: number,
     topic: string,
@@ -94,6 +103,12 @@ export interface PluginMqttClient {
    * registrations. Optional for compatibility with older host runtimes.
    */
   refreshConnection?(serverId: number): Promise<void>;
+
+  /**
+   * Tells when the shared connection to a server is made or lost, from now on (not the current state). The listener is
+   * removed by the returned handle and when the plugin stops. Optional for compatibility with older host runtimes.
+   */
+  onConnection?(serverId: number, listener: (connected: boolean) => void): () => void;
 }
 
 /**

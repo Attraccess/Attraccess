@@ -104,6 +104,11 @@ export function createGuardedContext(
         if (!base.mqtt.refreshConnection) throw new Error('MQTT connection refresh is unavailable in this host');
         return base.mqtt.refreshConnection(serverId);
       },
+      onConnection(serverId, listener) {
+        require(PluginPermission.ACCESS_MQTT_SERVERS, `mqtt.onConnection(${serverId})`);
+        if (!base.mqtt.onConnection) throw new Error('MQTT connection changes are unavailable in this host');
+        return base.mqtt.onConnection(serverId, listener);
+      },
     },
     events: guardedEvents,
     get<T>(token: Type<T> | string | symbol): T {

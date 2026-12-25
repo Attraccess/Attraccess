@@ -149,8 +149,22 @@ export interface DeviceDescription {
   /** `rename` works: the device page offers a name field. */
   renamable?: boolean;
   attention?: readonly DeviceAttention[];
+  /**
+   * Another device stands for this one, for example after its hardware moved to another protocol. Attraccess leaves this
+   * device out of the list and the pickers as long as the other one can be described; it stays usable by flows that
+   * name it, and its page opens by its address.
+   */
+  replacedBy?: DeviceReplacement;
   /** What picture stands for the device. Without it, or without a picture for it, a neutral icon is shown. */
   picture?: DevicePictureKeys;
+}
+
+/** The device that stands for another one. */
+export interface DeviceReplacement {
+  provider: string;
+  deviceId: string;
+  /** Which part of the other device stands for which part here; a part that is not listed keeps its key. */
+  parts?: Readonly<Record<string, string>>;
 }
 
 /**

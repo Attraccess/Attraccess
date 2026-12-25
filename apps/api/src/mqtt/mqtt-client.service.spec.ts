@@ -400,6 +400,25 @@ describe('MqttClientService', () => {
       await expect(publishScope.service.publish(1, 'test/topic', 'test message')).rejects.toThrow('Publish error');
     });
 
+    it('gives up on an unreachable broker after the connection limit, and then never sends', async () => {
+      const getOrCreateClientSpy = jest.spyOn(
+        publishScope.service as unknown as MqttClientServicePrivate,
+        'getOrCreateClient',
+      );
+      const mockClient = mqtt.connect({});
+      mockClient.publish = jest.fn();
+      let connect!: (client: typeof mockClient) => void;
+      getOrCreateClientSpy.mockReturnValue(new Promise((resolve) => (connect = resolve)));
+
+      await expect(
+        publishScope.service.publish(1, 'test/topic', 'test message', undefined, { connectionTimeoutSeconds: 0.02 }),
+      ).rejects.toMatchObject({ name: 'MqttConnectionTimeoutError' });
+
+      connect(mockClient);
+      await new Promise(setImmediate);
+      expect(mockClient.publish).not.toHaveBeenCalled();
+    });
+
     it('does not wait for the publish callback when dispatch completion is selected', async () => {
       const getOrCreateClientSpy = jest.spyOn(
         publishScope.service as unknown as MqttClientServicePrivate,

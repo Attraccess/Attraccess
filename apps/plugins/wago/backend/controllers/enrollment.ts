@@ -16,6 +16,7 @@ import {
 import { WagoEnrollment } from './enrollment.entity';
 
 import { WagoAudit } from '../audit/index';
+import { mayHaveBeenSent } from '../protocol/delivery';
 
 import { type PluginAuditPrincipal, type PluginStoragePatch } from '@attraccess/plugins-backend-sdk';
 
@@ -309,7 +310,7 @@ export abstract class WagoControllerEnrollment extends WagoRevisions {
         );
         await assertOwned();
         manual?.dispatched();
-        await this.context.mqtt.publish(
+        const claim = this.context.mqtt.publish(
           prepared.mqttServerId,
           `${discoveryTopic(prepared.controller.hardwareId)}/claim`,
           JSON.stringify({
@@ -323,6 +324,11 @@ export abstract class WagoControllerEnrollment extends WagoRevisions {
           }),
           { qos: 1 },
         );
+        await claim.catch((error: unknown) => {
+          // The broker may still hand it to the controller: a credential that may be in use is never revoked.
+          prepared.credentialDelivered = mayHaveBeenSent(error);
+          throw error;
+        });
         prepared.credentialDelivered = true;
         await assertOwned();
         await this.context.mqtt.publish(prepared.mqttServerId, discoveryTopic(prepared.controller.hardwareId), '', {

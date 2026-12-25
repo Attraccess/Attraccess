@@ -2,6 +2,7 @@ import type { PluginContext } from '@attraccess/plugins-backend-sdk';
 import { randomUUID } from 'node:crypto';
 import { commandActionError } from '../../channel-behavior';
 import { type WagoConfigurationSnapshot } from '../configuration/model';
+import { mayHaveBeenSent } from '../protocol/delivery';
 import { commandTopic, parseControllerJson } from '../protocol/index';
 import { WagoConfigurationRevision } from '../configuration/revision.entity';
 import type { WagoControllerRow, WagoStorage } from '../storage';
@@ -250,7 +251,12 @@ export class WagoCommandHandler {
         command,
         { qos: 1, retain: false },
       );
-      await Promise.race([publication, dispatchDeadline, acknowledgementFailure]);
+      // A broker that did not answer in time may still have the command: the controller's answer decides then, and
+      // the command expires on the controller when it comes too late.
+      const sent = publication.catch((error: unknown) => {
+        if (!mayHaveBeenSent(error)) throw error;
+      });
+      await Promise.race([sent, dispatchDeadline, acknowledgementFailure]);
     } catch (error) {
       if (isAcknowledgementFailure(error)) throw error.acknowledgementError;
       this.dependencies.onCommandFailure?.(id, 'dispatch-failed');

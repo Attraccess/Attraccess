@@ -19,6 +19,7 @@ import { MqttClientIds } from './mqtt-client-ids';
 
 import { buildMqttConnectionSettings } from './mqtt-connection-options';
 
+import { connectWithin } from './connect-within';
 import { MqttConnectionEvent } from './mqtt-connection.event';
 import type { MqttConnectionState } from './mqtt-connection-state';
 import { MqttConnectionStateTracker } from './mqtt-connection-state-tracker';
@@ -375,11 +376,15 @@ export class MqttClientService implements OnModuleDestroy {
     topic: string,
     message: string | Buffer,
     options?: { qos?: 0 | 1 | 2; retain?: boolean },
-    completion?: { awaitAcknowledgement?: boolean; acknowledgementTimeoutSeconds?: number },
+    completion?: {
+      awaitAcknowledgement?: boolean;
+      acknowledgementTimeoutSeconds?: number;
+      connectionTimeoutSeconds?: number;
+    },
   ): Promise<void> {
     try {
       const [client, server] = await Promise.all([
-        this.getOrCreateClient(serverId),
+        connectWithin(this.getOrCreateClient(serverId), serverId, completion?.connectionTimeoutSeconds),
         this.mqttServers.findServer(serverId),
       ]);
 
