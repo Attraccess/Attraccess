@@ -23,6 +23,13 @@ export const EMPTY_STATUS: OctoStatus = { state: null, job: null, progress: null
 
 const flag = (state: StateInfo | null, name: string): boolean => state?.flags?.[name] === true;
 
+/**
+ * OctoPrint runs, but no printer is connected to it: it is switched off, or the cable is out (`Offline`, `Offline after
+ * error: …`). An error of a printer that is still connected is one to look after.
+ */
+export const printerAway = (state: StateInfo | null): boolean =>
+  flag(state, 'closedOrError') && (!flag(state, 'error') || /^offline/i.test(asText(state?.text) ?? ''));
+
 /** What the printer is doing right now; null when it is not printing and nothing is wrong. */
 export function activity(state: StateInfo | null): PrinterState | null {
   if (flag(state, 'error') || flag(state, 'closedOrError')) return 'error';
@@ -78,9 +85,8 @@ export function temperaturesOf(temperatures: Temperatures | null): PrinterTemper
 
 function faultsOf(status: OctoStatus, state: PrinterState | null): PrinterFault[] {
   if (state !== 'error') return [];
-  const failed = flag(status.state, 'error');
-  const text = asText(status.state?.error) ?? asText(status.state?.text) ?? 'The printer is not connected';
-  return [{ code: failed ? 'octoprint.error' : 'octoprint.disconnected', severity: 'serious', text }];
+  const text = asText(status.state?.error) ?? asText(status.state?.text) ?? 'The printer reports an error';
+  return [{ code: 'octoprint.error', severity: 'serious', text }];
 }
 
 export function buildSnapshot(

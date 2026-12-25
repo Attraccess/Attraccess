@@ -1,11 +1,32 @@
 // HTTP against a printer: a time limit, no redirects (credentials never travel to another host), a size limit.
-import { PrinterError } from '../contract';
+import { PrinterError, type CommandResult } from '../contract';
 
 export interface PrinterRequest extends Omit<RequestInit, 'redirect' | 'signal'> {
   timeoutMs: number;
 }
 
-/** `fetch` with a time limit that never follows a redirect. Throws `PrinterError` for network failures. */
+/** Failures from before the request left: the printer has certainly not acted on it. */
+const NOT_SENT = new Set([
+  'ECONNREFUSED',
+  'EHOSTUNREACH',
+  'EHOSTDOWN',
+  'ENETUNREACH',
+  'ENOTFOUND',
+  'EAI_AGAIN',
+  'UND_ERR_CONNECT_TIMEOUT',
+]);
+
+function wasNotSent(error: unknown): boolean {
+  const cause = (error as { cause?: { code?: unknown; errors?: unknown[] } } | null)?.cause;
+  // A host name with several addresses fails with one error per address.
+  const codes = [cause?.code, ...(cause?.errors ?? []).map((item) => (item as { code?: unknown } | null)?.code)];
+  return codes.some((code) => typeof code === 'string' && NOT_SENT.has(code));
+}
+
+/**
+ * `fetch` with a time limit that never follows a redirect. Throws `PrinterError` for network failures: `unreachable`
+ * when the request never left, `timeout` when no answer came and the printer may have acted on it all the same.
+ */
 export async function printerFetch(url: URL | string, { timeoutMs, ...init }: PrinterRequest): Promise<Response> {
   try {
     const response = await fetch(url, { ...init, redirect: 'manual', signal: AbortSignal.timeout(timeoutMs) });
@@ -13,15 +34,14 @@ export async function printerFetch(url: URL | string, { timeoutMs, ...init }: Pr
     return response;
   } catch (error) {
     if (error instanceof PrinterError) throw error;
-    const timedOut = error instanceof Error && error.name === 'TimeoutError';
-    throw new PrinterError(timedOut ? 'timeout' : 'unreachable');
+    throw new PrinterError(wasNotSent(error) ? 'unreachable' : 'timeout');
   }
 }
 
 /** Maps the status of a refused request to a `PrinterError`. */
 export function refusal(status: number): PrinterError {
   if (status === 401 || status === 403) return new PrinterError('auth_failed');
-  return new PrinterError('rejected', `status ${status}`);
+  return new PrinterError('rejected', `status_${status}`);
 }
 
 /** The body, refused when it is larger than `maxBytes`. */
@@ -53,4 +73,21 @@ export async function readJson<T>(response: Response): Promise<T> {
 export function baseUrl(host: string, port: number | null, scheme: 'http' | 'https' | 'ws' | 'wss' = 'http'): string {
   const name = host.includes(':') && !host.startsWith('[') ? `[${host}]` : host;
   return `${scheme}://${name}${port ? `:${port}` : ''}`;
+}
+
+/** A path with every segment escaped; refuses anything that could leave its folder. */
+export function encodePath(path: string): string {
+  const segments = path.split('/');
+  if (!path || segments.some((segment) => segment === '' || segment === '.' || segment === '..'))
+    throw new PrinterError('invalid', 'the path is not valid');
+  return segments.map(encodeURIComponent).join('/');
+}
+
+/** How a command went whose request failed. */
+export function commandFailure(error: unknown): CommandResult {
+  const { code, message } = error instanceof PrinterError ? error : new PrinterError('timeout');
+  if (code === 'invalid' || code === 'not_supported') return { outcome: 'refused', reason: code };
+  if (code === 'timeout') return { outcome: 'unconfirmed', reason: code };
+  if (code === 'unreachable') return { outcome: 'unreachable', reason: code };
+  return { outcome: 'rejected', reason: message.startsWith('status_') ? message : code };
 }

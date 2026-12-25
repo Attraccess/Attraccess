@@ -3,11 +3,18 @@ import { createServer } from 'node:http';
 import type { AddressInfo } from 'node:net';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import type { DriverConfig, PrinterConnection, PrinterJob } from '../contract';
+import {
+  offlineSnapshot,
+  type DriverConfig,
+  type PrinterConnection,
+  type PrinterJob,
+  type PrinterSnapshot,
+} from '../contract';
 import { runDriverContract, testContext, until } from '../testing/driver-suite.test-cases';
 import { digestAuthorization, parseChallenge, type DigestChallenge } from './digest';
 import { prusalinkDriver } from './driver';
 import { FakePrusaLink, PNG, SERIAL, type FakeOptions } from './fake-prusalink.test-utils';
+import { toSnapshot } from './status';
 
 runDriverContract(prusalinkDriver, { driverId: 'prusalink', start: () => new FakePrusaLink().start() });
 
@@ -193,5 +200,23 @@ describe('PrusaLink driver', () => {
     } finally {
       other.close();
     }
+  });
+
+  it('does not claim to know how a job ended that it lost sight of', () => {
+    const printing: PrinterSnapshot = {
+      ...offlineSnapshot(),
+      online: true,
+      state: 'printing',
+      progress: 50,
+      job: { id: '1', fileName: 'a.gcode', filePath: null },
+    };
+    const next = (online: boolean, cancelRequested = false) =>
+      toSnapshot(
+        { ...printing, online },
+        { status: { printer: { state: 'IDLE' } }, job: null, info: null, capabilities: new Set(), cancelRequested },
+      ).state;
+    expect(next(true)).toBe('cancelled');
+    expect(next(false)).toBe('idle');
+    expect(next(false, true)).toBe('cancelled');
   });
 });

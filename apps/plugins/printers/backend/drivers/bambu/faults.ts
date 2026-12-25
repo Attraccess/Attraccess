@@ -1,7 +1,9 @@
 // HMS messages and `print_error`, as the printer's screen and Bambu's wiki number them.
 import { CERTIFICATE_CHANGED_FAULT, type PrinterFault, type PrinterState } from '../contract';
 import { asNumber, asObject } from '../shared/values';
-import { CANCEL_ERRORS, type Report } from './report';
+
+/** `print_error` of a print that somebody stopped: at the printer, or by command. */
+export const CANCEL_ERRORS: readonly number[] = [0x0300400c, 0x0500400e];
 
 const hex = (value: number): string => (value >>> 0).toString(16).toUpperCase().padStart(8, '0');
 
@@ -31,10 +33,9 @@ export function printFault(error: number, severity: PrinterFault['severity'] = '
   };
 }
 
-export function faults(print: Report, state: PrinterState | null): PrinterFault[] {
+/** The messages of the health management system that stand at the moment. */
+export function hmsFaults(print: Record<string, unknown>): PrinterFault[] {
   const list: PrinterFault[] = [];
-  const error = asNumber(print['print_error']);
-  if (error && !CANCEL_ERRORS.includes(error)) list.push(printFault(error, state === 'failed' ? 'warning' : 'serious'));
   for (const item of Array.isArray(print['hms']) ? print['hms'].slice(0, 30) : []) {
     const entry = asObject(item);
     const attr = asNumber(entry?.['attr']);
@@ -42,6 +43,13 @@ export function faults(print: Report, state: PrinterState | null): PrinterFault[
     if (attr !== null && code !== null) list.push(hmsFault(attr, code));
   }
   return list;
+}
+
+export function faults(print: Record<string, unknown>, state: PrinterState | null): PrinterFault[] {
+  const error = asNumber(print['print_error']);
+  const messages = hmsFaults(print);
+  if (!error || CANCEL_ERRORS.includes(error)) return messages;
+  return [printFault(error, state === 'failed' ? 'warning' : 'serious'), ...messages];
 }
 
 export const CERTIFICATE_CHANGED: PrinterFault = {

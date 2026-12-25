@@ -123,9 +123,8 @@ export function fileMetadata(meta: unknown): FileMetadata | null {
   const perTool = values['filament used [g] per tool'];
   const known = Array.isArray(perTool) ? perTool.map(asNumber).filter((value) => value !== null) : [];
   const result: FileMetadata = {
-    grams:
-      asNumber(values['filament used [g]']) ??
-      (known.length ? known.reduce<number>((total, value) => total + (value ?? 0), 0) : null),
+    // 0 means that the slicer did not know the weight.
+    grams: asNumber(values['filament used [g]']) || known.reduce<number>((sum, value) => sum + (value ?? 0), 0) || null,
     durationSeconds:
       asNumber(values['estimated_print_time']) ??
       asNumber(values['print_time']) ??

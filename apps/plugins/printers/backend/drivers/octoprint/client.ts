@@ -44,8 +44,8 @@ export class OctoPrintClient {
     try {
       return await readJson<T>(response);
     } catch (error) {
-      if (error instanceof PrinterError) throw error;
-      throw new PrinterError(error instanceof Error && error.name === 'TimeoutError' ? 'timeout' : 'unreachable');
+      // The answer began: the printer has taken the request.
+      throw error instanceof PrinterError ? error : new PrinterError('timeout');
     }
   }
 
@@ -62,12 +62,4 @@ export class OctoPrintClient {
     const response = await this.send(method, path, body);
     await response.body?.cancel().catch(() => undefined);
   }
-}
-
-/** A file path with every segment escaped; refuses anything that could leave the upload folder. */
-export function encodePath(path: string): string {
-  const segments = path.split('/');
-  if (!path || segments.some((segment) => segment === '' || segment === '.' || segment === '..'))
-    throw new PrinterError('invalid', 'the path is not valid');
-  return segments.map(encodeURIComponent).join('/');
 }

@@ -11,7 +11,7 @@ import {
 import { browse, type MdnsAnswer } from '../shared/mdns';
 import { asText } from '../shared/values';
 import type { PrinterInfo, ServerInfo, SystemInfo } from './api-types';
-import { MoonrakerClient } from './client';
+import { DEFAULT_PORT, MoonrakerClient } from './client';
 import { FILE_EXTENSIONS, MoonrakerConnection } from './connection';
 
 const failed = (result: TestResultCode): TestResult => ({ result, serial: null, name: null, model: null });
@@ -64,6 +64,18 @@ async function discover(timeoutMs: number): Promise<FoundPrinter[]> {
 export const moonrakerDriver: PrinterDriver = {
   id: 'moonraker',
   name: 'Klipper',
+  description: { en: 'Klipper with Moonraker', de: 'Klipper mit Moonraker' },
+  steps: [
+    {
+      en: 'Enter the address of the Klipper computer. A key is only needed when Moonraker asks for one.',
+      de: 'Geben Sie die Adresse des Klipper-Rechners ein. Ein Schlüssel ist nur nötig, wenn Moonraker ihn verlangt.',
+    },
+  ],
+  statusOnlyHelp: {
+    en: 'The printer only reports its status. Check that Moonraker trusts this server.',
+    de: 'Der Drucker meldet nur seinen Status. Prüfen Sie, ob Moonraker diesem Server vertraut.',
+  },
+  defaultPort: DEFAULT_PORT,
   setup: [
     {
       key: 'host',

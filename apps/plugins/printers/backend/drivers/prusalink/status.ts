@@ -1,5 +1,12 @@
 // Turns what `/api/v1/status` and `/api/v1/job` say into a snapshot, remembering how the last job ended.
-import type { Capability, PrinterFault, PrinterJob, PrinterSnapshot, PrinterState } from '../contract';
+import {
+  isActive,
+  type Capability,
+  type PrinterFault,
+  type PrinterJob,
+  type PrinterSnapshot,
+  type PrinterState,
+} from '../contract';
 import { asNumber, asText, clampPercent } from '../shared/values';
 import type { ApiInfo, ApiJob, ApiStatus } from './api-types';
 
@@ -14,10 +21,6 @@ const STATES: Record<string, PrinterState> = {
   ERROR: 'error',
   ATTENTION: 'paused',
 };
-
-const ACTIVE: readonly (PrinterState | null)[] = ['preparing', 'printing', 'paused'];
-
-export const isActive = (state: PrinterState | null): boolean => ACTIVE.includes(state);
 
 export const jobId = (status: ApiStatus): number | null => asNumber(status.job?.id);
 
@@ -63,8 +66,11 @@ function stateOf(previous: PrinterSnapshot, raw: string, input: StatusInput): Pr
   if (state !== 'idle') return state;
   // A job that ends between two polls: the printer is idle again without having been seen finished or stopped.
   const hadJob = previous.job !== null || previous.progress !== null;
-  if (isActive(previous.state) && hadJob)
+  if (isActive(previous.state) && hadJob) {
+    // After a time without contact nobody knows how it ended, unless it was cancelled here.
+    if (!previous.online && !input.cancelRequested) return state;
     return !input.cancelRequested && (previous.progress ?? 0) >= 99 ? 'finished' : 'cancelled';
+  }
   // How a job ended stays until the next job.
   return isEnded(previous.state) ? previous.state : state;
 }

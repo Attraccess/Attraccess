@@ -1,9 +1,8 @@
 // The webcam's still picture. Only ever asks the printer's own host, and never sends it the API key.
 import { MAX_CAMERA_BYTES, PrinterError, type CameraImage } from '../contract';
-import { cameraImage } from '../shared/camera';
-import { baseUrl, printerFetch, readLimited } from '../shared/http';
-import { asText } from '../shared/values';
-import type { WebcamEntry } from './api-types';
+import { cameraImage } from './camera';
+import { baseUrl, printerFetch, readLimited } from './http';
+import { asText } from './values';
 
 const LOOPBACK = new Set(['localhost', '127.0.0.1', '[::1]', '0.0.0.0']);
 
@@ -33,7 +32,11 @@ export function snapshotUrls(value: unknown, host: string, port: number): URL[] 
   }
 }
 
-export function firstSnapshotUrls(webcams: WebcamEntry[], host: string, port: number): URL[] {
+export function firstSnapshotUrls(
+  webcams: { enabled?: unknown; snapshot_url?: unknown }[],
+  host: string,
+  port: number,
+): URL[] {
   for (const webcam of webcams) {
     if (webcam.enabled === false) continue;
     const urls = snapshotUrls(webcam.snapshot_url, host, port);

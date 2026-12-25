@@ -1,5 +1,6 @@
 // The kept connection to one PrusaLink: it has no push channel, so the status is polled.
 import {
+  isActive,
   MAX_CAMERA_BYTES,
   offlineSnapshot,
   PrinterError,
@@ -22,7 +23,7 @@ import { SnapshotPublisher } from '../shared/snapshot';
 import type { ApiFile, ApiInfo, ApiJob, ApiStatus } from './api-types';
 import { discard, PrusaClient } from './client';
 import { deleteFile, fileMetadata, fileUrl, listFiles, uploadFile } from './files';
-import { isActive, jobId, printerJob, toSnapshot } from './status';
+import { jobId, printerJob, toSnapshot } from './status';
 
 const BASE_CAPABILITIES: readonly Capability[] = ['pause', 'cancel', 'start', 'upload', 'files'];
 
@@ -47,7 +48,7 @@ export class PrusaConnection implements PrinterConnection {
     sink: (snapshot: PrinterSnapshot) => void,
   ) {
     this.client = new PrusaClient(config, context.timing.requestTimeoutMs);
-    this.publisher = new SnapshotPublisher(offlineSnapshot(), sink);
+    this.publisher = new SnapshotPublisher(offlineSnapshot(new Set(BASE_CAPABILITIES)), sink);
     this.backoff = new Backoff(context.timing.retryMinMs, context.timing.retryMaxMs);
     this.schedule(0);
   }
@@ -201,9 +202,14 @@ export class PrusaConnection implements PrinterConnection {
     return this.job.job;
   }
 
+  /** A camera path that hangs or fails says nothing about the printer: then there is no camera. */
   private async probeCamera(): Promise<boolean> {
-    const response = await this.client.request('GET', '/api/v1/cameras/snap', { headers: { Accept: 'image/*' } });
-    await discard(response);
-    return response.status === 200;
+    try {
+      const response = await this.client.request('GET', '/api/v1/cameras/snap', { headers: { Accept: 'image/*' } });
+      await discard(response);
+      return response.status === 200;
+    } catch {
+      return false;
+    }
   }
 }

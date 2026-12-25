@@ -18,13 +18,6 @@ import { FILE_EXTENSIONS } from './files';
 
 const failed = (result: TestResultCode): TestResult => ({ result, serial: null, name: null, model: null });
 
-async function profileModel(client: OctoPrintClient): Promise<string | null> {
-  const answer = await client.get<{ profiles?: Record<string, { current?: unknown; model?: unknown }> }>(
-    '/api/printerprofiles',
-  );
-  return asText(Object.values(answer?.profiles ?? {}).find((profile) => profile?.current === true)?.model, 100);
-}
-
 async function test(config: DriverConfig, context: DriverContext): Promise<TestResult> {
   const client = new OctoPrintClient(config, context.timing.requestTimeoutMs);
   try {
@@ -38,7 +31,8 @@ async function test(config: DriverConfig, context: DriverContext): Promise<TestR
       // OctoPrint tells no hardware id; this one belongs to the installation and does not change.
       serial: asText(settings?.plugins?.discovery?.upnpUuid, 100),
       name: asText(settings?.appearance?.name, 100),
-      model: await profileModel(client).catch(() => null),
+      // Its printer profile has a model, but as free text (`Generic RepRap Printer`): no file could be compared with it.
+      model: null,
     };
   } catch (error) {
     const code = error instanceof PrinterError ? error.code : 'unreachable';
@@ -66,6 +60,18 @@ async function discover(timeoutMs: number): Promise<FoundPrinter[]> {
 export const octoprintDriver: PrinterDriver = {
   id: 'octoprint',
   name: 'OctoPrint',
+  description: { en: 'Any printer run by OctoPrint', de: 'Jeder Drucker an OctoPrint' },
+  steps: [
+    {
+      en: 'Enter the address of OctoPrint, then ask it for a key or paste one from its settings.',
+      de: 'Geben Sie die Adresse von OctoPrint ein und fordern Sie dort einen Schlüssel an, oder fügen Sie einen aus den Einstellungen ein.',
+    },
+  ],
+  statusOnlyHelp: {
+    en: 'The key may only read. Use a key of a user who may control the printer.',
+    de: 'Der Schlüssel darf nur lesen. Verwenden Sie den Schlüssel eines Benutzers, der den Drucker steuern darf.',
+  },
+  defaultPort: 80,
   setup: [
     {
       key: 'host',

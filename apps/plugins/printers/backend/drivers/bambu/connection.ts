@@ -4,7 +4,9 @@ import {
   type Capability,
   type CommandResult,
   type DriverContext,
+  EXTERNAL_SPOOL_SLOT,
   type FileMetadata,
+  isActive,
   offlineSnapshot,
   type PrinterCommand,
   type PrinterConnection,
@@ -63,6 +65,8 @@ export class BambuConnection implements PrinterConnection {
   private session: MqttSession | null = null;
   private report: Report = {};
   private state: PrinterState | null = null;
+  /** The last start sent, until the printer reports the job; then it is `started`. */
+  private starting: StartedJob | null = null;
   private started: StartedJob | null = null;
   /** The certificate seen first, when none was pinned: files and camera must show the same. */
   private seenCertificate: string | null = null;
@@ -165,7 +169,13 @@ export class BambuConnection implements PrinterConnection {
     }
     const print = asObject(payload['print']);
     if (print && print['command'] === 'push_status') {
-      if (startsJob(this.state, print)) this.report = withoutLastJob(this.report);
+      if (startsJob(this.state, print)) {
+        this.report = withoutLastJob(this.report);
+        // The next job may have the name of the last one and be another file.
+        this.started = this.starting;
+        this.starting = null;
+        this.metadata = null;
+      }
       this.report = mergeReport(this.report, print);
     }
     if (!this.report['gcode_state']) return;
@@ -183,7 +193,7 @@ export class BambuConnection implements PrinterConnection {
     const capabilities = new Set(this.capabilities);
     if (slots.length > 1) capabilities.add('materials');
     const remaining = asNumber(print['mc_remaining_time']);
-    const active = this.state === 'printing' || this.state === 'paused' || this.state === 'preparing';
+    const active = isActive(this.state);
     const startedAt = asNumber(print['gcode_start_time']);
     this.publisher.publish({
       online: true,
@@ -226,7 +236,7 @@ export class BambuConnection implements PrinterConnection {
     const ids = [print['task_id'], print['subtask_id']].map((id) => asText(id, 40));
     const id = ids.find((item) => item && item !== '0') ?? null;
     const started = this.started;
-    if (started && (name === started.subtaskName || withoutExtension(name) === withoutExtension(started.fileName))) {
+    if (started && withoutExtension(name) === withoutExtension(started.fileName)) {
       return { id, fileName: started.fileName, filePath: started.filePath };
     }
     const full = named && withoutExtension(named) === withoutExtension(name) ? named : name;
@@ -240,15 +250,17 @@ export class BambuConnection implements PrinterConnection {
     try {
       let request: Request;
       if (command.type === 'start') {
-        if (snapshot.state === 'printing' || snapshot.state === 'paused' || snapshot.state === 'preparing') {
-          return { outcome: 'refused', reason: 'busy' };
-        }
-        const hasAms = snapshot.materials.some((slot) => slot.slot !== 254);
+        if (isActive(snapshot.state)) return { outcome: 'refused', reason: 'busy' };
+        const hasAms = snapshot.materials.some((slot) => slot.slot !== EXTERNAL_SPOOL_SLOT);
         const start = startRequest(command, this.model, hasAms);
-        this.started = start.job;
+        this.starting = start.job;
         request = start.request;
       } else request = controlRequest(command);
-      return await this.send(request);
+      const result = await this.send(request);
+      // Without an answer it may start after all.
+      if (command.type === 'start' && (result.outcome === 'rejected' || result.outcome === 'unreachable'))
+        this.starting = null;
+      return result;
     } catch (error) {
       return { outcome: 'refused', reason: error instanceof PrinterError ? error.message : 'failed' };
     }
@@ -304,12 +316,12 @@ export class BambuConnection implements PrinterConnection {
   jobMetadata(job: PrinterJob): Promise<FileMetadata | null> {
     const key = JSON.stringify([job.id, job.fileName, job.filePath]);
     if (this.metadata?.key !== key) {
-      const value = readJobMetadata(this.storage, job).catch(() => {
-        // Ask again next time.
-        if (this.metadata?.key === key) this.metadata = null;
-        return null;
+      const entry = { key, value: readJobMetadata(this.storage, job).catch(() => null) };
+      this.metadata = entry;
+      // A file that is missing or cannot be read yet is asked for again next time.
+      void entry.value.then((value) => {
+        if (value === null && this.metadata === entry) this.metadata = null;
       });
-      this.metadata = { key, value };
     }
     return this.metadata.value;
   }

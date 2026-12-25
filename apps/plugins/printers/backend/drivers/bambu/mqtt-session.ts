@@ -65,9 +65,14 @@ export async function openMqttSession(
     });
   });
   client.removeAllListeners('close');
-  client.on('close', () => {
-    if (!closed) events.closed();
-  });
+  client.removeAllListeners('error');
+  const lost = () => {
+    if (closed) return;
+    close();
+    events.closed();
+  };
+  client.on('close', lost);
+  client.on('error', lost);
   client.on('message', (_topic, message) => {
     if (message.length > MAX_REPORT_BYTES) return;
     try {

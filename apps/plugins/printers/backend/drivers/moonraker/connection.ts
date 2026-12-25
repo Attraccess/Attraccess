@@ -16,9 +16,10 @@ import {
   type PrinterSnapshot,
 } from '../contract';
 import { Backoff } from '../shared/backoff';
-import { baseUrl } from '../shared/http';
+import { baseUrl, commandFailure, encodePath } from '../shared/http';
 import { SnapshotPublisher } from '../shared/snapshot';
 import { asNumber, asObject, asText, baseName } from '../shared/values';
+import { fetchSnapshot, firstSnapshotUrls } from '../shared/webcam';
 import type {
   FileEntry,
   GcodeMetadata,
@@ -30,11 +31,10 @@ import type {
   ServerInfo,
   WebcamEntry,
 } from './api-types';
-import { encodePath, MoonrakerClient, printerPort } from './client';
+import { MoonrakerClient, printerPort } from './client';
 import { lightSource, wantedObjects } from './discovery-objects';
 import { RpcSocket } from './rpc';
-import { buildSnapshot } from './status';
-import { fetchSnapshot, firstSnapshotUrls } from './webcam';
+import { buildSnapshot, printerAway } from './status';
 
 export const FILE_EXTENSIONS = ['.gcode'] as const;
 const BASE_CAPABILITIES: Capability[] = ['pause', 'cancel', 'start', 'upload', 'files'];
@@ -48,7 +48,8 @@ const APPLIES_TO: Record<'pause' | 'resume' | 'cancel', readonly string[]> = {
   cancel: ['preparing', 'printing', 'paused'],
 };
 
-const offlineReason: CommandResult = { outcome: 'unreachable', reason: 'the printer is offline' };
+/** Metadata that could not be read is asked for again after this long. */
+const METADATA_RETRY_MS = 30_000;
 
 export class MoonrakerConnection implements PrinterConnection {
   private readonly client: MoonrakerClient;
@@ -66,7 +67,7 @@ export class MoonrakerConnection implements PrinterConnection {
   private powerDevices: PowerDevice[] = [];
   private light: LightSource | null = null;
   private cameraUrls: URL[] = [];
-  private metadata: { fileName: string; value: GcodeMetadata | null } | null = null;
+  private metadata: { fileName: string; value: GcodeMetadata | null; retryAt: number | null } | null = null;
   private lastHeard = 0;
 
   constructor(
@@ -75,7 +76,7 @@ export class MoonrakerConnection implements PrinterConnection {
     sink: (snapshot: PrinterSnapshot) => void,
   ) {
     this.client = new MoonrakerClient(config, context.timing.requestTimeoutMs);
-    this.publisher = new SnapshotPublisher(offlineSnapshot(), (snapshot) => {
+    this.publisher = new SnapshotPublisher(offlineSnapshot(new Set(BASE_CAPABILITIES)), (snapshot) => {
       if (!this.closed) sink(snapshot);
     });
     this.backoff = new Backoff(context.timing.retryMinMs, context.timing.retryMaxMs);
@@ -136,8 +137,9 @@ export class MoonrakerConnection implements PrinterConnection {
       () => {
         const quiet = Date.now() - this.lastHeard;
         if (quiet > silenceMs) socket.terminate();
-        // Klipper says nothing while idle: ask, and notice a Klipper that became ready.
-        else if (quiet > silenceMs / 3 || this.klippy.state !== 'ready') this.refresh().catch(() => undefined);
+        // Klipper says nothing while idle: ask, and notice a Klipper that became ready or a subscription that failed.
+        else if (quiet > silenceMs / 3 || this.klippy.state !== 'ready' || !this.subscribed)
+          this.refresh().catch(() => undefined);
       },
       Math.max(20, silenceMs / 3),
     );
@@ -196,6 +198,8 @@ export class MoonrakerConnection implements PrinterConnection {
   private merge(status: unknown): void {
     for (const [name, value] of Object.entries(asObject(status) ?? {})) {
       const fields = asObject(value);
+      // Only what was asked for: anything else would pile up.
+      if (this.subscribed && !Object.hasOwn(this.objects, name)) continue;
       if (fields && name !== '__proto__') this.objects[name] = { ...this.objects[name], ...fields };
     }
   }
@@ -211,11 +215,15 @@ export class MoonrakerConnection implements PrinterConnection {
         this.subscribed = false;
         this.refresh().catch(() => undefined);
         return;
-      case 'notify_klippy_shutdown':
       case 'notify_klippy_disconnected':
-        this.klippy = { state: method === 'notify_klippy_shutdown' ? 'shutdown' : 'disconnected', message: null };
-        this.publish();
-        this.refresh().catch(() => undefined);
+        this.klippy = { state: 'disconnected', message: null };
+        break;
+      case 'notify_klippy_shutdown':
+        // Its message tells a printer without power from one that stopped with an error.
+        this.refresh().catch(() => {
+          this.klippy = { state: 'shutdown', message: null };
+          this.publish();
+        });
         return;
       case 'notify_power_changed': {
         const device = asObject(params[0]) as PowerDevice | null;
@@ -238,8 +246,11 @@ export class MoonrakerConnection implements PrinterConnection {
 
   private publish(): void {
     if (this.closed || (this.klippy.state === 'ready' && !this.subscribed)) return;
+    if (printerAway(this.klippy)) return this.publisher.away(this.capabilities());
     const fileName = asText(this.objects.print_stats?.filename, 400);
-    if (fileName && this.metadata?.fileName !== fileName) this.loadMetadata(fileName);
+    const retryAt = this.metadata?.retryAt ?? null;
+    if (fileName && (this.metadata?.fileName !== fileName || (retryAt !== null && Date.now() >= retryAt)))
+      this.loadMetadata(fileName);
     this.publisher.publish(
       buildSnapshot({
         klippy: this.klippy,
@@ -254,14 +265,16 @@ export class MoonrakerConnection implements PrinterConnection {
   }
 
   private loadMetadata(fileName: string): void {
-    const entry: { fileName: string; value: GcodeMetadata | null } = { fileName, value: null };
+    const entry: NonNullable<typeof this.metadata> = { fileName, value: null, retryAt: null };
     this.metadata = entry;
     this.fetchMetadata(fileName)
       .then((value) => {
         entry.value = value;
         if (this.metadata === entry && value && this.publisher.value.online) this.publish();
       })
-      .catch(() => undefined);
+      .catch(() => {
+        entry.retryAt = Date.now() + METADATA_RETRY_MS;
+      });
   }
 
   private async fetchMetadata(fileName: string): Promise<GcodeMetadata | null> {
@@ -270,27 +283,27 @@ export class MoonrakerConnection implements PrinterConnection {
   }
 
   async execute(command: PrinterCommand): Promise<CommandResult> {
-    if (this.closed || !this.publisher.value.online) return offlineReason;
+    if (this.closed || !this.publisher.value.online) return { outcome: 'unreachable', reason: 'unreachable' };
     let path: string;
     switch (command.type) {
       case 'pause':
       case 'resume':
       case 'cancel':
         if (!APPLIES_TO[command.type].includes(this.publisher.value.state ?? ''))
-          return { outcome: 'refused', reason: 'nothing to ' + command.type };
+          return { outcome: 'refused', reason: 'no_job' };
         path = `/printer/print/${command.type}`;
         break;
       case 'start':
         try {
           encodePath(command.path);
         } catch {
-          return { outcome: 'refused', reason: 'the path is not valid' };
+          return { outcome: 'refused', reason: 'invalid' };
         }
         path = `/printer/print/start?filename=${encodeURIComponent(command.path)}`;
         break;
       case 'light': {
         const light = this.light;
-        if (!light) return { outcome: 'refused', reason: 'the printer has no light' };
+        if (!light) return { outcome: 'refused', reason: 'not_supported' };
         path =
           light.kind === 'power'
             ? `/machine/device_power/device?device=${encodeURIComponent(light.name)}&action=${command.on ? 'on' : 'off'}`
@@ -302,10 +315,7 @@ export class MoonrakerConnection implements PrinterConnection {
       await this.client.post(path);
       return { outcome: 'confirmed' };
     } catch (error) {
-      const code = error instanceof PrinterError ? error.code : 'unreachable';
-      if (code === 'timeout') return { outcome: 'unconfirmed', reason: 'no answer in time' };
-      if (code === 'unreachable') return { outcome: 'unreachable', reason: 'the printer did not answer' };
-      return { outcome: 'rejected', reason: error instanceof PrinterError ? error.message : code };
+      return commandFailure(error);
     }
   }
 

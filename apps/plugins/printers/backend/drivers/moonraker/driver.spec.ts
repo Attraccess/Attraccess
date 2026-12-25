@@ -1,11 +1,11 @@
 import { createServer } from 'node:http';
 import type { PrinterConnection, PrinterSnapshot } from '../contract';
 import { buildQuery, parseReply } from '../shared/mdns';
+import { snapshotUrls } from '../shared/webcam';
 import { runDriverContract, testContext, until } from '../testing/driver-suite.test-cases';
 import { foundPrinters, identityOf, moonrakerDriver } from './driver';
 import { startFakeMoonraker, type FakeMoonraker, type FakeMoonrakerOptions } from './fake-moonraker.test-utils';
-import { measuredGrams } from './status';
-import { snapshotUrls } from './webcam';
+import { measuredGrams, printerAway } from './status';
 
 runDriverContract(moonrakerDriver, { driverId: 'moonraker', start: () => startFakeMoonraker() });
 
@@ -68,6 +68,29 @@ describe('moonraker driver', () => {
     expect(snapshot().online).toBe(true);
     fake.klippy('ready');
     await until(() => snapshot().state === 'idle' && snapshot().faults.length === 0, 'ready again');
+  });
+
+  it('counts a printer without power as offline, without an error', async () => {
+    await start();
+    fake.print({ fileName: 'a.gcode' });
+    await until(() => snapshot().state === 'printing', 'printing');
+    fake.klippy('shutdown', "Lost communication with MCU 'mcu'\nOnce the underlying issue is corrected, ...");
+    await until(() => !snapshot().online, 'offline');
+    expect(sink.some((item) => item.state === 'error')).toBe(false);
+    // The print that was running is over.
+    expect(sink.at(-2)).toMatchObject({ online: true, state: 'failed', job: { fileName: 'a.gcode' } });
+    fake.klippy('ready');
+    await until(() => snapshot().online, 'back');
+  });
+
+  it('tells a printer that is away from one with an error', () => {
+    const away = (state: string, message: string | null = null) => printerAway({ state, message });
+    expect(away('startup')).toBe(true);
+    expect(away('disconnected')).toBe(true);
+    expect(away('error', "mcu 'mcu': Unable to connect")).toBe(true);
+    expect(away('error', "Option 'step_pin' in section 'stepper_x' must be specified")).toBe(false);
+    expect(away('shutdown', 'Heater extruder not heating at expected rate')).toBe(false);
+    expect(away('ready', 'Printer is ready')).toBe(false);
   });
 
   it('keeps a result until the next job and does not repeat identical reports', async () => {
@@ -173,5 +196,28 @@ describe('moonraker driver', () => {
     expect(foundPrinters([{ address: '10.0.0.5', name: 'voron' }])).toEqual([
       { driver: 'moonraker', name: 'voron', host: '10.0.0.5', port: null, serial: null, model: null },
     ]);
+  });
+
+  it('asks again when Klipper is ready but could not be listened to', async () => {
+    await start();
+    fake.klippy('disconnected');
+    await until(() => !snapshot().online, 'offline');
+    const inside = connection as unknown as { socket: { call(method: string, params?: object): Promise<unknown> } };
+    const { socket } = inside;
+    const call = socket.call.bind(socket);
+    let busy = true;
+    const refused = jest.fn(() => Promise.reject(new Error('timeout')));
+    jest
+      .spyOn(socket, 'call')
+      .mockImplementation((method, params) =>
+        busy && method === 'printer.objects.list' ? refused() : call(method, params),
+      );
+    // Moonraker itself is never quiet.
+    Object.defineProperty(connection, 'lastHeard', { get: () => Date.now(), set: () => undefined });
+    fake.klippy('ready');
+    await until(() => refused.mock.calls.length > 0, 'the failure');
+    await new Promise((resolve) => setTimeout(resolve, 50));
+    busy = false;
+    await until(() => snapshot().online, 'online again');
   });
 });

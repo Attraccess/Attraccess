@@ -7,14 +7,6 @@ export const DEFAULT_PORT = 7125;
 
 export const printerPort = (config: DriverConfig): number => config.port ?? DEFAULT_PORT;
 
-/** A path with every segment escaped; refuses anything that could leave its root. */
-export function encodePath(path: string): string {
-  const segments = path.split('/');
-  if (!path || segments.some((segment) => segment === '' || segment === '.' || segment === '..'))
-    throw new PrinterError('invalid', 'the path is not valid');
-  return segments.map(encodeURIComponent).join('/');
-}
-
 export class MoonrakerClient {
   readonly base: string;
 
@@ -44,8 +36,8 @@ export class MoonrakerClient {
     try {
       return await readJson<unknown>(response);
     } catch (error) {
-      if (error instanceof PrinterError) throw error;
-      throw new PrinterError(error instanceof Error && error.name === 'TimeoutError' ? 'timeout' : 'unreachable');
+      // The answer began: the printer has taken the request.
+      throw error instanceof PrinterError ? error : new PrinterError('timeout');
     }
   }
 

@@ -7,7 +7,7 @@ import { runDriverContract, testContext, until } from '../testing/driver-suite.t
 import { authorize } from './authorize';
 import { foundPrinters, octoprintDriver } from './driver';
 import { startFakeOctoPrint, type FakeOctoPrint, type FakeOctoPrintOptions } from './fake-octoprint.test-utils';
-import { OutcomeTracker, weightOf } from './status';
+import { OutcomeTracker, printerAway, weightOf } from './status';
 
 runDriverContract(octoprintDriver, { driverId: 'octoprint', start: () => startFakeOctoPrint() });
 // The same promises hold when only polling works.
@@ -56,12 +56,30 @@ describe('octoprint driver', () => {
     expect(tracker.apply(ready)).toBe('failed');
   });
 
-  it('says so when no printer is connected to OctoPrint', async () => {
+  it('counts a printer that is switched off behind OctoPrint as offline, without an error', async () => {
     await start();
     fake.connectPrinter(false);
-    await until(() => snapshot().state === 'error', 'error');
-    expect(snapshot().faults[0]).toMatchObject({ code: 'octoprint.disconnected', severity: 'serious' });
-    expect(snapshot().online).toBe(true);
+    await until(() => !snapshot().online, 'offline');
+    expect(snapshot()).toMatchObject({ state: 'idle', faults: [] });
+    expect(sink.some((item) => item.state === 'error')).toBe(false);
+    fake.connectPrinter(true);
+    await until(() => snapshot().online, 'back');
+  });
+
+  it('ends a print that was running when the printer lost its power', async () => {
+    await start();
+    fake.print({ fileName: 'a.gcode' });
+    await until(() => snapshot().state === 'printing', 'printing');
+    fake.connectPrinter(false);
+    await until(() => !snapshot().online, 'offline');
+    expect(sink.at(-2)).toMatchObject({ online: true, state: 'failed', job: { fileName: 'a.gcode' } });
+  });
+
+  it('tells a printer that is away from one with an error', () => {
+    const state = (text: string, flags: Record<string, boolean>) => ({ text, flags });
+    expect(printerAway(state('Offline after error: SerialException', { closedOrError: true, error: true }))).toBe(true);
+    expect(printerAway(state('Error: Thermal runaway', { closedOrError: true, error: true }))).toBe(false);
+    expect(printerAway(state('Operational', { closedOrError: false, error: false }))).toBe(false);
   });
 
   it('only reports the status with a key that may not print', async () => {
@@ -157,5 +175,27 @@ describe('octoprint driver', () => {
     expect(foundPrinters([{ address: '10.0.0.6', name: 'octopi' }])).toEqual([
       { driver: 'octoprint', name: 'octopi', host: '10.0.0.6', port: null, serial: null, model: null },
     ]);
+  });
+
+  it('prefers what was pushed while it asked', async () => {
+    await start();
+    fake.print({ fileName: 'a.gcode' });
+    fake.progress(50);
+    await until(() => snapshot().progress === 50, 'the print');
+    const inside = connection as unknown as {
+      client: { get(path: string): Promise<unknown> };
+      poll(): Promise<void>;
+    };
+    const get = inside.client.get.bind(inside.client);
+    jest.spyOn(inside.client, 'get').mockImplementation(async (path) => {
+      const answer = await get(path);
+      fake.finish();
+      await until(() => snapshot().state === 'finished', 'the pushed end');
+      return answer;
+    });
+    const from = sink.length;
+    await inside.poll();
+    expect(sink.slice(from).map(({ state }) => state)).not.toContain('printing');
+    expect(snapshot().state).toBe('finished');
   });
 });

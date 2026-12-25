@@ -1,9 +1,10 @@
 // The files stored in OctoPrint's upload folder.
 import { openAsBlob } from 'node:fs';
 import { PrinterError, type FileMetadata, type PrinterFile, type PrinterJob } from '../contract';
+import { encodePath } from '../shared/http';
 import { asNumber, asObject, asText, baseName } from '../shared/values';
 import type { FileEntry, JobInfo } from './api-types';
-import { encodePath, type OctoPrintClient } from './client';
+import type { OctoPrintClient } from './client';
 import { weightOf } from './status';
 
 export const FILE_EXTENSIONS = ['.gcode', '.gco'] as const;

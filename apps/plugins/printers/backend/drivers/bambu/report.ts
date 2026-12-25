@@ -1,6 +1,7 @@
 // The printer's reports are deltas: they are merged into one picture, and the picture is read into a snapshot.
 import { EXTERNAL_SPOOL_SLOT, type MaterialSlot, type PrinterState, type PrinterTemperatures } from '../contract';
 import { asNumber, asObject, asText, clampPercent } from '../shared/values';
+import { CANCEL_ERRORS, hmsFaults } from './faults';
 import type { BambuModel } from './models';
 
 export type Report = Record<string, unknown>;
@@ -8,13 +9,16 @@ export type Report = Record<string, unknown>;
 /** Arrays whose entries are updated one by one, and the field that tells the entries apart. */
 const KEYED_ARRAYS: Record<string, string> = { ams: 'id', tray: 'id', lights_report: 'node' };
 
+/** Far more than any printer sends: a printer that sends rubbish must not fill the memory. */
+const MAX_ENTRIES = 1000;
+
 function mergeArray(previous: unknown[], next: unknown[], key: string): unknown[] {
   const merged = [...previous];
   for (const item of next) {
     const entry = asObject(item);
     const at = entry ? merged.findIndex((known) => asObject(known)?.[key] === entry[key]) : -1;
-    if (at < 0) merged.push(item);
-    else merged[at] = mergeReport(merged[at] as Report, entry as Report);
+    if (at >= 0) merged[at] = mergeReport(merged[at] as Report, entry as Report);
+    else if (merged.length < MAX_ENTRIES) merged.push(item);
   }
   return merged;
 }
@@ -22,8 +26,9 @@ function mergeArray(previous: unknown[], next: unknown[], key: string): unknown[
 /** A new object with `delta` laid over `state`. Falsy values count: `mc_percent: 0` replaces 50. */
 export function mergeReport(state: Report, delta: Report): Report {
   const result: Report = { ...state };
+  const full = Object.keys(state).length >= MAX_ENTRIES;
   for (const [key, value] of Object.entries(delta)) {
-    if (key === '__proto__' || key === 'constructor') continue;
+    if (key === '__proto__' || key === 'constructor' || (full && !Object.hasOwn(state, key))) continue;
     const known = result[key];
     if (asObject(value) && asObject(known)) result[key] = mergeReport(known as Report, value as Report);
     else if (Array.isArray(value) && Array.isArray(known) && Object.hasOwn(KEYED_ARRAYS, key)) {
@@ -32,9 +37,6 @@ export function mergeReport(state: Report, delta: Report): Report {
   }
   return result;
 }
-
-/** `print_error` of a print that somebody stopped: at the printer, or by command. */
-export const CANCEL_ERRORS: readonly number[] = [0x0300400c, 0x0500400e];
 
 const TERMINAL: readonly PrinterState[] = ['finished', 'cancelled', 'failed'];
 
@@ -59,8 +61,9 @@ export function printState(print: Report, previous: PrinterState | null): Printe
       return 'finished';
     case 'FAILED': {
       const error = asNumber(print['print_error']) ?? 0;
-      const hms = Array.isArray(print['hms']) ? print['hms'].length : 0;
-      return CANCEL_ERRORS.includes(error) || (error === 0 && hms === 0) ? 'cancelled' : 'failed';
+      // Reminders and notes stay in the list for weeks; only a serious message is a reason to stop.
+      const stopped = hmsFaults(print).some((fault) => fault.severity === 'serious');
+      return CANCEL_ERRORS.includes(error) || (error === 0 && !stopped) ? 'cancelled' : 'failed';
     }
     default:
       return previous;
@@ -123,6 +126,8 @@ function slot(number: number, name: string, tray: Report | null, loaded: boolean
   };
 }
 
+const FIRST_AMS_HT = 128;
+
 /** AMS trays (numbered unit * 4 + tray; an AMS HT by its own id) and then the external spool. */
 export function materials(print: Report): MaterialSlot[] {
   const ams = asObject(print['ams']);
@@ -130,13 +135,15 @@ export function materials(print: Report): MaterialSlot[] {
   const slots: MaterialSlot[] = [];
   for (const unit of units) {
     const unitId = asNumber(unit?.['id']);
-    if (!unit || unitId === null || bit(ams?.['ams_exist_bits'], unitId) === false) continue;
+    // The bit fields number only the units with four trays by their id; an AMS HT has the ids from 128.
+    const single = (unitId ?? 0) >= FIRST_AMS_HT;
+    if (!unit || unitId === null || (!single && bit(ams?.['ams_exist_bits'], unitId) === false)) continue;
     const trays = Array.isArray(unit['tray']) ? unit['tray'].map(asObject) : [];
     for (const tray of trays) {
       const trayId = asNumber(tray?.['id']);
       if (!tray || trayId === null) continue;
-      const number = unitId >= 128 ? unitId : unitId * 4 + trayId;
-      const loaded = bit(ams?.['tray_exist_bits'], number) ?? Boolean(tray['tray_type']);
+      const number = single ? unitId : unitId * 4 + trayId;
+      const loaded = (single ? null : bit(ams?.['tray_exist_bits'], number)) ?? Boolean(tray['tray_type']);
       slots.push(slot(number, `Slot ${slots.length + 1}`, tray, loaded));
     }
   }

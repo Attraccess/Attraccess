@@ -18,6 +18,10 @@ export const PRINTER_STATES = [
 ] as const;
 export type PrinterState = (typeof PRINTER_STATES)[number];
 
+/** A job is under way. */
+export const ACTIVE_STATES: readonly PrinterState[] = ['preparing', 'printing', 'paused'];
+export const isActive = (state: PrinterState | null): boolean => state !== null && ACTIVE_STATES.includes(state);
+
 export type Capability = 'pause' | 'cancel' | 'start' | 'upload' | 'files' | 'camera' | 'light' | 'materials';
 
 export interface SetupField {
@@ -72,7 +76,7 @@ export const CERTIFICATE_CHANGED_FAULT = 'certificate_changed';
 
 export interface PrinterFault {
   code: string;
-  /** `serious`: the printer stopped or cannot print until somebody acts. */
+  /** `serious`: the printer stopped or cannot print until somebody acts. It blocks the machine. */
   severity: 'info' | 'warning' | 'serious';
   text: string;
   /** A page that explains the fault. */
@@ -89,7 +93,10 @@ export interface PrinterJob {
 }
 
 export interface PrinterSnapshot {
-  /** The printer answers. While false every value below is the last known one. */
+  /**
+   * The printer answers. While false every value below is the last known one. A computer beside the printer that
+   * answers for a printer that is switched off (OctoPrint, Klipper) counts as offline too.
+   */
   online: boolean;
   /** Null until the printer told it. */
   state: PrinterState | null;
@@ -186,7 +193,7 @@ export type PrinterCommand =
 
 export interface CommandResult {
   outcome: DeviceActionOutcome;
-  /** A short stable code or sentence; never a secret, address or credential. */
+  /** A code of `provider/reasons.ts` or a sentence; never a secret, address or credential. */
   reason?: string | null;
 }
 
@@ -271,6 +278,14 @@ export interface PrinterDriver {
   id: DriverId;
   /** Brand name as shown, for example `Klipper`. */
   name: string;
+  /** Which printers this is for, in a few words. */
+  description: DeviceText;
+  /** What to do on the printer before it can be added. */
+  steps: readonly DeviceText[];
+  /** What to do when the printer can only be watched. */
+  statusOnlyHelp: DeviceText;
+  /** The port used when none is entered; null when the brand uses fixed ones. */
+  defaultPort: number | null;
   setup: SetupField[];
   /** Lower case extensions with dot that can be printed, longest first. */
   fileExtensions: readonly string[];

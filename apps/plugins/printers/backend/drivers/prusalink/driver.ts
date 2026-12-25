@@ -53,6 +53,18 @@ async function discover(timeoutMs: number): Promise<FoundPrinter[]> {
 export const prusalinkDriver: PrinterDriver = {
   id: 'prusalink',
   name: 'Prusa',
+  description: { en: 'Printers with PrusaLink', de: 'Drucker mit PrusaLink' },
+  steps: [
+    {
+      en: 'Switch on PrusaLink on the printer. Its network settings show the user name and password.',
+      de: 'Schalten Sie PrusaLink am Drucker ein. In den Netzwerkeinstellungen stehen Benutzername und Passwort.',
+    },
+  ],
+  statusOnlyHelp: {
+    en: 'The printer only reports its status. Check the rights of the PrusaLink user.',
+    de: 'Der Drucker meldet nur seinen Status. Prüfen Sie die Rechte des PrusaLink-Benutzers.',
+  },
+  defaultPort: 80,
   setup: [
     {
       key: 'host',

@@ -30,6 +30,7 @@ export async function startFakeMoonraker(options: FakeMoonrakerOptions = {}) {
   const subscribers = new Set<WebSocket>();
   const requests: { method: string; path: string; apiKey: string | null }[] = [];
   let klippy = 'ready';
+  let reason = 'MCU shutdown: Timer too close\nMore text';
   let lightOn = false;
   let redirect: string | null = null;
   let webcamUrl = options.webcamUrl;
@@ -251,7 +252,7 @@ export async function startFakeMoonraker(options: FakeMoonrakerOptions = {}) {
     return no(response, 404, 'Not Found');
   };
 
-  const klippyMessage = () => (klippy === 'ready' ? 'Printer is ready' : 'MCU shutdown: Timer too close\nMore text');
+  const klippyMessage = () => (klippy === 'ready' ? 'Printer is ready' : reason);
 
   const rpc = (socket: WebSocket, data: string) => {
     const message = JSON.parse(data) as { id: number; method: string; params?: { objects?: Record<string, unknown> } };
@@ -350,8 +351,9 @@ export async function startFakeMoonraker(options: FakeMoonrakerOptions = {}) {
     },
     fail: () => end('error', 'Extruder not hot enough'),
     /** Klipper stops (`shutdown`), goes away or comes back, while Moonraker keeps running. */
-    klippy(state: 'ready' | 'shutdown' | 'disconnected') {
+    klippy(state: 'ready' | 'shutdown' | 'disconnected', message = reason) {
       klippy = state;
+      reason = message;
       broadcast(`notify_klippy_${state}`);
     },
     redirectTo: (url: string | null) => {

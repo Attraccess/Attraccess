@@ -22,6 +22,14 @@ export interface StatusInput {
   powerDevices: PowerDevice[];
 }
 
+/** What Klipper says when the printer's own board does not answer, usually because it has no power. */
+const BOARD_AWAY =
+  /lost communication with mcu|unable to (connect|open)|timeout on connect|serial connection closed|timeout with mcu/i;
+
+/** Klipper is not running (yet), or it runs without a printer: nothing it still says is about a job. */
+export const printerAway = ({ state, message }: Klippy): boolean =>
+  state === 'disconnected' || state === 'startup' || (state !== 'ready' && BOARD_AWAY.test(message ?? ''));
+
 const round = (value: number, digits = 2) => Math.round(value * 10 ** digits) / 10 ** digits;
 
 /** Grams of the filament used so far, converted with the sliced file's length and weight. */
@@ -34,7 +42,6 @@ export function measuredGrams(usedMm: number | null, metadata: GcodeMetadata | n
 
 function stateOf(input: StatusInput): PrinterState | null {
   const { klippy, objects, previous } = input;
-  if (klippy.state === 'startup') return 'preparing';
   if (klippy.state !== 'ready') return 'error';
   const stats = objects.print_stats;
   switch (stats?.state) {
@@ -60,7 +67,7 @@ function stateOf(input: StatusInput): PrinterState | null {
 
 function faultsOf(input: StatusInput, state: PrinterState | null): PrinterFault[] {
   const { klippy, objects } = input;
-  if (klippy.state !== 'ready' && klippy.state !== 'startup') {
+  if (klippy.state !== 'ready') {
     const text = klippy.message?.split('\n')[0].trim() || `Klipper is ${klippy.state}`;
     return [{ code: `klippy.${klippy.state}`, severity: 'serious', text: text.slice(0, 200) }];
   }

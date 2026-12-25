@@ -23,8 +23,6 @@ export type StartCommand = Extract<PrinterCommand, { type: 'start' }>;
 export interface StartedJob {
   fileName: string;
   filePath: string;
-  /** What the printer is told to call the job. */
-  subtaskName: string;
 }
 
 export function startRequest(
@@ -37,7 +35,7 @@ export function startRequest(
   if (fileName.toLowerCase().endsWith('.gcode')) {
     return {
       request: { group: 'print', body: { command: 'gcode_file', param: `/sdcard${path}` } },
-      job: { fileName, filePath: path, subtaskName: fileName },
+      job: { fileName, filePath: path },
     };
   }
   const plate = command.plate ?? 1;
@@ -49,7 +47,6 @@ export function startRequest(
     throw new PrinterError('invalid', 'external spool and AMS cannot be mixed');
   }
   const useAms = mapping ? used.length > 0 && !external : hasAms;
-  const subtaskName = withoutExtension(fileName);
   return {
     request: {
       group: 'print',
@@ -57,7 +54,7 @@ export function startRequest(
         command: 'project_file',
         param: `Metadata/plate_${plate}.gcode`,
         url: model.ftpUrl ? `ftp://${path}` : `file:///sdcard${path}`,
-        subtask_name: subtaskName,
+        subtask_name: withoutExtension(fileName),
         project_id: '0',
         profile_id: '0',
         task_id: '0',
@@ -73,7 +70,7 @@ export function startRequest(
         ...(useAms && mapping ? { ams_mapping: mapping } : {}),
       },
     },
-    job: { fileName, filePath: path, subtaskName },
+    job: { fileName, filePath: path },
   };
 }
 

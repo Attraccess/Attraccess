@@ -51,6 +51,11 @@ export class FakeMqtt {
     }
   }
 
+  /** Something the client's parser stumbles over. */
+  garbage(): void {
+    for (const client of this.clients) client.write(Buffer.from([0x00, 0x00, 0xf0, 0xff, 0xff, 0xff, 0xff, 0xff]));
+  }
+
   private serve(socket: TLSSocket): void {
     const stream = parser();
     const send = (packet: Packet) => socket.write(generate(packet));

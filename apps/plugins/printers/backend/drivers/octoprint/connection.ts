@@ -1,6 +1,7 @@
 // One kept connection to OctoPrint: push updates over the websocket, polling whenever those are quiet.
 import type WebSocket from 'ws';
 import {
+  isActive,
   offlineSnapshot,
   PrinterError,
   type CameraImage,
@@ -15,22 +16,24 @@ import {
   type PrinterJob,
   type PrinterSnapshot,
 } from '../contract';
-import { fetchSnapshot, snapshotUrls } from '../moonraker/webcam';
 import { Backoff } from '../shared/backoff';
-import { baseUrl, readJson } from '../shared/http';
+import { baseUrl, commandFailure, encodePath, readJson } from '../shared/http';
 import { SnapshotPublisher } from '../shared/snapshot';
 import { asObject, asText } from '../shared/values';
+import { fetchSnapshot, snapshotUrls } from '../shared/webcam';
 import type { CurrentUser, JobInfo, ProgressInfo, Settings, StateInfo, Temperatures } from './api-types';
-import { encodePath, OctoPrintClient } from './client';
+import { OctoPrintClient } from './client';
 import { jobMetadata, listFiles, uploadFile } from './files';
 import { openPush } from './socket';
-import { buildSnapshot, EMPTY_STATUS, OutcomeTracker, type OctoStatus } from './status';
+import { buildSnapshot, EMPTY_STATUS, OutcomeTracker, printerAway, type OctoStatus } from './status';
 
 /** What a key may do, from its user's permissions. */
 export function controls(user: CurrentUser | null): boolean {
   const permissions: unknown[] = Array.isArray(user?.permissions) ? user.permissions : [];
   return permissions.includes('PRINT') || permissions.includes('ADMIN');
 }
+
+const CONTROL: readonly Capability[] = ['pause', 'cancel', 'start', 'upload', 'files'];
 
 interface Profile {
   controllable: boolean;
@@ -61,7 +64,7 @@ export class OctoPrintConnection implements PrinterConnection {
   ) {
     const { retryMinMs, retryMaxMs, requestTimeoutMs } = context.timing;
     this.client = new OctoPrintClient(config, requestTimeoutMs);
-    this.publisher = new SnapshotPublisher(offlineSnapshot(), (snapshot) => {
+    this.publisher = new SnapshotPublisher(offlineSnapshot(new Set(CONTROL)), (snapshot) => {
       if (!this.closed) sink(snapshot);
     });
     this.backoff = new Backoff(retryMinMs, retryMaxMs);
@@ -75,8 +78,7 @@ export class OctoPrintConnection implements PrinterConnection {
 
   private interval(): number {
     const { pollActiveMs, pollIdleMs, silenceMs } = this.context.timing;
-    const active = ['preparing', 'printing', 'paused'].includes(this.publisher.value.state ?? '');
-    return Math.min(active ? pollActiveMs : pollIdleMs, silenceMs);
+    return Math.min(isActive(this.publisher.value.state) ? pollActiveMs : pollIdleMs, silenceMs);
   }
 
   private schedule(delay: number): void {
@@ -117,15 +119,19 @@ export class OctoPrintConnection implements PrinterConnection {
 
   private async poll(): Promise<void> {
     this.profile ??= await this.loadProfile();
-    const job = await this.client.get<{ job?: JobInfo; progress?: ProgressInfo; state?: unknown; error?: unknown }>(
-      '/api/job',
-    );
+    const before = this.status;
     const response = await this.client.raw('GET', '/api/printer');
     let printer: { state?: StateInfo; temperature?: Temperatures } | null = null;
     if (response.ok) printer = await readJson<NonNullable<typeof printer>>(response);
     else await response.body?.cancel().catch(() => undefined);
     // 409: OctoPrint runs, but no printer is connected to it.
     if (!printer && response.status !== 409) throw new PrinterError('rejected', `status ${response.status}`);
+    // Asked for second: a print that ends in between must not look like one that stopped at its last progress.
+    const job = await this.client.get<{ job?: JobInfo; progress?: ProgressInfo; state?: unknown; error?: unknown }>(
+      '/api/job',
+    );
+    // What was pushed meanwhile is newer.
+    if (this.status !== before) return;
     this.status = {
       job: job.job ?? null,
       progress: job.progress ?? null,
@@ -196,7 +202,7 @@ export class OctoPrintConnection implements PrinterConnection {
   }
 
   private capabilities(controllable: boolean, camera: boolean): ReadonlySet<Capability> {
-    const list: Capability[] = controllable ? ['pause', 'cancel', 'start', 'upload', 'files'] : ['files'];
+    const list: Capability[] = controllable ? [...CONTROL] : ['files'];
     if (camera) list.push('camera');
     return new Set(list);
   }
@@ -204,9 +210,12 @@ export class OctoPrintConnection implements PrinterConnection {
   private publish(): void {
     const profile = this.profile;
     if (this.closed || !profile) return;
+    const capabilities = this.capabilities(profile.controllable, profile.cameraUrls.length > 0);
+    const state = this.tracker.apply(this.status);
+    if (printerAway(this.status.state)) return this.publisher.away(capabilities);
     this.publisher.publish(
-      buildSnapshot(this.status, this.tracker.apply(this.status), {
-        capabilities: this.capabilities(profile.controllable, profile.cameraUrls.length > 0),
+      buildSnapshot(this.status, state, {
+        capabilities,
         controllable: profile.controllable,
         version: profile.version,
       }),
@@ -214,10 +223,9 @@ export class OctoPrintConnection implements PrinterConnection {
   }
 
   async execute(command: PrinterCommand): Promise<CommandResult> {
-    if (command.type === 'light') return { outcome: 'refused', reason: 'the printer has no light' };
-    if (this.closed || !this.publisher.value.online)
-      return { outcome: 'unreachable', reason: 'the printer is offline' };
-    if (!this.publisher.value.controllable) return { outcome: 'refused', reason: 'the API key may not print' };
+    if (command.type === 'light') return { outcome: 'refused', reason: 'not_supported' };
+    if (this.closed || !this.publisher.value.online) return { outcome: 'unreachable', reason: 'unreachable' };
+    if (!this.publisher.value.controllable) return { outcome: 'refused', reason: 'auth_failed' };
     try {
       if (command.type === 'start') {
         await this.client.act('POST', `/api/files/local/${encodePath(command.path)}`, {
@@ -230,11 +238,7 @@ export class OctoPrintConnection implements PrinterConnection {
         await this.client.act('POST', '/api/job', { command: 'pause', action: command.type });
       }
     } catch (error) {
-      const code = error instanceof PrinterError ? error.code : 'unreachable';
-      if (code === 'invalid') return { outcome: 'refused', reason: 'the path is not valid' };
-      if (code === 'timeout') return { outcome: 'unconfirmed', reason: 'no answer in time' };
-      if (code === 'unreachable') return { outcome: 'unreachable', reason: 'the printer did not answer' };
-      return { outcome: 'rejected', reason: error instanceof PrinterError ? error.message : code };
+      return commandFailure(error);
     }
     this.lastPush = 0;
     this.schedule(Math.min(200, this.context.timing.pollActiveMs));

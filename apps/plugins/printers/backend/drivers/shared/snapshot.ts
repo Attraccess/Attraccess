@@ -1,8 +1,20 @@
-// Tells a sink only about real changes, so that a printer that repeats itself costs nothing further on.
-import type { PrinterSnapshot } from '../contract';
+// Tells a sink only about changes that matter to somebody, so that a printer that repeats itself costs nothing further
+// on.
+import { isActive, type Capability, type PrinterSnapshot } from '../contract';
 
-const serialise = (snapshot: PrinterSnapshot): string =>
-  JSON.stringify({ ...snapshot, capabilities: [...snapshot.capabilities].sort() });
+const whole = (value: number | null): number | null => (value === null ? null : Math.round(value));
+
+/** A temperature that wavers by a tenth, a second that passes or the signal strength is no news. */
+const serialise = ({ temperatures, ...snapshot }: PrinterSnapshot): string =>
+  JSON.stringify({
+    ...snapshot,
+    temperatures: Object.values(temperatures).map(whole),
+    remainingSeconds: snapshot.remainingSeconds === null ? null : Math.ceil(snapshot.remainingSeconds / 60),
+    measuredGrams: snapshot.measuredGrams === null ? null : Math.round(snapshot.measuredGrams * 10),
+    elapsedSeconds: undefined,
+    diagnostics: undefined,
+    capabilities: [...snapshot.capabilities].sort(),
+  });
 
 export class SnapshotPublisher {
   private last: string | null = null;
@@ -26,5 +38,15 @@ export class SnapshotPublisher {
 
   offline(): void {
     this.publish({ ...this.current, online: false });
+  }
+
+  /**
+   * The computer beside the printer answers, the printer does not: it is switched off or unplugged. A print that was
+   * running ended with it, which is told before the printer counts as offline.
+   */
+  away(capabilities: ReadonlySet<Capability>): void {
+    if (this.current.online && isActive(this.current.state))
+      this.publish({ ...this.current, state: 'failed', faults: [] });
+    this.publish({ ...this.current, capabilities, online: false });
   }
 }

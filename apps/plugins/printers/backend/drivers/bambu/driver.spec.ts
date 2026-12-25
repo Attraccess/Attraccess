@@ -51,6 +51,24 @@ describe('bambu driver', () => {
     expect(fake.mqtt.subscriptions).toEqual([`device/${fake.serial}/report`]);
   });
 
+  it('comes back after the printer sent something that is not MQTT', async () => {
+    const opened = await ready();
+    fake.mqtt.garbage();
+    await until(() => !opened.snapshot().online, 'offline');
+    await until(() => opened.snapshot().online, 'online again');
+  });
+
+  it('knows the file of a job that the printer names with its extension', async () => {
+    const opened = await ready();
+    const started = opened.execute({ type: 'start', path: '/cache/benchy.gcode.3mf' });
+    await until(() => snapshot().state === 'printing', 'printing');
+    await started;
+    fake.push({ subtask_name: 'benchy.gcode', gcode_file: 'Metadata/plate_1.gcode' });
+    fake.progress(5);
+    await until(() => snapshot().progress === 5, '5 %');
+    expect(snapshot().job).toMatchObject({ fileName: 'benchy.gcode.3mf', filePath: '/cache/benchy.gcode.3mf' });
+  });
+
   it('has no time left once the job is cancelled, whatever the firmware still says', async () => {
     await ready();
     fake.print({ fileName: 'a.gcode' });
@@ -226,5 +244,44 @@ describe('bambu driver', () => {
     });
     const other = { ...unpinned, options: { ...unpinned.options, serial: '030OTHER' } };
     expect((await bambuDriver.test(other, testContext())).result).toBe('wrong_device');
+  });
+
+  it('reads the file of every job anew, also of one with the same name', async () => {
+    const opened = await ready();
+    const file = (grams: number) => Buffer.from(`; filament used [g] = ${grams}\n`);
+    const weigh = async () => {
+      fake.print({ fileName: 'Cube' });
+      await until(() => snapshot().state === 'printing', 'the print');
+      const job = snapshot().job;
+      const metadata = job && (await opened.jobMetadata(job));
+      // The same job is read once.
+      if (metadata) fake.ftps.files.set('/cache/Cube.gcode', file(1));
+      expect(job && (await opened.jobMetadata(job))).toEqual(metadata);
+      return metadata?.grams ?? null;
+    };
+    const finish = async () => {
+      fake.finish();
+      await until(() => snapshot().state === 'finished', 'the end');
+    };
+    expect(await weigh()).toBeNull();
+    // The file was still on its way.
+    fake.ftps.files.set('/cache/Cube.gcode', file(10));
+    const job = snapshot().job;
+    expect(job && (await opened.jobMetadata(job))?.grams).toBe(10);
+    await finish();
+    fake.ftps.files.set('/cache/Cube.gcode', file(100));
+    expect(await weigh()).toBe(100);
+  });
+
+  it('knows the path of a job only when it was started here', async () => {
+    const opened = await ready();
+    await opened.execute({ type: 'start', path: '/Cube.gcode', plate: 1 });
+    await until(() => snapshot().state === 'printing', 'the print');
+    expect(snapshot().job?.filePath).toBe('/Cube.gcode');
+    fake.finish();
+    await until(() => snapshot().state === 'finished', 'the end');
+    fake.print({ fileName: 'Cube' });
+    await until(() => snapshot().state === 'printing', 'the next print');
+    expect(snapshot().job?.filePath).toBeNull();
   });
 });

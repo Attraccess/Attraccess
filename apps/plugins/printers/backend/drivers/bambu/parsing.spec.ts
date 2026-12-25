@@ -1,7 +1,7 @@
 import { createSocket } from 'node:dgram';
 import { cameraFrame, cameraLogin, readFrame } from './camera';
 import { hmsFault, printFault } from './faults';
-import { mergeReport, printState, signatureRequired } from './report';
+import { materials, mergeReport, printState, signatureRequired } from './report';
 import { discoverBambu, parseSsdp } from './ssdp';
 
 const announcement = Buffer.from(
@@ -57,6 +57,9 @@ describe('bambu parsing', () => {
     expect(failed({ print_error: 0 })).toBe('cancelled');
     expect(failed({ print_error: 50348044 })).toBe('cancelled');
     expect(failed({ print_error: 0x07008011 })).toBe('failed');
+    // A reminder to clean the rods stands for weeks and did not end the print.
+    expect(failed({ print_error: 0, hms: [{ attr: 0x0300_0100, code: 0x0003_0001 }] })).toBe('cancelled');
+    expect(failed({ print_error: 0, hms: [{ attr: 0x0300_0100, code: 0x0001_0001 }] })).toBe('failed');
     expect(printState({ gcode_state: 'RUNNING', stg_cur: 1, layer_num: 0 }, null)).toBe('preparing');
   });
 
@@ -64,6 +67,28 @@ describe('bambu parsing', () => {
     const state = mergeReport({ mc_percent: 50, hms: [{ attr: 1 }], a: { b: 1, c: 2 } }, { mc_percent: 0, hms: [] });
     expect(mergeReport(state, { a: { b: 0 } })).toEqual({ mc_percent: 0, hms: [], a: { b: 0, c: 2 } });
     expect(signatureRequired({})).toBeNull();
+  });
+
+  it('stops growing when a printer sends ever new fields', () => {
+    let state = {};
+    for (let index = 0; index < 1200; index++) state = mergeReport(state, { [`field${index}`]: index });
+    expect(Object.keys(state)).toHaveLength(1000);
+    expect(mergeReport(state, { field3: 'new' })).toMatchObject({ field3: 'new' });
+  });
+
+  it('reads an AMS HT, whose number is beyond the bit fields', () => {
+    const ams = {
+      ams_exist_bits: '1',
+      tray_exist_bits: '1',
+      ams: [
+        { id: '0', tray: [{ id: '0', tray_type: 'PLA', tray_color: 'FF0000FF' }] },
+        { id: '128', tray: [{ id: '0', tray_type: 'PA', tray_color: '00FF00FF' }] },
+      ],
+    };
+    expect(materials({ ams }).map(({ slot, type, loaded }) => [slot, type, loaded])).toEqual([
+      [0, 'PLA', true],
+      [128, 'PA', true],
+    ]);
   });
 
   it('frames the camera stream', () => {
