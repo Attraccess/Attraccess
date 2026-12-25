@@ -56,6 +56,23 @@ describe('command expiry on the 751-9402', () => {
     expect(descriptorWord(await readFile(path), DO1, 0x0c) & 0x80).toBe(0);
   });
 
+  it('checks the admission again when the write leaves the queue, also for reasons the helper cannot know', async () => {
+    await setWord(path, LOCK_GRANT, 0);
+    const reading = io.read(SHARED_MEMORY_DIGITAL_INPUT, 21);
+    let ended = false;
+    const writing = expect(
+      adapter.write(point, true, () => {
+        if (ended) throw new WriteAdmissionError('outage_ended');
+      }),
+    ).rejects.toMatchObject({ code: 'outage_ended' });
+    await wait(100);
+    ended = true;
+    await setWord(path, LOCK_GRANT, 4);
+    await reading;
+    await writing;
+    expect(await output()).toBe(0);
+  });
+
   it('refuses a write that expired while the helper waited for the lock, and keeps serving', async () => {
     await setWord(path, LOCK_GRANT, 0);
     const writing = adapter.write(point, true, expiringIn(200));
@@ -64,6 +81,8 @@ describe('command expiry on the 751-9402', () => {
     await setWord(path, LOCK_GRANT, 4);
     await rejected;
     expect(await output()).toBe(0);
+    // The terminal was not switched to output mode either.
+    expect(descriptorWord(await readFile(path), DO1, 0x0c) & 0x80).toBe(0);
     expect((await readFile(path)).readUInt32LE(LOCK_REQUEST)).toBe(1);
 
     await adapter.write(point, true, expiringIn(30_000));

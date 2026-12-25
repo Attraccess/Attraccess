@@ -17,7 +17,9 @@ import { type WriteAdmission, WriteAdmissionError, type MeasurementReading } fro
 
 import { decodeRaw, encode, readPdu, writePdu, ModbusException } from '../protocol/protocol';
 
-import { ModbusTransportError, type ModbusTransport, QueuedModbusTransport } from '../transport/transport';
+import { refusedBeforeTransmission } from '../transport/errors';
+
+import { type ModbusTransport, QueuedModbusTransport } from '../transport/transport';
 
 import { CumulativeCounter } from './cumulative-counter';
 
@@ -134,10 +136,7 @@ export class ModbusDeviceRouter implements DeviceAdapter {
 
   writeMayHaveBeenTransmitted(error: unknown): boolean {
     if (error instanceof WriteAdmissionError) return false;
-    return !(
-      error instanceof ModbusTransportError &&
-      ['modbus_queue_full', 'modbus_configuration_changed'].includes(error.code)
-    );
+    return !refusedBeforeTransmission(error);
   }
 
   async write(point: Point, value: boolean, admit?: WriteAdmission): Promise<void> {

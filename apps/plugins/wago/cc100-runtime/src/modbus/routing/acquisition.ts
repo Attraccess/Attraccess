@@ -1,5 +1,6 @@
 import { monotonicNow } from '../../monotonic-clock';
 import type { DeviceAdapter, Snapshot } from '../../runtime';
+import { refusedBeforeTransmission } from '../transport/errors';
 
 export type Acquisition = {
   channels: Snapshot['logicalChannels'];
@@ -65,7 +66,10 @@ export async function* acquireMeasurements(snapshot: Snapshot, device: DeviceAda
 
 /** Preserve MeasurementContractError and transport-specific codes through the runtime fault hook. */
 export function measurementErrorCode(error: unknown): string {
-  return error instanceof Error && 'code' in error && typeof error.code === 'string'
+  return error instanceof Error &&
+    'code' in error &&
+    typeof error.code === 'string' &&
+    !refusedBeforeTransmission(error)
     ? error.code
     : 'measurement_read_failed';
 }

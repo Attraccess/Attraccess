@@ -114,6 +114,7 @@ describe('ATT-1059 independent review regressions', () => {
       const fill = () => {
         reading = deferred<Buffer>();
         const pending = transport.request(1, readRequest);
+        pending.catch(() => undefined);
         return async () => {
           reading.resolve(rtuFrame(1, Buffer.from([3, 2, 0, 0])));
           await pending;
@@ -122,16 +123,19 @@ describe('ATT-1059 independent review regressions', () => {
       };
       const answers = () =>
         published.filter(({ topic }) => topic.endsWith('/acknowledgements')).map(({ payload }) => payload);
-      return { s, runtime, store, published, writes, fill, answers };
+      const faults = () => published.filter(({ topic }) => topic.endsWith('/faults')).map(({ payload }) => payload);
+      return { s, runtime, store, published, writes, fill, answers, faults };
     }
 
     it('rejects the command as not sent, attempts the same ID again and allows a routing change', async () => {
-      const { s, runtime, store, published, writes, fill, answers } = await fixture();
+      const { s, runtime, store, published, writes, fill, answers, faults } = await fixture();
       await runtime.start();
       const drain = fill();
       await runtime.receiveCommand(command('queue-full'));
       expect(answers()).toEqual([expect.objectContaining({ status: 'rejected', code: 'device_write_failed' })]);
       expect(store.saved).toMatchObject({ commandIds: [], uncertainOutputChannelIds: [], outputs: {} });
+      // Servers know no fault text for a full queue and would never clear it.
+      expect(faults()).toEqual([expect.objectContaining({ channelId: 'output', code: 'device_write_failed' })]);
       await drain();
       expect(writes).toEqual([]);
 
@@ -147,6 +151,15 @@ describe('ATT-1059 independent review regressions', () => {
       await runtime.receiveCommand(command('queue-full', true, 2));
       expect(answers().at(-1)).toMatchObject({ status: 'accepted' });
       expect(writes).toEqual([1]);
+    });
+
+    it('reports a reading that found no place as a failed reading, which the next value clears', async () => {
+      const { runtime, fill, faults } = await fixture();
+      await runtime.start();
+      const drain = fill();
+      await runtime.publishMeasurements();
+      expect(faults()).toEqual([expect.objectContaining({ channelId: 'energy-1', code: 'measurement_read_failed' })]);
+      await drain();
     });
 
     it('keeps the uncertainty an earlier write left behind', async () => {
@@ -180,6 +193,8 @@ describe('ATT-1059 independent review regressions', () => {
       expect(answers().at(-1)).toMatchObject({ code: 'device_write_failed' });
       expect(store.saved).toMatchObject({ pendingPulseRoutes: [], pendingPulseChannelIds: [] });
       await drain();
+      await new Promise((resolve) => setTimeout(resolve, 300));
+      expect(writes).toEqual([]);
 
       await runtime.receiveCommand(pulse('running'));
       drain = fill();
@@ -214,6 +229,27 @@ describe('ATT-1059 independent review regressions', () => {
       code: 'modbus_configuration_changed',
     });
     expect(exchange).not.toHaveBeenCalled();
+  });
+
+  it('knows that a write whose configuration changed while it was queued was not sent', async () => {
+    const s = snapshot();
+    const reading = deferred<Buffer>();
+    const exchange = jest.fn<Promise<Buffer>, []>(() => reading.promise);
+    const transport = new QueuedModbusTransport({ ...s.modbus.connections[0], timeoutMs: 5000 }, exchange);
+    const router = new ModbusDeviceRouter(onboard, () => transport);
+    router.configure(s);
+    const first = transport.request(1, Buffer.from([3, 0, 12, 0, 1]));
+    const failure = router.write(s.physicalPoints[0], true).then(
+      () => undefined,
+      (error: unknown) => error,
+    );
+    router.configure(s);
+    reading.resolve(rtuFrame(1, Buffer.from([3, 2, 0, 0])));
+    await first;
+    const error = await failure;
+    expect(error).toMatchObject({ code: 'modbus_configuration_changed' });
+    expect(router.writeMayHaveBeenTransmitted(error)).toBe(false);
+    expect(exchange).toHaveBeenCalledTimes(1);
   });
 
   it.each(['disconnect', 'pulse'])(

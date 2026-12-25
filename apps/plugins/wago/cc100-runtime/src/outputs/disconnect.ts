@@ -1,4 +1,4 @@
-import { WriteAdmissionError, type RuntimeState, type Snapshot } from '../runtime/types';
+import { WriteAdmissionError, type RuntimeState, type Snapshot, type WriteAdmission } from '../runtime/types';
 
 import { type LogicalChannel } from './types';
 
@@ -32,7 +32,7 @@ export abstract class OutputDisconnectPolicies {
     value: boolean,
     onWritten?: () => void,
     onCommitted?: () => void,
-    admit?: () => void,
+    admit?: WriteAdmission,
   ): Promise<boolean>;
 
   abstract runForChannel<T>(channelId: string, operation: () => Promise<T>): Promise<T>;
