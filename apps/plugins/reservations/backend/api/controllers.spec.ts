@@ -9,6 +9,7 @@ import { CreateReservationBody } from './dto.request';
 import { IcalFeedsController } from '../ical/ical.controller';
 import { ReservationsController } from './reservations.controller';
 import { ReservationSettingsController } from './settings.controller';
+import { UpdateIcalFeedBody } from '../ical/ical.dto';
 
 const request = (userId: number) => ({ user: { id: userId, authenticationMethod: 'session' } }) as never;
 
@@ -186,6 +187,15 @@ describe('controllers', () => {
       })) as Record<string, unknown>;
       expect(ok).toMatchObject({ resourceId: 1, durationMinutes: 30 });
       expect(ok).not.toHaveProperty('evil');
+    });
+
+    it('refuses null and lists in a calendar feed patch, and accepts omitted fields', async () => {
+      const pipe = new ValidationPipe({ whitelist: true, transform: true });
+      const patch = (value: unknown) => pipe.transform(value, { type: 'body', metatype: UpdateIcalFeedBody });
+      for (const value of [{ name: null }, { selection: null }, { selection: [] }]) {
+        await expect(patch(value)).rejects.toMatchObject({ status: 400 });
+      }
+      await expect(patch({})).resolves.toEqual({});
     });
   });
 });
