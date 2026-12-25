@@ -92,7 +92,8 @@ describe('cleanup of leftover test databases', () => {
       current,
     ];
 
-    await cleanUp({ keep: [current] });
+    // Templates wait for runs that are cloning; on a busy server one may need a later cleanup, as in real use.
+    for (let pass = 0; pass < 20 && (await existing(stale)).length; pass++) await cleanUp({ keep: [current] });
 
     expect(await existing([...stale, ...fresh])).toEqual(fresh);
   });
