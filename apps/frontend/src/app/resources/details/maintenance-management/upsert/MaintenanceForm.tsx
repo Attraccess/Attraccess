@@ -20,11 +20,12 @@ import {
 import de from './de.json';
 import en from './en.json';
 import { MaintenanceReasonDisplay } from '../../../../../components/MaintenanceReasonDisplay';
-import { useCallback, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { parseAbsolute, type DateValue, type ZonedDateTime, toZoned } from '@internationalized/date';
 import { CalendarIcon } from 'lucide-react';
 import { useCreateMaintenance, useFindMaintenancesKey } from '@attraccess/react-query-client';
 import { useQueryClient } from '@tanstack/react-query';
+import { useToastMessage } from '../../../../../components/toastProvider';
 import { useNow } from '../../../../../hooks/useNow';
 
 interface Props {
@@ -80,6 +81,14 @@ export function MaintenanceForm({ resourceId, onSaved }: Readonly<Props>) {
 
   // A ref, not the pending state: Enter can submit again before the pending state is rendered.
   const inFlight = useRef(false);
+  const toast = useToastMessage();
+  const mounted = useRef(false);
+  useEffect(() => {
+    mounted.current = true;
+    return () => {
+      mounted.current = false;
+    };
+  }, []);
   const {
     mutate: createMaintenanceMutation,
     isPending: isCreating,
@@ -89,6 +98,10 @@ export function MaintenanceForm({ resourceId, onSaved }: Readonly<Props>) {
       queryClient.invalidateQueries({
         queryKey: [useFindMaintenancesKey],
       });
+    },
+    onError: (failure: Error) => {
+      // The form shows it itself; once the drawer is closed, nothing else would tell that nothing was saved.
+      if (!mounted.current) toast.error({ title: t('alert.error.title'), description: failure.message });
     },
   });
 

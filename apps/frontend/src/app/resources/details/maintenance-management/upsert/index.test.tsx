@@ -7,14 +7,20 @@ import { afterEach, expect, it, vi } from 'vitest';
 import { useDateTimePreferences, useTranslationState } from '@attraccess/plugins-frontend-ui';
 import { ResourceMaintenanceUpsertModal } from './index';
 
-const { create, clock, mutation } = vi.hoisted(() => ({
+const { create, clock, mutation, toastError } = vi.hoisted(() => ({
   create: vi.fn(),
   clock: { now: '2026-11-23T16:45:37Z' },
-  mutation: { error: null as Error | null },
+  mutation: {
+    error: null as Error | null,
+    options: undefined as undefined | { onError: (error: Error) => void },
+  },
+  toastError: vi.fn(),
 }));
+vi.mock('../../../../../components/toastProvider', () => ({ useToastMessage: () => ({ error: toastError }) }));
 vi.mock('@attraccess/react-query-client', () => ({
   // Like the real one: the error belongs to the mounted form.
-  useCreateMaintenance: () => {
+  useCreateMaintenance: (_key: unknown, options: { onError: (error: Error) => void }) => {
+    mutation.options = options;
     const [error, setError] = useState<Error | null>(null);
     return {
       mutate: (variables: unknown, callbacks: { onSuccess: () => void; onSettled: () => void }) => {
@@ -31,6 +37,7 @@ vi.mock('../../../../../hooks/useNow', () => ({ useNow: () => useState(new Date(
 afterEach(() => {
   cleanup();
   create.mockReset();
+  toastError.mockReset();
   clock.now = '2026-11-23T16:45:37Z';
   mutation.error = null;
   useDateTimePreferences.setState({ dateTimeLocale: null });
@@ -175,4 +182,25 @@ it('creates one maintenance for a double Enter', async () => {
   expect(fireEvent.submit(form)).toBe(false);
   expect(fireEvent.submit(form)).toBe(false);
   expect(create).toHaveBeenCalledOnce();
+});
+
+it('tells about a failed save in a toast only once the drawer is closed', async () => {
+  useTranslationState.setState({ language: 'en' });
+  const user = userEvent.setup();
+  render(
+    <QueryClientProvider client={new QueryClient()}>
+      <ResourceMaintenanceUpsertModal resourceId={7}>
+        {(open) => <button onClick={open}>Schedule</button>}
+      </ResourceMaintenanceUpsertModal>
+    </QueryClientProvider>,
+  );
+  await user.click(screen.getByRole('button', { name: 'Schedule' }));
+  await user.click(await screen.findByRole('button', { name: 'Save' }));
+  const { onError } = mutation.options ?? { onError: () => undefined };
+  act(() => onError(new Error('Overlaps')));
+  expect(toastError).not.toHaveBeenCalled();
+  await user.keyboard('{Escape}');
+  await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+  act(() => onError(new Error('Overlaps')));
+  expect(toastError).toHaveBeenCalledWith({ title: 'Error adding maintenance period', description: 'Overlaps' });
 });
