@@ -216,7 +216,7 @@ export class SumUpService {
     await this.settleTopUp(transaction, sumupTransactionId);
   }
 
-  /** Asks SumUp how the payment of a stored top-up stands and stores a new status. */
+  /** Asks SumUp how the payment of a stored top-up stands and stores a new status, unless it is already credited. */
   private async settleTopUp(
     transaction: Pick<BillingTransactionRecord, 'id' | 'status'>,
     sumupTransactionId: string,
@@ -259,6 +259,13 @@ export class SumUpService {
     }
 
     if (nextStatus === previousStatus) return;
+    // A credited top-up is final. Money paid back at SumUp is taken off the balance by a refund in Attraccess only.
+    if (previousStatus === BillingTransactionStatus.Completed) {
+      this.logger.warn(
+        `Ignored SumUp status ${sumUpTransactionData.status} for top-up ${transaction.id}: the top-up is already credited`,
+      );
+      return;
+    }
 
     this.logger.debug(
       `updateTransactionStatusBySumupServer: Updating transaction status of ${sumupTransactionId} to ${nextStatus}`,
