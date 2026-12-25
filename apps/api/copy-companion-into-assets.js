@@ -10,7 +10,9 @@ const sourceDir = path.resolve(__dirname, '../companion/dist');
 
 // The filenames electron-builder is configured to produce in apps/companion, shared with the release signer. The
 // download card lists them in this order.
-const KNOWN_BINARIES = require('../companion/tools/release-files.json');
+const KNOWN_BINARIES = JSON.parse(
+  fs.readFileSync(path.resolve(__dirname, '../companion/tools/release-files.json'), 'utf8'),
+);
 
 /** The signed release travels unchanged in the manifest; it must describe exactly the bundled files. */
 function addSignedRelease(manifest) {
