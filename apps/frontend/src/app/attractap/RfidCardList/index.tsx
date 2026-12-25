@@ -23,44 +23,20 @@ import {
   useDataTableQuery,
   StatusAlert,
 } from '@attraccess/plugins-frontend-ui';
-import {
-  useGetAllCards,
-  useGetOneUserById,
-  useEnrollNfcCard,
-  useResetNfcCard,
-  ApiError,
-} from '@attraccess/react-query-client';
+import { useGetAllCards, useGetOneUserById, useEnrollNfcCard, useResetNfcCard } from '@attraccess/react-query-client';
 import { useToastMessage } from '../../../components/toastProvider';
-import API_ERROR_TRANSLATIONS_DE from '../../../global-translations/api-errors.de.json';
-import API_ERROR_TRANSLATIONS_EN from '../../../global-translations/api-errors.en.json';
 import de from './de.json';
 import en from './en.json';
 import { PlusIcon, ServerIcon, XIcon } from 'lucide-react';
 import { useAuth } from '../../../hooks/useAuth';
 import { AttractapSelect } from '../AttractapSelect/index';
+import { useCardOperationErrorToast } from './useCardOperationErrorToast';
 import { useNfcCardColumns } from './useNfcCardColumns';
 import { ModuleLicenseGate } from '../../../components/licenseRefusal/ModuleLicenseGate';
 
 export interface EnrollNfcCardProps {
   children: (onOpen: () => void) => React.ReactNode;
   userId?: number;
-}
-
-/**
- * The server refuses a card operation with a code (READER_OFFLINE, READER_BUSY,
- * READER_FIRMWARE_UPDATE_REQUIRED, READER_NOT_ALLOWED_TO_WRITE_CARDS) that the shared API error
- * translations turn into a reason the user can act on.
- */
-function useCardOperationErrorToast() {
-  const { t, tExists } = useTranslations({
-    en: { api: API_ERROR_TRANSLATIONS_EN },
-    de: { api: API_ERROR_TRANSLATIONS_DE },
-  });
-  const toast = useToastMessage();
-  return useCallback(
-    (error: unknown) => toast.apiError({ error: error as ApiError, t, tExists, baseTranslationKey: 'api' }),
-    [toast, t, tExists],
-  );
 }
 
 export const EnrollNfcCard = ({ children, userId }: EnrollNfcCardProps) => {

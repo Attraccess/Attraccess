@@ -214,8 +214,10 @@ describe('audit recorded by the owning services, without the HTTP layer', () => 
   it('billing: a manual transaction records the deterministic billing operation', async () => {
     const billing = new BillingService(
       {
-        getBalance: async () => 100,
-        insertTransaction: async (value: object) => ({ ...value, id: 11 }),
+        insertManualTransaction: async (value: object) => ({
+          status: 'inserted',
+          transaction: { ...value, id: 11, status: 'completed' },
+        }),
       } as never,
       {} as never,
       { notifyTransactionUpdate: jest.fn() } as never,

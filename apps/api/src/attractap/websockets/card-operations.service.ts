@@ -49,7 +49,7 @@ type CardUnlinkSource = 'reader-reset' | CardRecoverySource | 'uid-only-delete';
 const recoverySource = (origin: CardCheckOrigin): CardRecoverySource =>
   'pluginId' in origin ? 'plugin-recovery' : 'reader-recovery';
 
-/** The card reasons a card check can end with. A check without one (a card without owner) counts as not found. */
+/** The card reasons a card check can end with. A check without one counts as not found. */
 const PLUGIN_CARD_REASONS: readonly PluginCardFailureReason[] = [
   'CARD_NOT_FOUND',
   'CARD_NOT_ACTIVE',
@@ -74,13 +74,16 @@ const conversationError = (reason: CardConversationFailure): string =>
   })[reason];
 
 /**
- * A genuine card of a disabled user grants nothing: it is refused as an inactive card, which readers already show.
- * The card record and its key stay as they are, so the card works again once the user is enabled.
+ * A genuine card of a disabled or deleted user grants nothing: it is refused as an inactive card, which readers already
+ * show. The card record and its key stay as they are, so the card of a disabled user works again once they are enabled.
+ * A deleted user's card loads without an owner.
  */
-const refuseDisabledOwner = (
+const refuseUnusableOwner = (
   outcome: CardOutcome<{ card: AttractapNfcCard }>,
 ): CardOutcome<{ card: AttractapNfcCard }> =>
-  outcome.ok && outcome.card?.user?.isDisabled ? { ok: false, error: 'CARD_NOT_ACTIVE' } : outcome;
+  outcome.ok && (!outcome.card?.user || outcome.card.user.isDisabled)
+    ? { ok: false, error: 'CARD_NOT_ACTIVE' }
+    : outcome;
 
 /**
  * Every card check of the system. The reader relays APDUs; keys, session state and the decision
@@ -134,7 +137,7 @@ export class CardOperationsService {
   ): Promise<CardOutcome<{ card: AttractapNfcCard }>> {
     const verification = await this.prepareVerification(detection.uid, { readerId: socket.readerId }, detection.sak);
     // A UID-only card is decided without a conversation; it must still pass the owner check.
-    if (typeof verification !== 'function') return refuseDisabledOwner(verification);
+    if (typeof verification !== 'function') return refuseUnusableOwner(verification);
 
     const result = await this.conversations.run<CardOutcome<{ card: AttractapNfcCard }>>(
       socket,
@@ -143,7 +146,7 @@ export class CardOperationsService {
       verification,
     );
     if (!result.ok) return { ok: false, error: conversationError(result.reason) };
-    return refuseDisabledOwner(result.value);
+    return refuseUnusableOwner(result.value);
   }
 
   /**
@@ -194,7 +197,7 @@ export class CardOperationsService {
       },
     );
     if (!result.ok) return { ok: false, reason: result.reason };
-    const { ok, error, card } = refuseDisabledOwner(result.value);
+    const { ok, error, card } = refuseUnusableOwner(result.value);
     const userId = card?.user?.id;
     if (!ok || userId == null) return { ok: false, reason: pluginCardReason(error) };
     // Copied field by field: the entity carries the card key.

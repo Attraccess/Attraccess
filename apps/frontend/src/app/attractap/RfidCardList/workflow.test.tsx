@@ -21,6 +21,7 @@ const state = vi.hoisted(() => ({
   resetFails: null as unknown,
   deleteUidOnly: vi.fn(),
   deleteUidOnlyFails: null as unknown,
+  toggleFails: null as unknown,
   allowUidOnlyCards: false,
   settingsLoaded: true,
 }));
@@ -52,10 +53,14 @@ vi.mock('@attraccess/react-query-client', () => ({
       else options.onSuccess();
     },
   }),
-  useToggleCardActive: (_mutationKey: unknown, options: { onSuccess: () => void }) => ({
+  useToggleCardActive: (
+    _mutationKey: unknown,
+    options: { onSuccess: () => void; onError: (error: unknown) => void },
+  ) => ({
     mutateAsync: async (data: unknown) => {
       state.toggle(data);
-      options.onSuccess();
+      if (state.toggleFails) options.onError(state.toggleFails);
+      else options.onSuccess();
     },
   }),
   useDeleteUidOnlyCard: (
@@ -142,6 +147,7 @@ beforeEach(() => {
   state.enrollFails = null;
   state.resetFails = null;
   state.deleteUidOnlyFails = null;
+  state.toggleFails = null;
   state.allowUidOnlyCards = false;
   state.settingsLoaded = true;
 });
@@ -191,6 +197,21 @@ it.each([
   await waitFor(() => expect(screen.queryByRole('alertdialog')).toBeNull());
   expect(state.invalidate).toHaveBeenCalledWith({ queryKey: ['cards'] });
 });
+it('shows the translated API error when a card cannot be activated', async () => {
+  state.toggleFails = { message: 'Bad Request', body: { message: 'CARD_OWNER_DELETED' } };
+  render(
+    <MemoryRouter>
+      <RfidCardList />
+    </MemoryRouter>,
+  );
+  await userEvent.click(within(await openRowMenu('CC-DD')).getByRole('menuitem', { name: 'Activate' }));
+  await userEvent.click(within(await screen.findByRole('alertdialog')).getByRole('button', { name: 'Activate' }));
+  expect(state.toastError).toHaveBeenCalledWith({
+    title: 'Card owner deleted',
+    description: 'This card belongs to a deleted user and cannot be reset or activated.',
+  });
+});
+
 it('enrolls on the selected reader', () => {
   const view = render(
     <MemoryRouter>

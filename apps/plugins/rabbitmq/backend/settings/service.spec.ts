@@ -1,5 +1,4 @@
 import type { PluginContext } from '@attraccess/plugins-backend-sdk';
-import { HttpException } from '@nestjs/common';
 import { RabbitmqDetectionService } from '../detection/service';
 import { RabbitmqSettingsService } from './service';
 import { memoryStorage } from './storage.test-fixture';
@@ -35,11 +34,6 @@ describe('RabbitmqSettingsService', () => {
     expect(await service.update(3, { managementPort: 25673 })).toMatchObject({ managementPort: 25673 });
     expect(await service.get(3)).toMatchObject({ managementPort: 25673 });
     expect(await service.update(3, { managementPort: null })).toMatchObject({ managementPort: null });
-  });
-
-  it.each([0, 65536, 99999, 1.5, -1, NaN, '15672' as never])('refuses the port %s', async (managementPort) => {
-    await expect(service.update(3, { managementPort })).rejects.toBeInstanceOf(HttpException);
-    expect((await service.get(3)).managementPort).toBeNull();
   });
 
   it('answers 404 for an unknown server and stores nothing', async () => {

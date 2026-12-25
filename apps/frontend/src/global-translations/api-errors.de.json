@@ -87,6 +87,10 @@
     "title": "Ungültiger Pairing-Code",
     "description": "Der Pairing-Code ist ungültig. Bitte versuchen Sie es erneut."
   },
+  "BILLING_TRANSACTION_NOT_COMPLETED": {
+    "title": "Erstattung nicht möglich",
+    "description": "Sie können nur Transaktionen mit dem Status „Erfolgreich“ erstatten."
+  },
   "REFUND_AMOUNT_HIGHER_THAN_TRANSACTION_AMOUNT_EXCEPTION": {
     "title": "Betrag höher als Transaktionsbetrag",
     "description": "Der Betrag übersteigt den noch erstattbaren Betrag (Transaktionsbetrag abzüglich bisheriger Erstattungen)."
@@ -390,6 +394,10 @@
   "CARD_IS_UID_ONLY": {
     "title": "UID-only-Karte",
     "description": "Eine UID-only-Karte muss nicht zurückgesetzt werden. Löschen Sie sie stattdessen in der Kartenliste."
+  },
+  "CARD_OWNER_DELETED": {
+    "title": "Karteninhaber gelöscht",
+    "description": "Diese Karte gehört einem gelöschten Benutzer und kann weder zurückgesetzt noch aktiviert werden."
   },
   "CARD_NOT_UID_ONLY": {
     "title": "Sichere Karte",

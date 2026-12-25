@@ -1,6 +1,8 @@
 import { BillingTransactionStatus } from '@attraccess/application-models';
-import { BillingTransaction, BillingTransactionItem } from '@attraccess/database-entities';
+import { BillingTransaction, BillingTransactionItem, User } from '@attraccess/database-entities';
+import { UserNotFoundException } from '../../../exceptions/user.notFound.exception';
 import type { BillableUsage } from '../../../billing/charges/billable-usage';
+import { someoneWaitsForALock, until } from '../../../test-utils/lock-waits.test-fixture';
 import { createBillingDatabase, type BillingConnection } from './billing-persistence.test-fixture';
 
 type Database = Awaited<ReturnType<typeof createBillingDatabase>>;
@@ -45,6 +47,46 @@ describe('Billing under concurrency', () => {
 
     const expected = Array.from({ length: 24 }, (_, index) => (index % 3 === 0 ? -7 : 11)).reduce((s, n) => s + n, 0);
     expect(await a.ledger.getBalance(user.id)).toBe(expected);
+  });
+
+  it('refunds a transaction whose completion commits while the refund waits for its row', async () => {
+    const { user } = await db.seed(db.primary, 'late');
+    const original = await a.ledger.insertTransaction({
+      userId: user.id,
+      amount: 50,
+      status: BillingTransactionStatus.Failed,
+    });
+    let commit!: () => void;
+    const gate = new Promise<void>((resolve) => (commit = resolve));
+    let updated!: () => void;
+    const uncommitted = new Promise<void>((resolve) => (updated = resolve));
+    const completion = a.source.transaction(async (manager) => {
+      await manager.update(BillingTransaction, original.id, { status: BillingTransactionStatus.Completed });
+      updated();
+      await gate;
+    });
+    await Promise.race([uncommitted, completion]);
+
+    const refund = b.service.refundTransaction(user.id, original.id, { amount: 50 });
+    // Rejections are asserted below; this keeps an early one from going unhandled while the gate is closed.
+    refund.catch(() => undefined);
+    try {
+      await until(() => someoneWaitsForALock(db.primary), 'the refund waits for the row');
+    } finally {
+      commit();
+      await completion;
+    }
+
+    await expect(refund).resolves.toMatchObject({ amount: -50, refundOfId: original.id });
+    expect(await a.ledger.getBalance(user.id)).toBe(0);
+  }, 30_000);
+
+  it('books nothing for a deleted user', async () => {
+    const { user } = await db.seed(db.primary, 'gone');
+    await db.primary.getRepository(User).softDelete(user.id);
+
+    await expect(a.service.createManualTransaction(user.id, user.id, 10)).rejects.toBeInstanceOf(UserNotFoundException);
+    expect(await db.primary.getRepository(BillingTransaction).countBy({ userId: user.id })).toBe(0);
   });
 
   it('charges a usage once when both connections settle it at the same time', async () => {

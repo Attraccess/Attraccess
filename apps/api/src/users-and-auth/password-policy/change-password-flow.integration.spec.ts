@@ -96,9 +96,10 @@ describe('Password policy on remaining endpoints (integration)', () => {
 
   describe('POST /users/accept-invitation', () => {
     it('rejects a weak password and never adds auth details', async () => {
-      const { registrationService, addAuthenticationDetails, verifyEmail } = await fixture.buildController({
-        zxcvbnScore: 0,
-      });
+      const { registrationService, addAuthenticationDetails, consumeEmailVerificationToken } =
+        await fixture.buildController({
+          zxcvbnScore: 0,
+        });
       await expect(
         registrationService.acceptInvitation({
           token: 'inv-token-123',
@@ -107,7 +108,7 @@ describe('Password policy on remaining endpoints (integration)', () => {
         }),
       ).rejects.toBeInstanceOf(PasswordPolicyViolationException);
       expect(addAuthenticationDetails).not.toHaveBeenCalled();
-      expect(verifyEmail).toHaveBeenCalled();
+      expect(consumeEmailVerificationToken).not.toHaveBeenCalled();
     });
 
     it('accepts a strong password and adds local auth details', async () => {
