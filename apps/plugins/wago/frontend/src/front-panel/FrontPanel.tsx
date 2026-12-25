@@ -29,9 +29,9 @@ interface FrontPanelProps {
 /** The live panel of one controller; the device page around it supplies the title and the navigation. */
 export function FrontPanel({ controllerId }: FrontPanelProps) {
   const { t, tBackendMessage } = useWagoTranslations();
-  const panel = useFrontPanel(controllerId);
-  const model = useControllerModel(controllerId, panel.diagnostics.data);
   const [selection, setSelection] = useState<Selection | null>(null);
+  const panel = useFrontPanel(controllerId, selection !== null);
+  const model = useControllerModel(controllerId, panel.diagnostics.data);
   const closeSettings = () => setSelection(null);
   const device =
     selection?.kind === 'device'

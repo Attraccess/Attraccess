@@ -319,9 +319,15 @@ describe('front panel', () => {
   describe('while another session applies a change', () => {
     const named = (name: string) => JSON.stringify({ editor: { names: { output: name }, presets: [] } });
     const theirs = { ...draft, presetProvenance: named('Their name'), updatedAt: '2026-09-30T11:00:00.000Z' };
-    const theirDraft = () => client.setQueryData(['wago', 'configuration-draft', 1], theirs);
-    const theirBaseline = () =>
+    const theirDraft = () => {
+      api.getDraft.mockResolvedValue(theirs);
+      client.setQueryData(['wago', 'configuration-draft', 1], theirs);
+    };
+    /** Only the applied configuration arrives by live update; the panel has to fetch the draft itself. */
+    const theirBaseline = () => {
+      api.getDraft.mockResolvedValue(theirs);
       client.setQueryData(['wago', 'configuration-baseline', 1], { ...theirs, revision: 8, state: 'applied' });
+    };
     /** Every state the panel rendered, so a warning that only flashes up is noticed too. */
     const open = async () => {
       const conflicts: boolean[] = [];
@@ -345,6 +351,7 @@ describe('front panel', () => {
     it.each([
       ['baseline first', [theirBaseline, theirDraft]],
       ['draft first', [theirDraft, theirBaseline]],
+      ['only the baseline is pushed', [theirBaseline]],
     ] as const)('an idle panel follows without a conflict and can apply afterwards (%s)', async (_order, updates) => {
       const { result, conflicts, rename } = await open();
       for (const update of updates) {
@@ -352,6 +359,7 @@ describe('front panel', () => {
         await waitFor(() => expect(result.current.dirty).toBe(false));
       }
       await waitFor(() => expect(result.current.configuration?.metadata.names.output).toBe('Their name'));
+      await waitFor(() => expect(client.getQueryData(['wago', 'configuration-draft', 1])).toEqual(theirs));
 
       rename('My name');
       expect(result.current).toMatchObject({ dirty: true, conflict: false });
@@ -385,8 +393,40 @@ describe('front panel', () => {
       act(() => void theirDraft());
       await waitFor(() => expect(result.current.conflict).toBe(true));
       act(() => void theirBaseline());
+      await waitFor(() => expect(result.current.applied?.metadata.names.output).toBe('Their name'));
       expect(result.current).toMatchObject({ dirty: true, conflict: true });
       expect(result.current.configuration?.metadata.names.output).toBe('My name');
+    });
+
+    it('a saved draft that was never applied counts as unapplied changes from the start', async () => {
+      api.getDraft.mockResolvedValue({ ...draft, presetProvenance: named('My saved name') });
+      const { result } = await open();
+      act(() => void theirBaseline());
+      await waitFor(() => expect(result.current.applied?.metadata.names.output).toBe('Their name'));
+      await waitFor(() => expect(result.current).toMatchObject({ dirty: true, conflict: true }));
+      expect(result.current.configuration?.metadata.names.output).toBe('My saved name');
+    });
+
+    it.each(['Done', 'Cancel'])('an open settings drawer counts as editing (%s)', async (button) => {
+      render(<FrontPanel controllerId={1} />, { wrapper });
+      fireEvent.click(await screen.findByRole('button', { name: 'Add Modbus device' }));
+      await screen.findByRole('dialog');
+      act(() => void theirBaseline());
+      await screen.findByText(/Their name/);
+      await waitFor(() => expect(client.getQueryData(['wago', 'configuration-draft', 1])).toEqual(theirs));
+
+      fireEvent.click(screen.getByRole('button', { name: button }));
+      if (button === 'Done') {
+        // The drawer saved a copy from before their change: applying it would undo what they applied.
+        expect(await screen.findByText('The saved configuration changed while you were editing.')).toBeTruthy();
+        return;
+      }
+      await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+      fireEvent.click(await screen.findByRole('button', { name: /^Configure DO1/ }));
+      fireEvent.change(await screen.findByRole('textbox', { name: 'Name' }), { target: { value: 'My name' } });
+      fireEvent.click(screen.getByRole('button', { name: 'Done' }));
+      await screen.findByText(/My name/);
+      expect(screen.queryByText('The saved configuration changed while you were editing.')).toBeNull();
     });
 
     it('a restored working copy with unapplied changes shows the conflict', async () => {
