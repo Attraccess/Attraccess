@@ -4,13 +4,14 @@ import { spawnSync } from 'node:child_process';
 import { createHash, generateKeyPairSync } from 'node:crypto';
 import fs from 'node:fs';
 import os from 'node:os';
+import { createRequire } from 'node:module';
 import path from 'node:path';
 import { afterEach, beforeEach, test } from 'node:test';
 import { fileURLToPath } from 'node:url';
 import { describeFiles, main, signRelease } from '../../apps/companion/tools/sign-release.mjs';
 import releaseFiles from '../../apps/companion/tools/release-files.json' with { type: 'json' };
 import vectors from '../../apps/companion/src/update-signature.vectors.json' with { type: 'json' };
-import { validateCompanion } from '../checks/validate-api-assets.mjs';
+import { main as validateAssets, validateCompanion } from '../checks/validate-api-assets.mjs';
 
 const repo = fileURLToPath(new URL('../..', import.meta.url));
 const version = JSON.parse(fs.readFileSync(path.join(repo, 'apps/companion/package.json'), 'utf8')).version;
@@ -74,6 +75,35 @@ test('without a signature the manifest stays unsigned, which only a publishing b
   );
 });
 
+test('the marker of a publishing build makes the asset check require the signature', () => {
+  assert.equal(copy().status, 0);
+  const signatureRequired = path.join(dist, 'release-signature.required');
+  const validate = () =>
+    validateAssets([`--assets-dir=${path.dirname(assets)}`, '--companion=all'], { signatureRequired });
+  validate();
+  fs.writeFileSync(signatureRequired, '');
+  assert.throws(validate, /signed Companion release is missing/);
+});
+
+test('the asset check refuses a signed release that describes other installers', () => {
+  sign();
+  assert.equal(copy().status, 0);
+  const original = manifest();
+  const [first, ...rest] = original.platforms;
+  for (const change of [
+    { version: '99.0.0' },
+    { platforms: rest },
+    { platforms: [{ ...first, sha256: '0'.repeat(64) }, ...rest] },
+    { platforms: [{ ...first, size: first.size + 1 }, ...rest] },
+  ]) {
+    fs.writeFileSync(path.join(assets, 'companions.json'), JSON.stringify({ ...original, ...change }));
+    assert.throws(
+      () => validateCompanion(assets, true, { publicKeys: [active.publicKey] }),
+      /does not match the bundled installers/,
+    );
+  }
+});
+
 test('the copy step refuses a signature that does not describe the bundled files', () => {
   for (const change of [
     () => fs.appendFileSync(path.join(dist, releaseFiles[0].filename), '!'),
@@ -133,6 +163,39 @@ test('the signer writes the canonical text the app checks', () => {
   const token = signRelease(vectors.release, active.privateKey, active.publicKey);
   assert.equal(Buffer.from(token.split('.')[0], 'base64url').toString(), vectors.canonical);
   assert.equal(vectors.release.files[0].sha256, createHash('sha256').update('abc').digest('hex'));
+});
+
+test('the signer run from the command line never prints the key, also when it fails', () => {
+  // The repository's public keys never match a key made up here, so this ends after the key was used.
+  const { status, stdout, stderr } = spawnSync(
+    process.execPath,
+    [path.join(repo, 'apps/companion/tools/sign-release.mjs'), `--dir=${dist}`],
+    { encoding: 'utf8', env: { ...process.env, COMPANION_SIGNING_PRIVATE_KEY: active.privateKey } },
+  );
+  assert.equal(status, 1);
+  assert.match(stderr, /Signing failed/);
+  assert.ok(!`${stdout}${stderr}`.includes(active.privateKey.split('\n')[1]));
+});
+
+test('the Windows installer starts the app once, whether or not it runs silently', () => {
+  const require = createRequire(import.meta.url);
+  const { nsis } = require('../../apps/companion/electron-builder.config.cjs');
+  assert.deepEqual(Object.keys(nsis), ['include'], 'a one-click installer that starts the app when it finishes');
+  const code = (text) => text.replace(/^\s*[;#].*$/gm, '').replace(/\s+/g, ' ');
+  // Our macro covers /S without --force-run ...
+  assert.equal(
+    code(fs.readFileSync(nsis.include, 'utf8')).trim(),
+    '!macro customInstall ${if} ${Silent} ${andIfNot} ${isForceRun} ' +
+      '${StdUtils.ExecShellAsUser} $0 "$launchLink" "open" "" ${endIf} !macroend',
+  );
+  // ... and electron-builder every other case. Look at both when a new version of it changes this.
+  const builder = createRequire(require.resolve('electron-builder/package.json'));
+  const template = path.join(path.dirname(builder.resolve('app-builder-lib/package.json')), 'templates/nsis');
+  assert.ok(
+    code(fs.readFileSync(path.join(template, 'installSection.nsh'), 'utf8')).includes(
+      '!ifdef RUN_AFTER_FINISH ${ifNot} ${Silent} ${orIf} ${isForceRun} !insertmacro doStartApp ${endIf}',
+    ),
+  );
 });
 
 test('the signer run from the command line fails without a key', () => {

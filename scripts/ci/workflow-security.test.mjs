@@ -5,6 +5,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { createRequire } from 'node:module';
 import { test } from 'node:test';
+import { SIGNATURE_REQUIRED } from '../checks/validate-api-assets.mjs';
 
 const nxRoot = path.dirname(createRequire(import.meta.url).resolve('nx/package.json'));
 const { parse } = createRequire(path.join(nxRoot, 'package.json'))('yaml');
@@ -281,6 +282,7 @@ test('only the signing jobs name the signing environment, and only their signing
       ],
       name,
     );
+    assert.deepEqual(job.steps[0].with, { 'persist-credentials': false }, name);
     assert.equal(job.steps[1].with['package-manager-cache'], false, name);
     assert.deepEqual(
       job.steps.filter((step) => step.env).map((step) => [step.run, step.env]),
@@ -316,9 +318,45 @@ test('only the signing jobs name the signing environment, and only their signing
 
 test('the download action adds the signature and the requirement only for signed builds', () => {
   const { runs } = parse(read('.github/actions/download-companion/action.yml'));
-  const conditional = runs.steps.filter((step) => step.if);
-  assert.equal(conditional.length, 2);
-  for (const step of conditional) assert.equal(step.if, "inputs.signed == 'true'");
-  assert.equal(conditional[0].with.name, 'companion-signature-${{ github.run_id }}');
-  assert.equal(conditional[1].run, 'touch apps/companion/dist/release-signature.required');
+  // Also runs in the signing jobs, before the key is used: it only downloads.
+  const signed = "inputs.signed == 'true'";
+  assert.deepEqual(
+    runs.steps.map((step) => [step.uses?.split('@')[0] ?? step.run, step.with?.name, step.if]),
+    [
+      ['actions/download-artifact', 'companion-linux-${{ github.run_id }}', undefined],
+      ['actions/download-artifact', 'companion-macos-${{ github.run_id }}', undefined],
+      ['actions/download-artifact', 'companion-windows-${{ github.run_id }}', undefined],
+      ['actions/download-artifact', 'companion-signature-${{ github.run_id }}', signed],
+      [`touch ${SIGNATURE_REQUIRED}`, undefined, signed],
+    ],
+  );
+});
+
+test('only the publishing workflows and pull requests put companion installers into an image', () => {
+  const users = Object.entries(workflows)
+    .filter(([, { jobs }]) =>
+      Object.values(jobs).some((job) => job.steps?.some((s) => s.uses === './.github/actions/download-companion')),
+    )
+    .map(([name]) => name);
+  // A new publishing workflow must sign too: add it to the signing test above.
+  assert.deepEqual(users.sort(), ['balena-manual', 'docker-nightly-latest', 'pull-requests', 'release']);
+});
+
+test('pull requests cannot merge without the companion version and release key checks', () => {
+  const { jobs } = workflows['pull-requests'];
+  for (const [id, command] of [
+    ['companion-version', 'node scripts/release/check-companion-version.mjs "$NX_AFFECTED_BASE"'],
+    ['companion-release-public-keys', 'node scripts/checks/check-release-keys.mjs'],
+  ]) {
+    assert.ok(jobs['precommit-check'].needs.includes(id), id);
+    assert.equal(jobs[id].if, undefined, id);
+    assert.equal(jobs[id]['continue-on-error'], undefined, id);
+    assert.deepEqual(jobs[id].permissions, { contents: 'read' }, id);
+    const [check, ...others] = jobs[id].steps.filter((step) => step.run);
+    assert.deepEqual(
+      [check.run, check.if, check['continue-on-error'], others],
+      [command, undefined, undefined, []],
+      id,
+    );
+  }
 });

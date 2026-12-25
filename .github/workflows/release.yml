@@ -318,6 +318,8 @@ jobs:
           name: companion-signature-${{ github.run_id }}
           path: apps/companion/dist/companion-release.sig
           if-no-files-found: error
+          # A re-run signs again under the same name.
+          overwrite: true
 
   attractap-lab-hil:
     # Real reader firmware against the NFC card emulator in the Attractap lab;

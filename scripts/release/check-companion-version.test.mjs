@@ -44,6 +44,12 @@ test('a change to what ships needs a higher version', () => {
   for (const changes of [
     { 'apps/companion/src/main.ts': 'b' },
     { 'apps/companion/tools/installer.nsh': 'b' },
+    { 'apps/companion/electron-builder.config.cjs': 'b' },
+    { 'apps/companion/renderer/src/WizardApp.tsx': 'b' },
+    { 'apps/companion/src/translations/en.json': '{}' },
+    { 'apps/companion/src/assets/logo.svg': 'b' },
+    { 'apps/companion/assets/icon.ico': 'b' },
+    { 'apps/frontend/public/icon-512.png': 'b' },
     { 'apps/companion/project.json': project({ bundle: 2, test: 1 }) },
     { 'libs/companion-ws-client/src/index.ts': 'b' },
     { 'libs/ui/src/tokens.css': 'b' },
@@ -61,6 +67,7 @@ test('a change to what ships needs a higher version', () => {
 test('docs, tests, check-only configuration and unrelated dependencies need no new version', () => {
   const passed = check({
     'apps/companion/README.md': 'b',
+    'apps/frontend/public/logo.png': 'b',
     'apps/companion/src/main.spec.ts': 'b',
     'apps/companion/renderer/src/WizardApp.test.tsx': 'b',
     'apps/companion/jest.config.ts': 'b',

@@ -6,6 +6,8 @@ import { checkReleaseVersion } from '../lib/release-version.mjs';
 
 const versionFile = 'apps/companion/package.json';
 const shippedRoots = ['apps/companion/', 'libs/companion-ws-client/', 'libs/ui/'];
+// The app icon (electron-builder.config.cjs).
+const shippedFiles = ['apps/frontend/public/icon-512.png'];
 const projectConfigs = shippedRoots.map((root) => `${root}project.json`);
 
 // Docs, tests, and configuration or tools that only check or develop the app.
@@ -20,6 +22,7 @@ const notShipped = [
 const checkOnlyTarget = /^(?:serve|test|lint|typecheck|crap-score)(?:-|$)/;
 
 export function isShippedSource(path) {
+  if (shippedFiles.includes(path)) return true;
   return (
     shippedRoots.some((root) => path.startsWith(root)) &&
     !projectConfigs.includes(path) &&

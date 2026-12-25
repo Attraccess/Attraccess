@@ -64,6 +64,8 @@ jobs:
           name: companion-signature-${{ github.run_id }}
           path: apps/companion/dist/companion-release.sig
           if-no-files-found: error
+          # A re-run signs again under the same name.
+          overwrite: true
 
   build-attractap-firmware:
     uses: ./.github/workflows/attractap-firmware.yml

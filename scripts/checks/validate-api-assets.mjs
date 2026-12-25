@@ -4,14 +4,9 @@ import { createHash } from 'node:crypto';
 import { fileURLToPath } from 'node:url';
 import { RELEASE_PUBLIC_KEYS } from '../../apps/companion/src/release-keys.ts';
 import { verifyRelease } from '../../apps/companion/src/update-signature.ts';
+import releaseFiles from '../../apps/companion/tools/release-files.json' with { type: 'json' };
 
-const companionPlatforms = [
-  ['win32', 'x64'],
-  ['darwin', 'x64'],
-  ['darwin', 'arm64'],
-  ['linux', 'x64'],
-  ['linux', 'arm64'],
-];
+const companionPlatforms = releaseFiles.map(({ platform, arch }) => [platform, arch]);
 
 function artifact(directory, filename) {
   if (typeof filename !== 'string' || !filename || path.basename(filename) !== filename) {
@@ -24,10 +19,8 @@ function artifact(directory, filename) {
   return file;
 }
 
-/** CI leaves this next to the installers of a build that must not ship without a signed release. */
-const signatureRequired = fileURLToPath(
-  new URL('../../apps/companion/dist/release-signature.required', import.meta.url),
-);
+/** The download-companion action leaves this file with the installers of a build that must not ship unsigned. */
+export const SIGNATURE_REQUIRED = 'apps/companion/dist/release-signature.required';
 
 function validateSignedRelease(manifest, publicKeys) {
   const verified = verifyRelease(manifest.signedRelease, publicKeys);
@@ -136,7 +129,10 @@ export function hashAssets(directory) {
   return hash.digest('hex');
 }
 
-export function main(args = process.argv.slice(2)) {
+export function main(
+  args = process.argv.slice(2),
+  { signatureRequired = fileURLToPath(new URL(`../../${SIGNATURE_REQUIRED}`, import.meta.url)) } = {},
+) {
   const directory =
     args.find((arg) => arg.startsWith('--assets-dir='))?.slice('--assets-dir='.length) ?? 'apps/api/src/assets';
   if (args.includes('--hash')) {
@@ -145,7 +141,7 @@ export function main(args = process.argv.slice(2)) {
   }
   if (args.includes('--companion=local') || args.includes('--companion=all')) {
     validateCompanion(path.join(directory, 'companion-app'), args.includes('--companion=all'), {
-      requireSignature: args.includes('--require-companion-signature') || fs.existsSync(signatureRequired),
+      requireSignature: fs.existsSync(signatureRequired),
     });
   }
   if (args.includes('--attractap')) validateAttractap(path.join(directory, 'attractap-firmwares'));
