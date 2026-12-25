@@ -1,6 +1,6 @@
 // Finds Zigbee2MQTT on the MQTT servers; entering it by hand is behind "Not listed?".
 import { Button, StatusAlert, TableDataLoadingIndicator } from '@attraccess/plugins-frontend-ui';
-import { Card } from '@heroui/react';
+import { Card, Spinner } from '@heroui/react';
 import { useMutation, useQuery } from '@tanstack/react-query';
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
@@ -49,19 +49,21 @@ export function ConnectStep({ onConnected, onCancel }: Props) {
   }
   return (
     <div className="zz:flex zz:flex-col zz:gap-4">
-      {search.isFetching && <TableDataLoadingIndicator />}
-      {search.isFetching && <p className="zz:text-sm zz:text-muted">{t('connect.searching')}</p>}
+      {search.isFetching && (
+        <div className="zz:flex zz:items-center zz:gap-3">
+          <Spinner size="sm" />
+          <p className="zz:text-sm zz:text-muted">{t('connect.searching')}</p>
+        </div>
+      )}
       {!search.isFetching &&
         search.data?.found.map((found) => (
           <Card key={`${found.mqttServerId} ${found.baseTopic}`} data-cy="zigbee-found">
             <Card.Header>
-              <Card.Title>{t('connect.found')}</Card.Title>
+              <Card.Title className="zz:wrap-anywhere">
+                {serverName(found.mqttServerId)} · {found.baseTopic}
+              </Card.Title>
               <Card.Description className="zz:wrap-anywhere">
-                {t('connect.foundDetails', {
-                  server: serverName(found.mqttServerId),
-                  topic: found.baseTopic,
-                  version: found.version,
-                })}
+                {t('connect.version', { version: found.version })}
                 {found.deviceCount === null ? '' : ` · ${t('connect.devices', { count: found.deviceCount })}`}
               </Card.Description>
             </Card.Header>
@@ -79,7 +81,10 @@ export function ConnectStep({ onConnected, onCancel }: Props) {
       {!search.isFetching && search.data?.found.length === 0 && <p>{t('connect.none')}</p>}
       {!search.isFetching && search.data && search.data.unreachable.length > 0 && (
         <StatusAlert status="warning">
-          {t('connect.unreachable', { servers: search.data.unreachable.map(serverName).join(', ') })}
+          {t('connect.unreachable', {
+            count: search.data.unreachable.length,
+            servers: search.data.unreachable.map(serverName).join(', '),
+          })}
         </StatusAlert>
       )}
       <ErrorAlert error={search.error ?? connect.error} />

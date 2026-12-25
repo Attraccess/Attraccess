@@ -66,6 +66,7 @@ export default class Zigbee2MqttPlugin implements AttraccessFrontendPlugin {
     return {
       provider: 'zigbee2mqtt',
       providerName: 'Zigbee2MQTT',
+      deleteNotice: text.deleteNotice,
       kinds: [
         {
           provider: 'zigbee2mqtt',

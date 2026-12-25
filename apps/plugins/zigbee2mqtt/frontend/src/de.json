@@ -2,8 +2,9 @@
   "plugin": {
     "kind": {
       "name": "Zigbee-Gerät",
-      "description": "Ein mit Zigbee2MQTT verbundenes Gerät."
+      "description": "Ein mit Zigbee2MQTT verbundenes Gerät"
     },
+    "deleteNotice": "Das Gerät wird auch aus dem Zigbee-Netzwerk entfernt.",
     "sections": {
       "zigbee": "Zigbee"
     },
@@ -38,7 +39,7 @@
     "editTitle": "Verbindung bearbeiten",
     "edit": "Bearbeiten",
     "disconnect": "Trennen",
-    "disconnectTitle": "Zigbee2MQTT trennen?",
+    "disconnectTitle": "{{name}} trennen?",
     "disconnectText": "Die zugehörigen Geräte verschwinden aus Attraccess. Das Zigbee-Netzwerk bleibt unverändert.",
     "affected": "Diese Flows nutzen die Geräte und funktionieren danach nicht mehr:",
     "affectedNone": "Kein Flow nutzt diese Geräte.",
@@ -54,12 +55,14 @@
   },
   "connect": {
     "searching": "Zigbee2MQTT wird auf Ihren MQTT-Servern gesucht…",
-    "found": "Zigbee2MQTT gefunden",
-    "foundDetails": "{{server}} · {{topic}} · Version {{version}}",
+    "version": "Zigbee2MQTT {{version}}",
     "devices": { "one": "{{count}} Gerät", "many": "{{count}} Geräte" },
     "connect": "Verbinden",
     "none": "Es wurde kein Zigbee2MQTT gefunden.",
-    "unreachable": "Diese MQTT-Server sind nicht erreichbar: {{servers}}",
+    "unreachable": {
+      "one": "Dieser MQTT-Server ist nicht erreichbar: {{servers}}",
+      "many": "Diese MQTT-Server sind nicht erreichbar: {{servers}}"
+    },
     "again": "Erneut suchen",
     "notListed": "Nicht dabei?",
     "manual": "Manuell eingeben",
@@ -93,6 +96,15 @@
     "model": "Modell",
     "address": "Adresse",
     "power": "Stromversorgung",
+    "powerSources": {
+      "unknown": "Unbekannt",
+      "mains": "Netzstrom (einphasig)",
+      "threePhase": "Netzstrom (dreiphasig)",
+      "battery": "Batterie",
+      "dc": "Gleichstromquelle",
+      "emergency": "Notstrom, dauerhaft versorgt",
+      "emergencySwitch": "Notstrom mit Umschalter"
+    },
     "lastHeard": "Zuletzt gehört",
     "signal": "Signal",
     "never": "Seit dem Start von Attraccess nicht",

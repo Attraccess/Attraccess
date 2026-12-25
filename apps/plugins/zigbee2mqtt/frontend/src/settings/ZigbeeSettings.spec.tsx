@@ -3,13 +3,14 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
-import { getSettings, listBridges, listMqttServers, updateBridge, type Bridge } from '../api';
+import { getSettings, listBridges, listHostDevices, listMqttServers, updateBridge, type Bridge } from '../api';
 import { ZigbeeSettings } from './ZigbeeSettings';
 
 vi.mock('../api', async (original) => ({
   ...(await original<typeof import('../api')>()),
   getSettings: vi.fn(),
   listBridges: vi.fn(),
+  listHostDevices: vi.fn(),
   listMqttServers: vi.fn(),
   updateBridge: vi.fn(),
 }));
@@ -62,9 +63,24 @@ it('saves an edited connection', async () => {
   show();
   fireEvent.click(await screen.findByRole('button', { name: /Workshop/ }));
   fireEvent.click(await screen.findByRole('menuitem', { name: 'Edit' }));
+  expect(screen.getByText('MQTT server')).toBeTruthy();
+  expect(screen.getByRole('listbox', { name: 'MQTT server' })).toBeTruthy();
   fireEvent.change(await screen.findByLabelText(/Base topic/), { target: { value: 'house/zigbee' } });
   fireEvent.click(screen.getByRole('button', { name: 'Save' }));
   await waitFor(() =>
     expect(updateBridge).toHaveBeenCalledWith(1, { mqttServerId: 2, baseTopic: 'house/zigbee', name: 'Workshop' }),
   );
+});
+
+it('names the connection to disconnect and links to the flows that use its devices', async () => {
+  vi.mocked(listBridges).mockResolvedValue([{ ...bridge, name: null, deviceIds: ['0x1'] }]);
+  const flow = { id: 7, name: 'Fan', enabled: true, stopped: false, resourceId: 5, resourceName: 'Laser' };
+  vi.mocked(listHostDevices).mockResolvedValue([{ provider: 'zigbee2mqtt', id: '0x1', name: 'Plug', flows: [flow] }]);
+  show();
+  await screen.findByText('Broker · zigbee2mqtt');
+  fireEvent.click(await screen.findByRole('button', { name: /zigbee2mqtt/ }));
+  fireEvent.click(await screen.findByRole('menuitem', { name: 'Disconnect' }));
+  expect(await screen.findByRole('alertdialog', { name: 'Disconnect Broker · zigbee2mqtt?' })).toBeTruthy();
+  const link = await screen.findByRole('link', { name: 'Fan (Laser)' });
+  expect(link.getAttribute('href')).toBe('/resources/5/flows/7');
 });

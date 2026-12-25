@@ -1,4 +1,5 @@
 // What disconnecting breaks: the flows that use a device of the connection.
+import { FlowLink } from '@attraccess/plugins-frontend-ui';
 import { useQuery } from '@tanstack/react-query';
 import { listHostDevices } from '../api';
 import { useZigbeeTranslations } from '../i18n';
@@ -19,7 +20,10 @@ export function AffectedFlows({ deviceIds }: { deviceIds: string[] }) {
       <p>{t('connections.affected')}</p>
       <ul className="zz:list-disc zz:pl-5 zz:wrap-anywhere">
         {[...flows.values()].map((flow) => (
-          <li key={flow.id}>{flow.resourceName === null ? flow.name : `${flow.resourceName}: ${flow.name}`}</li>
+          <li key={flow.id}>
+            {/* A new tab: leaving the page would close the dialog. */}
+            <FlowLink flow={flow} opensNewTab />
+          </li>
         ))}
       </ul>
     </div>

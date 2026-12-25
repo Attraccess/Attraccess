@@ -85,13 +85,22 @@ it('connects to a Zigbee2MQTT it found', async () => {
   });
   vi.mocked(createBridge).mockResolvedValue(bridge);
   show();
-  expect(
-    await screen.findByText(/Workshop broker · home\/zigbee · version/, undefined, { timeout: 5000 }),
-  ).toBeTruthy();
+  expect(await screen.findByText('Workshop broker · home/zigbee', undefined, { timeout: 5000 })).toBeTruthy();
+  expect(screen.getByText('Zigbee2MQTT 2.14.4 · 4 devices')).toBeTruthy();
   await press('Connect');
   await waitFor(() =>
     expect(vi.mocked(createBridge).mock.calls[0][0]).toEqual({ mqttServerId: 3, baseTopic: 'home/zigbee' }),
   );
+});
+
+it('names the servers it cannot reach, one or several', async () => {
+  vi.mocked(listBridges).mockResolvedValue([]);
+  vi.mocked(discover).mockResolvedValue({ found: [], unreachable: [3] });
+  show();
+  expect(await screen.findByText('This MQTT server cannot be reached: Workshop broker')).toBeTruthy();
+  vi.mocked(discover).mockResolvedValue({ found: [], unreachable: [3, 4] });
+  await press('Search again');
+  expect(await screen.findByText('These MQTT servers cannot be reached: Workshop broker, #4')).toBeTruthy();
 });
 
 it('says so and links to the setup when there is no MQTT server', async () => {

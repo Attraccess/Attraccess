@@ -1,4 +1,5 @@
 // @vitest-environment jsdom
+import { useTranslationState } from '@attraccess/plugins-frontend-ui';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import type { ReactNode } from 'react';
@@ -109,14 +110,30 @@ it('forces a removal only after a confirmation', async () => {
     name: 'Plug',
     manufacturer: 'Acme',
     model: 'Plug 1',
-    powerSource: 'Mains',
+    powerSource: 'Mains (single phase)',
     lastHeard: null,
     linkQuality: 120,
   } as never);
   vi.mocked(forceRemoveDevice).mockResolvedValue(undefined);
   show(<ZigbeeSection deviceId="0x1" />);
   expect(await screen.findByText('120 / 255')).toBeTruthy();
+  expect(screen.getByText('Mains (single phase)')).toBeTruthy();
   fireEvent.click(screen.getByRole('button', { name: 'Force removal' }));
   expect(await screen.findByText(/forgets the device without telling it/)).toBeTruthy();
   expect(forceRemoveDevice).not.toHaveBeenCalled();
+});
+
+it('names the power supply in the language of the page, and shows one it does not know as it comes', async () => {
+  useTranslationState.getState().setLanguage('de');
+  try {
+    vi.mocked(getDevice).mockResolvedValue({ address: '0x1', powerSource: 'Battery', linkQuality: null } as never);
+    show(<ZigbeeSection deviceId="0x1" />);
+    expect(await screen.findByText('Batterie')).toBeTruthy();
+    cleanup();
+    vi.mocked(getDevice).mockResolvedValue({ address: '0x1', powerSource: 'Solar', linkQuality: null } as never);
+    show(<ZigbeeSection deviceId="0x1" />);
+    expect(await screen.findByText('Solar')).toBeTruthy();
+  } finally {
+    useTranslationState.getState().setLanguage('en');
+  }
 });

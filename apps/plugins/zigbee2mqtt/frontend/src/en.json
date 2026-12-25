@@ -1,6 +1,7 @@
 {
   "plugin": {
-    "kind": { "name": "Zigbee device", "description": "A device connected to Zigbee2MQTT." },
+    "kind": { "name": "Zigbee device", "description": "A device connected to Zigbee2MQTT" },
+    "deleteNotice": "The device also leaves the Zigbee network.",
     "sections": { "zigbee": "Zigbee" },
     "tabs": { "firmware": "Firmware" }
   },
@@ -27,7 +28,7 @@
     "editTitle": "Edit connection",
     "edit": "Edit",
     "disconnect": "Disconnect",
-    "disconnectTitle": "Disconnect Zigbee2MQTT?",
+    "disconnectTitle": "Disconnect {{name}}?",
     "disconnectText": "Its devices leave Attraccess. The Zigbee network stays as it is.",
     "affected": "These flows use its devices and stop working:",
     "affectedNone": "No flow uses its devices.",
@@ -43,12 +44,14 @@
   },
   "connect": {
     "searching": "Looking for Zigbee2MQTT on your MQTT servers…",
-    "found": "Zigbee2MQTT found",
-    "foundDetails": "{{server}} · {{topic}} · version {{version}}",
+    "version": "Zigbee2MQTT {{version}}",
     "devices": { "one": "{{count}} device", "many": "{{count}} devices" },
     "connect": "Connect",
     "none": "No Zigbee2MQTT was found.",
-    "unreachable": "These MQTT servers cannot be reached: {{servers}}",
+    "unreachable": {
+      "one": "This MQTT server cannot be reached: {{servers}}",
+      "many": "These MQTT servers cannot be reached: {{servers}}"
+    },
     "again": "Search again",
     "notListed": "Not listed?",
     "manual": "Enter manually",
@@ -82,6 +85,15 @@
     "model": "Model",
     "address": "Address",
     "power": "Power supply",
+    "powerSources": {
+      "unknown": "Unknown",
+      "mains": "Mains (single phase)",
+      "threePhase": "Mains (3 phase)",
+      "battery": "Battery",
+      "dc": "DC source",
+      "emergency": "Emergency mains, constantly powered",
+      "emergencySwitch": "Emergency mains with transfer switch"
+    },
     "lastHeard": "Last heard",
     "signal": "Signal",
     "never": "Not since Attraccess started",

@@ -15,6 +15,10 @@ describe('Zigbee2MqttPlugin', () => {
     expect(ui().kinds.map((kind) => kind.name)).toEqual(['Zigbee device']);
   });
 
+  it('says that deleting takes the device out of the Zigbee network', () => {
+    expect(ui().deleteNotice).toBe('The device also leaves the Zigbee network.');
+  });
+
   it('shows the Zigbee settings for devices but not for groups', () => {
     const [section] = ui().sections ?? [];
     expect(section.isVisible?.(device(['zigbee']))).toBe(true);

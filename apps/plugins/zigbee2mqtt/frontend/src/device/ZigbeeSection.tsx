@@ -12,6 +12,17 @@ import { forceRemoveDevice, getDevice, setUpDevice } from '../api';
 import { useZigbeeTranslations } from '../i18n';
 import { ErrorAlert } from '../shared/ErrorAlert';
 
+// Zigbee2MQTT's names of the power sources; another one is shown as it comes.
+const POWER_SOURCES: Record<string, string> = {
+  Unknown: 'unknown',
+  'Mains (single phase)': 'mains',
+  'Mains (3 phase)': 'threePhase',
+  Battery: 'battery',
+  'DC Source': 'dc',
+  'Emergency mains constantly powered': 'emergency',
+  'Emergency mains and transfer switch': 'emergencySwitch',
+};
+
 export function ZigbeeSection({ deviceId }: { deviceId: string }) {
   const { t } = useZigbeeTranslations();
   const navigate = useNavigate();
@@ -35,10 +46,11 @@ export function ZigbeeSection({ deviceId }: { deviceId: string }) {
     );
   }
   const device = info.data;
+  const power = device.powerSource && POWER_SOURCES[device.powerSource];
   const rows: [string, React.ReactNode][] = [
     [t('device.model'), [device.manufacturer, device.model].filter(Boolean).join(' ') || '–'],
     [t('device.address'), device.address],
-    [t('device.power'), device.powerSource ?? '–'],
+    [t('device.power'), power ? t(`device.powerSources.${power}`) : (device.powerSource ?? '–')],
     [t('device.lastHeard'), device.lastHeard ? <DateTimeDisplay date={device.lastHeard} /> : t('device.never')],
     ...(device.linkQuality === null ? [] : [[t('device.signal'), `${device.linkQuality} / 255`] as [string, string]]),
   ];

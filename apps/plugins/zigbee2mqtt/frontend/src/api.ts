@@ -84,7 +84,14 @@ export interface HostDevice {
   provider: string;
   id: string;
   name: string;
-  flows: { id: number; name: string; resourceId: number | null; resourceName: string | null }[];
+  flows: {
+    id: number;
+    name: string;
+    enabled: boolean;
+    stopped: boolean;
+    resourceId: number | null;
+    resourceName: string | null;
+  }[];
 }
 
 const api = createPluginApiClient('/api/zigbee2mqtt');

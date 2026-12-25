@@ -78,7 +78,9 @@ export function ZigbeeSettings() {
               tone: 'danger',
               onPress: () => remove.mutateAsync(bridge.id),
               confirm: {
-                title: t('connections.disconnectTitle'),
+                title: t('connections.disconnectTitle', {
+                  name: bridge.name || `${serverName(bridge.mqttServerId)} · ${bridge.baseTopic}`,
+                }),
                 message: (
                   <div className="zz:flex zz:flex-col zz:gap-2">
                     <p>{t('connections.disconnectText')}</p>
