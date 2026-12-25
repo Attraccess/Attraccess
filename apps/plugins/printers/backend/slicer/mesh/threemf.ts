@@ -220,7 +220,13 @@ function build(parts: Part[], unit: number, groups: Map<string, string[]>, limit
 }
 
 /** Turns colour keys into the object's colour and paint states. */
-function colourise(faces: { base: string; paint: PaintNode | null }[], extruderColours: string[], main: string) {
+function colourise(
+  faces: { base: string; paint: PaintNode | null }[],
+  extruderColours: string[],
+  main: string,
+  /** The objects of the file use different extruders: then each has a colour of its own, named or not. */
+  several: boolean,
+) {
   const colourOf = (key: string): string =>
     key.startsWith('#')
       ? key
@@ -240,7 +246,7 @@ function colourise(faces: { base: string; paint: PaintNode | null }[], extruderC
         return 'state' in node && node.state === 0 ? null : encodePaint(node);
       })
     : null;
-  const known = painted || mainKey.startsWith('#') || !!extruderColours[Number(mainKey.slice(1)) - 1];
+  const known = painted || several || mainKey.startsWith('#') || !!extruderColours[Number(mainKey.slice(1)) - 1];
   return { color: known ? colourOf(mainKey) : null, paintColors: others.map(colourOf), paint };
 }
 
@@ -272,6 +278,7 @@ export async function parse3mfModel(path: string, name: string, limits: ModelLim
   const groups = new Map<string, string[]>();
   for (const file of files.values()) for (const [id, group] of file.groups) groups.set(id, group);
 
+  const several = new Set(root.items.map((item) => config.get(item.id)?.extruder ?? 1)).size > 1;
   const meshes: SourceMesh[] = [];
   let triangles = 0;
   for (const [number, item] of root.items.entries()) {
@@ -291,7 +298,7 @@ export async function parse3mfModel(path: string, name: string, limits: ModelLim
       name: (label || (root.items.length > 1 ? `${name} ${number + 1}` : name)).slice(0, 200),
       positions,
       indices,
-      ...colourise(faces, colours, `e${object?.extruder ?? 1}`),
+      ...colourise(faces, colours, `e${object?.extruder ?? 1}`, several),
       colorsDropped: dropped || [...files.values()].some((file) => file.dropped),
     });
   }

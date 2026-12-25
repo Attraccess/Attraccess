@@ -3,6 +3,7 @@ import { mkdtemp, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { axisRotation, boundsOf, layFlatRotation, placedPositions, towerPosition } from '../../shared/slicer/geometry';
+import { autoSlot } from '../../shared/slicer/colors';
 import { decodePaint, encodePaint, mapStates } from './mesh/paint';
 import { deserializeMesh, serializeMesh } from './mesh/mesh';
 import { parseModel } from './mesh/parse';
@@ -74,6 +75,28 @@ describe('uploaded models', () => {
     await expect(parseModel(join(folder, 'm.obj'), 'm.obj', { ...LIMITS, maxTriangles: 2 })).rejects.toMatchObject({
       code: 'model_too_complex',
     });
+  });
+
+  it('gives objects of different extruders a colour each, also when the file names no colours', async () => {
+    const model = `<?xml version="1.0"?><model unit="millimeter"><resources>${mesh3mf([])}${mesh3mf([]).replace('id="1"', 'id="2"')}</resources><build><item objectid="1"/><item objectid="2"/></build></model>`;
+    const archive = writeZip([
+      { name: '3D/3dmodel.model', data: model },
+      {
+        name: 'Metadata/model_settings.config',
+        data: '<config><object id="2"><metadata key="extruder" value="3"/></object></config>',
+      },
+    ]);
+    const colors = (await file('two.3mf', archive)).map((mesh) => mesh.color);
+    expect(new Set(colors).size).toBe(2);
+    expect(colors).not.toContain(null);
+  });
+
+  it('takes the external spool only when there is no changer slot', () => {
+    const spool = { slot: 254, name: 'External spool', type: 'PLA', color: '#ffffff' };
+    const red = { slot: 0, name: 'Slot 1', type: 'PLA', color: '#ff0000' };
+    expect(autoSlot('#fefefe', [red, spool])).toBe(0);
+    expect(autoSlot(null, [spool, red])).toBe(0);
+    expect(autoSlot('#ffffff', [spool])).toBe(254);
   });
 
   it('keeps painted colours and extruders, and writes them into the plate', async () => {

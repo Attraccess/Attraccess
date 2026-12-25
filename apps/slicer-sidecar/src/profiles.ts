@@ -9,6 +9,7 @@ import type {
 import { readdir, readFile } from 'node:fs/promises';
 import { basename, join } from 'node:path';
 import { ApiError } from './api-error';
+import { matchesCondition } from './condition';
 
 type Raw = Record<string, unknown>;
 
@@ -147,19 +148,20 @@ export class Profiles {
 
   /** The process and filament profiles made for a printer profile. */
   async options(vendor: string, machine: string): Promise<MachineOptions> {
+    const known = await this.vendors();
+    if (!known.includes(vendor)) throw new ApiError('unknown_profile', 'Unknown vendor.');
+    const source = (await this.files(vendor, 'machine')).get(machine);
+    const settings = source ? await this.flatten('machine', source, vendor).catch(() => null) : null;
     const matching = async (kind: ProfileKind, folder: string, withUnrestricted: boolean) => {
       const found: [string, Raw][] = [];
       for (const [name, profile] of await this.files(folder, kind)) {
         if (profile['instantiation'] === 'false') continue;
         const flat = await this.flatten(kind, profile, folder).catch(() => null);
         if (!flat) continue;
-        const printers = strings(flat['compatible_printers']);
-        if (printers.includes(machine) || (withUnrestricted && printers.length === 0)) found.push([name, flat]);
+        if (isFor(flat, machine, settings, withUnrestricted)) found.push([name, flat]);
       }
       return found;
     };
-    const known = await this.vendors();
-    if (!known.includes(vendor)) throw new ApiError('unknown_profile', 'Unknown vendor.');
     const processes = await matching('process', vendor, false);
     const own = await matching('filament', vendor, false);
     // The library's generic filaments carry no printer list; a vendor's own profile of the same name wins.
@@ -174,6 +176,15 @@ export class Profiles {
         .sort((a, b) => a.name.localeCompare(b.name)),
     };
   }
+}
+
+/** By its printer list, or by its condition on the printer's settings; the library's profiles may name neither. */
+function isFor(profile: Raw, name: string, machine: Raw | null, withUnrestricted: boolean): boolean {
+  const printers = strings(profile['compatible_printers']);
+  if (printers.length > 0) return printers.includes(name);
+  const condition = text(profile['compatible_printers_condition']);
+  if (condition) return !!machine && matchesCondition(condition, machine);
+  return withUnrestricted;
 }
 
 export const isSingleNozzle = (machine: Raw): boolean =>

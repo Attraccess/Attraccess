@@ -29,6 +29,7 @@ import { SlicerProfiles, type MachineCache } from './profiles.service';
 import { SliceProjects } from './projects.service';
 import { SlicerSettings } from './settings.service';
 import { readToolpath, reduced, serializeToolpath } from './toolpath';
+import { warningText } from './warnings';
 
 /** What a finished job keeps; its files are named after `artifact`. */
 export interface JobResult {
@@ -209,10 +210,7 @@ export class Slicing {
         notices: [
           ...(plan.colorsReduced ? [NOTICES.colorsReduced] : []),
           ...(plan.colorsDropped ? [NOTICES.colorsDropped] : []),
-          ...warnings.map((warning) => ({
-            en: `The slicer warns: ${warning}`,
-            de: `Der Slicer warnt: ${warning}`,
-          })),
+          ...warnings.map(warningText),
         ],
         slotMapping: plan.filaments.every((filament) => filament.slot !== null)
           ? plan.filaments.map((filament) => filament.slot as number)

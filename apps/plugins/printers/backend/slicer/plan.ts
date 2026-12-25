@@ -19,6 +19,7 @@ import {
   type SlicingSetup,
 } from '../../shared/slicer/types';
 import { PrinterFailure } from '../control/failure';
+import { mixesSpools } from '../control/materials';
 import { writePlate, type PlateEntry } from './plate-3mf';
 import type { SourceMesh } from './mesh/types';
 import type { MachineCache } from './profiles.service';
@@ -128,6 +129,7 @@ export function planSlice(input: PlanInput): Plan {
       : mesh.paintColors.map(() => 1);
     return { mesh, placement: object, name: object.name, extruder, paintExtruders };
   });
+  if (mixesSpools(chosenSlots)) throw new PrinterFailure('mixed_spools');
   if (!changer) {
     const colours = new Set(objects.map((object) => meshOf(object).color).filter(Boolean));
     if (colours.size > 1) colorsReduced = true;
