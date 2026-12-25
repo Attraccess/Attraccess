@@ -1,4 +1,5 @@
 import { Auth, type AuthenticatedRequest, type PluginContext, NotAnMcpTool } from '@attraccess/plugins-backend-sdk';
+import { ApiBody } from '@nestjs/swagger';
 import {
   BadRequestException,
   Body,
@@ -12,8 +13,23 @@ import {
   Query,
   Req,
 } from '@nestjs/common';
-import { type WagoConfigurationSnapshot, type WagoPresetApplication } from '../configuration/model';
-import { type ConfigurationEditorMetadata } from '../configuration/editor';
+import {
+  WagoApplyPresetDto,
+  WagoPreviewPresetDto,
+  WagoPublishDto,
+  WagoRejectionAcknowledgementDto,
+  WagoRollbackDto,
+  WagoSaveDraftDto,
+  WagoValidateDraftDto,
+} from '../configuration/dto';
+import {
+  WagoCommissioningAttemptDto,
+  WagoConfirmHostKeyDto,
+  WagoCreateSessionDto,
+  WagoManagementActionDto,
+  WagoPlatformActionDto,
+} from '../commissioning/dto';
+import { WagoClaimDto, WagoSettingsDto } from './dto';
 import { WagoAudit, wagoAuditPrincipal, type WagoAuditDetails } from '../audit/index';
 import { type WagoRemovalOptions } from './model';
 import { parseManualRevocationBody } from './removal';
@@ -24,19 +40,9 @@ import { WagoNetworkChangeService } from '../network/service';
 import { WagoService } from './service';
 import { WAGO_PERMISSION } from '../permissions';
 
-export type CommissioningAttemptInput = {
-  confirmInstall?: boolean;
-  temporarySsh?: { username?: string; password?: string };
-};
-
-export function validateCommissioningAttempt(body: CommissioningAttemptInput, intent: 'installation' | 'recovery') {
+export function validateCommissioningAttempt(body: WagoCommissioningAttemptDto, intent: 'installation' | 'recovery') {
   if (body?.confirmInstall !== true) throw new BadRequestException(`Explicit ${intent} consent is required`);
-  if (
-    typeof body.temporarySsh?.username !== 'string' ||
-    !body.temporarySsh.username.trim() ||
-    typeof body.temporarySsh.password !== 'string' ||
-    !body.temporarySsh.password
-  ) {
+  if (!body.temporarySsh?.username?.trim() || !body.temporarySsh.password) {
     throw new BadRequestException('Temporary SSH username and password are required');
   }
   return {
@@ -71,16 +77,18 @@ export class WagoControllerApi {
     @Param('id', ParseIntPipe) id: number,
     @Param('revision', ParseIntPipe) revision: number,
     @Req() request: AuthenticatedRequest,
-    @Body() body?: { contentHash?: string; reportedAt?: string },
+    @Body() body?: WagoRejectionAcknowledgementDto,
   ) {
     return this.wago.acknowledgeRejection(id, revision, body ?? {}, wagoAuditPrincipal(request));
   }
 
-  @Post('controllers/:id/configuration/rollback/:revision') rollback(
+  @ApiBody({ type: WagoRollbackDto, required: false })
+  @Post('controllers/:id/configuration/rollback/:revision')
+  rollback(
     @Param('id', ParseIntPipe) id: number,
     @Param('revision', ParseIntPipe) revision: number,
     @Req() request: AuthenticatedRequest,
-    @Body() body?: { force?: boolean; sourceHash?: string; currentHash?: string | null; draftHash?: string },
+    @Body() body?: WagoRollbackDto,
   ) {
     return this.wago.rollback(
       id,
@@ -93,10 +101,12 @@ export class WagoControllerApi {
     );
   }
 
-  @Post('controllers/:id/configuration/publish') publishDraft(
+  @ApiBody({ type: WagoPublishDto, required: false })
+  @Post('controllers/:id/configuration/publish')
+  publishDraft(
     @Param('id', ParseIntPipe) id: number,
     @Req() request: AuthenticatedRequest,
-    @Body() body?: { force?: boolean; reviewedHash?: string },
+    @Body() body?: WagoPublishDto,
   ) {
     return this.wago.publishDraft(id, body?.force === true, body?.reviewedHash, wagoAuditPrincipal(request));
   }
@@ -113,21 +123,15 @@ export class WagoControllerApi {
     return this.wago.reviewDraft(id);
   }
 
-  @Post('controllers/:id/configuration/validate') validateDraft(
-    @Param('id', ParseIntPipe) id: number,
-    @Body() body?: { snapshot?: unknown },
-  ) {
+  @ApiBody({ type: WagoValidateDraftDto, required: false })
+  @Post('controllers/:id/configuration/validate')
+  validateDraft(@Param('id', ParseIntPipe) id: number, @Body() body?: WagoValidateDraftDto) {
     return this.wago.validateDraft(id, body?.snapshot);
   }
 
   @Post('controllers/:id/configuration/draft') saveDraft(
     @Param('id', ParseIntPipe) id: number,
-    @Body()
-    body: {
-      snapshot?: unknown;
-      metadata?: ConfigurationEditorMetadata;
-      expectedDraft?: { snapshot: string; presetProvenance: string | null; updatedAt: string } | null;
-    },
+    @Body() body: WagoSaveDraftDto,
     @Req() request: AuthenticatedRequest,
   ) {
     return this.wago.saveDraft(id, body?.snapshot, body?.metadata, wagoAuditPrincipal(request), body?.expectedDraft);
@@ -135,16 +139,9 @@ export class WagoControllerApi {
 
   @Post('controllers/:id/configuration/presets/apply') applyPreset(
     @Param('id', ParseIntPipe) id: number,
-    @Body()
-    body: {
-      application?: WagoPresetApplication;
-      selectedPaths?: string[];
-      previewedDraftHash?: string;
-      snapshot?: WagoConfigurationSnapshot;
-    },
+    @Body() body: WagoApplyPresetDto,
     @Req() request?: AuthenticatedRequest,
   ) {
-    if (!body?.application) throw new BadRequestException('application is required');
     return this.wago.applyPreset(
       id,
       body.application,
@@ -157,9 +154,8 @@ export class WagoControllerApi {
 
   @Post('controllers/:id/configuration/presets/preview') previewPreset(
     @Param('id', ParseIntPipe) id: number,
-    @Body() body: { application?: WagoPresetApplication; snapshot?: WagoConfigurationSnapshot },
+    @Body() body: WagoPreviewPresetDto,
   ) {
-    if (!body?.application) throw new BadRequestException('application is required');
     return this.wago.previewPreset(id, body.application, body.snapshot);
   }
 
@@ -327,11 +323,7 @@ export class WagoControllerApi {
 
   @Post('controllers/:id/claim')
   @NotAnMcpTool('Credential flow: delivers broker credentials to the PLC')
-  claim(
-    @Param('id', ParseIntPipe) id: number,
-    @Body() body: { name?: string; verifier?: string; mqttServerId?: number },
-    @Req() request: AuthenticatedRequest,
-  ) {
+  claim(@Param('id', ParseIntPipe) id: number, @Body() body: WagoClaimDto, @Req() request: AuthenticatedRequest) {
     return this.audit.run(wagoAuditPrincipal(request), id, 'claim', {}, () =>
       this.wago.claim(id, body?.name ?? '', body?.verifier ?? '', body?.mqttServerId),
     );
@@ -341,7 +333,7 @@ export class WagoControllerApi {
   @NotAnMcpTool('Credential flow: PLC credentials and commissioning')
   restartEnrollment(
     @Param('id', ParseIntPipe) id: number,
-    @Body() body: CommissioningAttemptInput,
+    @Body() body: WagoCommissioningAttemptDto,
     @Req() request: AuthenticatedRequest,
   ) {
     return this.commissioning.restartEnrollment(
@@ -366,7 +358,7 @@ export class WagoControllerApi {
   manageSecurity(
     @Param('id', ParseIntPipe) id: number,
     @Param('action') action: string,
-    @Body() body: Parameters<WagoCommissioningService['manageSecurity']>[2],
+    @Body() body: WagoManagementActionDto,
     @Req() request: AuthenticatedRequest,
   ) {
     if (!['inspect', 'review', 'apply', 'recover'].includes(action))
@@ -384,7 +376,7 @@ export class WagoControllerApi {
   platformAction(
     @Param('id', ParseIntPipe) id: number,
     @Param('action') action: string,
-    @Body() body: Parameters<WagoCommissioningService['platform']>[2],
+    @Body() body: WagoPlatformActionDto,
     @Req() request: AuthenticatedRequest,
   ) {
     if (!['inspect', 'activate', 'recover'].includes(action)) throw new BadRequestException('Unknown platform action');
@@ -410,7 +402,7 @@ export class WagoControllerApi {
   @NotAnMcpTool('Credential flow: PLC credentials and commissioning')
   recoverCommissioningSession(
     @Param('id', ParseIntPipe) id: number,
-    @Body() body: CommissioningAttemptInput,
+    @Body() body: WagoCommissioningAttemptDto,
     @Req() request: AuthenticatedRequest,
   ) {
     return this.commissioning.recover(
@@ -424,7 +416,7 @@ export class WagoControllerApi {
   @NotAnMcpTool('Credential flow: PLC credentials and commissioning')
   deliverCommissioningSession(
     @Param('id', ParseIntPipe) id: number,
-    @Body() body: CommissioningAttemptInput,
+    @Body() body: WagoCommissioningAttemptDto,
     @Req() request?: AuthenticatedRequest,
   ) {
     return this.commissioning.deliver(
@@ -436,16 +428,7 @@ export class WagoControllerApi {
 
   @Post('commissioning/sessions/:id/confirm-host-key')
   @NotAnMcpTool('Credential flow: PLC credentials and commissioning')
-  confirmCommissioningHostKey(
-    @Param('id', ParseIntPipe) id: number,
-    @Body()
-    body: {
-      hostKeyFingerprint?: string;
-      trustMethod?: 'trusted_inventory' | 'isolated_service_connection';
-      physicalIdentityConfirmed?: boolean;
-    },
-  ) {
-    if (!body?.hostKeyFingerprint) throw new BadRequestException('SSH host-key fingerprint is required');
+  confirmCommissioningHostKey(@Param('id', ParseIntPipe) id: number, @Body() body: WagoConfirmHostKeyDto) {
     return this.commissioning.confirmHostKey(
       id,
       body.hostKeyFingerprint,
@@ -456,12 +439,7 @@ export class WagoControllerApi {
 
   @Post('commissioning/sessions')
   @NotAnMcpTool('Credential flow: PLC credentials and commissioning')
-  createCommissioningSession(
-    @Body() body: { mqttServerId?: number; targetHost?: string; name?: string },
-    @Req() request?: AuthenticatedRequest,
-  ) {
-    if (!body?.mqttServerId) throw new BadRequestException('MQTT server is required');
-    if (!body.name?.trim()) throw new BadRequestException('controller name is required');
+  createCommissioningSession(@Body() body: WagoCreateSessionDto, @Req() request?: AuthenticatedRequest) {
     return this.commissioning.create(
       {
         mqttServerId: body.mqttServerId,
@@ -483,7 +461,7 @@ export class WagoControllerApi {
   }
 
   @Post('settings')
-  setSettings(@Body() body: { defaultMqttServerId?: number | null; operationalPrefix?: string }) {
+  setSettings(@Body() body: WagoSettingsDto) {
     return this.wago.setSettings(body?.defaultMqttServerId, body?.operationalPrefix);
   }
 
