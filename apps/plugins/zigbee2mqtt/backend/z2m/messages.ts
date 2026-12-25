@@ -11,9 +11,9 @@ export interface BridgeInfo {
   jsonDisabled: boolean;
 }
 
-export type InterviewState = 'pending' | 'in_progress' | 'successful' | 'failed';
+type InterviewState = 'pending' | 'in_progress' | 'successful' | 'failed';
 
-export interface Definition {
+interface Definition {
   model: string;
   vendor: string;
   description: string;
@@ -44,20 +44,41 @@ export interface Z2mGroup {
 
 const IEEE = /^0x[0-9a-f]{16}$/;
 
+/** An IEEE address as Zigbee2MQTT writes it; null for anything else. */
+export function ieeeOf(value: unknown): string | null {
+  const address = text(value, 19)?.toLowerCase();
+  return address && IEEE.test(address) ? address : null;
+}
+
 export function readBridgeInfo(payload: unknown): BridgeInfo | null {
   const info = record(payload);
   if (!info || typeof info['version'] !== 'string') return null;
   const coordinator = record(info['coordinator']);
   const advanced = record(record(info['config'])?.['advanced']);
-  const ieee = text(coordinator?.['ieee_address'], 18)?.toLowerCase() ?? null;
   return {
     version: text(info['version'], 40),
-    coordinatorIeee: ieee && IEEE.test(ieee) ? ieee : null,
+    coordinatorIeee: ieeeOf(coordinator?.['ieee_address']),
     coordinatorType: text(coordinator?.['type'], 80),
     permitJoinEnd: info['permit_join'] === true ? integer(info['permit_join_end']) : null,
     jsonDisabled: advanced?.['output'] === 'attribute',
   };
 }
+
+/** No device exposes more: deeper or longer than this is no description but an attack on whoever reads it. */
+const MAX_EXPOSES = 500;
+const MAX_DEPTH = 8;
+
+const nestedWithin = (value: unknown, depth: number): boolean =>
+  typeof value !== 'object' ||
+  value === null ||
+  (depth > 0 && Object.values(value).every((entry) => nestedWithin(entry, depth - 1)));
+
+const readExposes = (value: unknown): Json[] =>
+  array(value)
+    .slice(0, MAX_EXPOSES)
+    .flatMap((entry) => record(entry) ?? [])
+    // An expose, its list of features and a feature are three levels.
+    .filter((expose) => nestedWithin(expose, 2 * MAX_DEPTH));
 
 function readDefinition(value: unknown): Definition | null {
   const definition = record(value);
@@ -67,7 +88,7 @@ function readDefinition(value: unknown): Definition | null {
     model,
     vendor: text(definition['vendor'], 100) ?? '',
     description: text(definition['description']) ?? '',
-    exposes: array(definition['exposes']).flatMap((entry) => record(entry) ?? []),
+    exposes: readExposes(definition['exposes']),
     supportsOta: definition['supports_ota'] === true,
   };
 }
@@ -92,8 +113,8 @@ export function readDevices(payload: unknown): Z2mDevice[] | null {
   if (!Array.isArray(payload)) return null;
   return payload.flatMap((value) => {
     const entry = record(value);
-    const ieee = text(entry?.['ieee_address'], 18)?.toLowerCase();
-    if (!entry || !ieee || !IEEE.test(ieee) || entry['type'] === 'Coordinator') return [];
+    const ieee = ieeeOf(entry?.['ieee_address']);
+    if (!entry || !ieee || entry['type'] === 'Coordinator') return [];
     return [
       {
         ieee,
@@ -120,7 +141,7 @@ export function readGroups(payload: unknown): Z2mGroup[] | null {
     const name = text(entry?.['friendly_name']);
     if (!entry || id === null || !name || name === 'default_bind_group') return [];
     const members = array(entry['members']).flatMap((member) => {
-      const ieee = text(record(member)?.['ieee_address'], 18)?.toLowerCase();
+      const ieee = ieeeOf(record(member)?.['ieee_address']);
       const endpoint = integer(record(member)?.['endpoint']);
       return ieee && endpoint !== null ? [{ ieee, endpoint }] : [];
     });

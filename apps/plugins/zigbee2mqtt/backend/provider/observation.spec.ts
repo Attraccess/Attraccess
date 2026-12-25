@@ -1,0 +1,104 @@
+import type { DeviceObserver } from '@attraccess/plugins-backend-sdk';
+import { EXPOSES, fakeDevice } from '../testing/devices.fixture';
+import { FakeZ2m } from '../testing/fake-z2m.test-utils';
+import { pause, until, Zigbee2MqttRig } from '../testing/rig.test-utils';
+
+const PLUG = '0x00158d0001111111';
+const BUTTON = '0x00158d0002222222';
+
+/** Everything an observer is told, in order. */
+function watched() {
+  const heard: unknown[][] = [];
+  const tell =
+    (kind: string) =>
+    (...args: unknown[]) =>
+      void heard.push([kind, ...args]);
+  const observer = Object.fromEntries(
+    ['snapshot', 'settled', 'readings', 'health', 'event', 'device', 'interrupted'].map((kind) => [kind, tell(kind)]),
+  ) as unknown as DeviceObserver;
+  const power = () =>
+    heard.flatMap(([kind, changes, options]) =>
+      kind === 'readings'
+        ? (changes as { state: string; reading: { value: unknown } }[])
+            .filter(({ state }) => state === 'power')
+            .map(({ reading }) => [reading.value, (options as { live: boolean }).live])
+        : [],
+    );
+  return { observer, heard, power, kinds: () => heard.map(([kind]) => kind) };
+}
+
+describe('an observed Zigbee device', () => {
+  let rig: Zigbee2MqttRig;
+  let barn: FakeZ2m;
+  beforeEach(async () => {
+    rig = new Zigbee2MqttRig();
+    rig.z2m.devices = [fakeDevice(PLUG, 'Saw plug', EXPOSES.plug), fakeDevice(BUTTON, 'Button', EXPOSES.button)];
+    await rig.start();
+    barn = new FakeZ2m(rig.broker, 2);
+  });
+  afterEach(async () => {
+    barn.close();
+    await rig.stop();
+  });
+
+  const connectBarn = async () => {
+    barn.online();
+    const connection = await rig.bridges.create({ mqttServerId: 2, baseTopic: 'zigbee2mqtt' });
+    await until(() => connection.online && connection.inventory !== null);
+    await pause(60);
+    return connection;
+  };
+
+  it('is told nothing that was kept, and nothing when the server is back', async () => {
+    rig.z2m.send('Button', { action: 'hold', battery: 80 }, true);
+    const { observer, heard, kinds } = watched();
+    rig.provider.observe(BUTTON, observer);
+    await pause();
+    rig.z2m.report('Button', { action: 'single' });
+    await pause();
+    expect(kinds().filter((kind) => kind === 'event')).toHaveLength(1);
+    rig.broker.lose(1);
+    rig.broker.restore(1);
+    await until(() => kinds().filter((kind) => kind === 'snapshot').length === 2);
+    await pause();
+    expect(kinds().filter((kind) => kind === 'event')).toHaveLength(1);
+    const live = heard.filter(([kind, , options]) => kind === 'readings' && (options as { live: boolean }).live);
+    // The one battery value of the press, before the outage.
+    expect(live.length).toBeLessThanOrEqual(1);
+  });
+
+  it('does not look again when the list of another installation changes', async () => {
+    await connectBarn();
+    const { observer, kinds } = watched();
+    rig.provider.observe(PLUG, observer);
+    await pause();
+    const looked = jest.spyOn(rig.bridges, 'locate');
+    barn.devices.push(fakeDevice('0x00158d0003333333', 'Lamp', EXPOSES.colorLight));
+    barn.list();
+    await until(() => rig.bridges.all()[1].inventory?.devices.length === 1);
+    expect(looked).not.toHaveBeenCalled();
+    expect(kinds()).toEqual(['snapshot']);
+  });
+
+  it('is followed to the installation it speaks in now', async () => {
+    await connectBarn();
+    rig.z2m.report('Saw plug', { power: 5 });
+    await pause();
+    const { observer, power, kinds } = watched();
+    rig.provider.observe(PLUG, observer);
+    await pause();
+    barn.join(PLUG, fakeDevice(PLUG, 'Barn plug', EXPOSES.plug));
+    await pause();
+    barn.report('Barn plug', { power: 7 });
+    await pause();
+    expect(power()).toEqual([[7, true]]);
+    expect(kinds()).toContain('device');
+    // What the former one repeats of it is of no interest any more.
+    barn.report('Barn plug', { power: 8 });
+    await pause();
+    expect(power()).toEqual([
+      [7, true],
+      [8, true],
+    ]);
+  });
+});

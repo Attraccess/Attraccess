@@ -1,4 +1,6 @@
 // `definition.exposes` as Zigbee2MQTT 2.x publishes them, for the kinds of devices a workshop uses.
+import { SHELLY_EXPOSES } from './shelly.fixture';
+
 type Expose = Record<string, unknown>;
 
 const ALL = 7;
@@ -102,22 +104,46 @@ export const EXPOSES = {
     numeric('battery', STATE, '%'),
   ],
   button: [choice('action', STATE, ['single', 'double', 'hold']), numeric('battery', STATE, '%')],
-  /** A Shelly over Zigbee, with the Wi-Fi settings it exposes. */
-  shelly: [
-    switchOf(),
-    leaf('text', 'wifi_status', STATE_GET),
-    leaf('text', 'ip_address', STATE_GET),
+  /** A ceiling fan with a lamp: both are called `state`, and the fan cannot be toggled. */
+  fanWithLight: [
     {
-      type: 'composite',
-      name: 'wifi_config',
-      property: 'wifi_config',
-      access: ALL,
-      features: [leaf('text', 'ssid', STATE_SET), leaf('text', 'password', SET)],
+      type: 'light',
+      features: [switchState(), numeric('brightness', ALL, undefined, { value_min: 0, value_max: 254 })],
+    },
+    {
+      type: 'fan',
+      features: [
+        binary('state', ALL, 'ON', 'OFF', { label: 'State', property: 'fan_state' }),
+        choice('mode', ALL, ['off', 'low', 'medium', 'high', 'on'], { label: 'Mode', property: 'fan_mode' }),
+      ],
     },
   ],
+  thermostat: [
+    {
+      type: 'switch',
+      features: [
+        binary('state', STATE_SET, 'ON', 'OFF', {
+          label: 'State',
+          property: 'window_detection',
+          value_toggle: 'TOGGLE',
+        }),
+      ],
+    },
+    {
+      type: 'switch',
+      features: [
+        binary('state', STATE_SET, 'ON', 'OFF', {
+          label: 'State',
+          property: 'valve_detection',
+          value_toggle: 'TOGGLE',
+        }),
+      ],
+    },
+  ],
+  ...SHELLY_EXPOSES,
 } satisfies Record<string, Expose[]>;
 
-export interface FakeDeviceOptions {
+interface FakeDeviceOptions {
   powerSource?: string;
   model?: string;
   vendor?: string;

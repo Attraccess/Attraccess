@@ -1,27 +1,36 @@
-// One Zigbee2MQTT installation: a subscription to everything below its base topic and what was last heard there.
+// One Zigbee2MQTT installation: its subscriptions below the base topic and what was last heard there.
 import type { LoggerService } from '@nestjs/common';
-import type { PluginMqttClient, PluginMqttMessage, PluginMqttSubscription } from '@attraccess/plugins-backend-sdk';
-import { randomUUID } from 'node:crypto';
+import {
+  mayHaveBeenSent,
+  type PluginMqttClient,
+  type PluginMqttMessage,
+  type PluginMqttSubscription,
+} from '@attraccess/plugins-backend-sdk';
+import { createHash, randomUUID } from 'node:crypto';
 import { parseJson, record, text, type Json } from '../z2m/json';
 import { readBridgeInfo, readDevices, readGroups } from '../z2m/messages';
-import {
-  BridgeRequestError,
-  type BridgeChange,
-  type BridgeConfig,
-  type BridgeStatus,
-  type Inventory,
-  type Join,
-} from './model';
+import { isPublishable } from '../z2m/topics';
+import { entryOf, listsName, mergeInventory } from './inventory';
+import { Joins } from './joins';
+import { BridgeRequestError, type BridgeChange, type BridgeConfig, type BridgeStatus, type Inventory } from './model';
 import type { Timings } from './timings';
 
-const MAX_UNKNOWN_NAMES = 2_000;
-const JOIN_KEPT_MS = 60 * 60 * 1000;
+/** Everything below is filled by whoever may publish at the server, so nothing grows without an end. */
+export const MAX_NAMES = 2_000;
+export const MAX_PROPERTIES = 500;
 
-export interface ConnectionHost {
+/**
+ * Asked for by their exact topics besides everything below the base topic: some servers, such as RabbitMQ, replay kept
+ * messages only to a subscription without wildcards. The host hands every message to all subscriptions that match, so
+ * the one for everything hears these too and is the only one that listens.
+ */
+const KEPT_TOPICS = ['bridge/state', 'bridge/info', 'bridge/devices', 'bridge/groups'];
+
+interface ConnectionHost {
   mqtt: PluginMqttClient;
   logger: LoggerService;
   timings: Timings;
-  persist(bridgeId: number, inventory: Inventory): void;
+  persist(config: BridgeConfig, inventory: Inventory): void;
 }
 
 const onlineOf = (payload: Buffer): boolean =>
@@ -32,7 +41,7 @@ export class BridgeConnection {
   /** By friendly name, as last heard since Zigbee2MQTT was last reachable. */
   readonly states = new Map<string, Json>();
   readonly availability = new Map<string, boolean>();
-  readonly joins = new Map<string, Join>();
+  readonly joins = new Joins();
   /** When a name last said something by itself, in milliseconds since 1970. */
   readonly heard = new Map<string, number>();
   /** Until when values that arrive are Zigbee2MQTT's cache, not news. */
@@ -40,7 +49,7 @@ export class BridgeConnection {
 
   /** The network as long as it is open for new devices: since when it was heard to be, and when it closes. */
   private window: { since: number; end: number } | null = null;
-  private subscription: PluginMqttSubscription | null = null;
+  private subscriptions: PluginMqttSubscription[] = [];
   private stopWatching: (() => void) | null = null;
   private brokerUp = true;
   private bridgeOnline: boolean | null = null;
@@ -51,6 +60,8 @@ export class BridgeConnection {
   private quietTimer: NodeJS.Timeout | null = null;
   private lastStatus: BridgeStatus = 'connecting';
   private pending: Partial<Inventory> = {};
+  /** What the messages about the inventory last were, so that one that is repeated is not read again. */
+  private readonly digests = new Map<string, string>();
   private readonly listeners = new Set<(change: BridgeChange) => void>();
 
   constructor(
@@ -62,7 +73,7 @@ export class BridgeConnection {
   }
 
   get status(): BridgeStatus {
-    if (!this.brokerUp || (!this.subscription && this.failures > 0)) return 'server_unreachable';
+    if (!this.brokerUp || (!this.subscriptions.length && this.failures > 0)) return 'server_unreachable';
     if (this.bridgeOnline !== null) return this.bridgeOnline ? 'online' : 'offline';
     return this.quiet ? 'no_answer' : 'connecting';
   }
@@ -90,20 +101,36 @@ export class BridgeConnection {
   stop(): void {
     this.stopped = true;
     for (const timer of [this.retry, this.quietTimer]) if (timer) clearTimeout(timer);
-    this.subscription?.unsubscribe();
-    this.subscription = null;
+    this.release(this.subscriptions);
+    this.subscriptions = [];
     this.stopWatching?.();
     this.listeners.clear();
   }
 
-  private async subscribe(): Promise<void> {
+  private release(subscriptions: PluginMqttSubscription[]): void {
+    for (const subscription of subscriptions) subscription.unsubscribe();
+  }
+
+  /** All or none of them. */
+  private async subscribeAll(): Promise<PluginMqttSubscription[]> {
     const { mqttServerId, baseTopic } = this.config;
+    const results = await Promise.allSettled([
+      this.host.mqtt.subscribe(mqttServerId, `${baseTopic}/#`, (message) => this.receive(message)),
+      ...KEPT_TOPICS.map((topic) => this.host.mqtt.subscribe(mqttServerId, `${baseTopic}/${topic}`, () => undefined)),
+    ]);
+    const accepted = results.flatMap((result) => (result.status === 'fulfilled' ? result.value : []));
+    const refused = results.find((result) => result.status === 'rejected');
+    if (!refused) return accepted;
+    this.release(accepted);
+    throw refused.reason;
+  }
+
+  private async subscribe(): Promise<void> {
+    const { baseTopic } = this.config;
     try {
-      const subscription = await this.host.mqtt.subscribe(mqttServerId, `${baseTopic}/#`, (message) =>
-        this.receive(message),
-      );
-      if (this.stopped) return subscription.unsubscribe();
-      this.subscription = subscription;
+      const subscriptions = await this.subscribeAll();
+      if (this.stopped) return this.release(subscriptions);
+      this.subscriptions = subscriptions;
       this.failures = 0;
       this.brokerUp = true;
       this.awaitAnswer();
@@ -141,7 +168,6 @@ export class BridgeConnection {
   private forget(): void {
     this.states.clear();
     this.availability.clear();
-    this.heard.clear();
   }
 
   private statusChanged(): void {
@@ -163,25 +189,37 @@ export class BridgeConnection {
 
   /** Synchronous and fast: a large installation replays hundreds of messages at once. */
   private receive(message: PluginMqttMessage): void {
+    if (this.stopped) return;
     const topic = message.topic.slice(this.config.baseTopic.length + 1);
     if (topic.startsWith('bridge/')) return this.receiveBridge(topic.slice('bridge/'.length), message);
     if (/(^|\/)(set|get)(\/|$)/.test(topic)) return;
-    if (topic.endsWith('/availability')) {
-      const name = topic.slice(0, -'/availability'.length);
-      if (message.payload.length === 0) this.availability.delete(name);
-      else this.availability.set(name, onlineOf(message.payload));
-      return this.emit({ kind: 'availability', name });
-    }
+    if (topic.endsWith('/availability'))
+      return this.receiveAvailability(topic.slice(0, -'/availability'.length), message);
     // An empty message removes what the broker kept, such as under a former name.
     if (message.payload.length === 0) return void this.states.delete(topic);
     const values = record(parseJson(message.payload));
-    if (!values || (!this.states.has(topic) && this.states.size >= MAX_UNKNOWN_NAMES)) return;
+    if (!values || !this.hasRoom(this.states, topic)) return;
     const retained = message.retained === true;
-    if (!retained && Date.now() >= this.settlingUntil) this.heard.set(topic, Date.now());
-    const kept = { ...values };
+    if (!retained && Date.now() >= this.settlingUntil && this.hasRoom(this.heard, topic)) {
+      this.heard.set(topic, Date.now());
+    }
+    const kept: Json = { ...this.states.get(topic), ...values };
     delete kept['action'];
-    this.states.set(topic, { ...this.states.get(topic), ...kept });
+    for (const key of Object.keys(kept).slice(MAX_PROPERTIES)) delete kept[key];
+    this.states.set(topic, kept);
     this.emit({ kind: 'state', name: topic, values, retained });
+  }
+
+  /** What Zigbee2MQTT lists always has room; other names, such as of a device that is about to be listed, up to a limit. */
+  private hasRoom(names: ReadonlyMap<string, unknown>, name: string): boolean {
+    return names.has(name) || names.size < MAX_NAMES || listsName(this.inventory, name);
+  }
+
+  private receiveAvailability(name: string, { payload }: PluginMqttMessage): void {
+    if (!isPublishable(name)) return;
+    if (payload.length === 0) this.availability.delete(name);
+    else if (this.hasRoom(this.availability, name)) this.availability.set(name, onlineOf(payload));
+    this.emit({ kind: 'availability', name });
   }
 
   private receiveBridge(topic: string, message: PluginMqttMessage): void {
@@ -192,27 +230,40 @@ export class BridgeConnection {
       this.bridgeOnline = online;
       return this.statusChanged();
     }
-    if (topic.startsWith('request/')) return;
-    const payload = parseJson(message.payload);
+    if (topic === 'info' || topic === 'devices' || topic === 'groups') return this.receiveInventory(topic, message);
+    // Kept requests, answers and events are of another time.
+    if (message.retained) return;
+    const payload = record(parseJson(message.payload));
+    if (!payload) return;
+    if (topic === 'event') {
+      const join = this.joins.receive(payload, (ieee) => entryOf(this.inventory, ieee) !== undefined);
+      if (join) this.emit({ kind: 'join', join });
+      return;
+    }
+    const [, kind, command] = /^(request|response)\/(.+)$/.exec(topic) ?? [];
+    if (command) this.emit({ kind: kind as 'request' | 'response', command, payload });
+  }
+
+  private receiveInventory(topic: 'info' | 'devices' | 'groups', { payload }: PluginMqttMessage): void {
+    // Reading a large list takes far longer than this, and every reconnect repeats it.
+    const digest = createHash('sha256').update(payload).digest('base64');
+    if (this.digests.get(topic) === digest) return;
+    const value = parseJson(payload);
     if (topic === 'info') {
-      const info = readBridgeInfo(payload);
+      const info = readBridgeInfo(value);
       if (!info) return;
       this.trackWindow(info.permitJoinEnd);
       this.learn({ info });
     } else if (topic === 'devices') {
-      const devices = readDevices(payload);
-      if (devices) this.learn({ devices });
-    } else if (topic === 'groups') {
-      const groups = readGroups(payload);
-      if (groups) this.learn({ groups });
-    } else if (message.retained) {
-      return;
-    } else if (topic === 'event') {
-      this.receiveEvent(record(payload));
-    } else if (topic.startsWith('response/')) {
-      const response = record(payload);
-      if (response) this.emit({ kind: 'response', command: topic.slice('response/'.length), payload: response });
+      const devices = readDevices(value);
+      if (!devices) return;
+      this.learn({ devices });
+    } else {
+      const groups = readGroups(value);
+      if (!groups) return;
+      this.learn({ groups });
     }
+    this.digests.set(topic, digest);
   }
 
   /** A window that is extended keeps its start. */
@@ -227,12 +278,12 @@ export class BridgeConnection {
       this.pending = { ...this.pending, ...part };
       return;
     }
-    const next: Inventory = { info: null, devices: [], groups: [], ...this.pending, ...this.inventory, ...part };
+    const next = mergeInventory(this.inventory, { ...this.pending, ...part });
     this.pending = {};
-    if (JSON.stringify(next) === JSON.stringify(this.inventory)) return;
+    if (next === this.inventory) return;
     this.rename(this.inventory, next);
     this.inventory = next;
-    this.host.persist(this.config.id, next);
+    this.host.persist(this.config, next);
     this.emit({ kind: 'inventory' });
   }
 
@@ -242,47 +293,18 @@ export class BridgeConnection {
     for (const { ieee, name } of after.devices) {
       const former = names.get(ieee);
       if (!former || former === name) continue;
-      for (const map of [this.states, this.availability] as Map<string, unknown>[]) {
+      for (const map of [this.states, this.availability, this.heard] as Map<string, unknown>[]) {
         if (map.has(former) && !map.has(name)) map.set(name, map.get(former));
         map.delete(former);
       }
     }
   }
 
-  private receiveEvent(event: Json | null): void {
-    const data = record(event?.['data']);
-    const ieee = text(data?.['ieee_address'], 18)?.toLowerCase();
-    if (!data || !ieee) return;
-    const status: Join['status'] | null =
-      event?.['type'] === 'device_joined'
-        ? 'joined'
-        : event?.['type'] !== 'device_interview'
-          ? null
-          : data['status'] === 'successful'
-            ? 'ready'
-            : data['status'] === 'failed'
-              ? 'failed'
-              : 'interviewing';
-    if (!status) return;
-    for (const [key, join] of this.joins) if (Date.now() - join.at > JOIN_KEPT_MS) this.joins.delete(key);
-    const known = this.joins.get(ieee);
-    const again = status === 'joined';
-    // Every join counts from now; the interview events that follow belong to it.
-    const at = known && !again ? known.at : Date.now();
-    const join = { ieee, name: text(data['friendly_name']) ?? ieee, status, at };
-    // Zigbee2MQTT does not interview again what it has read or is reading: a plain join does not take that back.
-    if (again && known && this.keepsStatus(known)) join.status = known.status;
-    this.joins.set(ieee, join);
-    this.emit({ kind: 'join', join });
-  }
-
-  /** A failed interview and one of a device that was removed since start over. */
-  private keepsStatus({ ieee, status }: Join): boolean {
-    if (status === 'ready') return this.inventory?.devices.some((device) => device.ieee === ieee) ?? false;
-    return status !== 'failed';
-  }
-
-  /** Publishes below the base topic. A broker that does not acknowledge in time may still have the message. */
+  /**
+   * Publishes below the base topic. QoS 0: a message of QoS 1 that was not acknowledged is sent again when the server is
+   * back, so that a toggle could run twice, or a command long after it was reported as failed. A server that does not
+   * acknowledge in time may still have the message.
+   */
   async publish(topic: string, payload: Json): Promise<void> {
     if (/[+#]/.test(topic)) throw new Error('This name cannot be used in an MQTT topic.');
     try {
@@ -290,10 +312,10 @@ export class BridgeConnection {
         this.config.mqttServerId,
         `${this.config.baseTopic}/${topic}`,
         JSON.stringify(payload),
-        { qos: 1 },
+        { qos: 0 },
       );
     } catch (error) {
-      if ((error as Error).name !== 'MqttAcknowledgementTimeoutError') throw error;
+      if (!mayHaveBeenSent(error)) throw error;
     }
   }
 

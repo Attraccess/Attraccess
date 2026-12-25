@@ -37,7 +37,7 @@ export async function zigbee2mqttPicture(model: string, signal: AbortSignal): Pr
     const response = await fetch(`${IMAGES}${name}${extension}`, {
       signal: AbortSignal.any([signal, AbortSignal.timeout(TIMEOUT_MS)]),
       redirect: 'error',
-      headers: { 'User-Agent': 'Attraccess' },
+      // No `User-Agent` of our own: the site does not need to know who asks.
     });
     if (response.status === 200) return bounded(response);
     await response.body?.cancel();

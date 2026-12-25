@@ -1,6 +1,6 @@
 // What the plugin's own pages are told about connections and devices.
-import { groupDeviceId } from './bridge/bridges.service';
 import type { BridgeConnection } from './bridge/connection';
+import { groupDeviceId } from './bridge/inventory';
 import type { BridgeStatus } from './bridge/model';
 import type { Z2mDevice } from './z2m/messages';
 
@@ -8,6 +8,8 @@ export interface BridgeView {
   id: number;
   name: string | null;
   mqttServerId: number;
+  /** What the MQTT server is called in the settings; null when that is not known. */
+  mqttServerName: string | null;
   baseTopic: string;
   status: BridgeStatus;
   version: string | null;
@@ -19,11 +21,12 @@ export interface BridgeView {
   pairingOpen: boolean;
 }
 
-export function bridgeView(connection: BridgeConnection): BridgeView {
+export function bridgeView(connection: BridgeConnection, mqttServerName: string | null): BridgeView {
   const { config, inventory, status } = connection;
   const info = inventory?.info;
   return {
     ...config,
+    mqttServerName,
     status,
     version: info?.version ?? null,
     coordinator: info?.coordinatorType ?? null,

@@ -62,7 +62,7 @@ export function newNameProblem(value: string): Text | null {
 }
 
 /** A name a person types here; null when it cannot be used. */
-export const newName = (value: string): string | null => (newNameProblem(value) ? null : value.trim());
+const newName = (value: string): string | null => (newNameProblem(value) ? null : value.trim());
 
 /** `name` when no other one is taken, otherwise `name 2`, `name 3`… */
 export function uniqueName(wanted: string, taken: ReadonlySet<string>): string {

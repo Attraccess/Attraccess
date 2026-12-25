@@ -1,6 +1,12 @@
 // What the plugin refuses itself, in both languages of the app: it shows `text` in the user's one, and `message` is for
 // logs and other callers. What Zigbee2MQTT says stays as it says it.
-import { BadGatewayException, BadRequestException, ConflictException, NotFoundException } from '@nestjs/common';
+import {
+  BadGatewayException,
+  BadRequestException,
+  ConflictException,
+  NotFoundException,
+  ServiceUnavailableException,
+} from '@nestjs/common';
 import { BridgeRequestError } from './bridge/model';
 
 export interface Text {
@@ -13,6 +19,15 @@ const body = (statusCode: number, error: string, text: Text) => ({ statusCode, e
 export const badRequest = (text: Text) => new BadRequestException(body(400, 'Bad Request', text));
 export const notFound = (text: Text) => new NotFoundException(body(404, 'Not Found', text));
 export const conflict = (text: Text) => new ConflictException(body(409, 'Conflict', text));
+
+/** Until every connection has listed its devices, nobody can say that a device does not exist. */
+export const notListedYet = () =>
+  new ServiceUnavailableException(
+    body(503, 'Service Unavailable', {
+      en: 'Zigbee2MQTT has not listed its devices yet.',
+      de: 'Zigbee2MQTT hat seine Geräte noch nicht genannt.',
+    }),
+  );
 
 export const NO_DEVICE: Text = {
   en: 'Zigbee2MQTT does not have this device.',

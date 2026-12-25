@@ -17,7 +17,8 @@ describe("what the plugin's pages are told", () => {
   afterEach(() => rig.stop());
 
   it('counts the devices and groups of a connection and names them as Attraccess does', () => {
-    expect(bridgeView(rig.connection)).toMatchObject({
+    expect(bridgeView(rig.connection, 'Workshop')).toMatchObject({
+      mqttServerName: 'Workshop',
       baseTopic: 'zigbee2mqtt',
       status: 'online',
       version: '2.14.4',

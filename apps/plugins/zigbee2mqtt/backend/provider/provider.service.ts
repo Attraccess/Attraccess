@@ -155,7 +155,8 @@ export class Zigbee2MqttDeviceProvider
 
   async picture({ kind, key, signal }: DevicePictureRequest): Promise<Uint8Array | null> {
     if (kind === 'logo') return key === 'zigbee2mqtt' ? Buffer.from(Z2M_LOGO, 'base64') : null;
-    if (!this.bridges.pictures) return null;
+    // "No picture" would be remembered long after pictures were switched on again.
+    if (!(await this.bridges.picturesEnabled())) throw new Error('Product pictures are switched off.');
     return zigbee2mqttPicture(key, signal);
   }
 }

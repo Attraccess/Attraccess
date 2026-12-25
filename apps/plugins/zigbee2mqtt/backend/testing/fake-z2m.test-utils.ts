@@ -8,7 +8,7 @@ export const COORDINATOR = '0x00124b00aaaaaaaa';
 type Json = Record<string, unknown>;
 type FakeDevice = ReturnType<typeof fakeDevice>;
 
-export interface FakeGroup {
+interface FakeGroup {
   id: number;
   friendly_name: string;
   members: { ieee_address: string; endpoint: number }[];
@@ -22,6 +22,8 @@ export class FakeZ2m {
   output = 'json';
   /** Requests answer with this error. */
   readonly errors = new Map<string, string>();
+  /** Requests that get no answer from here: the test gives it. */
+  readonly unanswered = new Set<string>();
   /** `set` changes nothing and reports nothing. */
   silent = false;
   private readonly stop: () => void;
@@ -94,16 +96,22 @@ export class FakeZ2m {
     this.send(name, { ...this.cache.get(name), ...values, linkquality: 120 });
   }
 
+  /** Zigbee2MQTT lists a device as soon as it joins, without knowing what it is, and only then says so. */
   join(ieee: string, device?: FakeDevice): void {
     const event = (type: string, status?: string) =>
       this.send('bridge/event', {
         type,
         data: { ieee_address: ieee, friendly_name: ieee, ...(status ? { status } : {}) },
       });
+    if (!this.devices.some((entry) => entry.ieee_address === ieee)) {
+      const unknown = { ...fakeDevice(ieee, ieee, []), supported: false, interview_state: 'IN_PROGRESS' };
+      this.devices.push({ ...unknown, definition: null } as unknown as FakeDevice);
+      this.list();
+    }
     event('device_joined');
     event('device_interview', 'started');
     if (!device) return;
-    this.devices.push(device);
+    this.devices = [...this.devices.filter((entry) => entry.ieee_address !== ieee), device];
     this.list();
     event('device_interview', 'successful');
   }
@@ -137,6 +145,7 @@ export class FakeZ2m {
   }
 
   private request(command: string, request: Json): void {
+    if (this.unanswered.has(command)) return;
     const error = this.errors.get(command);
     if (error) return this.respond(command, request, {}, error);
     const id = String(request['id'] ?? '');

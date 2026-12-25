@@ -34,6 +34,8 @@ export type BridgeChange =
   | { kind: 'state'; name: string; values: Record<string, unknown>; retained: boolean }
   | { kind: 'availability'; name: string }
   | { kind: 'join'; join: Join }
+  /** Somebody asked Zigbee2MQTT for something: this instance, another one or Zigbee2MQTT's own frontend. */
+  | { kind: 'request'; command: string; payload: Record<string, unknown> }
   | { kind: 'response'; command: string; payload: Record<string, unknown> };
 
 export class BridgeRequestError extends Error {

@@ -1,6 +1,7 @@
 // One exposed value: how it reads as a state and how it is written by an action.
 import type { DeviceArgument, DeviceState, DeviceText, DeviceValue } from '@attraccess/plugins-backend-sdk';
 import { array, finite, record, text, type Json } from '../z2m/json';
+import { isEnergyCounter } from './energy';
 import { booleanOptions, same, valueName } from './names';
 
 export const ACCESS = { published: 1, settable: 2, readable: 4 } as const;
@@ -16,11 +17,9 @@ export const valuesOf = (expose: Json): string[] =>
 export const choices = (values: readonly string[], key = '') =>
   values.map((value) => ({ value, name: valueName(key, value) }));
 
-const CUMULATIVE = /^(produced_)?energy$/;
-
 type StateShape = Pick<DeviceState, 'type' | 'unit' | 'min' | 'max' | 'options' | 'cumulative'>;
 
-/** The state of a leaf; null for a type that has none. `key` is the property without the endpoint. */
+/** The state of a leaf; null for a type that has none. `key` is what it is called without the endpoint. */
 export function leafState(
   expose: Json,
   key: string,
@@ -44,7 +43,7 @@ export function leafState(
           ...(unit ? { unit } : {}),
           ...(min === null ? {} : { min }),
           ...(max === null ? {} : { max }),
-          ...(CUMULATIVE.test(key) ? { cumulative: true } : {}),
+          ...(isEnergyCounter(key, text(expose['property'], 100) ?? key, unit) ? { cumulative: true } : {}),
         },
         decode: (raw) => finite(raw),
       };

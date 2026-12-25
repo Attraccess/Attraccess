@@ -6,8 +6,10 @@ import { baseTopic } from '../z2m/topics';
 
 /** How deep a base topic is looked for. */
 const LEVELS = [1, 2, 3, 4, 5];
+/** Asked for by its exact name as well: servers such as RabbitMQ replay kept messages only to exact topics. */
+const DEFAULT_BASE = 'zigbee2mqtt';
 
-export interface FoundBridge {
+interface FoundBridge {
   mqttServerId: number;
   baseTopic: string;
   version: string;
@@ -21,7 +23,7 @@ export interface Discovery {
   unreachable: number[];
 }
 
-export interface DiscoveryTimings {
+interface DiscoveryTimings {
   /** How long a server may take to accept the subscriptions before it counts as unreachable. */
   connectMs: number;
   /** How long the kept messages may take to arrive. */
@@ -36,7 +38,8 @@ async function search(
   const info = new Map<string, string>();
   const devices = new Map<string, number>();
   const subscriptions: PluginMqttSubscription[] = [];
-  const filters = LEVELS.flatMap((depth) => ['info', 'devices'].map((last) => `${'+/'.repeat(depth)}bridge/${last}`));
+  const places = [...LEVELS.map((depth) => '+/'.repeat(depth)), `${DEFAULT_BASE}/`];
+  const filters = places.flatMap((place) => ['info', 'devices'].map((last) => `${place}bridge/${last}`));
   let over = false;
   let timer: ReturnType<typeof setTimeout> | undefined;
   // A server nobody can connect to must not hold up what the others have answered.

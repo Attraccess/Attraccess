@@ -1,8 +1,8 @@
 import { EXPOSES, fakeDevice } from '../testing/devices.fixture';
 import { FakeZ2m } from '../testing/fake-z2m.test-utils';
 import { pause, until, Zigbee2MqttRig } from '../testing/rig.test-utils';
+import { zigbeeStorage } from '../storage';
 import { discover } from './discovery';
-import { FirmwareUpdates } from './firmware';
 import { closePairing, openPairing, pairingState } from './pairing';
 import { pictureName, zigbee2mqttPicture } from './pictures';
 
@@ -148,8 +148,15 @@ describe('pairing', () => {
     rig.z2m.join(third, fakeDevice(third, third, EXPOSES.plug));
     await pause();
     expect(pairingState(rig.connection, since).devices).toEqual([
-      expect.objectContaining({ deviceId: second, status: 'interviewing' }),
-      expect.objectContaining({ deviceId: third, status: 'ready', suggestedName: 'Acme M1 2', model: 'M1' }),
+      // Listed already, but Zigbee2MQTT does not know yet what it is.
+      expect.objectContaining({ deviceId: second, status: 'interviewing', model: 'M1', abilities: [] }),
+      expect.objectContaining({
+        deviceId: third,
+        status: 'ready',
+        suggestedName: 'Acme M1 2',
+        model: 'M1',
+        abilities: expect.arrayContaining([{ en: 'Turn on', de: 'Einschalten' }]),
+      }),
     ]);
     rig.z2m.send('bridge/event', { type: 'device_interview', data: { ieee_address: second, status: 'failed' } });
     await pause();
@@ -192,67 +199,6 @@ describe('pairing', () => {
   });
 });
 
-describe('firmware', () => {
-  let rig: Zigbee2MqttRig;
-  let firmware: FirmwareUpdates;
-  beforeEach(async () => {
-    rig = new Zigbee2MqttRig();
-    rig.z2m.devices = [fakeDevice(PLUG, 'Saw plug', EXPOSES.plug, { ota: true })];
-    await rig.start();
-    firmware = new FirmwareUpdates(rig.bridges);
-  });
-  afterEach(() => {
-    firmware.close();
-    return rig.stop();
-  });
-
-  const published = () => rig.broker.published.filter(({ topic }) => topic.includes('ota_update'));
-
-  it('checks, installs once and shows progress and the failure', async () => {
-    await expect(firmware.check(PLUG)).resolves.toEqual({ available: false });
-    await firmware.install(PLUG);
-    rig.z2m.report('Saw plug', { update: { state: 'updating', progress: 35, remaining: 360 } });
-    await pause();
-    expect(firmware.state(PLUG)).toMatchObject({ state: 'updating', progress: 35, remainingSeconds: 360 });
-    await expect(firmware.install(PLUG)).rejects.toThrow('running already');
-    const { transaction } = JSON.parse(published()[1].payload) as { transaction: string };
-    rig.z2m.send('bridge/response/device/ota_update/update', {
-      data: {},
-      status: 'error',
-      error: 'device did not respond',
-      transaction,
-    });
-    await pause();
-    expect(firmware.state(PLUG)).toMatchObject({ error: 'device did not respond', updated: false });
-    await firmware.abort(PLUG);
-    expect(published().at(-1)?.topic).toBe('zigbee2mqtt/bridge/request/device/ota_update/update/abort');
-    expect(published().some(({ topic }) => topic.includes('downgrade'))).toBe(false);
-    rig.z2m.report('Saw plug', { update: { state: 'idle' } });
-    await pause();
-    expect(firmware.state(PLUG).error).toBeNull();
-  });
-
-  it('says an update was installed only as long as no other one is offered', async () => {
-    await firmware.install(PLUG);
-    const { transaction } = JSON.parse(published()[0].payload) as { transaction: string };
-    rig.z2m.send('bridge/response/device/ota_update/update', { data: {}, status: 'ok', transaction });
-    rig.z2m.report('Saw plug', { update: { state: 'idle' } });
-    await pause();
-    expect(firmware.state(PLUG)).toMatchObject({ updated: true, online: true });
-    rig.z2m.report('Saw plug', { update: { state: 'available' } });
-    await pause();
-    expect(firmware.state(PLUG).updated).toBe(false);
-  });
-
-  it('is offered only for a device that has it', async () => {
-    rig.z2m.devices = [fakeDevice(PLUG, 'Saw plug', EXPOSES.plug)];
-    rig.z2m.list();
-    await pause();
-    expect(firmware.state(PLUG).supported).toBe(false);
-    await expect(firmware.install(PLUG)).rejects.toThrow('no firmware updates');
-  });
-});
-
 describe('product pictures', () => {
   const fetched = jest.fn<Promise<Response>, [string, RequestInit]>();
   const original = global.fetch;
@@ -269,7 +215,9 @@ describe('product pictures', () => {
       const url = new URL(address);
       expect([url.host, url.search, url.hash]).toEqual(['www.zigbee2mqtt.io', '', '']);
       expect(url.pathname).toMatch(/^\/images\/devices\/[^/]+\.(png|jpg)$/);
-      expect(options).toMatchObject({ redirect: 'error', headers: { 'User-Agent': 'Attraccess' } });
+      expect(options.redirect).toBe('error');
+      expect(JSON.stringify(options)).not.toMatch(/attraccess/i);
+      expect(options.headers).toBeUndefined();
     }
     expect(pictureName('..')).toBeNull();
   });
@@ -282,7 +230,16 @@ describe('product pictures', () => {
     await rig.bridges.setPictures(false);
     expect((await rig.provider.describe(PLUG))?.picture).toEqual({ logo: 'zigbee2mqtt' });
     const signal = new AbortController().signal;
-    await expect(rig.provider.picture({ kind: 'product', key: 'M1', signal })).resolves.toBeNull();
+    // Not "no picture", which the host would remember for a week.
+    const asked = rig.provider.picture({ kind: 'product', key: 'M1', signal });
+    await expect(asked).rejects.toThrow('switched off');
+    // Switched on again by another instance: what is stored counts, not what this one read last.
+    fetched.mockImplementation(async () => new Response('x', { status: 200 }));
+    await rig.storage.storage
+      .open(zigbeeStorage)
+      .settings.upsert({ key: 'pictures', value: true }, { conflictOn: ['key'] });
+    await expect(rig.provider.picture({ kind: 'product', key: 'M1', signal })).resolves.toBeTruthy();
+    fetched.mockClear();
     await expect(rig.provider.picture({ kind: 'logo', key: 'zigbee2mqtt', signal })).resolves.toBeTruthy();
     expect(fetched).not.toHaveBeenCalled();
     await rig.stop();

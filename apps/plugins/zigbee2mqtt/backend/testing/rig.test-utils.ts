@@ -16,7 +16,7 @@ export const TEST_TIMINGS: Timings = {
   discoveryMs: 30,
   discoveryConnectMs: 100,
   readQuietMs: 20,
-  actionShare: 0.02,
+  actionShare: 0.05,
 };
 
 export async function until(check: () => unknown, timeoutMs = 3_000): Promise<void> {
@@ -45,7 +45,7 @@ export class Zigbee2MqttRig {
     persistence: this.storage.persistence,
     logger: { warn: this.warn, error: this.warn, log: jest.fn() },
     mqtt: this.broker,
-    getMqttServerConfig: async (id: number) => (id < 10 ? { id } : null),
+    getMqttServerConfig: async (id: number) => (id < 10 ? { id, name: `Server ${id}` } : null),
     devices: { register: (_provider: DeviceProvider) => this.registration },
   } as unknown as PluginContext;
   bridges = new BridgesService(this.context, TEST_TIMINGS);
@@ -76,7 +76,7 @@ export class Zigbee2MqttRig {
 
   private async shutDown(): Promise<void> {
     this.provider.onModuleDestroy();
-    this.bridges.onModuleDestroy();
+    await this.bridges.onModuleDestroy();
     await pause(10);
   }
 

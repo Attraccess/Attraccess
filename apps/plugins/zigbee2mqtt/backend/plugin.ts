@@ -6,6 +6,7 @@
 // of each (without values) and its settings.
 import type { PluginBackendModule, PluginContext } from '@attraccess/plugins-backend-sdk';
 import { DynamicModule } from '@nestjs/common';
+import { ZIGBEE_AUDIT_DOMAIN } from './audit';
 import { BridgesService } from './bridge/bridges.service';
 import { DEFAULT_TIMINGS, TIMINGS } from './bridge/timings';
 import { Zigbee2MqttController } from './controller';
@@ -21,6 +22,7 @@ class Zigbee2MqttPluginModule {}
 
 const plugin: PluginBackendModule = {
   storage: zigbeeStorage,
+  auditDomains: [ZIGBEE_AUDIT_DOMAIN],
   register(context: PluginContext): DynamicModule {
     return {
       module: Zigbee2MqttPluginModule,

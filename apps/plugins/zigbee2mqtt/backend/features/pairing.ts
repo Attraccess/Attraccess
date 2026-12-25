@@ -1,14 +1,17 @@
 // Pairing, as Zigbee2MQTT reports it: whether the network is open comes from `bridge/info`, who joined from
 // `bridge/event`. Every instance hears both, so any of them can answer.
-import { asBadRequest } from '../refusals';
+import type { DeviceText } from '@attraccess/plugins-backend-sdk';
 import type { BridgeConnection } from '../bridge/connection';
+import { entryOf } from '../bridge/inventory';
 import type { JoinStatus } from '../bridge/model';
+import { abilitiesOf } from '../provider/models';
+import { asBadRequest } from '../refusals';
 import { uniqueName } from '../z2m/topics';
 
 /** The longest a Zigbee network may stay open for new devices. */
-export const PAIRING_SECONDS = 254;
+const PAIRING_SECONDS = 254;
 
-export interface PairingDevice {
+interface PairingDevice {
   deviceId: string;
   name: string;
   status: JoinStatus;
@@ -17,6 +20,8 @@ export interface PairingDevice {
   manufacturer: string | null;
   model: string | null;
   description: string | null;
+  /** What it can do, as far as Zigbee2MQTT knows by now: a few names for a person to recognize it by. */
+  abilities: DeviceText[];
   /** A name no other device has, to start the name field with. */
   suggestedName: string;
 }
@@ -36,11 +41,12 @@ export function pairingState(connection: BridgeConnection, since?: number, now =
   const from = since ?? connection.windowOpenedAt ?? 0;
   const listed = connection.inventory?.devices ?? [];
   const taken = new Set<string>(listed.map((device) => device.name));
-  const devices = [...connection.joins.values()]
+  const devices = connection.joins
+    .all()
     .filter((join) => join.at >= from)
     .sort((a, b) => a.at - b.at)
     .map((join): PairingDevice => {
-      const device = listed.find((candidate) => candidate.ieee === join.ieee);
+      const device = entryOf(connection.inventory, join.ieee)?.device;
       const definition = device?.definition;
       const name = device?.name ?? join.name;
       // A device that joined again keeps the name a person gave it.
@@ -58,6 +64,7 @@ export function pairingState(connection: BridgeConnection, since?: number, now =
         manufacturer: definition?.vendor ?? device?.manufacturer ?? null,
         model: definition?.model ?? device?.modelId ?? null,
         description: definition?.description ?? null,
+        abilities: device ? abilitiesOf(device) : [],
         suggestedName,
       };
     });

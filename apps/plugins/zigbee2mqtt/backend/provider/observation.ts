@@ -7,9 +7,11 @@ import type {
 } from '@attraccess/plugins-backend-sdk';
 import type { BridgesService, Located } from '../bridge/bridges.service';
 import type { BridgeConnection } from '../bridge/connection';
+import { entryOf } from '../bridge/inventory';
 import type { BridgeChange } from '../bridge/model';
 import type { Reason } from '../reasons';
-import { describeLocated, healthOf, linkReason, modelOf, nameOfLocated, readingOf, readingsOf } from './describe';
+import { describeLocated, healthOf, linkReason, nameOfLocated, readingOf, readingsOf } from './describe';
+import { modelOf } from './models';
 
 const BATTERY = ['battery', 'battery_low'];
 
@@ -134,18 +136,39 @@ export class Zigbee2MqttObservation implements DeviceObservation {
 
   private changed(change: BridgeChange | { kind: 'bridges' }, source?: BridgeConnection): void {
     if (this.released) return;
-    if (change.kind === 'bridges' || change.kind === 'inventory') return this.look();
-    const located = this.located;
+    if (change.kind === 'bridges') return this.look();
+    if (change.kind === 'inventory') return this.isSettledElsewhere(source) ? undefined : this.look();
+    const { located } = this;
     if (!located) {
       if (change.kind === 'link') this.look();
       return;
     }
-    const { connection } = located;
-    if (change.kind === 'link') return this.linkChanged(connection);
+    if (change.kind === 'link') return this.linkChanged(located.connection);
     // Another installation may have a device of the same name.
-    if (source !== connection) return;
+    if (source !== located.connection) {
+      if (change.kind === 'state') this.heardElsewhere(change, source);
+      return;
+    }
     if (change.kind === 'availability' && change.name === nameOfLocated(located)) this.tellHealth(located);
     if (change.kind === 'state' && change.name === nameOfLocated(located)) this.stateChanged(located, change);
+  }
+
+  /** The list of another installation says nothing about a device that is listed, and heard, where it was found. */
+  private isSettledElsewhere(source?: BridgeConnection): boolean {
+    const connection = this.located?.connection;
+    if (!connection || source === connection) return false;
+    return connection.online && entryOf(connection.inventory, this.deviceId) !== undefined;
+  }
+
+  /** The device moved to another installation: it is where it speaks now, and what it says there is news. */
+  private heardElsewhere(change: Extract<BridgeChange, { kind: 'state' }>, source?: BridgeConnection): void {
+    const located = this.find();
+    if (!located || located.connection !== source || nameOfLocated(located) !== change.name) return;
+    if (!this.heard) return this.look();
+    this.located = located;
+    this.redescribe(located);
+    this.stateChanged(located, change);
+    this.reread(located);
   }
 
   private linkChanged(connection: BridgeConnection): void {
@@ -167,7 +190,7 @@ export class Zigbee2MqttObservation implements DeviceObservation {
     const live = !change.retained && Date.now() >= connection.settlingUntil;
     const readings: DeviceStateReading[] = [];
     for (const binding of model.states) {
-      if (!(binding.property in change.values)) continue;
+      if (!Object.hasOwn(change.values, binding.property)) continue;
       const reading = readingOf(binding, connection, change.name);
       const key = `${binding.part}/${binding.state.key}`;
       if (this.values.get(key) === reading.value) continue;
@@ -189,6 +212,6 @@ export class Zigbee2MqttObservation implements DeviceObservation {
       }
     }
     // The battery warning is part of the description.
-    if (BATTERY.some((key) => key in change.values)) this.redescribe(located);
+    if (BATTERY.some((key) => Object.hasOwn(change.values, key))) this.redescribe(located);
   }
 }

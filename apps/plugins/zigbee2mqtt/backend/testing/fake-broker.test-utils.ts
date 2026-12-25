@@ -3,7 +3,13 @@ import type { PluginMqttClient, PluginMqttMessage } from '@attraccess/plugins-ba
 
 type Handler = (message: PluginMqttMessage) => void | Promise<void>;
 
-export const matches = (filter: string, topic: string): boolean => {
+interface Subscription {
+  serverId: number;
+  filter: string;
+  handler: Handler;
+}
+
+const matches = (filter: string, topic: string): boolean => {
   const wanted = filter.split('/');
   const levels = topic.split('/');
   for (const [index, level] of wanted.entries()) {
@@ -15,11 +21,13 @@ export const matches = (filter: string, topic: string): boolean => {
 
 export class FakeBroker implements PluginMqttClient {
   private readonly retained = new Map<number, Map<string, Buffer>>();
-  private readonly subscriptions = new Set<{ serverId: number; filter: string; handler: Handler }>();
+  private readonly subscriptions = new Set<Subscription>();
   private readonly connections = new Set<{ serverId: number; listener: (connected: boolean) => void }>();
   readonly down = new Set<number>();
+  /** As RabbitMQ: kept messages are replayed only to subscriptions without wildcards. */
+  exactReplayOnly = false;
   /** Everything the plugin published. */
-  readonly published: { serverId: number; topic: string; payload: string }[] = [];
+  readonly published: { serverId: number; topic: string; payload: string; qos?: number }[] = [];
   /** Who answers what the plugin publishes. */
   readonly clients = new Set<(serverId: number, topic: string, payload: string) => void>();
 
@@ -29,17 +37,23 @@ export class FakeBroker implements PluginMqttClient {
 
   async subscribe(serverId: number, filter: string, handler: Handler) {
     if (this.down.has(serverId)) throw new Error('not connected');
-    const subscription = { serverId, filter, handler };
+    const subscription: Subscription = { serverId, filter, handler };
     this.subscriptions.add(subscription);
-    for (const [topic, payload] of this.retained.get(serverId) ?? []) {
-      if (matches(filter, topic)) this.hand(subscription, topic, payload, true);
-    }
+    this.replay(serverId, filter);
     return { unsubscribe: () => void this.subscriptions.delete(subscription) };
   }
 
-  async publish(serverId: number, topic: string, payload: string | Buffer): Promise<void> {
+  /** What the broker keeps goes to every subscription that matches, as the host hands out all it receives. */
+  private replay(serverId: number, filter: string): void {
+    if (this.exactReplayOnly && /[+#]/.test(filter)) return;
+    for (const [topic, payload] of this.retained.get(serverId) ?? []) {
+      if (matches(filter, topic)) this.hand(serverId, topic, payload, true);
+    }
+  }
+
+  async publish(serverId: number, topic: string, payload: string | Buffer, options?: { qos?: 0 | 1 | 2 }) {
     if (this.down.has(serverId)) throw new Error('not connected');
-    this.published.push({ serverId, topic, payload: payload.toString() });
+    this.published.push({ serverId, topic, payload: payload.toString(), qos: options?.qos });
     this.deliver(serverId, topic, payload.toString());
     for (const client of this.clients) queueMicrotask(() => client(serverId, topic, payload.toString()));
   }
@@ -58,20 +72,15 @@ export class FakeBroker implements PluginMqttClient {
       if (payload) kept.set(topic, Buffer.from(payload));
       else kept.delete(topic);
     }
-    for (const subscription of this.subscriptions) {
-      if (subscription.serverId === serverId && matches(subscription.filter, topic)) {
-        this.hand(subscription, topic, Buffer.from(payload), false);
-      }
-    }
+    this.hand(serverId, topic, Buffer.from(payload), false);
   }
 
-  private hand(
-    subscription: { serverId: number; handler: Handler },
-    topic: string,
-    payload: Buffer,
-    retained: boolean,
-  ) {
-    queueMicrotask(() => void subscription.handler({ serverId: subscription.serverId, topic, payload, retained }));
+  private hand(serverId: number, topic: string, payload: Buffer, retained: boolean): void {
+    for (const { serverId: at, filter, handler } of this.subscriptions) {
+      if (at === serverId && matches(filter, topic)) {
+        queueMicrotask(() => void handler({ serverId, topic, payload, retained }));
+      }
+    }
   }
 
   lose(serverId: number): void {
@@ -84,10 +93,7 @@ export class FakeBroker implements PluginMqttClient {
     this.down.delete(serverId);
     for (const entry of this.connections) if (entry.serverId === serverId) entry.listener(true);
     for (const subscription of this.subscriptions) {
-      if (subscription.serverId !== serverId) continue;
-      for (const [topic, payload] of this.retained.get(serverId) ?? []) {
-        if (matches(subscription.filter, topic)) this.hand(subscription, topic, payload, true);
-      }
+      if (subscription.serverId === serverId) this.replay(serverId, subscription.filter);
     }
   }
 }

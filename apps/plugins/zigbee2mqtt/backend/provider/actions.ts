@@ -5,7 +5,8 @@ import type { BridgeChange } from '../bridge/model';
 import type { ActionBinding, Expectation } from '../mapping/model';
 import type { Reason } from '../reasons';
 import { isPublishable } from '../z2m/topics';
-import { linkReason, modelOf, nameOfLocated } from './describe';
+import { linkReason, nameOfLocated } from './describe';
+import { modelOf } from './models';
 
 const result = (outcome: DeviceActionResult['outcome'], reason: Reason): DeviceActionResult => ({ outcome, reason });
 const refused = (reason: Reason) => result('refused', reason);
@@ -19,6 +20,7 @@ interface Watch {
 function watch(located: Located, expect: readonly Expectation[], timeoutMs: number): Watch {
   const { connection } = located;
   const name = nameOfLocated(located);
+  const known = connection.states.get(name) ?? {};
   let stop = (): void => undefined;
   const outcome = new Promise<DeviceActionResult>((resolve) => {
     const finish = (ended: DeviceActionResult) => {
@@ -32,7 +34,8 @@ function watch(located: Located, expect: readonly Expectation[], timeoutMs: numb
       }
       if (change.kind !== 'state' || change.retained || change.name !== name) return;
       const done = expect.some(
-        ({ property, matches }) => property in change.values && matches(change.values[property]),
+        ({ property, matches }) =>
+          Object.hasOwn(change.values, property) && matches(change.values[property], known[property]),
       );
       if (done) finish({ outcome: 'confirmed' });
     });

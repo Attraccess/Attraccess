@@ -44,6 +44,11 @@ const NAMES: Record<string, DeviceText> = {
   action: text('Button or gesture', 'Taste oder Geste'),
   wifi_status: text('Wi-Fi status', 'WLAN-Status'),
   ip_address: text('IP address', 'IP-Adresse'),
+  fan_state: text('Fan', 'Lüfter'),
+  window_detection: text('Window detection', 'Fenstererkennung'),
+  valve_detection: text('Valve detection', 'Ventilerkennung'),
+  away_mode: text('Away mode', 'Abwesenheitsmodus'),
+  auto_lock: text('Automatic lock', 'Automatische Verriegelung'),
 };
 
 const OFF = text('Off', 'Aus');
@@ -54,6 +59,8 @@ const FAN = text('Fan only', 'Nur Lüfter');
 
 /** Common values of enums; any other one is shown as the device writes it. */
 const VALUE_NAMES: Record<string, Record<string, DeviceText>> = {
+  // Of a cover: Zigbee2MQTT reports the end it is at or moves to with the word of the command.
+  state: { OPEN: text('Open', 'Offen'), CLOSE: text('Closed', 'Geschlossen'), STOP: text('Stopped', 'Angehalten') },
   lock_state: {
     locked: text('Locked', 'Verriegelt'),
     unlocked: text('Unlocked', 'Entriegelt'),
@@ -80,15 +87,26 @@ const VALUE_NAMES: Record<string, Record<string, DeviceText>> = {
   },
 };
 
-export const valueName = (key: string, value: string): DeviceText => VALUE_NAMES[key]?.[value] ?? same(value);
+/** The keys come from devices: `constructor` is none of ours. */
+const own = <T>(names: Record<string, T>, key: string): T | undefined =>
+  Object.hasOwn(names, key) ? names[key] : undefined;
 
-export const nameOf = (key: string, label: string): DeviceText => NAMES[key] ?? same(label);
+export const valueName = (key: string, value: string): DeviceText =>
+  own(own(VALUE_NAMES, key) ?? {}, value) ?? same(value);
+
+export const nameOf = (key: string, label: string): DeviceText => own(NAMES, key) ?? same(label);
+
+/** `boost_heating` as `Boost heating`, for a property whose label does not tell it from others. */
+export const humanized = (property: string): string => {
+  const words = property.replace(/_+/g, ' ').trim() || property;
+  return words.charAt(0).toUpperCase() + words.slice(1);
+};
 
 export const ON_OFF = [
   { value: 'true', name: text('On', 'Ein') },
   { value: 'false', name: text('Off', 'Aus') },
 ];
-export const YES_NO = [
+const YES_NO = [
   { value: 'true', name: text('Yes', 'Ja') },
   { value: 'false', name: text('No', 'Nein') },
 ];
@@ -104,4 +122,4 @@ const BOOLEAN_NAMES: Record<string, { value: string; name: DeviceText }[]> = {
   ],
   on: ON_OFF,
 };
-export const booleanOptions = (key: string) => BOOLEAN_NAMES[key] ?? YES_NO;
+export const booleanOptions = (key: string) => own(BOOLEAN_NAMES, key) ?? YES_NO;

@@ -45,7 +45,81 @@ describe('what a device can do, from its exposes', () => {
         },
       ],
     ],
-    ['cover', [{ part: 'main', states: ['position'], actions: ['open', 'close', 'stop', 'position'], events: [] }]],
+    [
+      'cover',
+      [{ part: 'main', states: ['state', 'position'], actions: ['open', 'close', 'stop', 'position'], events: [] }],
+    ],
+    [
+      'fanWithLight',
+      [
+        {
+          part: 'main',
+          states: ['on', 'brightness', 'fan_state', 'mode'],
+          actions: ['on', 'off', 'toggle', 'brightness', 'fan_state_on', 'fan_state_off', 'mode'],
+          events: [],
+        },
+      ],
+    ],
+    [
+      'thermostat',
+      [
+        {
+          part: 'main',
+          states: ['window_detection', 'valve_detection'],
+          actions: ['window_detection', 'valve_detection'].flatMap((key) => [
+            `${key}_on`,
+            `${key}_off`,
+            `${key}_toggle`,
+          ]),
+          events: [],
+        },
+      ],
+    ],
+    [
+      'S4SW-001P8EU',
+      [
+        {
+          part: 'main',
+          states: [
+            ...['on', 'power', 'voltage', 'ac_frequency', 'current', 'energy', 'produced_energy'],
+            ...['wifi_status', 'ip_address', 'dhcp_enabled'],
+          ],
+          actions: ['on', 'off', 'toggle', 'identify'],
+          events: ['action'],
+        },
+        { part: 'sw1', states: ['switch_type'], actions: ['switch_type'], events: [] },
+      ],
+    ],
+    [
+      'S4SW-002P16EU-SWITCH',
+      [
+        {
+          part: 'main',
+          states: ['wifi_status', 'ip_address', 'dhcp_enabled'],
+          actions: ['identify'],
+          events: ['action'],
+        },
+        ...['l1', 'l2'].map((part) => ({
+          part,
+          states: ['on', 'power', 'voltage', 'ac_frequency', 'current', 'energy', 'produced_energy'],
+          actions: ['on', 'off', 'toggle'],
+          events: [],
+        })),
+        ...['sw1', 'sw2'].map((part) => ({ part, states: ['switch_type'], actions: ['switch_type'], events: [] })),
+      ],
+    ],
+    [
+      'S4SW-002P16EU-COVER',
+      [
+        {
+          part: 'main',
+          states: ['state', 'position', 'tilt', 'wifi_status', 'ip_address', 'dhcp_enabled'],
+          actions: ['open', 'close', 'stop', 'position', 'tilt', 'identify'],
+          events: ['action'],
+        },
+        ...['sw1', 'sw2'].map((part) => ({ part, states: ['switch_type'], actions: ['switch_type'], events: [] })),
+      ],
+    ],
     ['lock', [{ part: 'main', states: ['locked', 'lock_state', 'battery'], actions: ['lock', 'unlock'], events: [] }]],
     [
       'climate',
@@ -66,7 +140,7 @@ describe('what a device can do, from its exposes', () => {
   });
 
   it('keeps the network settings and access codes of a device to itself', () => {
-    expect(JSON.stringify(mapExposes(EXPOSES.shelly))).not.toMatch(/ssid|password|wifi_config/i);
+    expect(JSON.stringify(mapExposes(EXPOSES['S4SW-001P8EU']))).not.toMatch(/ssid|password|wifi_config/i);
     expect(JSON.stringify(mapExposes(EXPOSES.lock))).not.toMatch(/pin_code/);
   });
 
@@ -114,7 +188,7 @@ describe('what a device can do, from its exposes', () => {
     });
     const [press] = mapExposes(EXPOSES.button).events;
     expect(press.event.filters?.[0].name).not.toEqual(press.event.name);
-    expect(mapExposes(EXPOSES.shelly).states.map(({ state }) => state.name.de)).toEqual(
+    expect(mapExposes(EXPOSES['S4SW-001P8EU']).states.map(({ state }) => state.name.de)).toEqual(
       expect.arrayContaining(['WLAN-Status', 'IP-Adresse']),
     );
     const lock = mapExposes(EXPOSES.lock).states.find(({ state }) => state.key === 'lock_state')?.state;
@@ -138,6 +212,83 @@ describe('what a device can do, from its exposes', () => {
       en: 'State',
       de: 'Zustand',
     });
+  });
+
+  it('tells the fan from the lamp by its property, in names and on the wire', () => {
+    const { states, actions } = mapExposes(EXPOSES.fanWithLight);
+    expect(states.find(({ state }) => state.key === 'fan_state')?.state).toMatchObject({
+      name: { en: 'Fan', de: 'Lüfter' },
+      options: [{ name: { de: 'Ein' } }, { name: { de: 'Aus' } }],
+    });
+    expect(actions.find(({ action }) => action.key === 'fan_state_on')?.action.name).toEqual({
+      en: 'Turn on: Fan',
+      de: 'Lüfter einschalten',
+    });
+    expect(run(EXPOSES.fanWithLight, 'fan_state_on')).toMatchObject({ payload: { fan_state: 'ON' } });
+    expect(run(EXPOSES.fanWithLight, 'on')).toMatchObject({ payload: { state: 'ON' } });
+  });
+
+  it('gives no two states or actions of a part the same key', () => {
+    const number = (property: string) => ({ type: 'numeric', name: 'level', label: 'Level', property, access: 7 });
+    const { parts, states, actions } = mapExposes([number('level'), number('boost_level'), number('boost_level')]);
+    expect(states.map(({ state }) => [state.key, state.name.en])).toEqual([
+      ['level', 'Level'],
+      ['boost_level', 'Boost level'],
+    ]);
+    expect(actions.map(({ action }) => action.key)).toEqual(['level', 'boost_level']);
+    expect(parts[0].actions).toHaveLength(2);
+  });
+
+  it('says in both languages whether a cover is open', () => {
+    const state = mapExposes(EXPOSES.cover).states.find((entry) => entry.state.key === 'state')?.state;
+    expect(state?.options?.map(({ value, name }) => [value, name.en, name.de])).toEqual([
+      ['OPEN', 'Open', 'Offen'],
+      ['CLOSE', 'Closed', 'Geschlossen'],
+      ['STOP', 'Stopped', 'Angehalten'],
+    ]);
+  });
+
+  it('bills from counters, not from numbers that start again', () => {
+    const counts = (name: string, unit = 'kWh') =>
+      mapExposes([{ type: 'numeric', name, property: name, access: 1, unit }]).states[0].state.cumulative === true;
+    for (const name of [
+      'energy',
+      'energy_l1',
+      'total_energy',
+      'produced_energy_phase_a',
+      'reactive_energy',
+      'energy_t1',
+    ]) {
+      expect([name, counts(name)]).toEqual([name, true]);
+    }
+    for (const name of [
+      'energy_today',
+      'energy_yesterday',
+      'energy_month',
+      'energy_meter_now',
+      'last_session_energy',
+    ]) {
+      expect([name, counts(name)]).toEqual([name, false]);
+    }
+    expect(counts('energy_l1', '%')).toBe(false);
+  });
+
+  it('takes a name of a device for nothing but a name', () => {
+    const exposes = ['constructor', '__proto__', 'toString', 'hasOwnProperty'].flatMap((name) => [
+      { type: 'binary', name, property: name, access: 7 },
+      { type: 'enum', name: `e_${name}`, property: `e_${name}`, access: 7, values: [name] },
+      { type: 'switch', features: [{ type: 'binary', name: 'state', property: name, access: 7 }] },
+    ]);
+    const { states, actions } = mapExposes(exposes);
+    expect(states.length).toBeGreaterThan(0);
+    for (const { name, options } of [...states.map(({ state }) => state), ...actions.map(({ action }) => action)] as {
+      name: unknown;
+      options?: { name: unknown }[];
+    }[]) {
+      for (const text of [name, ...(options ?? []).map((option) => option.name)]) {
+        expect(text).toEqual({ en: expect.any(String), de: expect.any(String) });
+      }
+    }
   });
 
   it('leaves out what it cannot map', () => {

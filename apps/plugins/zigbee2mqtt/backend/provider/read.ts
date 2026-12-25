@@ -3,14 +3,15 @@ import { unavailableReading, type DeviceReading, type DeviceReadRequest } from '
 import type { BridgesService } from '../bridge/bridges.service';
 import type { Reason } from '../reasons';
 import { isPublishable } from '../z2m/topics';
-import { modelOf, nameOfLocated, readingOf } from './describe';
+import { nameOfLocated, readingOf } from './describe';
+import { modelOf } from './models';
+
+const unavailable = (reason: Reason) => unavailableReading(reason);
 
 /**
  * Zigbee2MQTT repeats every value it has cached with each report, so the first report after a request may be about
  * something else and still hold the old value. A report that follows shortly after replaces it.
  */
-const unavailable = (reason: Reason) => unavailableReading(reason);
-
 export async function readState(
   bridges: BridgesService,
   { deviceId, part, state, timeoutMs }: DeviceReadRequest,
@@ -33,7 +34,7 @@ export async function readState(
     const timer = setTimeout(() => finish(), Math.max(1, timeoutMs * bridges.timings.actionShare));
     const off = connection.on((change) => {
       if (change.kind !== 'state' || change.retained || change.name !== name) return;
-      if (!(binding.property in change.values)) return;
+      if (!Object.hasOwn(change.values, binding.property)) return;
       answer = readingOf(binding, connection, name);
       quiet ??= setTimeout(() => finish(), bridges.timings.readQuietMs);
     });

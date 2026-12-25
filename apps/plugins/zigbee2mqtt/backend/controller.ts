@@ -1,5 +1,6 @@
-import { Auth, NotAnMcpTool, type PluginContext } from '@attraccess/plugins-backend-sdk';
-import { Body, Controller, Delete, Get, Inject, Param, ParseIntPipe, Post, Put, Query } from '@nestjs/common';
+import { Auth, NotAnMcpTool, type AuthenticatedRequest, type PluginContext } from '@attraccess/plugins-backend-sdk';
+import { Body, Controller, Delete, Get, Inject, Param, ParseIntPipe, Post, Put, Query, Req } from '@nestjs/common';
+import { audit } from './audit';
 import { BridgesService, type BridgeInput } from './bridge/bridges.service';
 import type { BridgeConnection } from './bridge/connection';
 import { BridgeDto, DiscoveryDto, SettingsDto } from './dto';
@@ -21,6 +22,8 @@ const bridgeInput = ({ name, mqttServerId, baseTopic }: BridgeDto): BridgeInput 
   name: name ?? null,
 });
 
+// The Shelly plugin's pages use the routes marked "additive only", and either plugin may be the older one: their paths,
+// fields and statuses stay, and only new ones are added. acceptance/shelly-contract.spec.ts holds them.
 @NotAnMcpTool('Sets up devices of a Zigbee network; flows and device pages use them')
 @Auth('resources.update')
 @Controller('zigbee2mqtt')
@@ -31,26 +34,41 @@ export class Zigbee2MqttController {
     @Inject(FirmwareService) private readonly firmware: FirmwareService,
   ) {}
 
+  private view(connection: BridgeConnection): BridgeView {
+    return bridgeView(connection, this.bridges.serverName(connection.config.mqttServerId));
+  }
+
+  /** Additive only. */
   @Get('bridges')
   async list(): Promise<BridgeView[]> {
     await this.bridges.sync();
-    return this.bridges.all().map(bridgeView);
+    return this.bridges.all().map((connection) => this.view(connection));
   }
 
   @Post('bridges')
-  async create(@Body() body: BridgeDto): Promise<BridgeView> {
-    return bridgeView(await this.bridges.create(bridgeInput(body)));
+  async create(@Body() body: BridgeDto, @Req() request: AuthenticatedRequest): Promise<BridgeView> {
+    const connection = await this.bridges.create(bridgeInput(body));
+    await audit(this.context, request, 'zigbee.connection_created', connection);
+    return this.view(connection);
   }
 
   @Put('bridges/:id')
-  async update(@Param('id', ParseIntPipe) id: number, @Body() body: BridgeDto): Promise<BridgeView> {
-    return bridgeView(await this.bridges.update(id, bridgeInput(body)));
+  async update(
+    @Param('id', ParseIntPipe) id: number,
+    @Body() body: BridgeDto,
+    @Req() request: AuthenticatedRequest,
+  ): Promise<BridgeView> {
+    const connection = await this.bridges.update(id, bridgeInput(body));
+    await audit(this.context, request, 'zigbee.connection_updated', connection);
+    return this.view(connection);
   }
 
   /** The devices leave Attraccess; the Zigbee network stays as it is. */
   @Delete('bridges/:id')
-  async delete(@Param('id', ParseIntPipe) id: number): Promise<void> {
+  async delete(@Param('id', ParseIntPipe) id: number, @Req() request: AuthenticatedRequest): Promise<void> {
+    const connection = this.connection(id);
     await this.bridges.delete(id);
+    await audit(this.context, request, 'zigbee.connection_deleted', connection);
   }
 
   @Post('discovery')
@@ -69,18 +87,26 @@ export class Zigbee2MqttController {
     return this.bridges.require(id);
   }
 
+  /** Additive only. */
   @Get('bridges/:id/pairing')
   pairing(@Param('id', ParseIntPipe) id: number, @Query('since') since?: string): PairingState {
     return pairingState(this.connection(id), Number(since) || undefined);
   }
 
+  /** Additive only. */
   @Post('bridges/:id/pairing/start')
-  async startPairing(@Param('id', ParseIntPipe) id: number): Promise<{ since: number }> {
+  async startPairing(
+    @Param('id', ParseIntPipe) id: number,
+    @Req() request: AuthenticatedRequest,
+  ): Promise<{ since: number }> {
     const since = Date.now();
-    await openPairing(this.connection(id));
+    const connection = this.connection(id);
+    await openPairing(connection);
+    await audit(this.context, request, 'zigbee.pairing_started', connection);
     return { since };
   }
 
+  /** Additive only. */
   @Post('bridges/:id/pairing/stop')
   async stopPairing(@Param('id', ParseIntPipe) id: number): Promise<void> {
     await closePairing(this.connection(id));
@@ -92,6 +118,7 @@ export class Zigbee2MqttController {
     return located;
   }
 
+  /** Additive only. */
   @Get('devices/:deviceId')
   device(@Param('deviceId') deviceId: string): DeviceInfo {
     const { connection, device } = this.located(deviceId);
@@ -109,11 +136,12 @@ export class Zigbee2MqttController {
     });
   }
 
-  /** For a device that is broken or gone: only Zigbee2MQTT forgets it. */
+  /** For a device that is broken or gone: only Zigbee2MQTT forgets it. Additive only. */
   @Post('devices/:deviceId/force-remove')
-  async forceRemove(@Param('deviceId') deviceId: string): Promise<void> {
-    const { connection } = this.located(deviceId);
+  async forceRemove(@Param('deviceId') deviceId: string, @Req() request: AuthenticatedRequest): Promise<void> {
+    const { connection, device } = this.located(deviceId);
     await connection.request('device/remove', { id: deviceId, force: true }).catch(asBadRequest);
+    await audit(this.context, request, 'zigbee.device_force_removed', connection, device);
   }
 
   @Get('devices/:deviceId/firmware')
@@ -127,8 +155,9 @@ export class Zigbee2MqttController {
   }
 
   @Post('devices/:deviceId/firmware/install')
-  async installFirmware(@Param('deviceId') deviceId: string): Promise<void> {
-    await this.firmware.updates.install(deviceId);
+  async installFirmware(@Param('deviceId') deviceId: string, @Req() request: AuthenticatedRequest): Promise<void> {
+    const { connection, device } = await this.firmware.updates.install(deviceId);
+    await audit(this.context, request, 'zigbee.firmware_update_started', connection, device);
   }
 
   @Post('devices/:deviceId/firmware/abort')

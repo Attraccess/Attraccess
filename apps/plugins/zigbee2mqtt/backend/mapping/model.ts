@@ -3,28 +3,34 @@ import type { DeviceAction, DeviceEvent, DevicePart, DeviceState, DeviceValue } 
 import type { Reason } from '../reasons';
 import type { Json } from '../z2m/json';
 
+/** `config` and `diagnostic` are about the device itself, as Zigbee2MQTT says; what it is for has none. */
+type Category = 'config' | 'diagnostic';
+
 export interface StateBinding {
   part: string;
   state: DeviceState;
   /** The field of the device's state message. */
   property: string;
+  category?: Category;
   decode(raw: unknown): DeviceValue | null;
 }
 
 /** What a later report has to say for the action to count as done; null for one that cannot be confirmed. */
 export interface Expectation {
   property: string;
-  matches(raw: unknown): boolean;
+  /** `before` is the value as it was known when the command was sent; undefined when it was not. */
+  matches(raw: unknown, before: unknown): boolean;
 }
 
 export interface ActionBinding {
   part: string;
   action: DeviceAction;
+  category?: Category;
   /** The payload for the `set` topic; a reason says why the arguments cannot be sent. */
   command(args: Record<string, DeviceValue>): { payload: Json; expect: readonly Expectation[] } | Reason;
 }
 
-export interface EventBinding {
+interface EventBinding {
   part: string;
   event: DeviceEvent;
   property: string;

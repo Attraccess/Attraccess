@@ -1,133 +1,22 @@
 // A Zigbee2MQTT device or group as the device nodes, the Devices page and the resource page see it.
 import {
   deviceReading,
-  MAIN_DEVICE_PART,
   unavailableReading,
   type DeviceAttention,
   type DeviceDescription,
   type DeviceHealth,
   type DeviceStateReading,
 } from '@attraccess/plugins-backend-sdk';
-import { groupDeviceId, type Located, type LocatedGroup } from '../bridge/bridges.service';
+import type { Located } from '../bridge/bridges.service';
 import type { BridgeConnection } from '../bridge/connection';
-import { assemble, mapExposes } from '../mapping/map-exposes';
-import type { ActionBinding, DeviceModel, StateBinding } from '../mapping/model';
+import { groupDeviceId } from '../bridge/inventory';
+import type { StateBinding } from '../mapping/model';
 import { text } from '../mapping/names';
 import type { Reason } from '../reasons';
-import type { Z2mDevice } from '../z2m/messages';
+import { isUsable, modelOf } from './models';
 
-export const RAW_ACTION = 'send_message';
-export const FIRMWARE_FEATURE = 'firmware';
+const FIRMWARE_FEATURE = 'firmware';
 const LOW_BATTERY_PERCENT = 15;
-const ACTION_TIMEOUT_SECONDS = 20;
-
-/** The escape hatch: any message to the device's `set` topic. Last, so that it is never preselected. */
-const rawAction: ActionBinding = {
-  part: MAIN_DEVICE_PART,
-  action: {
-    key: RAW_ACTION,
-    name: text('Send own message', 'Eigene Nachricht senden'),
-    arguments: [
-      {
-        key: 'message',
-        name: text('Message (JSON)', 'Nachricht (JSON)'),
-        type: 'text',
-        multiline: true,
-        required: true,
-      },
-    ],
-    timeoutSeconds: ACTION_TIMEOUT_SECONDS,
-    confirms: false,
-    guard: {
-      text: text(
-        'The message goes to the device as it is written.',
-        'Die Nachricht geht so an das Gerät, wie sie geschrieben ist.',
-      ),
-    },
-  },
-  command: (args) => {
-    try {
-      const payload = JSON.parse(String(args['message'])) as unknown;
-      if (typeof payload !== 'object' || payload === null || Array.isArray(payload)) return 'message_not_an_object';
-      return { payload: payload as Record<string, unknown>, expect: [] };
-    } catch {
-      return 'message_not_json';
-    }
-  },
-};
-
-const models = new WeakMap<Z2mDevice, DeviceModel>();
-
-function deviceModel(device: Z2mDevice): DeviceModel {
-  let model = models.get(device);
-  if (!model) {
-    const mapped = mapExposes(device.definition?.exposes ?? []);
-    const usable = device.supported && device.definition !== null;
-    model = usable ? assemble({ ...mapped, actions: [...mapped.actions, rawAction] }) : mapped;
-    models.set(device, model);
-  }
-  return model;
-}
-
-/**
- * A group offers what all its members can do, and shows what Zigbee2MQTT reports for it. A member that is one channel
- * of a device counts with that channel.
- */
-function groupModel({ connection, group }: LocatedGroup): DeviceModel {
-  const members = group.members.flatMap((member) => {
-    const device = connection.inventory?.devices.find((candidate) => candidate.ieee === member.ieee);
-    if (!device) return [];
-    const model = deviceModel(device);
-    const channel =
-      model.parts.find((part) => part.key === device.endpointNames?.[member.endpoint])?.key ?? MAIN_DEVICE_PART;
-    return [{ model, channel }];
-  });
-  const [first, ...others] = members;
-  if (!first) return assemble({ states: [], actions: [rawAction], events: [] });
-  const shared = <T extends { part: string }>(of: (model: DeviceModel) => T[], key: (entry: T) => string) =>
-    of(first.model)
-      .filter((entry) => entry.part === first.channel)
-      .filter((entry) =>
-        others.every(({ model, channel }) =>
-          of(model).some((other) => other.part === channel && key(other) === key(entry)),
-        ),
-      );
-  // The group topic names a value without the channel.
-  const plain = (property: string) =>
-    first.channel === MAIN_DEVICE_PART ? property : property.replace(new RegExp(`_${escape(first.channel)}$`), '');
-  const states: StateBinding[] = shared(
-    (model) => model.states,
-    (entry) => entry.state.key,
-  ).map((entry) => ({
-    ...entry,
-    part: MAIN_DEVICE_PART,
-    property: plain(entry.property),
-    state: { ...entry.state, readable: false },
-  }));
-  const actions: ActionBinding[] = shared(
-    (model) => model.actions,
-    (entry) => entry.action.key,
-  )
-    .filter((entry) => entry.action.key !== RAW_ACTION)
-    .map((entry) => ({
-      part: MAIN_DEVICE_PART,
-      action: entry.action,
-      command: (args) => {
-        const command = entry.command(args);
-        if (typeof command === 'string') return command;
-        return {
-          payload: Object.fromEntries(Object.entries(command.payload).map(([key, value]) => [plain(key), value])),
-          expect: command.expect.map((expected) => ({ ...expected, property: plain(expected.property) })),
-        };
-      },
-    }));
-  return assemble({ states, actions: [...actions, rawAction], events: [] });
-}
-
-const escape = (value: string) => value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-
-export const modelOf = (located: Located): DeviceModel =>
-  located.device !== undefined ? deviceModel(located.device) : groupModel(located as LocatedGroup);
 
 export const nameOfLocated = (located: Located): string => (located.device ?? located.group).name;
 
@@ -215,7 +104,7 @@ function attentionOf(located: Located): DeviceAttention[] {
       ),
     );
   }
-  if (!device.supported || !device.definition) {
+  if (!isUsable(device)) {
     found.push(
       attention(
         'unsupported',
@@ -228,7 +117,7 @@ function attentionOf(located: Located): DeviceAttention[] {
   return found;
 }
 
-export interface DescribeOptions {
+interface DescribeOptions {
   /** Product pictures may be loaded from zigbee2mqtt.io. */
   pictures: boolean;
 }
