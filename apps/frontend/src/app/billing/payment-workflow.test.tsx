@@ -294,15 +294,18 @@ it('edits all resource rates and converts them to minor units', async () => {
     path: { resourceId: 9, meterId: 42 },
     body: { creditsPerUnit: 30 },
   });
-  expect(state.refund).toHaveBeenCalledWith({
-    path: { resourceId: 9 },
-    body: {
-      creditsPerUsage: 125,
-      creditsPerMinute: 250,
-      creditsPerOperatingMinute: 375,
-      projectSwitchCharging: 'new-session',
+  expect(state.refund).toHaveBeenCalledWith(
+    {
+      path: { resourceId: 9 },
+      body: {
+        creditsPerUsage: 125,
+        creditsPerMinute: 250,
+        creditsPerOperatingMinute: 375,
+        projectSwitchCharging: 'new-session',
+      },
     },
-  });
+    expect.any(Object),
+  );
   const error = new Error('Rate rejected');
   act(() => state.callbacks.resource.onError(error));
   expect(state.apiError).toHaveBeenCalledWith(expect.objectContaining({ error }));
