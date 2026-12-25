@@ -531,17 +531,6 @@ export class AttractapService {
     return deleted;
   }
 
-  public async updateNFCCardLastSeen(uid: string): Promise<null | true> {
-    const card = await this.getNFCCardByUID(uid);
-
-    if (!card) {
-      return null;
-    }
-
-    await this.cardStore.recordSeen(card.id, new Date());
-    return true;
-  }
-
   /**
    * Decrypts card key in place for use in the app. Assumes stored values are
    * already encrypted (see migration EncryptSensitiveData).

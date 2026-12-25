@@ -137,7 +137,7 @@ export class CardOperationsService {
   ): Promise<CardOutcome<{ card: AttractapNfcCard }>> {
     const verification = await this.prepareVerification(detection.uid, { readerId: socket.readerId }, detection.sak);
     // A UID-only card is decided without a conversation; it must still pass the owner check.
-    if (typeof verification !== 'function') return refuseUnusableOwner(verification);
+    if (typeof verification !== 'function') return this.noteSeen(refuseUnusableOwner(verification));
 
     const result = await this.conversations.run<CardOutcome<{ card: AttractapNfcCard }>>(
       socket,
@@ -146,7 +146,21 @@ export class CardOperationsService {
       verification,
     );
     if (!result.ok) return { ok: false, error: conversationError(result.reason) };
-    return refuseUnusableOwner(result.value);
+    return this.noteSeen(refuseUnusableOwner(result.value));
+  }
+
+  /**
+   * Records when an accepted card was last seen. A refused card does not count: anyone can copy a UID. The check
+   * does not wait for the write, and a failed one is only logged.
+   */
+  private noteSeen(outcome: CardOutcome<{ card: AttractapNfcCard }>): CardOutcome<{ card: AttractapNfcCard }> {
+    if (outcome.ok && outcome.card) {
+      const { id } = outcome.card;
+      this.cardStore.recordSeen(id, new Date()).catch((error: Error) => {
+        this.logger.warn(`Could not record when card ${id} was last seen: ${error.message}`);
+      });
+    }
+    return outcome;
   }
 
   /**
@@ -197,7 +211,7 @@ export class CardOperationsService {
       },
     );
     if (!result.ok) return { ok: false, reason: result.reason };
-    const { ok, error, card } = refuseUnusableOwner(result.value);
+    const { ok, error, card } = this.noteSeen(refuseUnusableOwner(result.value));
     const userId = card?.user?.id;
     if (!ok || userId == null) return { ok: false, reason: pluginCardReason(error) };
     // Copied field by field: the entity carries the card key.
