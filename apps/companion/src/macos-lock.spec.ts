@@ -119,10 +119,13 @@ describe('a path with & or <', () => {
     expect(fsp.rename).toHaveBeenCalledWith(`${LAUNCH_AGENT_PLIST}.tmp`, LAUNCH_AGENT_PLIST);
   });
 
-  it.each(['/Applications/R&D/app', '/Applications/a<b/app'])('is escaped when it is %s', async (value) => {
+  it.each([
+    ['/Applications/R&D/app', '/Applications/R&amp;D/app'],
+    ['/Applications/a<b/app', '/Applications/a&lt;b/app'],
+  ])('is escaped when it is %s', async (value, expected) => {
     mockReadFile.mockResolvedValueOnce(plist(value, '--hidden'));
     await repairLaunchAgent();
-    expect(written()).toBe(plist(value.replace('&', '&amp;').replace('<', '&lt;'), '--hidden'));
+    expect(written()).toBe(plist(expected, '--hidden'));
   });
 
   it.each([
