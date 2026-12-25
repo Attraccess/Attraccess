@@ -29,7 +29,13 @@ import type { ProbeResult } from './types';
 import { DeviceCredentialsService } from './credentials/service';
 import type { StoredAdminPassword } from './registry/service';
 import { toDeviceCommunicationException } from './device-errors';
-import { MAX_PASSWORD_LENGTH } from './limits';
+import {
+  AddShellyDeviceDto,
+  ShellyDiscoveryDto,
+  ShellyFirmwareUpdateDto,
+  ShellyMqttConfigDto,
+  ShellyPasswordDto,
+} from './dto';
 import type { DeviceCredentials } from '../communication/http-client';
 import type { DeviceTarget } from './credentials/service';
 import {
@@ -38,26 +44,8 @@ import {
   type MqttProvisioningAvailability,
   type MqttStateResponse,
 } from './mqtt/service';
-import type { MqttConfigBody } from './mqtt/validation';
 import type { MqttProvisioning, RegisterInput } from './registry/service';
 import { OtherDeviceError } from './identity';
-
-export interface AddDeviceBody {
-  ipAddress?: string;
-  name?: string;
-  /** Optional admin password of a protected device; verified against the device before it is stored. */
-  adminPassword?: string;
-}
-
-/** Body of the store-password endpoint. */
-export interface StoreCredentialsBody {
-  password?: string;
-}
-
-export interface DiscoverBody {
-  /** Subnet to scan, e.g. `192.168.1.0/24`. Omitted: the host's own networks. */
-  cidr?: string;
-}
 
 /** One row of the firmware overview: either a status or the reason it failed. */
 export interface FirmwareOverviewEntry {
@@ -66,32 +54,10 @@ export interface FirmwareOverviewEntry {
   error: string | null;
 }
 
-export interface FirmwareUpdateBody {
-  stage?: FirmwareStage;
-}
-
 export interface ProbeOutcome {
   result: ProbeResult | null;
   error: string | null;
   at: string;
-}
-
-export interface SetAuthBody {
-  password?: string;
-}
-
-/**
- * A non-empty password from a request body, or a 400. A new password is trimmed (as the admin password drawer does);
- * a device's existing password is used exactly as typed, since the device compares it character by character.
- */
-function requirePassword(value: unknown, field: string, { trim }: { trim: boolean }): string {
-  if (typeof value !== 'string' || !value.trim()) {
-    throw new BadRequestException(`${field} is required`);
-  }
-  if (value.length > MAX_PASSWORD_LENGTH) {
-    throw new BadRequestException(`${field} must be at most ${MAX_PASSWORD_LENGTH} characters`);
-  }
-  return trim ? value.trim() : value;
 }
 
 const addressTaken = (ipAddress: string): ConflictException =>
@@ -210,7 +176,7 @@ export class ShellyController {
   @NotAnMcpTool('Credential flow: sets the device MQTT broker credentials')
   async configureMqtt(
     @Param('id', ParseIntPipe) id: number,
-    @Body() body: MqttConfigBody,
+    @Body() body: ShellyMqttConfigDto,
   ): Promise<MqttConfigureResponse> {
     return this.mqtt.configure(await this.requireDeviceWithGeneration(id), body);
   }
@@ -222,8 +188,9 @@ export class ShellyController {
 
   @Post('devices/:id/auth')
   @NotAnMcpTool('Credential flow: sets the device password')
-  async setAuth(@Param('id', ParseIntPipe) id: number, @Body() body: SetAuthBody): Promise<ShellyDevice> {
-    const password = requirePassword(body?.password, 'password', { trim: true });
+  async setAuth(@Param('id', ParseIntPipe) id: number, @Body() body: ShellyPasswordDto): Promise<ShellyDevice> {
+    // A new password is trimmed, as the admin password drawer does.
+    const password = body.password.trim();
     const device = await this.requireDeviceWithGeneration(id);
     // Encrypted before the device changes, so a host that cannot encrypt never leaves a password nobody knows.
     const encrypted = this.credentials.encrypt(password);
@@ -237,9 +204,10 @@ export class ShellyController {
   @NotAnMcpTool('Credential flow: stores the device admin password')
   async storeCredentials(
     @Param('id', ParseIntPipe) id: number,
-    @Body() body: StoreCredentialsBody,
+    @Body() body: ShellyPasswordDto,
   ): Promise<ShellyDevice> {
-    const password = requirePassword(body?.password, 'password', { trim: false });
+    // Used exactly as typed, since the device compares it character by character.
+    const { password } = body;
     const device = await this.requireDevice(id);
     // Re-probe first: a device reset in the meantime has no auth any more and needs no password.
     const probed = await this.tryProbe(device.ipAddress);
@@ -298,12 +266,9 @@ export class ShellyController {
   @NotAnMcpTool('Firmware lifecycle: updates device firmware')
   async startFirmwareUpdate(
     @Param('id', ParseIntPipe) id: number,
-    @Body() body: FirmwareUpdateBody,
+    @Body() body: ShellyFirmwareUpdateDto,
   ): Promise<{ started: true; stage: FirmwareStage }> {
-    const stage = body?.stage ?? 'stable';
-    if (stage !== 'stable' && stage !== 'beta') {
-      throw new BadRequestException(`stage must be "stable" or "beta"`);
-    }
+    const stage = body.stage ?? 'stable';
     const device = await this.requireDeviceWithGeneration(id);
     await this.callDevice(device, (target) => this.firmware.startUpdate(target, stage));
     return { started: true, stage };
@@ -338,20 +303,13 @@ export class ShellyController {
 
   @Post('devices')
   @NotAnMcpTool('Network probe: the server connects to a caller-chosen IP address')
-  async add(@Body() body: AddDeviceBody): Promise<ShellyDevice> {
-    if (body?.ipAddress !== undefined && typeof body.ipAddress !== 'string') {
-      throw new BadRequestException('ipAddress must be a string');
-    }
-    const ipAddress = (body?.ipAddress ?? '').trim();
-    if (!ipAddress) {
-      throw new BadRequestException('ipAddress is required');
-    }
+  async add(@Body() body: AddShellyDeviceDto): Promise<ShellyDevice> {
+    const ipAddress = body.ipAddress.trim();
     validateShellyAddress(ipAddress);
     const holder = await this.registry.findByIp(ipAddress);
     if (holder?.hardwareId) throw addressTaken(ipAddress);
-    const name = (body?.name ?? '').trim() || ipAddress;
-    const adminPassword =
-      body?.adminPassword === undefined ? '' : requirePassword(body.adminPassword, 'adminPassword', { trim: false });
+    const name = body.name?.trim() || ipAddress;
+    const adminPassword = body.adminPassword ?? '';
 
     // Probe is best-effort: a device that is offline at add time is still
     // persisted (with the probe error recorded) so the operator can re-probe
@@ -394,8 +352,8 @@ export class ShellyController {
 
   @Post('discovery')
   @NotAnMcpTool('Network scan: the server probes every address of a caller-chosen range')
-  async discover(@Body() body: DiscoverBody): Promise<DiscoveryResult> {
-    const cidr = (body?.cidr ?? '').trim() || undefined;
+  async discover(@Body() body: ShellyDiscoveryDto): Promise<DiscoveryResult> {
+    const cidr = body.cidr?.trim() || undefined;
     try {
       return await this.discovery.discover(cidr);
     } catch (err) {
