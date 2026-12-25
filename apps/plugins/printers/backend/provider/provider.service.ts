@@ -22,6 +22,7 @@ import {
   type OnModuleInit,
 } from '@nestjs/common';
 import { PLUGIN_CONTEXT, PRINTERS_CLOCK, type Clock } from '../constants';
+import { failureText } from '../control/failure';
 import type { Capability, PrinterCommand, PrinterSnapshot } from '../drivers/contract';
 import { MANAGE_PRINTERS } from '../permissions';
 import { PrinterAdmin } from '../printers/admin.service';
@@ -32,6 +33,7 @@ import { PrintRecorder } from '../prints/recorder.service';
 import type { PrinterRow } from '../storage';
 import { describePrinter } from './describe';
 import { allReadings, readingOf } from './readings';
+import { deviceResult } from './reasons';
 
 interface Observation {
   deviceId: string;
@@ -118,7 +120,7 @@ export class PrinterDeviceProvider implements DeviceProvider, OnModuleInit, OnAp
     }
     return snapshot.online
       ? { state: 'reachable', reason: null, since: since.at }
-      : { state: 'unreachable', reason: 'The printer does not answer.', since: since.at };
+      : { state: 'unreachable', reason: 'device_unreachable', since: since.at };
   }
 
   private describeRow(printer: PrinterRow): DeviceDescription {
@@ -211,7 +213,9 @@ export class PrinterDeviceProvider implements DeviceProvider, OnModuleInit, OnAp
       if (previous.online && !snapshot.online) {
         // Only the counters Attraccess keeps itself stay readable.
         observer.readings(allReadings(snapshot, counters, this.clock()), { live: false });
-        return observer.interrupted('The printer does not answer.');
+        // What the printer reported last is no longer a matter of attention.
+        observer.device(this.describeRow(printer));
+        return observer.interrupted('device_unreachable');
       }
       if (wentOnline) return this.sendSnapshot(observation);
       if (!snapshot.online) return;
@@ -253,12 +257,12 @@ export class PrinterDeviceProvider implements DeviceProvider, OnModuleInit, OnAp
             ? { type: 'start', path: args['path'] }
             : null;
     if (!printer || part !== MAIN_DEVICE_PART || !command)
-      return { outcome: 'refused', reason: !printer ? 'unknown_device' : 'unknown_action' };
+      return { outcome: 'refused', reason: !printer ? 'unknown_device' : 'unknown_command' };
     const connection = this.connections.connection(printer.id);
     const snapshot = connection?.snapshot();
-    if (!connection || !snapshot?.online) return { outcome: 'unreachable', reason: 'not_reachable' };
-    if (!snapshot.controllable) return { outcome: 'refused', reason: 'status_only' };
-    return connection.execute(command);
+    if (!connection || !snapshot?.online) return { outcome: 'unreachable', reason: 'device_unreachable' };
+    if (!snapshot.controllable) return { outcome: 'refused', reason: failureText('status_only').en };
+    return deviceResult(await connection.execute(command));
   }
 
   async remove(deviceId: string): Promise<void> {

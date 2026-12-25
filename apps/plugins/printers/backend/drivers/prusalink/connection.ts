@@ -81,7 +81,8 @@ export class PrusaConnection implements PrinterConnection {
         return { outcome: 'rejected', reason: response.status === 401 ? 'auth_failed' : `status_${response.status}` };
       if (command.type === 'cancel') this.cancelled = String(id);
       this.schedule(0);
-      return { outcome: 'sent' };
+      // The API answers 2xx only once the printer has taken the command.
+      return { outcome: 'confirmed' };
     } catch (error) {
       const code = error instanceof PrinterError ? error.code : 'unreachable';
       // Once the command left, a lost answer does not tell whether the printer acted.

@@ -90,6 +90,51 @@ describe('print records', () => {
     expect(await grams(added.id)).toBe(0);
   });
 
+  it('holds up nobody for a print of unknown material that is no active session’s', async () => {
+    const added = await printingPrinter({ grams: null });
+    const printsOnItsOwn = async (fileName: string) => {
+      added.device.printing(fileName);
+      await rig.settle(added.id);
+    };
+    // Started at the printer: the first person still has to be able to start a session and claim it.
+    await printsOnItsOwn('at-the-printer.gcode');
+    expect(await grams(added.id)).toBe(0);
+    rig.passes(120);
+    rig.startSession(9);
+    await rig.settle(added.id);
+    await new Promise((resolve) => setTimeout(resolve, 20));
+    expect((await prints())[0]).toMatchObject({ usageId: 109, usedMg: null });
+    // Taken over: that session's cost is unknown now, also after the print.
+    expect(await grams(added.id)).toBeNull();
+    added.device.report({ state: 'finished' });
+    await rig.settle(added.id);
+    expect(await grams(added.id)).toBeNull();
+
+    // The session is over while its next print still runs: the next person is not held up.
+    added.device.report({ state: 'idle', job: null });
+    await rig.settle(added.id);
+    rig.passes(600);
+    await printsOnItsOwn('long.gcode');
+    expect(await grams(added.id)).toBeNull();
+    rig.endSessions();
+    expect(await grams(added.id)).toBe(0);
+  });
+
+  it('does not block the machine for a failed print, and still tells why it failed', async () => {
+    const added = await printingPrinter();
+    rig.startSession(7);
+    added.device.printing('part.gcode');
+    await rig.settle(added.id);
+    added.device.report({
+      state: 'failed',
+      faults: [{ code: 'print.failed', severity: 'warning', text: 'Extruder not hot enough' }],
+    });
+    await rig.settle(added.id);
+    await new Promise((resolve) => setTimeout(resolve, 20));
+    expect(rig.health.size).toBe(0);
+    expect(rig.dispatch.mock.calls[0][0]).toMatchObject({ body: expect.stringContaining('Extruder not hot enough') });
+  });
+
   it('keeps a print through a lost connection and a restart, and records it once with two instances', async () => {
     const added = await printingPrinter();
     const second = new PrinterRig({ share: rig });

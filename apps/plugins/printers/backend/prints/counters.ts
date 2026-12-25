@@ -14,8 +14,8 @@ export class PrinterCounters {
   ) {}
 
   /**
-   * The material counter is unknown while a print whose material nobody can say runs, and until the session it
-   * belongs to has ended. The next person's session start is not held up.
+   * The material counter is unknown from the start of a print whose material nobody can say until the session it
+   * belongs to has ended. Such a print of nobody, or of an ended session, holds up no session start.
    */
   async of(printer: PrinterRow): Promise<Counters> {
     const printHours = Math.round((printer.printSeconds / 3600) * 100) / 100;
@@ -24,16 +24,10 @@ export class PrinterCounters {
   }
 
   private async unknownMaterial(printer: PrinterRow): Promise<boolean> {
-    const unknown = await this.store.tables.prints.find({
-      where: { printerId: printer.id, usedMg: null },
-      orderBy: [{ field: 'id', direction: 'desc' }],
-      limit: 20,
-    });
-    if (unknown.some((print) => print.openKey !== null)) return true;
-    if (printer.resourceId === null || !unknown.some((print) => print.usageId !== null)) return false;
-    const active = new Set(
-      (await this.context.resourceAccess.getActiveSessions(printer.resourceId)).map((session) => session.usageId),
-    );
-    return unknown.some((print) => print.usageId !== null && active.has(print.usageId));
+    if (printer.resourceId === null) return false;
+    const sessions = await this.context.resourceAccess.getActiveSessions(printer.resourceId);
+    if (sessions.length === 0) return false;
+    const usageId = { in: sessions.map((session) => session.usageId) };
+    return (await this.store.tables.prints.count({ printerId: printer.id, usedMg: null, usageId })) > 0;
   }
 }

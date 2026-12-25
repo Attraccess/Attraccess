@@ -57,7 +57,7 @@ export class PrinterFiles {
     const temporary = join(this.folder, `${storedName}.part`);
     const written: string[] = [temporary];
     try {
-      const sizeBytes = await this.write(body, temporary, maxUploadMb * 1024 * 1024);
+      const sizeBytes = await this.write(body, temporary, maxUploadMb);
       if (sizeBytes === 0) throw new PrinterFailure('file_empty');
       const info = await readSlicedFile(temporary, name).catch(() => {
         throw new PrinterFailure('file_unreadable');
@@ -90,14 +90,15 @@ export class PrinterFiles {
     }
   }
 
-  private async write(body: Readable, path: string, maxBytes: number): Promise<number> {
+  private async write(body: Readable, path: string, maxMb: number): Promise<number> {
+    const maxBytes = maxMb * 1024 * 1024;
     let size = 0;
     await pipeline(
       body,
       async function* limit(source: AsyncIterable<Buffer>) {
         for await (const chunk of source) {
           size += chunk.length;
-          if (size > maxBytes) throw new PrinterFailure('file_too_large');
+          if (size > maxBytes) throw new PrinterFailure('file_too_large', { max: maxMb });
           yield chunk;
         }
       },

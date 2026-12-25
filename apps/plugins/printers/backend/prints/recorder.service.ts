@@ -343,7 +343,9 @@ export class PrintRecorder implements OnModuleInit, OnApplicationBootstrap, OnMo
     );
     if (!claimed) return;
     if (row.result === 'finished') return this.notifier.finished(row.userId, this.message(printer, row));
-    const fault = snapshot.faults.find((item) => item.severity === 'serious');
+    const fault =
+      snapshot.faults.find((item) => item.severity === 'serious') ??
+      snapshot.faults.find((item) => item.severity === 'warning');
     await this.notifier.problem(row.userId, this.message(printer, row), {
       en: fault?.text ?? 'the print failed',
       de: fault?.text ?? 'der Druck ist fehlgeschlagen',

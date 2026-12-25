@@ -1,5 +1,5 @@
 // The printer's reports are deltas: they are merged into one picture, and the picture is read into a snapshot.
-import { type MaterialSlot, type PrinterState, type PrinterTemperatures } from '../contract';
+import { EXTERNAL_SPOOL_SLOT, type MaterialSlot, type PrinterState, type PrinterTemperatures } from '../contract';
 import { asNumber, asObject, asText, clampPercent } from '../shared/values';
 import type { BambuModel } from './models';
 
@@ -101,9 +101,6 @@ export function chamberLight(print: Report): boolean | null {
   return typeof mode === 'string' ? mode !== 'off' : null;
 }
 
-/** The slot number of the spool that hangs outside the AMS, as `materialMapping` counts it. */
-export const EXTERNAL_SLOT = 254;
-
 function color(value: unknown): string | null {
   const match = /^([0-9a-f]{6})([0-9a-f]{2})?$/i.exec(typeof value === 'string' ? value : '');
   // Fully transparent black is what an unset spool reports.
@@ -145,8 +142,8 @@ export function materials(print: Report): MaterialSlot[] {
   }
   const virtual = Array.isArray(print['vir_slot']) ? print['vir_slot'].map(asObject) : [];
   const external =
-    virtual.find((tray) => asNumber(tray?.['id']) === EXTERNAL_SLOT) ?? asObject(print['vt_tray']) ?? null;
-  if (external) slots.push(slot(EXTERNAL_SLOT, 'External spool', external, Boolean(external['tray_type'])));
+    virtual.find((tray) => asNumber(tray?.['id']) === EXTERNAL_SPOOL_SLOT) ?? asObject(print['vt_tray']) ?? null;
+  if (external) slots.push(slot(EXTERNAL_SPOOL_SLOT, 'External spool', external, Boolean(external['tray_type'])));
   return slots;
 }
 

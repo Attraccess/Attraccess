@@ -12,7 +12,7 @@ import { PrinterStore } from '../printers/store';
 import type { FileRow, PendingStart, PrinterRow, PrintRow } from '../storage';
 import { PrinterAccess, type PrinterRights } from './access.service';
 import { PrinterFailure } from './failure';
-import { matchMaterials } from './materials';
+import { matchMaterials, mixesSpools } from './materials';
 
 export type ControlAction = 'pause' | 'resume' | 'cancel' | 'light';
 
@@ -79,8 +79,9 @@ export class PrinterControl {
   private async send(printerId: number, command: PrinterCommand): Promise<void> {
     const connection = this.connections.connection(printerId);
     if (!connection) throw new PrinterFailure('offline');
-    const { outcome } = await connection.execute(command);
+    const { outcome, reason } = await connection.execute(command);
     if (outcome === 'confirmed' || outcome === 'sent') return;
+    if (reason === 'developer_mode_required') throw new PrinterFailure('developer_mode_required');
     if (outcome === 'unreachable') throw new PrinterFailure('offline');
     throw new PrinterFailure(outcome === 'unconfirmed' ? 'unconfirmed' : 'rejected');
   }
@@ -114,6 +115,7 @@ export class PrinterControl {
     if (snapshot.capabilities.has('materials') && snapshot.materials.length > 0) {
       mapping ??= matchMaterials(plate.filaments, snapshot.materials) ?? undefined;
       if (!mapping) throw new PrinterFailure('mapping_needed');
+      if (mixesSpools(mapping)) throw new PrinterFailure('mixed_spools');
     }
     return { plate, mapping };
   }

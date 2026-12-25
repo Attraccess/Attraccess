@@ -52,6 +52,9 @@ export interface PrinterTemperatures {
   chamber: number | null;
 }
 
+/** The slot of a spool that hangs beside a material changer; a print takes it or the changer, not both. */
+export const EXTERNAL_SPOOL_SLOT = 254;
+
 export interface MaterialSlot {
   /** Position as the printer counts it, starting at 0; the value used in `materialMapping`. */
   slot: number;
@@ -63,6 +66,9 @@ export interface MaterialSlot {
   color: string | null;
   loaded: boolean;
 }
+
+/** The fault of a printer that is not reached because it shows another certificate; current while it is offline. */
+export const CERTIFICATE_CHANGED_FAULT = 'certificate_changed';
 
 export interface PrinterFault {
   code: string;
@@ -114,6 +120,10 @@ export const EMPTY_TEMPERATURES: PrinterTemperatures = {
   bedTarget: null,
   chamber: null,
 };
+
+/** What an offline printer said last is history, not a current fault. */
+export const currentFaults = (snapshot: PrinterSnapshot): PrinterFault[] =>
+  snapshot.online ? snapshot.faults : snapshot.faults.filter((fault) => fault.code === CERTIFICATE_CHANGED_FAULT);
 
 export const offlineSnapshot = (capabilities: ReadonlySet<Capability> = new Set()): PrinterSnapshot => ({
   online: false,

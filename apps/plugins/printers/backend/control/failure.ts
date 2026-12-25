@@ -24,7 +24,11 @@ const FAILURES = {
   file_not_sliced: [400, 'The file is not sliced.', 'Die Datei ist nicht gesliced.'],
   file_unreadable: [400, 'The file cannot be read.', 'Die Datei kann nicht gelesen werden.'],
   file_empty: [400, 'The file is empty.', 'Die Datei ist leer.'],
-  file_too_large: [413, 'The file is too large.', 'Die Datei ist zu groß.'],
+  file_too_large: [
+    413,
+    'The file is too large. At most {max} MB are allowed.',
+    'Die Datei ist zu groß. Erlaubt sind höchstens {max} MB.',
+  ],
   too_many_files: [400, 'Delete some of your files first.', 'Löschen Sie zuerst einige Ihrer Dateien.'],
   wrong_model: [
     400,
@@ -32,6 +36,16 @@ const FAILURES = {
     'Die Datei wurde für ein anderes Druckermodell gesliced.',
   ],
   plate_missing: [400, 'The file has no such plate.', 'Die Datei hat keine solche Platte.'],
+  mixed_spools: [
+    400,
+    'A print takes either the external spool or the AMS, not both.',
+    'Ein Druck verwendet entweder die externe Spule oder das AMS, nicht beides.',
+  ],
+  developer_mode_required: [
+    409,
+    'The printer refused the command. Switch on LAN mode and Developer Mode at the printer.',
+    'Der Drucker hat den Befehl abgelehnt. Schalten Sie am Drucker den LAN-Modus und den Entwicklermodus ein.',
+  ],
   mapping_needed: [
     400,
     'Choose which material slot to use for each colour.',
@@ -52,12 +66,22 @@ const FAILURES = {
 
 export type FailureCode = keyof typeof FAILURES;
 
-export const failureText = (code: FailureCode): DeviceText => ({ en: FAILURES[code][1], de: FAILURES[code][2] });
+/** What a text names, such as `{max}`. */
+export type FailureValues = Readonly<Record<string, string | number>>;
+
+export function failureText(code: FailureCode, values: FailureValues = {}): DeviceText {
+  const fill = (text: string) =>
+    Object.entries(values).reduce((result, [name, value]) => result.replace(`{${name}}`, String(value)), text);
+  return { en: fill(FAILURES[code][1]), de: fill(FAILURES[code][2]) };
+}
 
 export const failureStatus = (code: FailureCode): number => FAILURES[code][0];
 
 export class PrinterFailure extends Error {
-  constructor(readonly code: FailureCode) {
+  constructor(
+    readonly code: FailureCode,
+    readonly values?: FailureValues,
+  ) {
     super(code);
     this.name = 'PrinterFailure';
   }

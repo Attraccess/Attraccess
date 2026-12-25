@@ -1,5 +1,5 @@
 // Matches the filaments of a file with the slots of the printer: only when there is exactly one good choice.
-import type { MaterialSlot } from '../drivers/contract';
+import { EXTERNAL_SPOOL_SLOT, type MaterialSlot } from '../drivers/contract';
 import type { SlicedFilament } from '../files/sliced-file';
 
 const sameType = (filament: SlicedFilament, slot: MaterialSlot): boolean =>
@@ -12,6 +12,21 @@ const distance = (a: string, b: string): number =>
   rgb(a).reduce((sum, value, index) => sum + (value - rgb(b)[index]) ** 2, 0);
 
 const CLOSE = 3 * 40 ** 2;
+
+/** Whether a mapping takes material from the external spool and the changer, which no print can. */
+export const mixesSpools = (mapping: readonly number[]): boolean => {
+  const used = mapping.filter((slot) => slot >= 0);
+  return used.includes(EXTERNAL_SPOOL_SLOT) && used.some((slot) => slot !== EXTERNAL_SPOOL_SLOT);
+};
+
+/** Two filaments that would print in the same colour although the file wants different ones. */
+const mergesColors = (filaments: SlicedFilament[], mapping: readonly number[]): boolean =>
+  filaments.some(({ index, color }) =>
+    filaments.some(
+      (other) =>
+        mapping[index] === mapping[other.index] && color && other.color && distance(color, other.color) > CLOSE,
+    ),
+  );
 
 /**
  * The slot per filament of the file (-1 for filaments the plate does not use), or null when a person has to choose.
@@ -28,5 +43,5 @@ export function matchMaterials(filaments: SlicedFilament[], slots: MaterialSlot[
     if (candidates.length !== 1) return null;
     mapping[filament.index] = candidates[0].slot;
   }
-  return mapping;
+  return mergesColors(filaments, mapping) || mixesSpools(mapping) ? null : mapping;
 }

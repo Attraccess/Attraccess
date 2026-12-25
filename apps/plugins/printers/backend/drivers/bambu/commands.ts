@@ -1,9 +1,9 @@
 // The messages of the printer's MQTT interface, and reading its answers.
-import { PrinterError, type PrinterCommand } from '../contract';
+import { EXTERNAL_SPOOL_SLOT, PrinterError, type PrinterCommand } from '../contract';
 import { baseName, asNumber, asText } from '../shared/values';
 import { checkedPath, withoutExtension } from './files';
 import type { BambuModel } from './models';
-import { EXTERNAL_SLOT, type Report } from './report';
+import type { Report } from './report';
 
 export interface Request {
   /** `print` or `system`. */
@@ -44,8 +44,8 @@ export function startRequest(
   if (!Number.isInteger(plate) || plate < 1) throw new PrinterError('invalid', 'no such plate');
   const mapping = command.materialMapping;
   const used = mapping?.filter((slot) => slot >= 0) ?? [];
-  const external = used.length > 0 && used.every((slot) => slot === EXTERNAL_SLOT);
-  if (!external && used.includes(EXTERNAL_SLOT)) {
+  const external = used.length > 0 && used.every((slot) => slot === EXTERNAL_SPOOL_SLOT);
+  if (!external && used.includes(EXTERNAL_SPOOL_SLOT)) {
     throw new PrinterError('invalid', 'external spool and AMS cannot be mixed');
   }
   const useAms = mapping ? used.length > 0 && !external : hasAms;

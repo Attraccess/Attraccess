@@ -27,7 +27,7 @@ describe('the printer as a device', () => {
     const run = (action: string, args: Record<string, unknown> = {}, deviceId = String(id), part = 'main') =>
       rig.provider.execute({ deviceId, part, action, arguments: args } as never);
 
-    await expect(run('pause')).resolves.toMatchObject({ outcome: 'unreachable' });
+    await expect(run('pause')).resolves.toEqual({ outcome: 'unreachable', reason: 'device_unreachable' });
     device.report({});
     for (const [action, args] of [
       ['pause', {}],
@@ -45,12 +45,32 @@ describe('the printer as a device', () => {
       { type: 'start', path: '/a.gcode' },
     ]);
 
-    await expect(run('start')).resolves.toEqual({ outcome: 'refused', reason: 'unknown_action' });
-    await expect(run('pause', {}, String(id), 'other')).resolves.toMatchObject({ reason: 'unknown_action' });
+    await expect(run('start')).resolves.toEqual({ outcome: 'refused', reason: 'unknown_command' });
+    await expect(run('pause', {}, String(id), 'other')).resolves.toMatchObject({ reason: 'unknown_command' });
     await expect(run('pause', {}, '999')).resolves.toMatchObject({ reason: 'unknown_device' });
     await expect(run('pause', {}, 'x')).resolves.toMatchObject({ reason: 'unknown_device' });
     device.report({ controllable: false });
-    await expect(run('pause')).resolves.toEqual({ outcome: 'refused', reason: 'status_only' });
+    await expect(run('pause')).resolves.toEqual({
+      outcome: 'refused',
+      reason: expect.stringContaining('only reports its status'),
+    });
+  });
+
+  // The Devices page and flow errors show a reason as it comes, or "Unknown reason (code)" for a code they do not know.
+  it('gives a reason Attraccess can show for whatever a driver answers', async () => {
+    const { id, device } = await rig.addPrinter();
+    device.report({});
+    const reasonFor = async (outcome: 'refused' | 'rejected' | 'unreachable', reason: string) => {
+      device.result = { outcome, reason };
+      const request = { deviceId: String(id), part: 'main', action: 'pause', arguments: {} };
+      return (await rig.provider.execute(request as never)).reason ?? null;
+    };
+    for (const code of ['developer_mode_required', 'busy', 'no_job', 'auth_failed', 'status_409'])
+      expect(await reasonFor('refused', code)).toMatch(/^[A-Z].* .*[.]$/);
+    expect(await reasonFor('refused', 'not_supported')).toBe('unsupported_feature');
+    expect(await reasonFor('unreachable', 'closed')).toBe('device_unreachable');
+    expect(await reasonFor('rejected', 'rejected')).toBeNull();
+    expect(await reasonFor('rejected', 'no space left')).toBe('no space left');
   });
 
   it('tells an observer about going offline, coming back and new errors', async () => {

@@ -66,6 +66,7 @@ export class FakePrusaLink implements FakePrinter {
   }
 
   async start(): Promise<this> {
+    if (this.server) return this;
     this.server = createServer((request, response) => void this.handle(request, response));
     await new Promise<void>((resolve) => this.server?.listen(this.port, '127.0.0.1', resolve));
     this.port = (this.server.address() as AddressInfo).port;

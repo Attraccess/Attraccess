@@ -279,8 +279,11 @@ export async function startFakeMoonraker(options: FakeMoonrakerOptions = {}) {
   };
 
   let server: Server;
+  let listening = false;
   const websockets = new WebSocketServer({ noServer: true });
   const listen = async () => {
+    if (listening) return;
+    listening = true;
     server = createServer((request, response) => {
       handle(request, response).catch(() => response.destroy());
     });
@@ -303,6 +306,7 @@ export async function startFakeMoonraker(options: FakeMoonrakerOptions = {}) {
     port = (server.address() as { port: number }).port;
   };
   const shut = async () => {
+    listening = false;
     for (const socket of sockets) socket.destroy();
     subscribers.clear();
     if (server.listening) await new Promise<void>((resolve) => server.close(() => resolve()));

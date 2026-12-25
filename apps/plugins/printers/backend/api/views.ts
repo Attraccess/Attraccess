@@ -2,7 +2,7 @@
 // administrator's connection view.
 import type { PrinterRights } from '../control/access.service';
 import { driverById } from '../drivers/registry';
-import type { PrinterSnapshot } from '../drivers/contract';
+import { CERTIFICATE_CHANGED_FAULT, currentFaults, type PrinterSnapshot } from '../drivers/contract';
 import type { PrinterRow, PrintRow } from '../storage';
 
 export function machineView(
@@ -12,13 +12,15 @@ export function machineView(
   open: PrintRow | null,
 ) {
   const seen = rights.manager || rights.hasSession;
+  // What an offline printer said last is not shown as what it does now; `online` labels its state and file.
+  const live = snapshot.online;
   return {
     printerId: printer.id,
     name: printer.name,
     online: snapshot.online,
     state: snapshot.state,
-    progress: snapshot.progress,
-    remainingSeconds: snapshot.remainingSeconds,
+    progress: live ? snapshot.progress : null,
+    remainingSeconds: live ? snapshot.remainingSeconds : null,
     rights,
     controllable: snapshot.controllable,
     capabilities: [...snapshot.capabilities],
@@ -26,14 +28,14 @@ export function machineView(
     fileExtensions: driverById(printer.driver)?.fileExtensions ?? [],
     // Everything below is for people who work with the printer now.
     fileName: rights.details ? (snapshot.job?.fileName ?? null) : null,
-    layer: seen ? snapshot.layer : null,
-    totalLayers: seen ? snapshot.totalLayers : null,
-    temperatures: seen ? snapshot.temperatures : null,
-    light: rights.control ? snapshot.light : null,
+    layer: seen && live ? snapshot.layer : null,
+    totalLayers: seen && live ? snapshot.totalLayers : null,
+    temperatures: seen && live ? snapshot.temperatures : null,
+    light: rights.control && live ? snapshot.light : null,
     materials: seen ? snapshot.materials : [],
-    usedGrams: seen && open && open.usedMg !== null ? open.usedMg / 1000 : null,
+    usedGrams: seen && live && open && open.usedMg !== null ? open.usedMg / 1000 : null,
     estimated: open ? !open.measured : false,
-    faults: seen ? snapshot.faults.map(({ severity, text, url }) => ({ severity, text, url })) : [],
+    faults: seen ? currentFaults(snapshot).map(({ severity, text, url }) => ({ severity, text, url })) : [],
   };
 }
 
@@ -52,7 +54,7 @@ export function adminView(printer: PrinterRow, snapshot: PrinterSnapshot, secret
     /** Which secrets are stored; never their value. */
     storedSecrets: secretKeys,
     certificate: printer.pinnedCertificate,
-    certificateChanged: snapshot.faults.some((fault) => fault.code === 'certificate_changed'),
+    certificateChanged: snapshot.faults.some((fault) => fault.code === CERTIFICATE_CHANGED_FAULT),
     online: snapshot.online,
     controllable: snapshot.controllable,
     capabilities: [...snapshot.capabilities],

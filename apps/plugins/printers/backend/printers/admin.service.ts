@@ -1,6 +1,7 @@
 // Adding, testing, changing and deleting printers. Credentials are stored encrypted and never handed back.
 import { Inject, Injectable } from '@nestjs/common';
 import { PluginStorageUniqueViolation, type PluginContext } from '@attraccess/plugins-backend-sdk';
+import { isIPv6 } from 'node:net';
 import { PrinterAudit, type PrinterActor } from '../audit';
 import { PLUGIN_CONTEXT } from '../constants';
 import type { DriverConfig, FoundPrinter, PrinterDriver, TestResult } from '../drivers/contract';
@@ -8,6 +9,7 @@ import { DRIVERS, driverById } from '../drivers/registry';
 import { PrinterFiles } from '../files/file.service';
 import { NO_SESSION_ACTIONS, type NoSessionAction, type PrinterRow } from '../storage';
 import { PrinterConnections } from './connections.service';
+import { connectionError, PrinterInputError } from './input-error';
 import { PrinterHealth } from './health.service';
 import { PrinterStore } from './store';
 
@@ -35,22 +37,18 @@ export interface PrinterSettingsInput {
   blockOnOffline?: boolean;
 }
 
-export class PrinterInputError extends Error {
-  constructor(
-    readonly code: 'invalid' | 'duplicate' | 'assigned' | 'resource_missing' | 'missing' | 'connection',
-    message: string,
-    readonly test?: TestResult,
-  ) {
-    super(message);
-    this.name = 'PrinterInputError';
-  }
-}
-
-const HOST = /^(?:[A-Za-z0-9_](?:[A-Za-z0-9_-]{0,62})?\.)*[A-Za-z0-9_-]{1,63}\.?$|^[0-9a-fA-F:.]+$/;
+const HOST_NAME = /^(?:[A-Za-z0-9_](?:[A-Za-z0-9_-]{0,62})?\.)*[A-Za-z0-9_-]{1,63}\.?$/;
 const OPTION_KEYS = ['serial', 'username'] as const;
 const SECRET_KEYS = ['accessCode', 'apiKey', 'password'] as const;
 
 const text = (value: unknown, max = 255): string => (typeof value === 'string' ? value.trim().slice(0, max) : '');
+
+/** Host names, IPv4 and IPv6 addresses without scheme, port or path. */
+export function hostOf(value: unknown): string {
+  const host = text(value).replace(/^\[|\]$/g, '');
+  if (!HOST_NAME.test(host) && !isIPv6(host)) throw new PrinterInputError('host');
+  return host;
+}
 
 @Injectable()
 export class PrinterAdmin {
@@ -65,30 +63,22 @@ export class PrinterAdmin {
 
   private driverOf(id: string | undefined): PrinterDriver {
     const driver = driverById(id ?? '');
-    if (!driver) throw new PrinterInputError('invalid', 'Unknown printer brand.');
+    if (!driver) throw new PrinterInputError('brand');
     return driver;
-  }
-
-  /** Host names, IPv4 and IPv6 addresses without scheme, port or path. */
-  private hostOf(value: unknown): string {
-    const host = text(value).replace(/^\[|\]$/g, '');
-    if (!host || !HOST.test(host)) throw new PrinterInputError('invalid', 'Enter a host name or an IP address.');
-    return host;
   }
 
   /** What is new in `input`; blank secrets keep the stored one. */
   private configOf(driver: PrinterDriver, input: PrinterInput, stored?: PrinterRow): DriverConfig {
-    const host = input.host === undefined && stored ? stored.host : this.hostOf(input.host);
+    const host = input.host === undefined && stored ? stored.host : hostOf(input.host);
     const port = input.port === undefined ? (stored?.port ?? null) : input.port;
-    if (port !== null && (!Number.isInteger(port) || port < 1 || port > 65535))
-      throw new PrinterInputError('invalid', 'The port is not valid.');
+    if (port !== null && (!Number.isInteger(port) || port < 1 || port > 65535)) throw new PrinterInputError('port');
     const options = { ...((stored?.options ?? {}) as Record<string, string>) };
     for (const key of OPTION_KEYS) if (input[key] !== undefined) options[key] = text(input[key]);
     const secrets = stored ? this.store.secretsOf(stored) : {};
     for (const key of SECRET_KEYS) if (text(input[key], 500)) secrets[key] = text(input[key], 500);
     for (const field of driver.setup.filter((item) => item.required)) {
       const value = field.key === 'host' ? host : (options[field.key] ?? secrets[field.key]);
-      if (!value) throw new PrinterInputError('invalid', `${field.label.en} is required.`);
+      if (!value) throw new PrinterInputError('required', { field: field.label });
     }
     // A pinned certificate belongs to the address it was seen at: a new one has to be accepted again.
     const pinnedCertificate = input.certificate ?? (stored && stored.host === host ? stored.pinnedCertificate : null);
@@ -99,7 +89,7 @@ export class PrinterAdmin {
   async test(input: PrinterInput, printerId?: number): Promise<TestResult> {
     const stored = printerId === undefined ? undefined : await this.require(printerId);
     const driver = this.driverOf(stored?.driver ?? input.driver);
-    const moved = stored && input.host !== undefined && this.hostOf(input.host) !== stored.host;
+    const moved = stored && input.host !== undefined && hostOf(input.host) !== stored.host;
     // Stored secrets never travel to an address they were not stored for.
     const config = this.configOf(driver, input, moved ? undefined : stored);
     return driver.test(config, this.connections.driverContext());
@@ -115,7 +105,7 @@ export class PrinterAdmin {
 
   async require(id: number): Promise<PrinterRow> {
     const row = await this.store.get(id);
-    if (!row) throw new PrinterInputError('missing', 'The printer does not exist.');
+    if (!row) throw new PrinterInputError('missing');
     return row;
   }
 
@@ -124,8 +114,7 @@ export class PrinterAdmin {
     const driver = this.driverOf(input.driver);
     const config = this.configOf(driver, input);
     const test = await driver.test(config, this.connections.driverContext());
-    if (test.result !== 'ok' && test.result !== 'status_only')
-      throw new PrinterInputError('connection', `The printer could not be added: ${test.result}`, test);
+    if (test.result !== 'ok' && test.result !== 'status_only') throw connectionError('not_added', test);
     const row = await this.insert(driver, config, test, text(input.name) || test.name || driver.name);
     this.store.changed(row.id);
     await this.audit.record('added', actor, row.id, { printerName: row.name });
@@ -148,8 +137,7 @@ export class PrinterAdmin {
         model: test.model,
       });
     } catch (error) {
-      if (error instanceof PluginStorageUniqueViolation)
-        throw new PrinterInputError('duplicate', 'This printer has been added already.');
+      if (error instanceof PluginStorageUniqueViolation) throw new PrinterInputError('added_already');
       throw error;
     }
   }
@@ -158,13 +146,12 @@ export class PrinterAdmin {
   async update(actor: PrinterActor, id: number, input: PrinterInput): Promise<PrinterRow> {
     const stored = await this.require(id);
     const driver = this.driverOf(stored.driver);
-    const moved = input.host !== undefined && this.hostOf(input.host) !== stored.host;
+    const moved = input.host !== undefined && hostOf(input.host) !== stored.host;
     const config = this.configOf(driver, input, moved ? { ...stored, secrets: this.store.encryptSecrets({}) } : stored);
     const test = await driver.test(config, this.connections.driverContext());
-    if (test.result !== 'ok' && test.result !== 'status_only')
-      throw new PrinterInputError('connection', `The printer could not be changed: ${test.result}`, test);
+    if (test.result !== 'ok' && test.result !== 'status_only') throw connectionError('not_changed', test);
     if (stored.serial && test.serial && stored.serial !== `${driver.id}:${test.serial}`)
-      throw new PrinterInputError('invalid', 'This address belongs to another printer. Add it as a new one.');
+      throw new PrinterInputError('other_printer');
     try {
       await this.store.tables.printers.update(
         { id },
@@ -180,8 +167,7 @@ export class PrinterAdmin {
         },
       );
     } catch (error) {
-      if (error instanceof PluginStorageUniqueViolation)
-        throw new PrinterInputError('duplicate', 'Another printer uses this address already.');
+      if (error instanceof PluginStorageUniqueViolation) throw new PrinterInputError('address_used');
       throw error;
     }
     this.store.changed(id);
@@ -192,7 +178,7 @@ export class PrinterAdmin {
   async rename(actor: PrinterActor | null, id: number, name: string): Promise<void> {
     const stored = await this.require(id);
     const next = text(name);
-    if (!next) throw new PrinterInputError('invalid', 'The name is empty.');
+    if (!next) throw new PrinterInputError('empty_name');
     await this.store.tables.printers.update({ id }, { name: next });
     this.store.changed(id);
     if (actor) await this.audit.record('changed', actor, stored.id, { printerName: next });
@@ -205,27 +191,28 @@ export class PrinterAdmin {
       if (input[key] !== undefined) patch[key] = input[key] === true;
     if (input.noSessionAction !== undefined) {
       if (!NO_SESSION_ACTIONS.includes(input.noSessionAction as NoSessionAction))
-        throw new PrinterInputError('invalid', 'Unknown setting.');
+        throw new PrinterInputError('setting');
       patch.noSessionAction = input.noSessionAction;
     }
     const assigned = input.resourceId !== undefined && input.resourceId !== stored.resourceId;
     if (assigned) {
       const resourceId = input.resourceId ?? null;
       if (resourceId !== null && !(await this.context.hostData.resources.get(resourceId)))
-        throw new PrinterInputError('resource_missing', 'The machine does not exist.');
+        throw new PrinterInputError('machine_missing');
       patch.resourceId = resourceId;
     }
     if (Object.keys(patch).length === 0) return stored;
     try {
       await this.store.tables.printers.update({ id }, patch);
     } catch (error) {
-      if (error instanceof PluginStorageUniqueViolation)
-        throw new PrinterInputError('assigned', 'The machine has a printer already.');
+      if (error instanceof PluginStorageUniqueViolation) throw new PrinterInputError('machine_taken');
       throw error;
     }
     if (assigned && stored.resourceId !== null) await this.health.release(stored.resourceId);
     this.store.changed(id);
-    await this.audit.record(assigned ? 'assigned' : 'changed', actor, id, {
+    // Taking a printer off a machine is its own action, naming the machine it left.
+    const action = assigned ? (patch.resourceId === null ? 'unassigned' : 'assigned') : 'changed';
+    await this.audit.record(action, actor, id, {
       printerName: stored.name,
       resourceId: patch.resourceId ?? stored.resourceId ?? undefined,
     });

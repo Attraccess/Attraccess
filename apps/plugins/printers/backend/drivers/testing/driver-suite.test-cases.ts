@@ -98,6 +98,9 @@ export function runDriverContract(driver: PrinterDriver, fixture: DriverFixture)
       await until(() => snapshot().state === 'printing', 'printing');
       fake.fail();
       await until(() => ['failed', 'error', 'cancelled'].includes(snapshot().state ?? ''), 'a failure');
+      // A serious fault blocks the machine; a print that merely failed must not. `error` is the printer itself.
+      if (snapshot().state !== 'error')
+        expect(snapshot().faults.filter((fault) => fault.severity === 'serious')).toEqual([]);
     });
 
     it('pauses, resumes and cancels', async () => {
@@ -106,7 +109,8 @@ export function runDriverContract(driver: PrinterDriver, fixture: DriverFixture)
       await until(() => snapshot().state === 'printing', 'printing');
       const run = async (type: 'pause' | 'resume' | 'cancel') => {
         const { outcome } = await (connection as PrinterConnection).execute({ type });
-        expect(['confirmed', 'sent']).toContain(outcome);
+        // Every action is declared as confirmable: a mere `sent` would reach people as "not confirmed".
+        expect(outcome).toBe('confirmed');
       };
       await run('pause');
       await until(() => snapshot().state === 'paused' && fake.state() === 'paused', 'paused');
@@ -126,7 +130,8 @@ export function runDriverContract(driver: PrinterDriver, fixture: DriverFixture)
       const listed = await (connection as PrinterConnection).listFiles();
       expect(listed.map((file) => file.name)).toContain(jobFile);
       const { outcome } = await (connection as PrinterConnection).execute({ type: 'start', path });
-      expect(['confirmed', 'sent']).toContain(outcome);
+      // Every action is declared as confirmable: a mere `sent` would reach people as "not confirmed".
+      expect(outcome).toBe('confirmed');
       await until(() => snapshot().state === 'printing' && snapshot().job?.fileName === jobFile, 'the upload printing');
       await (connection as PrinterConnection).execute({ type: 'cancel' });
       await until(() => snapshot().state !== 'printing', 'cancelled');
@@ -148,6 +153,8 @@ export function runDriverContract(driver: PrinterDriver, fixture: DriverFixture)
 
     it('goes offline, keeps the last values and comes back', async () => {
       await connect();
+      // Already listening: nothing to do.
+      await fake.setOffline(false);
       await fake.setOffline(true);
       await until(() => !snapshot().online, 'offline', 8000);
       expect((await (connection as PrinterConnection).execute({ type: 'pause' })).outcome).toMatch(

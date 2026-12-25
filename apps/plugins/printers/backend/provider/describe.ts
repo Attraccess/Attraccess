@@ -9,7 +9,13 @@ import {
   type DeviceState,
   type DeviceText,
 } from '@attraccess/plugins-backend-sdk';
-import { PRINTER_STATES, type Capability, type PrinterSnapshot, type PrinterState } from '../drivers/contract';
+import {
+  currentFaults,
+  PRINTER_STATES,
+  type Capability,
+  type PrinterSnapshot,
+  type PrinterState,
+} from '../drivers/contract';
 import type { PrinterRow } from '../storage';
 
 const t = (en: string, de: string): DeviceText => ({ en, de });
@@ -104,7 +110,7 @@ const ACTIONS: readonly (DeviceAction & { needs: Capability })[] = [
 
 function attention(printer: PrinterRow, snapshot: PrinterSnapshot): DeviceAttention[] {
   const link = `/devices/printers/${printer.id}/settings`;
-  const items: DeviceAttention[] = snapshot.faults
+  const items: DeviceAttention[] = currentFaults(snapshot)
     .filter((fault) => fault.severity !== 'info')
     .slice(0, 5)
     .map((fault) => ({

@@ -13,6 +13,7 @@ const ACTIONS = [
   'changed',
   'deleted',
   'assigned',
+  'unassigned',
   'uploaded',
   'file_deleted',
   'started',

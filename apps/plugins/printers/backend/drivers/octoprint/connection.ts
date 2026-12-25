@@ -238,7 +238,8 @@ export class OctoPrintConnection implements PrinterConnection {
     }
     this.lastPush = 0;
     this.schedule(Math.min(200, this.context.timing.pollActiveMs));
-    return { outcome: 'sent' };
+    // OctoPrint answers 2xx only once it has taken the command.
+    return { outcome: 'confirmed' };
   }
 
   listFiles(): Promise<PrinterFile[]> {

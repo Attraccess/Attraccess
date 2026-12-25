@@ -42,7 +42,7 @@ export class PrinterNotifier {
       dedupeKey: `print-${message.printId}-finished`,
       email: {
         template: 'print-finished',
-        variables: { printer: { name: message.printerName }, print: { fileName: message.fileName } },
+        variables: { printer: { name: message.printerName, path: message.url }, print: { fileName: message.fileName } },
       },
     });
   }
@@ -60,7 +60,7 @@ export class PrinterNotifier {
       email: {
         template: 'print-problem',
         variables: {
-          printer: { name: message.printerName },
+          printer: { name: message.printerName, path: message.url },
           print: { fileName: message.fileName, reason: de ? reason.de : reason.en },
         },
       },
@@ -81,7 +81,7 @@ export class PrinterNotifier {
         email: {
           template: 'print-without-session',
           variables: {
-            printer: { name: message.printerName },
+            printer: { name: message.printerName, path: message.url },
             print: { fileName: message.fileName },
             resource: { name: resourceName },
           },

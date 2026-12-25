@@ -44,6 +44,7 @@ export class FakeListener {
   ) {}
 
   async listen(): Promise<void> {
+    if (this.server) return;
     const { cert, key } = this.certificate();
     const server = createServer({ cert, key, ticketKeys: this.ticketKeys }, (socket) => {
       socket.on('error', () => undefined);

@@ -199,7 +199,7 @@ export class BambuConnection implements PrinterConnection {
       light: chamberLight(print),
       materials: slots,
       measuredGrams: null,
-      faults: faults(print),
+      faults: faults(print, this.state),
       controllable: signature !== true && !this.refusedUnsigned,
       capabilities,
       diagnostics: {

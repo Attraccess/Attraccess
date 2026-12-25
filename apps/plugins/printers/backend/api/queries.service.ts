@@ -10,8 +10,11 @@ import { PrinterStore } from '../printers/store';
 import type { PrintResult, PrinterRow, PrintRow } from '../storage';
 import { machineView } from './views';
 
-export const PRINT_SORT_FIELDS = ['startedAt', 'fileName', 'result', 'usedMg', 'printingSeconds'] as const;
+export const PRINT_SORT_FIELDS = ['startedAt', 'fileName', 'result', 'usedMg', 'printingSeconds', 'person'] as const;
 export type PrintSortField = (typeof PRINT_SORT_FIELDS)[number];
+/** Columns that can be empty: empty values come last in both directions, over all pages. */
+const NULLABLE: readonly PrintSortField[] = ['result', 'usedMg'];
+const BATCH = 5000;
 export const PRINT_RESULTS: readonly PrintResult[] = ['finished', 'cancelled', 'failed', 'unknown'];
 
 export interface PrintQuery {
@@ -84,8 +87,8 @@ export class PrinterQueries {
         name: printer.name,
         online: snapshot.online,
         state: snapshot.state,
-        progress: snapshot.progress,
-        remainingSeconds: snapshot.remainingSeconds,
+        progress: snapshot.online ? snapshot.progress : null,
+        remainingSeconds: snapshot.online ? snapshot.remainingSeconds : null,
       };
     });
   }
@@ -99,40 +102,108 @@ export class PrinterQueries {
 
   async prints(user: AuthenticatedUser, printer: PrinterRow, query: PrintQuery) {
     const where = this.where(printer.id, query);
+    const { sortBy, sortDirection: direction } = query;
     const search = query.search.toLowerCase();
+    const offset = (query.page - 1) * query.limit;
     let rows: PrintRow[];
     let total: number;
-    if (search) {
-      // The store compares names exactly; a search that ignores case and finds parts goes through the rows.
-      const all = await this.store.tables.prints.find({
-        where,
-        orderBy: [{ field: query.sortBy, direction: query.sortDirection }],
-        limit: 5000,
-      });
-      const matching = all.filter((row) => row.fileName.toLowerCase().includes(search));
+    if (search || sortBy === 'person') {
+      // The store compares names exactly and knows no people: such a search or order goes through the rows.
+      let matching =
+        sortBy === 'person'
+          ? await this.byPerson(user, printer, await this.every(where, 'startedAt', 'desc'), direction)
+          : await this.every(where, sortBy, direction);
+      if (search) matching = matching.filter((row) => row.fileName.toLowerCase().includes(search));
+      if (NULLABLE.includes(sortBy))
+        matching = [
+          ...matching.filter((row) => row[sortBy as keyof PrintRow] !== null),
+          ...matching.filter((row) => row[sortBy as keyof PrintRow] === null),
+        ];
       total = matching.length;
-      rows = matching.slice((query.page - 1) * query.limit, query.page * query.limit);
+      rows = matching.slice(offset, offset + query.limit);
     } else {
       total = await this.store.tables.prints.count(where);
-      rows = await this.store.tables.prints.find({
-        where,
-        orderBy: [{ field: query.sortBy, direction: query.sortDirection }],
-        limit: query.limit,
-        offset: (query.page - 1) * query.limit,
-      });
+      rows = NULLABLE.includes(sortBy)
+        ? await this.emptyLast(where, sortBy as keyof PrintRow, direction, offset, query.limit)
+        : await this.store.tables.prints.find({
+            where,
+            orderBy: [{ field: sortBy, direction }],
+            limit: query.limit,
+            offset,
+          });
     }
-    // Sort empty values last, whatever the direction.
-    if (query.sortBy === 'result' || query.sortBy === 'usedMg')
-      rows = [...rows.filter((row) => row[query.sortBy] !== null), ...rows.filter((row) => row[query.sortBy] === null)];
     return { total, items: await this.describePrints(user, printer, rows) };
   }
 
-  private async describePrints(user: AuthenticatedUser, printer: PrinterRow, rows: PrintRow[]) {
+  private async every(where: PluginStorageWhere<PrintRow>, field: keyof PrintRow, direction: 'asc' | 'desc') {
+    const all: PrintRow[] = [];
+    let batch: PrintRow[];
+    do {
+      batch = await this.store.tables.prints.find({
+        where,
+        orderBy: [{ field, direction }],
+        limit: BATCH,
+        offset: all.length,
+      });
+      all.push(...batch);
+    } while (batch.length === BATCH);
+    return all;
+  }
+
+  /** One page of the rows with a value, in order, followed by the ones without. */
+  private async emptyLast(
+    where: PluginStorageWhere<PrintRow>,
+    field: keyof PrintRow,
+    direction: 'asc' | 'desc',
+    offset: number,
+    limit: number,
+  ): Promise<PrintRow[]> {
+    const filled: PluginStorageWhere<PrintRow> = { and: [where, { [field]: { isNull: false } }] };
+    const count = await this.store.tables.prints.count(filled);
+    const rows =
+      offset < count
+        ? await this.store.tables.prints.find({ where: filled, orderBy: [{ field, direction }], limit, offset })
+        : [];
+    if (rows.length === limit) return rows;
+    const empty = await this.store.tables.prints.find({
+      where: { and: [where, { [field]: null }] },
+      orderBy: [{ field: 'id', direction }],
+      limit: limit - rows.length,
+      offset: Math.max(0, offset - count),
+    });
+    return [...rows, ...empty];
+  }
+
+  /** By the name shown; prints without one (no person, or not to be seen by this reader) come last. */
+  private async byPerson(user: AuthenticatedUser, printer: PrinterRow, rows: PrintRow[], direction: 'asc' | 'desc') {
+    const names = await this.namesFor(
+      user,
+      printer,
+      rows.flatMap((row) => row.userId ?? []),
+    );
+    const nameOf = (row: PrintRow) => (row.userId === null ? null : (names.get(row.userId) ?? null));
+    const sign = direction === 'asc' ? 1 : -1;
+    return [...rows].sort((a, b) => {
+      const [first, second] = [nameOf(a), nameOf(b)];
+      if (first === null || second === null) return Number(first === null) - Number(second === null);
+      return sign * first.localeCompare(second);
+    });
+  }
+
+  /** The names of these people, as far as the reader may know who uses the machine. */
+  async namesFor(user: AuthenticatedUser, printer: PrinterRow, ids: number[]): Promise<Map<number, string>> {
     const attribution =
       printer.resourceId === null ||
       (await this.context.resourceAccess.canSeeUsageAttribution(user, printer.resourceId));
-    const ids = rows.flatMap((row) => (row.userId === null ? [] : [row.userId]));
-    const names = attribution ? await this.context.hostData.users.getDisplayNames(ids) : new Map<number, string>();
+    return attribution ? this.context.hostData.users.getDisplayNames([...new Set(ids)]) : new Map();
+  }
+
+  private async describePrints(user: AuthenticatedUser, printer: PrinterRow, rows: PrintRow[]) {
+    const names = await this.namesFor(
+      user,
+      printer,
+      rows.flatMap((row) => row.userId ?? []),
+    );
     return rows.map((row) => ({
       id: row.id,
       fileName: row.fileName,
@@ -143,7 +214,8 @@ export class PrinterQueries {
       progress: row.progress,
       startedAt: row.startedAt.toISOString(),
       endedAt: row.endedAt?.toISOString() ?? null,
-      durationSeconds: Math.round(((row.endedAt ?? new Date()).getTime() - row.startedAt.getTime()) / 1000),
+      // The time printed, which is what the column sorts by: pauses do not count.
+      durationSeconds: row.printingSeconds,
       grams: row.usedMg === null ? null : row.usedMg / 1000,
       measured: row.measured,
     }));

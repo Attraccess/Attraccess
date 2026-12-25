@@ -19,6 +19,7 @@ interface Spec {
   label: { en: string; de: string };
   subject: [en: string, de: string];
   text: [en: string, de: string];
+  button: [en: string, de: string];
   variables: string[];
 }
 
@@ -28,9 +29,10 @@ const SPECS: Spec[] = [
     label: { en: '3D print finished', de: '3D-Druck fertig' },
     subject: ['Your print on {{printer.name}} is finished', 'Ihr Druck auf {{printer.name}} ist fertig'],
     text: [
-      'Your print "{{print.fileName}}" on {{printer.name}} is finished. Please collect it.',
-      'Ihr Druck "{{print.fileName}}" auf {{printer.name}} ist fertig. Bitte holen Sie ihn ab.',
+      'Your print “{{print.fileName}}” on {{printer.name}} is finished. Please collect it.',
+      'Ihr Druck „{{print.fileName}}“ auf {{printer.name}} ist fertig. Bitte holen Sie ihn ab.',
     ],
+    button: ['Open in Attraccess', 'In Attraccess öffnen'],
     variables: ['printer.name', 'print.fileName'],
   },
   {
@@ -38,9 +40,10 @@ const SPECS: Spec[] = [
     label: { en: '3D print failed or paused', de: '3D-Druck fehlgeschlagen oder pausiert' },
     subject: ['Problem with your print on {{printer.name}}', 'Problem mit Ihrem Druck auf {{printer.name}}'],
     text: [
-      'Your print "{{print.fileName}}" on {{printer.name}} stopped: {{print.reason}}',
-      'Ihr Druck "{{print.fileName}}" auf {{printer.name}} wurde angehalten: {{print.reason}}',
+      'Your print “{{print.fileName}}” on {{printer.name}} stopped: {{print.reason}}',
+      'Ihr Druck „{{print.fileName}}“ auf {{printer.name}} wurde angehalten: {{print.reason}}',
     ],
+    button: ['Open in Attraccess', 'In Attraccess öffnen'],
     variables: ['printer.name', 'print.fileName', 'print.reason'],
   },
   {
@@ -48,9 +51,10 @@ const SPECS: Spec[] = [
     label: { en: '3D print without a session', de: '3D-Druck ohne Sitzung' },
     subject: ['A print without a session on {{printer.name}}', 'Druck ohne Sitzung auf {{printer.name}}'],
     text: [
-      '{{printer.name}} has been printing "{{print.fileName}}" for five minutes and nobody has started a session on {{resource.name}}.',
-      '{{printer.name}} druckt seit fünf Minuten "{{print.fileName}}", ohne dass jemand eine Sitzung an {{resource.name}} gestartet hat.',
+      '{{printer.name}} has been printing “{{print.fileName}}” for five minutes and nobody has started a session on {{resource.name}}.',
+      '{{printer.name}} druckt seit fünf Minuten „{{print.fileName}}“, ohne dass jemand eine Sitzung an {{resource.name}} gestartet hat.',
     ],
+    button: ['Open the machine', 'Maschine öffnen'],
     variables: ['printer.name', 'print.fileName', 'resource.name'],
   },
 ];
@@ -67,13 +71,14 @@ const german = (de: string) => de.replace(/\{\{([a-z]+)\.([a-zA-Z]+)\}\}/g, '{$1
 export const EMAIL_TEMPLATES: PluginEmailTemplate[] = SPECS.map((spec) => ({
   id: spec.id,
   label: spec.label,
-  variables: spec.variables,
+  variables: [...spec.variables, 'printer.path'],
   subject: templated('subject', spec.subject[0], spec.variables),
   body: [
     '<mj-section background-color="#FFFFFF" padding="32px 20px 24px 20px">',
     '  <mj-column>',
     `    <mj-text>${templated('greeting', 'Hello {{user.displayName}},', ['user.displayName'])}</mj-text>`,
     `    <mj-text>${templated('text', spec.text[0], spec.variables)}</mj-text>`,
+    `    <mj-button href="{{host.frontend}}{{printer.path}}" align="center">${templated('button', spec.button[0], [])}</mj-button>`,
     '  </mj-column>',
     '</mj-section>',
   ].join('\n'),
@@ -82,6 +87,7 @@ export const EMAIL_TEMPLATES: PluginEmailTemplate[] = SPECS.map((spec) => ({
       subject: german(spec.subject[1]),
       greeting: 'Hallo {user_displayName},',
       text: german(spec.text[1]),
+      button: spec.button[1],
     },
   },
 }));

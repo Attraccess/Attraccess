@@ -61,8 +61,27 @@ describe('adding and changing printers', () => {
     });
   });
 
-  it.each(['http://a.local', 'a.local/path', 'user@a.local', ''])('refuses the address %p', async (host) => {
-    await expect(add(host)).rejects.toMatchObject({ code: 'invalid' });
+  it.each(['http://a.local', 'a.local/path', 'user@a.local', '127.0.0.1:15000', '[::1]:80', 'a.local:80', ''])(
+    'refuses the address %p in both languages',
+    async (host) => {
+      await expect(add(host)).rejects.toMatchObject({
+        code: 'invalid',
+        text: { de: 'Geben Sie einen Hostnamen oder eine IP-Adresse ein.' },
+      });
+    },
+  );
+
+  it.each(['::1', '[fe80::1]', '192.168.1.5'])('takes the address %p', async (host) => {
+    await expect(add(host)).resolves.toMatchObject({ host: host.replace(/[[\]]/g, '') });
+  });
+
+  it('audits taking a printer off its machine as that, naming the machine', async () => {
+    const printer = await add('a.local');
+    await rig.admin.settings(actor(1), printer.id, { resourceId: 1 });
+    await rig.admin.settings(actor(1), printer.id, { resourceId: null });
+    expect(rig.audit.record).toHaveBeenLastCalledWith(
+      expect.objectContaining({ action: 'printers.unassigned', details: expect.objectContaining({ resourceId: 1 }) }),
+    );
   });
 
   it('links one printer to one machine and lets the machine go when the printer goes', async () => {

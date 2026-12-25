@@ -111,7 +111,10 @@ describe('who may do what with a printer', () => {
     expect(await code(upload(SESSION_USER, 'virus.exe'))).toBe('file_type');
     expect(await code(upload(SESSION_USER, 'empty.gcode', ''))).toBe('file_empty');
     await rig.store.saveSettings({ retentionDays: 365, maxUploadMb: 1 });
-    expect(await code(upload(SESSION_USER, 'big.gcode', 'x'.repeat(2 * 1024 * 1024)))).toBe('file_too_large');
+    await expect(upload(SESSION_USER, 'big.gcode', 'x'.repeat(2 * 1024 * 1024))).rejects.toMatchObject({
+      code: 'file_too_large',
+      values: { max: 1 },
+    });
     expect(await rig.files.list(id, null)).toHaveLength(1);
   });
 
@@ -132,6 +135,104 @@ describe('who may do what with a printer', () => {
     expect(await code(start())).toBe('mapping_needed');
     await start([1]);
     expect(device.commands).toEqual([expect.objectContaining({ materialMapping: [1] })]);
+  });
+
+  const spool = (slot: number, color: string) => ({ slot, name: `Slot ${slot}`, type: 'PLA', color, loaded: true });
+  const twoColours = async () => {
+    const file = await upload(SESSION_USER, 'two.gcode', '; filament used [g] = 1\n');
+    await rig.store.tables.files.update(
+      { id: file.id },
+      {
+        plates: [
+          {
+            ...(file.plates as object[])[0],
+            filaments: [
+              { index: 0, type: 'PLA', color: '#ffffff', grams: 1 },
+              { index: 1, type: 'PLA', color: '#000000', grams: 1 },
+            ],
+          },
+        ],
+      },
+    );
+    return async (materialMapping?: number[]) =>
+      rig.control.start(actor(SESSION_USER), await printer(), {
+        fileId: file.id,
+        bedConfirmed: true,
+        materialMapping,
+      });
+  };
+
+  it('never puts two colours on one spool by itself', async () => {
+    device.report({ materials: [spool(0, '#ffffff')] });
+    const start = await twoColours();
+    expect(await code(start())).toBe('mapping_needed');
+    // A person may decide that.
+    await start([0, 0]);
+  });
+
+  it.each([
+    [
+      [spool(0, '#ffffff'), spool(1, '#000000')],
+      [0, 254],
+    ],
+    [[spool(0, '#ffffff'), spool(254, '#000000')], undefined],
+  ])('refuses the external spool beside the AMS before anything is uploaded', async (materials, mapping) => {
+    device.report({ materials });
+    const start = await twoColours();
+    expect(await code(start(mapping))).toBe(mapping ? 'mixed_spools' : 'mapping_needed');
+    expect(device.uploads).toEqual([]);
+  });
+
+  it('says that Developer Mode is missing when the printer refuses for that', async () => {
+    device.printing('a.gcode');
+    device.result = { outcome: 'rejected', reason: 'developer_mode_required' };
+    expect(await code(rig.control.command(actor(SESSION_USER), await printer(), 'pause'))).toBe(
+      'developer_mode_required',
+    );
+  });
+
+  it('shows nothing an offline printer said last as current', async () => {
+    device.printing('a.gcode', {
+      progress: 30,
+      remainingSeconds: 60,
+      layer: 2,
+      totalLayers: 9,
+      light: true,
+      temperatures: { nozzle: 200, nozzleTarget: null, bed: 60, bedTarget: null, chamber: null },
+      faults: [{ code: 'x', severity: 'warning', text: 'Low' }],
+    });
+    await rig.settle(id);
+    await rig.store.tables.prints.update({ printerId: id }, { usedMg: 5000 });
+    expect(await view(SESSION_USER)).toMatchObject({ progress: 30, usedGrams: 5 });
+    device.report({ online: false });
+    expect(await view(SESSION_USER)).toMatchObject({
+      online: false,
+      state: 'printing',
+      fileName: 'a.gcode',
+      progress: null,
+      remainingSeconds: null,
+      layer: null,
+      totalLayers: null,
+      temperatures: null,
+      light: null,
+      usedGrams: null,
+      faults: [],
+    });
+    await expect(rig.queries.overview(actor(SESSION_USER) as never)).resolves.toEqual([
+      expect.objectContaining({ online: false, progress: null, remainingSeconds: null }),
+    ]);
+    const description = await rig.provider.describe(String(id));
+    expect(description?.attention).toEqual([]);
+  });
+
+  it('tells apart who could start a session on the machine', async () => {
+    rig.host.starters.set(1, new Set([OTHER]));
+    const rights = async (userId: number) => rig.control.rightsOf(actor(userId), await printer());
+    await expect(rights(SESSION_USER)).resolves.toMatchObject({ mayStartSession: true });
+    await expect(rights(OTHER)).resolves.toMatchObject({ mayStartSession: true, upload: true });
+    await expect(rights(99)).resolves.toMatchObject({ mayStartSession: false, upload: false });
+    // Managing printers is no introduction to the machine.
+    await expect(rights(ADMIN)).resolves.toMatchObject({ mayStartSession: false, upload: true });
   });
 
   it('writes what was done to the audit log without secrets', async () => {

@@ -17,6 +17,8 @@ export interface PrinterRights {
   camera: boolean;
   /** The file name of the running print. */
   details: boolean;
+  /** The person could start a session on this machine: introduced, or otherwise allowed. */
+  mayStartSession: boolean;
 }
 
 export const NO_RIGHTS: PrinterRights = {
@@ -28,6 +30,7 @@ export const NO_RIGHTS: PrinterRights = {
   start: false,
   camera: false,
   details: false,
+  mayStartSession: false,
 };
 
 @Injectable()
@@ -59,8 +62,9 @@ export class PrinterAccess {
     const member = hasSession && owns;
     const attribution =
       manager || (resourceId !== null && (await access.canSeeUsageAttribution(principal, resourceId)));
-    const mayUseMachine =
-      resourceId !== null && (hasSession || manager || (await access.canStart(principal, resourceId)).allowed);
+    const mayStartSession =
+      resourceId !== null && (hasSession || (await access.canStart(principal, resourceId)).allowed);
+    const mayUseMachine = mayStartSession || (manager && resourceId !== null);
     return {
       manager,
       hasSession,
@@ -70,6 +74,7 @@ export class PrinterAccess {
       start: manager || (hasSession && printer.membersUpload),
       camera: manager || (hasSession && printer.membersCamera),
       details: manager || (hasSession && attribution),
+      mayStartSession,
     };
   }
 }

@@ -9,7 +9,7 @@ import {
 import { catchError, throwError, type Observable } from 'rxjs';
 import { failureStatus, failureText, PrinterFailure } from '../control/failure';
 import { PrinterError } from '../drivers/contract';
-import { PrinterInputError } from '../printers/admin.service';
+import { PrinterInputError } from '../printers/input-error';
 
 const INPUT_STATUS = {
   invalid: 400,
@@ -22,16 +22,18 @@ const INPUT_STATUS = {
 
 export function toHttpException(error: unknown): unknown {
   if (error instanceof PrinterFailure) {
-    const text = failureText(error.code);
+    const text = failureText(error.code, error.values);
     return new HttpException({ message: text.en, code: error.code, text }, failureStatus(error.code));
   }
   if (error instanceof PrinterInputError)
     return new HttpException(
-      { message: error.message, code: error.code, result: error.test?.result },
+      { message: error.message, code: error.code, text: error.text, result: error.test?.result },
       INPUT_STATUS[error.code],
     );
-  if (error instanceof PrinterError)
-    return new HttpException({ message: 'The printer could not be asked.', code: error.code }, 502);
+  if (error instanceof PrinterError) {
+    const text = { en: 'The printer could not be asked.', de: 'Der Drucker konnte nicht abgefragt werden.' };
+    return new HttpException({ message: text.en, code: error.code, text }, 502);
+  }
   return error;
 }
 

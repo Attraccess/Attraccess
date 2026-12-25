@@ -1,5 +1,5 @@
 // HMS messages and `print_error`, as the printer's screen and Bambu's wiki number them.
-import type { PrinterFault } from '../contract';
+import { CERTIFICATE_CHANGED_FAULT, type PrinterFault, type PrinterState } from '../contract';
 import { asNumber, asObject } from '../shared/values';
 import { CANCEL_ERRORS, type Report } from './report';
 
@@ -19,21 +19,22 @@ export function hmsFault(attr: number, code: number): PrinterFault {
   };
 }
 
-export function printFault(error: number): PrinterFault {
+/** `serious` while the print waits for somebody; once it has failed, `warning`: only the print is lost. */
+export function printFault(error: number, severity: PrinterFault['severity'] = 'serious'): PrinterFault {
   const digits = hex(error);
   const code = `${digits.slice(0, 4)}-${digits.slice(4)}`;
   return {
     code,
-    severity: 'serious',
+    severity,
     text: `Print error ${code}`,
     url: `https://e.bambulab.com/query.php?lang=en&code=${digits}`,
   };
 }
 
-export function faults(print: Report): PrinterFault[] {
+export function faults(print: Report, state: PrinterState | null): PrinterFault[] {
   const list: PrinterFault[] = [];
   const error = asNumber(print['print_error']);
-  if (error && !CANCEL_ERRORS.includes(error)) list.push(printFault(error));
+  if (error && !CANCEL_ERRORS.includes(error)) list.push(printFault(error, state === 'failed' ? 'warning' : 'serious'));
   for (const item of Array.isArray(print['hms']) ? print['hms'].slice(0, 30) : []) {
     const entry = asObject(item);
     const attr = asNumber(entry?.['attr']);
@@ -44,7 +45,7 @@ export function faults(print: Report): PrinterFault[] {
 }
 
 export const CERTIFICATE_CHANGED: PrinterFault = {
-  code: 'certificate_changed',
+  code: CERTIFICATE_CHANGED_FAULT,
   severity: 'serious',
-  text: 'The printer shows another certificate than the one remembered. Check the printer and add it again.',
+  text: 'The printer shows another certificate than the one remembered. Check the printer, then accept the certificate in the settings of the printer.',
 };

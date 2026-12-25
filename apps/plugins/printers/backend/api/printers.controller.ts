@@ -18,13 +18,9 @@ import { ApiOperation, ApiTags } from '@nestjs/swagger';
 import type { DriverConfig } from '../drivers/contract';
 import { DRIVERS, driverById } from '../drivers/registry';
 import { MANAGE_PRINTERS } from '../permissions';
-import {
-  PrinterAdmin,
-  PrinterInputError,
-  type PrinterInput,
-  type PrinterSettingsInput,
-} from '../printers/admin.service';
+import { hostOf, PrinterAdmin, type PrinterInput, type PrinterSettingsInput } from '../printers/admin.service';
 import { PrinterConnections } from '../printers/connections.service';
+import { PrinterInputError } from '../printers/input-error';
 import { PrinterStore } from '../printers/store';
 import { DEFAULT_MAX_UPLOAD_MB } from '../constants';
 import { PrinterErrorsInterceptor } from './errors.interceptor';
@@ -95,10 +91,14 @@ export class PrintersController {
 
   private authorization(body: AuthorizeBody) {
     const driver = driverById(body?.driver ?? '');
-    if (!driver?.authorize) throw new PrinterInputError('invalid', 'This printer brand has no confirmation flow.');
-    const host = body.host?.trim();
-    if (!host || /[/\s]/.test(host)) throw new PrinterInputError('invalid', 'Enter a host name or an IP address.');
-    const config: DriverConfig = { host, port: body.port ?? null, options: {}, secrets: {}, pinnedCertificate: null };
+    if (!driver?.authorize) throw new PrinterInputError('no_confirmation');
+    const config: DriverConfig = {
+      host: hostOf(body.host),
+      port: body.port ?? null,
+      options: {},
+      secrets: {},
+      pinnedCertificate: null,
+    };
     return { flow: driver.authorize, config };
   }
 
@@ -132,10 +132,9 @@ export class PrintersController {
     const current = await this.store.settings();
     const days = body?.retentionDays === undefined ? current.retentionDays : body.retentionDays;
     const upload = body?.maxUploadMb ?? current.maxUploadMb ?? DEFAULT_MAX_UPLOAD_MB;
-    if (days !== null && (!Number.isInteger(days) || days < 1 || days > 36500))
-      throw new PrinterInputError('invalid', 'The number of days is not valid.');
+    if (days !== null && (!Number.isInteger(days) || days < 1 || days > 36500)) throw new PrinterInputError('days');
     if (!Number.isInteger(upload) || upload < 1 || upload > MAX_UPLOAD_LIMIT_MB)
-      throw new PrinterInputError('invalid', 'The upload limit is not valid.');
+      throw new PrinterInputError('upload_limit', { max: String(MAX_UPLOAD_LIMIT_MB) });
     await this.store.saveSettings({ retentionDays: days, maxUploadMb: upload });
     return this.store.settings();
   }

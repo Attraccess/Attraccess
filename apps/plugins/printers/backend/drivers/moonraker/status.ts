@@ -65,7 +65,8 @@ function faultsOf(input: StatusInput, state: PrinterState | null): PrinterFault[
     return [{ code: `klippy.${klippy.state}`, severity: 'serious', text: text.slice(0, 200) }];
   }
   const message = asText(objects.print_stats?.message);
-  if (state === 'failed' && message) return [{ code: 'print.failed', severity: 'serious', text: message }];
+  // Why the print failed; only Klipper itself being down blocks the machine.
+  if (state === 'failed' && message) return [{ code: 'print.failed', severity: 'warning', text: message }];
   return [];
 }
 

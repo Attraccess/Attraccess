@@ -21,14 +21,14 @@ import {
 import { ApiOperation, ApiTags } from '@nestjs/swagger';
 import { PrinterAudit } from '../audit';
 import { PrinterCamera } from '../camera.service';
-import { PrinterAccess } from '../control/access.service';
+import { PrinterAccess, type PrinterRights } from '../control/access.service';
 import { PrinterControl, type ControlAction, type StartRequest } from '../control/control.service';
 import { PrinterFailure } from '../control/failure';
 import { matchMaterials } from '../control/materials';
 import { PrinterFiles, type StoredPlate } from '../files/file.service';
 import { PrinterConnections } from '../printers/connections.service';
 import { PrinterStore } from '../printers/store';
-import type { FileRow } from '../storage';
+import type { FileRow, PrinterRow } from '../storage';
 import { PrinterErrorsInterceptor } from './errors.interceptor';
 import { PRINT_RESULTS, PRINT_SORT_FIELDS, PrinterQueries, type PrintQuery } from './queries.service';
 
@@ -49,7 +49,9 @@ export function parsePrintQuery(query: Record<string, string | undefined>): Prin
     limit: integer(query['limit'], 20, 100),
     sortBy: PRINT_SORT_FIELDS.find((field) => field === query['sortBy']) ?? 'startedAt',
     sortDirection: query['sortDirection'] === 'asc' ? 'asc' : 'desc',
-    search: (query['search'] ?? '').trim().slice(0, 200),
+    search: String(query['search'] ?? '')
+      .trim()
+      .slice(0, 200),
     result: PRINT_RESULTS.find((result) => result === query['result']) ?? null,
     userId: userId === 'none' ? 'none' : userId && /^\d+$/.test(userId) ? Number(userId) : null,
   };
@@ -74,11 +76,11 @@ export class PrinterMachineController {
   @Get('overview')
   @ApiOperation({ summary: 'State and progress of the printers on the machines the caller may see' })
   overview(@Req() request: AuthenticatedRequest, @Query('resourceIds') resourceIds?: string) {
-    const ids = resourceIds
-      ?.split(',')
+    const ids = String(resourceIds ?? '')
+      .split(',')
       .map(Number)
       .filter((id) => Number.isInteger(id));
-    return this.queries.overview(request.user, ids);
+    return this.queries.overview(request.user, resourceIds === undefined ? undefined : ids);
   }
 
   @Get('resources/:resourceId')
@@ -106,7 +108,9 @@ export class PrinterMachineController {
     @Res({ passthrough: true }) response: ImageResponse,
   ): Promise<StreamableFile> {
     const printer = await this.queries.visible(request.user, id);
-    if (!(await this.control.rightsOf(request.user, printer)).camera) throw new PrinterFailure('no_session');
+    const rights = await this.control.rightsOf(request.user, printer);
+    // With a session it is the printer's settings that say no, not the missing session.
+    if (!rights.camera) throw new PrinterFailure(rights.hasSession ? 'not_allowed' : 'no_session');
     const image = await this.camera.snapshot(id);
     if (!image) throw new NotFoundException('No camera picture.');
     response.setHeader('Cache-Control', 'no-store');
@@ -125,7 +129,7 @@ export class PrinterMachineController {
     const printer = await this.queries.visible(request.user, id);
     const action = CONTROL_ACTIONS.find((item) => item === body?.action);
     if (!action) throw new PrinterFailure('not_supported');
-    await this.control.command(request.user, printer, action, body.on);
+    await this.control.command(request.user, printer, action, typeof body.on === 'boolean' ? body.on : undefined);
   }
 
   @Post(':id/start')
@@ -150,13 +154,30 @@ export class PrinterMachineController {
     });
   }
 
-  private async describeFile(printerId: number, file: FileRow) {
+  /** Who uploaded what, told to managers who may see who uses the machine. */
+  private uploaders(
+    request: AuthenticatedRequest,
+    printer: PrinterRow,
+    rights: PrinterRights,
+    files: FileRow[],
+  ): Promise<Map<number, string>> {
+    if (!rights.manager) return Promise.resolve(new Map());
+    return this.queries.namesFor(
+      request.user,
+      printer,
+      files.map((file) => file.userId),
+    );
+  }
+
+  private async describeFile(printerId: number, file: FileRow, names: Map<number, string>) {
+    const username = names.get(file.userId);
     const slots = this.connections.snapshot(printerId).materials;
     return {
       id: file.id,
       name: file.name,
       sizeBytes: file.sizeBytes,
       userId: file.userId,
+      uploader: username === undefined ? null : { id: file.userId, username },
       printerModel: file.printerModel,
       createdAt: file.createdAt.toISOString(),
       plates: (file.plates as StoredPlate[]).map((plate) => ({
@@ -176,9 +197,10 @@ export class PrinterMachineController {
   @Get(':id/files')
   @ApiOperation({ summary: 'The uploaded files of the caller (managers: everyone’s)' })
   async listFiles(@Param('id', ParseIntPipe) id: number, @Req() request: AuthenticatedRequest) {
-    const { owner } = await this.fileScope(request, id);
+    const { printer, rights, owner } = await this.fileScope(request, id);
     const rows = await this.files.list(id, owner);
-    return Promise.all(rows.map((row) => this.describeFile(id, row)));
+    const names = await this.uploaders(request, printer, rights, rows);
+    return Promise.all(rows.map((row) => this.describeFile(id, row, names)));
   }
 
   @Post(':id/files')
@@ -196,7 +218,7 @@ export class PrinterMachineController {
       fileName: file.name,
       resourceId: printer.resourceId ?? undefined,
     });
-    return this.describeFile(id, file);
+    return this.describeFile(id, file, await this.uploaders(request, printer, rights, [file]));
   }
 
   @Get(':id/files/:fileId/preview/:plate')
