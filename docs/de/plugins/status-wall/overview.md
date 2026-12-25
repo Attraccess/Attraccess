@@ -37,7 +37,7 @@ Sie brauchen die Berechtigung **Statuswände verwalten**. Administratoren und Re
 > [!WARNING]
 > Wer den Link hat, kann die Wand sehen. Sie zeigt Namen, Bilder und Zustände der Maschinen, aber nie, wer sie benutzt oder warum eine in Wartung ist.
 
-Sie finden den Link im Menü **⋮** der Wand unter **Link anzeigen** wieder. **Neuer Link** ersetzt ihn, **Löschen** entfernt die Wand samt Link. Offene Bildschirme mit dem alten Link zeigen nach etwa zwei Minuten „Dieser Link ist nicht mehr gültig“.
+Sie finden den Link im Menü **⋮** der Wand unter **Link anzeigen** wieder. **Neuer Link** ersetzt ihn, **Löschen** entfernt die Wand samt Link. Offene Bildschirme mit dem alten Link zeigen nach zwei bis drei Minuten „Dieser Link ist nicht mehr gültig“.
 
 ## Gut zu wissen
 

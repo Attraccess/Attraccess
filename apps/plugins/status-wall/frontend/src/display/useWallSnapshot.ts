@@ -6,7 +6,7 @@ import { useWallEvents } from './useWallEvents';
 /** Fallback refresh: picks up renamed or re-pictured resources and maintenance that starts on schedule. */
 export const POLL_INTERVAL_MS = 60_000;
 /** A wall that was shown before counts its link as invalid only after this many polls in a row answered 404. */
-export const GONE_AFTER_POLLS = 3;
+const GONE_AFTER_POLLS = 3;
 
 /** Unknown, replaced and deleted links all answer 404. So does a reverse proxy while the server restarts. */
 const isNotFound = (error: unknown) => (error as { status?: number } | null)?.status === 404;
@@ -58,7 +58,7 @@ export function useWallSnapshot(token: string) {
     refetchInterval: POLL_INTERVAL_MS,
     refetchIntervalInBackground: true,
     // Asks even when the browser reports no network. The default pauses the query without an error, so a screen that lost
-    // its own connection would show an old state without the offline icon.
+    // its own connection would show an old state without the offline icon. It turns off the refetch on reconnect.
     networkMode: 'always',
     refetchOnReconnect: true,
     retry: (failures, error) => !isNotFound(error) && failures < 3,

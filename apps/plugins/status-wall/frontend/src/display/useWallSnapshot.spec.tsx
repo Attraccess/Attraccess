@@ -34,6 +34,9 @@ class FakeEventSource {
   close() {
     this.readyState = FakeEventSource.CLOSED;
   }
+  change() {
+    this.listeners.get('changed')?.();
+  }
   open() {
     this.readyState = FakeEventSource.OPEN;
     this.listeners.get('open')?.();
@@ -118,6 +121,20 @@ describe('useWallSnapshot polling', () => {
     expect(result.current).toMatchObject({ gone: false, data: wall });
   });
 
+  it('only takes the wall itself as proof that a link works again, but starts afresh for another link', async () => {
+    api.getWallSnapshot.mockRejectedValue(failure(404));
+    const { result, rerender } = show();
+    await advance(0);
+    api.getWallSnapshot.mockRejectedValue(failure(502));
+    await advance(POLL + 10_000);
+    expect(result.current.gone).toBe(true);
+
+    rerender({ current: 'token-b' });
+    expect(result.current.gone).toBe(false);
+    await advance(POLL);
+    expect(result.current.gone).toBe(false);
+  });
+
   it('does not count refetches between two polls, nor polls that failed in another way', async () => {
     const { result } = show();
     await advance(0);
@@ -155,6 +172,29 @@ describe('useWallSnapshot polling', () => {
 });
 
 describe('useWallSnapshot live updates', () => {
+  it('refetches once for a burst of reported changes', async () => {
+    show();
+    await advance(0);
+    latest().open();
+    latest().change();
+    await advance(400);
+    latest().change();
+    await advance(499);
+    expect(api.getWallSnapshot).toHaveBeenCalledTimes(1);
+    await advance(1);
+    expect(api.getWallSnapshot).toHaveBeenCalledTimes(2);
+  });
+
+  it('closes a stream it opened again when the page closes', async () => {
+    const { unmount } = show();
+    await advance(0);
+    latest().fail(FakeEventSource.CLOSED);
+    await advance(5000);
+    latest().open();
+    unmount();
+    expect(FakeEventSource.live).toHaveLength(0);
+  });
+
   it('opens a stream the browser gave up on again, and refetches once', async () => {
     show();
     await advance(0);

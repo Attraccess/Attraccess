@@ -37,7 +37,7 @@ You need the permission **Manage status walls**. Administrators and resource man
 > [!WARNING]
 > Anybody who has the link can see the wall. It shows names, pictures and states of the machines, but never who uses them or why one is under maintenance.
 
-You find the link again in the **⋮** menu of the wall under **Show link**. **New link** replaces it, and **Delete** removes the wall and its link. Open screens with the old link show "This link is no longer valid" after about two minutes.
+You find the link again in the **⋮** menu of the wall under **Show link**. **New link** replaces it, and **Delete** removes the wall and its link. Open screens with the old link show "This link is no longer valid" after two to three minutes.
 
 ## Good to know
 

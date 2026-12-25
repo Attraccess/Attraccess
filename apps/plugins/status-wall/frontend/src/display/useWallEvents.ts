@@ -4,8 +4,8 @@ import { wallEventsUrl } from '../api';
 /** Several changes in a burst (a session ends, another starts) cost one refetch. */
 const CHANGE_DEBOUNCE_MS = 500;
 /** Wait before a stream the browser gave up on is opened again; doubles with every further failure. */
-export const RECONNECT_MIN_MS = 5_000;
-export const RECONNECT_MAX_MS = 60_000;
+const RECONNECT_MIN_MS = 5_000;
+const RECONNECT_MAX_MS = 60_000;
 
 /** Calls `onChange` (keep it stable) when the server reports a change of the wall, and after every reconnect. */
 export function useWallEvents(token: string, enabled: boolean, onChange: () => void) {
