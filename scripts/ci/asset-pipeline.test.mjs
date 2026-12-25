@@ -185,9 +185,8 @@ test('nightly publishes plugins and the image from one gate and never moves nigh
   const prebuild = jobs['prebuild-image'];
   assert.deepEqual(prebuild.needs, ['changes', 'build-companion', 'build-attractap-firmware']);
   assert.equal(prebuild.if, "needs.changes.outputs.changed == 'true'");
-  const candidate = 'ghcr.io/${{ env.GHCR_IMAGE_NAME }}:nightly-candidate-${{ github.sha }}';
   const imageBuild = prebuild.steps.find((step) => step.uses === './.github/actions/docker-build-push');
-  assert.equal(imageBuild.with.tags, candidate);
+  assert.equal(imageBuild.with.tags, 'ghcr.io/${{ env.GHCR_IMAGE_NAME }}:nightly-candidate-${{ github.sha }}');
   assert.equal(imageBuild.with.push, undefined, 'the candidate is pushed');
   assert.equal(imageBuild.with['dockerhub-username'], undefined, 'the candidate stays on GHCR');
   assert.equal(imageBuild.with['plugin-channel'], 'next');
@@ -200,7 +199,13 @@ test('nightly publishes plugins and the image from one gate and never moves nigh
     'containerize builds nothing',
   );
   const image = containerize.find((step) => step.id === 'image');
-  assert.equal(image.env.CANDIDATE, candidate);
+  // By digest: the image this run built, however long the approval takes.
+  assert.equal(
+    image.env.CANDIDATE,
+    'ghcr.io/${{ env.GHCR_IMAGE_NAME }}@${{ needs.publish-gate.outputs.image-digest }}',
+  );
+  assert.equal(jobs['publish-gate'].outputs['image-digest'], '${{ needs.prebuild-image.outputs.digest }}');
+  assert.equal(prebuild.outputs.digest, `\${{ steps.${imageBuild.id}.outputs.digest }}`);
   assert.match(
     image.run,
     /imagetools create --tag "ghcr\.io\/\$GHCR_IMAGE_NAME:\$tag" --tag "\$DOCKERHUB_IMAGE_NAME:\$tag" "\$CANDIDATE"/,
@@ -437,7 +442,7 @@ test('release publishes plugins on latest; no workflow publishes from the pushed
     // A check reported as cancelled (for example timed out) would get past `!failure()`.
     assert.equal(
       release.jobs[image].if,
-      "always() && !failure() && !cancelled() && needs.attractap-lab-hil.result != 'cancelled' && needs.check-npm-plugins.result == 'success'",
+      "always() && !failure() && !cancelled() && needs.release-author.result == 'success' && needs.attractap-lab-hil.result != 'cancelled' && needs.check-npm-plugins.result == 'success'",
       image,
     );
   }
@@ -489,6 +494,7 @@ test('release checks the plugins next to the lab tests and publishes only after 
     'build-companion',
     'lint',
     'plugins',
+    'release-author',
     'test',
     'typecheck',
   ]);
@@ -496,6 +502,7 @@ test('release checks the plugins next to the lab tests and publishes only after 
     publisher.if,
     [
       'always() && !failure() && !cancelled()',
+      "needs.release-author.result == 'success'",
       "needs.lint.result == 'success'",
       "needs.typecheck.result == 'success'",
       "needs.test.result == 'success'",
@@ -782,6 +789,23 @@ test('WAGO frontend typechecks generate the API client before compiling shared p
 test('plugin SDK typecheck generates the API client before compiling shared plugin UI', () => {
   const selected = createTaskGraph(graph, {}, ['plugins-frontend-sdk'], ['typecheck'], undefined, {});
   assert.ok(dependsOn(selected, 'plugins-frontend-sdk:typecheck', 'react-query-client:generate'));
+});
+
+test('pull requests check the formatting with the Prettier cache that only main saves', () => {
+  const caches = (job) => job.steps.filter((step) => step.with?.path === 'node_modules/.cache/prettier');
+  const uses = (job) => caches(job).map((step) => step.uses.split('@')[0]);
+  const main = workflow('main-nx-cache');
+  assert.deepEqual(Object.keys(main.on), ['push']);
+  assert.deepEqual(main.on.push.branches, ['main']);
+  assert.deepEqual(uses(main.jobs.lint), ['actions/cache/restore', 'actions/cache/save']);
+  const pullRequest = workflow('pull-requests').jobs['lint-and-typecheck'];
+  assert.deepEqual(uses(pullRequest), ['actions/cache/restore']);
+  const [restore] = caches(pullRequest);
+  assert.ok(caches(main.jobs.lint)[1].with.key.startsWith(restore.with['restore-keys']));
+  for (const { steps } of [main.jobs.lint, pullRequest]) assert.ok(steps.some((s) => s.run === 'pnpm format:check'));
+  // The modification time of a fresh checkout says nothing about the content.
+  const { scripts } = JSON.parse(fs.readFileSync('package.json', 'utf8'));
+  assert.match(scripts['format:check'], /^prettier --check --cache --cache-strategy content \.$/);
 });
 
 test('ESP-IDF projects are scope:hardware, so toolchain-free CI runs skip them', () => {

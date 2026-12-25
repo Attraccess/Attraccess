@@ -187,7 +187,8 @@ export class SubscriptionMonitor {
   health(peer: ClientNode): NodeHealth | null {
     const entry = this.#trackers.get(peer) ?? this.#watch(peer);
     if (!entry) return null;
-    entry.tracker.update(this.#facts(peer), 'unknown');
+    // A read may be the first to see a change; the next sweep then finds nothing new to publish.
+    this.#report(entry.tracker.update(this.#facts(peer), 'unknown'));
     return entry.tracker.current();
   }
 

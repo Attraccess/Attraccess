@@ -10,7 +10,8 @@ function templateOperand(value: unknown): unknown {
 
 handlebars.registerHelper('json', (value: unknown) => {
   try {
-    return new handlebars.SafeString(JSON.stringify(templateOperand(value)));
+    // `undefined`, not a string, for what JSON cannot say, such as a missing value.
+    return new handlebars.SafeString(JSON.stringify(templateOperand(value)) ?? 'null');
   } catch {
     return 'null';
   }

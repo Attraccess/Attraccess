@@ -52,7 +52,7 @@ import { UsersService } from './users.service';
 
 /** The fail2ban filter of docs/en/settings/security.md. */
 const FAIL2BAN =
-  /auth\.failed type=(?:login|register|password_reset_request|verification_email_resend|unverified_email_change|password_reset_complete|sso_link_account) outcome=\S+ ip=/;
+  /auth\.failed type=(?:login|register|password_reset_request|verification_email_resend|unverified_email_change|password_reset_complete|sso_link_account) outcome=(?!dependency_failure )\S+ ip=/;
 const PASSWORD = 'Correct-Hummingbird-9!plate';
 const NEUTRAL = { status: 201, body: { message: 'OK' } };
 const TOO_MANY = { statusCode: 429, message: 'TooManyAuthAttempts', retryAfterSeconds: expect.any(Number) };

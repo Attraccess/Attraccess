@@ -70,18 +70,34 @@ describe('AuthService', () => {
     expect(bcrypt.hash).not.toHaveBeenCalled();
   });
 
-  it.each(['hashed:token', 'token'])(
-    'consumes valid current and legacy email verification tokens: %s',
-    async (stored) => {
-      jest.spyOn(fixture.usersService, 'findOne').mockResolvedValue({
-        id: 7,
-        emailVerificationToken: stored,
-        emailVerificationTokenExpiresAt: new Date(Date.now() + 60000),
-      } as never);
-      await fixture.authService.verifyEmail('user@example.com', 'token');
-      expect(fixture.usersService.consumeEmailVerificationToken).toHaveBeenCalledWith(7, stored);
-    },
-  );
+  // As long as a real link token; a stored hash is always longer.
+  const linkToken = 'AbCdEfGhIjKlMnOpQr_-1';
+  const storedHash = `hashed:${linkToken}`;
+
+  it.each([
+    ['current', storedHash],
+    ['earlier', linkToken],
+  ])('consumes a verification token stored in the %s form', async (_form, stored) => {
+    jest.spyOn(fixture.usersService, 'findOne').mockResolvedValue({
+      id: 7,
+      emailVerificationToken: stored,
+      emailVerificationTokenExpiresAt: new Date(Date.now() + 60000),
+    } as never);
+    await fixture.authService.verifyEmail('user@example.com', linkToken);
+    expect(fixture.usersService.consumeEmailVerificationToken).toHaveBeenCalledWith(7, stored);
+  });
+
+  it('accepts only the link token once a hash is stored', async () => {
+    jest.spyOn(fixture.usersService, 'findOne').mockResolvedValue({
+      id: 7,
+      emailVerificationToken: storedHash,
+      emailVerificationTokenExpiresAt: new Date(Date.now() + 60000),
+    } as never);
+    await expect(fixture.authService.verifyEmail('user@example.com', storedHash)).rejects.toBeInstanceOf(
+      UserEmailInvalidVerificationTokenException,
+    );
+    expect(fixture.usersService.consumeEmailVerificationToken).not.toHaveBeenCalled();
+  });
 
   it('rejects a verification token that a concurrent request consumed first', async () => {
     jest.spyOn(fixture.usersService, 'findOne').mockResolvedValue({

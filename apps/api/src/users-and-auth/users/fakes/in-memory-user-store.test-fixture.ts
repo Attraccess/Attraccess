@@ -276,9 +276,9 @@ export class InMemoryUserStore implements UserStore {
     return true;
   }
 
-  async revertEmailChange(userId: number, issuedToken: string, previous: EmailChangeSnapshot) {
+  async revertEmailChange(userId: number, storedToken: string, previous: EmailChangeSnapshot) {
     const user = this.users.find((candidate) => candidate.id === userId);
-    if (!user || user.emailVerificationToken !== issuedToken) return false;
+    if (!user || user.emailVerificationToken !== storedToken) return false;
     Object.assign(user, previous);
     return true;
   }
@@ -292,10 +292,10 @@ export class InMemoryUserStore implements UserStore {
     }
   }
 
-  async findForDeletionConfirmation(email: string, tokens: string[]) {
+  async findForDeletionConfirmation(email: string, tokenHash: string) {
     return (
-      this.users.find((user) => user.email === email && tokens.includes(user.deleteAccountToken ?? '')) ??
-      this.users.find((user) => user.deletedAt && tokens.includes(user.deleteAccountToken ?? '')) ??
+      this.users.find((user) => user.email === email && user.deleteAccountToken === tokenHash) ??
+      this.users.find((user) => user.deletedAt && user.deleteAccountToken === tokenHash) ??
       this.users.find((user) => user.email === email) ??
       null
     );

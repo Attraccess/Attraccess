@@ -125,7 +125,8 @@ describe('BillingSetAdditionalItemsExecutor', () => {
     expect(billingItems.addToPendingBill).not.toHaveBeenCalled();
   });
 
-  it('uses the usage ID in stopped-session flow input', async () => {
+  it('uses the usage ID in the flow input', async () => {
+    resourceUsageService.getActiveSessionsForResource.mockResolvedValue([{ id: 12 }]);
     await executor.execute(createNode(baseData), { id: 12 }, ctx);
 
     expect(billingItems.addToPendingBill).toHaveBeenCalledWith(
@@ -147,6 +148,7 @@ describe('BillingSetAdditionalItemsExecutor', () => {
   });
 
   it('throws NoUsageSessionError when the usage has no pending billing transaction for the resource', async () => {
+    resourceUsageService.getActiveSessionsForResource.mockResolvedValue([{ id: 12 }]);
     billingItems.addToPendingBill.mockResolvedValueOnce(false);
 
     await expect(executor.execute(createNode(baseData), { id: 12 }, ctx)).rejects.toBeInstanceOf(NoUsageSessionError);
@@ -243,6 +245,88 @@ describe('BillingSetAdditionalItemsExecutor', () => {
   it('throws when node data fails schema validation', async () => {
     await expect(executor.execute(createNode({ name: '', unitPrice: 5, quantity: 2 }), {}, ctx)).rejects.toThrow();
     expect(billingItems.addToPendingBill).not.toHaveBeenCalled();
+  });
+
+  describe.each([
+    ['for one session', 1],
+    ['shared by several people', 3],
+  ])('after the project of the session was split, on a machine %s', (_what, maxParallelSessions) => {
+    const machine = { type: 'machine', maxParallelSessions };
+    /** Which part each part was split into, and the parts that run. */
+    let next: Record<number, number>;
+    let running: number[];
+    const billed = () => billingItems.addToPendingBill.mock.calls.map(([usage]) => usage.usageId);
+
+    beforeEach(() => {
+      next = {};
+      running = [];
+      resourceUsageService.findLatestPartId.mockImplementation(async (id: number) => {
+        let latest = id;
+        while (next[latest]) latest = next[latest];
+        return latest;
+      });
+      resourceUsageService.getActiveSessionsForResource.mockImplementation(async () =>
+        running.map((id) => ({ id, resource: machine })),
+      );
+      billingItems.addToPendingBill.mockImplementation(async ({ usageId }) => running.includes(usageId));
+    });
+
+    it.each([
+      ['once', { 4: 6 }],
+      ['several times', { 4: 5, 5: 6 }],
+    ])('bills the running part after it was split %s', async (_times, parts) => {
+      next = parts;
+      running = [6];
+      await executor.execute(createNode(baseData), { usageId: 4 }, ctx);
+      expect(billed()).toEqual([6]);
+    });
+
+    it("never bills somebody else's newer session once the named session ended", async () => {
+      next = { 4: 6 };
+      running = [9];
+      await expect(executor.execute(createNode(baseData), { usageId: 4 }, ctx)).rejects.toBeInstanceOf(
+        NoUsageSessionError,
+      );
+      expect(billed()).toEqual([]);
+    });
+
+    it.each([
+      ['the named session', { usageId: 4 }],
+      ['the newest session, when none is named', {}],
+    ])('follows %s when a split commits while the step waits for the bill', async (_whose, input) => {
+      running = [4];
+      billingItems.addToPendingBill.mockImplementationOnce(async () => {
+        // Somebody else starts right after the split, too.
+        next = { 4: 6 };
+        running = [6, 9];
+        return false;
+      });
+      await executor.execute(createNode(baseData), input, ctx);
+      expect(billed()).toEqual([4, 6]);
+    });
+
+    it('follows a split that commits between looking for the part and for the running sessions', async () => {
+      running = [4];
+      resourceUsageService.getActiveSessionsForResource.mockImplementationOnce(async () => {
+        next = { 4: 6 };
+        running = [6];
+        return [{ id: 6, resource: machine }];
+      });
+      await executor.execute(createNode(baseData), { usageId: 4 }, ctx);
+      expect(billed()).toEqual([6]);
+    });
+
+    it('fails when the session ends while the step waits for the bill', async () => {
+      running = [4];
+      billingItems.addToPendingBill.mockImplementationOnce(async () => {
+        running = [9];
+        return false;
+      });
+      await expect(executor.execute(createNode(baseData), { usageId: 4 }, ctx)).rejects.toBeInstanceOf(
+        NoUsageSessionError,
+      );
+      expect(billed()).toEqual([4]);
+    });
   });
 
   describe('on a machine shared by several people', () => {

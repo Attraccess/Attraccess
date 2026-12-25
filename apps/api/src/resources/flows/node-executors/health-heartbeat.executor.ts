@@ -37,7 +37,8 @@ export class HealthHeartbeatExecutor implements NodeExecutor {
       node.resourceId == null
         ? globalHeartbeatKey(node.id, resourceId, normalizedIdentifier)
         : heartbeatKey(resourceId, normalizedIdentifier);
-    this.heartbeatLastSeen.set(key, now);
+    // A test of an unsaved global flow runs once: it must not make the saved node watch this resource.
+    if (node.resourceId != null || !node.testRunId) this.heartbeatLastSeen.set(key, now);
 
     await this.resourceHealthService.reportHealth({
       resourceId: resourceId,

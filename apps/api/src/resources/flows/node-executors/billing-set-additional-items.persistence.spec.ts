@@ -64,7 +64,10 @@ describe('Additional billing items around finalization', () => {
       .save({ id: 1, resourceUsageId: 1, status: BillingTransactionStatus.Pending, amount: 0 });
     const unitOfWork = unitOfWorkFor(source);
     executor = new BillingSetAdditionalItemsExecutor(
-      { getActiveSessionsForResource: jest.fn().mockResolvedValue([{ id: 1 }]) } as unknown as ResourceUsageService,
+      {
+        getActiveSessionsForResource: jest.fn().mockResolvedValue([{ id: 1 }]),
+        findLatestPartId: jest.fn(async (usageId: number) => usageId),
+      } as unknown as ResourceUsageService,
       new TypeOrmFlowBillingItemStore(source, unitOfWork),
       unitOfWork,
     );

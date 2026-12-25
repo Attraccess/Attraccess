@@ -1,4 +1,5 @@
 name: Balena Manual Release
+run-name: Balena Manual Release ${{ inputs.version }}${{ inputs.draft && ' (draft)' || '' }}
 
 on:
   # Select the branch through GitHub's Run workflow selector (CLI: --ref).
@@ -108,6 +109,8 @@ jobs:
   balena:
     needs: [build-companion, build-attractap-firmware, test, plugins]
     runs-on: ubuntu-latest
+    # Waits for the owner's approval once the tests passed.
+    environment: balena-manual
     timeout-minutes: 90
     steps:
       - name: Checkout repository

@@ -83,8 +83,8 @@ describe('front panel runtime', () => {
     await fixture.runtime.pollInputs();
     await fixture.runtime.pollInputs();
     expect(fixture.statePublications).toBe(publications);
-    const clock = jest.spyOn(Date, 'now');
-    const now = Date.now();
+    const clock = jest.spyOn(performance, 'now');
+    const now = performance.now();
     try {
       clock.mockReturnValue(now + 5001);
       readOutput.mockRejectedValueOnce(new Error('No response'));

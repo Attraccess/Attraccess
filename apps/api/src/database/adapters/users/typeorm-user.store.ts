@@ -305,9 +305,9 @@ export class TypeOrmUserStore implements UserStore {
     });
   }
 
-  async revertEmailChange(userId: number, issuedToken: string, previous: EmailChangeSnapshot): Promise<boolean> {
+  async revertEmailChange(userId: number, storedToken: string, previous: EmailChangeSnapshot): Promise<boolean> {
     const result = await this.source.getRepository(User).update(
-      { id: userId, emailVerificationToken: issuedToken },
+      { id: userId, emailVerificationToken: storedToken },
       {
         email: previous.email,
         isEmailVerified: previous.isEmailVerified,
@@ -326,14 +326,14 @@ export class TypeOrmUserStore implements UserStore {
     });
   }
 
-  async findForDeletionConfirmation(email: string, tokens: string[]): Promise<UserRecord | null> {
+  async findForDeletionConfirmation(email: string, tokenHash: string): Promise<UserRecord | null> {
     const repository = this.source.getRepository(User);
     const byEmail = await repository.findOne({ where: { email }, withDeleted: true });
-    if (byEmail?.deleteAccountToken && tokens.includes(byEmail.deleteAccountToken)) return toUserRecord(byEmail);
+    if (byEmail?.deleteAccountToken === tokenHash) return toUserRecord(byEmail);
 
     // The email is anonymized on deletion and may be reused: the retained token still identifies the confirmation.
     const byToken = await repository.findOne({
-      where: { deleteAccountToken: In(tokens), deletedAt: Not(IsNull()) },
+      where: { deleteAccountToken: tokenHash, deletedAt: Not(IsNull()) },
       withDeleted: true,
     });
     const found = byToken ?? byEmail;
