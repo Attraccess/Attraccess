@@ -626,6 +626,7 @@
   "settingNames": {
     "audit.enabled": "Audit logging",
     "audit.domains": "Recorded activity domains",
+    "audit.plugin_domains_disabled": "Plugin areas that are not recorded",
     "audit.retention_days": "Audit retention period",
     "app.url": "Application URL",
     "app.publicInternetUrl": "Public application URL",

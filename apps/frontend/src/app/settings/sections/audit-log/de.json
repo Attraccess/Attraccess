@@ -626,6 +626,7 @@
   "settingNames": {
     "audit.enabled": "Audit-Protokollierung",
     "audit.domains": "Protokollierte Aktivitätsbereiche",
+    "audit.plugin_domains_disabled": "Nicht protokollierte Plugin-Bereiche",
     "audit.retention_days": "Aufbewahrungsfrist des Audit-Protokolls",
     "app.url": "Anwendungs-URL",
     "app.publicInternetUrl": "Öffentliche Anwendungs-URL",
