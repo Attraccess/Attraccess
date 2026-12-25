@@ -127,8 +127,8 @@
   },
   "noSession": {
     "none": "Nichts tun",
-    "tell": "Die Verantwortlichen benachrichtigen",
-    "pause": "Den Druck anhalten"
+    "pause": "Den Druck anhalten",
+    "notify": "Die Verantwortlichen benachrichtigen"
   },
   "files": {
     "name": "Datei",

@@ -4,6 +4,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import {
   createInMemoryPluginStorage,
+  SystemEvent,
   type InMemoryPluginStorage,
   type PluginAccessPrincipal,
   type PluginContext,
@@ -164,7 +165,7 @@ export class PrinterRig {
 
   startSession(userId: number, resourceId = 1, usageId = 100 + userId): number {
     this.host.sessions.push({ usageId, userId, resourceId, startTime: this.now });
-    for (const handler of this.handlers.get('resource.usage.session.started') ?? [])
+    for (const handler of this.handlers.get(SystemEvent.RESOURCE_USAGE_SESSION_STARTED) ?? [])
       void handler({ resourceId, usageId, userId } as never);
     return usageId;
   }

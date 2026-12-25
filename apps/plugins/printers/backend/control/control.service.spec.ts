@@ -1,0 +1,147 @@
+import { Readable } from 'node:stream';
+import { machineView } from '../api/views';
+import { actor, PrinterRig } from '../testing/rig.test-utils';
+import { PrinterFailure } from './failure';
+
+const GCODE = '; filament used [g] = 12.5\n; estimated printing time (normal mode) = 1h 2m\nG1 X0\n';
+const SESSION_USER = 7;
+const OTHER = 8;
+const ADMIN = 1;
+
+describe('who may do what with a printer', () => {
+  let rig: PrinterRig;
+  let id: number;
+  let device: Awaited<ReturnType<PrinterRig['addPrinter']>>['device'];
+
+  beforeEach(async () => {
+    rig = await new PrinterRig().start();
+    rig.host.managers.add(ADMIN);
+    ({ id, device } = await rig.addPrinter());
+    device.report({ materials: [{ slot: 0, name: 'Spool', type: 'PLA', color: null, loaded: true }] });
+    rig.startSession(SESSION_USER);
+  });
+  afterEach(() => rig.stop());
+
+  const printer = () => rig.admin.require(id);
+  const upload = async (userId: number, name = 'Würfel.gcode', content = GCODE) =>
+    rig.files.save(await printer(), userId, name, Readable.from([Buffer.from(content)]));
+  const code = async (work: Promise<unknown>) => {
+    const error = await work.then(
+      () => null,
+      (failure: unknown) => failure,
+    );
+    return error instanceof PrinterFailure ? error.code : error;
+  };
+  const view = async (userId: number) =>
+    machineView(
+      await printer(),
+      device.snapshot,
+      await rig.control.rightsOf(actor(userId), await printer()),
+      await rig.control.openPrint(id),
+    );
+
+  it('lets only the person with the session control the print, and shows others only the progress', async () => {
+    device.printing('secret.gcode', { progress: 30, remainingSeconds: 60 });
+    await rig.settle(id);
+    expect(await code(rig.control.command(actor(OTHER), await printer(), 'pause'))).toBe('no_session');
+    expect(await view(OTHER)).toMatchObject({ progress: 30, fileName: null, temperatures: null, materials: [] });
+    expect(await view(SESSION_USER)).toMatchObject({ fileName: 'secret.gcode' });
+    await rig.control.command(actor(SESSION_USER), await printer(), 'pause');
+    expect(device.commands).toEqual([{ type: 'pause' }]);
+  });
+
+  it('respects what members are allowed to do on this printer', async () => {
+    await rig.admin.settings(actor(ADMIN), id, {
+      membersControl: false,
+      membersUpload: false,
+      membersCamera: false,
+    });
+    device.printing('a.gcode');
+    await rig.settle(id);
+    expect(await code(rig.control.command(actor(SESSION_USER), await printer(), 'pause'))).toBe('not_allowed');
+    expect(await rig.control.rightsOf(actor(SESSION_USER), await printer())).toMatchObject({
+      camera: false,
+      upload: false,
+      start: false,
+    });
+    await rig.control.command(actor(ADMIN), await printer(), 'pause');
+  });
+
+  it('lets a manager without a session only stop things at a reader', async () => {
+    const rights = await rig.control.rightsOf({ id: ADMIN, viaReader: true }, await printer());
+    expect(rights).toMatchObject({ start: false, control: false, cancel: true });
+  });
+
+  it.each([
+    ['status_only', { controllable: false }],
+    ['offline', { online: false }],
+    ['not_printing', { state: 'idle' }],
+  ] as const)('refuses to cancel with %s', async (expected, patch) => {
+    device.printing('a.gcode');
+    device.report(patch);
+    expect(await code(rig.control.command(actor(SESSION_USER), await printer(), 'cancel'))).toBe(expected);
+    expect(device.commands).toEqual([]);
+  });
+
+  it('starts an own file after the bed was confirmed, and the print belongs to the person', async () => {
+    const file = await upload(SESSION_USER);
+    expect(file).toMatchObject({ name: 'Würfel.gcode', plates: [{ grams: 12.5, durationSeconds: 3720 }] });
+    const start = async (bedConfirmed: boolean) =>
+      rig.control.start(actor(SESSION_USER), await printer(), { fileId: file.id, bedConfirmed });
+    expect(await code(start(false))).toBe('bed_not_confirmed');
+    expect(device.uploads).toEqual([]);
+
+    // A second person on a shared machine: the file must still belong to who started it.
+    rig.startSession(OTHER);
+    await start(true);
+    expect(device.commands).toEqual([{ type: 'start', path: '/files/Würfel.gcode', plate: 1, materialMapping: [0] }]);
+    expect(await code(start(true))).toBe('busy');
+    device.printing('Würfel.gcode');
+    await rig.settle(id);
+    expect(await rig.control.openPrint(id)).toMatchObject({ userId: SESSION_USER, usageId: 107, fileMg: 12_500 });
+  });
+
+  it('keeps files private and checks them before anything travels', async () => {
+    const file = await upload(SESSION_USER);
+    rig.startSession(OTHER);
+    expect(await code(rig.files.get(id, file.id, OTHER))).toBe('file_missing');
+    expect(await code(rig.control.start(actor(OTHER), await printer(), { fileId: file.id, bedConfirmed: true }))).toBe(
+      'file_missing',
+    );
+    expect(await code(upload(SESSION_USER, 'virus.exe'))).toBe('file_type');
+    expect(await code(upload(SESSION_USER, 'empty.gcode', ''))).toBe('file_empty');
+    await rig.store.saveSettings({ retentionDays: 365, maxUploadMb: 1 });
+    expect(await code(upload(SESSION_USER, 'big.gcode', 'x'.repeat(2 * 1024 * 1024)))).toBe('file_too_large');
+    expect(await rig.files.list(id, null)).toHaveLength(1);
+  });
+
+  it('asks for a material slot when more than one would fit', async () => {
+    device.report({
+      materials: [
+        { slot: 0, name: 'A', type: 'PLA', color: null, loaded: true },
+        { slot: 1, name: 'B', type: 'PLA', color: null, loaded: true },
+      ],
+    });
+    const file = await upload(SESSION_USER, 'a.gcode', '; filament used [g] = 1\n; filament_type = PLA\n');
+    const start = async (materialMapping?: number[]) =>
+      rig.control.start(actor(SESSION_USER), await printer(), {
+        fileId: file.id,
+        bedConfirmed: true,
+        materialMapping,
+      });
+    expect(await code(start())).toBe('mapping_needed');
+    await start([1]);
+    expect(device.commands).toEqual([expect.objectContaining({ materialMapping: [1] })]);
+  });
+
+  it('writes what was done to the audit log without secrets', async () => {
+    device.printing('a.gcode');
+    await rig.control.command(actor(SESSION_USER), await printer(), 'cancel');
+    expect(rig.audit.record).toHaveBeenLastCalledWith(
+      expect.objectContaining({
+        action: expect.stringContaining('cancelled'),
+        subject: { type: expect.any(String), id },
+      }),
+    );
+  });
+});

@@ -74,7 +74,7 @@ export function PrinterSettingsForm({ printer, withMachine = true }: { printer: 
         label={t('settings.noSessionAction')}
         description={t('settings.noSessionHelp')}
         value={printer.noSessionAction}
-        options={(['none', 'tell', 'pause'] as const).map((value) => ({ value, label: t(`noSession.${value}`) }))}
+        options={(['none', 'notify', 'pause'] as const).map((value) => ({ value, label: t(`noSession.${value}`) }))}
         onChange={(value) => void save({ noSessionAction: value as NoSessionAction })}
         dataCy="printers-no-session"
       />

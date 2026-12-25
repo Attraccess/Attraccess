@@ -36,7 +36,7 @@ export class PrinterReader implements OnModuleInit, OnModuleDestroy {
   private stop: (() => void) | null = null;
   private readonly lastInvalidated = new Map<number, number>();
   /** Outcome of work that took longer than an answer may, by reader and person. */
-  private readonly notices = new Map<string, { key: 'sent'; failure?: PrinterFailure }>();
+  private readonly notices = new Map<string, { key: 'sent' | 'done'; failure?: PrinterFailure }>();
   answerBudgetMs = ANSWER_BUDGET_MS;
 
   constructor(
@@ -153,7 +153,7 @@ export class PrinterReader implements OnModuleInit, OnModuleDestroy {
       case 'resume':
       case 'cancel':
       case 'light':
-        return this.withinBudget(ctx, this.control.command(actor, printer, action as ControlAction), () =>
+        return this.withinBudget(ctx, this.control.command(actor, printer, action as ControlAction), 'done', () =>
           this.main(ctx, printer),
         );
       case 'files':
@@ -167,7 +167,7 @@ export class PrinterReader implements OnModuleInit, OnModuleDestroy {
       case 'start': {
         if (!state.bed || !state.fileId) return this.main(ctx, printer);
         const work = this.control.start(actor, printer, { fileId: state.fileId, bedConfirmed: true });
-        return this.withinBudget(ctx, work, async () => ({ screen: messageScreen(lang, text(lang, 'sent')) }));
+        return this.withinBudget(ctx, work, 'sent', async () => ({ screen: messageScreen(lang, text(lang, 'sent')) }));
       }
       default:
         return this.main(ctx, printer);
@@ -194,6 +194,7 @@ export class PrinterReader implements OnModuleInit, OnModuleDestroy {
     const needsWeb =
       plates.length > 1 ||
       (snapshot.capabilities.has('materials') &&
+        snapshot.materials.length > 0 &&
         matchMaterials(plates[0]?.filaments ?? [], snapshot.materials) === null);
     return { screen: fileScreen(ctx.language, file, needsWeb, bedConfirmed && !needsWeb) };
   }
@@ -206,7 +207,7 @@ export class PrinterReader implements OnModuleInit, OnModuleDestroy {
     const notice = late
       ? late.failure
         ? failureText(late.failure.code)[ctx.language]
-        : text(ctx.language, 'sent')
+        : text(ctx.language, late.key)
       : null;
     return {
       screen: mainScreen(ctx.language, printer.name, this.connections.snapshot(printer.id), rights, notice),
@@ -217,6 +218,7 @@ export class PrinterReader implements OnModuleInit, OnModuleDestroy {
   private async withinBudget(
     ctx: ReaderUiActionContext,
     work: Promise<void>,
+    outcome: 'sent' | 'done',
     then: () => Promise<ReaderUiActionResult>,
   ): Promise<ReaderUiActionResult> {
     const key = `${ctx.readerId}:${ctx.userId}`;
@@ -231,10 +233,10 @@ export class PrinterReader implements OnModuleInit, OnModuleDestroy {
       clearTimeout(timer);
     }
     void work.then(
-      () => this.notices.set(key, { key: 'sent' }),
+      () => this.notices.set(key, { key: outcome }),
       (error) =>
         this.notices.set(key, {
-          key: 'sent',
+          key: outcome,
           failure: error instanceof PrinterFailure ? error : new PrinterFailure('rejected'),
         }),
     );

@@ -4,7 +4,7 @@ import { createPluginApiClient, PluginApiError } from '@attraccess/plugins-front
 export type DriverId = 'bambu' | 'prusalink' | 'octoprint' | 'moonraker';
 export type PrinterState = 'idle' | 'preparing' | 'printing' | 'paused' | 'finished' | 'cancelled' | 'failed' | 'error';
 export type Capability = 'pause' | 'cancel' | 'start' | 'upload' | 'files' | 'camera' | 'light' | 'materials';
-export type NoSessionAction = 'none' | 'tell' | 'pause';
+export type NoSessionAction = 'none' | 'notify' | 'pause';
 export type TestResultCode = 'ok' | 'status_only' | 'auth_failed' | 'unreachable' | 'wrong_device';
 export type PrintResult = 'finished' | 'cancelled' | 'failed' | 'unknown';
 export type FieldKey = 'host' | 'port' | 'serial' | 'accessCode' | 'apiKey' | 'username' | 'password';

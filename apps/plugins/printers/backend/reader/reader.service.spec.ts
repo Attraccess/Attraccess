@@ -1,0 +1,89 @@
+import { Readable } from 'node:stream';
+import type { ReaderUiActionContext, ReaderUiContext } from '@attraccess/plugins-backend-sdk';
+import { actor, PrinterRig } from '../testing/rig.test-utils';
+import { PrinterReader } from './reader.service';
+
+const CAPABILITIES = { protocol: 2, pluginUi: 2, screens: true, details: false } as never;
+
+describe('the printer at a reader', () => {
+  let rig: PrinterRig;
+  let reader: PrinterReader;
+  let id: number;
+  let device: Awaited<ReturnType<PrinterRig['addPrinter']>>['device'];
+
+  beforeEach(async () => {
+    rig = await new PrinterRig().start();
+    ({ id, device } = await rig.addPrinter());
+    reader = new PrinterReader(rig.context, rig.store, rig.connections, rig.control, rig.files, () => rig.now);
+    reader.onModuleInit();
+    device.report({});
+  });
+  afterEach(async () => {
+    reader.onModuleDestroy();
+    await rig.stop();
+  });
+
+  const context = (patch: Partial<ReaderUiContext> = {}): ReaderUiContext =>
+    ({
+      resourceId: 1,
+      readerId: 3,
+      language: 'de',
+      capabilities: CAPABILITIES,
+      sessionActive: false,
+      ...patch,
+    }) as never;
+  const press = async (actionId: string, extra: Record<string, unknown> = {}, userId = 7) =>
+    reader.action({ ...context(), userId, actionId, ...extra } as unknown as ReaderUiActionContext);
+  const flat = (value: unknown) => JSON.stringify(value);
+
+  it('shows progress to everybody but no file or person', async () => {
+    device.printing('secret.gcode', { progress: 40, remainingSeconds: 600 });
+    const shown = flat(await reader.slots(context()));
+    expect(shown).toContain('40 %');
+    expect(shown).not.toContain('secret');
+  });
+
+  it('asks before cancelling and needs the session', async () => {
+    device.printing('a.gcode', { progress: 40 });
+    await rig.settle(id);
+    expect(flat(await press('cancel'))).toContain('Sitzung');
+    expect(device.commands).toEqual([]);
+    rig.startSession(7);
+    expect(flat(await press('ask-cancel'))).toContain('cancel');
+    expect(device.commands).toEqual([]);
+    await press('cancel');
+    expect(device.commands).toEqual([{ type: 'cancel' }]);
+  });
+
+  it('starts an own file only after "bed is empty", and never offers the files of others', async () => {
+    rig.startSession(7);
+    rig.startSession(8);
+    const printer = await rig.admin.require(id);
+    const content = () => Readable.from([Buffer.from('; filament used [g] = 2\n')]);
+    const mine = await rig.files.save(printer, 7, 'mine.gcode', content());
+    await rig.files.save(printer, 8, 'theirs.gcode', content());
+    const list = flat(await press('files'));
+    expect(list).toContain('mine.gcode');
+    expect(list).not.toContain('theirs.gcode');
+
+    await press('start', { screen: { key: 'file', state: { fileId: mine.id } } });
+    expect(device.commands).toEqual([]);
+    await press('start', { screen: { key: 'file', state: { fileId: mine.id, bed: true } } });
+    expect(device.commands).toEqual([expect.objectContaining({ type: 'start' })]);
+  });
+
+  it('answers in time when the printer is slow and reports the outcome later', async () => {
+    rig.startSession(7);
+    device.printing('a.gcode');
+    await rig.settle(id);
+    reader.answerBudgetMs = 1;
+    const command = jest.spyOn(rig.control, 'command').mockImplementation(async () => {
+      await new Promise((resolve) => setTimeout(resolve, 20));
+    });
+    expect(flat(await press('pause'))).toContain('gesendet');
+    await new Promise((resolve) => setTimeout(resolve, 40));
+    command.mockRestore();
+    await rig.control.command(actor(7), await rig.admin.require(id), 'pause');
+    expect(flat(await press('main'))).toContain('Erledigt');
+  });
+});

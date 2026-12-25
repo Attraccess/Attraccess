@@ -56,7 +56,7 @@ export function PrintFileDialog({
   const file = files.data?.find((item) => item.id === fileId) ?? null;
   const chosen = file?.plates.find((item) => item.plate === plate) ?? file?.plates[0] ?? null;
   const slots = view.materials.filter((slot) => slot.loaded);
-  const needsMapping = view.capabilities.includes('materials') && !!chosen;
+  const needsMapping = view.capabilities.includes('materials') && slots.length > 0 && !!chosen;
   const used = needsMapping ? chosen.filaments : [];
   const slotOf = (index: number): number | undefined => {
     const suggested = chosen?.suggestedMapping?.[index];

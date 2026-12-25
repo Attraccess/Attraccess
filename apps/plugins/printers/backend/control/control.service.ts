@@ -111,7 +111,7 @@ export class PrinterControl {
     const plate = request.plate === undefined ? plates[0] : plates.find((item) => item.plate === request.plate);
     if (!plate) throw new PrinterFailure('plate_missing');
     let mapping = request.materialMapping;
-    if (snapshot.capabilities.has('materials')) {
+    if (snapshot.capabilities.has('materials') && snapshot.materials.length > 0) {
       mapping ??= matchMaterials(plate.filaments, snapshot.materials) ?? undefined;
       if (!mapping) throw new PrinterFailure('mapping_needed');
     }

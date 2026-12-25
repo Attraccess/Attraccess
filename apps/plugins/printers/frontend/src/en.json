@@ -127,8 +127,8 @@
   },
   "noSession": {
     "none": "Do nothing",
-    "tell": "Tell the managers",
-    "pause": "Pause the print"
+    "pause": "Pause the print",
+    "notify": "Tell the managers"
   },
   "files": {
     "name": "File",
