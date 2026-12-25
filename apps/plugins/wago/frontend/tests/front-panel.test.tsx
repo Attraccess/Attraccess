@@ -411,7 +411,11 @@ describe('front panel', () => {
       api.getDraft.mockResolvedValue(draft);
       render(<FrontPanel controllerId={1} />, { wrapper });
       await screen.findByRole('button', { name: 'Add Modbus device' });
-      act(() => void theirDraft());
+      // The panel has to take their draft as its base before the drawer opens.
+      await act(async () => {
+        theirDraft();
+        await new Promise((resolve) => setTimeout(resolve, 20));
+      });
       fireEvent.click(screen.getByRole('button', { name: 'Add Modbus device' }));
       await screen.findByRole('dialog');
       act(() => void theirBaseline());
