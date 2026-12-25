@@ -279,3 +279,20 @@ it.each([
     ['sessionCount', 'firstStartTimeISO', 'lastEndTimeISO', 'sessionDurationMs', 'operatingDurationMs'].map(label),
   ).toEqual(labels);
 });
+
+it('exports the user id of the row when the row has no user, per session and grouped', async () => {
+  state.rows = [{ id: 1, resourceId: 7, user: null, userId: 4, usageInMinutes: 1 }];
+  await renderExport();
+  const value = (key: string) => state.fields.find((c) => c.key === key)?.getter(state.items[0] as never);
+  const expectUserCells = () => {
+    expect(value('userId')).toBe(4);
+    expect(value('username') ?? '').toBe('');
+    expect(value('userDisplayName')).toBe('');
+    expect(value('userEmail')).toBe('');
+    expect(value('userExternalIdentifier')).toBe('');
+  };
+
+  expectUserCells();
+  setGrouped(true);
+  expectUserCells();
+});

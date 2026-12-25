@@ -33,7 +33,12 @@ export function buildGroupedResourceUsageColumns({
       getter: (item) => item.resource?.name,
       selectedByDefault: true,
     },
-    { label: t('columns.userId'), key: 'userId', getter: (item) => item.user?.id, selectedByDefault: true },
+    {
+      label: t('columns.userId'),
+      key: 'userId',
+      getter: (item) => item.user?.id ?? item.userId,
+      selectedByDefault: true,
+    },
     { label: t('columns.username'), key: 'username', getter: (item) => item.user?.username, selectedByDefault: true },
     {
       label: t('columns.userDisplayName'),

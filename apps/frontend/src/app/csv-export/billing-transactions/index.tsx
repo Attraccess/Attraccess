@@ -48,11 +48,11 @@ export function BillingTransactionsExport(props: ExporterProps) {
     // Field keys are persisted in export templates: never rename an existing key.
     return [
       { label: t('columns.id'), key: 'id', getter: (item) => item.id.toString(), selectedByDefault: true },
-      { label: t('columns.user'), key: 'user', getter: (item) => item.user.username, selectedByDefault: true },
+      { label: t('columns.user'), key: 'user', getter: (item) => item.user?.username ?? '', selectedByDefault: true },
       {
         label: t('columns.userDisplayName'),
         key: 'userDisplayName',
-        getter: (item) => formatUserDisplayName(item.user),
+        getter: (item) => (item.user ? formatUserDisplayName(item.user) : ''),
       },
       {
         label: t('columns.createdAt'),
