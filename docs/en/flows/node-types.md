@@ -115,7 +115,7 @@ Starts when somebody reports a problem with a resource.
 
 ### Add billing item :id=set-billing-items
 
-Action, for machines. Adds one item to the bill of the session, for example a consumable. Nothing can follow it. It needs a session that is not billed yet.
+Action, for machines. Adds one item to the bill of the session, for example a consumable. Nothing can follow it. It needs a session that is still running and not billed yet; it never bills a session that somebody else started later. If the person switched to another project in the meantime, the item goes on the bill of the part that is running now.
 
 | Setting                | Meaning                                                                                                                                                                            |
 | ---------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |

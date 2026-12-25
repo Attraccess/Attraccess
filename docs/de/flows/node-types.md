@@ -115,7 +115,7 @@ Startet, wenn jemand ein Problem mit einer Ressource meldet.
 
 ### Abrechnungsposten hinzufügen
 
-Aktion für Maschinen; in der App heißt sie „Abrechnungsposition hinzufügen“. Setzt einen Posten auf die Rechnung der Sitzung, zum Beispiel Verbrauchsmaterial. Danach kann nichts folgen. Sie braucht eine Sitzung, die noch nicht abgerechnet ist.
+Aktion für Maschinen; in der App heißt sie „Abrechnungsposition hinzufügen“. Setzt einen Posten auf die Rechnung der Sitzung, zum Beispiel Verbrauchsmaterial. Danach kann nichts folgen. Sie braucht eine Sitzung, die noch läuft und noch nicht abgerechnet ist; eine Sitzung, die jemand anderes danach begonnen hat, rechnet sie nie ab. Hat die Person inzwischen das Projekt gewechselt, kommt der Posten auf die Rechnung des Teils, der jetzt läuft.
 
 | Einstellung          | Bedeutung                                                                                                                                                                                |
 | -------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
