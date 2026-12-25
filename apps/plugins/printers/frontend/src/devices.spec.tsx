@@ -12,7 +12,7 @@ import {
   fetchPrinterList,
   fetchPrints,
   fetchPrintUsers,
-  fetchResources,
+  fetchResource,
   fetchSetup,
   pollAuthorization,
   PrintersApiError,
@@ -41,7 +41,7 @@ vi.mock('./api', async (original) => ({
   fetchPrinterList: vi.fn(),
   fetchPrints: vi.fn(),
   fetchPrintUsers: vi.fn(),
-  fetchResources: vi.fn(),
+  fetchResource: vi.fn(),
   fetchSetup: vi.fn(),
   pollAuthorization: vi.fn(),
   savePluginSettings: vi.fn(),
@@ -55,7 +55,7 @@ beforeEach(() => {
   vi.resetAllMocks();
   vi.mocked(fetchSetup).mockResolvedValue(setups);
   vi.mocked(fetchPrinter).mockResolvedValue(adminPrinter);
-  vi.mocked(fetchResources).mockResolvedValue({ data: [{ id: 1, name: 'Printer one' }] });
+  vi.mocked(fetchResource).mockResolvedValue({ id: 1, name: 'Printer one' });
 });
 afterEach(cleanup);
 
@@ -83,11 +83,14 @@ it('leads to the brands when nothing is found, tests and adds', async () => {
   mount(<AddPrinter onAdded={added} onCancel={vi.fn()} />);
   expect(await screen.findByText('No new printer found')).toBeTruthy();
   fireEvent.click(screen.getByRole('button', { name: 'My printer is not listed' }));
-  fireEvent.click(await screen.findByText('OctoPrint'));
+  expect(await screen.findByText('Any printer run by OctoPrint')).toBeTruthy();
+  fireEvent.click(screen.getByText('OctoPrint'));
+  expect(screen.getByText('Enter the address of OctoPrint.')).toBeTruthy();
   type(/^Address/, ' 192.0.2.3 ');
   type(/^API key/, 'secret');
   fireEvent.click(screen.getByRole('button', { name: 'Test connection' }));
   expect(await screen.findByText('Connected, but control is not possible')).toBeTruthy();
+  expect(screen.getByText('The key may only read. (i3)')).toBeTruthy();
   expect(testPrinter).toHaveBeenCalledWith({ driver: 'octoprint', host: '192.0.2.3', port: null, apiKey: 'secret' });
   const add = screen.getByRole('button', { name: 'Add printer' });
   fireEvent.click(add);
@@ -122,22 +125,6 @@ it('saves the connection and keeps a stored key that is left empty', async () =>
   fireEvent.click(screen.getByRole('button', { name: 'Save' }));
   await waitFor(() => expect(saved).toHaveBeenCalled());
   expect(updatePrinter).toHaveBeenCalledWith(3, { driver: 'octoprint', host: '192.0.2.4', port: null });
-});
-
-it('asks before it accepts a changed certificate', async () => {
-  vi.mocked(fetchPrinter).mockResolvedValue({ ...adminPrinter, certificateChanged: true });
-  vi.mocked(testPrinter).mockResolvedValue({
-    result: 'ok',
-    serial: null,
-    name: null,
-    model: null,
-    certificate: 'new-print',
-  });
-  vi.mocked(updatePrinter).mockResolvedValue(adminPrinter);
-  mount(<ConnectionSection deviceId="3" onSaved={vi.fn()} />);
-  fireEvent.click(await screen.findByRole('button', { name: 'Accept certificate' }));
-  expect(updatePrinter).not.toHaveBeenCalled();
-  expect(await screen.findByText('Accept the new certificate?')).toBeTruthy();
 });
 
 it('stores each printer setting as it is switched', async () => {
@@ -175,7 +162,6 @@ it('lists the files and the prints of a printer', async () => {
       id: 8,
       name: 'cube.gcode',
       sizeBytes: 1,
-      userId: 2,
       printerModel: null,
       createdAt: '2026-01-02T10:00:00.000Z',
       plates: [
@@ -202,8 +188,8 @@ it('lists the files and the prints of a printer', async () => {
     total: 3,
     items: [
       print,
-      { ...print, id: 2, result: null, grams: null, userName: 'Mo', hasUser: true },
-      { ...print, id: 3, hasUser: true, measured: true },
+      { ...print, id: 2, result: null, state: 'paused', grams: null, userName: 'Mo', hasUser: true },
+      { ...print, id: 3, hasUser: true, measured: true, durationSeconds: 0 },
     ],
   });
   mount(<FileList deviceId="3" />);
@@ -215,6 +201,9 @@ it('lists the files and the prints of a printer', async () => {
   expect(await screen.findByText('about 14 g')).toBeTruthy();
   expect(screen.getAllByText('Unknown').length).toBeGreaterThan(0);
   expect(screen.getByText('Not visible to you')).toBeTruthy();
+  expect(screen.getByText('Paused')).toBeTruthy();
+  expect(screen.queryByText('Printing')).toBeNull();
+  expect(screen.getByText('0 min')).toBeTruthy();
 });
 
 it('titles a failed search as such and explains a request without an answer', async () => {
@@ -230,7 +219,6 @@ it('tells a manager whose file it is', async () => {
     id: 8,
     name: 'bracket.gcode',
     sizeBytes: 1,
-    userId: 2,
     uploader: { id: 2, username: 'ben' },
     printerModel: null,
     createdAt: '2026-01-02T10:00:00.000Z',

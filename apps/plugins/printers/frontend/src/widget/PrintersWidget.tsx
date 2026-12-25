@@ -23,8 +23,13 @@ export function PrintersWidget({ size = 'medium', isPreview }: Partial<Dashboard
     queryFn: () => fetchOverview(),
     refetchInterval: isPreview ? false : POLL_MS,
   });
-  if (overview.isError) return <p className="pr:text-sm pr:text-danger">{errorText(overview.error, language)}</p>;
-  if (!overview.data) return <Spinner />;
+  // Asked again every few seconds: what was read last stays while one read fails.
+  if (!overview.data)
+    return overview.isError ? (
+      <p className="pr:text-sm pr:text-danger">{errorText(overview.error, language)}</p>
+    ) : (
+      <Spinner />
+    );
   if (overview.data.length === 0) return <p className="pr:text-sm pr:text-muted">{t('widget.empty')}</p>;
   const sorted = [...overview.data].sort((a, b) => rank(a) - rank(b) || a.resourceName.localeCompare(b.resourceName));
   const shown = sorted.slice(0, ROWS[size]);
@@ -71,6 +76,7 @@ export function PrintersWidget({ size = 'medium', isPreview }: Partial<Dashboard
           );
         })}
       </ul>
+      {overview.isError && <p className="pr:shrink-0 pr:text-xs pr:text-warning">{t('common.notUpdated')}</p>}
       {rest > 0 && <p className="pr:shrink-0 pr:text-xs pr:text-muted">{t('widget.more', { count: rest })}</p>}
     </div>
   );

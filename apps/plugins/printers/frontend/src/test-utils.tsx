@@ -3,7 +3,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { configure, render } from '@testing-library/react';
 import type { ReactNode } from 'react';
 import { MemoryRouter } from 'react-router-dom';
-import type { AdminPrinter, DriverSetup, MachineView } from './api';
+import type { AdminPrinter, DriverSetup, MachineView, PrinterFile } from './api';
 
 // CI runs these beside everything else: a second is not enough for a dialog to appear.
 configure({ asyncUtilTimeout: 15_000 });
@@ -21,6 +21,9 @@ export const setups: DriverSetup[] = [
   {
     id: 'octoprint',
     name: 'OctoPrint',
+    description: { en: 'Any printer run by OctoPrint' },
+    steps: [{ en: 'Enter the address of OctoPrint.' }],
+    statusOnlyHelp: { en: 'The key may only read.' },
     authorize: true,
     fileExtensions: ['.gcode'],
     setup: [
@@ -61,6 +64,7 @@ export const machineView: MachineView = {
   name: 'Ender',
   online: true,
   state: 'printing',
+  starting: false,
   progress: 62,
   remainingSeconds: 2880,
   rights: {
@@ -86,4 +90,22 @@ export const machineView: MachineView = {
   usedGrams: 21,
   estimated: true,
   faults: [{ severity: 'warning', text: 'Filament is running low', url: 'https://example.test/help' }],
+};
+
+export const printerFile: PrinterFile = {
+  id: 8,
+  name: 'cube.gcode',
+  sizeBytes: 100,
+  printerModel: null,
+  createdAt: '2026-01-02T10:00:00.000Z',
+  plates: [
+    {
+      plate: 1,
+      grams: 34,
+      durationSeconds: 7560,
+      filaments: [{ index: 0, type: 'PLA', color: null, grams: 34 }],
+      hasPreview: true,
+      suggestedMapping: [0],
+    },
+  ],
 };

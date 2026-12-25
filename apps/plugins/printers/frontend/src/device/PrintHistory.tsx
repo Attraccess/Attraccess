@@ -4,23 +4,29 @@ import { Chip } from '@heroui/react';
 import {
   DataTable,
   toApiSort,
+  useDateTimeFormatter,
   useTableUrlState,
   type DataTableFilter,
   type DataTableColumn,
 } from '@attraccess/plugins-frontend-ui';
-import { fetchPrints, fetchPrintUsers, type PrintItem } from '../api';
+import { fetchPrints, fetchPrintUsers, type PrinterState, type PrintItem } from '../api';
 import { usePrinterTranslations } from '../i18n';
 import { errorText } from '../shared/errorText';
-import { formatDuration, formatGrams } from '../shared/format';
+import { formatElapsed, formatGrams, isRunning, stateColor } from '../shared/format';
+import { RefreshNotice } from '../shared/RefreshNotice';
 
 const PAGE_SIZE = 20;
 const ALL = 'all';
 const SORTABLE = ['startedAt', 'fileName', 'result', 'usedMg', 'printingSeconds', 'person'];
 const RESULT_COLOR = { finished: 'success', cancelled: 'warning', failed: 'danger', unknown: 'default' } as const;
 
+/** What a print without a result is doing; a printer that does not answer had begun to print it. */
+const stateOf = (print: PrintItem): PrinterState => (print.state && isRunning(print.state) ? print.state : 'printing');
+
 export function PrintHistory({ deviceId }: { deviceId: string }) {
   const { t, language } = usePrinterTranslations();
   const id = Number(deviceId);
+  const formatDateTime = useDateTimeFormatter();
   const users = useQuery({ queryKey: ['printers', 'print-users', id], queryFn: () => fetchPrintUsers(id) });
   const filters: DataTableFilter<PrintItem>[] = [
     {
@@ -86,7 +92,7 @@ export function PrintHistory({ deviceId }: { deviceId: string }) {
       id: 'startedAt',
       header: t('prints.started'),
       sortable: true,
-      cell: (print) => new Date(print.startedAt).toLocaleString(language, { dateStyle: 'short', timeStyle: 'short' }),
+      cell: (print) => formatDateTime(print.startedAt),
     },
     {
       id: 'result',
@@ -99,8 +105,8 @@ export function PrintHistory({ deviceId }: { deviceId: string }) {
             {print.result !== 'finished' && print.progress !== null && ` (${Math.round(print.progress)} %)`}
           </Chip>
         ) : (
-          <Chip variant="soft" color="accent">
-            {t('state.printing')}
+          <Chip variant="soft" color={stateColor(true, stateOf(print))}>
+            {t(`state.${stateOf(print)}`)}
           </Chip>
         ),
     },
@@ -108,7 +114,7 @@ export function PrintHistory({ deviceId }: { deviceId: string }) {
       id: 'printingSeconds',
       header: t('prints.duration'),
       sortable: true,
-      cell: (print) => <span className="pr:whitespace-nowrap">{formatDuration(print.durationSeconds)}</span>,
+      cell: (print) => <span className="pr:whitespace-nowrap">{formatElapsed(print.durationSeconds)}</span>,
     },
     {
       id: 'usedMg',
@@ -125,21 +131,28 @@ export function PrintHistory({ deviceId }: { deviceId: string }) {
   ];
 
   return (
-    <DataTable
-      mode="server"
-      aria-label={t('tabs.prints')}
-      columns={columns}
-      rows={prints.data?.items}
-      totalItems={prints.data?.total ?? 0}
-      pageSize={PAGE_SIZE}
-      state={state}
-      filters={filters}
-      search
-      isLoading={prints.isLoading}
-      isPlaceholderData={prints.isPlaceholderData}
-      error={prints.isError ? { title: errorText(prints.error, language), onRetry: () => void prints.refetch() } : null}
-      emptyMessage={t('prints.empty')}
-      data-cy="printers-prints"
-    />
+    <div className="pr:flex pr:flex-col pr:gap-3">
+      {prints.data && <RefreshNotice error={prints.error} />}
+      <DataTable
+        mode="server"
+        aria-label={t('tabs.prints')}
+        columns={columns}
+        rows={prints.data?.items}
+        totalItems={prints.data?.total ?? 0}
+        pageSize={PAGE_SIZE}
+        state={state}
+        filters={filters}
+        search
+        isLoading={prints.isLoading}
+        isPlaceholderData={prints.isPlaceholderData}
+        error={
+          prints.isError && !prints.data
+            ? { title: errorText(prints.error, language), onRetry: () => void prints.refetch() }
+            : null
+        }
+        emptyMessage={t('prints.empty')}
+        data-cy="printers-prints"
+      />
+    </div>
   );
 }

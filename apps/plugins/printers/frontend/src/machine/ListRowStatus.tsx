@@ -18,13 +18,15 @@ export function ListRowStatus({ resourceId }: { resourceId: number }) {
   });
   const printer = overview.data?.find((item) => item.resourceId === resourceId);
   if (!printer || !printer.online || !isRunning(printer.state)) return null;
-  const parts = [
-    printer.progress !== null ? `${Math.round(printer.progress)} %` : t(`state.${printer.state}`),
-    printer.remainingSeconds !== null && formatDuration(printer.remainingSeconds),
-  ].filter(Boolean);
+  const progress = printer.progress !== null && `${Math.round(printer.progress)} %`;
+  // Only a print that goes on shows its time left; the others say in words what they are doing.
+  const parts =
+    printer.state === 'printing' && progress
+      ? [progress, printer.remainingSeconds !== null && formatDuration(printer.remainingSeconds)]
+      : [t(`state.${printer.state}`), progress];
   return (
     <Chip variant="soft" color={printer.state === 'paused' ? 'warning' : 'accent'} data-cy="printers-row">
-      {parts.join(' · ')}
+      {parts.filter(Boolean).join(' · ')}
     </Chip>
   );
 }

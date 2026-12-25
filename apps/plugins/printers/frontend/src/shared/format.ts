@@ -11,13 +11,9 @@ export function formatDuration(seconds: number): string {
   return `${Math.floor(minutes / 60)} h ${String(minutes % 60).padStart(2, '0')} min`;
 }
 
-/** The time of day, with the date when that is not today. */
-export const formatClock = (date: Date, language: string): string =>
-  date.toLocaleString(language, {
-    ...(date.toDateString() === new Date().toDateString() ? {} : { day: 'numeric', month: 'numeric' }),
-    hour: '2-digit',
-    minute: '2-digit',
-  });
+/** How long something took, which may be nothing or less than a minute. */
+export const formatElapsed = (seconds: number): string =>
+  seconds >= 60 ? formatDuration(seconds) : seconds > 0 ? '< 1 min' : '0 min';
 
 export const formatGrams = (grams: number, language: string): string =>
   `${grams.toLocaleString(language, { maximumFractionDigits: grams < 10 ? 1 : 0 })} g`;

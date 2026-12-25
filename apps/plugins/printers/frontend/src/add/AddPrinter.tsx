@@ -7,6 +7,7 @@ import { RefreshCwIcon } from 'lucide-react';
 import { discoverPrinters, fetchSetup, type DriverSetup, type FoundPrinter } from '../api';
 import { usePrinterTranslations } from '../i18n';
 import { errorText } from '../shared/errorText';
+import { localized } from '../shared/format';
 import type { FieldValues } from '../shared/PrinterFields';
 import { AddForm } from './AddForm';
 
@@ -31,8 +32,8 @@ export function AddPrinter({ onAdded, onCancel }: { onAdded: (deviceId: string) 
     refetchOnWindowFocus: false,
   });
 
-  if (setup.isError) return <StatusAlert status="danger" title={errorText(setup.error, language)} />;
-  if (!setup.data) return <Spinner />;
+  if (!setup.data)
+    return setup.isError ? <StatusAlert status="danger" title={errorText(setup.error, language)} /> : <Spinner />;
   if (chosen)
     return (
       <AddForm
@@ -60,7 +61,7 @@ export function AddPrinter({ onAdded, onCancel }: { onAdded: (deviceId: string) 
           renderItem={(driver) => (
             <>
               <span className="pr:font-medium">{driver.name}</span>
-              <span className="pr:text-sm pr:text-muted">{t(`brand.${driver.id}`)}</span>
+              <span className="pr:text-sm pr:text-muted">{localized(driver.description, language)}</span>
             </>
           )}
           onSelectionChange={(id) => {

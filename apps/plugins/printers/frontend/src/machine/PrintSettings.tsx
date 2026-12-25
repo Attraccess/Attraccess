@@ -1,21 +1,25 @@
 // What the chosen file needs: estimate, plate, material mapping, the empty bed and whether the session lasts.
 import { Checkbox } from '@heroui/react';
-import { StatusAlert, TableRowActions } from '@attraccess/plugins-frontend-ui';
+import { ConfirmableButton, StatusAlert } from '@attraccess/plugins-frontend-ui';
 import { Trash2Icon } from 'lucide-react';
-import { previewUrl, type MachineView, type PrinterFile } from '../api';
+import { previewUrl, type MachineView, type MaterialSlot, type Plate, type PrinterFile } from '../api';
 import { usePrinterTranslations } from '../i18n';
 import { ChoiceSelect } from '../shared/ChoiceSelect';
 import { ColorDot } from '../shared/ColorDot';
-import { formatClock, formatDuration, formatGrams } from '../shared/format';
+import { formatDuration, formatGrams } from '../shared/format';
+import { useClock } from '../shared/useClock';
 
 export function PrintSettings({
   view,
   file,
   chosen,
+  start,
   used,
+  slots,
   slotOf,
   endsAt,
   bedConfirmed,
+  isDisabled,
   onPlate,
   onMap,
   onBed,
@@ -23,21 +27,25 @@ export function PrintSettings({
 }: {
   view: MachineView;
   file: PrinterFile;
-  chosen: PrinterFile['plates'][number];
-  used: PrinterFile['plates'][number]['filaments'];
+  chosen: Plate;
+  /** False: the file is only kept, nothing can be started now. */
+  start: boolean;
+  /** The filaments that need a slot. */
+  used: Plate['filaments'];
+  slots: MaterialSlot[];
   slotOf: (index: number) => number | undefined;
   /** When the running session ends by itself. */
   endsAt: Date | null;
   bedConfirmed: boolean;
+  isDisabled: boolean;
   onPlate: (plate: number) => void;
   onMap: (index: number, slot: number) => void;
   onBed: (confirmed: boolean) => void;
   onDelete: () => Promise<void>;
 }) {
   const { t, language } = usePrinterTranslations();
-  const start = view.rights.start;
+  const clock = useClock();
   const done = chosen.durationSeconds ? new Date(Date.now() + chosen.durationSeconds * 1000) : null;
-  const slots = view.materials.filter((slot) => slot.loaded);
   const estimate = [
     chosen.durationSeconds && t('dialog.about', { time: formatDuration(chosen.durationSeconds) }),
     chosen.grams !== null && formatGrams(chosen.grams, language),
@@ -62,18 +70,15 @@ export function PrintSettings({
             {estimate || t('dialog.noEstimate')}
           </p>
         </div>
-        <TableRowActions
-          itemName={file.name}
-          actions={[
-            {
-              key: 'delete',
-              label: t('files.delete'),
-              icon: Trash2Icon,
-              tone: 'danger',
-              confirm: { title: t('files.deleteTitle'), message: t('files.deleteText', { name: file.name }) },
-              onPress: onDelete,
-            },
-          ]}
+        <ConfirmableButton
+          label={t('files.delete')}
+          icon={<Trash2Icon className="pr:size-4" />}
+          status="error"
+          confirm={{ title: t('files.deleteTitle'), message: t('files.deleteText', { name: file.name }) }}
+          onConfirm={onDelete}
+          isDisabled={isDisabled}
+          buttonProps={{ size: 'sm', variant: 'danger-soft' }}
+          data-cy="printers-file-delete"
         />
       </div>
       {file.plates.length > 1 && (
@@ -85,6 +90,7 @@ export function PrintSettings({
             label: t('dialog.plateNumber', { plate: item.plate }),
           }))}
           onChange={(value) => onPlate(Number(value))}
+          isDisabled={isDisabled}
         />
       )}
       {start &&
@@ -94,10 +100,12 @@ export function PrintSettings({
             label={
               <span className="pr:inline-flex pr:items-center pr:gap-2">
                 <ColorDot color={filament.color} />
-                {t('dialog.filament', {
-                  number: filament.index + 1,
-                  type: filament.type ?? t('card.unknownMaterial'),
-                })}
+                {chosen.filaments.length === 0
+                  ? t('dialog.slot')
+                  : t('dialog.filament', {
+                      number: filament.index + 1,
+                      type: filament.type ?? t('card.unknownMaterial'),
+                    })}
               </span>
             }
             value={String(slotOf(filament.index) ?? '')}
@@ -107,16 +115,17 @@ export function PrintSettings({
               color: slot.color,
             }))}
             onChange={(value) => onMap(filament.index, Number(value))}
+            isDisabled={isDisabled}
             dataCy={`printers-mapping-${filament.index}`}
           />
         ))}
       {start && endsAt && done && done > endsAt && (
         <StatusAlert status="warning" title={t('dialog.lateTitle')} data-cy="printers-late">
-          {t('dialog.lateText', { end: formatClock(endsAt, language), done: formatClock(done, language) })}
+          {t('dialog.lateText', { end: clock(endsAt), done: clock(done) })}
         </StatusAlert>
       )}
       {start && (
-        <Checkbox isSelected={bedConfirmed} onChange={onBed} data-cy="printers-bed">
+        <Checkbox isSelected={bedConfirmed} onChange={onBed} isDisabled={isDisabled} data-cy="printers-bed">
           <Checkbox.Content>
             <Checkbox.Control>
               <Checkbox.Indicator />

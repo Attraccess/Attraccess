@@ -8,6 +8,7 @@ import { fetchMachineView } from '../api';
 import { usePrinterTranslations } from '../i18n';
 import { errorText } from '../shared/errorText';
 import { isRunning } from '../shared/format';
+import { RefreshNotice } from '../shared/RefreshNotice';
 import { StateChip } from '../shared/StateChip';
 import { usePrinterLive } from '../shared/usePrinterLive';
 import { CameraPicture } from './CameraPicture';
@@ -15,6 +16,7 @@ import { PrintControls } from './PrintControls';
 import { PrintFileDialog } from './PrintFileDialog';
 import { PrinterNotes } from './PrinterNotes';
 import { PrintStatus } from './PrintStatus';
+import { SessionHint } from './SessionHint';
 import { usePrintDialog } from './usePrintDialog';
 
 export const machineViewKey = (resourceId: number) => ['printers', 'machine', resourceId] as const;
@@ -33,18 +35,21 @@ export function PrinterPanel({ resourceId, compact = false }: { resourceId: numb
   const fallback = usePrinterLive(view?.printerId, machineViewKey(resourceId));
   if (fallback !== interval) setInterval(fallback);
 
-  if (query.isError) return <StatusAlert status="danger" title={errorText(query.error, language)} />;
+  if (query.isError && view === undefined)
+    return <StatusAlert status="danger" title={errorText(query.error, language)} />;
   if (query.isLoading) return <Spinner />;
   if (!view) return null;
   const { rights } = view;
   const running = view.online && isRunning(view.state);
   const reload = () => client.invalidateQueries({ queryKey: machineViewKey(resourceId) });
-  const canPrint =
+  const printable =
     !running && view.state !== 'error' && view.online && view.controllable && view.capabilities.includes('start');
+  const canPrint = rights.start && printable && !view.starting;
   const camera = rights.camera && view.capabilities.includes('camera') && view.online && !compact;
 
   const body = (
-    <div className="pr:@container">
+    <div className="pr:@container pr:flex pr:flex-col pr:gap-3">
+      <RefreshNotice error={query.error} />
       <div className="pr:flex pr:flex-col pr:gap-4 pr:@xl:flex-row">
         {camera && (
           <div className="pr:@xl:w-1/2">
@@ -64,26 +69,29 @@ export function PrinterPanel({ resourceId, compact = false }: { resourceId: numb
           <PrinterNotes view={view} />
           <div className="pr:flex pr:flex-wrap pr:gap-2">
             <PrintControls view={view} onDone={reload} />
-            {rights.start && canPrint && (
-              <Button variant="primary" onPress={dialog.show} data-cy="printers-print-file">
+            {rights.start && printable && (
+              <Button variant="primary" onPress={dialog.show} isDisabled={view.starting} data-cy="printers-print-file">
                 <FileUpIcon className="pr:size-4" /> {t('card.printFile')}
               </Button>
             )}
-            {!rights.start && rights.upload && view.capabilities.includes('upload') && (
+            {/* Files can be prepared whenever none can be started, whatever the printer is doing. */}
+            {rights.upload && !canPrint && (
               <Button variant="secondary" onPress={dialog.show} data-cy="printers-my-files">
                 <FileUpIcon className="pr:size-4" /> {t('card.myFiles')}
               </Button>
             )}
           </div>
-          {!rights.hasSession && rights.mayStartSession && (
-            <p className="pr:text-sm pr:text-muted">
-              {t(rights.manager ? 'card.startNeedsSession' : 'card.needSession')}
-            </p>
-          )}
+          <SessionHint view={view} />
         </div>
       </div>
       {dialog.isOpen && (rights.start || rights.upload) && (
-        <PrintFileDialog resourceId={resourceId} view={view} onClose={dialog.close} onStarted={reload} />
+        <PrintFileDialog
+          resourceId={resourceId}
+          view={view}
+          canPrint={canPrint}
+          onClose={dialog.close}
+          onStarted={reload}
+        />
       )}
     </div>
   );

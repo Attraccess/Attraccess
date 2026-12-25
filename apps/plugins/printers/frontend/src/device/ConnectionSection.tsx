@@ -2,7 +2,7 @@
 import { useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Form, Spinner } from '@heroui/react';
-import { Button, ConfirmableButton, StatusAlert } from '@attraccess/plugins-frontend-ui';
+import { Button, StatusAlert } from '@attraccess/plugins-frontend-ui';
 import {
   fetchPrinter,
   fetchSetup,
@@ -15,9 +15,11 @@ import {
 } from '../api';
 import { usePrinterTranslations } from '../i18n';
 import { errorText } from '../shared/errorText';
-import { OctoPrintAuthorize } from '../shared/OctoPrintAuthorize';
+import { KeyRequest } from '../shared/KeyRequest';
 import { PrinterFields, toInput, type FieldValues } from '../shared/PrinterFields';
+import { RefreshNotice } from '../shared/RefreshNotice';
 import { TestResultAlert } from '../shared/TestResultAlert';
+import { CertificateChange } from './CertificateChange';
 
 export function ConnectionSection({ deviceId, onSaved }: { deviceId: string; onSaved: () => void }) {
   const { language } = usePrinterTranslations();
@@ -25,11 +27,17 @@ export function ConnectionSection({ deviceId, onSaved }: { deviceId: string; onS
   const setup = useQuery({ queryKey: ['printers', 'setup'], queryFn: fetchSetup });
   const printer = useQuery({ queryKey: ['printers', 'admin', id], queryFn: () => fetchPrinter(id) });
   const error = setup.error ?? printer.error;
-  if (error) return <StatusAlert status="danger" title={errorText(error, language)} />;
-  if (!setup.data || !printer.data) return <Spinner />;
+  if (!setup.data || !printer.data)
+    return error ? <StatusAlert status="danger" title={errorText(error, language)} /> : <Spinner />;
   const driver = setup.data.find((item) => item.id === printer.data.driver);
   if (!driver) return null;
-  return <ConnectionForm key={printer.data.id} driver={driver} printer={printer.data} onSaved={onSaved} />;
+  return (
+    <div className="pr:flex pr:flex-col pr:gap-4">
+      <RefreshNotice error={error} />
+      {printer.data.certificateChanged && <CertificateChange printer={printer.data} onSaved={onSaved} />}
+      <ConnectionForm key={printer.data.id} driver={driver} printer={printer.data} onSaved={onSaved} />
+    </div>
+  );
 }
 
 const valuesOf = (printer: AdminPrinter): FieldValues => ({
@@ -55,13 +63,13 @@ function ConnectionForm({
   const [result, setResult] = useState<TestResult | null>(null);
   const [message, setMessage] = useState<{ status: 'success' | 'danger'; text: string } | null>(null);
 
-  const run = async (kind: 'test' | 'save', certificate?: string | null) => {
+  const run = async (kind: 'test' | 'save') => {
     if (busy) return;
     setBusy(kind);
     setMessage(null);
     setResult(null);
     try {
-      const input = { ...toInput(driver, values), ...(certificate ? { certificate } : {}) };
+      const input = toInput(driver, values);
       if (kind === 'test') setResult(await testPrinter({ ...input, printerId: printer.id }));
       else {
         const saved = await updatePrinter(printer.id, input);
@@ -79,16 +87,6 @@ function ConnectionForm({
     }
   };
 
-  // The new certificate is read first, so that exactly the one shown is accepted.
-  const accept = async () => {
-    try {
-      const test = await testPrinter({ ...toInput(driver, values), printerId: printer.id, certificate: null });
-      await run('save', test.certificate);
-    } catch (failure) {
-      setMessage({ status: 'danger', text: errorText(failure, language) });
-    }
-  };
-
   return (
     <Form
       className="pr:flex pr:flex-col pr:gap-4"
@@ -97,18 +95,6 @@ function ConnectionForm({
         void run('save');
       }}
     >
-      {printer.certificateChanged && (
-        <StatusAlert status="danger" title={t('certificate.title')} data-cy="printers-certificate-changed">
-          <p>{t('certificate.text')}</p>
-          <ConfirmableButton
-            label={t('certificate.accept')}
-            status="warning"
-            confirm={{ title: t('certificate.confirmTitle'), message: t('certificate.confirmText') }}
-            onConfirm={accept}
-            data-cy="printers-certificate-accept"
-          />
-        </StatusAlert>
-      )}
       <p className="pr:text-sm pr:text-muted">
         {[driver.name, printer.model, printer.serial].filter(Boolean).join(' · ')}
       </p>
@@ -121,17 +107,30 @@ function ConnectionForm({
           setMessage(null);
         }}
         storedSecrets={printer.storedSecrets}
+        isDisabled={busy !== null}
       />
       {driver.authorize && (
-        <OctoPrintAuthorize
-          driver={driver.id}
+        <KeyRequest
+          driver={driver}
           host={values.host?.trim() ?? ''}
           port={values.port ? Number(values.port) : null}
-          onKey={(apiKey) => setValues((current) => ({ ...current, apiKey }))}
+          apiKey={values.apiKey ?? ''}
+          isDisabled={busy !== null}
+          onKey={(apiKey) => {
+            setValues((current) => ({ ...current, apiKey }));
+            setResult(null);
+            setMessage(null);
+          }}
         />
       )}
-      {result && <TestResultAlert driver={driver.id} result={result} />}
-      {message && <StatusAlert status={message.status} title={message.text} />}
+      {result && <TestResultAlert driver={driver} result={result} />}
+      {message && (
+        <StatusAlert
+          role={message.status === 'danger' ? 'alert' : undefined}
+          status={message.status}
+          title={message.text}
+        />
+      )}
       <div className="pr:flex pr:flex-wrap pr:justify-end pr:gap-2">
         <Button
           variant="secondary"

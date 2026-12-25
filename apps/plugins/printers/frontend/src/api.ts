@@ -1,7 +1,8 @@
 // The plugin's backend (`/api/printers/*`) and the few host reads the pages need.
 import { createPluginApiClient, PluginApiError } from '@attraccess/plugins-frontend-sdk';
 
-export type DriverId = 'bambu' | 'prusalink' | 'octoprint' | 'moonraker';
+/** Open on purpose: the pages know no brand, everything about one comes from `/setup`. */
+export type DriverId = string;
 export type PrinterState = 'idle' | 'preparing' | 'printing' | 'paused' | 'finished' | 'cancelled' | 'failed' | 'error';
 export type Capability = 'pause' | 'cancel' | 'start' | 'upload' | 'files' | 'camera' | 'light' | 'materials';
 export type NoSessionAction = 'none' | 'notify' | 'pause';
@@ -26,6 +27,12 @@ export interface SetupField {
 export interface DriverSetup {
   id: DriverId;
   name: string;
+  /** Which printers this is for, in a few words. */
+  description: Localized;
+  /** What to do before the printer can be added. */
+  steps: Localized[];
+  /** What to do when only the status can be read. */
+  statusOnlyHelp: Localized;
   setup: SetupField[];
   fileExtensions: string[];
   authorize: boolean;
@@ -117,6 +124,8 @@ export interface Rights {
   details: boolean;
   /** Whether a session on the machine would be accepted from this person. */
   mayStartSession: boolean;
+  /** False: the printer settings leave a member nothing more to do with a session. */
+  sessionHelps?: boolean;
 }
 
 export interface MaterialSlot {
@@ -132,6 +141,8 @@ export interface MachineView {
   name: string;
   online: boolean;
   state: PrinterState | null;
+  /** A start is under way: the file is being sent to the printer. */
+  starting: boolean;
   progress: number | null;
   remainingSeconds: number | null;
   rights: Rights;
@@ -177,7 +188,6 @@ export interface PrinterFile {
   id: number;
   name: string;
   sizeBytes: number;
-  userId: number;
   /** Whose file it is; only told to managers. */
   uploader?: { id: number; username: string } | null;
   printerModel: string | null;
@@ -192,6 +202,8 @@ export interface PrintItem {
   hasUser: boolean;
   hasSession: boolean;
   result: PrintResult | null;
+  /** What the printer is doing with a print that has no result yet. */
+  state?: PrinterState | null;
   progress: number | null;
   startedAt: string;
   endedAt: string | null;
@@ -275,7 +287,6 @@ export const savePluginSettings = (settings: PluginSettings) =>
   request<PluginSettings>('/settings', json('PUT', settings));
 
 export const fetchMachineView = (resourceId: number) => request<MachineView | null>(`/resources/${resourceId}`);
-export const fetchPrinterView = (id: number) => request<MachineView>(`/${id}/view`);
 export const fetchOverview = (resourceIds?: number[]) =>
   request<OverviewEntry[]>(`/overview${resourceIds ? `?resourceIds=${resourceIds.join(',')}` : ''}`);
 export const sendCommand = (id: number, action: 'pause' | 'resume' | 'cancel' | 'light', on?: boolean) =>
@@ -283,7 +294,7 @@ export const sendCommand = (id: number, action: 'pause' | 'resume' | 'cancel' | 
 export const startPrint = (
   id: number,
   body: { fileId: number; plate: number; materialMapping?: number[]; bedConfirmed: boolean },
-) => request<null>(`/${id}/start`, json('POST', body));
+) => request<{ result: 'started' | 'sending' }>(`/${id}/start`, json('POST', body));
 export const fetchFiles = (id: number) => request<PrinterFile[]>(`/${id}/files`);
 export const uploadFile = (id: number, file: File) =>
   request<PrinterFile>(`/${id}/files?name=${encodeURIComponent(file.name)}`, {
@@ -303,11 +314,8 @@ export const fetchPrints = (id: number, query: Record<string, string | number | 
 };
 export const fetchPrintUsers = (id: number) => request<{ id: number; name: string }[]>(`/${id}/print-users`);
 
-export const fetchResources = (search: string) =>
-  host.request<{ data: { id: number; name: string }[] }>('/api/resources', { query: { search, limit: 50 } });
 export const fetchResource = (resourceId: number) =>
-  host.request<{ id: number; name: string; maxSessionDurationMinutes: number | null }>(`/api/resources/${resourceId}`);
+  host.request<{ id: number; name: string }>(`/api/resources/${resourceId}`);
+/** The person's own session first. `autoEndAt` includes the maximum of the machine, the estimate and extensions. */
 export const fetchActiveSession = (resourceId: number) =>
-  host.request<{ usage: { userId: number | null; startTime: string } | null }>(
-    `/api/resources/${resourceId}/usage/active`,
-  );
+  host.request<{ usage: { autoEndAt: string | null } | null }>(`/api/resources/${resourceId}/usage/active`);

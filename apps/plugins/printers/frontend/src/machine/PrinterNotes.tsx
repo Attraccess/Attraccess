@@ -8,8 +8,14 @@ import { isRunning } from '../shared/format';
 export function PrinterNotes({ view }: { view: MachineView }) {
   const { t } = usePrinterTranslations();
   const loaded = view.materials.filter((slot) => slot.loaded);
+  const { control, hasSession, mayStartSession } = view.rights;
   return (
     <>
+      {view.starting && (
+        <p className="pr:text-sm" role="status" data-cy="printers-starting">
+          {t('card.starting')}
+        </p>
+      )}
       {!view.online && (
         <p className="pr:text-sm pr:text-muted" data-cy="printers-unreachable">
           {t('card.unreachable')}
@@ -32,7 +38,7 @@ export function PrinterNotes({ view }: { view: MachineView }) {
           )}
         </StatusAlert>
       ))}
-      {view.online && !view.controllable && view.rights.control && (
+      {view.online && !view.controllable && (control || hasSession || mayStartSession) && (
         <p className="pr:text-sm pr:text-muted">{t('card.statusOnly')}</p>
       )}
     </>

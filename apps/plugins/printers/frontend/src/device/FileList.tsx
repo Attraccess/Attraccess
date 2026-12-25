@@ -1,16 +1,20 @@
 // The files kept for one printer. People see their own, managers everyone's.
+import { useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   DataTable,
+  StatusDialog,
   TableActionsColumnHeader,
   TableRowActions,
+  useDateTimeFormatter,
   type DataTableColumn,
 } from '@attraccess/plugins-frontend-ui';
 import { Trash2Icon } from 'lucide-react';
-import { deleteFile, fetchFiles, type PrinterFile } from '../api';
+import { deleteFile, fetchFiles, fetchPrinter, fetchSetup, type PrinterFile } from '../api';
 import { usePrinterTranslations } from '../i18n';
 import { errorText } from '../shared/errorText';
 import { formatDuration, formatGrams } from '../shared/format';
+import { RefreshNotice } from '../shared/RefreshNotice';
 import { UploadButton } from '../shared/UploadButton';
 
 export function FileList({ deviceId }: { deviceId: string }) {
@@ -18,6 +22,12 @@ export function FileList({ deviceId }: { deviceId: string }) {
   const id = Number(deviceId);
   const client = useQueryClient();
   const files = useQuery({ queryKey: ['printers', 'files', id], queryFn: () => fetchFiles(id) });
+  const formatDate = useDateTimeFormatter({ showTime: false });
+  const [deleteError, setDeleteError] = useState<string | null>(null);
+  // Only to name the file types in the file picker: without them every file can be tried.
+  const printer = useQuery({ queryKey: ['printers', 'admin', id], queryFn: () => fetchPrinter(id) });
+  const setup = useQuery({ queryKey: ['printers', 'setup'], queryFn: fetchSetup });
+  const accept = setup.data?.find((driver) => driver.id === printer.data?.driver)?.fileExtensions;
   const reload = () => client.invalidateQueries({ queryKey: ['printers', 'files', id] });
 
   const columns: DataTableColumn<PrinterFile>[] = [
@@ -72,7 +82,7 @@ export function FileList({ deviceId }: { deviceId: string }) {
       header: t('files.uploaded'),
       sortable: true,
       sortValue: (file) => file.createdAt,
-      cell: (file) => new Date(file.createdAt).toLocaleDateString(language),
+      cell: (file) => formatDate(file.createdAt),
     },
     {
       id: 'actions',
@@ -89,7 +99,7 @@ export function FileList({ deviceId }: { deviceId: string }) {
               tone: 'danger',
               confirm: { title: t('files.deleteTitle'), message: t('files.deleteText', { name: file.name }) },
               onPress: async () => {
-                await deleteFile(id, file.id);
+                await deleteFile(id, file.id).catch((failure: unknown) => setDeleteError(errorText(failure, language)));
                 await reload();
               },
             },
@@ -100,19 +110,34 @@ export function FileList({ deviceId }: { deviceId: string }) {
   ];
 
   return (
-    <DataTable
-      aria-label={t('tabs.files')}
-      columns={columns}
-      rows={files.data}
-      isLoading={files.isLoading}
-      search
-      pageSize={10}
-      urlPrefix="files"
-      defaultSort={{ column: 'uploaded', direction: 'descending' }}
-      error={files.isError ? { title: errorText(files.error, language), onRetry: () => void files.refetch() } : null}
-      emptyMessage={t('files.empty')}
-      toolbar={<UploadButton printerId={id} onUploaded={reload} />}
-      data-cy="printers-files"
-    />
+    <div className="pr:flex pr:flex-col pr:gap-3">
+      {files.data && <RefreshNotice error={files.error} />}
+      <DataTable
+        aria-label={t('tabs.files')}
+        columns={columns}
+        rows={files.data}
+        isLoading={files.isLoading}
+        search
+        pageSize={10}
+        urlPrefix="files"
+        defaultSort={{ column: 'uploaded', direction: 'descending' }}
+        error={
+          files.isError && !files.data
+            ? { title: errorText(files.error, language), onRetry: () => void files.refetch() }
+            : null
+        }
+        emptyMessage={t('files.empty')}
+        toolbar={<UploadButton printerId={id} accept={accept} onUploaded={reload} />}
+        data-cy="printers-files"
+      />
+      <StatusDialog
+        isOpen={deleteError !== null}
+        onClose={() => setDeleteError(null)}
+        status="error"
+        title={t('files.deleteFailed')}
+      >
+        {deleteError}
+      </StatusDialog>
+    </div>
   );
 }

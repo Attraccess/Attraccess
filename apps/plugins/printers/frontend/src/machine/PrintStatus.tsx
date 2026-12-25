@@ -2,10 +2,12 @@
 import { ProgressBar } from '@heroui/react';
 import type { MachineView } from '../api';
 import { usePrinterTranslations } from '../i18n';
-import { formatClock, formatDuration, formatGrams, isRunning } from '../shared/format';
+import { formatDuration, formatGrams, isRunning } from '../shared/format';
+import { useClock } from '../shared/useClock';
 
 export function PrintStatus({ view }: { view: MachineView }) {
   const { t, language } = usePrinterTranslations();
+  const clock = useClock();
   // What was last heard from an unreachable printer says nothing about now.
   if (!view.online) return null;
   const running = isRunning(view.state);
@@ -16,7 +18,7 @@ export function PrintStatus({ view }: { view: MachineView }) {
   if (view.state === 'printing' && view.remainingSeconds !== null)
     facts.push(
       t('card.done', {
-        time: formatClock(new Date(Date.now() + view.remainingSeconds * 1000), language),
+        time: clock(new Date(Date.now() + view.remainingSeconds * 1000)),
         left: formatDuration(view.remainingSeconds),
       }),
     );

@@ -7,6 +7,7 @@ export function TextInput({
   description,
   placeholder,
   required,
+  isDisabled,
   type = 'text',
   dataCy,
 }: {
@@ -16,11 +17,12 @@ export function TextInput({
   description?: string;
   placeholder?: string;
   required?: boolean;
+  isDisabled?: boolean;
   type?: 'text' | 'number';
   dataCy?: string;
 }) {
   return (
-    <TextField value={value} onChange={onChange} isRequired={required} type={type} fullWidth>
+    <TextField value={value} onChange={onChange} isRequired={required} isDisabled={isDisabled} type={type} fullWidth>
       <Label>{label}</Label>
       <Input placeholder={placeholder} data-cy={dataCy} />
       {description && <Description>{description}</Description>}

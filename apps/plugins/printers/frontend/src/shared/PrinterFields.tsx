@@ -27,12 +27,14 @@ export function PrinterFields({
   values,
   onChange,
   storedSecrets = [],
+  isDisabled,
 }: {
   driver: DriverSetup;
   values: FieldValues;
   onChange: (values: FieldValues) => void;
   /** Secrets that are stored already: an empty field keeps them. */
   storedSecrets?: string[];
+  isDisabled?: boolean;
 }) {
   const { t, language } = usePrinterTranslations();
   return (
@@ -52,6 +54,7 @@ export function PrinterFields({
               onChange={set}
               description={help}
               isRequired={field.required && !kept}
+              isDisabled={isDisabled}
               autoComplete="new-password"
               data-cy={`printers-field-${field.key}`}
             />
@@ -65,6 +68,7 @@ export function PrinterFields({
             type={field.type}
             description={help}
             required={field.required}
+            isDisabled={isDisabled}
             dataCy={`printers-field-${field.key}`}
           />
         );

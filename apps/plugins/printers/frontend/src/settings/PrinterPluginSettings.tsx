@@ -6,14 +6,20 @@ import { Button, StatusAlert } from '@attraccess/plugins-frontend-ui';
 import { fetchPluginSettings, savePluginSettings, type PluginSettings } from '../api';
 import { usePrinterTranslations } from '../i18n';
 import { errorText } from '../shared/errorText';
+import { RefreshNotice } from '../shared/RefreshNotice';
 import { TextInput } from '../shared/TextInput';
 
 export function PrinterPluginSettings() {
   const { language } = usePrinterTranslations();
   const settings = useQuery({ queryKey: ['printers', 'plugin-settings'], queryFn: fetchPluginSettings });
-  if (settings.isError) return <StatusAlert status="danger" title={errorText(settings.error, language)} />;
-  if (!settings.data) return <Spinner />;
-  return <SettingsForm settings={settings.data} />;
+  if (!settings.data)
+    return settings.isError ? <StatusAlert status="danger" title={errorText(settings.error, language)} /> : <Spinner />;
+  return (
+    <div className="pr:flex pr:flex-col pr:gap-4">
+      <RefreshNotice error={settings.error} />
+      <SettingsForm settings={settings.data} />
+    </div>
+  );
 }
 
 function SettingsForm({ settings }: { settings: PluginSettings }) {
@@ -25,6 +31,7 @@ function SettingsForm({ settings }: { settings: PluginSettings }) {
   const [message, setMessage] = useState<{ status: 'success' | 'danger'; text: string } | null>(null);
 
   const save = async () => {
+    if (busy) return;
     setBusy(true);
     setMessage(null);
     try {
@@ -65,7 +72,13 @@ function SettingsForm({ settings }: { settings: PluginSettings }) {
         required
         dataCy="printers-upload-limit"
       />
-      {message && <StatusAlert status={message.status} title={message.text} />}
+      {message && (
+        <StatusAlert
+          role={message.status === 'danger' ? 'alert' : undefined}
+          status={message.status}
+          title={message.text}
+        />
+      )}
       <div className="pr:flex pr:justify-end">
         <Button variant="primary" type="submit" isPending={busy} data-cy="printers-settings-save">
           {t('common.save')}

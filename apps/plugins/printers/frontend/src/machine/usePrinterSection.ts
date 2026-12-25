@@ -6,5 +6,7 @@ import { machineViewKey } from './PrinterPanel';
 
 export function usePrinterSection(resourceId: number): ResourceSectionState {
   const view = useQuery({ queryKey: machineViewKey(resourceId), queryFn: () => fetchMachineView(resourceId) });
-  return { isLoading: view.isLoading, isEmpty: !view.isLoading && !view.data && !view.isError };
+  // Null: known to have no printer, which a later failed read does not change.
+  const failed = view.isError && view.data === undefined;
+  return { isLoading: view.isLoading, isEmpty: !view.isLoading && !view.data && !failed };
 }

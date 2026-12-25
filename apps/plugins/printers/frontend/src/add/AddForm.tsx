@@ -5,7 +5,8 @@ import { Button, StatusAlert } from '@attraccess/plugins-frontend-ui';
 import { addPrinter, PrintersApiError, testPrinter, type DriverSetup, type TestResult } from '../api';
 import { usePrinterTranslations } from '../i18n';
 import { errorText } from '../shared/errorText';
-import { OctoPrintAuthorize } from '../shared/OctoPrintAuthorize';
+import { localized } from '../shared/format';
+import { KeyRequest } from '../shared/KeyRequest';
 import { missingFields, PrinterFields, toInput, type FieldValues } from '../shared/PrinterFields';
 import { TestResultAlert } from '../shared/TestResultAlert';
 import { TextInput } from '../shared/TextInput';
@@ -68,27 +69,42 @@ export function AddForm({
       }}
     >
       <h2 className="pr:font-semibold">{driver.name}</h2>
-      <p className="pr:text-sm pr:text-muted">{t(`brandSteps.${driver.id}`)}</p>
+      {driver.steps.length > 1 ? (
+        <ol className="pr:list-decimal pr:ps-5 pr:text-sm pr:text-muted">
+          {driver.steps.map((step) => (
+            <li key={step.en}>{localized(step, language)}</li>
+          ))}
+        </ol>
+      ) : (
+        <p className="pr:text-sm pr:text-muted">{localized(driver.steps[0], language)}</p>
+      )}
       <TextInput
         label={t('fields.name')}
         value={name}
         onChange={setName}
         placeholder={driver.name}
+        isDisabled={busy !== null}
         dataCy="printers-field-name"
       />
-      <PrinterFields driver={driver} values={values} onChange={change} />
+      <PrinterFields driver={driver} values={values} onChange={change} isDisabled={busy !== null} />
       {driver.authorize && (
-        <OctoPrintAuthorize
-          driver={driver.id}
+        <KeyRequest
+          driver={driver}
           host={values.host?.trim() ?? ''}
           port={values.port ? Number(values.port) : null}
-          onKey={(apiKey) => setValues((current) => ({ ...current, apiKey }))}
+          apiKey={values.apiKey ?? ''}
+          isDisabled={busy !== null}
+          onKey={(apiKey) => {
+            setValues((current) => ({ ...current, apiKey }));
+            setResult(null);
+            setError(null);
+          }}
         />
       )}
-      {result && <TestResultAlert driver={driver.id} result={result} />}
-      {error && <StatusAlert status="danger" title={error} data-cy="printers-add-error" />}
+      {result && <TestResultAlert driver={driver} result={result} />}
+      {error && <StatusAlert role="alert" status="danger" title={error} data-cy="printers-add-error" />}
       <div className="pr:flex pr:flex-wrap pr:justify-between pr:gap-2">
-        <Button variant="secondary" onPress={onBack}>
+        <Button variant="secondary" onPress={onBack} isDisabled={busy !== null}>
           {t('common.back')}
         </Button>
         <div className="pr:flex pr:flex-wrap pr:gap-2">

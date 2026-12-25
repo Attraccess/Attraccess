@@ -4,13 +4,19 @@ import { StatusAlert } from '@attraccess/plugins-frontend-ui';
 import { fetchPrinter } from '../api';
 import { usePrinterTranslations } from '../i18n';
 import { errorText } from '../shared/errorText';
+import { RefreshNotice } from '../shared/RefreshNotice';
 import { PrinterSettingsForm } from './PrinterSettingsForm';
 
 export function PrinterSettingsSection({ deviceId }: { deviceId: string }) {
   const { language } = usePrinterTranslations();
   const id = Number(deviceId);
   const printer = useQuery({ queryKey: ['printers', 'admin', id], queryFn: () => fetchPrinter(id) });
-  if (printer.isError) return <StatusAlert status="danger" title={errorText(printer.error, language)} />;
-  if (!printer.data) return <Spinner />;
-  return <PrinterSettingsForm printer={printer.data} />;
+  if (!printer.data)
+    return printer.isError ? <StatusAlert status="danger" title={errorText(printer.error, language)} /> : <Spinner />;
+  return (
+    <div className="pr:flex pr:flex-col pr:gap-4">
+      <RefreshNotice error={printer.error} />
+      <PrinterSettingsForm printer={printer.data} />
+    </div>
+  );
 }

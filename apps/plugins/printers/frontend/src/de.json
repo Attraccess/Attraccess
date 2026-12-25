@@ -25,26 +25,14 @@
   "state": {
     "offline": "Nicht erreichbar",
     "unknown": "Unbekannt",
-    "idle": "Druckbereit",
-    "preparing": "Wird vorbereitet",
+    "idle": "Bereit",
+    "preparing": "Vorbereitung",
     "printing": "Druckt",
-    "paused": "Angehalten",
+    "paused": "Pausiert",
     "finished": "Fertig",
     "cancelled": "Abgebrochen",
     "failed": "Fehlgeschlagen",
     "error": "Fehler"
-  },
-  "brand": {
-    "bambu": "X1-, P1-, A1- und H2-Serie",
-    "prusalink": "Drucker mit PrusaLink",
-    "octoprint": "Jeder Drucker an OctoPrint",
-    "moonraker": "Klipper mit Moonraker"
-  },
-  "brandSteps": {
-    "bambu": "Schalten Sie am Drucker „Nur LAN“ und den „Entwicklermodus“ ein. Dort wird der Zugangscode angezeigt, die Seriennummer unter „Gerät“.",
-    "prusalink": "Schalten Sie PrusaLink am Drucker ein. In den Netzwerkeinstellungen stehen Benutzername und Passwort.",
-    "octoprint": "Geben Sie die Adresse von OctoPrint ein und fordern Sie dort einen Schlüssel an, oder fügen Sie einen aus den Einstellungen ein.",
-    "moonraker": "Geben Sie die Adresse des Klipper-Rechners ein. Ein Schlüssel ist nur nötig, wenn Moonraker ihn verlangt."
   },
   "fields": {
     "name": "Name",
@@ -56,11 +44,7 @@
       "text": "Status und Steuerung funktionieren."
     },
     "status_only": {
-      "title": "Verbunden, aber Steuern ist nicht möglich",
-      "bambu": "Der Drucker meldet nur seinen Status. Schalten Sie am Drucker „Nur LAN“ und den „Entwicklermodus“ ein und testen Sie erneut.",
-      "prusalink": "Der Drucker meldet nur seinen Status. Prüfen Sie die Rechte des PrusaLink-Benutzers.",
-      "octoprint": "Der Schlüssel darf nur lesen. Verwenden Sie den Schlüssel eines Benutzers, der den Drucker steuern darf.",
-      "moonraker": "Moonraker meldet nur den Status. Prüfen Sie, ob Klipper läuft und Moonraker diesem Server vertraut."
+      "title": "Verbunden, aber Steuern ist nicht möglich"
     },
     "auth_failed": {
       "title": "Zugangsdaten abgelehnt",
@@ -72,16 +56,17 @@
     },
     "wrong_device": {
       "title": "Falsche Art von Gerät",
-      "text": "Es antwortet etwas, aber kein Drucker dieser Marke. Prüfen Sie bei Bambu Lab auch die Seriennummer."
+      "text": "Es antwortet etwas, aber kein Drucker dieser Marke. Prüfen Sie die Adresse und, falls vorhanden, die Seriennummer."
     }
   },
   "authorize": {
-    "button": "Schlüssel bei OctoPrint anfordern",
-    "waiting": "Bestätigen Sie die Anfrage in OctoPrint.",
-    "open": "OctoPrint öffnen",
+    "button": "Schlüssel bei {{name}} anfordern",
+    "waiting": "Bestätigen Sie die Anfrage in {{name}}.",
+    "open": "{{name}} öffnen",
     "granted": "Schlüssel erhalten",
-    "denied": "Die Anfrage wurde nicht bestätigt",
-    "unavailable": "Dieses OctoPrint kann so keine Schlüssel ausgeben. Fügen Sie einen Schlüssel aus den Einstellungen ein."
+    "denied": "Die Anfrage wurde in {{name}} abgelehnt",
+    "unavailable": "{{name}} kann so keine Schlüssel ausgeben. Fügen Sie einen Schlüssel aus den Einstellungen ein.",
+    "timedOut": "Die Anfrage wurde nicht rechtzeitig bestätigt. Fordern Sie den Schlüssel erneut an."
   },
   "add": {
     "found": "In Ihrem Netzwerk gefunden",
@@ -102,14 +87,20 @@
     "close": "Schließen",
     "save": "Speichern",
     "saved": "Gespeichert",
-    "networkError": "Attraccess ist nicht erreichbar. Prüfen Sie Ihre Netzwerkverbindung und versuchen Sie es erneut."
+    "networkError": "Attraccess ist nicht erreichbar. Prüfen Sie Ihre Netzwerkverbindung und versuchen Sie es erneut.",
+    "saving": "Wird gespeichert",
+    "notUpdated": "Diese Angaben sind möglicherweise veraltet"
   },
   "certificate": {
     "title": "Das Zertifikat des Druckers hat sich geändert",
     "text": "Attraccess verbindet sich erst wieder, wenn Sie es annehmen. Das passiert nach einem Firmware-Update oder Zurücksetzen, aber auch wenn ein anderes Gerät unter dieser Adresse antwortet.",
     "confirmTitle": "Neues Zertifikat annehmen?",
-    "confirmText": "Tun Sie das nur, wenn Sie wissen, warum es sich geändert hat.",
-    "accept": "Zertifikat annehmen"
+    "confirmText": "Tun Sie das nur, wenn Sie wissen, warum es sich geändert hat. Vergleichen Sie den Fingerabdruck wenn möglich mit dem Drucker.",
+    "accept": "Zertifikat annehmen",
+    "remembered": "Gemerkter Fingerabdruck",
+    "shown": "Fingerabdruck, den der Drucker jetzt zeigt",
+    "read": "Neues Zertifikat anzeigen",
+    "unreadable": "Der Drucker zeigt gerade kein Zertifikat. Prüfen Sie, ob er eingeschaltet und erreichbar ist."
   },
   "settings": {
     "machine": "Maschine",
@@ -119,17 +110,21 @@
     "printerHelp": "Drucker fügen Sie unter Geräte hinzu.",
     "noPrinter": "Kein Drucker",
     "noPrinters": "Es gibt noch keinen Drucker. Fügen Sie unter Geräte einen hinzu.",
-    "membersControl": "Mitglieder dürfen anhalten, fortsetzen und abbrechen",
+    "membersControl": "Mitglieder dürfen pausieren, fortsetzen und abbrechen",
     "membersUpload": "Mitglieder dürfen Dateien hochladen und starten",
     "membersCamera": "Mitglieder sehen die Kamera",
     "blockOnError": "Maschine sperren, solange der Drucker einen schweren Fehler hat",
     "blockOnOffline": "Maschine auch sperren, solange der Drucker nicht erreichbar ist",
     "noSessionAction": "Ein Druck ohne Sitzung",
-    "noSessionHelp": "Greift nach 5 Minuten. Eine in dieser Zeit gestartete Sitzung übernimmt den Druck."
+    "noSessionHelp": "Greift nach 5 Minuten. Eine in dieser Zeit gestartete Sitzung übernimmt den Druck.",
+    "chooseMachine": "Maschine wählen",
+    "assign": "Zuordnen",
+    "printerKept": "Die Maschine behält „{{name}}“.",
+    "printerLost": "Die Maschine hat jetzt keinen Drucker. Wählen Sie „{{name}}“ erneut."
   },
   "noSession": {
     "none": "Nichts tun",
-    "pause": "Den Druck anhalten",
+    "pause": "Den Druck pausieren",
     "notify": "Die Verantwortlichen benachrichtigen"
   },
   "files": {
@@ -143,7 +138,10 @@
     "deleteTitle": "Datei löschen?",
     "deleteText": "„{{name}}“ wird aus Attraccess gelöscht.",
     "empty": "Noch keine Dateien.",
-    "uploader": "Hochgeladen von"
+    "uploader": "Hochgeladen von",
+    "uploading": "Wird hochgeladen …",
+    "allowed": "Erlaubt sind: {{types}}",
+    "deleteFailed": "Die Datei wurde nicht gelöscht"
   },
   "prints": {
     "file": "Datei",
@@ -176,7 +174,7 @@
     "progress": "Druckfortschritt",
     "camera": "Kamera des Druckers",
     "noPicture": "Kein Kamerabild",
-    "pause": "Anhalten",
+    "pause": "Pausieren",
     "resume": "Fortsetzen",
     "cancel": "Druck abbrechen",
     "cancelTitle": "Druck abbrechen?",
@@ -193,7 +191,10 @@
     "unknownMaterial": "unbekanntes Material",
     "faultHelp": "Was bedeutet das?",
     "statusOnly": "Dieser Drucker meldet nur seinen Status.",
-    "unreachable": "Der Drucker antwortet nicht, sein aktueller Zustand ist daher nicht bekannt."
+    "unreachable": "Der Drucker antwortet nicht, sein aktueller Zustand ist daher nicht bekannt.",
+    "starting": "Die Datei wird an den Drucker gesendet. Der Druck startet von selbst.",
+    "watchOnly": "Sie können diesen Drucker nur beobachten. Verantwortliche können das in den Druckereinstellungen ändern.",
+    "noControl": "Sie können diesen Druck nicht pausieren oder abbrechen."
   },
   "dialog": {
     "choose": "Wählen Sie eine geslicte Datei",
@@ -207,15 +208,26 @@
     "lateText": "Sitzungsende: {{end}}. Der Druck braucht voraussichtlich bis {{done}}.",
     "bed": "Das Druckbett ist leer und sauber",
     "start": "Druck starten",
-    "startNeedsSession": "Sie können hier schon Dateien ablegen. Zum Starten beginnen Sie eine Sitzung an der Maschine."
+    "startNeedsSession": "Sie können hier schon Dateien ablegen. Zum Starten beginnen Sie eine Sitzung an der Maschine.",
+    "slot": "Materialplatz",
+    "sending": "Die Datei wird an den Drucker gesendet …",
+    "notReady": "Gerade kann kein Druck gestartet werden. Sie können Dateien für später vorbereiten."
   },
   "widget": {
     "empty": "Keiner für Sie sichtbaren Maschine ist ein Drucker zugeordnet.",
-    "more": "und {{count}} weitere"
+    "more": {
+      "one": "und 1 weiterer",
+      "many": "und {{count}} weitere"
+    }
   },
   "admin": {
     "retention": "Druckverlauf aufbewahren (Tage)",
-    "retentionHelp": "Leer lassen, um ihn unbegrenzt zu behalten.",
+    "retentionHelp": "1 bis 36500 Tage. Leer lassen, um ihn unbegrenzt zu behalten.",
     "upload": "Größte hochladbare Datei (MB)"
+  },
+  "sessionEnd": {
+    "text": "Die Sitzung endet nicht mit dem Druck. Ein Flow der Maschine kann das übernehmen: Geräteereignis „Druck fertig“ → Aktive Sitzung beenden.",
+    "docs": "So bauen Sie den Flow",
+    "docsUrl": "https://docs.attraccess.com/#/de/plugins/printers/overview?id=sitzung-beenden-wenn-der-druck-fertig-ist"
   }
 }

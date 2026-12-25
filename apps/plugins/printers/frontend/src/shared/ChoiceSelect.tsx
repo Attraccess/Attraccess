@@ -8,6 +8,7 @@ export function ChoiceSelect({
   options,
   onChange,
   description,
+  isDisabled,
   dataCy,
 }: {
   label: ReactNode;
@@ -15,10 +16,17 @@ export function ChoiceSelect({
   options: { value: string; label: string; color?: string | null }[];
   onChange: (value: string) => void;
   description?: string;
+  isDisabled?: boolean;
   dataCy?: string;
 }) {
   return (
-    <Select fullWidth selectedKey={value} onSelectionChange={(key) => onChange(String(key))} data-cy={dataCy}>
+    <Select
+      fullWidth
+      isDisabled={isDisabled}
+      selectedKey={value}
+      onSelectionChange={(key) => onChange(String(key))}
+      data-cy={dataCy}
+    >
       <Label>{label}</Label>
       <Select.Trigger>
         <Select.Value />

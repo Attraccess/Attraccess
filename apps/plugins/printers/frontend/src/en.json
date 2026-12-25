@@ -25,7 +25,7 @@
   "state": {
     "offline": "Not reachable",
     "unknown": "Unknown",
-    "idle": "Ready to print",
+    "idle": "Ready",
     "preparing": "Preparing",
     "printing": "Printing",
     "paused": "Paused",
@@ -33,18 +33,6 @@
     "cancelled": "Cancelled",
     "failed": "Failed",
     "error": "Error"
-  },
-  "brand": {
-    "bambu": "X1, P1, A1 and H2 series",
-    "prusalink": "Printers with PrusaLink",
-    "octoprint": "Any printer run by OctoPrint",
-    "moonraker": "Klipper with Moonraker"
-  },
-  "brandSteps": {
-    "bambu": "On the printer, switch on “LAN Only” and “Developer Mode”. The access code is shown there, the serial number under “Device”.",
-    "prusalink": "Switch on PrusaLink on the printer. Its network settings show the user name and password.",
-    "octoprint": "Enter the address of OctoPrint, then ask it for a key or paste one from its settings.",
-    "moonraker": "Enter the address of the Klipper computer. A key is only needed when Moonraker asks for one."
   },
   "fields": {
     "name": "Name",
@@ -56,11 +44,7 @@
       "text": "Status and control work."
     },
     "status_only": {
-      "title": "Connected, but control is not possible",
-      "bambu": "The printer only reports its status. Switch on “LAN Only” and “Developer Mode” on the printer, then test again.",
-      "prusalink": "The printer only reports its status. Check the rights of the PrusaLink user.",
-      "octoprint": "The key may only read. Use a key of a user who may control the printer.",
-      "moonraker": "Moonraker reports the status only. Check that Klipper is running and that Moonraker trusts this server."
+      "title": "Connected, but control is not possible"
     },
     "auth_failed": {
       "title": "Credentials refused",
@@ -72,16 +56,17 @@
     },
     "wrong_device": {
       "title": "Wrong kind of device",
-      "text": "Something answered, but it is not a printer of this brand. For Bambu Lab, also check the serial number."
+      "text": "Something answered, but it is not a printer of this brand. Check the address and, if there is one, the serial number."
     }
   },
   "authorize": {
-    "button": "Ask OctoPrint for a key",
-    "waiting": "Confirm the request in OctoPrint.",
-    "open": "Open OctoPrint",
+    "button": "Ask {{name}} for a key",
+    "waiting": "Confirm the request in {{name}}.",
+    "open": "Open {{name}}",
     "granted": "Key received",
-    "denied": "The request was not confirmed",
-    "unavailable": "This OctoPrint cannot hand out keys this way. Paste a key from its settings."
+    "denied": "The request was refused in {{name}}",
+    "unavailable": "{{name}} cannot hand out keys this way. Paste a key from its settings.",
+    "timedOut": "Nobody confirmed the request in time. Ask for a key again."
   },
   "add": {
     "found": "Found on your network",
@@ -102,14 +87,20 @@
     "close": "Close",
     "save": "Save",
     "saved": "Saved",
-    "networkError": "Attraccess cannot be reached. Check your network connection and try again."
+    "networkError": "Attraccess cannot be reached. Check your network connection and try again.",
+    "saving": "Saving",
+    "notUpdated": "This may be out of date"
   },
   "certificate": {
     "title": "The certificate of the printer has changed",
     "text": "Attraccess does not connect until you accept it. This happens after a firmware update or a reset, and also when another device answers at this address.",
     "confirmTitle": "Accept the new certificate?",
-    "confirmText": "Only do this when you know why it changed.",
-    "accept": "Accept certificate"
+    "confirmText": "Only do this when you know why it changed. Compare the fingerprint with the printer if you can.",
+    "accept": "Accept certificate",
+    "remembered": "Remembered fingerprint",
+    "shown": "Fingerprint the printer shows now",
+    "read": "Show the new certificate",
+    "unreadable": "The printer shows no certificate now. Check that it is switched on and reachable."
   },
   "settings": {
     "machine": "Machine",
@@ -125,7 +116,11 @@
     "blockOnError": "Block the machine while the printer has a serious error",
     "blockOnOffline": "Also block the machine while the printer is not reachable",
     "noSessionAction": "A print without a session",
-    "noSessionHelp": "Acts after 5 minutes. A session started in that time takes over the print."
+    "noSessionHelp": "Acts after 5 minutes. A session started in that time takes over the print.",
+    "chooseMachine": "Choose machine",
+    "assign": "Assign",
+    "printerKept": "The machine keeps “{{name}}”.",
+    "printerLost": "The machine has no printer now. Choose “{{name}}” again."
   },
   "noSession": {
     "none": "Do nothing",
@@ -143,7 +138,10 @@
     "deleteTitle": "Delete file?",
     "deleteText": "“{{name}}” is deleted from Attraccess.",
     "empty": "No files yet.",
-    "uploader": "Uploaded by"
+    "uploader": "Uploaded by",
+    "uploading": "Uploading …",
+    "allowed": "Allowed: {{types}}",
+    "deleteFailed": "The file was not deleted"
   },
   "prints": {
     "file": "File",
@@ -193,7 +191,10 @@
     "unknownMaterial": "unknown material",
     "faultHelp": "What does this mean?",
     "statusOnly": "This printer only reports its status.",
-    "unreachable": "The printer does not answer, so its current state is not known."
+    "unreachable": "The printer does not answer, so its current state is not known.",
+    "starting": "The file is being sent to the printer. The print starts by itself.",
+    "watchOnly": "You can only watch this printer. Managers can change that in the printer settings.",
+    "noControl": "You cannot pause or cancel this print."
   },
   "dialog": {
     "choose": "Choose a sliced file",
@@ -207,15 +208,26 @@
     "lateText": "Your session ends at {{end}}. The print needs until about {{done}}.",
     "bed": "The print bed is empty and clean",
     "start": "Start print",
-    "startNeedsSession": "You can keep files here now. To start one, start a session on the machine."
+    "startNeedsSession": "You can keep files here now. To start one, start a session on the machine.",
+    "slot": "Material slot",
+    "sending": "The file is being sent to the printer …",
+    "notReady": "No print can be started now. You can prepare files for later."
   },
   "widget": {
     "empty": "No printer is assigned to a machine you can see.",
-    "more": "and {{count}} more"
+    "more": {
+      "one": "and 1 more",
+      "many": "and {{count}} more"
+    }
   },
   "admin": {
     "retention": "Keep print history (days)",
-    "retentionHelp": "Leave empty to keep it for ever.",
+    "retentionHelp": "1 to 36500 days. Leave empty to keep it for ever.",
     "upload": "Largest file to upload (MB)"
+  },
+  "sessionEnd": {
+    "text": "The session does not end with the print. A flow of the machine can do that: Device event “Print finished” → End active session.",
+    "docs": "How to build the flow",
+    "docsUrl": "https://docs.attraccess.com/#/en/plugins/printers/overview?id=end-the-session-when-the-print-is-finished"
   }
 }
