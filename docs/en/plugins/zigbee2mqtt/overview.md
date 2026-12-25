@@ -84,7 +84,7 @@ Before you start: the Shelly restarts and its outputs may switch, Matter stops w
 
 Attraccess opens pairing, switches Zigbee on, waits until the Shelly joins and connects both entries. If it cannot tell for certain which new device is the Shelly, it asks you. Afterwards the list shows only the Zigbee device. The pages of both link to each other; the Shelly page still has firmware, admin password and connection.
 
-**Your flows are changed to the Zigbee device** where it can do the same. A flow is changed as a whole or not at all. It stays as it is if the Zigbee device lacks a value, event or action or measures in another unit (a Shelly counts energy in Wh, Zigbee2MQTT in kWh), if somebody is editing it, if it waits for a repair or if the resource is in use. Such flows are listed with the reason on the page of both devices; solve it and press **Try again**.
+**Your flows are changed to the Zigbee device** where it can do the same. A flow is changed as a whole or not at all. It stays as it is if the Zigbee device lacks a value, event or action (the Shelly's temperature, for example) or measures in another unit, if somebody is editing it, if it waits for a repair or if the resource is in use. Such flows are listed with the reason on the page of both devices; solve it and press **Try again**. Flows that read the energy counter are changed as well; the Zigbee device counts for itself, so its counter can differ from the one the Shelly showed.
 
 > [!WARNING]
 > Some Shellys may stop answering over Wi-Fi in Zigbee mode. Flows that could not be changed then do not work until they are changed. Check the list after the switch.
