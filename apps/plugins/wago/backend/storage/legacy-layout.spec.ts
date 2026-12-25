@@ -102,12 +102,15 @@ const DELETE_ACTION: Record<string, string> = {
 };
 
 describe('WAGO storage baseline against the 1.x migrations', () => {
-  let legacy: { client: Client; drop(): Promise<void> };
+  let creating: ReturnType<typeof legacyDatabase>;
+  let legacy: Awaited<typeof creating>;
   beforeAll(async () => {
-    legacy = await legacyDatabase();
+    creating = legacyDatabase();
+    legacy = await creating;
   });
+  // Also when the setup timed out: the database may still be in the making.
   afterAll(async () => {
-    await legacy?.drop();
+    await (await creating?.catch(() => undefined))?.drop();
   });
 
   const tables = Object.entries(wagoBaselineTables) as [string, PluginStorageTable][];

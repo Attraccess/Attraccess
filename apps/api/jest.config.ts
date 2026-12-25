@@ -7,6 +7,9 @@ module.exports = {
   // Direct Jest callers (including CRAP coverage) must keep native workflows opt-in too.
   testMatch: ['**/*.spec.ts', '!**/*.real-api.spec.ts', '!**/*.alerting.spec.ts', '!**/*.browser.spec.ts'],
   setupFiles: ['<rootDir>/src/test/jest.setup.ts'],
+  // Remove the test databases this run, or an earlier one, left behind (test-utils/test-database-cleanup).
+  globalSetup: '<rootDir>/src/test/jest-global-setup.ts',
+  globalTeardown: '<rootDir>/src/test/jest-global-teardown.ts',
   transform: {
     '^.+\\.ts$': ['ts-jest', { tsconfig: '<rootDir>/tsconfig.spec.json', isolatedModules: true }],
   },
