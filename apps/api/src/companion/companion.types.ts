@@ -105,6 +105,9 @@ export class CompanionUpdateAvailableDto {
 
   @ApiProperty({ description: 'SHA-256 hex digest of the binary for integrity verification', required: false })
   sha256?: string;
+
+  @ApiProperty({ description: 'Signed description of the release, passed through from the build', required: false })
+  signedRelease?: string;
 }
 
 export class CompanionIdleDto {

@@ -1,6 +1,9 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { createHash } from 'node:crypto';
+import { fileURLToPath } from 'node:url';
+import { RELEASE_PUBLIC_KEYS } from '../../apps/companion/src/release-keys.ts';
+import { verifyRelease } from '../../apps/companion/src/update-signature.ts';
 
 const companionPlatforms = [
   ['win32', 'x64'],
@@ -21,11 +24,36 @@ function artifact(directory, filename) {
   return file;
 }
 
-export function validateCompanion(directory, allPlatforms = false) {
+/** CI leaves this next to the installers of a build that must not ship without a signed release. */
+const signatureRequired = fileURLToPath(
+  new URL('../../apps/companion/dist/release-signature.required', import.meta.url),
+);
+
+function validateSignedRelease(manifest, publicKeys) {
+  const verified = verifyRelease(manifest.signedRelease, publicKeys);
+  if (!verified.ok) throw new Error(`Invalid signed Companion release: ${verified.reason}`);
+  const describe = (files) =>
+    files
+      .map(({ platform, arch, filename, size, sha256 }) => [filename, platform, arch, size, sha256].join(' '))
+      .sort()
+      .join('\n');
+  const { version, files } = verified.release;
+  if (version !== manifest.version || describe(files) !== describe(manifest.platforms)) {
+    throw new Error('The signed Companion release does not match the bundled installers');
+  }
+}
+
+export function validateCompanion(
+  directory,
+  allPlatforms = false,
+  { requireSignature = false, publicKeys = [RELEASE_PUBLIC_KEYS.active, RELEASE_PUBLIC_KEYS.spare] } = {},
+) {
   const manifest = JSON.parse(fs.readFileSync(path.join(directory, 'companions.json'), 'utf8'));
   if (!Array.isArray(manifest.platforms) || !manifest.platforms.length) {
     throw new Error('No Companion installers bundled');
   }
+  if (manifest.signedRelease !== undefined) validateSignedRelease(manifest, publicKeys);
+  else if (requireSignature) throw new Error('The signed Companion release is missing');
   for (const entry of manifest.platforms) {
     const file = artifact(directory, entry.filename);
     const content = fs.readFileSync(file);
@@ -116,7 +144,9 @@ export function main(args = process.argv.slice(2)) {
     return;
   }
   if (args.includes('--companion=local') || args.includes('--companion=all')) {
-    validateCompanion(path.join(directory, 'companion-app'), args.includes('--companion=all'));
+    validateCompanion(path.join(directory, 'companion-app'), args.includes('--companion=all'), {
+      requireSignature: args.includes('--require-companion-signature') || fs.existsSync(signatureRequired),
+    });
   }
   if (args.includes('--attractap')) validateAttractap(path.join(directory, 'attractap-firmwares'));
   const source = args.find((arg) => arg.startsWith('--compare-to='))?.slice('--compare-to='.length);

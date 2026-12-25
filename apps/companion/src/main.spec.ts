@@ -1,9 +1,5 @@
 import { EventEmitter } from 'events';
-import { Readable } from 'stream';
-import { createHash } from 'crypto';
 import { app, ipcMain } from 'electron';
-import * as https from 'https';
-import * as fs from 'fs';
 import { CompanionWsClient } from '@attraccess/companion-ws-client';
 import { state } from './state';
 import { setupAppMenu } from './app-menu';
@@ -12,24 +8,16 @@ import { loadCredentials, loadPin, saveCredentials } from './keychain';
 import { openWizardWindow } from './wizard-window';
 import { showKioskOverlay, hideKioskOverlay, openKiosk, reloadKiosk } from './kiosk';
 import { startIdleDetection } from './idle-detection';
+import { handleUpdateOffer } from './updater';
 jest.mock('electron', () => ({
   app: {
     whenReady: jest.fn(() => ({ then: jest.fn() })),
     on: jest.fn(),
     getLocale: () => 'en-US',
     getVersion: () => '1.0.0',
-    getPath: () => '/fixture-temp',
     quit: jest.fn(),
   },
   ipcMain: { handle: jest.fn() },
-}));
-jest.mock('https', () => ({ get: jest.fn() }));
-jest.mock('http', () => ({ get: jest.fn() }));
-jest.mock('fs', () => ({
-  ...jest.requireActual('fs'),
-  createWriteStream: jest.fn(),
-  createReadStream: jest.fn(),
-  unlink: jest.fn(),
 }));
 jest.mock('@attraccess/companion-ws-client', () => ({ CompanionWsClient: jest.fn(() => makeSocket()) }));
 jest.mock('./keychain', () => ({
@@ -45,7 +33,6 @@ jest.mock('./platform-adapter', () => ({
     requestPermissions: jest.fn(),
     installStartupEntry: jest.fn().mockResolvedValue(undefined),
     updateExtension: '.bin',
-    applyUpdate: jest.fn(),
   },
 }));
 jest.mock('./settings', () => ({
@@ -67,6 +54,7 @@ jest.mock('./kiosk', () => ({
   showKioskOverlay: jest.fn(),
   hideKioskOverlay: jest.fn(),
 }));
+jest.mock('./updater', () => ({ handleUpdateOffer: jest.fn() }));
 jest.mock('./app-menu', () => ({ setupAppMenu: jest.fn() }));
 jest.mock('./tray', () => ({ setupTray: jest.fn(), setTrayState: jest.fn() }));
 jest.mock('./wizard-window', () => ({ openWizardWindow: jest.fn() }));
@@ -101,37 +89,15 @@ beforeEach(() => {
     wsClient: null,
     mainWindow: null,
     authenticatedPayload: null,
-    updateInProgress: false,
     allowQuit: false,
     kioskLocked: false,
     adminOverride: false,
     serverLocked: false,
-    tray: { setToolTip: jest.fn() },
   });
   jest.mocked(osAdapter.permissionsStatus).mockReturnValue({ needed: false, accessibility: true });
   jest.mocked(osAdapter.installStartupEntry).mockResolvedValue(undefined);
-  jest.mocked(osAdapter.applyUpdate).mockResolvedValue(undefined);
   jest.mocked(loadCredentials).mockResolvedValue(null);
   jest.mocked(loadPin).mockResolvedValue(null);
-  jest
-    .mocked(fs.createWriteStream)
-    .mockImplementation(
-      () =>
-        Object.assign(new EventEmitter(), { close: (callback?: () => void) => callback?.() }) as ReturnType<
-          typeof fs.createWriteStream
-        >,
-    );
-  jest
-    .mocked(fs.createReadStream)
-    .mockImplementation(() => Readable.from([Buffer.from('fixture-update')]) as ReturnType<typeof fs.createReadStream>);
-  jest.mocked(https.get).mockImplementation((...args: unknown[]) => {
-    const callback = args.at(-1) as (response: unknown) => void;
-    const request = Object.assign(new EventEmitter(), { setTimeout: jest.fn(), destroy: jest.fn() });
-    queueMicrotask(() =>
-      callback({ statusCode: 200, pipe: (file: EventEmitter) => queueMicrotask(() => file.emit('finish')) }),
-    );
-    return request as unknown as ReturnType<typeof https.get>;
-  });
 });
 async function register() {
   await handlers.get('register')?.(null, 'https://workspace.test');
@@ -191,46 +157,11 @@ it('takes the automatic sign-out time from the server and leaves the open kiosk 
   socket.emit('authenticated', { deviceId: 4, resources: [], locked: true });
   expect(state.autoLogoffSeconds).toBe(30);
 });
-it.each([
-  { version: '../escape', downloadUrl: '/update.bin', sha256: 'fixture' },
-  { version: '1.2.3', downloadUrl: 'https://other.test/update.bin', sha256: 'fixture' },
-])('rejects unsafe update metadata before downloading: $downloadUrl $version', async (payload) => {
+it('passes an update offer on with the server the app is registered with', async () => {
   const socket = await register();
-  socket.emit('update_available', payload);
-  await tick();
-  expect(https.get).not.toHaveBeenCalled();
-  expect(osAdapter.applyUpdate).not.toHaveBeenCalled();
-  expect(state.updateInProgress).toBe(false);
-});
-it.each([undefined, 'incorrect'])('refuses an update with a missing or mismatched checksum: %s', async (sha256) => {
-  const socket = await register();
-  socket.emit('update_available', { version: '1.2.3', downloadUrl: '/update.bin', sha256 });
-  await tick();
-  await tick();
-  expect(osAdapter.applyUpdate).not.toHaveBeenCalled();
-  expect(fs.unlink).toHaveBeenCalledWith(
-    expect.stringMatching(/^\/fixture-temp\/attraccess-companion-update-1\.2\.3-.*\.bin$/),
-    expect.any(Function),
-  );
-  expect(state.updateInProgress).toBe(false);
-});
-it('applies a verified same-origin update once and permits the adapter to quit', async () => {
-  const socket = await register();
-  const sha256 = createHash('sha256').update('fixture-update').digest('hex');
-  jest.mocked(osAdapter.applyUpdate).mockImplementation(async (_dest, _version, allowQuit) => allowQuit());
-  const update = { version: '1.2.3', downloadUrl: 'https://workspace.test/update.bin', sha256 };
-  socket.emit('update_available', update);
-  socket.emit('update_available', update);
-  await tick();
-  await tick();
-  expect(osAdapter.applyUpdate).toHaveBeenCalledTimes(1);
-  expect(osAdapter.applyUpdate).toHaveBeenCalledWith(
-    expect.stringContaining('/fixture-temp/attraccess-companion-update-1.2.3-'),
-    '1.2.3',
-    expect.any(Function),
-  );
-  expect(state.allowQuit).toBe(true);
-  expect(state.updateInProgress).toBe(false);
+  const offer = { version: '1.2.3', downloadUrl: '/update.bin', signedRelease: 'token' };
+  socket.emit('update_available', offer);
+  expect(handleUpdateOffer).toHaveBeenCalledWith('https://workspace.test', offer);
 });
 it('blocks quitting a locked kiosk and requires a PIN otherwise', () => {
   const event = { preventDefault: jest.fn() };

@@ -16,6 +16,7 @@ export const state = {
   pinHash: null as string | null,
   allowQuit: false,
   updateInProgress: false,
+  updateRefused: false,
   kioskLocked: false,
   wsConnected: false,
   adminOverride: false,

@@ -3,12 +3,9 @@ import {
   CompanionRegisterResponseDto,
   CompanionWsClient,
 } from '@attraccess/companion-ws-client';
-import { createHash, randomBytes } from 'crypto';
 import { app, ipcMain } from 'electron';
-import * as fs from 'fs';
 import * as http from 'http';
 import * as https from 'https';
-import * as path from 'path';
 import {
   disableAdminOverride as _disableAdminOverride,
   enableAdminOverride as _enableAdminOverride,
@@ -26,8 +23,8 @@ import { osAdapter } from './platform-adapter';
 import { normalizeServerUrl } from './server-url';
 import { CompanionSettings, loadSettings, saveSettings, SETTINGS_DEFAULTS } from './settings';
 import { state } from './state';
-import { t } from './translate';
 import { setTrayState, setupTray } from './tray';
+import { handleUpdateOffer } from './updater';
 import { startUsbDevicesMonitoring, stopUsbDevicesMonitoring } from './usb-devices';
 import { openWizardWindow } from './wizard-window';
 
@@ -36,118 +33,6 @@ import { openWizardWindow } from './wizard-window';
 export function allPermissionsGranted(): boolean {
   const { needed, accessibility } = osAdapter.permissionsStatus();
   return !needed || accessibility;
-}
-
-// ─── Auto-update ──────────────────────────────────────────────────────────────
-
-export function downloadFile(url: string, dest: string): Promise<void> {
-  return new Promise((resolve, reject) => {
-    const parsed = new URL(url);
-    const mod = parsed.protocol === 'https:' ? https : http;
-    const file = fs.createWriteStream(dest);
-    const req = mod.get(url, (res) => {
-      if (res.statusCode !== 200) {
-        file.close();
-        fs.unlink(dest, () => undefined);
-        return reject(new Error(`Download failed: HTTP ${res.statusCode ?? 'unknown'}`));
-      }
-      res.pipe(file);
-      file.on('finish', () => file.close(() => resolve()));
-    });
-    req.on('error', (err) => {
-      file.close();
-      fs.unlink(dest, () => undefined);
-      reject(err);
-    });
-    req.setTimeout(120000, () => {
-      req.destroy();
-      file.close();
-      fs.unlink(dest, () => undefined);
-      reject(new Error('Download timed out'));
-    });
-  });
-}
-
-export function computeSha256(filePath: string): Promise<string> {
-  return new Promise((resolve, reject) => {
-    const hash = createHash('sha256');
-    fs.createReadStream(filePath)
-      .on('data', (d) => hash.update(d))
-      .on('end', () => resolve(hash.digest('hex')))
-      .on('error', reject);
-  });
-}
-
-export async function applyUpdate(
-  serverUrl: string,
-  downloadUrl: string,
-  version: string,
-  sha256?: string,
-): Promise<void> {
-  // Validate server-supplied version before using it in a filesystem path to prevent
-  // path traversal (e.g. version="../../../../etc/evil" escaping os.tmpdir()).
-  if (!/^\d+\.\d+\.\d+$/.test(version)) {
-    console.error(`[companion] refusing update with invalid version string: ${JSON.stringify(version)}`);
-    return;
-  }
-  const absUrl = downloadUrl.startsWith('http') ? downloadUrl : `${serverUrl}${downloadUrl}`;
-  // Reject downloads from a different origin than the configured server.
-  // The server always sends relative paths today, but defend against a future
-  // server bug or compromise that returns a redirect to a third-party host.
-  if (downloadUrl.startsWith('http')) {
-    try {
-      const expectedOrigin = new URL(serverUrl).origin;
-      const actualOrigin = new URL(absUrl).origin;
-      if (actualOrigin !== expectedOrigin) {
-        console.error(
-          `[companion] refusing update from different origin: expected ${expectedOrigin}, got ${actualOrigin}`,
-        );
-        return;
-      }
-    } catch {
-      console.error('[companion] refusing update — could not parse server/download URL for origin check');
-      return;
-    }
-  }
-  if (absUrl.startsWith('http:')) {
-    console.warn('[companion] update download is using plain HTTP — no transport encryption');
-  }
-  const ext = path.extname(absUrl.split('?')[0] ?? '') || osAdapter.updateExtension;
-  // random suffix prevents predictable temp path (TOCTOU)
-  const dest = path.join(
-    app.getPath('temp'),
-    `attraccess-companion-update-${version}-${randomBytes(4).toString('hex')}${ext}`,
-  );
-
-  console.info(`[companion] downloading update v${version} from ${absUrl}`);
-  try {
-    await downloadFile(absUrl, dest);
-    if (sha256) {
-      const actual = await computeSha256(dest);
-      if (actual !== sha256) {
-        fs.unlink(dest, () => undefined);
-        console.error(`[companion] update v${version} checksum mismatch — expected ${sha256}, got ${actual}`);
-        state.tray?.setToolTip(`Attraccess Companion — ${t('update.checksumFailed', { version })}`);
-        return;
-      }
-    } else {
-      // Fail closed: refuse to auto-apply updates without a checksum. The server
-      // should always supply sha256 for builds produced by copy-companion-into-assets.js.
-      fs.unlink(dest, () => undefined);
-      console.error(`[companion] update v${version} has no checksum — refusing to apply`);
-      state.tray?.setToolTip(`Attraccess Companion — ${t('update.checksumMissing', { version })}`);
-      return;
-    }
-  } catch (err) {
-    console.error('[companion] update download failed:', err);
-    state.tray?.setToolTip(`Attraccess Companion — ${t('update.downloadFailed', { version })}`);
-    return;
-  }
-
-  console.info(`[companion] update downloaded to ${dest}`);
-  await osAdapter.applyUpdate(dest, version, () => {
-    state.allowQuit = true;
-  });
 }
 
 // ─── Health check ─────────────────────────────────────────────────────────────
@@ -291,17 +176,7 @@ export function startWsClient(serverUrl: string, firstRun: boolean): void {
   });
 
   state.wsClient.on('update_available', (payload) => {
-    if (state.updateInProgress) {
-      console.info(`[companion] update already in progress, ignoring update_available for v${payload.version}`);
-      return;
-    }
-    state.updateInProgress = true;
-    state.tray?.setToolTip(`Attraccess Companion — ${t('update.downloading', { version: payload.version })}`);
-    applyUpdate(state.creds?.serverUrl ?? serverUrl, payload.downloadUrl, payload.version, payload.sha256)
-      .catch((err) => console.error('[companion] applyUpdate error:', err))
-      .finally(() => {
-        state.updateInProgress = false;
-      });
+    void handleUpdateOffer(state.creds?.serverUrl ?? serverUrl, payload);
   });
 
   state.wsClient.connect();
@@ -405,7 +280,6 @@ ipcMain.handle('save-settings', (_evt, newSettings: CompanionSettings) => {
   }
 });
 
-// ─── Auto-update ──────────────────────────────────────────────────────────────
 // ─── WebSocket wiring ─────────────────────────────────────────────────────────
 // ─── App lifecycle ────────────────────────────────────────────────────────────
 app.whenReady().then(async () => {

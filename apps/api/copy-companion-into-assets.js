@@ -8,15 +8,26 @@ const { execSync } = require('child_process');
 const assetsDir = path.resolve(__dirname, 'src/assets/companion-app');
 const sourceDir = path.resolve(__dirname, '../companion/dist');
 
-// Known companion binary descriptors — matches the filenames electron-builder
-// is configured to produce in apps/companion. The download card lists them in this order.
-const KNOWN_BINARIES = [
-  { filename: 'companion_win_x64.exe', platform: 'win32', arch: 'x64' },
-  { filename: 'companion_mac_arm64.zip', platform: 'darwin', arch: 'arm64' },
-  { filename: 'companion_mac_x64.zip', platform: 'darwin', arch: 'x64' },
-  { filename: 'companion_linux_x86_64.AppImage', platform: 'linux', arch: 'x64' },
-  { filename: 'companion_linux_arm64.AppImage', platform: 'linux', arch: 'arm64' },
-];
+// The filenames electron-builder is configured to produce in apps/companion, shared with the release signer. The
+// download card lists them in this order.
+const KNOWN_BINARIES = require('../companion/tools/release-files.json');
+
+/** The signed release travels unchanged in the manifest; it must describe exactly the bundled files. */
+function addSignedRelease(manifest) {
+  const signature = path.join(sourceDir, 'companion-release.sig');
+  if (!fs.existsSync(signature)) return;
+  const token = fs.readFileSync(signature, 'utf8').trim();
+  const release = JSON.parse(Buffer.from(token.split('.')[0], 'base64url').toString('utf8'));
+  const describe = (files) =>
+    files
+      .map(({ platform, arch, filename, size, sha256 }) => [filename, platform, arch, size, sha256].join(' '))
+      .sort()
+      .join('\n');
+  if (release.version !== manifest.version || describe(release.files) !== describe(manifest.platforms)) {
+    throw new Error(`The signed release in ${signature} does not match the bundled companion files`);
+  }
+  manifest.signedRelease = token;
+}
 
 // Clear and recreate assets directory
 fs.rmSync(assetsDir, { recursive: true, force: true });
@@ -66,6 +77,8 @@ KNOWN_BINARIES.forEach(({ filename, platform, arch }) => {
   manifest.platforms.push({ platform, arch, filename, size, sha256 });
   console.log(`Copied: ${filename} (${size} bytes, sha256: ${sha256.slice(0, 16)}…)`);
 });
+
+addSignedRelease(manifest);
 
 fs.writeFileSync(path.join(assetsDir, 'companions.json'), JSON.stringify(manifest, null, 2));
 console.log(`Created companions.json with ${manifest.platforms.length} platform(s)`);

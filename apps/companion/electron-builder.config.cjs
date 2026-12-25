@@ -33,6 +33,9 @@ module.exports = {
     icon: path.join(__dirname, 'assets/icon.ico'),
     target: [{ target: 'nsis', arch: ['x64'] }],
   },
+  nsis: {
+    include: path.join(__dirname, 'tools/installer.nsh'),
+  },
   linux: {
     // electron-builder 26 refuses the name it derives from the scoped package name (@attraccess/companion).
     executableName: 'attraccess-companion',

@@ -19,6 +19,13 @@ function dotIcon(color: [number, number, number]): Electron.NativeImage {
 
 function buildTrayMenu(trayState: TrayState): Menu {
   return Menu.buildFromTemplate([
+    ...(state.updateRefused
+      ? [
+          { label: t('update.refused'), enabled: false },
+          { label: t('update.refusedHelp'), enabled: false },
+          { type: 'separator' as const },
+        ]
+      : []),
     ...(state.adminOverride
       ? [
           { label: t('tray.adminOverrideActive'), enabled: false },
@@ -70,5 +77,6 @@ export function setTrayState(trayState: TrayState): void {
   const tooltip = resourceName
     ? `Attraccess Companion — ${resourceName} (${stateName})${overrideSuffix}`
     : `Attraccess Companion — ${stateName}${overrideSuffix}`;
-  state.tray?.setToolTip(tooltip);
+  // First, so that a long resource name cannot push it out of the tooltip.
+  state.tray?.setToolTip(state.updateRefused ? `${t('update.refused')}\n${tooltip}` : tooltip);
 }

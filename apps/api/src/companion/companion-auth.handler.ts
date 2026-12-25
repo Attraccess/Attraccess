@@ -133,6 +133,7 @@ export class CompanionAuthHandler {
       version: manifest.version,
       downloadUrl,
       ...(entry?.sha256 ? { sha256: entry.sha256 } : {}),
+      ...(manifest.signedRelease ? { signedRelease: manifest.signedRelease } : {}),
     });
   }
 }

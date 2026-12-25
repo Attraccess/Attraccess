@@ -24,6 +24,31 @@ nix shell nixpkgs#rcodesign -c pnpm nx run companion:build-macos
 bash apps/companion/tools/verify-macos-zips.sh apps/companion/dist   # the checks CI runs before upload
 ```
 
+## Updates and their signature
+
+The server offers an update with `version`, `downloadUrl`, `sha256` (read by apps up to 1.8.x) and `signedRelease`. The
+app installs it only when `signedRelease` verifies against a public key in `src/release-keys.ts` and names a newer
+version with a file for this platform and architecture. Size and checksum of the download come from the signed data.
+
+`signedRelease` is `<base64url payload>.<base64url signature>`. The payload is canonical JSON (sorted keys, no
+whitespace) of `{format: "attraccess-companion-release", v: 1, version, buildId, files: [{platform, arch, filename,
+size, sha256}]}`; the Ed25519 signature covers `attraccess-companion-release:v1\n` followed by that text. Code:
+`src/update-signature.ts`, signer `tools/sign-release.mjs`.
+
+A build without a signature (local, pull request) offers no update that an app accepts. To try an update locally, sign
+with a throwaway key and never commit it:
+
+```bash
+openssl genpkey -algorithm ed25519 -out /tmp/throwaway.pem
+# The public key: put it into src/release-keys.ts as `active`, only in your working copy, and build the app.
+openssl pkey -in /tmp/throwaway.pem -pubout -outform DER | tail -c 32 | basenc --base64url | tr -d '='
+# All five installers must be in apps/companion/dist (stand-in files do for the platforms you do not try).
+COMPANION_SIGNING_PRIVATE_KEY="$(cat /tmp/throwaway.pem)" node apps/companion/tools/sign-release.mjs
+node apps/api/copy-companion-into-assets.js
+```
+
+Every change to what ships needs a higher `version` in `package.json` (CI: `scripts/release/check-companion-version.mjs`).
+
 ## Architecture
 
 - `src/main.ts` — Electron main process (Node.js)
