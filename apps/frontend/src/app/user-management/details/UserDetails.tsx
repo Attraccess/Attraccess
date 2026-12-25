@@ -6,19 +6,10 @@ import { ChangeNameForm } from './components/changeName';
 import { formatUserDisplayName, hasUserName } from '@attraccess/shared';
 import { ChangeEmailForm } from './components/changeEmail/index';
 import { OwnAccountLink } from './components/ownAccountLink';
-import { Chip, Separator, Spinner } from '@heroui/react';
+import { Chip, Spinner } from '@heroui/react';
 import { EffectivePermissionsSection } from './components/EffectivePermissionsSection';
 import { useSsoProviders } from '../useSsoProviders';
-import { getSsoAuthenticationDetails } from '../../../components/userNameForm/getSsoAuthenticationDetails';
-import {
-  AlertTriangleIcon,
-  KeyRoundIcon,
-  LinkIcon,
-  ListChecksIcon,
-  ShieldIcon,
-  UserIcon,
-  CreditCardIcon,
-} from 'lucide-react';
+import { AlertTriangleIcon, KeyRoundIcon, ListChecksIcon, ShieldIcon, UserIcon, CreditCardIcon } from 'lucide-react';
 import { FlatSection } from '../../../components/flatSection';
 import { ApiError, SsoProvider, useDeleteUser, useGetOneUserById } from '@attraccess/react-query-client';
 import { ConfirmableButton, PageHeader, useTranslations } from '@attraccess/plugins-frontend-ui';
@@ -37,6 +28,7 @@ import { UserLoadError } from './UserLoadError';
 import { AccountLockoutNotice } from './components/AccountLockoutNotice';
 import { UserAccessSection } from './components/UserAccessSection';
 import { TwoFactorRecoverySection } from './components/twoFactorRecovery';
+import { UserSsoSection } from './components/ssoSection/UserSsoSection';
 
 export function UserDetails({ id, roleIdToAssign }: { id: number; roleIdToAssign?: number }) {
   const { t, tExists } = useTranslations({
@@ -64,7 +56,6 @@ export function UserDetails({ id, roleIdToAssign }: { id: number; roleIdToAssign
     () => new Map((ssoProviders ?? []).map((provider: SsoProvider) => [provider.id, provider])),
     [ssoProviders],
   );
-  const ssoDetails = useMemo(() => getSsoAuthenticationDetails(user), [user]);
 
   const isSelf = !!me && !!user && me.id === user.id;
   const { mutateAsync: deleteUser, isPending: isDeleting } = useDeleteUser(undefined, {
@@ -179,58 +170,7 @@ export function UserDetails({ id, roleIdToAssign }: { id: number; roleIdToAssign
           <EffectivePermissionsSection userId={id} />
         </FlatSection>
 
-        <FlatSection
-          icon={<LinkIcon size={16} />}
-          title={t('sso.title')}
-          data-cy="user-details-sso-section"
-          actions={
-            <Chip
-              color={ssoDetails.length > 0 ? 'accent' : 'default'}
-              variant={ssoDetails.length > 0 ? 'secondary' : 'primary'}
-            >
-              {ssoDetails.length > 0 ? t('sso.linked', { count: ssoDetails.length }) : t('sso.notLinkedChip')}
-            </Chip>
-          }
-        >
-          <div className="flex flex-col gap-4">
-            {ssoDetails.length === 0 ? (
-              <div className="flex items-center gap-2">
-                <Chip color="default" variant="soft">
-                  {t('sso.notLinked')}
-                </Chip>
-                <span className="text-sm text-default-500">{t('sso.notLinkedHint')}</span>
-              </div>
-            ) : (
-              <div className="flex flex-col gap-4">
-                {ssoDetails.map((detail, index) => {
-                  const providerName = detail.providerId ? providersById.get(detail.providerId)?.name : undefined;
-                  const providerLabel =
-                    providerName ??
-                    (detail.providerType && detail.providerId
-                      ? `${detail.providerType} #${detail.providerId}`
-                      : (detail.providerType ?? '-'));
-                  const itemKey = `${detail.providerId ?? 'unknown'}-${detail.ssoSubject ?? 'unknown'}-${
-                    detail.providerType ?? 'unknown'
-                  }`;
-                  return (
-                    <div key={itemKey} className="flex flex-col gap-2">
-                      <div className="flex flex-col gap-1">
-                        <span className="text-xs uppercase tracking-wide text-default-500">{t('sso.provider')}</span>
-                        <div className="text-sm font-semibold text-default-900 break-words">{providerLabel}</div>
-                        <div className="text-xs text-default-500">{detail.providerType ?? '-'}</div>
-                      </div>
-                      <div className="flex flex-col gap-1">
-                        <span className="text-xs uppercase tracking-wide text-default-500">{t('sso.userId')}</span>
-                        <div className="font-mono text-xs text-default-800 break-all">{detail.ssoSubject ?? '-'}</div>
-                      </div>
-                      {index < ssoDetails.length - 1 ? <Separator /> : null}
-                    </div>
-                  );
-                })}
-              </div>
-            )}
-          </div>
-        </FlatSection>
+        <UserSsoSection user={user} isSelf={isSelf} providersById={providersById} />
 
         <TwoFactorRecoverySection userId={user.id} />
 

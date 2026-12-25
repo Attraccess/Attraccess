@@ -19,6 +19,7 @@ Search by name, or use **Filter** to show only people with a certain role, with 
 | **Roles & Permissions**     | [Give or take away roles](user-management/permissions.md#give-a-user-a-role)                                                                                              | **Manage User Roles**          |
 | **Effective Permissions**   | See what the person may do, all roles together                                                                                                                            | **Manage User Roles**          |
 | **Two-factor sign-in**      | [Help someone who lost their authenticator app](user-management/two-factor-auth.md#administrator-recovery)                                                                | **Recover Two-Factor Sign-In** |
+| **SSO**                     | [Disconnect the person from single sign-on](user-management/sso-overview.md#disconnect-a-person)                                                                          | **Update Users**               |
 | **Account access**          | [Disable or enable the account](#disabling-users)                                                                                                                         | **Update Users**               |
 | **Delete user**             | [Delete the account](#deleting-users)                                                                                                                                     | **Delete Users**               |
 | **Manage RFID Cards** (top) | See, add, disable and remove the person's [cards](attractap/rfid-cards.md)                                                                                                | **Manage User RFID Cards**     |
@@ -67,7 +68,7 @@ The [audit log](settings/audit-log.md) keeps its entries, but shows the person o
 
 ## Users with More Permissions than You
 
-You can set the password, change the email address, unlock or delete someone only if you have every permission that person has. A **User Manager** can therefore help members, but not an administrator.
+You can set the password, change the email address, unlock, delete or [disconnect someone from SSO](user-management/sso-overview.md#disconnect-a-person) only if you have every permission that person has. A **User Manager** can therefore help members, but not an administrator.
 
 You cannot disable or delete your own account here, nor the last active administrator.
 

@@ -215,4 +215,26 @@ describe('identity audit policy', () => {
     expect(projectIdentityAuditEvent(event({ method: 'sso', reason: 'sso_mismatch', providerId: 1 }))).not.toBeNull();
     expect(projectIdentityAuditEvent(event({ currentPassword: 'typed' }))).toBeNull();
   });
+
+  it('projects a disconnect from single sign-on with the provider and what happened to the roles', () => {
+    const event = (details: object) => ({
+      action: 'user_sso_disconnected',
+      operationId: randomUUID(),
+      outcome: 'succeeded',
+      actorId: 1,
+      authenticationMethod: 'session',
+      subjectType: 'identity.user',
+      subjectId: 7,
+      details,
+    });
+    expect(projectIdentityAuditEvent(event({ providerId: 5 }))).toMatchObject({
+      action: 'identity.user_sso_disconnected',
+      details: { providerId: 5 },
+    });
+    const withRoles = { providerId: 5, roleHandling: 'delete', administratorKept: 'yes' };
+    expect(projectIdentityAuditEvent(event(withRoles))).toMatchObject({ details: withRoles });
+    expect(projectIdentityAuditEvent(event({ ...withRoles, roleHandling: 'member' }))).toBeNull();
+    expect(projectIdentityAuditEvent(event({ ...withRoles, administratorKept: 'Ada' }))).toBeNull();
+    expect(projectIdentityAuditEvent(event({ providerId: 5, ssoSubject: 'subject' }))).toBeNull();
+  });
 });

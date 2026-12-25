@@ -14,6 +14,8 @@ import { SsoProviderDeletionController } from './sso-provider-deletion.controlle
 import { AuthAuditLogger } from '../../rate-limiting/auth-audit.logger';
 import { BruteForceProtectionService } from '../../rate-limiting/brute-force.service';
 import { UsersService } from '../../users/users.service';
+import { SsoProviderUsersService } from '../../users/sso-provider-users.service';
+import { UserPasswordService } from '../../users/user-password.service';
 import { AuthService } from '../auth.service';
 import { SESSION_STORE } from '../session-store/session-store';
 import { SessionService } from '../session.service';
@@ -149,7 +151,9 @@ export function registerSsoControllerFixture() {
             getProviderByTypeAndIdWithConfiguration: jest.fn().mockResolvedValue(mockSSOProvider),
             createProvider: jest.fn().mockResolvedValue(mockSSOProvider),
             updateProvider: jest.fn().mockResolvedValue(mockSSOProvider),
-            deleteProvider: jest.fn().mockResolvedValue(undefined),
+            deleteProvider: jest
+              .fn()
+              .mockResolvedValue({ users: { kept: 0, deleted: 0 }, freedUserIds: [], deleted: [] }),
           },
         },
         {
@@ -167,12 +171,18 @@ export function registerSsoControllerFixture() {
             syncSsoRoles: jest.fn().mockResolvedValue({ added: ['user-manager'], removed: [], updated: [] }),
             getRoles: jest.fn().mockResolvedValue([]),
             getGrantCeiling: jest.fn().mockResolvedValue(new Set()),
+            ssoRoleActor: jest.fn().mockResolvedValue({ id: 1, canManageRoles: true, ceiling: new Set() }),
             invalidateAllPermissions: jest.fn(),
           },
         },
         {
           provide: SsoProviderRolesService,
-          useValue: { impact: jest.fn(), release: jest.fn() },
+          useValue: { impactOf: jest.fn(), release: jest.fn() },
+        },
+        { provide: SsoProviderUsersService, useValue: { plan: jest.fn(), release: jest.fn() } },
+        {
+          provide: UserPasswordService,
+          useValue: { isMailConfigured: jest.fn().mockResolvedValue(true), notifySsoAccessRemoved: jest.fn() },
         },
         {
           provide: CookieConfigService,

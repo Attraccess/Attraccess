@@ -19,6 +19,7 @@ Suchen Sie nach dem Namen, oder zeigen Sie mit **Filter** nur Personen mit einer
 | **Rollen & Berechtigungen**      | [Rollen geben oder entziehen](user-management/permissions.md#einem-benutzer-eine-rolle-geben)                                                                                  | **Benutzerrollen verwalten**               |
 | **Effektive Berechtigungen**     | Sehen, was die Person mit allen Rollen zusammen darf                                                                                                                           | **Benutzerrollen verwalten**               |
 | **Zwei-Faktor-Anmeldung**        | [Jemandem helfen, der die Authenticator-App verloren hat](user-management/two-factor-auth.md#wiederherstellung-durch-administratoren)                                          | **Zwei-Faktor-Anmeldung wiederherstellen** |
+| **SSO**                          | [Die Person von Single Sign-on trennen](user-management/sso-overview.md#eine-person-trennen)                                                                                   | **Benutzer bearbeiten**                    |
 | **Kontozugang**                  | [Das Konto deaktivieren oder aktivieren](#benutzer-deaktivieren)                                                                                                               | **Benutzer bearbeiten**                    |
 | **Benutzer löschen**             | [Das Konto löschen](#benutzer-löschen)                                                                                                                                         | **Benutzer löschen**                       |
 | **RFID-Karten verwalten** (oben) | [Karten](attractap/rfid-cards.md) der Person ansehen, hinzufügen, sperren und entfernen                                                                                        | **RFID-Karten von Benutzern verwalten**    |
@@ -67,7 +68,7 @@ Das [Audit-Protokoll](settings/audit-log.md) behält seine Einträge, zeigt die 
 
 ## Benutzer mit mehr Berechtigungen als Sie
 
-Sie können nur dann das Passwort festlegen, die E-Mail-Adresse ändern, jemanden entsperren oder löschen, wenn Sie alle Berechtigungen dieser Person selbst haben. Ein **Benutzer-Verwalter** kann also Mitgliedern helfen, aber keinem Administrator.
+Sie können nur dann das Passwort festlegen, die E-Mail-Adresse ändern, jemanden entsperren, löschen oder [von SSO trennen](user-management/sso-overview.md#eine-person-trennen), wenn Sie alle Berechtigungen dieser Person selbst haben. Ein **Benutzer-Verwalter** kann also Mitgliedern helfen, aber keinem Administrator.
 
 Ihr eigenes Konto können Sie hier weder deaktivieren noch löschen, ebenso wenig den letzten aktiven Administrator.
 

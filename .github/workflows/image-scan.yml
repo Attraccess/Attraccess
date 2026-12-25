@@ -65,6 +65,9 @@ jobs:
         with:
           persist-credentials: false
       - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+        with:
+          # The runner is discarded with the job; removing the builder first can take a minute.
+          cleanup: false
       - name: Build
         run: docker buildx build --load -t "scan/${{ matrix.name }}" -f "${{ matrix.file }}" "${{ matrix.context }}"
       - name: Scan

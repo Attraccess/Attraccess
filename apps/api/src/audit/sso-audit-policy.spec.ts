@@ -418,5 +418,14 @@ describe('SSO audit policy', () => {
     expect(deleted(roles({ ...summary, handling: 'other' }))).toBeNull();
     expect(deleted(roles({ ...summary, affectedUsers: -1 }))).toBeNull();
     expect(deleted(roles({ ...summary, username: 'someone' }))).toBeNull();
+
+    // ATT-1852: what happened to the users, as counts
+    const users = (value: object) => ({ ...roles(summary), users: JSON.stringify(value) });
+    const release = { handling: 'delete', linked: 3, kept: 1, deleted: 2 };
+    expect(deleted(users(release))).not.toBeNull();
+    expect(deleted(users({ ...release, handling: null, linked: 0, kept: 0, deleted: 0 }))).not.toBeNull();
+    expect(deleted(users({ ...release, handling: 'other' }))).toBeNull();
+    expect(deleted(users({ ...release, deleted: -1 }))).toBeNull();
+    expect(deleted(users({ ...release, emails: ['a@example.test'] }))).toBeNull();
   });
 });

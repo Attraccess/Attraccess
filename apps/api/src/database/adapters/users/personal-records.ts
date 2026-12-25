@@ -24,7 +24,7 @@ import {
   UserNotification,
   UserRole,
 } from '@attraccess/database-entities';
-import { type EntityManager, type EntityTarget, In } from 'typeorm';
+import { Any, type EntityManager, type EntityTarget } from 'typeorm';
 
 /** Rows that belong to the person in their `userId`. Rows where they only acted for somebody else stay. */
 const OWNED_RECORDS: readonly EntityTarget<{ userId: number }>[] = [
@@ -52,16 +52,18 @@ const OWNED_RECORDS: readonly EntityTarget<{ userId: number }>[] = [
 ];
 
 /**
- * Removes what a deleted account leaves behind. The user row stays (soft delete), so its ON DELETE CASCADE never
+ * Removes what deleted accounts leave behind. The user rows stay (soft delete), so their ON DELETE CASCADE never
  * fires. Billing, usage, form answers, projects, introductions, maintenance and messages stay with the anonymized
  * user. The migration DeletedAccountRecords1798900000001 applied the same rules to accounts deleted earlier.
  */
-export async function removePersonalRecords(manager: EntityManager, userId: number): Promise<void> {
+export async function removePersonalRecords(manager: EntityManager, userIds: readonly number[]): Promise<void> {
+  // One array parameter instead of In(): PostgreSQL takes at most 65535 parameters.
+  const userId = Any(userIds);
   const cards = await manager.find(NFCCard, { where: { user: { id: userId } }, select: { id: true } });
   if (cards.length) {
-    const cardIds = cards.map((card) => card.id);
-    await manager.delete(NFCCardPendingChange, { kind: 'reset', cardId: In(cardIds) });
-    await manager.delete(NFCCard, { id: In(cardIds) });
+    const cardIds = Any(cards.map((card) => card.id));
+    await manager.delete(NFCCardPendingChange, { kind: 'reset', cardId: cardIds });
+    await manager.delete(NFCCard, { id: cardIds });
   }
   // Other people's interrupted enrollments of the same card stay.
   await manager.delete(NFCCardPendingChange, { kind: 'enroll', userId });

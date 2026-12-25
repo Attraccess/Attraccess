@@ -92,3 +92,21 @@ export interface SsoRoleRelease {
   /** True when an administrator's role became manual instead of being deleted. */
   administratorKept: boolean;
 }
+
+/** What happens to the users who sign in with an SSO provider that is being deleted. */
+export enum SsoUserHandling {
+  /** Their link is removed; they set a password to sign in again. */
+  KEEP = 'keep',
+  /** Their accounts are deleted, those that may not be deleted are kept. */
+  DELETE = 'delete',
+}
+
+/** What a provider deletion did with its users. Counts only, no names. */
+export interface SsoUserRelease {
+  /** The choice the caller sent; null when no user was linked. */
+  handling: SsoUserHandling | null;
+  linked: number;
+  /** Kept accounts whose link was removed. */
+  kept: number;
+  deleted: number;
+}

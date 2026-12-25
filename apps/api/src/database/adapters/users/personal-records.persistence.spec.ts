@@ -42,6 +42,26 @@ describe('records of a deleted account (persistence)', () => {
     await expectPersonalRecordsRemoved(source, people, before);
   });
 
+  it('applies the same rules when several accounts are deleted at once', async () => {
+    const people = await seedPersonalRecords(source);
+    const before = await rowsOf(source, [...REMOVED_TABLES, ...KEPT_TABLES]);
+    const other = await source.getRepository(User).save({ username: 'other', email: 'other@example.test' });
+    const card = { uid: '04ff', keyNo: 1, key: 'key', user: { id: other.id } };
+    await source.getRepository(NFCCard).save(card);
+    const unitOfWork = unitOfWorkFor(source);
+    const store = new TypeOrmUserStore(source, new TransactionContextResolver(source, unitOfWork));
+
+    const deleted = await unitOfWork.run((context) =>
+      store.anonymizeUsers(
+        [people.leaver.id, other.id].map((id) => ({ id, username: `gone-${id}`, email: `gone-${id}@deleted.local` })),
+        context,
+      ),
+    );
+
+    expect(deleted).toHaveLength(2);
+    await expectPersonalRecordsRemoved(source, people, before);
+  });
+
   it('has a rule for every table that names a user', async () => {
     const naming: { table: string }[] = await source.query(
       `SELECT relname::text AS "table" FROM pg_constraint JOIN pg_class ON pg_class.oid = conrelid
