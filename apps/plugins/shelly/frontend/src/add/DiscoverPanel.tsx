@@ -132,7 +132,13 @@ export function DiscoverPanel({
   }, []);
 
   return (
-    <Form onSubmit={submit} className="sh:flex sh:flex-col sh:gap-4">
+    <Form
+      onSubmit={(event) => {
+        event.preventDefault();
+        void submit();
+      }}
+      className="sh:flex sh:flex-col sh:gap-4"
+    >
       <p className="sh:text-sm sh:text-muted">{t('discovery.description')}</p>
       <TextFieldRow
         label={t('discovery.subnet')}

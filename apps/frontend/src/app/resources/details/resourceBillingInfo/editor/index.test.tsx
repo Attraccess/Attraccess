@@ -1,5 +1,6 @@
-import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { ResourceBillingInfoEditor } from './index';
 
@@ -150,4 +151,40 @@ it('places the project switch charging with the session prices, before the meter
 
   expect(perMinute.compareDocumentPosition(charging) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   expect(charging.compareDocumentPosition(firstMeter) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+});
+/** Submits the form as Enter does; false when the browser would not reload the page. */
+const submitForm = (field: HTMLElement) => fireEvent.submit(field.closest('form') as HTMLFormElement);
+it('saves everything on Enter, with the price typed just before', async () => {
+  const user = userEvent.setup();
+  await openEditor();
+  fireEvent.change(screen.getByRole('textbox', { name: /Free meter/ }), { target: { value: '0,17' } });
+  const group = document.querySelector('[data-cy="meter-allocation-2"]') as HTMLElement;
+  fireEvent.click(within(group).getByRole('radio', { name: 'inputs.meterAllocation.options.per-session' }));
+  const fee = screen.getByRole('textbox', { name: 'inputs.creditsPerUsage.label' });
+  await user.clear(fee);
+  await user.type(fee, '2.5{Enter}');
+  await waitFor(() => expect(state.updateConfiguration).toHaveBeenCalledOnce());
+  expect(state.setRate).toHaveBeenCalledTimes(2);
+  expect(state.setRate).toHaveBeenCalledWith({ path: { resourceId: 1, meterId: 2 }, body: { creditsPerUnit: 17 } });
+  expect(state.setAllocation).toHaveBeenCalledOnce();
+  expect(state.updateConfiguration.mock.calls[0][0].body).toMatchObject({ creditsPerUsage: 250 });
+});
+it('never lets Enter reload the page, and sends nothing more while a save is running', async () => {
+  const input = await openEditor();
+  let finishRate = () => undefined as void;
+  state.setRate.mockImplementationOnce(() => new Promise<void>((resolve) => (finishRate = resolve)));
+  expect(submitForm(input)).toBe(false);
+  expect(submitForm(input)).toBe(false);
+  expect(state.setRate).toHaveBeenCalledOnce();
+  finishRate();
+  await waitFor(() => expect(state.updateConfiguration).toHaveBeenCalledOnce());
+  // The last request is still running.
+  expect(submitForm(input)).toBe(false);
+  expect(state.setRate).toHaveBeenCalledTimes(2);
+
+  act(() => state.updateConfiguration.mock.calls[0][1].onSettled());
+  fireEvent.change(screen.getByRole('textbox', { name: /Free meter/ }), { target: { value: '-1' } });
+  expect(submitForm(input)).toBe(false);
+  expect(state.setRate).toHaveBeenCalledTimes(2);
+  expect(state.updateConfiguration).toHaveBeenCalledOnce();
 });
