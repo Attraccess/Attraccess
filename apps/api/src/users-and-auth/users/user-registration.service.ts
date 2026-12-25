@@ -6,7 +6,7 @@ import type { TransactionContext } from '../../database/transaction-context';
 
 import { EmailService } from '../../email/email.service';
 
-import { AuthService } from '../auth/auth.service';
+import { AuthService, UserEmailInvalidVerificationTokenException } from '../auth/auth.service';
 
 import { PasswordPolicyViolationException } from '../password-policy/password-policy.errors';
 
@@ -122,6 +122,10 @@ export class UserRegistrationService {
     // Token first: the policy answer must only reach the holder of a valid link. Nothing is written until the password
     // passes, so a refused one leaves the link usable.
     const invitee = await this.authService.checkEmailVerificationToken(body.email, body.token);
+    // A password set through "Forgot password?" meanwhile must not be replaced from here, and adding a second one fails.
+    if (await this.authService.hasLocalPassword(invitee.id)) {
+      throw new UserEmailInvalidVerificationTokenException();
+    }
 
     const policyResult = await this.passwordPolicyService.validate(
       body.password,

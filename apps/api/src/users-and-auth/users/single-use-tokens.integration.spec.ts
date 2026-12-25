@@ -1,6 +1,7 @@
 import { MailRequestLimitService } from '../rate-limiting/mail-request-limit.service';
 import { createMock } from '@golevelup/ts-jest';
-import { ForbiddenException } from '@nestjs/common';
+import { inspect } from 'node:util';
+import { ForbiddenException, Logger } from '@nestjs/common';
 import {
   AuthenticationDetail,
   PasswordHistory,
@@ -178,6 +179,16 @@ describe('single-use reset and verification tokens (integration)', () => {
       details: { password: INITIAL_PASSWORD },
     });
     return user;
+  }
+
+  async function invite(): Promise<{ user: User; token: string }> {
+    userCount++;
+    const user = await users.createOne({
+      username: `invited-${userCount}`,
+      email: `invited-${userCount}@example.test`,
+      externalIdentifier: null,
+    });
+    return { user, token: await auth.generateEmailVerificationToken(user) };
   }
 
   const persisted = (id: number) => source.getRepository(User).findOneByOrFail({ id });
@@ -358,16 +369,6 @@ describe('single-use reset and verification tokens (integration)', () => {
   });
 
   describe('acceptInvitation', () => {
-    async function invite() {
-      userCount++;
-      const user = await users.createOne({
-        username: `invited-${userCount}`,
-        email: `invited-${userCount}@example.test`,
-        externalIdentifier: null,
-      });
-      return { user, token: await auth.generateEmailVerificationToken(user) };
-    }
-
     const localPasswords = (userId: number) =>
       source.getRepository(AuthenticationDetail).count({ where: { userId, type: AuthenticationType.LOCAL_PASSWORD } });
 
@@ -375,7 +376,7 @@ describe('single-use reset and verification tokens (integration)', () => {
       const { user, token } = await invite();
       const before = await persisted(user.id);
       const forget = jest.spyOn(stack.mailLimits, 'forget');
-      const complete = jest.spyOn(users, 'consumeEmailVerificationToken');
+      const consume = jest.spyOn(users, 'consumeEmailVerificationToken');
 
       for (let attempt = 0; attempt < 3; attempt++) {
         await expect(
@@ -391,7 +392,7 @@ describe('single-use reset and verification tokens (integration)', () => {
       expect(await localPasswords(user.id)).toBe(0);
       expect(forget).not.toHaveBeenCalled();
       // Consuming the token is what records setup completion.
-      expect(complete).not.toHaveBeenCalled();
+      expect(consume).not.toHaveBeenCalled();
 
       const accepted = await stack.registration.acceptInvitation({
         email: user.email,
@@ -399,6 +400,7 @@ describe('single-use reset and verification tokens (integration)', () => {
         password: FIRST_RESET_PASSWORD,
       });
 
+      expect(consume).toHaveBeenCalledTimes(1);
       expect(accepted).toMatchObject({ id: user.id, isEmailVerified: true });
       expect(await persisted(user.id)).toMatchObject({ isEmailVerified: true, emailVerificationToken: null });
       expect(await localPasswords(user.id)).toBe(1);
@@ -436,6 +438,68 @@ describe('single-use reset and verification tokens (integration)', () => {
         expect(validate).not.toHaveBeenCalled();
       },
     );
+
+    it('refuses the link, and leaves the new one usable, when it is replaced while the password is checked', async () => {
+      const { user, token } = await invite();
+      let replacement = '';
+      jest.spyOn(stack.passwordPolicy, 'validate').mockImplementationOnce(async () => {
+        replacement = await auth.generateEmailVerificationToken(user);
+        return { ok: true, errors: [] };
+      });
+
+      await expect(
+        stack.registration.acceptInvitation({ email: user.email, token, password: FIRST_RESET_PASSWORD }),
+      ).rejects.toBeInstanceOf(UserEmailInvalidVerificationTokenException);
+
+      expect(await localPasswords(user.id)).toBe(0);
+      expect(await persisted(user.id)).toMatchObject({ isEmailVerified: false });
+      await expect(
+        stack.registration.acceptInvitation({
+          email: user.email,
+          token: replacement,
+          password: FIRST_RESET_PASSWORD,
+        }),
+      ).resolves.toMatchObject({ id: user.id });
+    });
+
+    it.each([TOO_SHORT_PASSWORD, SECOND_RESET_PASSWORD])(
+      'refuses the link of an account that got a password another way, for the password "%s"',
+      async (password) => {
+        const { user, token } = await invite();
+        const resetToken = await auth.generatePasswordResetToken(user.email);
+        await passwords.changePasswordViaResetToken(user.id, { token: resetToken, password: FIRST_RESET_PASSWORD });
+        const before = await persisted(user.id);
+
+        await expect(stack.registration.acceptInvitation({ email: user.email, token, password })).rejects.toStrictEqual(
+          new UserEmailInvalidVerificationTokenException(),
+        );
+
+        expect(await persisted(user.id)).toMatchObject({
+          isEmailVerified: false,
+          emailVerificationToken: before.emailVerificationToken,
+        });
+        expect(await passwordMatches(user.id, FIRST_RESET_PASSWORD)).toBe(true);
+      },
+    );
+
+    it('logs neither the password nor the full token', async () => {
+      const logged: string[] = [];
+      for (const level of ['verbose', 'debug', 'log', 'warn', 'error'] as const) {
+        jest.spyOn(Logger.prototype, level).mockImplementation((...parts: unknown[]) => {
+          logged.push(inspect(parts, { depth: null }));
+        });
+      }
+      const { user, token } = await invite();
+
+      for (const password of [TOO_SHORT_PASSWORD, FIRST_RESET_PASSWORD]) {
+        await stack.registration.acceptInvitation({ email: user.email, token, password }).catch(() => undefined);
+      }
+
+      expect(await localPasswords(user.id)).toBe(1);
+      const output = logged.join('\n');
+      expect(output).toContain('Accepting invitation');
+      for (const secret of [TOO_SHORT_PASSWORD, FIRST_RESET_PASSWORD, token]) expect(output).not.toContain(secret);
+    });
   });
 
   describe('racing requests on independent connections', () => {
@@ -474,13 +538,7 @@ describe('single-use reset and verification tokens (integration)', () => {
 
     it('lets exactly one of two concurrent invitation accepts store its password', async () => {
       for (let round = 0; round < 5; round++) {
-        userCount++;
-        const user = await users.createOne({
-          username: `invite-race-${userCount}`,
-          email: `invite-race-${userCount}@example.test`,
-          externalIdentifier: null,
-        });
-        const token = await auth.generateEmailVerificationToken(user);
+        const { user, token } = await invite();
 
         const settled = await Promise.allSettled([
           stack.registration.acceptInvitation({ email: user.email, token, password: FIRST_RESET_PASSWORD }),

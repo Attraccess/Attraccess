@@ -161,6 +161,7 @@ async function buildController(opts: BuildOpts = {}) {
           notifyPasswordChanged: jest.fn(async () => undefined),
           addAuthenticationDetails,
           checkEmailVerificationToken,
+          hasLocalPassword: jest.fn(async () => false),
           consumeEmailVerificationToken,
           removeAuthenticationDetails: jest.fn(),
           generateEmailVerificationToken: jest.fn(async () => 'token'),
