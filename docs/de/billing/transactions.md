@@ -51,7 +51,7 @@ Ließ sich ein Zähler beim Stoppen nicht lesen, steht bei der Position **Ausste
 Sie können nur Transaktionen mit dem Status **Erfolgreich** erstatten.
 
 1. Öffnen Sie das Aktionsmenü der Transaktion und wählen Sie **Transaktion erstatten**.
-2. Prüfen Sie den **Betrag**. Sie können auch nur einen Teil zurückgeben.
+2. Prüfen Sie den **Betrag**. Vorgeschlagen wird, was noch zu erstatten ist. Sie können auch nur einen Teil zurückgeben, aber nie mehr als das.
 3. Klicken Sie auf **Erstattung**. Das Geld ist sofort auf dem Guthaben der Person.
 
 Eine Erstattung ändert das Guthaben in Attraccess. Sie schickt kein Geld auf eine Bankkarte zurück.

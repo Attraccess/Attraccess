@@ -51,7 +51,7 @@ If a meter could not be read when you stopped, the item says **Pending**. Your s
 You can only refund transactions with the status **Completed**.
 
 1. Open the actions menu of the transaction and choose **Refund transaction**.
-2. Check the **Amount**. You can also give back only a part.
+2. Check the **Amount**. It suggests what is still left to refund. You can also give back only a part, but never more than that.
 3. Click **Refund**. The money is on the person's balance at once.
 
 A refund changes the balance in Attraccess. It does not send money back to a bank card.
