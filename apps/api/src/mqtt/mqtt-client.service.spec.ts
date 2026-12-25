@@ -376,6 +376,17 @@ describe('MqttClientService', () => {
       expect(mockClient.publish).toHaveBeenCalled();
     }, 10000);
 
+    it('logs the topic and the size, never what it sends', async () => {
+      const debug = jest.spyOn(Logger.prototype, 'debug').mockImplementation(jest.fn());
+      jest
+        .spyOn(publishScope.service as unknown as MqttClientServicePrivate, 'getOrCreateClient')
+        .mockResolvedValue(mqtt.connect({}));
+      await publishScope.service.publish(1, 'device/credentials', '{"password":"geheim-ü"}');
+      const logged = debug.mock.calls.map(([line]) => String(line));
+      expect(logged).toContain('Published 24 bytes to topic device/credentials');
+      expect(logged.join()).not.toContain('geheim');
+    });
+
     it('should throw an error if publishing fails', async () => {
       // Arrange - mock the client to throw an error on publish
       const getOrCreateClientSpy = jest.spyOn(

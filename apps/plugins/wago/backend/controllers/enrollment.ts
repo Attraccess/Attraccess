@@ -16,8 +16,7 @@ import {
 import { WagoEnrollment } from './enrollment.entity';
 
 import { WagoAudit } from '../audit/index';
-import { mayHaveBeenSent } from '../protocol/delivery';
-import { type PluginAuditPrincipal, type PluginStoragePatch } from '@attraccess/plugins-backend-sdk';
+import { mayHaveBeenSent, type PluginAuditPrincipal, type PluginStoragePatch } from '@attraccess/plugins-backend-sdk';
 
 import {
   WagoControllerBusyError,

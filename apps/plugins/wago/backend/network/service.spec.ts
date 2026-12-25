@@ -326,6 +326,18 @@ describe('SSH MQTT/address changes with disconnected previous destinations', () 
     );
   });
 
+  it('keeps the credentials when the broker does not answer in time before the change, and a retry uses them', async () => {
+    jest
+      .mocked(context.mqtt.publish)
+      .mockRejectedValueOnce(Object.assign(new Error('no answer'), { name: 'MqttAcknowledgementTimeoutError' }));
+    await expect(service.apply(1, { targetHost: newHost, mqttServerId: 2 }, principal)).rejects.toThrow('incomplete');
+    expect(await service.status(1)).toMatchObject({ targetHost: oldHost, mqttServerId: 1 });
+    expect(revoke).not.toHaveBeenCalled();
+    expect(await service.apply(1, null, principal, true)).toMatchObject({ operation: { phase: 'completed' } });
+    expect(provision).toHaveBeenCalledTimes(1);
+    expect(JSON.parse(payloads[payloads.length - 1].toString())).toMatchObject({ password: 'device-password-secret' });
+  });
+
   it('recovers an ambiguous acknowledgement after atomic address and broker commit', async () => {
     failure = 'ack';
     await expect(service.apply(1, { targetHost: newHost, mqttServerId: 2 }, principal)).rejects.toThrow('incomplete');

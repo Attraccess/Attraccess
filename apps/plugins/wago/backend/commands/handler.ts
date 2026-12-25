@@ -1,8 +1,7 @@
-import type { PluginContext } from '@attraccess/plugins-backend-sdk';
+import { mayHaveBeenSent, type PluginContext } from '@attraccess/plugins-backend-sdk';
 import { randomUUID } from 'node:crypto';
 import { commandActionError } from '../../channel-behavior';
 import { type WagoConfigurationSnapshot } from '../configuration/model';
-import { mayHaveBeenSent } from '../protocol/delivery';
 import { commandTopic, parseControllerJson } from '../protocol/index';
 import { WagoConfigurationRevision } from '../configuration/revision.entity';
 import type { WagoControllerRow, WagoStorage } from '../storage';

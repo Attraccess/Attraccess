@@ -401,7 +401,8 @@ export class MqttClientService implements OnModuleDestroy {
               this.logger.error(`Failed to publish to topic ${topic}: ${error.message}`);
               reject(error);
             } else {
-              this.logger.debug(`Published to topic ${topic}: ${message.toString()}`);
+              // Never the payload: it can hold credentials, such as those a controller is given.
+              this.logger.debug(`Published ${Buffer.byteLength(message)} bytes to topic ${topic}`);
               resolve();
             }
           });
