@@ -17,6 +17,9 @@ export interface Counters {
   printHours: number;
 }
 
+/** Printers report temperatures to many places (19.09375). */
+const degrees = (value: number | null): number | null => (value === null ? null : Math.round(value * 10) / 10);
+
 function valueOf(key: string, snapshot: PrinterSnapshot, now: Date): DeviceValue | null {
   switch (key) {
     case 'state':
@@ -36,11 +39,9 @@ function valueOf(key: string, snapshot: PrinterSnapshot, now: Date): DeviceValue
     case 'fileName':
       return snapshot.job?.fileName ?? null;
     case 'nozzle':
-      return snapshot.temperatures.nozzle;
     case 'bed':
-      return snapshot.temperatures.bed;
     case 'chamber':
-      return snapshot.temperatures.chamber;
+      return degrees(snapshot.temperatures[key]);
     case 'light':
       return snapshot.light;
     case 'error':

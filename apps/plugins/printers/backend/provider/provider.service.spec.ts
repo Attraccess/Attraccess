@@ -141,6 +141,8 @@ describe('the printer as a device', () => {
     ])
       expect(read(key)).toMatchObject({ observedAt: now.toISOString() });
     expect(read('materialUsed')).not.toHaveProperty('observedAt', now.toISOString());
+    const exact = reachable({ temperatures: { ...snapshot.temperatures, nozzle: 19.09375 } });
+    expect(readingOf('nozzle', exact, counters, now)).toMatchObject({ value: 19.1 });
     expect(JSON.stringify(read('unknown'))).toContain('not_reported');
     expect(JSON.stringify(readingOf('error', reachable(), counters, now))).toContain('nothing_yet');
     expect(JSON.stringify(readingOf('progress', offlineSnapshot(), counters, now))).toContain('device_unreachable');

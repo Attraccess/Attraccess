@@ -51,6 +51,14 @@ describe('bambu driver', () => {
     expect(fake.mqtt.subscriptions).toEqual([`device/${fake.serial}/report`]);
   });
 
+  it('has no time left once the job is cancelled, whatever the firmware still says', async () => {
+    await ready();
+    fake.print({ fileName: 'a.gcode' });
+    fake.push({ gcode_state: 'FAILED', mc_remaining_time: 3 });
+    await until(() => snapshot().state === 'cancelled' || snapshot().state === 'failed', 'ended');
+    expect(snapshot().remainingSeconds).toBeNull();
+  });
+
   it('keeps a finished job until the next one', async () => {
     await ready();
     fake.print({ fileName: 'a.gcode' });

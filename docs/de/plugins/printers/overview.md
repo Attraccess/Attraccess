@@ -112,7 +112,7 @@ Wer die Maschine starten darf, kann Dateien auch **ohne** Sitzung hochladen, unt
 
 ### Am Lesegerät
 
-Lesegeräte zeigen Fortschritt und Restzeit an der Maschine. Ohne Anmeldung wird weder eine Datei noch eine Person genannt.
+Lesegeräte zeigen Fortschritt und Restzeit eines Drucks an der Maschine. Läuft eine Sitzung, zeigt das Lesegerät stattdessen, wer die Maschine benutzt. Ohne Anmeldung nennt das Plugin weder eine Datei noch eine Person.
 
 Touch-Lesegeräte mit [Plugin-Bildschirmen](plugins/plugin-readers.md) haben die Kachel **3D-Drucker**: Zustand, Fortschritt und Temperaturen, **Anhalten**, **Fortsetzen**, **Druck abbrechen** mit Rückfrage, Licht und **Meine Datei drucken** für die Dateien, die Sie in der Web-App hochgeladen haben. Hat die Datei mehrere Platten oder kann Attraccess nicht erkennen, welcher Materialplatz passt, starten Sie die Datei in der Web-App. Attractap Lite zeigt nichts Zusätzliches.
 

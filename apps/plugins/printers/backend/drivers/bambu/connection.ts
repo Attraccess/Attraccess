@@ -190,7 +190,8 @@ export class BambuConnection implements PrinterConnection {
       state: this.state,
       // While heating and levelling, `mc_percent` is not yet about the print.
       progress: this.state === 'preparing' ? 0 : progress(print),
-      remainingSeconds: remaining === null ? null : remaining * 60,
+      // Firmware keeps the last estimate after a job ended.
+      remainingSeconds: !active || remaining === null ? null : remaining * 60,
       elapsedSeconds: active && startedAt ? Math.max(0, Math.round(Date.now() / 1000 - startedAt)) : null,
       layer: asNumber(print['layer_num']),
       totalLayers: asNumber(print['total_layer_num']) || null,
