@@ -23,6 +23,10 @@ export const checks = {
     ['-p', 'apps/matter-sidecar/tsconfig.app.json'],
     ['-p', 'apps/matter-sidecar/tsconfig.spec.json'],
   ],
+  'apps/slicer-sidecar': [
+    ['-p', 'apps/slicer-sidecar/tsconfig.app.json'],
+    ['-p', 'apps/slicer-sidecar/tsconfig.spec.json'],
+  ],
   'apps/plugins/matter': [
     ['-p', 'apps/plugins/matter/backend/tsconfig.json'],
     ['-p', 'apps/plugins/matter/frontend/tsconfig.json'],
