@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 // The machine page, the print dialog, the list row and the dashboard widget.
-import { cleanup, fireEvent, screen, waitFor } from '@testing-library/react';
+import { act, cleanup, fireEvent, screen, waitFor } from '@testing-library/react';
 import { useState } from 'react';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import {
@@ -164,6 +164,24 @@ it('hides a camera that gives no picture and keeps asking', () => {
   expect(screen.getByText('No camera picture')).toBeTruthy();
   fireEvent.load(image);
   expect(screen.queryByText('No camera picture')).toBeNull();
+});
+
+it('asks again soon after one missed picture, and seldom a camera that stays silent', () => {
+  vi.useFakeTimers();
+  mount(<CameraPicture printerId={3} />);
+  const image = screen.getByAltText('Camera of the printer') as HTMLImageElement;
+  const asked = () => image.src;
+  const fails = (waitMs: number) => {
+    const before = asked();
+    fireEvent.error(image);
+    act(() => void vi.advanceTimersByTime(waitMs - 1));
+    expect(asked()).toBe(before);
+    act(() => void vi.advanceTimersByTime(1));
+    expect(asked()).not.toBe(before);
+  };
+  fails(3_000);
+  fails(15_000);
+  vi.useRealTimers();
 });
 
 const entry = {
