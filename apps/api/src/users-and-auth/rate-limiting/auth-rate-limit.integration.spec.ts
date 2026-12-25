@@ -21,18 +21,20 @@ import { SettingsService } from '../../settings/settings.service';
 import { PasswordPolicyViolationException } from '../password-policy/password-policy.errors';
 import { mapEmailSendError } from '../users/email-send-error.util';
 
+const mailMissing = (): unknown => {
+  try {
+    return mapEmailSendError(new Error('SMTP configuration not set'));
+  } catch (error) {
+    return error;
+  }
+};
+
 const FAILURES = {
-  policy: () => new PasswordPolicyViolationException([]),
-  outage: () => new ServiceUnavailableException('EmailSendFailed'),
-  internal: () => new Error('Connection terminated unexpectedly'),
-  mailMissing: () => {
-    try {
-      return mapEmailSendError(new Error('SMTP configuration not set'));
-    } catch (error) {
-      return error;
-    }
-  },
-  wrongToken: () => new ForbiddenException('Invalid token'),
+  policy: new PasswordPolicyViolationException([]),
+  outage: new ServiceUnavailableException('EmailSendFailed'),
+  internal: new Error('Connection terminated unexpectedly'),
+  mailMissing: mailMissing(),
+  wrongToken: new ForbiddenException('Invalid token'),
 };
 
 @Controller()
@@ -56,7 +58,7 @@ class FakeController {
   @Post('reset/:userId')
   @AuthRateLimit('password_reset_complete')
   completeReset(@Body() body: { failure?: keyof typeof FAILURES }) {
-    if (body?.failure) throw FAILURES[body.failure]();
+    if (body?.failure) throw FAILURES[body.failure];
     return { ok: true };
   }
 
