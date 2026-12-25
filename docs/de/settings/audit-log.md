@@ -77,13 +77,13 @@ Im Bereich **Ressourcen** sagt das Ereignis **Nutzung beendet** auch, wenn eine 
 
 Im Bereich **Identität und Zugang**:
 
-| Ereignis                                      | Festgehalten, wenn                                                                                                                                                                        |
-| --------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Benutzer geändert**                         | Ein Passwort oder eine E-Mail-Adresse geändert wurde. Der Eintrag nennt das Feld, nie den Wert.                                                                                           |
-| **Benutzer entsperrt**                        | Ein Administrator [ein Konto entsperrt hat](settings/security.md#drosselung-und-kontosperre), das nach zu vielen falschen Passwörtern gesperrt war.                                       |
-| **Identitätsprüfung vor einer Kontoänderung** | Eine Person [nicht zeigen konnte, wer sie ist](settings/security.md#identitaetspruefung-bei-kontoaenderungen). Der Eintrag nennt den Grund.                                               |
-| **Zwei-Faktor-Richtlinie geändert**           | Die Zwei-Faktor-Anforderung geändert wurde, mit altem und neuem Wert.                                                                                                                     |
-| **Benutzer von SSO getrennt**                 | Eine Administratorin oder ein Administrator [eine Person](user-management/sso-overview.md#eine-person-trennen) von Single Sign-on getrennt hat. Der Eintrag enthält die ID des Anbieters. |
+| Ereignis                                      | Festgehalten, wenn                                                                                                                                                                                                               |
+| --------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Benutzer geändert**                         | Ein Passwort oder eine E-Mail-Adresse geändert wurde. Der Eintrag nennt das Feld, nie den Wert.                                                                                                                                  |
+| **Benutzer entsperrt**                        | Ein Administrator [ein Konto entsperrt hat](settings/security.md#drosselung-und-kontosperre), das nach zu vielen falschen Passwörtern gesperrt war.                                                                              |
+| **Identitätsprüfung vor einer Kontoänderung** | Eine Person [nicht zeigen konnte, wer sie ist](settings/security.md#identitaetspruefung-bei-kontoaenderungen). Der Eintrag nennt den Grund.                                                                                      |
+| **Zwei-Faktor-Richtlinie geändert**           | Die Zwei-Faktor-Anforderung geändert wurde, mit altem und neuem Wert.                                                                                                                                                            |
+| **Benutzer von SSO getrennt**                 | Eine Administratorin oder ein Administrator [eine Person](user-management/sso-overview.md#eine-person-trennen) von Single Sign-on getrennt hat. Der Eintrag enthält die ID des Anbieters und was mit den Rollen von ihm geschah. |
 
 ### Geräte aller Herkünfte
 

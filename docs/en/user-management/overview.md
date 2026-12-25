@@ -55,7 +55,7 @@ This is not possible while the person has a running session.
 
 ## Users with More Permissions than You
 
-You can set the password, change the email address, unlock or delete someone only if you have every permission that person has. A **User Manager** can therefore help members, but not an administrator.
+You can set the password, change the email address, unlock, delete or [disconnect someone from SSO](user-management/sso-overview.md#disconnect-a-person) only if you have every permission that person has. A **User Manager** can therefore help members, but not an administrator.
 
 You cannot disable or delete your own account here, nor the last active administrator.
 

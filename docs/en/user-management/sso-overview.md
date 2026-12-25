@@ -97,9 +97,9 @@ For the people:
 
 - **Keep the users**: The accounts are disconnected from the service. Everyone gets an email with a link to set a password. The link works for 24 hours; after that, **Forgot password?** on the sign-in page sends a new one. Disabled accounts get no email.
 - **Delete the users**: The accounts are deleted like [any other account](user-management/overview.md#deleting-users). This cannot be undone. You also need the permission **Delete Users**.
-  - Some accounts are kept and disconnected instead: your own, the last administrator, people with permissions you don't have, and people with a running machine session. The window says how many before you delete.
+  - Some accounts are kept and disconnected instead: your own, the last administrator, people with permissions you don't have, and people with a running machine session. The window says how many before you delete, and a message afterwards says how many were kept and why.
 
-If [email](setup/smtp-email.md) is not set up, no emails are sent and an administrator has to set the passwords. If your own account signs in with the service, you cannot delete the service: set up email first, or use another administrator account.
+If [email](setup/smtp-email.md) is not set up, no emails are sent and an administrator has to set the passwords. In that case you also cannot delete a service that your own account signs in with: set up email first, or use another administrator account.
 
 For the roles:
 
@@ -111,7 +111,7 @@ For the roles:
 
 ## Disconnect a Person
 
-To move one person from single sign-on to a password, open them under **User Management** and click **Disconnect SSO** under **SSO**. This works for services that still exist and for services that were deleted. An SSO license is not needed.
+To move one person from single sign-on to a password, open them under **Users** and click **Disconnect SSO** under **SSO**. This works for services that still exist and for services that were deleted. An SSO license is not needed.
 
 - You need the permission **Update Users** and every permission the person has.
 - If the service gave them roles, you choose whether to keep or remove them. Removing has the same conditions as when you delete a service.

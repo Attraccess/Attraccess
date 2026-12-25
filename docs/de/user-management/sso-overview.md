@@ -97,9 +97,9 @@ Für die Personen:
 
 - **Benutzer behalten**: Die Konten werden vom Dienst getrennt. Alle erhalten eine E-Mail mit einem Link, um ein Passwort festzulegen. Der Link gilt 24 Stunden; danach schickt **Passwort vergessen?** auf der Anmeldeseite einen neuen. Deaktivierte Konten erhalten keine E-Mail.
 - **Benutzer löschen**: Die Konten werden wie [jedes andere Konto](user-management/overview.md#benutzer-löschen) gelöscht. Das lässt sich nicht rückgängig machen. Sie brauchen zusätzlich die Berechtigung **Benutzer löschen**.
-  - Manche Konten bleiben erhalten und werden stattdessen getrennt: Ihr eigenes, der letzte Administrator, Personen mit Berechtigungen, die Ihnen fehlen, und Personen mit einer laufenden Sitzung an einer Maschine. Das Fenster nennt die Anzahl, bevor Sie löschen.
+  - Manche Konten bleiben erhalten und werden stattdessen getrennt: Ihr eigenes, der letzte Administrator, Personen mit Berechtigungen, die Ihnen fehlen, und Personen mit einer laufenden Sitzung an einer Maschine. Das Fenster nennt die Anzahl, bevor Sie löschen; danach sagt eine Meldung, wie viele behalten wurden und warum.
 
-Ist [E-Mail](setup/smtp-email.md) nicht eingerichtet, werden keine E-Mails versendet und eine Administratorin oder ein Administrator muss die Passwörter setzen. Meldet sich Ihr eigenes Konto mit dem Dienst an, können Sie ihn dann nicht löschen: Richten Sie zuerst E-Mail ein oder verwenden Sie ein anderes Administratorkonto.
+Ist [E-Mail](setup/smtp-email.md) nicht eingerichtet, werden keine E-Mails versendet und eine Administratorin oder ein Administrator muss die Passwörter setzen. Einen Dienst, mit dem sich Ihr eigenes Konto anmeldet, können Sie dann nicht löschen: Richten Sie zuerst E-Mail ein oder verwenden Sie ein anderes Administratorkonto.
 
 Für die Rollen:
 
@@ -111,7 +111,7 @@ Für die Rollen:
 
 ## Eine Person trennen
 
-Um eine Person von Single Sign-on auf ein Passwort umzustellen, öffnen Sie sie in der Benutzerverwaltung und klicken unter **SSO** auf **SSO trennen**. Das geht bei bestehenden und bei gelöschten Diensten. Eine SSO-Lizenz ist dafür nicht nötig.
+Um eine Person von Single Sign-on auf ein Passwort umzustellen, öffnen Sie sie unter **Benutzer** und klicken unter **SSO** auf **SSO trennen**. Das geht bei bestehenden und bei gelöschten Diensten. Eine SSO-Lizenz ist dafür nicht nötig.
 
 - Sie brauchen die Berechtigung **Benutzer bearbeiten** und alle Berechtigungen der Person.
 - Hat der Dienst ihr Rollen gegeben, wählen Sie, ob sie bleiben oder entfernt werden. Zum Entfernen gelten dieselben Bedingungen wie beim Löschen eines Dienstes.

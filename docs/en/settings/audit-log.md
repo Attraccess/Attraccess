@@ -77,13 +77,13 @@ In the domain **Resources**, the event **Usage ended** also says when a session 
 
 In the domain **Identity and access**:
 
-| Event                                       | Recorded when                                                                                                                                              |
-| ------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **User updated**                            | A password or email address was changed. The entry names the field, never the value.                                                                       |
-| **User unlocked**                           | An administrator [unlocked an account](settings/security.md#auth-rate-limiting-and-account-lockout) after too many wrong passwords.                        |
-| **Identity check before an account change** | A person could not [prove who they are](settings/security.md#identity-check-for-account-changes). The entry names the reason.                              |
-| **Two-factor policy updated**               | The two-factor requirement was changed, with the old and the new value.                                                                                    |
-| **User disconnected from SSO**              | An administrator [disconnected a person](user-management/sso-overview.md#disconnect-a-person) from single sign-on. The entry holds the ID of the provider. |
+| Event                                       | Recorded when                                                                                                                                                                                     |
+| ------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **User updated**                            | A password or email address was changed. The entry names the field, never the value.                                                                                                              |
+| **User unlocked**                           | An administrator [unlocked an account](settings/security.md#auth-rate-limiting-and-account-lockout) after too many wrong passwords.                                                               |
+| **Identity check before an account change** | A person could not [prove who they are](settings/security.md#identity-check-for-account-changes). The entry names the reason.                                                                     |
+| **Two-factor policy updated**               | The two-factor requirement was changed, with the old and the new value.                                                                                                                           |
+| **User disconnected from SSO**              | An administrator [disconnected a person](user-management/sso-overview.md#disconnect-a-person) from single sign-on. The entry holds the ID of the provider and what happened to the roles from it. |
 
 ### Devices of all sources
 

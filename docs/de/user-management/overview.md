@@ -55,7 +55,7 @@ Das geht nicht, solange die Person eine laufende Sitzung hat.
 
 ## Benutzer mit mehr Berechtigungen als Sie
 
-Sie können nur dann das Passwort festlegen, die E-Mail-Adresse ändern, jemanden entsperren oder löschen, wenn Sie alle Berechtigungen dieser Person selbst haben. Ein **Benutzer-Verwalter** kann also Mitgliedern helfen, aber keinem Administrator.
+Sie können nur dann das Passwort festlegen, die E-Mail-Adresse ändern, jemanden entsperren, löschen oder [von SSO trennen](user-management/sso-overview.md#eine-person-trennen), wenn Sie alle Berechtigungen dieser Person selbst haben. Ein **Benutzer-Verwalter** kann also Mitgliedern helfen, aber keinem Administrator.
 
 Ihr eigenes Konto können Sie hier weder deaktivieren noch löschen, ebenso wenig den letzten aktiven Administrator.
 
