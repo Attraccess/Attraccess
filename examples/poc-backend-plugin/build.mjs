@@ -12,6 +12,10 @@ const HOST_SHARED_EXTERNALS = [
   '@nestjs/event-emitter',
   'eventemitter2',
   'reflect-metadata',
+  // Bundled copies would not share their metadata with the host: nested DTOs would go unvalidated.
+  '@nestjs/swagger',
+  'class-validator',
+  'class-transformer',
   '@attraccess/plugins-backend-sdk',
 ];
 
