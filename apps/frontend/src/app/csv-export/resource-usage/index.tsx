@@ -126,7 +126,7 @@ export function ResourceUsageExport(props: Readonly<ExportProps>) {
       {...sharedProps}
       fields={columns}
       items={resourceUsageExport as ResourceUsageExportRowDto[]}
-      totalCount={data?.pages[0]?.total}
+      totalCount={data?.pages.at(-1)?.total}
     />
   );
 }

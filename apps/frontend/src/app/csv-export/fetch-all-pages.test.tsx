@@ -12,6 +12,9 @@ const state = vi.hoisted(() => ({
   /** Every page request, as `[hook, page]`. */
   requests: [] as Array<[string, number]>,
   failPage: 0,
+  /** Rows of the range on the server. */
+  total: 2,
+  failConfiguration: false,
   download: vi.fn(),
 }));
 
@@ -38,7 +41,7 @@ const ROWS: Record<string, (id: number) => unknown> = {
 };
 
 vi.mock('@attraccess/react-query-client', async () => {
-  const { useInfiniteQuery } = await import('@tanstack/react-query');
+  const { useInfiniteQuery, useQuery } = await import('@tanstack/react-query');
   /** A server answering two pages; `state.failPage` fails one of them. */
   const infinite = (name: string) => (clientOptions: unknown, _key: unknown, options: object) =>
     useInfiniteQuery({
@@ -48,7 +51,7 @@ vi.mock('@attraccess/react-query-client', async () => {
         // Like a real request, the answer comes a moment later (the page renders as loading meanwhile).
         await new Promise((resolve) => setTimeout(resolve, 5));
         if (pageParam === state.failPage) throw new Error('offline');
-        return { data: [ROWS[name](pageParam)], total: 2, nextPage: pageParam < 2 ? pageParam + 1 : null };
+        return { data: [ROWS[name](pageParam)], total: state.total, nextPage: pageParam < 2 ? pageParam + 1 : null };
       },
       initialPageParam: 1,
       getNextPageParam: (page: { nextPage: number | null }) => page.nextPage ?? undefined,
@@ -68,7 +71,14 @@ vi.mock('@attraccess/react-query-client', async () => {
     useCreateCsvExportTemplate: () => ({ mutate: vi.fn(), isPending: false }),
     useUpdateCsvExportTemplate: () => ({ mutate: vi.fn(), isPending: false }),
     useDeleteCsvExportTemplate: () => ({ mutate: vi.fn(), isPending: false }),
-    useGetBillingConfiguration: () => ({ data: { minorUnit: 2 }, status: 'success' }),
+    useGetBillingConfiguration: () =>
+      useQuery({
+        queryKey: ['configuration'],
+        queryFn: async () => {
+          if (state.failConfiguration) throw new Error('offline');
+          return { minorUnit: 2 };
+        },
+      }),
     getResourceOperatingDurations: async () => ({ data: {} }),
     useGetResourceUsageHoursInDateRangeInfinite: infinite('usage'),
     useGetResourceHoursSummaryInDateRangeInfinite: infinite('hours'),
@@ -88,6 +98,8 @@ beforeEach(() => {
   client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   state.requests = [];
   state.failPage = 0;
+  state.total = 2;
+  state.failConfiguration = false;
   state.download.mockReset();
 });
 afterEach(() => cleanup());
@@ -105,6 +117,12 @@ describe.each<[string, string, ComponentType<ExportProps>]>([
 
     expect(await screen.findByText('2 total rows', {}, { timeout: 10_000 })).toBeTruthy();
     expect(pageRequests(2)).toBe(0);
+
+    // A row added meanwhile is in the file, so it counts once the last page is there.
+    state.total = 3;
+    await waitFor(() => expect((downloadButton() as HTMLButtonElement).disabled).toBe(false), { timeout: 10_000 });
+    fireEvent.click(downloadButton());
+    expect(await screen.findByText('3 total rows', {}, { timeout: 10_000 })).toBeTruthy();
   });
 
   it('stops loading all rows after a page fails, offers a retry that downloads, and enables Download again', async () => {
@@ -162,4 +180,16 @@ describe.each<[string, string, ComponentType<ExportProps>]>([
     for (let i = 0; i < 5; i++) await act(() => new Promise((resolve) => setTimeout(resolve, 10)));
     expect(pageRequests(2)).toBe(0);
   });
+});
+
+it('loads a failed billing configuration again with Refresh', async () => {
+  state.failConfiguration = true;
+  render(<BillingTransactionsExport {...range} />, { wrapper });
+  expect(await screen.findByText(/missing the permission/, {}, { timeout: 10_000 })).toBeTruthy();
+
+  state.failConfiguration = false;
+  fireEvent.click(screen.getByRole('button', { name: 'Refresh' }));
+
+  expect(await screen.findByText('Alice', {}, { timeout: 10_000 })).toBeTruthy();
+  expect(screen.queryByText(/missing the permission/)).toBeNull();
 });

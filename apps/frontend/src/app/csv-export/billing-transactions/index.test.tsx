@@ -141,7 +141,8 @@ it('offers user id, emails, external identifier and resource metadata fields aft
   );
 });
 
-function captureDownload() {
+/** Renders the export, downloads the CSV and returns its lines. */
+async function renderAndDownload() {
   let blob: Blob | undefined;
   vi.spyOn(URL, 'createObjectURL').mockImplementation((value) => {
     blob = value as Blob;
@@ -149,27 +150,25 @@ function captureDownload() {
   });
   vi.spyOn(URL, 'revokeObjectURL').mockImplementation(() => undefined);
   vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => undefined);
-  return async () => {
-    render(<BillingTransactionsExport {...range} />, { wrapper });
+  render(<BillingTransactionsExport {...range} />, { wrapper });
 
-    const download = screen.getByRole('button', { name: 'Download CSV' });
-    await waitFor(() => expect(download).toBeEnabled());
-    fireEvent.click(download);
-    await waitFor(() => expect(blob).toBeDefined());
-    return ((await blob?.text()) ?? '').split('\n');
-  };
+  const download = screen.getByRole('button', { name: 'Download CSV' });
+  await waitFor(() => expect(download).toBeEnabled());
+  fireEvent.click(download);
+  await waitFor(() => expect(blob).toBeDefined());
+  return ((await blob?.text()) ?? '').split('\n');
 }
 
 it('downloads exactly the default columns without a template', async () => {
   state.rows = [transaction];
-  const [header, row] = await captureDownload()();
+  const [header, row] = await renderAndDownload();
   expect(header).toBe('ID;User;Created at;Amount;External reference;Status');
   expect(row).toMatch(/^21;Alice;.+;12\.5;INV-1;completed$/);
 });
 
 it('renders and downloads a row without a user with empty user cells', async () => {
   state.rows = [{ ...transaction, user: null, userEmail: null }];
-  const [header, row] = await captureDownload()();
+  const [header, row] = await renderAndDownload();
 
   expect(header).toBe('ID;User;Created at;Amount;External reference;Status');
   expect(row).toMatch(/^21;;.+;12\.5;INV-1;completed$/);

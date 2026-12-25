@@ -26,7 +26,10 @@ interface Props<TData extends Row> {
   /** Every data field the export type offers (the column editor's choices). */
   fields: FieldDefinition<TData>[];
   items: TData[];
-  /** Rows of the whole range, of which `items` holds the loaded pages; defaults to `items.length`. */
+  /**
+   * Rows of the whole range, of which `items` holds the loaded pages: the `total` of the last loaded page. Leave it out
+   * when `items` are not the API's rows (groups); defaults to `items.length`.
+   */
   totalCount?: number;
   refetch?: () => unknown;
   options?: OptionLite[];

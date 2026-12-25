@@ -10,6 +10,7 @@ const state = vi.hoisted(() => ({
   rows: [] as unknown[],
   fields: [] as FieldDefinition<unknown>[],
   items: [] as unknown[],
+  totalCount: undefined as number | undefined,
   setOption: undefined as ((key: string, value: boolean) => void) | undefined,
 }));
 vi.mock('@attraccess/react-query-client', () => ({
@@ -18,7 +19,7 @@ vi.mock('@attraccess/react-query-client', () => ({
     getResourceOperatingDurations: () => Object.assign(Promise.resolve({}), { cancel: vi.fn() }),
   },
   useGetResourceUsageHoursInDateRangeInfinite: () => ({
-    data: { pages: [{ data: state.rows }] },
+    data: { pages: [{ data: state.rows, total: state.rows.length }] },
     status: 'success',
     fetchNextPage: vi.fn(),
     hasNextPage: false,
@@ -30,10 +31,12 @@ vi.mock('../export-config', () => ({
   CsvExportConfigContent: (props: {
     fields: FieldDefinition<unknown>[];
     items: unknown[];
+    totalCount?: number;
     setOption: (key: string, value: boolean) => void;
   }) => {
     state.fields = props.fields;
     state.items = props.items;
+    state.totalCount = props.totalCount;
     state.setOption = props.setOption;
     return <div data-testid="export-config" />;
   },
@@ -168,6 +171,7 @@ it('groups the rows by user and resource while the option is ticked', async () =
   ];
   await renderExport();
   expect(state.items).toHaveLength(6);
+  expect(state.totalCount).toBe(6);
   const perSessionKeys = state.fields.map((c) => c.key);
 
   setGrouped(true);
@@ -177,6 +181,8 @@ it('groups the rows by user and resource while the option is ticked', async () =
     return state.items.map((item) => column?.getter(item as never));
   };
   expect(state.items).toHaveLength(4);
+  // the API counts sessions, the preview counts groups
+  expect(state.totalCount).toBeUndefined();
   expect(value('resourceName')).toEqual(['Lathe', 'Lathe', 'Mill', 'Mill']);
   expect(value('username')).toEqual(['alice', 'bob', 'alice', 'bob']);
   expect(value('sessionCount')).toEqual([2, 1, 1, 1]);
