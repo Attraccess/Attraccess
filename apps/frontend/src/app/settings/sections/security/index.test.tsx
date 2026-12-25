@@ -78,7 +78,6 @@ const POLICY = {
   maxLength: 64,
   minZxcvbnScore: 3,
   historySize: 5,
-  rotationDays: 0,
   allowAllUnicode: true,
   requireUppercase: true,
   requireLowercase: true,

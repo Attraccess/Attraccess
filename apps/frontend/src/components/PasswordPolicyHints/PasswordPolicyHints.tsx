@@ -30,7 +30,6 @@ export function PasswordPolicyHints({ password, username, email, policy, serverE
       checkHIBP: false,
       checkCommonPasswords: false,
       historySize: 0,
-      rotationDays: 0,
     }),
     [policy],
   );

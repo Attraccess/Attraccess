@@ -331,7 +331,7 @@ describe('PasswordPolicyService', () => {
 
     it('runs the change, the validation and the audit row in one unit of work', async () => {
       await fixture.service.updatePolicy({ minLength: 14 }, fixture.audit);
-      expect(fixture.store.findPolicy).toHaveBeenCalledWith(fixture.scope);
+      expect(fixture.store.lockPolicy).toHaveBeenCalledWith(fixture.scope);
       expect(fixture.store.savePolicy).toHaveBeenCalledWith({ minLength: 14 }, fixture.scope);
       expect(fixture.store.listOverrides).toHaveBeenCalledWith(fixture.scope);
     });

@@ -130,10 +130,6 @@
     "historySize": {
       "label": "Password history size",
       "description": "Block reuse of the last N passwords. 0 disables history."
-    },
-    "rotationDays": {
-      "label": "Forced rotation (days)",
-      "description": "Force password change after this many days. 0 disables rotation."
     }
   },
   "preview": {

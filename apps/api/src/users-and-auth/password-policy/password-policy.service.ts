@@ -295,7 +295,7 @@ export class PasswordPolicyService implements OnModuleInit {
     const sanitized = this.sanitizeOverride(input);
     try {
       return await this.unitOfWork.run(async (scope) => {
-        const policy = await this.store.findPolicy(scope);
+        const policy = await this.store.lockPolicy(scope);
         if (!policy) {
           throw new NotFoundException('Password policy singleton row missing');
         }
@@ -332,6 +332,7 @@ export class PasswordPolicyService implements OnModuleInit {
   public async deleteOverride(role: PasswordPolicyRole, audit?: AuditContext): Promise<void> {
     try {
       await this.unitOfWork.run(async (scope) => {
+        await this.store.lockPolicy(scope);
         const existing = await this.store.findOverride(role, scope);
         if (!existing) {
           throw new NotFoundException(`No password policy override for role=${role}`);
@@ -433,7 +434,7 @@ export class PasswordPolicyService implements OnModuleInit {
     const sanitized = this.sanitizePartial(input);
     try {
       return await this.unitOfWork.run(async (scope) => {
-        const current = await this.store.findPolicy(scope);
+        const current = await this.store.lockPolicy(scope);
         if (!current) {
           throw new NotFoundException('Password policy singleton row missing');
         }

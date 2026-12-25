@@ -133,10 +133,6 @@
     "historySize": {
       "label": "Größe der Passwort-Historie",
       "description": "Wiederverwendung der letzten N Passwörter blockieren. 0 deaktiviert die Historie."
-    },
-    "rotationDays": {
-      "label": "Erzwungene Rotation (Tage)",
-      "description": "Passwortwechsel nach N Tagen erzwingen. 0 deaktiviert die Rotation."
     }
   },
   "preview": {
