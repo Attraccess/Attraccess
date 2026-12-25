@@ -188,6 +188,23 @@ it('does not send a second refund on Enter while one is in flight', () => {
   fireEvent.submit(form);
   expect(state.refund).not.toHaveBeenCalled();
 });
+it('sends one refund per opening when submitted twice before the drawer re-renders, and again after an error', () => {
+  render(
+    <RefundModal userId={42} transactionId={7}>
+      {(open) => <button onClick={open}>Open refund</button>}
+    </RefundModal>,
+  );
+  fireEvent.click(screen.getByText('Open refund'));
+  const form = screen.getByRole('textbox', { name: 'Amount' }).closest('form') as HTMLFormElement;
+  // The mocked mutation never turns pending, like the render between a double click's two presses.
+  fireEvent.submit(form);
+  fireEvent.submit(form);
+  fireEvent.click(screen.getByRole('button', { name: 'Refund' }));
+  expect(state.refund).toHaveBeenCalledOnce();
+  act(() => state.callbacks.refund.onError(new Error('Refund rejected')));
+  fireEvent.submit(form);
+  expect(state.refund).toHaveBeenCalledTimes(2);
+});
 it('hides refunds without permission or billing configuration', () => {
   state.permitted = false;
   const view = render(
