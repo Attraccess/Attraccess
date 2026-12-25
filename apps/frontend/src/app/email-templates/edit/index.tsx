@@ -177,7 +177,8 @@ export function EditEmailTemplatePage() {
   const [translationsOpen, setTranslationsOpen] = useState(false);
   const [translationsContent, setTranslationsContent] = useState('');
   const openTranslations = useCallback(async () => {
-    await editorRef.current?.flush();
+    // Without the flush the drawer lists the keys of what the canvas reported last.
+    await editorRef.current?.flush().catch(() => undefined);
     setTranslationsContent(subject + '\n' + (readFragment() ?? bodyRef.current));
     setTranslationsOpen(true);
   }, [subject, readFragment]);

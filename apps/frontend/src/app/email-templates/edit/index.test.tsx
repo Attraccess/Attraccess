@@ -28,6 +28,7 @@ const state = vi.hoisted(() => ({
   },
   /** What was typed into the canvas but not reported yet. */
   unreported: undefined as string | undefined,
+  flushError: null as Error | null,
   language: 'en',
   liveContent: '',
   refresh: () => undefined as void,
@@ -62,6 +63,7 @@ vi.mock('./MjmlVisualEditor', () => ({
     useImperativeHandle(props.ref, () => ({
       flush: async () => {
         await Promise.resolve();
+        if (state.flushError) throw state.flushError;
         if (state.unreported !== undefined) props.onChange(state.unreported);
         state.unreported = undefined;
       },
@@ -104,6 +106,7 @@ beforeEach(() => {
   state.loaded = true;
   state.language = 'en';
   state.unreported = undefined;
+  state.flushError = null;
 });
 afterEach(cleanup);
 const save = () => fireEvent.click(screen.getByRole('button', { name: 'actions.save' }));
@@ -274,4 +277,19 @@ it('sends an untouched body unchanged, also after a language change', async () =
   save();
   await waitFor(() => expect(state.update).toHaveBeenCalledOnce());
   expect(state.update.mock.calls[0][0].body.body).toBe(state.template.body);
+});
+
+it('opens the translations and keeps the running editor when the typed text cannot be read', async () => {
+  const logged = vi.spyOn(console, 'error').mockImplementation(() => undefined);
+  state.flushError = new Error('GrapesJS failed');
+  const view = render(<Fixture />);
+  const canvas = await screen.findByLabelText('Email body');
+  fireEvent.click(screen.getByRole('button', { name: 'actions.translations' }));
+  expect(await screen.findByText('Translations editor')).toBeTruthy();
+  state.language = 'de';
+  view.rerender(<Fixture />);
+  await waitFor(() => expect(logged).toHaveBeenCalledWith(expect.stringContaining('language'), state.flushError));
+  expect(state.editor.language).toBe('en');
+  expect(canvas.isConnected).toBe(true);
+  logged.mockRestore();
 });

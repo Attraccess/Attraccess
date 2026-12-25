@@ -17,6 +17,7 @@ const state = vi.hoisted(() => ({
   setLanguage: vi.fn(),
   /** Typed into the canvas but not reported yet, as a change of the whole document. */
   unreported: undefined as undefined | ((document: string) => string),
+  flushError: null as Error | null,
 }));
 vi.mock('@attraccess/react-query-client', () => ({
   useEmailLayoutControllerFindGlobal: () => ({
@@ -48,6 +49,7 @@ vi.mock('../email-templates/edit/MjmlVisualEditor', () => ({
     useImperativeHandle(ref, () => ({
       flush: async () => {
         await Promise.resolve();
+        if (state.flushError) throw state.flushError;
         if (state.unreported) onChange(state.unreported(initialValue));
         state.unreported = undefined;
       },
@@ -98,6 +100,7 @@ beforeEach(() => {
   state.body = '<mjml><mj-head><mj-title>Brand</mj-title></mj-head><mj-body>{{content}}</mj-body></mjml>';
   state.error = false;
   state.unreported = undefined;
+  state.flushError = null;
 });
 afterEach(() => {
   cleanup();
@@ -209,6 +212,8 @@ it('saves text the canvas has not reported yet, once however often Save is press
   expect(state.update).toHaveBeenCalledOnce();
 });
 it('sends an untouched layout unchanged', async () => {
+  // Line breaks around the head, as in the bundled layout: the head is taken out for the canvas.
+  state.body = '<mjml>\n  <mj-head><mj-title>Brand</mj-title></mj-head>\n\n  <mj-body>{{content}}</mj-body>\n</mjml>\n';
   mount();
   await screen.findByRole('textbox');
   expect(await savedBody()).toBe(state.body);
@@ -231,4 +236,16 @@ it('keeps text the canvas has not reported yet when the app language changes', a
   fireEvent.click(screen.getByRole('button', { name: 'Speichern' }));
   await waitFor(() => expect(state.update).toHaveBeenCalledOnce());
   expect(state.update.mock.calls[0][0].body.body).toContain('Typed');
+});
+
+it('keeps the canvas and the styles drawer when the typed text cannot be read', async () => {
+  mount();
+  await screen.findByRole('textbox', { name: 'Layout body' });
+  fireEvent.click(screen.getByRole('button', { name: 'Styles' }));
+  const canvas = screen.getByTestId('canvas');
+  state.flushError = new Error('GrapesJS failed');
+  fireEvent.click(screen.getByRole('button', { name: 'Apply' }));
+  await waitFor(() => expect(state.toastError).toHaveBeenCalledWith({ title: 'Failed to save layout.' }));
+  expect(screen.getByTestId('canvas')).toBe(canvas);
+  expect(screen.getByRole('button', { name: 'Apply' })).toBeTruthy();
 });

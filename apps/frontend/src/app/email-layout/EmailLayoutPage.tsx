@@ -58,6 +58,9 @@ export function EmailLayoutPage() {
   // re-renders the page. Reseed (first load, reset, style changes) via editorSeed.
   const headRef = useRef('');
   const docRef = useRef<string | null>(null);
+  // The layout as it was loaded, and what the page made of it. Taking the head out and putting it back moves
+  // whitespace, so as long as neither part changed, the loaded layout is what a save sends.
+  const loadedRef = useRef({ stored: '', head: '', doc: '' });
   const [editorSeed, setEditorSeed] = useState(0);
   const editorRef = useRef<MjmlVisualEditorHandle>(null);
 
@@ -66,6 +69,7 @@ export function EmailLayoutPage() {
       const { head, body } = splitHead(storedBody);
       headRef.current = head;
       docRef.current = toEditable(body, t('placeholder.canvasLabel'));
+      loadedRef.current = { stored: storedBody, head, doc: docRef.current };
       setEditorSeed((seed) => seed + 1);
     },
     [t],
@@ -101,7 +105,9 @@ export function EmailLayoutPage() {
       setSaving(false);
       return;
     }
-    const body = toStorable(docRef.current ?? '', headRef.current);
+    const loaded = loadedRef.current;
+    const untouched = docRef.current === loaded.doc && headRef.current === loaded.head;
+    const body = untouched ? loaded.stored : toStorable(docRef.current ?? '', headRef.current);
     if (!body.includes(CONTENT_PLACEHOLDER)) {
       toast.error({ title: t('toast.missingPlaceholder') });
       setSaving(false);
@@ -143,11 +149,17 @@ export function EmailLayoutPage() {
   }, []);
   const applyStyles = useCallback(async () => {
     // The styles reload the canvas from what it reported last.
-    await editorRef.current?.flush();
+    try {
+      await editorRef.current?.flush();
+    } catch {
+      // Reloading now would lose what is being typed.
+      toast.error({ title: t('toast.saveError') });
+      return;
+    }
     headRef.current = headDraft;
     setEditorSeed((seed) => seed + 1);
     setStylesOpen(false);
-  }, [headDraft]);
+  }, [headDraft, toast, t]);
 
   const handleMonacoMount = useCallback<OnMount>((editor, monaco) => {
     if (!monaco.languages.getLanguages().some((l) => l.id === 'mjml')) {
