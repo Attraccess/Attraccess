@@ -5,7 +5,6 @@ import { execFileSync } from 'node:child_process';
 import { mkdtemp, readFile, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
-import { runInThisContext } from 'node:vm';
 import { HostModule } from './host-module.test-fixture';
 
 it('resolves the packaged commissioning and managed-runtime providers to the same Wago service', async () => {
@@ -22,9 +21,14 @@ it('resolves the packaged commissioning and managed-runtime providers to the sam
       bundle,
     ]);
     const bundledModule = { exports: {} };
-    const load = runInThisContext(
-      `(function(require, module, exports, __filename, __dirname) {${await readFile(bundle, 'utf8')}\n})`,
-      { filename: bundle },
+    // `new Function`, not `vm`: the bundle needs Jest's `Reflect`, which carries the host's metadata API.
+    const load = new Function(
+      'require',
+      'module',
+      'exports',
+      '__filename',
+      '__dirname',
+      await readFile(bundle, 'utf8'),
     );
     // Resolve host packages through the same Jest runtime as Nest's testing module.
     load(require, bundledModule, bundledModule.exports, bundle, dirname(bundle));
@@ -48,4 +52,5 @@ it('resolves the packaged commissioning and managed-runtime providers to the sam
     await module?.close();
     await rm(directory, { recursive: true, force: true });
   }
-});
+  // Builds the real bundle, which type-checks its controllers first.
+}, 120_000);
