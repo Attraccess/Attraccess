@@ -28,7 +28,7 @@ sequenceDiagram
 4. Öffnen Sie in Attraccess das ⋮-Menü des PCs, wählen Sie **Bearbeiten** und geben Sie ihm einen erkennbaren Namen.
 5. Sagen Sie Attraccess mit einem [Flow](#einen-pc-für-eine-sitzung-entsperren), wann es ihn sperren und entsperren soll.
 
-Die App ist auf einem PC mit deutscher Sprache deutsch, auf allen anderen englisch. Sie startet, wenn sich jemand am PC anmeldet, und installiert Updates von selbst von Ihrem Attraccess-Server.
+Die App ist auf einem PC mit deutscher Sprache deutsch, auf allen anderen englisch. Sie startet, wenn sich jemand am PC anmeldet, und installiert [Updates](#updates-der-app) von selbst von Ihrem Attraccess-Server.
 
 Für diese Seite brauchen Sie **Ressourcen bearbeiten** (`resources.update`). Um die Downloads zu sehen, brauchen Sie außerdem **Systemeinstellungen verwalten** (`system.settings.manage`), um einen PC zu löschen **Ressourcen löschen** (`resources.delete`).
 
@@ -90,6 +90,16 @@ Klicken Sie für Wartungsarbeiten mit der rechten Maustaste auf den Sperrbildsch
 
 > [!NOTE]
 > Das Programm im Vordergrund und angeschlossene USB-Geräte können personenbezogene Daten sein. Informieren Sie die Personen, die den PC benutzen, und schalten Sie ab, was Sie nicht brauchen.
+
+## Updates der App
+
+Die App installiert eine neuere Version von Ihrem Attraccess-Server von selbst und startet danach neu. Ein Update trägt unsere Signatur, und die App installiert nur Updates, die sie haben.
+
+- **Solange der PC gesperrt ist**, wird nichts installiert. Das Update wird installiert, nachdem der PC entsperrt wurde.
+- **Ein Server, den Sie selbst bauen**, bietet kein automatisches Update an. Installieren Sie eine neue Version der App von Hand.
+- **Auf einem Mac, der mit einer DMG-Datei eingerichtet wurde**, installieren Sie die App einmal von Hand [aus der ZIP-Datei](#auf-einem-mac-installieren). Danach aktualisiert sie sich selbst.
+
+Der Hinweis **Update nicht installiert: Herkunft von Attraccess nicht bestätigt** im Menü des Symbols bedeutet, dass der Server ein Update angeboten hat, das die App nicht als unseres bestätigen konnte. Die installierte App läuft weiter und bleibt verbunden. Fragen Sie die Person, die den Server betreibt, oder installieren Sie die neue Version von Hand. Der Hinweis verschwindet, wenn sich ein späteres Update bestätigen lässt oder wenn die App neu startet.
 
 ## Was Flows nutzen können
 

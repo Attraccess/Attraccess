@@ -28,7 +28,7 @@ sequenceDiagram
 4. In Attraccess, open the ⋮ menu of the PC, choose **Edit** and give it a name you recognize.
 5. Tell Attraccess when to lock and unlock it, with a [flow](#unlock-a-pc-for-a-session).
 
-The app speaks German on a PC set to German, and English on every other one. It starts when somebody logs in to the PC, and it installs updates from your Attraccess server by itself.
+The app speaks German on a PC set to German, and English on every other one. It starts when somebody logs in to the PC, and it installs [updates](#updates-of-the-app) from your Attraccess server by itself.
 
 You need **Update Resources** (`resources.update`) for this page. Seeing the downloads also needs **Manage System Settings** (`system.settings.manage`), and deleting a PC needs **Delete Resources** (`resources.delete`).
 
@@ -90,6 +90,16 @@ For maintenance, right-click the lock screen, choose **Admin Override…** and e
 
 > [!NOTE]
 > The program in front and connected USB devices can be personal data. Tell the people who use the PC, and turn off what you do not need.
+
+## Updates of the app
+
+The app installs a newer version from your Attraccess server by itself and starts again. An update carries our signature, and the app installs only updates that have it.
+
+- **While the PC is locked**, nothing is installed. The update is installed after the PC is unlocked.
+- **A server that you build yourself** offers no automatic update. Install a new version of the app by hand.
+- **On a Mac that was set up from a DMG file**, install the app [from the ZIP file](#install-on-a-mac) once by hand. After that it updates itself.
+
+The note **Update not installed: not confirmed as coming from Attraccess** in the menu of the icon means that the server offered an update which the app could not confirm as ours. The installed app keeps running and stays connected. Ask the person who runs the server, or install the new version by hand. The note goes away when a later update can be confirmed, or when the app starts again.
 
 ## What flows can use
 
