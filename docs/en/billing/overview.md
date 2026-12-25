@@ -44,7 +44,7 @@ You can also [top up at an Attractap reader](attractap/using-the-reader.md#top-u
 | Set what a machine costs                      | [Prices of a machine](billing/configuration.md)          |
 | Add cash to somebody's balance, or correct it | [Change a balance by hand](#change-a-balance-by-hand)    |
 | Give somebody a discount                      | [Discounts and free use](#discounts-and-free-use)        |
-| Give money back                               | [Refund](billing/transactions.md#refund-a-transaction)   |
+| Refund a session or a top-up                  | [Refund](billing/transactions.md#refund-a-transaction)   |
 | Accept card payments                          | [Card payments with SumUp](#card-payments-with-sumup)    |
 | Get a list of all payments                    | [Export](billing/transactions.md#all-payments-as-a-list) |
 
@@ -76,7 +76,7 @@ You need a SumUp account and a SumUp card reader.
 > [!WARNING]
 > SumUp reports back over the internet when a payment is done. Under [Settings → General](settings/overview.md#application-settings), the **Public Internet URL** must therefore be an address that starts with `https://` and can be reached from outside.
 
-Paying a card payment back at SumUp does not change the balance in Attraccess. Also [refund the top-up in Attraccess](billing/transactions.md#refund-a-transaction), with the same amount. Until then the person keeps the credit.
+If you pay back a card payment at SumUp, the balance in Attraccess does not change. Also [refund the top-up in Attraccess](billing/transactions.md#refund-a-transaction), with the same amount. Until then the person keeps the credit.
 
 ## Required Permission
 

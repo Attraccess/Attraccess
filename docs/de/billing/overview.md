@@ -44,7 +44,7 @@ Sie können auch [an einem Attractap-Reader aufladen](attractap/using-the-reader
 | Festlegen, was eine Maschine kostet                 | [Preise einer Maschine](billing/configuration.md)                 |
 | Bargeld auf ein Guthaben buchen oder es korrigieren | [Ein Guthaben von Hand ändern](#ein-guthaben-von-hand-ändern)     |
 | Jemandem Rabatt geben                               | [Rabatte und kostenlose Nutzung](#rabatte-und-kostenlose-nutzung) |
-| Geld zurückgeben                                    | [Erstatten](billing/transactions.md#eine-transaktion-erstatten)   |
+| Eine Sitzung oder Aufladung erstatten               | [Erstatten](billing/transactions.md#eine-transaktion-erstatten)   |
 | Kartenzahlung annehmen                              | [Kartenzahlung mit SumUp](#kartenzahlung-mit-sumup)               |
 | Eine Liste aller Zahlungen bekommen                 | [Exportieren](billing/transactions.md#alle-zahlungen-als-liste)   |
 
