@@ -1,5 +1,13 @@
 import { BillingTransactionStatus } from '@attraccess/application-models';
+import { SumupTransactionEventType } from '../../../billing/dto/sumup/sumup-transaction-callback.dto';
+import { SumUpService } from '../../../billing/sumup/sumup.service';
 import { BillingConnection, createBillingDatabase } from './billing-persistence.test-fixture';
+
+const mockTransactionsGet = jest.fn();
+jest.mock('@sumup/sdk', () => ({
+  ...jest.requireActual('@sumup/sdk'),
+  SumUp: jest.fn().mockImplementation(() => ({ transactions: { get: mockTransactionsGet } })),
+}));
 
 type Database = Awaited<ReturnType<typeof createBillingDatabase>>;
 
@@ -57,5 +65,81 @@ describe('SumUp top-ups on real PostgreSQL', () => {
 
     expect(results.filter(Boolean)).toHaveLength(1);
     expect(await main.ledger.getBalance(user.id)).toBe(500);
+  });
+
+  describe('a later SumUp report on a credited top-up', () => {
+    const notifyTransactionUpdate = jest.fn();
+    const record = jest.fn();
+    let service: SumUpService;
+
+    beforeAll(() => {
+      service = new SumUpService(
+        { getEncryptedApiKey: async () => 'encrypted', getMerchantCode: async () => 'M123' } as never,
+        { decrypt: () => 'api-key' } as never,
+        {} as never,
+        main.ledger,
+        { notifyTransactionUpdate } as never,
+        main.service,
+        {} as never,
+        { time: (_target: string, _operation: string, call: () => unknown) => call() } as never,
+        { record } as never,
+      );
+    });
+
+    /** A 50.00 top-up that SumUp's callback has credited. */
+    const creditedTopUp = async (name: string) => {
+      const { user } = await db.seed(db.primary, name);
+      const { id } = await main.ledger.insertTransaction({
+        userId: user.id,
+        amount: 5000,
+        status: Pending,
+        externalReference: `${PREFIX}:${name}`,
+      });
+      await report(name, 'SUCCESSFUL');
+      expect(await main.ledger.getBalance(user.id)).toBe(5000);
+      notifyTransactionUpdate.mockClear();
+      record.mockClear();
+      return { id, userId: user.id };
+    };
+
+    const report = async (reference: string, status: string) => {
+      mockTransactionsGet.mockResolvedValue({ status });
+      await service.handleTransactionCallback({
+        event_type: SumupTransactionEventType.SoloTransactionUpdated,
+        payload: { client_transaction_id: reference },
+      });
+    };
+
+    const expectUntouched = async (topUp: { id: number; userId: number }, balance: number) => {
+      expect(await main.ledger.getBalance(topUp.userId)).toBe(balance);
+      expect((await main.ledger.findTransactionRecord(topUp.id))?.status).toBe(Completed);
+      expect(notifyTransactionUpdate).not.toHaveBeenCalled();
+      expect(record).not.toHaveBeenCalled();
+    };
+
+    it.each(['REFUNDED', 'CANCELLED', 'FAILED', 'PENDING', 'SUCCESSFUL'])(
+      'keeps the credit when SumUp says %s',
+      async (status) => {
+        const topUp = await creditedTopUp(`later-${status}`);
+
+        await report(`later-${status}`, status);
+
+        await expectUntouched(topUp, 5000);
+      },
+    );
+
+    it.each([
+      ['all of it', 5000, 0],
+      ['a part of it', 2000, 3000],
+    ])('takes nothing off again after %s was refunded in Attraccess', async (name, refunded, balance) => {
+      const topUp = await creditedTopUp(name);
+      await main.service.refundTransaction(topUp.userId, topUp.id, { amount: refunded });
+      expect(await main.ledger.getBalance(topUp.userId)).toBe(balance);
+      notifyTransactionUpdate.mockClear();
+
+      await report(name, 'REFUNDED');
+
+      await expectUntouched(topUp, balance);
+    });
   });
 });
