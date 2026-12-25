@@ -201,6 +201,35 @@ test('stops when another release landed on main meanwhile', async () => {
   assert.deepEqual(github.releases, []);
 });
 
+test('a re-run after the release was pushed makes no further release', async () => {
+  const f = fixture();
+  const startedFrom = sh(f.ci, 'rev-parse', 'HEAD');
+  const first = githubStub();
+  const { version } = await release(f, fakePrepare(f.ci).prepare, first, { startedFrom });
+  assert.equal(version, '1.0.1');
+  const head = remoteRef(f, 'refs/heads/main');
+
+  const { prepare, calls } = fakePrepare(f.ci);
+  const second = githubStub();
+  await assert.rejects(
+    release(f, prepare, second, { startedFrom }),
+    /at version 1\.0\.1, but this run was started from 1\.0\.0.*Nothing was pushed.*publish-only and specifier 1\.0\.1/,
+  );
+  assert.equal(calls.length, 0);
+  assert.equal(remoteRef(f, 'refs/heads/main'), head);
+  assert.deepEqual(second.releases, []);
+});
+
+test('releases what was merged between the start of the run and its approval', async () => {
+  const f = fixture();
+  const startedFrom = sh(f.ci, 'rev-parse', 'HEAD');
+  const subject = f.mergePr();
+  sh(f.ci, 'pull', '--quiet', 'origin', 'main');
+  const result = await release(f, fakePrepare(f.ci).prepare, githubStub(), { startedFrom });
+  assert.equal(result.attempts, 1);
+  assert.match(result.changelog, new RegExp(subject));
+});
+
 test('stops when the release tag already exists on the remote', async () => {
   const f = fixture();
   const github = githubStub();
@@ -457,11 +486,15 @@ test('surfaces a GitHub API error', async () => {
 });
 
 test('reads the workflow inputs from the environment', () => {
-  const full = { SPECIFIER: 'minor', GITHUB_TOKEN: 't', GITHUB_REPOSITORY: 'o/r' };
-  assert.deepEqual(
-    { ...optionsFromEnv(full), createGithubRelease: undefined },
-    { specifier: 'minor', dryRun: false, maxAttempts: DEFAULT_PUSH_ATTEMPTS, createGithubRelease: undefined },
-  );
+  const full = { SPECIFIER: 'minor', GITHUB_TOKEN: 't', GITHUB_REPOSITORY: 'o/r', GITHUB_SHA: 'abc' };
+  const { createGithubRelease, ...options } = optionsFromEnv(full);
+  assert.equal(typeof createGithubRelease, 'function');
+  assert.deepEqual(options, {
+    specifier: 'minor',
+    dryRun: false,
+    maxAttempts: DEFAULT_PUSH_ATTEMPTS,
+    startedFrom: 'abc',
+  });
   assert.equal(optionsFromEnv({ ...full, RELEASE_PUSH_ATTEMPTS: '2' }).maxAttempts, 2);
   assert.equal(optionsFromEnv({ SPECIFIER: 'patch', DRY_RUN: 'true' }).dryRun, true, 'a dry run needs no token');
   assert.throws(() => optionsFromEnv({}), /SPECIFIER is required/);

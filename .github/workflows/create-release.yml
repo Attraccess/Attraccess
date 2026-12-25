@@ -1,4 +1,7 @@
 name: Create Release
+# What the approval is for: the run waits before its first step.
+run-name: >-
+  Create Release ${{ inputs.specifier }}${{ inputs.publish-only && ' (publish only)' || '' }}${{ inputs.dry-run && ' (dry run)' || '' }}
 
 on:
   workflow_dispatch:
@@ -58,11 +61,13 @@ jobs:
           private-key: ${{ secrets.RELEASE_APP_PRIVATE_KEY }}
 
       - name: Checkout repository
+        id: checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 0
           token: ${{ steps.app-token.outputs.token }}
-          # The branch as it is now, not as dispatched: the approval can come days later.
+          # The branch as it is now, not as dispatched: the approval can come days later. create-release.mjs refuses
+          # when a release was made in between, also when this run is re-run after it made its release.
           ref: ${{ inputs.publish-only && format('refs/tags/v{0}', inputs.specifier) || github.ref_name }}
 
       - uses: ./.github/actions/setup
@@ -121,13 +126,14 @@ jobs:
         if: ${{ !inputs.dry-run && !inputs.publish-only }}
         env:
           RELEASE_SHA: ${{ steps.release.outputs.sha }}
+          INSTALLED_SHA: ${{ steps.checkout.outputs.commit }}
         run: |
           if [ "$(git rev-parse HEAD)" != "$RELEASE_SHA" ]; then
             echo "HEAD is not the pushed release commit $RELEASE_SHA" >&2
             exit 1
           fi
           # After a retry the release sits on a newer main; a PR merged meanwhile may have changed the dependencies.
-          if ! git diff --quiet "$GITHUB_SHA" HEAD^ -- pnpm-lock.yaml pnpm-workspace.yaml package.json .npmrc; then
+          if ! git diff --quiet "$INSTALLED_SHA" HEAD^ -- pnpm-lock.yaml pnpm-workspace.yaml package.json .npmrc; then
             pnpm install --frozen-lockfile
           fi
           exclude="$(node scripts/ci/ci-nx-exclude.mjs build)"

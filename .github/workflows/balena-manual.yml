@@ -1,4 +1,5 @@
 name: Balena Manual Release
+run-name: Balena Manual Release ${{ inputs.version }}${{ inputs.draft && ' (draft)' || '' }}
 
 on:
   # Select the branch through GitHub's Run workflow selector (CLI: --ref).
