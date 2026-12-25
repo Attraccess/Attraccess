@@ -248,6 +248,8 @@ describe('DeviceRegistryService', () => {
           mqttProvisionedUsername: null,
           hardwareId: null,
           components: null,
+          zigbeeRadio: null,
+          zigbeeLink: null,
         }).adminPasswordState,
       ).toBe('missing');
     });

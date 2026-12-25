@@ -29,7 +29,7 @@ describe('shelly storage baseline', () => {
   });
 
   it('starts the neutral migrations with the baseline at version 1', () => {
-    expect(shellyStorage.migrations.map((migration) => migration.version)).toEqual([1, 2, 3, 4]);
+    expect(shellyStorage.migrations.map((migration) => migration.version)).toEqual([1, 2, 3, 4, 5]);
   });
 });
 

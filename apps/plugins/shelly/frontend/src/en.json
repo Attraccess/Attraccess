@@ -344,11 +344,57 @@
     "sections": {
       "connection": "Shelly connection",
       "adminPassword": "Shelly admin password",
-      "mqtt": "Shelly MQTT"
+      "mqtt": "Shelly MQTT",
+      "zigbee": "Zigbee"
     },
     "tabs": {
       "firmware": "Firmware",
       "diagnostics": "Diagnostics"
     }
+  },
+  "zigbee": {
+    "notInstalled": "This needs the Zigbee2MQTT plugin.",
+    "plugins": "Install plugins",
+    "noConnection": "This needs a connection to Zigbee2MQTT that is online.",
+    "settings": "Set up Zigbee2MQTT",
+    "noRadio": "This device has no Zigbee radio.",
+    "unreachable": "The Shelly does not answer over Wi-Fi: {{problem}}",
+    "intro": "The Shelly can be controlled through Zigbee2MQTT instead of Wi-Fi. Before you start:",
+    "warnRestart": "The Shelly restarts and its outputs may switch.",
+    "warnMatter": "Matter stops working on the device.",
+    "warnReset": "The change may reset settings of the Shelly.",
+    "flows": "These flows use it. They are changed to the Zigbee device where that is possible:",
+    "noFlows": "No flow uses it.",
+    "which": "Which installation?",
+    "start": "Switch to Zigbee",
+    "confirmTitle": "Switch to Zigbee?",
+    "confirmText": "The Shelly restarts and its outputs may switch. Make sure that nothing runs on it.",
+    "switching": "Switching \"{{name}}\" to Zigbee",
+    "steps": {
+      "pairing": "Open pairing",
+      "enabling": "Switch Zigbee on and restart the Shelly",
+      "joining": "Wait until it joins",
+      "linking": "Connect both entries",
+      "converting": "Change the flows"
+    },
+    "candidates": "A device joined that cannot be recognised for certain. Choose it only if it is this Shelly:",
+    "errors": {
+      "not_back": "The Shelly did not answer after the restart. Check that it is on, then continue.",
+      "not_joined": "The Shelly did not join. Keep it close to the coordinator or a mains-powered Zigbee device, then continue.",
+      "interview_failed": "Zigbee2MQTT could not read the Shelly. Continue to try again."
+    },
+    "halfway": "Zigbee is switched on, but the Shelly is not connected yet.",
+    "continue": "Continue",
+    "goBack": "Go back to Wi-Fi",
+    "done": "The Shelly now works over Zigbee.",
+    "open": "Open the Zigbee device",
+    "noWifi": "The Shelly no longer answers over Wi-Fi, so flows that stay as they are do not work until they are changed.",
+    "linked": "This Shelly works over Zigbee.",
+    "back": "Back to Wi-Fi",
+    "backIntro": "Zigbee is switched off on the Shelly, it leaves the Zigbee network and its flows are changed back.",
+    "check": "Check the flows",
+    "backConfirmTitle": "Switch back to Wi-Fi?",
+    "backConfirmText": "Flows that stay as they are stop working, because the Zigbee device is removed. The Shelly restarts and its outputs may switch.",
+    "backDone": "The Shelly works over Wi-Fi again."
   }
 }

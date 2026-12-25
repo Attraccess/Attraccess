@@ -12,6 +12,7 @@ import { DeviceRegistryService, type IdentifiedDevice } from '../devices/registr
 import type { ShellyDevice } from '../devices/registry/storage';
 import type { ProbeResult } from '../devices/types';
 import { componentsOf, readComponents } from '../state/read-components';
+import { ShellyZigbeeService, ZIGBEE_GENERATION } from '../zigbee/service';
 import { problemOf } from './failures';
 import { ShellyHealthBook } from './health';
 
@@ -43,6 +44,7 @@ export class ShellyContactService implements OnApplicationBootstrap, OnModuleDes
     @Inject(ShellySessionService) private readonly sessions: ShellySessionService,
     @Inject(ShellyHealthBook) private readonly health: ShellyHealthBook,
     @Inject(AddressClaims) private readonly claims: AddressClaims,
+    @Inject(ShellyZigbeeService) private readonly zigbee: ShellyZigbeeService,
   ) {
     // Something else changed the record, such as a stored password: what was found out before says little now.
     this.stopListening = registry.onChange((id) => {
@@ -115,6 +117,10 @@ export class ShellyContactService implements OnApplicationBootstrap, OnModuleDes
     );
     await this.learn(found, status);
     this.health.set(found.hardwareId, 'reachable');
+    // Asked once: whether the device page offers to switch to Zigbee.
+    if (found.zigbeeRadio === null && found.generation >= ZIGBEE_GENERATION) {
+      await this.zigbee.config(found).catch((error) => this.context.logger.warn?.(String(error)));
+    }
   }
 
   private record(device: ShellyDevice, { hardwareId, generation, model, authState }: ProbeResult): Promise<number> {

@@ -16,6 +16,8 @@ import { ShellyContactService } from '../provider/contact.service';
 import { ShellyHealthBook } from '../provider/health';
 import { ShellyDeviceProvider } from '../provider/provider.service';
 import { ShellyWatcherFactory } from '../provider/watchers';
+import { ShellyZigbeeController } from '../zigbee/controller';
+import { ShellyZigbeeService } from '../zigbee/service';
 import { fetchVia, type FakeShelly } from './fake-shelly.test-utils';
 
 export const ADDRESS = '192.0.2.7';
@@ -53,6 +55,7 @@ export class ShellyRig {
   readonly health = new ShellyHealthBook();
   readonly probe = new ShellyProbeService();
   readonly claims = new AddressClaims(this.context, this.registry, this.probe);
+  readonly zigbee = new ShellyZigbeeService(this.registry, this.credentials, this.http);
   readonly contacts = new ShellyContactService(
     this.context,
     this.registry,
@@ -61,6 +64,7 @@ export class ShellyRig {
     this.sessions,
     this.health,
     this.claims,
+    this.zigbee,
   );
   readonly watchers = new ShellyWatcherFactory(this.context, this.credentials, this.sessions, this.deviceApi);
   readonly actions = new ShellyActionService(this.registry, this.credentials, this.sessions);
@@ -81,6 +85,7 @@ export class ShellyRig {
     this.actions,
     this.mqtt,
   );
+  readonly zigbeeController = new ShellyZigbeeController(this.registry, this.zigbee);
   private readonly realFetch = global.fetch;
 
   constructor() {

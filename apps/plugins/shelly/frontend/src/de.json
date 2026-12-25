@@ -344,11 +344,57 @@
     "sections": {
       "connection": "Shelly-Verbindung",
       "adminPassword": "Shelly-Admin-Passwort",
-      "mqtt": "Shelly-MQTT"
+      "mqtt": "Shelly-MQTT",
+      "zigbee": "Zigbee"
     },
     "tabs": {
       "firmware": "Firmware",
       "diagnostics": "Diagnose"
     }
+  },
+  "zigbee": {
+    "notInstalled": "Dafür wird das Zigbee2MQTT-Plugin benötigt.",
+    "plugins": "Plugins installieren",
+    "noConnection": "Dafür wird eine Verbindung zu Zigbee2MQTT benötigt, die online ist.",
+    "settings": "Zigbee2MQTT einrichten",
+    "noRadio": "Dieses Gerät hat kein Zigbee-Funkmodul.",
+    "unreachable": "Der Shelly antwortet nicht über WLAN: {{problem}}",
+    "intro": "Der Shelly kann über Zigbee2MQTT statt über WLAN gesteuert werden. Bevor Sie beginnen:",
+    "warnRestart": "Der Shelly startet neu und seine Ausgänge können schalten.",
+    "warnMatter": "Matter funktioniert auf dem Gerät nicht mehr.",
+    "warnReset": "Die Umstellung kann Einstellungen des Shelly zurücksetzen.",
+    "flows": "Diese Flows nutzen ihn. Sie werden auf das Zigbee-Gerät umgestellt, wo das möglich ist:",
+    "noFlows": "Kein Flow nutzt ihn.",
+    "which": "Welche Installation?",
+    "start": "Auf Zigbee umstellen",
+    "confirmTitle": "Auf Zigbee umstellen?",
+    "confirmText": "Der Shelly startet neu und seine Ausgänge können schalten. Stellen Sie sicher, dass nichts an ihm läuft.",
+    "switching": "„{{name}}“ wird auf Zigbee umgestellt",
+    "steps": {
+      "pairing": "Kopplung öffnen",
+      "enabling": "Zigbee einschalten und Shelly neu starten",
+      "joining": "Warten, bis er beitritt",
+      "linking": "Beide Einträge verbinden",
+      "converting": "Flows umstellen"
+    },
+    "candidates": "Ein Gerät ist beigetreten, das nicht sicher erkannt werden kann. Wählen Sie es nur, wenn es dieser Shelly ist:",
+    "errors": {
+      "not_back": "Der Shelly hat nach dem Neustart nicht geantwortet. Prüfen Sie, ob er eingeschaltet ist, und fahren Sie dann fort.",
+      "not_joined": "Der Shelly ist nicht beigetreten. Halten Sie ihn nah am Koordinator oder an einem netzbetriebenen Zigbee-Gerät und fahren Sie dann fort.",
+      "interview_failed": "Zigbee2MQTT konnte den Shelly nicht lesen. Fahren Sie fort, um es erneut zu versuchen."
+    },
+    "halfway": "Zigbee ist eingeschaltet, aber der Shelly ist noch nicht verbunden.",
+    "continue": "Fortfahren",
+    "goBack": "Zurück zu WLAN",
+    "done": "Der Shelly arbeitet jetzt über Zigbee.",
+    "open": "Zigbee-Gerät öffnen",
+    "noWifi": "Der Shelly antwortet nicht mehr über WLAN. Flows, die bleiben, wie sie sind, funktionieren daher erst wieder, wenn sie umgestellt sind.",
+    "linked": "Dieser Shelly arbeitet über Zigbee.",
+    "back": "Zurück zu WLAN",
+    "backIntro": "Zigbee wird auf dem Shelly ausgeschaltet, er verlässt das Zigbee-Netzwerk und seine Flows werden zurückgestellt.",
+    "check": "Flows prüfen",
+    "backConfirmTitle": "Zurück auf WLAN umstellen?",
+    "backConfirmText": "Flows, die bleiben, wie sie sind, funktionieren nicht mehr, weil das Zigbee-Gerät entfernt wird. Der Shelly startet neu und seine Ausgänge können schalten.",
+    "backDone": "Der Shelly arbeitet wieder über WLAN."
   }
 }

@@ -63,10 +63,26 @@ export const IDENTITY_FIELDS = {
   /** JSON of `ShellyComponent[]`: what the device had at the last contact, so flows know it while it is offline. */
   components: f.text({ column: 'components' }).optional(),
 };
+/**
+ * Version 5 columns: whether the device has a Zigbee radio (null until asked), and the Zigbee2MQTT device it is now,
+ * after it was switched to Zigbee.
+ */
+export const ZIGBEE_FIELDS = {
+  zigbeeRadio: f.boolean({ column: 'zigbee_radio' }).optional(),
+  /** JSON of `ZigbeeLink`. */
+  zigbeeLink: f.text({ column: 'zigbee_link' }).optional(),
+};
+
 const HARDWARE_ID_INDEX = { fields: ['hardwareId'], unique: true };
 
 const devices = table(
-  { ...devicesBaseline.fields, ...ADMIN_PASSWORD_FIELDS, ...MQTT_PROVISIONING_FIELDS, ...IDENTITY_FIELDS },
+  {
+    ...devicesBaseline.fields,
+    ...ADMIN_PASSWORD_FIELDS,
+    ...MQTT_PROVISIONING_FIELDS,
+    ...IDENTITY_FIELDS,
+    ...ZIGBEE_FIELDS,
+  },
   { indexes: [...devicesBaseline.indexes, HARDWARE_ID_INDEX], physicalName: devicesBaseline.physicalName },
 );
 
@@ -99,6 +115,11 @@ export const shellyStorage = definePluginStorage({
         step.addIndex('devices', HARDWARE_ID_INDEX),
       ],
     },
+    {
+      version: 5,
+      name: 'zigbee',
+      steps: Object.entries(ZIGBEE_FIELDS).map(([field, definition]) => step.addColumn('devices', field, definition)),
+    },
   ],
   adoption: { legacyMigrations: SHELLY_LEGACY_MIGRATIONS, namespace: 'shelly' },
 });
@@ -121,7 +142,7 @@ export type ShellyDeviceRow = Omit<PluginStorageRow<typeof devices>, 'authState'
  */
 export type ShellyDevice = Omit<
   ShellyDeviceRow,
-  keyof typeof ADMIN_PASSWORD_FIELDS | keyof typeof MQTT_PROVISIONING_FIELDS | 'components'
+  keyof typeof ADMIN_PASSWORD_FIELDS | keyof typeof MQTT_PROVISIONING_FIELDS | keyof typeof ZIGBEE_FIELDS | 'components'
 > & {
   adminPasswordState: AdminPasswordState;
 };

@@ -32,6 +32,8 @@ export function mergeRecords(answering: ShellyDeviceRow, identified: ShellyDevic
       mqttProvisionedServerId: broker.mqttProvisionedServerId,
       mqttProvisionedUsername: broker.mqttProvisionedUsername,
       components: identified.components ?? answering.components,
+      zigbeeRadio: identified.zigbeeRadio ?? answering.zigbeeRadio,
+      zigbeeLink: identified.zigbeeLink ?? answering.zigbeeLink,
     },
   };
 }
