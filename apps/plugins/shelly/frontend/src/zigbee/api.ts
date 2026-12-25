@@ -89,7 +89,8 @@ export const zigbeeApi = {
   stopPairing: (bridgeId: number) => bridges.request(`/${bridgeId}/pairing/stop`, { method: 'POST' }),
 
   devices: async () => (await host.request<{ devices: HostDevice[] }>('')).devices,
-  device: (provider: string, id: string) => host.request<HostDevice & { parts: HostPart[] }>(device(provider, id)),
+  device: (provider: string, id: string) =>
+    host.request<HostDevice & { parts: HostPart[] }>(`${device(provider, id)}/details`),
   rename: (provider: string, id: string, name: string) =>
     host.request(device(provider, id), { method: 'PATCH', body: { name } }),
   remove: (provider: string, id: string) => host.request(device(provider, id), { method: 'DELETE' }),
