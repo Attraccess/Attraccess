@@ -120,13 +120,13 @@ Ein Flow liest sie zum Beispiel als `{{device.data.appName}}`. Die Filter **Hers
 
 ## Wenn etwas nicht funktioniert
 
-| Was Sie sehen                                             | Grund und Hilfe                                                                                                                       |
-| --------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------- |
-| Der PC ist **Nicht erreichbar**                           | Er ist aus, im Ruhezustand oder ohne Netz, oder die App läuft nicht                                                                   |
-| Der PC ist **Unbekannt**                                  | Attraccess wurde gerade gestartet. Warten Sie eine Minute                                                                             |
-| **Kein Download verfügbar**                               | Ihr Server enthält keine App-Dateien, oder Ihnen fehlt die Berechtigung **Systemeinstellungen verwalten**                             |
-| **Update verfügbar** neben einem PC                       | Die App ist älter als die auf dem Server und aktualisiert sich selbst. Bleibt der Hinweis, installieren Sie die neue Version von Hand |
-| Viele PCs, einige registrieren sich nicht                 | Je Netzwerkadresse registrieren sich 20 PCs in 10 Minuten, insgesamt 60 pro Stunde. Die übrigen folgen von selbst                     |
-| Bei mehreren API-Instanzen erreicht ein Flow den PC nicht | Betreiben Sie [eine einzige Instanz](devices/overview.md#mehrere-api-instanzen)                                                       |
+| Was Sie sehen                                             | Grund und Hilfe                                                                                                                           |
+| --------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------- |
+| Der PC ist **Nicht erreichbar**                           | Er ist aus, im Ruhezustand oder ohne Netz, oder die App läuft nicht. Auf einem Mac fehlt vielleicht die Berechtigung **Bedienungshilfen** |
+| Der PC ist **Unbekannt**                                  | Attraccess wurde gerade gestartet. Warten Sie eine Minute                                                                                 |
+| **Kein Download verfügbar**                               | Ihr Server enthält keine App-Dateien, oder Ihnen fehlt die Berechtigung **Systemeinstellungen verwalten**                                 |
+| **Update verfügbar** neben einem PC                       | Die App ist älter als die auf dem Server und aktualisiert sich selbst. Bleibt der Hinweis, installieren Sie die neue Version von Hand     |
+| Viele PCs, einige registrieren sich nicht                 | Je Netzwerkadresse registrieren sich 20 PCs in 10 Minuten, insgesamt 60 pro Stunde. Die übrigen folgen von selbst                         |
+| Bei mehreren API-Instanzen erreicht ein Flow den PC nicht | Betreiben Sie [eine einzige Instanz](devices/overview.md#mehrere-api-instanzen)                                                           |
 
 **Löschen** im ⋮-Menü eines PCs beendet seine Verbindung endgültig. Attraccess nennt vorher die Flows, die ihn verwenden; deren Knoten zeigen danach einen Fehler.
