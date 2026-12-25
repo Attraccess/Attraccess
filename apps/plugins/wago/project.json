@@ -127,7 +127,8 @@
         "{projectRoot}/shared/**/*",
         "{projectRoot}/modbus/**/*",
         "{projectRoot}/measurement-contract.ts",
-        "{workspaceRoot}/apps/plugins/scripts/esbuild-backend.mjs"
+        "{workspaceRoot}/apps/plugins/scripts/esbuild-backend.mjs",
+        "{workspaceRoot}/apps/plugins/scripts/dto-metadata.mjs"
       ],
       "outputs": ["{projectRoot}/package/dist"],
       "options": {

@@ -1,12 +1,11 @@
 import { DualAuthGuard, EffectivePermissionsGuard, SessionOnlyGuard } from '@attraccess/plugins-backend-sdk';
-import type { ExecutionContext } from '@nestjs/common';
+import { ValidationPipe, type ExecutionContext } from '@nestjs/common';
 import { Reflector } from '@nestjs/core';
 import { PendingDecisionService } from '../hooks/pending-decision.service';
 import { PendingDecisionStore } from '../hooks/pending-decisions';
 import { ReservationQueryService } from '../reservations/reservation-query.service';
 import { Harness, createHarness } from '../testing/harness.test-utils';
 import { CreateReservationBody } from './dto.request';
-import { validated } from './pipes';
 import { IcalFeedsController } from '../ical/ical.controller';
 import { ReservationsController } from './reservations.controller';
 import { ReservationSettingsController } from './settings.controller';
@@ -169,12 +168,12 @@ describe('controllers', () => {
     expect(guard.canActivate(as('session'))).toBe(true);
   });
 
-  describe('validation pipes', () => {
-    const run = (pipe: ReturnType<typeof validated>, value: unknown) =>
-      pipe.transform(value, { type: 'body', metatype: Object });
+  describe('body validation', () => {
+    const run = (pipe: ValidationPipe, value: unknown) =>
+      pipe.transform(value, { type: 'body', metatype: CreateReservationBody });
 
     it('rejects malformed bodies and strips unknown fields', async () => {
-      const pipe = validated(CreateReservationBody);
+      const pipe = new ValidationPipe({ whitelist: true, transform: true });
       await expect(run(pipe, { resourceId: 'x', startTime: 'nope' })).rejects.toMatchObject({ status: 400 });
       await expect(
         run(pipe, { resourceId: 1, startTime: '2026-06-02T08:00:00Z', durationMinutes: 0 }),
