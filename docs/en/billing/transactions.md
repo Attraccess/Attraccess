@@ -18,7 +18,7 @@ After each paid session, you also get a receipt by email.
 | **Resource usage**   | The price of a session                                        |
 | **SumUp top-up**     | Money you paid in at a card reader                            |
 | **Manual**           | An administrator added or deducted money                      |
-| **Refund**           | Money back for an earlier transaction                         |
+| **Refund**           | Reverses all or part of an earlier transaction                |
 | **Meter correction** | A meter could not be read at the end; its price follows later |
 
 ## Life of a transaction
@@ -29,7 +29,7 @@ flowchart LR
   start[Session starts, top-up begins] --> pending[Pending]
   pending -- Session ended, paid --> completed[Completed]
   pending -- Payment failed or not finished --> failed[Failed]
-  completed -- Money given back --> refund[Refund as a new transaction]
+  completed -- Refunded --> refund[Refund as a new transaction]
 ```
 
 - The prices are fixed when the session starts. If they change later, transactions that exist stay as they are.
@@ -51,10 +51,10 @@ If a meter could not be read when you stopped, the item says **Pending**. Your s
 You can only refund transactions with the status **Completed**.
 
 1. Open the actions menu of the transaction and choose **Refund transaction**.
-2. Check the **Amount**. You can also give back only a part.
-3. Click **Refund**. The balance changes at once: a refunded session is added to it, a refunded top-up is taken off it.
+2. Check the amount. You can also refund only a part.
+3. Click **Refund**. The balance changes at once, in the opposite direction of the original transaction: what a session took off is added back, what a top-up added is taken off.
 
-A refund changes the balance in Attraccess. It does not send money back to a bank card. The other way round is the same: if you pay a card payment back at SumUp, also refund the top-up here, with the same amount. Until then the person keeps the credit.
+A refund changes the balance in Attraccess. It does not send money back to a bank card. And paying money back at SumUp does not change the balance: if you pay a card payment back there, also refund the top-up here, with the same amount. Until then the person keeps the credit.
 
 ## All payments as a list
 
