@@ -14,11 +14,17 @@ export interface TestPostgresDatabase {
   drop(): Promise<void>;
 }
 
-/** Creates a uniquely named, empty database on the test server (TEST_DATABASE_URL, see test-utils/test-database). */
-export async function createTestPostgresDatabase(label = 'plugin_storage'): Promise<TestPostgresDatabase> {
+/**
+ * Creates a uniquely named database on the test server (TEST_DATABASE_URL, see test-utils/test-database): empty, or a
+ * copy of `template`. Never recreate it afterwards: that loses the time record the leftover cleanup reads.
+ */
+export async function createTestPostgresDatabase(
+  label = 'plugin_storage',
+  template?: string,
+): Promise<TestPostgresDatabase> {
   const name = testDatabaseName(label.replace(/[^a-z0-9_]/gi, '_').toLowerCase(), 6);
   await withAdmin(async (client) => {
-    await client.query(`CREATE DATABASE ${quoteIdent(name)}`);
+    await client.query(`CREATE DATABASE ${quoteIdent(name)}${template ? ` TEMPLATE ${quoteIdent(template)}` : ''}`);
     await recordUse(client, name);
   });
   return {
