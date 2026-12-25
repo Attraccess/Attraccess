@@ -73,6 +73,10 @@
   "invalidSubjectType": "Bitte einen unterstützten Zieltyp eingeben.",
   "invalidDate": "Bitte gültige Datumswerte eingeben.",
   "invalidRange": "Das Enddatum darf nicht vor dem Startdatum liegen.",
+  "omittedSetting": {
+    "byteLength": "{{field}}: Wert weggelassen, Länge in Bytes",
+    "count": "{{field}}: Werte weggelassen, Anzahl der Einträge"
+  },
   "domains": {
     "billing": "Abrechnung",
     "resource": "Ressourcen",

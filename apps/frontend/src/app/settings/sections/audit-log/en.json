@@ -73,6 +73,10 @@
   "invalidSubjectType": "Enter a supported target type.",
   "invalidDate": "Enter valid dates.",
   "invalidRange": "The end date must be on or after the start date.",
+  "omittedSetting": {
+    "byteLength": "{{field}}: value left out, length in bytes",
+    "count": "{{field}}: values left out, number of entries"
+  },
   "domains": {
     "billing": "Billing",
     "resource": "Resources",

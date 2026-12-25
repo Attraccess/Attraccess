@@ -860,3 +860,18 @@ it('labels the audit events, details and outcomes of HTTP and MQTT devices in bo
     ]);
   }
 });
+
+it('labels a provider setting whose value was left out by the setting in both languages', () => {
+  const translate = (strings: typeof en) => (key: string, params?: Record<string, unknown>) => {
+    const [, section, value] = /^(\w+)\[(.*)\]$/.exec(key) ?? [];
+    if (section) return (strings as unknown as Record<string, Record<string, string>>)[section][JSON.parse(value)];
+    const [, measure] = key.split('.');
+    return strings.omittedSetting[measure as 'count'].replace('{{field}}', String(params?.field));
+  };
+  const length = 'configuration.omitted.endSessionURL.byteLength';
+  expect(auditLabel('fields', length, translate(en))).toBe('Sign-out endpoint: value left out, length in bytes');
+  expect(auditLabel('fields', length, translate(de))).toBe('Abmelde-Endpunkt: Wert weggelassen, Länge in Bytes');
+  expect(auditLabel('fields', 'configuration.omitted.scopes.count', translate(en))).toBe(
+    'Requested scopes: values left out, number of entries',
+  );
+});

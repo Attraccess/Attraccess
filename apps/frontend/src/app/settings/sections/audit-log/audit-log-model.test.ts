@@ -261,3 +261,15 @@ describe('session end despite a failed device', () => {
     expect(new Set(Object.values(labels).filter(Boolean)).size).toBe(Object.values(EndedDespiteDevice).length);
   });
 });
+
+it('shows a provider setting that is no longer left out without an empty list of omissions', () => {
+  const recorded = (configuration: unknown) => JSON.stringify({ id: 5, configuration });
+  const details = {
+    before: recorded({ issuer: '', omitted: { issuer: { byteLength: 0 } } }),
+    after: recorded({ issuer: 'https://idp.example/', omitted: {} }),
+  };
+  expect(changes({ ...entry, details } as AuditEntryDto).map(({ field }) => field)).toEqual([
+    'configuration.issuer',
+    'configuration.omitted.issuer.byteLength',
+  ]);
+});
