@@ -1,7 +1,8 @@
 import { EventEmitter } from 'events';
-import { exec, spawn } from 'child_process';
+import { exec, execFile, spawn } from 'child_process';
 import { promisify } from 'util';
 import * as fs from 'fs/promises';
+import { existsSync } from 'fs';
 import { startUsbWatcher } from '../usb-watcher';
 import { LinuxMetricsAdapter } from './linux';
 import { MacosMetricsAdapter } from './macos';
@@ -9,12 +10,23 @@ import { WindowsMetricsAdapter } from './windows';
 jest.mock('child_process', () => ({
   exec: Object.assign(jest.fn(), { [Symbol.for('nodejs.util.promisify.custom')]: jest.fn() }),
   spawn: jest.fn(),
+  execFile: jest.fn(),
 }));
 jest.mock('fs/promises', () => ({ readFile: jest.fn() }));
-jest.mock('fs', () => ({ writeFileSync: jest.fn() }));
+jest.mock('fs', () => ({ writeFileSync: jest.fn(), existsSync: jest.fn() }));
 jest.mock('../usb-watcher', () => ({ startUsbWatcher: jest.fn() }));
 const execute = promisify(exec) as jest.Mock;
 const stopUsb = jest.fn();
+/** What `xcode-select -p` answers: the developer folder, or an error. */
+function developerTools(installed: boolean, answer = (reply: () => void) => reply()) {
+  jest.mocked(existsSync).mockReturnValue(installed);
+  jest.mocked(execFile).mockImplementation(((_file: string, _args: string[], done: unknown) => {
+    const callback = done as (error: Error | null, stdout: string) => void;
+    answer(() =>
+      installed ? callback(null, '/Library/Developer/CommandLineTools\n') : callback(new Error('exit 2'), ''),
+    );
+  }) as unknown as typeof execFile);
+}
 function processFixture() {
   const child = Object.assign(new EventEmitter(), {
     stdout: Object.assign(new EventEmitter(), { setEncoding: jest.fn() }),
@@ -26,6 +38,7 @@ function processFixture() {
 beforeEach(() => {
   jest.resetAllMocks();
   jest.mocked(startUsbWatcher).mockReturnValue(stopUsb);
+  developerTools(true);
 });
 afterEach(() => jest.useRealTimers());
 it('buffers macOS foreground lines, deduplicates app changes, and releases native observers', async () => {
@@ -73,25 +86,96 @@ it('resolves Linux foreground changes, ignores unrelated xprop output and emits 
   expect(child.kill).toHaveBeenCalledTimes(1);
   expect(stopUsb).toHaveBeenCalledTimes(1);
 });
-it('polls Windows foreground changes without duplicate events and stops polling on shutdown', async () => {
-  jest.useFakeTimers();
-  execute.mockResolvedValue({ stdout: '12|editor' });
-  const adapter = new WindowsMetricsAdapter(),
-    changed = jest.fn();
-  adapter.on('foregroundAppChanged', changed);
+it('does not start swift without the developer tools, and says so once', async () => {
+  processFixture();
+  developerTools(false);
+  const warn = jest.spyOn(console, 'warn').mockImplementation(() => undefined);
+  const adapter = new MacosMetricsAdapter();
   await adapter.start();
-  await jest.advanceTimersByTimeAsync(1000);
-  expect(changed).toHaveBeenCalledTimes(1);
-  execute.mockResolvedValue({ stdout: '13|browser' });
-  await jest.advanceTimersByTimeAsync(500);
-  expect(changed).toHaveBeenLastCalledWith({ pid: 13, name: 'browser' });
-  execute.mockRejectedValue(new Error('Process exited'));
-  await jest.advanceTimersByTimeAsync(1000);
-  expect(changed).toHaveBeenCalledTimes(3);
-  expect(changed).toHaveBeenLastCalledWith(null);
   adapter.stop();
-  const calls = execute.mock.calls.length;
-  await jest.advanceTimersByTimeAsync(1000);
-  expect(execute).toHaveBeenCalledTimes(calls);
-  expect(stopUsb).toHaveBeenCalledTimes(1);
+  await adapter.start();
+  expect(spawn).not.toHaveBeenCalled();
+  expect(execFile).toHaveBeenCalledWith('xcode-select', ['-p'], expect.any(Function));
+  expect(warn).toHaveBeenCalledTimes(1);
+  expect(startUsbWatcher).toHaveBeenCalledTimes(2);
+});
+it('starts swift with the developer tools, but not after stop() was called during the check', async () => {
+  processFixture();
+  await new MacosMetricsAdapter().start();
+  expect(spawn).toHaveBeenCalledWith('swift', [expect.any(String)], expect.anything());
+
+  jest.mocked(spawn).mockClear();
+  let answer: () => void = () => undefined;
+  developerTools(true, (reply) => (answer = reply));
+  const adapter = new MacosMetricsAdapter();
+  const starting = adapter.start();
+  adapter.stop();
+  answer();
+  await starting;
+  expect(spawn).not.toHaveBeenCalled();
+});
+
+describe('Windows foreground program', () => {
+  const started = () => {
+    const [file, args, options] = jest.mocked(spawn).mock.calls[0] as unknown as [
+      string,
+      string[],
+      Record<string, unknown>,
+    ];
+    return { file, args, options, script: args[args.length - 1] };
+  };
+
+  it('starts one hidden PowerShell without a shell and hands it the whole script as one argument', async () => {
+    jest.useFakeTimers();
+    processFixture();
+    const adapter = new WindowsMetricsAdapter();
+    await adapter.start();
+    await jest.advanceTimersByTimeAsync(5000);
+    expect(spawn).toHaveBeenCalledTimes(1);
+    expect(exec).not.toHaveBeenCalled();
+
+    const { file, args, options, script } = started();
+    expect(file).toBe('powershell.exe');
+    expect(args.slice(0, -1)).toEqual(['-NoProfile', '-NonInteractive', '-Command']);
+    expect(options).toMatchObject({ windowsHide: true });
+    expect(options).not.toHaveProperty('shell');
+    // The here-string needs its line breaks.
+    expect(script).toMatch(/@'\r?\n[\s\S]*\r?\n'@/);
+    // $PID is PowerShell's own process id and cannot be written.
+    expect(script).not.toMatch(/\$pid\s*=(?!=)/i);
+    expect(script).not.toMatch(/\[ref\]\s*\$pid\b/i);
+    expect(script).toContain('UTF8Encoding');
+    expect(script).toContain(`Get-Process -Id ${process.pid} `);
+  });
+
+  it('reports each change once, also split into pieces, and ends the process on stop()', async () => {
+    const child = processFixture();
+    const adapter = new WindowsMetricsAdapter(),
+      changed = jest.fn();
+    adapter.on('foregroundAppChanged', changed);
+    await adapter.start();
+    child.stdout.emit('data', '12|Edi');
+    child.stdout.emit('data', 'tör\r\n12|Editör\r\n13|browser\r\n\r\n');
+    expect(changed.mock.calls.map(([app]) => app)).toEqual([
+      { pid: 12, name: 'Editör' },
+      { pid: 13, name: 'browser' },
+      null,
+    ]);
+    adapter.stop();
+    expect(child.kill).toHaveBeenCalledTimes(1);
+    expect(stopUsb).toHaveBeenCalledTimes(1);
+  });
+
+  it('logs a PowerShell that cannot be started once and keeps running', async () => {
+    const child = processFixture();
+    const warn = jest.spyOn(console, 'warn').mockImplementation(() => undefined);
+    const adapter = new WindowsMetricsAdapter();
+    await adapter.start();
+    child.emit('error', new Error('ENOENT'));
+    child.emit('exit', 1);
+    adapter.stop();
+    await adapter.start();
+    child.emit('error', new Error('ENOENT'));
+    expect(warn).toHaveBeenCalledTimes(1);
+  });
 });

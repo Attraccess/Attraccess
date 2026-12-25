@@ -39,6 +39,8 @@ You need **Update Resources** (`resources.update`) for this page. Seeing the dow
 3. Open it. macOS blocks it the first time: go to **System Settings** → **Privacy & Security** and choose **Open Anyway**.
 4. The app asks for the permission **Accessibility**. Press **Grant** and allow it. Without it, the app cannot block mouse and keyboard while the PC is locked.
 
+The app reports the open program from a Mac only if Apple's **Command Line Tools** are installed (`xcode-select --install` in the Terminal). Everything else works without them.
+
 ## Unlock a PC for a session
 
 Open the flows of the machine and connect:

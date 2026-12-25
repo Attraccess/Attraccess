@@ -39,6 +39,8 @@ Für diese Seite brauchen Sie **Ressourcen bearbeiten** (`resources.update`). Um
 3. Öffnen Sie die App. macOS blockiert sie beim ersten Mal: Wählen Sie unter **Systemeinstellungen** → **Datenschutz & Sicherheit** die Option **Dennoch öffnen**.
 4. Die App bittet um die Berechtigung **Bedienungshilfen**. Klicken Sie auf **Erteilen** und erlauben Sie sie. Ohne diese Berechtigung kann die App Maus und Tastatur nicht blockieren, während der PC gesperrt ist.
 
+Von einem Mac meldet die App das geöffnete Programm nur, wenn Apples **Command Line Tools** installiert sind (`xcode-select --install` im Terminal). Alles andere funktioniert auch ohne sie.
+
 ## Einen PC für eine Sitzung entsperren
 
 Öffnen Sie die Flows der Maschine und verbinden Sie:
