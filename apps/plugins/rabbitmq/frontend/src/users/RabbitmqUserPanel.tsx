@@ -15,7 +15,7 @@ import { RabbitmqUserFormModal } from './RabbitmqUserFormModal';
 import { RabbitmqUserPanelCardHeader } from './RabbitmqUserPanelCardHeader';
 import { RabbitmqUserTable } from './RabbitmqUserTable';
 import { errorTitle } from './errorTitle';
-import { deleteUser, fetchUsers, type RabbitmqUser, type RabbitmqUserList } from './users-api';
+import { deleteUser, fetchUsers, type RabbitmqPermission, type RabbitmqUser, type RabbitmqUserList } from './users-api';
 
 export function RabbitmqUserPanel({ mqttServerId, canManage = false }: { mqttServerId: number; canManage?: boolean }) {
   const { t, tMessage } = useRabbitmqTranslations();
@@ -47,10 +47,6 @@ export function RabbitmqUserPanel({ mqttServerId, canManage = false }: { mqttSer
       const list = await fetchUsers(mqttServerId);
       if (mounted.current) {
         setData(list);
-        // Keep the permissions modal's user in sync after edits.
-        setPermissionsUser((current) =>
-          current ? (list.users.find((user) => user.name === current.name) ?? current) : null,
-        );
       }
     } catch (err) {
       if (mounted.current) {
@@ -62,6 +58,31 @@ export function RabbitmqUserPanel({ mqttServerId, canManage = false }: { mqttSer
       }
     }
   }, [mqttServerId]);
+
+  // Known at once, not only after the reload: the permissions modal may be opened again before it is done.
+  const onPermissionSaved = useCallback(
+    (userName: string, vhost: string, permission: RabbitmqPermission | null) => {
+      setData(
+        (current) =>
+          current && {
+            ...current,
+            users: current.users.map((user) =>
+              user.name === userName
+                ? {
+                    ...user,
+                    permissions: [
+                      ...user.permissions.filter((entry) => entry.vhost !== vhost),
+                      ...(permission ? [permission] : []),
+                    ],
+                  }
+                : user,
+            ),
+          },
+      );
+      void reload();
+    },
+    [reload],
+  );
 
   const manageable = result?.isRabbitMQ === true && result.authOk;
 
@@ -142,7 +163,7 @@ export function RabbitmqUserPanel({ mqttServerId, canManage = false }: { mqttSer
         user={permissionsUser}
         vhosts={data?.vhosts ?? []}
         onClose={() => setPermissionsUser(null)}
-        onSaved={() => void reload()}
+        onSaved={onPermissionSaved}
       />
     </Card>
   );

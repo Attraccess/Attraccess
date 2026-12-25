@@ -12,7 +12,7 @@ import {
   TextField,
 } from '@heroui/react';
 import { PlusIcon, Trash2Icon } from 'lucide-react';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useRabbitmqTranslations } from '../../i18n';
 import type { RabbitmqPermission, RabbitmqUser } from '../users-api';
 import { DEFAULT_MQTT_PERMISSIONS, clearPermissions, setPermissions } from '../users-api';
@@ -29,8 +29,9 @@ export interface RabbitmqPermissionsModalProps {
   user: RabbitmqUser | null;
   vhosts: string[];
   onClose: () => void;
-  // Called after every successful change so the panel reflects the broker.
-  onSaved: () => void;
+  // Called after every successful change so the panel reflects the broker. `permission` is what the vhost has now,
+  // or null when its permissions were removed.
+  onSaved: (userName: string, vhost: string, permission: RabbitmqPermission | null) => void;
 }
 
 export function PermissionEditor({
@@ -122,8 +123,13 @@ export function RabbitmqPermissionsModal({
   const [busyVhost, setBusyVhost] = useState<string | null>(null);
   const [error, setError] = useState<string | TranslationMessage | null>(null);
 
-  // Re-seed from the user whenever the modal opens.
+  // Counts the fillings of the rows, so an answer that arrives after closing or switching the user leaves them alone.
+  const seeding = useRef(0);
+
+  // Filled when the modal opens or the user changes, not on every reload of the list: saving one row reloads it, and
+  // the other rows may hold edits.
   useEffect(() => {
+    seeding.current += 1;
     if (!isOpen) {
       return;
     }
@@ -131,53 +137,65 @@ export function RabbitmqPermissionsModal({
     setNewVhost('');
     setBusyVhost(null);
     setError(null);
-  }, [isOpen, user]);
+  }, [isOpen, mqttServerId, user?.name]);
 
   if (!user) {
     return null;
   }
 
-  const updateRow = (index: number, next: PermissionRow) => {
-    setRows((current) => current.map((row, i) => (i === index ? next : row)));
+  const updateRow = (vhost: string, change: Partial<PermissionRow>) => {
+    setRows((current) => current.map((row) => (row.vhost === vhost ? { ...row, ...change } : row)));
   };
+  const dropRow = (vhost: string) => setRows((current) => current.filter((row) => row.vhost !== vhost));
 
-  const saveRow = async (index: number) => {
-    const row = rows[index];
-    setBusyVhost(row.vhost);
+  /** Runs one change on the broker, then `applyToRows` when the modal still shows what it was started from. */
+  const changeOnBroker = async (
+    vhost: string,
+    change: () => Promise<void>,
+    applyToRows: () => void,
+    failed: string,
+  ) => {
+    const startedIn = seeding.current;
+    const isCurrent = () => startedIn === seeding.current;
+    setBusyVhost(vhost);
     setError(null);
     try {
-      await setPermissions(mqttServerId, user.name, {
-        vhost: row.vhost,
-        configure: row.configure,
-        write: row.write,
-        read: row.read,
-      });
-      updateRow(index, { ...row, persisted: true });
-      onSaved();
+      await change();
+      if (isCurrent()) applyToRows();
     } catch (err) {
-      setError(err instanceof Error ? err.message : { key: 'permissions.saveError' });
+      if (isCurrent()) setError(err instanceof Error ? err.message : { key: failed });
     } finally {
-      setBusyVhost(null);
+      if (isCurrent()) setBusyVhost((busy) => (busy === vhost ? null : busy));
     }
   };
 
-  const removeRow = async (index: number) => {
-    const row = rows[index];
-    if (!row.persisted) {
-      setRows((current) => current.filter((_, i) => i !== index));
+  const saveRow = ({ vhost, configure, write, read }: PermissionRow) => {
+    const permission = { vhost, configure, write, read };
+    return changeOnBroker(
+      vhost,
+      async () => {
+        await setPermissions(mqttServerId, user.name, permission);
+        onSaved(user.name, vhost, permission);
+      },
+      () => updateRow(vhost, { persisted: true }),
+      'permissions.saveError',
+    );
+  };
+
+  const removeRow = async ({ vhost, persisted }: PermissionRow) => {
+    if (!persisted) {
+      dropRow(vhost);
       return;
     }
-    setBusyVhost(row.vhost);
-    setError(null);
-    try {
-      await clearPermissions(mqttServerId, user.name, row.vhost);
-      setRows((current) => current.filter((_, i) => i !== index));
-      onSaved();
-    } catch (err) {
-      setError(err instanceof Error ? err.message : { key: 'permissions.removeError' });
-    } finally {
-      setBusyVhost(null);
-    }
+    await changeOnBroker(
+      vhost,
+      async () => {
+        await clearPermissions(mqttServerId, user.name, vhost);
+        onSaved(user.name, vhost, null);
+      },
+      () => dropRow(vhost),
+      'permissions.removeError',
+    );
   };
 
   const addVhost = () => {
@@ -216,14 +234,14 @@ export function RabbitmqPermissionsModal({
             </div>
           )}
 
-          {rows.map((row, index) => (
+          {rows.map((row) => (
             <PermissionEditor
               key={row.vhost}
               row={row}
               busy={busyVhost === row.vhost}
-              onChange={(next) => updateRow(index, next)}
-              onSave={() => saveRow(index)}
-              onRemove={() => removeRow(index)}
+              onChange={(next) => updateRow(row.vhost, next)}
+              onSave={() => saveRow(row)}
+              onRemove={() => removeRow(row)}
             />
           ))}
 

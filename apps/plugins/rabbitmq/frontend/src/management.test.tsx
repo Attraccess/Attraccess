@@ -314,3 +314,58 @@ it('refreshes cached row translations without reloading users or changing their 
   expect(screen.getByText('sensor')).toBeTruthy();
   expect(request).toHaveBeenCalledTimes(calls);
 });
+
+it('keeps the other edits in the permissions modal when one row is saved or removed, and reopens with the broker state', async () => {
+  const broker = new Map(
+    ['/', 'factory', 'old'].map((vhost) => [vhost, { vhost, configure: '.*', write: '.*', read: '.*' }]),
+  );
+  request.mockImplementation(async (path: string, options?: { method?: string; body?: never; query?: never }) => {
+    if (path.includes('/detection/')) return detected;
+    if (options?.method === 'PUT') {
+      const permission = options.body as unknown as { vhost: string; configure: string; write: string; read: string };
+      broker.set(permission.vhost, permission);
+      return undefined;
+    }
+    if (options?.method === 'DELETE') {
+      broker.delete((options.query as unknown as { vhost: string }).vhost);
+      return undefined;
+    }
+    const users = [{ name: 'sensor', tags: [], permissions: [...broker.values()] }];
+    return { mqttServerId: 108, users, vhosts: ['/', 'factory', 'old', 'lab'] };
+  });
+  const listLoads = () => request.mock.calls.filter(([path]) => path === '/api/rabbitmq/users/108').length;
+  const read = (vhost: string) =>
+    document.querySelector(`[data-cy="rabbitmq-permissions-read-input-${vhost}"]`) as HTMLInputElement;
+  const press = (button: string) =>
+    fireEvent.click(document.querySelector(`[data-cy="rabbitmq-permissions-${button}"]`) as HTMLElement);
+
+  render(<RabbitmqUserPanel mqttServerId={108} canManage />);
+  await chooseRowAction('sensor', 'Edit permissions');
+  fireEvent.change(await screen.findByLabelText(/Add vhost/), { target: { value: 'lab' } });
+  press('add-vhost-button');
+  fireEvent.change(screen.getByLabelText(/Add vhost/), { target: { value: 'half-typ' } });
+  fireEvent.change(read('/'), { target: { value: '^mine$' } });
+  fireEvent.change(read('factory'), { target: { value: '^factory$' } });
+  fireEvent.change(read('lab'), { target: { value: '^lab$' } });
+
+  press('save-button-factory');
+  await waitFor(() => expect(listLoads()).toBe(2));
+  press('remove-button-old');
+  await waitFor(() => expect(listLoads()).toBe(3));
+  await waitFor(() => expect(read('old')).toBeNull());
+
+  expect(broker.get('factory')?.read).toBe('^factory$');
+  expect(read('/').value).toBe('^mine$');
+  expect(read('factory').value).toBe('^factory$');
+  expect(read('lab').value).toBe('^lab$');
+  expect((screen.getByLabelText(/Add vhost/) as HTMLInputElement).value).toBe('half-typ');
+
+  press('close-button');
+  await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+  await chooseRowAction('sensor', 'Edit permissions');
+  await screen.findByRole('dialog');
+  expect(read('/').value).toBe('.*');
+  expect(read('factory').value).toBe('^factory$');
+  expect(read('old')).toBeNull();
+  expect(read('lab')).toBeNull();
+});
