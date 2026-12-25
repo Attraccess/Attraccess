@@ -18,6 +18,10 @@ export interface SwitchInput {
   onStep(step: SwitchStep): void;
   /** Devices that joined and cannot be told apart for certain: the person picks the Shelly, or none yet. */
   onCandidates(devices: JoinedDevice[]): void;
+  /** Everybody who joined while pairing was open, recognised or not. */
+  onJoined(devices: JoinedDevice[]): void;
+  /** How long the network stays open for new devices. */
+  onRemaining(seconds: number): void;
   /** What the person picked. */
   chosen(): string | null;
   cancelled(): boolean;
@@ -50,31 +54,59 @@ async function restart(input: SwitchInput, state: ZigbeeState): Promise<void> {
   throw new SwitchError('not_back');
 }
 
+/** Whether Zigbee2MQTT has read the device: only then can it be linked, named and take over flows. */
+async function isRead(api: ZigbeeApi, deviceId: string): Promise<boolean> {
+  // Not listed yet.
+  const device = await api.device('zigbee2mqtt', deviceId).catch(() => null);
+  if (!device) return false;
+  if (device.attention?.some(({ key }) => key === 'interview_failed')) throw new SwitchError('interview_failed');
+  return device.parts.some((part) => part.states.length > 0 || part.actions.length > 0);
+}
+
+/**
+ * The device under the address derived from the Shelly's. Zigbee2MQTT lists it as soon as it joins, so it counts only
+ * once its interview succeeded. `mine` is how it joined now; without it, it may be paired from an earlier try.
+ */
+async function hasOwn(api: ZigbeeApi, address: string, mine: JoinedDevice | undefined): Promise<boolean> {
+  if (mine?.status === 'failed') throw new SwitchError('interview_failed');
+  if (mine) return mine.status === 'ready' && isRead(api, address);
+  const known = await api.devices();
+  return known.some((device) => device.provider === 'zigbee2mqtt' && device.id === address) && isRead(api, address);
+}
+
+/** Which of the other devices that joined is the Shelly: by its IP address, or because the person says so. */
+async function recognised(input: SwitchInput, state: ZigbeeState, others: JoinedDevice[]): Promise<string | null> {
+  for (const { deviceId } of others) {
+    const details = await input.api.device('zigbee2mqtt', deviceId).catch(() => null);
+    const address = details?.parts.flatMap((part) => part.states).find((entry) => entry.key === 'ip_address');
+    if (address?.reading?.value === state.ipAddress) return deviceId;
+  }
+  const chosen = input.chosen();
+  const picked = others.some((device) => device.deviceId === chosen);
+  return chosen && picked && (await isRead(input.api, chosen)) ? chosen : null;
+}
+
+const isBeingRead = ({ status }: JoinedDevice) => status === 'joined' || status === 'interviewing';
+
 async function join(input: SwitchInput, state: ZigbeeState, since: number): Promise<string> {
   const { api, bridgeId } = input;
+  let joinedItself = false;
   for (let tries = 0; tries < JOIN_TRIES && !input.cancelled(); tries++) {
-    // Paired before, for example when an earlier try stopped after joining.
-    const known = await api.devices();
-    if (known.some((device) => device.provider === 'zigbee2mqtt' && device.id === state.address)) return state.address;
-
     const pairing = await api.pairing(bridgeId, since);
-    if (pairing.devices.some((device) => device.deviceId === state.address && device.status === 'failed')) {
-      throw new SwitchError('interview_failed');
-    }
-    const ready = pairing.devices.filter((device) => device.status === 'ready');
-    for (const candidate of ready) {
-      if (candidate.deviceId === state.address) return candidate.deviceId;
-      const details = await api.device('zigbee2mqtt', candidate.deviceId);
-      const address = details.parts.flatMap((part) => part.states).find((entry) => entry.key === 'ip_address');
-      if (address?.reading?.value === state.ipAddress) return candidate.deviceId;
-    }
-    const chosen = input.chosen();
-    if (chosen && ready.some((device) => device.deviceId === chosen)) return chosen;
-    input.onCandidates(ready);
-    if (!pairing.open && ready.length === 0) throw new SwitchError('not_joined');
+    input.onJoined(pairing.devices);
+    input.onRemaining(pairing.remainingSeconds);
+    const mine = pairing.devices.find((device) => device.deviceId === state.address);
+    joinedItself ||= Boolean(mine);
+    if (await hasOwn(api, state.address, mine)) return state.address;
+
+    const others = pairing.devices.filter((device) => device.status === 'ready' && device.deviceId !== state.address);
+    const found = await recognised(input, state, others);
+    if (found) return found;
+    input.onCandidates(others);
+    if (!pairing.open && others.length === 0 && !pairing.devices.some(isBeingRead)) break;
     await input.wait(POLL_MS);
   }
-  throw new SwitchError('not_joined');
+  throw new SwitchError(joinedItself ? 'interview_failed' : 'not_joined');
 }
 
 /** Null when cancelled. */
@@ -104,12 +136,17 @@ export async function switchToZigbee(input: SwitchInput): Promise<SwitchResult |
   }
 }
 
-/** Leaves Zigbee: flows back first, while both devices are known, then the radio, the Zigbee device and the link. */
-export async function backToWifi(api: ZigbeeApi, hardwareId: string, deviceId: string): Promise<ReplacementReport> {
-  const report = await api.replace('zigbee2mqtt', deviceId, { provider: 'shelly', deviceId: hardwareId });
+/** The radio, the Zigbee device and the link, without the flows: for a Zigbee device that cannot take part any more. */
+export async function leaveZigbee(api: ZigbeeApi, hardwareId: string, deviceId: string): Promise<void> {
   await api.disable(hardwareId);
   // Gone already, or Zigbee2MQTT is away: the Shelly is back either way.
   await api.remove('zigbee2mqtt', deviceId).catch(() => undefined);
   await api.unlink(hardwareId);
+}
+
+/** Leaves Zigbee: flows back first, while both devices are known, then the rest. */
+export async function backToWifi(api: ZigbeeApi, hardwareId: string, deviceId: string): Promise<ReplacementReport> {
+  const report = await api.replace('zigbee2mqtt', deviceId, { provider: 'shelly', deviceId: hardwareId });
+  await leaveZigbee(api, hardwareId, deviceId);
   return report;
 }

@@ -37,7 +37,7 @@ export interface Bridge {
 
 export interface JoinedDevice {
   deviceId: string;
-  status: 'interviewing' | 'ready' | 'failed';
+  status: 'joined' | 'interviewing' | 'ready' | 'failed';
   name: string;
   manufacturer: string | null;
   model: string | null;
@@ -53,6 +53,9 @@ export interface HostDevice {
   provider: string;
   id: string;
   name: string;
+  /** Why the host cannot describe it, such as a missing plugin; null or absent while it can. */
+  missing?: string | null;
+  attention?: { key: string }[];
   flows: {
     id: number;
     name: string;
@@ -83,7 +86,7 @@ export const zigbeeApi = {
   startPairing: (bridgeId: number) =>
     bridges.request<{ since: number }>(`/${bridgeId}/pairing/start`, { method: 'POST' }),
   pairing: (bridgeId: number, since: number) =>
-    bridges.request<{ open: boolean; devices: JoinedDevice[] }>(`/${bridgeId}/pairing`, {
+    bridges.request<{ open: boolean; remainingSeconds: number; devices: JoinedDevice[] }>(`/${bridgeId}/pairing`, {
       query: { since: String(since) },
     }),
   stopPairing: (bridgeId: number) => bridges.request(`/${bridgeId}/pairing/stop`, { method: 'POST' }),

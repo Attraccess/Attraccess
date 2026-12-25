@@ -1,10 +1,10 @@
 // @vitest-environment jsdom
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { zigbeeApi, type ZigbeeState } from './api';
-import { switchToZigbee } from './switchRun';
+import { SwitchError, switchToZigbee } from './switchRun';
 import { ZigbeeSection } from './ZigbeeSection';
 
 vi.mock('./api', () => ({
@@ -15,6 +15,7 @@ vi.mock('./api', () => ({
     disable: vi.fn(),
     remove: vi.fn(),
     unlink: vi.fn(),
+    enable: vi.fn(),
     replace: vi.fn(),
     previewReplacement: vi.fn(),
   },
@@ -38,9 +39,10 @@ const state: ZigbeeState = {
 const report = { flows: [], hidden: { converted: 0, conflicts: 0 } };
 const bridge = { id: 1, name: null, baseTopic: 'zigbee2mqtt', status: 'online' };
 
+let client: QueryClient;
 const show = () =>
   render(
-    <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
+    <QueryClientProvider client={client}>
       <MemoryRouter>
         <ZigbeeSection deviceId="A8032ABE5434" />
       </MemoryRouter>
@@ -48,7 +50,21 @@ const show = () =>
   );
 const slow = { timeout: 10_000 };
 
+const notFound = () => Object.assign(new Error('There is no such device.'), { status: 404 });
+const linked: ZigbeeState = { ...state, link: { deviceId: '0x1', parts: {} } };
+const zigbeeDevice = (patch = {}) => ({
+  provider: 'zigbee2mqtt',
+  id: '0x1',
+  name: 'Kiln relay',
+  parts: [],
+  flows: [],
+  ...patch,
+});
+/** What the section asks again, as a focus of the browser tab does. */
+const refetch = () => client.invalidateQueries();
+
 beforeEach(() => {
+  client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   vi.resetAllMocks();
   vi.mocked(zigbeeApi.state).mockResolvedValue(state);
   vi.mocked(zigbeeApi.bridges).mockResolvedValue([bridge]);
@@ -86,8 +102,12 @@ it('offers to continue or go back when Zigbee is on but nothing is linked', asyn
   vi.mocked(switchToZigbee).mockResolvedValue({ deviceId: '0x1', report, reachable: false });
   show();
   fireEvent.click(await screen.findByRole('button', { name: 'Go back to Wi-Fi' }, slow));
+  // It restarts the Shelly, so it asks first.
+  expect(await screen.findByText(/Make sure that nothing runs on it/, undefined, slow)).toBeTruthy();
+  expect(zigbeeApi.disable).not.toHaveBeenCalled();
+  fireEvent.click(within(screen.getByRole('alertdialog')).getByRole('button', { name: 'Go back to Wi-Fi' }));
   await waitFor(() => expect(zigbeeApi.disable).toHaveBeenCalledWith('A8032ABE5434'), slow);
-  fireEvent.click(screen.getByRole('button', { name: 'Continue' }));
+  fireEvent.click(await screen.findByRole('button', { name: 'Continue' }, slow));
   expect(await screen.findByText('The Shelly now works over Zigbee.', undefined, slow)).toBeTruthy();
   expect(screen.getByText(/no longer answers over Wi-Fi/)).toBeTruthy();
 });
@@ -99,4 +119,135 @@ it('checks the flows before it offers to go back to Wi-Fi', async () => {
   expect(screen.queryByRole('button', { name: 'Back to Wi-Fi' })).toBeNull();
   fireEvent.click(await screen.findByRole('button', { name: 'Check the flows' }, slow));
   expect(await screen.findByRole('button', { name: 'Back to Wi-Fi' }, slow)).toBeTruthy();
+});
+
+it('shows the outcome of a switch although the Shelly is linked by then', async () => {
+  vi.mocked(zigbeeApi.state).mockResolvedValue({ ...state, enabled: true });
+  vi.mocked(switchToZigbee).mockImplementation(async () => {
+    vi.mocked(zigbeeApi.state).mockResolvedValue(linked);
+    return { deviceId: '0x1', report, reachable: true };
+  });
+  show();
+  fireEvent.click(await screen.findByRole('button', { name: 'Continue' }, slow));
+  expect(await screen.findByText('The Shelly now works over Zigbee.', undefined, slow)).toBeTruthy();
+  await refetch();
+  expect(screen.getByText('The Shelly now works over Zigbee.')).toBeTruthy();
+  expect(screen.getByRole('link', { name: 'Open the Zigbee device' })).toBeTruthy();
+});
+
+it('keeps a failure and its ways out while the Shelly does not answer', async () => {
+  vi.mocked(zigbeeApi.state).mockResolvedValue({ ...state, enabled: true });
+  vi.mocked(switchToZigbee).mockImplementation(async () => {
+    vi.mocked(zigbeeApi.state).mockResolvedValue({ ...state, reachable: false, problem: 'timeout' });
+    throw new SwitchError('not_back');
+  });
+  show();
+  fireEvent.click(await screen.findByRole('button', { name: 'Continue' }, slow));
+  expect(await screen.findByText(/did not answer after the restart/, undefined, slow)).toBeTruthy();
+  expect(screen.getByRole('button', { name: 'Continue' })).toBeTruthy();
+  expect(screen.getByRole('button', { name: 'Go back to Wi-Fi' })).toBeTruthy();
+});
+
+it('keeps a running switch while the Shelly restarts, shows the time left and stops on request', async () => {
+  vi.mocked(zigbeeApi.state).mockResolvedValue({ ...state, enabled: true });
+  let finish: () => void = () => undefined;
+  let cancelled = () => false;
+  vi.mocked(switchToZigbee).mockImplementation(async (input) => {
+    cancelled = input.cancelled;
+    input.onStep('joining');
+    input.onRemaining(201);
+    await new Promise<void>((resolve) => (finish = resolve));
+    throw new SwitchError('not_joined');
+  });
+  show();
+  fireEvent.click(await screen.findByRole('button', { name: 'Continue' }, slow));
+  expect(await screen.findByText('Pairing is open · 3:21 left', undefined, slow)).toBeTruthy();
+  vi.mocked(zigbeeApi.state).mockResolvedValue({ ...state, reachable: false, problem: 'restarting' });
+  await refetch();
+  expect(screen.getByText('Wait until it joins')).toBeTruthy();
+  expect(cancelled()).toBe(false);
+
+  vi.mocked(zigbeeApi.state).mockResolvedValue({ ...state, enabled: true });
+  fireEvent.click(screen.getByRole('button', { name: 'Stop' }));
+  expect(cancelled()).toBe(true);
+  finish();
+  expect(await screen.findByRole('button', { name: 'Go back to Wi-Fi' }, slow)).toBeTruthy();
+  // Stopped on purpose: nothing to report.
+  expect(screen.queryByRole('alert')).toBeNull();
+});
+
+it('names the devices "Go back" could not recognise as the Shelly', async () => {
+  vi.mocked(zigbeeApi.state).mockResolvedValue({ ...state, enabled: true });
+  vi.mocked(switchToZigbee).mockImplementation(async (input) => {
+    input.onJoined([
+      { deviceId: '0x2', status: 'ready', name: '0x2', manufacturer: 'Shelly', model: 'Mini1' },
+      { deviceId: state.address, status: 'ready', name: 'own', manufacturer: null, model: null },
+    ]);
+    throw new SwitchError('not_joined');
+  });
+  show();
+  fireEvent.click(await screen.findByRole('button', { name: 'Continue' }, slow));
+  await screen.findByText(/did not join/, undefined, slow);
+  fireEvent.click(screen.getByRole('button', { name: 'Go back to Wi-Fi' }));
+  const dialog = await screen.findByRole('alertdialog', undefined, slow);
+  fireEvent.click(within(dialog).getByRole('button', { name: 'Go back to Wi-Fi' }));
+  const leftover = await screen.findByRole('link', { name: 'Shelly · Mini1 · 0x2' }, slow);
+  expect(leftover.getAttribute('href')).toBe('/devices/zigbee2mqtt/0x2');
+  expect(screen.queryByRole('link', { name: new RegExp(state.address) })).toBeNull();
+});
+
+it('leads to the plugin settings when there is no connection', async () => {
+  vi.mocked(zigbeeApi.bridges).mockResolvedValue([]);
+  show();
+  const link = await screen.findByRole('link', { name: 'Set up Zigbee2MQTT' }, slow);
+  expect(link.getAttribute('href')).toBe('/settings#plugins');
+});
+
+const confirmBack = async () => {
+  fireEvent.click(await screen.findByRole('button', { name: 'Back to Wi-Fi' }, slow));
+  const dialog = await screen.findByRole('alertdialog', undefined, slow);
+  fireEvent.click(within(dialog).getByRole('button', { name: 'Back to Wi-Fi' }));
+};
+
+it('leaves Zigbee without the flows when the Zigbee device is gone, and lists them', async () => {
+  vi.mocked(zigbeeApi.state).mockResolvedValue(linked);
+  vi.mocked(zigbeeApi.device).mockResolvedValue(
+    zigbeeDevice({
+      missing: 'device_missing',
+      flows: [{ id: 3, name: 'Night off', enabled: true, stopped: false, resourceId: null, resourceName: null }],
+    }),
+  );
+  show();
+  expect(await screen.findByText(/no longer knows the Zigbee device/, undefined, slow)).toBeTruthy();
+  expect(screen.getByRole('link', { name: 'Night off' })).toBeTruthy();
+  expect(screen.queryByRole('link', { name: 'Open the Zigbee device' })).toBeNull();
+  vi.mocked(zigbeeApi.unlink).mockImplementation(async () => {
+    vi.mocked(zigbeeApi.state).mockResolvedValue(state);
+    return null;
+  });
+  await confirmBack();
+  expect(await screen.findByText('The Shelly works over Wi-Fi again.', undefined, slow)).toBeTruthy();
+  await refetch();
+  expect(screen.getByText('The Shelly works over Wi-Fi again.')).toBeTruthy();
+  expect(zigbeeApi.disable).toHaveBeenCalledWith('A8032ABE5434');
+  expect(zigbeeApi.replace).not.toHaveBeenCalled();
+  fireEvent.click(screen.getByRole('button', { name: 'Continue' }));
+  expect(await screen.findByRole('button', { name: 'Switch to Zigbee' }, slow)).toBeTruthy();
+});
+
+it('says that the plugin is missing, and can still remove the link when the Shelly does not answer', async () => {
+  vi.mocked(zigbeeApi.state).mockResolvedValue(linked);
+  vi.mocked(zigbeeApi.bridges).mockRejectedValue(notFound());
+  vi.mocked(zigbeeApi.device).mockRejectedValue(notFound());
+  vi.mocked(zigbeeApi.disable).mockRejectedValue(new Error('unreachable'));
+  show();
+  expect(await screen.findByText(/the Zigbee2MQTT plugin is missing/, undefined, slow)).toBeTruthy();
+  expect(screen.getByRole('link', { name: 'Install plugins' }).getAttribute('href')).toBe('/settings/plugins');
+  expect(screen.queryByRole('button', { name: 'Only remove the link' })).toBeNull();
+  await confirmBack();
+  fireEvent.click(await screen.findByRole('button', { name: 'Only remove the link' }, slow));
+  const dialog = await screen.findByRole('alertdialog', { name: 'Remove the link?' }, slow);
+  fireEvent.click(within(dialog).getByRole('button', { name: 'Only remove the link' }));
+  expect(await screen.findByText('The link is removed.', undefined, slow)).toBeTruthy();
+  expect(zigbeeApi.unlink).toHaveBeenCalledWith('A8032ABE5434');
 });

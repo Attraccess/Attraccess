@@ -381,7 +381,7 @@
     "errors": {
       "not_back": "Der Shelly hat nach dem Neustart nicht geantwortet. Prüfen Sie, ob er eingeschaltet ist, und fahren Sie dann fort.",
       "not_joined": "Der Shelly ist nicht beigetreten. Halten Sie ihn nah am Koordinator oder an einem netzbetriebenen Zigbee-Gerät und fahren Sie dann fort.",
-      "interview_failed": "Zigbee2MQTT konnte den Shelly nicht lesen. Fahren Sie fort, um es erneut zu versuchen."
+      "interview_failed": "Zigbee2MQTT konnte den Shelly nicht lesen. Stellen Sie auf WLAN zurück und dann erneut um."
     },
     "halfway": "Zigbee ist eingeschaltet, aber der Shelly ist noch nicht verbunden.",
     "continue": "Fortfahren",
@@ -391,10 +391,24 @@
     "noWifi": "Der Shelly antwortet nicht mehr über WLAN. Flows, die bleiben, wie sie sind, funktionieren daher erst wieder, wenn sie umgestellt sind.",
     "linked": "Dieser Shelly arbeitet über Zigbee.",
     "back": "Zurück zu WLAN",
-    "backIntro": "Zigbee wird auf dem Shelly ausgeschaltet, er verlässt das Zigbee-Netzwerk und seine Flows werden zurückgestellt.",
+    "backIntro": "„Zurück zu WLAN“ schaltet Zigbee auf dem Shelly aus, nimmt ihn aus dem Zigbee-Netzwerk und stellt seine Flows zurück.",
     "check": "Flows prüfen",
     "backConfirmTitle": "Zurück auf WLAN umstellen?",
     "backConfirmText": "Flows, die bleiben, wie sie sind, funktionieren nicht mehr, weil das Zigbee-Gerät entfernt wird. Der Shelly startet neu und seine Ausgänge können schalten.",
-    "backDone": "Der Shelly arbeitet wieder über WLAN."
+    "backDone": "Der Shelly arbeitet wieder über WLAN.",
+    "openFor": "Kopplung ist offen · noch {{time}}",
+    "stop": "Abbrechen",
+    "leftovers": "Diese Geräte sind während der Kopplung beigetreten und noch in Zigbee2MQTT. Ist eines davon dieser Shelly, löschen Sie es dort:",
+    "lost": {
+      "plugin": "Dieser Shelly wurde auf Zigbee umgestellt, aber das Zigbee2MQTT-Plugin fehlt, ist deaktiviert oder nicht lizenziert.",
+      "device": "Dieser Shelly wurde auf Zigbee umgestellt, aber Attraccess kennt das Zigbee-Gerät nicht mehr. Es wurde gelöscht oder seine Verbindung entfernt.",
+      "unreadable": "Dieser Shelly wurde auf Zigbee umgestellt, aber das Zigbee-Gerät kann im Moment nicht gelesen werden.",
+      "intro": "„Zurück zu WLAN“ schaltet Zigbee auf dem Shelly aus und entfernt die Verknüpfung. Flows können nicht automatisch zurückgestellt werden.",
+      "flows": "Diese Flows nutzen das Zigbee-Gerät. Ändern Sie sie von Hand:",
+      "forget": "Nur die Verknüpfung entfernen",
+      "forgetTitle": "Verknüpfung entfernen?",
+      "forgetText": "Der Shelly wird wieder für sich aufgeführt. Zigbee bleibt auf dem Shelly eingeschaltet, bis Sie ihn auf WLAN zurückstellen.",
+      "forgotten": "Die Verknüpfung ist entfernt."
+    }
   }
 }

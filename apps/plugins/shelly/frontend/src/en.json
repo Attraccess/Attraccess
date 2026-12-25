@@ -381,7 +381,7 @@
     "errors": {
       "not_back": "The Shelly did not answer after the restart. Check that it is on, then continue.",
       "not_joined": "The Shelly did not join. Keep it close to the coordinator or a mains-powered Zigbee device, then continue.",
-      "interview_failed": "Zigbee2MQTT could not read the Shelly. Continue to try again."
+      "interview_failed": "Zigbee2MQTT could not read the Shelly. Go back to Wi-Fi and switch again."
     },
     "halfway": "Zigbee is switched on, but the Shelly is not connected yet.",
     "continue": "Continue",
@@ -391,10 +391,24 @@
     "noWifi": "The Shelly no longer answers over Wi-Fi, so flows that stay as they are do not work until they are changed.",
     "linked": "This Shelly works over Zigbee.",
     "back": "Back to Wi-Fi",
-    "backIntro": "Zigbee is switched off on the Shelly, it leaves the Zigbee network and its flows are changed back.",
+    "backIntro": "\"Back to Wi-Fi\" switches Zigbee off on the Shelly, takes it out of the Zigbee network and changes its flows back.",
     "check": "Check the flows",
     "backConfirmTitle": "Switch back to Wi-Fi?",
     "backConfirmText": "Flows that stay as they are stop working, because the Zigbee device is removed. The Shelly restarts and its outputs may switch.",
-    "backDone": "The Shelly works over Wi-Fi again."
+    "backDone": "The Shelly works over Wi-Fi again.",
+    "openFor": "Pairing is open · {{time}} left",
+    "stop": "Stop",
+    "leftovers": "These devices joined during pairing and are still in Zigbee2MQTT. If one of them is this Shelly, delete it there:",
+    "lost": {
+      "plugin": "This Shelly was moved to Zigbee, but the Zigbee2MQTT plugin is missing, disabled or not licensed.",
+      "device": "This Shelly was moved to Zigbee, but Attraccess no longer knows the Zigbee device. It was deleted, or its connection was removed.",
+      "unreadable": "This Shelly was moved to Zigbee, but the Zigbee device cannot be read at the moment.",
+      "intro": "\"Back to Wi-Fi\" switches Zigbee off on the Shelly and removes the link. Flows cannot be changed back automatically.",
+      "flows": "These flows use the Zigbee device. Change them by hand:",
+      "forget": "Only remove the link",
+      "forgetTitle": "Remove the link?",
+      "forgetText": "The Shelly is listed for itself again. Zigbee stays switched on on the Shelly until you go back to Wi-Fi.",
+      "forgotten": "The link is removed."
+    }
   }
 }

@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import type { JoinedDevice, ZigbeeApi, ZigbeeState } from './api';
 import { partsFor } from './parts';
-import { backToWifi, switchToZigbee } from './switchRun';
+import { backToWifi, leaveZigbee, switchToZigbee } from './switchRun';
 
 const ADDRESS = '0xa8032afffebe5434';
 
@@ -45,12 +45,13 @@ function fake(devices: JoinedDevice[], ip?: string) {
     link: vi.fn(async () => void calls.push('link')),
     unlink: note('unlink'),
     startPairing: async () => ({ since: 1 }),
-    pairing: async () => ({ open: true, devices }),
+    pairing: vi.fn(async () => ({ open: true, remainingSeconds: 200, devices })),
     stopPairing: note('stopPairing'),
-    devices: async () => [],
-    device: async (provider: string) => ({
+    devices: vi.fn(async () => [] as { provider: string; id: string }[]),
+    device: vi.fn(async (provider: string, _id?: string) => ({
+      attention: [] as { key: string }[],
       parts: provider === 'shelly' ? [part('switch:0')] : [part('main', ip ? [['ip_address', ip]] : [])],
-    }),
+    })),
     rename: note('rename'),
     remove: note('remove'),
     replace: vi.fn(async () => (calls.push('replace'), { flows: [], hidden: { converted: 0, conflicts: 0 } })),
@@ -67,6 +68,8 @@ const run = (api: ZigbeeApi, chosen: () => string | null = () => null, rounds = 
     bridgeId: 1,
     onStep: vi.fn(),
     onCandidates,
+    onJoined: vi.fn(),
+    onRemaining: vi.fn(),
     chosen,
     cancelled: () => left < 0,
     wait: async () => void left--,
@@ -125,4 +128,68 @@ describe('switching to Zigbee', () => {
     await backToWifi(api, 'A8032ABE5434', ADDRESS);
     expect(calls).toEqual(['replace', 'disable', 'remove', 'unlink']);
   });
+});
+
+// Zigbee2MQTT lists a device as soon as it joins, long before it can do anything.
+describe('a Shelly that Zigbee2MQTT has not read yet', () => {
+  const listed = [{ provider: 'zigbee2mqtt', id: ADDRESS }];
+  const unread = async (provider: string) => ({
+    attention: [{ key: 'unsupported' }],
+    parts: provider === 'shelly' ? [part('switch:0')] : [],
+  });
+
+  it('is not linked while its interview runs, even though it is listed', async () => {
+    const { api, calls } = fake([{ ...joined(ADDRESS), status: 'interviewing' }]);
+    api.devices.mockResolvedValue(listed);
+    await expect(run(api, () => null, 3).done).rejects.toThrow('interview_failed');
+    expect(calls).not.toContain('link');
+    expect(calls.at(-1)).toBe('stopPairing');
+  });
+
+  it('is linked once the interview succeeded', async () => {
+    const { api } = fake([]);
+    api.pairing
+      .mockResolvedValueOnce({ open: true, remainingSeconds: 200, devices: [{ ...joined(ADDRESS), status: 'joined' }] })
+      .mockResolvedValue({ open: true, remainingSeconds: 198, devices: [joined(ADDRESS)] });
+    await expect(run(api).done).resolves.toMatchObject({ deviceId: ADDRESS });
+    expect(api.pairing).toHaveBeenCalledTimes(2);
+  });
+
+  it('waits for its parts, which may be listed after the interview is reported', async () => {
+    const { api } = fake([joined(ADDRESS)]);
+    api.device.mockImplementationOnce(unread);
+    await expect(run(api).done).resolves.toMatchObject({ deviceId: ADDRESS });
+  });
+
+  it('reports a failed interview instead of linking', async () => {
+    const { api, calls } = fake([{ ...joined(ADDRESS), status: 'failed' }]);
+    api.devices.mockResolvedValue(listed);
+    await expect(run(api).done).rejects.toThrow('interview_failed');
+    expect(calls).not.toContain('link');
+  });
+
+  it('holds back a device known from an earlier try until it was read, and refuses a failed one', async () => {
+    const earlier = fake([]);
+    earlier.api.devices.mockResolvedValue(listed);
+    earlier.api.device.mockImplementation(unread);
+    await expect(run(earlier.api, () => null, 2).done).rejects.toThrow('not_joined');
+
+    const failed = fake([]);
+    failed.api.devices.mockResolvedValue(listed);
+    failed.api.device.mockResolvedValue({ attention: [{ key: 'interview_failed' }], parts: [] });
+    await expect(run(failed.api).done).rejects.toThrow('interview_failed');
+    expect(failed.calls).not.toContain('link');
+  });
+
+  it('links a device known from an earlier try that was read', async () => {
+    const { api } = fake([]);
+    api.devices.mockResolvedValue(listed);
+    await expect(run(api).done).resolves.toMatchObject({ deviceId: ADDRESS });
+  });
+});
+
+it('leaves Zigbee without touching the flows when the device cannot take part', async () => {
+  const { api, calls } = fake([]);
+  await leaveZigbee(api, 'A8032ABE5434', ADDRESS);
+  expect(calls).toEqual(['disable', 'remove', 'unlink']);
 });

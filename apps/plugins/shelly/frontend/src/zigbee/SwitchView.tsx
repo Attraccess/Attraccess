@@ -1,95 +1,40 @@
-import {
-  Button,
-  ConfirmableButton,
-  DeviceReplacementReport,
-  FlowLink,
-  SelectableCardList,
-  StatusAlert,
-} from '@attraccess/plugins-frontend-ui';
-import { Spinner } from '@heroui/react';
+import { Button, ConfirmableButton, FlowLink, SelectableCardList, StatusAlert } from '@attraccess/plugins-frontend-ui';
 import { useQuery } from '@tanstack/react-query';
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useShellyTranslations } from '../i18n';
 import { zigbeeApi, type Bridge, type ZigbeeState } from './api';
-import { useSwitchRun } from './useSwitchRun';
-
-const STEPS = ['pairing', 'enabling', 'joining', 'linking', 'converting'] as const;
+import { SwitchDone } from './SwitchDone';
+import { SwitchProgress } from './SwitchProgress';
+import type { SwitchRun } from './useSwitchRun';
 
 interface Props {
   hardwareId: string;
   state: ZigbeeState;
   /** The connections that are online. */
   bridges: Bridge[];
+  run: SwitchRun;
   onChanged(): void;
 }
 
-export function SwitchView({ hardwareId, state, bridges, onChanged }: Props) {
+export function SwitchView({ hardwareId, state, bridges, run, onChanged }: Props) {
   const { t } = useShellyTranslations();
   const [chosenBridge, setBridge] = useState<number | null>(null);
   const bridge = bridges.find((candidate) => candidate.id === chosenBridge) ?? bridges[0];
-  const run = useSwitchRun(hardwareId);
   const shelly = useQuery({
     queryKey: ['shelly', 'zigbee-flows', hardwareId],
     queryFn: () => zigbeeApi.device('shelly', hardwareId),
   });
 
-  if (run.result) {
-    return (
-      <div className="sh:flex sh:flex-col sh:items-start sh:gap-3">
-        <StatusAlert status="success">{t('zigbee.done')}</StatusAlert>
-        <DeviceReplacementReport flows={run.result.report.flows} hidden={run.result.report.hidden} />
-        {!run.result.reachable && <StatusAlert status="danger">{t('zigbee.noWifi')}</StatusAlert>}
-        <Link
-          to={`/devices/zigbee2mqtt/${encodeURIComponent(run.result.deviceId)}`}
-          className="sh:text-accent sh:underline"
-        >
-          {t('zigbee.open')}
-        </Link>
-      </div>
-    );
-  }
-  if (run.step) {
-    const current = STEPS.indexOf(run.step);
-    return (
-      <div className="sh:flex sh:flex-col sh:gap-3" data-cy="shelly-zigbee-progress">
-        <h3 className="sh:font-medium">{t('zigbee.switching', { name: state.name })}</h3>
-        <ol className="sh:flex sh:flex-col sh:gap-1">
-          {STEPS.map((step, index) => (
-            <li key={step} className="sh:flex sh:items-center sh:gap-2">
-              {index < current ? '✓' : index === current ? <Spinner size="sm" /> : '○'}
-              <span className={index > current ? 'sh:text-muted' : ''}>{t(`zigbee.steps.${step}`)}</span>
-            </li>
-          ))}
-        </ol>
-        {run.candidates.length > 0 && (
-          <>
-            <p>{t('zigbee.candidates')}</p>
-            <SelectableCardList
-              aria-label={t('zigbee.candidates')}
-              items={run.candidates}
-              getItemId={(device) => device.deviceId}
-              getItemTextValue={(device) => device.name}
-              renderItem={(device) => (
-                <span className="sh:wrap-anywhere">
-                  {[device.manufacturer, device.model, device.deviceId].filter(Boolean).join(' · ')}
-                </span>
-              )}
-              selectionMode="single"
-              selectedId={null}
-              onSelectionChange={(id) => id !== null && run.choose(String(id))}
-            />
-          </>
-        )}
-      </div>
-    );
-  }
+  if (run.result) return <SwitchDone result={run.result} />;
+  if (run.step) return <SwitchProgress name={state.name} step={run.step} run={run} />;
   const flows = shelly.data?.flows ?? [];
+  // A Shelly that does not answer is only shown here after a failed step: it may already be on Zigbee.
+  const resumes = state.enabled || !state.reachable;
   return (
     <div className="sh:flex sh:flex-col sh:items-start sh:gap-3">
-      {state.enabled ? (
-        <StatusAlert status="warning">{t('zigbee.halfway')}</StatusAlert>
-      ) : (
+      {state.enabled && <StatusAlert status="warning">{t('zigbee.halfway')}</StatusAlert>}
+      {!resumes && (
         <>
           <p>{t('zigbee.intro')}</p>
           <ul className="sh:list-disc sh:pl-5">
@@ -116,7 +61,7 @@ export function SwitchView({ hardwareId, state, bridges, onChanged }: Props) {
       {!bridge && (
         <>
           <StatusAlert status="warning">{t('zigbee.noConnection')}</StatusAlert>
-          <Link to="/settings" className="sh:text-accent sh:underline">
+          <Link to="/settings#plugins" className="sh:text-accent sh:underline">
             {t('zigbee.settings')}
           </Link>
         </>
@@ -139,18 +84,18 @@ export function SwitchView({ hardwareId, state, bridges, onChanged }: Props) {
         </StatusAlert>
       )}
       <div className="sh:flex sh:flex-wrap sh:gap-2">
-        {state.enabled ? (
+        {resumes ? (
           <>
             <Button isDisabled={!bridge} onPress={() => run.start(bridge.id)}>
               {t('zigbee.continue')}
             </Button>
-            <Button
-              variant="secondary"
+            <ConfirmableButton
+              label={t('zigbee.goBack')}
+              status="warning"
               isPending={run.leaving}
-              onPress={() => void run.leave(state.address).then(onChanged)}
-            >
-              {t('zigbee.goBack')}
-            </Button>
+              confirm={{ title: t('zigbee.backConfirmTitle'), message: t('zigbee.confirmText') }}
+              onConfirm={() => run.leave(state.address).then(onChanged)}
+            />
           </>
         ) : (
           <ConfirmableButton

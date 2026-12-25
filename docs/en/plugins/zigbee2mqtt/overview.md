@@ -82,11 +82,13 @@ A Gen4 Shelly of the [Shelly plugin](plugins/shelly/overview.md) can work over Z
 
 Before you start: the Shelly restarts and its outputs may switch, Matter stops working on it, and the change may reset settings of the Shelly. Make sure nothing runs on it.
 
-Attraccess opens pairing, switches Zigbee on, waits until the Shelly joins and connects both entries. If it cannot tell for certain which new device is the Shelly, it asks you. Afterwards the list shows only the Zigbee device. The pages of both link to each other; the Shelly page still has firmware, admin password and connection.
+Attraccess opens pairing, switches Zigbee on, waits until the Shelly has joined and Zigbee2MQTT has read it, and connects both entries. While it waits, you see how long pairing stays open and can press **Stop**. If it cannot tell for certain which new device is the Shelly, it asks you.
+
+If the switch stops halfway, press **Continue**, or **Go back to Wi-Fi**, which restarts the Shelly and therefore asks first. A device that joined and was not recognised as the Shelly stays in Zigbee2MQTT; delete it there if it is the Shelly. Afterwards the list shows only the Zigbee device. The pages of both link to each other; the Shelly page still has firmware, admin password and connection.
 
 **Your flows are changed to the Zigbee device** where it can do the same. A flow is changed as a whole or not at all. It stays as it is if the Zigbee device lacks a value, event or action (the Shelly's temperature, for example) or measures in another unit, if somebody is editing it, if it waits for a repair or if the resource is in use. Such flows are listed with the reason on the page of both devices; solve it and press **Try again**. Flows that read the energy counter are changed as well; the Zigbee device counts for itself, so its counter can differ from the one the Shelly showed.
 
 > [!WARNING]
 > Some Shellys may stop answering over Wi-Fi in Zigbee mode. Flows that could not be changed then do not work until they are changed. Check the list after the switch.
 
-**Back to Wi-Fi** is in the same place: it changes the flows back, switches Zigbee off and removes the device from the Zigbee network. If the Zigbee device is deleted, the plugin removed or the installation disconnected, the Shelly appears in the list again by itself.
+**Back to Wi-Fi** is in the same place: it changes the flows back, switches Zigbee off and removes the device from the Zigbee network. If the Zigbee device is deleted, the plugin removed or the installation disconnected, the Shelly appears in the list again by itself. Its **Zigbee** settings say what happened, and **Back to Wi-Fi** switches Zigbee off and removes the link. Flows that use the Zigbee device cannot be changed back then: they are listed, change them by hand. If the Shelly does not answer over Wi-Fi, you can remove the link only.
