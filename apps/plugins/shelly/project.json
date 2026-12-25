@@ -34,6 +34,7 @@
       "cache": true,
       "inputs": [
         "^production",
+        "{workspaceRoot}/apps/plugins/scripts/built-plugin.test-utils.ts",
         "{projectRoot}/*.ts",
         "{projectRoot}/backend/**/*",
         "{projectRoot}/acceptance/**/*",
@@ -66,6 +67,13 @@
     },
     "test": {
       "dependsOn": ["test-frontend", "test-acceptance"],
+      "inputs": [
+        "testing",
+        "^production",
+        "{workspaceRoot}/apps/plugins/scripts/built-plugin.test-utils.ts",
+        "{workspaceRoot}/apps/plugins/scripts/esbuild-backend.mjs",
+        "{workspaceRoot}/apps/plugins/scripts/dto-metadata.mjs"
+      ],
       "options": {
         "passWithNoTests": true
       }

@@ -33,6 +33,7 @@
       "cache": true,
       "inputs": [
         "^production",
+        "{workspaceRoot}/apps/plugins/scripts/built-plugin.test-utils.ts",
         "generatedClients",
         "{projectRoot}/jest.config.ts",
         "{projectRoot}/backend/**/*",
@@ -70,6 +71,7 @@
       "inputs": [
         "testing",
         "^production",
+        "{workspaceRoot}/apps/plugins/scripts/built-plugin.test-utils.ts",
         "{workspaceRoot}/apps/plugins/scripts/esbuild-backend.mjs",
         "{workspaceRoot}/apps/plugins/scripts/dto-metadata.mjs"
       ],

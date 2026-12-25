@@ -1,38 +1,15 @@
 import { Test, TestingModule } from '@nestjs/testing';
 import type { Type } from '@nestjs/common';
-import type { PluginBackendModule, PluginContext } from '@attraccess/plugins-backend-sdk';
-import { execFileSync } from 'node:child_process';
-import { mkdtemp, readFile, rm } from 'node:fs/promises';
-import { tmpdir } from 'node:os';
-import { dirname, join, resolve } from 'node:path';
+import type { PluginContext } from '@attraccess/plugins-backend-sdk';
+import { resolve } from 'node:path';
+import { loadBuiltPlugin } from '../../scripts/built-plugin.test-utils';
 import { HostModule } from './host-module.test-fixture';
 
 it('resolves the packaged commissioning and managed-runtime providers to the same Wago service', async () => {
-  const directory = await mkdtemp(join(tmpdir(), 'wago-packaged-startup-'));
-  const bundle = join(directory, 'dist', 'index.js');
   let module: TestingModule | undefined;
   try {
     // Bundled re-exports must not evaluate decorator side effects before their service token is assigned.
-    execFileSync(process.execPath, [
-      resolve(__dirname, '../../scripts/esbuild-backend.mjs'),
-      '--entry',
-      resolve(__dirname, 'plugin.ts'),
-      '--outfile',
-      bundle,
-    ]);
-    const bundledModule = { exports: {} };
-    // `new Function`, not `vm`: the bundle needs Jest's `Reflect`, which carries the host's metadata API.
-    const load = new Function(
-      'require',
-      'module',
-      'exports',
-      '__filename',
-      '__dirname',
-      await readFile(bundle, 'utf8'),
-    );
-    // Resolve host packages through the same Jest runtime as Nest's testing module.
-    load(require, bundledModule, bundledModule.exports, bundle, dirname(bundle));
-    const plugin = (bundledModule.exports as { default: PluginBackendModule }).default;
+    const plugin = await loadBuiltPlugin(resolve(__dirname, 'plugin.ts'));
     const context = {} as PluginContext;
     const registration = plugin.register(context);
     const compiled = await Test.createTestingModule({ imports: [HostModule, registration] }).compile();
@@ -50,7 +27,6 @@ it('resolves the packaged commissioning and managed-runtime providers to the sam
     expect(Reflect.get(commissioning, 'managedRuntime')).toBe(managed);
   } finally {
     await module?.close();
-    await rm(directory, { recursive: true, force: true });
   }
-  // Builds the real bundle, which type-checks its controllers first.
+  // Builds the real bundle, which looks up the DTO classes of its controllers first.
 }, 120_000);
