@@ -52,9 +52,9 @@ You can only refund transactions with the status **Completed**.
 
 1. Open the actions menu of the transaction and choose **Refund transaction**.
 2. Check the **Amount**. You can also give back only a part.
-3. Click **Refund**. The money is on the person's balance at once.
+3. Click **Refund**. The balance changes at once: a refunded session is added to it, a refunded top-up is taken off it.
 
-A refund changes the balance in Attraccess. It does not send money back to a bank card.
+A refund changes the balance in Attraccess. It does not send money back to a bank card. The other way round is the same: if you pay a card payment back at SumUp, also refund the top-up here, with the same amount. Until then the person keeps the credit.
 
 ## All payments as a list
 

@@ -76,6 +76,8 @@ Sie brauchen ein SumUp-Konto und ein Karten-Lesegerät von SumUp.
 > [!WARNING]
 > SumUp meldet über das Internet zurück, wenn eine Zahlung fertig ist. Unter [Einstellungen → Allgemein](settings/overview.md#anwendungseinstellungen) muss die **Öffentliche Internet-URL** deshalb eine Adresse sein, die mit `https://` beginnt und von außen erreichbar ist.
 
+Wenn Sie eine Kartenzahlung bei SumUp zurückzahlen, ändert sich das Guthaben in Attraccess nicht. [Erstatten Sie die Aufladung auch in Attraccess](billing/transactions.md#eine-transaktion-erstatten), mit demselben Betrag. Bis dahin behält die Person das Guthaben.
+
 ## Erforderliche Berechtigung
 
 | Berechtigung             | Was sie erlaubt                                                                   |

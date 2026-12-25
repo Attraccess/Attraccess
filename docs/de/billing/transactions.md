@@ -52,9 +52,9 @@ Sie können nur Transaktionen mit dem Status **Erfolgreich** erstatten.
 
 1. Öffnen Sie das Aktionsmenü der Transaktion und wählen Sie **Transaktion erstatten**.
 2. Prüfen Sie den **Betrag**. Sie können auch nur einen Teil zurückgeben.
-3. Klicken Sie auf **Erstattung**. Das Geld ist sofort auf dem Guthaben der Person.
+3. Klicken Sie auf **Erstattung**. Das Guthaben ändert sich sofort: Eine erstattete Sitzung wird ihm gutgeschrieben, eine erstattete Aufladung davon abgezogen.
 
-Eine Erstattung ändert das Guthaben in Attraccess. Sie schickt kein Geld auf eine Bankkarte zurück.
+Eine Erstattung ändert das Guthaben in Attraccess. Sie schickt kein Geld auf eine Bankkarte zurück. Umgekehrt gilt dasselbe: Wenn Sie eine Kartenzahlung bei SumUp zurückzahlen, erstatten Sie die Aufladung auch hier, mit demselben Betrag. Bis dahin behält die Person das Guthaben.
 
 ## Alle Zahlungen als Liste
 

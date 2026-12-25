@@ -76,6 +76,8 @@ You need a SumUp account and a SumUp card reader.
 > [!WARNING]
 > SumUp reports back over the internet when a payment is done. Under [Settings → General](settings/overview.md#application-settings), the **Public Internet URL** must therefore be an address that starts with `https://` and can be reached from outside.
 
+Paying a card payment back at SumUp does not change the balance in Attraccess. Also [refund the top-up in Attraccess](billing/transactions.md#refund-a-transaction), with the same amount. Until then the person keeps the credit.
+
 ## Required Permission
 
 | Permission         | What it allows                                                               |
