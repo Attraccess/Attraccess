@@ -1,5 +1,6 @@
-import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom';
 import { ApiError, SsoProviderType } from '@attraccess/react-query-client';
 import { UserManagementDetailsPage } from './index';
@@ -20,6 +21,11 @@ const state = vi.hoisted(() => ({
   }[],
   assignments: [] as { roleId: number }[],
   providers: [] as Record<string, unknown>[],
+  ssoLink: undefined as Record<string, unknown> | undefined,
+  ssoLinkFailed: false,
+  ssoLinkFetching: false,
+  refetchSsoLink: vi.fn(),
+  disconnect: vi.fn(),
   loading: false,
   userLoading: false,
   userFetching: false,
@@ -27,6 +33,7 @@ const state = vi.hoisted(() => ({
   refetchUser: vi.fn(),
   remove: vi.fn(),
   success: vi.fn(),
+  warning: vi.fn(),
   error: vi.fn(),
   options: {} as { onSuccess: () => void; onError: (e: unknown) => void },
   permissionProps: {} as {
@@ -44,6 +51,13 @@ vi.mock('@attraccess/react-query-client', async (importOriginal) => ({
   }),
   useGetLicenseInformation: () => ({ data: state.license }),
   useGetAllSsoProviders: () => ({ data: state.providers }),
+  useGetUserSsoLink: () => ({
+    data: state.ssoLink,
+    isError: state.ssoLinkFailed,
+    isFetching: state.ssoLinkFetching,
+    refetch: state.refetchSsoLink,
+  }),
+  useDisconnectUserSso: () => ({ mutateAsync: state.disconnect, isPending: false }),
   useListRoles: () => ({ data: state.loading ? undefined : state.roles, isLoading: state.loading }),
   useListPermissions: () => ({ data: state.permissions }),
   useGetUserRoleAssignments: () => ({ data: state.assignments }),
@@ -67,13 +81,14 @@ vi.mock('../../../hooks/useAuth', () => ({
 }));
 vi.mock('../../../hooks/useRbacCatalogTranslations', () => ({
   useRbacCatalogTranslations: () => ({
+    roleName: (role: { name: string }) => `translated ${role.name}`,
     permissionLabel: (p: { label: string }) => p.label,
     permissionDescription: (p: { description: string }) => p.description,
     permissionCategory: (category: string, p?: { categoryLabel?: string }) => p?.categoryLabel ?? category,
   }),
 }));
 vi.mock('../../../components/toastProvider', () => ({
-  useToastMessage: () => ({ success: state.success, apiError: state.error }),
+  useToastMessage: () => ({ success: state.success, warning: state.warning, apiError: state.error }),
 }));
 vi.mock('./components/permissionsForm', () => ({
   UserPermissionForm: (props: typeof state.permissionProps) => {
@@ -101,13 +116,15 @@ function show(path = '/users/7') {
 }
 function tree(path = '/users/7') {
   return (
-    <MemoryRouter initialEntries={[path]}>
-      <Location />
-      <Routes>
-        <Route path="/users/:id" element={<UserManagementDetailsPage />} />
-        <Route path="/users" element={<div>User list</div>} />
-      </Routes>
-    </MemoryRouter>
+    <QueryClientProvider client={new QueryClient()}>
+      <MemoryRouter initialEntries={[path]}>
+        <Location />
+        <Routes>
+          <Route path="/users/:id" element={<UserManagementDetailsPage />} />
+          <Route path="/users" element={<div>User list</div>} />
+        </Routes>
+      </MemoryRouter>
+    </QueryClientProvider>
   );
 }
 beforeEach(() => {
@@ -116,11 +133,14 @@ beforeEach(() => {
     license: { valid: true, modules: ['sso', 'attractap'] },
     user: { id: 7, username: 'Ada', authenticationDetails: [] },
     me: 1,
+    ssoLinkFailed: false,
+    ssoLinkFetching: false,
     manageCards: false,
     roles: [],
     permissions: [],
     assignments: [],
     providers: [],
+    ssoLink: undefined,
     loading: false,
     userLoading: false,
     userFetching: false,
@@ -355,4 +375,191 @@ it('links to the account page instead of offering the password and email editors
   expect(screen.getAllByRole('link').map((link) => link.getAttribute('href'))).toEqual(
     expect.arrayContaining(['/account?section=profile', '/account?section=password']),
   );
+});
+
+const linked = (overrides: object = {}) => {
+  state.manageCards = true;
+  state.user = {
+    id: 7,
+    username: 'Ada',
+    authenticationDetails: [{ providerId: 3, providerType: SsoProviderType.OIDC, ssoSubject: 'subject' }],
+  };
+  state.ssoLink = {
+    linked: true,
+    providerDeleted: false,
+    roles: [],
+    deleteRolesRefusal: null,
+    emailConfigured: true,
+    ...overrides,
+  };
+  state.disconnect.mockResolvedValue({ emailSent: true, administratorKept: false, sessionsLeftOpen: false });
+};
+
+it.each([true, false])('marks the provider as deleted only when the server says so (%s)', (providerDeleted) => {
+  // the provider list is empty either way, as it is without an SSO license
+  linked({ providerDeleted });
+  show();
+  expect(screen.queryByText('sso.providerDeleted') !== null).toBe(providerDeleted);
+});
+
+it('disconnects after a confirmation when there are no roles to decide about', async () => {
+  linked();
+  show();
+  fireEvent.click(screen.getByRole('button', { name: 'sso.disconnect.button' }));
+  expect(state.disconnect).not.toHaveBeenCalled();
+  fireEvent.click(await screen.findByRole('button', { name: 'sso.disconnect.confirm' }));
+  await waitFor(() => expect(state.success).toHaveBeenCalled());
+  expect(state.disconnect).toHaveBeenCalledWith({ path: { id: 7 }, query: { roleHandling: undefined } });
+});
+
+it('does not promise an email to a disabled account', async () => {
+  linked();
+  state.user = { ...state.user, isDisabled: true };
+  state.disconnect.mockResolvedValue({ emailSent: false, administratorKept: false });
+  show();
+  fireEvent.click(screen.getByRole('button', { name: 'sso.disconnect.button' }));
+  expect(await screen.findByText(/sso.disconnect.disabled/)).toBeTruthy();
+  expect(screen.queryByText(/sso.disconnect.email/)).toBeNull();
+  expect(screen.queryByText(/sso.disconnect.sessions/)).toBeNull();
+  fireEvent.click(screen.getByRole('button', { name: 'sso.disconnect.confirm' }));
+  await waitFor(() =>
+    expect(state.success).toHaveBeenCalledWith(
+      expect.objectContaining({ description: 'sso.disconnect.success.disabled' }),
+    ),
+  );
+});
+
+it.each([[[]], [[{ key: 'member', name: 'Member' }]]])(
+  'sends one request for a double press (roles: %s)',
+  async (roles) => {
+    linked({ roles });
+    state.disconnect.mockReturnValue(new Promise(() => undefined));
+    show();
+    fireEvent.click(screen.getByRole('button', { name: 'sso.disconnect.button' }));
+    const confirm = await screen.findByRole('button', { name: 'sso.disconnect.confirm' });
+    if (roles.length) fireEvent.click(screen.getByRole('radio', { name: /roles.convert.label/ }));
+    act(() => {
+      fireEvent.click(confirm);
+      fireEvent.click(confirm);
+    });
+    await waitFor(() => expect(state.disconnect).toHaveBeenCalled());
+    expect(state.disconnect).toHaveBeenCalledTimes(1);
+  },
+);
+
+it('asks what happens to the roles from the provider, preselecting nothing', async () => {
+  linked({ roles: [{ key: 'member', name: 'Member' }], deleteRolesRefusal: 'ROLES_EXCEED_OWN_PERMISSIONS' });
+  show();
+  fireEvent.click(screen.getByRole('button', { name: 'sso.disconnect.button' }));
+  const confirm = await screen.findByRole('button', { name: 'sso.disconnect.confirm' });
+  expect(confirm).toBeDisabled();
+  expect(screen.getByRole('radio', { name: /roles.delete.label/ })).toBeDisabled();
+  fireEvent.click(screen.getByRole('radio', { name: /roles.convert.label/ }));
+  fireEvent.click(confirm);
+  await waitFor(() => expect(state.success).toHaveBeenCalled());
+  expect(state.disconnect).toHaveBeenCalledWith({ path: { id: 7 }, query: { roleHandling: 'convert' } });
+});
+
+it('does not offer disconnecting the own account while email is not set up', () => {
+  linked({ emailConfigured: false });
+  state.me = 7;
+  show();
+  expect(screen.getByRole('button', { name: 'sso.disconnect.button' })).toBeDisabled();
+  expect(screen.getByText('sso.disconnect.selfNoEmail')).toBeTruthy();
+});
+
+it('says so and offers a retry when the SSO link cannot be checked', () => {
+  linked();
+  state.ssoLink = undefined;
+  state.ssoLinkFailed = true;
+  show();
+  expect(screen.getByText('sso.linkFailed')).toBeTruthy();
+  expect(screen.queryByRole('button', { name: 'sso.disconnect.button' })).toBeNull();
+  fireEvent.click(screen.getByRole('button', { name: 'sso.retry' }));
+  expect(state.refetchSsoLink).toHaveBeenCalled();
+});
+
+it('offers disconnecting only to those who may update users', () => {
+  linked();
+  state.manageCards = false;
+  show();
+  expect(screen.queryByRole('button', { name: 'sso.disconnect.button' })).toBeNull();
+});
+
+const openDisconnect = async () => {
+  show();
+  fireEvent.click(screen.getByRole('button', { name: 'sso.disconnect.button' }));
+  return screen.findByRole('button', { name: 'sso.disconnect.confirm' });
+};
+
+it.each([
+  ['administratorKept', { administratorKept: true }, 'success', /emailSent sso.disconnect.success.administratorKept$/],
+  ['noEmail', { emailSent: false }, 'success', /success.noEmail$/],
+  ['sessionsLeftOpen', { sessionsLeftOpen: true }, 'warning', /emailSent sso.disconnect.success.sessionsLeftOpen$/],
+] as const)('reports the result of removing the roles (%s)', async (_name, result, toast, description) => {
+  linked({ roles: [{ key: 'member', name: 'Member' }] });
+  state.disconnect.mockResolvedValue({
+    emailSent: true,
+    administratorKept: false,
+    sessionsLeftOpen: false,
+    ...result,
+  });
+  const confirm = await openDisconnect();
+  fireEvent.click(screen.getByRole('radio', { name: /roles.delete.label/ }));
+  fireEvent.click(confirm);
+  await waitFor(() =>
+    expect(state[toast]).toHaveBeenCalledWith(
+      expect.objectContaining({ description: expect.stringMatching(description) }),
+    ),
+  );
+  expect(state.disconnect).toHaveBeenCalledWith({ path: { id: 7 }, query: { roleHandling: 'delete' } });
+  await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+});
+
+it.each([[[]], [[{ key: 'member', name: 'Member' }]]])(
+  'keeps the dialog open after a failure (roles: %s)',
+  async (roles) => {
+    linked({ roles });
+    state.disconnect.mockRejectedValue(new Error('offline'));
+    const confirm = await openDisconnect();
+    if (roles.length) fireEvent.click(screen.getByRole('radio', { name: /roles.convert.label/ }));
+    fireEvent.click(confirm);
+    await waitFor(() => expect(state.error).toHaveBeenCalled());
+    await act(async () => undefined);
+    expect(screen.getByRole('button', { name: 'sso.disconnect.confirm' })).toBeEnabled();
+    expect(state.success).not.toHaveBeenCalled();
+  },
+);
+
+it('announces why removing the roles is no longer possible', async () => {
+  linked({ roles: [{ key: 'member', name: 'Member' }] });
+  const view = show();
+  fireEvent.click(screen.getByRole('button', { name: 'sso.disconnect.button' }));
+  fireEvent.click(await screen.findByRole('radio', { name: /roles.delete.label/ }));
+  state.ssoLink = { ...state.ssoLink, deleteRolesRefusal: 'MISSING_ROLE_MANAGEMENT' };
+  view.rerender(tree());
+  expect(screen.getByRole('alert')).toHaveTextContent('sso.disconnect.refusal.MISSING_ROLE_MANAGEMENT');
+  expect(screen.getByRole('button', { name: 'sso.disconnect.confirm' })).toBeDisabled();
+});
+
+it('does not promise a disabled account that it can sign in', async () => {
+  linked({ providerDeleted: true });
+  state.user = { ...state.user, isDisabled: true };
+  await openDisconnect();
+  expect(screen.getByText('sso.disconnect.descriptionDisabled sso.disconnect.disabled')).toBeTruthy();
+});
+
+it('does not say that SSO stops working when the provider is already gone', async () => {
+  linked({ providerDeleted: true });
+  await openDisconnect();
+  expect(screen.getByText(/sso.disconnect.descriptionProviderDeleted sso.disconnect.email/)).toBeTruthy();
+});
+
+it('shows that the SSO link is loading', () => {
+  linked();
+  state.ssoLink = undefined;
+  state.ssoLinkFetching = true;
+  show();
+  expect(screen.getByText('sso.loading').closest('[role=status]')).toBeTruthy();
+  expect(screen.queryByText('sso.linkFailed')).toBeNull();
 });

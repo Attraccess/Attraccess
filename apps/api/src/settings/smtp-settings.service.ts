@@ -38,6 +38,8 @@ export const SMTP_ERROR_MESSAGES: Record<string, string> = {
   EMESSAGE: 'Failed to send test email. The server rejected the message.',
 };
 
+export const SMTP_CONFIGURATION_INCOMPLETE = 'SMTP configuration is incomplete';
+
 @Injectable()
 export class SmtpSettingsService {
   constructor(
@@ -90,18 +92,18 @@ export class SmtpSettingsService {
 
     if (smtp.service === SmtpServiceType.SMTP) {
       if (!smtp.host || !smtp.port || !smtp.from) {
-        throw new BadRequestException('SMTP configuration is incomplete');
+        throw new BadRequestException(SMTP_CONFIGURATION_INCOMPLETE);
       }
     }
 
     if (smtp.service === SmtpServiceType.Outlook365) {
       if (!smtp.from) {
-        throw new BadRequestException('SMTP configuration is incomplete');
+        throw new BadRequestException(SMTP_CONFIGURATION_INCOMPLETE);
       }
     }
 
     if (smtp.pass && !smtp.user) {
-      throw new BadRequestException('SMTP configuration is incomplete');
+      throw new BadRequestException(SMTP_CONFIGURATION_INCOMPLETE);
     }
 
     return smtp;
