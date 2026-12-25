@@ -219,6 +219,39 @@ This skips the local hook but **CI still validates** all commits in the PR range
 
 ## GitHub Secrets
 
+### Publishing environments
+
+Publishing credentials are secrets of GitHub environments (Settings → Environments), not of the repository. An environment limits which branches or tags may use it, and some wait for approval before the job starts.
+
+| Environment       | Branches and tags                          | Approval | Secrets                                                                 | Used by                                                            |
+| ----------------- | ------------------------------------------ | -------- | ----------------------------------------------------------------------- | ------------------------------------------------------------------ |
+| `release`         | `main`, `release/*`, `hotfix/*`            | yes      | `RELEASE_APP_ID`, `RELEASE_APP_PRIVATE_KEY`                             | **Create Release**                                                 |
+| `release-publish` | `v*` tags                                  | no       | `DOCKERHUB_USERNAME`, `DOCKERHUB_TOKEN`, `BALENA_TOKEN`, `BALENA_FLEET` | **Release**: plugins, image, Balena                                |
+| `nightly-publish` | `main`                                     | yes      | `DOCKERHUB_USERNAME`, `DOCKERHUB_TOKEN`                                 | **Docker Nightly Latest**: plugins, image                          |
+| `balena-manual`   | `main`, `release/*`, `hotfix/*`, `v*` tags | yes      | `BALENA_TOKEN`, `BALENA_FLEET`                                          | **Balena Manual Release**                                          |
+| `nx-cache-write`  | `main`                                     | no       | `NX_CACHE_TOKEN_RW`                                                     | **Main Nx Cache**, companion builds of **Main Deliverables Cache** |
+| `sbom`            | `main`, `v*` tags                          | no       | `DEPENDENCYTRACK_API_KEY`                                               | **DependencyTrack SBOM**                                           |
+
+`NX_CACHE_TOKEN_RO`, the read-only Nx cache token, stays a repository secret: pull request and merge queue runs use it.
+
+The owner (`jappyjan`) approves, with **Review deployments** on the waiting run:
+
+- **Create Release** waits before it does anything, dry runs and publish-only runs included. The **Release** run that follows needs no second approval. It publishes only for a release created by the deploy bot or the owner.
+- The weekly nightly waits after its tests passed. Reject the run to skip that week; a waiting run holds back the next nightly for up to 30 days.
+- **Balena Manual Release** waits after its tests passed.
+
+Create every environment and its secrets before a workflow names it: GitHub creates a missing environment by itself, without limits, and a secret missing from an environment falls back to a repository secret of the same name.
+
+npm publishes through trusted publishing, without a token. On npmjs.com, each package's **Trusted Publisher** settings name this repository, the workflow file and the environment:
+
+| Packages            | Workflow file               | Environment       |
+| ------------------- | --------------------------- | ----------------- |
+| published libraries | `create-release.yml`        | `release`         |
+| plugins             | `docker-nightly-latest.yml` | `nightly-publish` |
+| plugins             | `release.yml`               | `release-publish` |
+
+An entry cannot be edited, and a new one expires unless it publishes successfully within 2 days: add it shortly before the run that publishes the package.
+
 ### Companion App Code Signing
 
 The reusable `.github/workflows/build-companion-binaries.yml` workflow signs the Windows binary when the secrets below are set and the calling workflow passes them. The nightly, release, **Main Deliverables Cache** and **Balena Manual Release** workflows pass them. Pull request builds and the manual **Companion App** workflow, whose artifacts are not published, do not, so their Windows binary is always unsigned.

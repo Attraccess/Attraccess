@@ -14,14 +14,32 @@ permissions:
   contents: read
 
 jobs:
+  # Publishing goes on only for a release that Create Release made or the owner wrote by hand. Every publishing job
+  # needs this one and checks its result.
+  release-author:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions: {}
+    steps:
+      - name: Require a release by the deploy bot or the owner
+        env:
+          AUTHOR: ${{ github.event.release.author.login }}
+        run: |
+          case "$AUTHOR" in
+            'attraccess-deploy-bot[bot]' | jappyjan) ;;
+            *)
+              echo "::error::Nothing is published for a release by $AUTHOR"
+              exit 1
+              ;;
+          esac
+
   lint:
     runs-on: ubuntu-latest
     timeout-minutes: 30
     env:
-      # Nx remote cache — releases build off main, so they may write. Falls back to
-      # the read-only token if RW is missing, so a rotation gap degrades to reads.
+      # Nx remote cache, read only: the pushes to main write it (main-nx-cache.yml).
       NX_SELF_HOSTED_REMOTE_CACHE_SERVER: ${{ secrets.NX_CACHE_TOKEN_RO && vars.NX_CACHE_URL || '' }}
-      NX_SELF_HOSTED_REMOTE_CACHE_ACCESS_TOKEN: ${{ secrets.NX_CACHE_TOKEN_RW || secrets.NX_CACHE_TOKEN_RO }}
+      NX_SELF_HOSTED_REMOTE_CACHE_ACCESS_TOKEN: ${{ secrets.NX_CACHE_TOKEN_RO }}
     steps:
       - name: Checkout repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -41,7 +59,7 @@ jobs:
     timeout-minutes: 30
     env:
       NX_SELF_HOSTED_REMOTE_CACHE_SERVER: ${{ secrets.NX_CACHE_TOKEN_RO && vars.NX_CACHE_URL || '' }}
-      NX_SELF_HOSTED_REMOTE_CACHE_ACCESS_TOKEN: ${{ secrets.NX_CACHE_TOKEN_RW || secrets.NX_CACHE_TOKEN_RO }}
+      NX_SELF_HOSTED_REMOTE_CACHE_ACCESS_TOKEN: ${{ secrets.NX_CACHE_TOKEN_RO }}
     steps:
       - name: Checkout repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -79,7 +97,7 @@ jobs:
           ]
     env:
       NX_SELF_HOSTED_REMOTE_CACHE_SERVER: ${{ secrets.NX_CACHE_TOKEN_RO && vars.NX_CACHE_URL || '' }}
-      NX_SELF_HOSTED_REMOTE_CACHE_ACCESS_TOKEN: ${{ secrets.NX_CACHE_TOKEN_RW || secrets.NX_CACHE_TOKEN_RO }}
+      NX_SELF_HOSTED_REMOTE_CACHE_ACCESS_TOKEN: ${{ secrets.NX_CACHE_TOKEN_RO }}
       DATABASE_TYPE: postgres
       DATABASE_URL: postgres://attraccess:attraccess@127.0.0.1:5432/attraccess
       # Admin connection the tests create one database per test from.
@@ -101,7 +119,7 @@ jobs:
     timeout-minutes: 45
     env:
       NX_SELF_HOSTED_REMOTE_CACHE_SERVER: ${{ secrets.NX_CACHE_TOKEN_RO && vars.NX_CACHE_URL || '' }}
-      NX_SELF_HOSTED_REMOTE_CACHE_ACCESS_TOKEN: ${{ secrets.NX_CACHE_TOKEN_RW || secrets.NX_CACHE_TOKEN_RO }}
+      NX_SELF_HOSTED_REMOTE_CACHE_ACCESS_TOKEN: ${{ secrets.NX_CACHE_TOKEN_RO }}
     steps:
       - name: Checkout repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -118,8 +136,7 @@ jobs:
 
   # Checks the publish plan, then packs, tests and loads the plugins, without waiting for anything: it runs next to
   # the lab tests, so a plugin version npm already has or a plugin npm has never seen fails the release within
-  # minutes instead of after the lab tests. It publishes nothing, so it gets no publishing identity; it keeps the
-  # Nx cache writes, which give publish-plugins the production builds made here.
+  # minutes instead of after the lab tests. It publishes nothing, so it gets no publishing identity.
   plugins:
     runs-on: ubuntu-latest
     timeout-minutes: 60
@@ -127,7 +144,7 @@ jobs:
       contents: read
     env:
       NX_SELF_HOSTED_REMOTE_CACHE_SERVER: ${{ secrets.NX_CACHE_TOKEN_RO && vars.NX_CACHE_URL || '' }}
-      NX_SELF_HOSTED_REMOTE_CACHE_ACCESS_TOKEN: ${{ secrets.NX_CACHE_TOKEN_RW || secrets.NX_CACHE_TOKEN_RO }}
+      NX_SELF_HOSTED_REMOTE_CACHE_ACCESS_TOKEN: ${{ secrets.NX_CACHE_TOKEN_RO }}
       DATABASE_TYPE: postgres
       DATABASE_URL: postgres://attraccess:attraccess@127.0.0.1:5432/attraccess
       # Admin connection the tests create one database per test from.
@@ -167,9 +184,21 @@ jobs:
   # which `!failure()` lets through, so each check is named. Only the lab tests may be skipped (HIL variable off).
   # This job does not test the plugins again: they passed in `plugins` for this commit.
   publish-plugins:
-    needs: [lint, typecheck, test, build, plugins, build-companion, build-attractap-firmware, attractap-lab-hil]
+    needs:
+      [
+        release-author,
+        lint,
+        typecheck,
+        test,
+        build,
+        plugins,
+        build-companion,
+        build-attractap-firmware,
+        attractap-lab-hil,
+      ]
     if: >-
       always() && !failure() && !cancelled() &&
+      needs.release-author.result == 'success' &&
       needs.lint.result == 'success' &&
       needs.typecheck.result == 'success' &&
       needs.test.result == 'success' &&
@@ -179,6 +208,7 @@ jobs:
       needs.build-attractap-firmware.result == 'success' &&
       needs.attractap-lab-hil.result != 'cancelled'
     runs-on: ubuntu-latest
+    environment: release-publish
     # Like the nightly's publish-plugins: the Matter sidecar's arm64 image builds under QEMU, which can take several
     # times as long as the amd64 build.
     timeout-minutes: 60
@@ -191,7 +221,7 @@ jobs:
       replaced: ${{ steps.publish.outputs.replaced }}
     env:
       NX_SELF_HOSTED_REMOTE_CACHE_SERVER: ${{ secrets.NX_CACHE_TOKEN_RO && vars.NX_CACHE_URL || '' }}
-      NX_SELF_HOSTED_REMOTE_CACHE_ACCESS_TOKEN: ${{ secrets.NX_CACHE_TOKEN_RW || secrets.NX_CACHE_TOKEN_RO }}
+      NX_SELF_HOSTED_REMOTE_CACHE_ACCESS_TOKEN: ${{ secrets.NX_CACHE_TOKEN_RO }}
     steps:
       - name: Checkout repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -200,8 +230,8 @@ jobs:
       - uses: ./.github/actions/setup
         with:
           esp-idf: 'false'
-      # Mostly from the Nx cache `plugins` filled. Built in the production env, so a cache miss rebuilds the same
-      # thing; the publish step packs and pack-tests each plugin it publishes from these builds.
+      # Built again here, in the production env as in `plugins`, unless the Nx cache from main has the build. The
+      # publish step packs and pack-tests each plugin it publishes from these builds.
       - name: Build official plugin packages
         env:
           NODE_ENV: production
@@ -238,7 +268,7 @@ jobs:
 
   # Loads what npm now has on `latest` into this release's host, including plugins the plan skipped as unchanged. The
   # image builds need this job, so a release that cannot load its marketplace plugins ships no image. It runs code
-  # downloaded from npm, so it gets its own job without the publishing identity or cache writes of `publish-plugins`.
+  # downloaded from npm, so it gets its own job without the publishing identity of `publish-plugins`.
   check-npm-plugins:
     name: Check published plugin packages
     needs: [publish-plugins]
@@ -274,7 +304,6 @@ jobs:
     uses: ./.github/workflows/build-companion-binaries.yml
     secrets:
       NX_CACHE_TOKEN_RO: ${{ secrets.NX_CACHE_TOKEN_RO }}
-      NX_CACHE_TOKEN_RW: ${{ secrets.NX_CACHE_TOKEN_RW }}
       WINDOWS_CERT_BASE64: ${{ secrets.WINDOWS_CERT_BASE64 }}
       WINDOWS_CERT_PASSWORD: ${{ secrets.WINDOWS_CERT_PASSWORD }}
 
@@ -302,14 +331,25 @@ jobs:
     uses: ./.github/workflows/attractap-firmware.yml
     secrets:
       NX_CACHE_TOKEN_RO: ${{ secrets.NX_CACHE_TOKEN_RO }}
-      NX_CACHE_TOKEN_RW: ${{ secrets.NX_CACHE_TOKEN_RW }}
 
   containerize:
     needs:
-      [build, plugins, publish-plugins, check-npm-plugins, build-companion, build-attractap-firmware, attractap-lab-hil]
+      [
+        release-author,
+        build,
+        plugins,
+        publish-plugins,
+        check-npm-plugins,
+        build-companion,
+        build-attractap-firmware,
+        attractap-lab-hil,
+      ]
     # The npm check must have passed, also when GitHub reports a timed-out check as cancelled rather than failed.
-    if: always() && !failure() && !cancelled() && needs.attractap-lab-hil.result != 'cancelled' && needs.check-npm-plugins.result == 'success'
+    if: >-
+      always() && !failure() && !cancelled() && needs.release-author.result == 'success' &&
+      needs.attractap-lab-hil.result != 'cancelled' && needs.check-npm-plugins.result == 'success'
     runs-on: ubuntu-latest
+    environment: release-publish
     timeout-minutes: 90
     permissions:
       # Updates the GitHub release with the image names.
@@ -385,10 +425,22 @@ jobs:
 
   balena:
     needs:
-      [build, plugins, publish-plugins, check-npm-plugins, build-companion, build-attractap-firmware, attractap-lab-hil]
+      [
+        release-author,
+        build,
+        plugins,
+        publish-plugins,
+        check-npm-plugins,
+        build-companion,
+        build-attractap-firmware,
+        attractap-lab-hil,
+      ]
     # The npm check must have passed, also when GitHub reports a timed-out check as cancelled rather than failed.
-    if: always() && !failure() && !cancelled() && needs.attractap-lab-hil.result != 'cancelled' && needs.check-npm-plugins.result == 'success'
+    if: >-
+      always() && !failure() && !cancelled() && needs.release-author.result == 'success' &&
+      needs.attractap-lab-hil.result != 'cancelled' && needs.check-npm-plugins.result == 'success'
     runs-on: ubuntu-latest
+    environment: release-publish
     timeout-minutes: 90
     steps:
       - name: Checkout repository

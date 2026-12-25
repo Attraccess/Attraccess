@@ -14,8 +14,6 @@ on:
     secrets:
       NX_CACHE_TOKEN_RO:
         required: false
-      NX_CACHE_TOKEN_RW:
-        required: false
   workflow_dispatch:
     inputs:
       build:
@@ -137,7 +135,7 @@ jobs:
       contents: read
     env:
       NX_SELF_HOSTED_REMOTE_CACHE_SERVER: ${{ secrets.NX_CACHE_TOKEN_RO && vars.NX_CACHE_URL || '' }}
-      NX_SELF_HOSTED_REMOTE_CACHE_ACCESS_TOKEN: ${{ (((github.event_name == 'push' || github.event_name == 'schedule') && github.ref == 'refs/heads/main') || github.event_name == 'release') && secrets.NX_CACHE_TOKEN_RW || secrets.NX_CACHE_TOKEN_RO }}
+      NX_SELF_HOSTED_REMOTE_CACHE_ACCESS_TOKEN: ${{ secrets.NX_CACHE_TOKEN_RO }}
     steps:
       - name: Checkout repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1

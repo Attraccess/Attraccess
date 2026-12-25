@@ -108,6 +108,8 @@ jobs:
   balena:
     needs: [build-companion, build-attractap-firmware, test, plugins]
     runs-on: ubuntu-latest
+    # Waits for the owner's approval once the tests passed.
+    environment: balena-manual
     timeout-minutes: 90
     steps:
       - name: Checkout repository

@@ -5,6 +5,7 @@ RULES:
 - do not commit auto-generated code (e.g. react-query api client)
 - do not manually modify the CHANGELOG.md, it is auto generated
 - do not commit specs/plan files, repo is code/docs only.
+- never approve a waiting deployment (a GitHub environment review) unless the owner explicitly asks for that run.
 - every page linked from a docs sidebar needs `<!-- llms-description: <one sentence> -->` below its H1 (Prettier keeps one blank line between them), written in the page's language. After any sidebar or description change run `node scripts/docs/generate-llms-txt.mjs` and commit `docs/llms.txt` (it is a published file, not generated code); CI fails otherwise.
 
 ## Worktree Bootstrap

@@ -437,7 +437,7 @@ test('release publishes plugins on latest; no workflow publishes from the pushed
     // A check reported as cancelled (for example timed out) would get past `!failure()`.
     assert.equal(
       release.jobs[image].if,
-      "always() && !failure() && !cancelled() && needs.attractap-lab-hil.result != 'cancelled' && needs.check-npm-plugins.result == 'success'",
+      "always() && !failure() && !cancelled() && needs.release-author.result == 'success' && needs.attractap-lab-hil.result != 'cancelled' && needs.check-npm-plugins.result == 'success'",
       image,
     );
   }
@@ -489,6 +489,7 @@ test('release checks the plugins next to the lab tests and publishes only after 
     'build-companion',
     'lint',
     'plugins',
+    'release-author',
     'test',
     'typecheck',
   ]);
@@ -496,6 +497,7 @@ test('release checks the plugins next to the lab tests and publishes only after 
     publisher.if,
     [
       'always() && !failure() && !cancelled()',
+      "needs.release-author.result == 'success'",
       "needs.lint.result == 'success'",
       "needs.typecheck.result == 'success'",
       "needs.test.result == 'success'",
