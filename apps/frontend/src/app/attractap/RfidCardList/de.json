@@ -15,7 +15,6 @@
       "deactivate": "Deaktivieren",
       "activate": "Aktivieren"
     },
-    "toggleError": "RFID-Karte konnte nicht geändert werden",
     "activateModal": {
       "title": "RFID-Karte aktivieren",
       "description": "Sind Sie sicher, dass Sie die RFID-Karte aktivieren möchten? Hierdurch werden alle anderen ihrer RFID-Karten deaktiviert."
