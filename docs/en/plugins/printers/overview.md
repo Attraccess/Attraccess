@@ -44,7 +44,7 @@ The same printer cannot be added twice. A new IP address is entered under **Sett
 1. On the printer, switch on **LAN Only** and **Developer Mode**. Without them the printer may only report its status.
 2. Enter the IP address, the serial number (on the printer under **Device**) and the access code.
 
-Attraccess remembers the certificate of the printer. If it changes, for example after a firmware update, Attraccess does not connect until a manager presses **Accept certificate**.
+Attraccess remembers the certificate of the printer. If it changes, for example after a firmware update, Attraccess does not connect until a manager presses **Show the new certificate** in the settings of the printer, compares the two fingerprints and accepts the new one.
 
 ### Prusa (PrusaLink)
 
@@ -73,7 +73,7 @@ Buttons a printer cannot do are not shown.
 
 ## Put a printer on a machine
 
-Each printer belongs to at most one machine ([resource](resources/creating-resources.md)). Choose the machine under **Settings** → **Printer settings** of the printer, or the printer in the settings of the machine under **3D printer**.
+Each printer belongs to at most one machine ([resource](resources/creating-resources.md)). Press **Choose machine** under **Settings** → **Printer settings** of the printer, or choose the printer in the settings of the machine under **3D printer**.
 
 | Setting                                                       | Meaning                                                                       | Default    |
 | ------------------------------------------------------------- | ----------------------------------------------------------------------------- | ---------- |
@@ -84,7 +84,7 @@ Each printer belongs to at most one machine ([resource](resources/creating-resou
 | **Block the machine while the printer has a serious error**   | The machine needs attention until the printer recovers                        | On         |
 | **Also block the machine while the printer is not reachable** | The same when the printer does not answer                                     | Off        |
 
-A cancelled or simply failed print does not block the machine.
+A cancelled or simply failed print does not block the machine. OctoPrint and Klipper run on their own computer: when that answers but the printer is switched off, the printer counts as not reachable, not as an error.
 
 ## Use the printer
 
@@ -106,9 +106,13 @@ Slice the file in your slicer first; Attraccess does not slice.
 4. Check the print bed and tick **The print bed is empty and clean**.
 5. Press **Start print**.
 
+A large file takes minutes to reach the printer. You can leave the page meanwhile: the print starts by itself, unless your session has ended by then. You get a message if it could not be started.
+
 A warning appears when the print takes longer than your session lasts before it [ends automatically](resources/creating-resources.md).
 
 People who may start the machine can also upload files **without** a session, under **My files**, for example at home. Starting them needs a session. Members see only their own files.
+
+Your files stay until you delete them. You can keep up to 50 files per printer, together at most ten times the largest file allowed. When a person is deleted, their files are deleted too.
 
 ### At the reader
 
@@ -122,7 +126,7 @@ The tab **Prints** of a printer lists every print Attraccess saw, with person, r
 
 A print belongs to the person who started it in Attraccess. A print started at the printer belongs to the only running session of the machine; if nobody has one, the first session started within 5 minutes takes it over. Otherwise it is **Without a session**.
 
-The person gets a message when the print is finished, or failed or was paused by the printer. Managers are told about prints without a session if you choose that. Everybody sets the channels under their [notification settings](end-user/messages.md#choose-what-reaches-you); administrators can edit the [email texts](settings/overview.md).
+The person gets a message when the print is finished, or failed or was paused by the printer; a print that somebody paused causes no message. If you choose that, people with **Manage 3D printers** and the introducers of the machine are told about prints without a session. They are also told when such a print should have been paused but the printer did not do it. Everybody sets the channels under their [notification settings](end-user/messages.md#choose-what-reaches-you); administrators can edit the [email texts](settings/overview.md).
 
 The [dashboard](end-user/dashboard.md) has a widget **3D printers**.
 
@@ -143,6 +147,8 @@ A printer is a [device](devices/overview.md), so the [device nodes](flows/device
 - **States:** print state, progress, time left, finish time, layer, file name, temperatures, light, material used, print hours, error
 - **Events:** print started, finished, failed, cancelled, paused, resumed, error raised
 - **Actions:** pause, resume, cancel, light on or off, start a file stored on the printer
+
+The action that starts a file works without a running session, because here a flow decides and not a person. Make sure that the print bed is empty before such a flow runs.
 
 The print state is one of `idle`, `preparing`, `printing`, `paused`, `finished`, `cancelled`, `failed`, `error`.
 
@@ -171,7 +177,7 @@ Create a [meter](flows/energy-metering.md) named "Filament (g)", give it a price
 - **Metering start** → **Read device state** (material used) → **Metering ready** with the baseline `{{device.value}}`
 - **Metering collection** → **Read device state** (material used) → **Report meter**, **Cumulative total**, value `{{device.value}}`
 
-A cancelled print costs its share. While the material is unknown, the cost of the meter stays pending instead of being 0; you can waive it. Leave the **Unavailable** output of both **Read device state** nodes without a connection. While the meter has a price, nobody can take over a session whose print has unknown material. The refused attempt also ends the measurement of the running session, so its charge for this meter can only be waived.
+A cancelled print costs its share. If a print goes on after its session has ended, what it uses from then on is charged to nobody, or to the next session once that has started. The recipe above prevents this. While the material is unknown, the cost of the meter stays pending instead of being 0; you can waive it. Leave the **Unavailable** output of both **Read device state** nodes without a connection. While the meter has a price, nobody can take over a session whose print has unknown material. The refused attempt also ends the measurement of the running session, so its charge for this meter can only be waived.
 
 ### Record the operating time
 
@@ -184,5 +190,7 @@ With this, [billing per operating minute](billing/configuration.md) counts only 
 - No slicing, no print queue, no spool stock, no firmware updates, no moving axes or setting temperatures.
 - No live video. Printers whose camera only delivers video (Bambu X1, P2 and H2) show no picture.
 - No Bambu Cloud and no Prusa Connect.
-- PrusaLink is asked every few seconds. A print that ends between two questions counts as finished from 99 %, otherwise as cancelled, also after a power cut.
-- With several API instances every instance connects to each printer. Bambu printers allow only a few connections at once. Uploaded files need storage all instances share.
+- PrusaLink is asked every few seconds. A print that ends between two questions counts as finished from 99 %, otherwise as cancelled. When the connection was lost in between, for example after a power cut, the end is unknown.
+- Print hours count only the time in which Attraccess had a connection to the printer.
+- An upload to Attraccess that takes longer than 5 minutes is cut off.
+- With several API instances every instance connects to each printer. A changed setting reaches the other instances within half a minute. Bambu printers allow only a few connections at once. Uploaded files need storage all instances share.

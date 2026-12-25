@@ -44,7 +44,7 @@ Derselbe Drucker lässt sich nicht zweimal hinzufügen. Eine neue IP-Adresse tra
 1. Schalten Sie am Drucker **LAN Only** und den **Developer Mode** ein. Ohne sie meldet der Drucker eventuell nur seinen Status.
 2. Geben Sie IP-Adresse, Seriennummer (am Drucker unter **Device**) und Zugangscode ein.
 
-Attraccess merkt sich das Zertifikat des Druckers. Ändert es sich, zum Beispiel nach einem Firmware-Update, verbindet Attraccess erst wieder, wenn ein Verwalter auf **Zertifikat annehmen** klickt.
+Attraccess merkt sich das Zertifikat des Druckers. Ändert es sich, zum Beispiel nach einem Firmware-Update, verbindet Attraccess erst wieder, wenn ein Verwalter in den Einstellungen des Druckers auf **Neues Zertifikat anzeigen** klickt, die beiden Fingerabdrücke vergleicht und das neue annimmt.
 
 ### Prusa (PrusaLink)
 
@@ -73,18 +73,18 @@ Schaltflächen für etwas, das ein Drucker nicht kann, werden nicht angezeigt.
 
 ## Einen Drucker einer Maschine zuordnen
 
-Jeder Drucker gehört zu höchstens einer Maschine ([Ressource](resources/creating-resources.md)). Wählen Sie die Maschine unter **Einstellungen** → **Druckereinstellungen** des Druckers, oder den Drucker in den Einstellungen der Maschine unter **3D-Drucker**.
+Jeder Drucker gehört zu höchstens einer Maschine ([Ressource](resources/creating-resources.md)). Klicken Sie unter **Einstellungen** → **Druckereinstellungen** des Druckers auf **Maschine wählen**, oder wählen Sie den Drucker in den Einstellungen der Maschine unter **3D-Drucker**.
 
-| Einstellung                                                         | Bedeutung                                                                                            | Vorgabe    |
-| ------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------- | ---------- |
-| **Mitglieder dürfen anhalten, fortsetzen und abbrechen**            | Mit laufender Sitzung                                                                                | An         |
-| **Mitglieder dürfen Dateien hochladen und starten**                 | Starten braucht eine laufende Sitzung                                                                | An         |
-| **Mitglieder sehen die Kamera**                                     | Mit laufender Sitzung                                                                                | An         |
-| **Ein Druck ohne Sitzung**                                          | **Nichts tun**, **Die Verantwortlichen benachrichtigen** oder **Den Druck anhalten**, nach 5 Minuten | Nichts tun |
-| **Maschine sperren, solange der Drucker einen schweren Fehler hat** | Die Maschine braucht Aufmerksamkeit, bis der Drucker sich erholt                                     | An         |
-| **Maschine auch sperren, solange der Drucker nicht erreichbar ist** | Dasselbe, wenn der Drucker nicht antwortet                                                           | Aus        |
+| Einstellung                                                         | Bedeutung                                                                                             | Vorgabe    |
+| ------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------- | ---------- |
+| **Mitglieder dürfen pausieren, fortsetzen und abbrechen**           | Mit laufender Sitzung                                                                                 | An         |
+| **Mitglieder dürfen Dateien hochladen und starten**                 | Starten braucht eine laufende Sitzung                                                                 | An         |
+| **Mitglieder sehen die Kamera**                                     | Mit laufender Sitzung                                                                                 | An         |
+| **Ein Druck ohne Sitzung**                                          | **Nichts tun**, **Die Verantwortlichen benachrichtigen** oder **Den Druck pausieren**, nach 5 Minuten | Nichts tun |
+| **Maschine sperren, solange der Drucker einen schweren Fehler hat** | Die Maschine braucht Aufmerksamkeit, bis der Drucker sich erholt                                      | An         |
+| **Maschine auch sperren, solange der Drucker nicht erreichbar ist** | Dasselbe, wenn der Drucker nicht antwortet                                                            | Aus        |
 
-Ein abgebrochener oder einfach fehlgeschlagener Druck sperrt die Maschine nicht.
+Ein abgebrochener oder einfach fehlgeschlagener Druck sperrt die Maschine nicht. OctoPrint und Klipper laufen auf einem eigenen Computer: Antwortet dieser, aber der Drucker ist ausgeschaltet, gilt der Drucker als nicht erreichbar, nicht als fehlerhaft.
 
 ## Den Drucker benutzen
 
@@ -106,15 +106,19 @@ Slicen Sie die Datei vorher in Ihrem Slicer; Attraccess slict nicht.
 4. Prüfen Sie das Druckbett und setzen Sie den Haken bei **Das Druckbett ist leer und sauber**.
 5. Klicken Sie auf **Druck starten**.
 
+Eine große Datei braucht Minuten bis zum Drucker. Sie können die Seite inzwischen verlassen: Der Druck startet von selbst, außer Ihre Sitzung ist bis dahin zu Ende. Sie bekommen eine Meldung, wenn er nicht gestartet werden konnte.
+
 Dauert der Druck länger, als Ihre Sitzung läuft, bevor sie [automatisch endet](resources/creating-resources.md), erscheint eine Warnung.
 
 Wer die Maschine starten darf, kann Dateien auch **ohne** Sitzung hochladen, unter **Meine Dateien**, zum Beispiel von zu Hause. Zum Starten braucht es eine Sitzung. Mitglieder sehen nur ihre eigenen Dateien.
+
+Ihre Dateien bleiben, bis Sie sie löschen. Sie können je Drucker bis zu 50 Dateien ablegen, zusammen höchstens zehnmal so viel wie die größte erlaubte Datei. Wird eine Person gelöscht, werden auch ihre Dateien gelöscht.
 
 ### Am Lesegerät
 
 Lesegeräte zeigen Fortschritt und Restzeit eines Drucks an der Maschine. Läuft eine Sitzung, zeigt das Lesegerät stattdessen, wer die Maschine benutzt. Ohne Anmeldung nennt das Plugin weder eine Datei noch eine Person.
 
-Touch-Lesegeräte mit [Plugin-Bildschirmen](plugins/plugin-readers.md) haben die Kachel **3D-Drucker**: Zustand, Fortschritt und Temperaturen, **Anhalten**, **Fortsetzen**, **Druck abbrechen** mit Rückfrage, Licht und **Meine Datei drucken** für die Dateien, die Sie in der Web-App hochgeladen haben. Hat die Datei mehrere Platten oder kann Attraccess nicht erkennen, welcher Materialplatz passt, starten Sie die Datei in der Web-App. Attractap Lite zeigt nichts Zusätzliches.
+Touch-Lesegeräte mit [Plugin-Bildschirmen](plugins/plugin-readers.md) haben die Kachel **3D-Drucker**: Zustand, Fortschritt und Temperaturen, **Pausieren**, **Fortsetzen**, **Druck abbrechen** mit Rückfrage, Licht und **Meine Datei drucken** für die Dateien, die Sie in der Web-App hochgeladen haben. Hat die Datei mehrere Platten oder kann Attraccess nicht erkennen, welcher Materialplatz passt, starten Sie die Datei in der Web-App. Attractap Lite zeigt nichts Zusätzliches.
 
 ## Verlauf und Meldungen
 
@@ -122,7 +126,7 @@ Der Reiter **Drucke** eines Druckers listet jeden Druck, den Attraccess gesehen 
 
 Ein Druck gehört der Person, die ihn in Attraccess gestartet hat. Ein am Drucker gestarteter Druck gehört der einzigen laufenden Sitzung der Maschine; läuft keine, übernimmt ihn die erste Sitzung, die innerhalb von 5 Minuten beginnt. Sonst steht er **Ohne Sitzung**.
 
-Die Person bekommt eine Meldung, wenn der Druck fertig ist, fehlgeschlagen ist oder vom Drucker pausiert wurde. Über Drucke ohne Sitzung werden Verwalter informiert, wenn Sie das einstellen. Die Kanäle wählt jede Person in ihren [Benachrichtigungseinstellungen](end-user/messages.md#wählen-was-sie-erreicht); Administratoren können die [E-Mail-Texte](settings/overview.md) anpassen.
+Die Person bekommt eine Meldung, wenn der Druck fertig ist, fehlgeschlagen ist oder vom Drucker pausiert wurde; hat jemand den Druck pausiert, gibt es keine Meldung. Wenn Sie das einstellen, werden Personen mit **3D-Drucker verwalten** und die Einweiser der Maschine über Drucke ohne Sitzung informiert. Sie erfahren es auch, wenn ein solcher Druck pausiert werden sollte, der Drucker das aber nicht getan hat. Die Kanäle wählt jede Person in ihren [Benachrichtigungseinstellungen](end-user/messages.md#wählen-was-sie-erreicht); Administratoren können die [E-Mail-Texte](settings/overview.md) anpassen.
 
 Das [Dashboard](end-user/dashboard.md) hat ein Widget **3D-Drucker**.
 
@@ -134,7 +138,7 @@ Lässt sich das Material eines Drucks nicht bestimmen, ist der Wert nicht verfü
 
 Wird ein Drucker gelöscht, werden auch seine hochgeladenen Dateien und sein Druckverlauf gelöscht.
 
-Ein Verlauf, der älter als 365 Tage ist, wird gelöscht. Dies und die größte Datei, die hochgeladen werden darf (200 MB), ändern Sie unter **Einstellungen**, Karte **3D-Drucker** am Ende der Seite.
+Ein Verlauf, der älter als 365 Tage ist, wird gelöscht. Dies und die größte Datei, die hochgeladen werden darf (200 MB), ändern Sie am Ende der Seite **Einstellungen** in der Karte **3D-Drucker**, siehe [Systemeinstellungen](settings/overview.md).
 
 ## Flows
 
@@ -143,6 +147,8 @@ Ein Drucker ist ein [Gerät](devices/overview.md), also arbeiten die [Gerätekno
 - **Zustände:** Druckzustand, Fortschritt, Restzeit, Endzeit, Schicht, Dateiname, Temperaturen, Licht, verbrauchtes Material, Druckstunden, Fehler
 - **Ereignisse:** Druck gestartet, fertig, fehlgeschlagen, abgebrochen, pausiert, fortgesetzt, Fehler gemeldet
 - **Aktionen:** pausieren, fortsetzen, abbrechen, Licht ein oder aus, eine auf dem Drucker gespeicherte Datei starten
+
+Die Aktion, die eine Datei startet, funktioniert ohne laufende Sitzung, denn hier entscheidet ein Flow und keine Person. Sorgen Sie dafür, dass das Druckbett leer ist, bevor ein solcher Flow läuft.
 
 Der Druckzustand ist einer von `idle`, `preparing`, `printing`, `paused`, `finished`, `cancelled`, `failed`, `error`.
 
@@ -171,7 +177,7 @@ Legen Sie einen [Zähler](flows/energy-metering.md) namens „Filament (g)“ an
 - **Messung starten** → **Gerätezustand lesen** (verbrauchtes Material) → **Messung bereit** mit dem Startwert `{{device.value}}`
 - **Messwert abfragen** → **Gerätezustand lesen** (verbrauchtes Material) → **Zähler melden**, **Kumulativer Zählerstand**, Wert `{{device.value}}`
 
-Ein abgebrochener Druck kostet seinen Anteil. Solange das Material unbekannt ist, bleiben die Kosten des Zählers ausstehend, statt 0 zu sein; Sie können darauf verzichten. Lassen Sie den Ausgang **Nicht verfügbar** beider Knoten **Gerätezustand lesen** unverbunden. Solange der Zähler einen Preis hat, kann niemand eine Sitzung übernehmen, deren Druck unbekanntes Material hat. Der abgelehnte Versuch beendet auch die Messung der laufenden Sitzung, ihre Kosten für diesen Zähler können dann nur noch erlassen werden.
+Ein abgebrochener Druck kostet seinen Anteil. Läuft ein Druck nach dem Ende seiner Sitzung weiter, wird das Material ab dann niemandem berechnet oder der nächsten Sitzung, sobald sie begonnen hat. Das Rezept oben verhindert das. Solange das Material unbekannt ist, bleiben die Kosten des Zählers ausstehend, statt 0 zu sein; Sie können darauf verzichten. Lassen Sie den Ausgang **Nicht verfügbar** beider Knoten **Gerätezustand lesen** unverbunden. Solange der Zähler einen Preis hat, kann niemand eine Sitzung übernehmen, deren Druck unbekanntes Material hat. Der abgelehnte Versuch beendet auch die Messung der laufenden Sitzung, ihre Kosten für diesen Zähler können dann nur noch erlassen werden.
 
 ### Betriebszeit erfassen
 
@@ -184,5 +190,7 @@ Damit zählt die [Abrechnung pro Betriebsminute](billing/configuration.md) nur d
 - Kein Slicen, keine Druckwarteschlange, keine Spulenverwaltung, keine Firmware-Updates, kein Bewegen der Achsen oder Setzen von Temperaturen.
 - Kein Live-Video. Drucker, deren Kamera nur Video liefert (Bambu X1, P2 und H2), zeigen kein Bild.
 - Keine Bambu Cloud und kein Prusa Connect.
-- PrusaLink wird alle paar Sekunden gefragt. Ein Druck, der zwischen zwei Abfragen endet, gilt ab 99 % als fertig, sonst als abgebrochen, auch nach einem Stromausfall.
-- Bei mehreren API-Instanzen verbindet sich jede Instanz mit jedem Drucker. Bambu-Drucker erlauben nur wenige Verbindungen gleichzeitig. Hochgeladene Dateien brauchen einen Speicher, den alle Instanzen teilen.
+- PrusaLink wird alle paar Sekunden gefragt. Ein Druck, der zwischen zwei Abfragen endet, gilt ab 99 % als fertig, sonst als abgebrochen. War die Verbindung dazwischen unterbrochen, etwa nach einem Stromausfall, ist das Ende unbekannt.
+- Druckstunden zählen nur die Zeit, in der Attraccess mit dem Drucker verbunden war.
+- Ein Upload zu Attraccess, der länger als 5 Minuten dauert, wird abgebrochen.
+- Bei mehreren API-Instanzen verbindet sich jede Instanz mit jedem Drucker. Eine geänderte Einstellung kommt bei den anderen Instanzen innerhalb einer halben Minute an. Bambu-Drucker erlauben nur wenige Verbindungen gleichzeitig. Hochgeladene Dateien brauchen einen Speicher, den alle Instanzen teilen.

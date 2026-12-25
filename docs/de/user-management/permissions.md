@@ -111,6 +111,7 @@ Manche Plugins bringen eigene Berechtigungen mit. Sie erscheinen beim Erstellen 
 
 | Plugin                                           | Berechtigungen                                                    | Erhält bei der ersten Installation                              |
 | ------------------------------------------------ | ----------------------------------------------------------------- | --------------------------------------------------------------- |
+| [3D-Drucker](plugins/printers/overview.md)       | **3D-Drucker verwalten**                                          | Ressourcen-Verwalter, Systemadministrator                       |
 | [Matter & Thread](plugins/matter/permissions.md) | Matter-Geräte ansehen, einrichten, hinzufügen und direkt schalten | Ressourcen-Verwalter                                            |
 | [RabbitMQ](plugins/rabbitmq/overview.md)         | Den Broker ansehen, den Broker verwalten                          | Systemadministrator (beide), Ressourcen-Verwalter (nur ansehen) |
 | [Status Wall](plugins/status-wall/overview.md)   | **Statuswände verwalten**                                         | Ressourcen-Verwalter                                            |
