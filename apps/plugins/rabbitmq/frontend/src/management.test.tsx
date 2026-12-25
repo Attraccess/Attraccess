@@ -369,3 +369,40 @@ it('keeps the other edits in the permissions modal when one row is saved or remo
   expect(read('old')).toBeNull();
   expect(read('lab')).toBeNull();
 });
+
+it.each([
+  { edited: false, shown: '^late$' },
+  { edited: true, shown: '^newer$' },
+])('shows a save that is answered after the modal was opened again (edited since: $edited)', async (scenario) => {
+  const stored = ['/', 'factory'].map((vhost) => ({ vhost, configure: '.*', write: '.*', read: '.*' }));
+  let answer: () => void = () => undefined;
+  request.mockImplementation(async (path: string, options?: { method?: string; body?: never }) => {
+    if (path.includes('/detection/')) return detected;
+    if (options?.method === 'PUT') {
+      await new Promise<void>((resolve) => (answer = resolve));
+      stored[0] = options.body as unknown as (typeof stored)[number];
+      return undefined;
+    }
+    return { mqttServerId: 109, users: [{ name: 'sensor', tags: [], permissions: [...stored] }], vhosts: ['/'] };
+  });
+  const reads = () =>
+    [...document.querySelectorAll<HTMLInputElement>('[data-cy^="rabbitmq-permissions-read-input-"]')].map(
+      (input) => input.value,
+    );
+  const cy = (name: string) => document.querySelector(`[data-cy="rabbitmq-permissions-${name}"]`) as HTMLElement;
+
+  render(<RabbitmqUserPanel mqttServerId={109} canManage />);
+  await chooseRowAction('sensor', 'Edit permissions');
+  await screen.findByRole('dialog');
+  fireEvent.change(cy('read-input-/'), { target: { value: '^late$' } });
+  fireEvent.click(cy('save-button-/'));
+  fireEvent.click(cy('close-button'));
+  await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+  await chooseRowAction('sensor', 'Edit permissions');
+  await screen.findByRole('dialog');
+  expect(reads()).toEqual(['.*', '.*']);
+  if (scenario.edited) fireEvent.change(cy('read-input-/'), { target: { value: '^newer$' } });
+
+  await act(async () => answer());
+  await waitFor(() => expect(reads()).toEqual([scenario.shown, '.*']));
+});

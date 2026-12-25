@@ -123,8 +123,11 @@ export function RabbitmqPermissionsModal({
   const [busyVhost, setBusyVhost] = useState<string | null>(null);
   const [error, setError] = useState<string | TranslationMessage | null>(null);
 
-  // Counts the fillings of the rows, so an answer that arrives after closing or switching the user leaves them alone.
+  // Counts the fillings of the rows, so an answer that arrives after closing or switching the user is recognized.
   const seeding = useRef(0);
+  const shownUser = isOpen && user ? `${mqttServerId}/${user.name}` : null;
+  const shownUserRef = useRef(shownUser);
+  shownUserRef.current = shownUser;
 
   // Filled when the modal opens or the user changes, not on every reload of the list: saving one row reloads it, and
   // the other rows may hold edits.
@@ -148,20 +151,36 @@ export function RabbitmqPermissionsModal({
   };
   const dropRow = (vhost: string) => setRows((current) => current.filter((row) => row.vhost !== vhost));
 
+  /** The modal was closed and opened again for this user meanwhile: only a row that was not edited since follows. */
+  const applyLateAnswer = (vhost: string, before: RabbitmqPermission | undefined, now: RabbitmqPermission | null) => {
+    setRows((current) => {
+      const row = current.find((entry) => entry.vhost === vhost);
+      if (!row) return now ? [...current, { ...now, persisted: true }] : current;
+      const edited = row.configure !== before?.configure || row.write !== before?.write || row.read !== before?.read;
+      const next = edited ? { ...row, persisted: now !== null } : now && { ...now, persisted: true };
+      return current.flatMap((entry) => (entry === row ? (next ?? []) : entry));
+    });
+  };
+
   /** Runs one change on the broker, then `applyToRows` when the modal still shows what it was started from. */
   const changeOnBroker = async (
     vhost: string,
+    permission: RabbitmqPermission | null,
     change: () => Promise<void>,
     applyToRows: () => void,
     failed: string,
   ) => {
+    const before = user.permissions.find((entry) => entry.vhost === vhost);
     const startedIn = seeding.current;
+    const startedFor = shownUser;
     const isCurrent = () => startedIn === seeding.current;
     setBusyVhost(vhost);
     setError(null);
     try {
       await change();
+      onSaved(user.name, vhost, permission);
       if (isCurrent()) applyToRows();
+      else if (shownUserRef.current === startedFor) applyLateAnswer(vhost, before, permission);
     } catch (err) {
       if (isCurrent()) setError(err instanceof Error ? err.message : { key: failed });
     } finally {
@@ -173,10 +192,8 @@ export function RabbitmqPermissionsModal({
     const permission = { vhost, configure, write, read };
     return changeOnBroker(
       vhost,
-      async () => {
-        await setPermissions(mqttServerId, user.name, permission);
-        onSaved(user.name, vhost, permission);
-      },
+      permission,
+      () => setPermissions(mqttServerId, user.name, permission),
       () => updateRow(vhost, { persisted: true }),
       'permissions.saveError',
     );
@@ -189,10 +206,8 @@ export function RabbitmqPermissionsModal({
     }
     await changeOnBroker(
       vhost,
-      async () => {
-        await clearPermissions(mqttServerId, user.name, vhost);
-        onSaved(user.name, vhost, null);
-      },
+      null,
+      () => clearPermissions(mqttServerId, user.name, vhost),
       () => dropRow(vhost),
       'permissions.removeError',
     );

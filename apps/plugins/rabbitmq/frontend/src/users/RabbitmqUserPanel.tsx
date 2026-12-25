@@ -66,17 +66,14 @@ export function RabbitmqUserPanel({ mqttServerId, canManage = false }: { mqttSer
         (current) =>
           current && {
             ...current,
-            users: current.users.map((user) =>
-              user.name === userName
-                ? {
-                    ...user,
-                    permissions: [
-                      ...user.permissions.filter((entry) => entry.vhost !== vhost),
-                      ...(permission ? [permission] : []),
-                    ],
-                  }
-                : user,
-            ),
+            users: current.users.map((user) => {
+              if (user.name !== userName) return user;
+              const known = user.permissions.some((entry) => entry.vhost === vhost);
+              const permissions = user.permissions.flatMap((entry) =>
+                entry.vhost === vhost ? (permission ?? []) : entry,
+              );
+              return { ...user, permissions: permission && !known ? [...permissions, permission] : permissions };
+            }),
           },
       );
       void reload();
