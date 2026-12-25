@@ -76,7 +76,8 @@ export function mainScreen(
   if (notice) nodes.push(line(notice));
   if (sending) nodes.push(line(text(lang, 'sending')));
   if (busy && progress !== null) nodes.push(...progressNodes(lang, progress, remainingSeconds));
-  if (online) nodes.push(...temperatureLine(lang, snapshot.temperatures));
+  // As on the web: without a session a member sees the state, the progress and the time left.
+  if (online && (rights.manager || rights.hasSession)) nodes.push(...temperatureLine(lang, snapshot.temperatures));
   const controls = online && snapshot.controllable ? controlButtons(lang, snapshot, rights, busy) : [];
   if (controls.length) nodes.push({ t: 'row', gap: 8, c: controls });
   const why = whyNothing(lang, snapshot, rights);

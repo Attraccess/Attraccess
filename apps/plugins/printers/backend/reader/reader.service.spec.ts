@@ -43,6 +43,21 @@ describe('the printer at a reader', () => {
     expect(shown).not.toContain('secret');
   });
 
+  it('shows the temperatures only with a session or to managers, as the web does', async () => {
+    device.printing('a.gcode', {
+      progress: 40,
+      temperatures: { nozzle: 215, nozzleTarget: 215, bed: 60, bedTarget: 60, chamber: null },
+    });
+    await rig.settle(id);
+    const before = flat(await press('main'));
+    expect(before).toContain('40 %');
+    expect(before).not.toContain('215');
+    rig.host.managers.add(9);
+    expect(flat(await press('main', {}, 9))).toContain('215');
+    rig.startSession(7);
+    expect(flat(await press('main'))).toContain('215');
+  });
+
   it('asks before cancelling and needs the session', async () => {
     device.printing('a.gcode', { progress: 40 });
     await rig.settle(id);
