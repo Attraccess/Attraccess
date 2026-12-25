@@ -68,6 +68,7 @@ flowchart LR
 Good to know:
 
 - People get the role at their next sign-in, and lose it again when they are no longer in the group.
+- If your service sends an empty group list, the person loses all roles they got through this service. If it sends no group list at all, nothing changes.
 - Roles you gave by hand stay untouched.
 - Upper and lower case and special characters make no difference: `Laser-Team` and `laserteam` are the same.
 

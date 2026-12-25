@@ -69,6 +69,7 @@
   "roleAttributeKeys": "Rollen-Attributschlüssel",
   "roleAttributeKeysHint": "Attributnamen, aus denen Rollen oder Gruppen gelesen werden (Groß-/Kleinschreibung wird ignoriert). Die Liste leer lassen, um die angezeigten Standardwerte zu verwenden. Sobald gesetzt, werden NUR diese Schlüssel gelesen und die Standardwerte ignoriert: Ist einer vorhanden, werden Rollen, die nur aus einem Standardattribut stammten (z. B. groups), bei der nächsten Anmeldung entfernt. Erfordert die Berechtigung zum Verwalten von Benutzerrollen.",
   "signRequest": "AuthnRequests signieren",
+  "signRequestImplied": "Immer an, solange eine Abmelde-URL des Identitätsanbieters eingetragen ist, denn Abmeldenachrichten müssen signiert sein.",
   "wantAssertionsSigned": "Signierte Assertions erforderlich",
   "wantAuthnResponseSigned": "Signierte Antworten erforderlich",
   "forceAuthn": "Erneute Anmeldung erzwingen",

@@ -62,13 +62,20 @@ function mount(id = 'new') {
     </MemoryRouter>,
   );
 }
+const requiredOidc = {
+  issuer: 'https://idp.example',
+  authorizationURL: 'https://idp.example/auth',
+  tokenURL: 'https://idp.example/token',
+  userInfoURL: 'https://idp.example/userinfo',
+  clientId: 'client',
+  clientSecret: 'secret',
+};
 function input(cy: string) {
   const element = document.querySelector(`[data-cy="sso-provider-form-${cy}-input"]`);
   if (!element) throw new Error(cy);
   return element;
 }
-it('edits and saves an OIDC provider with credentials and claim lists through the real form', async () => {
-  mount('invalid');
+function fillRequiredOidcFields() {
   fireEvent.change(input('name'), { target: { value: 'Company login' } });
   for (const [field, value] of [
     ['issuer', 'https://idp.example'],
@@ -79,6 +86,10 @@ it('edits and saves an OIDC provider with credentials and claim lists through th
     ['client-secret', 'secret'],
   ])
     fireEvent.change(input(`oidc-${field}`), { target: { value } });
+}
+it('edits and saves an OIDC provider with credentials and claim lists through the real form', async () => {
+  mount('invalid');
+  fillRequiredOidcFields();
   fireEvent.change(screen.getByLabelText(/End-session URL/), { target: { value: 'https://idp.example/logout' } });
   fireEvent.change(screen.getByLabelText(/JWKS URL/), { target: { value: 'https://idp.example/jwks' } });
   const user = userEvent.setup();
@@ -131,7 +142,7 @@ it('loads existing providers with a fixed protocol and saves updates', async () 
     id: 8,
     name: 'Existing',
     type: 'OIDC',
-    oidcConfiguration: { issuer: 'https://idp.example', clientId: 'client', clientSecret: 'secret' },
+    oidcConfiguration: requiredOidc,
   };
   mount('8');
   expect(await screen.findByDisplayValue('Existing')).toBeTruthy();
@@ -153,15 +164,11 @@ it.each([
       id: 8,
       name: 'Existing',
       type: 'OIDC',
-      oidcConfiguration: {
-        issuer: 'https://idp.example',
-        clientId: 'client',
-        clientSecret: 'secret',
-        signingAlgorithms: initial,
-      },
+      oidcConfiguration: { ...requiredOidc, signingAlgorithms: initial },
     };
   }
   mount(id);
+  if (mode === 'create') fillRequiredOidcFields();
   const user = userEvent.setup();
   const algorithms = input('oidc-signing-algorithms');
   await user.type(algorithms, 'A,B{Enter}');
@@ -192,7 +199,7 @@ it('saves an entry that was typed but not added when Save is clicked right away'
     id: 8,
     name: 'Existing',
     type: 'OIDC',
-    oidcConfiguration: { issuer: 'https://idp.example', clientId: 'client', clientSecret: 'secret' },
+    oidcConfiguration: requiredOidc,
   };
   mount('8');
   expect(await screen.findByDisplayValue('Existing')).toBeTruthy();
@@ -211,6 +218,7 @@ it('saves an entry that was typed but not added when Save is clicked right away'
 });
 it('applies the RS256 default on save when the signing algorithm list is emptied', async () => {
   mount();
+  fillRequiredOidcFields();
   const user = userEvent.setup();
   await user.click(screen.getByRole('button', { name: /Remove RS256/ }));
   expect(screen.queryByRole('button', { name: /Remove RS256/ })).toBeNull();

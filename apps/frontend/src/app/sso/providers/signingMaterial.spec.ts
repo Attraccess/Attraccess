@@ -64,4 +64,11 @@ describe('hasRequiredSamlSigningMaterial', () => {
       }),
     ).toBe(true);
   });
+
+  it('does not count a stored certificate whose input was emptied', () => {
+    const stored = { isSigningEnabled: true, storedCertificate: 'CERT', storedKey: 'enc:key' };
+    expect(hasRequiredSamlSigningMaterial({ ...stored, inputCertificate: ' ' })).toBe(false);
+    expect(hasRequiredSamlSigningMaterial({ ...stored, inputCertificate: '', inputPrivateKey: 'KEY' })).toBe(false);
+    expect(hasRequiredSamlSigningMaterial({ ...stored, isSigningEnabled: false, inputCertificate: '' })).toBe(true);
+  });
 });

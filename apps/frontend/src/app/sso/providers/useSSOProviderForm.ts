@@ -31,6 +31,7 @@ import { hasRequiredSamlSigningMaterial } from './signingMaterial';
 import en from './en.json';
 import de from './de.json';
 import { buildOidcPayload, buildSamlPayload } from './form-state/providerFormPayload';
+import { missingRequiredFields } from './form-state/missingRequiredFields';
 import { listValue, oidcFormValues, samlFormValues } from './form-state/providerFormValues';
 
 /**
@@ -133,7 +134,7 @@ export function useSSOProviderForm(providerId?: number): SSOProviderFormApi {
   const isSamlProvider = formValues.type === SsoProviderType.SAML;
   const isSamlSigningEnabled =
     isSamlProvider &&
-    (!!formValues.samlConfiguration?.logoutURL || (formValues.samlConfiguration?.signRequest ?? false));
+    (!!formValues.samlConfiguration?.logoutURL?.trim() || (formValues.samlConfiguration?.signRequest ?? false));
   const isMutationPending = createSSOProvider.isPending || updateSSOProvider.isPending;
   const samlSigningMaterialsReady = hasRequiredSamlSigningMaterial({
     isSigningEnabled: isSamlSigningEnabled,
@@ -313,6 +314,14 @@ export function useSSOProviderForm(providerId?: number): SSOProviderFormApi {
         showError({
           title: t('errorGeneric'),
           description: t('signingMaterialsMissing'),
+        });
+        return;
+      }
+      const missingFields = missingRequiredFields(formValues, isEditing);
+      if (missingFields.length > 0) {
+        showError({
+          title: t('fillAllFields'),
+          description: missingFields.map((field) => t(field)).join(', '),
         });
         return;
       }

@@ -49,6 +49,24 @@ beforeEach(() => {
   state.provider = undefined;
 });
 
+/** The required settings every stored provider has. */
+const requiredOidc = {
+  issuer: 'https://idp.example',
+  authorizationURL: 'https://idp.example/auth',
+  tokenURL: 'https://idp.example/token',
+  userInfoURL: 'https://idp.example/userinfo',
+  clientId: 'client',
+};
+const requiredSaml = { entryPoint: 'https://idp.example/sso', issuer: 'urn:test', certificate: 'idp-cert' };
+const storedProvider = (type: SsoProviderType, configuration: object = {}) => ({
+  id: 7,
+  name: 'Organization',
+  type,
+  ...(type === SsoProviderType.OIDC
+    ? { oidcConfiguration: { ...requiredOidc, ...configuration } }
+    : { samlConfiguration: { ...requiredSaml, ...configuration } }),
+});
+
 describe('SSO provider form', () => {
   it('loads OIDC claim lists and role mappings without losing provider configuration', () => {
     state.provider = {
@@ -129,6 +147,7 @@ describe('SSO provider form', () => {
   it('creates an OIDC provider with list entries and preserved discovery credentials', async () => {
     const { result } = renderHook(() => useSSOProviderForm());
     act(() => {
+      result.current.setFormValues((values) => ({ ...values, name: 'Organization' }));
       result.current.setOidc('clientId', 'client');
       result.current.setOidc('clientSecret', 'secret');
       result.current.setScopes(['openid', 'email']);
@@ -169,8 +188,7 @@ describe('SSO provider form', () => {
       name: 'SAML',
       type: SsoProviderType.SAML,
       samlConfiguration: {
-        entryPoint: 'https://idp.example/sso',
-        issuer: 'urn:test',
+        ...requiredSaml,
         roleMappings: { member: ['reader'] },
       },
     };
@@ -191,7 +209,7 @@ describe('SSO provider form', () => {
     expect(payload.body).not.toHaveProperty('oidcConfiguration');
   });
   it('sends role attribute keys, clears stored ones when emptied, and omits them when never set', async () => {
-    const saml = { entryPoint: 'https://idp.example/sso', issuer: 'urn:test' };
+    const saml = requiredSaml;
     state.provider = {
       id: 8,
       name: 'SAML',
@@ -214,7 +232,7 @@ describe('SSO provider form', () => {
     expect(state.update.mock.calls[2][0].body.samlConfiguration).not.toHaveProperty('roleAttributeKeys');
   });
   it('sends role claim paths, clears stored ones when emptied, and omits them when never set', async () => {
-    const oidc = { issuer: 'https://idp.example', clientId: 'client' };
+    const oidc = requiredOidc;
     state.provider = {
       id: 7,
       name: 'OIDC',
@@ -242,8 +260,7 @@ describe('SSO provider form', () => {
       name: 'OIDC',
       type: SsoProviderType.OIDC,
       oidcConfiguration: {
-        issuer: 'https://idp.example',
-        clientId: 'client',
+        ...requiredOidc,
         scopes: ['profile', 'openid', 'email'],
         usernameClaimPaths: ['sub', 'preferred_username'],
         emailClaimPaths: ['upn', 'email'],
@@ -275,7 +292,7 @@ describe('SSO provider form', () => {
     });
   });
   it('clears a stored SAML email key list and omits lists that were never stored', async () => {
-    const saml = { entryPoint: 'https://idp.example/sso', issuer: 'urn:test' };
+    const saml = requiredSaml;
     state.provider = {
       id: 8,
       name: 'SAML',
@@ -294,7 +311,7 @@ describe('SSO provider form', () => {
       id: 7,
       name: 'OIDC',
       type: SsoProviderType.OIDC,
-      oidcConfiguration: { issuer: 'https://idp.example', clientId: 'client' },
+      oidcConfiguration: requiredOidc,
     };
     const rejection = Object.assign(new Error('Forbidden'), {
       body: { message: 'Configuring SSO role claim paths requires users.roles.manage' },
@@ -318,6 +335,7 @@ describe('SSO provider form', () => {
     expect(state.error).toHaveBeenCalledWith({ title: 'errorGeneric', description: 'signingMaterialsMissing' });
   });
   it('saves cleared optional OIDC logout endpoints and defaults empty algorithms', async () => {
+    state.provider = storedProvider(SsoProviderType.OIDC);
     const { result } = renderHook(() => useSSOProviderForm(7));
     act(() => {
       result.current.setOidc('endSessionURL', '  ');
@@ -332,6 +350,7 @@ describe('SSO provider form', () => {
     });
   });
   it('saves the permission re-sync interval and sends null to inherit the global default', async () => {
+    state.provider = storedProvider(SsoProviderType.OIDC);
     const { result } = renderHook(() => useSSOProviderForm(7));
     act(() => result.current.setOidc('permissionSyncTtlMinutes', 0));
     await act(() => result.current.handleSubmit());
@@ -362,8 +381,7 @@ describe('SSO provider form', () => {
       name: 'SAML',
       type: SsoProviderType.SAML,
       samlConfiguration: {
-        entryPoint: 'https://idp.example/sso',
-        issuer: 'urn:app',
+        ...requiredSaml,
         idpIssuer: 'urn:idp',
         logoutURL: 'https://idp.example/logout',
         signRequest: false,
@@ -384,10 +402,128 @@ describe('SSO provider form', () => {
   it('keeps the form open when saving fails', async () => {
     state.create.mockRejectedValueOnce(new Error('provider conflict'));
     const { result } = renderHook(() => useSSOProviderForm());
+    act(() =>
+      result.current.setFormValues((values) => ({
+        ...values,
+        name: 'Organization',
+        oidcConfiguration: { ...requiredOidc, clientSecret: 'secret' },
+      })),
+    );
     await act(() => result.current.handleSubmit());
     expect(state.error).toHaveBeenCalledWith({ title: 'errorGeneric', description: 'provider conflict' });
     expect(state.navigate).not.toHaveBeenCalled();
   });
+});
+
+describe('emptied fields of a stored provider', () => {
+  it.each([
+    [SsoProviderType.OIDC, 'issuer'],
+    [SsoProviderType.OIDC, 'authorizationURL'],
+    [SsoProviderType.OIDC, 'tokenURL'],
+    [SsoProviderType.OIDC, 'userInfoURL'],
+    [SsoProviderType.OIDC, 'clientId'],
+    [SsoProviderType.SAML, 'entryPoint'],
+    [SsoProviderType.SAML, 'issuer'],
+    [SsoProviderType.SAML, 'certificate'],
+  ] as const)('names the missing %s %s and does not save', async (type, field) => {
+    state.provider = storedProvider(type);
+    const { result } = renderHook(() => useSSOProviderForm(7));
+    act(() =>
+      type === SsoProviderType.OIDC
+        ? result.current.setOidc(field as 'issuer', ' ')
+        : result.current.setSaml(field as 'issuer', ' '),
+    );
+    await act(() => result.current.handleSubmit());
+    expect(state.update).not.toHaveBeenCalled();
+    expect(state.success).not.toHaveBeenCalled();
+    expect(state.navigate).not.toHaveBeenCalled();
+    expect(state.error).toHaveBeenCalledWith({ title: 'fillAllFields', description: field });
+  });
+
+  it('names every missing field at once, the client secret only for a new provider', async () => {
+    const { result } = renderHook(() => useSSOProviderForm());
+    await act(() => result.current.handleSubmit());
+    expect(state.create).not.toHaveBeenCalled();
+    expect(state.error).toHaveBeenCalledWith({
+      title: 'fillAllFields',
+      description: 'name, issuer, authorizationURL, tokenURL, userInfoURL, clientId, clientSecret',
+    });
+  });
+
+  it('treats a certificate of markers only as missing and asks for the entity ID with a logout URL', async () => {
+    state.provider = storedProvider(SsoProviderType.SAML, {
+      logoutURL: 'https://idp.example/slo',
+      spSigningCertificate: 'cert',
+      spSigningKeyEncryptionKeyId: 'key-id',
+    });
+    const { result } = renderHook(() => useSSOProviderForm(7));
+    act(() => result.current.setSaml('certificate', '-----BEGIN CERTIFICATE-----\n-----END CERTIFICATE-----'));
+    await act(() => result.current.handleSubmit());
+    expect(state.error).toHaveBeenCalledWith({ title: 'fillAllFields', description: 'idpIssuer, certificate' });
+  });
+
+  it('clears the audience and the signing certificate, and keeps untouched secrets', async () => {
+    state.provider = storedProvider(SsoProviderType.SAML, {
+      audience: 'members',
+      spSigningCertificate: 'cert',
+      spSigningKeyEncryptionKeyId: 'key-id',
+    });
+    const { result } = renderHook(() => useSSOProviderForm(7));
+    act(() => {
+      result.current.setSaml('audience', '');
+      result.current.setSaml('spSigningCertificate', '');
+    });
+    expect(result.current.isSaveDisabled).toBe(false);
+    await act(() => result.current.handleSubmit());
+    const body = state.update.mock.calls[0][0].body.samlConfiguration;
+    expect(body).toMatchObject({ audience: null, spSigningCertificate: null });
+    expect(body).not.toHaveProperty('spSigningPrivateKey');
+    expect(body).not.toHaveProperty('provisioningSecret');
+  });
+
+  it.each([{ signRequest: true }, { logoutURL: 'https://idp.example/slo', idpIssuer: 'urn:idp' }])(
+    'cannot be saved without the signing certificate while %j needs it',
+    (needsSigning) => {
+      state.provider = storedProvider(SsoProviderType.SAML, {
+        ...needsSigning,
+        spSigningCertificate: 'cert',
+        spSigningKeyEncryptionKeyId: 'key-id',
+      });
+      const { result } = renderHook(() => useSSOProviderForm(7));
+      expect(result.current.isSaveDisabled).toBe(false);
+      act(() => result.current.setSaml('spSigningCertificate', ''));
+      expect(result.current.isSaveDisabled).toBe(true);
+    },
+  );
+});
+
+it('shows request signing as on and locked while a logout URL is entered, and keeps the stored choice', async () => {
+  state.provider = {
+    ...storedProvider(SsoProviderType.SAML, {
+      idpIssuer: 'urn:idp',
+      signRequest: false,
+      spSigningCertificate: 'cert',
+      spSigningKeyEncryptionKeyId: 'key-id',
+    }),
+    id: 8,
+  };
+  render(<SamlEditor />);
+  const signRequest = () => screen.getByRole('switch', { name: 'signRequest' });
+  expect(signRequest()).not.toBeChecked();
+  expect(signRequest()).toBeEnabled();
+  expect(screen.queryByText('signRequestImplied')).toBeNull();
+
+  fireEvent.change(screen.getByLabelText('logoutURL'), { target: { value: 'https://idp.example/slo' } });
+  expect(signRequest()).toBeChecked();
+  expect(signRequest()).toBeDisabled();
+  expect(screen.getByText('signRequestImplied')).toBeInTheDocument();
+  fireEvent.click(screen.getByRole('button', { name: 'Save fixture' }));
+  await waitFor(() => expect(state.update).toHaveBeenCalledOnce());
+  expect(state.update.mock.calls[0][0].body.samlConfiguration.signRequest).toBe(false);
+
+  fireEvent.change(screen.getByLabelText('logoutURL'), { target: { value: '' } });
+  expect(signRequest()).not.toBeChecked();
+  expect(signRequest()).toBeEnabled();
 });
 
 function SamlEditor() {
@@ -419,6 +555,7 @@ it('edits SAML identity, signing and provisioning fields through the rendered co
   fireEvent.change(screen.getByLabelText('issuer'), { target: { value: 'workshop' } });
   fireEvent.change(screen.getByLabelText('audience'), { target: { value: 'members' } });
   fireEvent.change(screen.getByLabelText('idpIssuer'), { target: { value: 'https://idp.test/entity' } });
+  fireEvent.click(screen.getByRole('switch', { name: 'signRequest' }));
   fireEvent.change(screen.getByLabelText('logoutURL'), { target: { value: 'https://idp.test/slo' } });
   const user = userEvent.setup();
   await user.type(screen.getByRole('textbox', { name: 'emailAttributeKeys' }), 'mail{Enter}email{Enter}');
@@ -436,7 +573,7 @@ it('edits SAML identity, signing and provisioning fields through the rendered co
     if (!input) throw new Error(`Missing ${field}`);
     fireEvent.change(input, { target: { value } });
   }
-  for (const name of ['signRequest', 'wantAssertionsSigned', 'wantAuthnResponseSigned', 'forceAuthn'])
+  for (const name of ['wantAssertionsSigned', 'wantAuthnResponseSigned', 'forceAuthn'])
     fireEvent.click(screen.getByRole('switch', { name }));
   fireEvent.click(screen.getByRole('button', { name: 'Save fixture' }));
   await waitFor(() => expect(state.update).toHaveBeenCalledOnce());
