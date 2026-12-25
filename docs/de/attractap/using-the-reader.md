@@ -209,7 +209,7 @@ Zum Verschieben oder Stornieren tippen Sie wieder auf **Reservieren**, dann auf 
 
 ## 3D-Drucker
 
-Mit dem Plugin [3D-Drucker](plugins/printers/overview.md) zeigt eine Maschine mit Drucker den Fortschritt und die Restzeit. An einem Touch-Lesegerät halten Sie Ihre Karte vor und tippen auf **3D-Drucker**, um den Druck zu sehen, anzuhalten, fortzusetzen oder abzubrechen oder eine Datei zu starten, die Sie in der Web-App hochgeladen haben. Siehe [Am Lesegerät](plugins/printers/overview.md#am-lesegerät).
+Mit dem Plugin [3D-Drucker](plugins/printers/overview.md) zeigt eine Maschine mit Drucker den Fortschritt und die Restzeit eines Drucks, solange keine Sitzung läuft. An einem Touch-Lesegerät halten Sie Ihre Karte vor und tippen auf **3D-Drucker**, um den Druck zu sehen, anzuhalten, fortzusetzen oder abzubrechen oder eine Datei zu starten, die Sie in der Web-App hochgeladen haben. Siehe [Am Lesegerät](plugins/printers/overview.md#am-lesegerät).
 
 ## Gemeinsam genutzte Maschinen
 

@@ -209,7 +209,7 @@ To move or cancel a booking, tap **Reserve** again, then the booking, then **Cha
 
 ## 3D printers
 
-With the [3D Printers](plugins/printers/overview.md) plugin a machine with a printer shows the progress and the time left. On a touch reader, hold up your card and tap **3D printer** to see the print, pause, resume or cancel it, or start a file you uploaded in the web app. See [At the reader](plugins/printers/overview.md#at-the-reader).
+With the [3D Printers](plugins/printers/overview.md) plugin a machine with a printer shows the progress and the time left of a print while no session is running. On a touch reader, hold up your card and tap **3D printer** to see the print, pause, resume or cancel it, or start a file you uploaded in the web app. See [At the reader](plugins/printers/overview.md#at-the-reader).
 
 ## Shared machines
 
