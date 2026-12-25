@@ -1,17 +1,20 @@
 // How much material a print used, and what the printer's counter says. Unknown is never 0.
-import type { PrinterSnapshot, PrinterState } from '../drivers/contract';
+import type { PrinterSnapshot } from '../drivers/contract';
 import type { PrintResult, PrintRow } from '../storage';
 
-export const ACTIVE_STATES: readonly PrinterState[] = ['preparing', 'printing', 'paused'];
+/** No print weighs more: a larger number is a mistake of the printer or the file. */
+const MAX_GRAMS = 100_000;
 
-export const isActive = (state: PrinterState | null): boolean => state !== null && ACTIVE_STATES.includes(state);
+const toMg = (grams: number | null | undefined): number | null =>
+  typeof grams === 'number' && grams >= 0 && grams <= MAX_GRAMS ? Math.round(grams * 1000) : null;
 
-export const toMg = (grams: number | null | undefined): number | null =>
-  grams === null || grams === undefined || !Number.isFinite(grams) || grams < 0 ? null : Math.round(grams * 1000);
+/** The weight of a file. Slicers write 0 when they do not know it. */
+export const weightMg = (grams: number | null | undefined): number | null => toMg(grams) || null;
 
 /** The part of the file's material that is used at `progress`, from 0 to 1. */
 function materialShare(progress: number, startProgress: number | null): number {
   const start = startProgress ?? 0;
+  if (start >= 100) return 0;
   return Math.max(0, progress - start) / (100 - start);
 }
 
@@ -48,12 +51,19 @@ export function resultOf(snapshot: PrinterSnapshot, progress: number): PrintResu
   }
 }
 
+/** File names as different sources tell them: printers leave out the extension or change the case. */
+const jobName = (fileName: string): string =>
+  fileName.toLowerCase().replace(/\.(?:gcode\.3mf|3mf|gcode|bgcode|gco|g)$/, '');
+
+export const sameFile = (a: string, b: string): boolean => jobName(a) === jobName(b);
+
 /** Whether the printer's job is the one of this print. */
 export function sameJob(print: Pick<PrintRow, 'jobKey' | 'fileName' | 'progress'>, snapshot: PrinterSnapshot): boolean {
   const job = snapshot.job;
   if (!job) return true;
   if (job.id && print.jobKey) return job.id === print.jobKey;
-  if (job.fileName !== print.fileName) return false;
-  // The same file again after the end of the first run was missed: it starts over.
-  return snapshot.progress === null || snapshot.progress >= print.progress - 10;
+  if (!sameFile(job.fileName, print.fileName)) return false;
+  // The same file again after the end of the first run was missed: it starts over. Only while it prints: the percentage
+  // is 0 during a pause for heating, and after a print that was stopped.
+  return snapshot.state !== 'printing' || snapshot.progress === null || snapshot.progress >= print.progress - 10;
 }

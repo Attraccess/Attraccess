@@ -23,6 +23,7 @@ import { PrinterConnections } from '../printers/connections.service';
 import { PrinterHealth } from '../printers/health.service';
 import { PrinterStore } from '../printers/store';
 import { PrinterCounters } from '../prints/counters';
+import { PrinterHousekeeping } from '../prints/housekeeping.service';
 import { PrintRecorder } from '../prints/recorder.service';
 import { PrinterDeviceProvider } from '../provider/provider.service';
 import { printersStorage } from '../storage';
@@ -48,6 +49,7 @@ export class HostState {
   sessions: Session[] = [];
   readonly resources = new Set([1, 2]);
   introducers = [50];
+  now = new Date('2026-06-01T08:00:00.000Z');
 }
 
 export interface RigOptions {
@@ -56,14 +58,14 @@ export interface RigOptions {
 }
 
 export class PrinterRig {
-  now: Date;
   readonly memory: InMemoryPluginStorage;
   readonly brand: FakeBrand;
   readonly host: HostState;
   readonly context: PluginContext;
   readonly audit = { record: jest.fn(async () => ({ status: 'recorded' as const })) };
   readonly dispatch = jest.fn(async (_request: unknown) => undefined);
-  readonly health = new Map<string, string>();
+  /** `resourceId:key` and reason of what blocks a machine. */
+  readonly health: Map<string, string>;
   private readonly handlers = new Map<string, Set<(payload: never) => unknown>>();
 
   readonly store: PrinterStore;
@@ -73,6 +75,7 @@ export class PrinterRig {
   readonly counters: PrinterCounters;
   readonly printerHealth: PrinterHealth;
   readonly files: PrinterFiles;
+  readonly housekeeping: PrinterHousekeeping;
   readonly access: PrinterAccess;
   readonly control: PrinterControl;
   readonly camera: PrinterCamera;
@@ -86,17 +89,20 @@ export class PrinterRig {
     this.memory = options.share?.memory ?? createInMemoryPluginStorage(printersStorage);
     this.brand = options.share?.brand ?? new FakeBrand();
     this.host = options.share?.host ?? new HostState();
-    this.now = options.share?.now ?? new Date('2026-06-01T08:00:00.000Z');
+    this.health = options.share?.health ?? new Map();
     this.context = this.createContext();
     const clock = () => this.now;
     this.store = new PrinterStore(this.context);
     this.connections = new PrinterConnections(this.context, this.store);
+    // Tests see every change at once.
+    this.connections.quietMs = 0;
     const audit = new PrinterAudit(this.context);
     this.notifier = new PrinterNotifier(this.context);
     this.recorder = new PrintRecorder(this.context, this.store, this.connections, this.notifier, clock);
     this.counters = new PrinterCounters(this.context, this.store);
     this.printerHealth = new PrinterHealth(this.context, this.store, this.connections);
     this.files = new PrinterFiles(this.context, this.store);
+    this.housekeeping = new PrinterHousekeeping(this.context, this.store, this.files, clock);
     this.access = new PrinterAccess(this.context);
     this.control = new PrinterControl(
       this.context,
@@ -105,11 +111,12 @@ export class PrinterRig {
       this.access,
       this.files,
       audit,
+      this.notifier,
       clock,
     );
     this.camera = new PrinterCamera(this.connections, clock);
     this.admin = new PrinterAdmin(this.context, this.store, this.connections, this.printerHealth, this.files, audit);
-    this.queries = new PrinterQueries(this.context, this.store, this.connections, this.access, this.control);
+    this.queries = new PrinterQueries(this.context, this.store, this.connections, this.access, this.control, clock);
     this.provider = new PrinterDeviceProvider(
       this.context,
       this.store,
@@ -121,15 +128,27 @@ export class PrinterRig {
     );
   }
 
+  /** One time for all API instances. */
+  get now(): Date {
+    return this.host.now;
+  }
+
+  set now(value: Date) {
+    this.host.now = value;
+  }
+
   async start(): Promise<this> {
-    this.original = [...DRIVERS];
-    (DRIVERS as PrinterDriver[]).splice(0, DRIVERS.length, this.brand.driver);
+    if (!DRIVERS.includes(this.brand.driver)) {
+      this.original = [...DRIVERS];
+      (DRIVERS as PrinterDriver[]).splice(0, DRIVERS.length, this.brand.driver);
+    }
     this.folder = await mkdtemp(join(tmpdir(), 'printers-rig-'));
     this.files.folder = this.folder;
     this.provider.onModuleInit();
     this.recorder.onModuleInit();
     this.printerHealth.onModuleInit();
     await this.connections.onApplicationBootstrap();
+    await this.printerHealth.onApplicationBootstrap();
     this.provider.onApplicationBootstrap();
     return this;
   }
@@ -139,7 +158,7 @@ export class PrinterRig {
     this.recorder.onModuleDestroy();
     this.printerHealth.onModuleDestroy();
     await this.connections.onModuleDestroy();
-    (DRIVERS as PrinterDriver[]).splice(0, DRIVERS.length, ...this.original);
+    if (this.original.length) (DRIVERS as PrinterDriver[]).splice(0, DRIVERS.length, ...this.original);
     if (this.folder) await rm(this.folder, { recursive: true, force: true });
   }
 
@@ -195,7 +214,11 @@ export class PrinterRig {
         report: async (entry: { resourceId: number; key: string; reason?: string }) =>
           void this.health.set(`${entry.resourceId}:${entry.key}`, entry.reason ?? ''),
         clear: async (resourceId: number, key: string) => void this.health.delete(`${resourceId}:${key}`),
-        list: async () => [],
+        list: async () =>
+          [...this.health].map(([entry, reason]) => {
+            const [resourceId, key] = entry.split(':');
+            return { resourceId: Number(resourceId), key, status: 'unhealthy', reason };
+          }),
       },
       onEvent: (event: string, handler: (payload: never) => unknown) => {
         const set = this.handlers.get(event) ?? new Set();
@@ -205,6 +228,7 @@ export class PrinterRig {
       hostData: {
         users: {
           getDisplayNames: async (ids: number[]) => new Map(ids.map((id) => [id, `user${id}`])),
+          listIdsWithAnyPermission: async () => [...host.managers],
           getLocales: async (ids: number[]) => new Map(ids.map((id) => [id, 'en'])),
         },
         resources: {

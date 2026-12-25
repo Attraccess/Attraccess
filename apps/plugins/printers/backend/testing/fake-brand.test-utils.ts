@@ -31,7 +31,8 @@ export const reachable = (patch: Partial<PrinterSnapshot> = {}): PrinterSnapshot
 });
 
 export class FakePrinterDevice {
-  private sink: ((snapshot: PrinterSnapshot) => void) | null = null;
+  /** One per API instance that keeps a connection. */
+  private readonly sinks = new Set<(snapshot: PrinterSnapshot) => void>();
   snapshot: PrinterSnapshot = offlineSnapshot();
   readonly commands: PrinterCommand[] = [];
   readonly uploads: string[] = [];
@@ -43,7 +44,7 @@ export class FakePrinterDevice {
   /** Replaces what the printer says with `patch` on top of what it said before. */
   report(patch: Partial<PrinterSnapshot>): void {
     this.snapshot = { ...(this.snapshot.online ? this.snapshot : reachable()), ...patch };
-    this.sink?.(this.snapshot);
+    this.tell();
   }
 
   printing(fileName: string, patch: Partial<PrinterSnapshot> = {}): void {
@@ -58,12 +59,16 @@ export class FakePrinterDevice {
 
   cutOff(): void {
     this.snapshot = offlineSnapshot(this.snapshot.capabilities);
-    this.sink?.(this.snapshot);
+    this.tell();
+  }
+
+  private tell(): void {
+    for (const sink of [...this.sinks]) sink(this.snapshot);
   }
 
   connection(config: DriverConfig, sink: (snapshot: PrinterSnapshot) => void): PrinterConnection {
     this.config = config;
-    this.sink = sink;
+    this.sinks.add(sink);
     if (this.snapshot.online) sink(this.snapshot);
     return {
       snapshot: () => this.snapshot,
@@ -81,7 +86,7 @@ export class FakePrinterDevice {
         this.metadata && { grams: this.metadata.grams, durationSeconds: null, materialType: null, printerModel: null },
       cameraSnapshot: async () => this.image && { contentType: 'image/jpeg', data: this.image },
       close: async () => {
-        this.sink = null;
+        this.sinks.delete(sink);
       },
     };
   }
@@ -102,7 +107,14 @@ export class FakeBrand {
   readonly driver: PrinterDriver = {
     id: 'moonraker',
     name: 'Fake',
-    setup: [{ key: 'host', label: { en: 'Address', de: 'Adresse' }, type: 'text', required: true }],
+    setup: [
+      { key: 'host', label: { en: 'Address', de: 'Adresse' }, type: 'text', required: true },
+      { key: 'apiKey', label: { en: 'Key', de: 'Schlüssel' }, type: 'password', required: false, secret: true },
+    ],
+    description: { en: 'Fake', de: 'Fake' },
+    steps: [],
+    statusOnlyHelp: { en: 'Allow control.', de: 'Steuerung erlauben.' },
+    defaultPort: 7125,
     fileExtensions: ['.gcode', '.3mf'],
     test: async (config) => {
       this.tested.push(config);
