@@ -60,7 +60,7 @@ Das geht nicht, solange die Person eine laufende Sitzung hat.
 | Rollen, das Recht einzuweisen, Projektmitgliedschaften und Einladungen     | Nachrichten, Wartungen und eigene Projekte                      |
 | Benachrichtigungen und ihre Einstellungen                                  |                                                                 |
 
-Das [Auditprotokoll](settings/audit-log.md) bleibt so, wie es erfasst wurde, auch mit dem Benutzernamen. So sehen Sie weiterhin, wer etwas getan hat.
+Das [Auditprotokoll](settings/audit-log.md) behält seine Einträge, zeigt die Person aber nur noch als Nummer, zum Beispiel **#13**. Nur Einträge, in denen ein Name erfasst wurde, behalten ihn.
 
 > [!TIP]
 > Eine Karte, die Sie nicht vorher an einem Reader gelöscht haben, lässt sich trotzdem für jemand anderen registrieren. Der alte Schlüssel bleibt aber darauf und belegt einen ihrer 5 Plätze für Attraccess.

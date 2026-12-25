@@ -100,7 +100,7 @@ Diese Zeilen sind für Personen, die Programme mit Attraccess verbinden; nicht a
 4. Öffnen Sie den Link in der E-Mail und wählen Sie **Konto löschen**
 
 > [!WARNING]
-> Das lässt sich nicht rückgängig machen. Ihr Name, Ihre E-Mail-Adresse, RFID-Karten, Passkeys, API-Tokens, Rollen, Projektmitgliedschaften und Benachrichtigungen werden entfernt, Sie werden abgemeldet und können sich mit diesem Konto nie wieder anmelden. Frühere Sitzungen, Abrechnungen, Formularantworten mit ihren Fotos, Einweisungen, Nachrichten und Ihre eigenen Projekte bleiben ohne Ihren Namen in den Aufzeichnungen der Werkstatt. Nur das Auditprotokoll kann Ihren Benutzernamen noch enthalten.
+> Das lässt sich nicht rückgängig machen. Ihr Name, Ihre E-Mail-Adresse, RFID-Karten, Passkeys, API-Tokens, Rollen, Projektmitgliedschaften und Benachrichtigungen werden entfernt, Sie werden abgemeldet und können sich mit diesem Konto nie wieder anmelden. Frühere Sitzungen, Abrechnungen, Formularantworten mit ihren Fotos, Einweisungen, Nachrichten und Ihre eigenen Projekte bleiben ohne Ihren Namen in den Aufzeichnungen der Werkstatt.
 
 Das Löschen ist nicht möglich, solange eine Ihrer Sitzungen läuft oder wenn Sie der einzige Administrator sind.
 

@@ -60,7 +60,7 @@ This is not possible while the person has a running session.
 | Roles, the right to introduce others, project memberships and invitations | Messages, maintenance and own projects                      |
 | Notifications and their settings                                          |                                                             |
 
-The [audit log](settings/audit-log.md) stays as it was recorded, including the username, so that you can still see who did something.
+The [audit log](settings/audit-log.md) keeps its entries, but shows the person only as a number, for example **#13**. Only entries that recorded a name keep it.
 
 > [!TIP]
 > A card you did not delete at a reader first can still be enrolled for somebody else. But the old key stays on it and takes up one of its 5 places for Attraccess.

@@ -100,7 +100,7 @@ These rows are for people who connect programs with Attraccess, and not everybod
 4. Open the link in the email and select **Delete account**
 
 > [!WARNING]
-> This cannot be undone. Your name, email address, RFID cards, passkeys, API tokens, roles, project memberships and notifications are removed, you are signed out and can never sign in with this account again. Past sessions, billing records, form answers with their photos, introductions, messages and your own projects stay in the records of the workshop without your name. Only the audit log can still contain your username.
+> This cannot be undone. Your name, email address, RFID cards, passkeys, API tokens, roles, project memberships and notifications are removed, you are signed out and can never sign in with this account again. Past sessions, billing records, form answers with their photos, introductions, messages and your own projects stay in the records of the workshop without your name.
 
 Deleting is not possible while one of your sessions is running, or if you are the only administrator.
 
