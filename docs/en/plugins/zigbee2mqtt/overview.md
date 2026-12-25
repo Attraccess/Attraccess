@@ -22,11 +22,13 @@ flowchart LR
 
 The plugin does not install Zigbee2MQTT and does not change its settings. The [balena](installation/balena-setup.md) and [Coolify](installation/overview.md#coolify) stacks come with Zigbee2MQTT and the MQTT server RabbitMQ: add RabbitMQ as an MQTT server in Attraccess first. With Coolify you also have to give the service `zigbee2mqtt` your Zigbee adapter, as the comments at the top of the compose file describe.
 
+In both stacks, the MQTT server you enter in Zigbee2MQTT is `mqtt://rabbitmq:1883`; in Attraccess it is the host `rabbitmq` with port `1883`. Both sign in with the RabbitMQ login. On balena that is the user `attraccess` with the [password of the device](installation/balena-setup.md#show-the-passwords). On Coolify it is the values of `SERVICE_USER_RABBITMQ` and `SERVICE_PASSWORD_RABBITMQ`, listed under **Environment Variables** of the resource.
+
 ## Connect
 
 1. Open **Devices** → **All devices** → **Add device** → **Zigbee device**.
 2. Attraccess searches your MQTT servers. Press **Connect** at the installation it found.
-3. Not listed? Press **Enter manually** and choose the MQTT server and the `base_topic` of Zigbee2MQTT.
+3. Not listed? Press **Enter manually** and choose the **MQTT server** and enter the **Base topic**: the `base_topic` in the configuration of Zigbee2MQTT.
 
 Every device that Zigbee2MQTT already knows appears by itself, and every group appears as a device too.
 
@@ -39,7 +41,7 @@ The connections are under **Settings** → **Zigbee2MQTT**, with their state, ve
 
 1. Put the device into pairing mode, usually by holding its button.
 2. Open **Add device** → **Zigbee device** and press **Start pairing**. The Zigbee network is open for new devices for a bit over four minutes; the page shows the time left.
-3. When Zigbee2MQTT has read the device, check the suggested name and press **Save and open** or **Pair another**.
+3. When Zigbee2MQTT has read the device, check the suggested name and press **Save and open** or **Pair another**. If several devices join, each has its own card; while others still wait for a name, **Save** keeps you on the page.
 
 **Stop pairing** closes the network at once.
 

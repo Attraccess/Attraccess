@@ -22,11 +22,13 @@ flowchart LR
 
 Das Plugin installiert Zigbee2MQTT nicht und ändert seine Einstellungen nicht. Die Stacks für [balena](installation/balena-setup.md) und [Coolify](installation/overview.md#coolify) bringen Zigbee2MQTT und den MQTT-Server RabbitMQ mit: Legen Sie zuerst RabbitMQ als MQTT-Server in Attraccess an. Bei Coolify müssen Sie dem Dienst `zigbee2mqtt` außerdem Ihren Zigbee-Adapter geben, wie es die Kommentare am Anfang der Compose-Datei beschreiben.
 
+In beiden Stacks tragen Sie in Zigbee2MQTT als MQTT-Server `mqtt://rabbitmq:1883` ein; in Attraccess sind es der Host `rabbitmq` und der Port `1883`. Beide melden sich mit dem RabbitMQ-Zugang an. Bei balena sind das der Benutzer `attraccess` und das [Passwort des Geräts](installation/balena-setup.md#passwörter-anzeigen). Bei Coolify sind es die Werte von `SERVICE_USER_RABBITMQ` und `SERVICE_PASSWORD_RABBITMQ`, zu finden unter **Environment Variables** der Ressource.
+
 ## Verbinden
 
 1. Öffnen Sie **Geräte** → **Alle Geräte** → **Gerät hinzufügen** → **Zigbee-Gerät**.
 2. Attraccess durchsucht Ihre MQTT-Server. Klicken Sie bei der gefundenen Installation auf **Verbinden**.
-3. Nicht dabei? Klicken Sie auf **Manuell eingeben** und wählen Sie den MQTT-Server und das `base_topic` von Zigbee2MQTT.
+3. Nicht dabei? Klicken Sie auf **Manuell eingeben** und wählen Sie den **MQTT-Server** und geben Sie das **Basis-Topic** ein: das `base_topic` aus der Konfiguration von Zigbee2MQTT.
 
 Jedes Gerät, das Zigbee2MQTT schon kennt, erscheint von selbst, und jede Gruppe erscheint ebenfalls als Gerät.
 
@@ -39,13 +41,13 @@ Die Verbindungen stehen unter **Einstellungen** → **Zigbee2MQTT**, mit Zustand
 
 1. Versetzen Sie das Gerät in den Kopplungsmodus, meist durch Gedrückthalten seiner Taste.
 2. Öffnen Sie **Gerät hinzufügen** → **Zigbee-Gerät** und klicken Sie auf **Kopplung starten**. Das Zigbee-Netzwerk ist gut vier Minuten für neue Geräte offen; die Seite zeigt die restliche Zeit.
-3. Hat Zigbee2MQTT das Gerät gelesen, prüfen Sie den vorgeschlagenen Namen und klicken Sie auf **Speichern und öffnen** oder **Weiteres koppeln**.
+3. Hat Zigbee2MQTT das Gerät gelesen, prüfen Sie den vorgeschlagenen Namen und klicken Sie auf **Speichern und öffnen** oder **Weiteres koppeln**. Treten mehrere Geräte bei, hat jedes seine eigene Karte; solange weitere noch auf einen Namen warten, bleiben Sie mit **Speichern** auf der Seite.
 
 **Kopplung beenden** schließt das Netzwerk sofort.
 
 ## Die Geräte nutzen
 
-Die Geräteseite zeigt Werte, **Testaktionen** und Ereignisse wie bei jedem [Gerät](devices/overview.md). In einem Flow nutzen Sie die [Geräte-Knoten](flows/device-nodes.md): zum Beispiel eine Steckdose einschalten, wenn eine Sitzung beginnt, oder etwas starten, wenn ein Taster gedrückt wird.
+Die Geräteseite zeigt Werte, **Aktionen testen** und Ereignisse wie bei jedem [Gerät](devices/overview.md). In einem Flow nutzen Sie die [Geräte-Knoten](flows/device-nodes.md): zum Beispiel eine Steckdose einschalten, wenn eine Sitzung beginnt, oder etwas starten, wenn ein Taster gedrückt wird.
 
 - Attraccess bietet an, was laut Zigbee2MQTT das Gerät kann. **Eigene Nachricht senden** schickt eigenes JSON an das Gerät, für alles Weitere.
 - Schlösser und Antriebe fragen vor einem Test nach.
@@ -60,7 +62,7 @@ Gruppen legen Sie in Zigbee2MQTT an und ändern sie dort.
 
 ### Abrechnen
 
-Ein Energiezähler eines Zigbee-Geräts kann der [Messwert eines abgerechneten Zählers](flows/energy-metering.md) sein. Zigbee2MQTT meldet Energie in kWh.
+Ein Energiezähler eines Zigbee-Geräts kann der [Messwert eines abgerechneten Zählers](flows/energy-metering.md#eine-sitzung-nach-dem-zähler-eines-geräts-abrechnen) sein. Zigbee2MQTT meldet Energie in kWh.
 
 > [!WARNING]
 > Zigbee2MQTT sendet zusammen mit einem frischen Wert auch die zuletzt bekannten. Ein Gerät, das die Frage nach seinem Zählerstand nicht beantwortet, meldet unter Umständen einen älteren Stand, mit dem die Sitzung dann abgerechnet wird. Prüfen Sie mit einer Testsitzung, dass Ihr Gerät wie erwartet zählt.

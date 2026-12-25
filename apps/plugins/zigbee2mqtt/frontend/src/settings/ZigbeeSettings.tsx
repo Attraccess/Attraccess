@@ -46,7 +46,8 @@ export function ZigbeeSettings() {
       sortable: true,
       sortValue: (bridge) => bridge.name ?? bridge.baseTopic,
       cell: (bridge) => (
-        <span className="zz:flex zz:flex-col zz:wrap-anywhere">
+        // Capped, so only a word wider than that is broken and never an ordinary one to make room.
+        <span className="zz:flex zz:max-w-48 zz:flex-col zz:wrap-break-word">
           <span>{bridge.name ?? bridge.baseTopic}</span>
           <span className="zz:text-xs zz:text-muted">
             {serverName(bridge.mqttServerId)} · {bridge.baseTopic}

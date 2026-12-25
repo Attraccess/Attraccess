@@ -37,7 +37,7 @@ const NAMES: Record<string, DeviceText> = {
   color: text('Color', 'Farbe'),
   position: text('Position (0 % closed, 100 % open)', 'Position (0 % geschlossen, 100 % offen)'),
   tilt: text('Tilt', 'Neigung'),
-  locked: text('Locked', 'Verriegelt'),
+  locked: text('Lock', 'Schloss'),
   lock_state: text('Lock state', 'Schlosszustand'),
   fan_mode: text('Fan mode', 'Lüfterstufe'),
   linkquality: text('Signal quality', 'Signalqualität'),
