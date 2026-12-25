@@ -60,3 +60,16 @@ test('refuses a publish it cannot tag', () => {
   assert.throws(() => sidecarImageTags(plan('next', [matter(true, '1.0.0')]), { sha: 'main', ghcr: 'a/b' }), /SHA/);
   assert.throws(() => sidecarImageTags(plan('next', [matter(true, '1.0.0')]), { sha: SHA }), /No image name/);
 });
+
+test('the slicer image ships with the printers plugin, under its own name', async () => {
+  const { sidecarImageTags, SIDECARS } = await import('./matter-sidecar-image-tags.mjs');
+  const plan = { channel: 'next', plan: [{ name: '@attraccess/plugin-printers', publish: true, version: '1.2.3' }] };
+  const sha = 'a'.repeat(40);
+  const target = { sha, ghcr: 'attraccess/attraccess', sidecar: SIDECARS.slicer };
+  assert.deepEqual(sidecarImageTags(plan, target).tags, [
+    'ghcr.io/attraccess/slicer-sidecar:1.2.3',
+    'ghcr.io/attraccess/slicer-sidecar:sha-aaaaaaa',
+    'ghcr.io/attraccess/slicer-sidecar:next',
+  ]);
+  assert.equal(sidecarImageTags(plan, { ...target, sidecar: SIDECARS.matter }).publish, false);
+});

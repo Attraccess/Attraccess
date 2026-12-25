@@ -14,8 +14,9 @@ ARG ORCA_COMMIT=74449c731fb5ebcbb13dd950aa2016feef83a76c
 
 FROM node:${NODE_VERSION}-trixie AS node
 
-# The bundle and the profiles do not depend on the target platform.
-FROM node AS builder
+# The bundle and the profiles do not depend on the target platform: these stages run natively when cross-building
+# (BuildKit is needed; no stack builds this image with the classic builder).
+FROM --platform=$BUILDPLATFORM node:${NODE_VERSION}-trixie AS builder
 WORKDIR /app
 COPY package.json pnpm-lock.yaml pnpm-workspace.yaml ./
 COPY patches/ patches/
@@ -24,7 +25,7 @@ COPY . .
 ARG VERSION=
 RUN SIDECAR_VERSION="${VERSION}" node apps/slicer-sidecar/scripts/build.mjs
 
-FROM node AS profiles
+FROM --platform=$BUILDPLATFORM node:${NODE_VERSION}-trixie AS profiles
 ARG ORCA_VERSION
 ARG ORCA_COMMIT
 # 2.5.x ships its profiles in a binary format inside the AppImage; the JSON is only in the source tree.

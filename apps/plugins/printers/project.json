@@ -5,6 +5,8 @@
   "sourceRoot": "apps/plugins/printers",
   "// lint": "lint runs from the workspace root on purpose: @nx/enforce-module-boundaries no-ops when eslint runs from inside a project directory. See eslint.config.cjs for the plugin isolation rules.",
   "tags": ["type:plugin", "scope:plugin"],
+  "// implicitDependencies": "A change of the slicer sidecar publishes the plugin, and with it the sidecar image.",
+  "implicitDependencies": ["slicer-sidecar"],
   "targets": {
     "install-dev": {
       "executor": "nx:run-commands",

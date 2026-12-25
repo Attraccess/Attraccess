@@ -13,6 +13,7 @@ on:
       - 'pnpm-lock.yaml'
       - 'pnpm-workspace.yaml'
       - 'apps/matter-sidecar/**'
+      - 'apps/slicer-sidecar/**'
       - 'apps/plugins/wago/cc100-runtime/Dockerfile'
       - 'docker/backup/**'
       - 'docker/setup/**'
@@ -46,6 +47,9 @@ jobs:
         include:
           - name: matter-sidecar
             file: apps/matter-sidecar/Dockerfile
+            context: .
+          - name: slicer-sidecar
+            file: apps/slicer-sidecar/Dockerfile
             context: .
           # Built for amd64: the same Debian packages as the ARMv7 image, without emulation.
           - name: wago-cc100-runtime

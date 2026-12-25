@@ -140,6 +140,7 @@ test('only the listed jobs may write with their token', () => {
     'merge-queue-cleanup: cancel-abandoned-runs': { ...contents, actions: 'write' },
     'pull-requests: containerize': { ...image, 'pull-requests': 'write' },
     'pull-requests: matter-sidecar-image': image,
+    'pull-requests: slicer-sidecar-image': image,
     'release: attractap-lab-hil': lab,
     'release: containerize': { ...image, contents: 'write' },
     'release: publish-plugins': publish,

@@ -74,6 +74,7 @@ jobs:
         wago-runtime-version,
         repo-checks,
         matter-sidecar-image,
+        slicer-sidecar-image,
       ]
     if: always()
     runs-on: ubuntu-latest
@@ -568,6 +569,78 @@ jobs:
       - name: Push the Matter sidecar image
         if: steps.tags.outputs.push == 'true'
         uses: ./.github/actions/matter-sidecar-image
+        with:
+          setup-builder: 'false'
+          tags: ${{ steps.tags.outputs.tags }}
+          ghcr-token: ${{ secrets.GITHUB_TOKEN }}
+
+  slicer-sidecar-image:
+    # Builds the slicer sidecar image for both architectures and slices a small model in each (arm64 under emulation).
+    # Only when something the image is made of changed. Pushes a pr-/mq- tag only where the server preview image pushes
+    # (not from forks).
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    # It runs PR code (the smoke test) before it pushes: no PR write access.
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+      - name: Detect slicer sidecar changes
+        id: changes
+        run: |
+          if git diff --quiet "$NX_AFFECTED_BASE"...HEAD -- apps/slicer-sidecar libs/slicer-contract libs/sidecar-transport \
+              package.json pnpm-lock.yaml pnpm-workspace.yaml patches .dockerignore tsconfig.base.json .nvmrc \
+              .github/actions/slicer-sidecar-image .github/workflows/pull-requests.yml; then
+            echo "changed=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "changed=true" >> "$GITHUB_OUTPUT"
+          fi
+      - name: Build the slicer sidecar image
+        if: steps.changes.outputs.changed == 'true'
+        uses: ./.github/actions/slicer-sidecar-image
+        with:
+          tags: attraccess/slicer-sidecar:ci
+          push: 'false'
+          load: 'true'
+      - name: Slice a sample in the image
+        if: steps.changes.outputs.changed == 'true'
+        run: docker run --rm --network none --read-only --tmpfs /tmp:exec,size=1g attraccess/slicer-sidecar:ci node /app/smoke.js
+      - name: Build the arm64 slicer sidecar image
+        if: steps.changes.outputs.changed == 'true'
+        uses: ./.github/actions/slicer-sidecar-image
+        with:
+          tags: attraccess/slicer-sidecar:ci-arm64
+          platforms: linux/arm64
+          push: 'false'
+          load: 'true'
+      - name: Slice a sample in the arm64 image
+        if: steps.changes.outputs.changed == 'true'
+        run: docker run --rm --platform linux/arm64 --network none --read-only --tmpfs /tmp:exec,size=1g attraccess/slicer-sidecar:ci-arm64 node /app/smoke.js
+      - name: Compute image tags
+        id: tags
+        if: steps.changes.outputs.changed == 'true'
+        env:
+          HEAD_REPOSITORY: ${{ github.event.pull_request.head.repo.full_name }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+        run: |
+          set -euo pipefail
+          if [[ "$GITHUB_EVENT_NAME" == "pull_request" && "$HEAD_REPOSITORY" != "$GITHUB_REPOSITORY" ]]; then
+            echo "push=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          sha="${GITHUB_SHA:0:7}"
+          if [[ "$GITHUB_EVENT_NAME" == "merge_group" ]]; then suffix="mq-${sha}"; else suffix="pr-${PR_NUMBER}-${sha}"; fi
+          if [[ -z "$GHCR_IMAGE_NAME" ]]; then echo "push=false" >> "$GITHUB_OUTPUT"; exit 0; fi
+          echo "push=true" >> "$GITHUB_OUTPUT"
+          echo "tags=ghcr.io/${GHCR_IMAGE_NAME%/*}/slicer-sidecar:${suffix}" >> "$GITHUB_OUTPUT"
+      # Same builder (no new one), so this reuses the layers of the tested build instead of building again.
+      - name: Push the slicer sidecar image
+        if: steps.tags.outputs.push == 'true'
+        uses: ./.github/actions/slicer-sidecar-image
         with:
           setup-builder: 'false'
           tags: ${{ steps.tags.outputs.tags }}

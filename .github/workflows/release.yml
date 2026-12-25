@@ -255,6 +255,20 @@ jobs:
           ghcr-token: ${{ secrets.GITHUB_TOKEN }}
           dockerhub-username: ${{ secrets.DOCKERHUB_USERNAME }}
           dockerhub-token: ${{ secrets.DOCKERHUB_TOKEN }}
+      # The slicer sidecar image ships with @attraccess/plugin-printers in the same way.
+      - name: Plan the slicer sidecar image
+        id: slicer
+        run: node scripts/ci/matter-sidecar-image-tags.mjs "$RUNNER_TEMP/sidecar-plan.json" --sidecar=slicer --ghcr="$GHCR_IMAGE_NAME" --dockerhub="$DOCKERHUB_IMAGE_NAME"
+      - name: Build and push the slicer sidecar image
+        if: steps.slicer.outputs.publish == 'true'
+        uses: ./.github/actions/slicer-sidecar-image
+        with:
+          tags: ${{ steps.slicer.outputs.tags }}
+          version: ${{ steps.slicer.outputs.version }}
+          platforms: linux/amd64,linux/arm64
+          ghcr-token: ${{ secrets.GITHUB_TOKEN }}
+          dockerhub-username: ${{ secrets.DOCKERHUB_USERNAME }}
+          dockerhub-token: ${{ secrets.DOCKERHUB_TOKEN }}
       # Releases own the `latest` dist-tag (what the marketplace shows and installs). The base is the commit
       # recorded on `latest`; a nightly `latest` counts as never released. The published version is the plugin's
       # package.json version without its prerelease suffix.
