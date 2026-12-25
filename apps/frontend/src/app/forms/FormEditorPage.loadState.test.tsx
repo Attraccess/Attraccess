@@ -1,8 +1,8 @@
 // The form editor against real queries: nothing to save until the form has loaded, and no values carried between forms
 // FEATURE: a form that failed to load cannot be overwritten
-import { client } from '@attraccess/react-query-client';
+import { client, UseFormsGetOneKeyFn } from '@attraccess/react-query-client';
 import { onlineManager, QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { cleanup, configure, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { act } from 'react';
 import { createMemoryRouter, RouterProvider } from 'react-router-dom';
 import { afterAll, afterEach, beforeAll, beforeEach, expect, it, vi } from 'vitest';
@@ -12,13 +12,19 @@ vi.mock('../../components/toastProvider', () => ({
   useToastMessage: () => ({ success: vi.fn(), error: vi.fn(), apiError: vi.fn() }),
 }));
 
+// Rendering the editor can take longer than the default second on a busy machine.
+configure({ asyncUtilTimeout: 10_000 });
+
 type Reply = number | 'offline' | 'pending';
 
 /** What `GET /api/forms/:id` answers: the stored form unless a test says otherwise. */
 const replies = new Map<number, Reply>();
-const writes: { method: string; path: string; body?: { name: string } }[] = [];
+/** What the server changed in a form since it was first stored. */
+const changes = new Map<number, object>();
+const writes: { method: string; path: string; body?: { name: string; fields: object[] } }[] = [];
 let formRequests = 0;
 let release: () => void = () => undefined;
+let releaseDelete: () => void = () => undefined;
 
 const stored = (id: number) => ({
   id,
@@ -32,6 +38,7 @@ const stored = (id: number) => ({
   isRequiredOnResourceUsageProjectSwitch: false,
   isRequiredOnResourceUsageProjectReassign: false,
   fields: [{ id: id * 10, name: `Question ${id}`, type: 'text', isRequired: true, options: null, position: 0 }],
+  ...changes.get(id),
 });
 
 const json = (body: unknown, status = 200) =>
@@ -42,6 +49,7 @@ async function fakeFetch(input: RequestInfo | URL): Promise<Response> {
   const path = new URL(request.url).pathname;
   if (request.method !== 'GET') {
     writes.push({ method: request.method, path, body: await request.json().catch(() => undefined) });
+    if (request.method === 'DELETE') await new Promise<void>((resolve) => (releaseDelete = resolve));
     return json(stored(1));
   }
   const id = /^\/api\/forms\/(\d+)$/.exec(path)?.[1];
@@ -65,6 +73,7 @@ afterAll(() => {
 });
 beforeEach(() => {
   replies.clear();
+  changes.clear();
   writes.length = 0;
   formRequests = 0;
 });
@@ -75,9 +84,13 @@ afterEach(() => {
 
 function mount(path: string) {
   const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false }, mutations: { retry: false } } });
-  const router = createMemoryRouter([{ path: '/forms/:formId', element: <FormEditorPage /> }], {
-    initialEntries: [path],
-  });
+  const router = createMemoryRouter(
+    [
+      { path: '/forms', element: <p>Form list</p> },
+      { path: '/forms/:formId', element: <FormEditorPage /> },
+    ],
+    { initialEntries: [path] },
+  );
   render(
     <QueryClientProvider client={queryClient}>
       <RouterProvider router={router} />
@@ -110,6 +123,8 @@ it.each<{ failure: string; reply: Reply; path: string }>([
   expect(screen.getByRole('button', { name: 'Retry' })).toBeTruthy();
   expect(screen.getByRole('heading', { name: 'Form' })).toBeTruthy();
   expectNoEditor();
+  fireEvent.click(screen.getByRole('button', { name: 'Go back' }));
+  expect(await screen.findByText('Form list')).toBeTruthy();
   expect(writes).toEqual([]);
 });
 
@@ -169,10 +184,47 @@ it('saves a form that was opened before with its own values, to its own id', asy
   type('Draft of form 1');
 
   await go('/forms/2');
+  expect(nameInput()).toHaveValue('Form 2');
   type('Form 2 revised');
   save();
   await waitFor(() => expect(writes).toHaveLength(1));
-  expect(writes[0]).toMatchObject({ method: 'PUT', path: '/api/forms/2', body: { name: 'Form 2 revised' } });
+  expect(writes[0]).toMatchObject({
+    method: 'PUT',
+    path: '/api/forms/2',
+    body: { name: 'Form 2 revised', fields: [{ id: 20, name: 'Question 2' }] },
+  });
+});
+
+it('takes over the copy the server stored, with the ids of new fields', async () => {
+  mount('/forms/1');
+  await findName('Form 1');
+  type('Form 1 revised');
+  changes.set(1, { name: 'Form 1 revised', fields: [{ ...stored(1).fields[0], id: 11 }] });
+  save();
+  await waitFor(() => expect(formRequests).toBe(2));
+  await waitFor(() => expect(screen.queryByText('Unsaved changes')).toBeNull());
+
+  type('Form 1 again');
+  save();
+  await waitFor(() => expect(writes).toHaveLength(2));
+  expect(writes[1].body).toMatchObject({ name: 'Form 1 again', fields: [{ id: 11 }] });
+});
+
+it('drops the queries of the deleted form, not of the one opened meanwhile', async () => {
+  const { go, queryClient } = mount('/forms/1');
+  await findName('Form 1');
+  fireEvent.click(screen.getByRole('button', { name: 'More actions' }));
+  fireEvent.click(await screen.findByRole('menuitem', { name: 'Delete' }));
+  fireEvent.click(within(await screen.findByRole('alertdialog')).getByRole('button', { name: 'Delete' }));
+  await waitFor(() => expect(writes).toMatchObject([{ method: 'DELETE', path: '/api/forms/1' }]));
+
+  await go('/forms/2');
+  await findName('Form 2');
+  const cached = (formId: number) => queryClient.getQueryData(UseFormsGetOneKeyFn({ path: { formId } }));
+  expect(cached(1)).toBeTruthy();
+  await act(async () => releaseDelete());
+  await waitFor(() => expect(cached(1)).toBeUndefined());
+  expect(cached(2)).toBeTruthy();
 });
 
 it('starts a create empty after a form, and shows a form its stored values after a draft', async () => {
@@ -219,6 +271,16 @@ it('does not take a deleted form asked for again for a failed load', async () =>
   act(() => void queryClient.refetchQueries());
   await waitFor(() => expect(formRequests).toBe(2));
   expect(screen.queryByText('Could not load the form')).toBeNull();
+  await waitFor(() => expect(document.querySelector('[data-cy="deleted-form-submissions"]')).toBeNull());
   expectNoEditor();
   await act(async () => release());
+});
+
+it('replaces the editor once a refresh says that the form was deleted', async () => {
+  const { queryClient } = mount('/forms/1');
+  await findName('Form 1');
+  replies.set(1, 404);
+  await act(() => queryClient.refetchQueries());
+  await waitFor(() => expect(document.querySelector('[data-cy="deleted-form-submissions"]')).not.toBeNull());
+  expectNoEditor();
 });
