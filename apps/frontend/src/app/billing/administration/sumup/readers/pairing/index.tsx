@@ -39,6 +39,8 @@ export function SumUpReadersPairing(props: Props) {
   const queryClient = useQueryClient();
 
   const { isOpen, open, setOpen, close } = useOverlayState();
+  // A ref, not the pending state: Enter can submit again before the pending state is rendered.
+  const inFlight = useRef(false);
   const { mutate: pairReader, isPending: isPairingReader } = usePairSumUpReader(undefined, {
     onSuccess: () => {
       toast.success({
@@ -56,6 +58,9 @@ export function SumUpReadersPairing(props: Props) {
         baseTranslationKey: 'api',
       });
     },
+    onSettled: () => {
+      inFlight.current = false;
+    },
   });
 
   const [pairingCode, setPairingCode] = useState('');
@@ -63,9 +68,10 @@ export function SumUpReadersPairing(props: Props) {
   const formRef = useRef<HTMLFormElement>(null);
 
   const onSubmit = useCallback(() => {
-    if (!formRef.current?.checkValidity()) {
+    if (inFlight.current || !formRef.current?.checkValidity()) {
       return;
     }
+    inFlight.current = true;
 
     pairReader({
       body: {
@@ -87,7 +93,14 @@ export function SumUpReadersPairing(props: Props) {
               <p className="text-sm text-muted">{t('subtitle')}</p>
             </ModalHeader>
             <ModalBody>
-              <Form onSubmit={onSubmit} ref={formRef} className="flex flex-col gap-4">
+              <Form
+                onSubmit={(event) => {
+                  event.preventDefault();
+                  onSubmit();
+                }}
+                ref={formRef}
+                className="flex flex-col gap-4"
+              >
                 <PasswordInput
                   label={t('inputs.pairingCode')}
                   value={pairingCode}
