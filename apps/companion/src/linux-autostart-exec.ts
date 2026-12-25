@@ -54,6 +54,9 @@ function splitCommand(command: string, exists: (file: string) => boolean): ExecV
     const program = quoted[1].replace(/\\(.)/g, '$1').replace(/%%/g, '%');
     return { program, rest: command.slice(quoted[0].length) };
   }
+  // An old entry into an AppImage mount: the folder is named after the start of the file name, spaces included.
+  const mounted = /^\/.*?\/\.mount_[^/]*\/attraccess-companion(?=\s|$)/.exec(command);
+  if (mounted) return { program: mounted[0], rest: command.slice(mounted[0].length) };
   if (exists(command)) return { program: command, rest: '' };
   const end = command.search(/\s/);
   return end < 0 ? { program: command, rest: '' } : { program: command.slice(0, end), rest: command.slice(end) };

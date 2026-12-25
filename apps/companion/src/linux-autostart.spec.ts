@@ -90,6 +90,13 @@ describe('Linux autostart entries', () => {
     expect(exec()).toEqual({ desktop: `"${appImage}"`, service: `:"${appImage}"` });
   });
 
+  // The mount folder is named after the first characters of the AppImage file, spaces and quotes included.
+  it.each(['Lab "A', 'My Comp'])('replaces the whole of an unquoted mount path with `%s` in it', async (name) => {
+    writeEntries(`/tmp/.mount_${name}AbCdEf/attraccess-companion --hidden`);
+    await repair();
+    expect(exec()).toEqual({ desktop: `"${appImage}" --hidden`, service: `:"${appImage}" --hidden` });
+  });
+
   it('keeps arguments somebody added', async () => {
     writeEntries('/nowhere/companion --hidden');
     await repair();
