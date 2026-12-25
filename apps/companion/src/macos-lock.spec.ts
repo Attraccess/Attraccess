@@ -12,6 +12,8 @@ jest.mock('fs/promises', () => ({
   writeFile: jest.fn().mockResolvedValue(undefined),
   access: jest.fn().mockResolvedValue(undefined),
   readFile: jest.fn(),
+  realpath: jest.fn((file: string) => Promise.resolve(file)),
+  rename: jest.fn().mockResolvedValue(undefined),
 }));
 
 import * as fsp from 'fs/promises';
@@ -19,6 +21,7 @@ import {
   hasAccessibilityPermission,
   installLaunchAgent,
   isLaunchAgentInstalled,
+  LAUNCH_AGENT_PLIST,
   repairLaunchAgent,
 } from './macos-lock';
 /* eslint-enable import-x/first */
@@ -98,7 +101,10 @@ describe('isLaunchAgentInstalled', () => {
 describe('a path with & or <', () => {
   const odd = '/Applications/R&D <beta>/Attraccess.app/Contents/MacOS/app';
   const escaped = '/Applications/R&amp;D &lt;beta&gt;/Attraccess.app/Contents/MacOS/app';
-  const plist = (value: string) => `<array>\n\t\t<string>${value}</string>\n\t</array>`;
+  const plist = (...values: string[]) =>
+    `<key>WatchPaths</key>\n<array>\n<string>/a</string>\n</array>\n<key>ProgramArguments</key>\n\t<array>\n\t\t${values
+      .map((value) => `<string>${value}</string>`)
+      .join('\n\t\t')}\n\t</array>`;
   const written = () => mockWriteFile.mock.calls[0][1] as string;
 
   it('is written escaped', async () => {
@@ -110,9 +116,17 @@ describe('a path with & or <', () => {
     mockReadFile.mockResolvedValueOnce(plist(odd));
     await repairLaunchAgent();
     expect(written()).toBe(plist(escaped));
+    expect(fsp.rename).toHaveBeenCalledWith(`${LAUNCH_AGENT_PLIST}.tmp`, LAUNCH_AGENT_PLIST);
+  });
+
+  it.each(['/Applications/R&D/app', '/Applications/a<b/app'])('is escaped when it is %s', async (value) => {
+    mockReadFile.mockResolvedValueOnce(plist(value, '--hidden'));
+    await repairLaunchAgent();
+    expect(written()).toBe(plist(value.replace('&', '&amp;').replace('<', '&lt;'), '--hidden'));
   });
 
   it.each([
+    ['a valid agent file with a second argument', plist('/Applications/a.app/Contents/MacOS/app', '--hidden')],
     ['a valid agent file', plist(escaped)],
     ['one without special characters', plist('/Applications/a.app/Contents/MacOS/app')],
   ])('does not rewrite %s', async (_case, content) => {

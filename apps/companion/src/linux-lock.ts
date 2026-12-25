@@ -5,6 +5,7 @@ import * as os from 'os';
 import { existsSync } from 'fs';
 import * as fsp from 'fs/promises';
 import { desktopExec, readDesktopExec, readSystemdExec, systemdExec, type ExecValue } from './linux-autostart-exec';
+import { replaceFile } from './replace-file';
 
 // ─── OS lock ─────────────────────────────────────────────────────────────────
 
@@ -197,10 +198,9 @@ async function repairEntry(
   const { program, rest } = read(match[2].trim(), existsSync);
   // A bare command name is looked up when it starts, so only a full path can be seen to be broken.
   if (!path.isAbsolute(program) || (existsSync(program) && !inAppImageMount(program))) return;
-  await fsp.writeFile(
+  await replaceFile(
     file,
     content.replace(line, (_all, key: string) => key + build(execPath, rest)),
-    'utf-8',
   );
 }
 

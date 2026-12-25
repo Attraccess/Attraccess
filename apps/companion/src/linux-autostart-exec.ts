@@ -12,8 +12,8 @@ export interface ExecValue {
 }
 
 // Both formats only take a plain program path: it is handed to a shell as an argument where they would refuse it.
-const DESKTOP_SHELL = '/bin/sh -c "exec \\"\\$0\\"" ';
-const SYSTEMD_SHELL = '/bin/sh -c "exec \\"$0\\"" ';
+const DESKTOP_SHELL = '/bin/sh -c "exec \\"\\$0\\" \\"\\$@\\"" ';
+const SYSTEMD_SHELL = '/bin/sh -c "exec \\"$0\\" \\"$@\\"" ';
 
 /** Quoting of one argument of `Exec=`, per the Desktop Entry Specification. */
 function desktopArgument(value: string): string {

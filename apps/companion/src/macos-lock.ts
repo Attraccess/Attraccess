@@ -1,6 +1,7 @@
 import * as path from 'path';
 import * as os from 'os';
 import * as fsp from 'fs/promises';
+import { replaceFile } from './replace-file';
 
 // ─── Accessibility permission ─────────────────────────────────────────────────
 
@@ -85,14 +86,15 @@ export async function repairLaunchAgent(): Promise<void> {
     if (err.code === 'ENOENT') return null;
     throw err;
   });
-  const program = /(<array>\s*<string>)([\s\S]*?)(<\/string>\s*<\/array>)/;
+  // The first argument only: others may follow it, and other arrays may come before.
+  const program = /(<key>ProgramArguments<\/key>\s*<array>\s*<string>)((?:(?!<\/string>)[\s\S])*)(?=<\/string>)/;
   const value = content === null ? undefined : program.exec(content)?.[2];
   if (content === null || value === undefined || !/<|&(?!(amp|lt|gt|quot|apos|#\d+|#x[\da-fA-F]+);)/.test(value))
     return;
-  const repaired = content.replace(program, (_all, start: string, _value: string, end: string) => {
-    return start + escapeXml(value) + end;
-  });
-  await fsp.writeFile(LAUNCH_AGENT_PLIST, repaired, 'utf-8');
+  await replaceFile(
+    LAUNCH_AGENT_PLIST,
+    content.replace(program, (_all, start: string) => start + escapeXml(value)),
+  );
 }
 
 /**

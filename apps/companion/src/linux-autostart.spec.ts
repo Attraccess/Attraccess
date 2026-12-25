@@ -53,14 +53,19 @@ describe('Linux autostart entries', () => {
   it.each([
     ['plain', '/opt/a b/app', '"/opt/a b/app"', ':"/opt/a b/app"'],
     ['dollar', '/opt/$HOME `x`/app', '"/opt/\\\\$HOME \\\\`x\\\\`/app"', ':"/opt/$HOME `x`/app"'],
-    ['percent', '/opt/100%f/app', '/bin/sh -c "exec \\\\"\\\\$0\\\\"" "/opt/100%%f/app"', ':"/opt/100%%f/app"'],
+    [
+      'percent',
+      '/opt/100%f/app',
+      '/bin/sh -c "exec \\\\"\\\\$0\\\\" \\\\"\\\\$@\\\\"" "/opt/100%%f/app"',
+      ':"/opt/100%%f/app"',
+    ],
     [
       'quote and backslash',
       '/opt/a"b\\c/app',
       '"/opt/a\\\\"b\\\\\\\\c/app"',
-      ':/bin/sh -c "exec \\"$0\\"" "/opt/a\\"b\\\\c/app"',
+      ':/bin/sh -c "exec \\"$0\\" \\"$@\\"" "/opt/a\\"b\\\\c/app"',
     ],
-    ['apostrophe', "/opt/O'Neil/app", '"/opt/O\'Neil/app"', ':/bin/sh -c "exec \\"$0\\"" "/opt/O\'Neil/app"'],
+    ['apostrophe', "/opt/O'Neil/app", '"/opt/O\'Neil/app"', ':/bin/sh -c "exec \\"$0\\" \\"$@\\"" "/opt/O\'Neil/app"'],
   ])('quotes a path with %s characters for both formats', async (_case, target, inDesktop, inService) => {
     await lock.installDesktopAutostart(target);
     expect(exec()).toEqual({ desktop: inDesktop, service: inService });
@@ -101,6 +106,42 @@ describe('Linux autostart entries', () => {
     writeEntries('/nowhere/companion --hidden');
     await repair();
     expect(exec()).toEqual({ desktop: `"${appImage}" --hidden`, service: `:"${appImage}" --hidden` });
+  });
+
+  it('passes added arguments on when the new path needs a shell', async () => {
+    const target = file('100% "$&"/companion.AppImage');
+    writeEntries('/nowhere/companion --hidden');
+    await repair(target);
+    for (const line of Object.values(exec()))
+      expect(line).toMatch(/\$@.* "[^ ]*100%% .*companion\.AppImage" --hidden$/);
+    // Both read back as the same file, so the next start leaves them alone.
+    const before = [read(desktop), read(service)];
+    await repair();
+    expect([read(desktop), read(service)]).toEqual(before);
+  });
+
+  it('keeps an entry that is a link and leaves no other file behind', async () => {
+    writeEntries('/nowhere/companion');
+    const real = file('dotfiles/companion.desktop', read(desktop));
+    fs.rmSync(desktop);
+    fs.symlinkSync(real, desktop);
+    await repair();
+    expect(fs.readlinkSync(desktop)).toBe(real);
+    expect(read(real)).toContain(appImage);
+    expect(fs.readdirSync(path.dirname(real))).toEqual(['companion.desktop']);
+    expect(fs.readdirSync(path.dirname(service))).toEqual(['attraccess-companion.service']);
+  });
+
+  it('leaves a command without a path alone', async () => {
+    writeEntries('attraccess-companion --hidden');
+    const before = [read(desktop), read(service)];
+    await repair();
+    expect([read(desktop), read(service)]).toEqual(before);
+  });
+
+  it('reports an entry it cannot read', async () => {
+    fs.mkdirSync(desktop, { recursive: true });
+    await expect(repair()).rejects.toThrow('EISDIR');
   });
 
   it('leaves an unquoted entry alone when the whole value is an existing file', async () => {
