@@ -1,6 +1,7 @@
 // What the API says about a printer. Each view holds only what its reader may know; no address or secret except in the
 // administrator's connection view.
 import type { PrinterRights } from '../control/access.service';
+import { driverById } from '../drivers/registry';
 import type { PrinterSnapshot } from '../drivers/contract';
 import type { PrinterRow, PrintRow } from '../storage';
 
@@ -21,6 +22,8 @@ export function machineView(
     rights,
     controllable: snapshot.controllable,
     capabilities: [...snapshot.capabilities],
+    /** File name endings the printer takes. */
+    fileExtensions: driverById(printer.driver)?.fileExtensions ?? [],
     // Everything below is for people who work with the printer now.
     fileName: rights.details ? (snapshot.job?.fileName ?? null) : null,
     layer: seen ? snapshot.layer : null,

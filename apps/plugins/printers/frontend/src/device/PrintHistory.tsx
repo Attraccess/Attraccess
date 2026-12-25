@@ -79,7 +79,7 @@ export function PrintHistory({ deviceId }: { deviceId: string }) {
       header: t('prints.file'),
       isRowHeader: true,
       sortable: true,
-      cell: (print) => <span className="pr:break-all">{print.fileName || '–'}</span>,
+      cell: (print) => <span className="pr:block pr:min-w-40 pr:break-words">{print.fileName || '–'}</span>,
     },
     { id: 'person', header: t('prints.person'), cell: person },
     {

@@ -28,7 +28,7 @@ export function FileList({ deviceId }: { deviceId: string }) {
       sortable: true,
       searchable: true,
       sortValue: (file) => file.name,
-      cell: (file) => <span className="pr:break-all">{file.name}</span>,
+      cell: (file) => <span className="pr:block pr:min-w-40 pr:break-words">{file.name}</span>,
     },
     {
       id: 'duration',

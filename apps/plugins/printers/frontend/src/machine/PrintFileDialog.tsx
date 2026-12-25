@@ -16,8 +16,6 @@ import {
   fetchActiveSession,
   fetchFiles,
   fetchResource,
-  fetchSetup,
-  fetchPrinterList,
   previewUrl,
   startPrint,
   type MachineView,
@@ -51,7 +49,6 @@ export function PrintFileDialog({
   const [error, setError] = useState<string | null>(null);
   const files = useQuery({ queryKey: ['printers', 'files', id], queryFn: () => fetchFiles(id) });
   const endsAt = useAutomaticEnd(resourceId, view.rights.hasSession);
-  const accept = useFileExtensions(id);
 
   const file = files.data?.find((item) => item.id === fileId) ?? null;
   const chosen = file?.plates.find((item) => item.plate === plate) ?? file?.plates[0] ?? null;
@@ -114,7 +111,7 @@ export function PrintFileDialog({
           {view.rights.upload && (
             <UploadButton
               printerId={id}
-              accept={accept}
+              accept={view.fileExtensions}
               onUploaded={async (uploaded) => {
                 await reload();
                 select(uploaded.id);
@@ -166,20 +163,20 @@ export function PrintFileDialog({
                     .filter(Boolean)
                     .join(' · ') || t('dialog.noEstimate')}
                 </p>
-                <TableRowActions
-                  itemName={file.name}
-                  actions={[
-                    {
-                      key: 'delete',
-                      label: t('files.delete'),
-                      icon: Trash2Icon,
-                      tone: 'danger',
-                      confirm: { title: t('files.deleteTitle'), message: t('files.deleteText', { name: file.name }) },
-                      onPress: () => remove(file),
-                    },
-                  ]}
-                />
               </div>
+              <TableRowActions
+                itemName={file.name}
+                actions={[
+                  {
+                    key: 'delete',
+                    label: t('files.delete'),
+                    icon: Trash2Icon,
+                    tone: 'danger',
+                    confirm: { title: t('files.deleteTitle'), message: t('files.deleteText', { name: file.name }) },
+                    onPress: () => remove(file),
+                  },
+                ]}
+              />
             </div>
             {file.plates.length > 1 && (
               <ChoiceSelect
@@ -270,12 +267,4 @@ function useAutomaticEnd(resourceId: number, hasSession: boolean): Date | null {
   const minutes = resource.data?.maxSessionDurationMinutes;
   const started = session.data?.usage?.startTime;
   return minutes && started ? new Date(new Date(started).getTime() + minutes * 60_000) : null;
-}
-
-/** File name endings the printer's brand takes; only administrators can ask, others get no filter. */
-function useFileExtensions(printerId: number): string[] | undefined {
-  const printers = useQuery({ queryKey: ['printers', 'list'], queryFn: fetchPrinterList, retry: false });
-  const setup = useQuery({ queryKey: ['printers', 'setup'], queryFn: fetchSetup, retry: false });
-  const driver = printers.data?.find((printer) => printer.id === printerId)?.driver;
-  return setup.data?.find((item) => item.id === driver)?.fileExtensions;
 }

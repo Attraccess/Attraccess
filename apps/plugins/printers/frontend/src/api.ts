@@ -135,6 +135,7 @@ export interface MachineView {
   rights: Rights;
   controllable: boolean;
   capabilities: Capability[];
+  fileExtensions: string[];
   fileName: string | null;
   layer: number | null;
   totalLayers: number | null;

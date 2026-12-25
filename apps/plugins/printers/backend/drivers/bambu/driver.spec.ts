@@ -61,6 +61,21 @@ describe('bambu driver', () => {
     expect(snapshot().state).toBe('finished');
   });
 
+  it('does not take what is left of the finished job for the next one', async () => {
+    await ready();
+    fake.print({ fileName: 'a.gcode' });
+    fake.finish();
+    await until(() => snapshot().progress === 100, 'finished');
+    // The deltas of the next start name neither progress nor layer.
+    fake.push({ gcode_state: 'PREPARE', subtask_name: 'b' });
+    await until(() => snapshot().state === 'preparing', 'preparing');
+    expect(snapshot().progress).toBe(0);
+    fake.push({ gcode_state: 'RUNNING', stg_cur: 0 });
+    await until(() => snapshot().state === 'printing', 'printing');
+    expect(snapshot().progress).not.toBe(100);
+    expect(snapshot().layer).not.toBe(100);
+  });
+
   it('reports a printer without Developer Mode as status only', async () => {
     const opened = await ready({ fun: '3EC1AFFF9CFF' });
     expect(snapshot().controllable).toBe(false);

@@ -34,16 +34,7 @@ import { PrinterStorage, printable, withoutExtension } from './files';
 import { readJobMetadata } from './metadata';
 import { type BambuModel, modelOfSerial } from './models';
 import { type MqttSession, openMqttSession } from './mqtt-session';
-import {
-  chamberLight,
-  materials,
-  mergeReport,
-  printState,
-  progress,
-  type Report,
-  signatureRequired,
-  temperatures,
-} from './report';
+import { chamberLight, materials, mergeReport, printState, progress, signatureRequired, startsJob, temperatures, type Report, withoutLastJob } from './report';
 import { CertificateChangedError, type CertificatePin } from './tls';
 
 interface Waiting {
@@ -162,7 +153,10 @@ export class BambuConnection implements PrinterConnection {
       if (answer) item.done(answer);
     }
     const print = asObject(payload['print']);
-    if (print && print['command'] === 'push_status') this.report = mergeReport(this.report, print);
+    if (print && print['command'] === 'push_status') {
+      if (startsJob(this.state, print)) this.report = withoutLastJob(this.report);
+      this.report = mergeReport(this.report, print);
+    }
     if (!this.report['gcode_state']) return;
     this.backoff.reset();
     this.update();
@@ -183,7 +177,8 @@ export class BambuConnection implements PrinterConnection {
     this.publisher.publish({
       online: true,
       state: this.state,
-      progress: progress(print),
+      // While heating and levelling, `mc_percent` is not yet about the print.
+      progress: this.state === 'preparing' ? 0 : progress(print),
       remainingSeconds: remaining === null ? null : remaining * 60,
       elapsedSeconds: active && startedAt ? Math.max(0, Math.round(Date.now() / 1000 - startedAt)) : null,
       layer: asNumber(print['layer_num']),

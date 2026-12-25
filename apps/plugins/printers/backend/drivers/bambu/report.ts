@@ -67,6 +67,19 @@ export function printState(print: Report, previous: PrinterState | null): Printe
   }
 }
 
+/** What a report still says about the job before: deltas leave it there until the printer says something new. */
+const LAST_JOB = ['mc_percent', 'mc_remaining_time', 'layer_num', 'gcode_start_time', 'task_id', 'subtask_id'];
+
+/** Whether this delta begins a print after one that has ended. */
+export function startsJob(state: PrinterState | null, delta: Report): boolean {
+  const gcodeState = asText(delta['gcode_state'])?.toUpperCase();
+  if (!state || !['PREPARE', 'SLICING', 'RUNNING'].includes(gcodeState ?? '')) return false;
+  return state === 'idle' || TERMINAL.includes(state);
+}
+
+export const withoutLastJob = (report: Report): Report =>
+  Object.fromEntries(Object.entries(report).filter(([key]) => !LAST_JOB.includes(key)));
+
 export function temperatures(print: Report, model: BambuModel): PrinterTemperatures {
   // H2 firmware packs the chamber value into the low 16 bits of `device.ctc.info.temp`.
   const packed = asNumber(asObject(asObject(asObject(print['device'])?.['ctc'])?.['info'])?.['temp']);

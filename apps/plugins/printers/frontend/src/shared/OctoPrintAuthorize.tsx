@@ -7,6 +7,8 @@ import { usePrinterTranslations } from '../i18n';
 import { errorText } from './errorText';
 
 const POLL_MS = 2000;
+/** Nobody confirmed it: stop asking instead of polling for ever. */
+const GIVE_UP_MS = 5 * 60_000;
 
 export function OctoPrintAuthorize({
   driver,
@@ -29,11 +31,12 @@ export function OctoPrintAuthorize({
     if (!waiting) return;
     let stopped = false;
     let timer: ReturnType<typeof setTimeout>;
+    const giveUpAt = Date.now() + GIVE_UP_MS;
     const poll = async () => {
       try {
         const answer = await pollAuthorization(driver, { host, port }, waiting.token);
         if (stopped) return;
-        if (answer.state === 'pending') {
+        if (answer.state === 'pending' && Date.now() < giveUpAt) {
           timer = setTimeout(poll, POLL_MS);
           return;
         }
