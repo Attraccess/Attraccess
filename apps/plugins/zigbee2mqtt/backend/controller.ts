@@ -1,19 +1,8 @@
 import { Auth, NotAnMcpTool, type PluginContext } from '@attraccess/plugins-backend-sdk';
-import {
-  BadRequestException,
-  Body,
-  Controller,
-  Delete,
-  Get,
-  Inject,
-  Param,
-  ParseIntPipe,
-  Post,
-  Put,
-  Query,
-} from '@nestjs/common';
+import { Body, Controller, Delete, Get, Inject, Param, ParseIntPipe, Post, Put, Query } from '@nestjs/common';
 import { BridgesService, type BridgeInput } from './bridge/bridges.service';
 import type { BridgeConnection } from './bridge/connection';
+import { BridgeDto, DiscoveryDto, SettingsDto } from './dto';
 import { discover, type Discovery } from './features/discovery';
 import type { FirmwareState } from './features/firmware';
 import { FirmwareService } from './features/firmware.service';
@@ -26,15 +15,11 @@ const MAX_SERVERS = 50;
 
 const whole = (value: unknown): value is number => typeof value === 'number' && Number.isInteger(value) && value > 0;
 
-function bridgeInput(body: Partial<BridgeInput> | undefined): BridgeInput {
-  if (!whole(body?.mqttServerId)) throw new BadRequestException('mqttServerId is required');
-  if (typeof body.baseTopic !== 'string') throw new BadRequestException('baseTopic is required');
-  return {
-    mqttServerId: body.mqttServerId,
-    baseTopic: body.baseTopic,
-    name: typeof body.name === 'string' ? body.name : null,
-  };
-}
+const bridgeInput = ({ name, mqttServerId, baseTopic }: BridgeDto): BridgeInput => ({
+  mqttServerId,
+  baseTopic,
+  name: name ?? null,
+});
 
 @NotAnMcpTool('Sets up devices of a Zigbee network; flows and device pages use them')
 @Auth('resources.update')
@@ -53,12 +38,12 @@ export class Zigbee2MqttController {
   }
 
   @Post('bridges')
-  async create(@Body() body: Partial<BridgeInput>): Promise<BridgeView> {
+  async create(@Body() body: BridgeDto): Promise<BridgeView> {
     return bridgeView(await this.bridges.create(bridgeInput(body)));
   }
 
   @Put('bridges/:id')
-  async update(@Param('id', ParseIntPipe) id: number, @Body() body: Partial<BridgeInput>): Promise<BridgeView> {
+  async update(@Param('id', ParseIntPipe) id: number, @Body() body: BridgeDto): Promise<BridgeView> {
     return bridgeView(await this.bridges.update(id, bridgeInput(body)));
   }
 
@@ -69,8 +54,8 @@ export class Zigbee2MqttController {
   }
 
   @Post('discovery')
-  async discovery(@Body() body: { serverIds?: unknown }): Promise<Discovery> {
-    const ids = Array.isArray(body?.serverIds) ? body.serverIds.filter(whole).slice(0, MAX_SERVERS) : [];
+  async discovery(@Body() body: DiscoveryDto): Promise<Discovery> {
+    const ids = (body.serverIds ?? []).filter(whole).slice(0, MAX_SERVERS);
     const { discoveryConnectMs: connectMs, discoveryMs: waitMs } = this.bridges.timings;
     const found = await discover(this.context, ids, { connectMs, waitMs });
     const connected = new Set(this.bridges.all().map(({ config }) => `${config.mqttServerId} ${config.baseTopic}`));
@@ -158,8 +143,7 @@ export class Zigbee2MqttController {
   }
 
   @Put('settings')
-  async saveSettings(@Body() body: { pictures?: unknown }): Promise<{ pictures: boolean }> {
-    if (typeof body?.pictures !== 'boolean') throw new BadRequestException('pictures is required');
+  async saveSettings(@Body() body: SettingsDto): Promise<{ pictures: boolean }> {
     await this.bridges.setPictures(body.pictures);
     return { pictures: this.bridges.pictures };
   }
