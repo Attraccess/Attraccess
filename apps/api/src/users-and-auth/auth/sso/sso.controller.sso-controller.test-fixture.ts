@@ -170,12 +170,13 @@ export function registerSsoControllerFixture() {
             syncSsoRoles: jest.fn().mockResolvedValue({ added: ['user-manager'], removed: [], updated: [] }),
             getRoles: jest.fn().mockResolvedValue([]),
             getGrantCeiling: jest.fn().mockResolvedValue(new Set()),
+            ssoRoleActor: jest.fn().mockResolvedValue({ id: 1, canManageRoles: true, ceiling: new Set() }),
             invalidateAllPermissions: jest.fn(),
           },
         },
         {
           provide: SsoProviderRolesService,
-          useValue: { impact: jest.fn(), release: jest.fn() },
+          useValue: { impactOf: jest.fn(), release: jest.fn() },
         },
         { provide: SsoProviderUsersService, useValue: { plan: jest.fn(), release: jest.fn() } },
         {

@@ -1,6 +1,6 @@
 import type { SsoRoleHandling, SSOProviderType } from '@attraccess/application-models';
 import type { AuthenticatedUser } from '@attraccess/plugins-backend-sdk';
-import { ConflictException, Inject, Injectable } from '@nestjs/common';
+import { ConflictException, Inject, Injectable, Logger } from '@nestjs/common';
 import { identityAuditEvent } from '../../audit/policies/identity';
 import { AUDIT_RECORDER, type AuditOrigin, type AuditRecorder } from '../../audit/recorder/audit-event';
 import { UNIT_OF_WORK, type UnitOfWork } from '../../database/unit-of-work';
@@ -9,11 +9,7 @@ import { CREDENTIAL_STORE, type CredentialStore } from '../auth/credentials/cred
 import { SessionService } from '../auth/session.service';
 import { SSO_PROVIDER_STORE, type SsoProviderStore } from '../auth/sso/providers/sso-provider.port';
 import { RbacService } from '../rbac/rbac.service';
-import {
-  SsoProviderRolesService,
-  type DeleteRolesRefusal,
-  type SsoRoleActor,
-} from '../rbac/sso-provider-roles.service';
+import { SsoProviderRolesService, type DeleteRolesRefusal } from '../rbac/sso-provider-roles.service';
 import { UserPasswordService } from './user-password.service';
 import { UsersService } from './users.service';
 
@@ -35,11 +31,15 @@ export interface SsoDisconnectResult {
   emailSent: boolean;
   /** True when the role was kept although removal was chosen, because it is the last administrator's. */
   administratorKept: boolean;
+  /** True when the user is disconnected but signing them out failed. Setting a password for them ends the sessions. */
+  sessionsLeftOpen: boolean;
 }
 
 /** Removes one user's SSO link, so that they sign in with a password again. */
 @Injectable()
 export class SsoDisconnectService {
+  private readonly logger = new Logger(SsoDisconnectService.name);
+
   constructor(
     @Inject(CREDENTIAL_STORE) private readonly credentials: CredentialStore,
     @Inject(SSO_PROVIDER_STORE) private readonly providers: SsoProviderStore,
@@ -67,9 +67,7 @@ export class SsoDisconnectService {
         emailConfigured,
       };
     }
-    const assignments = (await this.providerRoles.assignments(link.providerType, link.providerId)).filter(
-      (a) => a.userId === userId,
-    );
+    const assignments = await this.providerRoles.assignments(link.providerType, link.providerId, userId);
     const roleIds = new Set(assignments.map((a) => a.roleId));
     const roles = roleIds.size > 0 ? await this.rbacService.getRoles(true) : [];
     return {
@@ -79,7 +77,7 @@ export class SsoDisconnectService {
       providerDeleted: !(await this.providerExists(link.providerType, link.providerId)),
       roles: roles.filter((role) => roleIds.has(role.id)).map(({ key, name }) => ({ key, name })),
       deleteRolesRefusal: assignments.length
-        ? await this.providerRoles.refusalFor(assignments, await this.roleActor(actor))
+        ? await this.providerRoles.deleteRefusal(assignments, await this.rbacService.ssoRoleActor(actor))
         : null,
       emailConfigured,
     };
@@ -101,7 +99,7 @@ export class SsoDisconnectService {
 
     const link = await this.credentials.findSso(userId);
     if (!link) throw new ConflictException('SSO_NOT_LINKED');
-    const roleActor = await this.roleActor(actor);
+    const roleActor = await this.rbacService.ssoRoleActor(actor);
 
     const { providerExisted, release } = await this.uow.run(async (scope) => {
       const providerExisted = await this.credentials.lockSsoProvider(link.providerId, scope);
@@ -122,15 +120,38 @@ export class SsoDisconnectService {
 
     // audited before the sessions end, so a failing session store cannot drop the record of a committed change
     await this.audit.record(
-      identityAuditEvent('user_sso_disconnected', origin, { id: userId }, { providerId: link.providerId }),
+      identityAuditEvent(
+        'user_sso_disconnected',
+        origin,
+        { id: userId },
+        {
+          providerId: link.providerId,
+          ...(release.handling ? { roleHandling: release.handling } : {}),
+          ...(release.administratorKept ? { administratorKept: 'yes' } : {}),
+        },
+      ),
     );
     await this.rbacService.invalidateAllPermissions();
     const emailSent = emailConfigured && !user.isDisabled;
     if (emailSent) this.passwordService.notifySsoAccessRemoved([userId]);
     // a session of a deleted provider cannot be renewed through it, and may be the user's only way in
-    if (providerExisted) await this.sessionService.revokeAllUserSessions(userId, isSelf ? sessionId : undefined);
+    const sessionsLeftOpen = providerExisted && !(await this.endSessions(userId, isSelf ? sessionId : undefined));
 
-    return { emailSent, administratorKept: release.administratorKept };
+    return { emailSent, administratorKept: release.administratorKept, sessionsLeftOpen };
+  }
+
+  /** The user is disconnected already, so a repeated call would be refused: a failure is reported, not thrown. */
+  private async endSessions(userId: number, keepSessionId: string | undefined): Promise<boolean> {
+    try {
+      await this.sessionService.revokeAllUserSessions(userId, keepSessionId);
+      return true;
+    } catch (error) {
+      this.logger.error(
+        `Could not end the sessions of user ID: ${userId} after disconnecting them from SSO`,
+        error instanceof Error ? error.stack : String(error),
+      );
+      return false;
+    }
   }
 
   private async providerExists(providerType: SSOProviderType, providerId: number): Promise<boolean> {
@@ -142,13 +163,5 @@ export class SsoDisconnectService {
     const user = await this.usersService.findOne({ id });
     if (!user) throw new UserNotFoundException(id);
     return user;
-  }
-
-  private async roleActor(actor: AuthenticatedUser): Promise<SsoRoleActor> {
-    return {
-      id: actor.id,
-      canManageRoles: actor.effectivePermissions?.has('users.roles.manage') ?? false,
-      ceiling: await this.rbacService.getGrantCeiling(actor),
-    };
   }
 }

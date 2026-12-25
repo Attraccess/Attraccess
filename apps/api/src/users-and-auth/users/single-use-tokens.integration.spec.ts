@@ -252,6 +252,19 @@ describe('single-use reset and verification tokens (integration)', () => {
       expect(await passwordMatches(user.id, SECOND_RESET_PASSWORD)).toBe(false);
     });
 
+    it('issues no token when the address changes while the link is being made', async () => {
+      const user = await createLocalUser();
+      const find = users.findOne.bind(users);
+      jest.spyOn(users, 'findOne').mockImplementationOnce(async (options) => {
+        const found = await find(options);
+        await source.getRepository(User).update(user.id, { email: 'moved@example.test' });
+        return found;
+      });
+
+      expect(await auth.generatePasswordResetToken(user.email)).toBeNull();
+      expect(await persisted(user.id)).toMatchObject({ passwordResetToken: null, passwordResetTokenExpiresAt: null });
+    });
+
     it('consumes the reset token even when the password-changed email fails', async () => {
       const user = await createLocalUser();
       const token = await auth.generatePasswordResetToken(user.email);

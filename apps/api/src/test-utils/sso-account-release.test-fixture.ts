@@ -48,13 +48,21 @@ export async function startSsoReleaseApp() {
     configured: true,
     removed: [] as SentMail[],
     reset: [] as SentMail[],
+    /** Addresses the mail server refuses. */
+    refused: [] as string[],
+    /** While set, the mail server does not answer until it resolves. */
+    held: null as Promise<void> | null,
   };
   const state = { licensed: true };
   const emailService = {
     assertSmtpConfigured: async () => {
-      if (!mail.configured) throw new Error('SMTP is not configured');
+      if (!mail.configured) throw new Error('SMTP configuration not set');
     },
-    sendSsoAccessRemovedEmail: async (user: User, token: string) => void mail.removed.push({ to: user.email, token }),
+    sendSsoAccessRemovedEmail: async (user: User, token: string) => {
+      await mail.held;
+      if (mail.refused.includes(user.email)) throw new Error('550 mailbox unavailable');
+      mail.removed.push({ to: user.email, token });
+    },
     sendPasswordResetEmail: async (user: User, token: string) => void mail.reset.push({ to: user.email, token }),
     sendPasswordChangedEmail: async () => undefined,
   };
@@ -75,7 +83,8 @@ export async function startSsoReleaseApp() {
     .overrideProvider(EmailService)
     .useValue(emailService)
     .compile();
-  const app = moduleRef.createNestApplication<NestExpressApplication>({ logger: ['error'] });
+  // without the error log: a refused email is part of the tests
+  const app = moduleRef.createNestApplication<NestExpressApplication>({ logger: ['fatal'] });
   configureBootstrapHttp(app);
   // The validation of the real API (configureBootstrapApi), without its global prefix.
   app.useGlobalPipes(
@@ -135,15 +144,17 @@ export async function startSsoReleaseApp() {
       `INSERT INTO "sso_provider" ("id", "name", "type") VALUES (5,'Five','OIDC'),(9,'Nine','OIDC')`,
     );
     // a provider needs its configuration to be recorded in the audit log
-    await database.getRepository(SSOProviderOIDCConfiguration).save({
-      ssoProviderId: 5,
-      issuer: 'https://issuer.example',
-      authorizationURL: 'https://issuer.example/authorize',
-      tokenURL: 'https://issuer.example/token',
-      userInfoURL: 'https://issuer.example/userinfo',
-      clientId: 'attraccess',
-      clientSecret: 'secret',
-    });
+    for (const ssoProviderId of [5, 9]) {
+      await database.getRepository(SSOProviderOIDCConfiguration).save({
+        ssoProviderId,
+        issuer: 'https://issuer.example',
+        authorizationURL: 'https://issuer.example/authorize',
+        tokenURL: 'https://issuer.example/token',
+        userInfoURL: 'https://issuer.example/userinfo',
+        clientId: 'attraccess',
+        clientSecret: 'secret',
+      });
+    }
     await role(
       'administrator',
       PERMISSIONS.filter((key) => key !== 'x.more'),
@@ -151,6 +162,8 @@ export async function startSsoReleaseApp() {
     mail.configured = true;
     mail.removed.length = 0;
     mail.reset.length = 0;
+    mail.refused.length = 0;
+    mail.held = null;
     state.licensed = true;
     await app.get(RbacService).invalidateAllPermissions();
   };
@@ -180,11 +193,14 @@ export async function startSsoReleaseApp() {
     });
 
   /** A user with a password, or with `providerId` one who only signs in through that provider. */
-  const createUser = async (username: string, options: { providerId?: number; role?: string } = {}) => {
+  const createUser = async (
+    username: string,
+    options: { providerId?: number; role?: string; isEmailVerified?: boolean } = {},
+  ) => {
     // Directly in the database: creating users through the service needs a license key.
     const user = await database
       .getRepository(User)
-      .save({ username, email: `${username}@example.com`, isEmailVerified: true });
+      .save({ username, email: `${username}@example.com`, isEmailVerified: options.isEmailVerified ?? true });
     if (options.providerId === undefined) {
       await app.get(AuthService).addAuthenticationDetails(user.id, {
         type: AuthenticationType.LOCAL_PASSWORD,

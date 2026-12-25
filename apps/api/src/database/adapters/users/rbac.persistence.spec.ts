@@ -101,6 +101,21 @@ describe('RBAC persistence adapter on real PostgreSQL', () => {
       expect(await stack.store.userIdsWithPermission('b.write')).toEqual([10]);
     });
 
+    it('finds the users who hold more than the allowed permissions, those of unloaded plugins included', async () => {
+      await query(
+        `INSERT INTO "user_role" ("userId", "roleId", "source") VALUES (10, 2, 'manual'), (11, 1, 'manual'), (12, 4, 'manual')`,
+      );
+      const others = async (ids: number[], allowed: string[]) =>
+        (await stack.store.userIdsHoldingOtherPermissions(ids, allowed)).sort((a, b) => a - b);
+
+      expect(await others([10, 11, 12], ['a.read'])).toEqual([11]);
+      expect(await others([10, 11, 12], [])).toEqual([10, 11]);
+      expect(await others([10, 12], ['a.read', 'b.write'])).toEqual([]);
+      await query(`UPDATE "permission" SET "available" = false WHERE "key" = 'b.write'`);
+      expect(await others([10, 11, 12], ['a.read'])).toEqual([11]);
+      await query(`UPDATE "permission" SET "available" = true`);
+    });
+
     it('answers active holders of a permission and of a role, leaving out deleted and disabled users', async () => {
       await query(
         `INSERT INTO "user_role" ("userId", "roleId", "source") VALUES (10, 3, 'manual'), (11, 3, 'manual'), (12, 3, 'manual'), (10, 1, 'manual'), (12, 1, 'manual')`,

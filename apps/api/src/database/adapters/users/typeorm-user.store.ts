@@ -10,7 +10,7 @@ import {
   type UserPatch,
   type UserRecord,
 } from '@attraccess/application-models';
-import { AuthenticationDetail, DashboardPin, ResourceUsage, Session, User } from '@attraccess/database-entities';
+import { ResourceUsage, User } from '@attraccess/database-entities';
 import { DataSource, EntityManager, FindOptionsWhere, In, IsNull, Not } from 'typeorm';
 import {
   UserIdentityTakenError,
@@ -218,6 +218,9 @@ export class TypeOrmUserStore implements UserStore {
         email: identity.email,
         emailVerificationToken: null,
         emailVerificationTokenExpiresAt: null,
+        // as with any change of the address: a link that is still out went to the old one
+        passwordResetToken: null,
+        passwordResetTokenExpiresAt: null,
       })
       .where('"id" = :id', { id: userId })
       .andWhere('"isEmailVerified" = :isEmailVerified', { isEmailVerified: false })
@@ -277,14 +280,29 @@ export class TypeOrmUserStore implements UserStore {
     });
   }
 
-  async consumePasswordResetToken(userId: number, storedToken: string, context?: TransactionContext): Promise<boolean> {
-    const result = await this.manager(context)
+  async issuePasswordResetToken(userId: number, email: string, storedToken: string, expiresAt: Date): Promise<boolean> {
+    const result = await this.source
       .getRepository(User)
-      .update(
-        { id: userId, passwordResetToken: storedToken },
-        { passwordResetToken: null, passwordResetTokenExpiresAt: null },
-      );
+      .update({ id: userId, email }, { passwordResetToken: storedToken, passwordResetTokenExpiresAt: expiresAt });
     return result.affected === 1;
+  }
+
+  async consumePasswordResetToken(userId: number, storedToken: string, context?: TransactionContext): Promise<boolean> {
+    return this.tx.run(context, async (manager) => {
+      const result = await manager.getRepository(User).update(
+        { id: userId, passwordResetToken: storedToken },
+        {
+          passwordResetToken: null,
+          passwordResetTokenExpiresAt: null,
+          isEmailVerified: true,
+          emailVerificationToken: null,
+          emailVerificationTokenExpiresAt: null,
+        },
+      );
+      if (result.affected !== 1) return false;
+      await recordSetupCompleted(manager);
+      return true;
+    });
   }
 
   async revertEmailChange(userId: number, issuedToken: string, previous: EmailChangeSnapshot): Promise<boolean> {
@@ -338,26 +356,56 @@ export class TypeOrmUserStore implements UserStore {
         .findOne({ where: { userId: user.id, endTime: IsNull() } });
       if (activeUsage) return { outcome: 'active-usage' };
 
-      await manager.getRepository(AuthenticationDetail).delete({ userId: user.id });
-      await manager.getRepository(Session).delete({ userId: user.id });
-      // The user row stays (soft delete), so its ON DELETE CASCADE never removes the dashboard pins.
-      await manager.getRepository(DashboardPin).delete({ userId: user.id });
-      await repository.update(user.id, {
-        username: identity.username,
-        email: identity.email,
-        isEmailVerified: false,
-        emailVerificationToken: null,
-        emailVerificationTokenExpiresAt: null,
-        passwordResetToken: null,
-        passwordResetTokenExpiresAt: null,
-        externalIdentifier: null,
-        firstName: null,
-        lastName: null,
-        nfcKeySeedToken: null,
-        lastUsernameChangeAt: null,
-      });
-      await repository.softDelete(user.id);
+      await this.retire(manager, [{ id: user.id, ...identity }]);
       return { outcome: 'anonymized', locale: user.locale };
     });
+  }
+
+  async anonymizeUsers(
+    users: Array<UserIdentity & { id: number }>,
+    context: TransactionContext,
+  ): Promise<Array<{ id: number; locale: string }>> {
+    if (!users.length) return [];
+    const manager = this.manager(context);
+    const accounts: Array<{ id: number; locale: string }> = await manager.query(
+      `SELECT "id", "locale" FROM "user" WHERE "id" = ANY($1) AND "deletedAt" IS NULL ORDER BY "id" FOR UPDATE`,
+      [users.map((user) => user.id)],
+    );
+    // Only now: starting a session locks the user's row too, so one that was being written is committed and seen here.
+    const inUse = new Set(
+      await this.findUserIdsWithActiveUsage(
+        accounts.map((account) => account.id),
+        context,
+      ),
+    );
+    const retired = accounts.filter((account) => !inUse.has(account.id));
+    const ids = new Set(retired.map((account) => account.id));
+    await this.retire(
+      manager,
+      users.filter((user) => ids.has(user.id)),
+    );
+    return retired;
+  }
+
+  /** Drops the credentials, database sessions and dashboard pins of the accounts, renames them and soft-deletes them. */
+  private async retire(manager: EntityManager, users: Array<UserIdentity & { id: number }>): Promise<void> {
+    if (!users.length) return;
+    const ids = users.map((user) => user.id);
+    // The user rows stay (soft delete), so their ON DELETE CASCADE never removes these.
+    for (const table of ['authentication_detail', 'session', 'dashboard_pin']) {
+      await manager.query(`DELETE FROM "${table}" WHERE "userId" = ANY($1)`, [ids]);
+    }
+    // One array per column: PostgreSQL takes at most 65535 parameters.
+    await manager.query(
+      `UPDATE "user" AS u SET
+         "username" = v."username", "email" = v."email", "isEmailVerified" = false,
+         "emailVerificationToken" = NULL, "emailVerificationTokenExpiresAt" = NULL,
+         "passwordResetToken" = NULL, "passwordResetTokenExpiresAt" = NULL,
+         "externalIdentifier" = NULL, "firstName" = NULL, "lastName" = NULL, "nfcKeySeedToken" = NULL,
+         "lastUsernameChangeAt" = NULL, "updatedAt" = now(), "deletedAt" = now()
+       FROM unnest($1::int[], $2::text[], $3::text[]) AS v("id", "username", "email")
+       WHERE u."id" = v."id"`,
+      [ids, users.map((user) => user.username), users.map((user) => user.email)],
+    );
   }
 }

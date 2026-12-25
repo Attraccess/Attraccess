@@ -234,6 +234,11 @@ export class UsersService {
     return this.store.consumeEmailVerificationToken(userId, storedToken);
   }
 
+  /** Whether the token was stored: not when the user's address is no longer `email`, where the link is sent. */
+  async issuePasswordResetToken(userId: number, email: string, storedToken: string, expiresAt: Date): Promise<boolean> {
+    return this.store.issuePasswordResetToken(userId, email, storedToken, expiresAt);
+  }
+
   /** Single use, like {@link consumeEmailVerificationToken}, for the password reset token. */
   async consumePasswordResetToken(userId: number, storedToken: string): Promise<boolean> {
     return this.store.consumePasswordResetToken(userId, storedToken);
@@ -372,11 +377,18 @@ export class UsersService {
   }
 
   /**
-   * Deletes a user inside the caller's transaction, under the rules of {@link deleteOne}. Call {@link recordDeletedUser}
-   * with the result once that transaction has committed.
+   * Deletes many users inside the caller's transaction and returns those it deleted: a user with a running session is
+   * kept. The caller holds the administrator guard and has made sure that an administrator stays. Call
+   * {@link recordDeletedUser} for each of them once that transaction has committed.
    */
-  async deleteWithin(id: number, context: TransactionContext): Promise<{ locale: string | null } | null> {
-    return this.anonymizeAndSoftDelete(id, context);
+  async deleteManyWithin(
+    ids: number[],
+    context: TransactionContext,
+  ): Promise<Array<{ id: number; locale: string | null }>> {
+    return this.store.anonymizeUsers(
+      ids.map((id) => ({ id, ...this.deletedIdentity(id) })),
+      context,
+    );
   }
 
   /** `deleted` is what the deletion returned: null when the account was already deleted. */
@@ -387,20 +399,6 @@ export class UsersService {
 
   private recordDeletedLocale(deleted: { locale: string | null } | null): void {
     if (deleted) this.metricsService.usersPerLocale.dec({ locale: deleted.locale ?? 'en' });
-  }
-
-  async deleteMany(ids: number[]): Promise<void> {
-    if (!ids.length) {
-      return;
-    }
-    const deleted = await this.uow.run(async (scope) => {
-      const results: Array<{ locale: string | null } | null> = [];
-      for (const id of ids) {
-        results.push(await this.anonymizeAndSoftDelete(id, scope));
-      }
-      return results;
-    });
-    deleted.forEach((result) => this.recordDeletedLocale(result));
   }
 
   async requestSelfDeletion(userId: number): Promise<void> {
@@ -440,26 +438,21 @@ export class UsersService {
     this.recordDeletedLocale(await this.anonymizeAndSoftDelete(user.id));
   }
 
-  private async anonymizeAndSoftDelete(
-    id: number,
-    context?: TransactionContext,
-  ): Promise<{ locale: string | null } | null> {
+  /** The name and address that replace those of a deleted account; both stay unique. */
+  private deletedIdentity(id: number): { username: string; email: string } {
+    const username = `deleted-user-${id}-${randomBytes(6).toString('base64url').slice(0, 8)}`;
+    return { username, email: normalizeEmail(`${username}@deleted.local`) };
+  }
+
+  private async anonymizeAndSoftDelete(id: number): Promise<{ locale: string | null } | null> {
     // ponytail: wrap check-then-delete in a transaction to close the TOCTOU race where two concurrent
     // deletions of the last two administrators could both pass the isLastAdministrator guard and both proceed
-    const run = async (transaction: TransactionContext) => {
+    return this.uow.run(async (transaction) => {
       if (await this.rbacService.isLastAdministrator(id, transaction)) {
         throw new ForbiddenException('Cannot delete the last administrator');
       }
 
-      const suffix = randomBytes(6).toString('base64url').slice(0, 8);
-      const result = await this.store.anonymizeUser(
-        id,
-        {
-          username: `deleted-user-${id}-${suffix}`,
-          email: normalizeEmail(`deleted-user-${id}-${suffix}@deleted.local`),
-        },
-        transaction,
-      );
+      const result = await this.store.anonymizeUser(id, this.deletedIdentity(id), transaction);
 
       switch (result.outcome) {
         case 'not-found':
@@ -471,8 +464,6 @@ export class UsersService {
         case 'anonymized':
           return { locale: result.locale };
       }
-    };
-
-    return context ? run(context) : this.uow.run(run);
+    });
   }
 }

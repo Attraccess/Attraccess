@@ -23,18 +23,18 @@ export interface SsoRoleImpact {
   deleteRolesRefusal: DeleteRolesRefusal | null;
 }
 
-const ADMINISTRATOR_ROLE_KEY = 'administrator';
+export const ADMINISTRATOR_ROLE_KEY = 'administrator';
 
 const countUsers = (assignments: SsoProviderAssignmentRecord[]) =>
   new Set(assignments.filter((a) => !a.userDeleted).map((a) => a.userId)).size;
 
-/** The role assignments of an SSO provider that is being deleted. */
+/** The role assignments that came from an SSO provider, when the provider is deleted or one user is disconnected. */
 @Injectable()
 export class SsoProviderRolesService {
   constructor(@Inject(RBAC_STORE) private readonly store: RbacStore) {}
 
-  async impact(providerType: string, providerId: number, actor: SsoRoleActor): Promise<SsoRoleImpact> {
-    const assignments = await this.store.findSsoProviderAssignments(providerType, providerId);
+  /** What these assignments mean for a decision about them. */
+  async impactOf(assignments: SsoProviderAssignmentRecord[], actor: SsoRoleActor): Promise<SsoRoleImpact> {
     return {
       affectedUserCount: countUsers(assignments),
       hasRoleAssignments: assignments.length > 0,
@@ -42,14 +42,9 @@ export class SsoProviderRolesService {
     };
   }
 
-  /** The users who are not deleted and hold a role through the provider, with the roles. */
-  async assignments(providerType: string, providerId: number): Promise<SsoProviderAssignmentRecord[]> {
-    return this.store.findSsoProviderAssignments(providerType, providerId);
-  }
-
-  /** Why the actor may not delete these assignments; null when they may. */
-  refusalFor(assignments: SsoProviderAssignmentRecord[], actor: SsoRoleActor): Promise<DeleteRolesRefusal | null> {
-    return this.deleteRefusal(assignments, actor);
+  /** The assignments from the provider, or one user's. Those of deleted accounts are included (`userDeleted`). */
+  async assignments(providerType: string, providerId: number, userId?: number): Promise<SsoProviderAssignmentRecord[]> {
+    return this.store.findSsoProviderAssignments(providerType, providerId, undefined, userId);
   }
 
   /**
@@ -65,8 +60,9 @@ export class SsoProviderRolesService {
   }
 
   /**
-   * Deletes or keeps the provider's assignments, in the transaction that deletes the provider. The caller holds the
-   * lock on the provider, so no sync adds assignments meanwhile. Refuses without changing anything.
+   * Deletes or keeps the provider's assignments, in the transaction that deletes the provider or disconnects the user.
+   * The caller holds the lock on the provider or on the user's link, so no sync adds assignments meanwhile. Refuses
+   * without changing anything.
    */
   async release(
     providerType: string,
@@ -78,8 +74,7 @@ export class SsoProviderRolesService {
     onlyUserId?: number,
   ): Promise<SsoRoleRelease> {
     await this.store.lockAdministratorGuard(context);
-    const all = await this.store.findSsoProviderAssignments(providerType, providerId, context);
-    const assignments = onlyUserId === undefined ? all : all.filter((a) => a.userId === onlyUserId);
+    const assignments = await this.store.findSsoProviderAssignments(providerType, providerId, context, onlyUserId);
     if (assignments.length === 0) return { handling: null, affectedUsers: 0, administratorKept: false };
     if (!handling) throw new ConflictException('SSO_ROLE_HANDLING_REQUIRED');
     const release: SsoRoleRelease = { handling, affectedUsers: countUsers(assignments), administratorKept: false };
@@ -105,7 +100,8 @@ export class SsoProviderRolesService {
     return release;
   }
 
-  private async deleteRefusal(
+  /** Why the actor may not delete these assignments; null when they may. */
+  async deleteRefusal(
     assignments: SsoProviderAssignmentRecord[],
     actor: SsoRoleActor,
     context?: TransactionContext,

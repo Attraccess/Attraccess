@@ -90,7 +90,7 @@ export class UserRegistrationService {
   /** Answers everyone the same, like {@link UserPasswordService.requestPasswordReset}. */
   public async resendVerificationEmail(email: string): Promise<void> {
     await assertMailConfigured(this.emailService);
-    this.mailRequests.start('Resend verification request', email, () => this.sendVerificationAgain(email));
+    void this.mailRequests.start('Resend verification request', email, () => this.sendVerificationAgain(email));
   }
 
   private async sendVerificationAgain(email: string): Promise<void> {

@@ -38,7 +38,18 @@ export class SsoProviderDeletionController {
 
   @Delete('providers/:id')
   @Auth('system.sso.manage')
-  @ApiOperation({ summary: 'Delete an SSO provider', operationId: 'deleteOneSSOProvider' })
+  @ApiOperation({
+    summary: 'Delete an SSO provider',
+    // the codes stand here as well as at the responses: a generated MCP tool carries only this text
+    description:
+      'Call getSSOProviderRoleImpact first and ask the user what happens to the users and roles. Refused without ' +
+      'changing anything: 409 SSO_USER_HANDLING_REQUIRED (users sign in with the provider: send userHandling), 409 ' +
+      'SSO_ROLE_HANDLING_REQUIRED (roles from it are assigned: send roleHandling), 409 SSO_SELF_LOCKOUT (your own ' +
+      'account signs in with it and email is not set up: set up email or use another administrator account), 403 ' +
+      'MISSING_USER_DELETE, MISSING_ROLE_MANAGEMENT or ROLES_EXCEED_OWN_PERMISSIONS (you may not delete the users or ' +
+      'the roles). The answer says how many users were kept, and why.',
+    operationId: 'deleteOneSSOProvider',
+  })
   @ApiParam(ID_PARAM)
   @ApiQuery({
     name: 'roleHandling',

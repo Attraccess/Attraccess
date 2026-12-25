@@ -44,4 +44,10 @@ export class SsoDisconnectResultDto implements SsoDisconnectResult {
 
   @ApiProperty({ description: 'The last administrator kept the role although removal was chosen' })
   administratorKept: boolean;
+
+  @ApiProperty({
+    description:
+      'The user is disconnected, but ending their sessions failed. Setting a password for them ends the sessions.',
+  })
+  sessionsLeftOpen: boolean;
 }

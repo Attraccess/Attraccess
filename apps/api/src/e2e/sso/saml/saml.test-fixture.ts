@@ -125,7 +125,7 @@ beforeAll(async () => {
   dataSource = await createTestDataSource({ synchronize: true });
   // a login is only bound to a provider that exists
   await dataSource.query(
-    `INSERT INTO "sso_provider" ("id", "name", "type") SELECT n, 'Provider ' || n, 'OIDC' FROM generate_series(1, 50) AS n`,
+    `INSERT INTO "sso_provider" ("id", "name", "type") SELECT n, 'Provider ' || n, 'SAML' FROM generate_series(1, 50) AS n`,
   );
 
   // ── Build real services backed by PostgreSQL ────────────────────────────────────

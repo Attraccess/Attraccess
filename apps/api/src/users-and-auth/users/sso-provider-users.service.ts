@@ -5,7 +5,7 @@ import type { TransactionContext } from '../../database/transaction-context';
 import { CREDENTIAL_STORE, type CredentialStore } from '../auth/credentials/credential-store.port';
 import { RBAC_STORE, type RbacStore } from '../rbac/rbac.port';
 import { RbacService } from '../rbac/rbac.service';
-import { UserHasActiveUsageSessionsException } from './accounts/user-accounts';
+import { ADMINISTRATOR_ROLE_KEY } from '../rbac/sso-provider-roles.service';
 import { USER_STORE, type UserStore } from './user-store.port';
 import { UsersService } from './users.service';
 
@@ -29,11 +29,18 @@ export interface SsoUsersReleased {
   summary: SsoUserRelease;
   /** Accounts that stay and lost their link: they are told how to sign in. */
   freedUserIds: number[];
+  /** Why accounts were kept although deleting was chosen. */
+  kept: KeptSsoUsers;
   /** To record and count once the transaction has committed. */
-  deleted: Array<{ id: number; result: { locale: string | null } | null }>;
+  deleted: Array<{ id: number; locale: string | null }>;
 }
 
-const ADMINISTRATOR_ROLE_KEY = 'administrator';
+const nobodyKept = (): KeptSsoUsers => ({
+  self: 0,
+  missingPermissions: 0,
+  activeSession: 0,
+  lastAdministrator: 0,
+});
 
 /** The users of an SSO provider that is being deleted: they are kept and freed, or deleted. */
 @Injectable()
@@ -54,11 +61,11 @@ export class SsoProviderUsersService {
     context?: TransactionContext,
   ): Promise<SsoUserPlan> {
     const linkedUserIds = await this.credentials.findSsoUserIds(providerType, providerId, context);
-    const kept: KeptSsoUsers = { self: 0, missingPermissions: 0, activeSession: 0, lastAdministrator: 0 };
+    const kept = nobodyKept();
     const others = linkedUserIds.filter((id) => id !== actor.id);
     kept.self = linkedUserIds.length - others.length;
 
-    const exceeding = await this.rbacService.findAccountsExceeding(actor, others);
+    const exceeding = await this.rbacService.findAccountsExceeding(actor, others, context);
     const controllable = others.filter((id) => !exceeding.has(id));
     kept.missingPermissions = exceeding.size;
 
@@ -67,7 +74,7 @@ export class SsoProviderUsersService {
     kept.activeSession = inUse.size;
 
     // The rule holds for the set as a whole: when every enabled administrator is in it, one stays.
-    const administrators = await this.rbacStore.activeUserIdsWithRole(ADMINISTRATOR_ROLE_KEY);
+    const administrators = await this.rbacStore.activeUserIdsWithRole(ADMINISTRATOR_ROLE_KEY, context);
     if (administrators.length > 0 && administrators.every((id) => deletable.has(id))) {
       deletable.delete(Math.min(...administrators));
       kept.lastAdministrator = 1;
@@ -94,19 +101,16 @@ export class SsoProviderUsersService {
     if (!emailConfigured && linked.includes(actor.id)) throw new ConflictException('SSO_SELF_LOCKOUT');
     if (linked.length > 0 && !handling) throw new ConflictException('SSO_USER_HANDLING_REQUIRED');
 
-    const deleted: SsoUsersReleased['deleted'] = [];
+    let deleted: SsoUsersReleased['deleted'] = [];
+    let kept = nobodyKept();
     if (linked.length > 0 && handling === SsoUserHandling.DELETE) {
       if (!actor.effectivePermissions?.has('users.delete')) throw new ForbiddenException('MISSING_USER_DELETE');
       // decided again here: the numbers the caller was shown may be out of date
-      const { deletableUserIds } = await this.plan(providerType, providerId, actor, context);
-      for (const id of deletableUserIds) {
-        try {
-          deleted.push({ id, result: await this.usersService.deleteWithin(id, context) });
-        } catch (error) {
-          // a session started just now; thrown before anything was written, so the account is simply kept
-          if (!(error instanceof UserHasActiveUsageSessionsException)) throw error;
-        }
-      }
+      const plan = await this.plan(providerType, providerId, actor, context);
+      deleted = await this.usersService.deleteManyWithin(plan.deletableUserIds, context);
+      // someone who started a session since the plan is kept as well
+      const startedNow = plan.deletableUserIds.length - deleted.length;
+      kept = { ...plan.kept, activeSession: plan.kept.activeSession + startedNow };
     }
 
     const deletedIds = new Set(deleted.map((d) => d.id));
@@ -120,6 +124,7 @@ export class SsoProviderUsersService {
         deleted: deleted.length,
       },
       freedUserIds,
+      kept,
       deleted,
     };
   }

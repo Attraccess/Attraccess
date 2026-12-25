@@ -7,13 +7,13 @@ import {
   type SsoCredentialRecord,
   type SSOProviderType,
 } from '@attraccess/application-models';
-import { AuthenticationDetail, SSOProvider } from '@attraccess/database-entities';
-import { EntityManager, Repository } from 'typeorm';
+import { AuthenticationDetail } from '@attraccess/database-entities';
+import { Repository } from 'typeorm';
 import type { TransactionContext } from '../../transaction-context';
 import { TransactionContextResolver } from '../transaction-context';
 import type { CredentialStore } from '../../../users-and-auth/auth/credentials/credential-store.port';
 import { appendPasswordHistory } from './password-history';
-import { lockUserSsoLink } from './sso-link-lock';
+import { lockSsoProviderAgainstDeletion, lockUserSsoLink } from './sso-link-lock';
 import { SSOProviderNotFoundException } from '../../../users-and-auth/auth/sso/errors';
 
 /** Advisory lock namespace (first key of the two-key form) for changes of a user's local password. */
@@ -95,22 +95,11 @@ export class TypeOrmCredentialStore implements CredentialStore {
   }
 
   async lockSsoProvider(providerId: number, context: TransactionContext): Promise<boolean> {
-    return this.lockProvider(this.transactions.manager(context), providerId);
+    return !!(await lockSsoProviderAgainstDeletion(this.transactions.manager(context), providerId));
   }
 
   async lockSsoLink(userId: number, context: TransactionContext): Promise<void> {
     await lockUserSsoLink(this.transactions.manager(context), userId);
-  }
-
-  /** The lock a role sync takes too: it conflicts only with the deletion of the provider. */
-  private async lockProvider(manager: EntityManager, providerId: number): Promise<boolean> {
-    const provider = await manager
-      .getRepository(SSOProvider)
-      .createQueryBuilder('provider')
-      .where('provider.id = :providerId', { providerId })
-      .setLock('for_key_share')
-      .getOne();
-    return !!provider;
   }
 
   async updateSsoSubject(credentialId: number, subject: string): Promise<void> {
@@ -133,7 +122,9 @@ export class TypeOrmCredentialStore implements CredentialStore {
       detail.providerId = credential.providerId;
       detail.ssoSubject = credential.subject;
       return this.transactions.run(context, async (manager) => {
-        if (!(await this.lockProvider(manager, credential.providerId))) throw new SSOProviderNotFoundException();
+        if (!(await lockSsoProviderAgainstDeletion(manager, credential.providerId))) {
+          throw new SSOProviderNotFoundException();
+        }
         return toCredentialRecord(await manager.save(detail));
       });
     }

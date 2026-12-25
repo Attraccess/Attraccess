@@ -2,6 +2,8 @@ import { Resource, ResourceUsage, User } from '@attraccess/database-entities';
 import { SSOProviderType } from '@attraccess/application-models';
 import { SsoAccountResolver } from './auth/sso/account-resolution/sso-account-resolver.service';
 import { SSOLinkTokenService } from './auth/sso/link-token.service';
+import { MetricsService } from '../metrics/metrics.service';
+import { USER_STORE, type UserStore } from './users/user-store.port';
 import {
   NEW_PASSWORD,
   PASSWORD,
@@ -31,6 +33,14 @@ describe('deleting an SSO provider with users', () => {
       .post(`/users/${userId}/change-password-by-token`)
       .send({ token: resetToken, password: NEW_PASSWORD })
       .expect(201);
+  const nobodyKept = { self: 0, missingPermissions: 0, activeSession: 0, lastAdministrator: 0 };
+  /** The last administrators sign in with the provider; the actor holds their permissions without being one. */
+  const managerBesidesAdministrators = async () => {
+    await t.role('manager', ['system.sso.manage', 'users.read', 'users.update', 'users.delete', 'users.roles.manage']);
+    await t.createUser('manager', { role: 'manager' });
+    await t.database.query('DELETE FROM "user_role" WHERE "userId" = $1', [adminId]);
+    return t.bearer('manager');
+  };
   const startSession = async (userId: number) => {
     const resource = await t.database.getRepository(Resource).save({ name: 'Laser', type: 'machine' } as Resource);
     await t.database
@@ -80,7 +90,7 @@ describe('deleting an SSO provider with users', () => {
     const response = await remove({ userHandling: 'keep' }).expect(200);
     await t.mails();
 
-    expect(response.body).toEqual({ keptUsers: 2, deletedUsers: 0 });
+    expect(response.body).toEqual({ keptUsers: 2, deletedUsers: 0, keptReasons: nobodyKept, emailSent: true });
     expect(await providerIds()).toEqual([9]);
     expect(await t.links()).toEqual([]);
     expect(t.mail.removed.map((mail) => mail.to)).toEqual(['ada@example.com']);
@@ -93,6 +103,54 @@ describe('deleting an SSO provider with users', () => {
       kept: 2,
       deleted: 0,
     });
+  });
+
+  it('lets a user whose address the provider never verified sign in after setting a password', async () => {
+    const adaId = await t.createUser('ada', { providerId: 5, isEmailVerified: false });
+    await remove({ userHandling: 'keep' }).expect(200);
+    await t.mails();
+
+    await resetPassword(adaId, t.mail.removed[0].token as string);
+
+    expect((await t.signIn('ada', NEW_PASSWORD)).status).toBe(201);
+  });
+
+  it('answers before the emails are sent, and a refused one does not stop the others', async () => {
+    for (const name of ['ada', 'bob', 'cem']) await t.createUser(name, { providerId: 5 });
+    t.mail.refused.push('ada@example.com');
+    let release!: () => void;
+    t.mail.held = new Promise<void>((resolve) => (release = resolve));
+
+    await remove({ userHandling: 'keep' }).expect(200);
+    expect(t.mail.removed).toEqual([]);
+    release();
+    await t.mails();
+
+    expect(t.mail.removed.map((mail) => mail.to)).toEqual(['bob@example.com', 'cem@example.com']);
+    expect(await t.links()).toEqual([]);
+  });
+
+  it('needs no second database connection while it holds the locks, however many wait for them', async () => {
+    const [adaId, busyId] = [
+      await t.createUser('ada', { providerId: 5 }),
+      await t.createUser('busy', { providerId: 5 }),
+    ];
+    await startSession(busyId);
+    const { max } = (t.database.driver as unknown as { master: { options: { max: number } } }).master.options;
+    const taken = await Promise.all(
+      Array.from({ length: max - 1 }, async () => {
+        const runner = t.database.createQueryRunner();
+        await runner.connect();
+        return runner;
+      }),
+    );
+    try {
+      await remove({ userHandling: 'delete' }).expect(200);
+    } finally {
+      await Promise.all(taken.map((runner) => runner.release()));
+    }
+
+    expect([await deleted(adaId), await deleted(busyId)]).toEqual([true, false]);
   });
 
   it('lets a freed user ask for a reset, takes a password from an administrator and links a new provider', async () => {
@@ -128,7 +186,14 @@ describe('deleting an SSO provider with users', () => {
       const response = await remove({ userHandling: 'delete' }).expect(200);
       await t.mails();
 
-      expect(response.body).toEqual({ keptUsers: 0, deletedUsers: 2 });
+      expect(response.body).toEqual({ keptUsers: 0, deletedUsers: 2, keptReasons: nobodyKept, emailSent: false });
+      const [event] = await t.audited('sso.provider.deleted');
+      expect(JSON.parse((event.details as { users: string }).users)).toEqual({
+        handling: 'delete',
+        linked: 2,
+        kept: 0,
+        deleted: 2,
+      });
       expect([await deleted(adaId), await deleted(bobId)]).toEqual([true, true]);
       expect(await t.links()).toEqual([]);
       expect(t.mail.removed).toEqual([]);
@@ -156,7 +221,12 @@ describe('deleting an SSO provider with users', () => {
       const response = await remove({ userHandling: 'delete' }).expect(200);
       await t.mails();
 
-      expect(response.body).toEqual({ keptUsers: 3, deletedUsers: 1 });
+      expect(response.body).toEqual({
+        keptUsers: 3,
+        deletedUsers: 1,
+        keptReasons: { ...nobodyKept, self: 1, missingPermissions: 1, activeSession: 1 },
+        emailSent: true,
+      });
       expect(await Promise.all([adminId, strongerId, busyId, goneId].map(deleted))).toEqual([
         false,
         false,
@@ -174,25 +244,93 @@ describe('deleting an SSO provider with users', () => {
     });
 
     it('leaves one enabled administrator when all of them sign in with the provider', async () => {
-      // the actor holds every permission of an administrator without being one
-      await t.role('manager', [
-        'system.sso.manage',
-        'users.read',
-        'users.update',
-        'users.delete',
-        'users.roles.manage',
-      ]);
-      await t.createUser('manager', { role: 'manager' });
-      const manager = await t.bearer('manager');
-      await t.database.query('DELETE FROM "user_role" WHERE "userId" = $1', [adminId]);
+      const manager = await managerBesidesAdministrators();
       const firstId = await t.createUser('first', { providerId: 5, role: 'administrator' });
       const secondId = await t.createUser('second', { providerId: 5, role: 'administrator' });
 
       expect(await impact(manager)).toMatchObject({ deletableUserCount: 1, keptUsers: { lastAdministrator: 1 } });
       const response = await remove({ userHandling: 'delete' }, manager).expect(200);
+      await t.mails();
 
-      expect(response.body).toEqual({ keptUsers: 1, deletedUsers: 1 });
+      expect(response.body).toMatchObject({
+        keptUsers: 1,
+        deletedUsers: 1,
+        keptReasons: { ...nobodyKept, lastAdministrator: 1 },
+      });
       expect([await deleted(firstId), await deleted(secondId)]).toEqual([false, true]);
+      expect(await t.links()).toEqual([]);
+      expect(t.mail.removed.map((mail) => mail.to)).toEqual(['first@example.com']);
+    });
+
+    it('leaves the kept administrator the role when the provider gave it and the roles are deleted', async () => {
+      const manager = await managerBesidesAdministrators();
+      const ids = [await t.createUser('first', { providerId: 5 }), await t.createUser('second', { providerId: 5 })];
+      for (const id of ids) await t.assignFromProvider(id, 'administrator');
+
+      await remove({ userHandling: 'delete', roleHandling: 'delete' }, manager).expect(200);
+
+      expect(await Promise.all(ids.map(deleted))).toEqual([false, true]);
+      expect(await t.assignmentsOf(ids[0])).toEqual(['administrator:manual']);
+    });
+
+    it('leaves one administrator when two providers are deleted at the same moment', async () => {
+      const manager = await managerBesidesAdministrators();
+      const ids = [
+        await t.createUser('first', { providerId: 5, role: 'administrator' }),
+        await t.createUser('second', { providerId: 9, role: 'administrator' }),
+      ];
+
+      const responses = await Promise.all(
+        [5, 9].map((id) =>
+          t
+            .http()
+            .delete(`/auth/sso/providers/${id}`)
+            .set('Authorization', manager)
+            .query({ userHandling: 'delete' })
+            .then((response) => response),
+        ),
+      );
+
+      expect(responses.map((response) => response.status)).toEqual([200, 200]);
+      expect((await Promise.all(ids.map(deleted))).filter((gone) => !gone)).toHaveLength(1);
+      expect(await providerIds()).toEqual([]);
+    });
+
+    it('keeps someone whose session started after the check, and says so', async () => {
+      const busyId = await t.createUser('busy', { providerId: 5 });
+      await startSession(busyId);
+      jest.spyOn(t.app.get<UserStore>(USER_STORE), 'findUserIdsWithActiveUsage').mockResolvedValueOnce([]);
+
+      const response = await remove({ userHandling: 'delete' }).expect(200);
+
+      expect(response.body).toMatchObject({ keptUsers: 1, keptReasons: { ...nobodyKept, activeSession: 1 } });
+      expect(await deleted(busyId)).toBe(false);
+    });
+
+    it('deletes nobody when the choice about the roles of a kept user is missing', async () => {
+      await t.role('member', []);
+      const busyId = await t.createUser('busy', { providerId: 5 });
+      await t.assignFromProvider(busyId, 'member');
+      await startSession(busyId);
+      const goneId = await t.createUser('gone', { providerId: 5 });
+      const counted = jest.spyOn(t.app.get(MetricsService, { strict: false }).usersTotal, 'dec');
+
+      const refused = await remove({ userHandling: 'delete' });
+      await t.mails();
+
+      expect([refused.status, refused.body.message]).toEqual([409, 'SSO_ROLE_HANDLING_REQUIRED']);
+      expect(await deleted(goneId)).toBe(false);
+      expect(await t.links()).toEqual([busyId, goneId]);
+      expect(await providerIds()).toEqual([5, 9]);
+      expect(await t.assignmentsOf(busyId)).toEqual(['member:sso']);
+      expect(await t.audited('identity.user_deleted')).toEqual([]);
+      expect(t.mail.removed).toEqual([]);
+      expect(counted).not.toHaveBeenCalled();
+
+      await remove({ userHandling: 'delete', roleHandling: 'convert' }).expect(200);
+      expect(await deleted(goneId)).toBe(true);
+      expect(counted).toHaveBeenCalledTimes(1);
+      counted.mockRestore();
     });
 
     it('is refused without users.delete', async () => {

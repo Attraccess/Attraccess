@@ -18,13 +18,19 @@ export interface RbacStore {
   /** Every available permission key granted to the user through any of their roles. */
   permissionKeysOf(userId: number): Promise<string[]>;
   /** The unavailable (plugin not loaded) permission keys the user's roles still grant. */
-  dormantPermissionKeysOf(userId: number): Promise<string[]>;
+  dormantPermissionKeysOf(userId: number, context?: TransactionContext): Promise<string[]>;
+  /** Those of the users whose roles grant a permission outside `allowedKeys`, unloaded plugins' keys included. */
+  userIdsHoldingOtherPermissions(
+    userIds: number[],
+    allowedKeys: string[],
+    context?: TransactionContext,
+  ): Promise<number[]>;
   /** Ids of active (not deleted) users holding a role that grants the permission, while it is available. */
   userIdsWithPermission(permissionKey: string): Promise<number[]>;
   /** Like `userIdsWithPermission`, but only users who can sign in: neither deleted nor disabled. */
   activeUserIdsWithPermission(permissionKey: string): Promise<number[]>;
   /** Ids of users holding the role, neither deleted nor disabled. */
-  activeUserIdsWithRole(roleKey: string): Promise<number[]>;
+  activeUserIdsWithRole(roleKey: string, context?: TransactionContext): Promise<number[]>;
   findUserRoles(userId: number): Promise<UserRoleRecord[]>;
   userExists(userId: number): Promise<boolean>;
   /** The role alone; `withPermissions` also reads the permissions it grants. */
@@ -52,11 +58,12 @@ export interface RbacStore {
    * after a lock on an SSO provider, never before.
    */
   lockAdministratorGuard(context: TransactionContext): Promise<void>;
-  /** Every SSO-sourced assignment of one provider, those of soft-deleted users included. */
+  /** Every SSO-sourced assignment of one provider, or one user's, those of soft-deleted users included. */
   findSsoProviderAssignments(
     providerType: string,
     providerId: number,
     context?: TransactionContext,
+    userId?: number,
   ): Promise<SsoProviderAssignmentRecord[]>;
   /** Whether an enabled, non-deleted user holds the role through an assignment other than the excluded ones. */
   hasEnabledRoleHolder(roleId: number, excludedAssignmentIds: number[], context: TransactionContext): Promise<boolean>;

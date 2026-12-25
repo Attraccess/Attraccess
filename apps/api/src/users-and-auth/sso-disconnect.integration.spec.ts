@@ -1,4 +1,8 @@
 import { SSOProviderType } from '@attraccess/application-models';
+import { UNIT_OF_WORK, type TransactionScope, type UnitOfWork } from '../database/unit-of-work';
+import { CREDENTIAL_STORE, type CredentialStore } from './auth/credentials/credential-store.port';
+import { SessionService } from './auth/session.service';
+import { RBAC_STORE, type RbacStore } from './rbac/rbac.port';
 import { RbacService } from './rbac/rbac.service';
 import { NEW_PASSWORD, startSsoReleaseApp, type SsoReleaseApp } from '../test-utils/sso-account-release.test-fixture';
 
@@ -58,7 +62,7 @@ describe('disconnecting a user from single sign-on', () => {
     const response = await disconnect(userId).expect(200);
     await t.mails();
 
-    expect(response.body).toEqual({ emailSent: true, administratorKept: false });
+    expect(response.body).toEqual({ emailSent: true, administratorKept: false, sessionsLeftOpen: false });
     expect(await t.links()).toEqual([]);
     expect(await sessions(userId)).toBe(left);
     await t
@@ -68,7 +72,7 @@ describe('disconnecting a user from single sign-on', () => {
       .expect(201);
     expect((await t.signIn('ada', NEW_PASSWORD)).status).toBe(201);
     expect(await t.audited('identity.user_sso_disconnected')).toEqual([
-      expect.objectContaining({ actorId: adminId, subjectId: userId }),
+      expect.objectContaining({ actorId: adminId, subjectId: userId, details: { providerId } }),
     ]);
     expect(await describeLink(userId)).toMatchObject({ linked: false });
     expect((await disconnect(userId)).body.message).toBe('SSO_NOT_LINKED');
@@ -77,7 +81,10 @@ describe('disconnecting a user from single sign-on', () => {
   it('works without an SSO license', async () => {
     const userId = await t.createUser('ada', { providerId: EXISTING });
     t.state.licensed = false;
+    // the deletion of a provider does need the license
+    await t.http().delete(`/auth/sso/providers/${EXISTING}`).set('Authorization', token).expect(403);
 
+    expect(await describeLink(userId)).toMatchObject({ linked: true, providerDeleted: false });
     await disconnect(userId).expect(200);
 
     expect(await t.links()).toEqual([]);
@@ -90,16 +97,41 @@ describe('disconnecting a user from single sign-on', () => {
     await t.role('member', []);
     const userId = await t.createUser('ada', { providerId: EXISTING });
     await t.assignFromProvider(userId, 'member');
+    // someone else of the same provider, who is not touched
+    const bobId = await t.createUser('bob', { providerId: EXISTING });
+    await t.assignFromProvider(bobId, 'member');
     expect(await describeLink(userId)).toMatchObject({
       roles: [{ key: expect.any(String), name: 'member' }],
       deleteRolesRefusal: null,
     });
 
     expect((await disconnect(userId)).body.message).toBe('SSO_ROLE_HANDLING_REQUIRED');
-    expect(await t.links()).toEqual([userId]);
+    expect(await t.links()).toEqual([userId, bobId]);
     await disconnect(userId, { roleHandling }).expect(200);
 
     expect(await t.assignmentsOf(userId)).toEqual(left);
+    expect(await t.assignmentsOf(bobId)).toEqual(['member:sso']);
+    expect(await t.links()).toEqual([bobId]);
+    expect((await t.audited('identity.user_sso_disconnected'))[0].details).toEqual({
+      providerId: EXISTING,
+      roleHandling,
+    });
+  });
+
+  it('refuses to remove the roles without the right to manage roles', async () => {
+    await t.role('editor', ['users.read', 'users.update']);
+    await t.createUser('editor', { role: 'editor' });
+    const editor = await t.bearer('editor');
+    await t.role('member', []);
+    const userId = await t.createUser('ada', { providerId: EXISTING });
+    await t.assignFromProvider(userId, 'member');
+
+    const refused = await disconnect(userId, { roleHandling: 'delete' }, editor);
+
+    expect([refused.status, refused.body.message]).toEqual([403, 'MISSING_ROLE_MANAGEMENT']);
+    expect(await t.links()).toEqual([userId]);
+    expect(await t.assignmentsOf(userId)).toEqual(['member:sso']);
+    await disconnect(userId, { roleHandling: 'convert' }, editor).expect(200);
   });
 
   it('leaves the last administrator the role', async () => {
@@ -114,6 +146,7 @@ describe('disconnecting a user from single sign-on', () => {
 
     expect(response.body).toMatchObject({ administratorKept: true });
     expect(await t.assignmentsOf(userId)).toEqual(['administrator:manual']);
+    expect((await t.audited('identity.user_sso_disconnected'))[0].details).toMatchObject({ administratorKept: 'yes' });
   });
 
   it('does not let a role sync of the old provider give roles back', async () => {
@@ -130,10 +163,95 @@ describe('disconnecting a user from single sign-on', () => {
     expect(await t.assignmentsOf(userId)).toEqual([]);
   });
 
+  describe('at the same moment as a role sync', () => {
+    const syncAda = (userId: number, scope: TransactionScope) =>
+      t.app
+        .get<RbacStore>(RBAC_STORE)
+        .syncSsoAssignments(userId, [{ roleKey: 'member' }], SSOProviderType.OIDC, EXISTING, scope);
+    /** Runs `first` in a transaction that stays open until `second` has had time to start and wait for it. */
+    const interleave = async <T>(first: (scope: TransactionScope) => Promise<unknown>, second: () => Promise<T>) => {
+      let started!: () => void;
+      let commit!: () => void;
+      const written = new Promise<void>((resolve) => (started = resolve));
+      const mayCommit = new Promise<void>((resolve) => (commit = resolve));
+      const transaction = t.app.get<UnitOfWork>(UNIT_OF_WORK).run(async (scope) => {
+        await first(scope);
+        started();
+        await mayCommit;
+      });
+      await written;
+      let finished = false;
+      const waiting = second().finally(() => (finished = true));
+      await new Promise((resolve) => setTimeout(resolve, 300));
+      expect(finished).toBe(false);
+      commit();
+      await transaction;
+      return waiting;
+    };
+
+    it('removes what the sync was writing', async () => {
+      await t.role('member', []);
+      const userId = await t.createUser('ada', { providerId: EXISTING });
+
+      const response = await interleave(
+        (scope) => syncAda(userId, scope),
+        () => disconnect(userId, { roleHandling: 'delete' }).then((result) => result),
+      );
+
+      expect(response.status).toBe(200);
+      expect(await t.assignmentsOf(userId)).toEqual([]);
+    });
+
+    it('leaves a sync that had to wait nothing to write', async () => {
+      await t.role('member', []);
+      const userId = await t.createUser('ada', { providerId: EXISTING });
+      const credentials = t.app.get<CredentialStore>(CREDENTIAL_STORE);
+
+      const changes = await interleave(
+        async (scope) => {
+          await credentials.lockSsoProvider(EXISTING, scope);
+          await credentials.lockSsoLink(userId, scope);
+          await credentials.removeSsoByUser(userId, scope);
+        },
+        () => t.app.get<UnitOfWork>(UNIT_OF_WORK).run((scope) => syncAda(userId, scope)),
+      );
+
+      expect(changes).toEqual({ added: [], removed: [], updated: [] });
+      expect(await t.assignmentsOf(userId)).toEqual([]);
+    });
+  });
+
+  it('says so when the user is disconnected but could not be signed out', async () => {
+    const { userId } = await linkedUserWithSession(EXISTING);
+    jest
+      .spyOn(t.app.get(SessionService), 'revokeAllUserSessions')
+      .mockRejectedValueOnce(new Error('session store unavailable'));
+
+    const response = await disconnect(userId).expect(200);
+
+    expect(response.body).toMatchObject({ sessionsLeftOpen: true });
+    expect(await t.links()).toEqual([]);
+    expect(await t.audited('identity.user_sso_disconnected')).toHaveLength(1);
+  });
+
+  it('sends a disabled user no email', async () => {
+    const userId = await t.createUser('ada', { providerId: EXISTING });
+    await t.database.query('UPDATE "user" SET "isDisabled" = true WHERE "id" = $1', [userId]);
+
+    const response = await disconnect(userId).expect(200);
+    await t.mails();
+
+    expect(response.body).toMatchObject({ emailSent: false });
+    expect(t.mail.removed).toEqual([]);
+    expect(await t.links()).toEqual([]);
+  });
+
   it('is refused without users.update and for users with more permissions than the actor', async () => {
     const userId = await t.createUser('ada', { providerId: EXISTING });
-    await t.createUser('member');
-    expect((await disconnect(userId, {}, await t.bearer('member'))).status).toBe(403);
+    await t.role('almost', ['users.read', 'users.delete', 'users.roles.manage', 'system.sso.manage']);
+    await t.createUser('almost', { role: 'almost' });
+    expect((await disconnect(userId, {}, await t.bearer('almost'))).status).toBe(403);
+    expect(await t.links()).toEqual([userId]);
     await t.role('more', ['x.more']);
     await t.assign(userId, 'more');
 
@@ -164,7 +282,7 @@ describe('disconnecting a user from single sign-on', () => {
 
     const response = await disconnect(userId).expect(200);
 
-    expect(response.body).toEqual({ emailSent: false, administratorKept: false });
+    expect(response.body).toEqual({ emailSent: false, administratorKept: false, sessionsLeftOpen: false });
     expect(await t.links()).toEqual([]);
   });
 });

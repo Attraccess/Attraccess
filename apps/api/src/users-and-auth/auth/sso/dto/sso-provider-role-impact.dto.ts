@@ -31,6 +31,19 @@ export class SsoProviderDeletionResultDto implements SsoProviderDeletionResult {
 
   @ApiProperty({ description: 'Users of the provider that were deleted' })
   deletedUsers: number;
+
+  @ApiProperty({
+    type: KeptSsoUsersDto,
+    description: 'Why accounts were kept although userHandling was "delete"; all zero otherwise',
+  })
+  keptReasons: KeptSsoUsersDto;
+
+  @ApiProperty({
+    description:
+      'Whether the kept users are sent an email with a link to set a password. Disabled accounts never are. When ' +
+      'false, set their passwords by hand.',
+  })
+  emailSent: boolean;
 }
 
 export class SsoProviderRoleImpactDto implements SsoProviderImpact {

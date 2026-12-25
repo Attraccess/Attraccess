@@ -27,7 +27,7 @@ describe('Linking accounts to an SSO provider that is being deleted (real Postgr
   } as const;
   const linkedUsers = () =>
     source.query('SELECT "userId" FROM "authentication_detail" WHERE "providerId" = 5 ORDER BY 1');
-  const removal = (release: () => Promise<null>) =>
+  const removal = (release: Parameters<TypeOrmSsoProviderStore['remove']>[1]) =>
     providers.remove(5, release, () => ({ domain: 'sso', action: 'provider_deleted' }) as never);
 
   const gate = () => {
@@ -98,8 +98,9 @@ describe('Linking accounts to an SSO provider that is being deleted (real Postgr
     });
     await written.closed;
     let seen: unknown;
-    const deletion = removal(async () => {
+    const deletion = removal(async (_provider, context) => {
       seen = await linkedUsers();
+      await credentials.removeSsoByProvider(SSOProviderType.OIDC, 5, context);
       return null;
     });
     expect(await settled(deletion)).toBe(false);
@@ -109,5 +110,6 @@ describe('Linking accounts to an SSO provider that is being deleted (real Postgr
     await linking;
     await deletion;
     expect(seen).toEqual([{ userId: 11 }]);
+    expect(await linkedUsers()).toEqual([]);
   });
 });

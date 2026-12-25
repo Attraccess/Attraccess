@@ -20,11 +20,7 @@ import { UserPasswordService } from '../../../users/user-password.service';
 import { UsersService } from '../../../users/users.service';
 
 import { RbacService } from '../../../rbac/rbac.service';
-import {
-  SsoProviderRolesService,
-  type SsoRoleActor,
-  type SsoRoleImpact,
-} from '../../../rbac/sso-provider-roles.service';
+import { SsoProviderRolesService, type SsoRoleImpact } from '../../../rbac/sso-provider-roles.service';
 
 import { CreateSSOProviderDto } from '../dto/create-sso-provider.dto';
 
@@ -62,6 +58,10 @@ export interface SsoProviderDeletionResult {
   /** Linked users whose accounts stay. */
   keptUsers: number;
   deletedUsers: number;
+  /** Why accounts were kept although deleting was chosen; all zero otherwise. */
+  keptReasons: KeptSsoUsers;
+  /** Whether the kept users are sent the email with a link to set a password. Disabled accounts never are. */
+  emailSent: boolean;
 }
 
 /**
@@ -143,16 +143,17 @@ export class SsoProviderAdministrationService {
   /** What deleting the provider would mean for its users and their roles. */
   async getImpact(providerId: number, actor: AuthenticatedUser): Promise<SsoProviderImpact> {
     const provider = await this.ssoService.getProviderById(providerId);
-    const roleActor = await this.roleActor(actor);
-    const [roles, plan, emailConfigured, assignments] = await Promise.all([
-      this.providerRoles.impact(provider.type, providerId, roleActor),
+    const roleActor = await this.rbacService.ssoRoleActor(actor);
+    const [plan, emailConfigured, assignments] = await Promise.all([
       this.providerUsers.plan(provider.type, providerId, actor),
       this.passwordService.isMailConfigured(),
       this.providerRoles.assignments(provider.type, providerId),
     ]);
+    const roles = await this.providerRoles.impactOf(assignments, roleActor);
     // with "delete users", only the accounts that stay have roles to decide about
     const deletable = new Set(plan.deletableUserIds);
     const remaining = assignments.filter((a) => !a.userDeleted && !deletable.has(a.userId));
+    const afterUserDeletion = await this.providerRoles.impactOf(remaining, roleActor);
     return {
       ...roles,
       linkedUserCount: plan.linkedUserIds.length,
@@ -162,8 +163,8 @@ export class SsoProviderAdministrationService {
       deletableUserCount: plan.deletableUserIds.length,
       keptUsers: plan.kept,
       afterUserDeletion: {
-        affectedUserCount: new Set(remaining.map((a) => a.userId)).size,
-        deleteRolesRefusal: remaining.length > 0 ? await this.providerRoles.refusalFor(remaining, roleActor) : null,
+        affectedUserCount: afterUserDeletion.affectedUserCount,
+        deleteRolesRefusal: remaining.length > 0 ? afterUserDeletion.deleteRolesRefusal : null,
       },
     };
   }
@@ -174,9 +175,9 @@ export class SsoProviderAdministrationService {
     origin: AuditOrigin,
     { roleHandling, userHandling }: { roleHandling?: SsoRoleHandling; userHandling?: SsoUserHandling } = {},
   ): Promise<SsoProviderDeletionResult> {
-    const roleActor = await this.roleActor(actor);
+    const roleActor = await this.rbacService.ssoRoleActor(actor);
     const emailConfigured = await this.passwordService.isMailConfigured();
-    const { users, freedUserIds, deleted } = await this.ssoService.deleteProvider(
+    const { users, freedUserIds, keptReasons, deleted } = await this.ssoService.deleteProvider(
       providerId,
       auditActorOf(actor),
       async (provider, context) => {
@@ -192,28 +193,31 @@ export class SsoProviderAdministrationService {
           await this.providerRoles.discardDeletedUsers(provider.type, provider.id, context);
         }
         const roles = await this.providerRoles.release(provider.type, provider.id, roleHandling, roleActor, context);
-        return { roles, users: released.summary, freedUserIds: released.freedUserIds, deleted: released.deleted };
+        return {
+          roles,
+          users: released.summary,
+          freedUserIds: released.freedUserIds,
+          keptReasons: released.kept,
+          deleted: released.deleted,
+        };
       },
     );
 
-    // everything below happens only after the commit
-    for (const { id, result } of deleted) {
-      this.usersService.recordDeletedUser(result);
-      await this.audit.record(identityAuditEvent('user_deleted', origin, { id }));
-    }
-    // removed rights must stop at once, here and on other instances
+    // everything below happens only after the commit; removed rights must stop first, here and on other instances
     await this.rbacService.invalidateAllPermissions();
     this.events?.emit(SsoProviderDeletedEvent.EVENT_NAME, new SsoProviderDeletedEvent(providerId));
     this.passwordService.notifySsoAccessRemoved(freedUserIds);
+    // one record per account, so with many users this takes the longest
+    for (const user of deleted) {
+      this.usersService.recordDeletedUser(user);
+      await this.audit.record(identityAuditEvent('user_deleted', origin, { id: user.id }));
+    }
 
-    return { keptUsers: users.kept, deletedUsers: users.deleted };
-  }
-
-  private async roleActor(actor: AuthenticatedUser): Promise<SsoRoleActor> {
     return {
-      id: actor.id,
-      canManageRoles: actor.effectivePermissions?.has('users.roles.manage') ?? false,
-      ceiling: await this.rbacService.getGrantCeiling(actor),
+      keptUsers: users.kept,
+      deletedUsers: users.deleted,
+      keptReasons,
+      emailSent: emailConfigured && freedUserIds.length > 0,
     };
   }
 
