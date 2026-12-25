@@ -784,6 +784,23 @@ test('plugin SDK typecheck generates the API client before compiling shared plug
   assert.ok(dependsOn(selected, 'plugins-frontend-sdk:typecheck', 'react-query-client:generate'));
 });
 
+test('pull requests check the formatting with the Prettier cache that only main saves', () => {
+  const caches = (job) => job.steps.filter((step) => step.with?.path === 'node_modules/.cache/prettier');
+  const uses = (job) => caches(job).map((step) => step.uses.split('@')[0]);
+  const main = workflow('main-nx-cache');
+  assert.deepEqual(Object.keys(main.on), ['push']);
+  assert.deepEqual(main.on.push.branches, ['main']);
+  assert.deepEqual(uses(main.jobs.lint), ['actions/cache/restore', 'actions/cache/save']);
+  const pullRequest = workflow('pull-requests').jobs['lint-and-typecheck'];
+  assert.deepEqual(uses(pullRequest), ['actions/cache/restore']);
+  const [restore] = caches(pullRequest);
+  assert.ok(caches(main.jobs.lint)[1].with.key.startsWith(restore.with['restore-keys']));
+  for (const { steps } of [main.jobs.lint, pullRequest]) assert.ok(steps.some((s) => s.run === 'pnpm format:check'));
+  // The modification time of a fresh checkout says nothing about the content.
+  const { scripts } = JSON.parse(fs.readFileSync('package.json', 'utf8'));
+  assert.match(scripts['format:check'], /^prettier --check --cache --cache-strategy content \.$/);
+});
+
 test('ESP-IDF projects are scope:hardware, so toolchain-free CI runs skip them', () => {
   const files = spawnSync('git', ['ls-files', '-z'], { encoding: 'utf8' }).stdout.split('\0');
   const espIdf = files
