@@ -301,8 +301,19 @@ jobs:
           merge-multiple: true
       - name: Enforce CRAP score limit for affected JS/TS projects
         run: node scripts/crap-score/ci.mjs --base="$NX_AFFECTED_BASE"
-      - name: Upload CRAP reports
-        if: always()
+      # The HTML pages are more than a gigabyte in tens of thousands of files, and every merge waits for this job. They
+      # are for reading why a function is over the limit; the scores of a passing run are in the JSON files.
+      - name: Upload CRAP scores
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: crap-score-reports
+          path: |
+            coverage/crap/*/summary.json
+            coverage/crap/*/crap-report.json
+          if-no-files-found: ignore
+          retention-days: 14
+      - name: Upload CRAP scores and HTML reports
+        if: failure()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: crap-score-reports
@@ -560,7 +571,8 @@ jobs:
       - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: ~/.cache/ms-playwright
-          key: playwright-node-${{ runner.os }}-${{ steps.playwright.outputs.version }}
+          # The key setup-browser-tests saves on main, so a pull request restores that copy instead of storing its own.
+          key: playwright-${{ runner.os }}-${{ steps.playwright.outputs.version }}
       - name: Install Chromium
         run: pnpm exec playwright install --with-deps chromium
       - name: Cross-site browser test

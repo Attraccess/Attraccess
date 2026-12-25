@@ -602,19 +602,20 @@ describe('UsersService', () => {
       await expect(fixture.service.deleteOne(5)).resolves.toBeUndefined();
     });
 
-    it('deleteMany anonymizes every user in one unit of work, checking each for last administrator', async () => {
-      const users = fixture.store.seed({}, {});
+    it("deletes many inside the caller's transaction, keeps users in a session and leaves counting to the caller", async () => {
+      const users = fixture.store.seed({}, {}, {});
+      fixture.store.activeUsageUserIds.add(users[1].id);
 
-      await fixture.service.deleteMany(users.map((user) => user.id));
+      const deleted = await fixture.service.deleteManyWithin(
+        users.map((user) => user.id),
+        {} as never,
+      );
 
-      expect(fixture.uow.events).toEqual(['begin', 'commit']);
-      expect(fixture.store.users.every((user) => user.deletedAt)).toBe(true);
-      expect(fixture.mockRbacService.isLastAdministrator).toHaveBeenCalledTimes(2);
-    });
-
-    it('deleteMany does nothing for an empty list', async () => {
-      await fixture.service.deleteMany([]);
+      expect(deleted.map((user) => user.id)).toEqual([users[0].id, users[2].id]);
+      expect(fixture.store.users.map((user) => !!user.deletedAt)).toEqual([true, false, true]);
+      expect(fixture.store.users[0].username).not.toBe(fixture.store.users[2].username);
       expect(fixture.uow.events).toEqual([]);
+      expect(fixture.mockMetricsService.usersTotal.dec).not.toHaveBeenCalled();
     });
   });
 

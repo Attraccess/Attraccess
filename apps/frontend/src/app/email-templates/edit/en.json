@@ -18,7 +18,8 @@
     "resource-session-ending-soon": "Resource Session Ending Soon",
     "security-notice": "Security Notice",
     "system-alert": "System Alert",
-    "access-change": "Access Change"
+    "access-change": "Access Change",
+    "sso-access-removed": "SSO Sign-in Removed"
   },
   "form": {
     "subject": "Subject"

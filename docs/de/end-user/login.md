@@ -72,7 +72,7 @@ Fehlt **Konto erstellen**, legt Ihre Werkstatt die Konten selbst an. Fragen Sie 
 4. Wählen Sie ein neues Passwort
 
 > [!NOTE]
-> **Keine E-Mail?** Sehen Sie im Spam-Ordner nach. Nach mehreren Anfragen hintereinander werden eine Weile keine E-Mails mehr gesendet; verwenden Sie dann den neuesten Link, den Sie haben. Melden Sie sich mit Ihrem Firmenkonto an, erhalten Sie keine E-Mail: Ändern Sie das Passwort dort. Sonst fragen Sie einen Administrator.
+> **Keine E-Mail?** Sehen Sie im Spam-Ordner nach. Nach mehreren Anfragen hintereinander werden eine Weile keine E-Mails mehr gesendet; verwenden Sie dann den neuesten Link, den Sie haben. Melden Sie sich mit Ihrem Firmenkonto an, erhalten Sie keine E-Mail: Ändern Sie das Passwort dort. Entfernt Ihre Werkstatt die Anmeldung mit dem Firmenkonto, erhalten Sie eine E-Mail mit einem Link, um ein Passwort festzulegen. Sonst fragen Sie einen Administrator.
 
 ## Siehe auch
 

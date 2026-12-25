@@ -174,6 +174,64 @@
     "affected": {
       "one": "{{count}} user holds roles from this provider. What should happen to these roles?",
       "many": "{{count}} users hold roles from this provider. What should happen to these roles?"
+    },
+    "users": {
+      "linked": {
+        "one": "{{count}} user signs in with this provider and needs a new password to sign in again.",
+        "many": "{{count}} users sign in with this provider and need a new password to sign in again."
+      },
+      "selfLockout": "You cannot delete this provider: your own account signs in with it and email is not set up, so you would lock yourself out. Set up email first, or use another administrator account.",
+      "ownAccount": "Your own account signs in with this provider. You need to set a new password yourself.",
+      "noEmail": "Email is not set up: no emails will be sent. An administrator has to set the passwords.",
+      "missingUserDelete": "You cannot delete the users: this needs the permission “Delete Users”.",
+      "choiceLabel": "What should happen to these users?",
+      "keep": {
+        "label": "Keep the users",
+        "description": "They get an email with a link to set a password. Disabled accounts get none.",
+        "descriptionNoEmail": "An administrator has to set their passwords."
+      },
+      "delete": {
+        "label": "Delete the users",
+        "description": "Their accounts are deleted and their personal data is anonymized. This cannot be undone."
+      },
+      "willDelete": {
+        "one": "{{count}} account will be deleted permanently.",
+        "many": "{{count}} accounts will be deleted permanently."
+      },
+      "willDeleteNone": "No account will be deleted.",
+      "kept": {
+        "self": {
+          "one": "Your own account is kept.",
+          "many": "Your own account is kept."
+        },
+        "missingPermissions": {
+          "one": "{{count}} user is kept: they have permissions you do not have.",
+          "many": "{{count}} users are kept: they have permissions you do not have."
+        },
+        "activeSession": {
+          "one": "{{count}} user is kept: they have a running machine session.",
+          "many": "{{count}} users are kept: they have running machine sessions."
+        },
+        "lastAdministrator": {
+          "one": "{{count}} user is kept as the last administrator.",
+          "many": "{{count}} users are kept as the last administrators."
+        }
+      },
+      "keptEmail": "Kept users are disconnected from the provider and get an email with a link to set a password. Disabled accounts get none.",
+      "keptNoEmail": "Kept users are disconnected from the provider. An administrator has to set their passwords.",
+      "changed": "The users of this provider changed in the meantime. Please choose again."
     }
+  },
+  "deletedToast": {
+    "deleted": {
+      "one": "{{count}} account was deleted.",
+      "many": "{{count}} accounts were deleted."
+    },
+    "kept": {
+      "one": "{{count}} user was kept.",
+      "many": "{{count}} users were kept."
+    },
+    "emailSent": "Kept users get an email with a link to set a password, unless their account is disabled.",
+    "noEmail": "No email was sent: set the passwords of kept users by hand."
   }
 }

@@ -120,7 +120,7 @@ Before these changes to their own account, a signed-in person has to prove again
 
 - Changing the password signs the person out on all other devices. A reset by link or by an administrator signs them out everywhere. API tokens stay valid.
 - **SSO:** Attraccess asks the provider for a new sign-in, but the provider decides whether it really shows its sign-in page. Set up your provider so that it does.
-- If the SSO provider was deleted or SSO is not licensed, a passkey is asked for. A person without one can make the change without a check.
+- If the SSO provider was deleted or SSO is not licensed, a passkey is asked for. A person without one can make the change without a check. An administrator can [disconnect them](user-management/sso-overview.md#disconnect-a-person) so that they use a password again.
 
 Failed checks are in the [audit log](settings/audit-log.md#account-and-two-factor-policy-changes).
 

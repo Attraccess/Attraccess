@@ -1,3 +1,4 @@
+import { Role } from '@attraccess/database-entities';
 import { registerSsoSamlStrategyValidateIntegrationE2eFixture } from './saml.test-fixture';
 describe('SSO SAML strategy — validate() integration (e2e)', () => {
   const fixture = registerSsoSamlStrategyValidateIntegrationE2eFixture();
@@ -74,25 +75,22 @@ describe('SSO SAML strategy — validate() integration (e2e)', () => {
   });
 
   it('syncs SSO roles when permission mappings match token roles', async () => {
+    await fixture.dataSource.getRepository(Role).save({ key: 'member', name: 'Member', description: '' });
     const config = fixture.makeSamlConfig({
       ssoProviderId: 30,
-      roleMappings: { 'system-admin': ['admin-group'] },
+      roleMappings: { member: ['member-group'] },
     });
     const req = fixture.makeSamlRequest(config, 30);
     const profile = fixture.makeSamlProfile({
       nameID: 'role-mapped-user',
       email: 'rolemapped@example.com',
-      roles: ['admin-group'],
+      roles: ['member-group'],
     });
 
     const user = await fixture.strategy.validate(req, profile as never);
 
     const userRoles = await fixture.rbacService.getUserRoles(user.id);
-    // The role mapping for 'admin-group' → 'system-admin' may or may not create an entry
-    // depending on whether the 'system-admin' role key exists in the seed data.
-    // Either way, verify the call succeeded and the user exists.
-    expect(user.id).toBeGreaterThan(0);
-    expect(Array.isArray(userRoles)).toBe(true);
+    expect(userRoles.map((assignment) => assignment.role?.key)).toEqual(['member']);
   });
 
   it('revokes SSO roles when claims no longer include them', async () => {

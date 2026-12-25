@@ -210,3 +210,44 @@ export const systemAlertTranslations: ShippedTranslation[] = [
       'Sie erhalten diese Systemwarnung, weil Sie dieses Problem beheben können. Sie erhalten einmal täglich eine Erinnerung, solange das Problem besteht. Sie können diese E-Mails unter Konto → Benachrichtigungen abschalten.',
   },
 ];
+
+export const ssoAccessRemovedTranslations: ShippedTranslation[] = [
+  {
+    templateType: EmailTemplateType.SSO_ACCESS_REMOVED,
+    locale: 'de',
+    key: 'greeting',
+    value: 'Hallo {name},',
+  },
+  {
+    templateType: EmailTemplateType.SSO_ACCESS_REMOVED,
+    locale: 'de',
+    key: 'body',
+    value:
+      'Die Anmeldung mit Ihrem Organisationskonto wurde von Ihrem Konto entfernt. Legen Sie ein Passwort fest, um sich weiterhin anmelden zu können.',
+  },
+  {
+    templateType: EmailTemplateType.SSO_ACCESS_REMOVED,
+    locale: 'de',
+    key: 'button',
+    value: 'Passwort festlegen',
+  },
+  {
+    templateType: EmailTemplateType.SSO_ACCESS_REMOVED,
+    locale: 'de',
+    key: 'copy_link',
+    value: COPY_LINK_DE,
+  },
+  {
+    templateType: EmailTemplateType.SSO_ACCESS_REMOVED,
+    locale: 'de',
+    key: 'footer',
+    value:
+      'Dieser Link ist 24 Stunden gültig. Danach erhalten Sie über „Passwort vergessen?“ auf der Anmeldeseite einen neuen.',
+  },
+  {
+    templateType: EmailTemplateType.SSO_ACCESS_REMOVED,
+    locale: 'de',
+    key: 'subject',
+    value: 'Legen Sie ein Passwort für Ihr Konto fest',
+  },
+];
