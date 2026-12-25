@@ -100,13 +100,15 @@ export function TransactionDetailsModalView({
             <ModalHeader>
               <div className="flex w-full items-center justify-between gap-2">
                 <ModalHeading>{t('title')}</ModalHeading>
-                <RefundModal userId={userId} transactionId={transactionId}>
-                  {(onOpen) => (
-                    <Button variant="danger-soft" onPress={onOpen}>
-                      {t('actions.refund')}
-                    </Button>
-                  )}
-                </RefundModal>
+                {!error && transaction?.status === BillingTransactionStatus.COMPLETED && (
+                  <RefundModal userId={userId} transactionId={transactionId}>
+                    {(onOpen) => (
+                      <Button variant="danger-soft" onPress={onOpen}>
+                        {t('actions.refund')}
+                      </Button>
+                    )}
+                  </RefundModal>
+                )}
               </div>
             </ModalHeader>
             <ModalBody>

@@ -48,6 +48,8 @@ If a meter could not be read when you stopped, the item says **Pending**. Your s
 
 ### Refund a transaction
 
+You can only refund completed transactions.
+
 1. Open the actions menu of the transaction and choose **Refund transaction**.
 2. Check the **Amount**. You can also give back only a part.
 3. Click **Refund**. The money is on the person's balance at once.

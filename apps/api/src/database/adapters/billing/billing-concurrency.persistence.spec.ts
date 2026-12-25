@@ -47,6 +47,38 @@ describe('Billing under concurrency', () => {
     expect(await a.ledger.getBalance(user.id)).toBe(expected);
   });
 
+  it('refunds a transaction whose completion commits while the refund waits for its row', async () => {
+    const { user } = await db.seed(db.primary, 'late');
+    const original = await a.ledger.insertTransaction({
+      userId: user.id,
+      amount: 50,
+      status: BillingTransactionStatus.Failed,
+    });
+    let commit!: () => void;
+    const gate = new Promise<void>((resolve) => (commit = resolve));
+    let updated!: () => void;
+    const uncommitted = new Promise<void>((resolve) => (updated = resolve));
+    const completion = a.source.transaction(async (manager) => {
+      await manager.update(BillingTransaction, original.id, { status: BillingTransactionStatus.Completed });
+      updated();
+      await gate;
+    });
+    await Promise.race([uncommitted, completion]);
+
+    let settled = false;
+    const refund = b.service.refundTransaction(user.id, original.id, { amount: 50 }).finally(() => (settled = true));
+    // Rejections are asserted below; this keeps an early one from going unhandled while the gate is closed.
+    refund.catch(() => undefined);
+    await new Promise((resolve) => setTimeout(resolve, 1_000));
+    const settledBeforeCommit = settled;
+    commit();
+    await completion;
+
+    await expect(refund).resolves.toMatchObject({ amount: -50, refundOfId: original.id });
+    expect(settledBeforeCommit).toBe(false);
+    expect(await a.ledger.getBalance(user.id)).toBe(0);
+  }, 30_000);
+
   it('charges a usage once when both connections settle it at the same time', async () => {
     const { user, resource } = await db.seed(db.primary, 'once');
     const usage = await db.seedUsage(db.primary, user.id, resource.id);

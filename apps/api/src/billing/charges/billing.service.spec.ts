@@ -3,6 +3,7 @@ import { billingTransactionAuditEvent } from '../../audit/policies/billing';
 import { UserNotFoundException } from '../../exceptions/user.notFound.exception';
 import { BadRequestException } from '@nestjs/common';
 import { MAX_BILLING_AMOUNT } from '../billing-amount';
+import { BillingTransactionNotCompletedException } from '../errors/billing-transaction-not-completed.error';
 import { BillingTransactionNotFoundException } from '../errors/billing-transaction-not-found.error';
 import { InsufficientBalanceError } from '../errors/insufficient-balance.error';
 import { RefundAmountHigherThanTransactionAmountException } from '../errors/refund-amount-higher-than-transaction-amount.error';
@@ -135,6 +136,21 @@ describe('BillingService', () => {
       expect(f.ledgerStore.balances.get(7)).toBe(0);
     });
 
+    it.each([BillingTransactionStatus.Pending, BillingTransactionStatus.Failed])(
+      'refuses to refund a %s transaction without any side effect',
+      async (status) => {
+        const original = await f.ledgerStore.insertTransaction({ userId: 7, amount: 50, status });
+
+        await expect(f.service.refundTransaction(9, original.id, { amount: 50 })).rejects.toBeInstanceOf(
+          BillingTransactionNotCompletedException,
+        );
+
+        expect(refundsOf(original.id)).toHaveLength(0);
+        expect(f.ledgerStore.audits).toHaveLength(0);
+        expect(f.liveNotifications.notifyTransactionUpdate).not.toHaveBeenCalled();
+      },
+    );
+
     it('limits refunds of a charge the same way', async () => {
       const original = await seedTransaction(-40);
 
@@ -231,6 +247,10 @@ describe('BillingService', () => {
     it('throws InsufficientBalanceError when the resulting balance would be negative', async () => {
       await expect(f.service.createManualTransaction(5, 1, -101)).rejects.toBeInstanceOf(InsufficientBalanceError);
       expect(f.ledgerStore.transactions).toHaveLength(0);
+      expect(f.liveNotifications.notifyTransactionUpdate).not.toHaveBeenCalled();
+      expect(f.audit.record).not.toHaveBeenCalled();
+      expect(f.metrics.billingTransactionsTotal.inc).not.toHaveBeenCalled();
+      expect(f.metrics.billingTransactionAmount.observe).not.toHaveBeenCalled();
     });
 
     it('allows a charge when the balance stays non-negative', async () => {

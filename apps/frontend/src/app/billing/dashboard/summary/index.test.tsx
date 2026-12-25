@@ -221,6 +221,16 @@ it('opens the refund drawer from the row actions without opening the details', a
   expect(state.refund).toHaveBeenCalledOnce();
   expect(screen.queryByRole('button', { name: 'Details #1' })).toBeNull();
 });
+it('offers a refund only for completed transactions', () => {
+  state.transactions = [
+    { id: 1, amount: 500, status: 'pending', createdAt: '2026-09-01', initiatorId: 7 },
+    { id: 2, amount: 500, status: 'failed', createdAt: '2026-09-02', initiatorId: 7 },
+    { id: 3, amount: 500, status: 'completed', createdAt: '2026-09-03', initiatorId: 7 },
+  ];
+  open();
+  expect(screen.getAllByRole('button', { name: /^Actions for/ })).toHaveLength(1);
+  expect(screen.getByRole('button', { name: 'Actions for #3' })).toBeTruthy();
+});
 it("hands the selected user to the refund drawer and details of a billing manager's view", async () => {
   // The signed-in billing manager is 7; Billing administration shows user 42.
   state.transactions = [

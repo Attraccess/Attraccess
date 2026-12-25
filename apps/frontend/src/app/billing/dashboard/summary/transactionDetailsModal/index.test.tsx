@@ -8,12 +8,13 @@ const state = vi.hoisted(() => ({
   refund: vi.fn(),
   transactionQuery: vi.fn(),
   refundUserId: vi.fn(),
+  error: undefined as Error | undefined,
 }));
 vi.mock('@attraccess/react-query-client', async (importOriginal) => ({
   ...(await importOriginal<object>()),
   useGetBillingTransaction: (...args: unknown[]) => {
     state.transactionQuery(...args);
-    return { data: state.transaction };
+    return { data: state.transaction, error: state.error };
   },
   useGetBillingConfiguration: () => ({ data: state.configuration }),
 }));
@@ -37,6 +38,7 @@ beforeEach(() => {
   vi.clearAllMocks();
   state.transaction = undefined;
   state.configuration = undefined;
+  state.error = undefined;
 });
 afterEach(cleanup);
 it('opens through its trigger and shows loading until data arrives', async () => {
@@ -48,6 +50,22 @@ it('opens through its trigger and shows loading until data arrives', async () =>
   expect(screen.queryByText('loading')).toBeNull();
   fireEvent.click(screen.getByText('Open transaction'));
   expect(await screen.findByText('loading')).toBeTruthy();
+});
+it.each(['pending', 'failed'])('offers no refund for a %s transaction', async (status) => {
+  state.transaction = { id: 7, createdAt: '2026-01-02', status, amount: 100 };
+  render(<TransactionDetailsModal userId={5} transactionId={7} isOpen />);
+  expect(await screen.findByText('status.' + status)).toBeTruthy();
+  expect(screen.queryByRole('button', { name: 'actions.refund' })).toBeNull();
+});
+it.each([
+  ['is loading', undefined, undefined],
+  ['could not be reloaded', { id: 7, status: 'completed', amount: 100 }, new Error('offline')],
+])('offers no refund while the transaction %s', async (_name, transaction, error) => {
+  state.transaction = transaction;
+  state.error = error;
+  render(<TransactionDetailsModal userId={5} transactionId={7} isOpen />);
+  expect(await screen.findByText(error ? 'loadError' : 'loading')).toBeTruthy();
+  expect(screen.queryByRole('button', { name: 'actions.refund' })).toBeNull();
 });
 it('shows usage charges, item totals and refund action using minor currency units', async () => {
   state.transaction = {

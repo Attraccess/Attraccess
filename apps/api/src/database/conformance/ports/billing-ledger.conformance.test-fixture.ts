@@ -2,9 +2,12 @@ import { BillingTransactionStatus } from '@attraccess/application-models';
 import { BadRequestException } from '@nestjs/common';
 import { BillableUsage } from '../../../billing/charges/billable-usage';
 import { BillingService } from '../../../billing/charges/billing.service';
+import { BillingTransactionNotCompletedException } from '../../../billing/errors/billing-transaction-not-completed.error';
 import { BillingTransactionNotFoundException } from '../../../billing/errors/billing-transaction-not-found.error';
+import { InsufficientBalanceError } from '../../../billing/errors/insufficient-balance.error';
 import { RefundAmountHigherThanTransactionAmountException } from '../../../billing/errors/refund-amount-higher-than-transaction-amount.error';
 import { LiveNotificationsService } from '../../../billing/live-notifications/live-notifications.service';
+import { UserNotFoundException } from '../../../exceptions/user.notFound.exception';
 import type { PortBackendFixture, PortConnection, PortDatabase, SeededMember } from './port-fixture';
 
 interface BillingConnection {
@@ -227,6 +230,44 @@ export function describeBillingLedgerConformance(fixture: PortBackendFixture): v
         expect(await db.countUserTransactions(userId)).toBe(3);
       }, 60_000);
 
+      it.each([BillingTransactionStatus.Pending, BillingTransactionStatus.Failed])(
+        'refuses to refund a %s transaction and leaves everything as it was',
+        async (status) => {
+          const { userId } = await db.seedMember(`refund-${status}`);
+          const original = await main.ports.billingLedger.insertTransaction({ userId, amount: 50, status });
+          const record = jest.spyOn(main.ports.audit, 'record');
+          try {
+            await expect(main.service.refundTransaction(userId, original.id, { amount: 20 })).rejects.toBeInstanceOf(
+              BillingTransactionNotCompletedException,
+            );
+            expect(record).not.toHaveBeenCalled();
+          } finally {
+            record.mockRestore();
+          }
+          expect(await balanceOf(userId)).toBe(0);
+          expect(await db.countUserTransactions(userId)).toBe(1);
+        },
+      );
+
+      it('refunds a failed transaction once it was completed later', async () => {
+        const { userId } = await db.seedMember('refund-late');
+        const original = await main.ports.billingLedger.insertTransaction({
+          userId,
+          amount: 50,
+          status: BillingTransactionStatus.Failed,
+        });
+        await main.ports.billingLedger.updateTransactionStatus(
+          original.id,
+          BillingTransactionStatus.Failed,
+          BillingTransactionStatus.Completed,
+        );
+
+        await other.service.refundTransaction(userId, original.id, { amount: 50 });
+
+        expect(await balanceOf(userId)).toBe(0);
+        expect(await db.countUserTransactions(userId)).toBe(2);
+      });
+
       it('records the refund audit inside the refund transaction: a failed audit leaves no refund', async () => {
         const { userId } = await db.seedMember('refund-audit');
         const original = await topUp(userId, 50);
@@ -253,6 +294,102 @@ export function describeBillingLedgerConformance(fixture: PortBackendFixture): v
         } finally {
           record.mockRestore();
         }
+      });
+    });
+
+    describe('manual transactions', () => {
+      /** Books `amount` in a unit of work on the main connection that stays open until `release`. */
+      async function holdBooking(userId: number, amount: number) {
+        let release!: () => void;
+        const gate = new Promise<void>((resolve) => (release = resolve));
+        let entered!: () => void;
+        const opened = new Promise<void>((resolve) => (entered = resolve));
+        const unit = main.ports.unitOfWork.run(async (scope) => {
+          await main.ports.billingLedger.insertTransaction(
+            { userId, amount, status: BillingTransactionStatus.Completed },
+            { context: scope },
+          );
+          entered();
+          await gate;
+        });
+        await Promise.race([opened, unit]);
+        return { release, unit };
+      }
+
+      it('checks the balance a charge that is being booked leaves behind', async () => {
+        const { userId } = await db.seedMember('charge-wait');
+        await topUp(userId, 100);
+        const { release, unit } = await holdBooking(userId, -80);
+        const charge = other.service.createManualTransaction(userId, userId, -80);
+        const refused = expect(charge).rejects.toBeInstanceOf(InsufficientBalanceError);
+        try {
+          expect(
+            await settlesWithin(
+              charge.catch(() => undefined),
+              1_000,
+            ),
+          ).toBe(false);
+        } finally {
+          release();
+          await unit;
+        }
+
+        await refused;
+        expect(await balanceOf(userId)).toBe(20);
+        expect(await db.countUserTransactions(userId)).toBe(2);
+      }, 30_000);
+
+      it('lets only one of two charges at once spend the same money', async () => {
+        const { userId } = await db.seedMember('charge-race');
+        await topUp(userId, 100);
+
+        const outcomes = await Promise.allSettled([
+          main.service.createManualTransaction(userId, userId, -80),
+          other.service.createManualTransaction(userId, userId, -80),
+        ]);
+
+        expect(outcomes.filter((outcome) => outcome.status === 'fulfilled')).toHaveLength(1);
+        const rejected = outcomes.find((outcome) => outcome.status === 'rejected') as PromiseRejectedResult;
+        expect(rejected.reason).toBeInstanceOf(InsufficientBalanceError);
+        expect(await balanceOf(userId)).toBe(20);
+        expect(await db.countUserTransactions(userId)).toBe(2);
+      }, 30_000);
+
+      it('charges down to exactly zero, and below only when an overdraft is allowed', async () => {
+        const { userId } = await db.seedMember('charge-zero');
+        await topUp(userId, 30);
+
+        await main.service.createManualTransaction(userId, userId, -30);
+        await expect(main.service.createManualTransaction(userId, userId, -1)).rejects.toBeInstanceOf(
+          InsufficientBalanceError,
+        );
+        await main.service.createManualTransaction(userId, userId, -5, false);
+        await main.service.createManualTransaction(userId, userId, 2);
+
+        expect(await balanceOf(userId)).toBe(-3);
+        expect(await db.countUserTransactions(userId)).toBe(4);
+      });
+
+      it('does not make a charge wait for a booking on another account', async () => {
+        const held = await db.seedMember('charge-held');
+        const free = await db.seedMember('charge-free');
+        await topUp(free.userId, 10);
+        const { release, unit } = await holdBooking(held.userId, 1);
+        try {
+          const charge = other.service.createManualTransaction(free.userId, free.userId, -10);
+          expect(await settlesWithin(charge, 2_000)).toBe(true);
+          await charge;
+        } finally {
+          release();
+          await unit;
+        }
+        expect(await balanceOf(free.userId)).toBe(0);
+      }, 30_000);
+
+      it('rejects a booking for a user that does not exist', async () => {
+        await expect(main.service.createManualTransaction(2_000_000_000, 1, 5)).rejects.toBeInstanceOf(
+          UserNotFoundException,
+        );
       });
     });
 
