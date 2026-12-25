@@ -45,6 +45,7 @@ jest.mock('./platform-adapter', () => ({
     requestPermissions: jest.fn(),
     installStartupEntry: jest.fn().mockResolvedValue(undefined),
     updateExtension: '.bin',
+    repairStartupEntry: jest.fn(),
     applyUpdate: jest.fn(),
   },
 }));
@@ -110,6 +111,7 @@ beforeEach(() => {
   });
   jest.mocked(osAdapter.permissionsStatus).mockReturnValue({ needed: false, accessibility: true });
   jest.mocked(osAdapter.installStartupEntry).mockResolvedValue(undefined);
+  jest.mocked(osAdapter.repairStartupEntry as jest.Mock).mockResolvedValue(undefined);
   jest.mocked(osAdapter.applyUpdate).mockResolvedValue(undefined);
   jest.mocked(loadCredentials).mockResolvedValue(null);
   jest.mocked(loadPin).mockResolvedValue(null);
@@ -149,6 +151,17 @@ it('opens setup for missing credentials or PIN and connects only when both exist
   jest.mocked(loadPin).mockResolvedValue('fixture-hash');
   await ready();
   expect(CompanionWsClient).toHaveBeenCalledWith('https://workspace.test');
+});
+it.each([
+  ['a registered PC, even while it cannot connect', { id: 4, token: 't', serverUrl: 'https://workspace.test' }, 1],
+  ['a PC that was never registered', null, 0],
+])('repairs the startup entry of %s', async (_case, creds, calls) => {
+  jest.mocked(loadCredentials).mockResolvedValue(creds);
+  jest.mocked(osAdapter.repairStartupEntry as jest.Mock).mockRejectedValue(new Error('read-only home'));
+  await ready();
+  await tick();
+  expect(osAdapter.repairStartupEntry).toHaveBeenCalledTimes(calls);
+  expect(openWizardWindow).toHaveBeenCalled();
 });
 it('registers then authenticates immediately and restores the server lock state', async () => {
   const socket = await register();

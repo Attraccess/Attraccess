@@ -416,6 +416,11 @@ app.whenReady().then(async () => {
 
   [state.creds, state.pinHash] = await Promise.all([loadCredentials(), loadPin()]);
 
+  // Not tied to the connection: a PC that cannot connect right now must still start after the next login.
+  if (state.creds?.id) {
+    osAdapter.repairStartupEntry?.(app).catch((err) => console.warn('[companion] startup entry repair failed:', err));
+  }
+
   if (!state.creds?.serverUrl || !state.creds?.id) {
     openWizardWindow();
   } else if (!allPermissionsGranted() || !state.pinHash) {

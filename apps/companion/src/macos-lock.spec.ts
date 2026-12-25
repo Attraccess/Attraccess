@@ -11,16 +11,24 @@ jest.mock('fs/promises', () => ({
   mkdir: jest.fn().mockResolvedValue(undefined),
   writeFile: jest.fn().mockResolvedValue(undefined),
   access: jest.fn().mockResolvedValue(undefined),
+  readFile: jest.fn(),
 }));
 
 import * as fsp from 'fs/promises';
-import { hasAccessibilityPermission, installLaunchAgent, isLaunchAgentInstalled } from './macos-lock';
+import {
+  hasAccessibilityPermission,
+  installLaunchAgent,
+  isLaunchAgentInstalled,
+  repairLaunchAgent,
+} from './macos-lock';
 /* eslint-enable import-x/first */
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 const mockWriteFile = fsp.writeFile as unknown as jest.Mock<any>;
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 const mockAccess = fsp.access as unknown as jest.Mock<any>;
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+const mockReadFile = fsp.readFile as unknown as jest.Mock<any>;
 
 function setPlatform(p: NodeJS.Platform) {
   Object.defineProperty(process, 'platform', { value: p, configurable: true });
@@ -82,5 +90,40 @@ describe('isLaunchAgentInstalled', () => {
   it('returns false when the plist file is absent', async () => {
     mockAccess.mockRejectedValueOnce(Object.assign(new Error('ENOENT'), { code: 'ENOENT' }));
     expect(await isLaunchAgentInstalled()).toBe(false);
+  });
+});
+
+// ─── paths with XML characters ────────────────────────────────────────────────
+
+describe('a path with & or <', () => {
+  const odd = '/Applications/R&D <beta>/Attraccess.app/Contents/MacOS/app';
+  const escaped = '/Applications/R&amp;D &lt;beta&gt;/Attraccess.app/Contents/MacOS/app';
+  const plist = (value: string) => `<array>\n\t\t<string>${value}</string>\n\t</array>`;
+  const written = () => mockWriteFile.mock.calls[0][1] as string;
+
+  it('is written escaped', async () => {
+    await installLaunchAgent(odd);
+    expect(written()).toContain(`<string>${escaped}</string>`);
+  });
+
+  it('is escaped in an agent file written before, keeping the path it names', async () => {
+    mockReadFile.mockResolvedValueOnce(plist(odd));
+    await repairLaunchAgent();
+    expect(written()).toBe(plist(escaped));
+  });
+
+  it.each([
+    ['a valid agent file', plist(escaped)],
+    ['one without special characters', plist('/Applications/a.app/Contents/MacOS/app')],
+  ])('does not rewrite %s', async (_case, content) => {
+    mockReadFile.mockResolvedValueOnce(content);
+    await repairLaunchAgent();
+    expect(mockWriteFile).not.toHaveBeenCalled();
+  });
+
+  it('does not create a missing agent file', async () => {
+    mockReadFile.mockRejectedValueOnce(Object.assign(new Error('ENOENT'), { code: 'ENOENT' }));
+    await repairLaunchAgent();
+    expect(mockWriteFile).not.toHaveBeenCalled();
   });
 });

@@ -25,6 +25,7 @@ jest.mock('./linux-lock', () => ({
 import { LinuxAdapter } from './linux-adapter';
 import { app } from 'electron';
 import * as fs from 'fs';
+import { installDesktopAutostart } from './linux-lock';
 /* eslint-enable import-x/first */
 
 beforeEach(() => {
@@ -70,5 +71,13 @@ describe('LinuxAdapter.applyUpdate', () => {
     expect(app.relaunch).toHaveBeenCalledWith({ execPath: '/tmp/update.AppImage' });
     expect(allowQuit).toHaveBeenCalled();
     expect(app.quit).toHaveBeenCalled();
+  });
+});
+
+describe('LinuxAdapter autostart target', () => {
+  it('is the AppImage file, not the binary inside its mount', async () => {
+    process.env.APPIMAGE = '/home/me/Apps/Attraccess.AppImage';
+    await new LinuxAdapter().installStartupEntry(app);
+    expect(installDesktopAutostart).toHaveBeenCalledWith('/home/me/Apps/Attraccess.AppImage');
   });
 });

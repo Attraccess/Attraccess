@@ -6,7 +6,12 @@ import * as os from 'os';
 import * as path from 'path';
 import type { OsAdapter } from './platform-adapter';
 import { t } from './translate';
-import { hasAccessibilityPermission, promptAccessibilityPermission, installLaunchAgent } from './macos-lock';
+import {
+  hasAccessibilityPermission,
+  promptAccessibilityPermission,
+  installLaunchAgent,
+  repairLaunchAgent,
+} from './macos-lock';
 
 export class MacosAdapter implements OsAdapter {
   readonly updateExtension = '.zip';
@@ -19,6 +24,10 @@ export class MacosAdapter implements OsAdapter {
 
   installStartupEntry(app: App): Promise<void> {
     return installLaunchAgent(app.getPath('exe'));
+  }
+
+  repairStartupEntry(): Promise<void> {
+    return repairLaunchAgent();
   }
 
   permissionsStatus() {

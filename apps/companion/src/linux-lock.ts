@@ -2,7 +2,9 @@ import { execFile, spawn } from 'child_process';
 import type { ChildProcess } from 'child_process';
 import * as path from 'path';
 import * as os from 'os';
+import { existsSync } from 'fs';
 import * as fsp from 'fs/promises';
+import { desktopExec, readDesktopExec, readSystemdExec, systemdExec, type ExecValue } from './linux-autostart-exec';
 
 // ─── OS lock ─────────────────────────────────────────────────────────────────
 
@@ -99,6 +101,9 @@ export async function tryVtLock(): Promise<boolean> {
       } else if (!resolved && buf.includes('err:')) settle(false);
     });
 
+    // python3 is not installed: without a listener this would be an uncaught exception.
+    proc.on('error', () => settle(false));
+
     proc.on('exit', () => {
       if (_vtProc === proc) _vtProc = null;
       settle(false);
@@ -128,7 +133,7 @@ function buildDesktopEntry(execPath: string): string {
     '[Desktop Entry]',
     'Type=Application',
     'Name=Attraccess Companion',
-    `Exec=${execPath}`,
+    `Exec=${desktopExec(execPath)}`,
     'X-GNOME-Autostart-enabled=true',
     'Hidden=false',
     'NoDisplay=false',
@@ -143,7 +148,7 @@ function buildSystemdService(execPath: string): string {
     'Description=Attraccess Companion',
     '',
     '[Service]',
-    `ExecStart=${execPath}`,
+    `ExecStart=${systemdExec(execPath)}`,
     'Restart=on-failure',
     '',
     '[Install]',
@@ -167,6 +172,51 @@ export async function installDesktopAutostart(execPath: string): Promise<void> {
     fsp
       .mkdir(SYSTEMD_USER_DIR, { recursive: true })
       .then(() => fsp.writeFile(SYSTEMD_SERVICE, buildSystemdService(execPath), 'utf-8')),
+  ]);
+}
+
+/** Inside an AppImage mount, which is gone once the app has quit. */
+function inAppImageMount(file: string): boolean {
+  return /\/\.mount_[^/]*\//.test(file);
+}
+
+async function repairEntry(
+  file: string,
+  line: RegExp,
+  execPath: string,
+  read: (value: string, exists: (file: string) => boolean) => ExecValue,
+  build: (program: string, rest: string) => string,
+): Promise<void> {
+  const content = await fsp.readFile(file, 'utf-8').catch((err: NodeJS.ErrnoException) => {
+    if (err.code === 'ENOENT') return null;
+    throw err;
+  });
+  const match = content === null ? null : line.exec(content);
+  if (content === null || !match) return;
+
+  const { program, rest } = read(match[2].trim(), existsSync);
+  // A bare command name is looked up when it starts, so only a full path can be seen to be broken.
+  if (!path.isAbsolute(program) || (existsSync(program) && !inAppImageMount(program))) return;
+  await fsp.writeFile(
+    file,
+    content.replace(line, (_all, key: string) => key + build(execPath, rest)),
+    'utf-8',
+  );
+}
+
+/**
+ * Points existing autostart entries whose program cannot start after a reboot at `execPath`. Deleted entries stay
+ * deleted and every other line stays as it is.
+ * No-op on non-Linux, and when `execPath` itself would not survive a reboot.
+ */
+export async function repairDesktopAutostart(execPath: string, tempDirs: string[]): Promise<void> {
+  if (process.platform !== 'linux') return;
+  const temporary = tempDirs.some((dir) => !path.relative(dir, execPath).startsWith('..'));
+  if (temporary || inAppImageMount(execPath) || !existsSync(execPath)) return;
+
+  await Promise.all([
+    repairEntry(AUTOSTART_DESKTOP, /^(Exec=)(.*)$/m, execPath, readDesktopExec, desktopExec),
+    repairEntry(SYSTEMD_SERVICE, /^(ExecStart=)(.*)$/m, execPath, readSystemdExec, systemdExec),
   ]);
 }
 
