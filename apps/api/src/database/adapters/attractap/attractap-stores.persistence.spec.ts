@@ -235,6 +235,10 @@ describe('Attractap persistence adapters on PostgreSQL', () => {
       await expect(cards.activateExclusively(inactive.id)).rejects.toBeInstanceOf(CardOwnerDeletedError);
       expect((await cards.findById(active.id)).isActive).toBe(true);
       expect((await cards.findById(inactive.id)).isActive).toBe(false);
+
+      await cards.deactivate(active.id);
+      expect((await cards.findById(active.id)).isActive).toBe(false);
+      expect(await cards.delete(inactive.id)).toBe(true);
     });
 
     it('keeps pending key changes apart by kind and removes them by id or uid', async () => {

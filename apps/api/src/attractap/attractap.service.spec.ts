@@ -10,7 +10,7 @@ import { CoredumpSymbolicationService } from './coredump-symbolication.service';
 import { NotificationDispatchService } from '../notifications/notification-dispatch.service';
 import { NotificationCategory } from '../notifications/notification-types';
 import { AttractapFirmwareService } from './firmware.service';
-import { CardAlreadyEnrolledError, CardOwnerDeletedError } from './card-store.port';
+import { CardAlreadyEnrolledError } from './card-store.port';
 import {
   FakeCardStore,
   FakeCrashReportStore,
@@ -110,9 +110,17 @@ describe.each(['en', 'de', 'de-DE', undefined, 'fr'])('AttractapService RFID car
   });
 
   it('answers CARD_OWNER_DELETED when the card to activate belongs to a deleted user', async () => {
-    jest.spyOn(cards, 'activateExclusively').mockRejectedValue(new CardOwnerDeletedError());
+    cards.cards[0].user = undefined;
 
     await expect(service.activateNFCCard(7)).rejects.toThrow(new BadRequestException('CARD_OWNER_DELETED'));
+    expect(notifications.dispatch).not.toHaveBeenCalled();
+  });
+
+  it('deactivates and deletes the card of a deleted user, notifying nobody', async () => {
+    cards.cards[0].user = undefined;
+
+    await expect(service.deactivateNFCCard(7)).resolves.toMatchObject({ id: 7, isActive: false });
+    await expect(service.deleteNFCCard(7)).resolves.toBe(true);
     expect(notifications.dispatch).not.toHaveBeenCalled();
   });
 

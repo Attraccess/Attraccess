@@ -4,7 +4,8 @@ import type { AuthenticatedWebSocket } from '../../websocket.types';
 
 /**
  * Error codes (HTTP exception messages) for arming a reader for a card flow: enrollment, reset,
- * web-started supervision and mass introduction. The frontend translates them.
+ * web-started supervision and mass introduction. Activating a card uses CARD_OWNER_DELETED too. The frontend
+ * translates them.
  */
 export const CARD_WRITE_START_ERRORS = {
   READER_NOT_FOUND: 'READER_NOT_FOUND',
