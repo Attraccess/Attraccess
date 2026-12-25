@@ -4,7 +4,8 @@
 # the slice-D audit format, plus N failed verification-email resends from a
 # second IP and N server failures from a third, then asserts via
 # `fail2ban-client status attraccess-auth` that the first two IPs are banned and
-# the third is not.
+# the third is not. A fourth IP only appears inside a logged value and must not be
+# banned either.
 #
 # Designed to run on CI (GitHub Actions, ubuntu-latest). The jail action is
 # overridden to `dummy` so the ban is registered in fail2ban's state without
@@ -85,7 +86,7 @@ while [[ $(date +%s) -lt $deadline ]]; do
       echo "smoke: FAIL — ${QUOTED_IP} is banned although it only appears inside a logged value" >&2
       exit 1
     fi
-    echo "smoke: PASS — ${TEST_IP} and ${RESEND_IP} are banned, ${OUTAGE_IP} is not"
+    echo "smoke: PASS — ${TEST_IP} and ${RESEND_IP} are banned, ${OUTAGE_IP} and ${QUOTED_IP} are not"
     docker exec "$CONTAINER" fail2ban-client status attraccess-auth
     exit 0
   fi
