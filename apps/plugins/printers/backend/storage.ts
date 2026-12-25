@@ -105,6 +105,8 @@ const files = table(
     /** The plates without their preview pictures. */
     plates: f.json(),
     createdAt: f.timestamp({ column: 'created_at' }).withDefault({ now: true }),
+    /** Printer slot per filament, for files sliced here: what the person chose in the slicer. */
+    slotMapping: f.json({ column: 'slot_mapping' }).optional(),
   },
   {
     indexes: [{ fields: ['printerId', 'userId'] }],
@@ -122,8 +124,113 @@ const settings = table(
   { primaryKey: ['id'] },
 );
 
+/** The connection to the slicer sidecar and the limits of slicing (one row, id 1). */
+const slicerSettings = table(
+  {
+    id: f.integer(),
+    url: f.string({ length: 500 }).optional(),
+    /** The sidecar's token, encrypted with `context.secrets`. */
+    credential: f.text().optional(),
+    concurrency: f.integer(),
+    timeoutMinutes: f.integer({ column: 'timeout_minutes' }),
+    maxModelMb: f.integer({ column: 'max_model_mb' }),
+    /** Null: keep unused models for ever. */
+    retentionDays: f.integer({ column: 'retention_days' }).optional(),
+  },
+  { primaryKey: ['id'] },
+);
+
+const printerSlicing = table(
+  {
+    printerId: f.integer({ column: 'printer_id' }),
+    membersMaySlice: f.boolean({ column: 'members_may_slice' }).withDefault(true),
+    membersAdvanced: f.boolean({ column: 'members_advanced' }).withDefault(true),
+    /** `SlicingSetup`: which profiles the printer slices with. */
+    setup: f.json().optional(),
+    /** `MachineCache`: what those profiles say, so the editor also works while the slicer is unreachable. */
+    machine: f.json().optional(),
+  },
+  {
+    primaryKey: ['printerId'],
+    foreignKeys: [{ fields: ['printerId'], references: 'printers', referencedFields: ['id'], onDelete: 'cascade' }],
+  },
+);
+
+/** OrcaSlicer profiles a manager imported. */
+const slicerProfiles = table({
+  id: f.id(),
+  kind: f.string({ length: 16 }),
+  name: f.string({ length: 255 }),
+  content: f.json(),
+  createdAt: f.timestamp({ column: 'created_at' }).withDefault({ now: true }),
+});
+
+const sliceProjects = table(
+  {
+    id: f.id(),
+    printerId: f.integer({ column: 'printer_id' }),
+    userId: f.integer({ column: 'user_id' }),
+    name: f.string({ length: 255 }),
+    /** `StoredMesh[]`; the geometry is in the plugin's data folder. */
+    meshes: f.json(),
+    /** `PlateObject[]`. */
+    objects: f.json(),
+    /** `SliceChoices`. */
+    choices: f.json(),
+    createdAt: f.timestamp({ column: 'created_at' }).withDefault({ now: true }),
+    lastUsedAt: f.timestamp({ column: 'last_used_at' }),
+  },
+  {
+    indexes: [{ fields: ['printerId', 'userId'] }, { fields: ['lastUsedAt'] }],
+    foreignKeys: [{ fields: ['printerId'], references: 'printers', referencedFields: ['id'], onDelete: 'cascade' }],
+  },
+);
+
+const sliceJobs = table(
+  {
+    id: f.id(),
+    projectId: f.integer({ column: 'project_id' }),
+    printerId: f.integer({ column: 'printer_id' }),
+    userId: f.integer({ column: 'user_id' }),
+    /** `waiting`, `running`, `done`, `failed` or `cancelled`. */
+    state: f.string({ length: 16 }),
+    /** 1…concurrency while the job runs, unique: the limit holds across API instances. */
+    slot: f.integer().optional(),
+    /** Renewed while an instance works on the job; a job that falls silent has lost its instance. */
+    heartbeatAt: f.timestamp({ column: 'heartbeat_at' }).optional(),
+    /** `Localized`. */
+    error: f.json().optional(),
+    /** `JobResult` of a finished job. */
+    result: f.json().optional(),
+    /** The entry in "My files", once the result was saved there. */
+    fileId: f.integer({ column: 'file_id' }).optional(),
+    createdAt: f.timestamp({ column: 'created_at' }).withDefault({ now: true }),
+  },
+  {
+    indexes: [
+      { fields: ['slot'], unique: true },
+      { fields: ['state'] },
+      { fields: ['projectId'] },
+      { fields: ['userId'] },
+    ],
+    foreignKeys: [
+      { fields: ['projectId'], references: 'sliceProjects', referencedFields: ['id'], onDelete: 'cascade' },
+    ],
+  },
+);
+
 export const printersStorage = definePluginStorage({
-  tables: { printers, prints, files, settings },
+  tables: {
+    printers,
+    prints,
+    files,
+    settings,
+    slicerSettings,
+    printerSlicing,
+    slicerProfiles,
+    sliceProjects,
+    sliceJobs,
+  },
   migrations: [
     {
       version: 1,
@@ -135,6 +242,18 @@ export const printersStorage = definePluginStorage({
         step.createTable('settings', settings),
       ],
     },
+    {
+      version: 2,
+      name: 'slicer',
+      steps: [
+        step.addColumn('files', 'slotMapping', f.json({ column: 'slot_mapping' }).optional()),
+        step.createTable('slicerSettings', slicerSettings),
+        step.createTable('printerSlicing', printerSlicing),
+        step.createTable('slicerProfiles', slicerProfiles),
+        step.createTable('sliceProjects', sliceProjects),
+        step.createTable('sliceJobs', sliceJobs),
+      ],
+    },
   ],
 });
 
@@ -142,6 +261,11 @@ export type PrinterRow = PluginStorageRow<typeof printers>;
 export type PrintRow = PluginStorageRow<typeof prints>;
 export type FileRow = PluginStorageRow<typeof files>;
 export type SettingsRow = PluginStorageRow<typeof settings>;
+export type SlicerSettingsRow = PluginStorageRow<typeof slicerSettings>;
+export type PrinterSlicingRow = PluginStorageRow<typeof printerSlicing>;
+export type SlicerProfileRow = PluginStorageRow<typeof slicerProfiles>;
+export type SliceProjectRow = PluginStorageRow<typeof sliceProjects>;
+export type SliceJobRow = PluginStorageRow<typeof sliceJobs>;
 
 export type NoSessionAction = 'none' | 'notify' | 'pause';
 export const NO_SESSION_ACTIONS: readonly NoSessionAction[] = ['none', 'notify', 'pause'];

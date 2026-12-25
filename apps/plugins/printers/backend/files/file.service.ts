@@ -19,6 +19,8 @@ import { filesFolder } from './storage-folder';
 
 export type StoredPlate = Omit<SlicedPlate, 'preview'> & { hasPreview: boolean };
 
+type SlicedExtras = { preview?: Buffer; slotMapping?: number[] | null };
+
 /** Most files one person keeps per printer. */
 const MAX_FILES_PER_USER = 50;
 /** All files of one person per printer together, as a multiple of the upload limit. */
@@ -69,19 +71,32 @@ export class PrinterFiles {
    * Stores the upload of `userId`, one at a time per person. The stream is written to disk as it arrives and removed
    * on any failure.
    */
-  async save(printer: PrinterRow, userId: number, originalName: string, body: Readable): Promise<FileRow> {
+  async save(
+    printer: PrinterRow,
+    userId: number,
+    originalName: string,
+    body: Readable,
+    /** Of a file sliced here: the picture the browser drew, and the chosen printer slots. */
+    sliced: SlicedExtras = {},
+  ): Promise<FileRow> {
     const name = safeFileName(originalName, this.driverOf(printer).fileExtensions);
     if (!name) throw new PrinterFailure('file_type');
     if (this.uploading.has(userId)) throw new PrinterFailure('upload_running');
     this.uploading.add(userId);
     try {
-      return await this.receive(printer, userId, name, body);
+      return await this.receive(printer, userId, name, body, sliced);
     } finally {
       this.uploading.delete(userId);
     }
   }
 
-  private async receive(printer: PrinterRow, userId: number, name: string, body: Readable): Promise<FileRow> {
+  private async receive(
+    printer: PrinterRow,
+    userId: number,
+    name: string,
+    body: Readable,
+    sliced: SlicedExtras,
+  ): Promise<FileRow> {
     const { maxUploadMb } = await this.store.settings();
     await this.requireRoom(printer.id, userId, 1, maxUploadMb);
     await mkdir(this.folder, { recursive: true });
@@ -96,7 +111,8 @@ export class PrinterFiles {
       });
       if (info.plates.length === 0) throw new PrinterFailure('file_not_sliced');
       const plates: StoredPlate[] = [];
-      for (const { preview, ...plate } of info.plates) {
+      for (const { preview: own, ...plate } of info.plates) {
+        const preview = own ?? (plates.length === 0 ? sliced.preview : undefined);
         if (preview) {
           const path = this.previewPath(storedName, plate.plate);
           written.push(path);
@@ -117,6 +133,7 @@ export class PrinterFiles {
         sizeBytes,
         printerModel: info.printerModel,
         plates,
+        slotMapping: sliced.slotMapping ?? null,
       });
     } catch (error) {
       await Promise.all(written.map((path) => rm(path, { force: true })));

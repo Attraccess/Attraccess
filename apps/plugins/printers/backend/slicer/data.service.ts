@@ -1,0 +1,58 @@
+// Removing what slicing keeps: with a printer, and projects nobody used for too long.
+import { Inject, Injectable, type OnModuleDestroy, type OnModuleInit } from '@nestjs/common';
+import type { PluginContext } from '@attraccess/plugins-backend-sdk';
+import { PLUGIN_CONTEXT, PRINTERS_CLOCK, type Clock } from '../constants';
+import type { SliceProjectRow } from '../storage';
+import { SliceProjects } from './projects.service';
+import { SliceQueue } from './queue.service';
+import { SlicerSettings } from './settings.service';
+
+const SWEEP_MS = 60 * 60 * 1000;
+const DAY_MS = 24 * 60 * 60 * 1000;
+
+@Injectable()
+export class SlicingData implements OnModuleInit, OnModuleDestroy {
+  private timer: NodeJS.Timeout | null = null;
+
+  constructor(
+    @Inject(PLUGIN_CONTEXT) private readonly context: PluginContext,
+    @Inject(SlicerSettings) private readonly settings: SlicerSettings,
+    @Inject(SliceProjects) private readonly projects: SliceProjects,
+    @Inject(SliceQueue) private readonly queue: SliceQueue,
+    @Inject(PRINTERS_CLOCK) private readonly clock: Clock,
+  ) {}
+
+  onModuleInit(): void {
+    this.timer = setInterval(
+      () => void this.sweep().catch((error) => this.context.logger.warn?.(`Removing old models failed: ${error}`)),
+      SWEEP_MS,
+    );
+    this.timer.unref();
+  }
+
+  onModuleDestroy(): void {
+    if (this.timer) clearInterval(this.timer);
+    this.timer = null;
+  }
+
+  /** A project with its jobs, results and models. */
+  async remove(project: SliceProjectRow): Promise<void> {
+    await this.queue.drop(project.id);
+    await this.projects.remove(project);
+  }
+
+  /** Before the printer's rows go. */
+  async removePrinter(printerId: number): Promise<void> {
+    for (const project of await this.projects.ofPrinter(printerId)) await this.remove(project);
+  }
+
+  async sweep(): Promise<void> {
+    const { retentionDays } = await this.settings.limits();
+    if (retentionDays === null) return;
+    const before = new Date(this.clock().getTime() - retentionDays * DAY_MS);
+    for (const project of await this.projects.stale(before)) {
+      const job = await this.queue.latest(project.id);
+      if (job?.state !== 'waiting' && job?.state !== 'running') await this.remove(project);
+    }
+  }
+}

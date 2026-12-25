@@ -7,6 +7,7 @@ import { PLUGIN_CONTEXT } from '../constants';
 import type { DriverConfig, FoundPrinter, PrinterDriver, TestResult } from '../drivers/contract';
 import { DRIVERS, driverById } from '../drivers/registry';
 import { PrinterFiles } from '../files/file.service';
+import { SlicingData } from '../slicer/data.service';
 import { NO_SESSION_ACTIONS, type NoSessionAction, type PrinterRow } from '../storage';
 import { PrinterConnections } from './connections.service';
 import { connectionError, PrinterInputError } from './input-error';
@@ -66,6 +67,7 @@ export class PrinterAdmin {
     @Inject(PrinterHealth) private readonly health: PrinterHealth,
     @Inject(PrinterFiles) private readonly files: PrinterFiles,
     @Inject(PrinterAudit) private readonly audit: PrinterAudit,
+    @Inject(SlicingData) private readonly slicing: SlicingData,
   ) {}
 
   private driverOf(id: string | undefined): PrinterDriver {
@@ -245,6 +247,7 @@ export class PrinterAdmin {
   async remove(actor: PrinterActor | null, id: number): Promise<void> {
     const stored = await this.require(id);
     await this.files.removeAll(id);
+    await this.slicing.removePrinter(id);
     await this.store.tables.printers.delete({ id });
     if (stored.resourceId !== null) await this.health.release(id, stored.resourceId);
     this.store.changed(id);

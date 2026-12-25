@@ -19,6 +19,7 @@
       "cache": true,
       "inputs": [
         "{projectRoot}/backend/**/*",
+        "{projectRoot}/shared/**/*",
         "{projectRoot}/frontend/src/**/*",
         "{projectRoot}/acceptance/**/*",
         "{workspaceRoot}/eslint.config.cjs",
@@ -26,7 +27,7 @@
       ],
       "outputs": [],
       "options": {
-        "command": "eslint apps/plugins/printers/backend apps/plugins/printers/frontend/src apps/plugins/printers/acceptance --max-warnings=0 && prettier --check apps/plugins/printers/backend apps/plugins/printers/frontend/src apps/plugins/printers/acceptance"
+        "command": "eslint apps/plugins/printers/backend apps/plugins/printers/shared apps/plugins/printers/frontend/src apps/plugins/printers/acceptance --max-warnings=0 && prettier --check apps/plugins/printers/backend apps/plugins/printers/shared apps/plugins/printers/frontend/src apps/plugins/printers/acceptance"
       }
     },
     "typecheck": {
@@ -39,7 +40,10 @@
         "{projectRoot}/*.ts",
         "{projectRoot}/backend/**/*",
         "{projectRoot}/frontend/**/*",
+        "{projectRoot}/shared/**/*",
         "{projectRoot}/acceptance/**/*",
+        "{workspaceRoot}/libs/slicer-contract/src/**/*",
+        "{workspaceRoot}/libs/sidecar-transport/src/**/*",
         "{projectRoot}/tsconfig.spec.json",
         "{workspaceRoot}/tsconfig.base.json",
         "{workspaceRoot}/libs/plugins-backend-sdk/src/**/*",
@@ -112,13 +116,16 @@
       "cache": true,
       "inputs": [
         "{projectRoot}/backend/**/*",
+        "{projectRoot}/shared/**/*",
+        "{workspaceRoot}/libs/slicer-contract/src/**/*",
+        "{workspaceRoot}/libs/sidecar-transport/src/**/*",
         "{workspaceRoot}/apps/plugins/scripts/esbuild-backend.mjs",
         "{workspaceRoot}/apps/plugins/scripts/dto-metadata.mjs"
       ],
       "outputs": ["{projectRoot}/package/dist"],
       "options": {
         "cwd": "apps/plugins/printers",
-        "command": "node ../scripts/esbuild-backend.mjs --entry backend/plugin.ts --outfile package/dist/index.js"
+        "command": "node ../scripts/esbuild-backend.mjs --tsconfig tsconfig.spec.json --entry backend/plugin.ts --outfile package/dist/index.js"
       }
     },
     "build-frontend": {

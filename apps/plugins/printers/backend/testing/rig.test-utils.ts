@@ -18,6 +18,13 @@ import { DRIVERS } from '../drivers/registry';
 import type { PrinterDriver } from '../drivers/contract';
 import { PrinterFiles } from '../files/file.service';
 import { PrinterNotifier } from '../notifications/notifier';
+import { SlicerClient } from '../slicer/client';
+import { SlicingData } from '../slicer/data.service';
+import { SlicerProfiles } from '../slicer/profiles.service';
+import { SliceProjects } from '../slicer/projects.service';
+import { SliceQueue } from '../slicer/queue.service';
+import { SlicerSettings } from '../slicer/settings.service';
+import { Slicing } from '../slicer/slice.service';
 import { PrinterAdmin } from '../printers/admin.service';
 import { PrinterConnections } from '../printers/connections.service';
 import { PrinterHealth } from '../printers/health.service';
@@ -80,6 +87,12 @@ export class PrinterRig {
   readonly control: PrinterControl;
   readonly camera: PrinterCamera;
   readonly admin: PrinterAdmin;
+  readonly slicerSettings: SlicerSettings;
+  readonly slicerProfiles: SlicerProfiles;
+  readonly sliceProjects: SliceProjects;
+  readonly slicing: Slicing;
+  readonly sliceQueue: SliceQueue;
+  readonly slicingData: SlicingData;
   readonly queries: PrinterQueries;
   readonly provider: PrinterDeviceProvider;
   private folder: string | null = null;
@@ -115,7 +128,36 @@ export class PrinterRig {
       clock,
     );
     this.camera = new PrinterCamera(this.connections, clock);
-    this.admin = new PrinterAdmin(this.context, this.store, this.connections, this.printerHealth, this.files, audit);
+    this.slicerSettings = new SlicerSettings(this.context, this.store);
+    const slicerClient = new SlicerClient(this.slicerSettings);
+    this.slicerProfiles = new SlicerProfiles(this.store, slicerClient);
+    this.sliceProjects = new SliceProjects(this.context, this.store, this.slicerSettings, clock);
+    this.slicing = new Slicing(
+      this.store,
+      this.connections,
+      this.sliceProjects,
+      this.slicerProfiles,
+      this.slicerSettings,
+      slicerClient,
+    );
+    this.sliceQueue = new SliceQueue(
+      this.context,
+      this.store,
+      this.slicerSettings,
+      this.sliceProjects,
+      this.slicing,
+      clock,
+    );
+    this.slicingData = new SlicingData(this.context, this.slicerSettings, this.sliceProjects, this.sliceQueue, clock);
+    this.admin = new PrinterAdmin(
+      this.context,
+      this.store,
+      this.connections,
+      this.printerHealth,
+      this.files,
+      audit,
+      this.slicingData,
+    );
     this.queries = new PrinterQueries(this.context, this.store, this.connections, this.access, this.control, clock);
     this.provider = new PrinterDeviceProvider(
       this.context,
@@ -144,6 +186,7 @@ export class PrinterRig {
     }
     this.folder = await mkdtemp(join(tmpdir(), 'printers-rig-'));
     this.files.folder = this.folder;
+    this.sliceProjects.folder = join(this.folder, 'models');
     this.provider.onModuleInit();
     this.recorder.onModuleInit();
     this.printerHealth.onModuleInit();
@@ -154,6 +197,7 @@ export class PrinterRig {
   }
 
   async stop(): Promise<void> {
+    await this.sliceQueue.onModuleDestroy();
     this.provider.onModuleDestroy();
     this.recorder.onModuleDestroy();
     this.printerHealth.onModuleDestroy();

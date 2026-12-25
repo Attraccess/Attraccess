@@ -1,0 +1,150 @@
+import { writeZip } from '@attraccess/slicer-contract';
+import { mkdtemp, rm, writeFile } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { axisRotation, boundsOf, layFlatRotation, placedPositions, towerPosition } from '../../shared/slicer/geometry';
+import { decodePaint, encodePaint, mapStates } from './mesh/paint';
+import { deserializeMesh, serializeMesh } from './mesh/mesh';
+import { parseModel } from './mesh/parse';
+import { writePlate } from './plate-3mf';
+import type { Placement } from '../../shared/slicer/types';
+
+const LIMITS = { maxTriangles: 1000, maxUnpackedBytes: 1024 * 1024 };
+const PLACE: Placement = { x: 100, y: 90, rotation: [0, 0, 0, 1], scale: [1, 1, 1] };
+
+/** Four corners of a tetrahedron, 10 mm. */
+const CORNERS = [
+  [0, 0, 0],
+  [10, 0, 0],
+  [0, 10, 0],
+  [0, 0, 10],
+];
+const FACES = [
+  [0, 2, 1],
+  [0, 1, 3],
+  [0, 3, 2],
+  [1, 2, 3],
+];
+
+const mesh3mf = (paint: (string | null)[]) =>
+  `<object id="1"><mesh><vertices>${CORNERS.map(([x, y, z]) => `<vertex x="${x}" y="${y}" z="${z}"/>`).join('')}</vertices><triangles>${FACES.map(
+    ([a, b, c], i) => `<triangle v1="${a}" v2="${b}" v3="${c}"${paint[i] ? ` paint_color="${paint[i]}"` : ''}/>`,
+  ).join('')}</triangles></mesh></object>`;
+
+describe('uploaded models', () => {
+  let folder: string;
+  beforeAll(async () => {
+    folder = await mkdtemp(join(tmpdir(), 'slicer-models-'));
+  });
+  afterAll(() => rm(folder, { recursive: true, force: true }));
+
+  const file = async (name: string, data: string | Buffer) => {
+    await writeFile(join(folder, name), data);
+    return parseModel(join(folder, name), name, LIMITS);
+  };
+
+  it('reads OBJ and binary STL, centred on the plate', async () => {
+    const obj = `${CORNERS.map((corner) => `v ${corner.join(' ')}`).join('\n')}\n${FACES.map(
+      (face) => `f ${face.map((index) => index + 1).join(' ')}`,
+    ).join('\n')}`;
+    const [fromObj] = await file('t.obj', obj);
+    expect(boundsOf(fromObj.positions)).toEqual({ min: [-5, -5, 0], max: [5, 5, 10] });
+
+    const stl = Buffer.alloc(84 + 50 * FACES.length);
+    stl.writeUInt32LE(FACES.length, 80);
+    FACES.forEach((face, f) =>
+      face.forEach((corner, v) =>
+        CORNERS[corner].forEach((value, axis) => stl.writeFloatLE(value, 84 + f * 50 + 12 + v * 12 + axis * 4)),
+      ),
+    );
+    const [fromStl] = await file('t.stl', stl);
+    expect(fromStl.indices).toHaveLength(12);
+    expect(deserializeMesh(serializeMesh(fromStl))).toEqual(fromStl);
+  });
+
+  it('refuses what is damaged, empty, too big or sliced already', async () => {
+    await expect(file('t.stl', 'nonsense')).rejects.toBeDefined();
+    await expect(file('e.stl', '')).rejects.toMatchObject({ code: 'model_empty' });
+    await expect(file('b.3mf', 'not a zip')).rejects.toMatchObject({ code: 'model_unreadable' });
+    const sliced = writeZip([{ name: 'Metadata/plate_1.gcode', data: 'G1' }]);
+    await expect(file('s.3mf', sliced)).rejects.toMatchObject({ code: 'model_sliced' });
+    const bomb = writeZip([{ name: '3D/3dmodel.model', data: ' '.repeat(2 * 1024 * 1024) }]);
+    await expect(file('z.3mf', bomb)).rejects.toMatchObject({ code: 'model_too_large' });
+    await writeFile(join(folder, 'm.obj'), `v 0 0 0\nv 1 0 0\nv 0 1 0\n${'f 1 2 3\n'.repeat(5)}`);
+    await expect(parseModel(join(folder, 'm.obj'), 'm.obj', { ...LIMITS, maxTriangles: 2 })).rejects.toMatchObject({
+      code: 'model_too_complex',
+    });
+  });
+
+  it('keeps painted colours and extruders, and writes them into the plate', async () => {
+    const model = `<?xml version="1.0"?><model unit="millimeter"><resources>${mesh3mf(['4', null, '8', null])}</resources><build><item objectid="1"/></build></model>`;
+    const archive = writeZip([
+      { name: '3D/3dmodel.model', data: model },
+      {
+        name: 'Metadata/model_settings.config',
+        data: '<config><object id="1"><metadata key="extruder" value="3"/></object></config>',
+      },
+      {
+        name: 'Metadata/project_settings.config',
+        data: JSON.stringify({ filament_colour: ['#FF0000', '#00FF00', '#0000FF'] }),
+      },
+    ]);
+    const [mesh] = await file('c.3mf', archive);
+    expect(mesh.color).toBe('#0000FF');
+    expect(mesh.paintColors).toEqual(['#FF0000', '#00FF00']);
+
+    const plate = writePlate([{ mesh, placement: PLACE, name: 'c', extruder: 2, paintExtruders: [1, 3] }]);
+    const [again] = await file('p.3mf', plate);
+    expect(again.paint?.filter(Boolean)).toHaveLength(2);
+    // Positions survive the plate.
+    expect(boundsOf(again.positions)).toEqual({ min: [-5, -5, 0], max: [5, 5, 10] });
+  });
+
+  it('reads and writes the trees of split triangles', () => {
+    for (const text of ['4', '8', '0C', '8841', '44043']) {
+      const tree = decodePaint(text);
+      if (tree) expect(encodePaint(tree)).toBe(text);
+    }
+    expect(decodePaint('F')).toBeNull();
+    const split = { sides: 1, special: 0, children: [{ state: 1 }, { state: 2 }] };
+    expect(decodePaint(encodePaint(split))).toEqual(split);
+    expect(mapStates(split, () => 5)).toEqual({ state: 5 });
+  });
+
+  it('turns, flips and places objects the way the editor shows them', () => {
+    const positions = CORNERS.flat();
+    const placed = boundsOf(placedPositions(positions, { ...PLACE, rotation: axisRotation(2, 90), scale: [2, 1, 1] }));
+    expect(placed.min.map(Math.round)).toEqual([95, 80, 0]);
+    expect(placed.max.map(Math.round)).toEqual([105, 100, 10]);
+    for (const normal of [
+      [1, 0, 0],
+      [0, -1, 0],
+      [0, 0, 1],
+      [0, 0, -1],
+      [0.6, 0, 0.8],
+    ] as const) {
+      const [x, y, z] = [...placedPositions([0, 0, 0, ...normal], { ...PLACE, rotation: layFlatRotation([...normal]) })]
+        .slice(3)
+        .map(
+          (value, axis) =>
+            value -
+            [...placedPositions([0, 0, 0, ...normal], { ...PLACE, rotation: layFlatRotation([...normal]) })][axis],
+        );
+      expect([x, y, z].map((value) => Math.round(value * 1000) / 1000 + 0)).toEqual([0, 0, -1]);
+    }
+    const volume = {
+      bed: [
+        [0, 0],
+        [100, 0],
+        [100, 100],
+        [0, 100],
+      ] as [number, number][],
+      excluded: [],
+      height: 100,
+    };
+    const object = { minX: 30, minY: 30, maxX: 70, maxY: 70 };
+    const at = towerPosition([object], volume, [20, 20]) as [number, number];
+    expect(at[0] + 20 <= 25 || at[0] >= 75 || at[1] + 20 <= 25 || at[1] >= 75).toBe(true);
+    expect(towerPosition([{ minX: 0, minY: 0, maxX: 100, maxY: 100 }], volume, [20, 20])).toBeNull();
+  });
+});

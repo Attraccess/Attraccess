@@ -62,3 +62,14 @@ export function matchMaterials(filaments: SlicedFilament[], slots: MaterialSlot[
   }
   return mergesColors(filaments, mapping) || mixesSpools(mapping) ? null : mapping;
 }
+
+/**
+ * The slots chosen when the file was sliced, as long as the printer still has material in each of them; otherwise
+ * null and the slots are matched again.
+ */
+export function usableMapping(saved: unknown, slots: MaterialSlot[]): number[] | null {
+  if (!Array.isArray(saved) || saved.length === 0) return null;
+  const mapping = saved.map(Number);
+  const loaded = new Set(slots.filter((slot) => slot.loaded).map((slot) => slot.slot));
+  return mapping.every((slot) => slot === -1 || loaded.has(slot)) ? mapping : null;
+}

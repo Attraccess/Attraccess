@@ -15,6 +15,7 @@
   },
   "include": [
     "backend/**/*.ts",
+    "shared/**/*.ts",
     "acceptance/**/*.ts",
     "jest.config.ts",
     "jest.acceptance.config.ts",
