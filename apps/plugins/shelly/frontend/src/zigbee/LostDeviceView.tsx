@@ -1,7 +1,8 @@
-import { ConfirmableButton, FlowLink, StatusAlert } from '@attraccess/plugins-frontend-ui';
+import { ConfirmableButton, StatusAlert } from '@attraccess/plugins-frontend-ui';
 import { Link } from 'react-router-dom';
 import { useShellyTranslations } from '../i18n';
 import type { HostDevice } from './api';
+import { FlowsByHand } from './FlowsByHand';
 import type { LostReason } from './lostReason';
 import type { BackToWifi, BackToWifiInput } from './useBackToWifi';
 
@@ -17,7 +18,8 @@ interface Props {
 export function LostDeviceView({ link, reason, flows, back }: Props) {
   const { t } = useShellyTranslations();
   // The dialog closes either way: a failure is shown in the view.
-  const run = (mode: BackToWifiInput['mode']) => back.mutateAsync({ deviceId: link, mode }).catch(() => undefined);
+  const run = (mode: BackToWifiInput['mode']) =>
+    back.mutateAsync({ deviceId: link, mode, byHand: flows }).catch(() => undefined);
 
   return (
     <div className="sh:flex sh:flex-col sh:items-start sh:gap-3" data-cy="shelly-zigbee-lost">
@@ -28,18 +30,7 @@ export function LostDeviceView({ link, reason, flows, back }: Props) {
         </Link>
       )}
       <p>{t('zigbee.lost.intro')}</p>
-      {flows.length > 0 && (
-        <div className="sh:flex sh:flex-col sh:gap-1">
-          <p>{t('zigbee.lost.flows')}</p>
-          <ul className="sh:list-disc sh:pl-5">
-            {flows.map((flow) => (
-              <li key={flow.id}>
-                <FlowLink flow={flow} />
-              </li>
-            ))}
-          </ul>
-        </div>
-      )}
+      <FlowsByHand flows={flows} />
       {back.error && (
         <StatusAlert status="danger" role="alert">
           {back.error.message}

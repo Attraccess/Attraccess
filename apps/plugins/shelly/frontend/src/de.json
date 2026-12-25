@@ -381,7 +381,7 @@
     "errors": {
       "not_back": "Der Shelly hat nach dem Neustart nicht geantwortet. Prüfen Sie, ob er eingeschaltet ist, und fahren Sie dann fort.",
       "not_joined": "Der Shelly ist nicht beigetreten. Halten Sie ihn nah am Koordinator oder an einem netzbetriebenen Zigbee-Gerät und fahren Sie dann fort.",
-      "interview_failed": "Zigbee2MQTT konnte den Shelly nicht lesen. Stellen Sie auf WLAN zurück und dann erneut um."
+      "interview_failed": "Zigbee2MQTT konnte den Shelly nicht lesen. Wählen Sie „Zurück zu WLAN“ und stellen Sie dann erneut um."
     },
     "halfway": "Zigbee ist eingeschaltet, aber der Shelly ist noch nicht verbunden.",
     "continue": "Fortfahren",
@@ -393,7 +393,7 @@
     "back": "Zurück zu WLAN",
     "backIntro": "„Zurück zu WLAN“ schaltet Zigbee auf dem Shelly aus, nimmt ihn aus dem Zigbee-Netzwerk und stellt seine Flows zurück.",
     "check": "Flows prüfen",
-    "backConfirmTitle": "Zurück auf WLAN umstellen?",
+    "backConfirmTitle": "Zurück zu WLAN?",
     "backConfirmText": "Flows, die bleiben, wie sie sind, funktionieren nicht mehr, weil das Zigbee-Gerät entfernt wird. Der Shelly startet neu und seine Ausgänge können schalten.",
     "backDone": "Der Shelly arbeitet wieder über WLAN.",
     "openFor": "Kopplung ist offen · noch {{time}}",
@@ -407,7 +407,7 @@
       "flows": "Diese Flows nutzen das Zigbee-Gerät. Ändern Sie sie von Hand:",
       "forget": "Nur die Verknüpfung entfernen",
       "forgetTitle": "Verknüpfung entfernen?",
-      "forgetText": "Der Shelly wird wieder für sich aufgeführt. Zigbee bleibt auf dem Shelly eingeschaltet, bis Sie ihn auf WLAN zurückstellen.",
+      "forgetText": "Der Shelly wird wieder für sich aufgeführt. Zigbee bleibt auf dem Shelly eingeschaltet, bis Sie „Zurück zu WLAN“ wählen.",
       "forgotten": "Die Verknüpfung ist entfernt."
     }
   }

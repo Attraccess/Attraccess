@@ -61,7 +61,7 @@ export function SwitchView({ hardwareId, state, bridges, run, onChanged }: Props
       {!bridge && (
         <>
           <StatusAlert status="warning">{t('zigbee.noConnection')}</StatusAlert>
-          <Link to="/settings#plugins" className="sh:text-accent sh:underline">
+          <Link to="/devices/new/zigbee2mqtt" className="sh:text-accent sh:underline">
             {t('zigbee.settings')}
           </Link>
         </>

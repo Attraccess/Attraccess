@@ -22,7 +22,7 @@ export function ZigbeeSection({ deviceId }: { deviceId: string }) {
   });
   const bridges = useQuery({ queryKey: ['shelly', 'zigbee-bridges'], queryFn: zigbeeApi.bridges, retry: false });
   // What runs, and what it ended with, is kept here: the views come and go while the Shelly restarts.
-  const run = useSwitchRun(deviceId);
+  const run = useSwitchRun(deviceId, state.data?.reachable);
   const back = useBackToWifi(deviceId);
 
   if (state.isPending || bridges.isPending) return <TableDataLoadingIndicator />;

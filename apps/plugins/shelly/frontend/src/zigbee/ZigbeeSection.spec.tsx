@@ -148,6 +148,41 @@ it('keeps a failure and its ways out while the Shelly does not answer', async ()
   expect(screen.getByRole('button', { name: 'Go back to Wi-Fi' })).toBeTruthy();
 });
 
+it('drops a request error once the Shelly answers again, but not why the switch stopped', async () => {
+  vi.mocked(zigbeeApi.state).mockResolvedValue({ ...state, enabled: true });
+  vi.mocked(switchToZigbee).mockImplementation(async () => {
+    vi.mocked(zigbeeApi.state).mockResolvedValue({ ...state, reachable: false, problem: 'timeout' });
+    throw new SwitchError('not_back');
+  });
+  vi.mocked(zigbeeApi.disable).mockRejectedValue(new Error('connect EHOSTUNREACH'));
+  show();
+  fireEvent.click(await screen.findByRole('button', { name: 'Continue' }, slow));
+  await screen.findByText(/did not answer after the restart/, undefined, slow);
+  vi.mocked(zigbeeApi.state).mockResolvedValue({ ...state, enabled: true });
+  await refetch();
+  expect(screen.getByText(/did not answer after the restart/)).toBeTruthy();
+
+  vi.mocked(zigbeeApi.state).mockResolvedValue({ ...state, reachable: false, problem: 'timeout' });
+  fireEvent.click(screen.getByRole('button', { name: 'Go back to Wi-Fi' }));
+  const dialog = await screen.findByRole('alertdialog', undefined, slow);
+  fireEvent.click(within(dialog).getByRole('button', { name: 'Go back to Wi-Fi' }));
+  expect(await screen.findByText('connect EHOSTUNREACH', undefined, slow)).toBeTruthy();
+  vi.mocked(zigbeeApi.state).mockResolvedValue({ ...state, enabled: true });
+  await refetch();
+  await waitFor(() => expect(screen.queryByText('connect EHOSTUNREACH')).toBeNull(), slow);
+  expect(screen.getByRole('button', { name: 'Continue' })).toBeTruthy();
+});
+
+it('keeps a request error of a Shelly that answers', async () => {
+  vi.mocked(zigbeeApi.state).mockResolvedValue({ ...state, enabled: true });
+  vi.mocked(switchToZigbee).mockRejectedValue(new Error('The link was refused.'));
+  show();
+  fireEvent.click(await screen.findByRole('button', { name: 'Continue' }, slow));
+  expect(await screen.findByText('The link was refused.', undefined, slow)).toBeTruthy();
+  await refetch();
+  expect(screen.getByText('The link was refused.')).toBeTruthy();
+});
+
 it('keeps a running switch while the Shelly restarts, shows the time left and stops on request', async () => {
   vi.mocked(zigbeeApi.state).mockResolvedValue({ ...state, enabled: true });
   let finish: () => void = () => undefined;
@@ -196,11 +231,11 @@ it('names the devices "Go back" could not recognise as the Shelly', async () => 
   expect(screen.queryByRole('link', { name: new RegExp(state.address) })).toBeNull();
 });
 
-it('leads to the plugin settings when there is no connection', async () => {
+it('leads to adding a Zigbee device, where one connects, when there is no connection', async () => {
   vi.mocked(zigbeeApi.bridges).mockResolvedValue([]);
   show();
   const link = await screen.findByRole('link', { name: 'Set up Zigbee2MQTT' }, slow);
-  expect(link.getAttribute('href')).toBe('/settings#plugins');
+  expect(link.getAttribute('href')).toBe('/devices/new/zigbee2mqtt');
 });
 
 const confirmBack = async () => {
@@ -229,6 +264,9 @@ it('leaves Zigbee without the flows when the Zigbee device is gone, and lists th
   expect(await screen.findByText('The Shelly works over Wi-Fi again.', undefined, slow)).toBeTruthy();
   await refetch();
   expect(screen.getByText('The Shelly works over Wi-Fi again.')).toBeTruthy();
+  // Nobody can change them back, so they stay listed.
+  expect(screen.getByText('These flows use the Zigbee device. Change them by hand:')).toBeTruthy();
+  expect(screen.getByRole('link', { name: 'Night off' })).toBeTruthy();
   expect(zigbeeApi.disable).toHaveBeenCalledWith('A8032ABE5434');
   expect(zigbeeApi.replace).not.toHaveBeenCalled();
   fireEvent.click(screen.getByRole('button', { name: 'Continue' }));

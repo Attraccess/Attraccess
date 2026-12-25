@@ -1,7 +1,7 @@
 import { useQueryClient } from '@tanstack/react-query';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useShellyTranslations } from '../i18n';
-import { zigbeeApi, type JoinedDevice } from './api';
+import { zigbeeApi, type JoinedDevice, type ZigbeeState } from './api';
 import { SwitchError, switchToZigbee, type SwitchResult, type SwitchStep } from './switchRun';
 
 /** The running "Switch to Zigbee", held by the ZigbeeSection and shown by its SwitchView. */
@@ -27,16 +27,17 @@ export interface SwitchRun {
 
 /**
  * The state of the ZigbeeSection's switch. It outlives what the section shows while the Shelly restarts; only leaving
- * the section or "Stop" cancels it.
+ * the section or "Stop" cancels it. `reachable` is whether the Shelly answers over Wi-Fi now.
  */
-export function useSwitchRun(hardwareId: string): SwitchRun {
+export function useSwitchRun(hardwareId: string, reachable: boolean | undefined): SwitchRun {
   const { t } = useShellyTranslations();
   const queryClient = useQueryClient();
   const [step, setStep] = useState<SwitchStep | null>(null);
   const [candidates, setCandidates] = useState<JoinedDevice[]>([]);
   const [remaining, setRemaining] = useState<number | null>(null);
   const [result, setResult] = useState<SwitchResult | null>(null);
-  const [error, setError] = useState<string | null>(null);
+  // `unanswered`: a request failed while the Shelly did not answer, which is over once it answers again.
+  const [failure, setFailure] = useState<{ message: string; unanswered: boolean } | null>(null);
   const [leaving, setLeaving] = useState(false);
   const [stopping, setStopping] = useState(false);
   const [leftovers, setLeftovers] = useState<JoinedDevice[]>([]);
@@ -57,9 +58,28 @@ export function useSwitchRun(hardwareId: string): SwitchRun {
     [hardwareId, queryClient],
   );
 
+  // After `refresh`, so that it is known whether the Shelly answered when this failed.
+  const fail = useCallback(
+    (error: Error) => {
+      const state = queryClient.getQueryData<ZigbeeState>(['shelly', 'zigbee', hardwareId]);
+      // What the switch found out itself stays the explanation of where it stopped.
+      setFailure(
+        error instanceof SwitchError
+          ? { message: t(`zigbee.errors.${error.code}`), unanswered: false }
+          : { message: error.message, unanswered: state?.reachable === false },
+      );
+    },
+    [hardwareId, queryClient, t],
+  );
+
+  useEffect(() => {
+    if (reachable) setFailure((current) => (current?.unanswered ? null : current));
+  }, [reachable]);
+
   const start = useCallback(
     (bridgeId: number) => {
-      setError(null);
+      let failed: Error | null = null;
+      setFailure(null);
       setCandidates([]);
       setRemaining(null);
       setStopping(false);
@@ -80,15 +100,19 @@ export function useSwitchRun(hardwareId: string): SwitchRun {
         wait: (ms) => new Promise((resolve) => setTimeout(resolve, ms)),
       })
         .then((done) => setResult(done))
-        .catch((failure: Error) => {
+        .catch((error: Error) => {
           // A stopped run fails where it was stopped; that is no news.
-          if (cancelled.current) return;
-          setError(failure instanceof SwitchError ? t(`zigbee.errors.${failure.code}`) : failure.message);
+          if (!cancelled.current) failed = error;
         })
         // Only then: what was known before the run would be shown for a moment.
-        .finally(() => refresh().then(() => setStep(null)));
+        .finally(() =>
+          refresh().then(() => {
+            if (failed) fail(failed);
+            setStep(null);
+          }),
+        );
     },
-    [hardwareId, refresh, t],
+    [fail, hardwareId, refresh],
   );
 
   const leave = useCallback(
@@ -97,17 +121,18 @@ export function useSwitchRun(hardwareId: string): SwitchRun {
       try {
         await zigbeeApi.disable(hardwareId);
         await zigbeeApi.remove('zigbee2mqtt', address).catch(() => undefined);
-        setError(null);
+        setFailure(null);
         setLeftovers([...joined.current.values()].filter((device) => device.deviceId !== address));
         joined.current.clear();
         await refresh();
-      } catch (failure) {
-        setError((failure as Error).message);
+      } catch (error) {
+        await refresh();
+        fail(error as Error);
       } finally {
         setLeaving(false);
       }
     },
-    [hardwareId, refresh],
+    [fail, hardwareId, refresh],
   );
 
   return {
@@ -115,7 +140,7 @@ export function useSwitchRun(hardwareId: string): SwitchRun {
     candidates,
     remaining,
     result,
-    error,
+    error: failure?.message ?? null,
     leaving,
     stopping,
     leftovers,
@@ -128,6 +153,6 @@ export function useSwitchRun(hardwareId: string): SwitchRun {
     choose: (deviceId) => {
       chosen.current = deviceId;
     },
-    dismiss: () => setError(null),
+    dismiss: () => setFailure(null),
   };
 }

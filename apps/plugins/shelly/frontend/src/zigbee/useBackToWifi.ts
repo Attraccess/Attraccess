@@ -1,5 +1,5 @@
 import { useMutation, type UseMutationResult } from '@tanstack/react-query';
-import { zigbeeApi, type ReplacementReport } from './api';
+import { zigbeeApi, type HostDevice, type ReplacementReport } from './api';
 import { backToWifi, leaveZigbee } from './switchRun';
 
 export interface BackToWifiInput {
@@ -10,6 +10,8 @@ export interface BackToWifiInput {
    * only removes the link, for a Shelly that cannot be reached to switch Zigbee off.
    */
   mode: 'replace' | 'leave' | 'forget';
+  /** The flows nobody can change back, to be listed afterwards too. */
+  byHand?: HostDevice['flows'];
 }
 
 /** Null without a flow report. */
