@@ -1,7 +1,7 @@
 import { closeTestDataSource, createTestDataSource } from '../../../test-utils/test-database';
 import { EntityNotFoundError, type DataSource } from 'typeorm';
 import type { ExecutionContext } from '@nestjs/common';
-import { Resource, User } from '@attraccess/database-entities';
+import { Resource, ResourceGroup, User } from '@attraccess/database-entities';
 import { IntroductionHistoryAction, ResourceIntroducerType, ResourceType } from '@attraccess/application-models';
 import { TypeOrmResourceGroupIntroducerStore, TypeOrmResourceGroupStore } from './resource-group-store.adapter';
 import { TypeOrmResourceIntroductionStore } from './resource-introduction-store.adapter';
@@ -122,6 +122,17 @@ describe('resource group stores on real PostgreSQL', () => {
       release();
       await adding;
     };
+    /** The same for a removal, which goes on after it found the group. */
+    const whileRemoving = async (resource: number, other: () => Promise<void>) => {
+      const repository = source.getRepository(ResourceGroup);
+      const find = repository.findOneByOrFail.bind(repository);
+      jest.spyOn(repository, 'findOneByOrFail').mockImplementationOnce(async (where) => {
+        const group = await find(where);
+        await other();
+        return group;
+      });
+      await groups.removeResource(groupId, resource);
+    };
     const members = async () =>
       ((await groups.findById(groupId, true))?.resources ?? []).map(({ id }) => id).sort((a, b) => a - b);
 
@@ -134,6 +145,14 @@ describe('resource group stores on real PostgreSQL', () => {
       await groups.addResource(groupId, ids[1]);
       await whileAdding(ids[0], () => groups.removeResource(groupId, ids[1]));
       expect(await members()).toEqual([ids[0]]);
+    });
+
+    it('keeps a resource added during a removal', async () => {
+      await groups.addResource(groupId, ids[0]);
+      const added = jest.fn(() => groups.addResource(groupId, ids[1]));
+      await whileRemoving(ids[0], added);
+      expect(added).toHaveBeenCalledTimes(1);
+      expect(await members()).toEqual([ids[1]]);
     });
 
     it('applies parallel additions and removals, also of the same resource', async () => {

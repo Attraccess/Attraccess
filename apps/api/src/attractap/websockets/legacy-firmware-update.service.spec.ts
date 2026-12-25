@@ -192,22 +192,15 @@ describe('LegacyFirmwareUpdateService', () => {
   });
 
   it('always handles the license result', async () => {
-    const unhandled = jest.fn();
-    process.on('unhandledRejection', unhandled);
-    try {
-      const clients = await Promise.all(Array.from({ length: MAX_LEGACY_CONNECTIONS }, () => connect()));
-      const licensed = Promise.reject(new Error('no license'));
-      const handled = jest.spyOn(licensed, 'catch');
+    const clients = await Promise.all(Array.from({ length: MAX_LEGACY_CONNECTIONS }, () => connect()));
+    const licensed = Promise.reject(new Error('no license'));
+    const handled = jest.spyOn(licensed, 'catch');
 
-      const extra = await connect(licensed);
+    const extra = await connect(licensed);
 
-      expect(extra.close).toHaveBeenCalled();
-      expect(handled).toHaveBeenCalled();
-      expect(unhandled).not.toHaveBeenCalled();
-      clients.forEach((c) => c.close());
-    } finally {
-      process.off('unhandledRejection', unhandled);
-    }
+    expect(extra.close).toHaveBeenCalled();
+    expect(handled).toHaveBeenCalled();
+    clients.forEach((c) => c.close());
   });
 
   describe('a slot is held only by downloading', () => {

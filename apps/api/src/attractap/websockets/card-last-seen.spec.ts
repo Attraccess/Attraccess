@@ -22,11 +22,28 @@ describe('when a card was last seen', () => {
     return { ...services, card, reader, plugin };
   }
 
-  it.each(['tap', 'supervisor', 'mass-introduction'] as const)('is recorded for an accepted %s', async (purpose) => {
-    const { operations, reader, cards, cardStore } = await enrolled();
+  it.each(['tap', 'supervisor', 'mass-introduction', 'introduction-grant'] as const)(
+    'is recorded for an accepted %s',
+    async (purpose) => {
+      const { operations, reader, cards, cardStore } = await enrolled();
 
-    expect((await operations.verifyCard(reader.socket, purpose, detect())).ok).toBe(true);
+      expect((await operations.verifyCard(reader.socket, purpose, detect())).ok).toBe(true);
 
+      expect(cardStore.recordSeen.mock.calls).toEqual([[cards[0].id, expect.any(Date)]]);
+    },
+  );
+
+  it('is recorded for a UID-only card only while such cards are allowed', async () => {
+    const { operations, conversations, attractapService, cards, cardStore, settings, user } = createServices();
+    await attractapService.createNFCCard(user, { uid: UID, type: 'uid-only', keyNo: null, key: null });
+    const tap = () =>
+      operations.verifyCard(createRelayReader(null, conversations).socket, 'tap', { ...detect(), sak: 0x00 });
+
+    expect((await tap()).ok).toBe(false);
+    expect(cardStore.recordSeen).not.toHaveBeenCalled();
+
+    settings.uidOnlyAllowed = true;
+    expect((await tap()).ok).toBe(true);
     expect(cardStore.recordSeen.mock.calls).toEqual([[cards[0].id, expect.any(Date)]]);
   });
 

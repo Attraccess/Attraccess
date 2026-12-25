@@ -151,6 +151,12 @@ describe('ResourceIntroductionsService notifications', () => {
     expect(store.setTutor).toHaveBeenCalledWith(10, 5);
   });
 
+  it('sets the tutor of this grant when a concurrent request created the introduction with another one', async () => {
+    store.create.mockResolvedValue(introduction({ tutorUserId: 4 }));
+    await service.grant(7, 3, undefined, { tutorUserId: 5 });
+    expect(store.setTutor).toHaveBeenCalledWith(10, 5);
+  });
+
   it('records the acting user for a granted introduction', async () => {
     await service.grant(7, 3, { comment: 'Welcome' }, { performedByUserId: 9 });
 

@@ -36,19 +36,16 @@ describe('concurrent first introductions (persistence)', () => {
   /** Both callers of `method` read "no introduction yet" before either goes on to create it. */
   const readTogether = (method: 'findOfUser' | 'findOfGroupUser') => {
     const find = store[method].bind(store);
-    let waiting: Array<() => void> = [];
+    const waiting: Array<() => void> = [];
     jest.spyOn(store, method).mockImplementation(async (...args) => {
       const found = await find(...args);
-      if (waiting) {
-        await new Promise<void>((resolve) => {
-          waiting.push(resolve);
-          if (waiting.length === 2) {
-            waiting.forEach((resume) => resume());
-            jest.mocked(store[method]).mockRestore();
-            waiting = [];
-          }
-        });
-      }
+      await new Promise<void>((resolve) => {
+        waiting.push(resolve);
+        if (waiting.length === 2) {
+          jest.mocked(store[method]).mockRestore();
+          waiting.forEach((resume) => resume());
+        }
+      });
       return found;
     });
   };

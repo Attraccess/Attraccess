@@ -121,6 +121,49 @@ describe('UniqueResourceIntroductions1798900000000 (persistence)', () => {
     expect(message).toContain('20 (merged 21)');
   });
 
+  it('takes no tutor from a newest grant without one, and keeps the tutor when nothing was granted', async () => {
+    await introduce([
+      { id: 10, resourceId: 1, tutorUserId: 2 },
+      { id: 11, resourceId: 1 },
+      { id: 20, resourceGroupId: 1, tutorUserId: 2 },
+      { id: 21, resourceGroupId: 1, tutorUserId: 3 },
+    ]);
+    await history([
+      [1, 10, 'grant', 1],
+      [2, 11, 'grant', 2],
+      [3, 21, 'revoke', 1],
+    ]);
+
+    await run('up');
+
+    expect(await introductions()).toMatchObject([
+      { id: 10, tutorUserId: null, actions: ['grant', 'grant'] },
+      { id: 20, tutorUserId: 2, actions: ['revoke'] },
+    ]);
+  });
+
+  it('lets another connection add introductions and history only after it is done', async () => {
+    await introduce([{ id: 1, resourceId: 1 }]);
+    const runner = source.createQueryRunner();
+    await runner.startTransaction();
+    try {
+      await new UniqueResourceIntroductions1798900000000().up(runner);
+      for (const insert of [
+        `INSERT INTO "resource_introduction" ("resourceId", "receiverUserId") VALUES (2, 2)`,
+        `INSERT INTO "resource_introduction_history_item" ("introductionId", action, "performedByUserId") VALUES (1, 'grant', 3)`,
+      ]) {
+        const blocked = source.transaction(async (manager) => {
+          await manager.query(`SET LOCAL lock_timeout = '200ms'`);
+          await manager.query(insert);
+        });
+        await expect(blocked).rejects.toMatchObject({ driverError: { code: '55P03' } });
+      }
+    } finally {
+      await runner.rollbackTransaction();
+      await runner.release();
+    }
+  });
+
   it('keeps introductions of other people, resources and groups as they are', async () => {
     await introduce([
       { id: 1, resourceId: 1, tutorUserId: 3 },

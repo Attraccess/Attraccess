@@ -6,8 +6,8 @@ describe('ResourceMeteringController session visibility', () => {
     id: 1,
     name: 'Power',
     creditsPerUnit: 2,
-    // Hidden and shown together with the live counter.
-    lifetimeValue: counterValue,
+    // Hidden and shown together with the live counter, but another number.
+    lifetimeValue: counterValue === null ? null : `1${counterValue}`,
     counterValue,
     latestObservedAt: counterValue === null ? null : new Date('2026-10-30T10:00:00Z'),
     session,

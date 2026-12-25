@@ -100,6 +100,7 @@ describe('AttractapFirmwareHandler firmware files', () => {
     clean();
     // The number is free again and now belongs to another file.
     const reused = openSync(join(folder, 'image.bin'), 'r');
+    expect(reused).toBe(fd);
     clean();
 
     expect(isOpen(reused)).toBe(true);
