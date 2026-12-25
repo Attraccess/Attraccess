@@ -5,7 +5,6 @@ import {
   MQTT_DEVICE_PROVIDER,
   MQTT_DEVICE_TEMPLATES,
   type CustomDeviceProviderKey,
-  type CustomDeviceTemplateInput,
   type CustomDeviceTemplateValues,
   type HttpDeviceTemplate,
   type MqttDeviceTemplate,
