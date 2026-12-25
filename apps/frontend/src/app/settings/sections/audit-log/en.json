@@ -538,7 +538,9 @@
     "refusal": "Refused because",
     "endedDespite": "Ended although the device failed",
     "formSkipped": "Form skipped",
-    "users": "Users of this provider"
+    "users": "Users of this provider",
+    "roleHandling": "What happened to the roles",
+    "administratorKept": "Administrator role kept (last administrator)"
   },
   "fieldValues": {
     "twoFactorPolicy": {
@@ -614,6 +616,13 @@
       "maintenance-request-failed": "Second failed try, maintenance request could not be filed"
     },
     "formSkipped": {
+      "yes": "Yes"
+    },
+    "roleHandling": {
+      "convert": "Kept as manual roles",
+      "delete": "Removed"
+    },
+    "administratorKept": {
       "yes": "Yes"
     }
   },

@@ -8,17 +8,19 @@ import { useRef } from 'react';
  * The guard waits on the request's own promise (`mutateAsync`), not on per-call `onSettled`
  * callbacks: those belong to the mutation observer, and `reset()` (run when a dialog opens) detaches
  * it, so a request still running at that point would never release the guard.
+ *
+ * Returns the running request, also to the second press, so that a dialog can stay open until it is done. The promise
+ * never rejects: it resolves to `undefined` when the request fails.
  */
 export function useSingleFlight() {
-  const busy = useRef(false);
-  return (start: () => Promise<unknown>) => {
-    if (busy.current) return;
-    busy.current = true;
-    start()
+  const running = useRef<Promise<unknown> | null>(null);
+  return <T>(start: () => Promise<T>): Promise<T | undefined> => {
+    running.current ??= start()
       // The mutation's own `error` and `onError` report the failure; the guard only needs to release.
       .catch(() => undefined)
       .finally(() => {
-        busy.current = false;
+        running.current = null;
       });
+    return running.current as Promise<T | undefined>;
   };
 }

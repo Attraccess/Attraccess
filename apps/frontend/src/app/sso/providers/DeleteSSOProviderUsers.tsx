@@ -2,13 +2,12 @@ import { useId } from 'react';
 import { Alert } from '@heroui/react';
 import { useTranslations } from '@attraccess/plugins-frontend-ui';
 import { DeleteOneSsoProviderData, GetSsoProviderRoleImpactResponse } from '@attraccess/react-query-client';
-import { DeleteSSOProviderChoice } from './DeleteSSOProviderChoice';
+import { ChoiceRadioGroup } from '../../../components/ChoiceRadioGroup';
+import { keptReasonLines } from './keptReasonLines';
 import en from './en.json';
 import de from './de.json';
 
 export type UserHandling = NonNullable<NonNullable<DeleteOneSsoProviderData['query']>['userHandling']>;
-
-const KEPT_REASONS = ['self', 'missingPermissions', 'activeSession', 'lastAdministrator'] as const;
 
 interface Props {
   impact: GetSsoProviderRoleImpactResponse;
@@ -22,6 +21,7 @@ interface Props {
 export function DeleteSSOProviderUsers({ impact, value, onChange, takenBack }: Readonly<Props>) {
   const { t } = useTranslations({ en, de });
   const refusalId = useId();
+  const keptLines = keptReasonLines(impact.keptUsers, t);
   const selfLockout = impact.ownAccountLinked && !impact.emailConfigured;
 
   return (
@@ -61,7 +61,7 @@ export function DeleteSSOProviderUsers({ impact, value, onChange, takenBack }: R
               </Alert.Content>
             </Alert>
           )}
-          <DeleteSSOProviderChoice<UserHandling>
+          <ChoiceRadioGroup<UserHandling>
             label={t('deleteModal.users.choiceLabel')}
             value={value}
             onChange={onChange}
@@ -88,16 +88,25 @@ export function DeleteSSOProviderUsers({ impact, value, onChange, takenBack }: R
       )}
 
       {value === 'delete' && !selfLockout ? (
-        <Alert status="danger" data-cy="sso-provider-delete-users-summary">
+        <Alert status="danger" role="alert" data-cy="sso-provider-delete-users-summary">
           <Alert.Indicator />
           <Alert.Content>
             <Alert.Description>
-              <span className="block">{t('deleteModal.users.willDelete', { count: impact.deletableUserCount })}</span>
-              {KEPT_REASONS.filter((reason) => impact.keptUsers[reason] > 0).map((reason) => (
-                <span className="block" key={reason}>
-                  {t(`deleteModal.users.kept.${reason}`, { count: impact.keptUsers[reason] })}
+              <span className="block">
+                {impact.deletableUserCount > 0
+                  ? t('deleteModal.users.willDelete', { count: impact.deletableUserCount })
+                  : t('deleteModal.users.willDeleteNone')}
+              </span>
+              {keptLines.map((line) => (
+                <span className="block" key={line}>
+                  {line}
                 </span>
               ))}
+              {keptLines.length > 0 ? (
+                <span className="block">
+                  {t(impact.emailConfigured ? 'deleteModal.users.keptEmail' : 'deleteModal.users.keptNoEmail')}
+                </span>
+              ) : null}
             </Alert.Description>
           </Alert.Content>
         </Alert>

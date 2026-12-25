@@ -21,13 +21,17 @@
     "provider": "Anbieter",
     "userId": "SSO-Benutzer-ID",
     "providerDeleted": "Dieser Anbieter wurde gelöscht. Der Benutzer kann sich damit nicht anmelden.",
-    "linkFailed": "Die SSO-Verknüpfung konnte nicht geprüft werden. Bis dahin lässt sie sich nicht trennen.",
+    "loading": "SSO-Verknüpfung wird geladen …",
+    "linkFailed": "Die SSO-Verknüpfung konnte nicht geladen werden.",
     "retry": "Erneut versuchen",
     "disconnect": {
       "button": "SSO trennen",
       "title": "Von SSO trennen?",
       "description": "{{name}} kann sich dann nicht mehr mit SSO anmelden, sondern meldet sich mit einem Passwort an.",
       "descriptionSelf": "Sie können sich dann nicht mehr mit SSO anmelden, sondern melden sich mit einem Passwort an.",
+      "descriptionProviderDeleted": "{{name}} kann sich dann wieder mit einem Passwort anmelden.",
+      "descriptionProviderDeletedSelf": "Sie können sich dann wieder mit einem Passwort anmelden.",
+      "descriptionDisabled": "{{name}} ist danach nicht mehr mit SSO verknüpft.",
       "sessions": "Der Benutzer wird abgemeldet.",
       "sessionsSelf": "Ihre anderen Sitzungen werden abgemeldet.",
       "email": "Der Benutzer erhält eine E-Mail mit einem Link, um ein Passwort festzulegen.",
@@ -58,7 +62,9 @@
         "emailSent": "Eine E-Mail mit einem Link zum Festlegen eines Passworts ist unterwegs.",
         "noEmail": "Setzen Sie für diesen Benutzer selbst ein Passwort.",
         "disabled": "Das Konto ist deaktiviert, daher wurde keine E-Mail versendet.",
-        "administratorKept": "Die Administratorrolle wurde behalten: Dies ist der letzte Administrator."
+        "administratorKept": "Die Administratorrolle wurde behalten: Dies ist der letzte Administrator.",
+        "sessionsLeftOpen": "Der Benutzer konnte nicht abgemeldet werden. Sobald ein Passwort gesetzt wird, enden die noch offenen Sitzungen.",
+        "sessionsLeftOpenSelf": "Ihre anderen Sitzungen konnten nicht beendet werden. Sie enden, sobald Sie ein Passwort festlegen."
       }
     }
   },

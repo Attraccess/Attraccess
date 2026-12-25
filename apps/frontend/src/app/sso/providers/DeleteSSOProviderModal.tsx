@@ -6,14 +6,16 @@ import {
   ApiError,
   DeleteOneSsoProviderData,
   SsoProvider,
+  SsoProviderDeletionResultDto,
   useDeleteOneSsoProvider,
   useGetSsoProviderRoleImpact,
   useGetSsoProviderRoleImpactKey,
 } from '@attraccess/react-query-client';
+import { ChoiceRadioGroup } from '../../../components/ChoiceRadioGroup';
 import { useToastMessage } from '../../../components/toastProvider';
 import { useSingleFlight } from '../../../hooks/useSingleFlight';
-import { DeleteSSOProviderChoice } from './DeleteSSOProviderChoice';
 import { DeleteSSOProviderUsers, type UserHandling } from './DeleteSSOProviderUsers';
+import { keptReasonLines } from './keptReasonLines';
 import en from './en.json';
 import de from './de.json';
 
@@ -80,6 +82,20 @@ export function DeleteSSOProviderModal({ provider, onClose }: Readonly<Props>) {
     if (isGone) void closeAsGone();
   }, [isGone]); // eslint-disable-line react-hooks/exhaustive-deps -- once, not on every render
 
+  // the numbers of the dialog may be outdated: say what really happened, and why
+  const describeResult = ({ deletedUsers, keptUsers, keptReasons, emailSent }: SsoProviderDeletionResultDto) => {
+    if (deletedUsers + keptUsers === 0) return t('providerDeletedDesc');
+    const reasons = keptReasonLines(keptReasons, t);
+    return [
+      deletedUsers > 0 ? t('deletedToast.deleted', { count: deletedUsers }) : null,
+      keptUsers > 0 && reasons.length === 0 ? t('deletedToast.kept', { count: keptUsers }) : null,
+      ...reasons,
+      keptUsers > 0 ? t(emailSent ? 'deletedToast.emailSent' : 'deletedToast.noEmail') : null,
+    ]
+      .filter(Boolean)
+      .join(' ');
+  };
+
   const handleDelete = async () => {
     if (!data) return;
     // assignments of deleted accounts only: nobody's access changes, so they are kept without asking
@@ -100,9 +116,11 @@ export function DeleteSSOProviderModal({ provider, onClose }: Readonly<Props>) {
       if (status === 409 || status === 403) content.current?.focus();
       if (status === 409) {
         const code = (body as { message?: string } | undefined)?.message;
+        const usersChanged = code === 'SSO_USER_HANDLING_REQUIRED' || code === 'SSO_SELF_LOCKOUT';
         setHandling(null);
-        setUserHandling(null);
-        setChanged(code === 'SSO_USER_HANDLING_REQUIRED' || code === 'SSO_SELF_LOCKOUT' ? 'users' : 'roles');
+        // roles that appeared meanwhile are a new question; what happens to the users is already answered
+        if (usersChanged) setUserHandling(null);
+        setChanged(usersChanged ? 'users' : 'roles');
         await impact.refetch();
         return;
       }
@@ -121,12 +139,7 @@ export function DeleteSSOProviderModal({ provider, onClose }: Readonly<Props>) {
       });
       return;
     }
-    success({
-      title: t('providerDeleted'),
-      description: hasUsers
-        ? t('providerDeletedUsers', { deleted: result.deletedUsers, kept: result.keptUsers })
-        : t('providerDeletedDesc'),
-    });
+    success({ title: t('providerDeleted'), description: describeResult(result) });
     await closeAndRefresh();
   };
 
@@ -161,7 +174,7 @@ export function DeleteSSOProviderModal({ provider, onClose }: Readonly<Props>) {
                 </Alert>
               ) : null}
 
-              {changed && data ? (
+              {changed && data && !selfLockout ? (
                 <Alert status="warning" role="alert">
                   <Alert.Indicator />
                   <Alert.Content>
@@ -198,8 +211,9 @@ export function DeleteSSOProviderModal({ provider, onClose }: Readonly<Props>) {
                       </Alert.Content>
                     </Alert>
                   ) : null}
-                  <DeleteSSOProviderChoice<RoleHandling>
+                  <ChoiceRadioGroup<RoleHandling>
                     label={t('deleteModal.choiceLabel')}
+                    isLabelHidden
                     value={choice}
                     onChange={setHandling}
                     dataCyPrefix="sso-provider-delete-roles"

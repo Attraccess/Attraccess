@@ -40,7 +40,17 @@ const impact = (affectedUserCount: number, overrides: object = {}) => ({
   deleteRolesRefusal: null,
   ...overrides,
 });
-const failure = (message: string, status: number) => Object.assign(new Error(message), { status });
+const failure = (message: string, status: number) =>
+  Object.assign(new Error(message), { status, body: { message, statusCode: status } });
+const NONE_KEPT = { self: 0, missingPermissions: 0, activeSession: 0, lastAdministrator: 0 };
+const deletion = (overrides: object = {}) => ({
+  keptUsers: 0,
+  deletedUsers: 0,
+  keptReasons: NONE_KEPT,
+  emailSent: false,
+  ...overrides,
+});
+const toast = () => mocks.success.mock.calls[0][0].description;
 const onClose = vi.fn();
 const loadList = vi.fn(async () => []);
 /** Any list on the page behind the dialog. */
@@ -63,7 +73,7 @@ const sent = () => mocks.mutateAsync.mock.calls[0][0];
 describe('DeleteSSOProviderModal', () => {
   beforeEach(() => {
     mocks.impact.mockReset().mockResolvedValue(impact(3));
-    mocks.mutateAsync.mockReset().mockResolvedValue(undefined);
+    mocks.mutateAsync.mockReset().mockResolvedValue(deletion());
     mocks.success.mockReset();
     mocks.warning.mockReset();
     mocks.error.mockReset();
@@ -210,7 +220,7 @@ describe('DeleteSSOProviderModal', () => {
         emailConfigured: true,
         mayDeleteUsers,
         deletableUserCount: 2,
-        keptUsers: { self: 0, missingPermissions: 0, activeSession: 0, lastAdministrator: 0 },
+        keptUsers: NONE_KEPT,
         afterUserDeletion: { affectedUserCount: 0, deleteRolesRefusal: null },
       });
     mocks.impact.mockResolvedValueOnce(users(true)).mockResolvedValue(users(false));
@@ -306,7 +316,7 @@ describe('DeleteSSOProviderModal', () => {
 
   it('cannot be closed while deleting, so that the result is not lost', async () => {
     let finish!: () => void;
-    mocks.mutateAsync.mockReturnValue(new Promise<void>((resolve) => (finish = resolve)));
+    mocks.mutateAsync.mockReturnValue(new Promise((resolve) => (finish = () => resolve(deletion()))));
     mocks.impact.mockResolvedValue(impact(0));
     open();
 
@@ -341,7 +351,7 @@ describe('DeleteSSOProviderModal', () => {
       emailConfigured: true,
       mayDeleteUsers: true,
       deletableUserCount: 2,
-      keptUsers: { self: 0, missingPermissions: 0, activeSession: 2, lastAdministrator: 0 },
+      keptUsers: { ...NONE_KEPT, activeSession: 2 },
       afterUserDeletion: { affectedUserCount: 0, deleteRolesRefusal: null },
       ...overrides,
     });
@@ -353,14 +363,13 @@ describe('DeleteSSOProviderModal', () => {
     ['delete', deleteUsers],
   ])('asks what happens to the users, preselecting nothing (%s)', async (userHandling, option) => {
     mocks.impact.mockResolvedValue(userImpact());
-    mocks.mutateAsync.mockResolvedValue({ keptUsers: 2, deletedUsers: 2 });
     open();
 
     expect(await screen.findByText(/^4 users sign in with this provider/)).toBeInTheDocument();
     expect(keepUsers()).not.toBeChecked();
     expect(deleteUsers()).not.toBeChecked();
     expect(confirm()).toBeDisabled();
-    expect(screen.queryByTestId('sso-provider-delete-own-account')).toBeNull();
+    expect(screen.getByText('What should happen to these users?')).toBeVisible();
 
     await userEvent.click(option());
     await userEvent.click(confirm());
@@ -377,6 +386,129 @@ describe('DeleteSSOProviderModal', () => {
 
     expect(screen.getByText(/2 accounts will be deleted/)).toBeInTheDocument();
     expect(screen.getByText(/2 users are kept: they have running machine sessions/)).toBeInTheDocument();
+    expect(screen.getByRole('alert')).toHaveTextContent('Kept users are disconnected');
+    expect(screen.getByRole('alert')).toHaveTextContent('get an email');
+  });
+
+  it('says so when none of the accounts can be deleted', async () => {
+    mocks.impact.mockResolvedValue(userImpact({ deletableUserCount: 0, emailConfigured: false }));
+    open();
+
+    await userEvent.click(await screen.findByRole('radio', { name: /Delete the users/ }));
+
+    expect(screen.getByRole('alert')).toHaveTextContent('No account will be deleted.');
+    expect(screen.getByRole('alert')).toHaveTextContent('has to set their passwords');
+  });
+
+  it.each([
+    [false, true],
+    [true, true],
+    [false, false],
+  ])('warns about the own account and missing email only when it applies (%s, %s)', async (own, emailConfigured) => {
+    mocks.impact.mockResolvedValue(userImpact({ ownAccountLinked: own, emailConfigured }));
+    open();
+
+    await screen.findByText(/^4 users sign in/);
+    expect(screen.queryByText(/^Your own account signs in/) !== null).toBe(own);
+    expect(screen.queryByText(/^Email is not set up/) !== null).toBe(!emailConfigured);
+  });
+
+  it.each([
+    ['of all users when they are kept', keepUsers, 3],
+    ['that remain after deleting the users', deleteUsers, 1],
+  ])('asks about the roles %s', async (_name, option, holders) => {
+    mocks.impact.mockResolvedValue(
+      userImpact({
+        affectedUserCount: 3,
+        hasRoleAssignments: true,
+        afterUserDeletion: { affectedUserCount: 1, deleteRolesRefusal: null },
+      }),
+    );
+    open();
+
+    await screen.findByText(/^4 users sign in/);
+    expect(screen.queryByText(/roles from this provider\./)).toBeNull();
+    await userEvent.click(option());
+    expect(screen.getByText(new RegExp(`^${holders} users? holds? roles from this provider`))).toBeInTheDocument();
+    expect(confirm()).toBeDisabled();
+    await userEvent.click(remove());
+    await userEvent.click(confirm());
+
+    await waitFor(() => expect(mocks.mutateAsync).toHaveBeenCalled());
+    expect(sent().query).toEqual({ roleHandling: 'delete', userHandling: holders === 3 ? 'keep' : 'delete' });
+  });
+
+  it.each([
+    [
+      'kept users with email',
+      { keptUsers: 3, emailSent: true },
+      '3 users were kept. Kept users get an email with a link to set a password, unless their account is disabled.',
+    ],
+    [
+      'kept users without email',
+      { keptUsers: 1 },
+      '1 user was kept. No email was sent: set the passwords of kept users by hand.',
+    ],
+    ['deleted users', { deletedUsers: 2 }, '2 accounts were deleted.'],
+    [
+      'users kept despite the deletion',
+      { deletedUsers: 1, keptUsers: 1, keptReasons: { ...NONE_KEPT, activeSession: 1 }, emailSent: true },
+      '1 account was deleted. 1 user is kept: they have a running machine session. ' +
+        'Kept users get an email with a link to set a password, unless their account is disabled.',
+    ],
+  ])('reports what happened: %s', async (_name, result, text) => {
+    mocks.impact.mockResolvedValue(userImpact());
+    mocks.mutateAsync.mockResolvedValue(deletion(result));
+    open();
+
+    await userEvent.click(await screen.findByRole('radio', { name: /Keep the users/ }));
+    await userEvent.click(confirm());
+
+    await waitFor(() => expect(mocks.success).toHaveBeenCalled());
+    expect(toast()).toBe(text);
+  });
+
+  it('keeps the choice about the users when only roles appeared meanwhile', async () => {
+    mocks.impact
+      .mockResolvedValueOnce(userImpact())
+      .mockResolvedValue(userImpact({ affectedUserCount: 1, hasRoleAssignments: true }));
+    mocks.mutateAsync.mockRejectedValueOnce(failure('SSO_ROLE_HANDLING_REQUIRED', 409));
+    open();
+
+    await userEvent.click(await screen.findByRole('radio', { name: /Keep the users/ }));
+    await userEvent.click(confirm());
+
+    expect(await screen.findByText(/received roles from this provider in the meantime/)).toBeInTheDocument();
+    expect(keepUsers()).toBeChecked();
+    expect(confirm()).toBeDisabled();
+  });
+
+  it('asks again when users were linked meanwhile', async () => {
+    mocks.impact.mockResolvedValueOnce(impact(0)).mockResolvedValue(userImpact());
+    mocks.mutateAsync.mockRejectedValueOnce(failure('SSO_USER_HANDLING_REQUIRED', 409));
+    open();
+
+    await waitFor(() => expect(confirm()).toBeEnabled());
+    await userEvent.click(confirm());
+
+    expect(await screen.findByText(/users of this provider changed in the meantime/)).toBeInTheDocument();
+    expect(keepUsers()).not.toBeChecked();
+    expect(confirm()).toBeDisabled();
+  });
+
+  it('shows only the reason when the own account would be locked out by now', async () => {
+    mocks.impact
+      .mockResolvedValueOnce(userImpact({ ownAccountLinked: true }))
+      .mockResolvedValue(userImpact({ ownAccountLinked: true, emailConfigured: false }));
+    mocks.mutateAsync.mockRejectedValueOnce(failure('SSO_SELF_LOCKOUT', 409));
+    open();
+
+    await userEvent.click(await screen.findByRole('radio', { name: /Keep the users/ }));
+    await userEvent.click(confirm());
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('you would lock yourself out');
+    expect(screen.queryByText(/Please choose again/)).toBeNull();
+    expect(screen.queryByRole('radio')).toBeNull();
   });
 
   it('does not offer deleting the users without the right to delete users', async () => {

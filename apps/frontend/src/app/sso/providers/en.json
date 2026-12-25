@@ -184,7 +184,7 @@
       "ownAccount": "Your own account signs in with this provider. You need to set a new password yourself.",
       "noEmail": "Email is not set up: no emails will be sent. An administrator has to set the passwords.",
       "missingUserDelete": "You cannot delete the users: this needs the permission “Delete Users”.",
-      "choiceLabel": "Users of this provider",
+      "choiceLabel": "What should happen to these users?",
       "keep": {
         "label": "Keep the users",
         "description": "They get an email with a link to set a password. Disabled accounts get none.",
@@ -198,6 +198,7 @@
         "one": "{{count}} account will be deleted permanently.",
         "many": "{{count}} accounts will be deleted permanently."
       },
+      "willDeleteNone": "No account will be deleted.",
       "kept": {
         "self": {
           "one": "Your own account is kept.",
@@ -216,8 +217,21 @@
           "many": "{{count}} users are kept as the last administrators."
         }
       },
+      "keptEmail": "Kept users are disconnected from the provider and get an email with a link to set a password. Disabled accounts get none.",
+      "keptNoEmail": "Kept users are disconnected from the provider. An administrator has to set their passwords.",
       "changed": "The users of this provider changed in the meantime. Please choose again."
     }
   },
-  "providerDeletedUsers": "Users deleted: {{deleted}}. Users kept: {{kept}}."
+  "deletedToast": {
+    "deleted": {
+      "one": "{{count}} account was deleted.",
+      "many": "{{count}} accounts were deleted."
+    },
+    "kept": {
+      "one": "{{count}} user was kept.",
+      "many": "{{count}} users were kept."
+    },
+    "emailSent": "Kept users get an email with a link to set a password, unless their account is disabled.",
+    "noEmail": "No email was sent: set the passwords of kept users by hand."
+  }
 }

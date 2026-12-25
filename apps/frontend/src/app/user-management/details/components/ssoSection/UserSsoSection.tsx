@@ -1,5 +1,5 @@
 import { useMemo } from 'react';
-import { Alert, Button, Chip, Separator } from '@heroui/react';
+import { Alert, Button, Chip, Separator, Spinner } from '@heroui/react';
 import { LinkIcon } from 'lucide-react';
 import { formatUserDisplayName } from '@attraccess/shared';
 import { useTranslations } from '@attraccess/plugins-frontend-ui';
@@ -26,6 +26,7 @@ export function UserSsoSection({ user, isSelf, providersById }: Readonly<Props>)
   const {
     data: link,
     isError,
+    isFetching,
     refetch,
   } = useGetUserSsoLink({ path: { id: user.id } }, undefined, {
     enabled: ssoDetails.length > 0,
@@ -46,7 +47,13 @@ export function UserSsoSection({ user, isSelf, providersById }: Readonly<Props>)
       }
     >
       <div className="flex flex-col gap-4">
-        {isError && !link ? (
+        {isFetching && !link ? (
+          <div role="status" className="flex items-center gap-2" data-cy="user-sso-link-loading">
+            <Spinner size="sm" />
+            <span>{t('sso.loading')}</span>
+          </div>
+        ) : null}
+        {isError && !isFetching && !link ? (
           <Alert status="danger" role="alert" data-cy="user-sso-link-failed">
             <Alert.Indicator />
             <Alert.Content>

@@ -21,13 +21,17 @@
     "provider": "Provider",
     "userId": "SSO user ID",
     "providerDeleted": "This provider was deleted. The user cannot sign in with it.",
-    "linkFailed": "Could not check the SSO connection. It cannot be disconnected until this is known.",
+    "loading": "Loading the SSO link…",
+    "linkFailed": "The SSO link could not be loaded.",
     "retry": "Try again",
     "disconnect": {
       "button": "Disconnect SSO",
       "title": "Disconnect from SSO?",
       "description": "{{name}} can then no longer sign in with SSO and signs in with a password.",
-      "descriptionSelf": "You can then no longer sign in with SSO and sign in with a password.",
+      "descriptionSelf": "You can then no longer sign in with SSO. You sign in with a password instead.",
+      "descriptionProviderDeleted": "{{name}} can then sign in with a password again.",
+      "descriptionProviderDeletedSelf": "You can then sign in with a password again.",
+      "descriptionDisabled": "{{name}} is no longer linked to SSO afterwards.",
       "sessions": "They are signed out.",
       "sessionsSelf": "Your other sessions are signed out.",
       "email": "They get an email with a link to set a password.",
@@ -58,7 +62,9 @@
         "emailSent": "An email with a link to set a password is on its way.",
         "noEmail": "Set a password for this user by hand.",
         "disabled": "The account is disabled, so no email was sent.",
-        "administratorKept": "The administrator role was kept: this is the last administrator."
+        "administratorKept": "The administrator role was kept: this is the last administrator.",
+        "sessionsLeftOpen": "The user could not be signed out. Setting a password ends the sessions that are still open.",
+        "sessionsLeftOpenSelf": "Your other sessions could not be ended. They end when you set a password."
       }
     }
   },

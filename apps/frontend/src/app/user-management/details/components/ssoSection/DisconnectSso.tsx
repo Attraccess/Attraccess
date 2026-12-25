@@ -1,16 +1,5 @@
 import { useId, useState } from 'react';
-import {
-  Alert,
-  Button,
-  Description,
-  Label,
-  ModalBody,
-  ModalFooter,
-  ModalHeader,
-  ModalHeading,
-  Radio,
-  RadioGroup,
-} from '@heroui/react';
+import { Alert, Button, ModalBody, ModalFooter, ModalHeader, ModalHeading } from '@heroui/react';
 import { useQueryClient } from '@tanstack/react-query';
 import { ConfirmableButton, StandardModal, useTranslations } from '@attraccess/plugins-frontend-ui';
 import {
@@ -19,6 +8,7 @@ import {
   GetUserSsoLinkResponse,
   useDisconnectUserSso,
 } from '@attraccess/react-query-client';
+import { ChoiceRadioGroup } from '../../../../../components/ChoiceRadioGroup';
 import { useToastMessage } from '../../../../../components/toastProvider';
 import { useRbacCatalogTranslations } from '../../../../../hooks/useRbacCatalogTranslations';
 import { useSingleFlight } from '../../../../../hooks/useSingleFlight';
@@ -48,7 +38,7 @@ export function DisconnectSso({ userId, name, isSelf, isDisabledAccount, link }:
   });
   const { roleName } = useRbacCatalogTranslations();
   const queryClient = useQueryClient();
-  const { success, apiError } = useToastMessage();
+  const { success, warning, apiError } = useToastMessage();
   const [isOpen, setIsOpen] = useState(false);
   const [handling, setHandling] = useState<RoleHandling | null>(null);
   const refusalId = useId();
@@ -59,26 +49,37 @@ export function DisconnectSso({ userId, name, isSelf, isDisabledAccount, link }:
   const choice = handling === 'delete' && link.deleteRolesRefusal ? null : handling;
   const blocked = isSelf && !link.emailConfigured;
   const emailKey = isDisabledAccount ? 'disabled' : link.emailConfigured ? (isSelf ? 'emailSelf' : 'email') : 'noEmail';
+  // SSO already stopped working when the provider was deleted, and a disabled account has no sessions
+  const descriptionKey = isDisabledAccount
+    ? 'descriptionDisabled'
+    : `${link.providerDeleted ? 'descriptionProviderDeleted' : 'description'}${isSelf ? 'Self' : ''}`;
+  const endsSessions = !link.providerDeleted && !isDisabledAccount;
   const message = [
-    t(isSelf ? 'sso.disconnect.descriptionSelf' : 'sso.disconnect.description', { name }),
-    link.providerDeleted ? null : t(isSelf ? 'sso.disconnect.sessionsSelf' : 'sso.disconnect.sessions'),
+    t(`sso.disconnect.${descriptionKey}`, { name }),
+    endsSessions ? t(isSelf ? 'sso.disconnect.sessionsSelf' : 'sso.disconnect.sessions') : null,
     t(`sso.disconnect.${emailKey}`),
   ]
     .filter(Boolean)
     .join(' ');
 
+  /** Whether it worked: after a failure the dialog stays open. */
   const handleDisconnect = async () => {
+    let done = false;
     try {
       const result = await disconnect.mutateAsync({
         path: { id: userId },
         query: { roleHandling: hasRoles ? (choice ?? undefined) : undefined },
       });
+      done = true;
       setIsOpen(false);
-      success({
+      (result.sessionsLeftOpen ? warning : success)({
         title: t('sso.disconnect.success.title'),
         description: [
           t(`sso.disconnect.success.${result.emailSent ? 'emailSent' : isDisabledAccount ? 'disabled' : 'noEmail'}`),
           result.administratorKept ? t('sso.disconnect.success.administratorKept') : null,
+          result.sessionsLeftOpen
+            ? t(`sso.disconnect.success.${isSelf ? 'sessionsLeftOpenSelf' : 'sessionsLeftOpen'}`)
+            : null,
         ]
           .filter(Boolean)
           .join(' '),
@@ -87,7 +88,11 @@ export function DisconnectSso({ userId, name, isSelf, isDisabledAccount, link }:
       apiError({ error: error as ApiError, t, tExists, baseTranslationKey: 'api', fallbackKey: 'generic' });
     }
     // also after a refusal: the link or its roles changed meanwhile
-    await queryClient.invalidateQueries();
+    void queryClient.invalidateQueries();
+    return done;
+  };
+  const confirmDisconnect = async () => {
+    if (!(await once(handleDisconnect))) throw new Error('The user was not disconnected');
   };
 
   return (
@@ -120,7 +125,7 @@ export function DisconnectSso({ userId, name, isSelf, isDisabledAccount, link }:
               cancelLabel: t('sso.disconnect.cancel'),
               confirmDataCy: 'user-sso-disconnect-confirm-button',
             }}
-            onConfirm={() => once(handleDisconnect)}
+            onConfirm={confirmDisconnect}
             data-cy="user-sso-disconnect-button"
           />
         )}
@@ -138,7 +143,7 @@ export function DisconnectSso({ userId, name, isSelf, isDisabledAccount, link }:
                 <p>{message}</p>
                 <p>{t('sso.disconnect.roles.intro', { roles: link.roles.map(roleName).join(', ') })}</p>
                 {link.deleteRolesRefusal ? (
-                  <Alert status="warning">
+                  <Alert status="warning" role={handling === 'delete' ? 'alert' : undefined}>
                     <Alert.Indicator />
                     <Alert.Content>
                       <Alert.Description id={refusalId}>
@@ -147,29 +152,19 @@ export function DisconnectSso({ userId, name, isSelf, isDisabledAccount, link }:
                     </Alert.Content>
                   </Alert>
                 ) : null}
-                <RadioGroup value={choice} onChange={(value) => setHandling(value as RoleHandling)}>
-                  <Label className="sr-only">{t('sso.disconnect.roles.label')}</Label>
-                  {HANDLINGS.map((option) => {
-                    const refused = option === 'delete' && !!link.deleteRolesRefusal;
-                    return (
-                      <Radio
-                        key={option}
-                        value={option}
-                        isDisabled={refused}
-                        aria-describedby={refused ? refusalId : undefined}
-                        data-cy={`user-sso-disconnect-roles-${option}`}
-                      >
-                        <Radio.Content>
-                          <Radio.Control>
-                            <Radio.Indicator />
-                          </Radio.Control>
-                          <Label>{t(`sso.disconnect.roles.${option}.label`)}</Label>
-                        </Radio.Content>
-                        <Description>{t(`sso.disconnect.roles.${option}.description`)}</Description>
-                      </Radio>
-                    );
-                  })}
-                </RadioGroup>
+                <ChoiceRadioGroup<RoleHandling>
+                  label={t('sso.disconnect.roles.label')}
+                  isLabelHidden
+                  value={choice}
+                  onChange={setHandling}
+                  dataCyPrefix="user-sso-disconnect-roles"
+                  options={HANDLINGS.map((option) => ({
+                    value: option,
+                    label: t(`sso.disconnect.roles.${option}.label`),
+                    description: t(`sso.disconnect.roles.${option}.description`),
+                    refusedBy: option === 'delete' && link.deleteRolesRefusal ? refusalId : undefined,
+                  }))}
+                />
               </div>
             </ModalBody>
             <ModalFooter>

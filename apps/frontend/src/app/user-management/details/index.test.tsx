@@ -22,6 +22,7 @@ const state = vi.hoisted(() => ({
   providers: [] as Record<string, unknown>[],
   ssoLink: undefined as Record<string, unknown> | undefined,
   ssoLinkFailed: false,
+  ssoLinkFetching: false,
   refetchSsoLink: vi.fn(),
   disconnect: vi.fn(),
   loading: false,
@@ -31,6 +32,7 @@ const state = vi.hoisted(() => ({
   refetchUser: vi.fn(),
   remove: vi.fn(),
   success: vi.fn(),
+  warning: vi.fn(),
   error: vi.fn(),
   options: {} as { onSuccess: () => void; onError: (e: unknown) => void },
   permissionProps: {} as {
@@ -48,7 +50,12 @@ vi.mock('@attraccess/react-query-client', async (importOriginal) => ({
   }),
   useGetLicenseInformation: () => ({ data: state.license }),
   useGetAllSsoProviders: () => ({ data: state.providers }),
-  useGetUserSsoLink: () => ({ data: state.ssoLink, isError: state.ssoLinkFailed, refetch: state.refetchSsoLink }),
+  useGetUserSsoLink: () => ({
+    data: state.ssoLink,
+    isError: state.ssoLinkFailed,
+    isFetching: state.ssoLinkFetching,
+    refetch: state.refetchSsoLink,
+  }),
   useDisconnectUserSso: () => ({ mutateAsync: state.disconnect, isPending: false }),
   useListRoles: () => ({ data: state.roles, isLoading: state.loading }),
   useListPermissions: () => ({ data: state.permissions }),
@@ -76,7 +83,7 @@ vi.mock('../../../hooks/useRbacCatalogTranslations', () => ({
   }),
 }));
 vi.mock('../../../components/toastProvider', () => ({
-  useToastMessage: () => ({ success: state.success, apiError: state.error }),
+  useToastMessage: () => ({ success: state.success, warning: state.warning, apiError: state.error }),
 }));
 vi.mock('./components/permissionsForm', () => ({
   UserPermissionForm: (props: typeof state.permissionProps) => {
@@ -122,6 +129,7 @@ beforeEach(() => {
     user: { id: 7, username: 'Ada', authenticationDetails: [] },
     me: 1,
     ssoLinkFailed: false,
+    ssoLinkFetching: false,
     manageCards: false,
     roles: [],
     permissions: [],
@@ -379,7 +387,7 @@ const linked = (overrides: object = {}) => {
     emailConfigured: true,
     ...overrides,
   };
-  state.disconnect.mockResolvedValue({ emailSent: true, administratorKept: false });
+  state.disconnect.mockResolvedValue({ emailSent: true, administratorKept: false, sessionsLeftOpen: false });
 };
 
 it.each([true, false])('marks the provider as deleted only when the server says so (%s)', (providerDeleted) => {
@@ -407,6 +415,7 @@ it('does not promise an email to a disabled account', async () => {
   fireEvent.click(screen.getByRole('button', { name: 'sso.disconnect.button' }));
   expect(await screen.findByText(/sso.disconnect.disabled/)).toBeTruthy();
   expect(screen.queryByText(/sso.disconnect.email/)).toBeNull();
+  expect(screen.queryByText(/sso.disconnect.sessions/)).toBeNull();
   fireEvent.click(screen.getByRole('button', { name: 'sso.disconnect.confirm' }));
   await waitFor(() =>
     expect(state.success).toHaveBeenCalledWith(
@@ -470,4 +479,82 @@ it('offers disconnecting only to those who may update users', () => {
   state.manageCards = false;
   show();
   expect(screen.queryByRole('button', { name: 'sso.disconnect.button' })).toBeNull();
+});
+
+const openDisconnect = async () => {
+  show();
+  fireEvent.click(screen.getByRole('button', { name: 'sso.disconnect.button' }));
+  return screen.findByRole('button', { name: 'sso.disconnect.confirm' });
+};
+
+it.each([
+  ['administratorKept', { administratorKept: true }, 'success', /emailSent sso.disconnect.success.administratorKept$/],
+  ['noEmail', { emailSent: false }, 'success', /success.noEmail$/],
+  ['sessionsLeftOpen', { sessionsLeftOpen: true }, 'warning', /emailSent sso.disconnect.success.sessionsLeftOpen$/],
+] as const)('reports the result of removing the roles (%s)', async (_name, result, toast, description) => {
+  linked({ roles: [{ key: 'member', name: 'Member' }] });
+  state.disconnect.mockResolvedValue({
+    emailSent: true,
+    administratorKept: false,
+    sessionsLeftOpen: false,
+    ...result,
+  });
+  const confirm = await openDisconnect();
+  fireEvent.click(screen.getByRole('radio', { name: /roles.delete.label/ }));
+  fireEvent.click(confirm);
+  await waitFor(() =>
+    expect(state[toast]).toHaveBeenCalledWith(
+      expect.objectContaining({ description: expect.stringMatching(description) }),
+    ),
+  );
+  expect(state.disconnect).toHaveBeenCalledWith({ path: { id: 7 }, query: { roleHandling: 'delete' } });
+  await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+});
+
+it.each([[[]], [[{ key: 'member', name: 'Member' }]]])(
+  'keeps the dialog open after a failure (roles: %s)',
+  async (roles) => {
+    linked({ roles });
+    state.disconnect.mockRejectedValue(new Error('offline'));
+    const confirm = await openDisconnect();
+    if (roles.length) fireEvent.click(screen.getByRole('radio', { name: /roles.convert.label/ }));
+    fireEvent.click(confirm);
+    await waitFor(() => expect(state.error).toHaveBeenCalled());
+    await act(async () => undefined);
+    expect(screen.getByRole('button', { name: 'sso.disconnect.confirm' })).toBeEnabled();
+    expect(state.success).not.toHaveBeenCalled();
+  },
+);
+
+it('announces why removing the roles is no longer possible', async () => {
+  linked({ roles: [{ key: 'member', name: 'Member' }] });
+  const view = show();
+  fireEvent.click(screen.getByRole('button', { name: 'sso.disconnect.button' }));
+  fireEvent.click(await screen.findByRole('radio', { name: /roles.delete.label/ }));
+  state.ssoLink = { ...state.ssoLink, deleteRolesRefusal: 'MISSING_ROLE_MANAGEMENT' };
+  view.rerender(tree());
+  expect(screen.getByRole('alert')).toHaveTextContent('sso.disconnect.refusal.MISSING_ROLE_MANAGEMENT');
+  expect(screen.getByRole('button', { name: 'sso.disconnect.confirm' })).toBeDisabled();
+});
+
+it('does not promise a disabled account that it can sign in', async () => {
+  linked({ providerDeleted: true });
+  state.user = { ...state.user, isDisabled: true };
+  await openDisconnect();
+  expect(screen.getByText('sso.disconnect.descriptionDisabled sso.disconnect.disabled')).toBeTruthy();
+});
+
+it('does not say that SSO stops working when the provider is already gone', async () => {
+  linked({ providerDeleted: true });
+  await openDisconnect();
+  expect(screen.getByText(/sso.disconnect.descriptionProviderDeleted sso.disconnect.email/)).toBeTruthy();
+});
+
+it('shows that the SSO link is loading', () => {
+  linked();
+  state.ssoLink = undefined;
+  state.ssoLinkFetching = true;
+  show();
+  expect(screen.getByText('sso.loading').closest('[role=status]')).toBeTruthy();
+  expect(screen.queryByText('sso.linkFailed')).toBeNull();
 });

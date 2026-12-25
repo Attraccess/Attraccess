@@ -538,7 +538,9 @@
     "refusal": "Abgelehnt, weil",
     "endedDespite": "Trotz Gerätefehler beendet",
     "formSkipped": "Formular übersprungen",
-    "users": "Benutzer dieses Anbieters"
+    "users": "Benutzer dieses Anbieters",
+    "roleHandling": "Umgang mit den Rollen",
+    "administratorKept": "Administratorrolle behalten (letzter Administrator)"
   },
   "fieldValues": {
     "twoFactorPolicy": {
@@ -614,6 +616,13 @@
       "maintenance-request-failed": "Zweiter Fehlversuch, Wartungsanfrage nicht möglich"
     },
     "formSkipped": {
+      "yes": "Ja"
+    },
+    "roleHandling": {
+      "convert": "Als manuelle Rollen behalten",
+      "delete": "Entfernt"
+    },
+    "administratorKept": {
       "yes": "Ja"
     }
   },

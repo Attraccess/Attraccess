@@ -506,5 +506,13 @@
   "SSO_ROLE_HANDLING_REQUIRED": {
     "title": "Rollen haben sich geändert",
     "description": "Das Konto hat inzwischen Rollen vom Anbieter. Versuchen Sie es erneut und wählen Sie, was mit ihnen geschieht."
+  },
+  "MISSING_ROLE_MANAGEMENT": {
+    "title": "Rollen können nicht entfernt werden",
+    "description": "Dafür benötigen Sie die Berechtigung „Benutzerrollen verwalten“."
+  },
+  "ROLES_EXCEED_OWN_PERMISSIONS": {
+    "title": "Rollen können nicht entfernt werden",
+    "description": "Darin sind Berechtigungen enthalten, die Sie selbst nicht haben."
   }
 }

@@ -1,6 +1,6 @@
 import { Description, Label, Radio, RadioGroup } from '@heroui/react';
 
-export interface DeleteSSOProviderOption<T extends string> {
+export interface ChoiceRadioOption<T extends string> {
   value: T;
   label: string;
   description: string;
@@ -9,16 +9,20 @@ export interface DeleteSSOProviderOption<T extends string> {
 }
 
 interface Props<T extends string> {
+  /** The question. */
   label: string;
+  /** For a question that the text above already asks: only screen readers get the label. */
+  isLabelHidden?: boolean;
   value: T | null;
   onChange: (value: T) => void;
-  options: DeleteSSOProviderOption<T>[];
+  options: ChoiceRadioOption<T>[];
   dataCyPrefix: string;
 }
 
-/** One question of the delete dialog of an SSO provider. Nothing is preselected. */
-export function DeleteSSOProviderChoice<T extends string>({
+/** One question with described answers, for a dialog. An answer that is refused stays visible, with the reason. */
+export function ChoiceRadioGroup<T extends string>({
   label,
+  isLabelHidden = false,
   value,
   onChange,
   options,
@@ -26,7 +30,7 @@ export function DeleteSSOProviderChoice<T extends string>({
 }: Readonly<Props<T>>) {
   return (
     <RadioGroup value={value} onChange={(next) => onChange(next as T)}>
-      <Label className="sr-only">{label}</Label>
+      <Label className={isLabelHidden ? 'sr-only' : undefined}>{label}</Label>
       {options.map((option) => (
         <Radio
           key={option.value}

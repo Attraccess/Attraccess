@@ -506,5 +506,13 @@
   "SSO_ROLE_HANDLING_REQUIRED": {
     "title": "Roles have changed",
     "description": "The user now holds roles from the provider. Try again and choose what happens to them."
+  },
+  "MISSING_ROLE_MANAGEMENT": {
+    "title": "Roles cannot be removed",
+    "description": "This needs the permission “Manage User Roles”."
+  },
+  "ROLES_EXCEED_OWN_PERMISSIONS": {
+    "title": "Roles cannot be removed",
+    "description": "The roles grant permissions you do not have."
   }
 }
