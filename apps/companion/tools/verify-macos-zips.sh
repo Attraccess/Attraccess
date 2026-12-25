@@ -44,11 +44,11 @@ for arch in x64 arm64; do
   esac
   file "$exe" | grep -q "Mach-O.*$expected" || fail "$zip: main executable is not $expected: $(file "$exe")"
 
-  # print-signature-info lists every file of the bundle; each Mach-O file (mach_o:) must carry a code directory with
-  # the ADHOC flag. Checked per file, so one unsigned helper or framework binary fails the build.
   # usb and the one binary for this architecture, next to app.asar.
   node "$(dirname "$0")/usb-runtime.cjs" "$app/Contents/Resources" darwin "$arch" || fail "$zip: usb is wrong"
 
+  # print-signature-info lists every file of the bundle; each Mach-O file (mach_o:) must carry a code directory with
+  # the ADHOC flag. Checked per file, so one unsigned helper or framework binary fails the build.
   info="$(rcodesign print-signature-info "$app")"
   report="$(awk '
     function done() { if (path != "" && macho) print (adhoc ? "signed " : "UNSIGNED ") path }

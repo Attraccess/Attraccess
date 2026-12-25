@@ -60,6 +60,17 @@ it.each(TARGETS)('puts usb and only its own binary into the %s %s package', asyn
   );
 });
 
+// The JavaScript is the same in all five. The package lies outside the workspace, so only what was packed is found.
+const host = TARGETS.find(([platform, arch]) => platform === process.platform && arch === process.arch);
+(host ? it : it.skip)('packs a usb module that loads', async () => {
+  await pack(process.platform, process.arch as 'x64' | 'arm64');
+  const load = `new (require(${JSON.stringify(path.join(resources, 'node_modules/usb'))}).WebUSB)({ allowAllDevices: true })`;
+  const { status, stderr } = jest
+    .requireActual<typeof import('child_process')>('child_process')
+    .spawnSync(process.execPath, ['-e', load], { encoding: 'utf8', env: { ...process.env, NODE_PATH: '' } });
+  expect({ status, stderr }).toEqual({ status: 0, stderr: '' });
+});
+
 it('signs a Mac app only after usb is in it', async () => {
   let signedWithUsb = false;
   jest.mocked(execFileSync).mockImplementation(() => {
