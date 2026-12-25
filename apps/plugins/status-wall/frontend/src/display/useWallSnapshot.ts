@@ -57,6 +57,10 @@ export function useWallSnapshot(token: string) {
     // Never stops: nobody is there to reload the page of an unattended wall.
     refetchInterval: POLL_INTERVAL_MS,
     refetchIntervalInBackground: true,
+    // Asks even when the browser reports no network. The default pauses the query without an error, so a screen that lost
+    // its own connection would show an old state without the offline icon.
+    networkMode: 'always',
+    refetchOnReconnect: true,
     retry: (failures, error) => !isNotFound(error) && failures < 3,
   });
 

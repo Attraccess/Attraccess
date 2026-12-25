@@ -65,6 +65,8 @@ beforeEach(() => {
 
 afterEach(() => {
   cleanup();
+  // TanStack Query remembers the network state across tests.
+  window.dispatchEvent(new Event('online'));
   vi.unstubAllGlobals();
   vi.useRealTimers();
 });
@@ -133,6 +135,22 @@ describe('useWallSnapshot polling', () => {
     expect(result.current.gone).toBe(false);
     await advance(POLL);
     expect(result.current.gone).toBe(true);
+  });
+
+  it('reports a screen that lost its own network, and catches up as soon as it is back', async () => {
+    const { result } = show();
+    await advance(0);
+
+    act(() => void window.dispatchEvent(new Event('offline')));
+    api.getWallSnapshot.mockRejectedValue(new TypeError('Failed to fetch'));
+    await advance(POLL + 10_000);
+    expect(result.current).toMatchObject({ isError: true, gone: false, data: wall });
+
+    api.getWallSnapshot.mockClear().mockResolvedValue(wall);
+    act(() => void window.dispatchEvent(new Event('online')));
+    await advance(0);
+    expect(api.getWallSnapshot).toHaveBeenCalledTimes(1);
+    expect(result.current.isError).toBe(false);
   });
 });
 
