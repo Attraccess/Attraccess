@@ -68,8 +68,9 @@ export function useTransactionItemsColumns(transaction: BillingTransaction, mino
       id: 'name',
       header: t('items.columns.name'),
       isRowHeader: true,
-      headerClassName: 'w-[37%] sm:w-[22%]',
-      cellClassName: 'min-w-0 whitespace-normal wrap-anywhere',
+      headerClassName: 'w-[35%] px-2 sm:w-[22%] sm:px-4',
+      // Narrower padding on phones: the column also holds the notice of a meter item.
+      cellClassName: 'min-w-0 px-2 whitespace-normal wrap-anywhere sm:px-4',
       cell: ({ item, isMeter, shared, label, notice }) => (
         <>
           <div className="font-medium">{label}</div>
@@ -91,7 +92,7 @@ export function useTransactionItemsColumns(transaction: BillingTransaction, mino
       id: 'description',
       header: t('items.columns.description'),
       className: 'hidden sm:table-cell',
-      headerClassName: 'w-[28%]',
+      headerClassName: 'w-[27%] md:w-[22%]',
       cellClassName: 'min-w-0 whitespace-normal wrap-anywhere',
       cell: ({ item, isMeter, shared, value, notice, rate }) =>
         notice ??
@@ -104,7 +105,8 @@ export function useTransactionItemsColumns(transaction: BillingTransaction, mino
     {
       id: 'quantity',
       header: t('items.columns.quantity'),
-      headerClassName: 'w-[23%] sm:w-[14%]',
+      // Holds words as well as numbers: "Pending", "Unavailable", "Ausstehend".
+      headerClassName: 'w-[25%] sm:w-[19%] md:w-[20%]',
       cellClassName: NUMBER_CELL,
       cell: ({ item, isMeter, shared, value }) =>
         isMeter
@@ -121,7 +123,7 @@ export function useTransactionItemsColumns(transaction: BillingTransaction, mino
           <span className="hidden md:inline">{t('items.columns.unitPrice')}</span>
         </>
       ),
-      headerClassName: `w-[20%] sm:w-[16%] ${NUMBER_HEADER}`,
+      headerClassName: `w-[20%] sm:w-[15%] md:w-[16%] ${NUMBER_HEADER}`,
       cellClassName: NUMBER_CELL,
       // A shared running-time charge is a sum of rounded segment shares: it has no single rate.
       cell: ({ item, isMeter, shared, rate }) =>
@@ -135,7 +137,7 @@ export function useTransactionItemsColumns(transaction: BillingTransaction, mino
           <span className="hidden md:inline">{t('items.columns.subtotal')}</span>
         </>
       ),
-      headerClassName: `w-[20%] ${NUMBER_HEADER}`,
+      headerClassName: `w-[20%] sm:w-[17%] md:w-[20%] ${NUMBER_HEADER}`,
       cellClassName: NUMBER_CELL,
       cell: ({ item }) => formatCredits(toExactCredits(item.unitPrice) * toExactCredits(item.quantity)),
     },
