@@ -55,10 +55,4 @@ export const TEMPLATE_NAMES = {
   energy: { en: 'Energy', de: 'Energie' },
   voltage: { en: 'Voltage', de: 'Spannung' },
   current: { en: 'Current', de: 'Strom' },
-  temperature: { en: 'Temperature', de: 'Temperatur' },
-  humidity: { en: 'Humidity', de: 'Luftfeuchtigkeit' },
-  battery: { en: 'Battery', de: 'Batterie' },
-  occupancy: { en: 'Motion', de: 'Bewegung' },
-  contact: { en: 'Closed', de: 'Geschlossen' },
-  leak: { en: 'Water leak', de: 'Wasser erkannt' },
 } satisfies Record<string, CustomDeviceTemplateText>;

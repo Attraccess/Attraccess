@@ -19,8 +19,6 @@ const build = (id: string, values: CustomDeviceTemplateValues, language: 'en' | 
 
 const FILLED: Record<string, CustomDeviceTemplateValues> = {
   'tasmota-plug': { serverId: 1, topic: 'laser' },
-  'zigbee2mqtt-plug': { serverId: 1, friendlyName: 'Laser plug' },
-  'zigbee2mqtt-sensor': { serverId: 1, friendlyName: 'Door', measures: 'contact', availability: true },
   'switch-http': { address: 'http://10.0.0.5', onPath: '/on', offPath: '/off', statePath: '/state' },
   'switch-mqtt': { serverId: 1, commandTopic: 'lamp/set', stateTopic: 'lamp' },
   'esphome-mqtt': { serverId: 1, prefix: 'laser/', switchId: 'relay', powerId: 'power', energyId: 'energy' },
@@ -29,13 +27,7 @@ const FILLED: Record<string, CustomDeviceTemplateValues> = {
 describe('templates of HTTP devices and of MQTT devices', () => {
   it('are listed by kind, and each makes a definition of its own kind', () => {
     expect(HTTP_DEVICE_TEMPLATES.map(({ id }) => id)).toEqual(['switch-http']);
-    expect(MQTT_DEVICE_TEMPLATES.map(({ id }) => id)).toEqual([
-      'tasmota-plug',
-      'zigbee2mqtt-plug',
-      'zigbee2mqtt-sensor',
-      'switch-mqtt',
-      'esphome-mqtt',
-    ]);
+    expect(MQTT_DEVICE_TEMPLATES.map(({ id }) => id)).toEqual(['tasmota-plug', 'switch-mqtt', 'esphome-mqtt']);
     const http = buildHttp('switch-http', FILLED['switch-http']);
     expect(http.connections).toEqual([expect.objectContaining({ baseUrl: 'http://10.0.0.5' })]);
     expect(http).not.toHaveProperty('events');
@@ -59,8 +51,6 @@ describe('templates of HTTP devices and of MQTT devices', () => {
   it('name the logo of the project they are made for', () => {
     expect(MQTT_DEVICE_TEMPLATES.map(({ id }) => [id, build(id, FILLED[id]).picture?.logo])).toEqual([
       ['tasmota-plug', 'tasmota'],
-      ['zigbee2mqtt-plug', 'zigbee2mqtt'],
-      ['zigbee2mqtt-sensor', 'zigbee2mqtt'],
       ['switch-mqtt', undefined],
       ['esphome-mqtt', 'esphome'],
     ]);
@@ -90,18 +80,6 @@ describe('templates of HTTP devices and of MQTT devices', () => {
       payload: 'ON',
       reply: { topic: 'stat/laser/POWER', timeoutSeconds: 10 },
     });
-  });
-
-  it('asks for the availability of Zigbee2MQTT only when it is switched on there', () => {
-    expect(build('zigbee2mqtt-plug', FILLED['zigbee2mqtt-plug']).availability).toBeNull();
-    expect(build('zigbee2mqtt-sensor', FILLED['zigbee2mqtt-sensor']).availability).toMatchObject({
-      topic: 'zigbee2mqtt/Door/availability',
-      path: 'state',
-      online: 'online',
-    });
-    expect(
-      build('zigbee2mqtt-sensor', { ...FILLED['zigbee2mqtt-sensor'], measures: 'climate' }).states.map((s) => s.key),
-    ).toEqual(['temperature', 'humidity', 'battery']);
   });
 
   it('leaves out what is not filled in', () => {
