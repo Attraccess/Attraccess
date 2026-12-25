@@ -34,6 +34,10 @@ inputs:
     description: 'Plugin release channel baked into the image as ATTRACCESS_PLUGIN_CHANNEL ("next" for nightly images; empty keeps the host default "latest")'
     required: false
     default: ''
+  cc100-runtime-artifact:
+    description: 'Artifact of this workflow run with the CC100 runtime (empty builds the runtime here)'
+    required: false
+    default: ''
 
 outputs:
   digest:
@@ -43,8 +47,15 @@ outputs:
 runs:
   using: 'composite'
   steps:
-    # Required for every server image, including future callers of this action.
+    # Required for every server image, including future callers of this action. The Dockerfile checks the files.
     - uses: ./.github/actions/build-cc100-runtime
+      if: inputs.cc100-runtime-artifact == ''
+    - name: Download the CC100 runtime built in this run
+      if: inputs.cc100-runtime-artifact != ''
+      uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+      with:
+        name: ${{ inputs.cc100-runtime-artifact }}
+        path: apps/plugins/wago/runtime-assets/cc100-build
 
     - name: Login to GitHub Container Registry
       if: inputs.push == 'true'

@@ -59,7 +59,11 @@ test('runtime build/install targets stay explicit and server Docker builds alway
   assert.ok(!targets['install-dev'].dependsOn.includes('build-runtime'));
   assert.ok(!targets.build.dependsOn.includes('build-runtime'));
   const dockerAction = await read('.github/actions/docker-build-push/action.yml');
-  assert.match(dockerAction, /steps:\s+#[^\n]*\n\s+- uses: \.\/\.github\/actions\/build-cc100-runtime\s+- name:/);
+  // Built in place, unless the caller names the artifact of a job in the same run that built it.
+  assert.match(
+    dockerAction,
+    /steps:\s+#[^\n]*\n\s+- uses: \.\/\.github\/actions\/build-cc100-runtime\s+if: inputs\.cc100-runtime-artifact == ''\s+- name:/,
+  );
   const dockerfile = await read('Dockerfile');
   assert.match(dockerfile, /COPY --from=builder[^\n]*cc100-build \/app\/share\/cc100-runtime/);
   assert.match(dockerfile, /ENV WAGO_CC100_BUILD_ASSETS_PATH=\/app\/share\/cc100-runtime/);

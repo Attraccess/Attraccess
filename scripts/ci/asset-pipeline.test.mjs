@@ -618,6 +618,39 @@ test("the lab client keeps labgrid's own pyserial", () => {
   assert.match(run.run, /esp-idf\/export\.sh/);
 });
 
+test('every server image ships a CC100 runtime: built in its own job for pull requests, in the image job elsewhere', () => {
+  const { jobs } = workflow('pull-requests');
+  const runtime = jobs['build-cc100-runtime'];
+  assert.equal(runtime.if, undefined);
+  assert.equal(runtime.needs, undefined, 'nothing holds the runtime up');
+  assert.ok(runtime.steps.some((step) => step.uses === './.github/actions/build-cc100-runtime'));
+  const { with: upload } = runtime.steps.find((step) => step.uses?.startsWith('actions/upload-artifact@'));
+  assert.equal(upload['if-no-files-found'], 'error');
+  // A failed dependency only skips `containerize`, which reads as success, so the gate has to require the runtime too.
+  assert.ok(jobs.containerize.needs.includes('build-cc100-runtime'));
+  assert.ok(jobs['precommit-check'].needs.includes('build-cc100-runtime'));
+
+  const imageStep = (job) => job.steps.find((step) => step.uses === './.github/actions/docker-build-push');
+  assert.equal(imageStep(jobs.containerize).with['cc100-runtime-artifact'], upload.name);
+  const { inputs, runs } = action('docker-build-push');
+  assert.equal(inputs['cc100-runtime-artifact'].default, '');
+  const build = runs.steps.find((step) => step.uses === './.github/actions/build-cc100-runtime');
+  const download = runs.steps.find((step) => step.uses?.startsWith('actions/download-artifact@'));
+  assert.equal(build.if, "inputs.cc100-runtime-artifact == ''");
+  assert.equal(download.if, "inputs.cc100-runtime-artifact != ''");
+  assert.equal(`${download.with.path}/`, upload.path);
+  for (const [name, job] of [
+    ['docker-nightly-latest', 'prebuild-image'],
+    ['release', 'containerize'],
+  ]) {
+    assert.equal(
+      imageStep(workflow(name).jobs[job]).with['cc100-runtime-artifact'],
+      undefined,
+      `${name} builds its own`,
+    );
+  }
+});
+
 test('deliverable workflows avoid overlapping automatic PR builds and require downloaded artifacts', () => {
   for (const name of ['companion', 'attractap-firmware']) {
     const events = workflow(name).on;

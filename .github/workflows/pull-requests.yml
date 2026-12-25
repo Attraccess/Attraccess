@@ -69,6 +69,7 @@ jobs:
         crap-score,
         build-companion,
         build-attractap-firmware,
+        build-cc100-runtime,
         test-attractap-firmware,
         plugins,
         wago-runtime-version,
@@ -586,10 +587,32 @@ jobs:
     secrets:
       NX_CACHE_TOKEN_RO: ${{ secrets.NX_CACHE_TOKEN_RO }}
 
+  # The WAGO controller runtime that the server image ships. It needs neither the Companion nor the firmware, so it is
+  # built next to them instead of after them, at the start of `containerize`.
+  build-cc100-runtime:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - uses: ./.github/actions/build-cc100-runtime
+
+      - name: Upload the runtime
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: cc100-runtime-${{ github.run_id }}
+          path: apps/plugins/wago/runtime-assets/cc100-build/
+          if-no-files-found: error
+          retention-days: 14
+          # Image layers are compressed already.
+          compression-level: 0
+
   containerize:
     # Build the preview image while core/plugin/simulator checks run. The
     # precommit gate above still requires every deliverable's tests to pass.
-    needs: [build-companion, build-attractap-firmware]
+    needs: [build-companion, build-attractap-firmware, build-cc100-runtime]
     if: always() && !failure() && !cancelled()
     runs-on: ubuntu-latest
     permissions:
@@ -651,6 +674,7 @@ jobs:
           tags: ${{ steps.tags.outputs.tags }}
           push: ${{ steps.tags.outputs.push }}
           ghcr-token: ${{ secrets.GITHUB_TOKEN }}
+          cc100-runtime-artifact: cc100-runtime-${{ github.run_id }}
 
       # Fork PRs only get a read-only GITHUB_TOKEN, so posting the comment
       # would fail with "Resource not accessible by integration" — skip it there.
