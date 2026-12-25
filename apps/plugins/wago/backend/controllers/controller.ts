@@ -77,26 +77,25 @@ export class WagoControllerApi {
     @Param('id', ParseIntPipe) id: number,
     @Param('revision', ParseIntPipe) revision: number,
     @Req() request: AuthenticatedRequest,
-    @Body() body?: WagoRejectionAcknowledgementDto,
+    @Body() body: WagoRejectionAcknowledgementDto,
   ) {
-    return this.wago.acknowledgeRejection(id, revision, body ?? {}, wagoAuditPrincipal(request));
+    return this.wago.acknowledgeRejection(id, revision, body, wagoAuditPrincipal(request));
   }
 
-  @ApiBody({ type: WagoRollbackDto, required: false })
   @Post('controllers/:id/configuration/rollback/:revision')
   rollback(
     @Param('id', ParseIntPipe) id: number,
     @Param('revision', ParseIntPipe) revision: number,
     @Req() request: AuthenticatedRequest,
-    @Body() body?: WagoRollbackDto,
+    @Body() body: WagoRollbackDto,
   ) {
     return this.wago.rollback(
       id,
       revision,
-      body?.force === true,
-      body?.sourceHash,
-      body?.currentHash,
-      body?.draftHash,
+      body.force === true,
+      body.sourceHash,
+      body.currentHash,
+      body.draftHash,
       wagoAuditPrincipal(request),
     );
   }
@@ -134,7 +133,7 @@ export class WagoControllerApi {
     @Body() body: WagoSaveDraftDto,
     @Req() request: AuthenticatedRequest,
   ) {
-    return this.wago.saveDraft(id, body?.snapshot, body?.metadata, wagoAuditPrincipal(request), body?.expectedDraft);
+    return this.wago.saveDraft(id, body.snapshot, body.metadata, wagoAuditPrincipal(request), body.expectedDraft);
   }
 
   @Post('controllers/:id/configuration/presets/apply') applyPreset(
@@ -146,7 +145,7 @@ export class WagoControllerApi {
       id,
       body.application,
       body.selectedPaths ?? [],
-      body.previewedDraftHash ?? '',
+      body.previewedDraftHash,
       body.snapshot,
       wagoAuditPrincipal(request as AuthenticatedRequest),
     );
@@ -198,7 +197,7 @@ export class WagoControllerApi {
   @Post('controllers/:id/removal/manual-revocation')
   async confirmManualRevocation(
     @Param('id', ParseIntPipe) id: number,
-    @Body() body: unknown,
+    @Body() body: unknown, // no DTO class: parseManualRevocationBody refuses unknown keys
     @Req() request: AuthenticatedRequest,
   ) {
     const { force, credentials } = parseManualRevocationBody(body);
@@ -248,7 +247,7 @@ export class WagoControllerApi {
   @Post('controllers/:id/commands')
   manualCommand(
     @Param('id', ParseIntPipe) id: number,
-    @Body() body: Record<string, unknown>,
+    @Body() body: Record<string, unknown>, // no DTO class: the command parser refuses unknown keys
     @Req() request: AuthenticatedRequest,
   ) {
     return this.wago.manualCommand(id, body, wagoAuditPrincipal(request));
@@ -325,7 +324,7 @@ export class WagoControllerApi {
   @NotAnMcpTool('Credential flow: delivers broker credentials to the PLC')
   claim(@Param('id', ParseIntPipe) id: number, @Body() body: WagoClaimDto, @Req() request: AuthenticatedRequest) {
     return this.audit.run(wagoAuditPrincipal(request), id, 'claim', {}, () =>
-      this.wago.claim(id, body?.name ?? '', body?.verifier ?? '', body?.mqttServerId),
+      this.wago.claim(id, body.name ?? '', body.verifier ?? '', body.mqttServerId),
     );
   }
 
@@ -366,7 +365,7 @@ export class WagoControllerApi {
     return this.commissioning.manageSecurity(
       id,
       action as Parameters<WagoCommissioningService['manageSecurity']>[1],
-      body ?? {},
+      body,
       commissioningPrincipal(request),
     );
   }
@@ -383,7 +382,7 @@ export class WagoControllerApi {
     return this.commissioning.platform(
       id,
       action as Parameters<WagoCommissioningService['platform']>[1],
-      body ?? {},
+      body,
       commissioningPrincipal(request),
     );
   }
@@ -462,7 +461,7 @@ export class WagoControllerApi {
 
   @Post('settings')
   setSettings(@Body() body: WagoSettingsDto) {
-    return this.wago.setSettings(body?.defaultMqttServerId, body?.operationalPrefix);
+    return this.wago.setSettings(body.defaultMqttServerId, body.operationalPrefix);
   }
 
   @Get('settings')

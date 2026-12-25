@@ -28,6 +28,10 @@ export type CommissioningSessionResponse = Omit<
   hostKeyPlaceholder?: boolean;
 };
 
+export const trustMethods = ['trusted_inventory', 'isolated_service_connection'] as const;
+
+export type TrustMethod = (typeof trustMethods)[number];
+
 export type TemporarySshCredential = { username: string; password: string };
 
 export type DeliveryInput = { temporarySsh?: TemporarySshCredential; confirmInstall?: boolean };

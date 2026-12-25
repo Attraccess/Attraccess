@@ -15,10 +15,8 @@ import {
   Min,
   ValidateNested,
 } from 'class-validator';
-import { exceptionNames, type ManagementException, type ManagementMode } from '../management/model';
-
-const MANAGEMENT_MODES: ManagementMode[] = ['key_only', 'baseline'];
-const TRUST_METHODS = ['trusted_inventory', 'isolated_service_connection'] as const;
+import { exceptionNames, managementModes, type ManagementException, type ManagementMode } from '../management/model';
+import { trustMethods, type TrustMethod } from './model';
 
 export class WagoTemporarySshDto {
   @ApiPropertyOptional({ type: String })
@@ -50,9 +48,9 @@ export class WagoCommissioningAttemptDto extends WagoSshActionDto {
 }
 
 export class WagoManagementActionDto extends WagoSshActionDto {
-  @ApiPropertyOptional({ type: String, enum: MANAGEMENT_MODES })
+  @ApiPropertyOptional({ type: String, enum: managementModes })
   @IsOptional()
-  @IsIn(MANAGEMENT_MODES)
+  @IsIn(managementModes)
   mode?: ManagementMode;
 
   @ApiPropertyOptional({ type: [String], enum: exceptionNames })
@@ -85,10 +83,10 @@ export class WagoConfirmHostKeyDto {
   @IsNotEmpty({ message: 'SSH host-key fingerprint is required' })
   hostKeyFingerprint!: string;
 
-  @ApiPropertyOptional({ type: String, enum: TRUST_METHODS })
+  @ApiPropertyOptional({ type: String, enum: trustMethods })
   @IsOptional()
-  @IsIn(TRUST_METHODS)
-  trustMethod?: (typeof TRUST_METHODS)[number];
+  @IsIn(trustMethods)
+  trustMethod?: TrustMethod;
 
   @ApiPropertyOptional({ type: Boolean })
   @IsOptional()

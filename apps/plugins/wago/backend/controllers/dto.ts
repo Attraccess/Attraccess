@@ -1,7 +1,7 @@
 // Request bodies of the controller and settings endpoints, checked by the host's global ValidationPipe. Rules that need
 // stored state or the domain (hashes, broker lookups, consent) stay in the controller and services. Endpoints that
-// refuse unknown keys (credential rotation and completion, recovery) have no class here: the pipe would strip the keys
-// before the handler could refuse them.
+// refuse unknown keys (credential rotation and completion, recovery, manual revocation, manual command, network change)
+// have no class here: the pipe would strip the keys before the handler could refuse them.
 import { ApiPropertyOptional } from '@nestjs/swagger';
 import { IsInt, IsOptional, IsString, Min, ValidateIf } from 'class-validator';
 
