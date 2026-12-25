@@ -29,7 +29,7 @@ export function BillingTransactionsExport(props: ExporterProps) {
     undefined,
     EXPORT_QUERY_OPTIONS,
   );
-  const { data, hasNextPage } = query;
+  const { data, hasNextPage, refetch } = query;
   // Only fetch the remaining pages after the user clicked export.
   const fetchAll = useFetchAllPages(query);
   const fetchStatus = fetchAll.rowsStatus;
@@ -123,6 +123,8 @@ export function BillingTransactionsExport(props: ExporterProps) {
       exportType={CsvExportType.BILLING_TRANSACTIONS}
       queryStatus={queryStatus}
       items={billingTransactions as BillingTransactionExportRowDto[]}
+      totalCount={data?.pages[0]?.total}
+      refetch={refetch}
       fields={columns}
       filename="billing-transactions.csv"
       allPagesLoaded={!hasNextPage}
