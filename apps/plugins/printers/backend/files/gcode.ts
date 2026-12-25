@@ -43,9 +43,9 @@ export function parseThumbnail(text: string): Buffer | null {
 }
 
 export function parseGcodeText(text: string): SlicedFileInfo {
-  const gramsPerFilament = list(
-    setting(text, 'filament used [g]') ?? setting(text, 'total filament weight [g]'),
-  ).map(asNumber);
+  const gramsPerFilament = list(setting(text, 'filament used [g]') ?? setting(text, 'total filament weight [g]')).map(
+    asNumber,
+  );
   const types = list(setting(text, 'filament_type'));
   const colors = list(setting(text, 'filament_colour') ?? setting(text, 'extruder_colour'));
   const filaments: SlicedFilament[] = gramsPerFilament.map((grams, index) => ({

@@ -29,7 +29,7 @@ function readName(packet: Buffer, start: number): { name: string; end: number } 
   const labels: string[] = [];
   let offset = start;
   let end: number | null = null;
-  for (let jumps = 0; offset < packet.length && jumps < 20; ) {
+  for (let jumps = 0; offset < packet.length && jumps < 20;) {
     const length = packet[offset];
     if (length === 0) return { name: labels.join('.'), end: end ?? offset + 1 };
     if ((length & 0xc0) === 0xc0) {

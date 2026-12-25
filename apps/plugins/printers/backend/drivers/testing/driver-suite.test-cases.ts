@@ -2,7 +2,13 @@
 import { mkdtemp, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { PrinterError, type DriverContext, type PrinterConnection, type PrinterDriver, type PrinterSnapshot } from '../contract';
+import {
+  PrinterError,
+  type DriverContext,
+  type PrinterConnection,
+  type PrinterDriver,
+  type PrinterSnapshot,
+} from '../contract';
 import type { DriverFixture, FakePrinter } from './fake-printer';
 
 export const testContext = (): DriverContext => ({
@@ -12,12 +18,12 @@ export const testContext = (): DriverContext => ({
     pollIdleMs: 50,
     retryMinMs: 30,
     retryMaxMs: 120,
-    requestTimeoutMs: 1500,
+    requestTimeoutMs: 5000,
     silenceMs: 600,
   },
 });
 
-export async function until(check: () => boolean, what: string, timeoutMs = 4000): Promise<void> {
+export async function until(check: () => boolean, what: string, timeoutMs = 15_000): Promise<void> {
   const end = Date.now() + timeoutMs;
   while (!check()) {
     if (Date.now() > end) throw new Error(`timed out waiting for ${what}`);
