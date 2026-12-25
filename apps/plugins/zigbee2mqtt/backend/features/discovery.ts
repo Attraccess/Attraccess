@@ -21,15 +21,32 @@ export interface Discovery {
   unreachable: number[];
 }
 
-async function search(context: PluginContext, mqttServerId: number, waitMs: number): Promise<FoundBridge[]> {
+export interface DiscoveryTimings {
+  /** How long a server may take to accept the subscriptions before it counts as unreachable. */
+  connectMs: number;
+  /** How long the kept messages may take to arrive. */
+  waitMs: number;
+}
+
+async function search(
+  context: PluginContext,
+  mqttServerId: number,
+  { connectMs, waitMs }: DiscoveryTimings,
+): Promise<FoundBridge[]> {
   const info = new Map<string, string>();
   const devices = new Map<string, number>();
   const subscriptions: PluginMqttSubscription[] = [];
   const filters = LEVELS.flatMap((depth) => ['info', 'devices'].map((last) => `${'+/'.repeat(depth)}bridge/${last}`));
+  let over = false;
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  // A server nobody can connect to must not hold up what the others have answered.
+  const tooLate = new Promise<never>((_, reject) => {
+    timer = setTimeout(() => reject(new Error('unreachable')), connectMs);
+  });
   try {
     const results = await Promise.allSettled(
-      filters.map(async (filter) => {
-        const subscription = await context.mqtt.subscribe(mqttServerId, filter, ({ topic, payload }) => {
+      filters.map((filter) => {
+        const subscribed = context.mqtt.subscribe(mqttServerId, filter, ({ topic, payload }) => {
           const match = /^(.+)\/bridge\/(info|devices)$/.exec(topic);
           const base = match && baseTopic(match[1]);
           if (!base) return;
@@ -41,12 +58,19 @@ async function search(context: PluginContext, mqttServerId: number, waitMs: numb
             if (list) devices.set(base, list.length);
           }
         });
-        subscriptions.push(subscription);
+        const kept = subscribed.then((subscription) => {
+          // Accepted after the search was over.
+          if (over) subscription.unsubscribe();
+          else subscriptions.push(subscription);
+        });
+        return Promise.race([kept, tooLate]);
       }),
     );
     if (results.every((result) => result.status === 'rejected')) throw new Error('unreachable');
     await new Promise((resolve) => setTimeout(resolve, waitMs));
   } finally {
+    over = true;
+    clearTimeout(timer);
     for (const subscription of subscriptions) subscription.unsubscribe();
   }
   return [...info].map(([topic, version]) => ({
@@ -57,8 +81,12 @@ async function search(context: PluginContext, mqttServerId: number, waitMs: numb
   }));
 }
 
-export async function discover(context: PluginContext, serverIds: number[], waitMs: number): Promise<Discovery> {
-  const results = await Promise.allSettled(serverIds.map((id) => search(context, id, waitMs)));
+export async function discover(
+  context: PluginContext,
+  serverIds: number[],
+  timings: DiscoveryTimings,
+): Promise<Discovery> {
+  const results = await Promise.allSettled(serverIds.map((id) => search(context, id, timings)));
   return {
     found: results.flatMap((result) => (result.status === 'fulfilled' ? result.value : [])),
     unreachable: serverIds.filter((_, index) => results[index].status === 'rejected'),

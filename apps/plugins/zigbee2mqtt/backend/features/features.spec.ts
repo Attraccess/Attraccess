@@ -16,7 +16,7 @@ describe('finding Zigbee2MQTT', () => {
     rig.z2m.online();
     deep.online();
     rig.broker.down.add(3);
-    const result = await discover(rig.context, [1, 2, 3], 30);
+    const result = await discover(rig.context, [1, 2, 3], { connectMs: 100, waitMs: 30 });
     expect(result).toEqual({
       found: [
         { mqttServerId: 1, baseTopic: 'zigbee2mqtt', version: '2.14.4', deviceCount: 1 },
@@ -26,6 +26,28 @@ describe('finding Zigbee2MQTT', () => {
     });
     expect(rig.broker.subscriptionCount).toBe(0);
     deep.close();
+    rig.z2m.close();
+  });
+
+  it('does not wait for a server that never answers, and lets go of what it accepts afterwards', async () => {
+    const rig = new Zigbee2MqttRig();
+    rig.z2m.online();
+    const accept: (() => void)[] = [];
+    const released = jest.fn();
+    const subscribe = rig.broker.subscribe.bind(rig.broker);
+    jest
+      .spyOn(rig.broker, 'subscribe')
+      .mockImplementation((serverId, filter, handler) =>
+        serverId === 1
+          ? subscribe(serverId, filter, handler)
+          : new Promise((resolve) => accept.push(() => resolve({ unsubscribe: released }))),
+      );
+    const result = await discover(rig.context, [1, 2], { connectMs: 100, waitMs: 30 });
+    expect(result.found.map((bridge) => bridge.baseTopic)).toEqual(['zigbee2mqtt']);
+    expect(result.unreachable).toEqual([2]);
+    for (const late of accept) late();
+    await pause(10);
+    expect(released).toHaveBeenCalledTimes(accept.length);
     rig.z2m.close();
   });
 });

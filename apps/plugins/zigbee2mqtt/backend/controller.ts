@@ -71,7 +71,8 @@ export class Zigbee2MqttController {
   @Post('discovery')
   async discovery(@Body() body: { serverIds?: unknown }): Promise<Discovery> {
     const ids = Array.isArray(body?.serverIds) ? body.serverIds.filter(whole).slice(0, MAX_SERVERS) : [];
-    const found = await discover(this.context, ids, this.bridges.timings.discoveryMs);
+    const { discoveryConnectMs: connectMs, discoveryMs: waitMs } = this.bridges.timings;
+    const found = await discover(this.context, ids, { connectMs, waitMs });
     const connected = new Set(this.bridges.all().map(({ config }) => `${config.mqttServerId} ${config.baseTopic}`));
     return {
       ...found,

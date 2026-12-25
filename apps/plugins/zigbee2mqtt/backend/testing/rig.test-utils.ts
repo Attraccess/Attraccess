@@ -14,6 +14,7 @@ export const TEST_TIMINGS: Timings = {
   requestMs: 500,
   retryMs: 20,
   discoveryMs: 30,
+  discoveryConnectMs: 100,
   readQuietMs: 20,
   actionShare: 0.02,
 };

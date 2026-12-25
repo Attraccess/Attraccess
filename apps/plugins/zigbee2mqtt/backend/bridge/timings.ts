@@ -8,6 +8,8 @@ export interface Timings {
   /** A failed subscription is tried again after this, then twice as long, up to ten times as long. */
   retryMs: number;
   discoveryMs: number;
+  /** How long discovery waits for a server to accept its subscriptions. */
+  discoveryConnectMs: number;
   /** After the first report that answers a read, how long a later one still replaces it. */
   readQuietMs: number;
   /** The part of an action's time limit after which the provider answers itself. */
@@ -24,6 +26,7 @@ export const DEFAULT_TIMINGS: Timings = {
   requestMs: 20_000,
   retryMs: 5_000,
   discoveryMs: 2_500,
+  discoveryConnectMs: 3_000,
   readQuietMs: 1_500,
   actionShare: 0.9,
   syncMs: 30_000,
