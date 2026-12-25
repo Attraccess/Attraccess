@@ -1,0 +1,216 @@
+{
+  "plugin": {
+    "name": "3D Printers",
+    "kind": {
+      "name": "3D printer",
+      "description": "Bambu Lab, Prusa, OctoPrint or Klipper in your local network."
+    },
+    "sections": {
+      "connection": "Connection",
+      "printer": "Printer settings"
+    },
+    "tabs": {
+      "files": "Files",
+      "prints": "Prints"
+    },
+    "widget": {
+      "title": "3D printers",
+      "description": "What the printers you may see are doing."
+    }
+  },
+  "tabs": {
+    "files": "Files",
+    "prints": "Prints"
+  },
+  "state": {
+    "offline": "Not reachable",
+    "unknown": "Unknown",
+    "idle": "Ready to print",
+    "preparing": "Preparing",
+    "printing": "Printing",
+    "paused": "Paused",
+    "finished": "Finished",
+    "cancelled": "Cancelled",
+    "failed": "Failed",
+    "error": "Error"
+  },
+  "brand": {
+    "bambu": "X1, P1, A1 and H2 series",
+    "prusalink": "Printers with PrusaLink",
+    "octoprint": "Any printer run by OctoPrint",
+    "moonraker": "Klipper with Moonraker"
+  },
+  "brandSteps": {
+    "bambu": "On the printer, switch on “LAN Only” and “Developer Mode”. The access code is shown there, the serial number under “Device”.",
+    "prusalink": "Switch on PrusaLink on the printer. Its network settings show the user name and password.",
+    "octoprint": "Enter the address of OctoPrint, then ask it for a key or paste one from its settings.",
+    "moonraker": "Enter the address of the Klipper computer. A key is only needed when Moonraker asks for one."
+  },
+  "fields": {
+    "name": "Name",
+    "kept": "Stored. Leave empty to keep it."
+  },
+  "test": {
+    "ok": {
+      "title": "Connected",
+      "text": "Status and control work."
+    },
+    "status_only": {
+      "title": "Connected, but control is not possible",
+      "bambu": "The printer only reports its status. Switch on “LAN Only” and “Developer Mode” on the printer, then test again.",
+      "prusalink": "The printer only reports its status. Check the rights of the PrusaLink user.",
+      "octoprint": "The key may only read. Use a key of a user who may control the printer.",
+      "moonraker": "Moonraker reports the status only. Check that Klipper is running and that Moonraker trusts this server."
+    },
+    "auth_failed": {
+      "title": "Credentials refused",
+      "text": "The printer did not accept the key, password or access code. Check it on the printer."
+    },
+    "unreachable": {
+      "title": "Not reachable",
+      "text": "Nothing answered at this address. Is the printer switched on and in the same network as Attraccess?"
+    },
+    "wrong_device": {
+      "title": "Wrong kind of device",
+      "text": "Something answered, but it is not a printer of this brand."
+    }
+  },
+  "authorize": {
+    "button": "Ask OctoPrint for a key",
+    "waiting": "Confirm the request in OctoPrint.",
+    "open": "Open OctoPrint",
+    "granted": "Key received",
+    "denied": "The request was not confirmed",
+    "unavailable": "This OctoPrint cannot hand out keys this way. Paste a key from its settings."
+  },
+  "add": {
+    "found": "Found on your network",
+    "searchAgain": "Search again",
+    "searching": "Searching for printers …",
+    "none": "No new printer found",
+    "noneHint": "This is normal when the printer is in another network or Attraccess runs in a container. Enter its address yourself.",
+    "notListed": "My printer is not listed",
+    "chooseBrand": "Which printer is it?",
+    "duplicate": "This printer has been added already.",
+    "test": "Test connection",
+    "submit": "Add printer"
+  },
+  "common": {
+    "back": "Back",
+    "cancel": "Cancel",
+    "close": "Close",
+    "save": "Save",
+    "saved": "Saved"
+  },
+  "certificate": {
+    "title": "The certificate of the printer has changed",
+    "text": "Attraccess does not connect until you accept it. This happens after a firmware update or a reset, and also when another device answers at this address.",
+    "confirmTitle": "Accept the new certificate?",
+    "confirmText": "Only do this when you know why it changed.",
+    "accept": "Accept certificate"
+  },
+  "settings": {
+    "machine": "Machine",
+    "machineHelp": "The printer card appears on the page of this machine.",
+    "noMachine": "No machine",
+    "printer": "Printer of this machine",
+    "printerHelp": "Printers are added under Devices.",
+    "noPrinter": "No printer",
+    "noPrinters": "There is no printer yet. Add one under Devices.",
+    "membersControl": "Members may pause, resume and cancel",
+    "membersUpload": "Members may upload and start files",
+    "membersCamera": "Members see the camera",
+    "blockOnError": "Block the machine while the printer has a serious error",
+    "blockOnOffline": "Also block the machine while the printer is not reachable",
+    "noSessionAction": "A print without a session",
+    "noSessionHelp": "Acts after 5 minutes. A session started in that time takes over the print."
+  },
+  "noSession": {
+    "none": "Do nothing",
+    "tell": "Tell the managers",
+    "pause": "Pause the print"
+  },
+  "files": {
+    "name": "File",
+    "duration": "Print time",
+    "material": "Material",
+    "uploaded": "Uploaded",
+    "upload": "Upload file",
+    "uploadFailed": "The file was not uploaded",
+    "delete": "Delete",
+    "deleteTitle": "Delete file?",
+    "deleteText": "“{{name}}” is deleted from Attraccess.",
+    "empty": "No files yet."
+  },
+  "prints": {
+    "file": "File",
+    "person": "Person",
+    "started": "Started",
+    "result": "Result",
+    "duration": "Duration",
+    "material": "Material",
+    "all": "All",
+    "noSession": "Without a session",
+    "hidden": "Not visible to you",
+    "unknownMaterial": "Unknown",
+    "about": "about",
+    "empty": "No prints yet."
+  },
+  "result": {
+    "finished": "Finished",
+    "cancelled": "Cancelled",
+    "failed": "Failed",
+    "unknown": "Unknown"
+  },
+  "card": {
+    "layer": "layer {{layer}} of {{total}}",
+    "done": "done at about {{time}} ({{left}})",
+    "nozzle": "Nozzle {{value}} °C",
+    "bed": "Bed {{value}} °C",
+    "chamber": "Chamber {{value}} °C",
+    "used": "{{grams}} so far",
+    "usedAbout": "about {{grams}} so far",
+    "progress": "Print progress",
+    "camera": "Camera of the printer",
+    "noPicture": "No camera picture",
+    "pause": "Pause",
+    "resume": "Resume",
+    "cancel": "Cancel print",
+    "cancelTitle": "Cancel the print?",
+    "cancelText": "A cancelled print cannot be continued.",
+    "keep": "Keep printing",
+    "lightOn": "Light on",
+    "lightOff": "Light off",
+    "commandFailed": "That did not work",
+    "printFile": "Print a file",
+    "myFiles": "My files",
+    "needSession": "Start a session on this machine to use the printer.",
+    "loaded": "Loaded: {{materials}}",
+    "unknownMaterial": "unknown material",
+    "faultHelp": "What does this mean?",
+    "statusOnly": "This printer only reports its status."
+  },
+  "dialog": {
+    "choose": "Choose a sliced file",
+    "preview": "Preview of the print",
+    "about": "About {{time}}",
+    "noEstimate": "The file does not say how long it takes.",
+    "plate": "Plate",
+    "plateNumber": "Plate {{plate}}",
+    "filament": "File colour {{number}} ({{type}})",
+    "lateTitle": "The print outlasts your session",
+    "lateText": "Your session ends at {{end}}. The print needs until about {{done}}.",
+    "bed": "The print bed is empty and clean",
+    "start": "Start print",
+    "startNeedsSession": "You can keep files here now. To start one, start a session on the machine."
+  },
+  "widget": {
+    "empty": "No printer is assigned to a machine you can see.",
+    "more": "and {{count}} more"
+  },
+  "admin": {
+    "retention": "Keep print history (days)",
+    "retentionHelp": "Leave empty to keep it for ever.",
+    "upload": "Largest file to upload (MB)"
+  }
+}

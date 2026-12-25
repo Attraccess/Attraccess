@@ -1,0 +1,230 @@
+// The plugin's real services over the SDK's in-memory storage, a scripted host and printers the test drives.
+import { mkdtemp, rm } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import {
+  createInMemoryPluginStorage,
+  type InMemoryPluginStorage,
+  type PluginAccessPrincipal,
+  type PluginContext,
+} from '@attraccess/plugins-backend-sdk';
+import { PrinterQueries } from '../api/queries.service';
+import { PrinterAudit, type PrinterActor } from '../audit';
+import { PrinterCamera } from '../camera.service';
+import { PrinterAccess } from '../control/access.service';
+import { PrinterControl } from '../control/control.service';
+import { DRIVERS } from '../drivers/registry';
+import type { PrinterDriver } from '../drivers/contract';
+import { PrinterFiles } from '../files/file.service';
+import { PrinterNotifier } from '../notifications/notifier';
+import { PrinterAdmin } from '../printers/admin.service';
+import { PrinterConnections } from '../printers/connections.service';
+import { PrinterHealth } from '../printers/health.service';
+import { PrinterStore } from '../printers/store';
+import { PrinterCounters } from '../prints/counters';
+import { PrintRecorder } from '../prints/recorder.service';
+import { PrinterDeviceProvider } from '../provider/provider.service';
+import { printersStorage } from '../storage';
+import { FakeBrand } from './fake-brand.test-utils';
+
+export const actor = (id: number): PrinterActor => ({ id, authenticationMethod: 'session' });
+
+interface Session {
+  usageId: number;
+  resourceId: number;
+  userId: number;
+  startTime: Date;
+}
+
+export class HostState {
+  readonly managers = new Set<number>();
+  readonly maintainers = new Map<number, Set<number>>();
+  /** resourceId -> users who may start it. */
+  readonly starters = new Map<number, Set<number>>();
+  readonly hidden = new Set<number>();
+  /** Users who may not see who uses a machine. */
+  readonly noAttribution = new Set<number>();
+  sessions: Session[] = [];
+  readonly resources = new Set([1, 2]);
+  introducers = [50];
+}
+
+export interface RigOptions {
+  /** A second API instance on the storage and printers of another rig. */
+  share?: PrinterRig;
+}
+
+export class PrinterRig {
+  now: Date;
+  readonly memory: InMemoryPluginStorage;
+  readonly brand: FakeBrand;
+  readonly host: HostState;
+  readonly context: PluginContext;
+  readonly audit = { record: jest.fn(async () => ({ status: 'recorded' as const })) };
+  readonly dispatch = jest.fn(async (_request: unknown) => undefined);
+  readonly health = new Map<string, string>();
+  private readonly handlers = new Map<string, Set<(payload: never) => unknown>>();
+
+  readonly store: PrinterStore;
+  readonly connections: PrinterConnections;
+  readonly notifier: PrinterNotifier;
+  readonly recorder: PrintRecorder;
+  readonly counters: PrinterCounters;
+  readonly printerHealth: PrinterHealth;
+  readonly files: PrinterFiles;
+  readonly access: PrinterAccess;
+  readonly control: PrinterControl;
+  readonly camera: PrinterCamera;
+  readonly admin: PrinterAdmin;
+  readonly queries: PrinterQueries;
+  readonly provider: PrinterDeviceProvider;
+  private folder: string | null = null;
+  private original: PrinterDriver[] = [];
+
+  constructor(options: RigOptions = {}) {
+    this.memory = options.share?.memory ?? createInMemoryPluginStorage(printersStorage);
+    this.brand = options.share?.brand ?? new FakeBrand();
+    this.host = options.share?.host ?? new HostState();
+    this.now = options.share?.now ?? new Date('2026-06-01T08:00:00.000Z');
+    this.context = this.createContext();
+    const clock = () => this.now;
+    this.store = new PrinterStore(this.context);
+    this.connections = new PrinterConnections(this.context, this.store);
+    const audit = new PrinterAudit(this.context);
+    this.notifier = new PrinterNotifier(this.context);
+    this.recorder = new PrintRecorder(this.context, this.store, this.connections, this.notifier, clock);
+    this.counters = new PrinterCounters(this.context, this.store);
+    this.printerHealth = new PrinterHealth(this.context, this.store, this.connections);
+    this.files = new PrinterFiles(this.context, this.store);
+    this.access = new PrinterAccess(this.context);
+    this.control = new PrinterControl(
+      this.context,
+      this.store,
+      this.connections,
+      this.access,
+      this.files,
+      audit,
+      clock,
+    );
+    this.camera = new PrinterCamera(this.connections, clock);
+    this.admin = new PrinterAdmin(this.context, this.store, this.connections, this.printerHealth, this.files, audit);
+    this.queries = new PrinterQueries(this.context, this.store, this.connections, this.access, this.control);
+    this.provider = new PrinterDeviceProvider(
+      this.context,
+      this.store,
+      this.connections,
+      this.admin,
+      this.counters,
+      this.recorder,
+      clock,
+    );
+  }
+
+  async start(): Promise<this> {
+    this.original = [...DRIVERS];
+    (DRIVERS as PrinterDriver[]).splice(0, DRIVERS.length, this.brand.driver);
+    this.folder = await mkdtemp(join(tmpdir(), 'printers-rig-'));
+    this.files.folder = this.folder;
+    this.provider.onModuleInit();
+    this.recorder.onModuleInit();
+    this.printerHealth.onModuleInit();
+    await this.connections.onApplicationBootstrap();
+    this.provider.onApplicationBootstrap();
+    return this;
+  }
+
+  async stop(): Promise<void> {
+    this.provider.onModuleDestroy();
+    this.recorder.onModuleDestroy();
+    this.printerHealth.onModuleDestroy();
+    await this.connections.onModuleDestroy();
+    (DRIVERS as PrinterDriver[]).splice(0, DRIVERS.length, ...this.original);
+    if (this.folder) await rm(this.folder, { recursive: true, force: true });
+  }
+
+  /** A stored printer with its connection; assigned to `resourceId` when given. */
+  async addPrinter(host = 'printer.local', resourceId: number | null = 1) {
+    const printer = await this.admin.add(actor(1), { driver: 'moonraker', host, name: host });
+    if (resourceId !== null) await this.admin.settings(actor(1), printer.id, { resourceId });
+    await this.connections.sync(printer.id);
+    return { id: printer.id, device: this.brand.device(host) };
+  }
+
+  /** Waits until everything the printers said is stored. */
+  async settle(printerId: number): Promise<void> {
+    for (let round = 0; round < 3; round++) {
+      await this.recorder.idle(printerId);
+      await new Promise((resolve) => setImmediate(resolve));
+    }
+  }
+
+  passes(seconds: number): void {
+    this.now = new Date(this.now.getTime() + seconds * 1000);
+  }
+
+  startSession(userId: number, resourceId = 1, usageId = 100 + userId): number {
+    this.host.sessions.push({ usageId, userId, resourceId, startTime: this.now });
+    for (const handler of this.handlers.get('resource.usage.session.started') ?? [])
+      void handler({ resourceId, usageId, userId } as never);
+    return usageId;
+  }
+
+  endSessions(resourceId = 1): void {
+    this.host.sessions = this.host.sessions.filter((session) => session.resourceId !== resourceId);
+  }
+
+  private createContext(): PluginContext {
+    const host = this.host;
+    const idOf = (subject: PluginAccessPrincipal) => (typeof subject === 'number' ? subject : subject.id);
+    return {
+      storage: this.memory.storage,
+      persistence: this.memory.persistence,
+      secrets: {
+        encrypt: (text: string) => `enc:${Buffer.from(text).toString('base64')}`,
+        decrypt: (text: string) => Buffer.from(text.slice(4), 'base64').toString(),
+      },
+      logger: { debug: () => undefined, log: () => undefined, warn: () => undefined, error: () => undefined },
+      audit: this.audit,
+      notifications: { dispatch: this.dispatch },
+      devices: {
+        register: () => ({ changed: () => undefined, setReady: () => undefined, unregister: () => undefined }),
+      },
+      readerUi: { invalidate: () => undefined },
+      resourceHealth: {
+        report: async (entry: { resourceId: number; key: string; reason?: string }) =>
+          void this.health.set(`${entry.resourceId}:${entry.key}`, entry.reason ?? ''),
+        clear: async (resourceId: number, key: string) => void this.health.delete(`${resourceId}:${key}`),
+        list: async () => [],
+      },
+      onEvent: (event: string, handler: (payload: never) => unknown) => {
+        const set = this.handlers.get(event) ?? new Set();
+        this.handlers.set(event, set.add(handler));
+        return { off: () => set.delete(handler) };
+      },
+      hostData: {
+        users: {
+          getDisplayNames: async (ids: number[]) => new Map(ids.map((id) => [id, `user${id}`])),
+          getLocales: async (ids: number[]) => new Map(ids.map((id) => [id, 'en'])),
+        },
+        resources: {
+          get: async (id: number) => (host.resources.has(id) ? { id, name: `Machine ${id}` } : null),
+          getNames: async (ids: number[]) => new Map(ids.map((id) => [id, `Machine ${id}`])),
+          listIntroducerUserIds: async () => host.introducers,
+        },
+      },
+      resourceAccess: {
+        hasPermission: async (subject: PluginAccessPrincipal) => host.managers.has(idOf(subject)),
+        canMaintain: async (subject: PluginAccessPrincipal, id: number) =>
+          host.maintainers.get(idOf(subject))?.has(id) ?? false,
+        canSee: async (_subject: PluginAccessPrincipal, id: number) => host.resources.has(id) && !host.hidden.has(id),
+        filterVisible: async (_subject: PluginAccessPrincipal, ids: number[]) =>
+          ids.filter((id) => host.resources.has(id) && !host.hidden.has(id)),
+        canSeeUsageAttribution: async (subject: PluginAccessPrincipal) => !host.noAttribution.has(idOf(subject)),
+        canStart: async (subject: PluginAccessPrincipal, id: number) => ({
+          allowed: host.starters.get(id)?.has(idOf(subject)) ?? false,
+        }),
+        getActiveSessions: async (id: number) => host.sessions.filter((session) => session.resourceId === id),
+      },
+    } as unknown as PluginContext;
+  }
+}
