@@ -346,6 +346,40 @@ Attraccess puts `/api` in front of your controller path, so this example answers
 > [!WARNING]
 > A route without `@Auth()`, `@AuthAny()` or `@SessionAuth()` is open to everybody who can reach the server. Put one on every controller, see [Using the keys](#using-the-keys).
 
+### Validating request bodies
+
+Type a request body as a **class** with [`class-validator`](https://github.com/typestack/class-validator) rules. An interface, a type alias or an inline type does not exist at runtime, so nothing can check it.
+
+```ts
+import { Body, ValidationPipe } from '@nestjs/common';
+import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
+import { IsBoolean, IsOptional, IsString } from 'class-validator';
+
+class GreetingDto {
+  @ApiProperty({ type: String })
+  @IsString()
+  name!: string;
+
+  @ApiPropertyOptional({ type: Boolean })
+  @IsOptional()
+  @IsBoolean()
+  shout?: boolean;
+}
+
+// In the controller:
+@Post('greetings')
+greet(@Body(new ValidationPipe({ expectedType: GreetingDto, whitelist: true, transform: true })) body: GreetingDto) {
+  return this.service.greet(body);
+}
+```
+
+A wrong body is answered with `400` and a message per field, and unknown fields are dropped.
+
+- **Name the class for the pipe.** The server's own validation only knows the class when the build writes it into the bundle, and esbuild does not. `expectedType` needs no such information. The build of the plugins in this repository (`apps/plugins/scripts/esbuild-backend.mjs`) writes it, so those use a plain `@Body() body: GreetingDto`.
+- **Types are strict.** `"false"` is not accepted for a boolean, nor `123` for a string.
+- **Give every `@ApiProperty` a `type`.** The API documentation cannot work it out from the bundle.
+- **`@Query()` classes are checked the same way.** Query values are text and are not converted on their own: use `@Type(() => Number)` for a number. For a boolean, write your own `@Transform`, because `@Type(() => Boolean)` turns `"false"` into `true`.
+
 ### The PluginContext
 
 `register(context)` receives a `PluginContext` — your gateway to the host:

@@ -341,6 +341,40 @@ Attraccess stellt Ihrem Controller-Pfad `/api` voran. Dieses Beispiel antwortet 
 > [!WARNING]
 > Eine Route ohne `@Auth()`, `@AuthAny()` oder `@SessionAuth()` steht allen offen, die den Server erreichen. Setzen Sie einen davon an jeden Controller, siehe [Schlüssel verwenden](#schlüssel-verwenden).
 
+### Anfrage-Bodys prüfen
+
+Geben Sie einem Anfrage-Body als Typ eine **Klasse** mit Regeln von [`class-validator`](https://github.com/typestack/class-validator). Ein Interface, ein Typ-Alias oder ein Inline-Typ existiert zur Laufzeit nicht und kann deshalb nicht geprüft werden.
+
+```ts
+import { Body, ValidationPipe } from '@nestjs/common';
+import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
+import { IsBoolean, IsOptional, IsString } from 'class-validator';
+
+class GreetingDto {
+  @ApiProperty({ type: String })
+  @IsString()
+  name!: string;
+
+  @ApiPropertyOptional({ type: Boolean })
+  @IsOptional()
+  @IsBoolean()
+  shout?: boolean;
+}
+
+// Im Controller:
+@Post('greetings')
+greet(@Body(new ValidationPipe({ expectedType: GreetingDto, whitelist: true, transform: true })) body: GreetingDto) {
+  return this.service.greet(body);
+}
+```
+
+Ein falscher Body wird mit `400` und einer Meldung je Feld beantwortet, unbekannte Felder werden verworfen.
+
+- **Nennen Sie der Pipe die Klasse.** Die Prüfung des Servers kennt die Klasse nur, wenn der Build sie in das Bundle schreibt, und esbuild tut das nicht. `expectedType` braucht diese Information nicht. Der Build der Plugins in diesem Repository (`apps/plugins/scripts/esbuild-backend.mjs`) schreibt sie, deshalb genügt dort `@Body() body: GreetingDto`.
+- **Typen gelten streng.** Für einen Wahrheitswert wird `"false"` nicht angenommen, für einen Text nicht `123`.
+- **Geben Sie jedem `@ApiProperty` einen `type`.** Die API-Dokumentation kann ihn nicht aus dem Bundle ableiten.
+- **Klassen für `@Query()` werden genauso geprüft.** Query-Werte sind Text und werden nicht von selbst umgewandelt: Verwenden Sie für eine Zahl `@Type(() => Number)`. Für einen Wahrheitswert schreiben Sie ein eigenes `@Transform`, denn `@Type(() => Boolean)` macht aus `"false"` `true`.
+
 ### Der PluginContext
 
 `register(context)` erhält einen `PluginContext`, Ihr Tor zum Host:
