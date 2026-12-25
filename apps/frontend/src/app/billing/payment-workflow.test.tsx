@@ -4,7 +4,6 @@ import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { ResourceBillingInfoEditor } from '../resources/details/resourceBillingInfo/editor';
 import { ApiKeyCard } from './administration/sumup/configuration/apiKey';
 import { RefundModal } from './dashboard/summary/transactionDetailsModal/refund';
-import { RefundDrawer } from './dashboard/summary/transactionDetailsModal/refund/RefundDrawer';
 import { TransactionProcessingCard } from './dashboard/topup/transactionProcessingStatus';
 const state = vi.hoisted(() => ({
   enabled: true,
@@ -41,8 +40,18 @@ vi.mock('@attraccess/react-query-client', () => ({
   },
   useGetBillingConfiguration: () => ({ data: state.configuration }),
   useRefundTransaction: (_mutationKey: unknown, callbacks: (typeof state.callbacks)[string]) => {
-    state.callbacks.refund = callbacks;
-    return { mutate: state.refund };
+    return {
+      mutate: (variables: unknown, options: { onSuccess: () => void }) => {
+        state.refund(variables);
+        state.callbacks.refund = {
+          ...callbacks,
+          onSuccess: () => {
+            callbacks.onSuccess();
+            options.onSuccess();
+          },
+        };
+      },
+    };
   },
   UseRefundTransactionKeyFn: (key: unknown[]) => ['refund', ...key],
   useGetBillingTransactionsKey: 'transactions',
@@ -158,6 +167,7 @@ it("submits a billing manager's partial refund of another user's transaction and
   expectReload();
   expect(screen.getByRole('dialog')).toBeInTheDocument();
   state.invalidate.mockClear();
+  fireEvent.click(screen.getByRole('button', { name: 'Refund' }));
   act(() => state.callbacks.refund.onSuccess());
   expectReload();
   expect(state.success).toHaveBeenCalledWith({ title: 'Refund successful', description: 'Refund was successful' });
@@ -198,22 +208,13 @@ it('keeps a typed amount across a reload, lowers it when less is left and stays 
   // Nothing is left to open a drawer for.
   expect(screen.queryByText('Open refund')).toBeNull();
 });
-it('focuses the amount after a refusal, so that Escape still reaches the drawer once the button disables', () => {
-  render(<RefundHarness />);
+it('focuses the amount once nothing is left, so that Escape still reaches the drawer when the button disables', () => {
+  const view = render(<RefundHarness />);
   fireEvent.click(screen.getByText('Open refund'));
-  fireEvent.click(screen.getByRole('button', { name: 'Refund' }));
-  act(() => state.callbacks.refund.onError(new Error('Refund rejected')));
+  screen.getByRole('button', { name: 'Refund' }).focus();
+  state.transaction = { ...state.transaction, refundableAmount: 0 };
+  view.rerender(<RefundHarness />);
   expect(screen.getByRole('textbox', { name: 'Amount' })).toHaveFocus();
-});
-it('does not close the drawer of another transaction when a refund answers late', () => {
-  const close = vi.fn();
-  const view = render(<RefundDrawer key={7} isOpen onOpenChange={close} userId={42} transactionId={7} />);
-  fireEvent.click(screen.getByRole('button', { name: 'Refund' }));
-  const late = state.callbacks.refund;
-  view.rerender(<RefundDrawer key={8} isOpen onOpenChange={close} userId={42} transactionId={8} />);
-  act(() => late.onSuccess());
-  expect(close).not.toHaveBeenCalled();
-  expect(state.success).toHaveBeenCalledOnce();
 });
 it('offers no refund action when nothing is left', () => {
   state.transaction = { ...state.transaction, refundableAmount: 0 };

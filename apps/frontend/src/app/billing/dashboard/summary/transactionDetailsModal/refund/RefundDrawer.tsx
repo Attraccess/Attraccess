@@ -24,7 +24,7 @@ import {
 import { useToastMessage } from '../../../../../../components/toastProvider';
 import { useIsMutating, useQueryClient } from '@tanstack/react-query';
 import { useAuth } from '../../../../../../hooks/useAuth';
-import { formatAmountInput } from '../../../../formatAmountInput';
+import { formatCredits } from '@attraccess/shared';
 import { parseAmount } from '../../../../parseAmount';
 import API_ERROR_TRANSLATIONS_DE from '../../../../../../global-translations/api-errors.de.json';
 import API_ERROR_TRANSLATIONS_EN from '../../../../../../global-translations/api-errors.en.json';
@@ -64,6 +64,13 @@ export function RefundDrawer(props: Readonly<Props>) {
   const minorUnit = configuration?.minorUnit ?? 2;
   const refundable = transaction?.refundableAmount ?? 0;
 
+  // The text of the amount field: the language's decimal separator, no grouping, which parseAmount refuses.
+  const refundableText = formatCredits(refundable, minorUnit, {
+    locale: language,
+    useGrouping: false,
+    minimumFractionDigits: minorUnit,
+  });
+
   const [amountText, setAmountText] = useState('');
   const amount = parseAmount(amountText, minorUnit);
   const exceedsRefundable = amount !== null && amount > refundable;
@@ -74,15 +81,6 @@ export function RefundDrawer(props: Readonly<Props>) {
   // isRefunding is only current after a re-render: a double click or double Enter gets in before that.
   const isSubmitted = useRef(false);
   const inputRef = useRef<HTMLInputElement>(null);
-
-  // A refund can answer after the list moved on to another row's drawer: it must not close that one.
-  const isMounted = useRef(true);
-  useEffect(() => {
-    isMounted.current = true;
-    return () => {
-      isMounted.current = false;
-    };
-  }, []);
 
   // Counted per transaction, not per drawer: one opened again for it must not send a second refund meanwhile.
   const mutationKey = [transactionId];
@@ -100,11 +98,14 @@ export function RefundDrawer(props: Readonly<Props>) {
   useEffect(() => {
     if (!isOpen) return;
     setAmountText((current) =>
-      !isEdited.current || (parseAmount(current, minorUnit) ?? 0) > refundable
-        ? formatAmountInput(refundable, minorUnit, language)
-        : current,
+      !isEdited.current || (parseAmount(current, minorUnit) ?? 0) > refundable ? refundableText : current,
     );
-  }, [isOpen, refundable, minorUnit, language]);
+  }, [isOpen, refundable, refundableText, minorUnit]);
+
+  // With nothing left the button disables. Focus on it would fall to the page, out of reach of the drawer's Escape.
+  useEffect(() => {
+    if (isOpen && refundable === 0) inputRef.current?.focus();
+  }, [isOpen, refundable]);
 
   const reload = () => {
     queryClient.invalidateQueries({ queryKey: [useGetBillingTransactionsKey] });
@@ -116,12 +117,9 @@ export function RefundDrawer(props: Readonly<Props>) {
     onSuccess: () => {
       reload();
       toast.success({ title: t('success.toast.title'), description: t('success.toast.description') });
-      if (isMounted.current) onOpenChange(false);
     },
     onError: (error) => {
       isSubmitted.current = false;
-      // The button disables once nothing is left; focus on it would fall to the page, out of reach of Escape.
-      inputRef.current?.focus();
       reload();
       toast.apiError({
         error: error as Error,
@@ -137,8 +135,16 @@ export function RefundDrawer(props: Readonly<Props>) {
     // twice, and never an amount the button would not.
     if (!canSubmit || isRefunding || isSubmitted.current) return;
     isSubmitted.current = true;
-    refundTransaction({ path: { transactionId }, body: { amount } });
-  }, [canSubmit, refundTransaction, amount, transactionId, isRefunding]);
+    refundTransaction(
+      { path: { transactionId }, body: { amount } },
+      {
+        // Not called once this drawer is gone, for another row's one. Opened again meanwhile, it may hold a new amount.
+        onSuccess: () => {
+          if (isSubmitted.current) onOpenChange(false);
+        },
+      },
+    );
+  }, [canSubmit, refundTransaction, amount, transactionId, isRefunding, onOpenChange]);
 
   if (!canRefund || !configuration || !transaction) {
     return null;
@@ -172,7 +178,7 @@ export function RefundDrawer(props: Readonly<Props>) {
             <FieldError>
               {exceedsRefundable
                 ? t('inputs.exceedsRefundable', {
-                    amount: formatAmountInput(refundable, minorUnit, language),
+                    amount: refundableText,
                     currency: configuration.currency,
                   })
                 : t('inputs.invalidAmount')}

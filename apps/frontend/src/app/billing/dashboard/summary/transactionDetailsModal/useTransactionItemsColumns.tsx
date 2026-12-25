@@ -27,7 +27,6 @@ export interface TransactionItemRow {
 }
 
 const NUMBER_CELL = 'min-w-0 px-2 text-right whitespace-normal wrap-anywhere';
-// The amount headers are the longest words: these widths keep the German ones ("Summe", "Zwischensumme") in one piece.
 const NUMBER_HEADER = 'px-1 whitespace-normal wrap-anywhere sm:px-2';
 
 /** The rows of `transaction`'s items and the columns showing them; unsortable, as the receipt order matters. */
@@ -123,6 +122,7 @@ export function useTransactionItemsColumns(transaction: BillingTransaction, mino
           <span className="hidden md:inline">{t('items.columns.unitPrice')}</span>
         </>
       ),
+      // The widths of the amount columns keep their German headers ("Einzelpreis", "Zwischensumme") in one piece.
       headerClassName: `w-[20%] sm:w-[15%] md:w-[16%] ${NUMBER_HEADER}`,
       cellClassName: NUMBER_CELL,
       // A shared running-time charge is a sum of rounded segment shares: it has no single rate.

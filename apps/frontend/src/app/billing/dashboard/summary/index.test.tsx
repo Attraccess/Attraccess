@@ -27,6 +27,7 @@ const state = vi.hoisted(() => ({
   balanceQuery: vi.fn(),
   transactionsQuery: vi.fn(),
   refund: vi.fn(),
+  drawerMounted: vi.fn(),
   canRefund: true,
   refundUserIds: [] as number[],
   refundTransactionIds: [] as number[],
@@ -103,6 +104,7 @@ vi.mock('./transactionDetailsModal/refund/RefundGate', () => ({
 }));
 vi.mock('./transactionDetailsModal/refund/RefundDrawer', () => ({
   RefundDrawer: ({ userId, transactionId, isOpen }: { userId: number; transactionId: number; isOpen: boolean }) => {
+    useEffect(() => state.drawerMounted(), []);
     useEffect(() => {
       if (isOpen) state.refund(userId, transactionId);
     }, [isOpen, userId, transactionId]);
@@ -237,6 +239,20 @@ it('opens the refund drawer from the row actions without opening the details', a
   expect(state.refund).toHaveBeenCalledWith(7, 1);
   expect(screen.queryByRole('button', { name: 'Details #1' })).toBeNull();
 });
+it('opens a new refund drawer for another transaction, so nothing of the previous one is left in it', async () => {
+  const base = { amount: 500, status: 'completed', createdAt: '2026-09-01', initiatorId: 7 };
+  state.transactions = [
+    { ...base, id: 1 },
+    { ...base, id: 2 },
+  ];
+  open();
+  for (const id of [1, 2]) {
+    await userEvent.click(screen.getByRole('button', { name: `Actions for #${id}` }));
+    await userEvent.click(within(screen.getByRole('menu')).getByRole('menuitem'));
+  }
+  expect(state.refund).toHaveBeenLastCalledWith(7, 2);
+  expect(state.drawerMounted).toHaveBeenCalledTimes(2);
+});
 it('offers a refund only for completed transactions', () => {
   state.transactions = [
     { id: 1, amount: 500, status: 'pending', createdAt: '2026-09-01', initiatorId: 7 },
@@ -246,7 +262,7 @@ it('offers a refund only for completed transactions', () => {
   open();
   expect(screen.getAllByRole('button', { name: /^Actions for/ })).toHaveLength(1);
   expect(screen.getByRole('button', { name: 'Actions for #3' })).toBeTruthy();
-  // The other rows do not mount the drawer, which would load each transaction.
+  // The other rows have no gate, which would load each transaction.
   expect(new Set(state.refundTransactionIds)).toEqual(new Set([3]));
 });
 it('has no actions column for a member who may not refund', () => {

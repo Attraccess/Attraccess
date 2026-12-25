@@ -48,7 +48,7 @@ Ließ sich ein Zähler beim Stoppen nicht lesen, steht bei der Position **Ausste
 
 ### Eine Transaktion erstatten
 
-Sie können nur Transaktionen mit dem Status **Erfolgreich** erstatten.
+Sie können nur Transaktionen mit dem Status **Erfolgreich** erstatten. Ist alles erstattet, wird die Aktion nicht mehr angezeigt.
 
 1. Öffnen Sie das Aktionsmenü der Transaktion und wählen Sie **Transaktion erstatten**.
 2. Prüfen Sie den **Betrag**. Vorgeschlagen wird, was noch zu erstatten ist. Sie können auch nur einen Teil zurückgeben, aber nie mehr als das.
