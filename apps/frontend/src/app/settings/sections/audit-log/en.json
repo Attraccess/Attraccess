@@ -451,6 +451,7 @@
     "configuration.forceAuthn": "Require a new sign-in",
     "configuration.clientSecretConfigured": "Client secret configured",
     "provider": "Identity provider",
+    "providerId": "Identity provider ID",
     "changes": "Applied changes",
     "roles": "Roles from this provider",
     "method": "Method",

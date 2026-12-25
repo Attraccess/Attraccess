@@ -14,10 +14,12 @@ interface Props {
   impact: GetSsoProviderRoleImpactResponse;
   value: UserHandling | null;
   onChange: (value: UserHandling) => void;
+  /** A reload refused deleting the users after it was chosen: announce why. */
+  takenBack: boolean;
 }
 
 /** What deleting the provider means for the users who sign in with it, and the question what happens to them. */
-export function DeleteSSOProviderUsers({ impact, value, onChange }: Readonly<Props>) {
+export function DeleteSSOProviderUsers({ impact, value, onChange, takenBack }: Readonly<Props>) {
   const { t } = useTranslations({ en, de });
   const refusalId = useId();
   const selfLockout = impact.ownAccountLinked && !impact.emailConfigured;
@@ -52,7 +54,7 @@ export function DeleteSSOProviderUsers({ impact, value, onChange }: Readonly<Pro
             </Alert>
           )}
           {impact.mayDeleteUsers ? null : (
-            <Alert status="warning">
+            <Alert status="warning" role={takenBack ? 'alert' : undefined}>
               <Alert.Indicator />
               <Alert.Content>
                 <Alert.Description id={refusalId}>{t('deleteModal.users.missingUserDelete')}</Alert.Description>

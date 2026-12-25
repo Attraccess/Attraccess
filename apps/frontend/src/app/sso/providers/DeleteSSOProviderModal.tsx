@@ -1,4 +1,4 @@
-import { useEffect, useId, useState } from 'react';
+import { useEffect, useId, useRef, useState } from 'react';
 import { Alert, Button, ModalBody, ModalFooter, ModalHeader, ModalHeading, Spinner } from '@heroui/react';
 import { useQueryClient } from '@tanstack/react-query';
 import { StandardModal, useTranslations } from '@attraccess/plugins-frontend-ui';
@@ -35,6 +35,7 @@ export function DeleteSSOProviderModal({ provider, onClose }: Readonly<Props>) {
   const [userHandling, setUserHandling] = useState<UserHandling | null>(null);
   const [changed, setChanged] = useState<'roles' | 'users' | null>(null);
   const refusalId = useId();
+  const content = useRef<HTMLDivElement>(null);
 
   // never a cached number: it decides what the user is asked
   const impact = useGetSsoProviderRoleImpact({ path: { id: provider.id } }, undefined, {
@@ -95,6 +96,8 @@ export function DeleteSSOProviderModal({ provider, onClose }: Readonly<Props>) {
     } catch (error) {
       const { status, body } = error as ApiError;
       if (status === 404) return closeAsGone();
+      // the reload disables the button that was just pressed: keep the focus, and with it Esc, inside the dialog
+      if (status === 409 || status === 403) content.current?.focus();
       if (status === 409) {
         const code = (body as { message?: string } | undefined)?.message;
         setHandling(null);
@@ -136,7 +139,7 @@ export function DeleteSSOProviderModal({ provider, onClose }: Readonly<Props>) {
             <ModalHeading>{t('deleteConfirmTitle', { name: provider.name })}</ModalHeading>
           </ModalHeader>
           <ModalBody>
-            <div className="flex flex-col gap-4">
+            <div ref={content} tabIndex={-1} className="flex flex-col gap-4 outline-none">
               <p>{t('deleteConfirmation', { name: provider.name })}</p>
 
               {!data && !loadFailed ? (
@@ -170,7 +173,12 @@ export function DeleteSSOProviderModal({ provider, onClose }: Readonly<Props>) {
               ) : null}
 
               {data && hasUsers ? (
-                <DeleteSSOProviderUsers impact={data} value={userChoice} onChange={setUserHandling} />
+                <DeleteSSOProviderUsers
+                  impact={data}
+                  value={userChoice}
+                  onChange={setUserHandling}
+                  takenBack={userHandling === 'delete' && !data.mayDeleteUsers}
+                />
               ) : null}
 
               {data && mustChoose ? (

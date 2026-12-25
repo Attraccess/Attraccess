@@ -23,8 +23,8 @@ export interface UserSsoLink {
   providerType: SSOProviderType | null;
   /** True when the provider of the link no longer exists: nobody can sign in with it. */
   providerDeleted: boolean;
-  /** Names of the roles the user holds through the provider. */
-  roles: string[];
+  /** The roles the user holds through the provider. The key lets a client translate the system roles. */
+  roles: { key: string; name: string }[];
   /** Why the caller may not remove those roles; null when they may, or there are none. */
   deleteRolesRefusal: DeleteRolesRefusal | null;
   emailConfigured: boolean;
@@ -77,7 +77,7 @@ export class SsoDisconnectService {
       providerId: link.providerId,
       providerType: link.providerType,
       providerDeleted: !(await this.providerExists(link.providerType, link.providerId)),
-      roles: roles.filter((role) => roleIds.has(role.id)).map((role) => role.name),
+      roles: roles.filter((role) => roleIds.has(role.id)).map(({ key, name }) => ({ key, name })),
       deleteRolesRefusal: assignments.length
         ? await this.providerRoles.refusalFor(assignments, await this.roleActor(actor))
         : null,

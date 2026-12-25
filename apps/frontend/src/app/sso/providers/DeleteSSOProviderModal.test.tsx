@@ -159,6 +159,9 @@ describe('DeleteSSOProviderModal', () => {
 
     expect(await screen.findByText(/^2 users/)).toBeInTheDocument();
     expect(screen.getByText(/in the meantime/)).toBeInTheDocument();
+    // the pressed button was disabled by the reload: the focus stays in the dialog, so Esc still closes it
+    expect(screen.getByRole('dialog')).toContainElement(document.activeElement as HTMLElement);
+    expect(document.activeElement).not.toBe(confirm());
     expect(confirm()).toBeDisabled();
     expect(onClose).not.toHaveBeenCalled();
     expect(mocks.error).not.toHaveBeenCalled();
@@ -197,6 +200,30 @@ describe('DeleteSSOProviderModal', () => {
 
     await waitFor(() => expect(mocks.mutateAsync).toHaveBeenCalled());
     expect(mocks.mutateAsync).toHaveBeenCalledTimes(1);
+  });
+
+  it('announces why deleting the users is no longer offered', async () => {
+    const users = (mayDeleteUsers: boolean) =>
+      impact(0, {
+        linkedUserCount: 2,
+        ownAccountLinked: false,
+        emailConfigured: true,
+        mayDeleteUsers,
+        deletableUserCount: 2,
+        keptUsers: { self: 0, missingPermissions: 0, activeSession: 0, lastAdministrator: 0 },
+        afterUserDeletion: { affectedUserCount: 0, deleteRolesRefusal: null },
+      });
+    mocks.impact.mockResolvedValueOnce(users(true)).mockResolvedValue(users(false));
+    mocks.mutateAsync.mockRejectedValueOnce(failure('MISSING_USER_DELETE', 403));
+    open();
+
+    await userEvent.click(await screen.findByRole('radio', { name: /Delete the users/ }));
+    await userEvent.click(confirm());
+
+    await waitFor(() => expect(screen.getByRole('alert')).toHaveTextContent('Delete Users'));
+    expect(screen.getByRole('radio', { name: /Delete the users/ })).toBeDisabled();
+    expect(confirm()).toBeDisabled();
+    expect(mocks.error).not.toHaveBeenCalled();
   });
 
   it('stays open and reports other failures', async () => {

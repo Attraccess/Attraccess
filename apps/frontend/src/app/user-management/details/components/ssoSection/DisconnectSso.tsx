@@ -20,6 +20,7 @@ import {
   useDisconnectUserSso,
 } from '@attraccess/react-query-client';
 import { useToastMessage } from '../../../../../components/toastProvider';
+import { useRbacCatalogTranslations } from '../../../../../hooks/useRbacCatalogTranslations';
 import { useSingleFlight } from '../../../../../hooks/useSingleFlight';
 import en from '../../en.json';
 import de from '../../de.json';
@@ -45,6 +46,7 @@ export function DisconnectSso({ userId, name, isSelf, isDisabledAccount, link }:
     en: { ...en, api: API_ERROR_TRANSLATIONS_EN },
     de: { ...de, api: API_ERROR_TRANSLATIONS_DE },
   });
+  const { roleName } = useRbacCatalogTranslations();
   const queryClient = useQueryClient();
   const { success, apiError } = useToastMessage();
   const [isOpen, setIsOpen] = useState(false);
@@ -134,7 +136,7 @@ export function DisconnectSso({ userId, name, isSelf, isDisabledAccount, link }:
             <ModalBody>
               <div className="flex flex-col gap-4">
                 <p>{message}</p>
-                <p>{t('sso.disconnect.roles.intro', { roles: link.roles.join(', ') })}</p>
+                <p>{t('sso.disconnect.roles.intro', { roles: link.roles.map(roleName).join(', ') })}</p>
                 {link.deleteRolesRefusal ? (
                   <Alert status="warning">
                     <Alert.Indicator />

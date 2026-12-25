@@ -90,7 +90,10 @@ describe('disconnecting a user from single sign-on', () => {
     await t.role('member', []);
     const userId = await t.createUser('ada', { providerId: EXISTING });
     await t.assignFromProvider(userId, 'member');
-    expect(await describeLink(userId)).toMatchObject({ roles: ['member'], deleteRolesRefusal: null });
+    expect(await describeLink(userId)).toMatchObject({
+      roles: [{ key: expect.any(String), name: 'member' }],
+      deleteRolesRefusal: null,
+    });
 
     expect((await disconnect(userId)).body.message).toBe('SSO_ROLE_HANDLING_REQUIRED');
     expect(await t.links()).toEqual([userId]);

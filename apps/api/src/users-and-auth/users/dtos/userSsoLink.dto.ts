@@ -3,6 +3,14 @@ import { ApiProperty } from '@nestjs/swagger';
 import { DELETE_ROLES_REFUSALS, type DeleteRolesRefusal } from '../../rbac/sso-provider-roles.service';
 import type { SsoDisconnectResult, UserSsoLink } from '../sso-disconnect.service';
 
+export class SsoLinkRoleDto {
+  @ApiProperty({ description: 'Stable key of the role, to translate system roles by' })
+  key: string;
+
+  @ApiProperty()
+  name: string;
+}
+
 export class UserSsoLinkDto implements UserSsoLink {
   @ApiProperty({ description: 'Whether the user signs in with an SSO provider' })
   linked: boolean;
@@ -16,8 +24,8 @@ export class UserSsoLinkDto implements UserSsoLink {
   @ApiProperty({ description: 'The provider of the link no longer exists: the user cannot sign in with it' })
   providerDeleted: boolean;
 
-  @ApiProperty({ type: [String], description: 'Names of the roles the user holds through the provider' })
-  roles: string[];
+  @ApiProperty({ type: [SsoLinkRoleDto], description: 'The roles the user holds through the provider' })
+  roles: SsoLinkRoleDto[];
 
   @ApiProperty({
     description: 'Why you may not remove those roles (roleHandling=delete); null when you may.',

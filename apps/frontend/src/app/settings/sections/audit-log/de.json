@@ -451,6 +451,7 @@
     "configuration.forceAuthn": "Erneute Anmeldung verlangen",
     "configuration.clientSecretConfigured": "Client-Secret konfiguriert",
     "provider": "Identitätsanbieter",
+    "providerId": "ID des Identitätsanbieters",
     "changes": "Angewendete Änderungen",
     "roles": "Rollen von diesem Anbieter",
     "method": "Methode",

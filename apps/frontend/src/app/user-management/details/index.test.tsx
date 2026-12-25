@@ -69,6 +69,7 @@ vi.mock('../../../hooks/useAuth', () => ({
 }));
 vi.mock('../../../hooks/useRbacCatalogTranslations', () => ({
   useRbacCatalogTranslations: () => ({
+    roleName: (role: { name: string }) => `translated ${role.name}`,
     permissionLabel: (p: { label: string }) => p.label,
     permissionDescription: (p: { description: string }) => p.description,
     permissionCategory: (category: string, p?: { categoryLabel?: string }) => p?.categoryLabel ?? category,
@@ -414,23 +415,26 @@ it('does not promise an email to a disabled account', async () => {
   );
 });
 
-it.each([[[]], [['Member']]])('sends one request for a double press (roles: %s)', async (roles) => {
-  linked({ roles });
-  state.disconnect.mockReturnValue(new Promise(() => undefined));
-  show();
-  fireEvent.click(screen.getByRole('button', { name: 'sso.disconnect.button' }));
-  const confirm = await screen.findByRole('button', { name: 'sso.disconnect.confirm' });
-  if (roles.length) fireEvent.click(screen.getByRole('radio', { name: /roles.convert.label/ }));
-  act(() => {
-    fireEvent.click(confirm);
-    fireEvent.click(confirm);
-  });
-  await waitFor(() => expect(state.disconnect).toHaveBeenCalled());
-  expect(state.disconnect).toHaveBeenCalledTimes(1);
-});
+it.each([[[]], [[{ key: 'member', name: 'Member' }]]])(
+  'sends one request for a double press (roles: %s)',
+  async (roles) => {
+    linked({ roles });
+    state.disconnect.mockReturnValue(new Promise(() => undefined));
+    show();
+    fireEvent.click(screen.getByRole('button', { name: 'sso.disconnect.button' }));
+    const confirm = await screen.findByRole('button', { name: 'sso.disconnect.confirm' });
+    if (roles.length) fireEvent.click(screen.getByRole('radio', { name: /roles.convert.label/ }));
+    act(() => {
+      fireEvent.click(confirm);
+      fireEvent.click(confirm);
+    });
+    await waitFor(() => expect(state.disconnect).toHaveBeenCalled());
+    expect(state.disconnect).toHaveBeenCalledTimes(1);
+  },
+);
 
 it('asks what happens to the roles from the provider, preselecting nothing', async () => {
-  linked({ roles: ['Member'], deleteRolesRefusal: 'ROLES_EXCEED_OWN_PERMISSIONS' });
+  linked({ roles: [{ key: 'member', name: 'Member' }], deleteRolesRefusal: 'ROLES_EXCEED_OWN_PERMISSIONS' });
   show();
   fireEvent.click(screen.getByRole('button', { name: 'sso.disconnect.button' }));
   const confirm = await screen.findByRole('button', { name: 'sso.disconnect.confirm' });
