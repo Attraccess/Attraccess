@@ -12,7 +12,7 @@ import {
   Max,
   Min,
 } from 'class-validator';
-import { IsNameClaimPath, IsRolePathList, IsStoredStringList, IsStringArrayRecord } from './validators';
+import { IsCertificate, IsNameClaimPath, IsRolePathList, IsStoredStringList, IsStringArrayRecord } from './validators';
 
 export class CreateOIDCConfigurationDto {
   @ApiProperty({
@@ -217,20 +217,22 @@ export class CreateSAMLConfigurationDto {
   @ApiProperty({
     description: 'Base64 encoded IdP certificate without PEM boundaries',
   })
-  @IsString()
-  @IsNotEmpty()
+  @IsCertificate()
   certificate!: string;
 
   @ApiProperty({
     description: 'Audience restriction to validate against, defaults to issuer when omitted',
     required: false,
+    nullable: true,
+    type: String,
   })
   @IsOptional()
   @IsString()
-  audience?: string;
+  audience?: string | null;
 
   @ApiProperty({
-    description: 'Whether AuthnRequests should be signed by Attraccess',
+    description:
+      'Whether AuthnRequests should be signed by Attraccess. They are always signed while a logout URL is set.',
     default: false,
   })
   @IsBoolean()
@@ -331,11 +333,13 @@ export class CreateSAMLConfigurationDto {
   @ApiProperty({
     description: 'PEM encoded Service Provider certificate used when signing requests',
     required: false,
+    nullable: true,
+    type: String,
   })
   @IsOptional()
   @IsString()
   @IsNotEmpty()
-  spSigningCertificate?: string;
+  spSigningCertificate?: string | null;
 
   @ApiProperty({
     description: 'PEM encoded Service Provider private key used for signing requests (stored encrypted)',

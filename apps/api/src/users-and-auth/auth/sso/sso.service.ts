@@ -29,6 +29,8 @@ import {
   UpdateOIDCConfigurationDto,
 } from './dto/update-sso-provider.dto';
 
+import { certificateBody } from './dto/validators';
+
 import { SSOProviderNotFoundException } from './errors';
 import { AUDIT_RECORDER, AuditActor, AuditRecorder } from '../../../audit/recorder/audit-event';
 import { recordSsoProvisioningAudit, ssoProviderAuditEvent } from './audit/provider-audit';
@@ -47,7 +49,6 @@ const SAML_UPDATE_PASSTHROUGH_FIELDS = [
   'logoutURL',
   'entryPoint',
   'issuer',
-  'audience',
   'signRequest',
   'wantAssertionsSigned',
   'wantAuthnResponseSigned',
@@ -60,7 +61,7 @@ const SAML_UPDATE_PASSTHROUGH_FIELDS = [
 /** An empty list means "use the defaults"; store it as null rather than the `simple-array` empty string. */
 const emptyListToNull = <T>(value: T[] | null | undefined) => (value?.length === 0 ? null : value);
 
-/** A claim path left blank means "use the defaults". */
+/** A claim path left blank means "use the defaults", a blank audience means "use the issuer". */
 const blankToNull = (value: string | null | undefined) => value?.trim() || null;
 
 @Injectable()
@@ -217,10 +218,8 @@ export class SSOService {
     if (config.logoutURL && !config.idpIssuer?.trim())
       throw new BadRequestException('SAML logout requires an IdP issuer');
     const shouldSignRequests = Boolean(config.signRequest || config.logoutURL);
-    const normalizedCertificate = this.normalizeCertificate(config.certificate);
-    const normalizedSpSigningCertificate = config.spSigningCertificate
-      ? this.normalizeCertificate(config.spSigningCertificate)
-      : null;
+    const normalizedCertificate = certificateBody(config.certificate);
+    const normalizedSpSigningCertificate = certificateBody(config.spSigningCertificate ?? '') || null;
     const encryptedPrivateKey = config.spSigningPrivateKey ? this.encryptPrivateKey(config.spSigningPrivateKey) : null;
     const provisioningSecret = config.provisioningSecret?.trim() || null;
     const encryptedProvisioningSecret = provisioningSecret ? this.encryptionService.encrypt(provisioningSecret) : null;
@@ -234,6 +233,7 @@ export class SSOService {
     return {
       ...persistableConfig,
       emailAttributeKeys: emptyListToNull(persistableConfig.emailAttributeKeys),
+      audience: blankToNull(persistableConfig.audience),
       firstNameClaimPath: blankToNull(persistableConfig.firstNameClaimPath),
       lastNameClaimPath: blankToNull(persistableConfig.lastNameClaimPath),
       roleAttributeKeys: emptyListToNull(persistableConfig.roleAttributeKeys),
@@ -271,20 +271,18 @@ export class SSOService {
     for (const key of ['emailAttributeKeys', 'roleAttributeKeys'] as const) {
       if (config[key] !== undefined) Object.assign(payload, { [key]: emptyListToNull(config[key]) });
     }
-    for (const key of ['firstNameClaimPath', 'lastNameClaimPath'] as const) {
+    for (const key of ['audience', 'firstNameClaimPath', 'lastNameClaimPath'] as const) {
       if (config[key] !== undefined) Object.assign(payload, { [key]: blankToNull(config[key]) });
     }
     if (typeof config.certificate !== 'undefined') {
-      payload.certificate = this.normalizeCertificate(config.certificate);
+      payload.certificate = certificateBody(config.certificate);
     }
     if (typeof config.provisioningSecret !== 'undefined') {
       const trimmed = config.provisioningSecret?.trim();
       payload.provisioningSecret = trimmed ? this.encryptionService.encrypt(trimmed) : null;
     }
     if (typeof config.spSigningCertificate !== 'undefined') {
-      payload.spSigningCertificate = config.spSigningCertificate
-        ? this.normalizeCertificate(config.spSigningCertificate)
-        : null;
+      payload.spSigningCertificate = certificateBody(config.spSigningCertificate ?? '') || null;
     }
     if (typeof config.spSigningPrivateKey !== 'undefined') {
       Object.assign(payload, this.buildSigningKeyUpdate(config.spSigningPrivateKey, existing));
@@ -331,14 +329,6 @@ export class SSOService {
     const nextIdpIssuer = config.idpIssuer === undefined ? existing.idpIssuer : config.idpIssuer;
     if (nextLogoutURL && !nextIdpIssuer?.trim()) throw new BadRequestException('SAML logout requires an IdP issuer');
     this.ensureSigningMaterialAvailability(Boolean(nextSignRequest || nextLogoutURL), nextSigningCert, nextSigningKey);
-  }
-
-  protected normalizeCertificate(cert: string): string {
-    return cert
-      .replace(/-----BEGIN CERTIFICATE-----/g, '')
-      .replace(/-----END CERTIFICATE-----/g, '')
-      .replace(/\s+/g, '')
-      .trim();
   }
 
   protected encryptPrivateKey(privateKey: string): string {
