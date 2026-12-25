@@ -2,7 +2,7 @@
 
 <!-- llms-description: Connect Bambu Lab, Prusa, OctoPrint and Klipper printers: live progress, pause and cancel, own files, print history, material billing, flows and the reader. -->
 
-With the **3D Printers** plugin members see their print on the page of the machine and at the reader, pause or cancel it and start their own sliced files. Managers get the history of all prints, the material they used and messages when something goes wrong. Everything stays in your local network: no vendor cloud is used.
+With the **3D Printers** plugin members see their print on the page of the resource and at the reader, pause or cancel it and start their own sliced files. Managers get the history of all prints, the material they used and messages when something goes wrong. Everything stays in your local network: no vendor cloud is used.
 
 ```mermaid
 flowchart LR
@@ -71,34 +71,34 @@ Enter the address of the Klipper computer. The port is 7125 unless you changed i
 
 Buttons a printer cannot do are not shown.
 
-## Put a printer on a machine
+## Put a printer on a resource
 
-Each printer belongs to at most one machine ([resource](resources/creating-resources.md)). Press **Choose machine** under **Settings** → **Printer settings** of the printer, or choose the printer in the settings of the machine under **3D printer**.
+Each printer belongs to at most one [resource](resources/creating-resources.md). Press **Choose resource** under **Settings** → **Printer settings** of the printer, or choose the printer in the settings of the resource under **3D printer**.
 
-| Setting                                                       | Meaning                                                                       | Default    |
-| ------------------------------------------------------------- | ----------------------------------------------------------------------------- | ---------- |
-| **Members may pause, resume and cancel**                      | With a running session                                                        | On         |
-| **Members may upload and start files**                        | Start needs a running session                                                 | On         |
-| **Members see the camera**                                    | With a running session                                                        | On         |
-| **A print without a session**                                 | **Do nothing**, **Tell the managers** or **Pause the print**, after 5 minutes | Do nothing |
-| **Block the machine while the printer has a serious error**   | The machine needs attention until the printer recovers                        | On         |
-| **Also block the machine while the printer is not reachable** | The same when the printer does not answer                                     | Off        |
+| Setting                                                        | Meaning                                                                       | Default    |
+| -------------------------------------------------------------- | ----------------------------------------------------------------------------- | ---------- |
+| **Members may pause, resume and cancel**                       | With a running session                                                        | On         |
+| **Members may upload and start files**                         | Start needs a running session                                                 | On         |
+| **Members see the camera**                                     | With a running session                                                        | On         |
+| **A print without a session**                                  | **Do nothing**, **Tell the managers** or **Pause the print**, after 5 minutes | Do nothing |
+| **Block the resource while the printer has a serious error**   | The resource needs attention until the printer recovers                       | On         |
+| **Also block the resource while the printer is not reachable** | The same when the printer does not answer                                     | Off        |
 
-**Leave the last setting off when a session on the resource switches the printer's power.** A blocked resource cannot be started, so the printer would stay switched off. The checkbox **Mark the resource unhealthy while a device is unreachable or faulted** of [simple mode](flows/simple-mode.md#watch-the-health-of-the-devices) has the same effect when the printer is one of the devices there.
+**Leave the last setting off when a session on the resource switches the printer's power.** Members cannot start a blocked resource, so the printer would stay switched off. The checkbox **Mark the resource unhealthy while a device is unreachable or faulted** of [simple mode](flows/simple-mode.md#watch-the-health-of-the-devices) has the same effect when the printer is one of the devices there.
 
-The block for a serious error is lifted when nobody has a session on the resource and the printer has not been reachable for a minute, for example because its power was switched off. If the error is still there when the printer comes back, the resource is blocked again.
+The block for a serious error is lifted when nobody has a session on the resource and the printer has not been reachable for a minute, for example because its power was switched off. If the error is still there when the printer comes back, the resource is blocked again. Whoever gets messages about the state of the resource is told that it has recovered when the block is lifted.
 
-A cancelled or simply failed print does not block the machine. OctoPrint and Klipper run on their own computer: when that answers but the printer is switched off, the printer counts as not reachable, not as an error.
+A cancelled or simply failed print does not block the resource. OctoPrint and Klipper run on their own computer: when that answers but the printer is switched off, the printer counts as not reachable, not as an error.
 
 ## Use the printer
 
-Open the machine. The card **3D printer** shows the state, progress, time left, temperatures, the camera and the material used so far.
+Open the resource. The card **3D printer** shows the state, progress, time left, temperatures, the camera and the material used so far.
 
-![The card 3D printer on the page of a machine while a print is running](../../../_media/app/en/printers-machine.webp)
+![The card 3D printer on the page of a resource while a print is running](../../../_media/app/en/printers-machine.webp)
 
 - Without a running session you see only the state, the progress and the time left.
 - With a session you can pause, resume and cancel, if the printer settings allow it.
-- Managers, that is people with **Manage 3D printers** or who maintain the machine, can do everything without a session except start a print: to **start** one, they need a running session like everybody else.
+- Managers, that is people with **Manage 3D printers** or who maintain the resource, can do everything without a session except start a print: to **start** one, they need a running session like everybody else.
 
 ### Print your own file
 
@@ -114,13 +114,13 @@ A large file takes minutes to reach the printer. You can leave the page meanwhil
 
 A warning appears when the print takes longer than your session lasts before it [ends automatically](resources/creating-resources.md).
 
-People who may start the machine can also upload files **without** a session, under **My files**, for example at home. Starting them needs a session. Members see only their own files.
+People who may start the resource can also upload files **without** a session, under **My files**, for example at home. Starting them needs a session. Members see only their own files.
 
 Your files stay until you delete them. You can keep up to 50 files per printer, together at most ten times the largest file allowed. When a person is deleted, their files are deleted too.
 
 ### At the reader
 
-Readers show the progress and the time left of a print on the machine. While a session is running, the reader shows who is using the machine instead. Nothing the plugin shows to a signed-out person names a file or a person.
+Readers show the progress and the time left of a print on the resource. While a session is running, the reader shows who is using the resource instead. Nothing the plugin shows to a signed-out person names a file or a person.
 
 Touch readers with [plugin screens](plugins/plugin-readers.md) have the tile **3D printer**: state, progress and temperatures, **Pause**, **Resume**, **Cancel print** with a second question, the light, and **Print my file** for the files you uploaded in the web app. If the file has several plates, or Attraccess cannot tell which material slot fits, start the file in the web app. Attractap Lite shows nothing extra.
 
@@ -128,9 +128,9 @@ Touch readers with [plugin screens](plugins/plugin-readers.md) have the tile **3
 
 The tab **Prints** of a printer lists every print Attraccess saw, with person, result, duration (the time it was printing, without pauses) and material.
 
-A print belongs to the person who started it in Attraccess. A print started at the printer belongs to the only running session of the machine; if nobody has one, the first session started within 5 minutes takes it over. Otherwise it is **Without a session**.
+A print belongs to the person who started it in Attraccess. A print started at the printer belongs to the only running session of the resource; if nobody has one, the first session started within 5 minutes takes it over. Otherwise it is **Without a session**.
 
-The person gets a message when the print is finished, or failed or was paused by the printer; a print that somebody paused causes no message. If you choose that, people with **Manage 3D printers** and the introducers of the machine are told about prints without a session. They are also told when such a print should have been paused but the printer did not do it. Everybody sets the channels under their [notification settings](end-user/messages.md#choose-what-reaches-you); administrators can edit the [email texts](settings/overview.md).
+The person gets a message when the print is finished, or failed or was paused by the printer; a print that somebody paused causes no message. If you choose that, people with **Manage 3D printers** and the introducers of the resource are told about prints without a session. They are also told when such a print should have been paused but the printer did not do it. Everybody sets the channels under their [notification settings](end-user/messages.md#choose-what-reaches-you); administrators can edit the [email texts](settings/overview.md).
 
 The [dashboard](end-user/dashboard.md) has a widget **3D printers**.
 
@@ -156,7 +156,7 @@ The action that starts a file works without a running session, because here a fl
 
 The print state is one of `idle`, `preparing`, `printing`, `paused`, `finished`, `cancelled`, `failed`, `error`.
 
-Build these recipes on the machine of the printer, under its flows.
+Build these recipes on the resource of the printer, under its flows.
 
 ### End the session when the print is finished
 
@@ -172,13 +172,13 @@ People forget to end their session. This does it for them.
 2. Connect **false** to a second **If** that compares `printer.value` with `paused`, and its **true** to the same **Error**. A third one for `preparing` also covers the time the printer heats up.
 
 > [!WARNING]
-> An **Error** node at **Usage stopped** also stops **Force end** and the automatic end of sessions. While the flow is switched on and the printer prints, nobody can end the session, not even an administrator. To end it anyway, switch the flow off.
+> An **Error** node at **Usage stopped** also stops **Force end** and the automatic end of sessions. While the flow is switched on and the printer prints, nobody can end the session, not even an administrator. Only taking it over still works, where the resource allows that. To end it anyway, switch the flow off.
 
 #### A printer on a switched plug
 
 If the session switches the printer's plug, the recipe above does not protect the print by itself. All **Usage stopped** triggers run side by side. With the plug's "off" in another flow or branch, which is what [simple mode](flows/simple-mode.md) builds, the session end is refused, but the plug is switched off all the same and the print is lost.
 
-Build one flow with a single chain from **Usage stopped** instead:
+Build one flow with a single chain from **Usage stopped** instead. Set up **Read device state** and each **If** as in the recipe above: result name `printer`, comparing `printer.value`.
 
 ```mermaid
 flowchart TD
@@ -197,6 +197,8 @@ The **Unavailable** output is for a printer that is switched off already. Withou
 > [!WARNING]
 > No other flow may switch this plug off at the end of usage, simple mode included.
 
+If several people use the resource at once, the plug goes off when the first of them leaves and nothing is printing. [Check first who is still there](flows/recipes.md#for-a-machine-several-people-use-at-once).
+
 Attraccess cannot tell a switched off printer from one it cannot reach. If the connection to a printer is lost while it prints, ending the session switches its plug off.
 
 #### Let the nozzle cool first
@@ -205,9 +207,12 @@ Switching the plug off right after a print also stops the cooling fan. To wait f
 
 1. Between **Usage started** and **Control device**, add **Set variables**: key `printer_in_use`, scope **Resource**, value `true`.
 2. Behind the **false** output of the last **If**, replace **Control device** with **Set variables**: the same key and scope, value `false`. The **Unavailable** output still leads to **Control device** (plug: off).
-3. In the same flow add a second chain: **Variable changed** (`printer_in_use`, **Resource**) → **If** `change.newValue` is equal to `false` → **Wait for device** (the printer's nozzle temperature **Below** 50, time limit 30 minutes) → **Get variables** (`printer_in_use`, name in the data `in_use_now`) → **If** `in_use_now` is equal to `false` → **Control device** (plug: off).
+3. In the same flow add a second chain: **Variable changed** (`printer_in_use`, **Resource**) → **If** `change.newValue` is equal to `false` → **Wait for device** (the printer's nozzle temperature **Below** 50, **Timeout** 30 minutes) → **Get variables** (`printer_in_use`, name in the data `in_use_now`) → **If** `in_use_now` is equal to `false` → **Control device** (plug: off).
 
-Connect all outputs of **Wait for device** to **Get variables**, so that the plug also goes off when the temperature does not arrive. The session ends at once, and a new session within the wait keeps the plug on. If Attraccess restarts during the wait, the plug stays on until the next session ends.
+Connect **Output** and **Time is over** of **Wait for device** to **Get variables**, so that the plug also goes off when the temperature does not arrive. The session ends at once, and a new session within the wait keeps the plug on. If Attraccess restarts during the wait, the plug stays on until the next session ends.
+
+> [!WARNING]
+> A print that somebody starts at the printer without a session while the nozzle cools is not protected: the plug goes off when the time is over.
 
 ### Bill the material by gram
 

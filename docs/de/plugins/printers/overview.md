@@ -2,7 +2,7 @@
 
 <!-- llms-description: Bambu-Lab-, Prusa-, OctoPrint- und Klipper-Drucker anbinden: Fortschritt, Pausieren und Abbrechen, eigene Dateien, Druckverlauf, Materialabrechnung, Flows und Lesegerät. -->
 
-Mit dem Plugin **3D-Drucker** sehen Mitglieder ihren Druck auf der Seite der Maschine und am Lesegerät, pausieren ihn, brechen ihn ab und starten eigene geslicte Dateien. Verwalter bekommen den Verlauf aller Drucke, den Materialverbrauch und Meldungen, wenn etwas schiefgeht. Alles bleibt in Ihrem Netzwerk: eine Cloud eines Herstellers wird nicht benutzt.
+Mit dem Plugin **3D-Drucker** sehen Mitglieder ihren Druck auf der Seite der Ressource und am Lesegerät, pausieren ihn, brechen ihn ab und starten eigene geslicte Dateien. Verwalter bekommen den Verlauf aller Drucke, den Materialverbrauch und Meldungen, wenn etwas schiefgeht. Alles bleibt in Ihrem Netzwerk: eine Cloud eines Herstellers wird nicht benutzt.
 
 ```mermaid
 flowchart LR
@@ -71,34 +71,34 @@ Geben Sie die Adresse des Klipper-Rechners ein. Der Port ist 7125, sofern Sie ih
 
 Schaltflächen für etwas, das ein Drucker nicht kann, werden nicht angezeigt.
 
-## Einen Drucker einer Maschine zuordnen
+## Einen Drucker einer Ressource zuordnen
 
-Jeder Drucker gehört zu höchstens einer Maschine ([Ressource](resources/creating-resources.md)). Klicken Sie unter **Einstellungen** → **Druckereinstellungen** des Druckers auf **Maschine wählen**, oder wählen Sie den Drucker in den Einstellungen der Maschine unter **3D-Drucker**.
+Jeder Drucker gehört zu höchstens einer [Ressource](resources/creating-resources.md). Klicken Sie unter **Einstellungen** → **Druckereinstellungen** des Druckers auf **Ressource wählen**, oder wählen Sie den Drucker in den Einstellungen der Ressource unter **3D-Drucker**.
 
-| Einstellung                                                         | Bedeutung                                                                                             | Vorgabe    |
-| ------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------- | ---------- |
-| **Mitglieder dürfen pausieren, fortsetzen und abbrechen**           | Mit laufender Sitzung                                                                                 | An         |
-| **Mitglieder dürfen Dateien hochladen und starten**                 | Starten braucht eine laufende Sitzung                                                                 | An         |
-| **Mitglieder sehen die Kamera**                                     | Mit laufender Sitzung                                                                                 | An         |
-| **Ein Druck ohne Sitzung**                                          | **Nichts tun**, **Die Verantwortlichen benachrichtigen** oder **Den Druck pausieren**, nach 5 Minuten | Nichts tun |
-| **Maschine sperren, solange der Drucker einen schweren Fehler hat** | Die Maschine braucht Aufmerksamkeit, bis der Drucker sich erholt                                      | An         |
-| **Maschine auch sperren, solange der Drucker nicht erreichbar ist** | Dasselbe, wenn der Drucker nicht antwortet                                                            | Aus        |
+| Einstellung                                                          | Bedeutung                                                                                             | Vorgabe    |
+| -------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------- | ---------- |
+| **Mitglieder dürfen pausieren, fortsetzen und abbrechen**            | Mit laufender Sitzung                                                                                 | An         |
+| **Mitglieder dürfen Dateien hochladen und starten**                  | Starten braucht eine laufende Sitzung                                                                 | An         |
+| **Mitglieder sehen die Kamera**                                      | Mit laufender Sitzung                                                                                 | An         |
+| **Ein Druck ohne Sitzung**                                           | **Nichts tun**, **Die Verantwortlichen benachrichtigen** oder **Den Druck pausieren**, nach 5 Minuten | Nichts tun |
+| **Ressource sperren, solange der Drucker einen schweren Fehler hat** | Die Ressource braucht Aufmerksamkeit, bis der Drucker sich erholt                                     | An         |
+| **Ressource auch sperren, solange der Drucker nicht erreichbar ist** | Dasselbe, wenn der Drucker nicht antwortet                                                            | Aus        |
 
-**Lassen Sie die letzte Einstellung aus, wenn eine Sitzung an der Ressource den Strom des Druckers schaltet.** Eine gesperrte Ressource lässt sich nicht starten, der Drucker bliebe also ausgeschaltet. Das Häkchen **Ressource als ungesund markieren, solange ein Gerät nicht erreichbar oder gestört ist** im [einfachen Modus](flows/simple-mode.md#den-zustand-der-geräte-überwachen) wirkt genauso, wenn der Drucker dort eines der Geräte ist.
+**Lassen Sie die letzte Einstellung aus, wenn eine Sitzung an der Ressource den Strom des Druckers schaltet.** Mitglieder können eine gesperrte Ressource nicht starten, der Drucker bliebe also ausgeschaltet. Das Häkchen **Ressource als ungesund markieren, solange ein Gerät nicht erreichbar oder gestört ist** im [einfachen Modus](flows/simple-mode.md#den-zustand-der-geräte-überwachen) wirkt genauso, wenn der Drucker dort eines der Geräte ist.
 
-Die Sperre wegen eines schweren Fehlers wird aufgehoben, wenn niemand eine Sitzung an der Ressource hat und der Drucker seit einer Minute nicht erreichbar ist, etwa weil sein Strom abgeschaltet wurde. Besteht der Fehler noch, wenn der Drucker zurückkommt, wird die Ressource wieder gesperrt.
+Die Sperre wegen eines schweren Fehlers wird aufgehoben, wenn niemand eine Sitzung an der Ressource hat und der Drucker seit einer Minute nicht erreichbar ist, etwa weil sein Strom abgeschaltet wurde. Besteht der Fehler noch, wenn der Drucker zurückkommt, wird die Ressource wieder gesperrt. Wer Meldungen über den Zustand der Ressource bekommt, erfährt beim Aufheben, dass sie wiederhergestellt ist.
 
-Ein abgebrochener oder einfach fehlgeschlagener Druck sperrt die Maschine nicht. OctoPrint und Klipper laufen auf einem eigenen Computer: Antwortet dieser, aber der Drucker ist ausgeschaltet, gilt der Drucker als nicht erreichbar, nicht als fehlerhaft.
+Ein abgebrochener oder einfach fehlgeschlagener Druck sperrt die Ressource nicht. OctoPrint und Klipper laufen auf einem eigenen Computer: Antwortet dieser, aber der Drucker ist ausgeschaltet, gilt der Drucker als nicht erreichbar, nicht als fehlerhaft.
 
 ## Den Drucker benutzen
 
-Öffnen Sie die Maschine. Die Karte **3D-Drucker** zeigt Zustand, Fortschritt, Restzeit, Temperaturen, Kamera und das bisher verbrauchte Material.
+Öffnen Sie die Ressource. Die Karte **3D-Drucker** zeigt Zustand, Fortschritt, Restzeit, Temperaturen, Kamera und das bisher verbrauchte Material.
 
-![Die Karte „3D-Drucker“ auf der Seite einer Maschine während eines laufenden Drucks](../../../_media/app/de/printers-machine.webp)
+![Die Karte „3D-Drucker“ auf der Seite einer Ressource während eines laufenden Drucks](../../../_media/app/de/printers-machine.webp)
 
 - Ohne laufende Sitzung sehen Sie nur Zustand, Fortschritt und Restzeit.
 - Mit einer Sitzung können Sie pausieren, fortsetzen und abbrechen, wenn die Druckereinstellungen es erlauben.
-- Verwalter, also Personen mit **3D-Drucker verwalten** oder Wartungsrecht für die Maschine, dürfen ohne Sitzung alles außer einen Druck starten: Zum **Starten** brauchen auch sie, wie alle anderen, eine laufende Sitzung.
+- Verwalter, also Personen mit **3D-Drucker verwalten** oder Wartungsrecht für die Ressource, dürfen ohne Sitzung alles außer einen Druck starten: Zum **Starten** brauchen auch sie, wie alle anderen, eine laufende Sitzung.
 
 ### Eine eigene Datei drucken
 
@@ -114,13 +114,13 @@ Eine große Datei braucht Minuten bis zum Drucker. Sie können die Seite inzwisc
 
 Dauert der Druck länger, als Ihre Sitzung läuft, bevor sie [automatisch endet](resources/creating-resources.md), erscheint eine Warnung.
 
-Wer die Maschine starten darf, kann Dateien auch **ohne** Sitzung hochladen, unter **Meine Dateien**, zum Beispiel von zu Hause. Zum Starten braucht es eine Sitzung. Mitglieder sehen nur ihre eigenen Dateien.
+Wer die Ressource starten darf, kann Dateien auch **ohne** Sitzung hochladen, unter **Meine Dateien**, zum Beispiel von zu Hause. Zum Starten braucht es eine Sitzung. Mitglieder sehen nur ihre eigenen Dateien.
 
 Ihre Dateien bleiben, bis Sie sie löschen. Sie können je Drucker bis zu 50 Dateien ablegen, zusammen höchstens zehnmal so viel wie die größte erlaubte Datei. Wird eine Person gelöscht, werden auch ihre Dateien gelöscht.
 
 ### Am Lesegerät
 
-Lesegeräte zeigen Fortschritt und Restzeit eines Drucks an der Maschine. Läuft eine Sitzung, zeigt das Lesegerät stattdessen, wer die Maschine benutzt. Ohne Anmeldung nennt das Plugin weder eine Datei noch eine Person.
+Lesegeräte zeigen Fortschritt und Restzeit eines Drucks an der Ressource. Läuft eine Sitzung, zeigt das Lesegerät stattdessen, wer die Ressource benutzt. Ohne Anmeldung nennt das Plugin weder eine Datei noch eine Person.
 
 Touch-Lesegeräte mit [Plugin-Bildschirmen](plugins/plugin-readers.md) haben die Kachel **3D-Drucker**: Zustand, Fortschritt und Temperaturen, **Pausieren**, **Fortsetzen**, **Druck abbrechen** mit Rückfrage, Licht und **Meine Datei drucken** für die Dateien, die Sie in der Web-App hochgeladen haben. Hat die Datei mehrere Platten oder kann Attraccess nicht erkennen, welcher Materialplatz passt, starten Sie die Datei in der Web-App. Attractap Lite zeigt nichts Zusätzliches.
 
@@ -128,9 +128,9 @@ Touch-Lesegeräte mit [Plugin-Bildschirmen](plugins/plugin-readers.md) haben die
 
 Der Reiter **Drucke** eines Druckers listet jeden Druck, den Attraccess gesehen hat, mit Person, Ergebnis, Dauer (die Druckzeit ohne Pausen) und Material.
 
-Ein Druck gehört der Person, die ihn in Attraccess gestartet hat. Ein am Drucker gestarteter Druck gehört der einzigen laufenden Sitzung der Maschine; läuft keine, übernimmt ihn die erste Sitzung, die innerhalb von 5 Minuten beginnt. Sonst steht er **Ohne Sitzung**.
+Ein Druck gehört der Person, die ihn in Attraccess gestartet hat. Ein am Drucker gestarteter Druck gehört der einzigen laufenden Sitzung der Ressource; läuft keine, übernimmt ihn die erste Sitzung, die innerhalb von 5 Minuten beginnt. Sonst steht er **Ohne Sitzung**.
 
-Die Person bekommt eine Meldung, wenn der Druck fertig ist, fehlgeschlagen ist oder vom Drucker pausiert wurde; hat jemand den Druck pausiert, gibt es keine Meldung. Wenn Sie das einstellen, werden Personen mit **3D-Drucker verwalten** und die Einweiser der Maschine über Drucke ohne Sitzung informiert. Sie erfahren es auch, wenn ein solcher Druck pausiert werden sollte, der Drucker das aber nicht getan hat. Die Kanäle wählt jede Person in ihren [Benachrichtigungseinstellungen](end-user/messages.md#wählen-was-sie-erreicht); Administratoren können die [E-Mail-Texte](settings/overview.md) anpassen.
+Die Person bekommt eine Meldung, wenn der Druck fertig ist, fehlgeschlagen ist oder vom Drucker pausiert wurde; hat jemand den Druck pausiert, gibt es keine Meldung. Wenn Sie das einstellen, werden Personen mit **3D-Drucker verwalten** und die Einweiser der Ressource über Drucke ohne Sitzung informiert. Sie erfahren es auch, wenn ein solcher Druck pausiert werden sollte, der Drucker das aber nicht getan hat. Die Kanäle wählt jede Person in ihren [Benachrichtigungseinstellungen](end-user/messages.md#wählen-was-sie-erreicht); Administratoren können die [E-Mail-Texte](settings/overview.md) anpassen.
 
 Das [Dashboard](end-user/dashboard.md) hat ein Widget **3D-Drucker**.
 
@@ -148,15 +148,15 @@ Ein Verlauf, der älter als 365 Tage ist, wird gelöscht. Dies und die größte 
 
 Ein Drucker ist ein [Gerät](devices/overview.md), also arbeiten die [Geräteknoten](flows/device-nodes.md) mit ihm. Er bietet:
 
-- **Zustände:** Druckzustand, Fortschritt, Restzeit, Endzeit, Schicht, Dateiname, Temperaturen, Licht, verbrauchtes Material, Druckstunden, Fehler
+- **Zustände:** Druckstatus, Fortschritt, Restzeit, Endzeit, Schicht, Dateiname, Temperaturen, Licht, verbrauchtes Material, Druckstunden, Fehler
 - **Ereignisse:** Druck gestartet, fertig, fehlgeschlagen, abgebrochen, pausiert, fortgesetzt, Fehler gemeldet
 - **Aktionen:** pausieren, fortsetzen, abbrechen, Licht ein oder aus, eine auf dem Drucker gespeicherte Datei starten
 
 Die Aktion, die eine Datei startet, funktioniert ohne laufende Sitzung, denn hier entscheidet ein Flow und keine Person. Sorgen Sie dafür, dass das Druckbett leer ist, bevor ein solcher Flow läuft.
 
-Der Druckzustand ist einer von `idle`, `preparing`, `printing`, `paused`, `finished`, `cancelled`, `failed`, `error`.
+Der Druckstatus ist einer der Werte `idle`, `preparing`, `printing`, `paused`, `finished`, `cancelled`, `failed`, `error`.
 
-Bauen Sie diese Rezepte an der Maschine des Druckers, unter deren Flows.
+Bauen Sie diese Rezepte an der Ressource des Druckers, unter deren Flows.
 
 ### Sitzung beenden, wenn der Druck fertig ist
 
@@ -166,25 +166,25 @@ Viele vergessen, ihre Sitzung zu beenden. Das erledigt dieser Flow.
 
 ### Sitzung halten, solange gedruckt wird
 
-**Nutzung beendet** → **Gerätezustand lesen** (Druckzustand, Ergebnisname `printer`) → **Wenn** → **Fehler**
+**Nutzung beendet** → **Gerätezustand lesen** (Druckstatus, Ergebnisname `printer`) → **Wenn** → **Fehler**
 
 1. Vergleichen Sie im ersten **Wenn** `printer.value` mit `printing`. Verbinden Sie **wahr** mit **Fehler** und einer Meldung wie „Der Drucker druckt noch.“
 2. Verbinden Sie **falsch** mit einem zweiten **Wenn**, das `printer.value` mit `paused` vergleicht, und dessen **wahr** mit demselben **Fehler**. Ein drittes für `preparing` deckt auch das Aufheizen ab.
 
 > [!WARNING]
-> Ein Knoten **Fehler** an **Nutzung beendet** stoppt auch **Beenden erzwingen** und das automatische Ende von Sitzungen. Solange der Flow eingeschaltet ist und der Drucker druckt, kann niemand die Sitzung beenden, auch kein Administrator. Um sie trotzdem zu beenden, schalten Sie den Flow aus.
+> Ein Knoten **Fehler** an **Nutzung beendet** stoppt auch **Beenden erzwingen** und das automatische Ende von Sitzungen. Solange der Flow eingeschaltet ist und der Drucker druckt, kann niemand die Sitzung beenden, auch kein Administrator. Nur übernehmen kann man sie noch, wenn die Ressource das erlaubt. Um sie trotzdem zu beenden, schalten Sie den Flow aus.
 
 #### Drucker an einer geschalteten Steckdose
 
 Schaltet die Sitzung die Steckdose des Druckers, schützt das Rezept oben den Druck allein nicht. Alle Auslöser **Nutzung beendet** laufen nebeneinander. Steht das Ausschalten der Steckdose in einem anderen Flow oder Zweig, wie ihn der [einfache Modus](flows/simple-mode.md) baut, wird das Ende der Sitzung abgelehnt, die Steckdose aber trotzdem ausgeschaltet, und der Druck ist verloren.
 
-Bauen Sie stattdessen einen Flow mit einer einzigen Kette ab **Nutzung beendet**:
+Bauen Sie stattdessen einen Flow mit einer einzigen Kette ab **Nutzung beendet**. Richten Sie **Gerätezustand lesen** und jedes **Wenn** wie im Rezept oben ein: Ergebnisname `printer`, verglichen wird `printer.value`.
 
 ```mermaid
 flowchart TD
-  accTitle: Der Beginn der Sitzung schaltet die Steckdose ein. Das Ende liest den Druckzustand und schaltet die Steckdose nur aus, wenn der Drucker nicht vorbereitet, druckt oder pausiert, oder wenn er nicht verfügbar ist
+  accTitle: Der Beginn der Sitzung schaltet die Steckdose ein. Das Ende liest den Druckstatus und schaltet die Steckdose nur aus, wenn der Drucker nicht vorbereitet, druckt oder pausiert, oder wenn er nicht verfügbar ist
   A["Nutzung gestartet"] --> B["Gerät steuern<br/>Steckdose: ein"]
-  C["Nutzung beendet"] --> D["Gerätezustand lesen<br/>Druckzustand"]
+  C["Nutzung beendet"] --> D["Gerätezustand lesen<br/>Druckstatus"]
   D -- Ausgabe --> E{"Wenn<br/>druckt?"} -- Falsch --> F{"Wenn<br/>pausiert?"} -- Falsch --> G{"Wenn<br/>bereitet vor?"} -- Falsch --> H["Gerät steuern<br/>Steckdose: aus"]
   E -- Wahr --> X["Fehler"]
   F -- Wahr --> X
@@ -197,6 +197,8 @@ Der Ausgang **Nicht verfügbar** ist für einen Drucker, der schon ausgeschaltet
 > [!WARNING]
 > Kein anderer Flow darf diese Steckdose am Ende der Nutzung ausschalten, auch nicht der einfache Modus.
 
+Nutzen mehrere Personen die Ressource gleichzeitig, geht die Steckdose aus, sobald die erste geht und nichts gedruckt wird. [Prüfen Sie dann zuerst, wer noch da ist](flows/recipes.md#für-eine-maschine-die-mehrere-gleichzeitig-nutzen).
+
 Attraccess kann einen ausgeschalteten Drucker nicht von einem unterscheiden, den es nicht erreicht. Geht die Verbindung zu einem Drucker verloren, während er druckt, schaltet das Beenden der Sitzung seine Steckdose aus.
 
 #### Erst die Düse abkühlen lassen
@@ -205,9 +207,12 @@ Wird die Steckdose direkt nach einem Druck ausgeschaltet, steht auch der Kühll�
 
 1. Fügen Sie zwischen **Nutzung gestartet** und **Gerät steuern** den Knoten **Variablen setzen** ein: Schlüssel `printer_in_use`, Geltungsbereich **Ressource**, Wert `true`.
 2. Ersetzen Sie hinter dem Ausgang **Falsch** des letzten **Wenn** das **Gerät steuern** durch **Variablen setzen**: gleicher Schlüssel und Geltungsbereich, Wert `false`. Der Ausgang **Nicht verfügbar** führt weiter zu **Gerät steuern** (Steckdose: aus).
-3. Ergänzen Sie im selben Flow eine zweite Kette: **Variable geändert** (`printer_in_use`, **Ressource**) → **Wenn** `change.newValue` ist gleich `false` → **Auf Gerät warten** (Düsentemperatur des Druckers **Unter** 50, Zeitlimit 30 Minuten) → **Variablen lesen** (`printer_in_use`, Name in den Daten `in_use_now`) → **Wenn** `in_use_now` ist gleich `false` → **Gerät steuern** (Steckdose: aus).
+3. Ergänzen Sie im selben Flow eine zweite Kette: **Variable geändert** (`printer_in_use`, **Ressource**) → **Wenn** `change.newValue` ist gleich `false` → **Auf Gerät warten** (Düsentemperatur des Druckers **Unter** 50, **Zeitlimit** 30 Minuten) → **Variablen lesen** (`printer_in_use`, Name in den Daten `in_use_now`) → **Wenn** `in_use_now` ist gleich `false` → **Gerät steuern** (Steckdose: aus).
 
-Verbinden Sie alle Ausgänge von **Auf Gerät warten** mit **Variablen lesen**, damit die Steckdose auch ausgeht, wenn keine Temperatur ankommt. Die Sitzung endet sofort, und eine neue Sitzung während des Wartens lässt die Steckdose an. Startet Attraccess während des Wartens neu, bleibt die Steckdose an, bis die nächste Sitzung endet.
+Verbinden Sie **Ausgabe** und **Zeit ist um** von **Auf Gerät warten** mit **Variablen lesen**, damit die Steckdose auch ausgeht, wenn keine Temperatur ankommt. Die Sitzung endet sofort, und eine neue Sitzung während des Wartens lässt die Steckdose an. Startet Attraccess während des Wartens neu, bleibt die Steckdose an, bis die nächste Sitzung endet.
+
+> [!WARNING]
+> Ein Druck, den jemand ohne Sitzung am Drucker startet, während die Düse abkühlt, ist nicht geschützt: Die Steckdose geht aus, wenn die Zeit um ist.
 
 ### Material nach Gramm abrechnen
 
@@ -220,7 +225,7 @@ Ein abgebrochener Druck kostet seinen Anteil. Läuft ein Druck nach dem Ende sei
 
 ### Betriebszeit erfassen
 
-**Gerätezustand geändert** (Druckzustand, jede Änderung) → **Wenn** `device.value` = `printing` → **wahr:** [**Betriebsbeginn aufzeichnen**](flows/node-types.md), **falsch:** **Betriebsende aufzeichnen**
+**Gerätezustand geändert** (Druckstatus, jede Änderung) → **Wenn** `device.value` = `printing` → **wahr:** [**Betriebsbeginn aufzeichnen**](flows/node-types.md), **falsch:** **Betriebsende aufzeichnen**
 
 Damit zählt die [Abrechnung pro Betriebsminute](billing/configuration.md) nur die Zeit, in der der Drucker wirklich druckt.
 
