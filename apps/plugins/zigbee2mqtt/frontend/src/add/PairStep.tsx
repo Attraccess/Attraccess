@@ -1,11 +1,13 @@
-// Pairing: choose the installation if there are several, open the network and show who joins. A window that is open
+// Pairing: choose the connection if there are several, open the network and show who joins. A window that is open
 // already, after a reload or from another tab, is shown as it runs.
 import { Button, ErrorAlert } from '@attraccess/plugins-frontend-ui';
 import { keepPreviousData, useMutation, useQuery } from '@tanstack/react-query';
 import { useState } from 'react';
 import { getPairing, startPairing, stopPairing, type Bridge, type PairingDevice } from '../api';
 import { useZigbeeTranslations } from '../i18n';
+import { useKeptFocus } from '../shared/useKeptFocus';
 import { JoinedDevice } from './JoinedDevice';
+import { PairAnnouncement } from './PairAnnouncement';
 import { PairStart } from './PairStart';
 import { PairStatus, WINDOW_SECONDS } from './PairStatus';
 
@@ -25,6 +27,7 @@ interface Props {
 
 export function PairStep({ bridges, onAdded, onCancel }: Props) {
   const { t } = useZigbeeTranslations();
+  const container = useKeptFocus<HTMLDivElement>();
   const [chosen, setChosen] = useState<number | null>(null);
   const bridge =
     bridges.find((candidate) => candidate.id === chosen) ??
@@ -61,22 +64,10 @@ export function PairStep({ bridges, onAdded, onCancel }: Props) {
   const heardEnd = open ? pairing.dataUpdatedAt + state.remainingSeconds * 1000 : endsAt;
   if (heardEnd !== endsAt) setEndsAt(heardEnd);
 
-  if (since === null) {
-    return (
-      <PairStart
-        bridges={bridges}
-        bridge={bridge}
-        isStarting={start.isPending}
-        error={start.error}
-        onSelect={setChosen}
-        onStart={() => start.mutate()}
-        onCancel={onCancel}
-      />
-    );
-  }
-
   const devices = state?.devices.filter((device) => !putAside(dismissed, device)) ?? [];
   const unnamed = devices.filter((device) => device.status !== 'failed').length;
+  const isReady = devices.some((device) => device.status === 'ready');
+  const ranOut = pairing.dataUpdatedAt >= endsAt - EARLY_MS;
   const dismiss = (device: PairingDevice) => setDismissed((known) => [...known, device]);
   // Leaving the page loses the cards, so only the last one opens its device.
   const saved = (device: PairingDevice) => {
@@ -85,14 +76,16 @@ export function PairStep({ bridges, onAdded, onCancel }: Props) {
     onAdded(device.deviceId);
   };
 
-  return (
-    <div className="zz:flex zz:flex-col zz:gap-4">
-      <PairStatus
-        bridge={bridge}
-        state={state}
-        isWaiting={devices.length === 0}
-        ranOut={pairing.dataUpdatedAt >= endsAt - EARLY_MS}
-      />
+  const running = () => (
+    <>
+      {state && (
+        <PairAnnouncement
+          isOpen={open}
+          closedText={t(ranOut && state.devices.length === 0 ? 'pair.timedOut' : 'pair.closed')}
+          devices={devices}
+        />
+      )}
+      <PairStatus bridge={bridge} state={state} isWaiting={unnamed === 0} ranOut={ranOut} />
       {devices.map((device) => (
         <JoinedDevice
           key={device.deviceId}
@@ -117,7 +110,8 @@ export function PairStep({ bridges, onAdded, onCancel }: Props) {
             {t('pair.stop')}
           </Button>
         )}
-        {state && !open && (
+        {/* Next to a device that is ready, saving is what comes next. */}
+        {state && !open && !isReady && (
           <Button isDisabled={bridge.status !== 'online'} isPending={start.isPending} onPress={() => start.mutate()}>
             {t('pair.retry')}
           </Button>
@@ -129,9 +123,31 @@ export function PairStep({ bridges, onAdded, onCancel }: Props) {
             onCancel();
           }}
         >
-          {t('common.cancel')}
+          {/* Who joined stays paired. */}
+          {t(state?.devices.length ? 'common.close' : 'common.cancel')}
         </Button>
       </div>
+    </>
+  );
+
+  return (
+    <div ref={container} className="zz:flex zz:flex-col zz:gap-4">
+      <h2 tabIndex={-1} data-focus-fallback className="zz:text-lg zz:font-semibold zz:outline-none">
+        {t('pair.title')}
+      </h2>
+      {since === null ? (
+        <PairStart
+          bridges={bridges}
+          bridge={bridge}
+          isStarting={start.isPending}
+          error={start.error}
+          onSelect={setChosen}
+          onStart={() => start.mutate()}
+          onCancel={onCancel}
+        />
+      ) : (
+        running()
+      )}
     </div>
   );
 }

@@ -1,4 +1,4 @@
-// What disconnecting breaks: the flows that use a device of the connection.
+// What disconnecting or moving a connection breaks: the flows that use a device of the connection.
 import { FlowLink } from '@attraccess/plugins-frontend-ui';
 import { useQuery } from '@tanstack/react-query';
 import { listHostDevices } from '../api';

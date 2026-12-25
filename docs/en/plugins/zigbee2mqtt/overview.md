@@ -27,23 +27,24 @@ In both stacks, the MQTT server you enter in Zigbee2MQTT is `mqtt://rabbitmq:188
 ## Connect
 
 1. Open **Devices** → **All devices** → **Add device** → **Zigbee device**.
-2. Attraccess searches your MQTT servers. Press **Connect** at the installation it found.
+2. Attraccess searches your MQTT servers. Press **Connect** at the Zigbee2MQTT it found.
 3. Not listed? Press **Enter manually** and choose the **MQTT server** and enter the **Base topic**: the `base_topic` in the configuration of Zigbee2MQTT.
 
 Every device that Zigbee2MQTT already knows appears by itself, and every group appears as a device too.
 
-The connections are under **Settings** → **Zigbee2MQTT**, with their state, version and number of devices. There you edit them, connect another installation or disconnect one. **Disconnect** takes the devices out of Attraccess and names the flows that use them. The Zigbee network stays as it is.
+The connections are under **Settings** → **Zigbee2MQTT**, with their state, version and number of devices. There you edit a connection, add another or disconnect one. **Disconnect** takes the devices out of Attraccess and names the flows that use them. The Zigbee network stays as it is. If you change the MQTT server or the base topic of a connection, Attraccess asks first and names these flows too: the previous devices leave Attraccess, unless the same ones are found at the new place.
 
 > [!NOTE]
-> RabbitMQ does not hand kept messages to a search. If nothing is found, restart Zigbee2MQTT while the search runs or enter the installation manually.
+> **RabbitMQ** hands out kept messages only for an exact topic. The search therefore finds only a Zigbee2MQTT with the base topic `zigbee2mqtt`, the default; enter any other base topic manually. A connection works at once either way. After a restart of Attraccess, a device that is offline can show as reachable until Zigbee2MQTT reports about it again.
 
 ## Pair a device
 
-1. Put the device into pairing mode, usually by holding its button.
-2. Open **Add device** → **Zigbee device** and press **Start pairing**. The Zigbee network is open for new devices for a bit over four minutes; the page shows the time left.
-3. When Zigbee2MQTT has read the device, check the suggested name and press **Save and open** or **Pair another**. If several devices join, each has its own card; while others still wait for a name, **Save** keeps you on the page.
+1. Hold the device close to the Zigbee adapter.
+2. Open **Add device** → **Zigbee device** and press **Start pairing**. With several connections, choose one first. The Zigbee network is open for new devices for a bit over four minutes; the page shows the time left.
+3. Put the device into pairing mode, usually by holding its button for about 5 seconds.
+4. When Zigbee2MQTT has read the device, the page shows what it can do. Check the suggested name and press **Save and open** or **Save and pair another**. If several devices join, each has its own card; while others still wait for a name, **Save** keeps you on the page.
 
-**Stop pairing** closes the network at once.
+**Stop pairing** closes the network at once. Devices that are already in Zigbee2MQTT need no pairing: they are in the device list.
 
 ## Use the devices
 
@@ -56,7 +57,7 @@ The device page shows the values, **Test actions** and events, like every [devic
 
 **Rename** and **Delete** work as for other devices. Rename writes the name to Zigbee2MQTT. **Delete takes the device out of the Zigbee network**; to use it again, pair it again.
 
-Under **Settings** → **Zigbee** you find model, address, power supply and signal. **Set up again** lets Zigbee2MQTT read the device again. **Force removal** is for a device that is broken or gone.
+Under **Settings** → **Zigbee** you find model, address, power supply and signal quality. **Set up again** lets Zigbee2MQTT read the device again. **Force removal** is for a device that is broken or gone; it names the flows that use the device before it removes it.
 
 Groups are created and changed in Zigbee2MQTT.
 
@@ -69,14 +70,14 @@ An energy counter of a Zigbee device can be the [reading of a billed meter](flow
 
 ## Firmware
 
-Devices that Zigbee2MQTT can update have the tab **Firmware**. Press **Check for updates**, then **Install update**. The page shows the progress. Attraccess never installs anything by itself.
+Devices that Zigbee2MQTT can update have the tab **Firmware**. Press **Check for updates**, then **Install update**. The page shows the progress, and **Stop the update** ends it. Attraccess never installs anything by itself.
 
 > [!WARNING]
-> A device may switch off during an update. Do not update while the machine is in use.
+> A device may switch off during an update. Do not update while the resource is in use.
 
 ## Pictures
 
-Attraccess loads the picture of a model from `zigbee2mqtt.io`. That site then sees the IP address of your server and the models of your devices; nothing about your users or your Attraccess is sent. Switch **Load pictures from zigbee2mqtt.io** off under **Settings** → **Zigbee2MQTT** to use only the Zigbee2MQTT logo. You can always upload a [picture of your own](devices/overview.md#pictures-of-devices).
+Attraccess loads the picture of a model from `zigbee2mqtt.io`. That site then sees the IP address of your server and the models of your devices; nothing about Attraccess is sent. Switch **Load pictures from zigbee2mqtt.io** off under **Settings** → **Zigbee2MQTT** to use only the Zigbee2MQTT logo. You can always upload a [picture of your own](devices/overview.md#pictures-of-devices).
 
 ## Move a Gen4 Shelly to Zigbee
 
@@ -84,13 +85,15 @@ A Gen4 Shelly of the [Shelly plugin](plugins/shelly/overview.md) can work over Z
 
 Before you start: the Shelly restarts and its outputs may switch, Matter stops working on it, and the change may reset settings of the Shelly. Make sure nothing runs on it.
 
-Attraccess opens pairing, switches Zigbee on, waits until the Shelly has joined and Zigbee2MQTT has read it, and connects both entries. While it waits, you see how long pairing stays open and can press **Stop**. If it cannot tell for certain which new device is the Shelly, it asks you.
+Attraccess opens pairing, switches Zigbee on, waits until the Shelly has joined and Zigbee2MQTT has read it, and connects both entries. Keep the page open until it is done. While it waits, you see how long pairing stays open and can press **Stop**. If it cannot tell for certain which new device is the Shelly, it asks you.
 
-If the switch stops halfway, press **Continue**, or **Go back to Wi-Fi**, which restarts the Shelly and therefore asks first. A device that joined and was not recognised as the Shelly stays in Zigbee2MQTT; delete it there if it is the Shelly. Afterwards the list shows only the Zigbee device. The pages of both link to each other; the Shelly page still has firmware, admin password and connection.
+If the switch stops halfway, press **Continue**, or **Back to Wi-Fi**, which restarts the Shelly and therefore asks first. A device that joined and was not recognised as the Shelly stays in Zigbee2MQTT; delete it there if it is the Shelly. Afterwards the list shows only the Zigbee device. The pages of both link to each other; the Shelly page still has firmware, admin password and connection.
 
 **Your flows are changed to the Zigbee device** where it can do the same. A flow is changed as a whole or not at all. It stays as it is if the Zigbee device lacks a value, event or action (the Shelly's temperature, for example) or measures in another unit, if somebody is editing it, if it waits for a repair or if the resource is in use. Such flows are listed with the reason on the page of both devices; solve it and press **Try again**. Flows that read the energy counter are changed as well; the Zigbee device counts for itself, so its counter can differ from the one the Shelly showed.
 
 > [!WARNING]
 > Some Shellys may stop answering over Wi-Fi in Zigbee mode. Flows that could not be changed then do not work until they are changed. Check the list after the switch.
 
-**Back to Wi-Fi** is in the same place: it changes the flows back, switches Zigbee off and removes the device from the Zigbee network. If the Zigbee device is deleted, the plugin removed or the installation disconnected, the Shelly appears in the list again by itself. Its **Zigbee** settings say what happened, and **Back to Wi-Fi** switches Zigbee off and removes the link. Flows that use the Zigbee device cannot be changed back then: they are listed, change them by hand. If the Shelly does not answer over Wi-Fi, you can remove the link only.
+**Back to Wi-Fi** is in the same place. Press **Check the flows** first to see what happens to them. **Back to Wi-Fi** then changes the flows back, removes the device from the Zigbee network and switches Zigbee off. Flows that the Shelly cannot take over stay as they are and stop working. While a session runs on the resource of one of the flows, or somebody edits one, it stops: nothing is removed and the Shelly stays on Zigbee. Try again when that is over.
+
+If the Zigbee device is deleted, the plugin removed or the connection disconnected, the Shelly appears in the list again by itself. Its **Zigbee** settings say what happened, and **Back to Wi-Fi** switches Zigbee off and removes the link. Flows that use the Zigbee device cannot be changed back then: they are listed, change them by hand. If the Shelly does not answer over Wi-Fi, you can remove the link only.

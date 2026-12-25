@@ -12,7 +12,7 @@ const clock = (seconds: number) => `${Math.floor(seconds / 60)}:${String(seconds
 interface Props {
   bridge: Bridge;
   state: Pairing | undefined;
-  /** No card of a joined device is shown. */
+  /** No device is being read or waits for a name: what to do with the next one is said. */
   isWaiting: boolean;
   /** The window closed because its time was up, not because somebody stopped it. */
   ranOut: boolean;
@@ -29,7 +29,7 @@ export function PairStatus({ bridge, state, isWaiting, ranOut }: Props) {
             <ProgressBar.Fill />
           </ProgressBar.Track>
         </ProgressBar>
-        {isWaiting && <p className="zz:text-muted">{t('pair.waiting')}</p>}
+        {isWaiting && <p>{t('pair.waiting')}</p>}
       </div>
     );
   }

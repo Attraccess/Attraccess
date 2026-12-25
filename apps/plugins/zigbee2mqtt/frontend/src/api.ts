@@ -1,12 +1,14 @@
 // The plugin's own endpoints (`/api/zigbee2mqtt/*`) and the few of the host it needs.
 import { createPluginApiClient } from '@attraccess/plugins-frontend-sdk';
 
-export type BridgeStatus = 'connecting' | 'online' | 'offline' | 'no_answer' | 'server_unreachable';
+type BridgeStatus = 'connecting' | 'online' | 'offline' | 'no_answer' | 'server_unreachable';
 
 export interface Bridge {
   id: number;
   name: string | null;
   mqttServerId: number;
+  /** Null when the MQTT server is gone. */
+  mqttServerName: string | null;
   baseTopic: string;
   status: BridgeStatus;
   version: string | null;
@@ -17,20 +19,20 @@ export interface Bridge {
   pairingOpen: boolean;
 }
 
-export interface BridgeInput {
+interface BridgeInput {
   name?: string | null;
   mqttServerId: number;
   baseTopic: string;
 }
 
-export interface FoundBridge {
+interface FoundBridge {
   mqttServerId: number;
   baseTopic: string;
   version: string;
   deviceCount: number | null;
 }
 
-export interface Discovery {
+interface Discovery {
   found: FoundBridge[];
   unreachable: number[];
 }
@@ -43,6 +45,8 @@ export interface PairingDevice {
   manufacturer: string | null;
   model: string | null;
   description: string | null;
+  /** What it can do, once it was read. */
+  abilities: { en: string; de: string }[];
   suggestedName: string;
 }
 
@@ -53,7 +57,7 @@ export interface Pairing {
   devices: PairingDevice[];
 }
 
-export interface DeviceInfo {
+interface DeviceInfo {
   bridgeId: number;
   address: string;
   networkAddress: number | null;
@@ -75,6 +79,8 @@ export interface Firmware {
   latestVersion: string | null;
   error: string | null;
   updated: boolean;
+  /** The last update that was started here was stopped, which is no failure. */
+  aborted: boolean;
   online: boolean;
 }
 
@@ -83,7 +89,7 @@ export interface MqttServer {
   name: string;
 }
 
-export interface HostDevice {
+interface HostDevice {
   provider: string;
   id: string;
   name: string;

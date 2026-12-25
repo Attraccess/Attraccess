@@ -11,9 +11,14 @@ import { useMutation, useQuery } from '@tanstack/react-query';
 import { useEffect } from 'react';
 import { abortFirmware, checkFirmware, getFirmware, installFirmware } from '../api';
 import { useZigbeeTranslations } from '../i18n';
+import { useKeptFocus } from '../shared/useKeptFocus';
+
+/** How long a started update may take to report anything before it can be started again. */
+const START_MS = 60_000;
 
 export function FirmwareTab({ deviceId }: { deviceId: string }) {
   const { t } = useZigbeeTranslations();
+  const container = useKeptFocus<HTMLDivElement>();
   const firmware = useQuery({
     queryKey: ['zigbee2mqtt', 'firmware', deviceId],
     queryFn: () => getFirmware(deviceId),
@@ -35,25 +40,42 @@ export function FirmwareTab({ deviceId }: { deviceId: string }) {
     resetAbort();
   }, [online, resetCheck, resetInstall, resetAbort]);
 
-  if (firmware.isPending) return <TableDataLoadingIndicator />;
-  if (firmware.error) return <ErrorAlert error={firmware.error} />;
   const state = firmware.data;
+  const updating = state?.state === 'updating';
+  // It started: from here on Zigbee2MQTT says how it goes.
+  useEffect(() => {
+    if (updating) resetInstall();
+  }, [updating, resetInstall]);
+
+  if (!state) return firmware.error ? <ErrorAlert error={firmware.error} /> : <TableDataLoadingIndicator />;
   if (!state.supported) return <StatusAlert status="default">{t('firmware.unsupported')}</StatusAlert>;
-  const updating = state.state === 'updating';
   const available = state.state === 'available';
+  const starting =
+    !updating &&
+    install.isSuccess &&
+    !state.error &&
+    !state.aborted &&
+    !state.updated &&
+    firmware.dataUpdatedAt < install.submittedAt + START_MS;
+  const title = () => {
+    if (updating) {
+      return state.progress === null
+        ? t('firmware.installing')
+        : t('firmware.installingProgress', { progress: Math.round(state.progress) });
+    }
+    if (starting) return t('firmware.starting');
+    if (available) return t('firmware.available');
+    return t(state.state === 'idle' ? 'firmware.current' : 'plugin.tabs.firmware');
+  };
   return (
-    <Card>
+    <Card ref={container}>
+      {/* Without the progress, which would be read every few seconds. */}
+      <p role="status" className="zz:sr-only">
+        {updating ? t('firmware.installing') : starting ? t('firmware.starting') : ''}
+      </p>
       <Card.Header>
-        <Card.Title>
-          {updating
-            ? state.progress === null
-              ? t('firmware.installing')
-              : t('firmware.installingProgress', { progress: Math.round(state.progress) })
-            : available
-              ? t('firmware.available')
-              : state.state === 'idle'
-                ? t('firmware.current')
-                : t('plugin.tabs.firmware')}
+        <Card.Title tabIndex={-1} data-focus-fallback className="zz:outline-none">
+          {title()}
         </Card.Title>
         {updating && state.remainingSeconds !== null && (
           <Card.Description>
@@ -63,7 +85,11 @@ export function FirmwareTab({ deviceId }: { deviceId: string }) {
       </Card.Header>
       <Card.Content className="zz:flex zz:flex-col zz:gap-3">
         {updating && (
-          <ProgressBar aria-label={t('firmware.installing')} value={state.progress ?? 0}>
+          <ProgressBar
+            aria-label={t('firmware.installing')}
+            value={state.progress ?? 0}
+            isIndeterminate={state.progress === null}
+          >
             <ProgressBar.Track>
               <ProgressBar.Fill />
             </ProgressBar.Track>
@@ -79,12 +105,13 @@ export function FirmwareTab({ deviceId }: { deviceId: string }) {
           <StatusAlert status="default">{t('firmware.none')}</StatusAlert>
         )}
         {state.updated && <StatusAlert status="success">{t('firmware.done')}</StatusAlert>}
-        {state.error && (
+        {state.aborted && <StatusAlert status="default">{t('firmware.aborted')}</StatusAlert>}
+        {state.error && !state.aborted && (
           <StatusAlert status="danger" title={t('firmware.failed')}>
             {state.error}
           </StatusAlert>
         )}
-        <ErrorAlert error={check.error ?? install.error ?? abort.error} />
+        <ErrorAlert error={check.error ?? install.error ?? abort.error ?? firmware.error} />
       </Card.Content>
       <Card.Footer className="zz:flex zz:flex-wrap zz:gap-2">
         {!updating && (
@@ -97,6 +124,7 @@ export function FirmwareTab({ deviceId }: { deviceId: string }) {
             label={t('firmware.install')}
             status="warning"
             confirm={{ title: t('firmware.installTitle'), message: t('firmware.installText') }}
+            isPending={starting}
             onConfirm={() => install.mutateAsync()}
             data-cy="zigbee-install-firmware"
           />

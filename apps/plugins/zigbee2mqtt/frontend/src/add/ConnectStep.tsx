@@ -10,11 +10,13 @@ import { BridgeForm } from '../settings/BridgeForm';
 import { useMqttServers } from '../shared/useMqttServers';
 
 interface Props {
+  /** Something is connected already, so only another one can be found. */
+  hasConnections: boolean;
   onConnected(): void;
   onCancel(): void;
 }
 
-export function ConnectStep({ onConnected, onCancel }: Props) {
+export function ConnectStep({ hasConnections, onConnected, onCancel }: Props) {
   const { t } = useZigbeeTranslations();
   const servers = useMqttServers();
   const [manual, setManual] = useState(false);
@@ -24,6 +26,9 @@ export function ConnectStep({ onConnected, onCancel }: Props) {
     queryFn: () => discover(serverIds),
     enabled: serverIds.length > 0,
     gcTime: 0,
+    // A search takes seconds and asks every server: only the person starts it again.
+    refetchOnWindowFocus: false,
+    refetchOnReconnect: false,
   });
   const connect = useMutation({ mutationFn: createBridge, onSuccess: onConnected });
   const serverName = (id: number) => servers.data?.find((server: MqttServer) => server.id === id)?.name ?? `#${id}`;
@@ -77,7 +82,12 @@ export function ConnectStep({ onConnected, onCancel }: Props) {
             </Card.Footer>
           </Card>
         ))}
-      {!search.isFetching && search.data?.found.length === 0 && <p>{t('connect.none')}</p>}
+      {!search.isFetching && search.data?.found.length === 0 && (
+        <div>
+          <p>{t(hasConnections ? 'connect.noneOther' : 'connect.none')}</p>
+          <p className="zz:text-sm zz:text-muted">{t('connect.noneHint')}</p>
+        </div>
+      )}
       {!search.isFetching && search.data && search.data.unreachable.length > 0 && (
         <StatusAlert status="warning">
           {t('connect.unreachable', {

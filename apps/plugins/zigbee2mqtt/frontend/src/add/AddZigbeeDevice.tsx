@@ -11,8 +11,16 @@ interface Props {
 
 export function AddZigbeeDevice({ onAdded, onCancel }: Props) {
   const { bridges, error, reload } = useBridges();
-  if (error) return <ErrorAlert error={new Error(error)} />;
-  if (!bridges) return <TableDataLoadingIndicator />;
-  if (bridges.length === 0) return <ConnectStep onConnected={() => void reload()} onCancel={onCancel} />;
-  return <PairStep bridges={bridges} onAdded={onAdded} onCancel={onCancel} />;
+  if (!bridges) return error ? <ErrorAlert error={error} /> : <TableDataLoadingIndicator />;
+  return (
+    <div className="zz:flex zz:flex-col zz:gap-4">
+      {/* Asking again failed: what is on the page, such as a typed name, stays. */}
+      <ErrorAlert error={error} />
+      {bridges.length === 0 ? (
+        <ConnectStep hasConnections={false} onConnected={() => void reload()} onCancel={onCancel} />
+      ) : (
+        <PairStep bridges={bridges} onAdded={onAdded} onCancel={onCancel} />
+      )}
+    </div>
+  );
 }

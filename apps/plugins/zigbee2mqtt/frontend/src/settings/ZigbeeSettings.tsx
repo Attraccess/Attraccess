@@ -17,6 +17,7 @@ import { useState } from 'react';
 import { ConnectStep } from '../add/ConnectStep';
 import { deleteBridge, type Bridge } from '../api';
 import { useZigbeeTranslations } from '../i18n';
+import { serverNameOf } from '../shared/serverNameOf';
 import { useBridges } from '../shared/useBridges';
 import { useMqttServers } from '../shared/useMqttServers';
 import { AffectedFlows } from './AffectedFlows';
@@ -31,7 +32,6 @@ export function ZigbeeSettings() {
   /** `add`, or the connection being edited. */
   const [form, setForm] = useState<Bridge | 'add' | null>(null);
   const remove = useMutation({ mutationFn: deleteBridge, onSuccess: reload });
-  const serverName = (id: number) => servers.data?.find((server) => server.id === id)?.name ?? `#${id}`;
   const close = () => setForm(null);
   const saved = () => {
     close();
@@ -50,7 +50,7 @@ export function ZigbeeSettings() {
         <span className="zz:flex zz:max-w-48 zz:flex-col zz:wrap-break-word">
           <span>{bridge.name ?? bridge.baseTopic}</span>
           <span className="zz:text-xs zz:text-muted">
-            {serverName(bridge.mqttServerId)} · {bridge.baseTopic}
+            {serverNameOf(bridge)} · {bridge.baseTopic}
           </span>
         </span>
       ),
@@ -80,7 +80,7 @@ export function ZigbeeSettings() {
               onPress: () => remove.mutateAsync(bridge.id),
               confirm: {
                 title: t('connections.disconnectTitle', {
-                  name: bridge.name || `${serverName(bridge.mqttServerId)} · ${bridge.baseTopic}`,
+                  name: bridge.name || `${serverNameOf(bridge)} · ${bridge.baseTopic}`,
                 }),
                 message: (
                   <div className="zz:flex zz:flex-col zz:gap-2">
@@ -98,7 +98,7 @@ export function ZigbeeSettings() {
 
   return (
     <div className="zz:flex zz:flex-col zz:gap-4">
-      <ErrorAlert error={error ? new Error(`${t('connections.loadError')}: ${error}`) : remove.error} />
+      <ErrorAlert error={error ?? remove.error} />
       {!bridges && !error && <TableDataLoadingIndicator />}
       {bridges && (
         <DataTable<Bridge>
@@ -109,7 +109,7 @@ export function ZigbeeSettings() {
           getRowId={(bridge) => String(bridge.id)}
           urlPrefix="zigbee"
           emptyContent={<EmptyState message={t('connections.empty')} />}
-          dependencies={[servers.data, language]}
+          dependencies={[language]}
         />
       )}
       <div>
@@ -123,7 +123,9 @@ export function ZigbeeSettings() {
           <ModalHeading>{t(form === 'add' ? 'connections.addTitle' : 'connections.editTitle')}</ModalHeading>
         </ModalHeader>
         <ModalBody className="zz:p-1">
-          {form === 'add' && <ConnectStep onConnected={saved} onCancel={close} />}
+          {form === 'add' && (
+            <ConnectStep hasConnections={Boolean(bridges?.length)} onConnected={saved} onCancel={close} />
+          )}
           {form !== null && form !== 'add' && (
             <BridgeForm servers={servers.data ?? []} bridge={form} onSaved={saved} onCancel={close} />
           )}

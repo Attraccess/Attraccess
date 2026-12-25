@@ -27,23 +27,24 @@ In beiden Stacks tragen Sie in Zigbee2MQTT als MQTT-Server `mqtt://rabbitmq:1883
 ## Verbinden
 
 1. Öffnen Sie **Geräte** → **Alle Geräte** → **Gerät hinzufügen** → **Zigbee-Gerät**.
-2. Attraccess durchsucht Ihre MQTT-Server. Klicken Sie bei der gefundenen Installation auf **Verbinden**.
+2. Attraccess durchsucht Ihre MQTT-Server. Klicken Sie beim gefundenen Zigbee2MQTT auf **Verbinden**.
 3. Nicht dabei? Klicken Sie auf **Manuell eingeben** und wählen Sie den **MQTT-Server** und geben Sie das **Basis-Topic** ein: das `base_topic` aus der Konfiguration von Zigbee2MQTT.
 
 Jedes Gerät, das Zigbee2MQTT schon kennt, erscheint von selbst, und jede Gruppe erscheint ebenfalls als Gerät.
 
-Die Verbindungen stehen unter **Einstellungen** → **Zigbee2MQTT**, mit Zustand, Version und Anzahl der Geräte. Dort bearbeiten Sie sie, verbinden eine weitere Installation oder trennen eine. **Trennen** entfernt die Geräte aus Attraccess und nennt die Flows, die sie nutzen. Das Zigbee-Netzwerk bleibt, wie es ist.
+Die Verbindungen stehen unter **Einstellungen** → **Zigbee2MQTT**, mit Zustand, Version und Anzahl der Geräte. Dort bearbeiten Sie eine Verbindung, fügen eine weitere hinzu oder trennen eine. **Trennen** entfernt die Geräte aus Attraccess und nennt die Flows, die sie nutzen. Das Zigbee-Netzwerk bleibt, wie es ist. Ändern Sie den MQTT-Server oder das Basis-Topic einer Verbindung, fragt Attraccess vorher nach und nennt auch dann diese Flows: Die bisherigen Geräte verlassen Attraccess, sofern am neuen Ort nicht dieselben gefunden werden.
 
 > [!NOTE]
-> RabbitMQ gibt gespeicherte Nachrichten nicht an eine Suche heraus. Wird nichts gefunden, starten Sie Zigbee2MQTT neu, während die Suche läuft, oder geben Sie die Installation manuell ein.
+> **RabbitMQ** gibt gespeicherte Nachrichten nur für ein genaues Topic heraus. Die Suche findet deshalb nur ein Zigbee2MQTT mit dem Basis-Topic `zigbee2mqtt`, der Voreinstellung; ein anderes Basis-Topic geben Sie manuell ein. Die Verbindung funktioniert in beiden Fällen sofort. Nach einem Neustart von Attraccess kann ein Gerät, das offline ist, als erreichbar erscheinen, bis Zigbee2MQTT wieder etwas darüber meldet.
 
 ## Ein Gerät koppeln
 
-1. Versetzen Sie das Gerät in den Kopplungsmodus, meist durch Gedrückthalten seiner Taste.
-2. Öffnen Sie **Gerät hinzufügen** → **Zigbee-Gerät** und klicken Sie auf **Kopplung starten**. Das Zigbee-Netzwerk ist gut vier Minuten für neue Geräte offen; die Seite zeigt die restliche Zeit.
-3. Hat Zigbee2MQTT das Gerät gelesen, prüfen Sie den vorgeschlagenen Namen und klicken Sie auf **Speichern und öffnen** oder **Weiteres koppeln**. Treten mehrere Geräte bei, hat jedes seine eigene Karte; solange weitere noch auf einen Namen warten, bleiben Sie mit **Speichern** auf der Seite.
+1. Halten Sie das Gerät nah an den Zigbee-Adapter.
+2. Öffnen Sie **Gerät hinzufügen** → **Zigbee-Gerät** und klicken Sie auf **Kopplung starten**. Bei mehreren Verbindungen wählen Sie vorher eine aus. Das Zigbee-Netzwerk ist gut vier Minuten für neue Geräte offen; die Seite zeigt die restliche Zeit.
+3. Versetzen Sie das Gerät in den Kopplungsmodus, meist indem Sie seine Taste etwa 5 Sekunden gedrückt halten.
+4. Hat Zigbee2MQTT das Gerät gelesen, zeigt die Seite, was es kann. Prüfen Sie den vorgeschlagenen Namen und klicken Sie auf **Speichern und öffnen** oder **Speichern und weiteres koppeln**. Treten mehrere Geräte bei, hat jedes seine eigene Karte; solange weitere noch auf einen Namen warten, bleiben Sie mit **Speichern** auf der Seite.
 
-**Kopplung beenden** schließt das Netzwerk sofort.
+**Kopplung beenden** schließt das Netzwerk sofort. Geräte, die schon in Zigbee2MQTT sind, müssen Sie nicht koppeln: Sie stehen in der Geräteliste.
 
 ## Die Geräte nutzen
 
@@ -56,7 +57,7 @@ Die Geräteseite zeigt Werte, **Aktionen testen** und Ereignisse wie bei jedem [
 
 **Umbenennen** und **Löschen** funktionieren wie bei anderen Geräten. Der neue Name wird in Zigbee2MQTT gespeichert. **Löschen nimmt das Gerät aus dem Zigbee-Netzwerk**; um es wieder zu nutzen, koppeln Sie es neu.
 
-Unter **Einstellungen** → **Zigbee** finden Sie Modell, Adresse, Stromversorgung und Signal. **Neu einrichten** lässt Zigbee2MQTT das Gerät erneut lesen. **Entfernen erzwingen** ist für defekte oder verschwundene Geräte.
+Unter **Einstellungen** → **Zigbee** finden Sie Modell, Adresse, Stromversorgung und Signalqualität. **Neu einrichten** lässt Zigbee2MQTT das Gerät erneut lesen. **Entfernen erzwingen** ist für defekte oder verschwundene Geräte; es nennt vor dem Entfernen die Flows, die das Gerät nutzen.
 
 Gruppen legen Sie in Zigbee2MQTT an und ändern sie dort.
 
@@ -69,14 +70,14 @@ Ein Energiezähler eines Zigbee-Geräts kann der [Messwert eines abgerechneten Z
 
 ## Firmware
 
-Geräte, die Zigbee2MQTT aktualisieren kann, haben den Reiter **Firmware**. Klicken Sie auf **Nach Updates suchen**, dann auf **Update installieren**. Die Seite zeigt den Fortschritt. Attraccess installiert nie etwas von selbst.
+Geräte, die Zigbee2MQTT aktualisieren kann, haben den Reiter **Firmware**. Klicken Sie auf **Nach Updates suchen**, dann auf **Update installieren**. Die Seite zeigt den Fortschritt, und **Update abbrechen** bricht das Update ab. Attraccess installiert nie etwas von selbst.
 
 > [!WARNING]
-> Ein Gerät kann sich während eines Updates ausschalten. Aktualisieren Sie nicht, während die Maschine benutzt wird.
+> Ein Gerät kann sich während eines Updates ausschalten. Aktualisieren Sie nicht, während die Ressource benutzt wird.
 
 ## Bilder
 
-Attraccess lädt das Bild eines Modells von `zigbee2mqtt.io`. Diese Seite sieht dann die IP-Adresse Ihres Servers und die Modelle Ihrer Geräte; über Ihre Benutzer oder Ihr Attraccess wird nichts gesendet. Schalten Sie unter **Einstellungen** → **Zigbee2MQTT** die Option **Bilder von zigbee2mqtt.io laden** aus, um nur das Zigbee2MQTT-Logo zu verwenden. Ein [eigenes Bild](devices/overview.md#bilder-der-geräte) können Sie immer hochladen.
+Attraccess lädt das Bild eines Modells von `zigbee2mqtt.io`. Diese Seite sieht dann die IP-Adresse Ihres Servers und die Modelle Ihrer Geräte; über Attraccess wird nichts gesendet. Schalten Sie unter **Einstellungen** → **Zigbee2MQTT** die Option **Bilder von zigbee2mqtt.io laden** aus, um nur das Zigbee2MQTT-Logo zu verwenden. Ein [eigenes Bild](devices/overview.md#bilder-der-geräte) können Sie immer hochladen.
 
 ## Einen Gen4-Shelly auf Zigbee umstellen
 
@@ -84,7 +85,7 @@ Ein Gen4-Shelly des [Shelly-Plugins](plugins/shelly/overview.md) kann über Zigb
 
 Bevor Sie beginnen: Der Shelly startet neu und seine Ausgänge können schalten, Matter funktioniert auf ihm nicht mehr, und die Umstellung kann Einstellungen des Shelly zurücksetzen. Stellen Sie sicher, dass nichts an ihm läuft.
 
-Attraccess öffnet die Kopplung, schaltet Zigbee ein, wartet, bis der Shelly beigetreten ist und Zigbee2MQTT ihn gelesen hat, und verbindet beide Einträge. Während des Wartens sehen Sie, wie lange die Kopplung noch offen ist, und können **Abbrechen** wählen. Kann Attraccess nicht sicher sagen, welches neue Gerät der Shelly ist, fragt es Sie.
+Attraccess öffnet die Kopplung, schaltet Zigbee ein, wartet, bis der Shelly beigetreten ist und Zigbee2MQTT ihn gelesen hat, und verbindet beide Einträge. Lassen Sie die Seite geöffnet, bis alles fertig ist. Während des Wartens sehen Sie, wie lange die Kopplung noch offen ist, und können **Abbrechen** wählen. Kann Attraccess nicht sicher sagen, welches neue Gerät der Shelly ist, fragt es Sie.
 
 Bleibt die Umstellung auf halbem Weg stehen, klicken Sie auf **Fortfahren** oder auf **Zurück zu WLAN**. Letzteres startet den Shelly neu und fragt deshalb vorher nach. Ein Gerät, das beigetreten ist und nicht als der Shelly erkannt wurde, bleibt in Zigbee2MQTT; löschen Sie es dort, wenn es der Shelly ist. Danach zeigt die Liste nur das Zigbee-Gerät. Die Seiten beider verlinken aufeinander; die Shelly-Seite hat weiterhin Firmware, Admin-Passwort und Verbindung.
 
@@ -93,4 +94,6 @@ Bleibt die Umstellung auf halbem Weg stehen, klicken Sie auf **Fortfahren** oder
 > [!WARNING]
 > Manche Shellys antworten im Zigbee-Modus möglicherweise nicht mehr über WLAN. Flows, die nicht umgestellt werden konnten, funktionieren dann erst, wenn sie umgestellt sind. Prüfen Sie die Liste nach der Umstellung.
 
-**Zurück zu WLAN** finden Sie an derselben Stelle: Die Flows werden zurückgestellt, Zigbee wird ausgeschaltet und das Gerät aus dem Zigbee-Netzwerk entfernt. Wird das Zigbee-Gerät gelöscht, das Plugin entfernt oder die Installation getrennt, erscheint der Shelly von selbst wieder in der Liste. Seine **Zigbee**-Einstellungen sagen, was passiert ist, und **Zurück zu WLAN** schaltet Zigbee aus und entfernt die Verknüpfung. Flows, die das Zigbee-Gerät nutzen, können dann nicht zurückgestellt werden: Sie sind aufgeführt, ändern Sie sie von Hand. Antwortet der Shelly nicht über WLAN, können Sie nur die Verknüpfung entfernen.
+**Zurück zu WLAN** finden Sie an derselben Stelle. Klicken Sie zuerst auf **Flows prüfen**, um zu sehen, was mit ihnen geschieht. **Zurück zu WLAN** stellt dann die Flows zurück, entfernt das Gerät aus dem Zigbee-Netzwerk und schaltet Zigbee aus. Flows, die der Shelly nicht übernehmen kann, bleiben, wie sie sind, und funktionieren nicht mehr. Solange an der Ressource eines der Flows eine Sitzung läuft oder jemand einen davon bearbeitet, hält der Vorgang an: Nichts wird entfernt, und der Shelly bleibt bei Zigbee. Versuchen Sie es erneut, wenn das beendet ist.
+
+Wird das Zigbee-Gerät gelöscht, das Plugin entfernt oder die Verbindung getrennt, erscheint der Shelly von selbst wieder in der Liste. Seine **Zigbee**-Einstellungen sagen, was passiert ist, und **Zurück zu WLAN** schaltet Zigbee aus und entfernt die Verknüpfung. Flows, die das Zigbee-Gerät nutzen, können dann nicht zurückgestellt werden: Sie sind aufgeführt, ändern Sie sie von Hand. Antwortet der Shelly nicht über WLAN, können Sie nur die Verknüpfung entfernen.

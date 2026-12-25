@@ -1,8 +1,8 @@
-// Before the network is open: what to do with the device, which installation, and the start.
+// Before the network is open: what to do with the device, which connection, and the start.
 import { Button, ErrorAlert, StatusAlert } from '@attraccess/plugins-frontend-ui';
 import type { Bridge } from '../api';
 import { useZigbeeTranslations } from '../i18n';
-import { ChooseInstallation } from './ChooseInstallation';
+import { ChooseConnection } from './ChooseConnection';
 
 interface Props {
   bridges: Bridge[];
@@ -17,10 +17,9 @@ interface Props {
 export function PairStart({ bridges, bridge, isStarting, error, onSelect, onStart, onCancel }: Props) {
   const { t } = useZigbeeTranslations();
   return (
-    <div className="zz:flex zz:flex-col zz:gap-4">
-      <h2 className="zz:text-lg zz:font-semibold">{t('pair.title')}</h2>
+    <>
       <p className="zz:text-sm zz:text-muted">{t('pair.hint')}</p>
-      {bridges.length > 1 && <ChooseInstallation bridges={bridges} selectedId={bridge.id} onSelect={onSelect} />}
+      {bridges.length > 1 && <ChooseConnection bridges={bridges} selectedId={bridge.id} onSelect={onSelect} />}
       {bridge.status !== 'online' && (
         <StatusAlert status="warning">{t('pair.notReady', { status: t(`status.${bridge.status}`) })}</StatusAlert>
       )}
@@ -38,6 +37,7 @@ export function PairStart({ bridges, bridge, isStarting, error, onSelect, onStar
           {t('common.cancel')}
         </Button>
       </div>
-    </div>
+      <p className="zz:text-sm zz:text-muted">{t('pair.known')}</p>
+    </>
   );
 }

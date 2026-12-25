@@ -11,7 +11,7 @@ export function BridgeStatusChip({ bridge }: { bridge: Bridge }) {
           `Zigbee2MQTT ${bridge.version ?? ''}`.trim(),
           `${t('status.devices', { count: bridge.deviceCount ?? 0 })}, ${t('status.groups', { count: bridge.groupCount ?? 0 })}`,
           t(bridge.pairingOpen ? 'status.pairingOpen' : 'status.pairingClosed'),
-          bridge.coordinator,
+          bridge.coordinator && t('status.adapter', { type: bridge.coordinator }),
         ]
       : [];
   return (
