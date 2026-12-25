@@ -235,14 +235,47 @@ export const parseFieldOptions = (type: FormFieldType, options: unknown): FieldO
   return parseWithSchema(schema, options ?? fallbackInput, 'Invalid field options payload.');
 };
 
+/** The limits of a number field, written as they can be typed; a missing one is not set. */
+export interface NumberFieldLimits {
+  min?: string;
+  max?: string;
+}
+
+/** Why an answer of a form page was refused. */
+export interface FormPageError {
+  fieldId: number;
+  message: string;
+  code: string;
+  /** Only for a number outside its limits. */
+  limits?: NumberFieldLimits;
+}
+
+/** A number outside the limits of its field. Carries the limits, so each client can name them in its own language. */
+export class NumberOutOfLimitsException extends BadRequestException {
+  constructor(
+    message: string,
+    readonly limits: NumberFieldLimits,
+  ) {
+    super(message);
+  }
+}
+
+/** Every digit, a decimal point, no exponent and no grouping: what the number keypad of a reader can enter. */
+const asTyped = (value: number): string =>
+  value.toLocaleString('en-US', { useGrouping: false, maximumFractionDigits: 20 });
+
 /** The limits themselves are allowed; either may be missing. */
 const assertWithinLimits = (value: number, options: FieldOptionsPayload | undefined): void => {
   const { min, max } = (options ?? {}) as { min?: unknown; max?: unknown };
+  const limits: NumberFieldLimits = {
+    ...(typeof min === 'number' ? { min: asTyped(min) } : {}),
+    ...(typeof max === 'number' ? { max: asTyped(max) } : {}),
+  };
   if (typeof min === 'number' && value < min) {
-    throw new BadRequestException(`Number field values must be at least ${min}.`);
+    throw new NumberOutOfLimitsException(`Number field values must be at least ${min}.`, limits);
   }
   if (typeof max === 'number' && value > max) {
-    throw new BadRequestException(`Number field values must be at most ${max}.`);
+    throw new NumberOutOfLimitsException(`Number field values must be at most ${max}.`, limits);
   }
 };
 

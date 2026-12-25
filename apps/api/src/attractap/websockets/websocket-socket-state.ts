@@ -286,6 +286,8 @@ export interface ResourceUsageFormPageErrorPayload {
   fieldId: number;
   message: string;
   code?: string;
+  /** Only for a number outside its limits (with INVALID_NUMBER): the limits as they can be typed on the keypad. */
+  limits?: { min?: string; max?: string };
 }
 
 export interface ResourceUsageFormPageResultPayload {

@@ -117,8 +117,17 @@ describe('ResourceFormsService pagination + per-field validation', () => {
 
       const tooLow = await check('17');
       expect(tooLow.errors).toEqual([
-        { fieldId: 12, code: 'INVALID_NUMBER', message: 'Number field values must be at least 18.' },
+        {
+          fieldId: 12,
+          code: 'INVALID_NUMBER',
+          message: 'Number field values must be at least 18.',
+          limits: { min: '18', max: '99' },
+        },
       ]);
+      // Not a number at all: no limits, so the reader keeps asking for a valid number.
+      const [notANumber] = (await check('-')).errors;
+      expect(notANumber.code).toBe('INVALID_NUMBER');
+      expect(notANumber).not.toHaveProperty('limits');
       expect(await check('18')).toEqual({ valid: true, errors: [] });
     } finally {
       age.options = null;

@@ -36,7 +36,13 @@ import {
 
 import { FormResponseDto } from './dto/form-response.dto';
 
-import { isEmptyAnswer, parseFieldOptions, parseFieldValue } from './forms.validation';
+import {
+  isEmptyAnswer,
+  NumberOutOfLimitsException,
+  parseFieldOptions,
+  parseFieldValue,
+  type FormPageError,
+} from './forms.validation';
 
 import { MissingFormSubmissionException } from './errors/missingFormSubmission.exception';
 
@@ -307,10 +313,10 @@ export class ResourceFormsService {
     formId: number,
     answers: { fieldId: number; value: unknown }[],
     userId?: number | null,
-  ): Promise<{ valid: boolean; errors: { fieldId: number; message: string; code: string }[] }> {
+  ): Promise<{ valid: boolean; errors: FormPageError[] }> {
     await this.ensureResourceExists(resourceId);
     const form = await this.getRequiredFormOrThrow(resourceId, action, formId);
-    const errors: { fieldId: number; message: string; code: string }[] = [];
+    const errors: FormPageError[] = [];
 
     for (const answer of answers) {
       const field = form.fields?.find((item) => item.id === answer.fieldId);
@@ -335,7 +341,13 @@ export class ResourceFormsService {
             : field.type === 'select'
               ? 'INVALID_SELECTION'
               : 'INVALID_INPUT';
-        errors.push({ fieldId: field.id, message: (error as Error).message, code });
+        errors.push({
+          fieldId: field.id,
+          message: (error as Error).message,
+          code,
+          // The code stays INVALID_NUMBER: firmware that does not know the limits keeps its own text for it.
+          ...(error instanceof NumberOutOfLimitsException ? { limits: error.limits } : {}),
+        });
       }
     }
 
