@@ -3,7 +3,7 @@ import { BillingTransactionItemCreateSchema, FlowNodeRecord } from '@attraccess/
 import type { ResourceUsageService } from '../../usage/sessions/resource-usage.service';
 import { NoUsageSessionError } from '../errors/no-usage-session.error';
 import { NodeExecutionContext, NodeExecutor, NodeProcessingResult } from './node-executor.interface';
-import { resolveTriggeringUsage, triggeringUsageId } from './triggering-usage';
+import { triggeringUsageId } from './triggering-usage';
 import { requireRunMachineId } from './flow.utils';
 import { runWithRetry, type UnitOfWork } from '../../../database/unit-of-work';
 import type { TransactionContext } from '../../../database/transaction-context';
@@ -62,27 +62,22 @@ export class BillingSetAdditionalItemsExecutor implements NodeExecutor {
     }
 
     const savePendingItem = async (context: TransactionContext): Promise<void> => {
-      // The triggering session, else the newest; nothing when the triggering session ended on a shared machine.
-      const { session } = await resolveTriggeringUsage(this.resourceUsageService, resourceId, input, context);
-      if (!session) {
-        throw new NoUsageSessionError();
+      const usage = this.resourceUsageService;
+      const runningIds = async () =>
+        (await usage.getActiveSessionsForResource(resourceId, context)).map((session) => session.id);
+      // The part the named session runs on as, else the newest session. Never the newest for a named session that
+      // ended: that one can be somebody else's.
+      let partId = usageId === undefined ? (await runningIds()).at(-1) : await usage.findLatestPartId(usageId, context);
+      while (partId !== undefined) {
+        const isRunning = (await runningIds()).includes(partId);
+        if (isRunning && (await this.billingItems.addToPendingBill({ usageId: partId, resourceId }, item, context))) {
+          return;
+        }
+        // Ended meanwhile: by a project split, which the session continues after, or for good.
+        const latestId = await usage.findLatestPartId(partId, context);
+        partId = latestId === partId ? undefined : latestId;
       }
-
-      // A named session keeps its own pending transaction on a single-session machine, as before.
-      const added = await this.billingItems.addToPendingBill(
-        { usageId: usageId ?? session.id, resourceId },
-        {
-          name: data.name,
-          description: data.description,
-          externalReference,
-          unitPrice: data.unitPrice,
-          quantity,
-        },
-        context,
-      );
-      if (!added) {
-        throw new NoUsageSessionError();
-      }
+      throw new NoUsageSessionError();
     };
 
     if (ctx.transactionManager) {

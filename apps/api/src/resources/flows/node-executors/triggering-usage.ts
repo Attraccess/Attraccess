@@ -20,7 +20,9 @@ export interface TriggeringUsage {
 }
 
 /**
- * The session a flow run outside a usage lifecycle acts on. Lifecycle runs target their candidate instead.
+ * The session the End session node acts on outside a usage lifecycle. Lifecycle runs target their candidate instead.
+ * Not for billing: Add billing item never falls back to the newest session when the payload names one, also on a
+ * machine limited to one session (see `BillingSetAdditionalItemsExecutor`).
  *
  * - The payload names an active session: that session.
  * - The payload names a part that a project switch moved on from: the running continuation of that session.
