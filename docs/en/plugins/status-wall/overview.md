@@ -37,11 +37,11 @@ You need the permission **Manage status walls**. Administrators and resource man
 > [!WARNING]
 > Anybody who has the link can see the wall. It shows names, pictures and states of the machines, but never who uses them or why one is under maintenance.
 
-You find the link again in the **⋮** menu of the wall under **Show link**. **New link** replaces it: screens with the old one show "This link is no longer valid". **Delete** removes the wall and its link.
+You find the link again in the **⋮** menu of the wall under **Show link**. **New link** replaces it, and **Delete** removes the wall and its link. Open screens with the old link show "This link is no longer valid" after about two minutes.
 
 ## Good to know
 
 - **Live:** a change appears within about a second. New names and pictures take up to a minute.
-- **No connection:** the wall keeps the last state and shows an icon at the top.
+- **No connection:** the wall keeps the last state and shows an icon at the top. It carries on by itself once the server is back.
 - **Hidden machines:** you can only choose machines and groups you may see yourself. But a group shows all of its machines, also ones hidden from you, and **Show all resources** is only possible if your own list is complete (see [Machine List Visibility](settings/overview.md#machine-list-visibility)).
 - **A wall can't be saved** if it contains something you may no longer see. Clear the selection and choose again, or ask somebody who may see everything.
