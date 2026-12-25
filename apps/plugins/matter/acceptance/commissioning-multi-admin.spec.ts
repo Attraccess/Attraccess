@@ -45,7 +45,7 @@ describe('multi-admin commissioning', () => {
 
       const session = await commission(stack, pick(sharing));
 
-      expect(session.state).toBe('succeeded');
+      expect(session).toMatchObject({ state: 'succeeded' }); // Prints the reason when it fails.
       expect(light.fabricIds().sort()).toEqual([other.fabricId, stack.fabricId].sort());
       const detail = await until(
         async () => {
