@@ -121,6 +121,8 @@ export interface JobView {
 export interface SlicerContext {
   printerId: number;
   printerName: string;
+  /** The machine the printer belongs to; a print needs a session on it. */
+  resourceId: number | null;
   volume: BuildVolume;
   nozzle: number;
   /** Layer height per quality, for the labels. */

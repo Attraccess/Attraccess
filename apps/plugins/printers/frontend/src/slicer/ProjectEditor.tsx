@@ -204,6 +204,7 @@ export function ProjectEditor({ project: initial, context }: { project: ProjectV
         {result && (
           <ResultPanel
             printerId={project.printerId}
+            resourceId={context.resourceId}
             projectId={project.id}
             job={result.job}
             stats={result.stats}

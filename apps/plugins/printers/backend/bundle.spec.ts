@@ -4,7 +4,7 @@ import { bodyClasses, bootBuiltPlugin, type BuiltPluginApp } from '../../scripts
 
 let plugin: BuiltPluginApp;
 beforeAll(async () => {
-  plugin = await bootBuiltPlugin(resolve(__dirname, 'plugin.ts'));
+  plugin = await bootBuiltPlugin(resolve(__dirname, 'plugin.ts'), resolve(__dirname, '../tsconfig.spec.json'));
 }, 180_000);
 afterAll(() => plugin?.app.close());
 beforeEach(() => plugin.service.mockReset());
@@ -20,6 +20,10 @@ it('gives every body its DTO class', () => {
     'PrintersController.saveSettings': 'PluginSettingsDto',
     'PrintersController.test': 'TestPrinterDto',
     'PrintersController.update': 'PrinterInputDto',
+    'SlicerAdminController.import': 'ImportProfileDto',
+    'SlicerAdminController.save': 'SlicerSettingsDto',
+    'SlicerAdminController.saveSlicing': 'SlicingSetupDto',
+    'SlicerController.update': 'SliceProjectDto',
   });
 });
 

@@ -3,7 +3,7 @@
 import { cleanup, fireEvent, screen, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import type { ProjectView, SlicerContext } from '../../shared/slicer/types';
-import { fetchPrinterView, PrintersApiError, uploadFile } from './api';
+import { fetchMachineView, PrintersApiError, uploadFile } from './api';
 import { UploadButton } from './shared/UploadButton';
 import { ProjectEditor } from './slicer/ProjectEditor';
 import { SlicerAdminSettings } from './slicer/settings/SlicerAdminSettings';
@@ -31,7 +31,7 @@ import { machineView, mount } from './test-utils';
 
 vi.mock('./api', async (original) => ({
   ...(await original<typeof import('./api')>()),
-  fetchPrinterView: vi.fn(),
+  fetchMachineView: vi.fn(),
   uploadFile: vi.fn(),
 }));
 vi.mock('./slicer/slicerApi', async (original) => ({
@@ -55,6 +55,7 @@ vi.mock('./slicer/slicerApi', async (original) => ({
 const context: SlicerContext = {
   printerId: 3,
   printerName: 'Ender',
+  resourceId: 2,
   volume: {
     bed: [
       [0, 0],
@@ -137,7 +138,7 @@ const options: MachineOptions = {
 beforeEach(() => {
   vi.resetAllMocks();
   vi.mocked(fetchSlicer).mockResolvedValue(context);
-  vi.mocked(fetchPrinterView).mockResolvedValue(machineView);
+  vi.mocked(fetchMachineView).mockResolvedValue(machineView);
   vi.mocked(fetchImportedProfiles).mockResolvedValue([]);
   vi.mocked(fetchJob).mockResolvedValue(null);
 });

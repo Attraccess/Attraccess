@@ -168,7 +168,10 @@ export class PrinterMachineController {
       uploader: username === undefined ? null : { id: file.userId, username },
       printerModel: file.printerModel,
       createdAt: file.createdAt.toISOString(),
-      plates: platesOf(file).map((plate) => ({ ...plate, suggestedMapping: this.suggestion(plate, slots, file.slotMapping) })),
+      plates: platesOf(file).map((plate) => ({
+        ...plate,
+        suggestedMapping: this.suggestion(plate, slots, file.slotMapping),
+      })),
     };
   }
 

@@ -5,8 +5,9 @@ import { Card, Checkbox, Label } from '@heroui/react';
 import { Button, StatusAlert } from '@attraccess/plugins-frontend-ui';
 import { useNavigate } from 'react-router-dom';
 import type { JobView, SliceStats } from '../../../shared/slicer/types';
-import { fetchPrinterView, startPrint } from '../api';
+import { fetchMachineView, startPrint } from '../api';
 import { usePrinterTranslations } from '../i18n';
+import { machineViewKey } from '../machine/PrinterPanel';
 import { ColorDot } from '../shared/ColorDot';
 import { errorText } from '../shared/errorText';
 import { formatDuration, formatGrams, isRunning, localized } from '../shared/format';
@@ -15,12 +16,15 @@ import { saveResult } from './slicerApi';
 
 export function ResultPanel({
   printerId,
+  resourceId,
   projectId,
   job,
   stats,
   picture,
 }: {
   printerId: number;
+  /** Null for a printer without a machine, which offers no start. */
+  resourceId: number | null;
   projectId: number;
   job: JobView;
   stats: SliceStats;
@@ -33,7 +37,11 @@ export function ResultPanel({
   const [busy, setBusy] = useState<'save' | 'start' | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [saved, setSaved] = useState(job.fileId !== null);
-  const view = useQuery({ queryKey: ['printers', 'view', printerId], queryFn: () => fetchPrinterView(printerId) });
+  const view = useQuery({
+    queryKey: machineViewKey(resourceId ?? 0),
+    queryFn: () => fetchMachineView(resourceId as number),
+    enabled: resourceId !== null,
+  });
   const printer = view.data;
   const mayStart =
     !!printer?.rights.start &&

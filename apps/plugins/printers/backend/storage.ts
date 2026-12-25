@@ -92,27 +92,31 @@ const prints = table(
   },
 );
 
-const files = table(
-  {
-    id: f.id(),
-    printerId: f.integer({ column: 'printer_id' }),
-    userId: f.integer({ column: 'user_id' }),
-    name: f.string({ length: 255 }),
-    /** Name of the stored file in the plugin's data folder. */
-    storedName: f.uuid({ column: 'stored_name' }),
-    sizeBytes: f.integer({ column: 'size_bytes' }),
-    printerModel: f.string({ column: 'printer_model' }).optional(),
-    /** The plates without their preview pictures. */
-    plates: f.json(),
-    createdAt: f.timestamp({ column: 'created_at' }).withDefault({ now: true }),
-    /** Printer slot per filament, for files sliced here: what the person chose in the slicer. */
-    slotMapping: f.json({ column: 'slot_mapping' }).optional(),
-  },
-  {
-    indexes: [{ fields: ['printerId', 'userId'] }],
-    foreignKeys: [{ fields: ['printerId'], references: 'printers', referencedFields: ['id'], onDelete: 'cascade' }],
-  },
-);
+const fileColumns = {
+  id: f.id(),
+  printerId: f.integer({ column: 'printer_id' }),
+  userId: f.integer({ column: 'user_id' }),
+  name: f.string({ length: 255 }),
+  /** Name of the stored file in the plugin's data folder. */
+  storedName: f.uuid({ column: 'stored_name' }),
+  sizeBytes: f.integer({ column: 'size_bytes' }),
+  printerModel: f.string({ column: 'printer_model' }).optional(),
+  /** The plates without their preview pictures. */
+  plates: f.json(),
+  createdAt: f.timestamp({ column: 'created_at' }).withDefault({ now: true }),
+};
+/** Printer slot per filament, for files sliced here: what the person chose in the slicer. */
+const slotMapping = f.json({ column: 'slot_mapping' }).optional();
+const fileConstraints = {
+  indexes: [{ fields: ['printerId' as const, 'userId' as const] }],
+  foreignKeys: [
+    { fields: ['printerId' as const], references: 'printers', referencedFields: ['id'], onDelete: 'cascade' as const },
+  ],
+};
+
+/** As the baseline created it; a migration must not know of columns a later one adds. */
+const filesBaseline = table(fileColumns, fileConstraints);
+const files = table({ ...fileColumns, slotMapping }, fileConstraints);
 
 const settings = table(
   {
@@ -240,7 +244,7 @@ export const printersStorage = definePluginStorage({
       steps: [
         step.createTable('printers', printers),
         step.createTable('prints', prints),
-        step.createTable('files', files),
+        step.createTable('files', filesBaseline),
         step.createTable('settings', settings),
       ],
     },
@@ -248,7 +252,7 @@ export const printersStorage = definePluginStorage({
       version: 2,
       name: 'slicer',
       steps: [
-        step.addColumn('files', 'slotMapping', f.json({ column: 'slot_mapping' }).optional()),
+        step.addColumn('files', 'slotMapping', slotMapping),
         step.createTable('slicerSettings', slicerSettings),
         step.createTable('printerSlicing', printerSlicing),
         step.createTable('slicerProfiles', slicerProfiles),

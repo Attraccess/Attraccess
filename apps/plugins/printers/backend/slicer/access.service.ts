@@ -70,6 +70,7 @@ export class SlicerAccess {
     return {
       printerId: printer.id,
       printerName: printer.name,
+      resourceId: printer.resourceId ?? null,
       volume: machine.volume,
       nozzle: machine.nozzle,
       layerHeights: machine.layerHeights,
