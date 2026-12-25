@@ -4,17 +4,17 @@ import {
   Injectable,
   Logger,
   NestInterceptor,
-  ServiceUnavailableException,
   UnauthorizedException,
   ForbiddenException,
 } from '@nestjs/common';
 import { Reflector } from '@nestjs/core';
 import { catchError, from, mergeMap, Observable, throwError } from 'rxjs';
 import { Request, Response } from 'express';
-import { isDatabaseBusyError } from '../../database/persistence-errors';
+import { PasswordPolicyViolationException } from '../password-policy/password-policy.errors';
 import { BruteForceProtectionService } from './brute-force.service';
 import type { RateLimitScope } from './brute-force-policy';
 import { AuthAuditLogger, AuthAuditOutcome, AuthAuditType } from './auth-audit.logger';
+import { isServerFailure } from './auth-failure';
 import { AccountLockedException, MailboxLimitReachedException, TooManyAuthAttemptsException } from './exceptions';
 import {
   AUTH_RATE_LIMIT_METADATA,
@@ -71,8 +71,9 @@ export class AuthRateLimitInterceptor implements NestInterceptor {
           setRetryAfter(response, err);
           return throwError(() => err);
         }
-        // A database that stayed busy says nothing about the attempt: it must not count toward a lockout.
-        if (!isDatabaseBusyError(err)) {
+        // Someone picking a password the rules refuse is not guessing anything: no failure, and no `auth.failed` line.
+        if (err instanceof PasswordPolicyViolationException) return throwError(() => err);
+        if (!isServerFailure(err)) {
           this.bruteForce
             .recordFailure(scope, ip, userId)
             .catch((recErr) => this.logger.error(`recordFailure failed for scope=${scope}`, recErr as Error));
@@ -124,7 +125,7 @@ function classifyOutcome(error: unknown): AuthAuditOutcome {
   if (error instanceof AccountLockedException) return 'account_locked';
   if (error instanceof UnauthorizedException) return 'invalid_credentials';
   if (error instanceof ForbiddenException) return 'invalid_token';
-  if (error instanceof ServiceUnavailableException || isDatabaseBusyError(error)) return 'dependency_failure';
+  if (isServerFailure(error)) return 'dependency_failure';
   return 'invalid_input';
 }
 

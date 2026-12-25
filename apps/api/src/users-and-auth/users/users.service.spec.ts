@@ -541,12 +541,17 @@ describe('UsersService', () => {
       );
     });
 
-    it('accepts a confirmation created before tokens were stored as hashes', async () => {
+    it('accepts only the token itself', async () => {
       fixture.store.seed({
         email: 'a@example.com',
-        deleteAccountToken: 'tok',
+        deleteAccountToken: 'hashed:tok',
         deleteAccountTokenExpiresAt: futureDate,
       });
+
+      await expect(fixture.service.confirmSelfDeletion('a@example.com', 'hashed:tok')).rejects.toThrow(
+        'DeleteAccountTokenInvalidException',
+      );
+      expect(fixture.store.users[0].deletedAt).toBeNull();
 
       const deletedId = await fixture.service.confirmSelfDeletion('a@example.com', 'tok');
 

@@ -1,3 +1,4 @@
+import { monotonicNow } from '../../monotonic-clock';
 import { boundErrors } from '../bounded';
 import { MAX_READINESS_ERROR_BYTES } from '../limits';
 import { RuntimeModbusOutputPolling } from './modbus-output-polling';
@@ -103,7 +104,7 @@ export abstract class RuntimeStatePublication extends RuntimeModbusOutputPolling
     if (sample?.revision === accepted.revision) {
       if (sample.error) errors.push({ path: channel.id, code: 'modbus_read_failed', message: sample.error });
       else if (
-        Date.now() - sample.acquiredAt <= maxAge &&
+        monotonicNow() - sample.acquiredAt <= maxAge &&
         sample.commanded === this.state.outputs[channel.id] &&
         typeof sample.value === 'boolean'
       )

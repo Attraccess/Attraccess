@@ -5,6 +5,7 @@ import { Request } from 'express';
 import { AuthService } from '../auth/auth.service';
 import { AuthenticationType, type AuthenticatedSessionUser } from '@attraccess/application-models';
 import { TwoFactorService } from '../auth/two-factor.service';
+import { assertLoginInput } from '../rate-limiting/login-input';
 import { UnknownUserOrPasswordException } from '../auth/errors/unknownUserOrPassword.exception';
 
 @Injectable()
@@ -17,6 +18,7 @@ export class LocalStrategy extends PassportStrategy(Strategy) {
   }
 
   async validate(request: Request, username: string, password: string): Promise<AuthenticatedSessionUser> {
+    assertLoginInput(request);
     username = username.trim();
     if (username.length === 0) {
       throw new BadRequestException('Username cannot be empty');

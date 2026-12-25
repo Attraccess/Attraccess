@@ -165,7 +165,7 @@ export class UserPasswordService {
     }
 
     const expected = this.tokenHashService.hashToken(body.token);
-    if (user.passwordResetToken !== expected && user.passwordResetToken !== body.token) {
+    if (user.passwordResetToken !== expected) {
       this.logger.debug(`Invalid token for user ID: ${userId}`);
       throw new ForbiddenException('Invalid token');
     }

@@ -4,7 +4,7 @@ import { connect as connectSocket } from 'node:net';
 import { CC100_DIGITAL_PROFILE, CC100_SHARED_MEMORY_CHANNELS } from './onboard-profile';
 import { SHARED_MEMORY_DIGITAL_INPUT, SHARED_MEMORY_DIGITAL_OUTPUT, type SharedMemoryOnboardIo } from './shared-memory';
 import type { DeviceAdapter, Snapshot } from '../runtime';
-import type { ValidationError } from '../runtime/types';
+import type { ValidationError, WriteAdmission } from '../runtime/types';
 
 export type Point = Snapshot['physicalPoints'][number];
 
@@ -87,17 +87,16 @@ export class Cc100OnboardIoAdapter implements DeviceAdapter {
     await access(this.registers.output, constants.R_OK | constants.W_OK);
   }
 
-  async write(point: Point, value: boolean, admit?: () => void): Promise<void> {
+  async write(point: Point, value: boolean, admit?: WriteAdmission): Promise<void> {
     const channel = this.channel(point);
     if (channel.direction !== 'output') throw new Error(`${channel.name} is not an output`);
     if (typeof value !== 'boolean') throw new Error('digital outputs require a boolean');
     // All output channels share DOUT_DATA. Keep the read and write in one queue,
     // including after failures; per-logical-channel queues cannot protect this register.
     const write = this.writes.then(async () => {
-      if (this.sharedMemory) {
-        admit?.();
-        return this.sharedMemory.write(CC100_SHARED_MEMORY_CHANNELS[point.channel].id, value);
-      }
+      // The shared memory has its own queue, also for reads: it checks the admission when the write leaves that queue.
+      if (this.sharedMemory)
+        return this.sharedMemory.write(CC100_SHARED_MEMORY_CHANNELS[point.channel].id, value, admit);
       const register = await this.readRegister(this.registers.output);
       admit?.();
       const mask = 1 << channel.bit;
