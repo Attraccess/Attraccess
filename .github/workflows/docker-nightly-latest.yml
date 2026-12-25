@@ -231,6 +231,8 @@ jobs:
       ]
     if: always() && !contains(needs.*.result, 'failure') && !contains(needs.*.result, 'cancelled') && needs.changes.outputs.changed == 'true'
     runs-on: ubuntu-latest
+    outputs:
+      image-digest: ${{ needs.prebuild-image.outputs.digest }}
     steps:
       - run: echo "All build, test and HIL jobs passed or were skipped"
 
@@ -364,7 +366,7 @@ jobs:
       NX_CACHE_TOKEN_RO: ${{ secrets.NX_CACHE_TOKEN_RO }}
 
   # Builds and pushes the image while the lab readers run, as a candidate that only GHCR carries
-  # (nightly-candidate-<sha7>; like the pr-<n> images, nothing points users at it). containerize copies it to the
+  # (nightly-candidate-<sha>; like the pr-<n> images, nothing points users at it). containerize copies it to the
   # nightly tags once the gate passed, so neither the build nor its layer cache export waits for the hardware tests.
   prebuild-image:
     needs: [changes, build-companion, build-attractap-firmware]
@@ -373,6 +375,8 @@ jobs:
     permissions:
       contents: read
       packages: write
+    outputs:
+      digest: ${{ steps.candidate.outputs.digest }}
     steps:
       - name: Checkout repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -384,6 +388,7 @@ jobs:
       - uses: ./.github/actions/download-companion
 
       - name: Build and push the candidate image
+        id: candidate
         uses: ./.github/actions/docker-build-push
         with:
           tags: ghcr.io/${{ env.GHCR_IMAGE_NAME }}:nightly-candidate-${{ github.sha }}
@@ -424,11 +429,11 @@ jobs:
       - name: Set up Docker Buildx
         uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
 
-      # The image the gate tested the commit with, unchanged: imagetools copies its manifests and layers.
+      # The image this run built, by digest: imagetools copies its manifests and layers unchanged.
       - name: Publish the candidate as nightly-<sha7>
         id: image
         env:
-          CANDIDATE: ghcr.io/${{ env.GHCR_IMAGE_NAME }}:nightly-candidate-${{ github.sha }}
+          CANDIDATE: ghcr.io/${{ env.GHCR_IMAGE_NAME }}@${{ needs.publish-gate.outputs.image-digest }}
         run: |
           tag="nightly-${GITHUB_SHA:0:7}"
           docker buildx imagetools create --tag "ghcr.io/$GHCR_IMAGE_NAME:$tag" --tag "$DOCKERHUB_IMAGE_NAME:$tag" "$CANDIDATE"
