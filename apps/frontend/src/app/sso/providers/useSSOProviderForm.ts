@@ -10,6 +10,7 @@ import {
   useUpdateOneSsoProvider,
   useGetAllSsoProvidersKey,
   useGetOneSsoProviderByIdKey,
+  UseGetOneSsoProviderByIdKeyFn,
   useListRoles,
 } from '@attraccess/react-query-client';
 import { ensureOidcConfiguration, ensureSamlConfiguration, RoleMappingEntry } from './formDefaults';
@@ -97,7 +98,9 @@ export function useSSOProviderForm(providerId?: number): SSOProviderFormApi {
     },
   });
   const updateSSOProvider = useUpdateOneSsoProvider(undefined, {
-    onSuccess: () => {
+    onSuccess: (saved, { path }) => {
+      // Known at once: a list edited on a provider reopened before the reload must build on what was just saved.
+      queryClient.setQueryData(UseGetOneSsoProviderByIdKeyFn({ path: { id: path.id } }), saved);
       queryClient.invalidateQueries({
         queryKey: [useGetAllSsoProvidersKey],
       });

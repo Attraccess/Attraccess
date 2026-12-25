@@ -8,9 +8,13 @@ const state = vi.hoisted(() => ({
   reader: undefined as unknown,
   queryOptions: undefined as unknown as { refetchInterval: (query: { state: { data: unknown } }) => number | false },
   mutate: undefined as unknown as ReturnType<typeof vi.fn>,
+  updated: undefined as undefined | ((data: unknown, variables: unknown) => void),
+  setQueryData: vi.fn(),
 }));
 
-vi.mock('@tanstack/react-query', () => ({ useQueryClient: () => ({ invalidateQueries: vi.fn() }) }));
+vi.mock('@tanstack/react-query', () => ({
+  useQueryClient: () => ({ invalidateQueries: vi.fn(), setQueryData: state.setQueryData }),
+}));
 vi.mock('@attraccess/react-query-client', () => ({
   useGetReaderById: (_query: unknown, _key: unknown, options: typeof state.queryOptions) => {
     state.queryOptions = options;
@@ -18,7 +22,10 @@ vi.mock('@attraccess/react-query-client', () => ({
   },
   useGetReadersKey: 'readers',
   UseGetReaderByIdKeyFn: () => ['reader'],
-  useUpdateReader: () => ({ mutate: state.mutate, isPending: false }),
+  useUpdateReader: (_key: unknown, options: { onSuccess: (data: unknown, variables: unknown) => void }) => {
+    state.updated = options.onSuccess;
+    return { mutate: state.mutate, isPending: false };
+  },
 }));
 vi.mock('@attraccess/plugins-frontend-ui', async (importOriginal) => ({
   ...(await importOriginal<object>()),
@@ -239,4 +246,13 @@ describe('AttractapEditor while the reader is loaded again', () => {
     view.rerender(editor(2));
     expect(nameInput()).toHaveValue('Workshop');
   });
+});
+
+it('gives a reader reopened right after a save the saved resources, not the ones from before', () => {
+  const onSave = vi.fn();
+  render(<AttractapEditor readerId={1} isOpen onSave={onSave} onCancel={vi.fn()} />);
+  const saved = { id: 1, resources: [{ id: 2 }, { id: 3 }] };
+  state.updated?.({ reader: saved }, { path: { readerId: 1 } });
+  expect(state.setQueryData).toHaveBeenCalledWith(['reader'], saved);
+  expect(onSave).toHaveBeenCalledOnce();
 });

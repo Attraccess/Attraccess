@@ -11,14 +11,18 @@ const state = vi.hoisted(() => ({
   provider: undefined as unknown,
   create: vi.fn(),
   update: vi.fn(),
+  updated: undefined as undefined | ((saved: unknown, variables: unknown) => void),
   navigate: vi.fn(),
   success: vi.fn(),
   error: vi.fn(),
   invalidate: vi.fn(),
+  setQueryData: vi.fn(),
   t: (key: string) => key,
 }));
 vi.mock('react-router-dom', () => ({ useNavigate: () => state.navigate }));
-vi.mock('@tanstack/react-query', () => ({ useQueryClient: () => ({ invalidateQueries: state.invalidate }) }));
+vi.mock('@tanstack/react-query', () => ({
+  useQueryClient: () => ({ invalidateQueries: state.invalidate, setQueryData: state.setQueryData }),
+}));
 vi.mock('../../../components/toastProvider', () => ({
   useToastMessage: () => ({ success: state.success, error: state.error, licenseRefusal: () => false }),
 }));
@@ -29,7 +33,10 @@ vi.mock('@attraccess/plugins-frontend-ui', async (importOriginal) => ({
 vi.mock('@attraccess/react-query-client', async (original) => ({
   ...(await original<typeof import('@attraccess/react-query-client')>()),
   useCreateOneSsoProvider: () => ({ mutateAsync: state.create, isPending: false }),
-  useUpdateOneSsoProvider: () => ({ mutateAsync: state.update, isPending: false }),
+  useUpdateOneSsoProvider: (_key: unknown, options: { onSuccess: (saved: unknown, variables: unknown) => void }) => {
+    state.updated = options.onSuccess;
+    return { mutateAsync: state.update, isPending: false };
+  },
   useGetOneSsoProviderById: () => ({ data: state.provider, isLoading: false }),
   useGetSsoLogoutUrls: ({ path: { providerId } }: { path: { providerId: number } }) => ({
     data: providerId
@@ -620,4 +627,11 @@ it('copies setup values and reports unsupported or rejected clipboard operations
     if (descriptor) Object.defineProperty(navigator, 'clipboard', descriptor);
     else Reflect.deleteProperty(navigator, 'clipboard');
   }
+});
+
+it('gives a provider reopened right after a save the saved lists, not the ones from before', () => {
+  renderHook(() => useSSOProviderForm(7));
+  const saved = { id: 7, oidcConfiguration: { scopes: ['openid', 'new'] } };
+  state.updated?.(saved, { path: { id: 7 }, body: {} });
+  expect(state.setQueryData).toHaveBeenCalledWith(['GetOneSsoProviderById', { path: { id: 7 } }], saved);
 });

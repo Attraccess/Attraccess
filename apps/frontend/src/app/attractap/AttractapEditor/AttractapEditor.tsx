@@ -83,11 +83,12 @@ export function AttractapEditor(props: Readonly<Props>) {
   const bleBridge = reader !== undefined && isBleBridge(reader);
   const tabs = visibleEditorTabs(reader !== undefined, bleBridge);
   const updateReaderMutation = useUpdateReader(undefined, {
-    onSuccess: (_data, variables) => {
+    onSuccess: ({ reader: saved }, variables) => {
       queryClient.invalidateQueries({ queryKey: [useGetReadersKey] });
-      queryClient.invalidateQueries({
-        queryKey: UseGetReaderByIdKeyFn({ path: { readerId: variables.path.readerId } }),
-      });
+      const readerKey = UseGetReaderByIdKeyFn({ path: { readerId: variables.path.readerId } });
+      // Known at once: resources chosen after reopening before the reload must build on what was just saved.
+      queryClient.setQueryData(readerKey, saved);
+      queryClient.invalidateQueries({ queryKey: readerKey });
       toast.success({
         title: t('readerUpdated'),
         description: t('readerUpdatedDescription'),
