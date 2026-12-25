@@ -1,9 +1,8 @@
-import { LabeledSwitch } from '@attraccess/plugins-frontend-ui';
+import { ErrorAlert, LabeledSwitch } from '@attraccess/plugins-frontend-ui';
 import { Card } from '@heroui/react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { getSettings, saveSettings } from '../api';
 import { useZigbeeTranslations } from '../i18n';
-import { ErrorAlert } from '../shared/ErrorAlert';
 
 const KEY = ['zigbee2mqtt', 'settings'];
 

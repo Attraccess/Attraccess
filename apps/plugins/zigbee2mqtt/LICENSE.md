@@ -1,4 +1,4 @@
-# Lizenz von @attraccess/plugin-shelly
+# Lizenz von @attraccess/plugin-zigbee2mqtt
 
 Copyright (c) 2025 Jan Jaap (Github: JappyJan, E-Mail: mail@janjaap.de)
 Project: Attraccess

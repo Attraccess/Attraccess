@@ -1,8 +1,7 @@
 // Before the network is open: what to do with the device, which installation, and the start.
-import { Button, StatusAlert } from '@attraccess/plugins-frontend-ui';
+import { Button, ErrorAlert, StatusAlert } from '@attraccess/plugins-frontend-ui';
 import type { Bridge } from '../api';
 import { useZigbeeTranslations } from '../i18n';
-import { ErrorAlert } from '../shared/ErrorAlert';
 import { ChooseInstallation } from './ChooseInstallation';
 
 interface Props {

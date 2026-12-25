@@ -3,6 +3,7 @@ import {
   Button,
   ConfirmableButton,
   DateTimeDisplay,
+  ErrorAlert,
   StatusAlert,
   TableDataLoadingIndicator,
 } from '@attraccess/plugins-frontend-ui';
@@ -10,7 +11,6 @@ import { useMutation, useQuery } from '@tanstack/react-query';
 import { useNavigate } from 'react-router-dom';
 import { forceRemoveDevice, getDevice, setUpDevice } from '../api';
 import { useZigbeeTranslations } from '../i18n';
-import { ErrorAlert } from '../shared/ErrorAlert';
 
 // Zigbee2MQTT's names of the power sources; another one is shown as it comes.
 const POWER_SOURCES: Record<string, string> = {

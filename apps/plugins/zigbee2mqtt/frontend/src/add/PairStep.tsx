@@ -1,11 +1,10 @@
 // Pairing: choose the installation if there are several, open the network and show who joins. A window that is open
 // already, after a reload or from another tab, is shown as it runs.
-import { Button } from '@attraccess/plugins-frontend-ui';
+import { Button, ErrorAlert } from '@attraccess/plugins-frontend-ui';
 import { keepPreviousData, useMutation, useQuery } from '@tanstack/react-query';
 import { useState } from 'react';
 import { getPairing, startPairing, stopPairing, type Bridge, type PairingDevice } from '../api';
 import { useZigbeeTranslations } from '../i18n';
-import { ErrorAlert } from '../shared/ErrorAlert';
 import { JoinedDevice } from './JoinedDevice';
 import { PairStart } from './PairStart';
 import { PairStatus, WINDOW_SECONDS } from './PairStatus';

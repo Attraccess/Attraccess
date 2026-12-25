@@ -1,5 +1,5 @@
 // Finds Zigbee2MQTT on the MQTT servers; entering it by hand is behind "Not listed?".
-import { Button, StatusAlert, TableDataLoadingIndicator } from '@attraccess/plugins-frontend-ui';
+import { Button, ErrorAlert, StatusAlert, TableDataLoadingIndicator } from '@attraccess/plugins-frontend-ui';
 import { Card, Spinner } from '@heroui/react';
 import { useMutation, useQuery } from '@tanstack/react-query';
 import { useState } from 'react';
@@ -7,7 +7,6 @@ import { Link } from 'react-router-dom';
 import { createBridge, discover, type MqttServer } from '../api';
 import { useZigbeeTranslations } from '../i18n';
 import { BridgeForm } from '../settings/BridgeForm';
-import { ErrorAlert } from '../shared/ErrorAlert';
 import { useMqttServers } from '../shared/useMqttServers';
 
 interface Props {

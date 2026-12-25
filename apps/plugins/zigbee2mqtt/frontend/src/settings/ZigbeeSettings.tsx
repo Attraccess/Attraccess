@@ -3,6 +3,7 @@ import {
   Button,
   DataTable,
   EmptyState,
+  ErrorAlert,
   StandardModal,
   TableActionsColumnHeader,
   TableDataLoadingIndicator,
@@ -16,7 +17,6 @@ import { useState } from 'react';
 import { ConnectStep } from '../add/ConnectStep';
 import { deleteBridge, type Bridge } from '../api';
 import { useZigbeeTranslations } from '../i18n';
-import { ErrorAlert } from '../shared/ErrorAlert';
 import { useBridges } from '../shared/useBridges';
 import { useMqttServers } from '../shared/useMqttServers';
 import { AffectedFlows } from './AffectedFlows';

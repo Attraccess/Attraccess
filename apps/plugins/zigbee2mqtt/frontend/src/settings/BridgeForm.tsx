@@ -1,11 +1,10 @@
 // The manual way to a connection: MQTT server and base topic.
-import { Button, SelectableCardList } from '@attraccess/plugins-frontend-ui';
+import { Button, ErrorAlert, SelectableCardList } from '@attraccess/plugins-frontend-ui';
 import { Description, Input, Label, TextField } from '@heroui/react';
 import { useMutation } from '@tanstack/react-query';
 import { useId, useState } from 'react';
 import { createBridge, updateBridge, type Bridge, type MqttServer } from '../api';
 import { useZigbeeTranslations } from '../i18n';
-import { ErrorAlert } from '../shared/ErrorAlert';
 
 interface Props {
   servers: MqttServer[];

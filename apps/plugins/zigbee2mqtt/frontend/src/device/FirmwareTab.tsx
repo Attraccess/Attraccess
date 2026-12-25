@@ -1,11 +1,16 @@
 // Tab "Firmware": installed and latest version, the update and how far it is. Nothing is installed by itself.
-import { Button, ConfirmableButton, StatusAlert, TableDataLoadingIndicator } from '@attraccess/plugins-frontend-ui';
+import {
+  Button,
+  ConfirmableButton,
+  ErrorAlert,
+  StatusAlert,
+  TableDataLoadingIndicator,
+} from '@attraccess/plugins-frontend-ui';
 import { Card, ProgressBar } from '@heroui/react';
 import { useMutation, useQuery } from '@tanstack/react-query';
 import { useEffect } from 'react';
 import { abortFirmware, checkFirmware, getFirmware, installFirmware } from '../api';
 import { useZigbeeTranslations } from '../i18n';
-import { ErrorAlert } from '../shared/ErrorAlert';
 
 export function FirmwareTab({ deviceId }: { deviceId: string }) {
   const { t } = useZigbeeTranslations();

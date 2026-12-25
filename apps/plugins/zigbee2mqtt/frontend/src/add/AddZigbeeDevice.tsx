@@ -1,6 +1,5 @@
 // The one way to add a Zigbee device: connect to Zigbee2MQTT if that has not happened, then pair.
-import { TableDataLoadingIndicator } from '@attraccess/plugins-frontend-ui';
-import { ErrorAlert } from '../shared/ErrorAlert';
+import { ErrorAlert, TableDataLoadingIndicator } from '@attraccess/plugins-frontend-ui';
 import { useBridges } from '../shared/useBridges';
 import { ConnectStep } from './ConnectStep';
 import { PairStep } from './PairStep';

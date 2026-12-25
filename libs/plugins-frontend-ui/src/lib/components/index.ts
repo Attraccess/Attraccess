@@ -11,6 +11,7 @@ export * from './LabeledSwitch';
 export * from './ModuleNotLicensed';
 export * from './loading-indicator';
 export * from './StandardDrawer';
+export * from './ErrorAlert';
 export * from './StatusAlert';
 export * from './StandardModal';
 export * from './button';

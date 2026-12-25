@@ -1,11 +1,10 @@
 // One device that joined: how far Zigbee2MQTT is with it, then its name.
-import { Button, StatusAlert } from '@attraccess/plugins-frontend-ui';
+import { Button, ErrorAlert, StatusAlert } from '@attraccess/plugins-frontend-ui';
 import { Card, Input, Label, Spinner, TextField } from '@heroui/react';
 import { useMutation } from '@tanstack/react-query';
 import { useState } from 'react';
 import { renameDevice, type PairingDevice } from '../api';
 import { useZigbeeTranslations } from '../i18n';
-import { ErrorAlert } from '../shared/ErrorAlert';
 
 interface Props {
   device: PairingDevice;
