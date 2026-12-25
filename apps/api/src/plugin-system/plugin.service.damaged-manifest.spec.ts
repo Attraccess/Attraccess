@@ -4,7 +4,8 @@ import { existsSync, mkdirSync, writeFileSync } from 'fs';
 import { join } from 'path';
 import { PluginService } from './plugin.service';
 import { PluginUninstallService } from './plugin-uninstall.service';
-import { pluginIdOf } from './runtime/plugin-identity';
+import { PluginAdministrationService } from './plugin-administration.service';
+import { npmPluginDirectory, pluginIdOf } from './runtime/plugin-identity';
 import { clearRemovedPlugins, markPluginInstalled, pluginsInstalledInThisProcess } from './runtime/removed-plugins';
 
 /** A plugin with a damaged plugin.json is listed as refused and can be removed. */
@@ -103,5 +104,38 @@ describe('PluginService damaged manifests', () => {
 
     await uninstaller.deletePlugin(pluginIdOf(VALID_MANIFEST.name));
     expect(cleared).toHaveBeenCalledWith(VALID_MANIFEST.name);
+  });
+
+  it('keeps an npm plugin of the same name installed that was added since the start', async () => {
+    writeRaw('demo', 'not JSON');
+    const damaged = expectOnlyRefused('demo');
+    writeFileSync(
+      join(fixture.root, '.npm-plugin-state.json'),
+      JSON.stringify([{ name: 'demo', version: '1.0.0', installPath: npmPluginDirectory('demo') }]),
+    );
+    markPluginInstalled('demo');
+    const ble = { closePluginSessions: jest.fn().mockResolvedValue(undefined) };
+
+    await new PluginUninstallService(ble as never).deletePlugin(damaged?.id ?? '');
+
+    expect(pluginsInstalledInThisProcess().has('demo')).toBe(true);
+  });
+
+  it('clears the health entries of a damaged npm plugin under its package name', async () => {
+    const folder = npmPluginDirectory('@acme/demo');
+    const installed = { name: '@acme/demo', version: '1.0.0', installPath: folder };
+    writeFileSync(join(fixture.root, '.npm-plugin-state.json'), JSON.stringify([installed]));
+    writeRaw(folder, 'not JSON');
+    expectOnlyRefused(folder);
+    const uninstall = { stopRemovedPlugin: jest.fn(), clearHealthEntries: jest.fn() };
+    const administration = Object.assign(Object.create(PluginAdministrationService.prototype), {
+      npmPluginService: { listInstalled: () => [installed], removeInstalled: jest.fn() },
+      pluginUninstall: uninstall,
+      recordPackage: jest.fn(),
+    }) as PluginAdministrationService;
+
+    await administration.removeInstalled('@acme/demo');
+
+    expect(uninstall.clearHealthEntries.mock.calls).toEqual([['@acme/demo']]);
   });
 });

@@ -10,6 +10,7 @@ import { join } from 'path';
 
 import { PluginBleService } from './ble/plugin-ble.service';
 
+import { readInstalledNpmPlugins } from './npm/package-models';
 import { PluginService } from './plugin.service';
 import { pluginIdOf } from './runtime/plugin-identity';
 import { markPluginRestartRequired } from './runtime/restart-required';
@@ -104,7 +105,13 @@ export class PluginUninstallService {
 
     // Another folder can hold the plugin of this name: what is kept by name is that plugin's then.
     const nameId = typeof plugin.name === 'string' ? pluginIdOf(plugin.name) : plugin.id;
-    const ownsName = plugin.id === nameId || !PluginService.getManifestById(nameId);
+    const ownsName =
+      plugin.id === nameId ||
+      (!PluginService.getManifestById(nameId) &&
+        // Installed since the start: discovery finds it only after the restart.
+        !readInstalledNpmPlugins().some(
+          (installed) => installed.name === plugin.name && installed.installPath !== plugin.pluginDirectory,
+        ));
     if (ownsName) await this.clearHealthEntries(plugin.name);
 
     // delete folder. The plugin's RBAC permission rows stay: deleting them would cascade to every role and
