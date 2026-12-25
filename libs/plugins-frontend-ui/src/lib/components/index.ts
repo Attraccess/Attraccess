@@ -34,3 +34,4 @@ export * from './rolling-number';
 export * from './session-progress';
 export * from './grow-row';
 export * from './selectable-card-list';
+export * from './device-replacement';

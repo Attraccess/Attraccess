@@ -17,6 +17,8 @@ vi.mock('@attraccess/react-query-client', async (original) => ({
   ...(await original<typeof import('@attraccess/react-query-client')>()),
   useDevicesGetOne: () => state.one,
   useDevicesGetFlows: () => ({ data: { flows: [] } }),
+  useDevicesGetReplacement: () => ({ data: undefined }),
+  useDevicesApplyReplacement: () => ({ mutate: vi.fn(), isPending: false }),
   useDevicesReadState: () => ({ mutateAsync: state.read }),
   useDevicesRunAction: () => ({ mutateAsync: vi.fn() }),
   useDevicesRename: () => ({ mutateAsync: vi.fn(), isPending: false }),

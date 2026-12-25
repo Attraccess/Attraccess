@@ -54,5 +54,11 @@
     "removeError": "The picture could not be removed",
     "removeTitle": "Remove this picture?",
     "removeText": "The device then shows its product picture or logo again, or a neutral icon if it has neither."
+  },
+  "replacement": {
+    "replacedBy": "This device is now {{name}}",
+    "replaces": "Takes over from {{name}} ({{provider}})",
+    "open": "Open",
+    "pending": "Some flows still use the replaced device"
   }
 }
