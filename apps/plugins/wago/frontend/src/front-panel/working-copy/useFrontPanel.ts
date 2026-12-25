@@ -1,6 +1,6 @@
 import { FLOW_NODE_PREVIEW_QUERY_KEY } from '@attraccess/plugins-frontend-sdk';
 import { useMutation, useQuery, useQueryClient, type UseQueryResult } from '@tanstack/react-query';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import type { WagoDiagnostics } from '../../../../diagnostics-types';
 import { outputBehavior } from '../../../../channel-behavior';
 import {
@@ -93,7 +93,17 @@ export function useFrontPanel(controllerId: number): FrontPanelWorkingCopy {
   const [review, setReview] = useState<ConfigurationReview | null>(null);
   const [waitingRevision, setWaitingRevision] = useState<number | null>(null);
   const initialized = useRef(Boolean(restored));
-  const loadedBaseline = useRef<number | null>(baseline.data?.revision ?? null);
+  const applied = baseline.data ? readConfiguration(baseline.data) : null;
+  /** The applied revision the working copy started from, and its configuration. */
+  const loadedBaseline = useRef({ revision: baseline.data?.revision ?? null, configuration: applied });
+  const dirty = Boolean(
+    configuration &&
+    JSON.stringify(configuration) !==
+      JSON.stringify(applied ?? { snapshot: emptyConfiguration, metadata: emptyMetadata }),
+  );
+  // Without unapplied changes there is nothing a newer draft could conflict with.
+  const conflict =
+    dirty && initialized.current && draft.isSuccess && draftIdentity(loadedDraft.current) !== draftIdentity(draft.data);
   useEffect(() => {
     if (initialized.current || !draft.isSuccess || !baseline.isSuccess) return;
     try {
@@ -105,7 +115,10 @@ export function useFrontPanel(controllerId: number): FrontPanelWorkingCopy {
       )
         throw new Error('unsupported configuration');
       loadedDraft.current = draft.data ?? null;
-      loadedBaseline.current = baseline.data?.revision ?? null;
+      loadedBaseline.current = {
+        revision: baseline.data?.revision ?? null,
+        configuration: baseline.data ? readConfiguration(baseline.data) : null,
+      };
       initialized.current = true;
       setConfiguration(next);
       // A persisted draft is still a working copy: external baseline updates
@@ -116,25 +129,26 @@ export function useFrontPanel(controllerId: number): FrontPanelWorkingCopy {
     }
   }, [draft.isSuccess, draft.data, baseline.isSuccess, baseline.data]);
   useEffect(() => {
+    // An idle panel keeps showing the applied configuration and only takes a draft saved elsewhere as the base of its
+    // next edit. Must run before the working copy is stored below.
+    if (initialized.current && !dirty && draft.isSuccess && baseline.isSuccess)
+      loadedDraft.current = draft.data ?? null;
+  }, [dirty, draft.isSuccess, draft.data, baseline.isSuccess]);
+  useEffect(() => {
     client.setQueryDefaults(['wago', 'front-panel-working-copy'], { gcTime: Infinity });
     if (editing && configuration) client.setQueryData(key, { configuration, loadedDraft: loadedDraft.current });
     else client.removeQueries({ queryKey: key, exact: true });
   }, [client, controllerId, configuration, editing, draft.data]);
-  const applied = baseline.data ? readConfiguration(baseline.data) : null;
-  useEffect(() => {
+  // Before the browser paints: an idle panel must not flash as if it had unapplied changes.
+  useLayoutEffect(() => {
     const revision = baseline.data?.revision ?? null;
-    if (!initialized.current || loadedBaseline.current === revision) return;
-    loadedBaseline.current = revision;
-    // Follow successful application/rollback without replacing local edits.
-    if (!editing) setConfiguration(readConfiguration(baseline.data));
-  }, [baseline.data, editing]);
-  const dirty = Boolean(
-    configuration &&
-    JSON.stringify(configuration) !==
-      JSON.stringify(applied ?? { snapshot: emptyConfiguration, metadata: emptyMetadata }),
-  );
-  const conflict =
-    initialized.current && draft.isSuccess && draftIdentity(loadedDraft.current) !== draftIdentity(draft.data);
+    if (!initialized.current || loadedBaseline.current.revision === revision) return;
+    const previous = loadedBaseline.current.configuration;
+    const next = readConfiguration(baseline.data);
+    loadedBaseline.current = { revision, configuration: next };
+    // Follow successful application/rollback without replacing local edits. Edits that were undone by hand are none.
+    if (!editing || (previous && JSON.stringify(configuration) === JSON.stringify(previous))) setConfiguration(next);
+  }, [baseline.data, configuration, editing]);
   useEffect(() => {
     if (!dirty) return;
     const preventUnload = (event: BeforeUnloadEvent) => {

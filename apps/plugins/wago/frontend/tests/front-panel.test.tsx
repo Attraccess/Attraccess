@@ -316,6 +316,90 @@ describe('front panel', () => {
     expect(result.current.dirty).toBe(true);
   });
 
+  describe('while another session applies a change', () => {
+    const named = (name: string) => JSON.stringify({ editor: { names: { output: name }, presets: [] } });
+    const theirs = { ...draft, presetProvenance: named('Their name'), updatedAt: '2026-09-30T11:00:00.000Z' };
+    const theirDraft = () => client.setQueryData(['wago', 'configuration-draft', 1], theirs);
+    const theirBaseline = () =>
+      client.setQueryData(['wago', 'configuration-baseline', 1], { ...theirs, revision: 8, state: 'applied' });
+    /** Every state the panel rendered, so a warning that only flashes up is noticed too. */
+    const open = async () => {
+      const conflicts: boolean[] = [];
+      const { result } = renderHook(
+        () => {
+          const panel = useFrontPanel(1);
+          conflicts.push(panel.conflict);
+          return panel;
+        },
+        { wrapper },
+      );
+      await waitFor(() => expect(result.current.ready).toBe(true));
+      const rename = (name: string) =>
+        act(() => {
+          const current = required(result.current.configuration);
+          result.current.edit({ ...current, metadata: { ...current.metadata, names: { output: name } } });
+        });
+      return { result, conflicts, rename };
+    };
+
+    it.each([
+      ['baseline first', [theirBaseline, theirDraft]],
+      ['draft first', [theirDraft, theirBaseline]],
+    ] as const)('an idle panel follows without a conflict and can apply afterwards (%s)', async (_order, updates) => {
+      const { result, conflicts, rename } = await open();
+      for (const update of updates) {
+        act(() => void update());
+        await waitFor(() => expect(result.current.dirty).toBe(false));
+      }
+      await waitFor(() => expect(result.current.configuration?.metadata.names.output).toBe('Their name'));
+
+      rename('My name');
+      expect(result.current).toMatchObject({ dirty: true, conflict: false });
+      expect(conflicts).not.toContain(true);
+      act(() => result.current.apply());
+      await waitFor(() => expect(api.save).toHaveBeenCalledWith(1, snapshot, expect.anything(), theirs));
+    });
+
+    it('an idle panel keeps showing the applied configuration when a draft is only saved elsewhere', async () => {
+      const { result, conflicts } = await open();
+      act(() => void theirDraft());
+      await waitFor(() => expect(result.current.configuration?.metadata.names.output).toBe('Laser power'));
+      expect(result.current.dirty).toBe(false);
+      expect(conflicts).not.toContain(true);
+    });
+
+    it('a panel whose edits were undone by hand counts as idle', async () => {
+      const { result, rename } = await open();
+      rename('My name');
+      rename('Laser power');
+      act(() => void theirBaseline());
+      act(() => void theirDraft());
+      await waitFor(() => expect(result.current.configuration?.metadata.names.output).toBe('Their name'));
+      rename('My name');
+      expect(result.current).toMatchObject({ dirty: true, conflict: false });
+    });
+
+    it('a panel with unapplied changes keeps them and shows the conflict', async () => {
+      const { result, rename } = await open();
+      rename('My name');
+      act(() => void theirDraft());
+      await waitFor(() => expect(result.current.conflict).toBe(true));
+      act(() => void theirBaseline());
+      expect(result.current).toMatchObject({ dirty: true, conflict: true });
+      expect(result.current.configuration?.metadata.names.output).toBe('My name');
+    });
+
+    it('a restored working copy with unapplied changes shows the conflict', async () => {
+      client.setQueryData(['wago', 'front-panel-working-copy', 1], {
+        configuration: { snapshot, metadata: { names: { output: 'My name' }, presets: [] } },
+        loadedDraft: draft,
+      });
+      api.getDraft.mockResolvedValue(theirs);
+      const { result } = await open();
+      expect(result.current).toMatchObject({ dirty: true, conflict: true });
+    });
+  });
+
   it('requires confirmation even without flow impacts and retains the revision acknowledgement wait', async () => {
     const { result } = renderHook(() => useFrontPanel(1), { wrapper: wrapper });
     await waitFor(() => expect(result.current.ready).toBe(true));

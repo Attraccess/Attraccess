@@ -285,5 +285,22 @@ describe('WAGO audit projection', () => {
     expect(() =>
       wagoAuditPrincipal({ user: { id: 1, authenticationMethod: 'api-token' } } as AuthenticatedRequest),
     ).toThrow();
+    expect(() =>
+      wagoAuditPrincipal({ user: { id: 1, authenticationMethod: 'unknown' } } as unknown as AuthenticatedRequest),
+    ).toThrow();
+  });
+
+  it('accepts a caller signed in over MCP OAuth and records it as such', async () => {
+    const oauth = wagoAuditPrincipal({
+      user: { id: 7, authenticationMethod: 'mcp-oauth', apiTokenId: 9 },
+    } as AuthenticatedRequest);
+    expect(oauth).toEqual({ userId: 7, authenticationMethod: 'mcp-oauth' });
+
+    const record = jest.fn(async () => ({ status: 'recorded' as const }));
+    const audit = new WagoAudit({ audit: { record }, logger: { log: jest.fn(), error: jest.fn(), warn: jest.fn() } });
+    await audit.begin(oauth, 12, 'manual_command').attempt();
+    expect(record).toHaveBeenCalledWith(
+      expect.objectContaining({ principal: { userId: 7, authenticationMethod: 'mcp-oauth' } }),
+    );
   });
 });
