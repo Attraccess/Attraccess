@@ -1,7 +1,20 @@
 // Tells open pages that a printer changed; they then read again what they may see.
 import { Inject, Injectable, type OnModuleDestroy, type OnModuleInit } from '@nestjs/common';
-import type { AuthenticatedUser, PluginContext } from '@attraccess/plugins-backend-sdk';
-import { Observable, Subject, filter, map, throttleTime, asyncScheduler } from 'rxjs';
+import { SystemEvent, type AuthenticatedUser, type PluginContext } from '@attraccess/plugins-backend-sdk';
+import {
+  Observable,
+  Subject,
+  asyncScheduler,
+  concatMap,
+  distinctUntilChanged,
+  filter,
+  from,
+  map,
+  merge,
+  skip,
+  throttleTime,
+  timer,
+} from 'rxjs';
 import { PLUGIN_CONTEXT } from '../constants';
 import { PrinterConnections } from '../printers/connections.service';
 import { PrinterStore } from '../printers/store';
@@ -11,11 +24,21 @@ import { PrinterQueries } from './queries.service';
 export const LIVE_TOPIC = 'printer';
 /** A printer reports often; pages learn of it at most this often. */
 const THROTTLE_MS = 2000;
+/** How often an open page's sessions are compared, for those another API instance started or ended. */
+const SESSION_CHECK_MS = 15_000;
+/** What a page shows also depends on who has a session on the resource. */
+const SESSION_EVENTS = [
+  SystemEvent.RESOURCE_USAGE_SESSION_STARTED,
+  SystemEvent.RESOURCE_USAGE_SESSION_TAKEN_OVER,
+  SystemEvent.RESOURCE_USAGE_SESSION_ENDED,
+] as const;
 
 @Injectable()
 export class PrinterLive implements OnModuleInit, OnModuleDestroy {
   private readonly changes = new Subject<number>();
   private stop: (() => void)[] = [];
+  throttleMs = THROTTLE_MS;
+  sessionCheckMs = SESSION_CHECK_MS;
 
   constructor(
     @Inject(PLUGIN_CONTEXT) private readonly context: PluginContext,
@@ -32,6 +55,14 @@ export class PrinterLive implements OnModuleInit, OnModuleDestroy {
       this.store.onChange(publish),
       this.recorder.onChange(publish),
     ];
+    const sessionsChanged = async ({ resourceId }: { resourceId: number }) => {
+      const printer = await this.store.byResource(resourceId).catch(() => null);
+      if (printer) publish(printer.id);
+    };
+    for (const event of SESSION_EVENTS) {
+      const subscription = this.context.onEvent(event, sessionsChanged);
+      this.stop.push(() => subscription.off());
+    }
     const unregister = this.context.liveUpdates?.register({
       topic: LIVE_TOPIC,
       identifier: 'required',
@@ -44,11 +75,32 @@ export class PrinterLive implements OnModuleInit, OnModuleDestroy {
   }
 
   private source(printerId: number): Observable<{ data: { printerId: number } }> {
-    return this.changes.pipe(
-      filter((id) => id === printerId),
-      throttleTime(THROTTLE_MS, asyncScheduler, { leading: true, trailing: true }),
+    const elsewhere = timer(0, this.sessionCheckMs).pipe(
+      concatMap(() => from(this.sessionsOf(printerId))),
+      filter((sessions) => sessions !== null),
+      distinctUntilChanged(),
+      skip(1),
+      map(() => printerId),
+    );
+    return merge(this.changes.pipe(filter((id) => id === printerId)), elsewhere).pipe(
+      throttleTime(this.throttleMs, asyncScheduler, { leading: true, trailing: true }),
       map(() => ({ data: { printerId } })),
     );
+  }
+
+  /** The running sessions on the printer's resource; null when they could not be read. */
+  private async sessionsOf(printerId: number): Promise<string | null> {
+    try {
+      const resourceId = (await this.store.get(printerId))?.resourceId ?? null;
+      if (resourceId === null) return '';
+      const sessions = await this.context.resourceAccess.getActiveSessions(resourceId);
+      return sessions
+        .map((session) => session.usageId)
+        .sort()
+        .join(',');
+    } catch {
+      return null;
+    }
   }
 
   onModuleDestroy(): void {

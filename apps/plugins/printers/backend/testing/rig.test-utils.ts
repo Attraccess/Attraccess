@@ -189,6 +189,11 @@ export class PrinterRig {
     return usageId;
   }
 
+  /** A system event of the host, as the plugin hears it. */
+  emit(event: SystemEvent, payload: object): void {
+    for (const handler of this.handlers.get(event) ?? []) void handler(payload as never);
+  }
+
   endSessions(resourceId = 1): void {
     this.host.sessions = this.host.sessions.filter((session) => session.resourceId !== resourceId);
   }
