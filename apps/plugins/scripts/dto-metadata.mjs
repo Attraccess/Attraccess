@@ -17,7 +17,7 @@ import ts from 'typescript';
 const ROUTE_PARAMETER_DECORATORS = new Set(['Body', 'Query', 'Param']);
 const USES_A_ROUTE_PARAMETER = /@(Body|Query|Param)\s*\(/;
 
-function createProgram(entries, tsconfig) {
+function createProgram(entries, tsconfig, followPackages) {
   let options = {};
   if (tsconfig) {
     const host = {
@@ -29,7 +29,7 @@ function createProgram(entries, tsconfig) {
     options = ts.getParsedCommandLineOfConfigFile(tsconfig, {}, host).options;
   }
   // Only symbols are looked up, never types checked, so no lib files and no ambient types are needed.
-  return ts.createProgram(entries, {
+  options = {
     ...options,
     module: ts.ModuleKind.ESNext,
     moduleResolution: ts.ModuleResolutionKind.Bundler,
@@ -37,8 +37,22 @@ function createProgram(entries, tsconfig) {
     noEmit: true,
     noLib: true,
     types: [],
-  });
+  };
+  const host = ts.createCompilerHost(options);
+  // Parsing the declarations of every imported package costs most of the build, and DTO classes live next to their
+  // controller. So only relative imports are followed, until a handler's type turns out to come from somewhere else.
+  if (!followPackages) {
+    host.resolveModuleNameLiterals = (literals, containingFile) =>
+      literals.map(({ text }) =>
+        text.startsWith('.')
+          ? ts.resolveModuleName(text, containingFile, options, host)
+          : { resolvedModule: undefined },
+      );
+  }
+  return ts.createProgram(entries, options, host);
 }
+
+class UnresolvedType extends Error {}
 
 function isRouteParameter(parameter) {
   return (ts.getDecorators(parameter) ?? []).some(
@@ -75,13 +89,18 @@ function classReference(checker, sourceFile, typeNode, fail) {
 
   const name = typeNode.typeName;
   let symbol = checker.getSymbolAtLocation(ts.isQualifiedName(name) ? name.right : name);
-  if (!symbol) return null;
+  const unresolved = () =>
+    new UnresolvedType(`${sourceFile.fileName}: cannot resolve the type ${name.getText(sourceFile)}`);
+  if (!symbol) {
+    if (ts.isQualifiedName(name)) throw unresolved();
+    return null;
+  }
   let first = name;
   while (ts.isQualifiedName(first)) first = first.left;
   const local = checker.getSymbolAtLocation(first);
   if (symbol.flags & ts.SymbolFlags.Alias) {
     symbol = checker.getAliasedSymbol(symbol);
-    if (!symbol.declarations?.length) fail(typeNode, `cannot resolve the type ${name.getText(sourceFile)}`);
+    if (!symbol.declarations?.length) throw unresolved();
   }
   if (!(symbol.flags & ts.SymbolFlags.Class)) return null;
   if (local?.declarations?.some(isTypeOnlyImport)) {
@@ -129,16 +148,28 @@ export function dtoMetadataPlugin({ entries, tsconfig }) {
     name: 'dto-metadata',
     setup(build) {
       let program;
+      let followsPackages = false;
+      const annotate = (path) => {
+        program ??= createProgram(entries, tsconfig, followsPackages);
+        const sourceFile = program.getSourceFile(resolve(path));
+        if (sourceFile) {
+          try {
+            return addDtoMetadata(program.getTypeChecker(), sourceFile);
+          } catch (error) {
+            if (!(error instanceof UnresolvedType) || followsPackages) throw error;
+          }
+        } else if (followsPackages) {
+          throw new Error(`${path}: not reachable for the TypeScript program, so its DTO classes cannot be resolved`);
+        }
+        followsPackages = true;
+        program = undefined;
+        return annotate(path);
+      };
       build.onLoad({ filter: /\.[cm]?tsx?$/ }, async ({ path }) => {
         if (path.includes('/node_modules/') || !USES_A_ROUTE_PARAMETER.test(await readFile(path, 'utf8'))) {
           return undefined;
         }
-        program ??= createProgram(entries, tsconfig);
-        const sourceFile = program.getSourceFile(resolve(path));
-        if (!sourceFile) {
-          throw new Error(`${path}: not reachable for the TypeScript program, so its DTO classes cannot be resolved`);
-        }
-        const contents = addDtoMetadata(program.getTypeChecker(), sourceFile);
+        const contents = annotate(path);
         return contents === null ? undefined : { contents, loader: path.endsWith('x') ? 'tsx' : 'ts' };
       });
     },

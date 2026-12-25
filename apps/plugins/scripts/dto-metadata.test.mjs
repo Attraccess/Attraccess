@@ -25,8 +25,15 @@ const FILES = {
       @IsOptional() @IsString() name?: string;
     }
   `,
+  // A DTO that is not imported by a relative path, which the build only looks up when it has to.
+  'package.json': `{ "name": "dto-fixture", "imports": { "#aliased": "./aliased.ts" } }`,
+  'aliased.ts': `
+    import { FlagDto } from './dto';
+    export class AliasedDto extends FlagDto {}
+  `,
   'controller.ts': `
     import { Body, Controller, Get, HttpCode, Param, Post, Query } from '@nestjs/common';
+    import { AliasedDto } from '#aliased';
     import { FlagDto } from './dto';
     import { Clock, Status } from './types';
 
@@ -36,6 +43,7 @@ const FILES = {
       @Post('optional') @HttpCode(200) optional(@Param('x') x: string, @Body() body: FlagDto | undefined) { return body; }
       @Post('nullable') @HttpCode(200) nullable(@Body() body?: FlagDto | null) { return body; }
       @Post('interface') @HttpCode(200) untyped(@Body() body: Clock, @Query('status') status?: Status) { return body; }
+      @Post('aliased') @HttpCode(200) aliased(@Body() body: AliasedDto) { return body; }
       @Post('later') @HttpCode(200) later(@Body() body: LaterDto) { return body; }
       @Get('query') query(@Query('value') value?: string, @Query('count') count?: number) {
         return { value: value ?? null, count: count ?? null };
@@ -93,7 +101,7 @@ for (const tsconfig of [false, true]) {
     };
     const get = async (path) => (await fetch(`${url}/${path}`)).json();
 
-    for (const path of ['required', 'optional', 'nullable', 'later']) {
+    for (const path of ['required', 'optional', 'nullable', 'later', 'aliased']) {
       test(`validates the DTO body of /${path} without converting`, async () => {
         assert.deepEqual(await post(path, { flag: false, extra: 1 }), { status: 200, body: { flag: false } });
         assert.equal((await post(path, { flag: 'false' })).status, 400);
