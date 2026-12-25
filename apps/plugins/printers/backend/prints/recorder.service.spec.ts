@@ -170,4 +170,21 @@ describe('print records', () => {
     await new Promise((resolve) => setTimeout(resolve, 20));
     expect(rig.health.size).toBe(0);
   });
+
+  it('blocks the machine for an unreachable printer only when that is switched on', async () => {
+    const added = await printingPrinter();
+    const settle = () => new Promise((resolve) => setTimeout(resolve, 50));
+    rig.printerHealth.offlineDelayMs = 5;
+    added.device.cutOff();
+    await settle();
+    expect(rig.health.size).toBe(0);
+    added.device.report({});
+    await rig.admin.settings({ id: 1 }, added.id, { blockOnOffline: true });
+    added.device.cutOff();
+    await settle();
+    expect([...rig.health.values()]).toEqual([expect.stringContaining('not reachable')]);
+    added.device.report({});
+    await settle();
+    expect(rig.health.size).toBe(0);
+  });
 });

@@ -132,7 +132,7 @@ The material is a value in grams that only goes up. Depending on the printer and
 
 While the material of a print is unknown, the value is not available. It is never counted as 0.
 
-History older than 365 days is deleted. Change this, or the largest file that may be uploaded (200 MB), under **Settings** → **General** → **3D Printers**, see [system settings](settings/overview.md).
+History older than 365 days is deleted. Change this, or the largest file that may be uploaded (200 MB), at the end of the **Settings** page, in the card **3D Printers**, see [system settings](settings/overview.md).
 
 ## Flows
 
