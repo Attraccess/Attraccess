@@ -31,6 +31,10 @@ const printers = table(
     printSeconds: f.integer({ column: 'print_seconds' }).withDefault(0),
     /** A start through Attraccess that the printer has not reported yet. */
     pendingStart: f.json({ column: 'pending_start' }).optional(),
+    /** Names that start: only the one who made it renews or removes it. */
+    startToken: f.uuid({ column: 'start_token' }).optional(),
+    /** When an API instance last had contact; kept only while a missing printer blocks its machine. */
+    lastSeenAt: f.timestamp({ column: 'last_seen_at' }).optional(),
     createdAt: f.timestamp({ column: 'created_at' }).withDefault({ now: true }),
   },
   {
@@ -149,6 +153,9 @@ export interface PendingStart {
   userId: number | null;
   usageId: number | null;
   fileName: string;
+  /** Where the printer stored the file, once it is there. */
+  path?: string;
   fileMg: number | null;
+  /** When it was made or last renewed. */
   at: string;
 }

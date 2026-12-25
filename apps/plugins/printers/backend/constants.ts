@@ -3,7 +3,6 @@ export const PLUGIN_CONTEXT = Symbol.for('attraccess.plugin.context');
 export const PRINTERS_CLOCK = Symbol('printers.clock');
 export type Clock = () => Date;
 
-export const PROVIDER_KEY = 'printers';
 /** A start through Attraccess waits this long for the printer to report the job. */
 export const PENDING_START_MS = 3 * 60_000;
 /** Grace period before "print without a session" acts, and for a session to take over a print. */

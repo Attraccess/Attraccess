@@ -6,19 +6,41 @@ import {
   type OnModuleDestroy,
   type OnModuleInit,
 } from '@nestjs/common';
-import type { PluginContext } from '@attraccess/plugins-backend-sdk';
+import type { PluginContext, PluginResourceHealthEntry } from '@attraccess/plugins-backend-sdk';
 import { HEALTH_KEY_ERROR, HEALTH_KEY_OFFLINE, OFFLINE_HEALTH_DELAY_MS, PLUGIN_CONTEXT } from '../constants';
 import type { PrinterSnapshot } from '../drivers/contract';
 import type { PrinterRow } from '../storage';
 import { PrinterConnections } from './connections.service';
 import { PrinterStore } from './store';
 
+/** Why the printer itself keeps the machine from being used, or null. */
+function errorOf(snapshot: PrinterSnapshot): string | null {
+  const fault = snapshot.faults.find((item) => item.severity === 'serious');
+  if (!fault && snapshot.state !== 'error') return null;
+  return fault?.text ?? 'the printer reports an error';
+}
+
+/** How often what is stored is compared with what is true: another API instance may have written it, or stopped. */
+const CHECK_MS = OFFLINE_HEALTH_DELAY_MS / 3;
+
+/** What is stored about the machine of a printer, as far as this instance knows. */
+interface Reported {
+  resourceId: number;
+  reasons: Map<string, string | null>;
+}
+
 @Injectable()
 export class PrinterHealth implements OnModuleInit, OnApplicationBootstrap, OnModuleDestroy {
   private readonly offlineTimers = new Map<number, NodeJS.Timeout>();
-  private readonly reported = new Map<string, string>();
+  /** Since when this instance has no contact. */
+  private readonly awaySince = new Map<number, number>();
+  private readonly reported = new Map<number, Reported>();
+  /** One printer's changes one after the other, so that the last one wins. */
+  private readonly queues = new Map<number, Promise<void>>();
   private stopListening: (() => void)[] = [];
+  private timer: NodeJS.Timeout | null = null;
   offlineDelayMs = OFFLINE_HEALTH_DELAY_MS;
+  checkMs = CHECK_MS;
 
   constructor(
     @Inject(PLUGIN_CONTEXT) private readonly context: PluginContext,
@@ -28,24 +50,48 @@ export class PrinterHealth implements OnModuleInit, OnApplicationBootstrap, OnMo
 
   onModuleInit(): void {
     this.stopListening = [
-      this.connections.subscribe(({ printerId, snapshot }) => void this.evaluate(printerId, snapshot)),
-      this.store.onChange((printerId) => void this.evaluate(printerId, this.connections.snapshot(printerId))),
+      this.connections.subscribe(({ printerId, previous, snapshot }) => {
+        if (previous.online !== snapshot.online || errorOf(previous) !== errorOf(snapshot)) void this.check(printerId);
+      }),
+      this.store.onChange((printerId) => void this.check(printerId)),
     ];
   }
 
-  /** Entries of machines that lost their printer while this instance was not running. */
   async onApplicationBootstrap(): Promise<void> {
+    this.timer = setInterval(() => void this.reconcile(), this.checkMs);
+    this.timer.unref();
+    await this.reconcile();
+  }
+
+  /** Corrects what is stored: said before a restart, by another instance, or not at all because writing failed. */
+  async reconcile(): Promise<void> {
     try {
-      const assigned = new Set((await this.store.list()).map((printer) => printer.resourceId));
-      for (const entry of (await this.context.resourceHealth?.list()) ?? [])
+      const entries = (await this.context.resourceHealth?.list()) ?? [];
+      const printers = await this.store.list();
+      const assigned = new Set(printers.map((printer) => printer.resourceId));
+      for (const entry of entries)
         if (!assigned.has(entry.resourceId)) await this.context.resourceHealth?.clear(entry.resourceId, entry.key);
+      for (const { id, resourceId } of printers)
+        void this.queue(id, async () => {
+          if (resourceId !== null) this.learn(id, resourceId, entries);
+          await this.evaluate(id);
+        });
     } catch (error) {
       this.warn(error);
     }
   }
 
+  private learn(printerId: number, resourceId: number, entries: PluginResourceHealthEntry[]): void {
+    const stored = new Map(
+      entries.filter((entry) => entry.resourceId === resourceId).map(({ key, reason }) => [key, reason]),
+    );
+    const reasons = [HEALTH_KEY_ERROR, HEALTH_KEY_OFFLINE].map((key) => [key, stored.get(key) ?? null] as const);
+    this.reported.set(printerId, { resourceId, reasons: new Map(reasons) });
+  }
+
   onModuleDestroy(): void {
     for (const stop of this.stopListening.splice(0)) stop();
+    if (this.timer) clearInterval(this.timer);
     for (const timer of this.offlineTimers.values()) clearTimeout(timer);
     this.offlineTimers.clear();
   }
@@ -54,53 +100,87 @@ export class PrinterHealth implements OnModuleInit, OnApplicationBootstrap, OnMo
     this.context.logger.warn?.(`Machine health could not be set: ${error instanceof Error ? error.message : error}`);
   }
 
+  private queue(printerId: number, work: () => Promise<void>): Promise<void> {
+    const next = (this.queues.get(printerId) ?? Promise.resolve())
+      .then(work)
+      .catch((error) => this.warn(error))
+      .finally(() => {
+        if (this.queues.get(printerId) === next) this.queues.delete(printerId);
+      });
+    this.queues.set(printerId, next);
+    return next;
+  }
+
+  private check(printerId: number): Promise<void> {
+    return this.queue(printerId, () => this.evaluate(printerId));
+  }
+
   /** Removes what this plugin said about a machine, when its printer is deleted or moves away. */
-  async release(resourceId: number): Promise<void> {
-    for (const key of [HEALTH_KEY_ERROR, HEALTH_KEY_OFFLINE]) {
-      this.reported.delete(`${resourceId}:${key}`);
-      await this.context.resourceHealth?.clear(resourceId, key).catch((error) => this.warn(error));
-    }
+  release(printerId: number, resourceId: number): Promise<void> {
+    return this.queue(printerId, async () => {
+      this.reported.delete(printerId);
+      for (const key of [HEALTH_KEY_ERROR, HEALTH_KEY_OFFLINE])
+        await this.context.resourceHealth?.clear(resourceId, key).catch((error) => this.warn(error));
+    });
   }
 
-  private async set(resourceId: number, key: string, reason: string | null): Promise<void> {
-    const id = `${resourceId}:${key}`;
-    const value = reason ?? '';
-    if (this.reported.get(id) === value) return;
-    this.reported.set(id, value);
-    try {
-      if (reason === null) await this.context.resourceHealth?.clear(resourceId, key);
-      else await this.context.resourceHealth?.report({ resourceId, key, status: 'unhealthy', reason });
-    } catch (error) {
-      this.reported.delete(id);
-      this.warn(error);
-    }
+  private async set(printer: PrinterRow, resourceId: number, key: string, reason: string | null): Promise<void> {
+    let known = this.reported.get(printer.id);
+    if (known?.resourceId !== resourceId)
+      this.reported.set(printer.id, (known = { resourceId, reasons: new Map<string, string | null>() }));
+    const text = reason && `${printer.name}: ${reason}`;
+    if (known.reasons.get(key) === text) return;
+    if (text === null) await this.context.resourceHealth?.clear(resourceId, key);
+    else await this.context.resourceHealth?.report({ resourceId, key, status: 'unhealthy', reason: text });
+    known.reasons.set(key, text);
   }
 
-  private errorReason(printer: PrinterRow, snapshot: PrinterSnapshot): string | null {
-    const fault = snapshot.faults.find((item) => item.severity === 'serious');
-    if (!printer.blockOnError || (!fault && snapshot.state !== 'error')) return null;
-    return `${printer.name}: ${fault?.text ?? 'the printer reports an error'}`;
+  private disarm(printerId: number): void {
+    clearTimeout(this.offlineTimers.get(printerId));
+    this.offlineTimers.delete(printerId);
+    this.awaySince.delete(printerId);
   }
 
-  private async evaluate(printerId: number, snapshot: PrinterSnapshot): Promise<void> {
+  private async evaluate(printerId: number): Promise<void> {
     const printer = await this.store.get(printerId);
-    if (!printer?.resourceId) return;
-    const resourceId = printer.resourceId;
-    if (snapshot.online) {
-      clearTimeout(this.offlineTimers.get(printerId));
-      this.offlineTimers.delete(printerId);
-      await this.set(resourceId, HEALTH_KEY_OFFLINE, null);
-      await this.set(resourceId, HEALTH_KEY_ERROR, this.errorReason(printer, snapshot));
-      return;
-    }
-    // Offline says nothing about an error: an existing error entry stays until the printer answers again.
-    if (!printer.blockOnOffline) return this.set(resourceId, HEALTH_KEY_OFFLINE, null);
+    const resourceId = printer?.resourceId ?? null;
+    const snapshot = this.connections.snapshot(printerId);
+    if (!printer || resourceId === null || snapshot.online || !printer.blockOnOffline) this.disarm(printerId);
+    if (!printer || resourceId === null) return void this.reported.delete(printerId);
+    if (!printer.blockOnOffline) await this.set(printer, resourceId, HEALTH_KEY_OFFLINE, null);
+    else if (snapshot.online) {
+      await this.seen(printer);
+      await this.set(printer, resourceId, HEALTH_KEY_OFFLINE, null);
+    } else await this.away(printer, resourceId);
+    if (!printer.blockOnError) await this.set(printer, resourceId, HEALTH_KEY_ERROR, null);
+    // Offline says nothing about an error: it stays until the printer answers again.
+    else if (snapshot.online) await this.set(printer, resourceId, HEALTH_KEY_ERROR, errorOf(snapshot));
+  }
+
+  /** Tells the other API instances that the printer is there. */
+  private async seen(printer: PrinterRow): Promise<void> {
+    if (Date.now() - (printer.lastSeenAt?.getTime() ?? 0) < this.checkMs / 2) return;
+    await this.store.tables.printers.update({ id: printer.id }, { lastSeenAt: new Date() });
+  }
+
+  /** A printer is away when no API instance has had contact for `offlineDelayMs`. */
+  private async away(printer: PrinterRow, resourceId: number): Promise<void> {
+    const now = Date.now();
+    const since = this.awaySince.get(printer.id) ?? now;
+    this.awaySince.set(printer.id, since);
+    const lastSeen = printer.lastSeenAt?.getTime() ?? 0;
+    const left = Math.max(since, lastSeen) + this.offlineDelayMs - now;
+    if (left <= 0) return this.set(printer, resourceId, HEALTH_KEY_OFFLINE, 'the printer is not reachable');
+    if (lastSeen > since) await this.set(printer, resourceId, HEALTH_KEY_OFFLINE, null);
+    this.arm(printer.id, left);
+  }
+
+  private arm(printerId: number, wait: number): void {
     if (this.offlineTimers.has(printerId)) return;
     const timer = setTimeout(() => {
       this.offlineTimers.delete(printerId);
-      if (!this.connections.snapshot(printerId).online)
-        void this.set(resourceId, HEALTH_KEY_OFFLINE, `${printer.name}: the printer is not reachable`);
-    }, this.offlineDelayMs);
+      void this.check(printerId);
+    }, wait);
     timer.unref();
     this.offlineTimers.set(printerId, timer);
   }

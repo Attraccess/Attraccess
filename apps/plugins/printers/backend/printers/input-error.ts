@@ -11,7 +11,11 @@ const ERRORS = {
   required: ['invalid', '{field} is required.', '{field} ist erforderlich.'],
   empty_name: ['invalid', 'The name is empty.', 'Der Name ist leer.'],
   setting: ['invalid', 'Unknown setting.', 'Unbekannte Einstellung.'],
-  days: ['invalid', 'The number of days is not valid.', 'Die Anzahl der Tage ist ungültig.'],
+  days: [
+    'invalid',
+    'The number of days has to be between 1 and {max}.',
+    'Die Anzahl der Tage muss zwischen 1 und {max} liegen.',
+  ],
   upload_limit: [
     'invalid',
     'The upload limit is not valid. It has to be between 1 and {max} MB.',
@@ -54,8 +58,8 @@ const TEST_FAILURES: Record<TestResultCode, DeviceText> = {
   auth_failed: { en: 'The printer refused the credentials.', de: 'Der Drucker hat die Zugangsdaten abgelehnt.' },
   unreachable: { en: 'The printer is not reachable.', de: 'Der Drucker ist nicht erreichbar.' },
   wrong_device: {
-    en: 'No printer of this brand answers as expected. Check the address, and for Bambu Lab the serial number.',
-    de: 'Kein Drucker dieser Marke antwortet wie erwartet. Prüfen Sie die Adresse, bei Bambu Lab auch die Seriennummer.',
+    en: 'No printer of this brand answers as expected. Check the address, and the serial number if there is one.',
+    de: 'Kein Drucker dieser Marke antwortet wie erwartet. Prüfen Sie die Adresse und, falls angegeben, die Seriennummer.',
   },
 };
 
@@ -65,13 +69,14 @@ export class PrinterInputError extends Error {
 
   constructor(
     key: keyof typeof ERRORS,
-    values: Readonly<Record<string, string | DeviceText>> = {},
+    values: Readonly<Record<string, string | number | DeviceText>> = {},
     readonly test?: TestResult,
   ) {
     const [code, en, de] = ERRORS[key];
     const fill = (template: string, language: 'en' | 'de') =>
       Object.entries(values).reduce(
-        (result, [name, value]) => result.replace(`{${name}}`, typeof value === 'string' ? value : value[language]),
+        (result, [name, value]) =>
+          result.replace(`{${name}}`, typeof value === 'object' ? value[language] : String(value)),
         template,
       );
     const text = { en: fill(en, 'en'), de: fill(de, 'de') };

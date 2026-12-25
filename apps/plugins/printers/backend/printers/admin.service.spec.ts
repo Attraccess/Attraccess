@@ -52,6 +52,48 @@ describe('adding and changing printers', () => {
     expect(rig.store.configOf(moved).secrets).toEqual({});
   });
 
+  it('never sends stored secrets to another port either', async () => {
+    const printer = await add('a.local');
+    await rig.admin.test({ port: 8080 }, printer.id);
+    expect(rig.brand.tested.at(-1)?.secrets).toEqual({});
+    await rig.admin.test({ port: null }, printer.id);
+    expect(rig.brand.tested.at(-1)?.secrets).toEqual({ apiKey: 'top-secret' });
+  });
+
+  it('stores a secret as it was typed', async () => {
+    const printer = await add('a.local', { apiKey: ' with spaces ' });
+    expect(rig.store.configOf(printer).secrets).toEqual({ apiKey: ' with spaces ' });
+    // Blank keeps the stored one.
+    const changed = await rig.admin.update(actor(1), printer.id, { apiKey: '  ' });
+    expect(rig.store.configOf(changed).secrets).toEqual({ apiKey: ' with spaces ' });
+  });
+
+  it('finds printers on the network that were not added yet', async () => {
+    rig.brand.tests.set('a.local', { serial: 'S1' });
+    await add('a.local');
+    await add('B.local');
+    const found = (host: string, serial: string | null, port: number | null = null) => ({
+      driver: 'moonraker' as const,
+      name: host,
+      host,
+      port,
+      serial,
+      model: null,
+    });
+    const other = found('b.local', null, 7126);
+    const fresh = found('c.local', null);
+    (rig.brand.driver as { discover?: unknown }).discover = async () => [
+      found('new-address.local', 'S1'),
+      found('b.local', null),
+      found('b.local', null, 7125),
+      other,
+      fresh,
+    ];
+    expect(await rig.admin.discover()).toEqual([other, fresh]);
+    // The usual port written out is the same address.
+    await expect(add('b.local', { port: 7125 })).rejects.toMatchObject({ code: 'duplicate' });
+  });
+
   it('refuses an address that belongs to another printer', async () => {
     rig.brand.tests.set('a.local', { serial: 'S1' });
     rig.brand.tests.set('b.local', { serial: 'S2' });
