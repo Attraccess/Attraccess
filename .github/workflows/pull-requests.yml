@@ -560,7 +560,8 @@ jobs:
       - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: ~/.cache/ms-playwright
-          key: playwright-node-${{ runner.os }}-${{ steps.playwright.outputs.version }}
+          # The key setup-browser-tests saves on main, so a pull request restores that copy instead of storing its own.
+          key: playwright-${{ runner.os }}-${{ steps.playwright.outputs.version }}
       - name: Install Chromium
         run: pnpm exec playwright install --with-deps chromium
       - name: Cross-site browser test
