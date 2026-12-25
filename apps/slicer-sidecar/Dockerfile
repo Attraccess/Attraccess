@@ -59,7 +59,7 @@ ARG ORCA_VERSION
 ARG ORCA_COMMIT
 # CI passes the current week, so a cached layer does not keep old packages.
 ARG OS_PATCH_WEEK=
-RUN apt-get update && apt-get upgrade -y && apt-get install -y --no-install-recommends ca-certificates \
+RUN apt-get update && apt-get upgrade -y && apt-get install -y --no-install-recommends ca-certificates libatomic1 \
       libegl-mesa0 libegl1 libgl1 libgl1-mesa-dri libglx-mesa0 libgstreamer-plugins-base1.0-0 libgstreamer1.0-0 \
       libgtk-3-0t64 libmspack0t64 libopengl0 libosmesa6 libpangoft2-1.0-0 libsecret-1-0 libsm6 libsoup-3.0-0 \
       libwebkit2gtk-4.1-0 && \
