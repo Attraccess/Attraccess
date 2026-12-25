@@ -4,14 +4,28 @@ import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { AddCompanionDevice } from './AddCompanionDevice';
 
+const ApiError = vi.hoisted(
+  () =>
+    class extends Error {
+      constructor(readonly status: number) {
+        super();
+      }
+    },
+);
 const state = vi.hoisted(() => ({
   pcs: { data: undefined, isFetchedAfterMount: false, isError: false } as object,
   manifest: undefined as object | undefined,
+  manifestError: null as Error | null,
   isManifestLoading: false,
 }));
 vi.mock('@attraccess/react-query-client', () => ({
+  ApiError,
   useListCompanionDevices: () => state.pcs,
-  useGetCompanionVersions: () => ({ data: state.manifest, isLoading: state.isManifestLoading }),
+  useGetCompanionVersions: () => ({
+    data: state.manifest,
+    isLoading: state.isManifestLoading,
+    error: state.manifestError,
+  }),
 }));
 vi.mock('../../../api/index', () => ({ getBaseUrl: () => 'https://api.example.test' }));
 
@@ -23,7 +37,7 @@ const page = () => <AddCompanionDevice onAdded={onAdded} onCancel={onCancel} />;
 
 beforeEach(() => {
   vi.clearAllMocks();
-  Object.assign(state, { pcs: loaded(), manifest: undefined, isManifestLoading: false });
+  Object.assign(state, { pcs: loaded(), manifest: undefined, manifestError: null, isManifestLoading: false });
 });
 afterEach(cleanup);
 
@@ -32,10 +46,18 @@ it('says that there is no download only once that is known, and explains the set
   const view = render(page());
   expect(screen.queryByText(/No download available/)).toBeNull();
   state.isManifestLoading = false;
+  state.manifestError = new ApiError(404);
   view.rerender(page());
   expect(screen.getByText(/No download available/)).toBeInTheDocument();
   await userEvent.click(screen.getByRole('button', { name: /Automatic registration/ }));
   expect(screen.getByText(/appears under “New PCs” on this page/)).toBeInTheDocument();
+});
+
+it('does not claim that there is no download when the server failed to answer', () => {
+  state.manifestError = new ApiError(500);
+  render(page());
+  expect(screen.getByText('The downloads could not be loaded')).toBeInTheDocument();
+  expect(screen.queryByText(/No download available/)).toBeNull();
 });
 
 it('labels all supported platforms and points downloads at the API endpoint', () => {

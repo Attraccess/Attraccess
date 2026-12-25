@@ -1,8 +1,10 @@
 import { Alert, AlertContent, AlertTitle, Card, Chip, Spinner } from '@heroui/react';
 import { DownloadIcon, MonitorIcon } from 'lucide-react';
-import { Button } from '@attraccess/plugins-frontend-ui';
+import { buttonVariants } from '@heroui/styles';
+import { StatusAlert } from '@attraccess/plugins-frontend-ui';
 import { useGetCompanionVersions } from '@attraccess/react-query-client';
 import { getBaseUrl } from '../../../api/index';
+import { isNotFoundError } from '../../../api/isNotFoundError';
 import { useCompanionTranslations } from './useCompanionTranslations';
 
 /** Label for a manifest entry from download.platforms; platforms without a translation show "<platform> <arch>". */
@@ -19,7 +21,9 @@ const downloadUrl = (platform: string, arch: string) => `${getBaseUrl()}/api/com
 
 export function CompanionDownloadCard() {
   const { t } = useCompanionTranslations();
-  const { data: manifest, isLoading: manifestLoading } = useGetCompanionVersions();
+  const { data: manifest, isLoading: manifestLoading, error } = useGetCompanionVersions();
+  // The server answers 404 when it has no downloads; anything else says nothing about them.
+  const hasFailed = !manifest && !!error && !isNotFoundError(error);
   return (
     <Card>
       <Card.Header className="flex flex-col items-start gap-1">
@@ -31,10 +35,12 @@ export function CompanionDownloadCard() {
             </Chip>
           )}
         </div>
-        <span className="text-sm text-default-500">{t('download.subtitle')}</span>
+        <span className="text-sm text-muted">{t('download.subtitle')}</span>
       </Card.Header>
       <Card.Content>
-        {(!manifest || (manifest.platforms?.length ?? 0) === 0) && !manifestLoading ? (
+        {hasFailed ? (
+          <StatusAlert status="danger" title={t('download.loadError')} />
+        ) : (!manifest || (manifest.platforms?.length ?? 0) === 0) && !manifestLoading ? (
           <Alert color="default">
             <AlertContent>
               <AlertTitle>{t('download.noBinaries')}</AlertTitle>
@@ -45,21 +51,20 @@ export function CompanionDownloadCard() {
         ) : (
           <div className="grid grid-cols-[repeat(auto-fill,minmax(min(12rem,100%),1fr))] gap-4">
             {manifest?.platforms.map((entry) => (
-              <Card key={`${entry.platform}-${entry.arch}`} className="border border-divider">
+              <Card key={`${entry.platform}-${entry.arch}`} className="border border-border">
                 <Card.Content className="flex h-full flex-col items-center gap-3 py-4">
-                  <MonitorIcon size={28} className="text-default-400" />
+                  <MonitorIcon size={28} className="text-muted" />
                   <span className="text-sm font-medium text-center">
                     {platformLabel(entry.platform, entry.arch, t)}
                   </span>
                   <a
                     href={downloadUrl(entry.platform, entry.arch)}
                     download={entry.filename}
-                    className="mt-auto w-full"
+                    aria-label={`${t('download.button')}: ${platformLabel(entry.platform, entry.arch, t)}`}
+                    className={`${buttonVariants({ variant: 'primary', size: 'sm' })} mt-auto w-full`}
                   >
-                    <Button variant="primary" size="sm" className="w-full">
-                      <DownloadIcon className="w-4 h-4" />
-                      {t('download.button')}
-                    </Button>
+                    <DownloadIcon className="w-4 h-4" />
+                    {t('download.button')}
                   </a>
                 </Card.Content>
               </Card>

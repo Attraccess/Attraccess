@@ -61,6 +61,10 @@ it('refuses a time out of range with a reason and saves one in range, also with 
   expect(screen.getByText('Enter a whole number from 10 to 3600.')).toBeInTheDocument();
   await userEvent.clear(seconds());
   await userEvent.type(seconds(), '3601{Enter}');
+  // Nor is the separator dropped, which would make this 125.
+  await userEvent.clear(seconds());
+  await userEvent.type(seconds(), '12.5{Enter}');
+  expect(seconds()).toHaveValue('12.5');
   expect(state.save).not.toHaveBeenCalled();
 
   // One click saves the corrected time, although the field takes it over only now.
@@ -99,13 +103,14 @@ it.each([
   ['2.1.0', '2.0.0', false],
   ['dev', '2.0.0', false],
   [null, '2.0.0', false],
+  ['', '2.0.0', false],
   ['1.0.0', 'nightly', false],
   ['1.0.0', undefined, false],
 ])('with app %s and server %s: update available is %s', (appVersion, latest, isOutdated) => {
   state.pc = pc({ appVersion });
   state.latest = latest;
   render(card());
-  expect(screen.getByText(appVersion ?? 'Unknown')).toBeInTheDocument();
+  expect(screen.getByText(appVersion || 'Unknown')).toBeInTheDocument();
   expect(screen.queryByText('Update available') !== null).toBe(isOutdated);
 });
 

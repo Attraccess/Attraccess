@@ -11,7 +11,8 @@ export function CompanionVersion({ version }: Readonly<{ version: string | null 
   const { data: latest } = useGetCompanionVersions({}, undefined, { enabled: hasPermission('system.settings.manage') });
   return (
     <span className="flex flex-wrap items-center gap-2">
-      {version ?? t('settings.versionUnknown')}
+      {/* The app may also report an empty version. */}
+      {version || t('settings.versionUnknown')}
       {isOutdatedVersion(version, latest?.version) && (
         <Chip color="warning" size="sm" data-cy="companion-update-available">
           {t('updateAvailable')}

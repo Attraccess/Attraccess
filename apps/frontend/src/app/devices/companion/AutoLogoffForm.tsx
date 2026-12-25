@@ -58,7 +58,8 @@ export function AutoLogoffForm({ id, saved, onSaved }: Readonly<AutoLogoffFormPr
         commitBehavior="validate"
         isInvalid={!isValid}
         isDisabled={isPending}
-        formatOptions={{ maximumFractionDigits: 0, useGrouping: false }}
+        // Fractions can be typed so that they are refused: without them the field drops the separator and 12.5 is 125.
+        formatOptions={{ maximumFractionDigits: 10, useGrouping: false }}
         isRequired
         data-cy="companion-auto-logoff"
       >

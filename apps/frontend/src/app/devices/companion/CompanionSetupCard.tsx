@@ -2,6 +2,7 @@ import {
   Accordion,
   AccordionBody,
   AccordionHeading,
+  AccordionIndicator,
   AccordionItem,
   AccordionPanel,
   AccordionTrigger,
@@ -17,7 +18,7 @@ export function CompanionSetupCard() {
     <Card>
       <Card.Header className="flex flex-col items-start gap-1">
         <span className="text-base font-semibold">{t('setup.title')}</span>
-        <span className="text-sm text-default-500">{t('setup.subtitle')}</span>
+        <span className="text-sm text-muted">{t('setup.subtitle')}</span>
       </Card.Header>
       <Card.Content>
         <Accordion>
@@ -26,16 +27,17 @@ export function CompanionSetupCard() {
               <AccordionHeading>
                 <AccordionTrigger>
                   <span className="flex items-center gap-3">
-                    <span className="flex items-center justify-center w-6 h-6 rounded-full bg-primary text-primary-foreground text-xs font-bold shrink-0">
+                    <span className="flex items-center justify-center size-7 rounded-full bg-accent-soft text-accent-soft-foreground text-xs font-semibold shrink-0">
                       {idx + 1}
                     </span>
                     {t(`setup.steps.${step}.title`)}
                   </span>
+                  <AccordionIndicator />
                 </AccordionTrigger>
               </AccordionHeading>
               <AccordionPanel>
                 <AccordionBody>
-                  <p className="text-sm text-default-600 ml-9">{t(`setup.steps.${step}.description`)}</p>
+                  <p className="text-sm text-muted ml-10">{t(`setup.steps.${step}.description`)}</p>
                 </AccordionBody>
               </AccordionPanel>
             </AccordionItem>
