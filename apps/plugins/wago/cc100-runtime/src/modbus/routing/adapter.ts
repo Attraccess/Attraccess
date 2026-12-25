@@ -9,6 +9,8 @@ import {
   type ModbusConfiguration,
 } from '../../../../modbus/model';
 
+import { monotonicNow } from '../../monotonic-clock';
+
 import { type DeviceAdapter, type Snapshot } from '../../runtime';
 
 import { type WriteAdmission, WriteAdmissionError, type MeasurementReading } from '../../runtime/types';
@@ -101,12 +103,12 @@ export class ModbusDeviceRouter implements DeviceAdapter {
     const action = profile.actions.find((action) => action.id === binding.actionId);
     if (!action) throw new Error('point has no named action');
     const cached = this.outputSamples.get(point.id);
-    if (cached && cached.expiresAt > Date.now()) {
+    if (cached && cached.expiresAt > monotonicNow()) {
       if ('error' in cached.result) throw cached.result.error;
       return cached.result.value;
     }
     const generation = this.generation;
-    const expiresAt = Date.now() + (device.pollIntervalMs ?? 5000);
+    const expiresAt = monotonicNow() + (device.pollIntervalMs ?? 5000);
     try {
       const bytes = await transport.request(
         device.unitId,

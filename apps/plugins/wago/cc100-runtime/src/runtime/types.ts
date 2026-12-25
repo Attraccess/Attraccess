@@ -87,6 +87,7 @@ export interface DeviceAdapter {
   captureWrite?(point: Snapshot['physicalPoints'][number], snapshot: Snapshot): (value: boolean) => Promise<void>;
   suspend?(): () => void;
   measurementSource?(point: Snapshot['physicalPoints'][number]): string;
+  /** `now` is `monotonicNow()`, never the wall clock. */
   shouldPoll?(point: Snapshot['physicalPoints'][number], now: number): boolean;
   /** Sweep-local bulk reads; timestamps belong to the actual hardware acquisition. */
   readMeasurements?(points: Snapshot['physicalPoints']): AsyncGenerator<MeasurementReading>;

@@ -1,5 +1,6 @@
 import { posix } from 'node:path';
 import { type ModbusConnection, modbusHostIdentity } from '../../../../modbus/model';
+import { monotonicNow } from '../../monotonic-clock';
 import { Bus, buses, quarantineBus } from './bus-recovery';
 import { ModbusException, rtuFrame, validateRequest, validateResponse } from '../protocol/protocol';
 import { serialExchange } from './serial';
@@ -93,13 +94,18 @@ export class QueuedModbusTransport implements ModbusTransport {
       if (queue.recovery && (!isCurrent || isCurrent())) queue.recovery = recovery() ?? queue.recovery;
       return Promise.reject(queue.quarantined);
     }
-    if (queue.pending >= this.connection.queueLimit) return Promise.reject(new Error('Modbus queue full'));
+    if (queue.pending >= this.connection.queueLimit)
+      return Promise.reject(new ModbusTransportError('modbus_queue_full', 'Modbus queue full'));
     queue.pending++;
     const work = queue.tail.then(async () => {
-      const delay = queue.retryAt - Date.now();
+      const delay = queue.retryAt - monotonicNow();
       if (delay > 0) await new Promise((resolve) => setTimeout(resolve, delay));
       if (queue.quarantined) throw queue.quarantined;
-      if (isCurrent && !isCurrent()) throw new Error('Modbus configuration changed before transaction');
+      if (isCurrent && !isCurrent())
+        throw new ModbusTransportError(
+          'modbus_configuration_changed',
+          'Modbus configuration changed before transaction',
+        );
       let retries = READ_FUNCTION_CODES.has(pdu[0]) ? this.readRetries : 0;
       for (;;) {
         let teardown: Promise<unknown> | undefined;
@@ -135,7 +141,7 @@ export class QueuedModbusTransport implements ModbusTransport {
               recovery(),
             );
           }
-          queue.retryAt = Date.now() + this.connection.reconnectMs;
+          queue.retryAt = monotonicNow() + this.connection.reconnectMs;
           throw error;
         } finally {
           await teardown;
@@ -147,7 +153,7 @@ export class QueuedModbusTransport implements ModbusTransport {
       .finally(async () => {
         queue.pending--;
         if (queue.pending === 0) {
-          const delay = queue.retryAt - Date.now();
+          const delay = queue.retryAt - monotonicNow();
           if (delay > 0) await new Promise((resolve) => setTimeout(resolve, delay));
           if (queue.pending === 0 && !queue.quarantined) buses.delete(key);
         }

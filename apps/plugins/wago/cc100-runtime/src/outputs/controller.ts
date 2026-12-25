@@ -170,6 +170,12 @@ export class OutputController extends OutputDisconnectPolicies {
         await this.options.saveState();
         throw error;
       }
+      if (this.options.device.writeMayHaveBeenTransmitted?.(error) === false) {
+        this.rollBackRejectedWrite(state, channel.id, key, pendingRoutes, wasUncertain, hadPulse);
+        // A failed save leaves the more cautious state on disk. It must not hide the failed write from the caller,
+        // which retries a shutoff only when it sees `false`.
+        await this.options.saveState().catch(() => undefined);
+      }
       this.reportFailedWrite(channel.id, error, onWritten);
       return false;
     }
@@ -222,7 +228,7 @@ export class OutputController extends OutputDisconnectPolicies {
       ).filter((id) => id !== channelId);
   }
 
-  /** An admission rejection never reached the device: undo this write's reservations. */
+  /** The write never reached the device: undo its reservations, but keep what was uncertain or pending before it. */
   protected rollBackRejectedWrite(
     state: RuntimeState,
     channelId: string,
