@@ -5,6 +5,7 @@ import type { PushSubscriptionRecord } from '@attraccess/application-models';
 
 import { BadRequestException, Inject, Injectable, Logger } from '@nestjs/common';
 
+import { isIPv4 } from 'net';
 import * as webpush from 'web-push';
 
 import { PUSH_KEYS, PUSH_PARENT } from '../settings/constants';
@@ -36,7 +37,7 @@ export interface VapidKeys {
   privateKey: string;
 }
 
-// Fallback VAPID subject when no app URL is configured. The subject is contact
+// Last-resort VAPID subject, used without an SMTP sender and without a public https address. The subject is contact
 // information for push-service operators, not a functional endpoint.
 export const DEFAULT_VAPID_SUBJECT = 'mailto:admin@localhost';
 
@@ -45,9 +46,21 @@ export const VAPID_PUBLIC_KEY_BYTES = 65;
 
 export const VAPID_PRIVATE_KEY_BYTES = 32;
 
-// Fallback VAPID subject when no app URL is configured. The subject is contact
-// information for push-service operators, not a functional endpoint.
-// Uncompressed P-256 public key (0x04 prefix + 2x32 bytes) and 32-byte private scalar.
+/** An https address that names a host other than this machine. */
+function isPublicHttpsUrl(value: string): boolean {
+  try {
+    const { protocol, hostname } = new URL(value);
+    const host = hostname.replace(/\.$/, '');
+    const loopback =
+      host === 'localhost' ||
+      host.endsWith('.localhost') ||
+      host === '[::1]' ||
+      (isIPv4(host) && host.startsWith('127.'));
+    return protocol === 'https:' && !loopback;
+  } catch {
+    return false;
+  }
+}
 
 @Injectable()
 export class PushService {
@@ -180,10 +193,14 @@ export class PushService {
     }
   }
 
-  // The VAPID subject is contact information passed to the push service.
+  // The VAPID subject is contact information passed to the push service. Working it out never stops a send.
   private async getVapidSubject(): Promise<string> {
-    const { from: mailFrom } = await this.settingsService.getSmtpConfiguration();
-    return mailFrom ? `mailto:${mailFrom}` : DEFAULT_VAPID_SUBJECT;
+    // Null without an e-mail server; throws when its setup is incomplete.
+    const smtp = await this.settingsService.getSmtpConfiguration().catch(() => null);
+    if (smtp?.from) return `mailto:${smtp.from}`;
+
+    const url = await this.settingsService.getUrl().catch(() => null);
+    return url && isPublicHttpsUrl(url) ? url : DEFAULT_VAPID_SUBJECT;
   }
 
   private async sendToSubscription(

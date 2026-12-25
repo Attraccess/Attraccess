@@ -173,6 +173,67 @@ describe('PushService', () => {
       );
     });
 
+    const sendWithContact = async (url: string | null) => {
+      const service = await fixture.createService();
+      fixture.givenStoredKeys('stored-public', 'stored-private');
+      fixture.settingsService.getUrl.mockResolvedValue(url);
+      fixture.subscriptionStore.findForUser.mockResolvedValue([
+        fixture.makeSubscription({ id: 1 }),
+        fixture.makeSubscription({ id: 2 }),
+      ]);
+      fixture.mockedWebpush.sendNotification.mockResolvedValue({} as never);
+
+      await service.sendToUser(42, { title: 'Hello', body: 'World' });
+
+      return fixture.mockedWebpush.sendNotification.mock.calls.map((call) => call[2]?.vapidDetails?.subject);
+    };
+
+    it.each([
+      ['is not set up', () => fixture.settingsService.getSmtpConfiguration.mockResolvedValue(null)],
+      [
+        'is set up incompletely',
+        () =>
+          fixture.settingsService.getSmtpConfiguration.mockRejectedValue(
+            new BadRequestException('SMTP configuration is incomplete'),
+          ),
+      ],
+    ])('sends to every subscription when the e-mail server %s', async (_label, arrange) => {
+      arrange();
+
+      await expect(sendWithContact('https://space.example.com')).resolves.toEqual([
+        'https://space.example.com',
+        'https://space.example.com',
+      ]);
+    });
+
+    it.each([
+      null,
+      'not a url',
+      'http://space.example.com',
+      'https://localhost:3000',
+      'https://app.localhost',
+      'https://127.0.0.1',
+      'https://127.1.2.3',
+      'https://[::1]',
+    ])('uses the placeholder contact instead of the address %s', async (url) => {
+      fixture.settingsService.getSmtpConfiguration.mockResolvedValue(null);
+
+      await expect(sendWithContact(url)).resolves.toEqual(['mailto:admin@localhost', 'mailto:admin@localhost']);
+    });
+
+    it('still sends when the Attraccess address cannot be read', async () => {
+      fixture.settingsService.getSmtpConfiguration.mockResolvedValue(null);
+      const service = await fixture.createService();
+      fixture.givenStoredKeys('stored-public', 'stored-private');
+      fixture.settingsService.getUrl.mockRejectedValue(new Error('db down'));
+      fixture.subscriptionStore.findForUser.mockResolvedValue([fixture.makeSubscription()]);
+      fixture.mockedWebpush.sendNotification.mockResolvedValue({} as never);
+
+      await service.sendToUser(42, { title: 'Hello', body: 'World' });
+
+      expect(fixture.mockedWebpush.sendNotification).toHaveBeenCalledTimes(1);
+    });
+
     it('does nothing when the user has no subscriptions', async () => {
       const service = await fixture.createService();
       fixture.subscriptionStore.findForUser.mockResolvedValue([]);
