@@ -21,7 +21,7 @@ await esbuild({
   target: 'es2021',
   outfile: join(PACKAGE, 'dist/index.js'),
   external: HOST_SHARED_EXTERNALS,
-  tsconfigRaw: { compilerOptions: { experimentalDecorators: true, emitDecoratorMetadata: true } },
+  tsconfigRaw: { compilerOptions: { experimentalDecorators: true } },
   logLevel: 'info',
 });
 

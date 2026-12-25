@@ -67,6 +67,12 @@
     },
     "test": {
       "dependsOn": ["test-frontend"],
+      "inputs": [
+        "testing",
+        "^production",
+        "{workspaceRoot}/apps/plugins/scripts/esbuild-backend.mjs",
+        "{workspaceRoot}/apps/plugins/scripts/dto-metadata.mjs"
+      ],
       "options": {
         "passWithNoTests": true
       }

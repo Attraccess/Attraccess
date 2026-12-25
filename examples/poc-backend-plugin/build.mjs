@@ -23,7 +23,7 @@ await build({
   target: 'es2021',
   outfile: join(HERE, 'dist/index.js'),
   external: HOST_SHARED_EXTERNALS,
-  tsconfigRaw: { compilerOptions: { experimentalDecorators: true, emitDecoratorMetadata: true } },
+  tsconfigRaw: { compilerOptions: { experimentalDecorators: true } },
 });
 
 console.log('Built dist/index.js — host-shared packages externalized, not bundled.');
