@@ -62,6 +62,7 @@ _Für Administratoren._ Fordern Sie zum Prüfen mit **Passwort vergessen?** auf 
 | Im Spam-Ordner                     | Bitten Sie die Person, dort nachzusehen                                                                                                                                                                                                       |
 | Zu oft angefordert                 | Nach 5 E-Mails in einer Stunde (10 in 24 Stunden) an eine Adresse pausiert Attraccess E-Mails zu Passwort und Bestätigung. Der neueste Link bleibt gültig. Siehe [Sicherheit](settings/security.md#grenzen-für-anfragen-die-e-mails-auslösen) |
 | Die Person meldet sich über SSO an | Sie erhält keine Passwort-E-Mail. Sie ändert das Passwort bei ihrer Organisation                                                                                                                                                              |
+| Der Anmeldedienst wurde entfernt   | [Trennen Sie die Person](user-management/sso-overview.md#eine-person-trennen). Sie erhält dann eine E-Mail mit einem Link, um ein Passwort festzulegen                                                                                        |
 
 > [!NOTE]
 > Vergisst der einzige Administrator sein Passwort, muss der E-Mail-Versand funktionieren. Richten Sie ihn früh ein oder ernennen Sie einen zweiten Administrator.

@@ -116,7 +116,7 @@ Vor diesen Änderungen am eigenen Konto muss eine angemeldete Person noch einmal
 
 - Wer das Passwort ändert, wird auf allen anderen Geräten abgemeldet. Ein Zurücksetzen per Link oder durch einen Administrator meldet überall ab. API-Tokens bleiben gültig.
 - **SSO:** Attraccess bittet den Anbieter um eine neue Anmeldung. Ob er seine Anmeldeseite wirklich zeigt, entscheidet der Anbieter. Richten Sie ihn so ein, dass er es tut.
-- Wurde der SSO-Anbieter gelöscht oder ist SSO nicht lizenziert, wird ein Passkey verlangt. Wer keinen hat, kann die Änderung ohne Prüfung machen.
+- Wurde der SSO-Anbieter gelöscht oder ist SSO nicht lizenziert, wird ein Passkey verlangt. Wer keinen hat, kann die Änderung ohne Prüfung machen. Eine Administratorin oder ein Administrator kann die Person [trennen](user-management/sso-overview.md#eine-person-trennen), damit sie wieder ein Passwort verwendet.
 
 Fehlgeschlagene Prüfungen stehen im [Audit-Protokoll](settings/audit-log.md#kontoänderungen-und-zwei-faktor-richtlinie).
 
