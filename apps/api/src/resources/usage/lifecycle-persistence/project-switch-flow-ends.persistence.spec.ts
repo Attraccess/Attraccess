@@ -18,7 +18,8 @@ import type { ResourceUsageService } from '../sessions/resource-usage.service';
 import { forkUsageInstance, usageInternals } from '../sessions/fixtures/compose.test-fixture';
 import { FakeValkey } from '../sessions/fake-valkey.test-fixture';
 import { ValkeySessionChangeCoordination } from '../sessions/session-change-coordination';
-import { queueOf, until, watchSwitchHoldUps } from '../sessions/fixtures/switch-signals.test-fixture';
+import { until } from '../../../test-utils/lock-waits.test-fixture';
+import { queueOf, watchSwitchHoldUps } from '../sessions/fixtures/switch-signals.test-fixture';
 
 jest.setTimeout(60_000);
 

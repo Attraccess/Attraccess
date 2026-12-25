@@ -48,6 +48,8 @@ Ließ sich ein Zähler beim Stoppen nicht lesen, steht bei der Position **Ausste
 
 ### Eine Transaktion erstatten
 
+Sie können nur Transaktionen mit dem Status **Erfolgreich** erstatten.
+
 1. Öffnen Sie das Aktionsmenü der Transaktion und wählen Sie **Transaktion erstatten**.
 2. Prüfen Sie den **Betrag**. Sie können auch nur einen Teil zurückgeben.
 3. Klicken Sie auf **Erstattung**. Das Geld ist sofort auf dem Guthaben der Person.

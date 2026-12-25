@@ -28,6 +28,7 @@ const state = vi.hoisted(() => ({
   transactionsQuery: vi.fn(),
   refund: vi.fn(),
   refundUserIds: [] as number[],
+  refundTransactionIds: [] as number[],
   detailsUserIds: [] as number[],
 }));
 vi.mock('@attraccess/plugins-frontend-ui', async (importOriginal) => ({
@@ -90,8 +91,17 @@ vi.mock('./transactionDetailsModal', () => ({
   },
 }));
 vi.mock('./transactionDetailsModal/refund', () => ({
-  RefundModal: ({ userId, children }: { userId: number; children: (open: () => void) => ReactNode }) => {
+  RefundModal: ({
+    userId,
+    transactionId,
+    children,
+  }: {
+    userId: number;
+    transactionId: number;
+    children: (open: () => void) => ReactNode;
+  }) => {
     state.refundUserIds.push(userId);
+    state.refundTransactionIds.push(transactionId);
     return children(state.refund);
   },
 }));
@@ -109,6 +119,7 @@ beforeEach(() => {
   state.transactionsFailure = undefined;
   state.transactions = [];
   state.refundUserIds = [];
+  state.refundTransactionIds = [];
   state.detailsUserIds = [];
 });
 function open(props: Parameters<typeof SummaryCard>[0] = {}) {
@@ -220,6 +231,18 @@ it('opens the refund drawer from the row actions without opening the details', a
   );
   expect(state.refund).toHaveBeenCalledOnce();
   expect(screen.queryByRole('button', { name: 'Details #1' })).toBeNull();
+});
+it('offers a refund only for completed transactions', () => {
+  state.transactions = [
+    { id: 1, amount: 500, status: 'pending', createdAt: '2026-09-01', initiatorId: 7 },
+    { id: 2, amount: 500, status: 'failed', createdAt: '2026-09-02', initiatorId: 7 },
+    { id: 3, amount: 500, status: 'completed', createdAt: '2026-09-03', initiatorId: 7 },
+  ];
+  open();
+  expect(screen.getAllByRole('button', { name: /^Actions for/ })).toHaveLength(1);
+  expect(screen.getByRole('button', { name: 'Actions for #3' })).toBeTruthy();
+  // The other rows do not mount the drawer, which would load each transaction.
+  expect(new Set(state.refundTransactionIds)).toEqual(new Set([3]));
 });
 it("hands the selected user to the refund drawer and details of a billing manager's view", async () => {
   // The signed-in billing manager is 7; Billing administration shows user 42.
