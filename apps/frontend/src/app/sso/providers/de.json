@@ -187,7 +187,7 @@
       "choiceLabel": "Benutzer dieses Anbieters",
       "keep": {
         "label": "Benutzer behalten",
-        "description": "Sie erhalten eine E-Mail mit einem Link, um ein Passwort festzulegen.",
+        "description": "Die Benutzer erhalten eine E-Mail mit einem Link, um ein Passwort festzulegen. Deaktivierte Konten erhalten keine.",
         "descriptionNoEmail": "Eine Administratorin oder ein Administrator muss ihre Passwörter setzen."
       },
       "delete": {
@@ -204,8 +204,8 @@
           "many": "Ihr eigenes Konto bleibt erhalten."
         },
         "missingPermissions": {
-          "one": "{{count}} Benutzer bleibt erhalten: Er hat Berechtigungen, die Sie nicht haben.",
-          "many": "{{count}} Benutzer bleiben erhalten: Sie haben Berechtigungen, die Ihnen fehlen."
+          "one": "{{count}} Benutzer bleibt erhalten, weil er Berechtigungen hat, die Ihnen fehlen.",
+          "many": "{{count}} Benutzer bleiben erhalten, weil sie Berechtigungen haben, die Ihnen fehlen."
         },
         "activeSession": {
           "one": "{{count}} Benutzer bleibt erhalten: An einer Maschine läuft noch eine Sitzung.",

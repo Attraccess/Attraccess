@@ -1,5 +1,5 @@
 import '@testing-library/jest-dom/vitest';
-import { cleanup, render, screen, waitFor } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { focusManager, QueryClient, QueryClientProvider, useQuery } from '@tanstack/react-query';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -181,6 +181,22 @@ describe('DeleteSSOProviderModal', () => {
     expect(mocks.error).not.toHaveBeenCalled();
     expect(mocks.success).not.toHaveBeenCalled();
     await waitFor(() => expect(loadList).toHaveBeenCalledTimes(2));
+  });
+
+  it('sends one request for a double press that arrives before the button shows it is busy', async () => {
+    mocks.mutateAsync.mockReturnValue(new Promise(() => undefined));
+    mocks.impact.mockResolvedValue(impact(0));
+    open();
+
+    await waitFor(() => expect(confirm()).toBeEnabled());
+    const button = confirm();
+    act(() => {
+      fireEvent.click(button);
+      fireEvent.click(button);
+    });
+
+    await waitFor(() => expect(mocks.mutateAsync).toHaveBeenCalled());
+    expect(mocks.mutateAsync).toHaveBeenCalledTimes(1);
   });
 
   it('stays open and reports other failures', async () => {

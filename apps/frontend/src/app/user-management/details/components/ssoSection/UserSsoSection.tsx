@@ -1,5 +1,5 @@
 import { useMemo } from 'react';
-import { Alert, Chip, Separator } from '@heroui/react';
+import { Alert, Button, Chip, Separator } from '@heroui/react';
 import { LinkIcon } from 'lucide-react';
 import { formatUserDisplayName } from '@attraccess/shared';
 import { useTranslations } from '@attraccess/plugins-frontend-ui';
@@ -23,7 +23,11 @@ export function UserSsoSection({ user, isSelf, providersById }: Readonly<Props>)
   const { hasPermission } = useAuth();
   const ssoDetails = useMemo(() => getSsoAuthenticationDetails(user), [user]);
   // says whether the provider was deleted: the provider list is also empty when it could not be loaded
-  const { data: link } = useGetUserSsoLink({ path: { id: user.id } }, undefined, {
+  const {
+    data: link,
+    isError,
+    refetch,
+  } = useGetUserSsoLink({ path: { id: user.id } }, undefined, {
     enabled: ssoDetails.length > 0,
   });
 
@@ -42,6 +46,17 @@ export function UserSsoSection({ user, isSelf, providersById }: Readonly<Props>)
       }
     >
       <div className="flex flex-col gap-4">
+        {isError && !link ? (
+          <Alert status="danger" role="alert" data-cy="user-sso-link-failed">
+            <Alert.Indicator />
+            <Alert.Content>
+              <Alert.Description>{t('sso.linkFailed')}</Alert.Description>
+              <Button size="sm" variant="secondary" onPress={() => void refetch()} className="mt-2">
+                {t('sso.retry')}
+              </Button>
+            </Alert.Content>
+          </Alert>
+        ) : null}
         {link?.providerDeleted ? (
           <Alert status="warning" data-cy="user-sso-provider-deleted">
             <Alert.Indicator />
@@ -87,7 +102,13 @@ export function UserSsoSection({ user, isSelf, providersById }: Readonly<Props>)
           </div>
         )}
         {ssoDetails.length > 0 && link?.linked && hasPermission('users.update') ? (
-          <DisconnectSso userId={user.id} name={formatUserDisplayName(user)} isSelf={isSelf} link={link} />
+          <DisconnectSso
+            userId={user.id}
+            name={formatUserDisplayName(user)}
+            isSelf={isSelf}
+            isDisabledAccount={user.isDisabled}
+            link={link}
+          />
         ) : null}
       </div>
     </FlatSection>

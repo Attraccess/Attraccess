@@ -21,13 +21,18 @@
     "provider": "Anbieter",
     "userId": "SSO-Benutzer-ID",
     "providerDeleted": "Dieser Anbieter wurde gelöscht. Der Benutzer kann sich damit nicht anmelden.",
+    "linkFailed": "Die SSO-Verknüpfung konnte nicht geprüft werden. Bis dahin lässt sie sich nicht trennen.",
+    "retry": "Erneut versuchen",
     "disconnect": {
       "button": "SSO trennen",
       "title": "Von SSO trennen?",
       "description": "{{name}} kann sich dann nicht mehr mit SSO anmelden, sondern meldet sich mit einem Passwort an.",
+      "descriptionSelf": "Sie können sich dann nicht mehr mit SSO anmelden, sondern melden sich mit einem Passwort an.",
       "sessions": "Der Benutzer wird abgemeldet.",
       "sessionsSelf": "Ihre anderen Sitzungen werden abgemeldet.",
       "email": "Der Benutzer erhält eine E-Mail mit einem Link, um ein Passwort festzulegen.",
+      "emailSelf": "Sie erhalten eine E-Mail mit einem Link, um ein Passwort festzulegen.",
+      "disabled": "Das Konto ist deaktiviert, daher wird keine E-Mail versendet.",
       "noEmail": "Es wird keine E-Mail versendet: Setzen Sie für diesen Benutzer selbst ein Passwort.",
       "selfNoEmail": "Sie können Ihr eigenes Konto nicht trennen, solange E-Mail nicht eingerichtet ist.",
       "confirm": "Trennen",
@@ -52,6 +57,7 @@
         "title": "Von SSO getrennt",
         "emailSent": "Eine E-Mail mit einem Link zum Festlegen eines Passworts ist unterwegs.",
         "noEmail": "Setzen Sie für diesen Benutzer selbst ein Passwort.",
+        "disabled": "Das Konto ist deaktiviert, daher wurde keine E-Mail versendet.",
         "administratorKept": "Die Administratorrolle wurde behalten: Dies ist der letzte Administrator."
       }
     }

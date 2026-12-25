@@ -429,7 +429,7 @@
   },
   "UserPermissionsExceedYourOwn": {
     "title": "Für dieses Konto nicht erlaubt",
-    "description": "Dieser Benutzer hat Berechtigungen, die Sie nicht haben. Deshalb können Sie weder Passwort noch E-Mail-Adresse ändern und das Konto weder entsperren noch löschen. Wenden Sie sich an eine Person, die mindestens dieselben Berechtigungen hat."
+    "description": "Dieser Benutzer hat Berechtigungen, die Sie nicht haben. Deshalb können Sie weder Passwort noch E-Mail-Adresse ändern und das Konto weder von SSO trennen noch entsperren oder löschen. Wenden Sie sich an eine Person, die mindestens dieselben Berechtigungen hat."
   },
   "ChangeOwnPasswordUseSelfEndpoint": {
     "title": "Das ist Ihr eigenes Konto",
@@ -500,8 +500,8 @@
     "description": "E-Mail ist nicht eingerichtet, Sie könnten danach also kein Passwort festlegen. Richten Sie E-Mail ein oder bitten Sie eine andere Administratorin oder einen anderen Administrator."
   },
   "SSO_NOT_LINKED": {
-    "title": "Nicht mit SSO verbunden",
-    "description": "Dieses Konto ist nicht mehr mit Single Sign-On verbunden."
+    "title": "Nicht mit SSO verknüpft",
+    "description": "Dieses Konto ist nicht mehr mit Single Sign-on verknüpft."
   },
   "SSO_ROLE_HANDLING_REQUIRED": {
     "title": "Rollen haben sich geändert",

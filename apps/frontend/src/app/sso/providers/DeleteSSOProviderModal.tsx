@@ -11,6 +11,7 @@ import {
   useGetSsoProviderRoleImpactKey,
 } from '@attraccess/react-query-client';
 import { useToastMessage } from '../../../components/toastProvider';
+import { useSingleFlight } from '../../../hooks/useSingleFlight';
 import { DeleteSSOProviderChoice } from './DeleteSSOProviderChoice';
 import { DeleteSSOProviderUsers, type UserHandling } from './DeleteSSOProviderUsers';
 import en from './en.json';
@@ -57,6 +58,7 @@ export function DeleteSSOProviderModal({ provider, onClose }: Readonly<Props>) {
   const choice = handling === 'delete' && roles?.deleteRolesRefusal ? null : handling;
 
   const deleteProvider = useDeleteOneSsoProvider();
+  const once = useSingleFlight();
 
   // providers, users, their roles and the role counts all change with a deletion; only the question about the provider
   // that is gone must not be asked again
@@ -210,7 +212,7 @@ export function DeleteSSOProviderModal({ provider, onClose }: Readonly<Props>) {
             </Button>
             <Button
               variant="danger"
-              onPress={handleDelete}
+              onPress={() => once(handleDelete)}
               isPending={deleteProvider.isPending}
               isDisabled={!data || selfLockout || (hasUsers && !userChoice) || (mustChoose && !choice)}
               data-cy="sso-provider-delete-confirm-button"

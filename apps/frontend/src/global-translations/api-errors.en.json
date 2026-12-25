@@ -429,7 +429,7 @@
   },
   "UserPermissionsExceedYourOwn": {
     "title": "Not allowed for this account",
-    "description": "This user has permissions you do not have, so you cannot change their password or email address, unlock them or delete them. Ask someone who has at least the same permissions."
+    "description": "This user has permissions you do not have, so you cannot change their password or email address, disconnect them from SSO, unlock them or delete them. Ask someone who has at least the same permissions."
   },
   "ChangeOwnPasswordUseSelfEndpoint": {
     "title": "This is your own account",
@@ -500,8 +500,8 @@
     "description": "Email is not set up, so you could not set a password afterwards. Set up email, or ask another administrator."
   },
   "SSO_NOT_LINKED": {
-    "title": "Not connected to SSO",
-    "description": "This user is no longer connected to single sign-on."
+    "title": "Not linked to SSO",
+    "description": "This user is no longer linked to single sign-on."
   },
   "SSO_ROLE_HANDLING_REQUIRED": {
     "title": "Roles have changed",

@@ -21,6 +21,8 @@ const state = vi.hoisted(() => ({
   assignments: [] as { roleId: number }[],
   providers: [] as Record<string, unknown>[],
   ssoLink: undefined as Record<string, unknown> | undefined,
+  ssoLinkFailed: false,
+  refetchSsoLink: vi.fn(),
   disconnect: vi.fn(),
   loading: false,
   userLoading: false,
@@ -46,7 +48,7 @@ vi.mock('@attraccess/react-query-client', async (importOriginal) => ({
   }),
   useGetLicenseInformation: () => ({ data: state.license }),
   useGetAllSsoProviders: () => ({ data: state.providers }),
-  useGetUserSsoLink: () => ({ data: state.ssoLink }),
+  useGetUserSsoLink: () => ({ data: state.ssoLink, isError: state.ssoLinkFailed, refetch: state.refetchSsoLink }),
   useDisconnectUserSso: () => ({ mutateAsync: state.disconnect, isPending: false }),
   useListRoles: () => ({ data: state.roles, isLoading: state.loading }),
   useListPermissions: () => ({ data: state.permissions }),
@@ -118,6 +120,7 @@ beforeEach(() => {
     license: { valid: true, modules: ['sso', 'attractap'] },
     user: { id: 7, username: 'Ada', authenticationDetails: [] },
     me: 1,
+    ssoLinkFailed: false,
     manageCards: false,
     roles: [],
     permissions: [],
@@ -395,6 +398,37 @@ it('disconnects after a confirmation when there are no roles to decide about', a
   expect(state.disconnect).toHaveBeenCalledWith({ path: { id: 7 }, query: { roleHandling: undefined } });
 });
 
+it('does not promise an email to a disabled account', async () => {
+  linked();
+  state.user = { ...state.user, isDisabled: true };
+  state.disconnect.mockResolvedValue({ emailSent: false, administratorKept: false });
+  show();
+  fireEvent.click(screen.getByRole('button', { name: 'sso.disconnect.button' }));
+  expect(await screen.findByText(/sso.disconnect.disabled/)).toBeTruthy();
+  expect(screen.queryByText(/sso.disconnect.email/)).toBeNull();
+  fireEvent.click(screen.getByRole('button', { name: 'sso.disconnect.confirm' }));
+  await waitFor(() =>
+    expect(state.success).toHaveBeenCalledWith(
+      expect.objectContaining({ description: 'sso.disconnect.success.disabled' }),
+    ),
+  );
+});
+
+it.each([[[]], [['Member']]])('sends one request for a double press (roles: %s)', async (roles) => {
+  linked({ roles });
+  state.disconnect.mockReturnValue(new Promise(() => undefined));
+  show();
+  fireEvent.click(screen.getByRole('button', { name: 'sso.disconnect.button' }));
+  const confirm = await screen.findByRole('button', { name: 'sso.disconnect.confirm' });
+  if (roles.length) fireEvent.click(screen.getByRole('radio', { name: /roles.convert.label/ }));
+  act(() => {
+    fireEvent.click(confirm);
+    fireEvent.click(confirm);
+  });
+  await waitFor(() => expect(state.disconnect).toHaveBeenCalled());
+  expect(state.disconnect).toHaveBeenCalledTimes(1);
+});
+
 it('asks what happens to the roles from the provider, preselecting nothing', async () => {
   linked({ roles: ['Member'], deleteRolesRefusal: 'ROLES_EXCEED_OWN_PERMISSIONS' });
   show();
@@ -414,6 +448,17 @@ it('does not offer disconnecting the own account while email is not set up', () 
   show();
   expect(screen.getByRole('button', { name: 'sso.disconnect.button' })).toBeDisabled();
   expect(screen.getByText('sso.disconnect.selfNoEmail')).toBeTruthy();
+});
+
+it('says so and offers a retry when the SSO link cannot be checked', () => {
+  linked();
+  state.ssoLink = undefined;
+  state.ssoLinkFailed = true;
+  show();
+  expect(screen.getByText('sso.linkFailed')).toBeTruthy();
+  expect(screen.queryByRole('button', { name: 'sso.disconnect.button' })).toBeNull();
+  fireEvent.click(screen.getByRole('button', { name: 'sso.retry' }));
+  expect(state.refetchSsoLink).toHaveBeenCalled();
 });
 
 it('offers disconnecting only to those who may update users', () => {

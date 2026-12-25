@@ -21,13 +21,18 @@
     "provider": "Provider",
     "userId": "SSO user ID",
     "providerDeleted": "This provider was deleted. The user cannot sign in with it.",
+    "linkFailed": "Could not check the SSO connection. It cannot be disconnected until this is known.",
+    "retry": "Try again",
     "disconnect": {
       "button": "Disconnect SSO",
       "title": "Disconnect from SSO?",
       "description": "{{name}} can then no longer sign in with SSO and signs in with a password.",
+      "descriptionSelf": "You can then no longer sign in with SSO and sign in with a password.",
       "sessions": "They are signed out.",
       "sessionsSelf": "Your other sessions are signed out.",
       "email": "They get an email with a link to set a password.",
+      "emailSelf": "You get an email with a link to set a password.",
+      "disabled": "The account is disabled, so no email is sent.",
       "noEmail": "No email will be sent: set a password for this user by hand.",
       "selfNoEmail": "You cannot disconnect your own account while email is not set up.",
       "confirm": "Disconnect",
@@ -52,6 +57,7 @@
         "title": "Disconnected from SSO",
         "emailSent": "An email with a link to set a password is on its way.",
         "noEmail": "Set a password for this user by hand.",
+        "disabled": "The account is disabled, so no email was sent.",
         "administratorKept": "The administrator role was kept: this is the last administrator."
       }
     }

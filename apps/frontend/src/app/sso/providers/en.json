@@ -183,11 +183,11 @@
       "selfLockout": "You cannot delete this provider: your own account signs in with it and email is not set up, so you would lock yourself out. Set up email first, or use another administrator account.",
       "ownAccount": "Your own account signs in with this provider. You need to set a new password yourself.",
       "noEmail": "Email is not set up: no emails will be sent. An administrator has to set the passwords.",
-      "missingUserDelete": "You cannot delete the users: this needs the permission “Delete users”.",
+      "missingUserDelete": "You cannot delete the users: this needs the permission “Delete Users”.",
       "choiceLabel": "Users of this provider",
       "keep": {
         "label": "Keep the users",
-        "description": "They get an email with a link to set a password.",
+        "description": "They get an email with a link to set a password. Disabled accounts get none.",
         "descriptionNoEmail": "An administrator has to set their passwords."
       },
       "delete": {

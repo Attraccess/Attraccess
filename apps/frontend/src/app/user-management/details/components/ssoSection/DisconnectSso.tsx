@@ -20,6 +20,7 @@ import {
   useDisconnectUserSso,
 } from '@attraccess/react-query-client';
 import { useToastMessage } from '../../../../../components/toastProvider';
+import { useSingleFlight } from '../../../../../hooks/useSingleFlight';
 import en from '../../en.json';
 import de from '../../de.json';
 import API_ERROR_TRANSLATIONS_EN from '../../../../../global-translations/api-errors.en.json';
@@ -33,11 +34,13 @@ interface Props {
   userId: number;
   name: string;
   isSelf: boolean;
+  /** A disabled account cannot sign in and is sent no email. */
+  isDisabledAccount: boolean;
   link: GetUserSsoLinkResponse;
 }
 
 /** Disconnects one user from SSO. Asks what happens to the roles from the provider when there are any. */
-export function DisconnectSso({ userId, name, isSelf, link }: Readonly<Props>) {
+export function DisconnectSso({ userId, name, isSelf, isDisabledAccount, link }: Readonly<Props>) {
   const { t, tExists } = useTranslations({
     en: { ...en, api: API_ERROR_TRANSLATIONS_EN },
     de: { ...de, api: API_ERROR_TRANSLATIONS_DE },
@@ -48,14 +51,16 @@ export function DisconnectSso({ userId, name, isSelf, link }: Readonly<Props>) {
   const [handling, setHandling] = useState<RoleHandling | null>(null);
   const refusalId = useId();
   const disconnect = useDisconnectUserSso();
+  const once = useSingleFlight();
 
   const hasRoles = link.roles.length > 0;
   const choice = handling === 'delete' && link.deleteRolesRefusal ? null : handling;
   const blocked = isSelf && !link.emailConfigured;
+  const emailKey = isDisabledAccount ? 'disabled' : link.emailConfigured ? (isSelf ? 'emailSelf' : 'email') : 'noEmail';
   const message = [
-    t('sso.disconnect.description', { name }),
+    t(isSelf ? 'sso.disconnect.descriptionSelf' : 'sso.disconnect.description', { name }),
     link.providerDeleted ? null : t(isSelf ? 'sso.disconnect.sessionsSelf' : 'sso.disconnect.sessions'),
-    t(link.emailConfigured ? 'sso.disconnect.email' : 'sso.disconnect.noEmail'),
+    t(`sso.disconnect.${emailKey}`),
   ]
     .filter(Boolean)
     .join(' ');
@@ -70,7 +75,7 @@ export function DisconnectSso({ userId, name, isSelf, link }: Readonly<Props>) {
       success({
         title: t('sso.disconnect.success.title'),
         description: [
-          t(result.emailSent ? 'sso.disconnect.success.emailSent' : 'sso.disconnect.success.noEmail'),
+          t(`sso.disconnect.success.${result.emailSent ? 'emailSent' : isDisabledAccount ? 'disabled' : 'noEmail'}`),
           result.administratorKept ? t('sso.disconnect.success.administratorKept') : null,
         ]
           .filter(Boolean)
@@ -113,7 +118,7 @@ export function DisconnectSso({ userId, name, isSelf, link }: Readonly<Props>) {
               cancelLabel: t('sso.disconnect.cancel'),
               confirmDataCy: 'user-sso-disconnect-confirm-button',
             }}
-            onConfirm={() => void handleDisconnect()}
+            onConfirm={() => once(handleDisconnect)}
             data-cy="user-sso-disconnect-button"
           />
         )}
@@ -171,7 +176,7 @@ export function DisconnectSso({ userId, name, isSelf, link }: Readonly<Props>) {
               </Button>
               <Button
                 variant="danger"
-                onPress={handleDisconnect}
+                onPress={() => once(handleDisconnect)}
                 isPending={disconnect.isPending}
                 isDisabled={!choice}
                 data-cy="user-sso-disconnect-confirm-button"
