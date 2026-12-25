@@ -137,9 +137,15 @@ export function CsvInvite({ onSuccess, onError }: Readonly<Props>) {
 
       {rowErrors.length > 0 && <CsvRowErrorsTable rowErrors={rowErrors} />}
 
-      <div className="flex justify-end w-full gap-2">
+      <div className="flex flex-wrap justify-end w-full gap-2">
         {rowErrors.length > 0 && !hasFileError && (
-          <Button variant="secondary" onPress={() => submit({ ignoreFailed: true })} isPending={isPending}>
+          <Button
+            variant="secondary"
+            // The German label is wider than a phone: let it take two lines.
+            className="h-auto min-h-10 whitespace-normal py-2 md:min-h-9"
+            onPress={() => submit({ ignoreFailed: true })}
+            isPending={isPending}
+          >
             {t('actions.inviteIgnore')}
           </Button>
         )}
