@@ -391,6 +391,10 @@
     "title": "UID-only card",
     "description": "A UID-only card has nothing to reset. Delete it from the card list instead."
   },
+  "CARD_OWNER_DELETED": {
+    "title": "Card owner deleted",
+    "description": "This card belongs to a deleted user and cannot be reset or activated."
+  },
   "CARD_NOT_UID_ONLY": {
     "title": "Secure card",
     "description": "Only UID-only cards are deleted without an Attractap. Reset this card through an Attractap."

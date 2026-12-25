@@ -80,10 +80,6 @@ export class AttractapIntroductionGrantHandler {
       // Signed out while the card was checked: nobody is left who could confirm.
       if (socket.state.verifiedUserId !== introducerUserId) return;
       const owner = verified.card.user;
-      if (!owner) {
-        await reply({ error: 'CARD_NOT_FOUND' });
-        return;
-      }
       if (owner.id === introducerUserId) {
         await reply({ error: 'OWN_CARD' });
         return;

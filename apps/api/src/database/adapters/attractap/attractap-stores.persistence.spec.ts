@@ -11,7 +11,7 @@ import { ResourceType } from '@attraccess/application-models';
 import { DataSource } from 'typeorm';
 import { closeTestDataSource, createTestDataSource } from '../../../test-utils/test-database';
 
-import { CardAlreadyEnrolledError } from '../../../attractap/card-store.port';
+import { CardAlreadyEnrolledError, CardOwnerDeletedError } from '../../../attractap/card-store.port';
 import { TypeOrmAttractapCardStore } from './typeorm-card.store';
 import { TypeOrmAttractapCrashReportStore } from './typeorm-crash-report.store';
 import { TypeOrmAttractapInstallationStore } from './typeorm-installation.store';
@@ -220,6 +220,21 @@ describe('Attractap persistence adapters on PostgreSQL', () => {
 
       expect(failure).not.toBeInstanceOf(CardAlreadyEnrolledError);
       expect(failure.driverError?.code).toBe('23503');
+    });
+
+    it('loads the card of a deleted owner without user and refuses to activate it, changing nothing', async () => {
+      const users = source.getRepository(User);
+      const user = await users.save({ username: 'gone', email: 'gone@example.test' });
+      const cards = store();
+      const active = await cards.create(user, { uid: '04de0001', keyNo: 1, key: 'k' }, true);
+      const inactive = await cards.create(user, { uid: '04de0002', keyNo: 1, key: 'k' }, false);
+      await users.softDelete(user.id);
+
+      expect((await cards.findById(active.id)).user).toBeFalsy();
+      expect((await cards.findByUid('04de0001')).user).toBeFalsy();
+      await expect(cards.activateExclusively(inactive.id)).rejects.toBeInstanceOf(CardOwnerDeletedError);
+      expect((await cards.findById(active.id)).isActive).toBe(true);
+      expect((await cards.findById(inactive.id)).isActive).toBe(false);
     });
 
     it('keeps pending key changes apart by kind and removes them by id or uid', async () => {

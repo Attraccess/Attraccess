@@ -391,6 +391,10 @@
     "title": "UID-only-Karte",
     "description": "Eine UID-only-Karte muss nicht zurückgesetzt werden. Löschen Sie sie stattdessen in der Kartenliste."
   },
+  "CARD_OWNER_DELETED": {
+    "title": "Karteninhaber gelöscht",
+    "description": "Diese Karte gehört einem gelöschten Benutzer und kann weder zurückgesetzt noch aktiviert werden."
+  },
   "CARD_NOT_UID_ONLY": {
     "title": "Sichere Karte",
     "description": "Nur UID-only-Karten werden ohne Attractap gelöscht. Setzen Sie diese Karte über einen Attractap zurück."

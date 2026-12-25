@@ -1,3 +1,4 @@
+import { BadRequestException } from '@nestjs/common';
 import type { AttractapCardOwner, AttractapNfcCard } from '@attraccess/application-models';
 import { ResourceType } from '@attraccess/application-models';
 import { parseReportedBuild } from './security/session-security-state';
@@ -9,7 +10,7 @@ import { CoredumpSymbolicationService } from './coredump-symbolication.service';
 import { NotificationDispatchService } from '../notifications/notification-dispatch.service';
 import { NotificationCategory } from '../notifications/notification-types';
 import { AttractapFirmwareService } from './firmware.service';
-import { CardAlreadyEnrolledError } from './card-store.port';
+import { CardAlreadyEnrolledError, CardOwnerDeletedError } from './card-store.port';
 import {
   FakeCardStore,
   FakeCrashReportStore,
@@ -106,6 +107,13 @@ describe.each(['en', 'de', 'de-DE', undefined, 'fr'])('AttractapService RFID car
 
     expect(notifications.dispatch).not.toHaveBeenCalled();
     expect(cards.cards.map((card) => [card.id, card.isActive])).toEqual([[7, true]]);
+  });
+
+  it('answers CARD_OWNER_DELETED when the card to activate belongs to a deleted user', async () => {
+    jest.spyOn(cards, 'activateExclusively').mockRejectedValue(new CardOwnerDeletedError());
+
+    await expect(service.activateNFCCard(7)).rejects.toThrow(new BadRequestException('CARD_OWNER_DELETED'));
+    expect(notifications.dispatch).not.toHaveBeenCalled();
   });
 
   it('notifies the card owner when an RFID card is activated', async () => {
