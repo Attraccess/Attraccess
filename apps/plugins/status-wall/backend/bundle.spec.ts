@@ -56,6 +56,7 @@ it('passes a valid body on as sent, without unknown fields', async () => {
 
 it.each([
   ['a missing name', { selection }, 'name'],
+  ['a list as selection', { name: 'Hall', selection: [] }, 'selection must be an object'],
   ['a numeric name instead of converting it', { name: 123, selection }, 'name must be a string'],
   [
     '"false" instead of converting it to true',

@@ -30,6 +30,8 @@ describe('Shelly request bodies', () => {
     ['a port as a string', ShellyMqttConfigDto, { ...mqtt, port: '1883' }],
     ['an unknown TLS mode', ShellyMqttConfigDto, { ...mqtt, tls: 'maybe' }],
     ['missing credentials', ShellyMqttConfigDto, { ...mqtt, credentials: undefined }],
+    ['an empty list as credentials', ShellyMqttConfigDto, { ...mqtt, credentials: [] }],
+    ['a list of credentials', ShellyMqttConfigDto, { ...mqtt, credentials: [{ mode: 'manual' }] }],
     ['an unknown credentials mode', ShellyMqttConfigDto, { ...mqtt, credentials: { mode: 'other' } }],
     ['server id 0', ShellyMqttConfigDto, { ...mqtt, credentials: { mode: 'provision', mqttServerId: 0 } }],
     ['a numeric username', ShellyMqttConfigDto, { ...mqtt, credentials: { mode: 'manual', username: 1 } }],

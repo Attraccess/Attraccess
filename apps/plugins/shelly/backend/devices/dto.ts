@@ -8,6 +8,7 @@ import {
   IsIn,
   IsInt,
   IsNumber,
+  IsObject,
   IsOptional,
   IsString,
   Matches,
@@ -124,6 +125,7 @@ export class ShellyMqttConfigDto {
 
   @ApiProperty({ type: ShellyMqttCredentialsDto })
   @IsDefined()
+  @IsObject({ message: 'credentials must be an object' })
   @ValidateNested()
   @Type(() => ShellyMqttCredentialsDto)
   credentials!: ShellyMqttCredentialsDto;
