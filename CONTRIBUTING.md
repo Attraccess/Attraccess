@@ -236,7 +236,7 @@ Publishing credentials are secrets of GitHub environments (Settings → Environm
 
 The owner (`jappyjan`) approves, with **Review deployments** on the waiting run:
 
-- **Create Release** waits before it does anything, dry runs and publish-only runs included. It then releases the branch as it is at that moment, and refuses if another release was made since the run was started. The **Release** run that follows needs no second approval. It publishes only for a release created by the deploy bot or the owner.
+- **Create Release** waits before it does anything, dry runs and publish-only runs included. It then releases the branch as it is at that moment, and refuses if a release was made or the version was changed since the run was started. The **Release** run that follows needs no second approval. It publishes only for a release created by the deploy bot or the owner.
 - The nightly, weekly or started by hand, waits after its tests passed. Reject the run to skip it.
 - **Balena Manual Release** waits after its tests passed. It pushes the commit it was started on.
 

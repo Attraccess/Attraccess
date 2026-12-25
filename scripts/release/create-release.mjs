@@ -76,17 +76,25 @@ function assertCanRecreate(git, { remote, remoteRef, tag, startVersion }) {
 }
 
 /**
- * The checkout is the branch as it is after the approval. When its version is no longer the one the run was started
- * from, "patch" would mean another release than the one asked for, for example when a failed run is re-run after it
- * already pushed its release.
+ * The checkout is the branch as it is after the approval. After a release or a version change since the run was
+ * started, "patch" would mean another release than the one asked for, for example when a failed run is re-run after
+ * it already pushed its release.
  */
 function assertStartedFrom(git, { startedFrom, startVersion }) {
+  const released = git.out('tag', '--list', 'v*', '--merged', 'HEAD', '--no-merged', startedFrom);
+  if (released) {
+    const [tag] = released.split('\n');
+    throw new ReleaseError(
+      `${released.replaceAll('\n', ', ')} was released since this run was started. Nothing was pushed. ` +
+        `To finish ${tag}, create its GitHub release if it has none, ${PUBLISH_ONLY_HINT} ${tag.slice(1)}; ` +
+        'for another release, start a new run.',
+    );
+  }
   const version = readVersion(git, startedFrom);
   if (version !== startVersion) {
     throw new ReleaseError(
-      `The branch is at version ${startVersion}, but this run was started from ${version}: a release was made since. ` +
-        `Nothing was pushed. If ${startVersion} still needs its libraries published, run Create Release with ` +
-        `publish-only and specifier ${startVersion}; for another release, start a new run.`,
+      `The branch went from version ${version} to ${startVersion} since this run was started. Nothing was pushed. ` +
+        'Start a new run.',
     );
   }
 }

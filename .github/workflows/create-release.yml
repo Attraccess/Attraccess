@@ -67,7 +67,7 @@ jobs:
           fetch-depth: 0
           token: ${{ steps.app-token.outputs.token }}
           # The branch as it is now, not as dispatched: the approval can come days later. create-release.mjs refuses
-          # when a release was made in between, also when this run is re-run after it made its release.
+          # when a release or a version change landed in between, also when this run is re-run after its own release.
           ref: ${{ inputs.publish-only && format('refs/tags/v{0}', inputs.specifier) || github.ref_name }}
 
       - uses: ./.github/actions/setup

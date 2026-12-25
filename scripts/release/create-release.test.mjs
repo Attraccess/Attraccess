@@ -213,11 +213,28 @@ test('a re-run after the release was pushed makes no further release', async () 
   const second = githubStub();
   await assert.rejects(
     release(f, prepare, second, { startedFrom }),
-    /at version 1\.0\.1, but this run was started from 1\.0\.0.*Nothing was pushed.*publish-only and specifier 1\.0\.1/,
+    /v1\.0\.1 was released since this run was started\. Nothing was pushed\..*publish-only and specifier 1\.0\.1/,
   );
   assert.equal(calls.length, 0);
   assert.equal(remoteRef(f, 'refs/heads/main'), head);
   assert.deepEqual(second.releases, []);
+});
+
+test('a release that kept the version of the branch counts as one, a merged version change stops the run too', async () => {
+  const f = fixture();
+  const startedFrom = sh(f.ci, 'rev-parse', 'HEAD');
+  const { prepare, calls } = fakePrepare(f.ci);
+  sh(f.ci, 'commit', '--quiet', '--allow-empty', '-m', 'chore(release): 1.0.0-beta.0 [skip ci]');
+  sh(f.ci, 'tag', '--annotate', 'v1.0.0-beta.0', '--message', 'v1.0.0-beta.0');
+  await assert.rejects(release(f, prepare, githubStub(), { startedFrom }), /v1\.0\.0-beta\.0 was released since/);
+
+  sh(f.ci, 'tag', '--delete', 'v1.0.0-beta.0');
+  commitFile(f.ci, 'package.json', JSON.stringify({ version: '1.1.0-beta.0' }), 'chore: next version');
+  await assert.rejects(
+    release(f, prepare, githubStub(), { startedFrom }),
+    /went from version 1\.0\.0 to 1\.1\.0-beta\.0 since this run was started\. Nothing was pushed/,
+  );
+  assert.equal(calls.length, 0);
 });
 
 test('releases what was merged between the start of the run and its approval', async () => {
