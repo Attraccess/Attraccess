@@ -32,6 +32,8 @@ module.exports = {
       compiler: 'tsc',
       main: './src/database/datasource.ts',
       tsConfig: './tsconfig.app.json',
+      // `api:build` type-checks this tsconfig; a second check here only costs CPU and memory.
+      typeCheckOptions: false,
       // Migrations seed email defaults from the deployed assets directory.
       assets: ['./src/assets'],
       optimization: false,
