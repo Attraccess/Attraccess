@@ -55,7 +55,8 @@ const plugin: PluginBackendModule = {
   register(context: PluginContext): DynamicModule {
     return {
       module: PrintersPluginModule,
-      controllers: [PrintersController, SlicerAdminController, PrinterMachineController, SlicerController],
+      // SlicerAdminController first: `printers/:id/settings` would otherwise take `printers/slicer/settings`.
+      controllers: [SlicerAdminController, PrintersController, PrinterMachineController, SlicerController],
       providers: [
         { provide: PLUGIN_CONTEXT, useValue: context },
         { provide: PRINTERS_CLOCK, useValue: () => new Date() },
