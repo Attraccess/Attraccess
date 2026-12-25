@@ -11,20 +11,20 @@ module.exports = {
   directories: {
     output: 'dist',
   },
-  // esbuild bundles everything into out/. The package declares no dependencies, so electron-builder 26 falls back to
-  // the workspace root's node_modules; keep them out of the app.
+  // esbuild bundles everything but `usb` into out/. The package declares no dependencies, so electron-builder 26 falls
+  // back to the workspace root's node_modules; keep them out of the app. afterPack adds `usb` next to app.asar.
   files: ['out/**/*', 'src/**/*', 'renderer/dist/**/*', '!**/node_modules/**/*'],
   extraMetadata: {
     main: 'out/main.js',
   },
-  // ponytail: the app has no runtime deps (secrets use electron's built-in safeStorage), so
-  // there is nothing to rebuild and pnpm's production-install (which trashes workspace dev-deps) is skipped
+  // ponytail: the one runtime dependency, `usb`, comes with prebuilt Node-API binaries, so there is nothing to rebuild,
+  // and pnpm's production-install (which trashes workspace dev-deps) is skipped
   npmRebuild: false,
   // artifactName pattern matches what copy-companion-into-assets.js and the CI expect
   artifactName: 'companion_${os}_${arch}.${ext}',
   // Built on Linux: electron-builder cannot create a DMG or sign there, so macOS ships as one ZIP per architecture.
   // identity null keeps electron-builder from signing; afterPack ad-hoc signs the .app with rcodesign instead.
-  afterPack: path.join(__dirname, 'tools/after-pack-macos-sign.cjs'),
+  afterPack: path.join(__dirname, 'tools/after-pack.cjs'),
   mac: {
     identity: null,
     target: [{ target: 'zip', arch: ['x64', 'arm64'] }],

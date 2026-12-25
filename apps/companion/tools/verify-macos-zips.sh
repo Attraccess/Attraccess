@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # Checks the macOS Companion ZIPs built on Linux (companion:build-macos): one app per ZIP, symlinks and exec bits kept,
-# an ad-hoc signature on the main executable and the nested bundles, and the architecture the file name promises.
-# Usage: verify-macos-zips.sh [dist-dir]   (needs unzip, zipinfo, file and rcodesign on PATH)
+# an ad-hoc signature on the main executable and the nested bundles, the architecture the file name promises, and usb
+# with its binary for that architecture.
+# Usage: verify-macos-zips.sh [dist-dir]   (needs unzip, zipinfo, file, node and rcodesign on PATH)
 set -euo pipefail
 
 dist="${1:-apps/companion/dist}"
@@ -45,6 +46,9 @@ for arch in x64 arm64; do
 
   # print-signature-info lists every file of the bundle; each Mach-O file (mach_o:) must carry a code directory with
   # the ADHOC flag. Checked per file, so one unsigned helper or framework binary fails the build.
+  # usb and the one binary for this architecture, next to app.asar.
+  node "$(dirname "$0")/usb-runtime.cjs" "$app/Contents/Resources" darwin "$arch" || fail "$zip: usb is wrong"
+
   info="$(rcodesign print-signature-info "$app")"
   report="$(awk '
     function done() { if (path != "" && macho) print (adhoc ? "signed " : "UNSIGNED ") path }
@@ -56,7 +60,8 @@ for arch in x64 arm64; do
   unsigned="$(grep '^UNSIGNED ' <<< "$report" || true)"
   [ -z "$unsigned" ] || fail "$zip has Mach-O files without an ad-hoc signature: $unsigned"
   for required in 'Contents/MacOS/Attraccess Companion' \
-    'Contents/Frameworks/Electron Framework.framework/Versions/A/Electron Framework'; do
+    'Contents/Frameworks/Electron Framework.framework/Versions/A/Electron Framework' \
+    "Contents/Resources/node_modules/@node-usb/usb-darwin-$arch/usb.darwin-$arch.node"; do
     grep -qxF "signed $required" <<< "$report" || fail "$zip: no ad-hoc signature on $required"
   done
   echo "OK $zip: 1 app, $framework_links framework symlinks, $expected, $signed Mach-O files ad-hoc signed"
