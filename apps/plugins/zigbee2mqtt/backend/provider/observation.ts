@@ -1,0 +1,170 @@
+// One observed device: what Zigbee2MQTT says about it, as the device nodes expect to hear it.
+import type {
+  DeviceObservation,
+  DeviceObserver,
+  DeviceStateReading,
+  DeviceValue,
+} from '@attraccess/plugins-backend-sdk';
+import type { BridgesService, Located } from '../bridge/bridges.service';
+import type { BridgeConnection } from '../bridge/connection';
+import type { BridgeChange } from '../bridge/model';
+import { describeLocated, healthOf, modelOf, nameOfLocated, readingOf, readingsOf } from './describe';
+
+const BATTERY = ['battery', 'battery_low'];
+
+export class Zigbee2MqttObservation implements DeviceObservation {
+  private located: Located | null = null;
+  private readonly stop: () => void;
+  private released = false;
+  private heard = false;
+  private gone = false;
+  private described = '';
+  private health = '';
+  private settled: NodeJS.Timeout | null = null;
+  private readonly values = new Map<string, DeviceValue | null>();
+
+  constructor(
+    private readonly deviceId: string,
+    private readonly observer: DeviceObserver,
+    private readonly bridges: BridgesService,
+  ) {
+    this.stop = bridges.on((change) => this.changed(change));
+    // Not within `observe`: the caller has not got the observation yet.
+    queueMicrotask(() => this.look());
+  }
+
+  release(): void {
+    this.released = true;
+    if (this.settled) clearTimeout(this.settled);
+    this.stop();
+  }
+
+  private find(): Located | null | undefined {
+    try {
+      return this.bridges.locate(this.deviceId);
+    } catch {
+      return undefined;
+    }
+  }
+
+  private describe(located: Located) {
+    return describeLocated(located, { pictures: this.bridges.pictures });
+  }
+
+  private look(): void {
+    if (this.released) return;
+    const located = this.find();
+    // Nobody can say yet.
+    if (located === undefined) return;
+    if (located === null) {
+      this.located = null;
+      this.heard = false;
+      if (!this.gone) this.observer.device(null);
+      this.gone = true;
+      return;
+    }
+    this.gone = false;
+    this.located = located;
+    if (!this.heard) this.snapshot(located);
+    else this.redescribe(located);
+  }
+
+  private snapshot(located: Located): void {
+    const description = this.describe(located);
+    this.described = JSON.stringify({ ...description, health: null });
+    this.health = JSON.stringify(description.health);
+    const readings = readingsOf(located);
+    this.remember(readings);
+    const settling = located.connection.settlingUntil - Date.now();
+    this.heard = true;
+    this.observer.snapshot(description, readings, settling > 0 ? { settling: true } : undefined);
+    if (settling > 0) {
+      if (this.settled) clearTimeout(this.settled);
+      this.settled = setTimeout(() => this.observer.settled(), settling);
+      this.settled.unref?.();
+    }
+  }
+
+  private redescribe(located: Located): void {
+    const description = this.describe(located);
+    const next = JSON.stringify({ ...description, health: null });
+    if (next !== this.described) {
+      this.described = next;
+      this.observer.device(description);
+    }
+    this.tellHealth(located);
+  }
+
+  private tellHealth(located: Located): void {
+    const health = healthOf(located);
+    const next = JSON.stringify(health);
+    if (next === this.health) return;
+    this.health = next;
+    this.observer.health(health);
+  }
+
+  private remember(readings: readonly DeviceStateReading[]): void {
+    for (const { part, state, reading } of readings) this.values.set(`${part}/${state}`, reading.value);
+  }
+
+  private changed(change: BridgeChange | { kind: 'bridges' }): void {
+    if (this.released) return;
+    if (change.kind === 'bridges' || change.kind === 'inventory') return this.look();
+    const located = this.located;
+    if (!located) {
+      if (change.kind === 'link') this.look();
+      return;
+    }
+    const { connection } = located;
+    if (change.kind === 'link') return this.linkChanged(connection);
+    if (change.kind === 'availability' && change.name === nameOfLocated(located)) this.tellHealth(located);
+    if (change.kind === 'state' && change.name === nameOfLocated(located)) this.stateChanged(located, change);
+  }
+
+  private linkChanged(connection: BridgeConnection): void {
+    const located = this.find();
+    if (!located || located.connection !== connection) return this.look();
+    this.located = located;
+    if (connection.online) {
+      if (this.heard) return this.tellHealth(located);
+      return this.snapshot(located);
+    }
+    this.tellHealth(located);
+    if (!this.heard) return;
+    this.heard = false;
+    this.values.clear();
+    this.observer.interrupted(healthOf(located).reason ?? 'bridge_offline');
+  }
+
+  private stateChanged(located: Located, change: Extract<BridgeChange, { kind: 'state' }>): void {
+    if (!this.heard) return;
+    const { connection } = located;
+    const model = modelOf(located);
+    const live = !change.retained && Date.now() >= connection.settlingUntil;
+    const readings: DeviceStateReading[] = [];
+    for (const binding of model.states) {
+      if (!(binding.property in change.values)) continue;
+      const reading = readingOf(binding, connection, change.name);
+      const key = `${binding.part}/${binding.state.key}`;
+      if (this.values.get(key) === reading.value) continue;
+      this.values.set(key, reading.value);
+      readings.push({ part: binding.part, state: binding.state.key, reading });
+    }
+    if (readings.length) this.observer.readings(readings, { live });
+    // Cached values hold no action; one that was kept by the broker is not news.
+    if (!change.retained) {
+      for (const { part, event, property } of model.events) {
+        const action = change.values[property];
+        if (typeof action !== 'string' || !action) continue;
+        this.observer.event({
+          part,
+          event: event.key,
+          data: { action: action.slice(0, 100) },
+          observedAt: new Date().toISOString(),
+        });
+      }
+    }
+    // The battery warning is part of the description.
+    if (BATTERY.some((key) => key in change.values)) this.redescribe(located);
+  }
+}

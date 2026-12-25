@@ -1,0 +1,104 @@
+import { EXPOSES } from '../testing/devices.fixture';
+import { mapExposes } from './map-exposes';
+
+const summary = (exposes: readonly Record<string, unknown>[]) =>
+  mapExposes(exposes).parts.map((part) => ({
+    part: part.key,
+    states: part.states.map((state) => state.key),
+    actions: part.actions.map((action) => action.key),
+    events: part.events.map((event) => event.key),
+  }));
+const run = (exposes: readonly Record<string, unknown>[], key: string, args: Record<string, never | unknown> = {}) =>
+  mapExposes(exposes)
+    .actions.find((entry) => entry.action.key === key)
+    ?.command(args as never);
+
+describe('what a device can do, from its exposes', () => {
+  it.each([
+    [
+      'plug',
+      [
+        {
+          part: 'main',
+          states: ['on', 'power', 'current', 'voltage', 'energy', 'linkquality'],
+          actions: ['on', 'off', 'toggle'],
+          events: [],
+        },
+      ],
+    ],
+    [
+      'doubleSwitch',
+      [
+        { part: 'main', states: ['linkquality'], actions: [], events: [] },
+        { part: 'l1', states: ['on'], actions: ['on', 'off', 'toggle'], events: [] },
+        { part: 'l2', states: ['on'], actions: ['on', 'off', 'toggle'], events: [] },
+      ],
+    ],
+    [
+      'colorLight',
+      [
+        {
+          part: 'main',
+          states: ['on', 'brightness', 'color_temp', 'linkquality'],
+          actions: ['on', 'off', 'toggle', 'brightness', 'color_temp', 'color'],
+          events: [],
+        },
+      ],
+    ],
+    ['cover', [{ part: 'main', states: ['position'], actions: ['open', 'close', 'stop', 'position'], events: [] }]],
+    ['lock', [{ part: 'main', states: ['locked', 'lock_state', 'battery'], actions: ['lock', 'unlock'], events: [] }]],
+    [
+      'climate',
+      [
+        {
+          part: 'main',
+          states: ['local_temperature', 'occupied_heating_setpoint', 'system_mode'],
+          actions: ['occupied_heating_setpoint', 'system_mode'],
+          events: [],
+        },
+      ],
+    ],
+    ['contact', [{ part: 'main', states: ['contact', 'battery_low'], actions: [], events: [] }]],
+    ['motion', [{ part: 'main', states: ['occupancy', 'illuminance', 'battery'], actions: [], events: [] }]],
+    ['button', [{ part: 'main', states: ['battery'], actions: [], events: ['action'] }]],
+  ] as const)('%s', (kind, parts) => {
+    expect(summary(EXPOSES[kind])).toEqual(parts);
+  });
+
+  it('keeps the network settings and access codes of a device to itself', () => {
+    expect(JSON.stringify(mapExposes(EXPOSES.shelly))).not.toMatch(/ssid|password|wifi_config/i);
+    expect(JSON.stringify(mapExposes(EXPOSES.lock))).not.toMatch(/pin_code/);
+  });
+
+  it('writes what Zigbee2MQTT expects', () => {
+    expect(run(EXPOSES.doubleSwitch, 'on')).toMatchObject({ payload: { state_l1: 'ON' } });
+    expect(run(EXPOSES.colorLight, 'brightness', { brightness: 50 })).toMatchObject({ payload: { brightness: 127 } });
+    expect(run(EXPOSES.colorLight, 'color_temp', { color_temp: 4000 })).toMatchObject({
+      payload: { color_temp: 250 },
+    });
+    expect(run(EXPOSES.colorLight, 'color', { color: '#ff0000' })).toMatchObject({
+      payload: { color: { hex: '#ff0000' } },
+    });
+    expect(run(EXPOSES.cover, 'position', { position: 40 })).toMatchObject({ payload: { position: 40 } });
+    expect(run(EXPOSES.climate, 'system_mode', { system_mode: 'heat' })).toMatchObject({
+      payload: { system_mode: 'heat' },
+    });
+  });
+
+  it('warns before moving a cover or a lock', () => {
+    const guarded = (kind: 'cover' | 'lock') => mapExposes(EXPOSES[kind]).actions.every(({ action }) => action.guard);
+    expect(guarded('cover')).toBe(true);
+    expect(guarded('lock')).toBe(true);
+  });
+
+  it('reads booleans by the values of the device', () => {
+    const contact = mapExposes(EXPOSES.contact).states[0];
+    expect([contact.decode(false), contact.decode(true), contact.decode('closed')]).toEqual([true, false, null]);
+    expect(mapExposes(EXPOSES.plug).states.find(({ state }) => state.key === 'energy')?.state.cumulative).toBe(true);
+  });
+
+  it('leaves out what it cannot map', () => {
+    const list = { type: 'list', name: 'schedule', property: 'schedule', access: 7 };
+    expect(mapExposes([list, { type: 'numeric', access: 1 }]).parts).toEqual([]);
+  });
+});
