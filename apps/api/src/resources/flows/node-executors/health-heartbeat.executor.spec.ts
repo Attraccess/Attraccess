@@ -156,5 +156,20 @@ describe('HealthHeartbeatExecutor', () => {
         expect.objectContaining({ resourceId: 9, identifier: 'x', status: ResourceHealthStatus.HEALTHY }),
       );
     });
+
+    it('watches nothing after a test of the unsaved flow, which only runs once', async () => {
+      const node = createNode({
+        id: 'g-hb',
+        resourceId: null,
+        flowId: 4,
+        testRunId: 'test-1',
+        data: { identifier: 'x', timeoutSeconds: 5 },
+      });
+
+      await executor.execute(node, {}, { resourceId: 9 } as never);
+
+      expect(heartbeatLastSeen.size).toBe(0);
+      expect(resourceHealthService.reportHealth).toHaveBeenCalledTimes(1);
+    });
   });
 });

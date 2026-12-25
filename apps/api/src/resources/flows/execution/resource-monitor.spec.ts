@@ -17,7 +17,7 @@ function build(resourceNodes: FlowNodeRecord[], globalNodes: FlowNodeRecord[], a
   // The store answers what the adapter's SQL does: each own node pairs with its machine, each global node with
   // every machine that has an active session.
   const store = {
-    findTriggerNodes: jest.fn(async (_type: string) => globalNodes),
+    findHeartbeatNodes: jest.fn(async () => globalNodes.map((node) => ({ node, paused: false }))),
     findInactivityTargets: jest.fn(async () => [
       ...resourceNodes.map((node) => ({ node, resourceId: node.resourceId as number })),
       ...(globalNodes.length > 0
@@ -167,7 +167,6 @@ describe('FlowResourceMonitor heartbeats', () => {
 
   it('marks every resource that beat through a global node unhealthy after the timeout', async () => {
     const node = heartbeatNode('hb', 60, { flowId: 1 });
-    // The heartbeat query shares the repository mock's find().
     const { monitor, heartbeats, health } = build([], [node], []);
     heartbeats.set(globalHeartbeatKey('hb', 7, 'bridge'), secondsAgo(120));
     heartbeats.set(globalHeartbeatKey('hb', 8, 'bridge'), new Date());
@@ -223,19 +222,121 @@ describe('FlowResourceMonitor heartbeats', () => {
     expect([...heartbeats.keys()]).toEqual([globalHeartbeatKey('hb', 7, 'bridge')]);
   });
 
-  it("ignores the heartbeat node of a test's canvas: it runs once and watches nothing", async () => {
-    const tested = heartbeatNode('tested', 60, { resourceId: 7, flowId: 3, testRunId: 'test-1' });
-    const { monitor, heartbeats, health } = build([], [tested], []);
-    heartbeats.set(heartbeatKey(7, 'bridge'), secondsAgo(120));
-
+  it('drops all beats when no heartbeat node is left', async () => {
+    const { monitor, heartbeats } = build([], [], []);
+    heartbeats.set(globalHeartbeatKey('hb', 7, 'bridge'), new Date());
     await monitor.checkHealthHeartbeats();
-
-    expect(health.reportHealth).not.toHaveBeenCalled();
+    expect(heartbeats.size).toBe(0);
   });
 
-  it('only loads heartbeat nodes of resource flows and enabled global flows', async () => {
-    const { monitor, repository } = build([], [], []);
-    await monitor.checkHealthHeartbeats();
-    expect(repository.findTriggerNodes).toHaveBeenCalledWith(ResourceFlowNodeType.OUTPUT_RESOURCE_HEALTH_HEARTBEAT);
+  describe('while someone edits the flow', () => {
+    const silent = globalHeartbeatKey('hb', 7, 'bridge');
+    const healthy = globalHeartbeatKey('hb', 8, 'bridge');
+
+    beforeEach(() => {
+      jest.useFakeTimers();
+      jest.setSystemTime(new Date('2026-01-01T12:00:00Z'));
+    });
+    afterEach(() => jest.useRealTimers());
+
+    /** A global heartbeat node with a timeout of two minutes, and what is saved of it. */
+    const edited = () => {
+      const node = heartbeatNode('hb', 120, { flowId: 1 });
+      const built = build([], [node], []);
+      const save = (saved: FlowNodeRecord | null, paused: boolean) =>
+        built.repository.findHeartbeatNodes.mockResolvedValue(saved ? [{ node: saved, paused }] : []);
+      const reported = () =>
+        (built.health.reportHealth.mock.calls as unknown as Array<[{ resourceId: number }]>).map(
+          ([report]) => report.resourceId,
+        );
+      const minutesLater = async (minutes: number) => {
+        for (let minute = 0; minute < minutes; minute++) {
+          jest.setSystemTime(Date.now() + 60_000);
+          await built.monitor.checkHealthHeartbeats();
+        }
+      };
+      built.heartbeats.set(silent, secondsAgo(60));
+      built.heartbeats.set(healthy, secondsAgo(10));
+      return { ...built, node, save, reported, minutesLater };
+    };
+
+    it('reports nothing, and gives every machine its full timeout from the end of the edit', async () => {
+      const { heartbeats, node, save, reported, minutesLater } = edited();
+      save(node, true);
+      await minutesLater(10);
+      expect(reported()).toEqual([]);
+      expect([...heartbeats.keys()]).toEqual([silent, healthy]);
+
+      save(node, false);
+      await minutesLater(1);
+      expect(reported()).toEqual([]);
+      // Only the healthy machine beats again.
+      heartbeats.set(healthy, new Date());
+      await minutesLater(1);
+      expect(reported()).toEqual([]);
+      heartbeats.set(healthy, new Date());
+      await minutesLater(1);
+      expect(reported()).toEqual([7]);
+    });
+
+    it('notices an edit that begins and ends between two checks', async () => {
+      const { monitor, node, save, reported, minutesLater } = edited();
+      save(node, true);
+      await monitor.trackHeartbeatPauses();
+      jest.setSystemTime(Date.now() + 50_000);
+      save(node, false);
+      await monitor.trackHeartbeatPauses();
+
+      // 60 s and 110 s after their last beats, but not yet two minutes after the edit.
+      await minutesLater(1);
+      expect(reported()).toEqual([]);
+      await minutesLater(1);
+      expect(reported()).toEqual([7, 8]);
+    });
+
+    it.each([
+      ['nobody edits it', false],
+      ['someone edits it', true],
+    ])('starts over when the flow is switched off and on between two checks while %s', async (_when, editing) => {
+      const { monitor, heartbeats, node, save, reported, minutesLater } = edited();
+      if (editing) {
+        save(node, true);
+        await minutesLater(10);
+      }
+      save(null, false);
+      await monitor.trackHeartbeatPauses();
+      expect(heartbeats.size).toBe(0);
+      save(node, false);
+      await monitor.trackHeartbeatPauses();
+      await minutesLater(5);
+      expect(reported()).toEqual([]);
+    });
+
+    it.each([
+      ['removed the node', () => null],
+      ['changed its identifier', (node: FlowNodeRecord) => ({ ...node, data: { ...node.data, identifier: 'new' } })],
+    ])('forgets the machines when the edit %s', async (_what, saved) => {
+      const { heartbeats, node, save, reported, minutesLater } = edited();
+      save(node, true);
+      await minutesLater(2);
+      save(saved(node) as FlowNodeRecord | null, false);
+      await minutesLater(5);
+      expect(heartbeats.size).toBe(0);
+      expect(reported()).toEqual([]);
+    });
+
+    it("starts a resource flow's node over after the edit, as before", async () => {
+      const { save, heartbeats, reported, minutesLater } = edited();
+      const own = heartbeatNode('own', 120, { resourceId: 5, flowId: 2 });
+      heartbeats.set(heartbeatKey(5, 'bridge'), secondsAgo(110));
+      save(own, true);
+      await minutesLater(3);
+      expect(heartbeats.size).toBe(0);
+      save(own, false);
+      await minutesLater(2);
+      expect(reported()).toEqual([]);
+      await minutesLater(1);
+      expect(reported()).toEqual([5]);
+    });
   });
 });

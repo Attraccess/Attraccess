@@ -1,5 +1,6 @@
 import { Logger } from '@nestjs/common';
 import { FlowNodeRecord, ResourceFlowVariableScope } from '@attraccess/application-models';
+import { compileFlowTemplate } from '../execution/flow-template';
 import { SetVariablesExecutor } from './set-variables.executor';
 import { ResourceFlowVariablesService } from '../variables/resource-flow-variables.service';
 import { NodeExecutionContext } from './node-executor.interface';
@@ -48,6 +49,22 @@ describe('SetVariablesExecutor', () => {
     );
     expect(result).toEqual({ payload: input });
     expect(result.payload).toBe(input);
+  });
+
+  it('stores null for a missing value written with the json helper', async () => {
+    (ctx.compileTemplate as jest.Mock).mockImplementation(compileFlowTemplate);
+    await executor.execute(
+      makeNode({ variables: [{ key: 'k', value: '{{json device.value}}', scope: 'global' }] }),
+      {},
+      ctx,
+    );
+    expect(variablesService.set).toHaveBeenCalledWith(
+      ResourceFlowVariableScope.GLOBAL,
+      expect.anything(),
+      'k',
+      null,
+      expect.anything(),
+    );
   });
 
   it('compiles key and value templates against the input', async () => {

@@ -216,6 +216,8 @@ Fehler in Laufzeit-Callbacks werden nach Container-stderr geschrieben, daher ist
 
 MQTT-Veröffentlichungen und -Abonnements der Laufzeitumgebung warten höchstens 10 Sekunden auf die Bestätigung des Brokers. Eine Zeitüberschreitung weist ausstehende Operationen ab und schließt den Socket, um den automatischen Wiederverbindungsversuch und die konfigurierte Richtlinie bei Verbindungsverlust auszulösen. Das Schließen des Sockets gibt ebenfalls ausstehende Operationen frei. Unbestätigte Veröffentlichungen werden verworfen und nach der Wiederverbindung nicht erneut gesendet; frische Heartbeats, Zustände und Messwerte setzen sich über ihre normalen Publisher fort. Dies verhindert, dass ein fehlendes PUBACK eine Mess- oder Heartbeat-Schleife dauerhaft blockiert, solange das MQTT-Keepalive weiterhin gelingt.
 
+Lehnt der Broker die Anmeldung ab, zum Beispiel während er neu startet, versucht es die Laufzeitumgebung (ab `0.4.4`) nach 5, 10, 20 und 40 Sekunden erneut, danach jede Minute, bis der Broker annimmt. Zugangsdaten, die die Laufzeitumgebung bei der Registrierung oder Rotation erhält, gelten sofort; geänderte Umgebungsvariablen brauchen einen neuen Container.
+
 ## Registrierung und Zugangsdaten
 
 Der vorgesehene Registrierungsablauf ist auf die Erkennung beschränkt und einmalig:
