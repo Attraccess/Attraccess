@@ -144,4 +144,19 @@ describe('who may do what with a printer', () => {
       }),
     );
   });
+
+  // The audit service refuses a whole event when a detail key has no value, so the entry would be lost.
+  it('records a printer that is on no machine without empty detail keys', async () => {
+    const free = await rig.addPrinter('free.local', null);
+    free.device.printing('a.gcode');
+    await rig.control.command(actor(ADMIN), await rig.admin.require(free.id), 'cancel');
+    await rig.admin.settings(actor(ADMIN), free.id, { membersCamera: false });
+    const events = (rig.audit.record.mock.calls as unknown as [{ action: string; details: object }][]).map(
+      ([event]) => event,
+    );
+    expect(events.map((event) => event.action)).toEqual(
+      expect.arrayContaining(['printers.cancelled', 'printers.changed']),
+    );
+    for (const event of events) expect(Object.values(event.details)).not.toContain(undefined);
+  });
 });

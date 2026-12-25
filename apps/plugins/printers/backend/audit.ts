@@ -80,7 +80,11 @@ export class PrinterAudit {
         },
         outcome: 'succeeded',
         subject: { type: 'printers.printer', id: printerId },
-        details: { ...detail, ...(actor.viaReader ? { viaReader: true } : {}) },
+        // The audit service drops a whole event that carries a key without a value (no machine, no file name).
+        details: {
+          ...Object.fromEntries(Object.entries(detail).filter(([, value]) => value !== undefined)),
+          ...(actor.viaReader ? { viaReader: true } : {}),
+        },
       });
     } catch (error) {
       this.context.logger.warn?.(`Audit entry ${action} failed: ${error instanceof Error ? error.message : error}`);
