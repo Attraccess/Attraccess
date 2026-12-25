@@ -3,6 +3,7 @@ import { CompanionDownloadController } from './companion.controller';
 import { CompanionService } from './companion.service';
 import { MetricsService } from '../metrics/metrics.service';
 import { Response } from 'express';
+import { PassThrough } from 'stream';
 
 const MANIFEST = {
   version: '1.0.0',
@@ -11,17 +12,15 @@ const MANIFEST = {
 };
 
 function makeRes(): jest.Mocked<Partial<Response>> & { headersSent: boolean } {
-  const pipe = jest.fn();
-  const stream = { on: jest.fn().mockReturnThis(), pipe };
-  return {
+  // A real stream: the controller watches the response for its end.
+  return Object.assign(new PassThrough(), {
     headersSent: false,
     set: jest.fn().mockReturnThis(),
     type: jest.fn().mockReturnThis(),
     status: jest.fn().mockReturnThis(),
     removeHeader: jest.fn(),
     send: jest.fn(),
-    _stream: stream,
-  } as unknown as jest.Mocked<Partial<Response>> & { headersSent: boolean };
+  }) as unknown as jest.Mocked<Partial<Response>> & { headersSent: boolean };
 }
 
 function makeService(manifest = MANIFEST): jest.Mocked<CompanionService> {

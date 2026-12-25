@@ -1,6 +1,7 @@
 import * as path from 'path';
 import * as os from 'os';
 import * as fsp from 'fs/promises';
+import { replaceFile } from './replace-file';
 
 // ─── Accessibility permission ─────────────────────────────────────────────────
 
@@ -41,6 +42,10 @@ export function promptAccessibilityPermission(): void {
 const LAUNCH_AGENTS_DIR = path.join(os.homedir(), 'Library', 'LaunchAgents');
 export const LAUNCH_AGENT_PLIST = path.join(LAUNCH_AGENTS_DIR, 'com.attraccess.companion.plist');
 
+function escapeXml(value: string): string {
+  return value.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+}
+
 function buildPlist(execPath: string): string {
   return `<?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
@@ -50,7 +55,7 @@ function buildPlist(execPath: string): string {
 \t<string>com.attraccess.companion</string>
 \t<key>ProgramArguments</key>
 \t<array>
-\t\t<string>${execPath}</string>
+\t\t<string>${escapeXml(execPath)}</string>
 \t</array>
 \t<key>RunAtLoad</key>
 \t<true/>
@@ -68,6 +73,28 @@ export async function installLaunchAgent(execPath: string): Promise<void> {
   if (process.platform !== 'darwin') return;
   await fsp.mkdir(LAUNCH_AGENTS_DIR, { recursive: true });
   await fsp.writeFile(LAUNCH_AGENT_PLIST, buildPlist(execPath), 'utf-8');
+}
+
+/**
+ * Escapes the path in an agent file that was written with a bare `&` or `<`, which launchd cannot read. A missing or
+ * readable file is left alone.
+ * No-op on non-macOS.
+ */
+export async function repairLaunchAgent(): Promise<void> {
+  if (process.platform !== 'darwin') return;
+  const content = await fsp.readFile(LAUNCH_AGENT_PLIST, 'utf-8').catch((err: NodeJS.ErrnoException) => {
+    if (err.code === 'ENOENT') return null;
+    throw err;
+  });
+  // The first argument only: others may follow it, and other arrays may come before.
+  const program = /(<key>ProgramArguments<\/key>\s*<array>\s*<string>)((?:(?!<\/string>)[\s\S])*)(?=<\/string>)/;
+  const value = content === null ? undefined : program.exec(content)?.[2];
+  if (content === null || value === undefined || !/<|&(?!(amp|lt|gt|quot|apos|#\d+|#x[\da-fA-F]+);)/.test(value))
+    return;
+  await replaceFile(
+    LAUNCH_AGENT_PLIST,
+    content.replace(program, (_all, start: string) => start + escapeXml(value)),
+  );
 }
 
 /**

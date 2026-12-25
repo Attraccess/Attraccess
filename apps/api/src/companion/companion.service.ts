@@ -4,6 +4,7 @@ import { randomBytes } from 'crypto';
 import { genSalt, hash, compare } from 'bcrypt';
 import { createReadStream, existsSync, readFileSync, statSync } from 'fs';
 import { join } from 'path';
+import type { Readable } from 'stream';
 import { HandshakeLimiter } from '../attractap/security/handshake-limiter';
 import { COMPANION_MAX_ACTIVE_BCRYPT, COMPANION_MAX_WAITING_BCRYPT } from './companion-connection-limits';
 import { COMPANION_DEVICE_STORE, type CompanionDeviceStore } from './companion-device.port';
@@ -48,7 +49,7 @@ export class CompanionService {
     return { version: this.manifest.version, buildId: this.manifest.buildId };
   }
 
-  getBinaryStream(platform: string, arch: string): { stream: NodeJS.ReadableStream; size: number; filename: string } {
+  getBinaryStream(platform: string, arch: string): { stream: Readable; size: number; filename: string } {
     if (!this.manifest) {
       throw new NotFoundException('No companion manifest available');
     }
