@@ -216,7 +216,7 @@ export class SumUpService {
     await this.settleTopUp(transaction, sumupTransactionId);
   }
 
-  /** Asks SumUp how the payment of a stored top-up stands and stores a new status. */
+  /** Asks SumUp how the payment of a stored top-up stands and stores a new status, unless it is already credited. */
   private async settleTopUp(
     transaction: Pick<BillingTransactionRecord, 'id' | 'status'>,
     sumupTransactionId: string,

@@ -187,6 +187,20 @@ describe('SumUpService pending top-up poll', () => {
       expect(audited().map(({ status }) => status)).toEqual([Failed, Completed]);
     });
 
+    it('waits again for a failed top-up when SumUp reports it as pending', async () => {
+      const warn = jest.spyOn(Logger.prototype, 'warn');
+      const record = await topUp('a', MINUTE);
+      fixture.mockTransactionsGet.mockResolvedValue({ status: 'FAILED' });
+      await webhook('a');
+      expect(record.status).toBe(Failed);
+
+      fixture.mockTransactionsGet.mockResolvedValue({ status: 'PENDING' });
+      await webhook('a');
+
+      expect(record.status).toBe(Pending);
+      expect(warn).not.toHaveBeenCalled();
+    });
+
     it.each([
       ['credits a payment', 'SUCCESSFUL', Completed, 500],
       ['does not credit money paid back meanwhile', 'REFUNDED', Failed, undefined],

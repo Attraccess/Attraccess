@@ -135,7 +135,6 @@ describe('SumUp top-ups on real PostgreSQL', () => {
       const topUp = await creditedTopUp(name);
       await main.service.refundTransaction(topUp.userId, topUp.id, { amount: refunded });
       expect(await main.ledger.getBalance(topUp.userId)).toBe(balance);
-      notifyTransactionUpdate.mockClear();
 
       await report(name, 'REFUNDED');
 
