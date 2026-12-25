@@ -2,6 +2,7 @@
 import '@testing-library/jest-dom/vitest';
 import { act, cleanup, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import { useState } from 'react';
 import { createMemoryRouter, RouterProvider } from 'react-router-dom';
 import { afterEach, beforeAll, describe, expect, it } from 'vitest';
 import { RoutedTabs, type RoutedTabItem } from './RoutedTabs';
@@ -37,6 +38,17 @@ const mount = async (path: string, props: { items?: RoutedTabItem[]; fallbackKey
   await act(async () => undefined);
   return router;
 };
+
+/** Offers its second tab only after a press, as a page whose plugin tabs load late does. */
+function LateTabs() {
+  const [loaded, setLoaded] = useState(false);
+  return (
+    <>
+      <button onClick={() => setLoaded(true)}>load</button>
+      <RoutedTabs items={loaded ? ITEMS : ITEMS.slice(0, 1)} basePath="/res/7" aria-label="Sections" />
+    </>
+  );
+}
 
 describe('routedTabPath helpers', () => {
   it('joins, splits and matches paths', () => {
@@ -76,6 +88,17 @@ describe('RoutedTabs', () => {
     const router = await mount('/res/7/unknown', { fallbackKey: 'history' });
     expect(screen.getByRole('tab', { name: 'History' })).toHaveAttribute('aria-selected', 'true');
     expect(router.state.location.pathname).toBe('/res/7/unknown');
+  });
+
+  // The indicator's place cannot be measured here; that it starts over can.
+  it('rebuilds the tabs when a tab is added later, keeping the one of the URL selected', async () => {
+    const router = createMemoryRouter([{ path: '*', element: <LateTabs /> }], { initialEntries: ['/res/7/history'] });
+    render(<RouterProvider router={router} />);
+    const before = await screen.findByRole('tablist');
+    expect(screen.getByRole('tab', { name: 'Overview' })).toHaveAttribute('aria-selected', 'true');
+    await userEvent.click(screen.getByRole('button', { name: 'load' }));
+    expect(screen.getByRole('tablist')).not.toBe(before);
+    expect(screen.getByRole('tab', { name: 'History' })).toHaveAttribute('aria-selected', 'true');
   });
 
   it('pushes a history entry per tab switch, so back returns to the previous tab', async () => {
