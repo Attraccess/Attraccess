@@ -7,7 +7,7 @@ export interface ZigbeeLink {
   parts: Record<string, string>;
 }
 
-const IEEE = /^0x[0-9a-f]{16}$/;
+export const IEEE = /^0x[0-9a-f]{16}$/;
 
 /** Null when the value is no usable link. */
 export function linkOf(value: unknown): ZigbeeLink | null {

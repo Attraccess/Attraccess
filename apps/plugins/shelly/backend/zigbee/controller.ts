@@ -16,6 +16,7 @@ import {
 } from '@nestjs/common';
 import { toDeviceCommunicationException } from '../devices/device-errors';
 import { DeviceRegistryService, type IdentifiedDevice } from '../devices/registry/service';
+import { ShellyZigbeeLinkDto } from './dto';
 import { linkOf, zigbeeAddressOf, type ZigbeeLink } from './link';
 import { ShellyZigbeeService } from './service';
 
@@ -112,7 +113,7 @@ export class ShellyZigbeeController {
 
   @Put('link')
   @HttpCode(204)
-  async link(@Param('hardwareId') hardwareId: string, @Body() body: unknown): Promise<void> {
+  async link(@Param('hardwareId') hardwareId: string, @Body() body: ShellyZigbeeLinkDto): Promise<void> {
     const link = linkOf(body);
     if (!link) throw new BadRequestException('deviceId has to be a Zigbee address, parts a map of part keys');
     const device = await this.require(hardwareId);
