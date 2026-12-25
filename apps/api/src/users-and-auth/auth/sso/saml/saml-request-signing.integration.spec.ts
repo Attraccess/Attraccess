@@ -38,7 +38,7 @@ describe('signing of SAML requests', () => {
   };
   const signIn = async (change: Partial<SsoSamlConfigurationRecord>) => {
     const options = SSOSamlStrategy.buildPassportConfig(moduleRef, optionsFor(change), logger);
-    const saml = new SAML(options as ConstructorParameters<typeof SAML>[0]);
+    const saml = new SAML(options as unknown as ConstructorParameters<typeof SAML>[0]);
     return new URL(await saml.getAuthorizeUrlAsync('relay', '', {})).searchParams;
   };
 
@@ -62,6 +62,8 @@ describe('signing of SAML requests', () => {
 
   it.each(['', '   '])('checks the audience against the issuer when the stored one is blank (%j)', (audience) => {
     const options = SSOSamlStrategy.buildProviderConfig(moduleRef, optionsFor({ audience }), logger);
-    expect(new SAML(options as ConstructorParameters<typeof SAML>[0]).options.audience).toBe('https://sp.example.com');
+    expect(new SAML(options as unknown as ConstructorParameters<typeof SAML>[0]).options.audience).toBe(
+      'https://sp.example.com',
+    );
   });
 });
