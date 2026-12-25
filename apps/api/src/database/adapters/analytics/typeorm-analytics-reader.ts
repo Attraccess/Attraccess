@@ -41,6 +41,9 @@ export class TypeOrmAnalyticsReader implements AnalyticsReader {
         userId: 'DESC',
       },
       relations: { user: true, resource: true, supervisorUser: true },
+      // Exports keep the history of deleted accounts (anonymized on deletion) and deleted resources.
+      // Applies to every joined relation that has a delete column.
+      withDeleted: true,
       skip: (page - 1) * limit,
       take: limit,
     });
@@ -63,6 +66,8 @@ export class TypeOrmAnalyticsReader implements AnalyticsReader {
         userId: 'DESC',
       },
       relations: { user: true, initiator: true, resourceUsage: { resource: true }, items: true },
+      // See findUsagesStartedInRange: deleted accounts and resources belong in the export.
+      withDeleted: true,
       skip: (page - 1) * limit,
       take: limit,
     });
