@@ -62,7 +62,8 @@ jobs:
         with:
           fetch-depth: 0
           token: ${{ steps.app-token.outputs.token }}
-          ref: ${{ inputs.publish-only && format('refs/tags/v{0}', inputs.specifier) || '' }}
+          # The branch as it is now, not as dispatched: the approval can come days later.
+          ref: ${{ inputs.publish-only && format('refs/tags/v{0}', inputs.specifier) || github.ref_name }}
 
       - uses: ./.github/actions/setup
 

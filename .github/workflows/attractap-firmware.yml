@@ -126,7 +126,8 @@ jobs:
           name: attractap-firmware-${{ github.run_id }}
           path: firmware_output/
           if-no-files-found: error
-          retention-days: 14
+          # Longer than the 30 days a manual Balena release can wait for approval before it downloads this.
+          retention-days: 31
 
   test:
     if: inputs.test

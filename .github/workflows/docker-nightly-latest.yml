@@ -14,7 +14,7 @@ on:
 
 # One nightly at a time: its HIL jobs hold all three lab readers, but a HIL job waits only ATTRACTAP_LAB_WAIT_MINUTES
 # (default 30) for a busy reader, so a second nightly would fail its HIL jobs.
-# GitHub keeps one waiting run per group: a newer one replaces it. The lab
+# GitHub keeps one pending run per group: a newer one replaces it. The lab
 # workflow has no group on purpose, as one would cancel a queued release.
 concurrency:
   group: docker-nightly-latest-${{ github.ref }}

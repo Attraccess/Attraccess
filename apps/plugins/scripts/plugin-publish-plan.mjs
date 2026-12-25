@@ -45,7 +45,7 @@ export function neverPublishedMessage(name) {
     `${name} has never been published to npm, and CI cannot publish a package npm does not know yet ` +
     '(npm trusted publishing is set up per existing package). Publish it to npm once by hand, with a version ' +
     'other than the one this release publishes (a prerelease will do), and set up npm trusted publishing for ' +
-    'release.yml on npmjs.com, then rerun the release (re-running its failed jobs keeps the lab test results).'
+    'release.yml with the environment release-publish on npmjs.com, then rerun the release (re-running its failed jobs keeps the lab test results).'
   );
 }
 
