@@ -235,6 +235,17 @@ export const parseFieldOptions = (type: FormFieldType, options: unknown): FieldO
   return parseWithSchema(schema, options ?? fallbackInput, 'Invalid field options payload.');
 };
 
+/** The limits themselves are allowed; either may be missing. */
+const assertWithinLimits = (value: number, options: FieldOptionsPayload | undefined): void => {
+  const { min, max } = (options ?? {}) as { min?: unknown; max?: unknown };
+  if (typeof min === 'number' && value < min) {
+    throw new BadRequestException(`Number field values must be at least ${min}.`);
+  }
+  if (typeof max === 'number' && value > max) {
+    throw new BadRequestException(`Number field values must be at most ${max}.`);
+  }
+};
+
 export const parseFieldValue = (type: FormFieldType, rawValue: unknown, options?: FieldOptionsPayload): string => {
   const schema = formFieldValueSchemaByType[type];
   if (!schema) {
@@ -265,6 +276,9 @@ export const parseFieldValue = (type: FormFieldType, rawValue: unknown, options?
     if (!allowed.includes(normalized)) {
       throw new BadRequestException('Select field values must match one of the available options.');
     }
+  }
+  if (type === FormFieldType.NUMBER) {
+    assertWithinLimits(Number(normalized), options);
   }
   if (type === FormFieldType.IMAGE) {
     const ids = JSON.parse(normalized) as string[];

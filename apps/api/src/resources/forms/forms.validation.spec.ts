@@ -89,6 +89,31 @@ describe('forms.validation', () => {
       expect(parseFieldValue(FormFieldType.NUMBER, '42')).toBe('42');
     });
 
+    it.each([
+      [
+        { min: 0, max: 10 },
+        ['0', '10', 5.5],
+        [
+          [-0.1, 'at least 0'],
+          ['10.01', 'at most 10'],
+        ],
+      ],
+      [{ min: -5 }, [-5, '1000000'], [[-6, 'at least -5']]],
+      [{ max: 0 }, [0, '-1000000'], [['1', 'at most 0']]],
+      [{ step: 0.5 }, ['0.3'], []],
+      [null, [-1, 1e9], []],
+    ] as [Record<string, number> | null, unknown[], [unknown, string][]][])(
+      'enforces the number limits %j, which are allowed themselves',
+      (options, allowed, refused) => {
+        for (const value of allowed) {
+          expect(parseFieldValue(FormFieldType.NUMBER, value, options)).toBe(String(Number(value)));
+        }
+        for (const [value, message] of refused) {
+          expect(() => parseFieldValue(FormFieldType.NUMBER, value, options)).toThrow(message);
+        }
+      },
+    );
+
     it('normalizes boolean values', () => {
       expect(parseFieldValue(FormFieldType.BOOLEAN, false)).toBe('false');
       expect(parseFieldValue(FormFieldType.BOOLEAN, 'true')).toBe('true');

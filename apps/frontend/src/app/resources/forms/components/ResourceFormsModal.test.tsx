@@ -124,3 +124,30 @@ it('flags every unanswered required field across several forms at once and scrol
   await waitFor(() => expect(scrollIntoView).toHaveBeenCalledTimes(1));
   expect((scrollIntoView.mock.contexts[0] as HTMLElement).dataset.formFieldId).toBe('1');
 });
+it.each([
+  [{ min: 0, max: 100 }, ['-1', '100.5'], ['0', '100'], 'modal.numberOutOfRange'],
+  [{ min: 5 }, ['4.9'], ['5', '1000'], 'modal.numberTooSmall'],
+  [{ max: 0 }, ['0.1'], ['0', '-7'], 'modal.numberTooLarge'],
+])(
+  'shows a number outside the limits %j at the field and allows the limits',
+  async (options, refused, allowed, message) => {
+    const submit = vi.fn();
+    const forms = [form([{ name: 'Temperature', type: FormFieldType.NUMBER, options }])];
+    render(
+      <ResourceFormsModal resourceId={1} isOpen action="start" forms={forms} onSubmit={submit} onCancel={vi.fn()} />,
+    );
+    const input = await screen.findByRole('spinbutton');
+    for (const value of refused) {
+      fireEvent.change(input, { target: { value } });
+      expect(screen.queryByText(message)).toBeNull();
+      fireEvent.click(screen.getByRole('button', { name: 'modal.submit' }));
+      expect(await screen.findByText(message)).toBeTruthy();
+    }
+    expect(submit).not.toHaveBeenCalled();
+    for (const value of allowed) {
+      fireEvent.change(input, { target: { value } });
+      fireEvent.click(screen.getByRole('button', { name: 'modal.submit' }));
+      expect(submit).toHaveBeenLastCalledWith([{ formId: 7, answers: [{ fieldId: 1, value: Number(value) }] }]);
+    }
+  },
+);
