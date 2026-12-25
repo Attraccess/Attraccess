@@ -128,6 +128,8 @@ describe('PushService', () => {
       const service = await fixture.createService();
       fixture.givenStoredKeys('stored-public', 'stored-private');
       fixture.settingsService.getSmtpConfiguration.mockResolvedValue({ from: 'push@makerspace.example.com' });
+      // The sender comes first, also with a public address.
+      fixture.settingsService.getUrl.mockResolvedValue('https://space.example.com');
       const subscriptions = [
         fixture.makeSubscription({ id: 1, endpoint: 'https://push.example.com/sub-1' }),
         fixture.makeSubscription({ id: 2, endpoint: 'https://push.example.com/sub-2' }),
@@ -151,6 +153,7 @@ describe('PushService', () => {
             publicKey: 'stored-public',
             privateKey: 'stored-private',
           },
+          timeout: 10_000,
         },
       );
     });
@@ -190,6 +193,7 @@ describe('PushService', () => {
 
     it.each([
       ['is not set up', () => fixture.settingsService.getSmtpConfiguration.mockResolvedValue(null)],
+      ['has no sender', () => fixture.settingsService.getSmtpConfiguration.mockResolvedValue({ from: '' })],
       [
         'is set up incompletely',
         () =>
@@ -207,10 +211,20 @@ describe('PushService', () => {
     });
 
     it.each([
+      ['https://admin:secret@space.example.com:8443/app?token=x#top', 'https://space.example.com:8443'],
+      ['https://127.example.com', 'https://127.example.com'],
+    ])('names only scheme, host and port of the address %s', async (url, contact) => {
+      fixture.settingsService.getSmtpConfiguration.mockResolvedValue(null);
+
+      await expect(sendWithContact(url)).resolves.toEqual([contact, contact]);
+    });
+
+    it.each([
       null,
       'not a url',
       'http://space.example.com',
       'https://localhost:3000',
+      'https://localhost.',
       'https://app.localhost',
       'https://127.0.0.1',
       'https://127.1.2.3',
@@ -232,6 +246,9 @@ describe('PushService', () => {
       await service.sendToUser(42, { title: 'Hello', body: 'World' });
 
       expect(fixture.mockedWebpush.sendNotification).toHaveBeenCalledTimes(1);
+      expect(fixture.mockedWebpush.sendNotification.mock.calls[0][2]?.vapidDetails?.subject).toBe(
+        'mailto:admin@localhost',
+      );
     });
 
     it('does nothing when the user has no subscriptions', async () => {

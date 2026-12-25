@@ -6,6 +6,9 @@ import type { PushSubscriptionRecord } from '@attraccess/application-models';
 import * as webpush from 'web-push';
 import type { PushService } from './push.service';
 
+/** Some callers wait for the send, so a push service that does not answer (e.g. a blocked connection) is given up on. */
+const PUSH_TIMEOUT_MS = 10_000;
+
 interface PushServicePushDeliveryContext {
   logger: PushService['logger'];
   subscriptions: PushService['subscriptions'];
@@ -26,7 +29,7 @@ export async function sendToSubscription(
         },
       },
       serializedPayload,
-      { vapidDetails },
+      { vapidDetails, timeout: PUSH_TIMEOUT_MS },
     );
   } catch (error) {
     const statusCode = (error as { statusCode?: number }).statusCode;

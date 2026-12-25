@@ -46,19 +46,22 @@ export const VAPID_PUBLIC_KEY_BYTES = 65;
 
 export const VAPID_PRIVATE_KEY_BYTES = 32;
 
-/** An https address that names a host other than this machine. */
-function isPublicHttpsUrl(value: string): boolean {
+/**
+ * Scheme, host and port of an https address that names a host other than this machine, otherwise null. Push services
+ * see the contact, so credentials, path and query of the address are left out.
+ */
+function publicHttpsOrigin(value: string): string | null {
   try {
-    const { protocol, hostname } = new URL(value);
+    const { protocol, hostname, origin } = new URL(value);
     const host = hostname.replace(/\.$/, '');
     const loopback =
       host === 'localhost' ||
       host.endsWith('.localhost') ||
       host === '[::1]' ||
       (isIPv4(host) && host.startsWith('127.'));
-    return protocol === 'https:' && !loopback;
+    return protocol === 'https:' && !loopback ? origin : null;
   } catch {
-    return false;
+    return null;
   }
 }
 
@@ -200,7 +203,7 @@ export class PushService {
     if (smtp?.from) return `mailto:${smtp.from}`;
 
     const url = await this.settingsService.getUrl().catch(() => null);
-    return url && isPublicHttpsUrl(url) ? url : DEFAULT_VAPID_SUBJECT;
+    return (url && publicHttpsOrigin(url)) || DEFAULT_VAPID_SUBJECT;
   }
 
   private async sendToSubscription(
