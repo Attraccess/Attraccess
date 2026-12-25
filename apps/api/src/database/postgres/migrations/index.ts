@@ -52,6 +52,8 @@ import { OrphanedSsoRoleAssignments1798500000000 } from './1798500000000-orphane
 import { FailedSessionEnd1798600000000 } from './1798600000000-failed-session-end';
 import { MachineHelpConversations1798600000001 } from './1798600000001-machine-help-conversations';
 import { DevicePictures1798700000000 } from './1798700000000-device-pictures';
+import { UniqueResourceIntroductions1798900000000 } from './1798900000000-unique-resource-introductions';
+import { DeletedAccountRecords1798900000001 } from './1798900000001-deleted-account-records';
 
 /** The released PostgreSQL migration track, in order. Later schema changes are appended here as new migrations. */
 export const postgresMigrations = [
@@ -109,4 +111,6 @@ export const postgresMigrations = [
   FailedSessionEnd1798600000000,
   MachineHelpConversations1798600000001,
   DevicePictures1798700000000,
+  UniqueResourceIntroductions1798900000000,
+  DeletedAccountRecords1798900000001,
 ];

@@ -41,7 +41,11 @@ describe('ResourceIntroductionsService notifications', () => {
       latestGrant: jest.fn(),
       listForResource: jest.fn().mockResolvedValue([]),
       historyOfUser: jest.fn().mockResolvedValue([]),
-      create: jest.fn().mockImplementation(async () => introduction()),
+      create: jest
+        .fn()
+        .mockImplementation(async (_resourceId, _userId, tutorUserId) =>
+          introduction({ tutorUserId: tutorUserId ?? null }),
+        ),
       setTutor: jest.fn().mockResolvedValue(undefined),
       addHistoryItem: jest.fn().mockImplementation(async (introductionId, action, comment, performedByUserId) => ({
         id: 20,
