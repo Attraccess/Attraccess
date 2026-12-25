@@ -38,7 +38,8 @@ async function instanceOn(fixture: PostgresDatabaseFixture) {
   // The mail limits have their own specs; here every test reuses the same addresses.
   const mailLimits = { takeMail: () => undefined, giveBack: () => undefined };
   const accounts = new UserAccounts(store, license as never, uow, metrics as never, rbac);
-  const directory = new UserDirectory(store, accounts, email as never, uow, mailLimits as never);
+  const tokenHash = { hashToken: (token: string) => `hashed:${token}` };
+  const directory = new UserDirectory(store, accounts, email as never, uow, mailLimits as never, tokenHash as never);
   const users = new UsersService(
     store,
     license as never,

@@ -641,7 +641,7 @@ describe('user store on real PostgreSQL', () => {
         requestedAt: new Date(),
       });
 
-      expect(await store.findForDeletionConfirmation('leaver@example.com', ['hashed:tok', 'tok'])).toMatchObject({
+      expect(await store.findForDeletionConfirmation('leaver@example.com', 'hashed:tok')).toMatchObject({
         id: leaver.id,
         deleteAccountToken: 'hashed:tok',
       });
@@ -649,10 +649,10 @@ describe('user store on real PostgreSQL', () => {
       await store.anonymizeUser(leaver.id, identity);
       await store.updateUser(other.id, { email: 'leaver@example.com' });
 
-      const found = await store.findForDeletionConfirmation('leaver@example.com', ['hashed:tok', 'tok']);
+      const found = await store.findForDeletionConfirmation('leaver@example.com', 'hashed:tok');
       expect(found).toMatchObject({ id: leaver.id });
       expect(found?.deletedAt).toBeInstanceOf(Date);
-      expect(await store.findForDeletionConfirmation('nobody@example.com', ['unknown'])).toBeNull();
+      expect(await store.findForDeletionConfirmation('nobody@example.com', 'unknown')).toBeNull();
     });
   });
 });
