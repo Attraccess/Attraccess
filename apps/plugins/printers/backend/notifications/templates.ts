@@ -58,7 +58,7 @@ const SPECS: Spec[] = [
 // The variables stay Handlebars; the sentences go through `t` so administrators can translate them.
 const templated = (key: string, en: string, variables: string[]): string => {
   const args = variables.map((name) => `${name.replace('.', '_')}=${name}`).join(' ');
-  const source = en.replace(/\{\{([a-z]+)\.([a-zA-Z]+)\}\}/g, '{$1_$2}').replace(/"/g, '\\"');
+  const source = en.replace(/\{\{([a-z]+)\.([a-zA-Z]+)\}\}/g, '{$1_$2}').replace(/[\\"]/g, '\\$&');
   return `{{t "${key}" "${source}" ${args}}}`;
 };
 

@@ -132,7 +132,7 @@ export async function startFakeMoonraker(options: FakeMoonrakerOptions = {}) {
 
   const upload = async (request: IncomingMessage, response: ServerResponse) => {
     const body = await readBody(request);
-    const boundary = `--${/boundary=(.+)$/.exec(request.headers['content-type'] ?? '')?.[1]}`;
+    const boundary = `--${(request.headers['content-type'] ?? '').split('boundary=')[1]}`;
     let start = body.indexOf(boundary);
     while (start >= 0) {
       const next = body.indexOf(boundary, start + boundary.length);

@@ -28,7 +28,8 @@ describe('the print history', () => {
     await run('vase.gcode', 8);
     await run('bracket.gcode', null);
     const printer = await rig.admin.require(id);
-    const query = (patch: Record<string, string> = {}) => rig.queries.prints(actor(1), printer, parsePrintQuery(patch));
+    const query = (patch: Record<string, string> = {}) =>
+      rig.queries.prints(actor(1) as never, printer, parsePrintQuery(patch));
 
     await expect(query({ search: 'cube' })).resolves.toMatchObject({ total: 1, items: [{ userName: 'user7' }] });
     await expect(query({ limit: '1', page: '2', sortDirection: 'asc' })).resolves.toMatchObject({

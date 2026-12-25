@@ -170,7 +170,7 @@ export async function startFakeOctoPrint(options: FakeOctoPrintOptions = {}) {
 
   const upload = async (request: IncomingMessage, response: ServerResponse) => {
     const body = await readBody(request);
-    const boundary = `--${/boundary=(.+)$/.exec(request.headers['content-type'] ?? '')?.[1]}`;
+    const boundary = `--${(request.headers['content-type'] ?? '').split('boundary=')[1]}`;
     const head = body.indexOf('\r\n\r\n');
     const name = /filename="([^"]*)"/.exec(body.subarray(0, head).toString('utf8'))?.[1];
     if (!name) return no(response, 400, 'No file to upload');

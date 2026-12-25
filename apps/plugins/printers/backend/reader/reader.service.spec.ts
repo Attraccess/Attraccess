@@ -88,7 +88,7 @@ describe('the printer at a reader', () => {
   });
 
   it('tells the reader about the last change of a quick burst too', async () => {
-    const invalidate = jest.spyOn(rig.context.readerUi!, 'invalidate');
+    const invalidate = jest.spyOn(rig.context.readerUi as { invalidate: () => void }, 'invalidate');
     reader.invalidateMs = 20;
     device.printing('a.gcode', { progress: 60 });
     await rig.settle(id);
