@@ -4,12 +4,14 @@ import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { ResourceBillingInfoEditor } from '../resources/details/resourceBillingInfo/editor';
 import { ApiKeyCard } from './administration/sumup/configuration/apiKey';
 import { RefundModal } from './dashboard/summary/transactionDetailsModal/refund';
+import { RefundDrawer } from './dashboard/summary/transactionDetailsModal/refund/RefundDrawer';
 import { TransactionProcessingCard } from './dashboard/topup/transactionProcessingStatus';
 const state = vi.hoisted(() => ({
   enabled: true,
   loading: false,
   permitted: true,
-  refunding: false,
+  /** The transaction a refund is pending for. */
+  pendingRefundOf: undefined as number | undefined,
   transaction: { id: 7, userId: 42, amount: -1234, refundableAmount: 1234 },
   refetch: vi.fn(),
   transactionQuery: vi.fn(),
@@ -40,8 +42,9 @@ vi.mock('@attraccess/react-query-client', () => ({
   useGetBillingConfiguration: () => ({ data: state.configuration }),
   useRefundTransaction: (_mutationKey: unknown, callbacks: (typeof state.callbacks)[string]) => {
     state.callbacks.refund = callbacks;
-    return { mutate: state.refund, isPending: state.refunding };
+    return { mutate: state.refund };
   },
+  UseRefundTransactionKeyFn: (key: unknown[]) => ['refund', ...key],
   useGetBillingTransactionsKey: 'transactions',
   UseGetBillingTransactionKeyFn: (input: unknown) => ['transaction', input],
   UseGetBillingBalanceKeyFn: (input: unknown) => ['balance', input],
@@ -78,13 +81,16 @@ vi.mock('../../hooks/useAuth', () => ({ useAuth: () => ({ user: { id: 3 }, hasPe
 vi.mock('../../components/toastProvider', () => ({
   useToastMessage: () => ({ success: state.success, apiError: state.apiError }),
 }));
-vi.mock('@tanstack/react-query', () => ({ useQueryClient: () => ({ invalidateQueries: state.invalidate }) }));
+vi.mock('@tanstack/react-query', () => ({
+  useQueryClient: () => ({ invalidateQueries: state.invalidate }),
+  useIsMutating: ({ mutationKey }: { mutationKey: unknown[] }) => (mutationKey[1] === state.pendingRefundOf ? 1 : 0),
+}));
 beforeEach(() => {
   vi.clearAllMocks();
   state.enabled = true;
   state.loading = false;
   state.permitted = true;
-  state.refunding = false;
+  state.pendingRefundOf = undefined;
   state.transaction = { id: 7, userId: 42, amount: -1234, refundableAmount: 1234 };
   state.configuration = { minorUnit: 2, currency: 'EUR' };
 });
@@ -192,6 +198,23 @@ it('keeps a typed amount across a reload, lowers it when less is left and stays 
   // Nothing is left to open a drawer for.
   expect(screen.queryByText('Open refund')).toBeNull();
 });
+it('focuses the amount after a refusal, so that Escape still reaches the drawer once the button disables', () => {
+  render(<RefundHarness />);
+  fireEvent.click(screen.getByText('Open refund'));
+  fireEvent.click(screen.getByRole('button', { name: 'Refund' }));
+  act(() => state.callbacks.refund.onError(new Error('Refund rejected')));
+  expect(screen.getByRole('textbox', { name: 'Amount' })).toHaveFocus();
+});
+it('does not close the drawer of another transaction when a refund answers late', () => {
+  const close = vi.fn();
+  const view = render(<RefundDrawer key={7} isOpen onOpenChange={close} userId={42} transactionId={7} />);
+  fireEvent.click(screen.getByRole('button', { name: 'Refund' }));
+  const late = state.callbacks.refund;
+  view.rerender(<RefundDrawer key={8} isOpen onOpenChange={close} userId={42} transactionId={8} />);
+  act(() => late.onSuccess());
+  expect(close).not.toHaveBeenCalled();
+  expect(state.success).toHaveBeenCalledOnce();
+});
 it('offers no refund action when nothing is left', () => {
   state.transaction = { ...state.transaction, refundableAmount: 0 };
   render(<RefundHarness />);
@@ -226,7 +249,8 @@ it('submits the refund on Enter without a native form submission that would relo
   expect(state.refund).toHaveBeenCalledWith({ path: { transactionId: 7 }, body: { amount: 1234 } });
 });
 it('does not send a second refund on Enter while one is in flight', () => {
-  state.refunding = true;
+  // Pending for this transaction, whichever drawer sent it.
+  state.pendingRefundOf = 7;
   render(
     <RefundModal userId={42} transactionId={7}>
       {(open) => <button onClick={open}>Open refund</button>}

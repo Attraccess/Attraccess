@@ -19,9 +19,10 @@ import {
   UseGetBillingTransactionKeyFn,
   useGetBillingTransactionsKey,
   useRefundTransaction,
+  UseRefundTransactionKeyFn,
 } from '@attraccess/react-query-client';
 import { useToastMessage } from '../../../../../../components/toastProvider';
-import { useQueryClient } from '@tanstack/react-query';
+import { useIsMutating, useQueryClient } from '@tanstack/react-query';
 import { useAuth } from '../../../../../../hooks/useAuth';
 import { formatAmountInput } from '../../../../formatAmountInput';
 import { parseAmount } from '../../../../parseAmount';
@@ -72,6 +73,20 @@ export function RefundDrawer(props: Readonly<Props>) {
   const isEdited = useRef(false);
   // isRefunding is only current after a re-render: a double click or double Enter gets in before that.
   const isSubmitted = useRef(false);
+  const inputRef = useRef<HTMLInputElement>(null);
+
+  // A refund can answer after the list moved on to another row's drawer: it must not close that one.
+  const isMounted = useRef(true);
+  useEffect(() => {
+    isMounted.current = true;
+    return () => {
+      isMounted.current = false;
+    };
+  }, []);
+
+  // Counted per transaction, not per drawer: one opened again for it must not send a second refund meanwhile.
+  const mutationKey = [transactionId];
+  const isRefunding = useIsMutating({ mutationKey: UseRefundTransactionKeyFn(mutationKey) }) > 0;
 
   // Every opening starts over, so an edit that was cancelled is not kept, and reloads what is left to refund.
   useEffect(() => {
@@ -97,14 +112,16 @@ export function RefundDrawer(props: Readonly<Props>) {
     queryClient.invalidateQueries({ queryKey: UseGetBillingBalanceKeyFn({ path: { userId } }) });
   };
 
-  const { mutate: refundTransaction, isPending: isRefunding } = useRefundTransaction(undefined, {
+  const { mutate: refundTransaction } = useRefundTransaction(mutationKey, {
     onSuccess: () => {
       reload();
       toast.success({ title: t('success.toast.title'), description: t('success.toast.description') });
-      onOpenChange(false);
+      if (isMounted.current) onOpenChange(false);
     },
     onError: (error) => {
       isSubmitted.current = false;
+      // The button disables once nothing is left; focus on it would fall to the page, out of reach of Escape.
+      inputRef.current?.focus();
       reload();
       toast.apiError({
         error: error as Error,
@@ -151,7 +168,7 @@ export function RefundDrawer(props: Readonly<Props>) {
             }}
             isInvalid={amountText !== '' && (amount === null || exceedsRefundable)}
           >
-            <Input inputMode="decimal" />
+            <Input ref={inputRef} inputMode="decimal" />
             <FieldError>
               {exceedsRefundable
                 ? t('inputs.exceedsRefundable', {

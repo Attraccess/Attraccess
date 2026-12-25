@@ -75,6 +75,17 @@ export function TransactionDetailsModalView({
     if (!isOpen) setUsageOpen(false);
   }, [isOpen]);
 
+  // Refunding everything removes the button the refund drawer would put focus back on. Focus is then left on the page,
+  // out of reach of the window's own Escape handling.
+  useEffect(() => {
+    if (!isOpen) return;
+    const closeFromPage = (event: KeyboardEvent) => {
+      if (event.key === 'Escape' && event.target === document.body) close();
+    };
+    document.addEventListener('keydown', closeFromPage);
+    return () => document.removeEventListener('keydown', closeFromPage);
+  }, [isOpen, close]);
+
   const minorUnit = configuration?.minorUnit ?? 2;
   const formatCredits = useCreditsFormatter(minorUnit);
 

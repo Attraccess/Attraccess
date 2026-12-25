@@ -308,7 +308,7 @@ export class BillingController {
   @ApiOperation({
     summary: 'Refund a billing transaction',
     description:
-      'Only completed payments can be refunded, and at most the amount not yet refunded: see refundableAmount of getBillingTransaction.',
+      'Only completed transactions can be refunded, and at most the amount not yet refunded: see refundableAmount of getBillingTransaction.',
     operationId: 'refundTransaction',
   })
   @ApiResponse({ status: 200, description: 'The billing transaction has been refunded.', type: BillingTransactionDto })
