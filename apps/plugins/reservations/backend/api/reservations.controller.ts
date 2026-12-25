@@ -15,7 +15,6 @@ import {
   ReservationDto,
 } from './dto.response';
 import { withNearestFree } from './nearest-free';
-import { validated } from './pipes';
 import { ApiReservationErrors, parseDate, parseInteger, parseStatus, principalOf, requireDate } from './support';
 
 const RESERVATION_ID = { name: 'id', type: Number, description: 'Reservation id' } as const;
@@ -186,10 +185,7 @@ export class ReservationsController {
   @ApiBody({ type: CreateReservationBody })
   @ApiCreatedResponse({ type: ReservationDto })
   @ApiReservationErrors({ badRequest: true, notFound: true, conflict: RETURNED_BOOKING_CONFLICT_CODES })
-  async create(
-    @Body(validated(CreateReservationBody)) body: CreateReservationBody,
-    @Req() request: AuthenticatedRequest,
-  ): Promise<ReservationDto> {
+  async create(@Body() body: CreateReservationBody, @Req() request: AuthenticatedRequest): Promise<ReservationDto> {
     const startTime = new Date(body.startTime);
     const byDuration = body.durationMinutes ? new Date(startTime.getTime() + body.durationMinutes * 60_000) : null;
     const endTime = body.endTime ? new Date(body.endTime) : byDuration;
@@ -228,7 +224,7 @@ export class ReservationsController {
   @ApiReservationErrors({ notFound: true, conflict: ['NOT_CANCELLABLE', 'ALREADY_STARTED', 'CHANGED_MEANWHILE'] })
   async cancel(
     @Param('id', ParseIntPipe) id: number,
-    @Body(validated(SeenReasonBody)) body: SeenReasonBody | undefined,
+    @Body() body: SeenReasonBody | undefined,
     @Req() request: AuthenticatedRequest,
   ): Promise<ReservationDto> {
     const actor = principalOf(request);
@@ -245,7 +241,7 @@ export class ReservationsController {
   @ApiReservationErrors({ notFound: true, conflict: ['NOT_ACTIVE', 'CHANGED_MEANWHILE'] })
   async endEarly(
     @Param('id', ParseIntPipe) id: number,
-    @Body(validated(SeenBody)) body: SeenBody | undefined,
+    @Body() body: SeenBody | undefined,
     @Req() request: AuthenticatedRequest,
   ): Promise<ReservationDto> {
     const actor = principalOf(request);
@@ -276,7 +272,7 @@ export class ReservationsController {
   @ApiReservationErrors({ notFound: true, forbidden: true, conflict: STATE_CONFLICT_CODES })
   async approve(
     @Param('id', ParseIntPipe) id: number,
-    @Body(validated(SeenReasonBody)) body: SeenReasonBody | undefined,
+    @Body() body: SeenReasonBody | undefined,
     @Req() request: AuthenticatedRequest,
   ): Promise<ReservationDto> {
     const actor = principalOf(request);
@@ -292,7 +288,7 @@ export class ReservationsController {
   @ApiReservationErrors({ notFound: true, forbidden: true, conflict: STATE_CONFLICT_CODES })
   async reject(
     @Param('id', ParseIntPipe) id: number,
-    @Body(validated(SeenReasonBody)) body: SeenReasonBody | undefined,
+    @Body() body: SeenReasonBody | undefined,
     @Req() request: AuthenticatedRequest,
   ): Promise<ReservationDto> {
     const actor = principalOf(request);

@@ -404,7 +404,7 @@ export abstract class WagoServiceState {
     application: WagoPresetApplication,
     selectedPaths: string[],
     previewedDraftHash: string,
-    snapshotOrPrincipal?: WagoConfigurationSnapshot | PluginAuditPrincipal,
+    snapshot?: WagoConfigurationSnapshot,
     principal?: PluginAuditPrincipal,
   ): Promise<Pick<WagoConfigurationDraft, 'snapshot'>>;
 
@@ -443,7 +443,7 @@ export abstract class WagoServiceState {
   abstract acknowledgeRejection(
     controllerId: number,
     revision: number,
-    expected: { contentHash?: string; reportedAt?: string },
+    expected: { contentHash: string; reportedAt: string },
     principal: PluginAuditPrincipal,
   ): Promise<WagoConfigurationRevision>;
 
