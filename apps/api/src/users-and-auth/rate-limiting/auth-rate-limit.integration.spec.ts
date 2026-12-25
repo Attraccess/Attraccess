@@ -2,6 +2,7 @@ import { ClusterService } from '../../cluster/cluster.service';
 import {
   Body,
   Controller,
+  ForbiddenException,
   Module,
   Post,
   ServiceUnavailableException,
@@ -17,6 +18,22 @@ import { AuthAuditLogger } from './auth-audit.logger';
 import { AuthRateLimitInterceptor } from './auth-rate-limit.interceptor';
 import { AuthRateLimit } from './rate-limit.decorator';
 import { SettingsService } from '../../settings/settings.service';
+import { PasswordPolicyViolationException } from '../password-policy/password-policy.errors';
+import { mapEmailSendError } from '../users/email-send-error.util';
+
+const FAILURES = {
+  policy: () => new PasswordPolicyViolationException([]),
+  outage: () => new ServiceUnavailableException('EmailSendFailed'),
+  internal: () => new Error('Connection terminated unexpectedly'),
+  mailMissing: () => {
+    try {
+      return mapEmailSendError(new Error('SMTP configuration not set'));
+    } catch (error) {
+      return error;
+    }
+  },
+  wrongToken: () => new ForbiddenException('Invalid token'),
+};
 
 @Controller()
 @UseInterceptors(AuthRateLimitInterceptor)
@@ -33,6 +50,13 @@ class FakeController {
     if (body?.fail) {
       throw new UnauthorizedException('boom');
     }
+    return { ok: true };
+  }
+
+  @Post('reset/:userId')
+  @AuthRateLimit('password_reset_complete')
+  completeReset(@Body() body: { failure?: keyof typeof FAILURES }) {
+    if (body?.failure) throw FAILURES[body.failure]();
     return { ok: true };
   }
 
@@ -230,6 +254,34 @@ describe('AuthRateLimitInterceptor (HTTP integration)', () => {
       expect(audit.log).toHaveBeenCalledWith(
         expect.objectContaining({ type: 'register', outcome: 'dependency_failure' }),
       );
+    });
+
+    describe('completing a password reset', () => {
+      const complete = (failure?: keyof typeof FAILURES) =>
+        request(app.getHttpServer()).post('/reset/7').send({ failure });
+      const accountLocked = () => bruteForce.lockedUntil({ id: 7, lockedUntil: null }) !== null;
+
+      it.each([
+        ['policy', 400],
+        ['outage', 503],
+        ['internal', 500],
+        ['mailMissing', 400],
+      ] as const)('locks nobody after repeated failures of the kind "%s"', async (failure, status) => {
+        for (let i = 0; i <= policy.maxAttempts; i += 1) expect((await complete(failure)).status).toBe(status);
+        expect(accountLocked()).toBe(false);
+        if (failure === 'policy') expect(audit.log).not.toHaveBeenCalled();
+        else
+          expect(audit.log).toHaveBeenCalledWith(
+            expect.objectContaining({ type: 'password_reset_complete', outcome: 'dependency_failure' }),
+          );
+        expect((await complete()).status).toBe(201);
+      });
+
+      it('locks after repeated wrong tokens', async () => {
+        for (let i = 0; i < policy.maxAttempts; i += 1) expect((await complete('wrongToken')).status).toBe(403);
+        expect(accountLocked()).toBe(true);
+        expect((await complete()).status).toBe(429);
+      });
     });
 
     it('ignores spoofed X-Forwarded-For: distinct fake client IPs share the proxy socket bucket', async () => {

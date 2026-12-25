@@ -1,10 +1,12 @@
 import { Test } from '@nestjs/testing';
-import { UnauthorizedException } from '@nestjs/common';
+import { InternalServerErrorException, ServiceUnavailableException, UnauthorizedException } from '@nestjs/common';
 import { ExecutionContextHost } from '@nestjs/core/helpers/execution-context-host';
 import { LoginRateLimitGuard } from './login.rate-limit.guard';
 import { BruteForceProtectionService } from './brute-force.service';
 import { UsersService } from '../users/users.service';
 import { AuthAuditLogger } from './auth-audit.logger';
+import { UserDisabledException } from '../auth/errors/userDisabled.exception';
+import { UserEmailNotVerifiedException } from '../auth/errors/userEmailNotVerified.exception';
 import { AccountLockedException, TooManyAuthAttemptsException } from './exceptions';
 
 describe('login guard authentication and audit boundaries', () => {
@@ -66,18 +68,29 @@ describe('login guard authentication and audit boundaries', () => {
   });
   it.each([
     [new UnauthorizedException(), 'invalid_credentials'],
-    [new Error('TwoFactorInvalidCode'), 'two_factor_invalid'],
-    [new Error('UserEmailNotVerifiedException'), 'email_not_verified'],
-    [new Error('UserDisabledException'), 'account_disabled'],
+    [new UnauthorizedException('TwoFactorInvalidCode'), 'two_factor_invalid'],
+    [new UserEmailNotVerifiedException(), 'email_not_verified'],
+    [new UserDisabledException(), 'account_disabled'],
     [new AccountLockedException(5), 'account_locked'],
     [new TooManyAuthAttemptsException(5), 'rate_limited'],
-    ['unexpected failure', 'invalid_credentials'],
   ])('records failed authentication without swallowing the original failure', async (error, outcome) => {
     authenticate.mockRejectedValue(error);
     await expect(guard.canActivate(context)).rejects.toBe(error);
     expect(protection.recordFailure).toHaveBeenCalledWith('login', '192.0.2.10', 7, 'alice');
     expect(audit.log).toHaveBeenCalledWith(expect.objectContaining({ outcome, userId: 7 }));
     expect(protection.recordSuccess).not.toHaveBeenCalled();
+  });
+  it.each([
+    'unexpected failure',
+    new Error('Connection terminated unexpectedly'),
+    new InternalServerErrorException(),
+    new ServiceUnavailableException(),
+  ])('does not count a failure of the server (%s)', async (error) => {
+    authenticate.mockRejectedValue(error);
+    await expect(guard.canActivate(context)).rejects.toBe(error);
+    expect(protection.recordFailure).not.toHaveBeenCalled();
+    expect(protection.recordSuccess).not.toHaveBeenCalled();
+    expect(audit.log).toHaveBeenCalledWith(expect.objectContaining({ outcome: 'dependency_failure', userId: 7 }));
   });
   it('audits the code challenge without incrementing or clearing counters', async () => {
     const challenge = new UnauthorizedException('TwoFactorRequired');
@@ -102,10 +115,20 @@ describe('login guard authentication and audit boundaries', () => {
     expect(protection.recordFailure).toHaveBeenCalledWith('login', '192.0.2.10', 7, 'alice@example.com');
   });
   it('keeps unknown users in the IP bucket and still performs authentication', async () => {
-    users.findByLoginIdentifier.mockRejectedValue(new Error('not found'));
+    users.findByLoginIdentifier.mockResolvedValue(null);
     authenticate.mockRejectedValue(new UnauthorizedException());
     await expect(guard.canActivate(context)).rejects.toBeInstanceOf(UnauthorizedException);
     expect(protection.assertAccountAllowed).not.toHaveBeenCalled();
     expect(protection.recordFailure).toHaveBeenCalledWith('login', '192.0.2.10', null, 'alice');
+  });
+  it('stops when the account cannot be looked up, without authenticating or counting', async () => {
+    const error = new Error('Connection terminated unexpectedly');
+    users.findByLoginIdentifier.mockRejectedValue(error);
+    await expect(guard.canActivate(context)).rejects.toBe(error);
+    expect(authenticate).not.toHaveBeenCalled();
+    expect(protection.recordFailure).not.toHaveBeenCalled();
+    expect(audit.log).toHaveBeenCalledWith(
+      expect.objectContaining({ outcome: 'dependency_failure', username: 'alice', ip: '192.0.2.10' }),
+    );
   });
 });

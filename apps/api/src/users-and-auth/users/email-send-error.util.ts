@@ -1,5 +1,6 @@
-import { BadRequestException, ServiceUnavailableException } from '@nestjs/common';
+import { ServiceUnavailableException } from '@nestjs/common';
 import type { EmailService } from '../../email/email.service';
+import { MailNotConfiguredException } from './errors/mailNotConfigured.exception';
 
 const TRANSIENT_TRANSPORT_CODES: ReadonlySet<string> = new Set([
   'ECONNREFUSED',
@@ -19,7 +20,7 @@ const TRANSIENT_TRANSPORT_CODES: ReadonlySet<string> = new Set([
  */
 export function mapEmailSendError(error: unknown): never {
   if (error instanceof Error && error.message === 'SMTP configuration not set') {
-    throw new BadRequestException('SMTP is not configured. Configure email before sending email.');
+    throw new MailNotConfiguredException();
   }
 
   // nodemailer reports a refused connection as code ESOCKET and keeps the system code in originalCode.

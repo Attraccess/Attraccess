@@ -1,12 +1,14 @@
-import { ExecutionContext, Injectable, UnauthorizedException } from '@nestjs/common';
+import type { UserAccount } from '@attraccess/application-models';
+import { ExecutionContext, Injectable } from '@nestjs/common';
 import { Request, Response } from 'express';
 import { AuthGuard } from '@nestjs/passport';
 import { Observable } from 'rxjs';
-import { isDatabaseBusyError } from '../../database/persistence-errors';
 import { UsersService } from '../users/users.service';
 import { AuthAuditLogger, AuthAuditOutcome } from './auth-audit.logger';
+import { isServerFailure } from './auth-failure';
 import { BruteForceProtectionService } from './brute-force.service';
 import { AccountLockedException, TooManyAuthAttemptsException } from './exceptions';
+import { assertLoginInput } from './login-input';
 
 @Injectable()
 export class LoginRateLimitGuard extends AuthGuard(['local']) {
@@ -32,7 +34,21 @@ export class LoginRateLimitGuard extends AuthGuard(['local']) {
       throw error;
     }
 
-    const user = username ? await this.usersService.findByLoginIdentifier(username).catch(() => null) : null;
+    try {
+      assertLoginInput(request);
+    } catch (error) {
+      await this.audit.log({ type: 'login', outcome: 'invalid_input', ip, username, reason: errorName(error) });
+      throw error;
+    }
+
+    let user: UserAccount | null = null;
+    try {
+      if (username) user = await this.usersService.findByLoginIdentifier(username);
+    } catch (error) {
+      // Without the account its lock cannot be checked, so the sign-in ends here.
+      await this.audit.log({ type: 'login', outcome: 'dependency_failure', ip, username, reason: errorName(error) });
+      throw error;
+    }
     const preCheckedUserId = user?.id ?? null;
     return this.bruteForce.runAccountAttempt(preCheckedUserId, async () => {
       if (user) {
@@ -58,7 +74,6 @@ export class LoginRateLimitGuard extends AuthGuard(['local']) {
         activated = result instanceof Observable ? await observableToPromise(result) : Boolean(result);
       } catch (error) {
         const outcome = classifyLoginFailure(error);
-        // A database that stayed busy says nothing about the password: it must not count toward a lockout.
         if (outcome !== 'two_factor_required' && outcome !== 'dependency_failure') {
           await this.bruteForce.recordFailure('login', ip, preCheckedUserId, username);
         }
@@ -95,13 +110,12 @@ function classifyLoginFailure(error: unknown): AuthAuditOutcome {
   if (name === 'TooManyAuthAttemptsException' || error instanceof TooManyAuthAttemptsException) {
     return 'rate_limited';
   }
-  if (isDatabaseBusyError(error)) return 'dependency_failure';
+  if (isServerFailure(error)) return 'dependency_failure';
   const message = errorMessage(error);
   if (message === 'TwoFactorRequired') return 'two_factor_required';
   if (message === 'TwoFactorInvalidCode') return 'two_factor_invalid';
   if (message === 'UserEmailNotVerifiedException') return 'email_not_verified';
   if (message === 'UserDisabledException') return 'account_disabled';
-  if (error instanceof UnauthorizedException) return 'invalid_credentials';
   return 'invalid_credentials';
 }
 

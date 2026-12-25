@@ -2,8 +2,9 @@
 # Smoke test for the Attraccess fail2ban jail. Runs the upstream fail2ban
 # image against a synthetic log file containing N failed-login lines that match
 # the slice-D audit format, plus N failed verification-email resends from a
-# second IP, then asserts that both offending IPs are banned via
-# `fail2ban-client status attraccess-auth`.
+# second IP and N server failures from a third, then asserts via
+# `fail2ban-client status attraccess-auth` that the first two IPs are banned and
+# the third is not.
 #
 # Designed to run on CI (GitHub Actions, ubuntu-latest). The jail action is
 # overridden to `dummy` so the ban is registered in fail2ban's state without
@@ -18,6 +19,7 @@ IMAGE="crazymax/fail2ban:1.1.0"
 CONTAINER="attraccess-fail2ban-smoke"
 TEST_IP="10.99.0.42"
 RESEND_IP="10.99.0.43"
+OUTAGE_IP="10.99.0.44"
 MAXRETRY=5
 FAILURES=6
 TIMEOUT_S=60
@@ -40,6 +42,9 @@ rm "$WORK/jail.d/attraccess.conf.bak"
 LOG="$WORK/logs/api.log"
 TS="$(date -u +%Y-%m-%dT%H:%M:%S.000Z)"
 for i in $(seq 1 "$FAILURES"); do
+  # Written before the other two, so it has been read by the time they are banned.
+  printf 'auth.failed type=login outcome=dependency_failure ip=%s user_id=- username=alice ts=%s reason=Error\n' \
+    "$OUTAGE_IP" "$TS" >> "$LOG"
   printf 'auth.failed type=login outcome=invalid_credentials ip=%s user_id=- username=mallory ts=%s reason=bad_password\n' \
     "$TEST_IP" "$TS" >> "$LOG"
   printf 'auth.failed type=verification_email_resend outcome=invalid_input ip=%s user_id=- username=- ts=%s reason=BadRequestException\n' \
@@ -68,7 +73,11 @@ deadline=$(( $(date +%s) + TIMEOUT_S ))
 while [[ $(date +%s) -lt $deadline ]]; do
   status="$(docker exec "$CONTAINER" fail2ban-client status attraccess-auth 2>/dev/null || true)"
   if grep -qF "$TEST_IP" <<<"$status" && grep -qF "$RESEND_IP" <<<"$status"; then
-    echo "smoke: PASS — ${TEST_IP} and ${RESEND_IP} are banned"
+    if grep -qF "$OUTAGE_IP" <<<"$status"; then
+      echo "smoke: FAIL — ${OUTAGE_IP} is banned although only the server failed" >&2
+      exit 1
+    fi
+    echo "smoke: PASS — ${TEST_IP} and ${RESEND_IP} are banned, ${OUTAGE_IP} is not"
     docker exec "$CONTAINER" fail2ban-client status attraccess-auth
     exit 0
   fi

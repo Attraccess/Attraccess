@@ -231,6 +231,8 @@ export class TwoFactorService {
 
   protected async isCodeValid(secret: string, code: string): Promise<boolean> {
     const trimmed = this.normalizeCode(code);
+    // otplib throws on anything but six digits; to the caller that is a wrong code like any other.
+    if (!/^\d{6}$/.test(trimmed)) return false;
     const { verify } = await this.loadOtplib();
     const result = await verify({
       secret,
