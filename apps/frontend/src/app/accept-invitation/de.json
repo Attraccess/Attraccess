@@ -32,7 +32,7 @@
     },
     "UserEmailVerificationTokenExpiredException": {
       "title": "Dieser Einladungslink ist abgelaufen",
-      "description": "Wählen Sie über „Passwort vergessen?“ auf der Anmeldeseite ein Passwort. Wenn bei der Anmeldung danach gemeldet wird, dass Ihre E-Mail-Adresse nicht bestätigt ist, fordern Sie dort einen neuen Link an."
+      "description": "Wählen Sie über „Passwort vergessen?“ auf der Anmeldeseite ein Passwort. Wenn bei der Anmeldung danach „E-Mail nicht verifiziert“ erscheint, fordern Sie dort einen neuen Link an."
     }
   }
 }

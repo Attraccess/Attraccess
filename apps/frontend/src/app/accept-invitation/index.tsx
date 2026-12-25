@@ -17,7 +17,7 @@ import { extractPolicyErrors } from '../../utils/policyErrors';
 export function AcceptInvitation() {
   const query = useUrlQuery();
   const navigate = useNavigate();
-  // The page's own texts win: the token errors mean something else here than on the verify-email page.
+  // The token errors are worded for an invitation, so they live in this page's own files, not in the shared ones.
   const { t, tExists } = useTranslations({
     en: { ...en, api: { ...API_ERROR_TRANSLATIONS_EN, ...en.api } },
     de: { ...de, api: { ...API_ERROR_TRANSLATIONS_DE, ...de.api } },
