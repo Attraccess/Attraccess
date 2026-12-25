@@ -421,9 +421,10 @@ ipcMain.handle('save-settings', (_evt, newSettings: CompanionSettings) => {
   saveSettings(state.settings);
   if (state.wsClient) {
     startIdleDetection();
+    // Both off before either is back on: they share one adapter, which reads the settings when it starts.
     stopForegroundAppMonitoring();
-    startForegroundAppMonitoring();
     stopUsbDevicesMonitoring();
+    startForegroundAppMonitoring();
     startUsbDevicesMonitoring();
   }
 });

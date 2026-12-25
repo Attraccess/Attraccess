@@ -12,12 +12,14 @@ export class LinuxMetricsAdapter extends SystemMetricsAdapter {
   private usbStop: (() => void) | null = null;
   private lastForeground: ForegroundAppInfo | null = null;
 
-  async start(): Promise<void> {
+  async start(reportForeground = true): Promise<void> {
     // USB: libusb events via 'usb' package
     this.usbStop = startUsbWatcher(
       (d) => this.emit('usbDeviceAdded', d),
       (d) => this.emit('usbDeviceRemoved', d),
     );
+
+    if (!reportForeground) return;
 
     // Foreground: emit initial state, then watch via xprop -spy
     this.lastForeground = await this.queryForeground();

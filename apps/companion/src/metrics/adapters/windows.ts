@@ -42,12 +42,14 @@ export class WindowsMetricsAdapter extends SystemMetricsAdapter {
   private lastForeground: ForegroundAppInfo | null = null;
   private failureLogged = false;
 
-  async start(): Promise<void> {
+  async start(reportForeground = true): Promise<void> {
     // USB: libusb events via 'usb' package
     this.usbStop = startUsbWatcher(
       (d) => this.emit('usbDeviceAdded', d),
       (d) => this.emit('usbDeviceRemoved', d),
     );
+
+    if (!reportForeground) return;
 
     // No shell: the line breaks and quotes of the script must reach PowerShell as they are.
     const proc = spawn('powershell.exe', ['-NoProfile', '-NonInteractive', '-Command', foregroundScript(process.pid)], {

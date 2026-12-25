@@ -179,3 +179,18 @@ describe('Windows foreground program', () => {
     expect(warn).toHaveBeenCalledTimes(1);
   });
 });
+
+it.each([
+  ['Linux', LinuxMetricsAdapter],
+  ['macOS', MacosMetricsAdapter],
+  ['Windows', WindowsMetricsAdapter],
+])('watches only USB on %s while the open program is not to be reported', async (_name, Adapter) => {
+  const adapter = new Adapter();
+  await adapter.start(false);
+  expect(startUsbWatcher).toHaveBeenCalledTimes(1);
+  expect(spawn).not.toHaveBeenCalled();
+  expect(execFile).not.toHaveBeenCalled();
+  expect(execute).not.toHaveBeenCalled();
+  adapter.stop();
+  expect(stopUsb).toHaveBeenCalledTimes(1);
+});

@@ -53,12 +53,14 @@ export class MacosMetricsAdapter extends SystemMetricsAdapter {
   private run = 0;
   private missingToolsLogged = false;
 
-  async start(): Promise<void> {
+  async start(reportForeground = true): Promise<void> {
     // USB: libusb events via 'usb' package
     this.usbStop = startUsbWatcher(
       (d) => this.emit('usbDeviceAdded', d),
       (d) => this.emit('usbDeviceRemoved', d),
     );
+
+    if (!reportForeground) return;
 
     // Foreground: NSWorkspace.didActivateApplicationNotification via Swift subprocess.
     const run = ++this.run;

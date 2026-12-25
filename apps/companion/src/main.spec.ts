@@ -12,6 +12,8 @@ import { clearCredentials, loadCredentials, loadPin, saveCredentials } from './k
 import { openWizardWindow } from './wizard-window';
 import { showKioskOverlay, hideKioskOverlay, openKiosk, reloadKiosk } from './kiosk';
 import { startIdleDetection } from './idle-detection';
+import { startForegroundAppMonitoring, stopForegroundAppMonitoring } from './foreground-app';
+import { startUsbDevicesMonitoring, stopUsbDevicesMonitoring } from './usb-devices';
 jest.mock('electron', () => ({
   app: {
     whenReady: jest.fn(() => ({ then: jest.fn() })),
@@ -164,6 +166,17 @@ it.each([
   await tick();
   expect(osAdapter.repairStartupEntry).toHaveBeenCalledTimes(calls);
   expect(openWizardWindow).toHaveBeenCalled();
+});
+it('stops both metrics watchers before it starts either again, so that changed settings reach the adapter', async () => {
+  await register();
+  handlers.get('save-settings')?.(null, { idleTimeoutMinutes: 15, foregroundApp: false, usbDevices: true });
+  const order = [
+    stopForegroundAppMonitoring,
+    stopUsbDevicesMonitoring,
+    startForegroundAppMonitoring,
+    startUsbDevicesMonitoring,
+  ].map((mock) => jest.mocked(mock).mock.invocationCallOrder[0]);
+  expect(order).toEqual([...order].sort((a, b) => a - b));
 });
 it('registers then authenticates immediately and restores the server lock state', async () => {
   const socket = await register();
