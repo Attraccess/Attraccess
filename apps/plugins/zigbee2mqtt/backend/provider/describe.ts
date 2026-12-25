@@ -16,6 +16,7 @@ import { text } from '../mapping/names';
 import type { Z2mDevice } from '../z2m/messages';
 
 export const RAW_ACTION = 'send_message';
+export const FIRMWARE_FEATURE = 'firmware';
 const LOW_BATTERY_PERCENT = 15;
 const ACTION_TIMEOUT_SECONDS = 20;
 
@@ -242,6 +243,10 @@ export function describeLocated(located: Located, { pictures }: DescribeOptions)
     removable: Boolean(located.device),
     renamable: Boolean(located.device),
     attention: attentionOf(located),
+    features: [
+      ...(located.device ? ['zigbee'] : ['group']),
+      ...(located.device?.definition?.supportsOta ? [FIRMWARE_FEATURE] : []),
+    ],
     picture: { ...(pictures && model ? { product: model } : {}), logo: 'zigbee2mqtt' },
   };
 }

@@ -9,7 +9,7 @@ import { before, test } from 'node:test';
 const workspace = path.resolve(import.meta.dirname, '..', '..');
 // These run a generator only through `^generate`: their tsc commands compile no frontend, so they read no client.
 // The exception ends by itself once a typecheck covers its frontend (ATT-1820).
-const BACKEND_ONLY = ['plugin-reservations:typecheck', 'plugin-shelly:typecheck'];
+const BACKEND_ONLY = ['plugin-reservations:typecheck', 'plugin-shelly:typecheck', 'plugin-zigbee2mqtt:typecheck'];
 // Every cached target that runs tsc over a project or packages a generated client.
 const TARGETS = ['typecheck', 'build', 'build-macos'];
 const SPEC_FILE = /\.(spec|test)\.[cm]?[jt]sx?$/;

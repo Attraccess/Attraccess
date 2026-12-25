@@ -1,0 +1,73 @@
+// Settings → Zigbee of a device: what it is on the network, setting it up again and forcing its removal.
+import {
+  Button,
+  ConfirmableButton,
+  DateTimeDisplay,
+  StatusAlert,
+  TableDataLoadingIndicator,
+} from '@attraccess/plugins-frontend-ui';
+import { useMutation, useQuery } from '@tanstack/react-query';
+import { useNavigate } from 'react-router-dom';
+import { forceRemoveDevice, getDevice, setUpDevice } from '../api';
+import { useZigbeeTranslations } from '../i18n';
+import { ErrorAlert } from '../shared/ErrorAlert';
+
+export function ZigbeeSection({ deviceId }: { deviceId: string }) {
+  const { t } = useZigbeeTranslations();
+  const navigate = useNavigate();
+  const info = useQuery({
+    queryKey: ['zigbee2mqtt', 'device', deviceId],
+    queryFn: () => getDevice(deviceId),
+    refetchInterval: 10_000,
+  });
+  const setUp = useMutation({ mutationFn: () => setUpDevice(deviceId), onSuccess: () => info.refetch() });
+  const force = useMutation({
+    mutationFn: () => forceRemoveDevice(deviceId),
+    onSuccess: () => navigate('/devices'),
+  });
+
+  if (info.isPending) return <TableDataLoadingIndicator />;
+  if (info.error) {
+    return (
+      <StatusAlert status="danger" title={t('device.loadError')}>
+        {info.error.message}
+      </StatusAlert>
+    );
+  }
+  const device = info.data;
+  const rows: [string, React.ReactNode][] = [
+    [t('device.model'), [device.manufacturer, device.model].filter(Boolean).join(' ') || '–'],
+    [t('device.address'), device.address],
+    [t('device.power'), device.powerSource ?? '–'],
+    [t('device.lastHeard'), device.lastHeard ? <DateTimeDisplay date={device.lastHeard} /> : t('device.never')],
+    ...(device.linkQuality === null ? [] : [[t('device.signal'), `${device.linkQuality} / 255`] as [string, string]]),
+  ];
+  return (
+    <div className="zz:flex zz:flex-col zz:gap-4">
+      <dl className="zz:grid zz:grid-cols-[auto_1fr] zz:gap-x-4 zz:gap-y-1">
+        {rows.map(([label, value]) => (
+          <div key={label} className="zz:contents">
+            <dt className="zz:text-muted">{label}</dt>
+            <dd className="zz:wrap-anywhere">{value}</dd>
+          </div>
+        ))}
+      </dl>
+      <p className="zz:text-sm zz:text-muted">{t('device.setUpHint')}</p>
+      {setUp.isSuccess && <StatusAlert status="success">{t('device.setUpDone')}</StatusAlert>}
+      <ErrorAlert error={setUp.error ?? force.error} />
+      <div className="zz:flex zz:flex-wrap zz:gap-2">
+        <Button variant="secondary" isPending={setUp.isPending} onPress={() => setUp.mutate()} data-cy="zigbee-set-up">
+          {t('device.setUp')}
+        </Button>
+        <ConfirmableButton
+          label={t('device.forceRemove')}
+          status="error"
+          confirm={{ title: t('device.forceTitle'), message: t('device.forceText') }}
+          onConfirm={() => force.mutateAsync()}
+          data-cy="zigbee-force-remove"
+        />
+      </div>
+      <p className="zz:text-sm zz:text-muted">{t('device.forceHint')}</p>
+    </div>
+  );
+}

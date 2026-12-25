@@ -1,0 +1,80 @@
+// @vitest-environment jsdom
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import type { ReactNode } from 'react';
+import { MemoryRouter } from 'react-router-dom';
+import { afterEach, beforeEach, expect, it, vi } from 'vitest';
+import { forceRemoveDevice, getDevice, getFirmware, installFirmware, type Firmware } from '../api';
+import { FirmwareTab } from './FirmwareTab';
+import { ZigbeeSection } from './ZigbeeSection';
+
+vi.mock('../api', async (original) => ({
+  ...(await original<typeof import('../api')>()),
+  forceRemoveDevice: vi.fn(),
+  getDevice: vi.fn(),
+  getFirmware: vi.fn(),
+  installFirmware: vi.fn(),
+}));
+
+const firmware: Firmware = {
+  supported: true,
+  state: 'available',
+  progress: null,
+  remainingSeconds: null,
+  installedVersion: '1',
+  latestVersion: '2',
+  error: null,
+  updated: false,
+};
+
+const show = (node: ReactNode) =>
+  render(
+    <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
+      <MemoryRouter>{node}</MemoryRouter>
+    </QueryClientProvider>,
+  );
+
+beforeEach(() => vi.resetAllMocks());
+afterEach(cleanup);
+
+it('installs an update only after a confirmation that warns about the device switching off', async () => {
+  vi.mocked(getFirmware).mockResolvedValue(firmware);
+  vi.mocked(installFirmware).mockResolvedValue(undefined);
+  show(<FirmwareTab deviceId="0x1" />);
+  fireEvent.click(await screen.findByRole('button', { name: 'Install update' }));
+  expect(await screen.findByText(/may switch off for a moment/)).toBeTruthy();
+  expect(installFirmware).not.toHaveBeenCalled();
+  const buttons = screen.getAllByRole('button', { name: /Install update|Confirm|Continue/ });
+  fireEvent.click(buttons[buttons.length - 1]);
+  await waitFor(() => expect(installFirmware).toHaveBeenCalledWith('0x1'));
+});
+
+it('shows how far a running update is and the error of a failed one', async () => {
+  vi.mocked(getFirmware).mockResolvedValue({ ...firmware, state: 'updating', progress: 35, remainingSeconds: 360 });
+  show(<FirmwareTab deviceId="0x1" />);
+  expect(await screen.findByText('Installing: 35 %')).toBeTruthy();
+  expect(screen.getByText('about 6 minutes left')).toBeTruthy();
+  cleanup();
+  vi.mocked(getFirmware).mockResolvedValue({ ...firmware, error: 'Device did not respond' });
+  show(<FirmwareTab deviceId="0x1" />);
+  expect(await screen.findByText('Device did not respond')).toBeTruthy();
+});
+
+it('forces a removal only after a confirmation', async () => {
+  vi.mocked(getDevice).mockResolvedValue({
+    ieeeAddress: '0x00124b0001',
+    address: '0x00124b0001',
+    name: 'Plug',
+    manufacturer: 'Acme',
+    model: 'Plug 1',
+    powerSource: 'Mains',
+    lastHeard: null,
+    linkQuality: 120,
+  } as never);
+  vi.mocked(forceRemoveDevice).mockResolvedValue(undefined);
+  show(<ZigbeeSection deviceId="0x1" />);
+  expect(await screen.findByText('120 / 255')).toBeTruthy();
+  fireEvent.click(screen.getByRole('button', { name: 'Force removal' }));
+  expect(await screen.findByText(/forgets the device without telling it/)).toBeTruthy();
+  expect(forceRemoveDevice).not.toHaveBeenCalled();
+});

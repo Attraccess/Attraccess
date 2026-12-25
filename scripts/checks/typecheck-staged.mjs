@@ -44,6 +44,9 @@ export const checks = {
     ['-p', 'apps/plugins/wago/tsconfig.spec.json'],
     ['-p', 'apps/plugins/wago/acceptance/tsconfig.json'],
   ],
+  'apps/plugins/zigbee2mqtt': [
+    ['-p', 'apps/plugins/zigbee2mqtt/tsconfig.spec.json', '--module', 'esnext', '--moduleResolution', 'bundler'],
+  ],
   'libs/api-client': [['-p', 'libs/api-client/tsconfig.lib.json']],
   'libs/application-models': [['-p', 'libs/application-models/tsconfig.lib.json']],
   'libs/database-entities': [['-p', 'libs/database-entities/tsconfig.lib.json']],
