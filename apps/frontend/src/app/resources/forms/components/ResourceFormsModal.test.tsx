@@ -159,3 +159,14 @@ it.each([
   expect((await screen.findAllByText(message)).length).toBeGreaterThan(0);
   expect(document.querySelector('[data-slot="field-error"]')?.textContent).toBe(message);
 });
+
+it('says of a required choice without options that there are none, not that one is missing', async () => {
+  const forms = [form([{ name: 'Choice', type: FormFieldType.SELECT, isRequired: true, options: [] }])];
+  render(
+    <ResourceFormsModal resourceId={1} isOpen action="start" forms={forms} onSubmit={vi.fn()} onCancel={vi.fn()} />,
+  );
+  fireEvent.click(await screen.findByRole('button', { name: 'modal.submit' }));
+  await waitFor(() =>
+    expect(document.querySelector('[data-slot="field-error"]')?.textContent).toBe('modal.selectUnavailable'),
+  );
+});
