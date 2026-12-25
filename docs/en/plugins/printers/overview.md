@@ -171,7 +171,7 @@ Create a [meter](flows/energy-metering.md) named "Filament (g)", give it a price
 - **Metering start** → **Read device state** (material used) → **Metering ready** with the baseline `{{device.value}}`
 - **Metering collection** → **Read device state** (material used) → **Report meter**, **Cumulative total**, value `{{device.value}}`
 
-A cancelled print costs its share. While the material is unknown, the cost of the meter stays pending instead of being 0; you can waive it. Leave the **Unavailable** output of both **Read device state** nodes without a connection. If somebody takes over a session whose print has unknown material, the takeover is refused while the meter has a price.
+A cancelled print costs its share. While the material is unknown, the cost of the meter stays pending instead of being 0; you can waive it. Leave the **Unavailable** output of both **Read device state** nodes without a connection. While the meter has a price, nobody can take over a session whose print has unknown material. The refused attempt also ends the measurement of the running session, so its charge for this meter can only be waived.
 
 ### Record the operating time
 

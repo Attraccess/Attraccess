@@ -171,7 +171,7 @@ Legen Sie einen [Zähler](flows/energy-metering.md) namens „Filament (g)“ an
 - **Messung starten** → **Gerätezustand lesen** (verbrauchtes Material) → **Messung bereit** mit dem Startwert `{{device.value}}`
 - **Messwert abfragen** → **Gerätezustand lesen** (verbrauchtes Material) → **Zähler melden**, **Kumulativer Zählerstand**, Wert `{{device.value}}`
 
-Ein abgebrochener Druck kostet seinen Anteil. Solange das Material unbekannt ist, bleiben die Kosten des Zählers ausstehend, statt 0 zu sein; Sie können darauf verzichten. Lassen Sie den Ausgang **Nicht verfügbar** beider Knoten **Gerätezustand lesen** unverbunden. Übernimmt jemand eine Sitzung, deren Druck unbekanntes Material hat, wird die Übernahme abgelehnt, solange der Zähler einen Preis hat.
+Ein abgebrochener Druck kostet seinen Anteil. Solange das Material unbekannt ist, bleiben die Kosten des Zählers ausstehend, statt 0 zu sein; Sie können darauf verzichten. Lassen Sie den Ausgang **Nicht verfügbar** beider Knoten **Gerätezustand lesen** unverbunden. Solange der Zähler einen Preis hat, kann niemand eine Sitzung übernehmen, deren Druck unbekanntes Material hat. Der abgelehnte Versuch beendet auch die Messung der laufenden Sitzung, ihre Kosten für diesen Zähler können dann nur noch erlassen werden.
 
 ### Betriebszeit erfassen
 
