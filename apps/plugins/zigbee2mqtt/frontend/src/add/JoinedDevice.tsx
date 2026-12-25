@@ -1,6 +1,6 @@
 // One device that joined: how far Zigbee2MQTT is with it, then its name.
 import { Button, StatusAlert } from '@attraccess/plugins-frontend-ui';
-import { Card, Input, Label, Spinner, TextField } from '@heroui/react';
+import { Input, Label, Spinner, TextField } from '@heroui/react';
 import { useMutation } from '@tanstack/react-query';
 import { useState } from 'react';
 import { renameDevice, type PairingDevice } from '../api';
@@ -44,26 +44,24 @@ export function JoinedDevice({ device, onSaved, onAnother }: Props) {
   }
   const model = [device.manufacturer, device.model].filter(Boolean).join(' ') || t('pair.unknownModel');
   return (
-    <Card data-cy="zigbee-joined">
-      <Card.Header>
-        <Card.Title className="zz:wrap-anywhere">{t('pair.found', { model })}</Card.Title>
-        {device.description && <Card.Description>{device.description}</Card.Description>}
-      </Card.Header>
-      <Card.Content className="zz:flex zz:flex-col zz:gap-3">
-        <TextField value={name} onChange={setTyped} isRequired>
-          <Label>{t('pair.name')}</Label>
-          <Input autoComplete="off" data-cy="zigbee-new-name" />
-        </TextField>
-        <ErrorAlert error={save.error} />
-      </Card.Content>
-      <Card.Footer className="zz:flex zz:flex-wrap zz:gap-2">
+    <div className="zz:flex zz:flex-col zz:gap-3" data-cy="zigbee-joined">
+      <div>
+        <h3 className="zz:font-medium zz:wrap-anywhere">{t('pair.found', { model })}</h3>
+        {device.description && <p className="zz:text-muted">{device.description}</p>}
+      </div>
+      <TextField value={name} onChange={setTyped} isRequired>
+        <Label>{t('pair.name')}</Label>
+        <Input autoComplete="off" data-cy="zigbee-new-name" />
+      </TextField>
+      <ErrorAlert error={save.error} />
+      <div className="zz:flex zz:flex-wrap zz:gap-2">
         <Button isDisabled={!name.trim()} isPending={save.isPending} onPress={() => save.mutate()}>
           {t('pair.saveAndOpen')}
         </Button>
         <Button variant="secondary" onPress={onAnother}>
           {t('pair.another')}
         </Button>
-      </Card.Footer>
-    </Card>
+      </div>
+    </div>
   );
 }

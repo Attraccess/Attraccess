@@ -253,7 +253,7 @@ export class WagoCommandHandler {
       );
       // A broker that did not answer in time may still have the command: the controller's answer decides then, and
       // the command expires on the controller when it comes too late.
-      const sent = publication.catch((error: unknown) => {
+      const sent = Promise.resolve(publication).catch((error: unknown) => {
         if (!mayHaveBeenSent(error)) throw error;
       });
       await Promise.race([sent, dispatchDeadline, acknowledgementFailure]);

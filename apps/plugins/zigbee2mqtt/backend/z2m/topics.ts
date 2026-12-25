@@ -6,7 +6,9 @@ const WILDCARD = /[+#]/;
 
 /** A base topic such as `zigbee2mqtt` or `house/floor/zigbee`; null when it cannot be one. */
 export function baseTopic(value: string): string | null {
-  const topic = value.trim().replace(/\/+$/, '');
+  let topic = value.trim();
+  // Not a regular expression: one that looks for trailing slashes takes quadratic time on many of them.
+  while (topic.endsWith('/')) topic = topic.slice(0, -1);
   if (!topic || topic.length > 200 || WILDCARD.test(topic) || CONTROL.test(topic)) return null;
   if (topic.startsWith('$') || topic.split('/').some((level) => level === '')) return null;
   return topic;
@@ -24,7 +26,7 @@ export function newName(value: string): string | null {
   const name = value.trim();
   if (name.includes('/') || !isPublishable(name) || name.length > 100) return null;
   // Zigbee2MQTT refuses these: they read as an endpoint.
-  if (/(^|\s)\d+$/.test(name) && /^\d+$/.test(name)) return null;
+  if (/^\d+$/.test(name)) return null;
   return ['set', 'get', 'availability'].includes(name) ? null : name;
 }
 
