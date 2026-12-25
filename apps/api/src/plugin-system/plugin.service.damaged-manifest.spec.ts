@@ -1,0 +1,79 @@
+import { registerPluginServiceFixture } from './plugin.service.plugin-service.test-fixture';
+import { existsSync, mkdirSync, writeFileSync } from 'fs';
+import { join } from 'path';
+import { PluginService } from './plugin.service';
+import { PluginUninstallService } from './plugin-uninstall.service';
+import { pluginIdOf } from './runtime/plugin-identity';
+
+/** A damaged plugin.json: the server keeps starting, and the plugin is listed as refused and can be removed. */
+describe('PluginService damaged manifests', () => {
+  const fixture = registerPluginServiceFixture();
+  const { VALID_MANIFEST } = fixture;
+
+  function writeRaw(folder: string, content: string) {
+    mkdirSync(join(fixture.root, folder), { recursive: true });
+    writeFileSync(join(fixture.root, folder, 'plugin.json'), content);
+  }
+
+  function expectOnlyRefused(folder: string) {
+    expect(PluginService.getPlugins().map((plugin) => plugin.pluginDirectory)).toEqual(['working']);
+    const damaged = PluginService.getPluginsWithLoadStatus().find((plugin) => plugin.pluginDirectory === folder);
+    expect(damaged).toMatchObject({ name: folder, status: 'error', refused: true, main: {} });
+    expect(damaged?.error).toContain(folder);
+    return damaged;
+  }
+
+  beforeEach(() => fixture.writePlugin(fixture.root, 'working', VALID_MANIFEST));
+
+  it.each([
+    ['is not JSON', '{ "name": '],
+    ['is empty', ''],
+    ['is null', 'null'],
+    ['is a list', '[]'],
+    ['is a text', '"plugin"'],
+    ['has no main', JSON.stringify({ ...VALID_MANIFEST, main: undefined })],
+    ['has a null main', JSON.stringify({ ...VALID_MANIFEST, main: null })],
+    ['has a text as main', JSON.stringify({ ...VALID_MANIFEST, main: 'dist' })],
+    ['has a list as main', JSON.stringify({ ...VALID_MANIFEST, main: [] })],
+    ['has a text as backend', JSON.stringify({ ...VALID_MANIFEST, main: { backend: 'dist' } })],
+    [
+      'has a number as backend directory',
+      JSON.stringify({ ...VALID_MANIFEST, main: { backend: { directory: 1, entryPoint: 'index.js' } } }),
+    ],
+    [
+      'has an object as frontend directory',
+      JSON.stringify({ ...VALID_MANIFEST, main: { frontend: { directory: {}, entryPoint: 'index.js' } } }),
+    ],
+    ['has an object as name', JSON.stringify({ ...VALID_MANIFEST, name: { toString: 1 } })],
+  ])('lists a plugin whose plugin.json %s as refused and loads the others', (_name, content) => {
+    writeRaw('damaged', content);
+
+    expectOnlyRefused('damaged');
+  });
+
+  it('lists a plugin whose plugin.json cannot be read as refused and loads the others', () => {
+    mkdirSync(join(fixture.root, 'damaged', 'plugin.json'), { recursive: true });
+
+    expectOnlyRefused('damaged');
+  });
+
+  it('never takes the id of the plugin its folder is named after', () => {
+    writeRaw(VALID_MANIFEST.name, 'not JSON');
+
+    const damaged = expectOnlyRefused(VALID_MANIFEST.name);
+
+    expect(damaged?.id).not.toBe(pluginIdOf(VALID_MANIFEST.name));
+    expect(PluginService.getPlugins()[0].id).toBe(pluginIdOf(VALID_MANIFEST.name));
+  });
+
+  it('can be removed', async () => {
+    writeRaw('damaged', 'not JSON');
+    const damaged = expectOnlyRefused('damaged');
+    const ble = { closePluginSessions: jest.fn().mockResolvedValue(undefined) };
+
+    await new PluginUninstallService(ble as never).deletePlugin(damaged?.id ?? '');
+
+    expect(existsSync(join(fixture.root, 'damaged'))).toBe(false);
+    expect(existsSync(join(fixture.root, 'working'))).toBe(true);
+  });
+});

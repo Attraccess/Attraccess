@@ -59,9 +59,14 @@ export function PluginRow({ plugin, installed, onShowError, onShowDetails, onMan
         ) : null}
       </TableCell>
       <TableCell>
-        <Chip variant="soft" color="accent">
-          {plugin.version}
-        </Chip>
+        {/* A plugin whose plugin.json cannot be read has no version. */}
+        {plugin.version ? (
+          <Chip variant="soft" color="accent">
+            {plugin.version}
+          </Chip>
+        ) : (
+          '-'
+        )}
         {installed?.updateCheck?.state === 'available' ? (
           <Chip variant="soft" color="warning">
             {t('updatePolicy.available')}
