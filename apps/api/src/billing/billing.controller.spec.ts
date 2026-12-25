@@ -69,7 +69,8 @@ describe('BillingController', () => {
       const result = await fixture.controller.getBillingTransaction(2, 123, fixture.baseReq({ id: 2 }));
 
       expect(fixture.service.getTransaction).toHaveBeenCalledWith(123, 2);
-      expect(json(result)).toMatchObject({ id: 123, userId: 2, refundableAmount: 25 });
+      expect(json(result)).toMatchObject({ id: 123, userId: 2, refundableAmount: 10 });
+      expect(fixture.service.getRefundableAmount).toHaveBeenCalledWith(expect.objectContaining({ id: 123 }));
     });
 
     it("forbids another user's transaction without billing.manage", async () => {
