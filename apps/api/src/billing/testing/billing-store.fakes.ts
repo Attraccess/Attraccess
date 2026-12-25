@@ -165,13 +165,13 @@ export class FakeBillingLedgerStore implements BillingLedgerStore {
     const balance = this.balances.get(userId);
     if (balance === undefined) return { status: 'not-found' };
     if (failOnInsufficientBalance && amount < 0 && balance + amount < 0) return { status: 'insufficient-balance' };
-    const transaction = this.insertTransaction({
+    const transaction = await this.insertTransaction({
       userId,
       initiatorId,
       amount,
       status: BillingTransactionStatus.Completed,
     });
-    return { status: 'inserted', transaction: await transaction };
+    return { status: 'inserted', transaction };
   }
 
   /** Runs synchronously, so concurrent refunds see each other like they do behind the row lock of the database. */

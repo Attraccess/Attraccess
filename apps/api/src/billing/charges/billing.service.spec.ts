@@ -141,9 +141,10 @@ describe('BillingService', () => {
       async (status) => {
         const original = await f.ledgerStore.insertTransaction({ userId: 7, amount: 50, status });
 
-        await expect(f.service.refundTransaction(9, original.id, { amount: 50 })).rejects.toBeInstanceOf(
-          BillingTransactionNotCompletedException,
-        );
+        const refund = f.service.refundTransaction(9, original.id, { amount: 50 });
+        await expect(refund).rejects.toBeInstanceOf(BillingTransactionNotCompletedException);
+        // The web app looks up its error text by this message.
+        await expect(refund).rejects.toMatchObject({ status: 400, message: 'BILLING_TRANSACTION_NOT_COMPLETED' });
 
         expect(refundsOf(original.id)).toHaveLength(0);
         expect(f.ledgerStore.audits).toHaveLength(0);
@@ -251,6 +252,16 @@ describe('BillingService', () => {
       expect(f.audit.record).not.toHaveBeenCalled();
       expect(f.metrics.billingTransactionsTotal.inc).not.toHaveBeenCalled();
       expect(f.metrics.billingTransactionAmount.observe).not.toHaveBeenCalled();
+    });
+
+    it('announces, audits and counts nothing when the booking fails', async () => {
+      jest.spyOn(f.ledgerStore, 'insertManualTransaction').mockRejectedValueOnce(new Error('lock timeout'));
+
+      await expect(f.service.createManualTransaction(5, 1, 25)).rejects.toThrow('lock timeout');
+
+      expect(f.liveNotifications.notifyTransactionUpdate).not.toHaveBeenCalled();
+      expect(f.audit.record).not.toHaveBeenCalled();
+      expect(f.metrics.billingTransactionsTotal.inc).not.toHaveBeenCalled();
     });
 
     it('allows a charge when the balance stays non-negative', async () => {

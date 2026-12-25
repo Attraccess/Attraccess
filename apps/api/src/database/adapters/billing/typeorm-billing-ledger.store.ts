@@ -216,6 +216,7 @@ export class TypeOrmBillingLedgerStore implements BillingLedgerStore {
     return this.contexts.run(undefined, async (manager) => {
       const user = await manager.findOne(User, {
         where: { id: input.userId },
+        select: { id: true, creditBalance: true },
         lock: { mode: 'for_no_key_update' },
       });
       if (!user) return { status: 'not-found' };

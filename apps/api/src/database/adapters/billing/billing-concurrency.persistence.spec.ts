@@ -1,6 +1,8 @@
 import { BillingTransactionStatus } from '@attraccess/application-models';
-import { BillingTransaction, BillingTransactionItem } from '@attraccess/database-entities';
+import { BillingTransaction, BillingTransactionItem, User } from '@attraccess/database-entities';
+import { UserNotFoundException } from '../../../exceptions/user.notFound.exception';
 import type { BillableUsage } from '../../../billing/charges/billable-usage';
+import { someoneWaitsForALock, until } from '../../../test-utils/lock-waits.test-fixture';
 import { createBillingDatabase, type BillingConnection } from './billing-persistence.test-fixture';
 
 type Database = Awaited<ReturnType<typeof createBillingDatabase>>;
@@ -65,19 +67,27 @@ describe('Billing under concurrency', () => {
     });
     await Promise.race([uncommitted, completion]);
 
-    let settled = false;
-    const refund = b.service.refundTransaction(user.id, original.id, { amount: 50 }).finally(() => (settled = true));
+    const refund = b.service.refundTransaction(user.id, original.id, { amount: 50 });
     // Rejections are asserted below; this keeps an early one from going unhandled while the gate is closed.
     refund.catch(() => undefined);
-    await new Promise((resolve) => setTimeout(resolve, 1_000));
-    const settledBeforeCommit = settled;
-    commit();
-    await completion;
+    try {
+      await until(() => someoneWaitsForALock(db.primary), 'the refund waits for the row');
+    } finally {
+      commit();
+      await completion;
+    }
 
     await expect(refund).resolves.toMatchObject({ amount: -50, refundOfId: original.id });
-    expect(settledBeforeCommit).toBe(false);
     expect(await a.ledger.getBalance(user.id)).toBe(0);
   }, 30_000);
+
+  it('books nothing for a deleted user', async () => {
+    const { user } = await db.seed(db.primary, 'gone');
+    await db.primary.getRepository(User).softDelete(user.id);
+
+    await expect(a.service.createManualTransaction(user.id, user.id, 10)).rejects.toBeInstanceOf(UserNotFoundException);
+    expect(await db.primary.getRepository(BillingTransaction).countBy({ userId: user.id })).toBe(0);
+  });
 
   it('charges a usage once when both connections settle it at the same time', async () => {
     const { user, resource } = await db.seed(db.primary, 'once');
