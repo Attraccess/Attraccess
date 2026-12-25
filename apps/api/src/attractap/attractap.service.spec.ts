@@ -1,3 +1,4 @@
+import { BadRequestException } from '@nestjs/common';
 import type { AttractapCardOwner, AttractapNfcCard } from '@attraccess/application-models';
 import { ResourceType } from '@attraccess/application-models';
 import { parseReportedBuild } from './security/session-security-state';
@@ -106,6 +107,21 @@ describe.each(['en', 'de', 'de-DE', undefined, 'fr'])('AttractapService RFID car
 
     expect(notifications.dispatch).not.toHaveBeenCalled();
     expect(cards.cards.map((card) => [card.id, card.isActive])).toEqual([[7, true]]);
+  });
+
+  it('answers CARD_OWNER_DELETED when the card to activate belongs to a deleted user', async () => {
+    cards.cards[0].user = undefined;
+
+    await expect(service.activateNFCCard(7)).rejects.toThrow(new BadRequestException('CARD_OWNER_DELETED'));
+    expect(notifications.dispatch).not.toHaveBeenCalled();
+  });
+
+  it('deactivates and deletes the card of a deleted user, notifying nobody', async () => {
+    cards.cards[0].user = undefined;
+
+    await expect(service.deactivateNFCCard(7)).resolves.toMatchObject({ id: 7, isActive: false });
+    await expect(service.deleteNFCCard(7)).resolves.toBe(true);
+    expect(notifications.dispatch).not.toHaveBeenCalled();
   });
 
   it('notifies the card owner when an RFID card is activated', async () => {

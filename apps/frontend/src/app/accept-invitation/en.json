@@ -24,5 +24,15 @@
   "success": {
     "title": "Invitation Accepted",
     "description": "Welcome to Attraccess!"
+  },
+  "api": {
+    "UserEmailInvalidVerificationTokenException": {
+      "title": "This invitation link no longer works",
+      "description": "It was already used or is not valid. If you already chose a password, sign in. Otherwise use \"Forgot password?\" on the sign-in page."
+    },
+    "UserEmailVerificationTokenExpiredException": {
+      "title": "This invitation link has expired",
+      "description": "Use \"Forgot password?\" on the sign-in page to choose a password. If signing in then says that your email address is not verified, request a new link there."
+    }
   }
 }

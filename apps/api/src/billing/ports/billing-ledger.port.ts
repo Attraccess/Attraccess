@@ -52,10 +52,24 @@ export interface NewRefund {
 export type RefundAuditFactory = (refund: BillingTransactionRecord) => AuditEvent;
 
 /** Why {@link BillingLedgerStore.insertRefund} wrote nothing. */
-export type RefundRejection = 'not-found' | 'exceeds-refundable';
+export type RefundRejection = 'not-found' | 'not-completed' | 'exceeds-refundable';
 
 export type RefundOutcome =
   { status: 'refunded'; refund: BillingTransactionRecord } | { status: 'rejected'; reason: RefundRejection };
+
+export interface NewManualTransaction {
+  userId: number;
+  initiatorId: number;
+  /** Negative for a charge. */
+  amount: number;
+  /** Refuse a charge that would take the balance below zero. */
+  failOnInsufficientBalance: boolean;
+}
+
+export type ManualTransactionOutcome =
+  | { status: 'inserted'; transaction: BillingTransactionRecord }
+  | { status: 'not-found' }
+  | { status: 'insufficient-balance' };
 
 export interface SettleUsageChargeInput {
   /** The usage's open (pending) transaction, or null when none exists yet. */
@@ -148,9 +162,17 @@ export interface BillingLedgerStore {
   ): Promise<BillingTransactionRecord>;
 
   /**
+   * Books a completed manual transaction in one atomic unit: locks the user row (FOR NO KEY UPDATE, so bookings of one
+   * account queue on it), checks the balance when a charge must not overdraw it, and inserts. Records no audit event.
+   * `not-found` when the user does not exist.
+   */
+  insertManualTransaction(input: NewManualTransaction): Promise<ManualTransactionOutcome>;
+
+  /**
    * Refunds part or all of a transaction in one atomic unit: locks the original row (FOR NO KEY UPDATE, so refunds of
-   * one transaction queue on it), sums its earlier refunds, and inserts the completed refund with its audit event only
-   * when the refunds together stay within the original's absolute amount. Returns the refund, or why it was refused.
+   * one transaction queue on it), requires it to be completed, sums its earlier refunds, and inserts the completed
+   * refund with its audit event only when the refunds together stay within the original's absolute amount. Returns the
+   * refund, or why it was refused.
    */
   insertRefund(input: NewRefund): Promise<RefundOutcome>;
 

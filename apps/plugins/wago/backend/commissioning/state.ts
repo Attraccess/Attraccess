@@ -38,7 +38,7 @@ import {
 
 import { type CommissioningCheckpoint } from './delivery/progress';
 
-import { TemporarySshCredential } from './model';
+import { TemporarySshCredential, type TrustMethod } from './model';
 
 import { SshRunLimits } from './model';
 
@@ -91,7 +91,7 @@ export abstract class WagoCommissioningServiceState {
   abstract confirmHostKey(
     id: number,
     hostKeyFingerprint: string,
-    trustMethod?: 'trusted_inventory' | 'isolated_service_connection',
+    trustMethod?: TrustMethod,
     physicalIdentityConfirmed?: boolean,
   ): Promise<CommissioningSessionResponse>;
 
