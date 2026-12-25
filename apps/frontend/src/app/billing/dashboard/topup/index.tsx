@@ -159,8 +159,8 @@ export function BillingDashboardTopupCard(props: Props) {
         <Alert status={isSumUpConfigurationError ? 'danger' : 'warning'}>
           <AlertContent>
             <AlertTitle>{t('unavailable.title')}</AlertTitle>
+            <p className="text-sm">{t('unavailable.description')}</p>
           </AlertContent>
-          <p className="text-sm">{t('unavailable.description')}</p>
         </Alert>
       </div>
     );
@@ -184,7 +184,7 @@ export function BillingDashboardTopupCard(props: Props) {
       <PageHeader title={title ?? t('title')} subtitle={subtitle ?? t('subtitle')} icon={<SumUpIcon />} noMargin />
 
       <Form
-        className="gap-4"
+        className="flex flex-col gap-4"
         onSubmit={(e) => {
           e.preventDefault();
           onSubmit();
@@ -204,6 +204,8 @@ export function BillingDashboardTopupCard(props: Props) {
           value={amount}
           onChange={(value) => setAmount(value)}
           minValue={1}
+          // The shown amount is the charged one: nothing below a minor unit.
+          formatOptions={{ maximumFractionDigits: configuration?.minorUnit ?? 2 }}
         >
           <NumberFieldGroup>
             <NumberFieldDecrementButton>-</NumberFieldDecrementButton>
@@ -217,8 +219,8 @@ export function BillingDashboardTopupCard(props: Props) {
       <Alert status="warning">
         <AlertContent>
           <AlertTitle>{t('topUpInstructions.title')}</AlertTitle>
+          <p className="max-w-[600px] text-sm whitespace-pre-wrap text-wrap">{t('topUpInstructions.description')}</p>
         </AlertContent>
-        <p className="max-w-[600px] text-sm whitespace-pre-wrap text-wrap">{t('topUpInstructions.description')}</p>
       </Alert>
 
       <div className="flex justify-end">

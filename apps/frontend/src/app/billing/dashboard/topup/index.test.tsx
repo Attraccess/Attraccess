@@ -118,6 +118,16 @@ it('offers no top-up and no amount in the label for an emptied field', async () 
   fireEvent.submit(input.closest('form') as HTMLFormElement);
   expect(state.mutate).not.toHaveBeenCalled();
 });
+it('shows and charges the same amount when more decimals than the currency has are typed', async () => {
+  render(<BillingDashboardTopupCard />);
+  const input = screen.getByRole('textbox');
+  await userEvent.clear(input);
+  await userEvent.type(input, '1.005');
+  await userEvent.tab();
+  expect(input).toHaveValue('1.01');
+  fireEvent.submit(input.closest('form') as HTMLFormElement);
+  expect(state.mutate).toHaveBeenCalledWith({ body: { amount: 101, readerId: 'reader-1' } });
+});
 it('does not submit without a reader or currency configuration', () => {
   state.readers = [];
   const view = render(<BillingDashboardTopupCard />);
