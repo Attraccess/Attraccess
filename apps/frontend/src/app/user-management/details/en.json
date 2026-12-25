@@ -26,7 +26,9 @@
     "title": "Effective Permissions",
     "empty": "No permissions assigned.",
     "loading": "Loading permissions…",
-    "uncategorized": "Other"
+    "uncategorized": "Other",
+    "loadError": "Could not load the permissions",
+    "notAllowed": "You need the permission “Manage User Roles” to see this."
   },
   "delete": {
     "title": "Delete user",

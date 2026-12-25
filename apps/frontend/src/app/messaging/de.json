@@ -17,7 +17,8 @@
     "empty": "Noch keine Nachrichten in dieser Unterhaltung.",
     "loadOlder": "Ältere Nachrichten laden",
     "back": "Posteingang",
-    "you": "Sie"
+    "you": "Sie",
+    "loadOlderFailed": "Ältere Nachrichten konnten nicht geladen werden."
   },
   "composer": {
     "placeholder": "Nachricht schreiben…",

@@ -95,3 +95,24 @@ it('allows group introducers to open settings while keeping ungrouped resources 
   expect(state.query).toHaveBeenLastCalledWith({ query: expect.objectContaining({ groupId: -1 }) });
   expect(screen.queryByRole('button', { name: 'actions.openGroupSettings' })).toBeNull();
 });
+
+it.each([
+  ['search', { search: 'laser' }],
+  ['"in use by me" filter', { onlyInUseByMe: true }],
+  ['"with permissions" filter', { onlyWithPermissions: true }],
+])('goes back to the first page of the matches when the %s changes', (_case, filter) => {
+  state.resources = [{ id: 9, name: 'Laser cutter' }];
+  state.total = 21;
+  const unfiltered = { search: '', onlyInUseByMe: false, onlyWithPermissions: false };
+  const view = render(<ResourceGroupCard groupId={3} hideIfEmpty />);
+  fireEvent.click(screen.getByRole('button', { name: /next/i }));
+  expect(state.query).toHaveBeenLastCalledWith({ query: expect.objectContaining({ page: 2 }) });
+
+  view.rerender(<ResourceGroupCard groupId={3} hideIfEmpty filter={{ ...unfiltered, ...filter }} />);
+  expect(state.query).toHaveBeenLastCalledWith({ query: expect.objectContaining({ ...filter, page: 1, limit: 10 }) });
+
+  // Paging works as before while the filter stays.
+  fireEvent.click(screen.getByRole('button', { name: /next/i }));
+  view.rerender(<ResourceGroupCard groupId={3} hideIfEmpty filter={{ ...unfiltered, ...filter }} />);
+  expect(state.query).toHaveBeenLastCalledWith({ query: expect.objectContaining({ page: 2 }) });
+});

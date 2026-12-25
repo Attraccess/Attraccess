@@ -1,5 +1,6 @@
 import { useQueryClient } from '@tanstack/react-query';
 import { Button, Input, Label, TextField } from '@heroui/react';
+import { UseAuditControllerListKeyFn } from '@attraccess/react-query-client';
 import { FilterIcon, RefreshCwIcon, SearchIcon } from 'lucide-react';
 import { StatusAlert, useTranslations } from '@attraccess/plugins-frontend-ui';
 import { LocaleDateField } from '../../../../../components/localeDateField';
@@ -154,7 +155,7 @@ export function AuditLogFilters({ filterState, isRefreshing, forceOpen }: AuditL
             isPending={isRefreshing}
             onPress={() => {
               setCursors([undefined]);
-              void client.invalidateQueries({ queryKey: ['audit-log'] });
+              void client.invalidateQueries({ queryKey: UseAuditControllerListKeyFn() });
             }}
           >
             <RefreshCwIcon size={16} />

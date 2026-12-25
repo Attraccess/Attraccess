@@ -860,3 +860,20 @@ it('labels the audit events, details and outcomes of HTTP and MQTT devices in bo
     ]);
   }
 });
+
+describe('Refresh', () => {
+  const refresh = () => userEvent.click(screen.getByRole('button', { name: en.refresh }));
+
+  it('asks for the first page again and shows what is new', async () => {
+    list.mockResolvedValue({ items: [entry], nextCursor: undefined });
+    mount();
+    await screen.findByText('Laser cutter');
+    expect(list).toHaveBeenCalledTimes(1);
+
+    list.mockResolvedValue({ items: [{ ...entry, id: 53, subjectLabel: 'New lathe' }], nextCursor: undefined });
+    await refresh();
+
+    expect(await screen.findByText('New lathe')).toBeTruthy();
+    expect(list).toHaveBeenCalledTimes(2);
+  });
+});

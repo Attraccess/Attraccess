@@ -221,6 +221,23 @@ describe('a new HTTP device', () => {
     expect(field('actions.0.request.path')).toHaveValue('{{args.brightness}}');
   });
 
+  it('saves a key typed by hand with the placeholders that use it', async () => {
+    await start();
+    type('name', 'Plug');
+    type('connections.0.baseUrl', 'http://192.168.1.20');
+    await press('Add action');
+    type('actions.0.name', 'Set');
+    await press('Add input');
+    type('actions.0.arguments.0.name', 'Level');
+    type('actions.0.request.path', '/set?v={{args.level}}');
+    // Several cards have such settings: open them until the input's key shows.
+    for (const more of screen.getAllByRole('button', { name: /More settings/ })) {
+      if (!field('actions.0.arguments.0.key')) await userEvent.click(more);
+    }
+    for (const key of ['', 'p', 'power']) type('actions.0.arguments.0.key', key);
+    expect(field('actions.0.request.path')).toHaveValue('/set?v={{args.power}}');
+  });
+
   it('asks before it is left with changes', async () => {
     const router = await start();
     type('name', 'Plug');

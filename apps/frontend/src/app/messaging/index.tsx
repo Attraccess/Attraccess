@@ -4,7 +4,7 @@ import { useMessagingListConversations, useMessagingMarkConversationRead } from 
 import { hasUserName } from '@attraccess/shared';
 import { cn } from '@heroui/react';
 import { useQueryClient } from '@tanstack/react-query';
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect } from 'react';
 import { useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import { MailIcon, ArrowLeftIcon, Settings2Icon, UsersIcon } from 'lucide-react';
 import { Button, PageHeader, useTranslations } from '@attraccess/plugins-frontend-ui';
@@ -25,16 +25,10 @@ export function MessagesPage() {
   const nameConversation = useConversationName();
 
   const [searchParams, setSearchParams] = useSearchParams();
+  // The address alone decides which conversation is open, so Back and the menu entry close it.
   const conversationParam = Number(searchParams.get('conversation'));
-  const [selectedConversationId, setSelectedConversationId] = useState<number | null>(
-    Number.isInteger(conversationParam) && conversationParam > 0 ? conversationParam : null,
-  );
-
-  useEffect(() => {
-    if (Number.isInteger(conversationParam) && conversationParam > 0) {
-      setSelectedConversationId(conversationParam);
-    }
-  }, [conversationParam]);
+  const selectedConversationId =
+    Number.isInteger(conversationParam) && conversationParam > 0 ? conversationParam : null;
 
   const { data: conversations, isLoading } = useMessagingListConversations();
 
@@ -49,13 +43,10 @@ export function MessagesPage() {
 
   const deepLinkResourceId = Number(searchParams.get('resourceRef'));
   const pendingResourceId =
-    Number.isFinite(deepLinkResourceId) && deepLinkResourceId > 0 && selectedConversationId === conversationParam
-      ? deepLinkResourceId
-      : undefined;
+    Number.isFinite(deepLinkResourceId) && deepLinkResourceId > 0 ? deepLinkResourceId : undefined;
   // A caller may hand over a text to start the reply with, e.g. the introduction request on a resource page.
   const draftState = (location.state as { draft?: unknown } | null)?.draft;
-  const pendingDraft =
-    typeof draftState === 'string' && selectedConversationId === conversationParam ? draftState : undefined;
+  const pendingDraft = typeof draftState === 'string' ? draftState : undefined;
 
   // Once the handed-over text went out, neither it nor the resource reference may come back on reload or Back.
   const clearHandedOver = useCallback(() => {
@@ -91,7 +82,6 @@ export function MessagesPage() {
 
   const selectConversation = useCallback(
     (conversationId: number | null) => {
-      setSelectedConversationId(conversationId);
       setSearchParams((current) => {
         const next = new URLSearchParams(current);
         if (conversationId) {

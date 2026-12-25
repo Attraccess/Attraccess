@@ -1,6 +1,6 @@
 import type { ComponentProps } from 'react';
 import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
-import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom';
+import { Link, MemoryRouter, Route, Routes, useLocation, useNavigate } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { GlobalMessagingLive } from './GlobalMessagingLive';
@@ -75,11 +75,23 @@ function Location() {
     </span>
   );
 }
+/** The browser's Back and Forward buttons and the Messages entry of the menu. */
+function Browser() {
+  const navigate = useNavigate();
+  return (
+    <nav>
+      <button onClick={() => navigate(-1)}>Browser back</button>
+      <button onClick={() => navigate(1)}>Browser forward</button>
+      <Link to="/messages">Menu messages</Link>
+    </nav>
+  );
+}
 function mount(path: string, live = false, enabled = true) {
   return render(
     <QueryClientProvider client={client}>
       <MemoryRouter initialEntries={[path]}>
         <Location />
+        <Browser />
         {live ? (
           <GlobalMessagingLive enabled={enabled} />
         ) : (
@@ -176,4 +188,28 @@ it('does not count own messages as unread and disables the live subscription whe
   state.user = { id: 1 };
   mount('/messages', true, false);
   expect(state.live).toHaveBeenLastCalledWith(false);
+});
+it.each([
+  ['Browser back', 'button'],
+  ['Menu messages', 'link'],
+])('closes the open conversation with %s', (name, role) => {
+  mount('/messages');
+  const open = () => screen.queryByRole('status');
+  fireEvent.click(screen.getByRole('button', { name: 'Open Alex' }));
+  expect(open()).not.toBeNull();
+
+  fireEvent.click(screen.getByRole(role, { name }));
+  expect(screen.getByTestId('location').textContent).toBe('/messages');
+  expect(open()).toBeNull();
+});
+it('reopens the conversation with Forward', () => {
+  mount('/messages');
+  fireEvent.click(screen.getByRole('button', { name: 'Open Alex' }));
+  fireEvent.click(screen.getByRole('button', { name: 'Browser back' }));
+  fireEvent.click(screen.getByRole('button', { name: 'Browser forward' }));
+  expect(screen.getByRole('status').textContent).toContain('"conversationId":7');
+});
+it.each(['', '?conversation=0', '?conversation=abc', '?conversation=1.5'])('opens none for "%s"', (search) => {
+  mount(`/messages${search}`);
+  expect(screen.queryByRole('status')).toBeNull();
 });

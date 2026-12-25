@@ -12,7 +12,7 @@ import {
 } from '@attraccess/react-query-client';
 import { useQueryClient } from '@tanstack/react-query';
 import { formatUserDisplayName } from '@attraccess/shared';
-import { FormEvent, KeyboardEvent, useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { FormEvent, KeyboardEvent, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { Button, useDateTimeFormatter, useTranslations } from '@attraccess/plugins-frontend-ui';
 import en from './en.json';
 import de from './de.json';
@@ -39,9 +39,15 @@ export function MessageThread(props: Props) {
   const { t } = useTranslations({ en, de });
   const queryClient = useQueryClient();
   const [draft, setDraft] = useState(pendingDraft ?? '');
+  // How many messages are shown, and how many were asked for with "Load older".
   const [limit, setLimit] = useState(PAGE_SIZE);
+  const [wantedLimit, setWantedLimit] = useState(PAGE_SIZE);
   const [attachedResourceId, setAttachedResourceId] = useState<number | undefined>(pendingResourceId);
   const bottomRef = useRef<HTMLDivElement | null>(null);
+  const scrollRef = useRef<HTMLDivElement | null>(null);
+  const listRef = useRef<HTMLDivElement | null>(null);
+  /** The message that has to stay where it is while older ones appear above it. */
+  const anchorRef = useRef<{ element: Element; top: number } | null>(null);
 
   useEffect(() => {
     setAttachedResourceId(pendingResourceId);
@@ -55,6 +61,34 @@ export function MessageThread(props: Props) {
 
   const messages = useMemo(() => (data ? [...data.data].reverse() : []), [data]);
   const hasOlder = data ? data.total > data.data.length : false;
+
+  // The longer list loads beside the shown one, which stays until it arrived, also when it fails.
+  const isAskingForOlder = wantedLimit > limit;
+  const older = useMessagingListMessages(
+    { path: { id: conversationId }, query: { page: 1, limit: wantedLimit } },
+    undefined,
+    { enabled: isAskingForOlder },
+  );
+
+  useEffect(() => {
+    if (!isAskingForOlder || !older.data) return;
+    const element = listRef.current?.firstElementChild;
+    anchorRef.current = element ? { element, top: element.getBoundingClientRect().top } : null;
+    setLimit(wantedLimit);
+  }, [isAskingForOlder, older.data, wantedLimit]);
+
+  useLayoutEffect(() => {
+    const anchor = anchorRef.current;
+    if (!anchor || !scrollRef.current) return;
+    anchorRef.current = null;
+    // Zero where the browser anchored the scroll position itself.
+    scrollRef.current.scrollTop += anchor.element.getBoundingClientRect().top - anchor.top;
+  }, [messages]);
+
+  const loadOlder = () => {
+    if (older.isError) void older.refetch();
+    else setWantedLimit(limit + PAGE_SIZE);
+  };
 
   const { mutate: sendMessage, isPending: isSending } = useMessagingSendMessage(undefined, {
     onSuccess: (created) => {
@@ -96,9 +130,11 @@ export function MessageThread(props: Props) {
     [submit],
   );
 
+  // Only a newer message moves the view to the end; older ones must not.
+  const newestMessageId = messages.at(-1)?.id;
   useEffect(() => {
     bottomRef.current?.scrollIntoView({ behavior: 'smooth' });
-  }, [messages.length]);
+  }, [newestMessageId]);
 
   // The mobile keyboard shrinks the thread without moving its scroll position,
   // which would strand the newest message off screen.
@@ -114,7 +150,7 @@ export function MessageThread(props: Props) {
 
   return (
     <div className="flex h-full flex-col">
-      <div className="flex-1 overflow-y-auto p-4">
+      <div ref={scrollRef} className="flex-1 overflow-y-auto p-4" data-cy="message-thread-scroll">
         {isLoading && (
           <div className="flex justify-center py-6">
             <Spinner size="sm" />
@@ -126,14 +162,19 @@ export function MessageThread(props: Props) {
         )}
 
         {hasOlder && (
-          <div className="flex justify-center pb-4">
-            <Button variant="ghost" size="sm" onPress={() => setLimit((current) => current + PAGE_SIZE)}>
+          <div className="flex flex-col items-center gap-1 pb-4">
+            {isAskingForOlder && older.isError && !older.isFetching && (
+              <p role="alert" className="text-center text-small text-danger">
+                {t('thread.loadOlderFailed')}
+              </p>
+            )}
+            <Button variant="ghost" size="sm" isPending={isAskingForOlder && older.isFetching} onPress={loadOlder}>
               {t('thread.loadOlder')}
             </Button>
           </div>
         )}
 
-        <div className="flex flex-col gap-2">
+        <div ref={listRef} className="flex flex-col gap-2">
           {messages.map((message) => {
             const isOwn = message.senderId === currentUserId;
             return (

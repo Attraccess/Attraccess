@@ -21,7 +21,7 @@ export type StartErrorHandler = (error: ApiError, requestBody: StartUsageSession
 interface Options {
   onSuccess: (requestBody: StartUsageSessionDto) => void;
   /** Errors that are neither a plugin confirmation nor a plugin block. */
-  onError: StartErrorHandler;
+  onError: (error: ApiError, requestBody: StartUsageSessionDto, hasCallError: boolean) => void;
   /** The plugin confirmation or block notice just appeared, e.g. to close the caller's own modal. */
   onPluginNotice?: () => void;
 }
@@ -54,6 +54,8 @@ export function useStartSessionWithConfirmation(resourceId: number, options: Opt
   }, [queryClient, resourceId]);
   const optionsRef = useRef(options);
   optionsRef.current = options;
+  // Per-call error handler of the last start, kept for the confirmed retry (e.g. the missing-forms retry).
+  const callErrorRef = useRef<StartErrorHandler | undefined>(undefined);
   const { mutate, isPending } = useResourceUsageStartSession(undefined, {
     onSuccess: (_data, { body }) => optionsRef.current.onSuccess(body),
     onError: (error, { body }) => {
@@ -63,11 +65,11 @@ export function useStartSessionWithConfirmation(resourceId: number, options: Opt
         reloadActiveSession();
         return;
       }
-      if (!isPluginStartError(error)) optionsRef.current.onError(error as ApiError, body);
+      if (!isPluginStartError(error)) {
+        optionsRef.current.onError(error as ApiError, body, callErrorRef.current !== undefined);
+      }
     },
   });
-  // Per-call error handler of the last start, kept for the confirmed retry (e.g. the missing-forms retry).
-  const callErrorRef = useRef<StartErrorHandler | undefined>(undefined);
   const startRef = useRef<(requestBody: StartUsageSessionDto, onCallError?: StartErrorHandler) => void>(
     () => undefined,
   );

@@ -8,6 +8,7 @@ const state = vi.hoisted(() => ({
   user: undefined as Record<string, unknown> | undefined,
   me: 1,
   manageCards: false,
+  manageRoles: true,
   roles: [] as { id: number; rolePermissions?: { permissionKey: string }[] }[],
   permissions: [] as {
     key: string;
@@ -43,7 +44,7 @@ vi.mock('@attraccess/react-query-client', async (importOriginal) => ({
   }),
   useGetLicenseInformation: () => ({ data: state.license }),
   useGetAllSsoProviders: () => ({ data: state.providers }),
-  useListRoles: () => ({ data: state.roles, isLoading: state.loading }),
+  useListRoles: () => ({ data: state.loading ? undefined : state.roles, isLoading: state.loading }),
   useListPermissions: () => ({ data: state.permissions }),
   useGetUserRoleAssignments: () => ({ data: state.assignments }),
   useDeleteUser: (_mutationKey: unknown, options: typeof state.options) => {
@@ -58,7 +59,11 @@ vi.mock('@attraccess/plugins-frontend-ui', async (importOriginal) => ({
   }))()),
 }));
 vi.mock('../../../hooks/useAuth', () => ({
-  useAuth: () => ({ user: { id: state.me }, hasPermission: () => state.manageCards }),
+  useAuth: () => ({
+    user: { id: state.me },
+    hasPermission: (permission: string) =>
+      permission === 'users.roles.manage' ? state.manageRoles : state.manageCards,
+  }),
 }));
 vi.mock('../../../hooks/useRbacCatalogTranslations', () => ({
   useRbacCatalogTranslations: () => ({

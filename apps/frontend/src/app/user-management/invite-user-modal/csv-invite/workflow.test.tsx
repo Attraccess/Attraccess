@@ -128,3 +128,75 @@ it('maps optional first and last name columns, shows them in the preview and sen
     },
   });
 });
+
+const csv = (content: string, name = 'people.csv') => new File([content], name, { type: 'text/csv' });
+const pick = (button: string) => fireEvent.click(screen.getByRole('button', { name: button }));
+const invite = () => pick('actions.invite');
+const sentConfig = () => state.invite.mock.lastCall?.[0].body.config;
+const refuse = (...rows: number[]) =>
+  act(() => state.options.onError({ body: { errors: rows.map((row) => ({ row, message: 'Rejected row' })) } }));
+const SKIP = 'actions.inviteIgnore';
+
+async function pickAndMap(content = 'email,username\r\nada@example.test,Ada\r\n') {
+  state.file = csv(content);
+  render(<CsvInvite />);
+  pick('inputs.file');
+  // The further columns are offered once the headers are read.
+  await screen.findByRole('button', { name: /inputs.fieldMapping.firstName$/ });
+  await map('inputs.fieldMapping.email', 'email');
+  await map('inputs.fieldMapping.username', 'username');
+}
+
+it('offers and sends headers without the spaces around them, as the server reads them', async () => {
+  await pickAndMap('email, username, role\r\nada@example.test, Ada, member\r\n');
+  await map('inputs.fieldMapping.roleKeyColumn', 'role');
+  invite();
+  expect(sentConfig()).toEqual({
+    emailKey: 'email',
+    usernameKey: 'username',
+    roleKeyColumn: 'role',
+    ignoredRows: [],
+  });
+});
+
+it.each(['other.csv', 'people.csv'])('forgets the skipped rows when %s is picked next', async (name) => {
+  await pickAndMap();
+  invite();
+  refuse(2);
+  pick(SKIP);
+  expect(sentConfig().ignoredRows).toEqual([2]);
+  refuse(3);
+
+  state.file = csv('email,username\r\nben@example.test,Ben\r\n', name);
+  pick('people.csv');
+  expect(screen.queryByRole('grid', { name: 'csv-invite-errors' })).toBeNull();
+  expect(screen.queryByRole('button', { name: SKIP })).toBeNull();
+  invite();
+  expect(sentConfig()).toEqual({ emailKey: 'email', usernameKey: 'username', ignoredRows: [] });
+});
+
+it('does not offer to skip a problem with the whole file, and never sends row 0', async () => {
+  await pickAndMap();
+  invite();
+  refuse(0, 2);
+  expect(screen.getByRole('grid', { name: 'csv-invite-errors' })).toBeTruthy();
+  expect(screen.queryByRole('button', { name: SKIP })).toBeNull();
+  invite();
+  expect(sentConfig().ignoredRows).toEqual([]);
+});
+
+it('keeps adding skipped rows for the same file and mapping, and drops them when the mapping changes', async () => {
+  await pickAndMap('email,username,nick\r\nada@example.test,Ada,ada\r\n');
+  invite();
+  refuse(2);
+  pick(SKIP);
+  refuse(3);
+  pick(SKIP);
+  expect(sentConfig().ignoredRows).toEqual([2, 3]);
+  refuse(4);
+
+  await map('inputs.fieldMapping.username', 'nick');
+  expect(screen.queryByRole('grid', { name: 'csv-invite-errors' })).toBeNull();
+  invite();
+  expect(sentConfig()).toEqual({ emailKey: 'email', usernameKey: 'nick', ignoredRows: [] });
+});
