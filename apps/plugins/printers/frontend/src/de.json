@@ -115,6 +115,7 @@
     "membersCamera": "Mitglieder sehen die Kamera",
     "blockOnError": "Maschine sperren, solange der Drucker einen schweren Fehler hat",
     "blockOnOffline": "Maschine auch sperren, solange der Drucker nicht erreichbar ist",
+    "blockOnOfflineHelp": "Lassen Sie dies aus, wenn eine Sitzung an der Ressource den Strom des Druckers schaltet. Eine gesperrte Ressource lässt sich nicht starten, der Drucker bliebe also aus.",
     "noSessionAction": "Ein Druck ohne Sitzung",
     "noSessionHelp": "Greift nach 5 Minuten. Eine in dieser Zeit gestartete Sitzung übernimmt den Druck.",
     "chooseMachine": "Maschine wählen",

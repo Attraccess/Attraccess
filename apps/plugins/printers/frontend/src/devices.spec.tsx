@@ -138,6 +138,15 @@ it('stores each printer setting as it is switched', async () => {
   expect(await screen.findByText('No permission')).toBeTruthy();
 });
 
+it('warns at the offline block not to use it when a session switches the power', async () => {
+  mount(<PrinterSettingsSection deviceId="3" />);
+  const block = await screen.findByRole('switch', {
+    name: 'Also block the machine while the printer is not reachable',
+  });
+  const help = document.getElementById(block.getAttribute('aria-describedby') ?? '');
+  expect(help?.textContent).toContain('switches the printer');
+});
+
 it('shows the printer of a machine with its settings', async () => {
   vi.mocked(fetchPrinterList).mockResolvedValue([{ id: 3, name: 'Ender', driver: 'octoprint', resourceId: 1 }]);
   mount(<MachineSettings resourceId={1} />);

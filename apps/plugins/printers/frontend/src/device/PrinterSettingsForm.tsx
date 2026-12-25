@@ -1,5 +1,5 @@
 // What a printer may do: its machine, what members may do and what happens without a session.
-import { useState } from 'react';
+import { useId, useState } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import { Spinner } from '@heroui/react';
 import { LabeledSwitch, StatusAlert } from '@attraccess/plugins-frontend-ui';
@@ -16,6 +16,7 @@ const SWITCHES = ['membersControl', 'membersUpload', 'membersCamera', 'blockOnEr
 export function PrinterSettingsForm({ printer, withMachine = true }: { printer: AdminPrinter; withMachine?: boolean }) {
   const { t, language } = usePrinterTranslations();
   const client = useQueryClient();
+  const helpId = useId();
   const [error, setError] = useState<string | null>(null);
   /** What is being saved, shown already; one change at a time. */
   const [saving, setSaving] = useState<PrinterSettingsPatch | null>(null);
@@ -46,17 +47,24 @@ export function PrinterSettingsForm({ printer, withMachine = true }: { printer: 
         />
       )}
       {SWITCHES.map((key) => (
-        <LabeledSwitch
-          key={key}
-          isSelected={shown[key]}
-          // Not disabled, which would take the focus from the switch just pressed.
-          isReadOnly={saving !== null}
-          onChange={(selected) => void save({ [key]: selected })}
-          data-cy={`printers-setting-${key}`}
-        >
-          <span>{t(`settings.${key}`)}</span>
-          {saving && key in saving && <Spinner size="sm" aria-label={t('common.saving')} />}
-        </LabeledSwitch>
+        <div key={key} className="pr:flex pr:flex-col pr:gap-1">
+          <LabeledSwitch
+            isSelected={shown[key]}
+            // Not disabled, which would take the focus from the switch just pressed.
+            isReadOnly={saving !== null}
+            onChange={(selected) => void save({ [key]: selected })}
+            aria-describedby={key === 'blockOnOffline' ? helpId : undefined}
+            data-cy={`printers-setting-${key}`}
+          >
+            <span>{t(`settings.${key}`)}</span>
+            {saving && key in saving && <Spinner size="sm" aria-label={t('common.saving')} />}
+          </LabeledSwitch>
+          {key === 'blockOnOffline' && (
+            <p id={helpId} className="pr:text-sm pr:text-muted">
+              {t('settings.blockOnOfflineHelp')}
+            </p>
+          )}
+        </div>
       ))}
       <ChoiceSelect
         label={t('settings.noSessionAction')}

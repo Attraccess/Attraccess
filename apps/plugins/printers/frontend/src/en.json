@@ -115,6 +115,7 @@
     "membersCamera": "Members see the camera",
     "blockOnError": "Block the machine while the printer has a serious error",
     "blockOnOffline": "Also block the machine while the printer is not reachable",
+    "blockOnOfflineHelp": "Leave this off if a session on the resource switches the printer's power. A blocked resource cannot be started, so the printer would stay off.",
     "noSessionAction": "A print without a session",
     "noSessionHelp": "Acts after 5 minutes. A session started in that time takes over the print.",
     "chooseMachine": "Choose machine",
