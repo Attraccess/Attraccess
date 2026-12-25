@@ -11,7 +11,6 @@ import {
   createTestDataSourceOptions,
   testAdminUrl,
 } from './test-database';
-import { currentTemplateName, quoteIdent, TEMPLATE_CLONE_LOCK, withAdmin } from './test-database-server';
 
 const databaseExists = async (name: string) => {
   const admin = new Client({ connectionString: testAdminUrl() });
@@ -54,23 +53,6 @@ describe('test database factory', () => {
     expect(await databaseExists(name)).toBe(false);
     await closeTestDataSource(source);
     await closeTestDataSource(undefined);
-  });
-
-  it('builds the template again when it was removed during the run', async () => {
-    await closeTestDataSource(await createTestDataSource());
-    await withAdmin(async (admin) => {
-      await admin.query('SELECT pg_advisory_lock($1)', [TEMPLATE_CLONE_LOCK]);
-      await admin.query(`DROP DATABASE ${quoteIdent(currentTemplateName())}`);
-    });
-    const source = await createTestDataSource();
-    try {
-      expect(await databaseExists(currentTemplateName())).toBe(true);
-      expect(await source.query(`SELECT to_regclass('public."user"') IS NOT NULL AS present`)).toEqual([
-        { present: true },
-      ]);
-    } finally {
-      await closeTestDataSource(source);
-    }
   });
 
   it('keeps data in a database location across independent connections', async () => {

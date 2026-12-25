@@ -63,7 +63,9 @@ describe('cleanup of leftover test databases', () => {
   /** The global setup of a run beside this one may hold the cleanup lock for a moment. */
   const cleanUp = async (options: StaleCleanupOptions = {}): Promise<string[]> => {
     for (;;) {
-      const removed = await removeStaleTestDatabases({ only: (name) => name.includes(token), ...options });
+      // A loaded server drops slowly: the bound per run must not cut these tests short.
+      const only = (name: string) => name.includes(token);
+      const removed = await removeStaleTestDatabases({ only, maxMs: 90_000, ...options });
       if (removed) return removed;
       await new Promise((resolve) => setTimeout(resolve, 100));
     }
