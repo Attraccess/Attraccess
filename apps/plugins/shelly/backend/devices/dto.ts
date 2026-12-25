@@ -105,7 +105,7 @@ export class ShellyMqttConfigDto {
 
   @ApiPropertyOptional({ type: Number, nullable: true })
   @IsOptional()
-  @IsNumber()
+  @IsNumber({}, { message: 'port must be a whole number from 1 to 65535' })
   port?: number | null;
 
   @ApiPropertyOptional({ type: String, enum: TLS_VALUES, nullable: true })
