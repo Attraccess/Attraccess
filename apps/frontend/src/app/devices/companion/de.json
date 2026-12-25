@@ -1,0 +1,74 @@
+{
+  "cancel": "Abbrechen",
+  "version": {
+    "label": "Version {{version}}"
+  },
+  "download": {
+    "title": "Download",
+    "subtitle": "Companion-App für Ihre Plattform herunterladen",
+    "noBinaries": "Kein Download verfügbar — Binärdateien sind in diesem Server-Build nicht gebündelt.",
+    "button": "Herunterladen",
+    "platforms": {
+      "windows-x64": "Windows x64",
+      "macos-arm64": "macOS (Apple Silicon)",
+      "macos-x64": "macOS (Intel)",
+      "linux-x64": "Linux x64",
+      "linux-arm64": "Linux arm64"
+    }
+  },
+  "setup": {
+    "title": "Einrichtungsanleitung",
+    "subtitle": "So verbinden Sie ein neues Gerät",
+    "steps": {
+      "download": {
+        "title": "Herunterladen & installieren",
+        "description": "Laden Sie die Companion-App für Ihre Plattform herunter und installieren Sie sie. Unter macOS entpacken Sie den Download, verschieben die App in den Ordner „Programme“ und öffnen sie einmal. Blockiert macOS sie, wählen Sie unter Systemeinstellungen → Datenschutz & Sicherheit „Dennoch öffnen“."
+      },
+      "run": {
+        "title": "Companion-App starten",
+        "description": "Öffnen Sie die installierte Companion-App. Beim ersten Start erscheint ein Einrichtungsassistent."
+      },
+      "url": {
+        "title": "Attraccess-Server-URL eingeben",
+        "description": "Wenn Sie dazu aufgefordert werden, geben Sie die URL dieses Attraccess-Servers ein."
+      },
+      "register": {
+        "title": "Automatische Registrierung",
+        "description": "Die Companion-App registriert sich selbst mit einem zufälligen Namen aus vier Zeichen. Danach erscheint der PC auf dieser Seite unter „Neue PCs“."
+      },
+      "name": {
+        "title": "Gerät benennen",
+        "description": "Wählen Sie den PC unter „Neue PCs“, um seine Seite zu öffnen. Geben Sie ihm dort unter „Einstellungen“ einen erkennbaren Namen."
+      },
+      "flow": {
+        "title": "Flow-Knoten hinzufügen",
+        "description": "Gehen Sie zur Ressource, deren Flow diesen PC steuern soll → öffnen Sie den Flow-Tab → fügen Sie einen Knoten \"Gerät steuern\" hinzu, wählen Sie diesen PC und entscheiden Sie, ob er gesperrt oder entsperrt wird."
+      }
+    }
+  },
+  "newPcs": {
+    "title": "Neue PCs",
+    "subtitle": "PCs, die sich registriert haben, seit Sie diese Seite geöffnet haben. Wählen Sie einen aus, um ihn zu öffnen.",
+    "waiting": "Warten auf einen neuen PC …",
+    "found": {
+      "one": "{{count}} neuer PC",
+      "many": "{{count}} neue PCs"
+    },
+    "registeredAt": "Registriert um {{time}}",
+    "error": "Neue PCs können im Moment nicht abgefragt werden. Diese Seite versucht es weiter."
+  },
+  "settings": {
+    "loading": "PC wird geladen",
+    "loadError": "Die Einstellungen dieses PCs konnten nicht geladen werden",
+    "version": "App-Version",
+    "versionUnknown": "Unbekannt",
+    "lastConnection": "Letzte Verbindung",
+    "saved": "Automatische Abmeldung gespeichert",
+    "saveError": "Die automatische Abmeldung konnte nicht gespeichert werden",
+    "autoLogoff": "Automatische Abmeldung (Sekunden)",
+    "autoLogoffHint": "Meldet eine Person am Sperrbildschirm dieses PCs ab, wenn ihn so lange niemand bedient. {{min}} bis {{max}} Sekunden; gilt, sobald der Sperrbildschirm das nächste Mal geladen wird.",
+    "autoLogoffError": "Geben Sie eine ganze Zahl von {{min}} bis {{max}} ein.",
+    "save": "Speichern"
+  },
+  "updateAvailable": "Update verfügbar"
+}

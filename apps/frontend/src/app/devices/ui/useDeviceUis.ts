@@ -3,6 +3,7 @@ import { useTranslationState } from '@attraccess/plugins-frontend-ui';
 import { useEffect, useMemo, useState } from 'react';
 import { useAuth } from '../../../hooks/useAuth';
 import usePluginState from '../../plugins/plugin.state';
+import { useCompanionDeviceUi } from './useCompanionDeviceUi';
 import { useHttpDeviceUi } from './useHttpDeviceUi';
 import { useMqttDeviceUi } from './useMqttDeviceUi';
 
@@ -14,12 +15,13 @@ export interface DeviceUiEntry {
   manifestName: string | null;
 }
 
-/** The device pages of Attraccess itself (HTTP and MQTT devices), and every plugin's `getDeviceUi()`. */
+/** The device pages of Attraccess itself (HTTP and MQTT devices, Companion PCs), and every plugin's `getDeviceUi()`. */
 export function useDeviceUis(): DeviceUiEntry[] {
   const plugins = usePluginState((state) => state.plugins);
   const language = useTranslationState((state) => state.language);
   const http = useHttpDeviceUi();
   const mqtt = useMqttDeviceUi();
+  const companion = useCompanionDeviceUi();
   const { user } = useAuth();
   // A plugin decides by the signed-in user, who reaches it in an effect after the first render.
   const [revision, setRevision] = useState(0);
@@ -27,7 +29,11 @@ export function useDeviceUis(): DeviceUiEntry[] {
   useEffect(() => setRevision((current) => current + 1), [plugins, userId]);
 
   return useMemo(() => {
-    const entries: DeviceUiEntry[] = [http, mqtt].map((ui) => ({ ui, pluginName: null, manifestName: null }));
+    const entries: DeviceUiEntry[] = [http, mqtt, companion].map((ui) => ({
+      ui,
+      pluginName: null,
+      manifestName: null,
+    }));
     const seen = new Set(entries.map(({ ui }) => ui.provider));
     for (const manifest of plugins) {
       const pluginName = manifest.plugin.getPluginName();
@@ -42,5 +48,5 @@ export function useDeviceUis(): DeviceUiEntry[] {
     }
     return entries;
     // eslint-disable-next-line react-hooks/exhaustive-deps -- `revision` and `language` ask the plugins again.
-  }, [plugins, http, mqtt, revision, language]);
+  }, [plugins, http, mqtt, companion, revision, language]);
 }

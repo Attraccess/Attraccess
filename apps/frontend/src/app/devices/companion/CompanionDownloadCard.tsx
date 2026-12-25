@@ -1,10 +1,9 @@
 import { Alert, AlertContent, AlertTitle, Card, Chip, Spinner } from '@heroui/react';
 import { DownloadIcon, MonitorIcon } from 'lucide-react';
-import { Button, useTranslations } from '@attraccess/plugins-frontend-ui';
+import { Button } from '@attraccess/plugins-frontend-ui';
 import { useGetCompanionVersions } from '@attraccess/react-query-client';
 import { getBaseUrl } from '../../../api/index';
-import en from './en.json';
-import de from './de.json';
+import { useCompanionTranslations } from './useCompanionTranslations';
 
 /** Label for a manifest entry from download.platforms; platforms without a translation show "<platform> <arch>". */
 function platformLabel(platform: string, arch: string, t: (key: string) => string): string {
@@ -19,7 +18,7 @@ function platformLabel(platform: string, arch: string, t: (key: string) => strin
 const downloadUrl = (platform: string, arch: string) => `${getBaseUrl()}/api/companion/download/${platform}/${arch}`;
 
 export function CompanionDownloadCard() {
-  const { t } = useTranslations({ en, de });
+  const { t } = useCompanionTranslations();
   const { data: manifest, isLoading: manifestLoading } = useGetCompanionVersions();
   return (
     <Card>

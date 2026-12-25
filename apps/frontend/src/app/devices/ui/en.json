@@ -7,5 +7,9 @@
   "mqtt": {
     "name": "MQTT device",
     "description": "A device that talks over one of your MQTT servers"
+  },
+  "companion": {
+    "name": "Companion PC",
+    "description": "A PC with Windows, macOS or Linux that Attraccess locks and unlocks"
   }
 }

@@ -54,13 +54,11 @@
         "forms": "Forms",
         "attractapReaders": "Attractap (RFID terminal)",
         "mqttServers": "MQTT Servers",
-        "companion": "Companion App",
         "balena": "Balena"
       },
       "shortItems": {
         "attractapReaders": "Attractaps",
-        "mqttServers": "MQTT",
-        "companion": "Companion"
+        "mqttServers": "MQTT"
       }
     }
   },

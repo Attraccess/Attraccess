@@ -7,5 +7,9 @@
   "mqtt": {
     "name": "MQTT-Gerät",
     "description": "Ein Gerät, das über einen Ihrer MQTT-Server spricht"
+  },
+  "companion": {
+    "name": "Companion-PC",
+    "description": "Ein PC mit Windows, macOS oder Linux, den Attraccess sperrt und entsperrt"
   }
 }

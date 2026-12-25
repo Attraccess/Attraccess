@@ -1,0 +1,74 @@
+{
+  "cancel": "Cancel",
+  "version": {
+    "label": "Version {{version}}"
+  },
+  "download": {
+    "title": "Download",
+    "subtitle": "Download the companion app for your platform",
+    "noBinaries": "No download available — binaries are not bundled in this server build.",
+    "button": "Download",
+    "platforms": {
+      "windows-x64": "Windows x64",
+      "macos-arm64": "macOS (Apple Silicon)",
+      "macos-x64": "macOS (Intel)",
+      "linux-x64": "Linux x64",
+      "linux-arm64": "Linux arm64"
+    }
+  },
+  "setup": {
+    "title": "Setup Instructions",
+    "subtitle": "How to connect a new device",
+    "steps": {
+      "download": {
+        "title": "Download & install",
+        "description": "Download the companion app for your platform and install it. On macOS, unzip the download, move the app to your Applications folder and open it once; when macOS blocks it, choose Open Anyway under System Settings → Privacy & Security."
+      },
+      "run": {
+        "title": "Launch the companion app",
+        "description": "Open the installed companion app. A setup wizard will appear on first launch."
+      },
+      "url": {
+        "title": "Enter your Attraccess server URL",
+        "description": "When prompted, enter the URL of this Attraccess server."
+      },
+      "register": {
+        "title": "Automatic registration",
+        "description": "The companion app registers itself with a random name of four characters. The PC then appears under “New PCs” on this page."
+      },
+      "name": {
+        "title": "Name the device",
+        "description": "Choose the PC under “New PCs” to open its page. Under Settings, give it a recognizable name."
+      },
+      "flow": {
+        "title": "Add a flow node",
+        "description": "Go to the resource whose flow should control this PC → open the Flows tab → add a \"Control device\" node, select this PC and choose to lock or unlock it."
+      }
+    }
+  },
+  "newPcs": {
+    "title": "New PCs",
+    "subtitle": "PCs that registered since you opened this page. Choose one to open it.",
+    "waiting": "Waiting for a new PC …",
+    "found": {
+      "one": "{{count}} new PC",
+      "many": "{{count}} new PCs"
+    },
+    "registeredAt": "Registered at {{time}}",
+    "error": "New PCs cannot be checked at the moment. This page keeps trying."
+  },
+  "settings": {
+    "loading": "Loading the PC",
+    "loadError": "The settings of this PC could not be loaded",
+    "version": "App version",
+    "versionUnknown": "Unknown",
+    "lastConnection": "Last connection",
+    "saved": "Automatic sign-out saved",
+    "saveError": "The automatic sign-out could not be saved",
+    "autoLogoff": "Automatic sign-out (seconds)",
+    "autoLogoffHint": "Signs a person out at the lock screen of this PC when nobody uses it for this long. {{min}} to {{max}} seconds; it applies the next time the lock screen loads.",
+    "autoLogoffError": "Enter a whole number from {{min}} to {{max}}.",
+    "save": "Save"
+  },
+  "updateAvailable": "Update available"
+}

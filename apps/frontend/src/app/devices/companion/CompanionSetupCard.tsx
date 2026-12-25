@@ -7,14 +7,12 @@ import {
   AccordionTrigger,
   Card,
 } from '@heroui/react';
-import { useTranslations } from '@attraccess/plugins-frontend-ui';
-import en from './en.json';
-import de from './de.json';
+import { useCompanionTranslations } from './useCompanionTranslations';
 
 const SETUP_STEPS = ['download', 'run', 'url', 'register', 'name', 'flow'] as const;
 
 export function CompanionSetupCard() {
-  const { t } = useTranslations({ en, de });
+  const { t } = useCompanionTranslations();
   return (
     <Card>
       <Card.Header className="flex flex-col items-start gap-1">

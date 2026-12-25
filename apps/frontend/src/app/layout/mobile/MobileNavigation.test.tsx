@@ -423,7 +423,6 @@ describe('"More" sheet', () => {
       'Flows',
       'Forms',
       'MQTT',
-      'Companion',
       'WAGO',
     ]);
     expect(tiles(within(dialog).getByRole('region', { name: '3D Printers' }))).toEqual(['BambuLab']);
@@ -447,7 +446,7 @@ describe('"More" sheet', () => {
     const dialog = screen.getByRole('dialog', { name: 'Mehr' });
     // Short label, with the full one for screen readers.
     expect(within(dialog).getByRole('link', { name: 'Attractap (RFID-Terminal)' })).toHaveTextContent(/^Attractaps$/);
-    expect(within(dialog).getByRole('link', { name: 'Companion-App' })).toHaveTextContent(/^Companion$/);
+    expect(within(dialog).queryByRole('link', { name: /Companion/ })).toBeNull();
     // No short label: the sidebar's.
     expect(within(dialog).getByRole('link', { name: 'Einstellungen' })).toBeInTheDocument();
     expect(moreButton()).toHaveAccessibleName('Menü schließen');
