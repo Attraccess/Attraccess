@@ -7,6 +7,8 @@ export interface ReplacementReport {
   flows: {
     flowId: number;
     name: string;
+    enabled: boolean;
+    stopped: boolean;
     scope: 'resource' | 'global';
     resourceId: number | null;
     resourceName: string | null;
@@ -14,13 +16,16 @@ export interface ReplacementReport {
     conflicts: { nodeId: string | null; nodeType: string | null; code: string; text: { en: string; de: string } }[];
   }[];
   hidden: { converted: number; conflicts: number };
+  /** Flows, hidden ones too, that cannot change now: in use, being edited or changed meanwhile. */
+  waiting: number;
 }
 
 export interface ZigbeeState {
   name: string;
   ipAddress: string;
   reachable: boolean;
-  problem: string | null;
+  /** Why it does not answer. */
+  problem: 'unreachable' | 'password' | 'other_device' | 'refused' | null;
   radio: boolean | null;
   enabled: boolean;
   networkState: string | null;
@@ -32,6 +37,7 @@ export interface Bridge {
   id: number;
   name: string | null;
   baseTopic: string;
+  mqttServerName: string | null;
   status: string;
 }
 
@@ -68,6 +74,7 @@ export interface HostDevice {
 
 const shelly = createPluginApiClient('/api/shelly/zigbee');
 const bridges = createPluginApiClient('/api/zigbee2mqtt/bridges');
+const zigbeeDevices = createPluginApiClient('/api/zigbee2mqtt/devices');
 const host = createPluginApiClient('/api/devices');
 
 const device = (provider: string, id: string) => `/${provider}/${encodeURIComponent(id)}`;
@@ -91,7 +98,12 @@ export const zigbeeApi = {
     }),
   stopPairing: (bridgeId: number) => bridges.request(`/${bridgeId}/pairing/stop`, { method: 'POST' }),
 
-  devices: async () => (await host.request<{ devices: HostDevice[] }>('')).devices,
+  /** Where Zigbee2MQTT lists a device; fails with 404 while it does not. */
+  zigbeeDevice: (deviceId: string) => zigbeeDevices.request<{ bridgeId: number }>(`/${encodeURIComponent(deviceId)}`),
+  /** Zigbee2MQTT forgets the device without telling it. */
+  forceRemove: (deviceId: string) =>
+    zigbeeDevices.request(`/${encodeURIComponent(deviceId)}/force-remove`, { method: 'POST' }),
+
   device: (provider: string, id: string) =>
     host.request<HostDevice & { parts: HostPart[] }>(`${device(provider, id)}/details`),
   rename: (provider: string, id: string, name: string) =>

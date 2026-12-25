@@ -56,6 +56,7 @@ describe('shelly storage version 2 (admin password)', () => {
     expect(shellyStorage.tables.devices.indexes).toEqual([
       ...shellyBaselineTables.devices.indexes,
       { fields: ['hardwareId'], unique: true },
+      { fields: ['zigbeeDeviceId'], unique: true },
     ]);
     expect(shellyStorage.tables.devices.physicalName).toBe('plugin_shelly_devices');
   });

@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom';
 import { useShellyTranslations } from '../i18n';
 import type { JoinedDevice } from './api';
 
-/** What "Go back" could not tell apart from a foreign device, and therefore did not remove. */
+/** What "Back to Wi-Fi" could not tell apart from a foreign device, and therefore did not remove. */
 export function LeftoverDevices({ devices }: { devices: JoinedDevice[] }) {
   const { t } = useShellyTranslations();
   return (

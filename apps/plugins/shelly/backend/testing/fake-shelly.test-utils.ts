@@ -19,6 +19,7 @@ export class FakeShelly {
   changeAfterReply: Fields | null = null;
   mac = 'A8032ABE5434';
   model = 'FAKE';
+  firmware = '1.7.0';
   /** Does what it is asked to, but the answer gets lost. */
   swallowsAnswers = false;
   /** The error code it answers actions with. */
@@ -137,7 +138,14 @@ export class FakeShelly {
     const protectedDevice = this.password !== null;
     return this.generation === 1
       ? { type: this.model, mac: this.mac, auth: protectedDevice }
-      : { id: 'shelly', mac: this.mac, model: this.model, gen: this.generation, auth_en: protectedDevice };
+      : {
+          id: 'shelly',
+          mac: this.mac,
+          model: this.model,
+          gen: this.generation,
+          ver: this.firmware,
+          auth_en: protectedDevice,
+        };
   }
 
   private challenge(): string {

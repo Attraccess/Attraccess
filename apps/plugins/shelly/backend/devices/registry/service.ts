@@ -9,7 +9,7 @@ import { OtherDeviceError, unknownAddress } from '../identity';
 import type { AuthState } from '../types';
 import { adminPasswordStateOf, type DeviceFields } from './device-fields';
 import { mergeRecords } from './merge';
-import { parseZigbeeLink, type ZigbeeLink } from '../../zigbee/link';
+import { storedZigbeeLink, type ZigbeeLink } from '../../zigbee/link';
 import { shellyStorage, type ShellyDevice, type ShellyDeviceRow } from './storage';
 
 // The host hands each plugin its PluginContext under this token. Recreate it
@@ -87,7 +87,8 @@ export function toPublicDevice(row: ShellyDeviceRow): ShellyDevice {
     mqttProvisionedUsername,
     components,
     zigbeeRadio,
-    zigbeeLink,
+    zigbeeDeviceId,
+    zigbeeParts,
     /* eslint-enable @typescript-eslint/no-unused-vars */
     ...device
   } = row;
@@ -104,7 +105,7 @@ function identified(row: ShellyDeviceRow): IdentifiedDevice[] {
       generation,
       components: parseComponents(row.components),
       zigbeeRadio: row.zigbeeRadio ?? null,
-      zigbeeLink: parseZigbeeLink(row.zigbeeLink),
+      zigbeeLink: storedZigbeeLink(row.zigbeeDeviceId, row.zigbeeParts),
     },
   ];
 }
@@ -334,9 +335,15 @@ export class DeviceRegistryService {
     this.changed(id);
   }
 
-  /** Records (or, with null, forgets) the Zigbee2MQTT device this Shelly is now. */
+  /**
+   * Records (or, with null, forgets) the Zigbee2MQTT device this Shelly is now. Rejects with `UNIQUE_VIOLATION` when
+   * another Shelly is that device.
+   */
   async saveZigbeeLink(id: number, link: ZigbeeLink | null): Promise<void> {
-    await this.write(id, { zigbeeLink: link && JSON.stringify(link) });
+    await this.write(id, {
+      zigbeeDeviceId: link?.deviceId ?? null,
+      zigbeeParts: link && JSON.stringify(link.parts),
+    });
     this.changed(id);
   }
 

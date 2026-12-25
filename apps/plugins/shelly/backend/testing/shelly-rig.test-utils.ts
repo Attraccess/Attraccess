@@ -55,7 +55,7 @@ export class ShellyRig {
   readonly health = new ShellyHealthBook();
   readonly probe = new ShellyProbeService();
   readonly claims = new AddressClaims(this.context, this.registry, this.probe);
-  readonly zigbee = new ShellyZigbeeService(this.registry, this.credentials, this.http);
+  readonly zigbee = new ShellyZigbeeService(this.registry, this.credentials, this.http, this.sessions);
   readonly contacts = new ShellyContactService(
     this.context,
     this.registry,

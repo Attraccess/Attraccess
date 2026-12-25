@@ -249,7 +249,8 @@ describe('DeviceRegistryService', () => {
           hardwareId: null,
           components: null,
           zigbeeRadio: null,
-          zigbeeLink: null,
+          zigbeeDeviceId: null,
+          zigbeeParts: null,
         }).adminPasswordState,
       ).toBe('missing');
     });

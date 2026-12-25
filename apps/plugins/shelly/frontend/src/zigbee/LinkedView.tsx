@@ -2,6 +2,7 @@ import {
   Button,
   ConfirmableButton,
   DeviceReplacementReport,
+  ErrorAlert,
   StatusAlert,
   TableDataLoadingIndicator,
 } from '@attraccess/plugins-frontend-ui';
@@ -12,7 +13,10 @@ import { zigbeeApi } from './api';
 import { BackDone } from './BackDone';
 import { LostDeviceView } from './LostDeviceView';
 import { lostReason } from './lostReason';
+import { StepHeading } from './StepHeading';
 import type { BackToWifi } from './useBackToWifi';
+import { useFocusOnChange } from './useFocusOnChange';
+import { useShownError } from './useShownError';
 
 interface Props {
   hardwareId: string;
@@ -22,12 +26,13 @@ interface Props {
   /** The Zigbee2MQTT plugin does not answer. */
   pluginMissing: boolean;
   /** What a switch that already linked the device failed with. */
-  problem: string | null;
+  problem: Error | null;
   onChanged(): void;
 }
 
 export function LinkedView({ hardwareId, link, back, pluginMissing, problem, onChanged }: Props) {
   const { t } = useShellyTranslations();
+  const shown = useShownError();
   const linked = useQuery({
     queryKey: ['shelly', 'zigbee-linked', link],
     queryFn: () => zigbeeApi.device('zigbee2mqtt', link),
@@ -37,8 +42,19 @@ export function LinkedView({ hardwareId, link, back, pluginMissing, problem, onC
     mutationFn: () => zigbeeApi.previewReplacement('zigbee2mqtt', link, { provider: 'shelly', deviceId: hardwareId }),
   });
 
-  if (back.isSuccess) return <BackDone back={back} onContinue={onChanged} />;
-  if (linked.isPending) return <TableDataLoadingIndicator />;
+  // The newest report: going back asks again, and stops when a flow cannot change now.
+  const report = back.data?.report ?? check.data;
+  const checked = useFocusOnChange<HTMLDivElement>(report ? 'checked' : 'unchecked');
+
+  if (back.data?.left) return <BackDone back={back} onContinue={onChanged} />;
+  if (linked.isPending) {
+    return (
+      <div className="sh:flex sh:flex-col sh:gap-3">
+        <StepHeading>{t('zigbee.connection')}</StepHeading>
+        <TableDataLoadingIndicator />
+      </div>
+    );
+  }
   // While going back, the device disappears: the view it was started from stays.
   const lost = back.isPending
     ? back.variables.mode !== 'replace'
@@ -53,22 +69,28 @@ export function LinkedView({ hardwareId, link, back, pluginMissing, problem, onC
       />
     );
   }
-  const error = check.error?.message ?? back.error?.message ?? problem;
 
   return (
     <div className="sh:flex sh:flex-col sh:items-start sh:gap-3">
+      <StepHeading>{t('zigbee.connection')}</StepHeading>
       <StatusAlert status="accent">{t('zigbee.linked')}</StatusAlert>
       <Link to={`/devices/zigbee2mqtt/${encodeURIComponent(link)}`} className="sh:text-accent sh:underline">
         {t('zigbee.open')}
       </Link>
       <p>{t('zigbee.backIntro')}</p>
-      {check.data && <DeviceReplacementReport flows={check.data.flows} hidden={check.data.hidden} />}
-      {error && (
-        <StatusAlert status="danger" role="alert">
-          {error}
-        </StatusAlert>
+      {report && (
+        <div ref={checked} className="sh:flex sh:flex-col sh:gap-3">
+          <StepHeading>{t('zigbee.checked')}</StepHeading>
+          {report.waiting > 0 && (
+            <StatusAlert status="warning" role="alert">
+              {t('zigbee.waiting')}
+            </StatusAlert>
+          )}
+          <DeviceReplacementReport flows={report.flows} hidden={report.hidden} />
+        </div>
       )}
-      {check.data ? (
+      <ErrorAlert error={shown(check.error ?? back.error ?? problem)} />
+      {report ? (
         <ConfirmableButton
           label={t('zigbee.back')}
           status="warning"

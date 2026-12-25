@@ -26,4 +26,14 @@ describe('the host routes the Zigbee section asks', () => {
       '/api/devices/zigbee2mqtt/0x0001',
     ]);
   });
+
+  // Which connection lists it, and removing it by force, are routes of the Zigbee2MQTT plugin.
+  it('asks the Zigbee2MQTT plugin what only that knows', async () => {
+    await zigbeeApi.zigbeeDevice('0x0001');
+    await zigbeeApi.forceRemove('0x0001');
+    expect(request.mock.calls).toEqual([
+      ['/api/zigbee2mqtt/devices/0x0001', undefined],
+      ['/api/zigbee2mqtt/devices/0x0001/force-remove', { method: 'POST' }],
+    ]);
+  });
 });

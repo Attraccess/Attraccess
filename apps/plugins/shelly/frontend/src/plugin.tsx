@@ -112,7 +112,7 @@ export default class ShellyPlugin implements AttraccessFrontendPlugin {
           key: 'zigbee',
           title: text.sections.zigbee,
           isVisible: (device) => device.features?.includes('zigbee-radio') === true,
-          render: ({ deviceId }) => <ZigbeeSection deviceId={deviceId} />,
+          render: ({ deviceId, onSaved }) => <ZigbeeSection deviceId={deviceId} onSaved={onSaved} />,
         },
         {
           key: 'mqtt',

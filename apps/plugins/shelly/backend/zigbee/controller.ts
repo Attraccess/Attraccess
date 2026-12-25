@@ -14,9 +14,9 @@ import {
   Post,
   Put,
 } from '@nestjs/common';
-import { toDeviceCommunicationException } from '../devices/device-errors';
 import { DeviceRegistryService, type IdentifiedDevice } from '../devices/registry/service';
 import { ShellyZigbeeLinkDto } from './dto';
+import { refusal, zigbeeFailure, zigbeeProblemOf, type ZigbeeProblem } from './failures';
 import { linkOf, zigbeeAddressOf, type ZigbeeLink } from './link';
 import { ShellyZigbeeService } from './service';
 
@@ -26,7 +26,7 @@ export interface ShellyZigbeeState {
   /** Whether the device answers over Wi-Fi now. */
   reachable: boolean;
   /** Why it does not. */
-  problem: string | null;
+  problem: ZigbeeProblem | null;
   /** False without a Zigbee radio; null when that is not known. */
   radio: boolean | null;
   enabled: boolean;
@@ -55,7 +55,7 @@ export class ShellyZigbeeController {
     try {
       return await run();
     } catch (error) {
-      throw toDeviceCommunicationException(error);
+      throw zigbeeFailure(error);
     }
   }
 
@@ -82,7 +82,7 @@ export class ShellyZigbeeController {
       return {
         ...known,
         reachable: false,
-        problem: error instanceof Error ? error.message : String(error),
+        problem: zigbeeProblemOf(error),
         radio: device.zigbeeRadio,
         enabled: false,
         networkState: null,
@@ -117,11 +117,16 @@ export class ShellyZigbeeController {
     const link = linkOf(body);
     if (!link) throw new BadRequestException('deviceId has to be a Zigbee address, parts a map of part keys');
     const device = await this.require(hardwareId);
-    const taken = (await this.registry.listIdentified()).find(
-      (other) => other.id !== device.id && other.zigbeeLink?.deviceId === link.deviceId,
-    );
-    if (taken) throw new BadRequestException(`This Zigbee device is already linked to "${taken.name}".`);
-    await this.registry.saveZigbeeLink(device.id, link);
+    try {
+      await this.registry.saveZigbeeLink(device.id, link);
+    } catch (error) {
+      if ((error as { code?: string }).code !== 'UNIQUE_VIOLATION') throw error;
+      throw refusal(
+        409,
+        'This Zigbee device is already linked to another Shelly.',
+        'Dieses Zigbee-Gerät ist bereits mit einem anderen Shelly verknüpft.',
+      );
+    }
   }
 
   @Delete('link')

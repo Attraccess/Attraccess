@@ -20,10 +20,14 @@ export function linkOf(value: unknown): ZigbeeLink | null {
   return { deviceId, parts: Object.fromEntries(entries) as Record<string, string> };
 }
 
-export function parseZigbeeLink(json: string | null | undefined): ZigbeeLink | null {
-  if (!json) return null;
+/** The link as its columns hold it; null without one that can be used. */
+export function storedZigbeeLink(
+  deviceId: string | null | undefined,
+  parts: string | null | undefined,
+): ZigbeeLink | null {
+  if (!deviceId) return null;
   try {
-    return linkOf(JSON.parse(json));
+    return linkOf({ deviceId, parts: JSON.parse(parts ?? '{}') });
   } catch {
     return null;
   }

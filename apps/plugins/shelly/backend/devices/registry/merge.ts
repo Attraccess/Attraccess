@@ -19,6 +19,7 @@ export function mergeRecords(answering: ShellyDeviceRow, identified: ShellyDevic
   const [kept, dropped] = answering.id < identified.id ? [answering, identified] : [identified, answering];
   const password = [identified, answering].find((row) => adminPasswordStateOf(row) === 'stored') ?? identified;
   const broker = [identified, answering].find((row) => row.mqttProvisionedUsername) ?? identified;
+  const linked = [identified, answering].find((row) => row.zigbeeDeviceId) ?? identified;
   return {
     keep: kept.id,
     drop: dropped.id,
@@ -33,7 +34,8 @@ export function mergeRecords(answering: ShellyDeviceRow, identified: ShellyDevic
       mqttProvisionedUsername: broker.mqttProvisionedUsername,
       components: identified.components ?? answering.components,
       zigbeeRadio: identified.zigbeeRadio ?? answering.zigbeeRadio,
-      zigbeeLink: identified.zigbeeLink ?? answering.zigbeeLink,
+      zigbeeDeviceId: linked.zigbeeDeviceId,
+      zigbeeParts: linked.zigbeeParts,
     },
   };
 }

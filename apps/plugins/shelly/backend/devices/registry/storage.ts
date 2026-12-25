@@ -69,11 +69,14 @@ export const IDENTITY_FIELDS = {
  */
 export const ZIGBEE_FIELDS = {
   zigbeeRadio: f.boolean({ column: 'zigbee_radio' }).optional(),
-  /** JSON of `ZigbeeLink`. */
-  zigbeeLink: f.text({ column: 'zigbee_link' }).optional(),
+  /** The Zigbee address, which only one Shelly can have. */
+  zigbeeDeviceId: f.string({ column: 'zigbee_device_id' }).optional(),
+  /** JSON of the parts of a `ZigbeeLink`. */
+  zigbeeParts: f.text({ column: 'zigbee_parts' }).optional(),
 };
 
 const HARDWARE_ID_INDEX = { fields: ['hardwareId'], unique: true };
+const ZIGBEE_DEVICE_INDEX = { fields: ['zigbeeDeviceId'], unique: true };
 
 const devices = table(
   {
@@ -83,7 +86,10 @@ const devices = table(
     ...IDENTITY_FIELDS,
     ...ZIGBEE_FIELDS,
   },
-  { indexes: [...devicesBaseline.indexes, HARDWARE_ID_INDEX], physicalName: devicesBaseline.physicalName },
+  {
+    indexes: [...devicesBaseline.indexes, HARDWARE_ID_INDEX, ZIGBEE_DEVICE_INDEX],
+    physicalName: devicesBaseline.physicalName,
+  },
 );
 
 /** Class names of every TypeORM migration the 1.x plugin shipped (adoption of existing installations). */
@@ -118,7 +124,10 @@ export const shellyStorage = definePluginStorage({
     {
       version: 5,
       name: 'zigbee',
-      steps: Object.entries(ZIGBEE_FIELDS).map(([field, definition]) => step.addColumn('devices', field, definition)),
+      steps: [
+        ...Object.entries(ZIGBEE_FIELDS).map(([field, definition]) => step.addColumn('devices', field, definition)),
+        step.addIndex('devices', ZIGBEE_DEVICE_INDEX),
+      ],
     },
   ],
   adoption: { legacyMigrations: SHELLY_LEGACY_MIGRATIONS, namespace: 'shelly' },

@@ -2,6 +2,7 @@
 // look for a network. Pairing itself is Zigbee2MQTT's part, which this plugin does not talk to.
 import { Inject, Injectable } from '@nestjs/common';
 import { ShellyHttpClient, ShellyHttpStatusError, type DeviceCredentials } from '../communication/http-client';
+import { ShellySessionService } from '../communication/session.service';
 import { DeviceCredentialsService } from '../devices/credentials/service';
 import { DeviceRegistryService, type IdentifiedDevice } from '../devices/registry/service';
 
@@ -14,9 +15,15 @@ export class ShellyZigbeeService {
     @Inject(DeviceRegistryService) private readonly registry: DeviceRegistryService,
     @Inject(DeviceCredentialsService) private readonly credentials: DeviceCredentialsService,
     @Inject(ShellyHttpClient) private readonly http: ShellyHttpClient,
+    @Inject(ShellySessionService) private readonly sessions: ShellySessionService,
   ) {}
 
-  private rpc(device: IdentifiedDevice, method: string, params: object = {}): Promise<unknown> {
+  /**
+   * Asks who is there before each call: another Shelly that got the address must neither be restarted nor say whether
+   * this one has a radio.
+   */
+  private async rpc(device: IdentifiedDevice, method: string, params: object = {}): Promise<unknown> {
+    await this.sessions.assertHttpDevice(device);
     return this.credentials.withCredentials(device, (credentials: DeviceCredentials) =>
       this.http.postJson(`http://${device.ipAddress}/rpc/${method}`, params, {
         ...credentials,
