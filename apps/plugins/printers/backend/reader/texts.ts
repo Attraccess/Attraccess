@@ -36,8 +36,8 @@ const TEXTS = {
   estimate: ['About {t}, {g} g', 'Etwa {t}, {g} g'],
   unknown: ['No estimate', 'Keine Schätzung'],
   needsWeb: [
-    'Choose the materials in the web app to start this file.',
-    'Wählen Sie im Web die Materialien, um diese Datei zu starten.',
+    'Choose the plate or materials in the web app to start this file.',
+    'Wählen Sie im Web die Platte oder die Materialien, um diese Datei zu starten.',
   ],
   bedQuestion: ['Is the print bed empty and clean?', 'Ist das Druckbett leer und sauber?'],
   bedEmpty: ['Bed is empty', 'Bett ist leer'],

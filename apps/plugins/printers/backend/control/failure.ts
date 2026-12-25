@@ -8,8 +8,8 @@ const FAILURES = {
   not_supported: [409, 'This printer cannot do this.', 'Dieser Drucker kann das nicht.'],
   status_only: [
     409,
-    'The printer only reports its status. An administrator has to switch on local control.',
-    'Der Drucker meldet nur seinen Status. Ein Administrator muss die lokale Steuerung einschalten.',
+    'The printer only reports its status. An administrator has to allow control.',
+    'Der Drucker meldet nur seinen Status. Ein Administrator muss die Steuerung erlauben.',
   ],
   offline: [409, 'The printer is not reachable.', 'Der Drucker ist nicht erreichbar.'],
   busy: [409, 'The printer is busy.', 'Der Drucker ist belegt.'],

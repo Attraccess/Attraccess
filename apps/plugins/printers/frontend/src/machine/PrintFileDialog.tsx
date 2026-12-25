@@ -122,6 +122,8 @@ export function PrintFileDialog({
             getItemId={(item) => String(item.id)}
             getItemTextValue={(item) => item.name}
             maxHeight="14rem"
+            // On a short screen the dialog scrolls; the list must not shrink to one row.
+            className="pr:shrink-0"
             renderItem={(item) => (
               <>
                 <span className="pr:break-all pr:font-medium">{item.name}</span>

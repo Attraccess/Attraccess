@@ -108,6 +108,24 @@ const ACTIONS: readonly (DeviceAction & { needs: Capability })[] = [
   },
 ];
 
+/** What to do about a printer that takes no commands, English and German: it differs by brand. */
+function statusOnlyText(driver: string): [string, string] {
+  if (driver === 'bambu')
+    return [
+      'The printer only reports its status. Switch on LAN mode and Developer Mode at the printer.',
+      'Der Drucker meldet nur seinen Status. Schalten Sie am Drucker den LAN-Modus und den Entwicklermodus ein.',
+    ];
+  if (driver === 'octoprint')
+    return [
+      'OctoPrint only reports the status. Enter an API key that may control the printer.',
+      'OctoPrint meldet nur den Status. Tragen Sie einen API-Schlüssel ein, der den Drucker steuern darf.',
+    ];
+  return [
+    'The printer only reports its status and takes no commands.',
+    'Der Drucker meldet nur seinen Status und nimmt keine Befehle an.',
+  ];
+}
+
 function attention(printer: PrinterRow, snapshot: PrinterSnapshot): DeviceAttention[] {
   const link = `/devices/printers/${printer.id}/settings`;
   const items: DeviceAttention[] = currentFaults(snapshot)
@@ -123,10 +141,7 @@ function attention(printer: PrinterRow, snapshot: PrinterSnapshot): DeviceAttent
     items.push({
       key: 'status-only',
       severity: 'warning',
-      text: t(
-        'The printer only reports its status. Switch on local control at the printer (Bambu: LAN mode and Developer Mode).',
-        'Der Drucker meldet nur seinen Status. Schalten Sie am Drucker die lokale Steuerung ein (Bambu: LAN-Modus und Entwicklermodus).',
-      ),
+      text: t(...statusOnlyText(printer.driver)),
       link,
     });
   return items;

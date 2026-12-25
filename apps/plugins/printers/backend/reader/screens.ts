@@ -15,6 +15,9 @@ const button = (
   extra: Partial<ReaderUiButtonNode> = {},
 ): ReaderUiButtonNode => ({ t: 'button', id, text: label.slice(0, 48), variant, ...extra });
 
+/** Readers cut at 48 characters; names often differ only at their end, so the middle goes. */
+const shortName = (name: string) => (name.length <= 48 ? name : `${name.slice(0, 29)}...${name.slice(-16)}`);
+
 const line = (value: string, style?: 'small' | 'large' | 'title'): ReaderUiNode => ({
   t: 'text',
   text: value.slice(0, 160),
@@ -85,7 +88,7 @@ export function filesScreen(lang: Lang, files: FileRow[], page: number): ReaderU
   const current = Math.min(Math.max(0, page), pages - 1);
   const shown = files.slice(current * FILES_PER_PAGE, (current + 1) * FILES_PER_PAGE);
   const nodes: ReaderUiNode[] = shown.length
-    ? shown.map((file) => button('file', file.name, 'secondary', { value: file.id, chevron: true }))
+    ? shown.map((file) => button('file', shortName(file.name), 'secondary', { value: file.id, chevron: true }))
     : [line(text(lang, 'noFiles'))];
   if (pages > 1)
     nodes.push({

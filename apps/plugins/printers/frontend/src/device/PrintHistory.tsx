@@ -108,16 +108,19 @@ export function PrintHistory({ deviceId }: { deviceId: string }) {
       id: 'printingSeconds',
       header: t('prints.duration'),
       sortable: true,
-      cell: (print) => formatDuration(print.durationSeconds),
+      cell: (print) => <span className="pr:whitespace-nowrap">{formatDuration(print.durationSeconds)}</span>,
     },
     {
       id: 'usedMg',
       header: t('prints.material'),
       sortable: true,
-      cell: (print) =>
-        print.grams === null
-          ? t('prints.unknownMaterial')
-          : `${print.measured ? '' : `${t('prints.about')} `}${formatGrams(print.grams, language)}`,
+      cell: (print) => (
+        <span className="pr:whitespace-nowrap">
+          {print.grams === null
+            ? t('prints.unknownMaterial')
+            : `${print.measured ? '' : `${t('prints.about')} `}${formatGrams(print.grams, language)}`}
+        </span>
+      ),
     },
   ];
 

@@ -50,7 +50,7 @@ export function FileList({ deviceId }: { deviceId: string }) {
       sortValue: (file) => file.plates[0]?.durationSeconds,
       cell: (file) => {
         const seconds = file.plates[0]?.durationSeconds;
-        return seconds ? formatDuration(seconds) : '–';
+        return <span className="pr:whitespace-nowrap">{seconds ? formatDuration(seconds) : '–'}</span>;
       },
     },
     {
@@ -60,7 +60,11 @@ export function FileList({ deviceId }: { deviceId: string }) {
       sortValue: (file) => file.plates[0]?.grams,
       cell: (file) => {
         const grams = file.plates[0]?.grams;
-        return grams === null || grams === undefined ? '–' : formatGrams(grams, language);
+        return (
+          <span className="pr:whitespace-nowrap">
+            {grams === null || grams === undefined ? '–' : formatGrams(grams, language)}
+          </span>
+        );
       },
     },
     {

@@ -33,6 +33,9 @@ const INVALIDATE_MS = 10_000;
 /** A late outcome is no news any more after this. */
 const NOTICE_MS = 10 * 60_000;
 
+/** A late outcome belongs to the printer it was sent to, not to whichever tile is opened next. */
+const noticeKey = (ctx: ReaderUiActionContext, printerId: number) => `${ctx.readerId}:${ctx.userId}:${printerId}`;
+
 @Injectable()
 export class PrinterReader implements OnModuleInit, OnModuleDestroy {
   private stop: (() => void) | null = null;
@@ -170,8 +173,12 @@ export class PrinterReader implements OnModuleInit, OnModuleDestroy {
       case 'resume':
       case 'cancel':
       case 'light':
-        return this.withinBudget(ctx, this.control.command(actor, printer, action as ControlAction), 'done', () =>
-          this.main(ctx, printer),
+        return this.withinBudget(
+          ctx,
+          printer.id,
+          this.control.command(actor, printer, action as ControlAction),
+          'done',
+          () => this.main(ctx, printer),
         );
       case 'files':
         return { screen: filesScreen(lang, await this.ownFiles(actor, printer), back ? (state.page ?? 0) : 0) };
@@ -184,7 +191,9 @@ export class PrinterReader implements OnModuleInit, OnModuleDestroy {
       case 'start': {
         if (!state.bed || !state.fileId) return this.main(ctx, printer);
         const work = this.control.start(actor, printer, { fileId: state.fileId, bedConfirmed: true });
-        return this.withinBudget(ctx, work, 'sent', async () => ({ screen: messageScreen(lang, text(lang, 'sent')) }));
+        return this.withinBudget(ctx, printer.id, work, 'sent', async () => ({
+          screen: messageScreen(lang, text(lang, 'sent')),
+        }));
       }
       default:
         return this.main(ctx, printer);
@@ -219,7 +228,7 @@ export class PrinterReader implements OnModuleInit, OnModuleDestroy {
 
   private async main(ctx: ReaderUiActionContext, printer: PrinterRow): Promise<ReaderUiActionResult> {
     const rights = await this.control.rightsOf({ id: ctx.userId, viaReader: true }, printer);
-    const key = `${ctx.readerId}:${ctx.userId}`;
+    const key = noticeKey(ctx, printer.id);
     const stored = this.notices.get(key);
     this.notices.delete(key);
     const late = stored && this.clock().getTime() - stored.at < NOTICE_MS ? stored : null;
@@ -236,11 +245,12 @@ export class PrinterReader implements OnModuleInit, OnModuleDestroy {
   /** Waits for `work` up to the answer budget; slower work goes on and its outcome shows on the next tap. */
   private async withinBudget(
     ctx: ReaderUiActionContext,
+    printerId: number,
     work: Promise<void>,
     outcome: 'sent' | 'done',
     then: () => Promise<ReaderUiActionResult>,
   ): Promise<ReaderUiActionResult> {
-    const key = `${ctx.readerId}:${ctx.userId}`;
+    const key = noticeKey(ctx, printerId);
     let timer: NodeJS.Timeout | undefined;
     const late = new Promise<'late'>((resolve) => {
       timer = setTimeout(() => resolve('late'), this.answerBudgetMs);

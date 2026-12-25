@@ -114,7 +114,7 @@ People who may start the machine can also upload files **without** a session, un
 
 Readers show the progress and the time left on the machine. Nothing shown to a signed-out person names a file or a person.
 
-Touch readers with [plugin screens](plugins/plugin-readers.md) have the tile **3D printer**: state, progress and temperatures, **Pause**, **Resume**, **Cancel print** with a second question, the light, and **Print my file** for the files you uploaded in the web app. If Attraccess cannot tell which material slot fits, start the file in the web app. Attractap Lite shows nothing extra.
+Touch readers with [plugin screens](plugins/plugin-readers.md) have the tile **3D printer**: state, progress and temperatures, **Pause**, **Resume**, **Cancel print** with a second question, the light, and **Print my file** for the files you uploaded in the web app. If the file has several plates, or Attraccess cannot tell which material slot fits, start the file in the web app. Attractap Lite shows nothing extra.
 
 ## History and messages
 

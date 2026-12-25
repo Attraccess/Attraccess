@@ -84,6 +84,8 @@ describe('the printer at a reader', () => {
     await new Promise((resolve) => setTimeout(resolve, 40));
     command.mockRestore();
     await rig.control.command(actor(7), await rig.admin.require(id), 'pause');
+    await rig.addPrinter('other.local', 2);
+    expect(flat(await press('main', { resourceId: 2 }))).not.toContain('Erledigt');
     expect(flat(await press('main'))).toContain('Erledigt');
   });
 
