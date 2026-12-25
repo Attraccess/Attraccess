@@ -30,3 +30,12 @@ it.each([
   expect(response.body.message).toEqual([message]);
   expect(plugin.service).not.toHaveBeenCalled();
 });
+
+it('keeps the part map of a Zigbee link', async () => {
+  const link = { deviceId: '0x00124b0022a1b2c3', parts: { 'switch:0': 'state_l1', 'switch:1': 'state_l2' } };
+  plugin.service.mockImplementation((method: string) =>
+    method === 'findByHardwareId' ? { id: 1 } : method === 'listIdentified' ? [] : undefined,
+  );
+  await request(plugin.app.getHttpServer()).put('/shelly/zigbee/a8032ab12345/link').send(link).expect(204);
+  expect(plugin.service).toHaveBeenCalledWith('saveZigbeeLink', 1, link);
+});
