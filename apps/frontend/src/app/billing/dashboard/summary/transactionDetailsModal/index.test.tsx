@@ -1,4 +1,4 @@
-import { ReactNode } from 'react';
+import { ReactNode, useEffect } from 'react';
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { TransactionDetailsModal } from './index';
@@ -8,6 +8,7 @@ const state = vi.hoisted(() => ({
   refund: vi.fn(),
   transactionQuery: vi.fn(),
   refundUserId: vi.fn(),
+  refundUnmounted: vi.fn(),
   error: undefined as Error | undefined,
 }));
 vi.mock('@attraccess/react-query-client', async (importOriginal) => ({
@@ -31,6 +32,7 @@ vi.mock('@attraccess/plugins-frontend-ui', async (importOriginal) => ({
 vi.mock('./refund', () => ({
   RefundModal: ({ children, userId }: { children: (open: () => void) => ReactNode; userId: number }) => {
     state.refundUserId(userId);
+    useEffect(() => () => state.refundUnmounted(), []);
     return children(state.refund);
   },
 }));
@@ -56,6 +58,8 @@ it.each(['pending', 'failed'])('offers no refund for a %s transaction', async (s
   render(<TransactionDetailsModal userId={5} transactionId={7} isOpen />);
   expect(await screen.findByText('status.' + status)).toBeTruthy();
   expect(screen.queryByRole('button', { name: 'actions.refund' })).toBeNull();
+  // Not mounted at all, so it does not load the transaction either.
+  expect(state.refundUserId).not.toHaveBeenCalled();
 });
 it.each([
   ['is loading', undefined, undefined],
@@ -66,6 +70,16 @@ it.each([
   render(<TransactionDetailsModal userId={5} transactionId={7} isOpen />);
   expect(await screen.findByText(error ? 'loadError' : 'loading')).toBeTruthy();
   expect(screen.queryByRole('button', { name: 'actions.refund' })).toBeNull();
+});
+it('keeps an open refund drawer when a reload of the transaction fails', async () => {
+  state.transaction = { id: 7, createdAt: '2026-01-02', status: 'completed', amount: 100 };
+  const view = render(<TransactionDetailsModal userId={5} transactionId={7} isOpen />);
+  expect(await screen.findByRole('button', { name: 'actions.refund' })).toBeTruthy();
+  state.error = new Error('offline');
+  view.rerender(<TransactionDetailsModal userId={5} transactionId={7} isOpen />);
+  expect(await screen.findByText('loadError')).toBeTruthy();
+  expect(screen.queryByRole('button', { name: 'actions.refund' })).toBeNull();
+  expect(state.refundUnmounted).not.toHaveBeenCalled();
 });
 it('shows usage charges, item totals and refund action using minor currency units', async () => {
   state.transaction = {

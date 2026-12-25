@@ -205,6 +205,22 @@ it('sends one refund per opening when submitted twice before the drawer re-rende
   fireEvent.submit(form);
   expect(state.refund).toHaveBeenCalledTimes(2);
 });
+it('sends another refund when the drawer is opened again after a refund', async () => {
+  render(
+    <RefundModal userId={42} transactionId={7}>
+      {(open) => <button onClick={open}>Open refund</button>}
+    </RefundModal>,
+  );
+  const submit = () => {
+    fireEvent.click(screen.getByText('Open refund'));
+    fireEvent.submit(screen.getByRole('textbox', { name: 'Amount' }).closest('form') as HTMLFormElement);
+  };
+  submit();
+  act(() => state.callbacks.refund.onSuccess());
+  await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+  submit();
+  expect(state.refund).toHaveBeenCalledTimes(2);
+});
 it('hides refunds without permission or billing configuration', () => {
   state.permitted = false;
   const view = render(

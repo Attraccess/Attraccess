@@ -88,8 +88,8 @@
     "description": "Der Pairing-Code ist ungültig. Bitte versuchen Sie es erneut."
   },
   "BILLING_TRANSACTION_NOT_COMPLETED": {
-    "title": "Transaktion nicht erfolgreich",
-    "description": "Sie können nur eine erfolgreiche Transaktion erstatten."
+    "title": "Erstattung nicht möglich",
+    "description": "Sie können nur Transaktionen mit dem Status „Erfolgreich“ erstatten."
   },
   "REFUND_AMOUNT_HIGHER_THAN_TRANSACTION_AMOUNT_EXCEPTION": {
     "title": "Betrag höher als Transaktionsbetrag",
