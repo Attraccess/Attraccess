@@ -63,7 +63,7 @@ This is not possible while the person has a running session.
 The [audit log](settings/audit-log.md) keeps its entries, but shows the person only as a number, for example **#13**. Only entries that recorded a name keep it.
 
 > [!TIP]
-> A card you did not delete at a reader first can still be enrolled for somebody else. But the old key stays on it and takes up one of its 5 places for Attraccess.
+> A card you did not delete at a reader first can still be enrolled for somebody else. But the old key stays on it and takes up one of its few places for Attraccess. Cards registered by their number only (UID-only cards) hold no key.
 
 ## Users with More Permissions than You
 

@@ -94,7 +94,7 @@ These rows are for people who connect programs with Attraccess, and not everybod
 
 ## Delete your account
 
-1. If you have an RFID card, [delete it at a reader](attractap/rfid-cards.md#delete-a-card) first, so that somebody else can use it
+1. If you still have your RFID card, [delete it at a reader](attractap/rfid-cards.md#delete-a-card) first, so that no old key stays on it
 2. Open **Delete account** and select **Delete account**
 3. Select **Send confirmation email**
 4. Open the link in the email and select **Delete account**

@@ -94,7 +94,7 @@ Diese Zeilen sind für Personen, die Programme mit Attraccess verbinden; nicht a
 
 ## Konto löschen
 
-1. Haben Sie eine RFID-Karte, [löschen Sie sie zuerst an einem Reader](attractap/rfid-cards.md#eine-karte-löschen), damit jemand anderes sie nutzen kann
+1. Haben Sie Ihre RFID-Karte noch, [löschen Sie sie zuerst an einem Reader](attractap/rfid-cards.md#eine-karte-löschen), damit kein alter Schlüssel darauf bleibt
 2. Öffnen Sie **Konto löschen** und wählen Sie **Konto löschen**
 3. Wählen Sie **Bestätigungs-E-Mail senden**
 4. Öffnen Sie den Link in der E-Mail und wählen Sie **Konto löschen**

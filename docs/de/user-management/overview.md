@@ -60,10 +60,10 @@ Das geht nicht, solange die Person eine laufende Sitzung hat.
 | Rollen, das Recht einzuweisen, Projektmitgliedschaften und Einladungen     | Nachrichten, Wartungen und eigene Projekte                      |
 | Benachrichtigungen und ihre Einstellungen                                  |                                                                 |
 
-Das [Auditprotokoll](settings/audit-log.md) behält seine Einträge, zeigt die Person aber nur noch als Nummer, zum Beispiel **#13**. Nur Einträge, in denen ein Name erfasst wurde, behalten ihn.
+Das [Audit-Protokoll](settings/audit-log.md) behält seine Einträge, zeigt die Person aber nur noch als Nummer, zum Beispiel **#13**. Nur Einträge, in denen ein Name erfasst wurde, behalten ihn.
 
 > [!TIP]
-> Eine Karte, die Sie nicht vorher an einem Reader gelöscht haben, lässt sich trotzdem für jemand anderen registrieren. Der alte Schlüssel bleibt aber darauf und belegt einen ihrer 5 Plätze für Attraccess.
+> Eine Karte, die Sie nicht vorher an einem Reader gelöscht haben, lässt sich trotzdem für jemand anderen registrieren. Der alte Schlüssel bleibt aber darauf und belegt einen ihrer wenigen Plätze für Attraccess. Karten, die nur über ihre Nummer registriert sind (UID-only-Karten), tragen keinen Schlüssel.
 
 ## Benutzer mit mehr Berechtigungen als Sie
 
