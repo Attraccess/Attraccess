@@ -2,7 +2,7 @@ import { Inject, Injectable, Logger, NotFoundException } from '@nestjs/common';
 import type { CompanionDeviceChanges, CompanionDeviceRecord } from '@attraccess/application-models';
 import { randomBytes } from 'crypto';
 import { genSalt, hash, compare } from 'bcrypt';
-import { createReadStream, existsSync, readFileSync, statSync } from 'fs';
+import { createReadStream, existsSync, readFileSync, statSync, type ReadStream } from 'fs';
 import { join } from 'path';
 import { HandshakeLimiter } from '../attractap/security/handshake-limiter';
 import { COMPANION_MAX_ACTIVE_BCRYPT, COMPANION_MAX_WAITING_BCRYPT } from './companion-connection-limits';
@@ -48,7 +48,7 @@ export class CompanionService {
     return { version: this.manifest.version, buildId: this.manifest.buildId };
   }
 
-  getBinaryStream(platform: string, arch: string): { stream: NodeJS.ReadableStream; size: number; filename: string } {
+  getBinaryStream(platform: string, arch: string): { stream: ReadStream; size: number; filename: string } {
     if (!this.manifest) {
       throw new NotFoundException('No companion manifest available');
     }
