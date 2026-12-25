@@ -72,6 +72,7 @@ export class CompanionDownloadController {
     // params would let unauthenticated callers inflate cardinality unboundedly.
     const safePlatform = ['linux', 'darwin', 'win32'].includes(platform) ? platform : 'unknown';
     const safeArch = ['x64', 'arm64'].includes(arch) ? arch : 'unknown';
+    if (res.destroyed) return;
     try {
       const { stream, size, filename } = this.service.getBinaryStream(platform, arch);
 

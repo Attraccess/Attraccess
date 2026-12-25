@@ -84,6 +84,14 @@ describe('CompanionDownloadController', () => {
       });
     });
 
+    it('opens no file when the client has already gone', async () => {
+      const svc = makeService();
+      const res = Object.assign(makeRes(), { destroyed: true });
+      const ctrl = new CompanionDownloadController(svc, makeMetrics() as unknown as MetricsService);
+      await ctrl.downloadBinary('linux', 'x64', res as unknown as Response);
+      expect(svc.getBinaryStream).not.toHaveBeenCalled();
+    });
+
     it('answers a stream error before the first byte with plain text, not as the binary download', async () => {
       const listeners: Record<string, (err: Error) => void> = {};
       const fakeStream = {
