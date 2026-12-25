@@ -39,26 +39,27 @@ describe('printer live updates', () => {
     live.sessionCheckMs = 60_000;
     const subscription = subscribe();
     await wait();
+    updates = 0;
     rig.emit(event, { resourceId: 2 });
     await wait();
     expect(updates).toBe(0);
     rig.emit(event, { resourceId: 1 });
     await wait();
-    // The record of the print hears an ended session too, so there may be two.
-    expect(updates).toBeGreaterThan(0);
+    expect(updates).toBe(1);
     subscription.unsubscribe();
   });
 
   it('notices sessions that another API instance started and ended', async () => {
     const subscription = subscribe();
     await wait();
-    expect(updates).toBe(0);
+    // Once at the beginning, for a change between the page's own read and this subscription; then only for changes.
+    expect(updates).toBe(1);
     rig.host.sessions.push({ usageId: 1, userId: 7, resourceId: 1, startTime: rig.now });
     await wait();
-    expect(updates).toBe(1);
+    expect(updates).toBe(2);
     rig.endSessions();
     await wait();
-    expect(updates).toBe(2);
+    expect(updates).toBe(3);
     subscription.unsubscribe();
   });
 });

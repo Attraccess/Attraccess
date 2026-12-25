@@ -11,7 +11,6 @@ import {
   from,
   map,
   merge,
-  skip,
   throttleTime,
   timer,
 } from 'rxjs';
@@ -26,11 +25,10 @@ export const LIVE_TOPIC = 'printer';
 const THROTTLE_MS = 2000;
 /** How often an open page's sessions are compared, for those another API instance started or ended. */
 const SESSION_CHECK_MS = 15_000;
-/** What a page shows also depends on who has a session on the resource. */
+/** What a page shows also depends on who has a session on the resource. The recorder tells of ended ones. */
 const SESSION_EVENTS = [
   SystemEvent.RESOURCE_USAGE_SESSION_STARTED,
   SystemEvent.RESOURCE_USAGE_SESSION_TAKEN_OVER,
-  SystemEvent.RESOURCE_USAGE_SESSION_ENDED,
 ] as const;
 
 @Injectable()
@@ -75,11 +73,11 @@ export class PrinterLive implements OnModuleInit, OnModuleDestroy {
   }
 
   private source(printerId: number): Observable<{ data: { printerId: number } }> {
+    // The first look counts too: a session may have changed since the page read what it shows.
     const elsewhere = timer(0, this.sessionCheckMs).pipe(
       concatMap(() => from(this.sessionsOf(printerId))),
       filter((sessions) => sessions !== null),
       distinctUntilChanged(),
-      skip(1),
       map(() => printerId),
     );
     return merge(this.changes.pipe(filter((id) => id === printerId)), elsewhere).pipe(
