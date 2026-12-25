@@ -156,7 +156,6 @@ export class TwoFactorService {
     const detail = await this.getTwoFactorDetail(userId);
     if (!detail?.enabledAt || !detail.encryptedSecret) return 'not_enabled';
     if (!code?.trim()) return 'missing';
-    if (!/^\d{6}$/.test(this.normalizeCode(code))) return 'invalid';
     const secret = this.resolveTotpSecret(detail);
     return secret && (await this.isCodeValid(secret, code)) ? 'valid' : 'invalid';
   }

@@ -74,11 +74,11 @@ flowchart LR
 | **Exponentielle Verlängerung**  | Aus              | Jede weitere Sperre dauert länger         |
 | **Verlängerungs-Multiplikator** | 2                | Um wie viel länger: 2 verdoppelt die Zeit |
 
-Fehlversuche zählen pro Internetadresse und pro Konto. IPv6-Adressen zählen pro /64-Netz, weil zu einem Anschluss meist ein ganzes Netz davon gehört. Das gilt auch für Registrierung, Zurücksetzen des Passworts, Verknüpfen eines SSO-Kontos und die [Identitätsprüfung](#identitaetspruefung-bei-kontoaenderungen).
+Fehlversuche zählen pro Internetadresse und pro Konto. Das gilt auch für Registrierung, Zurücksetzen des Passworts, Verknüpfen eines SSO-Kontos und die [Identitätsprüfung](#identitaetspruefung-bei-kontoaenderungen). IPv6-Adressen zählen pro /64-Netz, weil zu einem Anschluss meist ein ganzes Netz davon gehört.
 
 Ein neues Passwort, das die [Passwortregeln](#passwortrichtlinie) ablehnen, zählt nicht. Auch ein Ausfall der Datenbank oder des Mailservers zählt nicht.
 
-Mit **Exponentielle Verlängerung** merkt sich der Server frühere Sperren. Mit den Standardzeiten und dem Multiplikator 2 dauert die erste Sperre 15 Minuten, die zweite 30 und die dritte 60. Eine Sperre wird nie länger als 24 Stunden, außer Ihre Sperrdauer ist länger. Die erste Sperre ist wieder kurz nach einer erfolgreichen Anmeldung, nach **Entsperren** oder wenn nach einer Sperre ein volles Zeitfenster ohne neuen Fehlversuch vergeht.
+Mit **Exponentielle Verlängerung** merkt sich der Server frühere Sperren. Mit den Standardzeiten und dem Multiplikator 2 dauert die erste Sperre 15 Minuten, die zweite 30 und die dritte 60. Eine Sperre wird nie länger als 24 Stunden, außer Ihre Sperrdauer ist länger. Die nächste Sperre eines Kontos ist wieder kurz nach einer erfolgreichen Anmeldung, nach **Entsperren** oder wenn die Fehlversuche nach einer Sperre ein volles Zeitfenster lang unter der Grenze bleiben. Für eine Adresse mit Fehlversuchen unter vielen verschiedenen Namen gilt nur das Letzte.
 
 Eine Sperre endet von selbst, wenn die Sperrdauer vorbei ist. So lassen Sie eine Person früher wieder hinein:
 

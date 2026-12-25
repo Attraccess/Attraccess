@@ -74,11 +74,11 @@ flowchart LR
 | **Exponential backoff**        | Off              | Each further block lasts longer           |
 | **Backoff multiplier**         | 2                | How much longer: 2 doubles the time       |
 
-Failed attempts count per internet address and per account. IPv6 addresses count per /64 network, because one connection usually owns a whole network of them. This also covers registration, password reset, linking an SSO account and the [identity check](#identity-check-for-account-changes).
+Failed attempts count per internet address and per account. This also covers registration, password reset, linking an SSO account and the [identity check](#identity-check-for-account-changes). IPv6 addresses count per /64 network, because one connection usually owns a whole network of them.
 
 A new password that the [password rules](#password-policy) refuse does not count, and neither does an outage of the database or the mail server.
 
-With **Exponential backoff**, the server remembers earlier blocks. With the default times and a multiplier of 2, the first block lasts 15 minutes, the second 30 and the third 60. A block never grows beyond 24 hours, unless your lockout duration is longer. The first block is short again after a successful sign-in, after **Unlock**, or when a full window passes after a block without a new failure.
+With **Exponential backoff**, the server remembers earlier blocks. With the default times and a multiplier of 2, the first block lasts 15 minutes, the second 30 and the third 60. A block never grows beyond 24 hours, unless your lockout duration is longer. The next block of an account is short again after a successful sign-in, after **Unlock**, or when its failed attempts stay below the limit for a full window after a block. For an address with failed attempts under many different names, only the last of these applies.
 
 A block ends by itself when the lockout duration is over. To let a person in sooner:
 
