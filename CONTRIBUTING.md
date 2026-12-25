@@ -250,9 +250,9 @@ session). Each public key must come out 43 characters long:
 
 ```bash
 umask 077
-mkdir ~/companion-signing-keys && cd ~/companion-signing-keys
-openssl genpkey -algorithm ed25519 -out companion-active.pem
-openssl genpkey -algorithm ed25519 -out companion-spare.pem
+mkdir ~/companion-signing-keys && cd ~/companion-signing-keys &&
+  openssl genpkey -algorithm ed25519 -out companion-active.pem &&
+  openssl genpkey -algorithm ed25519 -out companion-spare.pem
 for name in active spare; do
   echo "$name PUBLIC key: $(openssl pkey -in companion-$name.pem -pubout -outform DER | tail -c 32 | base64 | tr '+/' '-_' | tr -d '=')"
 done
