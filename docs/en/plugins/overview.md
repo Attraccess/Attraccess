@@ -17,6 +17,7 @@ flowchart TD
   want -- Switch or measure something --> device{Which device?}
   device -- Shelly --> shelly[Shelly]
   device -- Matter logo --> matter[Matter]
+  device -- Zigbee --> zigbee[Zigbee2MQTT]
   device -- WAGO CC100 controller --> wago[WAGO]
 ```
 
@@ -26,6 +27,7 @@ flowchart TD
 | [**Status Wall**](plugins/status-wall/overview.md)   | Shows on a big screen which machines are free, in use or under maintenance. Nobody has to sign in. | Entrance, hallway, website                               | No           |
 | [**Matter**](plugins/matter/overview.md)             | Adds plugs, lamps, locks, sensors and other devices with the Matter logo, from any brand.          | Everyone who wants to switch or measure with store goods | No           |
 | [**Shelly**](plugins/shelly/overview.md)             | Finds, sets up and switches Shelly devices, and reads their meters.                                | Everyone with Shelly devices                             | No           |
+| [**Zigbee2MQTT**](plugins/zigbee2mqtt/overview.md)   | Pairs, switches and updates Zigbee devices through your Zigbee2MQTT installation.                  | Everyone with Zigbee devices                             | No           |
 | [**WAGO**](plugins/wago/overview.md)                 | Connects WAGO CC100 controllers with their inputs, outputs and meters.                             | Installations in a control cabinet                       | Yes          |
 | [**RabbitMQ**](plugins/rabbitmq/overview.md)         | Adds status, users and connections of a RabbitMQ broker to its MQTT server page.                   | Administrators who run RabbitMQ                          | No           |
 

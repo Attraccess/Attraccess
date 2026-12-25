@@ -366,6 +366,7 @@ Attraccess puts `/api` in front of your controller path, so this example answers
 | `context.getMqttServerConfig(serverId)`                   | Resolve an MQTT server's connection settings including the decrypted password, or `null` for an unknown server.                                                                | `ACCESS_MQTT_SERVERS`    |
 | `context.mqtt.subscribe(serverId, topicFilter, handler)`  | Subscribe through the host's shared MQTT connection; resolves after broker acknowledgement.                                                                                    | `ACCESS_MQTT_SERVERS`    |
 | `context.mqtt.publish(serverId, topic, payload, options)` | Publish through the host's shared MQTT connection.                                                                                                                             | `ACCESS_MQTT_SERVERS`    |
+| `context.mqtt.onConnection?.(serverId, listener)`         | Be told when the connection to the server is lost or back. Optional: check before use.                                                                                         | `ACCESS_MQTT_SERVERS`    |
 | `context.mqtt.refreshConnection?.(serverId)`              | Reconnect with the current server settings and restore all subscriptions, for example after a changed password. Optional: check before use.                                    | `ACCESS_MQTT_SERVERS`    |
 | `context.getMqttCredentialProvisioning()`                 | Create, rotate and revoke broker accounts for your devices. See [Broker accounts for devices](#broker-accounts-for-devices).                                                   | `ACCESS_MQTT_SERVERS`    |
 | `context.flows.trigger(nodeType, matches, payload)`       | Start the flows that contain a trigger node of your plugin. See [Flow nodes](#flow-nodes).                                                                                     | `TRIGGER_FLOWS`          |
@@ -977,6 +978,12 @@ const subscription = await context.mqtt.subscribe(1, 'devices/+/state', ({ topic
 await context.mqtt.publish(1, 'devices/kitchen/set', '{"on":true}', { qos: 1 });
 subscription.unsubscribe();
 ```
+
+`message.retained` says that the broker had kept the message. A subscription also gets the kept messages when another one already holds the same filter.
+
+`publish` fails after a limited time when the server cannot be reached or does not acknowledge. The message may still have been sent, so do not treat such a failure as "not delivered": for example, do not revoke a credential that the device may already use.
+
+`onConnection(serverId, listener)` returns a function that stops listening; Attraccess also stops it when your plugin stops.
 
 Your handler gets one message at a time. While it works, up to 100 messages wait per subscription; further ones are
 dropped. Hand slow work to a queue of your own.

@@ -1,6 +1,6 @@
 # MQTT Devices
 
-<!-- llms-description: How to add an MQTT device: find it on your MQTT servers, start from a template (Tasmota, Zigbee2MQTT, ESPHome) or define its states, events and actions yourself. -->
+<!-- llms-description: How to add an MQTT device: find it on your MQTT servers, start from a template (Tasmota, ESPHome) or define its states, events and actions yourself. -->
 
 An **MQTT device** is a device that sends and receives messages over one of your [MQTT servers](devices/mqtt/server-setup.md): Tasmota plugs, Zigbee sensors behind Zigbee2MQTT, ESPHome boards and many more. New to MQTT? Read [what MQTT is](devices/mqtt/overview.md) first.
 
@@ -42,13 +42,11 @@ Found devices show a [picture](devices/overview.md#pictures-of-devices) if Attra
 
 Press **My device is not listed**. Choose the template, the MQTT server (only asked when you have several) and enter what it asks for. Press **Continue**, check the name and press **Create device**.
 
-| Template                | What you get                                                                  |
-| ----------------------- | ----------------------------------------------------------------------------- |
-| **Tasmota plug (MQTT)** | On/off, power, energy counter, voltage, current, online state; switching      |
-| **Zigbee2MQTT plug**    | On/off, power, energy counter, voltage, current; switching                    |
-| **Zigbee2MQTT sensor**  | Temperature and humidity, a contact, motion or a water leak, with the battery |
-| **ESPHome over MQTT**   | Online state, a switch, a power sensor and an energy sensor                   |
-| **Switch (MQTT)**       | Anything that switches with two texts on one topic                            |
+| Template                | What you get                                                             |
+| ----------------------- | ------------------------------------------------------------------------ |
+| **Tasmota plug (MQTT)** | On/off, power, energy counter, voltage, current, online state; switching |
+| **ESPHome over MQTT**   | Online state, a switch, a power sensor and an energy sensor              |
+| **Switch (MQTT)**       | Anything that switches with two texts on one topic                       |
 
 ### Tasmota plug
 
@@ -61,11 +59,7 @@ Tasmota sends measurements only every five minutes. For limits such as "power ab
 
 ### Zigbee2MQTT
 
-1. Choose **Zigbee2MQTT plug** or **Zigbee2MQTT sensor** and enter the **Friendly name** exactly as in Zigbee2MQTT. Keep the **Base topic** `zigbee2mqtt` unless you changed it there.
-2. For a sensor, choose what it measures.
-3. Tick **Availability is switched on in Zigbee2MQTT** only if it is. It is off there by default, and the device would then never count as online here.
-
-A Zigbee button is an [event](#events): topic `zigbee2mqtt/<button name>`, **Only messages with a certain value count**, place `action`, value `single`.
+Use the [Zigbee2MQTT plugin](plugins/zigbee2mqtt/overview.md): it offers the devices of Zigbee2MQTT without topics to type. Devices that you added as MQTT devices before keep working.
 
 ### ESPHome
 

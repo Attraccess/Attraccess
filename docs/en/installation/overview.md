@@ -46,7 +46,7 @@ The database and the storage are your data. Both belong in every [backup](instal
 
 1. In Coolify, create a new resource of the type **Docker Compose** and paste [`coolify.docker-compose.yml`](https://github.com/Attraccess/Attraccess/blob/main/coolify.docker-compose.yml).
 2. Set the domain of the service `attraccess`. Coolify creates the passwords of all services by itself.
-3. Deploy, open the domain and follow the [setup wizard](setup/first-time-setup.md).
+3. Deploy, open the domain and follow the [setup wizard](setup/first-time-setup.md). For Zigbee devices, install the [Zigbee2MQTT plugin](plugins/zigbee2mqtt/overview.md).
 4. Set the **Trusted proxies** to `1` under **Settings → Security**. Without it, Attraccess takes all visitors for [one and the same address](settings/security.md#reverse-proxies-and-the-real-client-ip).
 5. Set up [backups](installation/backup-restore.md#coolify) and [monitoring](monitoring/prometheus-grafana.md).
 

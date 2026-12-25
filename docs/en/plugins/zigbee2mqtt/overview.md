@@ -1,0 +1,92 @@
+# Zigbee2MQTT
+
+<!-- llms-description: Connect Zigbee2MQTT to Attraccess: pair Zigbee devices, rename, switch and remove them, use them in flows, update their firmware and move a Gen4 Shelly to Zigbee. -->
+
+With the **Zigbee2MQTT** plugin, the Zigbee devices of a [Zigbee2MQTT](https://www.zigbee2mqtt.io) installation are devices in Attraccess. You pair, name, test and remove them here, without writing topics or opening Zigbee2MQTT.
+
+```mermaid
+flowchart LR
+  accTitle: Attraccess reaches Zigbee devices through an MQTT server and Zigbee2MQTT
+  attraccess[Attraccess] <--> broker[MQTT server]
+  broker <--> z2m[Zigbee2MQTT]
+  z2m <-->|Zigbee| device[Plugs, sensors,<br/>buttons, locks]
+```
+
+> [!NOTE]
+> Only available when the **Zigbee2MQTT** plugin is installed. See [Installing Plugins](plugins/installing-plugins.md). You need the permission **Update Resources** (`resources.update`). The plugin needs no paid licence.
+
+## What you need
+
+- Zigbee2MQTT 2.0 or newer with a Zigbee adapter.
+- An [MQTT server](devices/mqtt/server-setup.md) that Zigbee2MQTT and Attraccess both use.
+
+The plugin does not install Zigbee2MQTT and does not change its settings. The [balena](installation/balena-setup.md) and [Coolify](installation/overview.md#coolify) stacks come with Zigbee2MQTT and the MQTT server RabbitMQ: add RabbitMQ as an MQTT server in Attraccess first. With Coolify you also have to give the service `zigbee2mqtt` your Zigbee adapter, as the comments at the top of the compose file describe.
+
+## Connect
+
+1. Open **Devices** → **All devices** → **Add device** → **Zigbee device**.
+2. Attraccess searches your MQTT servers. Press **Connect** at the installation it found.
+3. Not listed? Press **Enter manually** and choose the MQTT server and the `base_topic` of Zigbee2MQTT.
+
+Every device that Zigbee2MQTT already knows appears by itself, and every group appears as a device too.
+
+The connections are under **Settings** → **Zigbee2MQTT**, with their state, version and number of devices. There you edit them, connect another installation or disconnect one. **Disconnect** takes the devices out of Attraccess and names the flows that use them. The Zigbee network stays as it is.
+
+> [!NOTE]
+> RabbitMQ does not hand kept messages to a search. If nothing is found, restart Zigbee2MQTT while the search runs or enter the installation manually.
+
+## Pair a device
+
+1. Put the device into pairing mode, usually by holding its button.
+2. Open **Add device** → **Zigbee device** and press **Start pairing**. The Zigbee network is open for new devices for a bit over four minutes; the page shows the time left.
+3. When Zigbee2MQTT has read the device, check the suggested name and press **Save and open** or **Pair another**.
+
+**Stop pairing** closes the network at once.
+
+## Use the devices
+
+The device page shows the values, **Test actions** and events, like every [device](devices/overview.md). In a flow, use the [device nodes](flows/device-nodes.md): for example, turn a plug on when a session starts, or start something when a button is pressed.
+
+- Attraccess offers what Zigbee2MQTT says the device can do. **Send own message** sends JSON of your own to the device, for everything else.
+- Locks and covers ask for a confirmation before a test.
+- A value that is a password or the access data of a network is never shown.
+- A battery device may report only rarely. It is then **Asleep**. Attraccess can only say that a single device is **Not reachable** if **Availability** is switched on in Zigbee2MQTT.
+
+**Rename** and **Delete** work as for other devices. Rename writes the name to Zigbee2MQTT. **Delete takes the device out of the Zigbee network**; to use it again, pair it again.
+
+Under **Settings** → **Zigbee** you find model, address, power supply and signal. **Set up again** lets Zigbee2MQTT read the device again. **Force removal** is for a device that is broken or gone.
+
+Groups are created and changed in Zigbee2MQTT.
+
+### Billing
+
+An energy counter of a Zigbee device can be the [reading of a billed meter](flows/energy-metering.md#bill-a-session-from-the-counter-of-a-device). Zigbee2MQTT reports energy in kWh.
+
+> [!WARNING]
+> Zigbee2MQTT sends the last value it knows together with the fresh one. A device that does not answer the question for its counter may report an older reading, and the session is then billed with it. Check with a test session that your device counts as expected.
+
+## Firmware
+
+Devices that Zigbee2MQTT can update have the tab **Firmware**. Press **Check for updates**, then **Install update**. The page shows the progress. Attraccess never installs anything by itself.
+
+> [!WARNING]
+> A device may switch off during an update. Do not update while the machine is in use.
+
+## Pictures
+
+Attraccess loads the picture of a model from `zigbee2mqtt.io`. That site then sees the IP address of your server and the models of your devices; nothing about your users or your Attraccess is sent. Switch **Load pictures from zigbee2mqtt.io** off under **Settings** → **Zigbee2MQTT** to use only the Zigbee2MQTT logo. You can always upload a [picture of your own](devices/overview.md#pictures-of-devices).
+
+## Move a Gen4 Shelly to Zigbee
+
+A Gen4 Shelly of the [Shelly plugin](plugins/shelly/overview.md) can work over Zigbee instead of Wi-Fi. Open the Shelly → **Settings** → **Zigbee** → **Switch to Zigbee**.
+
+Before you start: the Shelly restarts and its outputs may switch, Matter stops working on it, and the change may reset settings of the Shelly. Make sure nothing runs on it.
+
+Attraccess opens pairing, switches Zigbee on, waits until the Shelly joins and connects both entries. If it cannot tell for certain which new device is the Shelly, it asks you. Afterwards the list shows only the Zigbee device. The pages of both link to each other; the Shelly page still has firmware, admin password and connection.
+
+**Your flows are changed to the Zigbee device** where it can do the same. A flow is changed as a whole or not at all. It stays as it is if the Zigbee device lacks a value, event or action or measures in another unit (a Shelly counts energy in Wh, Zigbee2MQTT in kWh), if somebody is editing it, if it waits for a repair or if the resource is in use. Such flows are listed with the reason on the page of both devices; solve it and press **Try again**.
+
+> [!WARNING]
+> Some Shellys may stop answering over Wi-Fi in Zigbee mode. Flows that could not be changed then do not work until they are changed. Check the list after the switch.
+
+**Back to Wi-Fi** is in the same place: it changes the flows back, switches Zigbee off and removes the device from the Zigbee network. If the Zigbee device is deleted, the plugin removed or the installation disconnected, the Shelly appears in the list again by itself.

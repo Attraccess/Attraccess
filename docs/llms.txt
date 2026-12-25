@@ -97,7 +97,7 @@ The documentation pages are plain Markdown files. English pages live under https
 ## English: Devices
 - [All Devices](https://docs.attraccess.com/en/devices/overview.md): What a device is in Attraccess, which kind of device to choose, how to add, test and delete devices, the Devices tile of a resource and the permissions.
 - [HTTP Devices](https://docs.attraccess.com/en/devices/http-devices.md): How to add an HTTP device or web service: address and login, values read over HTTP, actions as HTTP requests, with worked examples and limits.
-- [MQTT Devices](https://docs.attraccess.com/en/devices/mqtt-devices.md): How to add an MQTT device: find it on your MQTT servers, start from a template (Tasmota, Zigbee2MQTT, ESPHome) or define its states, events and actions yourself.
+- [MQTT Devices](https://docs.attraccess.com/en/devices/mqtt-devices.md): How to add an MQTT device: find it on your MQTT servers, start from a template (Tasmota, ESPHome) or define its states, events and actions yourself.
 - [Companion PCs](https://docs.attraccess.com/en/devices/companion.md): Install the Companion app on Windows, macOS or Linux PCs so that Attraccess locks and unlocks them with a session, and use idle time, open programs and USB devices in flows.
 - [MQTT](https://docs.attraccess.com/en/devices/mqtt/overview.md): Explains MQTT in plain words, with the post office as a picture, and shows the way from an MQTT server to devices that flows use.
 - [MQTT Server Setup](https://docs.attraccess.com/en/devices/mqtt/server-setup.md): How to connect Attraccess to an MQTT server and test the connection, what its status means, and how to run Mosquitto or use RabbitMQ.
@@ -150,6 +150,7 @@ The documentation pages are plain Markdown files. English pages live under https
 - [RabbitMQ](https://docs.attraccess.com/en/plugins/rabbitmq/overview.md): Watch and manage a RabbitMQ broker on the page of its MQTT server in Attraccess: status, users, connections and statistics, with the permissions and limits.
 - [Shelly](https://docs.attraccess.com/en/plugins/shelly/overview.md): Add Shelly plugs, switches, lights, covers and meters over the network or Bluetooth, use them in flows, bill from their energy counter and manage passwords, firmware and MQTT.
 - [Status Wall](https://docs.attraccess.com/en/plugins/status-wall/overview.md): The Status Wall plugin shows on a big screen which machines are ready, in use or under maintenance, live and without signing in.
+- [Zigbee2MQTT](https://docs.attraccess.com/en/plugins/zigbee2mqtt/overview.md): Connect Zigbee2MQTT to Attraccess: pair Zigbee devices, rename, switch and remove them, use them in flows, update their firmware and move a Gen4 Shelly to Zigbee.
 
 ## English: System Settings
 - [Overview](https://docs.attraccess.com/en/settings/overview.md): Administrator overview of the Settings page: where each setting is, application settings, license keys, and who can see machines and their use.
@@ -293,7 +294,7 @@ The documentation pages are plain Markdown files. English pages live under https
 ## Deutsch: Geräte
 - [Alle Geräte](https://docs.attraccess.com/de/devices/overview.md): Was ein Gerät in Attraccess ist, welche Geräteart passt, wie Sie Geräte hinzufügen, testen und löschen, die Kachel „Geräte“ einer Ressource und die Berechtigungen.
 - [HTTP-Geräte](https://docs.attraccess.com/de/devices/http-devices.md): So fügen Sie ein HTTP-Gerät oder einen Webdienst hinzu: Adresse und Anmeldung, über HTTP gelesene Werte, Aktionen als HTTP-Anfragen, mit Beispielen und Grenzen.
-- [MQTT-Geräte](https://docs.attraccess.com/de/devices/mqtt-devices.md): So fügen Sie ein MQTT-Gerät hinzu: auf Ihren MQTT-Servern finden, mit einer Vorlage (Tasmota, Zigbee2MQTT, ESPHome) anfangen oder Zustände, Ereignisse und Aktionen selbst festlegen.
+- [MQTT-Geräte](https://docs.attraccess.com/de/devices/mqtt-devices.md): So fügen Sie ein MQTT-Gerät hinzu: auf Ihren MQTT-Servern finden, mit einer Vorlage (Tasmota, ESPHome) anfangen oder Zustände, Ereignisse und Aktionen selbst festlegen.
 - [Companion-PCs](https://docs.attraccess.com/de/devices/companion.md): Die Companion-App auf PCs mit Windows, macOS oder Linux installieren, damit Attraccess sie mit einer Sitzung sperrt und entsperrt, und Untätigkeit, Programme und USB-Geräte in Flows nutzen.
 - [MQTT](https://docs.attraccess.com/de/mqtt/overview.md): Erklärt MQTT in einfachen Worten am Bild eines Postamts und zeigt den Weg vom MQTT-Server zu Geräten, die Flows verwenden.
 - [MQTT-Server einrichten](https://docs.attraccess.com/de/mqtt/server-setup.md): So verbinden Sie Attraccess mit einem MQTT-Server und testen die Verbindung, was der Status bedeutet und wie Sie Mosquitto betreiben oder RabbitMQ nutzen.
@@ -346,6 +347,7 @@ The documentation pages are plain Markdown files. English pages live under https
 - [RabbitMQ](https://docs.attraccess.com/de/plugins/rabbitmq/overview.md): Einen RabbitMQ-Broker auf der Seite seines MQTT-Servers in Attraccess beobachten und verwalten: Status, Benutzer, Verbindungen und Statistiken, mit Berechtigungen und Grenzen.
 - [Shelly](https://docs.attraccess.com/de/plugins/shelly/overview.md): Shelly-Steckdosen, Schalter, Lichter, Rollläden und Zähler über Netzwerk oder Bluetooth hinzufügen, in Flows verwenden, danach abrechnen und Passwörter, Firmware und MQTT pflegen.
 - [Status Wall](https://docs.attraccess.com/de/plugins/status-wall/overview.md): Das Statuswand-Plugin zeigt auf einem großen Bildschirm live und ohne Anmeldung, welche Maschinen frei, in Benutzung oder in Wartung sind.
+- [Zigbee2MQTT](https://docs.attraccess.com/de/plugins/zigbee2mqtt/overview.md): Zigbee2MQTT mit Attraccess verbinden: Zigbee-Geräte koppeln, umbenennen, schalten und entfernen, in Flows nutzen, ihre Firmware aktualisieren und einen Gen4-Shelly auf Zigbee umstellen.
 
 ## Deutsch: Systemeinstellungen
 - [Überblick](https://docs.attraccess.com/de/settings/overview.md): Übersicht der Einstellungen für Administratoren: wo welche Einstellung steht, Anwendungseinstellungen, Lizenzschlüssel und wer Maschinen und ihre Nutzung sieht.

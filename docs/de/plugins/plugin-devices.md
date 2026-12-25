@@ -189,6 +189,14 @@ Regeln:
 | Aktion: `timeoutSeconds`      | Wie lange Attraccess auf das Ergebnis wartet. `null` wartet ohne Grenze. Antworten Sie früher, wenn Sie mehr wissen                                                                                             |
 | Aktion: `confirms`            | Das Gerät kann die Aktion bestätigen. Bei `false` gilt `sent` als erledigt                                                                                                                                      |
 | Aktion: `guard`               | Siehe [Testaktionen und `guard`](#testaktionen-und-guard)                                                                                                                                                       |
+| `features`                    | Eigene Codes, die Ihre Seiten lesen, etwa um einen Einstellungsabschnitt nur bei Geräten zu zeigen, die ihn brauchen                                                                                            |
+| `replacedBy`                  | Ein anderes Gerät steht für dieses, siehe [Ersetzte Geräte](#ersetzte-geräte)                                                                                                                                   |
+
+### Ersetzte Geräte
+
+Hardware kann zu einem anderen Anbieter wechseln, zum Beispiel von WLAN zu Zigbee. Sagen Sie es in der Beschreibung: `replacedBy: { provider, deviceId, parts }`, wobei `parts` Ihre Teil-Schlüssel denen des anderen Geräts zuordnet. Solange sich das andere Gerät beschreiben lässt, lassen Listen und Auswahlfelder Ihres weg. Über seine Adresse und in Flows, die es nennen, bleibt es nutzbar.
+
+`POST /api/devices/{provider}/{deviceId}/replacement` (Berechtigung `resources.update`) stellt diese Flows auf das andere Gerät um; `.../replacement/preview` sagt nur, was geschehen würde. Ein Flow wird ganz oder gar nicht geändert, und nur dort, wo das andere Gerät dasselbe bietet: Art, Typ, Einheit und jedes Argument und jeder Filter. Die Geräteseite listet, was bleibt.
 
 ### Wenn Sie keine Auskunft geben können
 

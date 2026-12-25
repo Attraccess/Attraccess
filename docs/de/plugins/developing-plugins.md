@@ -361,6 +361,7 @@ Attraccess stellt Ihrem Controller-Pfad `/api` voran. Dieses Beispiel antwortet 
 | `context.getMqttServerConfig(serverId)`                   | Verbindungseinstellungen eines MQTT-Servers samt entschlüsseltem Passwort, oder `null` bei unbekanntem Server.                                                                                | `ACCESS_MQTT_SERVERS`    |
 | `context.mqtt.subscribe(serverId, topicFilter, handler)`  | Über die gemeinsame MQTT-Verbindung des Hosts abonnieren; fertig, sobald der Broker bestätigt hat.                                                                                            | `ACCESS_MQTT_SERVERS`    |
 | `context.mqtt.publish(serverId, topic, payload, options)` | Über die gemeinsame MQTT-Verbindung des Hosts veröffentlichen.                                                                                                                                | `ACCESS_MQTT_SERVERS`    |
+| `context.mqtt.onConnection?.(serverId, listener)`         | Benachrichtigt, wenn die Verbindung zum Server abbricht oder wieder steht. Optional: vor der Nutzung prüfen.                                                                                  | `ACCESS_MQTT_SERVERS`    |
 | `context.mqtt.refreshConnection?.(serverId)`              | Mit den aktuellen Servereinstellungen neu verbinden und alle Abonnements wiederherstellen, etwa nach einer Passwortänderung. Optional: vor der Nutzung prüfen.                                | `ACCESS_MQTT_SERVERS`    |
 | `context.getMqttCredentialProvisioning()`                 | Broker-Konten für Ihre Geräte anlegen, wechseln und widerrufen. Siehe [Broker-Konten für Geräte](#broker-konten-für-geräte).                                                                  | `ACCESS_MQTT_SERVERS`    |
 | `context.flows.trigger(nodeType, matches, payload)`       | Die Flows starten, die einen Trigger-Knoten Ihres Plugins enthalten. Siehe [Flow-Knoten](#flow-knoten).                                                                                       | `TRIGGER_FLOWS`          |
@@ -988,6 +989,12 @@ const subscription = await context.mqtt.subscribe(1, 'devices/+/state', ({ topic
 await context.mqtt.publish(1, 'devices/kitchen/set', '{"on":true}', { qos: 1 });
 subscription.unsubscribe();
 ```
+
+`message.retained` sagt, dass der Broker die Nachricht gespeichert hatte. Ein Abonnement bekommt die gespeicherten Nachrichten auch dann, wenn ein anderes denselben Filter schon hält.
+
+`publish` schlägt nach begrenzter Zeit fehl, wenn der Server nicht erreichbar ist oder nicht bestätigt. Die Nachricht kann trotzdem gesendet worden sein; werten Sie so einen Fehler also nicht als „nicht zugestellt“: Widerrufen Sie zum Beispiel keine Zugangsdaten, die das Gerät schon nutzen könnte.
+
+`onConnection(serverId, listener)` gibt eine Funktion zurück, die das Zuhören beendet; beim Stoppen Ihres Plugins beendet Attraccess es ebenfalls.
 
 Ihr Handler bekommt eine Nachricht nach der anderen. Solange er arbeitet, warten je Abonnement bis zu 100 Nachrichten; weitere werden verworfen. Geben Sie langsame Arbeit an eine eigene Warteschlange ab.
 
