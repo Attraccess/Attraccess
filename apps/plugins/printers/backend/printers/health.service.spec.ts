@@ -129,6 +129,25 @@ describe('machine health', () => {
     await blocked(1);
   });
 
+  it('counts a dropout from its own beginning, also when the check in between failed', async () => {
+    rig.printerHealth.offlineDelayMs = 400;
+    device.report({ faults: broken });
+    await blocked(1);
+    device.cutOff();
+    await settle();
+    const get = jest.spyOn(rig.store, 'get').mockRejectedValue(new Error('database'));
+    await new Promise((resolve) => setTimeout(resolve, 420));
+    device.report({ faults: broken });
+    await settle();
+    get.mockRestore();
+    device.cutOff();
+    await settle();
+    await rig.printerHealth.reconcile();
+    await settle();
+    expect(rig.health.size).toBe(1);
+    await blocked(0);
+  });
+
   it('keeps an error block through a short dropout', async () => {
     rig.printerHealth.offlineDelayMs = 60_000;
     device.report({ faults: broken });

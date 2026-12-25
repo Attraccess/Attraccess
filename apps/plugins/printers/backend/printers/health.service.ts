@@ -51,6 +51,8 @@ export class PrinterHealth implements OnModuleInit, OnApplicationBootstrap, OnMo
   onModuleInit(): void {
     this.stopListening = [
       this.connections.subscribe(({ printerId, previous, snapshot }) => {
+        // At once: the check may fail, and the next dropout must not count from this one.
+        if (snapshot.online) this.disarm(printerId);
         if (previous.online !== snapshot.online || errorOf(previous) !== errorOf(snapshot)) void this.check(printerId);
       }),
       this.store.onChange((printerId) => void this.check(printerId)),
@@ -97,7 +99,7 @@ export class PrinterHealth implements OnModuleInit, OnApplicationBootstrap, OnMo
   }
 
   private warn(error: unknown): void {
-    this.context.logger.warn?.(`Machine health could not be set: ${error instanceof Error ? error.message : error}`);
+    this.context.logger.warn?.(`Resource health could not be set: ${error instanceof Error ? error.message : error}`);
   }
 
   private queue(printerId: number, work: () => Promise<void>): Promise<void> {
@@ -159,10 +161,14 @@ export class PrinterHealth implements OnModuleInit, OnApplicationBootstrap, OnMo
     if (!printer.blockOnOffline) await this.set(printer, resourceId, HEALTH_KEY_OFFLINE, null);
     else if (contact?.gone) await this.set(printer, resourceId, HEALTH_KEY_OFFLINE, 'the printer is not reachable');
     else if (contact?.elsewhere) await this.set(printer, resourceId, HEALTH_KEY_OFFLINE, null);
-    // Offline says nothing about an error, so it stays. But an unused machine whose printer is gone (switched off
+    // Offline says nothing about an error, so it stays. But an unused resource whose printer is gone (switched off
     // with its session, say) must not stay blocked: only a new session could bring the printer back.
-    const unused = contact?.gone && (await this.context.resourceAccess.getActiveSessions(resourceId)).length === 0;
-    if (!printer.blockOnError || unused) await this.set(printer, resourceId, HEALTH_KEY_ERROR, null);
+    const lift = !printer.blockOnError || (contact?.gone && (await this.unused(resourceId)));
+    if (lift) await this.set(printer, resourceId, HEALTH_KEY_ERROR, null);
+  }
+
+  private async unused(resourceId: number): Promise<boolean> {
+    return (await this.context.resourceAccess.getActiveSessions(resourceId)).length === 0;
   }
 
   /** Tells the other API instances that the printer is there. */
