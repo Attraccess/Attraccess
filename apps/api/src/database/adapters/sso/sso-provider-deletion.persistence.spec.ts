@@ -57,6 +57,12 @@ describe('Deleting an SSO provider (API on real PostgreSQL)', () => {
        VALUES ($1, $2, 'sso', 'oidc', $3, 'group', $4)`,
       [userId, roleId, providerId, createdAt],
     );
+  const link = (userId: number, providerId: number) =>
+    query(
+      `INSERT INTO "authentication_detail" ("userId", "type", "providerType", "providerId", "ssoSubject")
+       VALUES ($1, 'sso', 'OIDC', $2, $3)`,
+      [userId, providerId, `subject-${userId}`],
+    );
   const manual = (userId: number, roleId: number) =>
     query(`INSERT INTO "user_role" ("userId", "roleId", "source") VALUES ($1, $2, 'manual')`, [userId, roleId]);
   const remove = (roleHandling?: string, id = 5) =>
@@ -82,7 +88,23 @@ describe('Deleting an SSO provider (API on real PostgreSQL)', () => {
       { decryptIfEncrypted: (value: string) => value } as never,
       audit,
     );
-    const administration = new SsoProviderAdministrationService(sso, rbac, new SsoProviderRolesService(store));
+    const administration = new SsoProviderAdministrationService(
+      sso,
+      rbac,
+      new SsoProviderRolesService(store),
+      // no user signs in with these providers; deleting providers with users is covered next to the users
+      {
+        plan: async () => ({ linkedUserIds: [], deletableUserIds: [], kept: {} }),
+        release: async () => ({
+          summary: { handling: null, linked: 0, kept: 0, deleted: 0 },
+          freedUserIds: [],
+          deleted: [],
+        }),
+      } as never,
+      {} as never,
+      { isMailConfigured: async () => true, notifySsoAccessRemoved: () => undefined } as never,
+      audit,
+    );
 
     const module = await Test.createTestingModule({
       controllers: [SsoProviderDeletionController],
@@ -110,7 +132,15 @@ describe('Deleting an SSO provider (API on real PostgreSQL)', () => {
   });
 
   beforeEach(async () => {
-    for (const table of ['user_role', 'role_permission', 'role', 'permission', 'user', 'sso_provider']) {
+    for (const table of [
+      'authentication_detail',
+      'user_role',
+      'role_permission',
+      'role',
+      'permission',
+      'user',
+      'sso_provider',
+    ]) {
       await query(`DELETE FROM "${table}"`);
     }
     for (const key of PERMISSIONS) {
@@ -124,6 +154,8 @@ describe('Deleting an SSO provider (API on real PostgreSQL)', () => {
       `INSERT INTO "user" ("id", "username", "email") VALUES (10,'a','a@example.test'),(11,'b','b@example.test'),(12,'c','c@example.test'),(99,'actor','actor@example.test')`,
     );
     await query(`INSERT INTO "sso_provider" ("id", "name", "type") VALUES (5,'Five','OIDC'),(9,'Nine','OIDC')`);
+    // a role sync writes only for users who are linked to the provider
+    await link(10, 5);
     actor = { id: 99, effectivePermissions: EVERYTHING };
     recorder.record.mockReset().mockResolvedValue({ status: 'recorded' });
     await rbac.invalidateAllPermissions();
@@ -368,6 +400,8 @@ describe('Deleting an SSO provider (API on real PostgreSQL)', () => {
     await sso(10, MEMBER);
 
     await remove(handling).expect(200);
+    await query('DELETE FROM "authentication_detail"');
+    await link(10, 9);
     await rbac.syncSsoRoles(10, [{ roleKey: 'member' }], SSOProviderType.OIDC, 9);
 
     expect(await assignments()).toContain('10:2:sso:9');

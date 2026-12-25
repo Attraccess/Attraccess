@@ -10,7 +10,10 @@ import { ssoAuditSnapshot } from './audit/provider-audit';
 
 const ACTOR = { id: 1, authenticationMethod: 'session' as const };
 
-const RELEASE = { handling: null, affectedUsers: 0, administratorKept: false };
+const RELEASE = {
+  roles: { handling: null, affectedUsers: 0, administratorKept: false },
+  users: { handling: null, linked: 0, kept: 0, deleted: 0 },
+};
 const releaseRoles = async () => RELEASE;
 
 describe('SsoService', () => {
@@ -626,7 +629,8 @@ describe('SsoService', () => {
           details: {
             before: ssoAuditSnapshot(fixture.mockSSOProviderWithOIDCConfig),
             after: 'null',
-            roles: JSON.stringify(RELEASE),
+            roles: JSON.stringify(RELEASE.roles),
+            users: JSON.stringify(RELEASE.users),
           },
         },
         PROVIDER_TRANSACTION,

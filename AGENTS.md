@@ -41,12 +41,25 @@ runs the file-size, case-collision and import-cycle checks on the staged files, 
 (`scripts/checks/typecheck-staged.mjs`). It runs CI's `tsc` commands, with incremental
 build info, for the projects that own staged TypeScript files. It skips code
 generation and dependent projects. Lint, tests, the CRAP score and the full
-typecheck run only in CI. Before pushing, run the affected ones locally with
-`pnpm nx affected -t typecheck,lint,test,crap-score --base=origin/main`, or
-everything with `pnpm precommit:all`. PR and
+typecheck run only in CI. PR and
 merge-queue CI also typecheck and build every project, so a change can fail
 there in a project it does not touch; `scripts/ci/ci-nx-exclude.mjs` shows the
 commands.
+
+Before pushing, check what you changed, not everything it affects:
+
+- Lint the projects you changed: `pnpm nx run-many -t lint -p <project>,<project>`.
+- Run their tests. In `api`, `frontend` and `plugin-wago` run only the spec files of the code you changed, for
+  example `pnpm nx test api --testPathPatterns=src/billing` or
+  `pnpm exec vitest run --config apps/frontend/vitest.config.ts src/app/billing`.
+- When you change a library or a shared contract, also run the specs of the code that uses it.
+- Leave the CRAP score, dependent projects and full suites to CI. Run them locally only to reproduce a CI failure,
+  or when CI cannot run the change. `pnpm nx affected -t typecheck,lint,test,crap-score --base=origin/main` runs
+  them for affected projects, `pnpm precommit:all` runs everything.
+
+Several agents often share one machine. Run one heavy command (full suite, build, `affected`, `run-many`) at a time,
+and look at `uptime` first: when the load average is above twice the number of cores, timeouts and failed timing
+assertions say little about your change. Wait, or let CI run it.
 
 - `pnpm format` formats every file; `pnpm format:check` only reports. The skip
   list, with a reason per group, is `.prettierignore`. CI's `lint-and-typecheck`

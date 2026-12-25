@@ -35,7 +35,8 @@
     "resource-session-ended": "Resource Session Ended",
     "security-notice": "Security Notice",
     "system-alert": "System Alert",
-    "resource-session-ending-soon": "Resource Session Ending Soon"
+    "resource-session-ending-soon": "Resource Session Ending Soon",
+    "sso-access-removed": "SSO Sign-in Removed"
   },
   "pluginChip": "Plugin: {{plugin}}"
 }

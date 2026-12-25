@@ -161,9 +161,8 @@ describe('SsoController', () => {
       });
       expect(
         ssoProviderAuditEvent('deleted', actor, fixture.mockSSOProvider, {
-          handling: null,
-          affectedUsers: 0,
-          administratorKept: false,
+          roles: { handling: null, affectedUsers: 0, administratorKept: false },
+          users: { handling: null, linked: 0, kept: 0, deleted: 0 },
         }),
       ).toMatchObject({
         action: 'sso.provider.deleted',
