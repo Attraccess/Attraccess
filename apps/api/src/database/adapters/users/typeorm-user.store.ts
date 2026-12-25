@@ -318,7 +318,13 @@ export class TypeOrmUserStore implements UserStore {
   ): Promise<AnonymizeUserOutcome> {
     return this.tx.run(context, async (manager) => {
       const repository = manager.getRepository(User);
-      const user = await repository.findOne({ where: { id: userId }, withDeleted: true });
+      // Locked before anything of the person is read: a card, session or usage being added right now is either found
+      // below or finds the account deleted, and a card change (which locks the user first too) cannot deadlock.
+      const user = await repository.findOne({
+        where: { id: userId },
+        withDeleted: true,
+        lock: { mode: 'pessimistic_write' },
+      });
       if (!user) return { outcome: 'not-found' };
       if (user.deletedAt) return { outcome: 'already-deleted' };
 

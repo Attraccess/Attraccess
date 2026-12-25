@@ -469,7 +469,7 @@ export class AttractapService {
 
   /**
    * Stores the card and notifies its owner. Throws `CardAlreadyEnrolledError` (nothing stored, nobody notified) when
-   * another record holds the UID in any letter case.
+   * another record holds the UID in any letter case, and `CardOwnerDeletedError` when the owner was deleted meanwhile.
    */
   public async createNFCCard(
     user: AttractapCardOwner,

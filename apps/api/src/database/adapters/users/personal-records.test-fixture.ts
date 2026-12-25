@@ -32,6 +32,7 @@ import {
   ResourceIntroduction,
   ResourceIntroductionHistoryItem,
   ResourceMaintenance,
+  ResourceMaintenanceRequest,
   ResourceUsage,
   Role,
   TwoFactorAdminCode,
@@ -78,8 +79,17 @@ export const KEPT_TABLES = [
   'resource_introduction',
   'resource_introduction_history_item',
   'resource_maintenance',
+  'resource_maintenance_request',
   'conversation_participant',
   'message',
+];
+
+/** Tables that name a user and are checked on their own, or keep their rows: counters and the usage journal. */
+export const OTHER_TABLES = [
+  'project_invitations',
+  'form_image',
+  'release_decision_counter',
+  'resource_usage_recovery',
 ];
 
 export interface SeededPerson {
@@ -106,7 +116,8 @@ export async function seedPersonalRecords(source: DataSource): Promise<{ leaver:
     const userId = user.id;
     const { id: cardId } = await save(NFCCard, { uid: card, keyNo: 1, key: 'key', user: { id: userId } });
     await save(NFCCardPendingChange, { uid: card, kind: 'reset', userId: null, cardId, keyNo: 1, key: null });
-    await save(NFCCardPendingChange, { uid: '0dd0', kind: 'enroll', userId, cardId: null, keyNo: 1, key: 'enc' });
+    // For the leaver's card in both cases: another person's enrollment of a deleted card stays.
+    await save(NFCCardPendingChange, { uid: '04aa01', kind: 'enroll', userId, cardId: null, keyNo: 1, key: 'enc' });
 
     const owned: Record<string, object> = {
       authentication_detail: { type: 'local_password' },
@@ -163,6 +174,11 @@ export async function seedPersonalRecords(source: DataSource): Promise<{ leaver:
     await save(ResourceMaintenance, {
       resourceId: resource.id,
       startTime: new Date('2026-01-01T08:00:00Z'),
+      createdByUser: { id: userId },
+    });
+    await save(ResourceMaintenanceRequest, {
+      resourceId: resource.id,
+      reason: 'Noise',
       createdByUser: { id: userId },
     });
     const introduction = await save(ResourceIntroduction, { resourceId: resource.id, receiverUserId: userId });

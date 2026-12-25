@@ -1,12 +1,15 @@
 import { NFCCard, NFCCardPendingChange, User } from '@attraccess/database-entities';
-import type { DataSource } from 'typeorm';
+import type { DataSource, EntityManager } from 'typeorm';
+import { CardOwnerDeletedError } from '../../../attractap/card-store.port';
 import { closeTestDataSource, createTestDataSource } from '../../../test-utils/test-database';
 import { TypeOrmAttractapCardStore } from '../attractap/typeorm-card.store';
+import { legacyEngineTransactionScope } from '../common/legacy-engine-transaction';
 import { unitOfWorkFor } from '../shared-unit-of-work';
 import { TransactionContextResolver } from '../transaction-context';
 import {
   expectPersonalRecordsRemoved,
   KEPT_TABLES,
+  OTHER_TABLES,
   REMOVED_TABLES,
   rowsOf,
   seedPersonalRecords,
@@ -23,11 +26,12 @@ describe('records of a deleted account (persistence)', () => {
   });
   afterEach(() => closeTestDataSource(source));
 
-  const deleteAccount = (userId: number) =>
-    new TypeOrmUserStore(source, new TransactionContextResolver(source, unitOfWorkFor(source))).anonymizeUser(userId, {
-      username: 'deleted-user',
-      email: 'deleted-user@deleted.local',
-    });
+  const deleteAccount = (userId: number, manager?: EntityManager) =>
+    new TypeOrmUserStore(source, new TransactionContextResolver(source, unitOfWorkFor(source))).anonymizeUser(
+      userId,
+      { username: 'deleted-user', email: 'deleted-user@deleted.local' },
+      manager && legacyEngineTransactionScope(manager),
+    );
 
   it('removes personal records, detaches form images, and keeps history and other people as they are', async () => {
     const people = await seedPersonalRecords(source);
@@ -36,6 +40,82 @@ describe('records of a deleted account (persistence)', () => {
     expect(await deleteAccount(people.leaver.id)).toMatchObject({ outcome: 'anonymized' });
 
     await expectPersonalRecordsRemoved(source, people, before);
+  });
+
+  it('has a rule for every table that names a user', async () => {
+    const naming: { table: string }[] = await source.query(
+      `SELECT relname::text AS "table" FROM pg_constraint JOIN pg_class ON pg_class.oid = conrelid
+       WHERE contype = 'f' AND confrelid = '"user"'::regclass
+       UNION SELECT table_name::text FROM information_schema.columns
+       WHERE table_schema = current_schema() AND column_name = 'userId'`,
+    );
+    const known = new Set([...REMOVED_TABLES, ...KEPT_TABLES, ...OTHER_TABLES]);
+    expect(naming.length).toBeGreaterThan(30);
+    expect(naming.map(({ table }) => table).filter((table) => !known.has(table))).toEqual([]);
+  });
+
+  describe('with a card enrolled at the same moment', () => {
+    const cardStore = () =>
+      new TypeOrmAttractapCardStore(source.getRepository(NFCCard), source.getRepository(NFCCardPendingChange));
+    const waitForLock = async () => {
+      for (let attempt = 0; attempt < 500; attempt++) {
+        const waiting = await source.query(
+          `SELECT 1 FROM pg_stat_activity WHERE datname = current_database() AND wait_event_type = 'Lock'`,
+        );
+        if (waiting.length) return;
+        await new Promise((resolve) => setTimeout(resolve, 10));
+      }
+      throw new Error('Nothing waited for a lock');
+    };
+    /** Runs `first` in an open transaction, starts `second`, which must wait for it, then commits. */
+    const overlap = async (first: (manager: EntityManager) => Promise<unknown>, second: () => Promise<unknown>) => {
+      const runner = source.createQueryRunner();
+      try {
+        await runner.startTransaction();
+        await first(runner.manager);
+        const waiting = second().then(
+          (value) => ({ value }),
+          (error: unknown) => ({ error }),
+        );
+        await waitForLock();
+        await runner.commitTransaction();
+        return await waiting;
+      } finally {
+        if (runner.isTransactionActive) await runner.rollbackTransaction();
+        await runner.release();
+      }
+    };
+    let leaver: User;
+
+    beforeEach(async () => {
+      leaver = await source.getRepository(User).save({ username: 'leaver', email: 'leaver@example.test' });
+      await cardStore().create(leaver, { uid: '04aa', keyNo: 1, key: 'k1' }, true);
+    });
+
+    it('removes a card whose enrollment was not finished yet', async () => {
+      const result = await overlap(
+        async (manager) => {
+          // As the card store does it: the owner first, then their other cards.
+          await manager.query(`SELECT 1 FROM "user" WHERE id = $1 FOR NO KEY UPDATE`, [leaver.id]);
+          await manager.update(NFCCard, { user: { id: leaver.id } }, { isActive: false });
+          await manager.save(NFCCard, { uid: '04bb', keyNo: 1, key: 'k2', user: { id: leaver.id }, isActive: true });
+        },
+        () => deleteAccount(leaver.id),
+      );
+
+      expect(result).toMatchObject({ value: { outcome: 'anonymized' } });
+      expect(await source.getRepository(NFCCard).count()).toBe(0);
+    });
+
+    it.each([true, false])('refuses a card once the account is being deleted (activate: %s)', async (activate) => {
+      const result = await overlap(
+        (manager) => deleteAccount(leaver.id, manager),
+        () => cardStore().create(leaver, { uid: '04bb', keyNo: 1, key: 'k2' }, activate),
+      );
+
+      expect((result as { error: unknown }).error).toBeInstanceOf(CardOwnerDeletedError);
+      expect(await source.getRepository(NFCCard).count()).toBe(0);
+    });
   });
 
   it('frees the card for another person, in any spelling of its UID', async () => {

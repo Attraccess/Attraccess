@@ -214,12 +214,24 @@ describe('Attractap persistence adapters on PostgreSQL', () => {
 
     it('lets other failures of a card insert through unchanged', async () => {
       const cards = store();
-      const ghost = { id: 999_999, username: 'ghost', email: 'ghost@example.test' } as User;
+      const user = await source.getRepository(User).save({ username: 'nouid', email: 'nouid@example.test' });
 
-      const failure = await cards.create(ghost, { uid: '04ab0001', keyNo: 1, key: 'k' }, false).catch((e) => e);
+      const failure = await cards.create(user, { uid: null as never, keyNo: 1, key: 'k' }, false).catch((e) => e);
 
       expect(failure).not.toBeInstanceOf(CardAlreadyEnrolledError);
-      expect(failure.driverError?.code).toBe('23503');
+      expect(failure.driverError?.code).toBe('23502');
+    });
+
+    it.each([true, false])('records no card for a user deleted meanwhile (activate: %s)', async (activate) => {
+      const users = source.getRepository(User);
+      const name = `left-${activate}`;
+      const user = await users.save({ username: name, email: `${name}@example.test` });
+      await users.softDelete(user.id);
+
+      await expect(store().create(user, { uid: '04ab0002', keyNo: 1, key: 'k' }, activate)).rejects.toBeInstanceOf(
+        CardOwnerDeletedError,
+      );
+      expect(await store().findByUid('04ab0002')).toBeUndefined();
     });
 
     it('loads the card of a deleted owner without user and refuses to activate it, changing nothing', async () => {
