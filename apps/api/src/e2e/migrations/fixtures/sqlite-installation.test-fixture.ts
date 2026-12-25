@@ -135,7 +135,8 @@ async function readSqliteRows(sqlite: DataSource, table: string, columns: readon
 const ADDED_AFTER_IMPORT: Record<string, string> = {
   // 1796200000001-session-ending-soon-email-template
   // 1797800000001-system-alert-email-template (ATT-1164)
-  email_templates: `"type" NOT IN ('resource-session-ending-soon', 'security-notice', 'system-alert')`,
+  // 1798800000000-sso-access-removed-email-template (ATT-1852)
+  email_templates: `"type" NOT IN ('resource-session-ending-soon', 'security-notice', 'system-alert', 'sso-access-removed')`,
   // 1797100000000-two-factor-recovery (ATT-1471)
   permission: `"key" <> 'users.two-factor.reset'`,
 };

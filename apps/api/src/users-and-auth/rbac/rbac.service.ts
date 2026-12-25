@@ -33,6 +33,7 @@ import { UserNotFoundException } from '../../exceptions/user.notFound.exception'
 import { CreateRoleDto } from './dtos/create-role.dto';
 import { UpdateRoleDto } from './dtos/update-role.dto';
 import { RBAC_STORE, type RbacStore } from './rbac.port';
+import type { SsoRoleActor } from './sso-provider-roles.service';
 
 @Injectable()
 export class RbacService {
@@ -107,16 +108,19 @@ export class RbacService {
    * Matter is not loaded. An API token or MCP grant adds only the dormant keys inside its own scope, which it keeps
    * like role grants.
    */
-  async getGrantCeiling(actor: {
-    id: number;
-    effectivePermissions?: Set<string>;
-    authenticationMethod?: string;
-    permissionScope?: readonly string[];
-  }): Promise<Set<string>> {
+  async getGrantCeiling(
+    actor: {
+      id: number;
+      effectivePermissions?: Set<string>;
+      authenticationMethod?: string;
+      permissionScope?: readonly string[];
+    },
+    context?: TransactionContext,
+  ): Promise<Set<string>> {
     const ceiling = new Set(actor.effectivePermissions ?? []);
     const scoped = actor.authenticationMethod === 'api-token' || actor.authenticationMethod === 'mcp-oauth';
     const scope = new Set(actor.permissionScope ?? []);
-    for (const key of await this.store.dormantPermissionKeysOf(actor.id)) {
+    for (const key of await this.store.dormantPermissionKeysOf(actor.id, context)) {
       if (!scoped || scope.has(key)) ceiling.add(key);
     }
     return ceiling;
@@ -141,14 +145,33 @@ export class RbacService {
       if (actor.authenticationMethod === 'session') return;
       throw new ForbiddenException('UserPermissionsExceedYourOwn');
     }
-    const [actorCeiling, targetPermissions] = await Promise.all([
-      this.getGrantCeiling(actor),
-      this.getEffectivePermissions(targetId, true),
-    ]);
-    const targetCeiling = await this.getGrantCeiling({ id: targetId, effectivePermissions: targetPermissions });
-    if ([...targetCeiling].some((key) => !actorCeiling.has(key))) {
+    if ((await this.findAccountsExceeding(actor, [targetId])).size > 0) {
       throw new ForbiddenException('UserPermissionsExceedYourOwn');
     }
+  }
+
+  /** Those of the accounts that hold a permission the actor lacks, unloaded plugins included. Never from the cache. */
+  async findAccountsExceeding(
+    actor: {
+      id: number;
+      effectivePermissions?: Set<string>;
+      authenticationMethod?: string;
+      permissionScope?: readonly string[];
+    },
+    targetIds: number[],
+    context?: TransactionContext,
+  ): Promise<Set<number>> {
+    const ceiling = await this.getGrantCeiling(actor, context);
+    return new Set(await this.store.userIdsHoldingOtherPermissions(targetIds, [...ceiling], context));
+  }
+
+  /** What decides whether the actor may remove roles that came from an SSO provider. */
+  async ssoRoleActor(actor: { id: number; effectivePermissions?: Set<string> }): Promise<SsoRoleActor> {
+    return {
+      id: actor.id,
+      canManageRoles: actor.effectivePermissions?.has('users.roles.manage') ?? false,
+      ceiling: await this.getGrantCeiling(actor),
+    };
   }
 
   async getEffectivePermissions(userId: number, bypassCache = false): Promise<Set<string>> {

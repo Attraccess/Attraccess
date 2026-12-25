@@ -72,7 +72,7 @@ If there is no **Create an account**, your workshop creates the accounts itself.
 4. Choose a new password
 
 > [!NOTE]
-> **No email?** Look in your spam folder. After several requests in a row no more emails are sent for a while, so use the newest link you have. If you sign in with your company account, you get no email: change your password there. Otherwise ask an administrator.
+> **No email?** Look in your spam folder. After several requests in a row no more emails are sent for a while, so use the newest link you have. If you sign in with your company account, you get no email: change your password there. If your workshop removes the company login, you get an email with a link to set a password. Otherwise ask an administrator.
 
 ## See also
 

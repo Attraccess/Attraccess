@@ -19,6 +19,8 @@ import { AccountLockedException } from '../../rate-limiting/exceptions';
 import { RbacService } from '../../rbac/rbac.service';
 import { SsoProviderRolesService } from '../../rbac/sso-provider-roles.service';
 import { UsersService } from '../../users/users.service';
+import { SsoProviderUsersService } from '../../users/sso-provider-users.service';
+import { UserPasswordService } from '../../users/user-password.service';
 import { AuthService } from '../auth.service';
 import { SessionService } from '../session.service';
 import { SESSION_STORE, SessionStore } from '../session-store/session-store';
@@ -135,6 +137,8 @@ describe('POST /auth/sso/link-account (HTTP integration)', () => {
         { provide: RbacService, useValue: {} },
         { provide: SsoProviderRolesService, useValue: {} },
         { provide: MetricsService, useValue: {} },
+        { provide: SsoProviderUsersService, useValue: {} },
+        { provide: UserPasswordService, useValue: {} },
         { provide: AUDIT_RECORDER, useValue: { record: jest.fn() } },
         { provide: OidcCookieStateStore, useValue: {} },
         { provide: SamlLoginCookie, useValue: {} },

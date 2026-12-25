@@ -1,5 +1,5 @@
 import { BadRequestException, ServiceUnavailableException } from '@nestjs/common';
-import { mapEmailSendError } from './email-send-error.util';
+import { isMailConfigured, mapEmailSendError } from './email-send-error.util';
 
 describe('mapEmailSendError', () => {
   it('maps missing SMTP configuration to a client-safe configuration error', () => {
@@ -25,5 +25,24 @@ describe('mapEmailSendError', () => {
   it('rethrows unrelated errors unchanged', () => {
     const error = new Error('unrelated');
     expect(() => mapEmailSendError(error)).toThrow(error);
+  });
+});
+
+describe('isMailConfigured', () => {
+  const settings = (assertSmtpConfigured: () => Promise<void>) => isMailConfigured({ assertSmtpConfigured } as never);
+
+  it('is true for complete settings', async () => {
+    await expect(settings(async () => undefined)).resolves.toBe(true);
+  });
+
+  it.each([new Error('SMTP configuration not set'), new BadRequestException('SMTP configuration is incomplete')])(
+    'is false when no mail can be sent: %s',
+    async (error) => {
+      await expect(settings(() => Promise.reject(error))).resolves.toBe(false);
+    },
+  );
+
+  it('does not take a failure to read the settings for "no"', async () => {
+    await expect(settings(() => Promise.reject(new Error('timeout')))).rejects.toThrow('timeout');
   });
 });

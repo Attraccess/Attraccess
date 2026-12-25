@@ -334,6 +334,24 @@ export function providerRoleRelease(value: unknown): boolean {
   }
 }
 
+/** What happened to the users of a deleted provider: the choice and counts, no names. */
+export function providerUserRelease(value: unknown): boolean {
+  if (typeof value !== 'string' || Buffer.byteLength(value, 'utf8') > 200) return false;
+  try {
+    const release = dataFields(JSON.parse(value), ['handling', 'linked', 'kept', 'deleted']);
+    return (
+      !!release &&
+      Reflect.ownKeys(release).length === 4 &&
+      (release.handling === null || release.handling === 'keep' || release.handling === 'delete') &&
+      [release.linked, release.kept, release.deleted].every(
+        (count) => Number.isSafeInteger(count) && (count as number) >= 0,
+      )
+    );
+  } catch {
+    return false;
+  }
+}
+
 export function validSsoDetails(
   event: Record<string, unknown>,
   subject: Record<string, unknown>,
@@ -350,9 +368,12 @@ export function validSsoDetails(
     return false;
   if (
     event.action === 'sso.provider.deleted' &&
-    // `roles` is absent from events recorded before it existed
-    ((detailKeys !== 'after,before' && detailKeys !== 'after,before,roles') ||
+    // `roles` and `users` are absent from events recorded before they existed
+    ((detailKeys !== 'after,before' &&
+      detailKeys !== 'after,before,roles' &&
+      detailKeys !== 'after,before,roles,users') ||
       (details.roles !== undefined && !providerRoleRelease(details.roles)) ||
+      (details.users !== undefined && !providerUserRelease(details.users)) ||
       subject.type !== 'sso.provider' ||
       !providerSnapshot(details.before) ||
       details.after !== 'null')
@@ -399,7 +420,7 @@ export function projectSsoAuditEvent(input: unknown): SsoAuditInput | null {
   const providerLifecycle = (event.action as string).startsWith('sso.provider.');
   if (providerLifecycle ? event.actorId === null : event.actorId !== null) return null;
   const subject = dataFields(event.subject, ['type', 'id']);
-  const details = dataFields(event.details, ['before', 'after', 'provider', 'changes', 'roles']);
+  const details = dataFields(event.details, ['before', 'after', 'provider', 'changes', 'roles', 'users']);
   if (!subject || !positive(subject.id) || (subject.type !== 'sso.provider' && subject.type !== 'user') || !details)
     return null;
   if (
