@@ -103,9 +103,10 @@ export function ManualTransactionsCard(props: Props & Omit<ComponentPropsWithout
           isTypedSinceSubmit.current = true;
           if (!isCreatingManualTransaction) isSubmitted.current = false;
         }}
-        isInvalid={!!configuration && amountText !== '' && amount === null}
+        isInvalid={!!configuration && !['', '-'].includes(amountText.trim()) && amount === null}
       >
-        <Input />
+        {/* Selected on focus: typed behind the "0", "-5" would read "0-5". No inputMode: iPhone number pads lack a minus. */}
+        <Input onFocus={(event) => event.currentTarget.select()} />
         <FieldError>{t('inputs.invalidAmount')}</FieldError>
       </TextField>
 

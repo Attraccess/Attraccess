@@ -102,14 +102,27 @@ it('keeps the amount after a refusal, reloads and can book again', () => {
   expect(state.mutate).toHaveBeenCalledTimes(2);
 });
 
-it('reloads the balance of the user the booking was made for', () => {
+it.each([
+  ['booking', () => state.callbacks.onSuccess({}, booked(500))],
+  ['refusal', () => state.callbacks.onError(new Error('Insufficient balance'), booked(500))],
+])('reloads the balance of the user the booking was made for after a %s', (_case, answer) => {
   const view = render(<ManualTransactionsCard userId={42} />);
   type('5');
   fireEvent.click(button());
   view.rerender(<ManualTransactionsCard userId={43} />);
-  act(() => state.callbacks.onSuccess({}, booked(500)));
+  act(answer);
   expect(state.invalidate).toHaveBeenCalledWith({ queryKey: ['balance', { path: { userId: 42 } }] });
-  expect(state.success).toHaveBeenCalledOnce();
+});
+
+it('replaces the "0" when a charge is typed, without an error on the way', async () => {
+  render(<ManualTransactionsCard userId={42} />);
+  await userEvent.tab();
+  await userEvent.keyboard('-');
+  expect(input()).not.toBeInvalid();
+  await userEvent.keyboard('5');
+  expect(input()).toHaveValue('-5');
+  await userEvent.click(button());
+  expect(state.mutate).toHaveBeenCalledExactlyOnceWith(booked(-500));
 });
 
 it('keeps an amount typed while the booking was pending, and books it', () => {

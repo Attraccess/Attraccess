@@ -16,9 +16,12 @@ it.each([
   expect(parseAmount(text, 2)).toBe(minor);
 });
 
-it.each(['', '-', ',', '0.001', '1.000', '1,000.00', '1.000,00', '1e3', '5 €', '--5'])('refuses "%s"', (text) => {
-  expect(parseAmount(text, 2)).toBeNull();
-});
+it.each(['', '-', ',', '0.001', '1.000', '1,000.00', '1.000,00', '1e3', '5 €', '--5', '90071992547409.93'])(
+  'refuses "%s"',
+  (text) => {
+    expect(parseAmount(text, 2)).toBeNull();
+  },
+);
 
 it('takes no decimals for a currency without a minor unit', () => {
   expect(parseAmount('5', 0)).toBe(5);
