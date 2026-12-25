@@ -46,14 +46,15 @@ describe('MqttClientService connection state with a refusing broker (ATT-530)', 
       lastError: expect.stringContaining('Not authorized'),
     });
 
-    // mqtt.js closes the connection with the refusal (before or after the error event) and stops reconnecting.
+    // mqtt.js closes the connection with the refusal (before or after the error event) and waits for the next attempt.
     const seen = new Set<string>();
-    const deadline = Date.now() + 2_000;
+    // Long enough for the second attempt, 5 s after the first.
+    const deadline = Date.now() + 6_500;
     while (Date.now() < deadline) {
       seen.add(service.connectionState(1).state);
       await new Promise((resolve) => setTimeout(resolve, 20));
     }
-    expect(broker.seen.length).toBeGreaterThanOrEqual(1);
+    expect(broker.seen.length).toBe(2);
     expect([...seen]).toEqual(['error']);
   });
 });
