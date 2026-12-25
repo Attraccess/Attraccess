@@ -284,12 +284,12 @@ test('each job that publishes names its environment', () => {
     const [name, id] = job.split(': ');
     assert.deepEqual(workflows[name].jobs[id].environment, environment, `${job} must name its environment`);
   }
-  const names = new Set(Object.values(environmentJobs).map(([environment]) => environmentName(environment)));
+  // Every other environment is one of these, so no spelling of a publishing one gets in.
+  const others = [undefined, 'attractap-lab', 'github-pages'];
   for (const [name, { jobs }] of Object.entries(workflows)) {
     for (const [id, { environment }] of Object.entries(jobs)) {
-      if (names.has(environmentName(environment))) {
-        assert.ok(`${name}: ${id}` in environmentJobs, `${name}: ${id} must not use ${environmentName(environment)}`);
-      }
+      if (`${name}: ${id}` in environmentJobs) continue;
+      assert.ok(others.includes(environmentName(environment)), `${name}: ${id} must not use this environment`);
     }
   }
 });
@@ -299,8 +299,8 @@ test('no other job uses a publishing secret or the cache write token', () => {
   const passing = { 'main-deliverables-cache: companion': cacheWrite };
   const used = (value) => {
     const text = JSON.stringify(value);
-    // `secrets['NAME']` or `toJSON(secrets)` would get past the name check.
-    assert.doesNotMatch(text, /secrets\s*\[|\(\s*secrets\s*\)/i);
+    // `secrets['NAME']`, `secrets.*` or `toJSON(secrets)` would get past the name check.
+    assert.doesNotMatch(text, /secrets\s*(\[|\.\s*\*)|\(\s*secrets\s*\)/i);
     return [...text.matchAll(/secrets\.(\w+)/gi)].map((match) => match[1].toUpperCase());
   };
   for (const [name, { jobs, ...rest }] of Object.entries(workflows)) {
@@ -311,6 +311,7 @@ test('no other job uses a publishing secret or the cache write token', () => {
     );
     for (const [id, job] of Object.entries(jobs)) {
       const key = `${name}: ${id}`;
+      assert.notEqual(job.secrets, 'inherit', `${key} must pass its secrets by name`);
       const allowed = environmentJobs[key]?.[1] ?? passing[key] ?? [];
       const others = used(job).filter((secret) => guarded.has(secret) && !allowed.includes(secret));
       assert.deepEqual(others, [], `${key} must not use these secrets`);
@@ -328,6 +329,19 @@ test('release publishes only for a release by the deploy bot or the owner', () =
   assert.equal(step.if, undefined);
   assert.equal(step['continue-on-error'], undefined);
   assert.deepEqual(step.env, { AUTHOR: '${{ github.event.release.author.login }}' });
+  // Trying a few names cannot show that no other author gets through, so the script is pinned as a whole.
+  assert.equal(
+    step.run.trim(),
+    [
+      'case "$AUTHOR" in',
+      "  'attraccess-deploy-bot[bot]' | jappyjan) ;;",
+      '  *)',
+      '    echo "::error::Nothing is published for a release by $AUTHOR"',
+      '    exit 1',
+      '    ;;',
+      'esac',
+    ].join('\n'),
+  );
   const status = (author) =>
     spawnSync('bash', ['-e', '-c', step.run], { env: { ...process.env, AUTHOR: author } }).status;
   for (const author of ['attraccess-deploy-bot[bot]', 'jappyjan']) assert.equal(status(author), 0, author);
@@ -341,4 +355,17 @@ test('release publishes only for a release by the deploy bot or the owner', () =
     assert.match(condition, /&&\s*needs\.release-author\.result == 'success'/, job);
     assert.ok(!condition.includes('||'), `${job}: no alternative to the checks`);
   }
+});
+
+test('a job that waited days for approval still finds what it needs', () => {
+  // An approval can take up to 30 days, and a manual Balena release downloads the firmware only after it.
+  const upload = workflows['attractap-firmware'].jobs.build.steps.find(
+    ({ name }) => name === 'Upload firmware artifacts',
+  );
+  assert.ok(upload.with['retention-days'] > 30, 'the firmware artifact must outlast the approval wait');
+  // Create Release takes the branch as it is after the approval, so it checks what it releases.
+  const checkout = workflows['create-release'].jobs.release.steps.find(({ uses }) =>
+    uses?.startsWith('actions/checkout@'),
+  );
+  assert.match(checkout.with.ref, /\|\| github\.ref_name \}\}$/);
 });
