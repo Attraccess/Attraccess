@@ -2,7 +2,7 @@
 import { act, cleanup, render, screen } from '@testing-library/react';
 import { createElement } from 'react';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
-import { App, handleAction, resolveSelectedServices } from './services-compose.mts';
+import { App, handleAction, main, resolveSelectedServices } from './services-compose.mts';
 
 const state = vi.hoisted(() => ({
   exec: vi.fn(),
@@ -110,6 +110,15 @@ it('rejects missing compose files and empty service inventories before mutations
   state.exists.mockReturnValue(true);
   state.exec.mockResolvedValue({ stdout: '', stderr: '' });
   await expect(handleAction('up', [])).rejects.toThrow('No services found');
+});
+it('runs explicit CLI commands and help without opening a TUI', async () => {
+  vi.spyOn(process, 'argv', 'get').mockReturnValue(['node', 'script', 'status']);
+  await main();
+  expect(console.log).toHaveBeenCalledWith('No running services.');
+  vi.mocked(process.argv).splice(2, 1, '--help');
+  await main();
+  expect(console.log).toHaveBeenCalledWith(expect.stringContaining('Usage: pnpm services'));
+  expect(state.render).not.toHaveBeenCalled();
 });
 it('selects service sets with keyboard navigation and returns from output to the menu', async () => {
   render(createElement(App));
