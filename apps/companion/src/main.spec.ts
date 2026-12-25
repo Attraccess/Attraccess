@@ -8,7 +8,7 @@ import { CompanionWsClient } from '@attraccess/companion-ws-client';
 import { state } from './state';
 import { setupAppMenu } from './app-menu';
 import { osAdapter } from './platform-adapter';
-import { loadCredentials, loadPin, saveCredentials } from './keychain';
+import { clearCredentials, loadCredentials, loadPin, saveCredentials } from './keychain';
 import { openWizardWindow } from './wizard-window';
 import { showKioskOverlay, hideKioskOverlay, openKiosk, reloadKiosk } from './kiosk';
 import { startIdleDetection } from './idle-detection';
@@ -107,6 +107,8 @@ beforeEach(() => {
     kioskLocked: false,
     adminOverride: false,
     serverLocked: false,
+    pinVerified: false,
+    permissionWatch: undefined,
     tray: { setToolTip: jest.fn() },
   });
   jest.mocked(osAdapter.permissionsStatus).mockReturnValue({ needed: false, accessibility: true });
@@ -259,4 +261,79 @@ it('blocks quitting a locked kiosk and requires a PIN otherwise', () => {
   lifecycle.get('before-quit')?.(event);
   expect(hideKioskOverlay).toHaveBeenCalled();
   expect(state.allowQuit).toBe(false);
+});
+
+describe('a registered PC whose permission is missing at start', () => {
+  const creds = { id: 4, token: 'fixture-token', serverUrl: 'https://workspace.test' };
+  const window = () => ({ close: jest.fn(), webContents: { send: jest.fn() } });
+  const permission = (granted: boolean) =>
+    jest.mocked(osAdapter.permissionsStatus).mockReturnValue({ needed: true, accessibility: granted });
+
+  async function start(pinHash: string | null) {
+    jest.useFakeTimers();
+    jest.mocked(loadCredentials).mockResolvedValue(creds);
+    jest.mocked(loadPin).mockResolvedValue(pinHash);
+    permission(false);
+    await ready();
+    await jest.advanceTimersByTimeAsync(10_000);
+    expect(openWizardWindow).toHaveBeenCalled();
+    expect(CompanionWsClient).not.toHaveBeenCalled();
+  }
+  afterEach(() => jest.useRealTimers());
+
+  it('connects once the permission is granted and closes the setup window', async () => {
+    await start('hash');
+    const open = window();
+    state.mainWindow = open as unknown as typeof state.mainWindow;
+    permission(true);
+    await jest.advanceTimersByTimeAsync(10_000);
+    expect(CompanionWsClient).toHaveBeenCalledTimes(1);
+    expect(CompanionWsClient).toHaveBeenCalledWith(creds.serverUrl);
+    expect(open.close).toHaveBeenCalledTimes(1);
+    await handlers.get('save-pin')?.(undefined, '5678');
+    expect(CompanionWsClient).toHaveBeenCalledTimes(1);
+  });
+
+  it('connects when the setup window was closed before the permission was granted', async () => {
+    await start('hash');
+    state.mainWindow = null;
+    permission(true);
+    await jest.advanceTimersByTimeAsync(10_000);
+    expect(CompanionWsClient).toHaveBeenCalledTimes(1);
+  });
+
+  it('waits for the PIN when none is set', async () => {
+    await start(null);
+    permission(true);
+    await jest.advanceTimersByTimeAsync(10_000);
+    expect(CompanionWsClient).not.toHaveBeenCalled();
+    await handlers.get('save-pin')?.(undefined, '1234');
+    expect(CompanionWsClient).toHaveBeenCalledTimes(1);
+  });
+
+  it('does not connect from the first PIN while the permission is still missing', async () => {
+    await start(null);
+    await handlers.get('save-pin')?.(undefined, '1234');
+    expect(CompanionWsClient).not.toHaveBeenCalled();
+    permission(true);
+    await jest.advanceTimersByTimeAsync(10_000);
+    expect(CompanionWsClient).toHaveBeenCalledTimes(1);
+  });
+});
+
+it('disconnects a registered PC with a PIN only after that PIN was entered', async () => {
+  const creds = { id: 4, token: 'fixture-token', serverUrl: 'https://workspace.test' };
+  Object.assign(state, { creds, pinHash: createHash('sha256').update('1234').digest('hex') });
+  expect(await handlers.get('disconnect')?.()).toBe(false);
+  await handlers.get('verify-pin')?.(undefined, '0000');
+  expect(await handlers.get('disconnect')?.()).toBe(false);
+  expect(state.creds).toEqual(creds);
+  expect(clearCredentials).not.toHaveBeenCalled();
+  jest.useFakeTimers();
+  jest.advanceTimersByTime(60_000); // past the delay after a wrong PIN
+  await handlers.get('verify-pin')?.(undefined, '1234');
+  jest.useRealTimers();
+  expect(await handlers.get('disconnect')?.()).toBe(true);
+  expect(clearCredentials).toHaveBeenCalledTimes(1);
+  expect(state.creds).toBeNull();
 });

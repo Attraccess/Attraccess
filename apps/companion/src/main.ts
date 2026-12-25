@@ -307,6 +307,28 @@ export function startWsClient(serverUrl: string, firstRun: boolean): void {
   state.wsClient.connect();
 }
 
+/**
+ * The one rule for connecting a registered PC: at start, after its first PIN and after a permission grant. Never
+ * without a PIN, and never a second client.
+ */
+export function connectIfReady(): boolean {
+  if (!state.creds?.id || !state.pinHash || state.wsClient || !allPermissionsGranted()) return false;
+  startWsClient(state.creds.serverUrl, false);
+  return true;
+}
+
+/** The permission is granted in the system settings, with or without a setup window, so the main process asks. */
+function connectOncePermitted(): void {
+  if (state.permissionWatch || allPermissionsGranted()) return;
+  state.permissionWatch = setInterval(() => {
+    if (!allPermissionsGranted()) return;
+    clearInterval(state.permissionWatch);
+    state.permissionWatch = undefined;
+    // Without a PIN nothing connects yet; save-pin does it.
+    if (connectIfReady()) state.mainWindow?.close();
+  }, 2000);
+}
+
 // ─── Health check ─────────────────────────────────────────────────────────────
 // ─── PIN rate limiting ────────────────────────────────────────────────────────
 // ponytail: simple exponential backoff; resets on success. Doubles up to 30s.
@@ -328,19 +350,17 @@ ipcMain.handle('save-pin', async (_evt, pin: string) => {
   state.pinHash = hash;
   // An already-registered device that just set its first PIN can now connect
   // and close the wizard. First-run devices have no creds yet and instead reach
-  // the connect step via the URL screen; changing a PIN re-uses an already-
-  // running client. Both are covered by the creds.id && !wsClient guard.
-  if (state.creds?.id && !state.wsClient) {
-    startWsClient(state.creds.serverUrl, false);
-    state.mainWindow?.close();
-  }
+  // the connect step via the URL screen.
+  if (connectIfReady()) state.mainWindow?.close();
 });
 
 ipcMain.handle('verify-pin', (_evt, pin: string) => {
   if (!pinAllowed()) return false;
   const ok = verifyPinHash(pin, state.pinHash);
-  if (ok) recordPinSuccess();
-  else recordPinFailure();
+  if (ok) {
+    recordPinSuccess();
+    state.pinVerified = true;
+  } else recordPinFailure();
   return ok;
 });
 
@@ -365,6 +385,8 @@ ipcMain.handle('confirm-quit', () => {
 // otherwise a device keeps the same id forever. Clears creds, stops the client
 // and tears down any session so the wizard returns to a clean first-run state.
 ipcMain.handle('disconnect', async () => {
+  // Checked here and not only in the window: a PC with a PIN leaves only after that PIN was entered.
+  if (state.creds?.id && state.pinHash && !state.pinVerified) return false;
   state.wsClient?.stop();
   state.wsClient = null;
   state.wsConnected = false;
@@ -376,6 +398,7 @@ ipcMain.handle('disconnect', async () => {
   await clearCredentials();
   state.creds = null;
   setTrayState('disconnected');
+  return true;
 });
 
 ipcMain.handle('check-health', async (_evt, serverUrl: string) => {
@@ -423,13 +446,11 @@ app.whenReady().then(async () => {
 
   if (!state.creds?.serverUrl || !state.creds?.id) {
     openWizardWindow();
-  } else if (!allPermissionsGranted() || !state.pinHash) {
+  } else if (!connectIfReady()) {
     // Existing device missing permissions or a PIN (e.g. registered before PINs
-    // existed): run the wizard to fix both before connecting. A connection must
-    // never be established without a PIN.
+    // existed): run the wizard to fix both before connecting.
     openWizardWindow();
-  } else {
-    startWsClient(state.creds.serverUrl, false);
+    connectOncePermitted();
   }
 });
 

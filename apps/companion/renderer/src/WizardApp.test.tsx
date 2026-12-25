@@ -125,3 +125,18 @@ it('shows the wizard in German when the main process says so', async () => {
   expect(await screen.findByText('Die PIN muss mindestens 4 Zeichen lang sein.')).toBeTruthy();
   expect(screen.getByLabelText('PIN bestätigen')).toBeTruthy();
 });
+it('offers Disconnect only after the PIN was entered in this window', async () => {
+  await mount({ serverUrl: 'https://workspace.test', registered: true, connected: false });
+  expect(await screen.findByText('https://workspace.test')).toBeTruthy();
+  expect(screen.queryByRole('button', { name: 'Disconnect' })).toBeNull();
+});
+it('stays registered when the main process refuses to disconnect', async () => {
+  await mount({ requirePin: 'settings', serverUrl: 'https://workspace.test', registered: true, connected: true });
+  bridge.verifyPin.mockResolvedValue(true);
+  bridge.disconnect.mockResolvedValue(false);
+  fireEvent.change(screen.getByLabelText('PIN'), { target: { value: '1234' } });
+  fireEvent.click(screen.getByRole('button', { name: 'Confirm' }));
+  fireEvent.click(await screen.findByRole('button', { name: 'Disconnect' }));
+  await waitFor(() => expect(bridge.disconnect).toHaveBeenCalledOnce());
+  expect(screen.queryByRole('button', { name: 'Connect' })).toBeNull();
+});
