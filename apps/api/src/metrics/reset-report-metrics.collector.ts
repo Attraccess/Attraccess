@@ -10,13 +10,14 @@ import {
   describeReaders,
   hourWindow,
 } from './reset-report-metrics';
+import { sharedRefresh } from './shared-refresh';
 
 export const RESET_REPORT_COUNT_DEADLINE_MS = 5000;
 
 /** Counts stored reset reports of the last hour from the database at every metrics collection. */
 @Injectable()
 export class ResetReportMetricsCollector implements OnModuleInit {
-  private inFlight: Promise<void> | null = null;
+  readonly refresh = sharedRefresh('Counting reset reports', RESET_REPORT_COUNT_DEADLINE_MS, () => this.collect());
 
   constructor(
     private readonly metrics: MetricsService,
@@ -26,30 +27,6 @@ export class ResetReportMetricsCollector implements OnModuleInit {
 
   onModuleInit(): void {
     this.metrics.registerRefresher(() => this.refresh());
-  }
-
-  /**
-   * Runs at most one count at a time; concurrent scrapes share it. Each caller fails after the deadline, but a
-   * count that is still running is joined rather than restarted, so a slow database never piles up queries.
-   */
-  refresh(): Promise<void> {
-    if (!this.inFlight) {
-      this.inFlight = this.collect().finally(() => {
-        this.inFlight = null;
-      });
-    }
-    return this.withDeadline(this.inFlight);
-  }
-
-  private withDeadline(work: Promise<void>): Promise<void> {
-    let timer: NodeJS.Timeout | undefined;
-    const deadline = new Promise<never>((_, reject) => {
-      timer = setTimeout(
-        () => reject(new Error(`Counting reset reports exceeded ${RESET_REPORT_COUNT_DEADLINE_MS}ms`)),
-        RESET_REPORT_COUNT_DEADLINE_MS,
-      );
-    });
-    return Promise.race([work, deadline]).finally(() => clearTimeout(timer));
   }
 
   private async collect(): Promise<void> {

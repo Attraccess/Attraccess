@@ -7,6 +7,7 @@ import {
   Project,
   Resource,
   ResourceGroup,
+  ResourceMaintenance,
   ResourceUsage,
   Session,
   User,
@@ -15,6 +16,7 @@ import { activeUsageWhere } from '../usage/active-usage-queries';
 import {
   GaugeCountReader,
   InitialGaugeCounts,
+  OverdueMaintenanceCountReader,
   ResetReportCount,
   ResetReportCountReader,
   ResetReportWindow,
@@ -87,5 +89,30 @@ export class TypeOrmResetReportCountReader implements ResetReportCountReader {
       ResetReportCount & { count: number | string }
     >;
     return rows.map((row) => ({ ...row, count: Number(row.count) }));
+  }
+}
+
+@Injectable()
+export class TypeOrmOverdueMaintenanceCountReader implements OverdueMaintenanceCountReader {
+  constructor(@InjectRepository(Resource) private readonly resources: Repository<Resource>) {}
+
+  /** Counted from the resources: a resource with several overdue maintenances counts once, a deleted one never. */
+  async countResourcesWithOverdueMaintenance(now: Date): Promise<number> {
+    return this.resources
+      .createQueryBuilder('resource')
+      .where((query) => {
+        const overdue = query
+          .subQuery()
+          .select('1')
+          .from(ResourceMaintenance, 'maintenance')
+          .where('maintenance.resourceId = resource.id')
+          .andWhere('maintenance.startTime <= :now')
+          .andWhere('maintenance.endTime < :now')
+          .andWhere('maintenance.completedAt IS NULL')
+          .getQuery();
+        return `EXISTS ${overdue}`;
+      })
+      .setParameter('now', now)
+      .getCount();
   }
 }

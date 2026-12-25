@@ -338,6 +338,32 @@ describe('ResourceUsageService', () => {
       expect(scope.store.attempts.size).toBe(0);
     });
 
+    it('counts the replaced session as ended and records its duration', async () => {
+      await arrangeTakeOver();
+      scope.store.sessions[0].startTime = new Date(Date.now() - 600_000);
+
+      await scope.service.startSession(1, user, takeOver);
+
+      const { resourceUsageSessionsTotal, resourceUsageSessionsActive, resourceUsageDurationSeconds } = scope.metrics;
+      expect(resourceUsageSessionsTotal.inc.mock.calls).toEqual([[{ action: 'end' }], [{ action: 'start' }]]);
+      expect(resourceUsageSessionsActive.dec).toHaveBeenCalledTimes(1);
+      expect(resourceUsageSessionsActive.inc).toHaveBeenCalledTimes(1);
+      expect(resourceUsageDurationSeconds.observe.mock.calls).toEqual([[expect.closeTo(600, 0)]]);
+
+      // Ending the new session counts it once, and the replaced one not again.
+      await scope.service.endSession(1, user, {});
+      expect(resourceUsageSessionsTotal.inc.mock.calls.slice(2)).toEqual([[{ action: 'end' }]]);
+      expect(resourceUsageSessionsActive.dec).toHaveBeenCalledTimes(2);
+      expect(resourceUsageDurationSeconds.observe).toHaveBeenCalledTimes(2);
+    });
+
+    it('counts no ended session for a start on a free resource', async () => {
+      await arrange();
+      await scope.service.startSession(1, user, dto);
+      expect(scope.metrics.resourceUsageSessionsTotal.inc.mock.calls).toEqual([[{ action: 'start' }]]);
+      expect(scope.metrics.resourceUsageSessionsActive.dec).not.toHaveBeenCalled();
+    });
+
     it('audits the take-over as the old session ending and the new one starting, inside the start transaction', async () => {
       const previous = await arrangeTakeOver();
       const publish = jest.spyOn(scope.store, 'publishSession');
