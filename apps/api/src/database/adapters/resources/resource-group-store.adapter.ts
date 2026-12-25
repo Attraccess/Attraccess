@@ -170,17 +170,23 @@ export class TypeOrmResourceGroupStore implements ResourceGroupStore {
     return (await this.dataSource.getRepository(Resource).findOne({ where: { id: resourceId } })) !== null;
   }
 
+  // Both write only the one membership row: saving the loaded member list would undo a concurrent change of the group.
   async addResource(groupId: number, resourceId: number): Promise<void> {
-    const group = await this.groups.findOneOrFail({ where: { id: groupId }, relations: { resources: true } });
-    const resource = await this.dataSource.getRepository(Resource).findOneByOrFail({ id: resourceId });
-    group.resources.push(resource);
-    await this.groups.save(group);
+    await this.groups.findOneByOrFail({ id: groupId });
+    await this.dataSource.getRepository(Resource).findOneByOrFail({ id: resourceId });
+    await this.dataSource.query(
+      `INSERT INTO "resource_groups_resource_group" ("resourceId", "resourceGroupId") VALUES ($1, $2)
+       ON CONFLICT DO NOTHING`,
+      [resourceId, groupId],
+    );
   }
 
   async removeResource(groupId: number, resourceId: number): Promise<void> {
-    const group = await this.groups.findOneOrFail({ where: { id: groupId }, relations: { resources: true } });
-    group.resources = group.resources.filter((resource) => resource.id !== resourceId);
-    await this.groups.save(group);
+    await this.groups.findOneByOrFail({ id: groupId });
+    await this.dataSource.query(
+      `DELETE FROM "resource_groups_resource_group" WHERE "resourceId" = $1 AND "resourceGroupId" = $2`,
+      [resourceId, groupId],
+    );
   }
 
   async groupsOfResource(resourceId: number, context?: ResourcePersistenceContext): Promise<ResourceGroupRecord[]> {
