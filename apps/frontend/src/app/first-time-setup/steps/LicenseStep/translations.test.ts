@@ -16,8 +16,8 @@ describe.each([
   {
     language: 'English',
     texts: en,
-    free: /^Free only for private individuals, for their own private hobby.*non-profit.*legally prove.* own non-commercial purposes\. They may charge membership and usage fees/,
-    size: /5 employees \(counted as full-time, without volunteers\) and at most €500,000 .*including grants and donations\. Larger non-profits need a paid license/,
+    free: /^Free only for private individuals, for their own private hobby.*non-profit.*legally prove.* own non-commercial purposes, not in place of another organization that would have to pay\. These organizations may charge membership and usage fees for their non-profit purpose/,
+    size: /5 employees \(two half-time employees count as one, volunteers do not count\) and at most €500,000 .*including grants and donations\. Larger non-profits need a paid license/,
     exception:
       /single year above the limit does not matter, except for new organizations\. The whole organization counts, .*control.* whole university/,
     unusualYear: /prove its status and normally has at most 5 employees/,
@@ -27,8 +27,8 @@ describe.each([
   {
     language: 'German',
     texts: de,
-    free: /^Kostenlos nur für Privatpersonen zu eigenen, rein privaten Hobby.*Gemeinnützigkeit rechtlich nachweisen.* eigene, nicht-kommerzielle Zwecke nutzen\. Sie dürfen Mitglieds- und Nutzungsgebühren verlangen/,
-    size: /5 Beschäftigte \(in Vollzeit gerechnet, ohne Ehrenamtliche\) und höchstens 500\.000 € .*einschließlich Zuschüssen und Spenden\. Größere .* brauchen eine kostenpflichtige/,
+    free: /^Kostenlos nur für Privatpersonen zu eigenen, rein privaten Hobby.*Gemeinnützigkeit rechtlich nachweisen.* eigene, nicht-kommerzielle Zwecke nutzen, nicht anstelle einer anderen Organisation, die zahlen müsste\. Diese Organisationen dürfen für ihren gemeinnützigen Zweck Mitglieds- und Nutzungsgebühren verlangen/,
+    size: /5 Beschäftigte \(zwei Halbtagskräfte zählen als eine, Ehrenamtliche zählen nicht\) und höchstens 500\.000 € .*einschließlich Zuschüssen und Spenden\. Größere .* brauchen eine kostenpflichtige/,
     exception:
       /einzelnes Jahr über der Grenze ist unschädlich, außer bei neuen Organisationen\. Es zählt die ganze Organisation, .*beherrscht.* ganze Universität/,
     unusualYear: /nachweisen kann und normalerweise höchstens 5 Beschäftigte/,

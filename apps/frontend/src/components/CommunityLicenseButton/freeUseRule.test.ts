@@ -26,6 +26,10 @@ const textsOf = (
     'wizard summary': wizard.community.summary.size,
     'settings dialog': dialog.modal.commercialNotice,
   },
+  evaluation: {
+    'wizard summary': wizard.community.summary.trial,
+    'settings dialog': dialog.modal.commercialNotice,
+  },
   paid: {
     'wizard summary': wizard.community.summary.commercial,
     'settings dialog': dialog.modal.commercialNotice,
@@ -42,6 +46,7 @@ describe.each([
     small:
       /\bsmall non-profit|prove its status(,| and) normally has at most 5 employees \(counted as full-time\) and €500,000 total yearly income/,
     larger: /larger non-profits/i,
+    oneEvaluation: /\bonce for up to 30 days|one-time 30-day/,
     nonCommercial: / and uses? it for (its|their) own non-commercial purposes/,
     purpose: /education|research/i,
   },
@@ -53,12 +58,13 @@ describe.each([
     small:
       /\bkleine,? (nachweislich )?gemeinnützige|nachweisen kann(,| und) normalerweise höchstens 5 Beschäftigte \(in Vollzeit gerechnet\) und 500\.000 € Einnahmen im Jahr/,
     larger: /größere gemeinnützige Organisationen/i,
+    oneEvaluation: /einmalig bis zu 30 Tage|einmaligen 30-tägigen/,
     nonCommercial: / und (es|Attraccess) für eigene, nicht-kommerzielle Zwecke nutz/,
     purpose: /Bildung|Forschung/i,
   },
 ])(
   'who may use Attraccess for free, in $language',
-  ({ texts, hobby, proof, small, larger, nonCommercial, purpose }) => {
+  ({ texts, hobby, proof, small, larger, nonCommercial, oneEvaluation, purpose }) => {
     it.each(Object.entries(texts.free))(
       '%s: private hobby use or a small, proven non-profit, no other purpose',
       (_, text) => {
@@ -76,6 +82,10 @@ describe.each([
 
     it.each(Object.entries(texts.larger))('%s: larger non-profits need a paid license', (_, text) => {
       expect(text).toMatch(larger);
+    });
+
+    it.each(Object.entries(texts.evaluation))('%s: only one evaluation', (_, text) => {
+      expect(text).toMatch(oneEvaluation);
     });
 
     it.each(Object.entries(texts.paid))('%s: education and research are not free by themselves', (_, text) => {
