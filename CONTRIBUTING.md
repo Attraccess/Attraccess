@@ -240,7 +240,7 @@ The owner (`jappyjan`) approves, with **Review deployments** on the waiting run:
 - The weekly nightly waits after its tests passed. Reject the run to skip that week; a waiting run holds back the next nightly for up to 30 days.
 - **Balena Manual Release** waits after its tests passed.
 
-Create every environment and its secrets before a workflow names it: GitHub creates a missing environment by itself, without limits, and a secret missing from an environment falls back to a repository secret of the same name.
+Create every environment and its secrets before a workflow names it: GitHub creates a missing environment by itself, without limits. Keep no repository secret with one of these names, as GitHub uses it wherever an environment lacks the secret. Leave **Prevent self-review** off, or the owner cannot approve a run they started.
 
 npm publishes through trusted publishing, without a token. On npmjs.com, each package's **Trusted Publisher** settings name this repository, the workflow file and the environment:
 
