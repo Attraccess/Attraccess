@@ -114,3 +114,17 @@ it('says that older messages could not be loaded, keeps the others and tries aga
   expect(await screen.findByText('Message 6')).toBeTruthy();
   expect(screen.queryByRole('alert')).toBeNull();
 });
+
+it('asks for older messages at once after a refresh of the shown ones failed', async () => {
+  show();
+  await screen.findByText('Message 45');
+
+  listed().mockRejectedValue(new TypeError('offline'));
+  await act(() => client.refetchQueries());
+  // Anything that renders the thread again hands the button that failed refresh.
+  await userEvent.type(screen.getByRole('textbox'), 'x');
+
+  answer();
+  await loadOlder();
+  expect(await screen.findByText('Message 6')).toBeTruthy();
+});

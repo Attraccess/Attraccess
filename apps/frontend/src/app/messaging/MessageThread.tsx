@@ -86,7 +86,8 @@ export function MessageThread(props: Props) {
   }, [messages]);
 
   const loadOlder = () => {
-    if (older.isError) void older.refetch();
+    // Until one was asked for, `older` is the shown page's own query: its failed refresh says nothing about older ones.
+    if (isAskingForOlder && older.isError) void older.refetch();
     else setWantedLimit(limit + PAGE_SIZE);
   };
 
