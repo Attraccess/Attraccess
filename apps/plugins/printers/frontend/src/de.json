@@ -411,6 +411,7 @@
       "timeout": "Zeitlimit (Minuten)",
       "maxModel": "Größtes Modell (MB)",
       "retention": "Ungenutzte Modelle löschen nach (Tagen)",
+      "retentionHelp": "1 bis 3650 Tage. Leer lassen, um sie unbegrenzt zu behalten.",
       "check": "Verbindung prüfen",
       "remove": "Verbindung entfernen",
       "removeTitle": "Slicer-Verbindung entfernen",

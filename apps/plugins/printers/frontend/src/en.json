@@ -411,6 +411,7 @@
       "timeout": "Time limit (minutes)",
       "maxModel": "Largest model (MB)",
       "retention": "Delete unused models after (days)",
+      "retentionHelp": "1 to 3650 days. Leave empty to keep them for ever.",
       "check": "Check connection",
       "remove": "Remove connection",
       "removeTitle": "Remove the slicer connection",

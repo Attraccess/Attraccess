@@ -114,7 +114,7 @@ function SettingsForm({ settings }: { settings: SlicerSettingsView }) {
       <TextInput label={t('slicer.admin.maxModel')} value={size} onChange={setSize} type="number" />
       <TextInput
         label={t('slicer.admin.retention')}
-        description={t('admin.retentionHelp')}
+        description={t('slicer.admin.retentionHelp')}
         value={retention}
         onChange={setRetention}
         type="number"
