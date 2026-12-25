@@ -2812,9 +2812,8 @@ so they share the workspace toolchain, caching and CI.
   is always published. Changes merged in a failed run are therefore picked up by the next green one, and an older
   run finishing late never moves a tag backwards.
   - **Nightly** (main, once a week after all build, test and hardware gates pass, and after the owner approved the
-    run) publishes the `package.json` version
-    without its prerelease suffix plus `-nightly.<run>.<attempt>` (e.g. `0.2.0-nightly.1180.1`) under `next`, in
-    the same gated outcome as the `nightly-<sha>` image.
+    run) publishes the `package.json` version without its prerelease suffix plus `-nightly.<run>.<attempt>` (e.g.
+    `0.2.0-nightly.1180.1`) under `next`, in the same gated outcome as the `nightly-<sha>` image.
   - **Release** publishes the `package.json` version without its prerelease suffix (`0.2.0-alpha.0` becomes
     `0.2.0`) under `latest`. The release checks every planned version before publishing any; if one already
     exists, raise that plugin's major, minor or patch number (changing only the prerelease suffix is not
@@ -2824,8 +2823,9 @@ so they share the workspace toolchain, caching and CI.
     version already exists or a planned plugin was never published to npm. CI publishes through npm trusted
     publishing, which npm sets up only for a package it already has, so publish a new plugin to npm once by hand
     (with a version other than the one the release will publish, a prerelease will do) and set up trusted
-    publishing before its first nightly and release: for `docker-nightly-latest.yml` with the environment
-    `nightly-publish`, and for `release.yml` with the environment `release-publish`
+    publishing, allowing `npm publish`: for `docker-nightly-latest.yml` with the environment `nightly-publish` right
+    before the owner approves its first nightly, and for `release.yml` with the environment `release-publish` right
+    before its first release. npm drops an entry that does not publish within 2 days
     ([Publishing environments](https://github.com/Attraccess/Attraccess/blob/main/CONTRIBUTING.md#publishing-environments)).
     Only the `publish-plugins` job publishes, after the lab tests and the `plugins` job have passed.
   - The tags are explained under [Release channels](plugins/installing-plugins.md#release-channels).

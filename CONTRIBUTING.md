@@ -236,13 +236,15 @@ Publishing credentials are secrets of GitHub environments (Settings → Environm
 
 The owner (`jappyjan`) approves, with **Review deployments** on the waiting run:
 
-- **Create Release** waits before it does anything, dry runs and publish-only runs included. The **Release** run that follows needs no second approval. It publishes only for a release created by the deploy bot or the owner.
-- The weekly nightly waits after its tests passed. Reject the run to skip that week; a waiting run holds back the next nightly for up to 30 days.
-- **Balena Manual Release** waits after its tests passed.
+- **Create Release** waits before it does anything, dry runs and publish-only runs included. It then releases the branch as it is at that moment, and refuses if another release was made since the run was started. The **Release** run that follows needs no second approval. It publishes only for a release created by the deploy bot or the owner.
+- The nightly, weekly or started by hand, waits after its tests passed. Reject the run to skip it.
+- **Balena Manual Release** waits after its tests passed. It pushes the commit it was started on.
+
+A run waits for up to 30 days. A waiting **Create Release** or nightly run holds back the next one, so reject a run you do not want.
 
 Create every environment and its secrets before a workflow names it: GitHub creates a missing environment by itself, without limits. Keep no repository secret with one of these names, as GitHub uses it wherever an environment lacks the secret. Leave **Prevent self-review** off, or the owner cannot approve a run they started.
 
-npm publishes through trusted publishing, without a token. On npmjs.com, each package's **Trusted Publisher** settings name this repository, the workflow file and the environment:
+npm publishes through trusted publishing, without a token. On npmjs.com, each package's **Trusted Publisher** settings name this repository, the workflow file and the environment, and allow `npm publish` (a new entry allows only `npm stage publish` by default):
 
 | Packages            | Workflow file               | Environment       |
 | ------------------- | --------------------------- | ----------------- |
@@ -250,7 +252,7 @@ npm publishes through trusted publishing, without a token. On npmjs.com, each pa
 | plugins             | `docker-nightly-latest.yml` | `nightly-publish` |
 | plugins             | `release.yml`               | `release-publish` |
 
-An entry cannot be edited, and a new one expires unless it publishes successfully within 2 days: add it shortly before the run that publishes the package.
+An entry cannot be edited, and a new one expires unless it publishes successfully within 2 days. Add it right before you approve the run that publishes the package, and for `release.yml` right before you approve **Create Release**.
 
 ### Companion App Code Signing
 
