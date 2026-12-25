@@ -146,7 +146,16 @@ describe('when the forms cannot be loaded', () => {
   const formsMissing = () =>
     new ApiError(
       { method: 'POST', url: '' },
-      { url: '', ok: false, status: 400, statusText: '', body: { message: 'Please submit the required forms' } },
+      {
+        url: '',
+        ok: false,
+        status: 400,
+        statusText: '',
+        body: {
+          message: 'MissingFormSubmissionException',
+          error: 'Form "Laser checklist" must be submitted before proceeding.',
+        },
+      },
       'Bad Request',
     );
 

@@ -36,12 +36,7 @@ import API_ERROR_TRANSLATIONS_EN from '../../../../../global-translations/api-er
 function isFormsMissingError(error: unknown) {
   if (!(error instanceof ApiError) || error.status !== 400) return false;
 
-  const rawMessage = (error.body as { message?: string | string[] })?.message ?? error.message;
-  const message = Array.isArray(rawMessage) ? rawMessage.join(' ') : rawMessage;
-
-  return (
-    typeof message === 'string' && message.toLowerCase().includes('form') && message.toLowerCase().includes('submit')
-  );
+  return (error.body as { message?: unknown } | undefined)?.message === 'MissingFormSubmissionException';
 }
 
 export interface StartSessionFlowOptions {
