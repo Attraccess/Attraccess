@@ -63,6 +63,27 @@ describe('RabbitMQ user management', () => {
       hashing_algorithm: 'rabbit_password_hashing_sha256',
     });
   });
+  // RabbitMQ 4 leaves the hash out of GET /users/:name.
+  it('keeps the password of a broker that only exports the hash with its definitions', async () => {
+    request.mockResolvedValueOnce({ name: 'device', tags: [], has_password: true }).mockResolvedValueOnce({
+      users: [
+        { name: 'other', password_hash: 'not-this-one' },
+        { name: 'device', password_hash: 'stored-hash', hashing_algorithm: 'rabbit_password_hashing_sha256' },
+      ],
+    });
+    await service.upsertUser(2, 'device', { tags: ['management'] });
+    expect(request).toHaveBeenNthCalledWith(2, { ...config, managementPort: null }, 'GET', '/definitions');
+    expect(request).toHaveBeenLastCalledWith({ ...config, managementPort: null }, 'PUT', '/users/device', {
+      tags: 'management',
+      password_hash: 'stored-hash',
+      hashing_algorithm: 'rabbit_password_hashing_sha256',
+    });
+  });
+  it('writes nothing when the stored password cannot be read', async () => {
+    request.mockResolvedValueOnce({ name: 'device', tags: [] }).mockResolvedValueOnce({ users: [] });
+    await expect(service.upsertUser(2, 'device', { tags: [] })).rejects.toThrow('Enter a new password');
+    expect(request).not.toHaveBeenCalledWith(expect.anything(), 'PUT', expect.anything(), expect.anything());
+  });
   it('requires a password for new users and does not write a partial account', async () => {
     request.mockRejectedValueOnce(new HttpException('missing', 404));
     await expect(service.upsertUser(2, 'device', {})).rejects.toThrow('Password is required');

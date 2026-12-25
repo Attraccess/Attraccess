@@ -155,12 +155,8 @@ export class RabbitmqUsersService {
     const body: PutUserBody = { tags: (dto.tags ?? this.normalizeTags(existing?.tags)).join(',') };
     if (password) {
       body.password = password;
-    } else if (existing?.password_hash) {
-      // PUT replaces the record — re-send the stored hash to keep the password.
-      body.password_hash = existing.password_hash;
-      if (existing.hashing_algorithm) {
-        body.hashing_algorithm = existing.hashing_algorithm;
-      }
+    } else if (existing) {
+      Object.assign(body, await this.storedPassword(config, username, existing));
     }
 
     await this.client.request(config, 'PUT', `/users/${encodeURIComponent(username)}`, body);
@@ -220,6 +216,31 @@ export class RabbitmqUsersService {
         read: permission.read ?? '',
       },
     );
+  }
+
+  // PUT replaces the whole user record, so keeping a password means re-sending the stored hash. RabbitMQ 4 no longer
+  // returns it with the user; the definitions export (administrators only, like the PUT) still does. An empty hash is
+  // a user without a password and stays one.
+  private async storedPassword(
+    config: RabbitmqServerConfig,
+    username: string,
+    existing: RawUser,
+  ): Promise<Pick<PutUserBody, 'password_hash' | 'hashing_algorithm'>> {
+    const stored =
+      existing.password_hash === undefined
+        ? (await this.client.request<{ users?: RawUser[] }>(config, 'GET', '/definitions')).users?.find(
+            (user) => user.name === username,
+          )
+        : existing;
+
+    if (stored?.password_hash === undefined) {
+      // Writing the user without a hash would remove its password.
+      throw new HttpException(
+        'The broker does not reveal the stored password. Enter a new password to change this user.',
+        HttpStatus.BAD_GATEWAY,
+      );
+    }
+    return { password_hash: stored.password_hash, hashing_algorithm: stored.hashing_algorithm };
   }
 
   // Reads one user; null when the broker doesn't know the name.
