@@ -81,6 +81,12 @@ it('checks for an update on request and can stop a running one', async () => {
   fireEvent.click(screen.getByRole('button', { name: 'Check for updates' }));
   expect(await screen.findByText('No update is available.')).toBeTruthy();
   cleanup();
+  vi.mocked(getFirmware).mockResolvedValue({ ...firmware, state: null, online: false });
+  show(<FirmwareTab deviceId="0x1" />);
+  fireEvent.click(await screen.findByRole('button', { name: 'Check for updates' }));
+  await waitFor(() => expect(checkFirmware).toHaveBeenCalledTimes(2));
+  expect(screen.queryByText('No update is available.')).toBeNull();
+  cleanup();
   vi.mocked(getFirmware).mockResolvedValue({
     ...firmware,
     state: 'updating',

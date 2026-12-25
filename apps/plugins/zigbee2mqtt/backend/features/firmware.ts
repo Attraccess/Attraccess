@@ -69,7 +69,8 @@ export class FirmwareUpdates {
       remainingSeconds: finite(update?.['remaining']),
       installedVersion: version(update?.['installed_version']),
       latestVersion: version(update?.['latest_version']),
-      error: result?.error ?? null,
+      // Up to date after all, such as when it was updated from Zigbee2MQTT: the old failure is over.
+      error: update?.['state'] === 'idle' ? null : (result?.error ?? null),
       updated: result?.error === null && phase === 'idle',
       online: located?.connection.online === true,
     };

@@ -227,6 +227,9 @@ describe('firmware', () => {
     await firmware.abort(PLUG);
     expect(published().at(-1)?.topic).toBe('zigbee2mqtt/bridge/request/device/ota_update/update/abort');
     expect(published().some(({ topic }) => topic.includes('downgrade'))).toBe(false);
+    rig.z2m.report('Saw plug', { update: { state: 'idle' } });
+    await pause();
+    expect(firmware.state(PLUG).error).toBeNull();
   });
 
   it('says an update was installed only as long as no other one is offered', async () => {

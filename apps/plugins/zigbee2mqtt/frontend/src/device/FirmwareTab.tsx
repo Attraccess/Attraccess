@@ -70,7 +70,7 @@ export function FirmwareTab({ deviceId }: { deviceId: string }) {
           <dt className="zz:text-muted">{t('firmware.latest')}</dt>
           <dd>{state.latestVersion ?? t('firmware.unknown')}</dd>
         </dl>
-        {check.data && !check.data.available && !available && (
+        {check.data && !check.data.available && state.state === 'idle' && (
           <StatusAlert status="default">{t('firmware.none')}</StatusAlert>
         )}
         {state.updated && <StatusAlert status="success">{t('firmware.done')}</StatusAlert>}
