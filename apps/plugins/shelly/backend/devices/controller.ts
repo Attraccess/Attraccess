@@ -13,6 +13,7 @@ import {
   Post,
   Put,
 } from '@nestjs/common';
+import { ApiBody } from '@nestjs/swagger';
 import { DeviceRegistryService } from './registry/service';
 import type { DiscoveryResult } from './discovery/service';
 import { DiscoveryService } from './discovery/service';
@@ -263,6 +264,7 @@ export class ShellyController {
   }
 
   @Post('devices/:id/firmware/update')
+  @ApiBody({ type: ShellyFirmwareUpdateDto, required: false })
   @NotAnMcpTool('Firmware lifecycle: updates device firmware')
   async startFirmwareUpdate(
     @Param('id', ParseIntPipe) id: number,
@@ -351,6 +353,7 @@ export class ShellyController {
   }
 
   @Post('discovery')
+  @ApiBody({ type: ShellyDiscoveryDto, required: false })
   @NotAnMcpTool('Network scan: the server probes every address of a caller-chosen range')
   async discover(@Body() body: ShellyDiscoveryDto): Promise<DiscoveryResult> {
     const cidr = body.cidr?.trim() || undefined;
