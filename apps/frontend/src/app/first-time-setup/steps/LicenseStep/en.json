@@ -1,18 +1,71 @@
 {
   "title": "License",
-  "subtitle": "Activate Attraccess with a license key.",
-  "intro": "If you are a private user or non-profit organization, click the button below to use the free community license. Commercial users should paste their paid license key.",
-  "inputs": {
-    "licenseKey": {
-      "label": "License Key",
-      "description": "Paste your commercial license key, or use the community button above. If the key changes which plugins may load, the server restarts automatically."
-    }
+  "subtitle": "Activate Attraccess.",
+  "back": "Back",
+  "use": {
+    "question": "Do you use Attraccess privately as a hobby, or for a non-profit organization that can legally prove its status and normally has at most 5 employees (counted as full-time) and €500,000 total yearly income?",
+    "yes": "Yes, private or small non-profit",
+    "no": "No, any other use"
   },
-  "actions": {
+  "community": {
+    "title": "Free community license",
+    "summary": {
+      "title": "The terms in short",
+      "free": "Free only for private individuals, for their own private hobby use, and for small non-profit organizations that can legally prove their status, for example with a tax exemption notice, and use it for their own non-commercial purposes, not in place of another organization that would have to pay. These organizations may charge membership and usage fees for their non-profit purpose.",
+      "size": "Small means at most 5 employees (two half-time employees count as one, volunteers do not count) and at most €500,000 total yearly income, including grants and donations. Larger non-profits need a paid license. A single year above the limit does not matter, except for new organizations. The whole organization counts, together with any that it controls or that control it: for a university lab, the whole university.",
+      "commercial": "Everyone else needs a paid license, also for education and research, and also companies that make no profit but do not have this proof. So does any commercial use, for example in products, services or internal business processes.",
+      "trial": "Before buying, everyone else may evaluate Attraccess once for up to 30 days. Do not activate the free license for that: go back and choose “No, any other use”.",
+      "sharing": "You may change and share Attraccess, but only under the same license. Using or offering changed versions commercially needs the author's permission.",
+      "plugins": "Plugins with their own commercial license, for example WAGO and Reservations, are not covered."
+    },
+    "question": "This is only a summary. The full <link>Prosperity Public License</link> applies (modified version, in German). Do you meet its terms and agree to them?",
+    "confirm": "Yes, I qualify"
+  },
+  "keyQuestion": {
+    "title": "This use requires a paid license after a 30-day evaluation",
+    "question": "Do you already have a license key?",
+    "yes": "Yes, enter key",
+    "no": "No"
+  },
+  "key": {
+    "label": "License key",
+    "description": "If the key changes which plugins may load, the server restarts automatically.",
     "save": "Save license"
+  },
+  "request": {
+    "title": "Request your license",
+    "intro": "Write to {{email}} and include your Instance ID, also if you only want to evaluate Attraccess. We assign your license, and it arrives here by itself.",
+    "loading": "Loading…",
+    "instanceId": "Instance ID",
+    "waiting": "Waiting for your license…",
+    "checkAgain": "Check again",
+    "notYet": {
+      "title": "No license yet",
+      "description": "It arrives here by itself as soon as it is assigned."
+    },
+    "connecting": "Connecting to the license server. Your Instance ID appears here in a moment.",
+    "off": {
+      "title": "The license server is switched off",
+      "description": "Write to {{email}}. You receive a license key by email and enter it here."
+    },
+    "unreachable": {
+      "title": "The license server cannot be reached",
+      "description": "Write to {{email}}. You receive a license key by email and enter it here."
+    },
+    "loadFailed": {
+      "title": "The connection to the license server could not be checked",
+      "description": "Attraccess keeps trying. You can also enter a license key."
+    },
+    "enterKey": "Enter key",
+    "skip": "Continue without a license"
+  },
+  "received": {
+    "title": "License received",
+    "description": "Your license is active.",
+    "next": "Next"
   },
   "success": {
     "title": "License saved",
-    "description": "Your license key has been applied."
+    "description": "Your license is active."
   }
 }

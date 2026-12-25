@@ -35,14 +35,14 @@ import {
   ResourceActivityVisibility,
 } from './constants';
 
-import { SmtpSettingsDto, SmtpServiceType } from './dto/smtp-settings.dto';
+import { SmtpSettingsDto } from './dto/smtp-settings.dto';
 
 import { UpdateSmtpSettingsDto } from './dto/update-smtp-settings.dto';
 
 import { METRICS_TOGGLE_INVALIDATOR, MetricsToggleInvalidator } from './metrics-toggle-invalidator.token';
 import { EventEmitter2 } from '@nestjs/event-emitter';
 
-import type { LicenseKeyCheck } from './license-key-check';
+import type { LicenseKeyCheck, StoredLicenseCheck } from './license-key-check';
 import {
   changeStoredLicenseKeys,
   readManagedLicenseKeyState,
@@ -57,6 +57,7 @@ import { SettingsStoreService } from './settings-store.service';
 
 import { SmtpSettingsInternal, SmtpSettingsService } from './smtp-settings.service';
 
+import { isSmtpSetupComplete } from './smtp-setup-complete';
 import { AppSettingsDto } from './dto/app-settings.dto';
 
 import { FirstTimeSetupStatusDto, FirstTimeSetupStepsDto } from './dto/first-time-setup-status.dto';
@@ -109,6 +110,7 @@ export function parsePositiveFloat(raw: string | null, fallback: number): number
 export class SettingsService {
   private licenseKeyWrites: Promise<unknown> = Promise.resolve();
   private licenseKeyCheck: LicenseKeyCheck | null = null;
+  private storedLicenseCheck: StoredLicenseCheck | null = null;
 
   constructor(
     @Inject(SETUP_ACCOUNT_STATS)
@@ -223,9 +225,10 @@ export class SettingsService {
   }
 
   async getFirstTimeSetupStatus(): Promise<FirstTimeSetupStatusDto> {
-    const [app, smtp, userCount, verifiedAdminCount, completed] = await Promise.all([
+    const [app, smtp, licensed, userCount, verifiedAdminCount, completed] = await Promise.all([
       this.getAppSettings(),
       this.smtpSettingsService.getSettings(),
+      this.storedLicenseCheck?.() ?? false,
       this.accounts.countAccounts(),
       this.accounts.countVerifiedAccounts(),
       this.accounts.isSetupCompleted(),
@@ -233,20 +236,19 @@ export class SettingsService {
 
     const adminEmailVerified = completed || (userCount > 0 && verifiedAdminCount > 0);
     const notStarted = !completed && userCount === 0;
+    const available = notStarted || (userCount === 1 && !adminEmailVerified);
 
     const stepsCompleted: FirstTimeSetupStepsDto = {
-      app: !!app.url?.trim() && app.licenseKeyConfigured === true,
-      smtp:
-        !!smtp.from?.trim() &&
-        (!smtp.passConfigured || !!smtp.user?.trim()) &&
-        (smtp.service === SmtpServiceType.Outlook365 ||
-          (smtp.service === SmtpServiceType.SMTP && !!smtp.host?.trim() && !!smtp.port)),
+      app: !!app.url?.trim(),
+      smtp: isSmtpSetupComplete(smtp),
+      // Anyone can read this status: a finished installation does not tell whether its license is valid.
+      license: available && licensed,
       admin: completed || userCount > 0,
       adminEmailVerified,
     };
 
     return {
-      available: notStarted || (userCount === 1 && !adminEmailVerified),
+      available,
       stepsCompleted,
       url: notStarted ? (app.url ?? null) : null,
       publicInternetUrl: notStarted ? (app.publicInternetUrl ?? null) : null,
@@ -262,9 +264,10 @@ export class SettingsService {
     return { app, smtp, server };
   }
 
-  /** The license module depends on this one, so it hands its check over when it starts. */
-  useLicenseKeyCheck(check: LicenseKeyCheck): void {
-    this.licenseKeyCheck = check;
+  /** The license module depends on this one, so it hands its checks over when it starts. */
+  useLicenseChecks(checks: { key: LicenseKeyCheck; stored: StoredLicenseCheck }): void {
+    this.licenseKeyCheck = checks.key;
+    this.storedLicenseCheck = checks.stored;
   }
 
   async updateSystemSettings(update: UpdateSystemSettingsDto): Promise<SystemSettingsDto> {

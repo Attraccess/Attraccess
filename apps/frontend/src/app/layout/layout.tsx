@@ -7,6 +7,7 @@ import { DonationPrompt } from '../../components/DonationPrompt';
 import { UpdateNotificationBanner } from '../../components/UpdateNotificationBanner';
 import { PluginRestartBanner } from '../../components/PluginRestartBanner';
 import { SystemAlertBanner } from '../../components/SystemAlertBanner';
+import { LicenseMissingBanner } from '../../components/LicenseMissingBanner';
 import { ServerNotAvailable } from '../serverNotAvailable';
 import { useLiveTransactionUpdates } from '../billing/dashboard/summary/live-updates';
 import { useQueryClient } from '@tanstack/react-query';
@@ -102,6 +103,9 @@ export function Layout({ children }: LayoutProps) {
 
             {/* Open system alerts (only for the people who can fix them) */}
             {!needsTwoFactorSetup && <SystemAlertBanner />}
+
+            {/* No valid license (everyone who is signed in) */}
+            {!needsTwoFactorSetup && <LicenseMissingBanner />}
 
             {/* Server unavailable inline notice */}
             <ServerNotAvailable />

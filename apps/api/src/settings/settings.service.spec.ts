@@ -204,19 +204,12 @@ describe('SettingsService', () => {
       expect(await service.getLicenseKeys()).toEqual(['c']);
     });
 
-    it('counts keys from the license server as a configured license (setup step and settings)', async () => {
+    it('counts keys from the license server as a configured license', async () => {
       secrets.set(
         APP_KEYS.managedLicenseKeys,
         JSON.stringify({ instanceId: 'inst', version: 1, keys: [{ lid: 'l', key: 'managed-key' }] }),
       );
       expect((await service.getAppSettings()).licenseKeyConfigured).toBe(true);
-      accounts.countAccounts.mockResolvedValue(0);
-      accounts.countVerifiedAccounts.mockResolvedValue(0);
-      smtpSettings.getSettings.mockResolvedValue({});
-      store.getPlainSetting.mockImplementation(async (_parent, key) =>
-        key === APP_KEYS.url ? 'https://att.example' : null,
-      );
-      expect((await service.getFirstTimeSetupStatus()).stepsCompleted.app).toBe(true);
 
       secrets.set(APP_KEYS.managedLicenseKeys, JSON.stringify({ instanceId: 'inst', version: 2, keys: [] }));
       expect((await service.getAppSettings()).licenseKeyConfigured).toBe(false);
@@ -325,7 +318,7 @@ describe('SettingsService', () => {
 
   it('stores nothing of a request with an invalid license key', async () => {
     const check = jest.fn().mockRejectedValue(new Error('not valid'));
-    service.useLicenseKeyCheck(check);
+    service.useLicenseChecks({ key: check, stored: async () => false });
     store.setPlainSetting.mockClear();
     await expect(
       service.updateSystemSettings({ app: { url: 'https://workspace.test', licenseKey: ' wrong ' } }),
@@ -403,6 +396,14 @@ describe('SettingsService', () => {
     expect(store.setPlainSetting).toHaveBeenCalledWith(MESSAGING_PARENT, MESSAGING_KEYS.contactRateLimitMax, '4');
   });
 
+  it('offers the setup endpoints only while no account exists, not to an unverified first administrator', async () => {
+    accounts.countVerifiedAccounts.mockResolvedValue(0);
+    accounts.countAccounts.mockResolvedValue(0);
+    expect(await service.isFirstTimeSetupAvailable()).toBe(true);
+    accounts.countAccounts.mockResolvedValue(1);
+    expect(await service.isFirstTimeSetupAvailable()).toBe(false);
+  });
+
   describe('getFirstTimeSetupStatus', () => {
     it('marks unauthenticated SMTP as complete when its required settings are configured', async () => {
       jest.spyOn(service, 'getAppSettings').mockResolvedValue({
@@ -424,6 +425,39 @@ describe('SettingsService', () => {
       const status = await service.getFirstTimeSetupStatus();
 
       expect(status.stepsCompleted.smtp).toBe(true);
+    });
+
+    it('reports the license as a step of its own, done only when the stored keys are valid', async () => {
+      smtpSettings.getSettings.mockResolvedValue({});
+      accounts.countAccounts.mockResolvedValue(0);
+      accounts.countVerifiedAccounts.mockResolvedValue(0);
+      const appSettings = jest.spyOn(service, 'getAppSettings');
+      const stored = jest.fn().mockResolvedValue(false);
+      service.useLicenseChecks({ key: jest.fn(), stored });
+
+      // A key is stored, but it is not valid.
+      appSettings.mockResolvedValue({ url: 'https://a.example', publicInternetUrl: null, licenseKeyConfigured: true });
+      expect((await service.getFirstTimeSetupStatus()).stepsCompleted).toMatchObject({ app: true, license: false });
+
+      stored.mockResolvedValue(true);
+      appSettings.mockResolvedValue({ url: null, publicInternetUrl: null, licenseKeyConfigured: true });
+      expect((await service.getFirstTimeSetupStatus()).stepsCompleted).toMatchObject({ app: false, license: true });
+    });
+
+    it('tells whether the license is valid only while the setup is available', async () => {
+      smtpSettings.getSettings.mockResolvedValue({});
+      service.useLicenseChecks({ key: jest.fn(), stored: async () => true });
+      accounts.countAccounts.mockResolvedValue(1);
+      accounts.countVerifiedAccounts.mockResolvedValue(0);
+      expect(await service.getFirstTimeSetupStatus()).toMatchObject({
+        available: true,
+        stepsCompleted: { license: true },
+      });
+      accounts.countVerifiedAccounts.mockResolvedValue(1);
+      expect(await service.getFirstTimeSetupStatus()).toMatchObject({
+        available: false,
+        stepsCompleted: { license: false },
+      });
     });
 
     it('reports the stored address while there is no user, and nothing afterwards', async () => {
@@ -477,6 +511,7 @@ describe('SettingsService', () => {
     });
 
     it.each([0, 1])('reports the setup as done with %i accounts, none verified', async (count) => {
+      service.useLicenseChecks({ key: jest.fn(), stored: async () => true });
       accounts.countAccounts.mockResolvedValue(count);
       accounts.countVerifiedAccounts.mockResolvedValue(0);
 
@@ -484,7 +519,7 @@ describe('SettingsService', () => {
         available: false,
         url: null,
         publicInternetUrl: null,
-        stepsCompleted: { admin: true, adminEmailVerified: true },
+        stepsCompleted: { license: false, admin: true, adminEmailVerified: true },
       });
       expect(await service.isFirstTimeSetupAvailable()).toBe(false);
     });
