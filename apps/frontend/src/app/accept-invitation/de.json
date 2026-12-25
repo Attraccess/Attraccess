@@ -24,5 +24,15 @@
   "success": {
     "title": "Einladung akzeptiert",
     "description": "Willkommen bei Attraccess!"
+  },
+  "api": {
+    "UserEmailInvalidVerificationTokenException": {
+      "title": "Dieser Einladungslink funktioniert nicht mehr",
+      "description": "Er wurde bereits verwendet oder ist ungültig. Wenn Sie schon ein Passwort gewählt haben, melden Sie sich an. Andernfalls nutzen Sie „Passwort vergessen?“ auf der Anmeldeseite."
+    },
+    "UserEmailVerificationTokenExpiredException": {
+      "title": "Dieser Einladungslink ist abgelaufen",
+      "description": "Wählen Sie über „Passwort vergessen?“ auf der Anmeldeseite ein Passwort. Wenn bei der Anmeldung danach „E-Mail nicht verifiziert“ erscheint, fordern Sie dort einen neuen Link an."
+    }
   }
 }
