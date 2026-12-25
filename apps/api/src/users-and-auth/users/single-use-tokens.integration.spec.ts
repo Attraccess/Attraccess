@@ -475,13 +475,26 @@ describe('single-use reset and verification tokens (integration)', () => {
       ).resolves.toMatchObject({ id: user.id });
     });
 
+    it('refuses the link of an account that got a password through a reset link', async () => {
+      const { user, token } = await invite();
+      const resetToken = await auth.generatePasswordResetToken(user.email);
+      await passwords.changePasswordViaResetToken(user.id, { token: resetToken, password: FIRST_RESET_PASSWORD });
+      // Using the mailed reset link proved the address, so it ended the invitation link.
+      expect(await persisted(user.id)).toMatchObject({ isEmailVerified: true, emailVerificationToken: null });
+
+      await expect(
+        stack.registration.acceptInvitation({ email: user.email, token, password: SECOND_RESET_PASSWORD }),
+      ).rejects.toStrictEqual(new UserEmailInvalidVerificationTokenException());
+      expect(await passwordMatches(user.id, FIRST_RESET_PASSWORD)).toBe(true);
+    });
+
     it.each([TOO_SHORT_PASSWORD, SECOND_RESET_PASSWORD])(
-      'refuses the link of an account that got a password another way, for the password "%s"',
+      'refuses the link of an account that got a password from an administrator, for the password "%s"',
       async (password) => {
         const { user, token } = await invite();
-        const resetToken = await auth.generatePasswordResetToken(user.email);
-        await passwords.changePasswordViaResetToken(user.id, { token: resetToken, password: FIRST_RESET_PASSWORD });
+        await passwords.setUserPassword(user.id, { password: FIRST_RESET_PASSWORD });
         const before = await persisted(user.id);
+        expect(before.emailVerificationToken).toEqual(expect.any(String));
 
         await expect(stack.registration.acceptInvitation({ email: user.email, token, password })).rejects.toStrictEqual(
           new UserEmailInvalidVerificationTokenException(),
