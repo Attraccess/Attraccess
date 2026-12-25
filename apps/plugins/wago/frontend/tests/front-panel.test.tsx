@@ -407,6 +407,55 @@ describe('front panel', () => {
       expect(result.current.configuration?.metadata.names.output).toBe('My saved name');
     });
 
+    it('an open settings drawer notices that a draft it already knew was applied', async () => {
+      api.getDraft.mockResolvedValue(draft);
+      render(<FrontPanel controllerId={1} />, { wrapper });
+      await screen.findByRole('button', { name: 'Add Modbus device' });
+      act(() => void theirDraft());
+      fireEvent.click(screen.getByRole('button', { name: 'Add Modbus device' }));
+      await screen.findByRole('dialog');
+      act(() => void theirBaseline());
+      await screen.findByText(/Their name/);
+      fireEvent.click(screen.getByRole('button', { name: 'Done' }));
+      expect(await screen.findByText('The saved configuration changed while you were editing.')).toBeTruthy();
+    });
+
+    it('stays on the page and follows when the draft cannot be fetched again', async () => {
+      const { result } = await open();
+      const loads = api.getDraft.mock.calls.length;
+      act(() => void theirBaseline());
+      api.getDraft.mockRejectedValue(new Error('offline'));
+      act(() => void client.invalidateQueries({ queryKey: ['wago', 'configuration-draft', 1] }));
+      await waitFor(() => expect(api.getDraft.mock.calls.length).toBeGreaterThan(loads + 1));
+      await waitFor(() => expect(client.getQueryState(['wago', 'configuration-draft', 1])?.status).toBe('error'));
+      await waitFor(() => expect(result.current.configuration?.metadata.names.output).toBe('Their name'));
+      expect(result.current).toMatchObject({ ready: true, loadError: false });
+    });
+
+    it('a panel whose edits were undone by hand follows after the applied configuration was unavailable', async () => {
+      const { result, rename } = await open();
+      rename('My name');
+      rename('Laser power');
+      const key = ['wago', 'configuration-baseline', 1];
+      const query = client.getQueryCache().find({ queryKey: key });
+      act(() => query?.setState({ status: 'error', error: new Error('unavailable') }));
+      await waitFor(() => expect(result.current.loadError).toBe(true));
+      act(() => void theirBaseline());
+      await waitFor(() => expect(result.current.configuration?.metadata.names.output).toBe('Their name'));
+      expect(result.current).toMatchObject({ dirty: false, conflict: false });
+    });
+
+    it('keeps an edit that arrives together with their change', async () => {
+      const { result } = await open();
+      act(() => {
+        theirBaseline();
+        const current = required(result.current.configuration);
+        result.current.edit({ ...current, metadata: { ...current.metadata, names: { output: 'My name' } } });
+      });
+      await waitFor(() => expect(result.current.applied?.metadata.names.output).toBe('Their name'));
+      expect(result.current.configuration?.metadata.names.output).toBe('My name');
+    });
+
     it.each(['Done', 'Cancel'])('an open settings drawer counts as editing (%s)', async (button) => {
       render(<FrontPanel controllerId={1} />, { wrapper });
       fireEvent.click(await screen.findByRole('button', { name: 'Add Modbus device' }));

@@ -107,7 +107,8 @@ export function useFrontPanel(controllerId: number, settingsOpen = false): Front
       JSON.stringify(applied ?? { snapshot: emptyConfiguration, metadata: emptyMetadata }),
   );
   // Without unapplied changes there is nothing a newer draft could conflict with.
-  const conflict = dirty && draft.isSuccess && draftIdentity(loadedDraft.current) !== draftIdentity(draft.data);
+  const conflict =
+    dirty && draft.data !== undefined && draftIdentity(loadedDraft.current) !== draftIdentity(draft.data);
   useEffect(() => {
     if (initialized.current || !draft.isSuccess || !baseline.isSuccess) return;
     try {
@@ -132,9 +133,9 @@ export function useFrontPanel(controllerId: number, settingsOpen = false): Front
   useEffect(() => {
     // An idle panel keeps showing the applied configuration and only takes a draft saved elsewhere as the base of its
     // next edit. Must run before the working copy is stored below.
-    idle.current = configuration !== null && baseline.isSuccess && !dirty;
-    if (idle.current && !settingsOpen && draft.isSuccess) loadedDraft.current = draft.data ?? null;
-  }, [configuration, dirty, settingsOpen, draft.isSuccess, draft.data, baseline.isSuccess]);
+    idle.current = configuration !== null && baseline.data !== undefined && !dirty;
+    if (idle.current && !settingsOpen && draft.data !== undefined) loadedDraft.current = draft.data;
+  }, [configuration, dirty, settingsOpen, draft.data, baseline.data]);
   useEffect(() => {
     client.setQueryDefaults(['wago', 'front-panel-working-copy'], { gcTime: Infinity });
     if (editing && configuration) client.setQueryData(key, { configuration, loadedDraft: loadedDraft.current });
@@ -147,9 +148,11 @@ export function useFrontPanel(controllerId: number, settingsOpen = false): Front
     loadedBaseline.current = revision;
     // Only the applied configuration is pushed live. Its draft changed too: without it the next apply would be refused.
     void client.invalidateQueries({ queryKey: ['wago', 'configuration-draft', controllerId] });
+    // The open drawer still holds values from before this change, so no saved draft matches what it will save.
+    if (settingsOpen && idle.current) loadedDraft.current = null;
     // Follow successful application/rollback without replacing local edits. Edits that were undone by hand are none.
     if (!editing || idle.current) setConfiguration(readConfiguration(baseline.data));
-  }, [client, controllerId, baseline.data, editing]);
+  }, [client, controllerId, baseline.data, editing, settingsOpen]);
   useEffect(() => {
     if (!dirty) return;
     const preventUnload = (event: BeforeUnloadEvent) => {
@@ -276,8 +279,9 @@ export function useFrontPanel(controllerId: number, settingsOpen = false): Front
     errorKey,
     backendError,
     validationErrors,
-    ready: Boolean(configuration && draft.isSuccess && baseline.isSuccess),
-    loadError: draft.isError || baseline.isError,
+    // A draft refetch that fails must not take the panel, or an open drawer, off the page.
+    ready: Boolean(configuration && draft.data !== undefined && baseline.isSuccess),
+    loadError: (draft.isError && draft.data === undefined) || baseline.isError,
     live: {
       applied,
       diagnostics: diagnostics.data,
@@ -290,6 +294,7 @@ export function useFrontPanel(controllerId: number, settingsOpen = false): Front
       },
     },
     edit: (next: PanelConfiguration) => {
+      idle.current = false;
       setConfiguration(next);
       setEditing(true);
       setReview(null);
