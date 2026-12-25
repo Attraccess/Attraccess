@@ -560,7 +560,7 @@ describe('ResourceFlowsExecutorService.runFlow', () => {
         data: { identifier: 'ir-bridge', timeoutSeconds: 60, unhealthyReason: 'no signal' },
       });
 
-      healthNodesScope.flowStore.findTriggerNodes.mockResolvedValueOnce([heartbeatNode] as never);
+      healthNodesScope.flowStore.findHeartbeatNodes.mockResolvedValueOnce([{ node: heartbeatNode, paused: false }]);
 
       const heartbeatLastSeen = (healthNodesScope.service as unknown as { heartbeatLastSeen: Map<string, Date> })
         .heartbeatLastSeen;
@@ -588,7 +588,7 @@ describe('ResourceFlowsExecutorService.runFlow', () => {
         data: { identifier: '', timeoutSeconds: 60, unhealthyReason: '' },
       });
 
-      healthNodesScope.flowStore.findTriggerNodes.mockResolvedValueOnce([heartbeatNode] as never);
+      healthNodesScope.flowStore.findHeartbeatNodes.mockResolvedValueOnce([{ node: heartbeatNode, paused: false }]);
 
       const heartbeatLastSeen = (healthNodesScope.service as unknown as { heartbeatLastSeen: Map<string, Date> })
         .heartbeatLastSeen;
@@ -608,7 +608,7 @@ describe('ResourceFlowsExecutorService.runFlow', () => {
         data: { identifier: '', timeoutSeconds: 60, unhealthyReason: '' },
       });
 
-      healthNodesScope.flowStore.findTriggerNodes.mockResolvedValueOnce([heartbeatNode] as never);
+      healthNodesScope.flowStore.findHeartbeatNodes.mockResolvedValueOnce([{ node: heartbeatNode, paused: false }]);
 
       await healthNodesScope.service.checkHealthHeartbeats();
 
@@ -625,7 +625,7 @@ describe('ResourceFlowsExecutorService.runFlow', () => {
         data: { identifier: '', timeoutSeconds: 30, unhealthyReason: '' },
       });
 
-      healthNodesScope.flowStore.findTriggerNodes.mockResolvedValueOnce([heartbeatNode] as never);
+      healthNodesScope.flowStore.findHeartbeatNodes.mockResolvedValueOnce([{ node: heartbeatNode, paused: false }]);
 
       const heartbeatLastSeen = (healthNodesScope.service as unknown as { heartbeatLastSeen: Map<string, Date> })
         .heartbeatLastSeen;

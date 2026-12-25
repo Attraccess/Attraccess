@@ -327,7 +327,7 @@ describe('RbacService', () => {
 
     expect([...session].sort()).toEqual(['acme.widgets.manage', 'acme.widgets.read', 'users.read']);
     expect([...token].sort()).toEqual(['acme.widgets.read', 'users.read']);
-    expect(fixture.store.dormantPermissionKeysOf).toHaveBeenCalledWith(10);
+    expect(fixture.store.dormantPermissionKeysOf).toHaveBeenCalledWith(10, undefined);
   });
 
   describe('createRole', () => {

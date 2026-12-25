@@ -18,7 +18,8 @@
     "resource-session-ending-soon": "Ressourcen-Sitzung endet bald",
     "security-notice": "Sicherheitshinweis",
     "system-alert": "Systemwarnung",
-    "access-change": "Zugriffsänderung"
+    "access-change": "Zugriffsänderung",
+    "sso-access-removed": "SSO-Anmeldung entfernt"
   },
   "form": {
     "subject": "Betreff"

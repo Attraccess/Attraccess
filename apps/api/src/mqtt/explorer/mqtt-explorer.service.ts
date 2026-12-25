@@ -4,7 +4,7 @@ import type { MqttServerRecord } from '@attraccess/application-models';
 import { MQTT_SERVER_STORE, type MqttServerStore } from '../mqtt-server-store.port';
 import { HttpException, HttpStatus, Injectable, NotFoundException, Inject } from '@nestjs/common';
 import { OnEvent } from '@nestjs/event-emitter';
-import { finalize, Observable, share } from 'rxjs';
+import { defer, finalize, Observable, share, startWith } from 'rxjs';
 import { AUDIT_RECORDER, auditActorOf, AuditRecorder } from '../../audit/recorder/audit-event';
 import { MqttClientService } from '../mqtt-client.service';
 import { MqttServerChangedEvent } from '../mqtt-server-changed.event';
@@ -37,6 +37,9 @@ import { PublishMqttExplorerMessageDto } from './dtos/publish-mqtt-explorer-mess
 
 type Qos = 0 | 1 | 2;
 type ExplorerStream = Observable<{ data: MqttExplorerEvent }>;
+
+/** An empty batch tells a viewer its subscription is live (e.g. again after a retry), even on a quiet topic. */
+const liveNotice = (): { data: MqttExplorerEvent } => ({ data: { eventType: 'messages', messages: [], dropped: 0 } });
 
 // A slot taken by subscribe() whose stream is never subscribed (the live
 // connection closed meanwhile) is given back after this long.
@@ -221,6 +224,8 @@ export class MqttExplorerService {
     const existing = this.streams.get(key);
     if (existing) return existing;
 
+    // The broker acknowledged the subscription, and those watching then were told.
+    let live = false;
     const shared = new Observable<{ data: MqttExplorerEvent }>((subscriber) => {
       let released = false;
       let failed = false;
@@ -276,23 +281,26 @@ export class MqttExplorerService {
             return;
           }
           handle = subscription;
-          // An empty batch tells viewers the subscription is live again (e.g. after a retry), even on a quiet topic.
-          subscriber.next({ data: { eventType: 'messages', messages: [], dropped: 0 } });
+          live = true;
+          subscriber.next(liveNotice());
         })
         .catch((error) => fail(error instanceof ExplorerConnectionReset ? 'reset' : 'failed'));
 
       return () => {
         released = true;
+        live = false;
         clearInterval(timer);
         handle?.unsubscribe();
       };
     }).pipe(
       finalize(() => {
-        if (this.streams.get(key) === shared) this.streams.delete(key);
+        if (this.streams.get(key) === joined) this.streams.delete(key);
       }),
       share(),
     );
-    this.streams.set(key, shared);
-    return shared;
+    // Who joins later is told at once; what the others saw before is not replayed.
+    const joined: ExplorerStream = defer(() => (live ? shared.pipe(startWith(liveNotice())) : shared));
+    this.streams.set(key, joined);
+    return joined;
   }
 }

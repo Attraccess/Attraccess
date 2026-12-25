@@ -1,3 +1,4 @@
+import { randomUUID } from 'node:crypto';
 import { ForbiddenException, Inject, Injectable, Logger } from '@nestjs/common';
 import type { UserAccount } from '@attraccess/application-models';
 import { UsersService } from './users.service';
@@ -10,7 +11,7 @@ import { UserNotFoundException } from '../../exceptions/user.notFound.exception'
 import { MailRequestLimitService } from '../rate-limiting/mail-request-limit.service';
 import { MailboxLimitReachedException } from '../rate-limiting/exceptions';
 import { BackgroundMailRequests, stackWithoutAddress } from './background-mail-requests';
-import { assertMailConfigured } from './email-send-error.util';
+import { assertMailConfigured, isMailConfigured } from './email-send-error.util';
 import { ChangePasswordDto } from './dtos/changePassword.dto';
 import { SetUserPasswordDto } from './dtos/setUserPassword.dto';
 import { BruteForceProtectionService } from '../rate-limiting/brute-force.service';
@@ -55,7 +56,7 @@ export class UserPasswordService {
    */
   public async requestPasswordReset(email: string): Promise<void> {
     await assertMailConfigured(this.emailService);
-    this.mailRequests.start('Password reset request', email, () => this.sendPasswordReset(email));
+    void this.mailRequests.start('Password reset request', email, () => this.sendPasswordReset(email));
   }
 
   private async sendPasswordReset(email: string): Promise<void> {
@@ -88,6 +89,62 @@ export class UserPasswordService {
       if (error instanceof MailboxLimitReachedException) return;
       this.logger.error(
         `Could not send the password reset email to user ID: ${user.id}`,
+        stackWithoutAddress(error, user.email),
+      );
+    }
+  }
+
+  /**
+   * Tells users whose sign-in with an SSO provider was removed, with a link to set a password. In the background and
+   * one after the other: the removal is committed, so a slow or failing mail server is only logged. Disabled users get
+   * nothing, and without mail settings nobody does. A shutdown does not wait: the log names the users before and says
+   * when all were handled, and "Forgot password?" works for whoever was missed.
+   */
+  public notifySsoAccessRemoved(userIds: number[]): void {
+    if (userIds.length === 0) return;
+    // a queue of its own per call: one user must not wait for the many of a deleted provider
+    void this.mailRequests.start('SSO access removed emails', `sso-access-removed-${randomUUID()}`, async () => {
+      if (!(await this.isMailConfigured())) return;
+      this.logger.log(`Sending the SSO access removed email to user IDs: ${userIds.join(', ')}`);
+      for (const userId of userIds) {
+        await this.sendSsoAccessRemoved(userId);
+      }
+      this.logger.log(`Handled the SSO access removed emails of ${userIds.length} users`);
+    });
+  }
+
+  public async isMailConfigured(): Promise<boolean> {
+    return isMailConfigured(this.emailService);
+  }
+
+  private async sendSsoAccessRemoved(userId: number): Promise<void> {
+    try {
+      const user = await this.usersService.findOne({ id: userId });
+      if (!user || user.isDisabled) return;
+      // in the queue of the address, so that this link and one the user asked for do not arrive in the wrong order
+      await this.mailRequests.start('SSO access removed email', user.email, () => this.sendPasswordSetupLink(user));
+    } catch (error) {
+      this.logger.error(
+        `Could not send the SSO access removed email to user ID: ${userId}`,
+        error instanceof Error ? error.stack : String(error),
+      );
+    }
+  }
+
+  private async sendPasswordSetupLink(user: UserAccount): Promise<void> {
+    try {
+      // as for a reset request: after a two-factor recovery only a notice goes out
+      const blockedUntil = await this.resetBlockedUntil(user.id);
+      if (blockedUntil) {
+        await this.recoveryNotices.passwordResetBlocked(user, blockedUntil);
+        return;
+      }
+      const token = await this.authService.generatePasswordResetToken(user.email);
+      if (!token) return;
+      await this.emailService.sendSsoAccessRemovedEmail(user, token);
+    } catch (error) {
+      this.logger.error(
+        `Could not send the SSO access removed email to user ID: ${user.id}`,
         stackWithoutAddress(error, user.email),
       );
     }
