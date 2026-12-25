@@ -125,6 +125,8 @@ export function RabbitmqPermissionsModal({
 
   // Counts the fillings of the rows, so an answer that arrives after closing or switching the user is recognized.
   const seeding = useRef(0);
+  // What they were filled with: a row that differs from it was edited since.
+  const seeded = useRef<RabbitmqPermission[]>([]);
   const shownUser = isOpen && user ? `${mqttServerId}/${user.name}` : null;
   const shownUserRef = useRef(shownUser);
   shownUserRef.current = shownUser;
@@ -136,7 +138,8 @@ export function RabbitmqPermissionsModal({
     if (!isOpen) {
       return;
     }
-    setRows((user?.permissions ?? []).map((permission) => ({ ...permission, persisted: true })));
+    seeded.current = user?.permissions ?? [];
+    setRows(seeded.current.map((permission) => ({ ...permission, persisted: true })));
     setNewVhost('');
     setBusyVhost(null);
     setError(null);
@@ -152,7 +155,8 @@ export function RabbitmqPermissionsModal({
   const dropRow = (vhost: string) => setRows((current) => current.filter((row) => row.vhost !== vhost));
 
   /** The modal was closed and opened again for this user meanwhile: only a row that was not edited since follows. */
-  const applyLateAnswer = (vhost: string, before: RabbitmqPermission | undefined, now: RabbitmqPermission | null) => {
+  const applyLateAnswer = (vhost: string, now: RabbitmqPermission | null) => {
+    const before = seeded.current.find((entry) => entry.vhost === vhost);
     setRows((current) => {
       const row = current.find((entry) => entry.vhost === vhost);
       if (!row) return now ? [...current, { ...now, persisted: true }] : current;
@@ -170,19 +174,19 @@ export function RabbitmqPermissionsModal({
     applyToRows: () => void,
     failed: string,
   ) => {
-    const before = user.permissions.find((entry) => entry.vhost === vhost);
     const startedIn = seeding.current;
     const startedFor = shownUser;
     const isCurrent = () => startedIn === seeding.current;
+    const showsSameUser = () => shownUserRef.current === startedFor;
     setBusyVhost(vhost);
     setError(null);
     try {
       await change();
       onSaved(user.name, vhost, permission);
       if (isCurrent()) applyToRows();
-      else if (shownUserRef.current === startedFor) applyLateAnswer(vhost, before, permission);
+      else if (showsSameUser()) applyLateAnswer(vhost, permission);
     } catch (err) {
-      if (isCurrent()) setError(err instanceof Error ? err.message : { key: failed });
+      if (showsSameUser()) setError(err instanceof Error ? err.message : { key: failed });
     } finally {
       if (isCurrent()) setBusyVhost((busy) => (busy === vhost ? null : busy));
     }

@@ -40,20 +40,24 @@ export function RabbitmqUserPanel({ mqttServerId, canManage = false }: { mqttSer
     };
   }, []);
 
+  // Only the newest load counts: an older one may have read the broker before the last change.
+  const latestLoad = useRef(0);
   const reload = useCallback(async () => {
+    const load = ++latestLoad.current;
+    const isLatest = () => mounted.current && load === latestLoad.current;
     setLoading(true);
     setLoadError(null);
     try {
       const list = await fetchUsers(mqttServerId);
-      if (mounted.current) {
+      if (isLatest()) {
         setData(list);
       }
     } catch (err) {
-      if (mounted.current) {
+      if (isLatest()) {
         setLoadError(err instanceof Error ? err.message : { key: 'users.loadError' });
       }
     } finally {
-      if (mounted.current) {
+      if (isLatest()) {
         setLoading(false);
       }
     }

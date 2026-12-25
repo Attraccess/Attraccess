@@ -11,7 +11,7 @@ import {
 } from '@testing-library/react';
 import type { ReactElement } from 'react';
 import { MemoryRouter } from 'react-router-dom';
-import { afterEach, beforeEach, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { RabbitmqStatusPanel } from './detection/RabbitmqStatusPanel';
 import { RabbitmqUserPanel } from './users/RabbitmqUserPanel';
 import { RabbitmqUserFormModal } from './users/RabbitmqUserFormModal';
@@ -405,4 +405,138 @@ it.each([
 
   await act(async () => answer());
   await waitFor(() => expect(reads()).toEqual([scenario.shown, '.*']));
+});
+
+describe('permissions modal with a slow broker', () => {
+  type Permission = { vhost: string; configure: string; write: string; read: string };
+  const cy = (name: string) => document.querySelector(`[data-cy="rabbitmq-permissions-${name}"]`) as HTMLElement;
+  const read = (vhost = '/') => cy(`read-input-${vhost}`) as HTMLInputElement | null;
+  const type = (value: string, vhost = '/') => fireEvent.change(read(vhost) as HTMLInputElement, { target: { value } });
+  const settle = () => act(async () => undefined);
+  let broker: Map<string, Permission>;
+  let changes: string[];
+  /** While set, changes wait for `answer` (with an error to refuse them). */
+  let slow: boolean;
+  let answer: (error?: Error) => void;
+
+  beforeEach(() => {
+    broker = new Map([['/', { vhost: '/', configure: '.*', write: '.*', read: 'p0' }]]);
+    changes = [];
+    slow = false;
+    request.mockImplementation(
+      async (path: string, options?: { method?: string; body?: Permission; query?: { vhost: string } }) => {
+        if (path.includes('/detection/')) return detected;
+        if (options?.method) {
+          changes.push(`${options.method} ${options.body?.vhost ?? options.query?.vhost}`);
+          if (slow)
+            await new Promise<void>((resolve, reject) => {
+              answer = (error) => (error ? reject(error) : resolve());
+            });
+          if (options.body) broker.set(options.body.vhost, options.body);
+          else broker.delete(options.query?.vhost ?? '');
+          return undefined;
+        }
+        const users = [{ name: 'sensor', tags: [], permissions: [...broker.values()] }];
+        return { mqttServerId: 110, users, vhosts: ['/'] };
+      },
+    );
+  });
+  const open = async () => {
+    await chooseRowAction('sensor', 'Edit permissions');
+    await screen.findByRole('dialog');
+  };
+  const reopen = async () => {
+    fireEvent.click(cy('close-button'));
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+    await open();
+  };
+  /** One save that is done, then a change of the same row that is answered only after the modal was opened again. */
+  const changeTwiceAndReopen = async (second: () => void) => {
+    render(<RabbitmqUserPanel mqttServerId={110} canManage />);
+    await open();
+    type('p1');
+    fireEvent.click(cy('save-button-/'));
+    await waitFor(() => expect(broker.get('/')?.read).toBe('p1'));
+    await settle();
+    slow = true;
+    second();
+    await reopen();
+    expect(read()?.value).toBe('p1');
+  };
+
+  it('shows a second save of a row that is answered late', async () => {
+    await changeTwiceAndReopen(() => {
+      type('p2');
+      fireEvent.click(cy('save-button-/'));
+    });
+    await act(async () => answer());
+    expect(read()?.value).toBe('p2');
+  });
+
+  it('drops a saved row whose removal is answered late', async () => {
+    await changeTwiceAndReopen(() => fireEvent.click(cy('remove-button-/')));
+    await act(async () => answer());
+    expect(read()).toBeNull();
+  });
+
+  it('shows a save that fails after the modal was opened again', async () => {
+    await changeTwiceAndReopen(() => {
+      type('p2');
+      fireEvent.click(cy('save-button-/'));
+    });
+    await act(async () => answer(new Error('Broker refused')));
+    expect(screen.getByText('Broker refused')).toBeTruthy();
+    expect(read()?.value).toBe('p1');
+  });
+
+  it('keeps what is typed in a row while it is saved, and removes a new vhost from the broker once it is saved', async () => {
+    render(<RabbitmqUserPanel mqttServerId={110} canManage />);
+    await open();
+    fireEvent.change(screen.getByLabelText(/Add vhost/), { target: { value: 'lab' } });
+    fireEvent.click(cy('add-vhost-button'));
+    slow = true;
+    fireEvent.click(cy('save-button-lab'));
+    type('newer', 'lab');
+    await act(async () => answer());
+    expect(read('lab')?.value).toBe('newer');
+    slow = false;
+    fireEvent.click(cy('remove-button-lab'));
+    await waitFor(() => expect(changes).toEqual(['PUT lab', 'DELETE lab']));
+  });
+
+  it('ignores a list that was read before a newer one', async () => {
+    render(<RabbitmqUserPanel mqttServerId={110} canManage />);
+    await screen.findByText('sensor');
+    const lists: ((name: string) => void)[] = [];
+    request.mockImplementation(
+      () =>
+        new Promise((resolve) =>
+          lists.push((name) =>
+            resolve({ mqttServerId: 110, users: [{ name, tags: [], permissions: [] }], vhosts: [] }),
+          ),
+        ),
+    );
+    await open();
+    request.mockImplementationOnce(async () => undefined);
+    fireEvent.click(cy('save-button-/'));
+    await waitFor(() => expect(lists).toHaveLength(1));
+    request.mockImplementationOnce(async () => undefined);
+    fireEvent.click(cy('save-button-/'));
+    await waitFor(() => expect(lists).toHaveLength(2));
+    await act(async () => lists[1]('new list'));
+    await act(async () => lists[0]('old list'));
+    expect(screen.getByText('new list')).toBeTruthy();
+    expect(screen.queryByText('old list')).toBeNull();
+  });
+
+  it('fills the rows again for another user, not for a new object of the same one', () => {
+    const props = { mqttServerId: 110, isOpen: true, vhosts: [], onClose: vi.fn(), onSaved: vi.fn() };
+    const permissions = [...broker.values()];
+    const view = render(<RabbitmqPermissionsModal {...props} user={{ name: 'sensor', tags: [], permissions }} />);
+    type('typed');
+    view.rerender(<RabbitmqPermissionsModal {...props} user={{ name: 'sensor', tags: ['management'], permissions }} />);
+    expect(read()?.value).toBe('typed');
+    view.rerender(<RabbitmqPermissionsModal {...props} user={{ name: 'other', tags: [], permissions }} />);
+    expect(read()?.value).toBe('p0');
+  });
 });
