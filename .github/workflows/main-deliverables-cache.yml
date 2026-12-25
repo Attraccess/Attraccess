@@ -23,7 +23,6 @@ jobs:
     uses: ./.github/workflows/attractap-firmware.yml
     secrets:
       NX_CACHE_TOKEN_RO: ${{ secrets.NX_CACHE_TOKEN_RO }}
-      NX_CACHE_TOKEN_RW: ${{ secrets.NX_CACHE_TOKEN_RW }}
 
   companion:
     uses: ./.github/workflows/build-companion-binaries.yml
