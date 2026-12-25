@@ -1,12 +1,11 @@
 import { PageHeader, DataTableLoadError, useDataTableQuery } from '@attraccess/plugins-frontend-ui';
 import { Spinner } from '@heroui/react';
 import { useFormsGetOne, useFormsListSubmissions } from '@attraccess/react-query-client';
+import { isNotFoundError } from '../../../api/isNotFoundError';
 import { DeletedFormSubmissions } from '../DeletedFormSubmissions';
 import { NotFound } from '../../not-found';
 import { useFormsTranslations } from '../useFormsTranslations';
 import { FormEditor } from './FormEditor';
-
-const statusOf = (error: unknown) => (error as { status?: number } | null)?.status;
 
 /**
  * Loads an existing form and only then shows its editor: without the stored values there is nothing to edit, save or
@@ -16,7 +15,7 @@ export function StoredFormEditor({ formId }: Readonly<{ formId: number }>) {
   const { t } = useFormsTranslations();
   const formQuery = useFormsGetOne({ path: { formId } });
   // The API answers 404 for a deleted form but still lists its submissions; an unknown id has neither.
-  const isFormMissing = statusOf(formQuery.error) === 404;
+  const isFormMissing = isNotFoundError(formQuery.error);
   // Dropped with `isFormMissing`, so asking again for a deleted form does not show its 404 as a load error.
   const { error: loadError } = useDataTableQuery(formQuery, {
     resetKey: isFormMissing,

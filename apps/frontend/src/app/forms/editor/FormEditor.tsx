@@ -95,6 +95,7 @@ export function FormEditor({ stored }: Readonly<FormEditorProps>) {
       { replace: true },
     );
 
+  // The initial state covers the first load; this takes over a newer server copy after a save or background refresh.
   useEffect(() => {
     if (stored) {
       setForm(toEditableForm(stored));
@@ -136,15 +137,12 @@ export function FormEditor({ stored }: Readonly<FormEditorProps>) {
   });
 
   const hasUnsavedChanges = useMemo(() => {
-    if (isCreateMode && form.fields.length === 0 && form.name === '') {
-      return false;
-    }
     if (!stored) {
-      return true;
+      return form.fields.length > 0 || form.name !== '';
     }
     const normalize = (value: EditableForm) => JSON.stringify(sanitizeFormPayload(value));
     return normalize(form) !== normalize(toEditableForm(stored));
-  }, [form, stored, isCreateMode]);
+  }, [form, stored]);
 
   const handleSave = async () => {
     if (form.fields.some((field) => !field.name.trim())) {
