@@ -14,7 +14,7 @@ describe('WagoRuntime feedback verification', () => {
   let runtime: WagoRuntime;
 
   beforeEach(async () => {
-    ({ transport, device, runtime } = await createRuntimeFixture());
+    ({ transport, runtime } = await createRuntimeFixture());
   });
 
   it('rejects numeric digital readback instead of publishing a false boolean', async () => {

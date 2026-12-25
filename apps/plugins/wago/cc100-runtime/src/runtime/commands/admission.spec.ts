@@ -13,7 +13,7 @@ describe('WagoRuntime', () => {
   let transport: TestTransport;
   let device: MemoryDeviceAdapter;
   beforeEach(async () => {
-    ({ transport, device, runtime } = await createRuntimeFixture());
+    ({ transport, device } = await createRuntimeFixture());
   });
   it('evaluates guards against their physical input', async () => {
     const guarded: Snapshot = {
