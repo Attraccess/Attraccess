@@ -98,6 +98,15 @@ test('the copy step refuses a signature that does not describe the bundled files
   assert.match(copy().stderr, /does not match/);
 });
 
+test('the copy step names a signature file it cannot read', () => {
+  for (const content of ['', 'not a token']) {
+    fs.writeFileSync(path.join(dist, 'companion-release.sig'), content);
+    const result = copy();
+    assert.equal(result.status, 1);
+    assert.match(result.stderr, /companion-release\.sig is not a signed release/);
+  }
+});
+
 test('signing fails closed and never prints the key', () => {
   const files = describeFiles(dist);
   const release = { ...vectors.release, files };

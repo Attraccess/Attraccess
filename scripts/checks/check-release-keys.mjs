@@ -9,7 +9,9 @@ export function releaseKeyProblems(keys) {
   const problems = ['active', 'spare']
     .filter((name) => !releasePublicKey(keys[name]))
     .map((name) => `${name}: ${keys[name] === null ? 'not set yet' : 'not 32 bytes in base64url (43 characters)'}`);
-  if (!problems.length && keys.active === keys.spare) problems.push('active and spare must be different keys');
+  const bytes = (name) => Buffer.from(keys[name], 'base64url');
+  if (!problems.length && bytes('active').equals(bytes('spare')))
+    problems.push('active and spare must be different keys');
   return problems;
 }
 

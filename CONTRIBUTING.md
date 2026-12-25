@@ -252,7 +252,7 @@ umask 077
 openssl genpkey -algorithm ed25519 -out companion-active.pem
 openssl genpkey -algorithm ed25519 -out companion-spare.pem
 for name in active spare; do
-  echo "$name PUBLIC key: $(openssl pkey -in companion-$name.pem -pubout -outform DER | tail -c 32 | basenc --base64url | tr -d '=')"
+  echo "$name PUBLIC key: $(openssl pkey -in companion-$name.pem -pubout -outform DER | tail -c 32 | base64 | tr '+/' '-_' | tr -d '=')"
 done
 gh secret set COMPANION_SIGNING_PRIVATE_KEY --env companion-signing < companion-active.pem
 ```
@@ -266,5 +266,5 @@ argument. Losing both means a manual reinstall on every PC.
 installed accept the old spare, so the next release reaches them; raise the Companion version in that change.
 
 **Version rule:** every pull request that changes what the app ships (`apps/companion` without docs, tests and check
-configuration, `libs/companion-ws-client`, or the Electron version) raises `version` in `apps/companion/package.json`.
+configuration, `libs/companion-ws-client`, `libs/ui`, or the Electron version) raises `version` in `apps/companion/package.json`.
 The check `companion-version` enforces it.

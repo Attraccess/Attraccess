@@ -5,7 +5,7 @@ import { fileURLToPath } from 'node:url';
 import { checkReleaseVersion } from '../lib/release-version.mjs';
 
 const versionFile = 'apps/companion/package.json';
-const shippedRoots = ['apps/companion/', 'libs/companion-ws-client/'];
+const shippedRoots = ['apps/companion/', 'libs/companion-ws-client/', 'libs/ui/'];
 const projectConfigs = shippedRoots.map((root) => `${root}project.json`);
 
 // Docs, tests, and configuration or tools that only check or develop the app.

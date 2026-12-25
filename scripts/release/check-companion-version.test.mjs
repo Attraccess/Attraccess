@@ -46,6 +46,7 @@ test('a change to what ships needs a higher version', () => {
     { 'apps/companion/tools/installer.nsh': 'b' },
     { 'apps/companion/project.json': project({ bundle: 2, test: 1 }) },
     { 'libs/companion-ws-client/src/index.ts': 'b' },
+    { 'libs/ui/src/tokens.css': 'b' },
     { 'pnpm-lock.yaml': lockfile('1.0.1') },
   ]) {
     const [path] = Object.keys(changes);

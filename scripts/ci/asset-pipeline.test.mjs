@@ -916,3 +916,12 @@ test('the balena push takes the version, draft flag and note as plain text', () 
     fs.rmSync(directory, { recursive: true, force: true });
   }
 });
+
+test('the asset hash Nx takes as a build input prints nothing that differs between runs', () => {
+  const { inputs } = nodes.api.data.targets.build;
+  const command = inputs.find((input) => input.runtime?.includes('validate-api-assets.mjs')).runtime;
+  const result = spawnSync(command, { shell: true, encoding: 'utf8' });
+  assert.equal(result.status, 0, result.stderr);
+  // Node's warnings carry the process id, which would change the cache key every time.
+  assert.equal(result.stderr, '');
+});

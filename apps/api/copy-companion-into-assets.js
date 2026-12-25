@@ -19,7 +19,12 @@ function addSignedRelease(manifest) {
   const signature = path.join(sourceDir, 'companion-release.sig');
   if (!fs.existsSync(signature)) return;
   const token = fs.readFileSync(signature, 'utf8').trim();
-  const release = JSON.parse(Buffer.from(token.split('.')[0], 'base64url').toString('utf8'));
+  let release;
+  try {
+    release = JSON.parse(Buffer.from(token.split('.')[0], 'base64url').toString('utf8'));
+  } catch {
+    throw new Error(`${signature} is not a signed release`);
+  }
   const describe = (files) =>
     files
       .map(({ platform, arch, filename, size, sha256 }) => [filename, platform, arch, size, sha256].join(' '))
