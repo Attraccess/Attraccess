@@ -1,5 +1,6 @@
 // What a device can do, with how each state, action and event reads from and writes to its Zigbee2MQTT topic.
 import type { DeviceAction, DeviceEvent, DevicePart, DeviceState, DeviceValue } from '@attraccess/plugins-backend-sdk';
+import type { Reason } from '../reasons';
 import type { Json } from '../z2m/json';
 
 export interface StateBinding {
@@ -19,8 +20,8 @@ export interface Expectation {
 export interface ActionBinding {
   part: string;
   action: DeviceAction;
-  /** The payload for the `set` topic; a string says why the arguments cannot be sent. */
-  command(args: Record<string, DeviceValue>): { payload: Json; expect: readonly Expectation[] } | string;
+  /** The payload for the `set` topic; a reason says why the arguments cannot be sent. */
+  command(args: Record<string, DeviceValue>): { payload: Json; expect: readonly Expectation[] } | Reason;
 }
 
 export interface EventBinding {

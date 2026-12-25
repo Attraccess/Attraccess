@@ -1,6 +1,6 @@
 import type { DeviceActionRequest, DeviceObserver } from '@attraccess/plugins-backend-sdk';
 import { EXPOSES, fakeDevice } from '../testing/devices.fixture';
-import { COORDINATOR } from '../testing/fake-z2m.test-utils';
+import { COORDINATOR, FakeZ2m } from '../testing/fake-z2m.test-utils';
 import { pause, until, Zigbee2MqttRig } from '../testing/rig.test-utils';
 
 const PLUG = '0x00158d0001111111';
@@ -66,6 +66,44 @@ describe('Zigbee devices', () => {
     }
   });
 
+  it('say why a name is not taken', async () => {
+    for (const [name, why] of [
+      ['a/b', 'must not hold /, + or #'],
+      ['123', 'only digits'],
+      ['set', 'reserves the word "set"'],
+      ['availability', 'reserves the word "availability"'],
+      ['x'.repeat(101), 'longer than 100 characters'],
+    ]) {
+      await expect(rig.provider.rename(PLUG, name)).rejects.toThrow(why);
+    }
+  });
+
+  it('stay while another connection cannot say what it has, but nobody is called gone then', async () => {
+    const wrong = await rig.bridges.create({ mqttServerId: 1, baseTopic: 'wrong' });
+    rig.broker.down.add(2);
+    await rig.bridges.create({ mqttServerId: 2, baseTopic: 'zigbee2mqtt' });
+    await until(() => wrong.status === 'no_answer');
+    expect((await rig.provider.list()).map(({ id }) => id)).toEqual([PLUG, BUTTON]);
+    await expect(rig.provider.describe(PLUG)).resolves.toMatchObject({ health: { state: 'reachable' } });
+    await expect(rig.provider.describe('0x00158d0009999999')).rejects.toThrow('not listed');
+
+    const gone: unknown[] = [];
+    const interrupted: string[] = [];
+    const { heard } = observer();
+    rig.provider.observe(PLUG, {
+      ...heard,
+      device: (device) => gone.push(device),
+      interrupted: (reason) => interrupted.push(reason),
+    });
+    await pause();
+    rig.z2m.devices = [rig.z2m.devices[1]];
+    rig.z2m.list();
+    await pause();
+    // It may be on the installation that is not heard.
+    expect(interrupted).toEqual(['provider_unavailable']);
+    expect(gone).not.toContain(null);
+  });
+
   it('are confirmed by the report of the device, with one message', async () => {
     await expect(rig.provider.execute(request('on'))).resolves.toEqual({ outcome: 'confirmed' });
     await expect(rig.provider.execute(request('toggle'))).resolves.toEqual({ outcome: 'confirmed' });
@@ -82,6 +120,55 @@ describe('Zigbee devices', () => {
     await until(() => !rig.connection.online);
     await expect(rig.provider.execute(request('on'))).resolves.toMatchObject({ outcome: 'unreachable' });
     expect(sent()).toHaveLength(1);
+  });
+
+  it('name the MQTT server, not Zigbee2MQTT, when the server is away', async () => {
+    rig.z2m.silent = true;
+    const waiting = rig.provider.execute(request('on'));
+    await pause(10);
+    rig.broker.lose(1);
+    await expect(waiting).resolves.toEqual({ outcome: 'unconfirmed', reason: 'broker_unreachable' });
+    await expect(rig.provider.execute(request('on'))).resolves.toEqual({
+      outcome: 'unreachable',
+      reason: 'broker_unreachable',
+    });
+    rig.broker.restore(1);
+    rig.z2m.offline();
+    await until(() => rig.connection.status === 'offline');
+    await expect(rig.provider.execute(request('on'))).resolves.toEqual({
+      outcome: 'unreachable',
+      reason: 'bridge_offline',
+    });
+  });
+
+  it('are not asked for anything while they are disabled', async () => {
+    rig.z2m.devices[0].disabled = true;
+    rig.z2m.list();
+    await pause();
+    await expect(
+      rig.provider.read({ deviceId: PLUG, part: 'main', state: 'power', timeoutMs: 1_000 }),
+    ).resolves.toMatchObject({ available: false, reason: 'disabled_in_zigbee2mqtt' });
+    await expect(rig.provider.execute(request('on'))).resolves.toEqual({
+      outcome: 'refused',
+      reason: 'disabled_in_zigbee2mqtt',
+    });
+    expect(sent()).toHaveLength(0);
+  });
+
+  it('show no old value as current while Zigbee2MQTT publishes no JSON', async () => {
+    rig.z2m.report('Saw plug', { power: 12 });
+    await pause();
+    const { heard, readings } = observer();
+    rig.provider.observe(PLUG, heard);
+    await pause();
+    rig.z2m.output = 'attribute';
+    rig.z2m.info();
+    await pause();
+    expect(readings.filter(({ state }) => state === 'power')).toEqual([{ state: 'power', value: null, live: false }]);
+    await expect(
+      rig.provider.read({ deviceId: PLUG, part: 'main', state: 'power', timeoutMs: 1_000 }),
+    ).resolves.toMatchObject({ available: false, reason: 'json_disabled' });
+    expect(sent()).toHaveLength(0);
   });
 
   it('send an own message as it is written, and nothing that is no JSON object', async () => {
@@ -109,6 +196,24 @@ describe('Zigbee devices', () => {
     rig.provider.observe(BUTTON, again.heard);
     await pause();
     expect(again.events).toEqual([]);
+  });
+
+  it('hear only their own installation, also when another one uses the same name', async () => {
+    const other = new FakeZ2m(rig.broker, 2, 'zigbee2mqtt');
+    other.devices = [fakeDevice('0x00158d0007777777', 'Button', EXPOSES.button)];
+    other.online();
+    await rig.bridges.create({ mqttServerId: 2, baseTopic: 'zigbee2mqtt' });
+    await until(() => rig.bridges.all()[1].inventory !== null);
+    const { heard, events } = observer();
+    rig.provider.observe(BUTTON, heard);
+    await pause();
+    other.report('Button', { action: 'single' });
+    await pause();
+    expect(events).toEqual([]);
+    rig.z2m.report('Button', { action: 'double' });
+    await pause();
+    expect(events).toEqual(['double']);
+    other.close();
   });
 
   it('take what Zigbee2MQTT repeats when it starts as no news', async () => {

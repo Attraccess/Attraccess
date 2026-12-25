@@ -11,7 +11,7 @@ import {
 } from '@nestjs/common';
 import { zigbeeStorage, type BridgeRow } from '../storage';
 import type { Z2mDevice, Z2mGroup } from '../z2m/messages';
-import { baseTopic } from '../z2m/topics';
+import { baseTopic, baseTopicProblem } from '../z2m/topics';
 import { BridgeConnection } from './connection';
 import type { BridgeChange, BridgeConfig, Inventory } from './model';
 import { TIMINGS, type Timings } from './timings';
@@ -41,11 +41,14 @@ const configOf = ({ id, name, mqttServerId, baseTopic: topic }: BridgeRow): Brid
   baseTopic: topic,
 });
 
+/** `source` is the connection a change comes from: friendly names are only unique within one installation. */
+type ChangeListener = (change: BridgeChange | { kind: 'bridges' }, source?: BridgeConnection) => void;
+
 @Injectable()
 export class BridgesService implements OnModuleInit, OnModuleDestroy {
   private readonly tables: PluginStorageTablesApi<typeof zigbeeStorage.tables>;
   private readonly connections = new Map<number, BridgeConnection>();
-  private readonly listeners = new Set<(change: BridgeChange | { kind: 'bridges' }) => void>();
+  private readonly listeners = new Set<ChangeListener>();
   private readonly pending = new Map<number, { inventory: Inventory; timer: NodeJS.Timeout }>();
   private syncing: Promise<void> | null = null;
   private interval: NodeJS.Timeout | null = null;
@@ -75,13 +78,13 @@ export class BridgesService implements OnModuleInit, OnModuleDestroy {
     this.listeners.clear();
   }
 
-  on(listener: (change: BridgeChange | { kind: 'bridges' }) => void): () => void {
+  on(listener: ChangeListener): () => void {
     this.listeners.add(listener);
     return () => void this.listeners.delete(listener);
   }
 
-  private emit(change: BridgeChange | { kind: 'bridges' }): void {
-    for (const listener of [...this.listeners]) listener(change);
+  private emit(change: BridgeChange | { kind: 'bridges' }, source?: BridgeConnection): void {
+    for (const listener of [...this.listeners]) listener(change, source);
   }
 
   /** Runs what is stored and stops what is not any more. */
@@ -123,7 +126,7 @@ export class BridgesService implements OnModuleInit, OnModuleDestroy {
       },
       (row.inventory as Inventory | null) ?? null,
     );
-    connection.on((change) => this.emit(change));
+    connection.on((change) => this.emit(change, connection));
     this.connections.set(row.id, connection);
     connection.start();
   }
@@ -218,7 +221,9 @@ export class BridgesService implements OnModuleInit, OnModuleDestroy {
 
   private async validated(input: BridgeInput) {
     const topic = baseTopic(input.baseTopic);
-    if (!topic) throw new BadRequestException('This is not a base topic: it must not be empty or hold + or #.');
+    if (!topic) {
+      throw new BadRequestException(`This is not a base topic: ${baseTopicProblem(input.baseTopic)}.`);
+    }
     if (!(await this.context.getMqttServerConfig(input.mqttServerId))) {
       throw new BadRequestException('This MQTT server does not exist.');
     }

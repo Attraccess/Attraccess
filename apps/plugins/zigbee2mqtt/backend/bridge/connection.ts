@@ -251,11 +251,20 @@ export class BridgeConnection {
     if (!status) return;
     for (const [key, join] of this.joins) if (Date.now() - join.at > JOIN_KEPT_MS) this.joins.delete(key);
     const known = this.joins.get(ieee);
-    const join = { ieee, name: text(data['friendly_name']) ?? ieee, status, at: known?.at ?? Date.now() };
-    // A retried interview starts over; a later plain join does not take a result back.
-    if (status === 'joined' && known) join.status = known.status;
+    const again = status === 'joined';
+    // Every join counts from now; the interview events that follow belong to it.
+    const at = known && !again ? known.at : Date.now();
+    const join = { ieee, name: text(data['friendly_name']) ?? ieee, status, at };
+    // Zigbee2MQTT does not interview again what it has read or is reading: a plain join does not take that back.
+    if (again && known && this.keepsStatus(known)) join.status = known.status;
     this.joins.set(ieee, join);
     this.emit({ kind: 'join', join });
+  }
+
+  /** A failed interview and one of a device that was removed since start over. */
+  private keepsStatus({ ieee, status }: Join): boolean {
+    if (status === 'ready') return this.inventory?.devices.some((device) => device.ieee === ieee) ?? false;
+    return status !== 'failed';
   }
 
   /** Publishes below the base topic. A broker that does not acknowledge in time may still have the message. */

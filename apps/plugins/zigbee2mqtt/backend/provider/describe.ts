@@ -13,6 +13,7 @@ import type { BridgeConnection } from '../bridge/connection';
 import { assemble, mapExposes } from '../mapping/map-exposes';
 import type { ActionBinding, DeviceModel, StateBinding } from '../mapping/model';
 import { text } from '../mapping/names';
+import type { Reason } from '../reasons';
 import type { Z2mDevice } from '../z2m/messages';
 
 export const RAW_ACTION = 'send_message';
@@ -130,12 +131,14 @@ export const modelOf = (located: Located): DeviceModel =>
 
 export const nameOfLocated = (located: Located): string => (located.device ?? located.group).name;
 
+/** Why a connection that is not online cannot be used. */
+export const linkReason = ({ status }: BridgeConnection): Reason =>
+  status === 'server_unreachable' ? 'broker_unreachable' : 'bridge_offline';
+
 export function healthOf(located: Located): DeviceHealth {
   const { connection, device } = located;
-  const health = (state: DeviceHealth['state'], reason: string | null = null) => ({ state, reason, since: null });
-  if (connection.status !== 'online') {
-    return health('unknown', connection.status === 'server_unreachable' ? 'broker_unreachable' : 'bridge_offline');
-  }
+  const health = (state: DeviceHealth['state'], reason: Reason | null = null) => ({ state, reason, since: null });
+  if (connection.status !== 'online') return health('unknown', linkReason(connection));
   if (device?.disabled) return health('unknown', 'disabled_in_zigbee2mqtt');
   if (device?.interview === 'failed') return health('faulted', 'interview_failed');
   if (connection.availability.get(nameOfLocated(located)) === false) {
@@ -148,10 +151,13 @@ export function healthOf(located: Located): DeviceHealth {
 /** Why a value cannot be shown, or the value. */
 export function readingOf(binding: StateBinding, connection: BridgeConnection, name: string) {
   const unit = binding.state.unit ?? null;
+  const unavailable = (reason: Reason) => unavailableReading(reason, null, { unit });
+  // What is cached is from before the JSON was switched off.
+  if (connection.inventory?.info?.jsonDisabled) return unavailable('json_disabled');
   const raw = connection.states.get(name)?.[binding.property];
   const value = raw === undefined || raw === null ? null : binding.decode(raw);
   return value === null
-    ? unavailableReading('not_reported', null, { unit })
+    ? unavailable('not_reported')
     : deviceReading(value, { unit, observedAt: new Date().toISOString() });
 }
 

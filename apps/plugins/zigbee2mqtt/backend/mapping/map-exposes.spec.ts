@@ -97,6 +97,42 @@ describe('what a device can do, from its exposes', () => {
     expect(mapExposes(EXPOSES.plug).states.find(({ state }) => state.key === 'energy')?.state.cumulative).toBe(true);
   });
 
+  it('calls a contact closed when Zigbee2MQTT says it is', () => {
+    const [contact] = mapExposes(EXPOSES.contact).states;
+    const shown = (raw: boolean) =>
+      contact.state.options?.find(({ value }) => value === String(contact.decode(raw)))?.name;
+    expect(shown(true)).toEqual({ en: 'Closed', de: 'Geschlossen' });
+    expect(shown(false)).toEqual({ en: 'Open', de: 'Offen' });
+  });
+
+  it('names what people read, and keeps explanations out of labels with a unit', () => {
+    const [position] = mapExposes(EXPOSES.cover).actions.find(({ action }) => action.key === 'position')?.action
+      .arguments ?? [undefined];
+    expect(position).toMatchObject({
+      name: { en: 'Position', de: 'Position' },
+      description: { en: '0 % closed, 100 % open', de: '0 % geschlossen, 100 % offen' },
+    });
+    const [press] = mapExposes(EXPOSES.button).events;
+    expect(press.event.filters?.[0].name).not.toEqual(press.event.name);
+    expect(mapExposes(EXPOSES.shelly).states.map(({ state }) => state.name.de)).toEqual(
+      expect.arrayContaining(['WLAN-Status', 'IP-Adresse']),
+    );
+    const lock = mapExposes(EXPOSES.lock).states.find(({ state }) => state.key === 'lock_state')?.state;
+    expect(lock?.options?.map(({ value, name }) => [value, name.de])).toEqual([
+      ['not_fully_locked', 'Nicht vollständig verriegelt'],
+      ['locked', 'Verriegelt'],
+      ['unlocked', 'Entriegelt'],
+    ]);
+    const mode = mapExposes(EXPOSES.climate).actions.find(({ action }) => action.key === 'system_mode')?.action;
+    expect(mode?.arguments?.[0]).toMatchObject({
+      options: [
+        { value: 'off', name: { de: 'Aus' } },
+        { value: 'heat', name: { de: 'Heizen' } },
+        { value: 'auto', name: { de: 'Automatik' } },
+      ],
+    });
+  });
+
   it('names the states of a switch in both languages', () => {
     expect(mapExposes(EXPOSES.plug).states.find(({ state }) => state.key === 'on')?.state.name).toEqual({
       en: 'State',

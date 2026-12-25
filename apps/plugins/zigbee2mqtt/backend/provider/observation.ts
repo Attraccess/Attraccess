@@ -8,7 +8,8 @@ import type {
 import type { BridgesService, Located } from '../bridge/bridges.service';
 import type { BridgeConnection } from '../bridge/connection';
 import type { BridgeChange } from '../bridge/model';
-import { describeLocated, healthOf, modelOf, nameOfLocated, readingOf, readingsOf } from './describe';
+import type { Reason } from '../reasons';
+import { describeLocated, healthOf, linkReason, modelOf, nameOfLocated, readingOf, readingsOf } from './describe';
 
 const BATTERY = ['battery', 'battery_low'];
 
@@ -28,7 +29,7 @@ export class Zigbee2MqttObservation implements DeviceObservation {
     private readonly observer: DeviceObserver,
     private readonly bridges: BridgesService,
   ) {
-    this.stop = bridges.on((change) => this.changed(change));
+    this.stop = bridges.on((change, source) => this.changed(change, source));
     // Not within `observe`: the caller has not got the observation yet.
     queueMicrotask(() => this.look());
   }
@@ -54,8 +55,8 @@ export class Zigbee2MqttObservation implements DeviceObservation {
   private look(): void {
     if (this.released) return;
     const located = this.find();
-    // Nobody can say yet.
-    if (located === undefined) return;
+    // Nobody can say: not yet, or not any more.
+    if (located === undefined) return this.lost();
     if (located === null) {
       this.located = null;
       this.heard = false;
@@ -65,8 +66,32 @@ export class Zigbee2MqttObservation implements DeviceObservation {
     }
     this.gone = false;
     this.located = located;
-    if (!this.heard) this.snapshot(located);
-    else this.redescribe(located);
+    if (!this.heard) return this.snapshot(located);
+    this.redescribe(located);
+    this.reread(located);
+  }
+
+  /** What was heard is not current once no connection lists the device and one of them cannot say. */
+  private lost(): void {
+    this.located = null;
+    if (!this.heard) return;
+    this.interrupted('provider_unavailable' satisfies Reason);
+  }
+
+  private interrupted(reason: string): void {
+    this.heard = false;
+    this.values.clear();
+    this.observer.interrupted(reason);
+  }
+
+  /** A new list or `bridge/info` can change what a value is, such as when Zigbee2MQTT stops publishing JSON. */
+  private reread(located: Located): void {
+    const changed = readingsOf(located).filter(
+      ({ part, state, reading }) => this.values.get(`${part}/${state}`) !== reading.value,
+    );
+    if (!changed.length) return;
+    this.remember(changed);
+    this.observer.readings(changed, { live: false });
   }
 
   private snapshot(located: Located): void {
@@ -107,7 +132,7 @@ export class Zigbee2MqttObservation implements DeviceObservation {
     for (const { part, state, reading } of readings) this.values.set(`${part}/${state}`, reading.value);
   }
 
-  private changed(change: BridgeChange | { kind: 'bridges' }): void {
+  private changed(change: BridgeChange | { kind: 'bridges' }, source?: BridgeConnection): void {
     if (this.released) return;
     if (change.kind === 'bridges' || change.kind === 'inventory') return this.look();
     const located = this.located;
@@ -117,6 +142,8 @@ export class Zigbee2MqttObservation implements DeviceObservation {
     }
     const { connection } = located;
     if (change.kind === 'link') return this.linkChanged(connection);
+    // Another installation may have a device of the same name.
+    if (source !== connection) return;
     if (change.kind === 'availability' && change.name === nameOfLocated(located)) this.tellHealth(located);
     if (change.kind === 'state' && change.name === nameOfLocated(located)) this.stateChanged(located, change);
   }
@@ -130,10 +157,7 @@ export class Zigbee2MqttObservation implements DeviceObservation {
       return this.snapshot(located);
     }
     this.tellHealth(located);
-    if (!this.heard) return;
-    this.heard = false;
-    this.values.clear();
-    this.observer.interrupted(healthOf(located).reason ?? 'bridge_offline');
+    if (this.heard) this.interrupted(healthOf(located).reason ?? linkReason(connection));
   }
 
   private stateChanged(located: Located, change: Extract<BridgeChange, { kind: 'state' }>): void {

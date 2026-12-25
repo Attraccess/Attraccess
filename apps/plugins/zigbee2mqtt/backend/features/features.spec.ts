@@ -67,6 +67,8 @@ describe('a connection', () => {
     const away = await rig.bridges.create({ mqttServerId: 2, baseTopic: 'zigbee2mqtt' });
     await until(() => away.status === 'server_unreachable');
     expect(() => rig.bridges.assertKnown()).toThrow('not listed');
+    // No connection can say anything: an empty list would say there are no devices.
+    await expect(rig.provider.list()).rejects.toThrow('not listed');
     rig.broker.restore(2);
     await until(() => away.status !== 'server_unreachable');
   });
@@ -74,7 +76,18 @@ describe('a connection', () => {
   it('is unique per server and base topic, and needs both', async () => {
     await rig.bridges.create({ mqttServerId: 1, baseTopic: 'zigbee2mqtt' });
     await expect(rig.bridges.create({ mqttServerId: 1, baseTopic: 'zigbee2mqtt/' })).rejects.toThrow('already');
-    await expect(rig.bridges.create({ mqttServerId: 1, baseTopic: 'a/+' })).rejects.toThrow('base topic');
+    for (const [baseTopic, why] of [
+      ['a/+', 'must not hold + or #'],
+      ['/', 'empty or only slashes'],
+      ['$SYS', 'must not start with $'],
+      ['a//b', 'must not start with / or hold //'],
+      ['/zigbee2mqtt', 'must not start with / or hold //'],
+      ['x'.repeat(201), 'longer than 200 characters'],
+    ]) {
+      await expect(rig.bridges.create({ mqttServerId: 1, baseTopic })).rejects.toThrow(
+        `base topic: it ${why.replace(/^(empty|longer)/, 'is $1')}`,
+      );
+    }
     await expect(rig.bridges.create({ mqttServerId: 99, baseTopic: 'x' })).rejects.toThrow('does not exist');
   });
 
@@ -122,6 +135,36 @@ describe('pairing', () => {
     rig.z2m.send('bridge/event', { type: 'device_interview', data: { ieee_address: second, status: 'failed' } });
     await pause();
     expect(pairingState(rig.connection, since).devices[0].status).toBe('failed');
+  });
+
+  it('shows a device again that joins again, after a failure or a removal', async () => {
+    const address = '0x00158d0004444444';
+    const joined = (since: number) => pairingState(rig.connection, since).devices.map(({ status }) => status);
+    const event = (type: string, status?: string) =>
+      rig.z2m.send('bridge/event', { type, data: { ieee_address: address, ...(status ? { status } : {}) } });
+
+    event('device_joined');
+    event('device_interview', 'failed');
+    await pause();
+    const retry = Date.now();
+    event('device_joined');
+    await pause();
+    expect(joined(retry)).toEqual(['joined']);
+
+    rig.z2m.join(address, fakeDevice(address, address, EXPOSES.plug));
+    await pause();
+    // Zigbee2MQTT does not read a device again that it has read.
+    const rejoin = Date.now();
+    event('device_joined');
+    await pause();
+    expect(joined(rejoin)).toEqual(['ready']);
+
+    await rig.provider.remove(address);
+    await pause();
+    const again = Date.now();
+    event('device_joined');
+    await pause();
+    expect(joined(again)).toEqual(['joined']);
   });
 
   it('shows what Zigbee2MQTT says when it cannot open the network', async () => {

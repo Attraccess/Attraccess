@@ -42,7 +42,45 @@ const NAMES: Record<string, DeviceText> = {
   fan_mode: text('Fan mode', 'Lüfterstufe'),
   linkquality: text('Signal quality', 'Signalqualität'),
   action: text('Button or gesture', 'Taste oder Geste'),
+  wifi_status: text('Wi-Fi status', 'WLAN-Status'),
+  ip_address: text('IP address', 'IP-Adresse'),
 };
+
+const OFF = text('Off', 'Aus');
+const AUTO = text('Automatic', 'Automatik');
+const HEATING = text('Heating', 'Heizen');
+const COOLING = text('Cooling', 'Kühlen');
+const FAN = text('Fan only', 'Nur Lüfter');
+
+/** Common values of enums; any other one is shown as the device writes it. */
+const VALUE_NAMES: Record<string, Record<string, DeviceText>> = {
+  lock_state: {
+    locked: text('Locked', 'Verriegelt'),
+    unlocked: text('Unlocked', 'Entriegelt'),
+    not_fully_locked: text('Not fully locked', 'Nicht vollständig verriegelt'),
+  },
+  system_mode: {
+    off: OFF,
+    auto: AUTO,
+    heat: HEATING,
+    cool: COOLING,
+    fan_only: FAN,
+    dry: text('Drying', 'Entfeuchten'),
+    emergency_heating: text('Emergency heating', 'Notheizung'),
+    sleep: text('Sleep', 'Schlafmodus'),
+  },
+  running_state: { idle: text('Idle', 'Leerlauf'), heat: HEATING, cool: COOLING, fan_only: FAN },
+  fan_mode: {
+    off: OFF,
+    on: text('On', 'Ein'),
+    auto: AUTO,
+    low: text('Low', 'Niedrig'),
+    medium: text('Medium', 'Mittel'),
+    high: text('High', 'Hoch'),
+  },
+};
+
+export const valueName = (key: string, value: string): DeviceText => VALUE_NAMES[key]?.[value] ?? same(value);
 
 export const nameOf = (key: string, label: string): DeviceText => NAMES[key] ?? same(label);
 
@@ -55,9 +93,10 @@ export const YES_NO = [
   { value: 'false', name: text('No', 'Nein') },
 ];
 const BOOLEAN_NAMES: Record<string, { value: string; name: DeviceText }[]> = {
+  // Zigbee2MQTT's `value_on` of a contact is the raw `false`: true here means the contact is open.
   contact: [
-    { value: 'true', name: text('Closed', 'Geschlossen') },
-    { value: 'false', name: text('Open', 'Offen') },
+    { value: 'true', name: text('Open', 'Offen') },
+    { value: 'false', name: text('Closed', 'Geschlossen') },
   ],
   locked: [
     { value: 'true', name: text('Locked', 'Verriegelt') },

@@ -3,6 +3,7 @@
 import {
   MAIN_DEVICE_PART,
   type DeviceAction,
+  type DeviceArgument,
   type DeviceText,
   type DeviceValue,
 } from '@attraccess/plugins-backend-sdk';
@@ -11,6 +12,8 @@ import { ACCESS, accessOf, choices, compositeArguments, leafArgument, leafState,
 import type { ActionBinding, DeviceModel, Expectation } from './model';
 import { nameOf, text as words } from './names';
 import { holdsSecret } from './secrets';
+
+type NumberArgument = Extract<DeviceArgument, { type: 'number' }>;
 
 const TIMEOUT_SECONDS = 20;
 const MOVE_TIMEOUT_SECONDS = 120;
@@ -281,9 +284,7 @@ function build(leaf: Leaf, leaves: readonly Leaf[], built: Built): void {
       event: {
         key: 'action',
         name: nameOf('action', 'Action'),
-        filters: [
-          { key: 'action', name: nameOf('action', 'Action'), type: 'choice', options: choices(valuesOf(expose)) },
-        ],
+        filters: [{ key: 'action', name: words('Kind', 'Art'), type: 'choice', options: choices(valuesOf(expose)) }],
       },
     });
   } else if (key === 'state' && expose['type'] === 'binary' && group === 'lock') lockState(leaf, built);
@@ -297,6 +298,17 @@ function build(leaf: Leaf, leaves: readonly Leaf[], built: Built): void {
   else plain(leaf, built);
 }
 
+/** The unit follows the label, so what the numbers mean is said below the field, not in its name. */
+function positionArgument(argument: NumberArgument): NumberArgument {
+  const slider = { ...argument, control: 'position' as const };
+  if (argument.key !== 'position') return slider;
+  return {
+    ...slider,
+    name: words('Position', 'Position'),
+    description: words('0 % closed, 100 % open', '0 % geschlossen, 100 % offen'),
+  };
+}
+
 /** `position` and `tilt` of a cover move it: their actions warn, take longer and ask for a position. */
 function moving(entry: ActionBinding): ActionBinding {
   const key = entry.action.key;
@@ -308,7 +320,7 @@ function moving(entry: ActionBinding): ActionBinding {
       guard: COVER_GUARD,
       timeoutSeconds: MOVE_TIMEOUT_SECONDS,
       arguments: entry.action.arguments?.map((argument) =>
-        argument.type === 'number' ? { ...argument, control: 'position' as const } : argument,
+        argument.type === 'number' ? positionArgument(argument) : argument,
       ),
     },
   };

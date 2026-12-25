@@ -22,7 +22,7 @@ import {
 import { BridgesService, type Located } from '../bridge/bridges.service';
 import { BridgeRequestError } from '../bridge/model';
 import { zigbee2mqttPicture } from '../features/pictures';
-import { newName } from '../z2m/topics';
+import { newNameProblem } from '../z2m/topics';
 import { executeAction } from './actions';
 import { describeLocated, deviceIdOf } from './describe';
 import { Z2M_LOGO } from './logo';
@@ -77,12 +77,16 @@ export class Zigbee2MqttDeviceProvider
     return describeLocated(located, { pictures: this.bridges.pictures });
   }
 
-  /** Throws while a connection has never listed its devices: an empty list would say there are none. */
+  /**
+   * What the connections have listed; one that never did is left out. Throws while none of them ever did: an empty list
+   * would say there are no devices.
+   */
   async list(): Promise<DeviceDescription[]> {
     await this.bridges.sync();
-    this.bridges.assertKnown();
+    const connections = this.bridges.all();
+    if (!connections.some((connection) => connection.inventory)) this.bridges.assertKnown();
     const seen = new Set<string>();
-    return this.bridges.all().flatMap((connection) => {
+    return connections.flatMap((connection) => {
       const inventory = connection.inventory;
       if (!inventory) return [];
       const entries: Located[] = [
@@ -131,8 +135,9 @@ export class Zigbee2MqttDeviceProvider
 
   async rename(deviceId: string, name: string): Promise<void> {
     const { connection, device } = this.requireDevice(deviceId);
-    const to = newName(name);
-    if (!to) throw new BridgeRequestError('Zigbee2MQTT does not take this name: no /, + or #.', 'refused');
+    const problem = newNameProblem(name);
+    if (problem) throw new BridgeRequestError(`Zigbee2MQTT does not take this name: ${problem}.`, 'refused');
+    const to = name.trim();
     if (to === device.name) return;
     await connection.request('device/rename', { from: device.name, to });
   }

@@ -1,7 +1,7 @@
 // One exposed value: how it reads as a state and how it is written by an action.
 import type { DeviceArgument, DeviceState, DeviceText, DeviceValue } from '@attraccess/plugins-backend-sdk';
 import { array, finite, record, text, type Json } from '../z2m/json';
-import { booleanOptions, same } from './names';
+import { booleanOptions, same, valueName } from './names';
 
 export const ACCESS = { published: 1, settable: 2, readable: 4 } as const;
 export const accessOf = (expose: Json): number => finite(expose['access']) ?? 0;
@@ -12,7 +12,9 @@ export const valuesOf = (expose: Json): string[] =>
     .slice(0, 200)
     .map((value) => String(value).slice(0, 100));
 
-export const choices = (values: readonly string[]) => values.map((value) => ({ value, name: same(value) }));
+/** `key` is what the values belong to, when their common ones have names. */
+export const choices = (values: readonly string[], key = '') =>
+  values.map((value) => ({ value, name: valueName(key, value) }));
 
 const CUMULATIVE = /^(produced_)?energy$/;
 
@@ -50,7 +52,7 @@ export function leafState(
     case 'enum': {
       const values = valuesOf(expose);
       return {
-        shape: { type: 'enum', options: choices(values) },
+        shape: { type: 'enum', options: choices(values, key) },
         decode: (raw) => (typeof raw === 'string' || typeof raw === 'number' ? String(raw).slice(0, 100) : null),
       };
     }
@@ -97,7 +99,7 @@ export function leafArgument(
       if (!values.length) return null;
       const raw = array(expose['values']);
       return {
-        argument: { ...base, type: 'choice', options: choices(values) },
+        argument: { ...base, type: 'choice', options: choices(values, key) },
         // The device's own value: a number stays a number.
         encode: (value) => raw.find((entry) => String(entry) === value) ?? value,
       };

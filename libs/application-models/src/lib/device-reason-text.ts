@@ -151,6 +151,36 @@ const REASONS: Readonly<Record<string, DeviceReasonText>> = {
   checked_in: { en: 'The device checked in', de: 'Das Gerät hat sich gemeldet' },
   peer_left: { en: 'The device left the Matter network', de: 'Das Gerät hat das Matter-Netzwerk verlassen' },
   node_restarted: { en: 'The device restarted', de: 'Das Gerät wurde neu gestartet' },
+  // Why a Zigbee device of the Zigbee2MQTT plugin has no value or did not do something.
+  bridge_offline: {
+    en: 'Zigbee2MQTT is offline or does not answer',
+    de: 'Zigbee2MQTT ist offline oder antwortet nicht',
+  },
+  broker_unreachable: { en: 'The MQTT server cannot be reached', de: 'Der MQTT-Server ist nicht erreichbar' },
+  disabled_in_zigbee2mqtt: {
+    en: 'The device is disabled in Zigbee2MQTT',
+    de: 'Das Gerät ist in Zigbee2MQTT deaktiviert',
+  },
+  interview_failed: {
+    en: 'Zigbee2MQTT could not read what the device can do',
+    de: 'Zigbee2MQTT konnte nicht lesen, was das Gerät kann',
+  },
+  json_disabled: {
+    en: 'Zigbee2MQTT publishes no JSON, so no values can be read',
+    de: 'Zigbee2MQTT veröffentlicht kein JSON, daher können keine Werte gelesen werden',
+  },
+  name_not_usable_in_a_topic: {
+    en: 'Its name cannot be used in an MQTT topic. Rename the device.',
+    de: 'Sein Name lässt sich nicht in einem MQTT-Topic verwenden. Benennen Sie das Gerät um.',
+  },
+  unknown_action: { en: 'The device has no such action', de: 'Das Gerät kennt diese Aktion nicht' },
+  argument_invalid: { en: 'A value is not valid for this action', de: 'Ein Wert passt nicht zu dieser Aktion' },
+  argument_missing: { en: 'No value was given', de: 'Es wurde kein Wert angegeben' },
+  message_not_json: { en: 'The message is not valid JSON', de: 'Die Nachricht ist kein gültiges JSON' },
+  message_not_an_object: {
+    en: 'The message has to be a JSON object, such as {"state": "ON"}',
+    de: 'Die Nachricht muss ein JSON-Objekt sein, zum Beispiel {"state": "ON"}',
+  },
   unknown: { en: 'The reason is not known', de: 'Der Grund ist nicht bekannt' },
 };
 

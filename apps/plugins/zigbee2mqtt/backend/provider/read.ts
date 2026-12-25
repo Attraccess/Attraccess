@@ -1,6 +1,7 @@
 // "Read now": asks the device with `get` and waits for a report made after the request.
 import { unavailableReading, type DeviceReading, type DeviceReadRequest } from '@attraccess/plugins-backend-sdk';
 import type { BridgesService } from '../bridge/bridges.service';
+import type { Reason } from '../reasons';
 import { isPublishable } from '../z2m/topics';
 import { modelOf, nameOfLocated, readingOf } from './describe';
 
@@ -8,17 +9,22 @@ import { modelOf, nameOfLocated, readingOf } from './describe';
  * Zigbee2MQTT repeats every value it has cached with each report, so the first report after a request may be about
  * something else and still hold the old value. A report that follows shortly after replaces it.
  */
+const unavailable = (reason: Reason) => unavailableReading(reason);
+
 export async function readState(
   bridges: BridgesService,
   { deviceId, part, state, timeoutMs }: DeviceReadRequest,
 ): Promise<DeviceReading> {
   const located = bridges.locate(deviceId);
-  if (!located) return unavailableReading('not_reported');
+  if (!located) return unavailable('not_reported');
   const binding = modelOf(located).states.find((entry) => entry.part === part && entry.state.key === state);
   const name = nameOfLocated(located);
-  if (!binding?.state.readable || !isPublishable(name)) return unavailableReading('not_reported');
+  if (!binding?.state.readable || !isPublishable(name)) return unavailable('not_reported');
+  if (located.device?.disabled) return unavailable('disabled_in_zigbee2mqtt');
   const { connection } = located;
-  if (!connection.online) return unavailableReading('device_unreachable');
+  if (!connection.online) return unavailable('device_unreachable');
+  // The answer would not be JSON, so it could not be read.
+  if (connection.inventory?.info?.jsonDisabled) return unavailable('json_disabled');
 
   let answer: DeviceReading | null = null;
   let finish = (): void => undefined;
@@ -42,8 +48,8 @@ export async function readState(
     await connection.publish(`${name}/get`, { [binding.property]: '' });
   } catch {
     finish();
-    return unavailableReading('device_unreachable');
+    return unavailable('device_unreachable');
   }
   await done;
-  return answer ?? unavailableReading('timeout');
+  return answer ?? unavailable('timeout');
 }

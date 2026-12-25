@@ -3,10 +3,12 @@ import type { DeviceActionRequest, DeviceActionResult, PluginContext } from '@at
 import type { BridgesService, Located } from '../bridge/bridges.service';
 import type { BridgeChange } from '../bridge/model';
 import type { ActionBinding, Expectation } from '../mapping/model';
+import type { Reason } from '../reasons';
 import { isPublishable } from '../z2m/topics';
-import { modelOf, nameOfLocated } from './describe';
+import { linkReason, modelOf, nameOfLocated } from './describe';
 
-const refused = (reason: string): DeviceActionResult => ({ outcome: 'refused', reason });
+const result = (outcome: DeviceActionResult['outcome'], reason: Reason): DeviceActionResult => ({ outcome, reason });
+const refused = (reason: Reason) => result('refused', reason);
 
 interface Watch {
   outcome: Promise<DeviceActionResult>;
@@ -19,14 +21,14 @@ function watch(located: Located, expect: readonly Expectation[], timeoutMs: numb
   const name = nameOfLocated(located);
   let stop = (): void => undefined;
   const outcome = new Promise<DeviceActionResult>((resolve) => {
-    const finish = (result: DeviceActionResult) => {
+    const finish = (ended: DeviceActionResult) => {
       stop();
-      resolve(result);
+      resolve(ended);
     };
-    const timer = setTimeout(() => finish({ outcome: 'unconfirmed', reason: 'timeout' }), timeoutMs);
+    const timer = setTimeout(() => finish(result('unconfirmed', 'timeout')), timeoutMs);
     const off = connection.on((change: BridgeChange) => {
       if (change.kind === 'link' && !connection.online) {
-        finish({ outcome: 'unconfirmed', reason: 'bridge_offline' });
+        finish(result('unconfirmed', linkReason(connection)));
       }
       if (change.kind !== 'state' || change.retained || change.name !== name) return;
       const done = expect.some(
@@ -70,7 +72,7 @@ async function send(
   } catch (error) {
     watching?.stop();
     context.logger.warn?.(`Zigbee2MQTT: an action was not sent: ${String(error)}`);
-    return { outcome: 'unreachable', reason: 'broker_unreachable' };
+    return result('unreachable', 'broker_unreachable');
   }
   return watching ? watching.outcome : { outcome: 'sent' };
 }
@@ -82,6 +84,7 @@ export async function executeAction(
 ): Promise<DeviceActionResult> {
   const found = find(bridges, request);
   if ('outcome' in found) return found;
-  if (!found.located.connection.online) return { outcome: 'unreachable', reason: 'bridge_offline' };
+  const { connection } = found.located;
+  if (!connection.online) return result('unreachable', linkReason(connection));
   return send(found.located, found.binding, request, bridges.timings.actionShare, context);
 }
