@@ -10,7 +10,7 @@ import {
   type UserPatch,
   type UserRecord,
 } from '@attraccess/application-models';
-import { AuthenticationDetail, ResourceUsage, User } from '@attraccess/database-entities';
+import { ResourceUsage, User } from '@attraccess/database-entities';
 import { DataSource, EntityManager, FindOptionsWhere, In, IsNull, Not } from 'typeorm';
 import {
   UserIdentityTakenError,

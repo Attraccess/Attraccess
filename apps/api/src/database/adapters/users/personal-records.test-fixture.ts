@@ -29,7 +29,6 @@ import {
   ProjectInvitation,
   ProjectMember,
   Resource,
-  ResourceIntroducer,
   ResourceIntroduction,
   ResourceIntroductionHistoryItem,
   ResourceMaintenance,
@@ -145,7 +144,7 @@ export async function seedPersonalRecords(source: DataSource): Promise<{ leaver:
       expiresAt: LATER,
     });
 
-    const project = await save(Project, { name: `Project ${userId}`, owner: { id: userId } });
+    await save(Project, { name: `Project ${userId}`, owner: { id: userId } });
     const usage = await save(ResourceUsage, {
       usageAction: ResourceUsageAction.Usage,
       resourceId: resource.id,
