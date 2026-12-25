@@ -26,18 +26,17 @@ export function NfcCardRowActions({ card, onDeleteClick }: Readonly<NfcCardRowAc
   });
   const queryClient = useQueryClient();
   const toast = useToastMessage();
+  const showApiError = (error: unknown) =>
+    toast.apiError({ error: error as ApiError, t, tExists, baseTranslationKey: 'api' });
   const { mutateAsync: toggleActive } = useToggleCardActive(undefined, {
     onSuccess: () => queryClient.invalidateQueries({ queryKey: UseGetAllCardsKeyFn({}, []) }),
-    onError: (error) => {
-      if (toast.licenseRefusal(error)) return;
-      toast.error({ title: t('nfcCardsTable.toggleError'), description: (error as Error).message });
-    },
+    onError: showApiError,
   });
 
   // Nothing is written to a UID-only card, so it is deleted right away, without a reader.
   const { mutateAsync: deleteUidOnly } = useDeleteUidOnlyCard(undefined, {
     onSuccess: () => queryClient.invalidateQueries({ queryKey: UseGetAllCardsKeyFn({}, []) }),
-    onError: (error) => toast.apiError({ error: error as ApiError, t, tExists, baseTranslationKey: 'api' }),
+    onError: showApiError,
   });
   const isUidOnly = card.type === 'uid-only';
 
