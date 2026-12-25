@@ -1,6 +1,6 @@
 import { registerAuthServiceFixture } from './auth.service.auth-service.test-fixture';
 import { UserEmailInvalidVerificationTokenException } from './auth.service';
-import { AuthenticationType, SSOProviderType } from '@attraccess/application-models';
+import { AuthenticationType, PasswordPolicyRole, SSOProviderType } from '@attraccess/application-models';
 import { ForbiddenException } from '@nestjs/common';
 import * as bcrypt from 'bcrypt';
 import { fakeTransactionScope } from '../../database/fake-transaction-scope.test-fixture';
@@ -317,9 +317,12 @@ describe('AuthService', () => {
     const recipient = { id: 7, username: 'user', email: 'user@example.com', locale: 'en' };
 
     it('replaces the password and archives the old one in a single store call, then notifies on request', async () => {
-      fixture.passwordPolicy.getPolicy.mockResolvedValue({ historySize: 5 });
+      fixture.passwordPolicy.resolveRole.mockResolvedValue(PasswordPolicyRole.ADMIN);
+      fixture.passwordPolicy.getEffectivePolicy.mockImplementation(async (role) => ({ historySize: role ? 5 : 0 }));
 
       await fixture.authService.changePassword(recipient, 'new-secret');
+
+      expect(fixture.passwordPolicy.resolveRole).toHaveBeenCalledWith(recipient);
 
       expect(fixture.credentials.replaceLocalPassword).toHaveBeenCalledTimes(1);
       expect(fixture.credentials.replaceLocalPassword).toHaveBeenCalledWith(7, 'hashed-password', {

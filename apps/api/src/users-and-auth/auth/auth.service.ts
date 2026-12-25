@@ -150,7 +150,8 @@ export class AuthService {
     // Hashing is slow and needs no transaction. The change and the archiving of the replaced password happen
     // atomically in the store.
     const passwordHash = await this.hashPassword(password);
-    const { historySize } = await this.passwordPolicy.getPolicy();
+    const role = await this.passwordPolicy.resolveRole(user);
+    const { historySize } = await this.passwordPolicy.getEffectivePolicy(role);
     await this.credentials.replaceLocalPassword(user.id, passwordHash, { rememberPrevious: historySize });
 
     try {
