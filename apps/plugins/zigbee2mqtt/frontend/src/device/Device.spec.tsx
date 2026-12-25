@@ -4,12 +4,22 @@ import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/re
 import type { ReactNode } from 'react';
 import { MemoryRouter } from 'react-router-dom';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
-import { forceRemoveDevice, getDevice, getFirmware, installFirmware, type Firmware } from '../api';
+import {
+  abortFirmware,
+  checkFirmware,
+  forceRemoveDevice,
+  getDevice,
+  getFirmware,
+  installFirmware,
+  type Firmware,
+} from '../api';
 import { FirmwareTab } from './FirmwareTab';
 import { ZigbeeSection } from './ZigbeeSection';
 
 vi.mock('../api', async (original) => ({
   ...(await original<typeof import('../api')>()),
+  abortFirmware: vi.fn(),
+  checkFirmware: vi.fn(),
   forceRemoveDevice: vi.fn(),
   getDevice: vi.fn(),
   getFirmware: vi.fn(),
@@ -58,6 +68,38 @@ it('shows how far a running update is and the error of a failed one', async () =
   vi.mocked(getFirmware).mockResolvedValue({ ...firmware, error: 'Device did not respond' });
   show(<FirmwareTab deviceId="0x1" />);
   expect(await screen.findByText('Device did not respond')).toBeTruthy();
+});
+
+it('checks for an update on request and can stop a running one', async () => {
+  vi.mocked(getFirmware).mockResolvedValue({ ...firmware, state: 'idle', updated: true });
+  vi.mocked(checkFirmware).mockResolvedValue({ available: false });
+  show(<FirmwareTab deviceId="0x1" />);
+  expect(await screen.findByText('Up to date')).toBeTruthy();
+  expect(screen.getByText('The update was installed.')).toBeTruthy();
+  fireEvent.click(screen.getByRole('button', { name: 'Check for updates' }));
+  expect(await screen.findByText('No update is available.')).toBeTruthy();
+  cleanup();
+  vi.mocked(getFirmware).mockResolvedValue({
+    ...firmware,
+    state: 'updating',
+    installedVersion: null,
+    latestVersion: null,
+  });
+  vi.mocked(abortFirmware).mockResolvedValue(undefined);
+  show(<FirmwareTab deviceId="0x1" />);
+  fireEvent.click(await screen.findByRole('button', { name: 'Stop the update' }));
+  await waitFor(() => expect(abortFirmware).toHaveBeenCalledWith('0x1'));
+  expect(screen.getAllByText('Unknown')).toHaveLength(2);
+});
+
+it('says so when a device has no firmware updates, or they cannot be read', async () => {
+  vi.mocked(getFirmware).mockResolvedValue({ ...firmware, supported: false });
+  show(<FirmwareTab deviceId="0x1" />);
+  expect(await screen.findByText('This device has no firmware updates.')).toBeTruthy();
+  cleanup();
+  vi.mocked(getFirmware).mockRejectedValue(new Error('Zigbee2MQTT is away'));
+  show(<FirmwareTab deviceId="0x1" />);
+  expect(await screen.findByText('Zigbee2MQTT is away')).toBeTruthy();
 });
 
 it('forces a removal only after a confirmation', async () => {

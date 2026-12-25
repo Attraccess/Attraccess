@@ -108,4 +108,24 @@ describe('what a device can do, from its exposes', () => {
     const list = { type: 'list', name: 'schedule', property: 'schedule', access: 7 };
     expect(mapExposes([list, { type: 'numeric', access: 1 }]).parts).toEqual([]);
   });
+
+  it('writes the settable fields of a composite in one action', () => {
+    const exposes = [
+      {
+        type: 'composite',
+        name: 'warning',
+        property: 'warning',
+        access: 2,
+        features: [
+          { type: 'numeric', name: 'level', property: 'level', access: 2, label: 'Level' },
+          { type: 'numeric', name: 'duration', property: 'duration', access: 2 },
+          { type: 'numeric', name: 'count', property: 'count', access: 1 },
+        ],
+      },
+    ];
+    const [{ action, command }] = mapExposes(exposes).actions;
+    expect(action.arguments?.map(({ key }) => key)).toEqual(['level', 'duration']);
+    expect(command({ level: 1 })).toMatchObject({ payload: { warning: { level: 1 } } });
+    expect(command({})).toBe('argument_missing');
+  });
 });

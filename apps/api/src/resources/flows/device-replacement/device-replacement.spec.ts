@@ -98,6 +98,34 @@ describe('a node that moves to another device', () => {
     );
     expect(templated).toMatchObject({ conflict: { code: 'argument_differs' } });
   });
+
+  it('keeps an event filter only while the other device reports the same values', () => {
+    const gesture = (values: string[], type: 'choice' | 'number' = 'choice') => ({
+      ...press,
+      filters: [
+        { key: 'gesture', name: name('Gesture'), type, options: values.map((v) => ({ value: v, name: name(v) })) },
+      ],
+    });
+    const source = device('AABB', [part('switch:0', { events: [gesture(['single', 'double'])] })]);
+    const move = (event: object, filter: string) =>
+      convertNode(
+        {
+          type: 'input.device.event',
+          data: { ...ref, part: 'switch:0', event: 'short', filter_gesture: filter },
+        },
+        {
+          ...replacement(device('0x1', [part('main', { events: [event as typeof press] })])),
+          from: { device: ref, description: source },
+        },
+      );
+
+    expect(move(gesture(['single']), 'single')).toMatchObject({ data: { deviceId: '0x1', filter_gesture: 'single' } });
+    expect(move(gesture(['single']), 'double')).toMatchObject({ conflict: { code: 'filter_differs' } });
+    expect(move(gesture(['single'], 'number'), 'single')).toMatchObject({ conflict: { code: 'filter_differs' } });
+    expect(move(press, 'single')).toHaveProperty('conflict');
+    // A filter left empty asks for nothing.
+    expect(move(press, '')).toHaveProperty('data');
+  });
 });
 
 describe('a replaced device', () => {

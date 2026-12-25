@@ -1,0 +1,56 @@
+import '@testing-library/jest-dom/vitest';
+import { cleanup, render, screen } from '@testing-library/react';
+import { MemoryRouter } from 'react-router-dom';
+import { afterEach, expect, it } from 'vitest';
+import { DeviceReplacementReport } from './DeviceReplacementReport';
+
+afterEach(cleanup);
+
+const flow = (flowId: number, name: string, status: 'converted' | 'convertible' | 'conflict') => ({
+  flowId,
+  name,
+  status,
+  scope: 'global' as const,
+  resourceId: null,
+  resourceName: null,
+  conflicts: [] as { nodeId: string; nodeType: string; code: string; text: { en: string; de: string } }[],
+});
+
+const show = (flows: ReturnType<typeof flow>[], hidden = { converted: 0, conflicts: 0 }) =>
+  render(
+    <MemoryRouter>
+      <DeviceReplacementReport flows={flows} hidden={hidden} />
+    </MemoryRouter>,
+  );
+
+it('lists the flows by what happens to them, with the reason for those that stay', () => {
+  const stays = flow(2, 'Billing', 'conflict');
+  stays.conflicts = [
+    {
+      nodeId: 'a',
+      nodeType: 'processing.device.read-state',
+      code: 'state_differs',
+      text: { en: 'Other unit', de: '' },
+    },
+    { nodeId: '', nodeType: '', code: 'stopped', text: { en: 'Stopped for repair', de: '' } },
+  ];
+  show([flow(1, 'Night', 'converted'), stays, flow(3, 'Start', 'convertible')]);
+
+  expect(screen.getAllByRole('heading').map((heading) => heading.textContent)).toEqual([
+    'Changed flows',
+    'These flows will be changed',
+    'Flows that stay as they are',
+  ]);
+  expect(screen.getByRole('link', { name: 'Billing' })).toHaveAttribute('target', '_blank');
+  expect(screen.getByText('Step: Other unit')).toBeInTheDocument();
+  expect(screen.getByText('Stopped for repair')).toBeInTheDocument();
+});
+
+it('counts flows the person may not see, and says when no flow uses the device', () => {
+  show([], { converted: 1, conflicts: 2 });
+  expect(screen.getByText('1 more flow of a resource you may not see.')).toBeInTheDocument();
+  expect(screen.getByText('2 flows of resources you may not see stay as they are.')).toBeInTheDocument();
+  cleanup();
+  show([]);
+  expect(screen.getByText('No flow uses the device.')).toBeInTheDocument();
+});
