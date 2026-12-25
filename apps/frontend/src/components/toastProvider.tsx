@@ -116,13 +116,14 @@ export function useToastMessage() {
   }, []);
 
   const showApiErrorToast = useCallback(
-    (props: ApiErrorToastProps) => {
+    (props: ApiErrorToastProps & Pick<ToastOptions, 'duration'>) => {
       // License refusals read the same on every screen, before any screen's own translation of the error.
       if (showLicenseRefusalToast(props.error)) return;
       const { key, errorMessage } = getTranslationKeyForApiError(props);
 
       showToast({
         type: 'error',
+        duration: props.duration,
         title: props.t(key + '.title'),
         description: props.t(key + '.description', {
           error: errorMessage,

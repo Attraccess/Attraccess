@@ -56,6 +56,7 @@ describe.each([
     ['any other error', 500, 'Something broke', [other, 'Something broke']],
   ])('explains %s', async (_case, status, message, [title, description]) => {
     useTranslationState.getState().setLanguage(language);
+    const errorToast = vi.spyOn(toast, 'error');
     render(
       <Providers>
         <ToastProvider>
@@ -71,5 +72,9 @@ describe.each([
     expect(await screen.findByText(title)).toBeInTheDocument();
     expect(screen.getByText(description)).toBeInTheDocument();
     expect(document.body).not.toHaveTextContent('!!!');
+    expect(errorToast).toHaveBeenLastCalledWith(
+      title,
+      expect.objectContaining({ duration: status === 401 ? 15000 : 5000 }),
+    );
   });
 });

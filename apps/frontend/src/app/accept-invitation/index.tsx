@@ -59,6 +59,8 @@ export function AcceptInvitation() {
         t,
         tExists,
         baseTranslationKey: 'api',
+        // A dead link's text says what to do next: too much to read in the default 5 seconds.
+        duration: (error as ApiError).status === 401 ? 15000 : undefined,
       });
     },
   });
