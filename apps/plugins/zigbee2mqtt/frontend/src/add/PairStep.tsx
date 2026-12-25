@@ -1,17 +1,22 @@
-// Pairing: choose the installation if there are several, open the network and show who joins.
-import { Button, SelectableCardList, StatusAlert } from '@attraccess/plugins-frontend-ui';
-import { ProgressBar } from '@heroui/react';
-import { useMutation, useQuery } from '@tanstack/react-query';
+// Pairing: choose the installation if there are several, open the network and show who joins. A window that is open
+// already, after a reload or from another tab, is shown as it runs.
+import { Button } from '@attraccess/plugins-frontend-ui';
+import { keepPreviousData, useMutation, useQuery } from '@tanstack/react-query';
 import { useState } from 'react';
-import { getPairing, startPairing, stopPairing, type Bridge } from '../api';
+import { getPairing, startPairing, stopPairing, type Bridge, type PairingDevice } from '../api';
 import { useZigbeeTranslations } from '../i18n';
 import { ErrorAlert } from '../shared/ErrorAlert';
 import { JoinedDevice } from './JoinedDevice';
+import { PairStart } from './PairStart';
+import { PairStatus, WINDOW_SECONDS } from './PairStatus';
 
-/** How long Zigbee2MQTT keeps the network open, in seconds. */
-const WINDOW_SECONDS = 254;
+/** How far apart two instances of the API may hear the same join. A device cannot join again that fast. */
+const SAME_JOIN_MS = 5_000;
+/** A window that closes this long before its end was closed by somebody. */
+const EARLY_MS = 5_000;
 
-const clock = (seconds: number) => `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}`;
+const putAside = (aside: readonly PairingDevice[], device: PairingDevice) =>
+  aside.some((gone) => gone.deviceId === device.deviceId && device.joinedAt - gone.joinedAt < SAME_JOIN_MS);
 
 interface Props {
   bridges: Bridge[];
@@ -22,94 +27,81 @@ interface Props {
 export function PairStep({ bridges, onAdded, onCancel }: Props) {
   const { t } = useZigbeeTranslations();
   const [chosen, setChosen] = useState<number | null>(null);
-  const bridge = bridges.find((candidate) => candidate.id === chosen) ?? bridges[0];
+  const bridge =
+    bridges.find((candidate) => candidate.id === chosen) ??
+    bridges.find((candidate) => candidate.pairingOpen) ??
+    bridges[0];
+  /** Null until pairing runs. */
   const [since, setSince] = useState<number | null>(null);
-  const [dismissed, setDismissed] = useState<readonly string[]>([]);
+  const [endsAt, setEndsAt] = useState(0);
+  const [dismissed, setDismissed] = useState<readonly PairingDevice[]>([]);
   const start = useMutation({
     mutationFn: () => startPairing(bridge.id),
     onSuccess: (result) => {
-      setDismissed([]);
+      setChosen(bridge.id);
       setSince((previous) => previous ?? result.since);
+      setEndsAt(Date.now() + WINDOW_SECONDS * 1000);
     },
   });
   const stop = useMutation({ mutationFn: () => stopPairing(bridge.id) });
   const pairing = useQuery({
     queryKey: ['zigbee2mqtt', 'pairing', bridge.id, since],
-    queryFn: () => getPairing(bridge.id, since as number),
-    enabled: since !== null,
+    queryFn: () => getPairing(bridge.id, since ?? undefined),
+    enabled: since !== null || bridge.pairingOpen,
+    placeholderData: keepPreviousData,
+    gcTime: 0,
     refetchInterval: 1_000,
   });
   const state = pairing.data;
-  const devices = state?.devices.filter((device) => !dismissed.includes(device.deviceId)) ?? [];
   const open = state?.open === true;
+  // Somebody else opened the window, or this page did before it was reloaded.
+  if (since === null && open && !pairing.isPlaceholderData) {
+    setChosen(bridge.id);
+    setSince(state.since);
+  }
+  const heardEnd = open ? pairing.dataUpdatedAt + state.remainingSeconds * 1000 : endsAt;
+  if (heardEnd !== endsAt) setEndsAt(heardEnd);
 
   if (since === null) {
     return (
-      <div className="zz:flex zz:flex-col zz:gap-4">
-        <h2 className="zz:text-lg zz:font-semibold">{t('pair.title')}</h2>
-        <p className="zz:text-sm zz:text-muted">{t('pair.hint')}</p>
-        {bridges.length > 1 && (
-          <SelectableCardList
-            aria-label={t('pair.which')}
-            items={bridges}
-            getItemId={(item) => String(item.id)}
-            getItemTextValue={(item) => item.name ?? item.baseTopic}
-            renderItem={(item) => <span className="zz:wrap-anywhere">{item.name ?? item.baseTopic}</span>}
-            selectionMode="single"
-            selectedId={String(bridge.id)}
-            onSelectionChange={(id) => setChosen(id === null ? null : Number(id))}
-          />
-        )}
-        {bridge.status !== 'online' && (
-          <StatusAlert status="warning">{t('pair.notReady', { status: t(`status.${bridge.status}`) })}</StatusAlert>
-        )}
-        <ErrorAlert error={start.error} />
-        <div className="zz:flex zz:flex-wrap zz:gap-2">
-          <Button
-            isDisabled={bridge.status !== 'online'}
-            isPending={start.isPending}
-            onPress={() => start.mutate()}
-            data-cy="zigbee-start-pairing"
-          >
-            {t('pair.start')}
-          </Button>
-          <Button variant="secondary" onPress={onCancel}>
-            {t('common.cancel')}
-          </Button>
-        </div>
-      </div>
+      <PairStart
+        bridges={bridges}
+        bridge={bridge}
+        isStarting={start.isPending}
+        error={start.error}
+        onSelect={setChosen}
+        onStart={() => start.mutate()}
+        onCancel={onCancel}
+      />
     );
   }
 
+  const devices = state?.devices.filter((device) => !putAside(dismissed, device)) ?? [];
+  const unnamed = devices.filter((device) => device.status !== 'failed').length;
+  const dismiss = (device: PairingDevice) => setDismissed((known) => [...known, device]);
+  // Leaving the page loses the cards, so only the last one opens its device.
+  const saved = (device: PairingDevice) => {
+    if (unnamed > 1) return dismiss(device);
+    if (open) stop.mutate();
+    onAdded(device.deviceId);
+  };
+
   return (
     <div className="zz:flex zz:flex-col zz:gap-4">
-      {open ? (
-        <div className="zz:flex zz:flex-col zz:gap-2" data-cy="zigbee-pairing-open">
-          <p>{t('pair.openFor', { time: clock(state.remainingSeconds) })}</p>
-          <ProgressBar aria-label={t('pair.title')} value={(state.remainingSeconds / WINDOW_SECONDS) * 100} size="sm">
-            <ProgressBar.Track>
-              <ProgressBar.Fill />
-            </ProgressBar.Track>
-          </ProgressBar>
-          {devices.length === 0 && <p className="zz:text-muted">{t('pair.waiting')}</p>}
-        </div>
-      ) : (
-        state && (
-          <StatusAlert status={devices.length ? 'default' : 'warning'}>
-            {devices.length ? t('pair.closed') : t('pair.timedOut')}
-          </StatusAlert>
-        )
-      )}
+      <PairStatus
+        bridge={bridge}
+        state={state}
+        isWaiting={devices.length === 0}
+        ranOut={pairing.dataUpdatedAt >= endsAt - EARLY_MS}
+      />
       {devices.map((device) => (
         <JoinedDevice
           key={device.deviceId}
           device={device}
-          onSaved={(deviceId) => {
-            if (open) stop.mutate();
-            onAdded(deviceId);
-          }}
+          opensWhenSaved={unnamed <= 1}
+          onSaved={() => saved(device)}
           onAnother={() => {
-            setDismissed((known) => [...known, device.deviceId]);
+            dismiss(device);
             if (!open) start.mutate();
           }}
         />
@@ -127,7 +119,7 @@ export function PairStep({ bridges, onAdded, onCancel }: Props) {
           </Button>
         )}
         {state && !open && (
-          <Button isPending={start.isPending} onPress={() => start.mutate()}>
+          <Button isDisabled={bridge.status !== 'online'} isPending={start.isPending} onPress={() => start.mutate()}>
             {t('pair.retry')}
           </Button>
         )}

@@ -1,4 +1,5 @@
 // The names that become part of an MQTT topic. They come from people and from MQTT, so none may widen or redirect one.
+import type { Text } from '../refusals';
 
 // eslint-disable-next-line no-control-regex
 const CONTROL = /[\u0000-\u001f\u007f]/;
@@ -12,14 +13,18 @@ const withoutTrailingSlashes = (value: string): string => {
 };
 
 /** Why a text cannot be a base topic, as the end of a sentence; null when it can. */
-export function baseTopicProblem(value: string): string | null {
+export function baseTopicProblem(value: string): Text | null {
   const topic = withoutTrailingSlashes(value);
-  if (!topic) return 'it is empty or only slashes';
-  if (topic.length > 200) return 'it is longer than 200 characters';
-  if (WILDCARD.test(topic)) return 'it must not hold + or #';
-  if (CONTROL.test(topic)) return 'it must not hold control characters';
-  if (topic.startsWith('$')) return 'it must not start with $';
-  return topic.split('/').some((level) => level === '') ? 'it must not start with / or hold //' : null;
+  if (!topic) return { en: 'it is empty or only slashes', de: 'es ist leer oder besteht nur aus Schrägstrichen' };
+  if (topic.length > 200) return { en: 'it is longer than 200 characters', de: 'es ist länger als 200 Zeichen' };
+  if (WILDCARD.test(topic)) return { en: 'it must not hold + or #', de: 'es darf weder + noch # enthalten' };
+  if (CONTROL.test(topic)) {
+    return { en: 'it must not hold control characters', de: 'es darf keine Steuerzeichen enthalten' };
+  }
+  if (topic.startsWith('$')) return { en: 'it must not start with $', de: 'es darf nicht mit $ beginnen' };
+  return topic.split('/').some((level) => level === '')
+    ? { en: 'it must not start with / or hold //', de: 'es darf nicht mit / beginnen und kein // enthalten' }
+    : null;
 }
 
 /** A base topic such as `zigbee2mqtt` or `house/floor/zigbee`; null when it cannot be one. */
@@ -35,16 +40,25 @@ export function isPublishable(name: string): boolean {
 }
 
 /** Why a name a person types cannot be used, as the end of a sentence; null when it can. */
-export function newNameProblem(value: string): string | null {
+export function newNameProblem(value: string): Text | null {
   const name = value.trim();
-  if (!name) return 'it is empty';
+  if (!name) return { en: 'it is empty', de: 'er ist leer' };
   // A `/` would make it another topic.
-  if (/[/+#]/.test(name)) return 'it must not hold /, + or #';
-  if (CONTROL.test(name)) return 'it must not hold control characters';
-  if (name.length > 100) return 'it is longer than 100 characters';
+  if (/[/+#]/.test(name)) return { en: 'it must not hold /, + or #', de: 'er darf weder /, + noch # enthalten' };
+  if (CONTROL.test(name)) {
+    return { en: 'it must not hold control characters', de: 'er darf keine Steuerzeichen enthalten' };
+  }
+  if (name.length > 100) return { en: 'it is longer than 100 characters', de: 'er ist länger als 100 Zeichen' };
   // Zigbee2MQTT refuses these: they read as an endpoint.
-  if (/^\d+$/.test(name)) return 'it is only digits, which Zigbee2MQTT reads as an endpoint';
-  return ['set', 'get', 'availability', 'bridge'].includes(name) ? `Zigbee2MQTT reserves the word "${name}"` : null;
+  if (/^\d+$/.test(name)) {
+    return {
+      en: 'it is only digits, which Zigbee2MQTT reads as an endpoint',
+      de: 'er besteht nur aus Ziffern, was Zigbee2MQTT als Endpunkt liest',
+    };
+  }
+  return ['set', 'get', 'availability', 'bridge'].includes(name)
+    ? { en: `Zigbee2MQTT reserves the word "${name}"`, de: `Zigbee2MQTT reserviert das Wort „${name}“` }
+    : null;
 }
 
 /** A name a person types here; null when it cannot be used. */

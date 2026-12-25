@@ -66,6 +66,23 @@ describe('Zigbee devices', () => {
     }
   });
 
+  it('refuse a name as wrong input, in both languages where the words are the plugins own', async () => {
+    await expect(rig.provider.rename(PLUG, '123')).rejects.toMatchObject({
+      status: 400,
+      response: { text: { de: expect.stringContaining('nur aus Ziffern') } },
+    });
+    rig.z2m.errors.set('device/rename', "friendly_name 'x' is already in use");
+    const refused = await rig.provider.rename(PLUG, 'x').catch((error: unknown) => error);
+    expect(refused).toMatchObject({ status: 400, message: "friendly_name 'x' is already in use" });
+    expect((refused as { getResponse(): object }).getResponse()).not.toHaveProperty('text');
+    rig.z2m.offline();
+    await pause();
+    await expect(rig.provider.rename(PLUG, 'Table saw')).rejects.toMatchObject({
+      status: 502,
+      response: { text: { de: 'Zigbee2MQTT ist nicht erreichbar.' } },
+    });
+  });
+
   it('say why a name is not taken', async () => {
     for (const [name, why] of [
       ['a/b', 'must not hold /, + or #'],

@@ -2,6 +2,7 @@
 import { Button, ConfirmableButton, StatusAlert, TableDataLoadingIndicator } from '@attraccess/plugins-frontend-ui';
 import { Card, ProgressBar } from '@heroui/react';
 import { useMutation, useQuery } from '@tanstack/react-query';
+import { useEffect } from 'react';
 import { abortFirmware, checkFirmware, getFirmware, installFirmware } from '../api';
 import { useZigbeeTranslations } from '../i18n';
 import { ErrorAlert } from '../shared/ErrorAlert';
@@ -17,6 +18,17 @@ export function FirmwareTab({ deviceId }: { deviceId: string }) {
   const check = useMutation({ mutationFn: () => checkFirmware(deviceId), onSuccess: reload });
   const install = useMutation({ mutationFn: () => installFirmware(deviceId), onSuccess: reload });
   const abort = useMutation({ mutationFn: () => abortFirmware(deviceId), onSuccess: reload });
+  const online = firmware.data?.online === true;
+  const { reset: resetCheck } = check;
+  const { reset: resetInstall } = install;
+  const { reset: resetAbort } = abort;
+  // Why something did not work while Zigbee2MQTT was away is over once it is back.
+  useEffect(() => {
+    if (!online) return;
+    resetCheck();
+    resetInstall();
+    resetAbort();
+  }, [online, resetCheck, resetInstall, resetAbort]);
 
   if (firmware.isPending) return <TableDataLoadingIndicator />;
   if (firmware.error) return <ErrorAlert error={firmware.error} />;
@@ -58,7 +70,9 @@ export function FirmwareTab({ deviceId }: { deviceId: string }) {
           <dt className="zz:text-muted">{t('firmware.latest')}</dt>
           <dd>{state.latestVersion ?? t('firmware.unknown')}</dd>
         </dl>
-        {check.data && !check.data.available && <StatusAlert status="default">{t('firmware.none')}</StatusAlert>}
+        {check.data && !check.data.available && !available && (
+          <StatusAlert status="default">{t('firmware.none')}</StatusAlert>
+        )}
         {state.updated && <StatusAlert status="success">{t('firmware.done')}</StatusAlert>}
         {state.error && (
           <StatusAlert status="danger" title={t('firmware.failed')}>

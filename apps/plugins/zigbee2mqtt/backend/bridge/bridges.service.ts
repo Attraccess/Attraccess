@@ -1,14 +1,7 @@
 // The stored connections and the running ones, and where a device is.
 import type { PluginContext, PluginStorageTablesApi } from '@attraccess/plugins-backend-sdk';
-import {
-  BadRequestException,
-  ConflictException,
-  Inject,
-  Injectable,
-  NotFoundException,
-  type OnModuleDestroy,
-  type OnModuleInit,
-} from '@nestjs/common';
+import { Inject, Injectable, type OnModuleDestroy, type OnModuleInit } from '@nestjs/common';
+import { badRequest, conflict, notFound, type Text } from '../refusals';
 import { zigbeeStorage, type BridgeRow } from '../storage';
 import type { Z2mDevice, Z2mGroup } from '../z2m/messages';
 import { baseTopic, baseTopicProblem } from '../z2m/topics';
@@ -19,6 +12,10 @@ import { TIMINGS, type Timings } from './timings';
 const PLUGIN_CONTEXT = Symbol.for('attraccess.plugin.context');
 const PERSIST_AFTER_MS = 200;
 const PICTURES_SETTING = 'pictures';
+const CONNECTED_ALREADY: Text = {
+  en: 'This installation is connected already.',
+  de: 'Diese Installation ist bereits verbunden.',
+};
 
 export type LocatedDevice = { connection: BridgeConnection; device: Z2mDevice; group?: undefined };
 export type LocatedGroup = { connection: BridgeConnection; group: Z2mGroup; device?: undefined };
@@ -157,7 +154,12 @@ export class BridgesService implements OnModuleInit, OnModuleDestroy {
 
   require(id: number): BridgeConnection {
     const connection = this.connections.get(id);
-    if (!connection) throw new NotFoundException('This Zigbee2MQTT connection does not exist.');
+    if (!connection) {
+      throw notFound({
+        en: 'This Zigbee2MQTT connection does not exist.',
+        de: 'Diese Zigbee2MQTT-Verbindung gibt es nicht.',
+      });
+    }
     return connection;
   }
 
@@ -189,9 +191,7 @@ export class BridgesService implements OnModuleInit, OnModuleDestroy {
   async create(input: BridgeInput): Promise<BridgeConnection> {
     const values = await this.validated(input);
     const row = await this.tables.bridges.insert(values).catch((error) => {
-      throw (error as { code?: string }).code === 'UNIQUE_VIOLATION'
-        ? new ConflictException('This installation is connected already.')
-        : error;
+      throw (error as { code?: string }).code === 'UNIQUE_VIOLATION' ? conflict(CONNECTED_ALREADY) : error;
     });
     await this.sync();
     return this.require(row.id);
@@ -202,7 +202,7 @@ export class BridgesService implements OnModuleInit, OnModuleDestroy {
     const values = await this.validated(input);
     const moved = current.mqttServerId !== values.mqttServerId || current.baseTopic !== values.baseTopic;
     if (moved && this.all().some((other) => other.config.id !== id && sameInstallation(other.config, values))) {
-      throw new ConflictException('This installation is connected already.');
+      throw conflict(CONNECTED_ALREADY);
     }
     // Another place is another device list.
     await this.tables.bridges.update({ id }, { ...values, ...(moved ? { inventory: null } : {}) });
@@ -222,10 +222,14 @@ export class BridgesService implements OnModuleInit, OnModuleDestroy {
   private async validated(input: BridgeInput) {
     const topic = baseTopic(input.baseTopic);
     if (!topic) {
-      throw new BadRequestException(`This is not a base topic: ${baseTopicProblem(input.baseTopic)}.`);
+      const problem = baseTopicProblem(input.baseTopic) as Text;
+      throw badRequest({
+        en: `This is not a base topic: ${problem.en}.`,
+        de: `Das ist kein Basis-Topic: ${problem.de}.`,
+      });
     }
     if (!(await this.context.getMqttServerConfig(input.mqttServerId))) {
-      throw new BadRequestException('This MQTT server does not exist.');
+      throw badRequest({ en: 'This MQTT server does not exist.', de: 'Diesen MQTT-Server gibt es nicht.' });
     }
     return { name: input.name?.trim().slice(0, 100) || null, mqttServerId: input.mqttServerId, baseTopic: topic };
   }

@@ -1,9 +1,8 @@
 // Firmware updates as Zigbee2MQTT does them: progress is in the device's state, the result answers the request.
-import { BadRequestException } from '@nestjs/common';
 import { randomUUID } from 'node:crypto';
 import type { BridgesService, LocatedDevice } from '../bridge/bridges.service';
+import { asBadRequest, badRequest, OFFLINE } from '../refusals';
 import { finite, record, text } from '../z2m/json';
-import { asBadRequest } from './pairing';
 
 const CHECK_TIMEOUT_MS = 60_000;
 const UPDATE = 'device/ota_update/update';
@@ -19,8 +18,10 @@ export interface FirmwareState {
   latestVersion: string | null;
   /** Why the last update failed; null when it did not. */
   error: string | null;
-  /** The last update that was started here finished. */
+  /** The last update that was started here finished, and nothing else is offered since. */
   updated: boolean;
+  /** Zigbee2MQTT can be asked. */
+  online: boolean;
 }
 
 const version = (value: unknown): string | null => (typeof value === 'number' ? String(value) : text(value, 60));
@@ -48,7 +49,10 @@ export class FirmwareUpdates {
   private require(deviceId: string): LocatedDevice {
     const located = this.bridges.locate(deviceId);
     if (located?.device === undefined || !located.device.definition?.supportsOta) {
-      throw new BadRequestException('This device has no firmware updates.');
+      throw badRequest({
+        en: 'This device has no firmware updates.',
+        de: 'Für dieses Gerät gibt es keine Firmware-Updates.',
+      });
     }
     return located as LocatedDevice;
   }
@@ -57,15 +61,17 @@ export class FirmwareUpdates {
     const located = this.bridges.locate(deviceId);
     const update = located?.device && record(located.connection.states.get(located.device.name)?.['update']);
     const result = this.results.get(deviceId);
+    const phase = text(update?.['state'], 20);
     return {
       supported: located?.device?.definition?.supportsOta === true,
-      state: text(update?.['state'], 20),
+      state: phase,
       progress: finite(update?.['progress']),
       remainingSeconds: finite(update?.['remaining']),
       installedVersion: version(update?.['installed_version']),
       latestVersion: version(update?.['latest_version']),
       error: result?.error ?? null,
-      updated: result !== undefined && result.error === null,
+      updated: result?.error === null && phase === 'idle',
+      online: located?.connection.online === true,
     };
   }
 
@@ -81,8 +87,10 @@ export class FirmwareUpdates {
   /** Answered when the update ends, which takes up to hours: nothing waits for it here. */
   async install(deviceId: string): Promise<void> {
     const { connection } = this.require(deviceId);
-    if (!connection.online) throw new BadRequestException('Zigbee2MQTT cannot be reached.');
-    if (this.state(deviceId).state === 'updating') throw new BadRequestException('An update is running already.');
+    if (!connection.online) throw badRequest(OFFLINE);
+    if (this.state(deviceId).state === 'updating') {
+      throw badRequest({ en: 'An update is running already.', de: 'Es läuft bereits ein Update.' });
+    }
     this.results.delete(deviceId);
     await connection
       .publish(`bridge/request/${UPDATE}`, { id: deviceId, transaction: `${PREFIX}${deviceId}:${randomUUID()}` })

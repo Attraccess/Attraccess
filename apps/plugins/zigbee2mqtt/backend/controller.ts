@@ -6,7 +6,6 @@ import {
   Delete,
   Get,
   Inject,
-  NotFoundException,
   Param,
   ParseIntPipe,
   Post,
@@ -18,7 +17,8 @@ import type { BridgeConnection } from './bridge/connection';
 import { discover, type Discovery } from './features/discovery';
 import type { FirmwareState } from './features/firmware';
 import { FirmwareService } from './features/firmware.service';
-import { asBadRequest, closePairing, openPairing, pairingState, type PairingState } from './features/pairing';
+import { closePairing, openPairing, pairingState, type PairingState } from './features/pairing';
+import { asBadRequest, NO_DEVICE, notFound } from './refusals';
 import { bridgeView, deviceInfo, type BridgeView, type DeviceInfo } from './views';
 
 const PLUGIN_CONTEXT = Symbol.for('attraccess.plugin.context');
@@ -86,7 +86,7 @@ export class Zigbee2MqttController {
 
   @Get('bridges/:id/pairing')
   pairing(@Param('id', ParseIntPipe) id: number, @Query('since') since?: string): PairingState {
-    return pairingState(this.connection(id), Number(since) || 0);
+    return pairingState(this.connection(id), Number(since) || undefined);
   }
 
   @Post('bridges/:id/pairing/start')
@@ -103,7 +103,7 @@ export class Zigbee2MqttController {
 
   private located(deviceId: string) {
     const located = this.bridges.locate(deviceId);
-    if (!located?.device) throw new NotFoundException('Zigbee2MQTT does not have this device.');
+    if (!located?.device) throw notFound(NO_DEVICE);
     return located;
   }
 

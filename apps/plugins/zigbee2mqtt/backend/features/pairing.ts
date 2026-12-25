@@ -1,6 +1,6 @@
 // Pairing, as Zigbee2MQTT reports it: whether the network is open comes from `bridge/info`, who joined from
 // `bridge/event`. Every instance hears both, so any of them can answer.
-import { BadRequestException } from '@nestjs/common';
+import { asBadRequest } from '../refusals';
 import type { BridgeConnection } from '../bridge/connection';
 import type { JoinStatus } from '../bridge/model';
 import { uniqueName } from '../z2m/topics';
@@ -12,6 +12,8 @@ export interface PairingDevice {
   deviceId: string;
   name: string;
   status: JoinStatus;
+  /** When it last joined, in milliseconds since 1970: one that joins again is new. */
+  joinedAt: number;
   manufacturer: string | null;
   model: string | null;
   description: string | null;
@@ -22,17 +24,20 @@ export interface PairingDevice {
 export interface PairingState {
   open: boolean;
   remainingSeconds: number;
-  /** Who joined since this time, or since the window was opened. */
+  /** From when `devices` are listed: as asked for, otherwise since the window was opened. */
+  since: number;
+  /** Who joined since then. */
   devices: PairingDevice[];
 }
 
-export function pairingState(connection: BridgeConnection, since: number, now = Date.now()): PairingState {
+export function pairingState(connection: BridgeConnection, since?: number, now = Date.now()): PairingState {
   const end = connection.online ? connection.inventory?.info?.permitJoinEnd : null;
   const remainingSeconds = end ? Math.min(PAIRING_SECONDS, Math.max(0, Math.ceil((end - now) / 1000))) : 0;
+  const from = since ?? connection.windowOpenedAt ?? 0;
   const listed = connection.inventory?.devices ?? [];
   const taken = new Set<string>(listed.map((device) => device.name));
   const devices = [...connection.joins.values()]
-    .filter((join) => join.at >= since)
+    .filter((join) => join.at >= from)
     .sort((a, b) => a.at - b.at)
     .map((join): PairingDevice => {
       const device = listed.find((candidate) => candidate.ieee === join.ieee);
@@ -49,13 +54,14 @@ export function pairingState(connection: BridgeConnection, since: number, now = 
         deviceId: join.ieee,
         name,
         status: join.status,
+        joinedAt: join.at,
         manufacturer: definition?.vendor ?? device?.manufacturer ?? null,
         model: definition?.model ?? device?.modelId ?? null,
         description: definition?.description ?? null,
         suggestedName,
       };
     });
-  return { open: remainingSeconds > 0, remainingSeconds, devices };
+  return { open: remainingSeconds > 0, remainingSeconds, since: from, devices };
 }
 
 export async function openPairing(connection: BridgeConnection): Promise<void> {
@@ -64,9 +70,4 @@ export async function openPairing(connection: BridgeConnection): Promise<void> {
 
 export async function closePairing(connection: BridgeConnection): Promise<void> {
   await connection.request('permit_join', { time: 0 }).catch(asBadRequest);
-}
-
-/** What Zigbee2MQTT says is shown to the person. */
-export function asBadRequest(error: unknown): never {
-  throw new BadRequestException(error instanceof Error ? error.message : String(error));
 }

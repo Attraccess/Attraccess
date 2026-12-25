@@ -38,6 +38,8 @@ export class BridgeConnection {
   /** Until when values that arrive are Zigbee2MQTT's cache, not news. */
   settlingUntil = 0;
 
+  /** The network as long as it is open for new devices: since when it was heard to be, and when it closes. */
+  private window: { since: number; end: number } | null = null;
   private subscription: PluginMqttSubscription | null = null;
   private stopWatching: (() => void) | null = null;
   private brokerUp = true;
@@ -67,6 +69,11 @@ export class BridgeConnection {
 
   get online(): boolean {
     return this.status === 'online';
+  }
+
+  /** When the running pairing window was opened, as far as this instance heard; null while the network is closed. */
+  get windowOpenedAt(): number | null {
+    return this.window && this.window.end > Date.now() ? this.window.since : null;
   }
 
   on(listener: (change: BridgeChange) => void): () => void {
@@ -189,7 +196,9 @@ export class BridgeConnection {
     const payload = parseJson(message.payload);
     if (topic === 'info') {
       const info = readBridgeInfo(payload);
-      if (info) this.learn({ info });
+      if (!info) return;
+      this.trackWindow(info.permitJoinEnd);
+      this.learn({ info });
     } else if (topic === 'devices') {
       const devices = readDevices(payload);
       if (devices) this.learn({ devices });
@@ -204,6 +213,12 @@ export class BridgeConnection {
       const response = record(payload);
       if (response) this.emit({ kind: 'response', command: topic.slice('response/'.length), payload: response });
     }
+  }
+
+  /** A window that is extended keeps its start. */
+  private trackWindow(end: number | null): void {
+    const now = Date.now();
+    this.window = end && end > now ? { since: this.windowOpenedAt ?? now, end } : null;
   }
 
   /** The inventory exists once the devices were listed; what came before them waits for that. */

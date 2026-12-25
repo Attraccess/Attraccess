@@ -36,6 +36,7 @@ const firmware: Firmware = {
   latestVersion: '2',
   error: null,
   updated: false,
+  online: true,
 };
 
 const show = (node: ReactNode) =>
@@ -92,6 +93,16 @@ it('checks for an update on request and can stop a running one', async () => {
   await waitFor(() => expect(abortFirmware).toHaveBeenCalledWith('0x1'));
   expect(screen.getAllByText('Unknown')).toHaveLength(2);
 });
+
+it('drops what did not work while Zigbee2MQTT was away once it is back', async () => {
+  vi.mocked(getFirmware).mockResolvedValue({ ...firmware, state: null, online: false });
+  vi.mocked(checkFirmware).mockRejectedValue(new Error('Zigbee2MQTT cannot be reached.'));
+  show(<FirmwareTab deviceId="0x1" />);
+  fireEvent.click(await screen.findByRole('button', { name: 'Check for updates' }));
+  expect(await screen.findByText('Zigbee2MQTT cannot be reached.')).toBeTruthy();
+  vi.mocked(getFirmware).mockResolvedValue(firmware);
+  await waitFor(() => expect(screen.queryByText('Zigbee2MQTT cannot be reached.')).toBeNull(), { timeout: 8000 });
+}, 10_000);
 
 it('says so when a device has no firmware updates, or they cannot be read', async () => {
   vi.mocked(getFirmware).mockResolvedValue({ ...firmware, supported: false });

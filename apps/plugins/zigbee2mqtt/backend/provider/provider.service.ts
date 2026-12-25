@@ -20,8 +20,8 @@ import {
   type OnModuleInit,
 } from '@nestjs/common';
 import { BridgesService, type Located } from '../bridge/bridges.service';
-import { BridgeRequestError } from '../bridge/model';
 import { zigbee2mqttPicture } from '../features/pictures';
+import { asRefusal, badRequest, NO_DEVICE, notFound } from '../refusals';
 import { newNameProblem } from '../z2m/topics';
 import { executeAction } from './actions';
 import { describeLocated, deviceIdOf } from './describe';
@@ -129,23 +129,28 @@ export class Zigbee2MqttDeviceProvider
 
   private requireDevice(deviceId: string) {
     const located = this.bridges.locate(deviceId);
-    if (!located?.device) throw new BridgeRequestError('Zigbee2MQTT does not have this device.', 'refused');
+    if (!located?.device) throw notFound(NO_DEVICE);
     return located;
   }
 
   async rename(deviceId: string, name: string): Promise<void> {
     const { connection, device } = this.requireDevice(deviceId);
     const problem = newNameProblem(name);
-    if (problem) throw new BridgeRequestError(`Zigbee2MQTT does not take this name: ${problem}.`, 'refused');
+    if (problem) {
+      throw badRequest({
+        en: `Zigbee2MQTT does not take this name: ${problem.en}.`,
+        de: `Zigbee2MQTT nimmt diesen Namen nicht an: ${problem.de}.`,
+      });
+    }
     const to = name.trim();
     if (to === device.name) return;
-    await connection.request('device/rename', { from: device.name, to });
+    await connection.request('device/rename', { from: device.name, to }).catch(asRefusal);
   }
 
   /** Takes the device out of the Zigbee network. */
   async remove(deviceId: string): Promise<void> {
     const { connection } = this.requireDevice(deviceId);
-    await connection.request('device/remove', { id: deviceId });
+    await connection.request('device/remove', { id: deviceId }).catch(asRefusal);
   }
 
   async picture({ kind, key, signal }: DevicePictureRequest): Promise<Uint8Array | null> {

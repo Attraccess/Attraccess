@@ -122,6 +122,25 @@ describe('pairing', () => {
     await until(() => !pairingState(rig.connection, 0).open);
   });
 
+  it('lists who joined the running window when no time is asked for, also after it was extended', async () => {
+    rig.z2m.join('0x00158d0003333333');
+    await pause(10);
+    await openPairing(rig.connection);
+    await until(() => pairingState(rig.connection).open);
+    const { since } = pairingState(rig.connection);
+    rig.z2m.join('0x00158d0004444444');
+    await pause(10);
+    await openPairing(rig.connection);
+    await pause();
+    const state = pairingState(rig.connection);
+    expect(state.since).toBe(since);
+    expect(state.devices.map(({ deviceId }) => deviceId)).toEqual(['0x00158d0004444444']);
+    expect(state.devices[0].joinedAt).toBeGreaterThanOrEqual(since);
+    await closePairing(rig.connection);
+    await until(() => !pairingState(rig.connection).open);
+    expect(rig.connection.windowOpenedAt).toBeNull();
+  });
+
   it('shows everyone who joins, with a name nobody has', async () => {
     const since = Date.now();
     const [second, third] = ['0x00158d0004444444', '0x00158d0005555555'];
@@ -208,6 +227,18 @@ describe('firmware', () => {
     await firmware.abort(PLUG);
     expect(published().at(-1)?.topic).toBe('zigbee2mqtt/bridge/request/device/ota_update/update/abort');
     expect(published().some(({ topic }) => topic.includes('downgrade'))).toBe(false);
+  });
+
+  it('says an update was installed only as long as no other one is offered', async () => {
+    await firmware.install(PLUG);
+    const { transaction } = JSON.parse(published()[0].payload) as { transaction: string };
+    rig.z2m.send('bridge/response/device/ota_update/update', { data: {}, status: 'ok', transaction });
+    rig.z2m.report('Saw plug', { update: { state: 'idle' } });
+    await pause();
+    expect(firmware.state(PLUG)).toMatchObject({ updated: true, online: true });
+    rig.z2m.report('Saw plug', { update: { state: 'available' } });
+    await pause();
+    expect(firmware.state(PLUG).updated).toBe(false);
   });
 
   it('is offered only for a device that has it', async () => {

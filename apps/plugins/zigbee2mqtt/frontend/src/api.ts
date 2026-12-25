@@ -39,6 +39,7 @@ export interface PairingDevice {
   deviceId: string;
   name: string;
   status: 'joined' | 'interviewing' | 'ready' | 'failed';
+  joinedAt: number;
   manufacturer: string | null;
   model: string | null;
   description: string | null;
@@ -48,6 +49,7 @@ export interface PairingDevice {
 export interface Pairing {
   open: boolean;
   remainingSeconds: number;
+  since: number;
   devices: PairingDevice[];
 }
 
@@ -73,6 +75,7 @@ export interface Firmware {
   latestVersion: string | null;
   error: string | null;
   updated: boolean;
+  online: boolean;
 }
 
 export interface MqttServer {
@@ -108,8 +111,9 @@ export const updateBridge = (id: number, input: BridgeInput) =>
 export const deleteBridge = (id: number) => api.request<null>(`/bridges/${id}`, { method: 'DELETE' });
 export const discover = (serverIds: number[]) => post<Discovery>('/discovery', { serverIds });
 
-export const getPairing = (bridgeId: number, since: number) =>
-  api.request<Pairing>(`/bridges/${bridgeId}/pairing`, { query: { since: String(since) } });
+/** Without `since`: who joined in the window that is open. */
+export const getPairing = (bridgeId: number, since?: number) =>
+  api.request<Pairing>(`/bridges/${bridgeId}/pairing`, { query: { since } });
 export const startPairing = (bridgeId: number) => post<{ since: number }>(`/bridges/${bridgeId}/pairing/start`);
 export const stopPairing = (bridgeId: number) => post(`/bridges/${bridgeId}/pairing/stop`);
 
