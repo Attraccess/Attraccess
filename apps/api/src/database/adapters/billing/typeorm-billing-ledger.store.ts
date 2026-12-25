@@ -21,6 +21,8 @@ import {
   NewBillingTransaction,
   NewRefund,
   RefundOutcome,
+  NewManualTransaction,
+  ManualTransactionOutcome,
   SettleUsageChargeInput,
   ContinuedUsagePart,
   RunningUsagePricing,
@@ -206,6 +208,33 @@ export class TypeOrmBillingLedgerStore implements BillingLedgerStore {
   }
 
   /**
+   * The user row is locked FOR NO KEY UPDATE, not FOR UPDATE: inserts take a KEY SHARE lock on users through their
+   * foreign keys, which FOR UPDATE would block. The balance is read by the locking query itself, so a charge that
+   * waited sees what the earlier one committed.
+   */
+  insertManualTransaction(input: NewManualTransaction): Promise<ManualTransactionOutcome> {
+    return this.contexts.run(undefined, async (manager) => {
+      const user = await manager.findOne(User, {
+        where: { id: input.userId },
+        select: { id: true, creditBalance: true },
+        lock: { mode: 'for_no_key_update' },
+      });
+      if (!user) return { status: 'not-found' };
+      if (input.failOnInsufficientBalance && input.amount < 0 && user.creditBalance + input.amount < 0) {
+        return { status: 'insufficient-balance' };
+      }
+
+      const saved = await manager.getRepository(BillingTransaction).save({
+        userId: input.userId,
+        initiatorId: input.initiatorId,
+        amount: input.amount,
+        status: BillingTransactionStatus.Completed,
+      });
+      return { status: 'inserted', transaction: toTransactionRecord(saved as BillingTransaction) };
+    });
+  }
+
+  /**
    * The original row is locked FOR NO KEY UPDATE, not FOR UPDATE: the refund insert takes a KEY SHARE lock on it through
    * the refundOfId foreign key, which FOR UPDATE would block. Concurrent refunds of one transaction queue on the lock,
    * and each one sums the refunds the earlier ones committed.
@@ -218,6 +247,9 @@ export class TypeOrmBillingLedgerStore implements BillingLedgerStore {
         .setLock('for_no_key_update')
         .getOne();
       if (!original) return { status: 'rejected', reason: 'not-found' };
+      // Read from the locked row: a status change that commits while this refund waits counts.
+      if (original.status !== BillingTransactionStatus.Completed)
+        return { status: 'rejected', reason: 'not-completed' };
 
       const refunded = await manager
         .createQueryBuilder(BillingTransaction, 'refund')

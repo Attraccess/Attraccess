@@ -1,3 +1,4 @@
+import { ConflictException } from '@nestjs/common';
 import {
   applyPreset,
   configurationDiff,
@@ -158,9 +159,9 @@ export function selectPresetChanges(
   model?: string | null,
 ) {
   const preview = previewConfigurationPreset(snapshot, application, model);
-  if (expectedHash !== preview.draftHash) throw new Error('draft changed; preview the preset again');
+  if (expectedHash !== preview.draftHash) throw new ConflictException('draft changed; preview the preset again');
   if (!Array.isArray(paths) || paths.some((path) => !preview.diff.some((change) => change.path === path)))
-    throw new Error('unknown preset change');
+    throw new ConflictException('unknown preset change');
   const selected = new Set(paths);
   function copy(previous: unknown, current: unknown, path: string): unknown {
     if (selected.has(path)) return current;

@@ -120,24 +120,26 @@ export function SummaryCard(props: Props) {
       id: 'actions',
       header: null,
       isActions: true,
-      cell: (transaction) => (
-        <RefundModal userId={userId ?? transaction.userId} transactionId={transaction.id}>
-          {(onOpen) => (
-            <TableRowActions
-              itemName={`#${transaction.id}`}
-              actions={[
-                {
-                  key: 'refund',
-                  label: t('transactions.table.actions.refund') as string,
-                  icon: RotateCcwIcon,
-                  tone: 'danger',
-                  onPress: onOpen,
-                },
-              ]}
-            />
-          )}
-        </RefundModal>
-      ),
+      // Only a completed transaction can be refunded.
+      cell: (transaction) =>
+        transaction.status === BillingTransactionStatus.COMPLETED ? (
+          <RefundModal userId={userId ?? transaction.userId} transactionId={transaction.id}>
+            {(onOpen) => (
+              <TableRowActions
+                itemName={`#${transaction.id}`}
+                actions={[
+                  {
+                    key: 'refund',
+                    label: t('transactions.table.actions.refund') as string,
+                    icon: RotateCcwIcon,
+                    tone: 'danger',
+                    onPress: onOpen,
+                  },
+                ]}
+              />
+            )}
+          </RefundModal>
+        ) : null,
     },
   ];
 
