@@ -1,10 +1,10 @@
 import { Inject, Injectable, Logger } from '@nestjs/common';
-import { closeSync } from 'fs';
 import { randomBytes } from 'crypto';
 import { WebSocket } from 'ws';
 import { SettingsService } from '../../settings/settings.service';
 import { AttractapFirmware } from '../dtos/firmware.dto';
 import { AttractapFirmwareHandler } from './handlers/firmware/firmware.handler';
+import { closeOtaFile } from './ota-file';
 import { readerHeartbeat, readerServerTime } from './websocket-reader-payloads';
 import { AttractapEvent, AttractapEventType, AuthenticatedWebSocket } from './websocket.types';
 
@@ -67,6 +67,8 @@ export class LegacyFirmwareUpdateService {
 
   /** Takes over a connection without a subprotocol. `licensed` rejects on installations without the module. */
   public handleConnection(client: WebSocket, licensed: Promise<void>): void {
+    // The license result is always handled.
+    licensed.catch(() => undefined);
     if (this.connections.size >= MAX_LEGACY_CONNECTIONS) {
       this.logger.warn(`Closing an old reader's connection: ${MAX_LEGACY_CONNECTIONS} are already updating`);
       client.close();
@@ -90,13 +92,7 @@ export class LegacyFirmwareUpdateService {
       clearTimeout(lifetime);
       if (idleTimer) clearTimeout(idleTimer);
       this.connections.delete(client);
-      if (socket.state.ota?.fd) {
-        try {
-          closeSync(socket.state.ota.fd);
-        } catch {
-          // already closed
-        }
-      }
+      closeOtaFile(socket);
     });
 
     // Messages that arrive before the license check finished wait for it, in order.

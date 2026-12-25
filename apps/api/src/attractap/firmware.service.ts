@@ -1,6 +1,15 @@
 import { Injectable, Logger } from '@nestjs/common';
 
-import { createReadStream, existsSync, readFileSync, statSync, copyFileSync, mkdirSync, writeFileSync } from 'fs';
+import {
+  createReadStream,
+  existsSync,
+  readFileSync,
+  statSync,
+  copyFileSync,
+  mkdirSync,
+  writeFileSync,
+  type ReadStream,
+} from 'fs';
 
 import { join } from 'path';
 
@@ -117,7 +126,7 @@ export class AttractapFirmwareService {
     return { firmware, secureImage: image, appPath, bootloaderPath };
   }
 
-  public getFirmwareBinaryStream(firmwareName: string, variantName: string): NodeJS.ReadableStream {
+  public getFirmwareBinaryStream(firmwareName: string, variantName: string): ReadStream {
     this.logger.debug(`Getting firmware binary stream for: ${firmwareName}, variant: ${variantName}`);
 
     const firmwareDefinition = this.getFirmwareDefinition(firmwareName, variantName);
@@ -227,10 +236,7 @@ export class AttractapFirmwareService {
   /**
    * Get OTA file info (stream, size, filename) preferring OTA-specific file when available
    */
-  public getOtaFile(
-    firmwareName: string,
-    variantName: string,
-  ): { stream: NodeJS.ReadableStream; size: number; filename: string } {
+  public getOtaFile(firmwareName: string, variantName: string): { stream: ReadStream; size: number; filename: string } {
     const firmwareDefinition = this.getFirmwareDefinition(firmwareName, variantName);
     if (!firmwareDefinition) {
       this.logger.error(`Firmware definition not found for: ${firmwareName}, variant: ${variantName}`);
