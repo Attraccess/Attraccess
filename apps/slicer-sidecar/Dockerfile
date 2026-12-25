@@ -39,6 +39,7 @@ ARG ORCA_VERSION
 ARG ORCA_SHA256_AMD64
 ARG ORCA_SHA256_ARM64
 ARG TARGETARCH
+# The `dd` clears the AppImage mark in the ELF header: with it, an emulated (QEMU) build refuses to run the file.
 RUN apt-get update && apt-get install -y --no-install-recommends ca-certificates curl && \
     case "${TARGETARCH:-$(dpkg --print-architecture)}" in \
       amd64) asset="OrcaSlicer_Linux_AppImage_Ubuntu2404_V${ORCA_VERSION}.AppImage"; sum="${ORCA_SHA256_AMD64}" ;; \
@@ -48,6 +49,7 @@ RUN apt-get update && apt-get install -y --no-install-recommends ca-certificates
     curl -fsSL --retry 3 -o /tmp/orca.AppImage \
       "https://github.com/OrcaSlicer/OrcaSlicer/releases/download/v${ORCA_VERSION}/${asset}" && \
     echo "${sum}  /tmp/orca.AppImage" | sha256sum -c - && \
+    dd if=/dev/zero of=/tmp/orca.AppImage bs=1 seek=8 count=3 conv=notrunc status=none && \
     chmod +x /tmp/orca.AppImage && cd /tmp && ./orca.AppImage --appimage-extract > /dev/null && \
     mv squashfs-root /opt/orca && chmod -R a+rX,go-w /opt/orca && \
     rm -rf /opt/orca/resources/hms /opt/orca/resources/web /opt/orca/resources/handy_models /opt/orca/resources/calib

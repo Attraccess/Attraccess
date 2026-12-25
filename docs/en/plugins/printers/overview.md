@@ -102,7 +102,7 @@ Open the resource. The card **3D printer** shows the state, progress, time left,
 
 ### Print your own file
 
-Slice the file in your slicer first; Attraccess does not slice.
+The file has to be sliced: in your own slicer, or in Attraccess, see [Slice a model](#slice-a-model).
 
 1. Press **Print a file**.
 2. Upload a file or choose one of yours. You see the print time and material, as far as the file says.
@@ -117,6 +117,19 @@ A warning appears when the print takes longer than your session lasts before it 
 People who may start the resource can also upload files **without** a session, under **My files**, for example at home. Starting them needs a session. Members see only their own files.
 
 Your files stay until you delete them. You can keep up to 50 files per printer, together at most ten times the largest file allowed. When a person is deleted, their files are deleted too.
+
+### Slice a model
+
+Where a [slicer is set up](plugins/printers/slicer.md), **Upload** also takes a model as `.stl`, `.obj` or `.3mf`. It opens on the slicer page; a file that already contains G-code (`.gcode.3mf`) is kept as it is. **Slicer** next to the button lists your models.
+
+1. **Prepare:** the plate has the size of your printer. Add more models, move, turn, size, copy, arrange or delete them. On a phone tap to select and drag to move; every value can also be typed.
+2. **Choose:** quality (**Fine**, **Standard**, **Fast**), strength (**Light**, **Normal**, **Strong**), supports and material. With several material slots the colours are preselected from what is loaded. **More options** holds layer height, walls, infill, temperatures, speeds and more; a manager can switch it off.
+3. Press **Slice**. You can leave the page; the slice goes on.
+4. **Check** the layers, the print time and the material, then **Start print** (with a running session, after you checked the bed) or **Save to My files**.
+
+Colours painted onto a 3MF in Bambu Studio or OrcaSlicer are kept, and every object can get its own slot. Without a material changer a coloured model prints in one colour. When colours of a file cannot be taken over, the page says so.
+
+Your models and settings are kept, so you can change something and slice again. Models nobody used for a while are deleted (90 days, unless the manager changed it). You see only your own, managers see all.
 
 ### At the reader
 
@@ -231,7 +244,8 @@ With this, [billing per operating minute](billing/configuration.md) counts only 
 
 ## Limits
 
-- No slicing, no print queue, no spool stock, no firmware updates, no moving axes or setting temperatures.
+- Slicing needs the [slicer](plugins/printers/slicer.md) and does not replace a desktop slicer: no painting of colours or supports, no STEP files, one plate per project.
+- No print queue, no spool stock, no firmware updates, no moving axes or setting temperatures.
 - No live video. Printers whose camera only delivers video (Bambu X1, P2 and H2) show no picture.
 - No Bambu Cloud and no Prusa Connect.
 - PrusaLink is asked every few seconds. A print that ends between two questions counts as finished from 99 %, otherwise as cancelled. When the connection was lost in between, for example after a power cut, the end is unknown.

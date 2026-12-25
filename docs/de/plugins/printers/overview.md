@@ -102,7 +102,7 @@ Ein abgebrochener oder einfach fehlgeschlagener Druck sperrt die Ressource nicht
 
 ### Eine eigene Datei drucken
 
-Slicen Sie die Datei vorher in Ihrem Slicer; Attraccess slict nicht.
+Die Datei muss gesliced sein: in Ihrem eigenen Slicer oder in Attraccess, siehe [Ein Modell slicen](#ein-modell-slicen).
 
 1. Klicken Sie auf **Datei drucken**.
 2. Laden Sie eine Datei hoch oder wählen Sie eine eigene. Sie sehen Druckzeit und Material, soweit die Datei sie nennt.
@@ -117,6 +117,19 @@ Dauert der Druck länger, als Ihre Sitzung läuft, bevor sie [automatisch endet]
 Wer die Ressource starten darf, kann Dateien auch **ohne** Sitzung hochladen, unter **Meine Dateien**, zum Beispiel von zu Hause. Zum Starten braucht es eine Sitzung. Mitglieder sehen nur ihre eigenen Dateien.
 
 Ihre Dateien bleiben, bis Sie sie löschen. Sie können je Drucker bis zu 50 Dateien ablegen, zusammen höchstens zehnmal so viel wie die größte erlaubte Datei. Wird eine Person gelöscht, werden auch ihre Dateien gelöscht.
+
+### Ein Modell slicen
+
+Wo ein [Slicer eingerichtet](plugins/printers/slicer.md) ist, nimmt **Hochladen** auch ein Modell als `.stl`, `.obj` oder `.3mf` an. Es öffnet sich auf der Slicer-Seite; eine Datei, die schon G-Code enthält (`.gcode.3mf`), bleibt, wie sie ist. **Slicer** neben dem Knopf listet Ihre Modelle.
+
+1. **Vorbereiten:** Die Platte hat die Größe Ihres Druckers. Fügen Sie Modelle hinzu, verschieben, drehen, skalieren, kopieren, ordnen oder löschen Sie sie. Am Telefon wählen Sie durch Antippen und verschieben durch Ziehen; jeder Wert lässt sich auch eintippen.
+2. **Wählen:** Qualität (**Fein**, **Standard**, **Schnell**), Stabilität (**Leicht**, **Normal**, **Stabil**), Stützen und Material. Bei mehreren Materialplätzen sind die Farben nach dem vorgewählt, was eingelegt ist. **Mehr Optionen** enthält Schichthöhe, Wände, Füllung, Temperaturen, Geschwindigkeiten und mehr; ein Verwalter kann es ausschalten.
+3. Klicken Sie auf **Slicen**. Sie können die Seite verlassen; das Slicen läuft weiter.
+4. **Prüfen** Sie die Schichten, die Druckzeit und das Material, dann **Druck starten** (mit laufender Sitzung und nachdem Sie das Bett geprüft haben) oder **In „Meine Dateien“ speichern**.
+
+In Bambu Studio oder OrcaSlicer auf eine 3MF gemalte Farben bleiben erhalten, und jedes Objekt kann einen eigenen Materialplatz bekommen. Ohne Materialwechsler wird ein farbiges Modell einfarbig gedruckt. Lassen sich Farben einer Datei nicht übernehmen, sagt die Seite das.
+
+Ihre Modelle und Einstellungen bleiben erhalten, sodass Sie etwas ändern und neu slicen können. Modelle, die eine Weile niemand benutzt hat, werden gelöscht (90 Tage, wenn der Verwalter nichts anderes eingestellt hat). Sie sehen nur Ihre eigenen, Verwalter alle.
 
 ### Am Lesegerät
 
@@ -231,7 +244,8 @@ Damit zählt die [Abrechnung pro Betriebsminute](billing/configuration.md) nur d
 
 ## Grenzen
 
-- Kein Slicen, keine Druckwarteschlange, keine Spulenverwaltung, keine Firmware-Updates, kein Bewegen der Achsen oder Setzen von Temperaturen.
+- Zum Slicen braucht es den [Slicer](plugins/printers/slicer.md), und er ersetzt keinen Desktop-Slicer: kein Malen von Farben oder Stützen, keine STEP-Dateien, eine Platte pro Projekt.
+- Keine Druckwarteschlange, keine Spulenverwaltung, keine Firmware-Updates, kein Bewegen der Achsen oder Setzen von Temperaturen.
 - Kein Live-Video. Drucker, deren Kamera nur Video liefert (Bambu X1, P2 und H2), zeigen kein Bild.
 - Keine Bambu Cloud und kein Prusa Connect.
 - PrusaLink wird alle paar Sekunden gefragt. Ein Druck, der zwischen zwei Abfragen endet, gilt ab 99 % als fertig, sonst als abgebrochen. War die Verbindung dazwischen unterbrochen, etwa nach einem Stromausfall, ist das Ende unbekannt.

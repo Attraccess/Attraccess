@@ -145,9 +145,10 @@ The documentation pages are plain Markdown files. English pages live under https
 - [Adding, Sharing and Removing Devices](https://docs.attraccess.com/en/plugins/matter/commissioning.md): Step by step: add a Matter device with its setup code over the network or Bluetooth, share it with another app such as Apple Home, or remove it.
 - [Backup and Restore](https://docs.attraccess.com/en/plugins/matter/backup-restore.md): Your normal Attraccess backup already contains Matter. Which key you need to restore it, and what to do with devices after restoring an older backup.
 - [Permissions](https://docs.attraccess.com/en/plugins/matter/permissions.md): Which permission lets people see, add, manage and switch Matter devices, which roles have them, and why Update Resources also opens doors.
+- [Overview](https://docs.attraccess.com/en/plugins/printers/overview.md): Connect Bambu Lab, Prusa, OctoPrint and Klipper printers: live progress, pause and cancel, own files, print history, material billing, flows and the reader.
+- [Set Up the Slicer](https://docs.attraccess.com/en/plugins/printers/slicer.md): Add the optional OrcaSlicer sidecar so members can slice models for the workshop's 3D printers in Attraccess, on Docker Compose, Coolify or another computer.
 
 ## English: Plugins
-- [3D Printers](https://docs.attraccess.com/en/plugins/printers/overview.md): Connect Bambu Lab, Prusa, OctoPrint and Klipper printers: live progress, pause and cancel, own files, print history, material billing, flows and the reader.
 - [RabbitMQ](https://docs.attraccess.com/en/plugins/rabbitmq/overview.md): Watch and manage a RabbitMQ broker on the page of its MQTT server in Attraccess: status, users, connections and statistics, with the permissions and limits.
 - [Shelly](https://docs.attraccess.com/en/plugins/shelly/overview.md): Add Shelly plugs, switches, lights, covers and meters over the network or Bluetooth, use them in flows, bill from their energy counter and manage passwords, firmware and MQTT.
 - [Status Wall](https://docs.attraccess.com/en/plugins/status-wall/overview.md): The Status Wall plugin shows on a big screen which machines are ready, in use or under maintenance, live and without signing in.
@@ -342,9 +343,10 @@ The documentation pages are plain Markdown files. English pages live under https
 - [Geräte hinzufügen, teilen und entfernen](https://docs.attraccess.com/de/plugins/matter/commissioning.md): Schritt für Schritt: ein Matter-Gerät mit seinem Code über Netzwerk oder Bluetooth hinzufügen, mit Apps wie Apple Home teilen oder entfernen.
 - [Backup und Wiederherstellung](https://docs.attraccess.com/de/plugins/matter/backup-restore.md): Ihr normales Attraccess-Backup enthält Matter schon. Welchen Schlüssel Sie zum Wiederherstellen brauchen und was nach einem älteren Backup mit den Geräten zu tun ist.
 - [Berechtigungen](https://docs.attraccess.com/de/plugins/matter/permissions.md): Welche Berechtigung zum Ansehen, Hinzufügen, Verwalten und Schalten von Matter-Geräten nötig ist, welche Rollen sie haben und warum Ressourcen bearbeiten auch Türen öffnet.
+- [Überblick](https://docs.attraccess.com/de/plugins/printers/overview.md): Bambu-Lab-, Prusa-, OctoPrint- und Klipper-Drucker anbinden: Fortschritt, Pausieren und Abbrechen, eigene Dateien, Druckverlauf, Materialabrechnung, Flows und Lesegerät.
+- [Den Slicer einrichten](https://docs.attraccess.com/de/plugins/printers/slicer.md): Den optionalen OrcaSlicer-Sidecar ergänzen, damit Mitglieder Modelle für die 3D-Drucker der Werkstatt in Attraccess slicen, mit Docker Compose, Coolify oder auf einem anderen Rechner.
 
 ## Deutsch: Plugins
-- [3D-Drucker](https://docs.attraccess.com/de/plugins/printers/overview.md): Bambu-Lab-, Prusa-, OctoPrint- und Klipper-Drucker anbinden: Fortschritt, Pausieren und Abbrechen, eigene Dateien, Druckverlauf, Materialabrechnung, Flows und Lesegerät.
 - [RabbitMQ](https://docs.attraccess.com/de/plugins/rabbitmq/overview.md): Einen RabbitMQ-Broker auf der Seite seines MQTT-Servers in Attraccess beobachten und verwalten: Status, Benutzer, Verbindungen und Statistiken, mit Berechtigungen und Grenzen.
 - [Shelly](https://docs.attraccess.com/de/plugins/shelly/overview.md): Shelly-Steckdosen, Schalter, Lichter, Rollläden und Zähler über Netzwerk oder Bluetooth hinzufügen, in Flows verwenden, danach abrechnen und Passwörter, Firmware und MQTT pflegen.
 - [Status Wall](https://docs.attraccess.com/de/plugins/status-wall/overview.md): Das Statuswand-Plugin zeigt auf einem großen Bildschirm live und ohne Anmeldung, welche Maschinen frei, in Benutzung oder in Wartung sind.
