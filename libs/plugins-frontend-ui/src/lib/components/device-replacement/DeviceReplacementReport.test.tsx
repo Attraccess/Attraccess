@@ -1,9 +1,11 @@
 import '@testing-library/jest-dom/vitest';
 import { cleanup, render, screen } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
-import { afterEach, expect, it } from 'vitest';
+import { afterEach, expect, it, vi } from 'vitest';
 import { DeviceReplacementReport } from './DeviceReplacementReport';
 
+// The generated API client, which the flow links' module also loads, is not built where this library is tested.
+vi.mock('@attraccess/react-query-client', () => ({ useDevicesGetFlows: vi.fn() }));
 afterEach(cleanup);
 
 const flow = (flowId: number, name: string, status: 'converted' | 'convertible' | 'conflict') => ({
