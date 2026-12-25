@@ -6,6 +6,7 @@ import {
   IsBoolean,
   IsDefined,
   IsInt,
+  IsObject,
   IsString,
   Matches,
   MaxLength,
@@ -46,6 +47,7 @@ export class WallBody {
 
   @ApiProperty({ type: WallSelectionDto })
   @IsDefined()
+  @IsObject()
   @ValidateNested()
   @Type(() => WallSelectionDto)
   selection!: WallSelectionDto;

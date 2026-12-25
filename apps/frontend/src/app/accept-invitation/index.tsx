@@ -5,6 +5,8 @@ import { Alert, AlertContent, AlertDescription, AlertTitle, Form } from '@heroui
 import { useTranslations } from '@attraccess/plugins-frontend-ui';
 import en from './en.json';
 import de from './de.json';
+import API_ERROR_TRANSLATIONS_EN from '../../global-translations/api-errors.en.json';
+import API_ERROR_TRANSLATIONS_DE from '../../global-translations/api-errors.de.json';
 import { ApiError, useAcceptInvitation } from '@attraccess/react-query-client';
 import { PasswordField } from '../../components/PasswordField';
 import { useLogin } from '../../hooks/useAuth';
@@ -15,7 +17,11 @@ import { extractPolicyErrors } from '../../utils/policyErrors';
 export function AcceptInvitation() {
   const query = useUrlQuery();
   const navigate = useNavigate();
-  const { t, tExists } = useTranslations({ en, de });
+  // The token errors are worded for an invitation, so they live in this page's own files, not in the shared ones.
+  const { t, tExists } = useTranslations({
+    en: { ...en, api: { ...API_ERROR_TRANSLATIONS_EN, ...en.api } },
+    de: { ...de, api: { ...API_ERROR_TRANSLATIONS_DE, ...de.api } },
+  });
   const toast = useToastMessage();
 
   const token = useMemo(() => query.get('token'), [query]);
@@ -53,6 +59,8 @@ export function AcceptInvitation() {
         t,
         tExists,
         baseTranslationKey: 'api',
+        // A dead link's text says what to do next: too much to read in the default 5 seconds.
+        duration: (error as ApiError).status === 401 ? 15000 : undefined,
       });
     },
   });

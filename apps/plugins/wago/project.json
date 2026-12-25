@@ -78,6 +78,13 @@
     },
     "typecheck": {
       "executor": "nx:run-commands",
+      "inputs": [
+        "default",
+        "^production",
+        "generatedClients",
+        { "externalDependencies": ["typescript", "@typescript/native"] },
+        "{workspaceRoot}/apps/plugins/scripts/built-plugin.test-utils.ts"
+      ],
       "options": {
         "commands": [
           "pnpm exec tsc --noEmit -p apps/plugins/wago/tsconfig.spec.json",
@@ -98,7 +105,9 @@
       "inputs": [
         "default",
         { "input": "production", "projects": ["plugins-backend-sdk", "application-models", "shared"] },
+        "{workspaceRoot}/apps/plugins/scripts/built-plugin.test-utils.ts",
         "{workspaceRoot}/apps/plugins/scripts/esbuild-backend.mjs",
+        "{workspaceRoot}/apps/plugins/scripts/dto-metadata.mjs",
         "{workspaceRoot}/jest.preset.js",
         "{workspaceRoot}/tools/jest/**/*",
         "{workspaceRoot}/pnpm-lock.yaml",
@@ -137,7 +146,8 @@
         "{projectRoot}/shared/**/*",
         "{projectRoot}/modbus/**/*",
         "{projectRoot}/measurement-contract.ts",
-        "{workspaceRoot}/apps/plugins/scripts/esbuild-backend.mjs"
+        "{workspaceRoot}/apps/plugins/scripts/esbuild-backend.mjs",
+        "{workspaceRoot}/apps/plugins/scripts/dto-metadata.mjs"
       ],
       "outputs": ["{projectRoot}/package/dist"],
       "options": {
@@ -502,7 +512,10 @@
       "cache": true,
       "inputs": [
         "default",
-        { "input": "production", "projects": ["plugins-backend-sdk", "application-models", "shared"] }
+        { "input": "production", "projects": ["plugins-backend-sdk", "application-models", "shared"] },
+        "{workspaceRoot}/apps/plugins/scripts/built-plugin.test-utils.ts",
+        "{workspaceRoot}/apps/plugins/scripts/esbuild-backend.mjs",
+        "{workspaceRoot}/apps/plugins/scripts/dto-metadata.mjs"
       ],
       "outputs": ["{workspaceRoot}/coverage/apps/plugins/wago/test-scripts"],
       "options": {

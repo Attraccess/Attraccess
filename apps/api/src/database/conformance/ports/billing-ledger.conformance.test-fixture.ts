@@ -2,9 +2,13 @@ import { BillingTransactionStatus } from '@attraccess/application-models';
 import { BadRequestException } from '@nestjs/common';
 import { BillableUsage } from '../../../billing/charges/billable-usage';
 import { BillingService } from '../../../billing/charges/billing.service';
+import { BillingTransactionNotCompletedException } from '../../../billing/errors/billing-transaction-not-completed.error';
 import { BillingTransactionNotFoundException } from '../../../billing/errors/billing-transaction-not-found.error';
+import { InsufficientBalanceError } from '../../../billing/errors/insufficient-balance.error';
 import { RefundAmountHigherThanTransactionAmountException } from '../../../billing/errors/refund-amount-higher-than-transaction-amount.error';
+import type { BillingTransactionContext } from '../../../billing/ports/billing-ledger.port';
 import { LiveNotificationsService } from '../../../billing/live-notifications/live-notifications.service';
+import { UserNotFoundException } from '../../../exceptions/user.notFound.exception';
 import type { PortBackendFixture, PortConnection, PortDatabase, SeededMember } from './port-fixture';
 
 interface BillingConnection {
@@ -68,8 +72,29 @@ export function describeBillingLedgerConformance(fixture: PortBackendFixture): v
     });
 
     const balanceOf = async (userId: number) => (await main.ports.billingLedger.getBalance(userId)) as number;
-    const topUp = (userId: number, amount: number) =>
-      main.ports.billingLedger.insertTransaction({ userId, amount, status: BillingTransactionStatus.Completed });
+    const topUp = (userId: number, amount: number, context?: BillingTransactionContext) =>
+      main.ports.billingLedger.insertTransaction(
+        { userId, amount, status: BillingTransactionStatus.Completed },
+        { context },
+      );
+
+    /** Writes with `book` in a unit of work on the main connection that stays open until the returned release. */
+    async function holdOpen(book: (scope: BillingTransactionContext) => Promise<unknown>) {
+      let release!: () => void;
+      const gate = new Promise<void>((resolve) => (release = resolve));
+      let entered!: () => void;
+      const opened = new Promise<void>((resolve) => (entered = resolve));
+      const unit = main.ports.unitOfWork.run(async (scope) => {
+        await book(scope);
+        entered();
+        await gate;
+      });
+      await Promise.race([
+        opened,
+        unit.then(() => Promise.reject(new Error('The held unit of work ended before it was open'))),
+      ]);
+      return { release, unit };
+    }
 
     it('reads the balance a caller transaction has not committed yet', async () => {
       const { userId } = await db.seedMember('inside');
@@ -227,6 +252,46 @@ export function describeBillingLedgerConformance(fixture: PortBackendFixture): v
         expect(await db.countUserTransactions(userId)).toBe(3);
       }, 60_000);
 
+      // The bill of a running session is pending with amount 0: the status is refused before the amount.
+      it.each([
+        [BillingTransactionStatus.Pending, 50],
+        [BillingTransactionStatus.Failed, 50],
+        [BillingTransactionStatus.Pending, 0],
+      ])('refuses to refund a %s transaction of %s and leaves everything as it was', async (status, amount) => {
+        const { userId } = await db.seedMember(`refund-${status}-${amount}`);
+        const original = await main.ports.billingLedger.insertTransaction({ userId, amount, status });
+        const record = jest.spyOn(main.ports.audit, 'record');
+        try {
+          await expect(main.service.refundTransaction(userId, original.id, { amount: 20 })).rejects.toBeInstanceOf(
+            BillingTransactionNotCompletedException,
+          );
+          expect(record).not.toHaveBeenCalled();
+        } finally {
+          record.mockRestore();
+        }
+        expect(await balanceOf(userId)).toBe(0);
+        expect(await db.countUserTransactions(userId)).toBe(1);
+      });
+
+      it('refunds a failed transaction once it was completed later', async () => {
+        const { userId } = await db.seedMember('refund-late');
+        const original = await main.ports.billingLedger.insertTransaction({
+          userId,
+          amount: 50,
+          status: BillingTransactionStatus.Failed,
+        });
+        await main.ports.billingLedger.updateTransactionStatus(
+          original.id,
+          BillingTransactionStatus.Failed,
+          BillingTransactionStatus.Completed,
+        );
+
+        await other.service.refundTransaction(userId, original.id, { amount: 50 });
+
+        expect(await balanceOf(userId)).toBe(0);
+        expect(await db.countUserTransactions(userId)).toBe(2);
+      });
+
       it('records the refund audit inside the refund transaction: a failed audit leaves no refund', async () => {
         const { userId } = await db.seedMember('refund-audit');
         const original = await topUp(userId, 50);
@@ -256,28 +321,125 @@ export function describeBillingLedgerConformance(fixture: PortBackendFixture): v
       });
     });
 
-    describe('independent accounts are not forced through an application-wide lock', () => {
-      /** Holds a unit of work on `userId` open on the main connection until the returned release is called. */
-      async function holdOpenUnit(userId: number) {
-        let release!: () => void;
-        const gate = new Promise<void>((resolve) => (release = resolve));
-        let entered!: () => void;
-        const opened = new Promise<void>((resolve) => (entered = resolve));
-        const unit = main.ports.unitOfWork.run(async (scope) => {
-          await main.ports.billingLedger.insertTransaction(
-            { userId, amount: 1, status: BillingTransactionStatus.Completed },
-            { context: scope },
-          );
-          entered();
-          await gate;
+    describe('manual transactions', () => {
+      /** Joins the unit of work it runs in, like every write of the ledger. */
+      const bookManually = (userId: number, amount: number) =>
+        main.ports.billingLedger.insertManualTransaction({
+          userId,
+          initiatorId: userId,
+          amount,
+          failOnInsufficientBalance: true,
         });
-        await Promise.race([
-          opened,
-          unit.then(() => Promise.reject(new Error('The held unit of work ended before it was open'))),
-        ]);
-        return { release, unit };
-      }
 
+      it('checks the balance a charge that is being booked leaves behind', async () => {
+        const { userId } = await db.seedMember('charge-wait');
+        await topUp(userId, 100);
+        const { release, unit } = await holdOpen(() => bookManually(userId, -80));
+        const charge = other.service.createManualTransaction(userId, userId, -80);
+        const refused = expect(charge).rejects.toBeInstanceOf(InsufficientBalanceError);
+        try {
+          expect(
+            await settlesWithin(
+              charge.catch(() => undefined),
+              1_000,
+            ),
+          ).toBe(false);
+        } finally {
+          release();
+          await unit;
+        }
+
+        await refused;
+        expect(await balanceOf(userId)).toBe(20);
+        expect(await db.countUserTransactions(userId)).toBe(2);
+      }, 30_000);
+
+      it('lets only one of two charges at once spend the same money', async () => {
+        const { userId } = await db.seedMember('charge-race');
+        await topUp(userId, 100);
+
+        const outcomes = await Promise.allSettled([
+          main.service.createManualTransaction(userId, userId, -80),
+          other.service.createManualTransaction(userId, userId, -80),
+        ]);
+
+        expect(outcomes.filter((outcome) => outcome.status === 'fulfilled')).toHaveLength(1);
+        const rejected = outcomes.find((outcome) => outcome.status === 'rejected') as PromiseRejectedResult;
+        expect(rejected.reason).toBeInstanceOf(InsufficientBalanceError);
+        expect(await balanceOf(userId)).toBe(20);
+        expect(await db.countUserTransactions(userId)).toBe(2);
+      }, 30_000);
+
+      it('charges down to exactly zero, and below only when an overdraft is allowed', async () => {
+        const { userId } = await db.seedMember('charge-zero');
+        await topUp(userId, 30);
+
+        await main.service.createManualTransaction(userId, userId, -30);
+        await expect(main.service.createManualTransaction(userId, userId, -1)).rejects.toBeInstanceOf(
+          InsufficientBalanceError,
+        );
+        await main.service.createManualTransaction(userId, userId, -5, false);
+        await main.service.createManualTransaction(userId, userId, 2);
+
+        expect(await balanceOf(userId)).toBe(-3);
+        expect(await db.countUserTransactions(userId)).toBe(4);
+      });
+
+      it('does not make a charge wait for a booking on another account', async () => {
+        const held = await db.seedMember('charge-held');
+        const free = await db.seedMember('charge-free');
+        await topUp(free.userId, 10);
+        const { release, unit } = await holdOpen(() => bookManually(held.userId, 1));
+        try {
+          const charge = other.service.createManualTransaction(free.userId, free.userId, -10);
+          expect(await settlesWithin(charge, 2_000)).toBe(true);
+          await charge;
+        } finally {
+          release();
+          await unit;
+        }
+        expect(await balanceOf(free.userId)).toBe(0);
+      }, 30_000);
+
+      it('does not wait for another write that only references the account', async () => {
+        const { userId } = await db.seedMember('charge-referenced');
+        const { release, unit } = await holdOpen((context) =>
+          main.ports.billingLedger.insertTransaction(
+            { userId, amount: 5, status: BillingTransactionStatus.Pending },
+            { context },
+          ),
+        );
+        try {
+          expect(await settlesWithin(other.service.createManualTransaction(userId, userId, 10), 2_000)).toBe(true);
+        } finally {
+          release();
+          await unit;
+        }
+        expect(await balanceOf(userId)).toBe(10);
+      }, 30_000);
+
+      it('stores who booked what for whom', async () => {
+        const { userId } = await db.seedMember('booked-for');
+        const { userId: initiatorId } = await db.seedMember('booked-by');
+
+        const { id } = await main.service.createManualTransaction(userId, initiatorId, 12);
+
+        expect(await other.ports.billingLedger.findTransactionRecord(id)).toMatchObject({
+          userId,
+          initiatorId,
+          amount: 12,
+          status: BillingTransactionStatus.Completed,
+        });
+      });
+
+      it('rejects a booking for a user that does not exist', async () => {
+        await expect(main.service.createManualTransaction(2_000_000_000, 1, 5)).rejects.toBeInstanceOf(
+          UserNotFoundException,
+        );
+      });
+    });
+
+    describe('independent accounts are not forced through an application-wide lock', () => {
       it("reads another account's balance on a second connection while a unit of work is open", async () => {
         const held = await db.seedMember('held-reader');
         const free = await db.seedMember('free-reader');
@@ -286,7 +448,7 @@ export function describeBillingLedgerConformance(fixture: PortBackendFixture): v
           amount: 9,
           status: BillingTransactionStatus.Completed,
         });
-        const { release, unit } = await holdOpenUnit(held.userId);
+        const { release, unit } = await holdOpen((scope) => topUp(held.userId, 1, scope));
         try {
           const read = other.ports.billingLedger.getBalance(free.userId);
           expect(await settlesWithin(read, 2_000)).toBe(true);
@@ -301,7 +463,7 @@ export function describeBillingLedgerConformance(fixture: PortBackendFixture): v
       it('commits a unit of work on another account on a second connection while the first one is open', async () => {
         const held = await db.seedMember('held-writer');
         const free = await db.seedMember('free-writer');
-        const { release, unit } = await holdOpenUnit(held.userId);
+        const { release, unit } = await holdOpen((scope) => topUp(held.userId, 1, scope));
         try {
           const write = other.ports.unitOfWork.run((scope) =>
             other.ports.billingLedger.insertTransaction(
@@ -320,7 +482,7 @@ export function describeBillingLedgerConformance(fixture: PortBackendFixture): v
       it('lets the second account commit once the first unit of work finished, without a deadlock', async () => {
         const held = await db.seedMember('held-queued');
         const free = await db.seedMember('free-queued');
-        const { release, unit } = await holdOpenUnit(held.userId);
+        const { release, unit } = await holdOpen((scope) => topUp(held.userId, 1, scope));
         const write = other.ports.unitOfWork.run((scope) =>
           other.ports.billingLedger.insertTransaction(
             { userId: free.userId, amount: 4, status: BillingTransactionStatus.Completed },

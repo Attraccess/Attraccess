@@ -217,6 +217,8 @@ export class ManagementError extends Error {
   }
 }
 
+export const managementModes: ManagementMode[] = ['key_only', 'baseline'];
+
 export const exceptionNames: ManagementException[] = [
   'wbm_exposed',
   'other_services_exposed',
@@ -278,7 +280,7 @@ export function publicStatus(record: ManagementRecord): ManagementPublicStatus {
     state: pick(record.state, [...transitionStates, 'inspected', 'reviewed', 'key_enrolled', 'hardened', 'recovered']),
     support: pick(record.support, ['supported', 'UNSUPPORTED', 'qualification_required']),
     inspection: record.inspection ? cleanInspection(record.inspection) : null,
-    mode: record.mode === null ? null : pick(record.mode, ['baseline', 'key_only']),
+    mode: record.mode === null ? null : pick(record.mode, managementModes),
     exceptions: record.exceptions.filter((value) => exceptionNames.includes(value)).slice(0, 3),
     keyFingerprint:
       record.keyFingerprint && /^SHA256:[A-Za-z0-9+/]{43}$/.test(record.keyFingerprint) ? record.keyFingerprint : null,

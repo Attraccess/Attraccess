@@ -14,7 +14,7 @@ import {
 } from '@heroui/react';
 import en from './en.json';
 import de from './de.json';
-import { useCallback, useState } from 'react';
+import { useCallback, useRef, useState } from 'react';
 import {
   UseGetBillingBalanceKeyFn,
   useGetBillingConfiguration,
@@ -65,8 +65,12 @@ export function RefundModal(props: Props) {
 
   const [amount, setAmount] = useState(0);
 
+  // isRefunding is only current after a re-render: a double click or double Enter gets in before that.
+  const isSubmitted = useRef(false);
+
   // Every opening starts from the full transaction amount, so an edit that was cancelled is not kept.
   const openWithFullAmount = useCallback(() => {
+    isSubmitted.current = false;
     if (transaction) {
       setAmount(Math.abs(transaction.amount));
     }
@@ -81,6 +85,7 @@ export function RefundModal(props: Props) {
       close();
     },
     onError: (error) => {
+      isSubmitted.current = false;
       toast.apiError({
         error: error as Error,
         t,
@@ -92,7 +97,8 @@ export function RefundModal(props: Props) {
 
   const onSubmit = useCallback(() => {
     // Enter in the amount field submits too, and it is not blocked by the pending button: never refund twice.
-    if (isRefunding) return;
+    if (isRefunding || isSubmitted.current) return;
+    isSubmitted.current = true;
     refundTransaction({ path: { transactionId }, body: { amount } });
   }, [refundTransaction, amount, transactionId, isRefunding]);
 

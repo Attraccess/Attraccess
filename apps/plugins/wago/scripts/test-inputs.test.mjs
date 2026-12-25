@@ -1,6 +1,6 @@
 // `plugin-wago:test` lists the workspace projects it reads instead of using `^production` (project.json, "// inputs").
 // A cached pass may only be reused while everything the specs load is unchanged, so every file they import must
-// belong to this plugin or to a listed project.
+// belong to this plugin or to a listed project, or be listed itself.
 import assert from 'node:assert/strict';
 import { globSync, readFileSync } from 'node:fs';
 import path from 'node:path';
@@ -21,6 +21,8 @@ async function loadedFiles(entryPoints) {
     metafile: true,
     outdir: 'out',
     platform: 'node',
+    // esbuild-backend.mjs awaits at the top level.
+    format: 'esm',
     logLevel: 'silent',
     plugins: [
       {
@@ -42,7 +44,12 @@ async function loadedFiles(entryPoints) {
 test('plugin-wago:test hashes every workspace project its specs load', async () => {
   const listed = targets.test.inputs.flatMap((input) => input.projects ?? []);
   const allowed = [`${plugin}/`, ...listed.map((project) => `libs/${project}/`)];
-  const files = await loadedFiles(globSync(`${plugin}/backend/**/*.spec.ts`, { cwd: workspace }));
+  const files = await loadedFiles([
+    ...globSync(`${plugin}/backend/**/*.spec.ts`, { cwd: workspace }),
+    // Specs run it in a child process, which the trace cannot follow.
+    'apps/plugins/scripts/esbuild-backend.mjs',
+  ]);
+  const listedFiles = targets.test.inputs.map((input) => String(input).replace('{workspaceRoot}/', ''));
 
   // Guards the guard: without these the trace did not follow the imports.
   for (const root of [`${plugin}/backend/`, 'libs/plugins-backend-sdk/', 'libs/application-models/']) {
@@ -52,9 +59,9 @@ test('plugin-wago:test hashes every workspace project its specs load', async () 
     );
   }
   assert.deepEqual(
-    files.filter((file) => !allowed.some((root) => file.startsWith(root))),
+    files.filter((file) => !listedFiles.includes(file) && !allowed.some((root) => file.startsWith(root))),
     [],
-    'add the project of these files to the inputs of `test` and `test-scripts` in project.json',
+    'add these files or their project to the inputs of `test` and `test-scripts` in project.json',
   );
 });
 
