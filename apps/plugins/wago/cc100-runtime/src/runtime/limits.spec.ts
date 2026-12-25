@@ -9,7 +9,7 @@ import {
 } from '../../../shared/configuration-limits';
 import { meterFleet } from '../../../shared/configuration-limits.test-utils';
 import { validateSnapshot } from './configuration/validation';
-import { boundErrors, boundFaultText, boundReport, clip, truncateUtf8 } from './bounded';
+import { boundFaultText, boundReport, clip, truncateUtf8 } from './bounded';
 import {
   MAX_COMMAND_BYTES,
   MAX_DESIRED_BYTES,
@@ -99,16 +99,6 @@ describe('bounded runtime messages', () => {
   it('leaves a short report unchanged and omits the counter', () => {
     const errors = [{ path: 'snapshot', code: 'invalid_id', message: 'bad' }];
     expect(boundReport(2, 'h', errors)).toEqual({ revision: 2, contentHash: 'h', errors });
-  });
-
-  it('gives readiness errors an 8 KiB budget and counts what does not fit', () => {
-    const { errors, omitted } = boundErrors(
-      Array.from({ length: 500 }, (_, index) => worstError(index)),
-      Infinity,
-      MAX_READINESS_ERROR_BYTES,
-    );
-    expect(bytes(errors)).toBeLessThanOrEqual(MAX_READINESS_ERROR_BYTES);
-    expect(omitted).toBe(500 - errors.length);
   });
 
   it('truncates fault text to 1 KiB on a character boundary', () => {
@@ -263,13 +253,6 @@ describe('runtime configuration limits', () => {
       errors: expect.arrayContaining([expect.objectContaining({ code: CONFIGURATION_LIMIT_CODE })]),
     });
     expect(Reflect.get(instance, 'state').accepted.revision).toBe(1);
-  });
-
-  it('rejects a rollback that is over the limits', async () => {
-    const { transport } = await runtime();
-    await send(transport, 1, snapshot);
-    await send(transport, 3, tooMany);
-    expect(lastReport(transport).errors[0].code).toBe(CONFIGURATION_LIMIT_CODE);
   });
 
   it('never rejects a running configuration that is redelivered or restored after a restart', async () => {

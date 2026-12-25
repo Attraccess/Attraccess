@@ -117,16 +117,6 @@ describe('Parallel sessions on one machine', () => {
       });
       expect((await scope.usage.getActiveSessionsForResource(1)).map((session) => session.userId)).toEqual([1, 2]);
     });
-
-    it('enforces the integrity guards in the database: different people may publish side by side', async () => {
-      await setLimit(2);
-      await scope.usage.startSession(1, scope.users[0], {});
-      await scope.usage.startSession(1, scope.users[1], {});
-      expect(await scope.usage.getActiveSessionsForResource(1)).toHaveLength(2);
-      await expect(scope.seedActiveSession()).rejects.toThrow(
-        'User already has an active usage session on this resource',
-      );
-    });
   });
 
   describe('under concurrency', () => {

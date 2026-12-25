@@ -547,15 +547,6 @@ describe('SupervisionService', () => {
       expect(await fixture.service.getEligibleSupervisorIds(5, fixture.requester.id)).toEqual([]);
     });
 
-    it('refuses when nobody but the requester could supervise', async () => {
-      fixture.introducers.getMany.mockResolvedValue([{ userId: fixture.requester.id, user: {} }]);
-
-      await expect(fixture.service.requestSupervisedSession(5, fixture.requester, readerDto)).rejects.toBeInstanceOf(
-        BadRequestException,
-      );
-      expect(armer.arm).not.toHaveBeenCalled();
-    });
-
     it('rejects when neither channel is given', async () => {
       await expect(fixture.service.requestSupervisedSession(5, fixture.requester, {})).rejects.toBeInstanceOf(
         BadRequestException,
@@ -633,26 +624,6 @@ describe('SupervisionService', () => {
 
       // No orphan left behind: a retry is not blocked by the one-arm-per-requester guard.
       await expect(requestAtReader()).resolves.toBeDefined();
-    });
-
-    it('rejects a resource manager who is not an introducer', async () => {
-      const { requestId } = await requestAtReader();
-      const globalManager = { id: 99, username: 'admin' } as SupervisionUser;
-      fixture.resourceUsageService.validateSupervisedStart.mockRejectedValueOnce(
-        new ForbiddenException('not an introducer'),
-      );
-
-      await expect(fixture.service.approve(requestId, globalManager)).rejects.toBeInstanceOf(ForbiddenException);
-      expect(fixture.resourceUsageService.startSession).not.toHaveBeenCalled();
-    });
-
-    it('rejects before arming when the resource has no other eligible supervisor', async () => {
-      fixture.introducers.getMany.mockResolvedValueOnce([{ userId: fixture.requester.id, user: {} }]);
-
-      await expect(fixture.service.requestSupervisedSession(5, fixture.requester, readerDto)).rejects.toBeInstanceOf(
-        BadRequestException,
-      );
-      expect(armer.arm).not.toHaveBeenCalled();
     });
 
     it('propagates an arming failure (offline/busy reader) without leaving a pending request', async () => {

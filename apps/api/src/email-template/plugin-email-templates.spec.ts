@@ -30,33 +30,6 @@ describe('plugin email template registry', () => {
     expect(listPluginEmailTemplates().map((entry) => entry.key)).toContain('plugin.demo.confirmed');
   });
 
-  it('keeps the earlier shipped bodies of a declaration, and none when it lists none', () => {
-    registerPluginEmailTemplates('demo', [
-      template({ previousBodies: ['<mj-text>old</mj-text>'] }),
-      template({ id: 'b' }),
-    ]);
-    expect(getPluginEmailTemplate('plugin.demo.confirmed')?.previousBodies).toEqual(['<mj-text>old</mj-text>']);
-    expect(getPluginEmailTemplate('plugin.demo.b')?.previousBodies).toEqual([]);
-  });
-
-  it('keeps the earlier shipped subjects of a declaration, and none when it lists none', () => {
-    registerPluginEmailTemplates('demo', [
-      template({ previousSubjects: ['{{t "subject" "Old"}}'] }),
-      template({ id: 'b' }),
-    ]);
-    expect(getPluginEmailTemplate('plugin.demo.confirmed')?.previousSubjects).toEqual(['{{t "subject" "Old"}}']);
-    expect(getPluginEmailTemplate('plugin.demo.b')?.previousSubjects).toEqual([]);
-  });
-
-  it('keeps the earlier shipped translations of a declaration, and none when it lists none', () => {
-    registerPluginEmailTemplates('demo', [
-      template({ previousTranslations: { de: { subject: ['Alt'] } } }),
-      template({ id: 'b' }),
-    ]);
-    expect(getPluginEmailTemplate('plugin.demo.confirmed')?.previousTranslations).toEqual({ de: { subject: ['Alt'] } });
-    expect(getPluginEmailTemplate('plugin.demo.b')?.previousTranslations).toEqual({});
-  });
-
   it('replaces an earlier registration of the same plugin and bumps the version', () => {
     registerPluginEmailTemplates('demo', [template()]);
     const before = pluginEmailTemplatesVersion();

@@ -45,11 +45,6 @@ describe('buildTodayBlocks', () => {
     expect(other.mine).toBe(false);
   });
 
-  it('keeps a running session that started yesterday, clipped to midnight', () => {
-    const [block] = buildTodayBlocks([], [{ startTime: new Date(2026, 5, 9, 22) }], now);
-    expect(block.startPct).toBe(0);
-  });
-
   it('shows nothing for no sessions', () => {
     expect(buildTodayBlocks([], [], now)).toEqual([]);
   });

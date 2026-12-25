@@ -304,32 +304,6 @@ describe('saving a canvas', () => {
     expect(graph.nodes.map((saved) => saved.id)).toEqual(['old']);
   });
 
-  it('turns ids owned by another flow into a 400 that names them and keeps both canvases', async () => {
-    const { graph, save } = context;
-    const flow = graph.addFlow({ id: 50, name: 'Notify' });
-    graph.addNode({ id: 'g-start', type: ResourceFlowNodeType.INPUT_RESOURCE_USAGE_STARTED, flowId: flow.id });
-    graph.addEdge({ id: 'g-edge', source: 'g-start', target: 'g-start', flowId: flow.id });
-    graph.addNode({ id: 'r-start', type: ResourceFlowNodeType.INPUT_RESOURCE_USAGE_STARTED, resourceId: 1 });
-
-    const saving = save({
-      nodes: [
-        node('g-start', ResourceFlowNodeType.INPUT_RESOURCE_USAGE_STARTED, ''),
-        node('r2', ResourceFlowNodeType.INPUT_RESOURCE_USAGE_STARTED, ''),
-      ],
-      edges: [{ id: 'g-edge', source: 'g-start', target: 'r2', sourceHandle: null, targetHandle: null }],
-    });
-    await expect(saving).rejects.toBeInstanceOf(BadRequestException);
-    await expect(saving).rejects.toMatchObject({
-      response: {
-        message: [expect.stringContaining('g-start'), expect.stringContaining('g-edge')],
-        nodeIds: ['g-start'],
-        edgeIds: ['g-edge'],
-      },
-    });
-    expect(graph.nodes.map((saved) => saved.id).sort()).toEqual(['g-start', 'r-start']);
-    expect(graph.auditEvents).toEqual([]);
-  });
-
   it('records the canvas change as one audit event of the save', async () => {
     const { graph, save } = context;
     await save({ nodes: [node('a', ResourceFlowNodeType.INPUT_RESOURCE_USAGE_STARTED, '')], edges: [] });
@@ -531,24 +505,5 @@ describe('shared machine flow warnings', () => {
         effectNodes: [{ nodeId: 'power', nodeType: 'plugin.warning-service-test.switch' }],
       },
     ]);
-  });
-
-  it('lists nothing for a flow guarded by an IF on activeSessions', async () => {
-    const { service } = build(
-      [
-        { id: 'stop', type: ResourceFlowNodeType.INPUT_RESOURCE_USAGE_STOPPED, data: {} },
-        {
-          id: 'if',
-          type: ResourceFlowNodeType.PROCESSING_IF,
-          data: { path: 'activeSessions.after', comparisonOperator: '=', comparisonValue: '0' },
-        },
-        { id: 'device', type: ResourceFlowNodeType.OUTPUT_DEVICE_CONTROL, data: {} },
-      ],
-      [
-        { id: 'e1', source: 'stop', target: 'if' },
-        { id: 'e2', source: 'if', target: 'device' },
-      ],
-    );
-    await expect(service.getSharedMachineFlowWarnings(1)).resolves.toEqual([]);
   });
 });

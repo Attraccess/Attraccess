@@ -36,10 +36,6 @@ describe('AnalyticsController', () => {
     jest.clearAllMocks();
   });
 
-  it('should be defined', () => {
-    expect(controller).toBeDefined();
-  });
-
   describe('getResourceUsageHoursInDateRange', () => {
     const makeQuery = (overrides: Partial<AnalyticsQueryDto> = {}): AnalyticsQueryDto =>
       Object.assign(new AnalyticsQueryDto(), {

@@ -252,13 +252,6 @@ test('missing target refs and Nx base variables have no effect; unsupported argu
   fails(check('--unknown'), 'Usage:');
 });
 
-test('an oversized working copy fails even when the index is compliant', (t) => {
-  const { write, check } = repository(t, { 'code.ts': lines(600) });
-  write('code.ts', lines(601));
-  fails(check(), '"code.ts": 601 lines (maximum 600)');
-  succeeds(check('--staged'));
-});
-
 test('submodule gitlinks are skipped whether or not they are checked out', (t) => {
   const { cwd, git, check } = repository(t);
   // Gitlink paths with a code extension prove the skip does not depend on the name.

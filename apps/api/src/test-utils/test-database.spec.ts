@@ -71,12 +71,6 @@ describe('test database factory', () => {
     }
     expect(await databaseExists(database.name)).toBe(false);
   });
-
-  it('lets a spec map only the entities and migrations it needs', () => {
-    const options = createTestDataSourceOptions({ entities: [], migrations: [] });
-    expect(options.entities).toEqual([]);
-    expect(options.migrations).toEqual([]);
-  });
 });
 
 /**

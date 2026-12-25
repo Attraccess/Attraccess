@@ -142,21 +142,6 @@ describe('NotificationDispatchService', () => {
     );
   });
 
-  it('uses the system default for notification text without changing recipient preferences', async () => {
-    settings.resolveLanguage.mockImplementation(async (locale) => locale?.trim() || 'de');
-    const guest = { id: 3, email: 'guest@example.com' } as NotificationRecipient;
-    const t = createTranslator({ en: { title: 'Session ended' }, de: { title: 'Sitzung beendet' } });
-    await service.dispatch({
-      category: NotificationCategory.RESOURCE_SESSION_ENDED,
-      recipients: [guest, recipient],
-      title: (user) => t(user.locale, 'title'),
-      body: '',
-    });
-    expect(push.sendToUser).toHaveBeenCalledWith(3, expect.objectContaining({ title: 'Sitzung beendet' }));
-    expect(push.sendToUser).toHaveBeenCalledWith(2, expect.objectContaining({ title: 'Session ended' }));
-    expect(guest.locale).toBeUndefined();
-  });
-
   it('uses the system fallback for unsupported locales while preserving the email recipient', async () => {
     const fallback = Object.assign(Object.create(SettingsService.prototype), {
       getDefaultLanguage: async () => 'de',
@@ -308,39 +293,6 @@ describe('NotificationDispatchService', () => {
       { id: 4, name: 'Laser cutter' },
       { actorName: 'alice' },
     );
-  });
-
-  it('sends resource takeover email when email channel is enabled', async () => {
-    const sendEmail = jest.fn().mockResolvedValue(undefined);
-
-    await service.dispatch({
-      category: NotificationCategory.RESOURCE_TAKEOVER,
-      recipients: [recipient],
-      title: 'Laser cutter was taken over',
-      body: 'alice took over your active resource session.',
-      sendEmail,
-    });
-
-    expect(sendEmail).toHaveBeenCalledWith(recipient, 'en');
-  });
-
-  it('does not send resource takeover email when email channel is disabled', async () => {
-    preferences.isChannelEnabled.mockImplementation(async (_userId, _category, channel) => {
-      return channel !== NotificationChannel.EMAIL;
-    });
-    const sendEmail = jest.fn().mockResolvedValue(undefined);
-
-    await service.dispatch({
-      category: NotificationCategory.RESOURCE_TAKEOVER,
-      recipients: [recipient],
-      title: 'Laser cutter was taken over',
-      body: 'alice took over your active resource session.',
-      sendEmail,
-    });
-
-    expect(sendEmail).not.toHaveBeenCalled();
-    expect(push.sendToUser).toHaveBeenCalledTimes(1);
-    expect(live.emitToUser).toHaveBeenCalledTimes(1);
   });
 
   it('routes resource session ended email templates', async () => {

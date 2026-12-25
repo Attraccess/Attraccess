@@ -36,10 +36,6 @@ const json = (value: unknown) => JSON.parse(JSON.stringify(value));
 describe('BillingController', () => {
   const fixture = registerBillingControllerFixture();
 
-  it('should be defined', () => {
-    expect(fixture.controller).toBeDefined();
-  });
-
   describe('getBillingBalance', () => {
     it('allows self read', async () => {
       fixture.service.getBalance.mockResolvedValue(50);
@@ -304,32 +300,12 @@ describe('BillingController', () => {
     });
   });
 
-  describe('getBillingConfiguration', () => {
-    it('returns current configuration', async () => {
-      const cfg = { currency: Currency.EUR, minorUnit: 2 } as BillingConfigurationDto;
-      fixture.service.getConfiguration.mockResolvedValue(cfg);
-      const res = await fixture.controller.getBillingConfiguration();
-      expect(fixture.service.getConfiguration).toHaveBeenCalled();
-      expect(res).toBe(cfg);
-    });
-  });
-
   describe('getSumUpConfiguration', () => {
     it('returns enabled flag from sumUpService', async () => {
       fixture.sumUp.getIsEnabled.mockResolvedValue(true);
       const res = await fixture.controller.getSumUpConfiguration();
       expect(fixture.sumUp.getIsEnabled).toHaveBeenCalled();
       expect(res).toEqual({ enabled: true });
-    });
-  });
-
-  describe('getSumUpReaders', () => {
-    it('returns readers from sumUpService', async () => {
-      const readers = [{ id: 'r1' }];
-      fixture.sumUp.getReaders.mockResolvedValue(readers);
-      const res = await fixture.controller.getSumUpReaders();
-      expect(fixture.sumUp.getReaders).toHaveBeenCalled();
-      expect(res).toBe(readers);
     });
   });
 

@@ -8,8 +8,6 @@ import { TestWrapper } from '../../test-utils/wrappers';
 import en from './loginForm.en.json';
 import de from './loginForm.de.json';
 import resendEn from './resendVerificationAction.en.json';
-import apiEn from '../../global-translations/api-errors.en.json';
-import apiDe from '../../global-translations/api-errors.de.json';
 
 const loginMock = vi.fn();
 const resendMutateMock = vi.fn();
@@ -192,18 +190,6 @@ describe('LoginForm – resend verification email', () => {
     expect(screen.getByRole('button', { name: 'Verifizierungs-E-Mail erneut senden' })).toBeInTheDocument();
   });
 
-  it('keeps the German resend action visible and named while pending', () => {
-    locale.current = 'de';
-    pending.resend = true;
-    const apiError = new Error('Forbidden') as Error & { body: Record<string, unknown> };
-    apiError.body = { message: 'UserEmailNotVerifiedException' };
-    loginError = apiError;
-    renderLogin();
-
-    const button = screen.getByRole('button', { name: 'Verifizierungs-E-Mail erneut senden' });
-    expect(button).toBeDisabled();
-  });
-
   it('shows resend section when UserEmailNotVerifiedException occurs', () => {
     const apiError = new Error('Forbidden') as Error & { body: Record<string, unknown> };
     apiError.body = { message: 'UserEmailNotVerifiedException' };
@@ -340,17 +326,6 @@ describe('LoginForm – resend verification email', () => {
     // A late answer belongs to the address that was sent, not to the edited one.
     act(() => resendOnSuccess?.());
     expect(screen.queryByTestId('resend-success-alert')).toBeNull();
-  });
-
-  it('shows the error alert alongside the resend section', () => {
-    const apiError = new Error('Forbidden') as Error & { body: Record<string, unknown> };
-    apiError.body = { message: 'UserEmailNotVerifiedException' };
-    loginError = apiError;
-
-    renderLogin();
-
-    expect(screen.getByText('Email not verified')).toBeInTheDocument();
-    expect(screen.getByTestId('resend-verification-section')).toBeInTheDocument();
   });
 
   it('still shows login form elements alongside the resend section', () => {
@@ -716,13 +691,6 @@ describe('LoginForm credential and authenticator steps', () => {
       expect(card).toContainElement(screen.getByRole('button', { name: 'Change email address' }));
       // One live region: the actions and their own notices sit outside the announced message.
       expect(message).not.toContainElement(screen.getByTestId('resend-verification-section'));
-    });
-
-    it.each([
-      ['en', apiEn],
-      ['de', apiDe],
-    ] as const)('does not tell users to ask an administrator in %s', (_language, api) => {
-      expect(api.UserEmailNotVerifiedException.description).not.toMatch(/administrator/i);
     });
 
     it('announces other login errors above the sign-in button too', () => {

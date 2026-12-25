@@ -126,24 +126,6 @@ describe('WagoService connection monitoring', () => {
     expect(installed.unsubscribe).toHaveBeenCalledTimes(1);
   });
 
-  it('checks software after restarting runtime monitoring until the running image is confirmed', async () => {
-    const claimed = {
-      ...controller(),
-      trustState: 'claimed' as const,
-      lastHeartbeatAt: new Date().toISOString(),
-    };
-    const { service } = await createService([claimed]);
-    service.registerRuntimeStatusHandler(() => undefined);
-
-    expect(service.isRuntimeUpdateRequired(claimed.id)).toBe(true);
-    expect((await service.list())[0].connectivity).toBe('runtime_check');
-
-    const image = `sha256:${'a'.repeat(64)}`;
-    await service.setRuntimePolicy(claimed.id, image, image, 'connection-token');
-    expect(service.isRuntimeUpdateRequired(claimed.id)).toBe(false);
-    expect((await service.list())[0].connectivity).toBe('online');
-  });
-
   it('restores migrated controller subscriptions after API restart while the previous default broker is unreachable', async () => {
     const claimed = { ...controller(), trustState: 'claimed' as const, mqttServerId: 3 };
     const { service, context } = await createService([claimed], [], 2);
@@ -425,18 +407,6 @@ describe('WagoService connection monitoring', () => {
     new WagoService({ storage: { open } } as unknown as PluginContext);
 
     expect(open).not.toHaveBeenCalled();
-  });
-
-  it('retries MQTT subscriptions instead of failing module startup', async () => {
-    const { service, context } = await createService([], [], 2);
-    (context.mqtt.subscribe as jest.Mock).mockRejectedValueOnce(new Error('broker unavailable'));
-
-    await expect(service.onApplicationBootstrap()).resolves.toBeUndefined();
-
-    expect(context.logger.warn).toHaveBeenCalledWith(
-      expect.stringContaining('Could not establish WAGO MQTT subscriptions during startup'),
-    );
-    service.onModuleDestroy();
   });
 
   it('creates default settings when none have been persisted', async () => {

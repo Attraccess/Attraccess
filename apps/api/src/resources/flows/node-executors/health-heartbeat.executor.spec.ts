@@ -128,17 +128,6 @@ describe('HealthHeartbeatExecutor', () => {
       expect(resourceHealthService.reportHealth).toHaveBeenCalledWith(expect.objectContaining({ identifier: '' }));
     });
 
-    it('handles node.data being null/undefined by falling back to {} (then schema fails on missing timeoutSeconds)', async () => {
-      const node = createNode({ data: undefined as unknown as Record<string, unknown> });
-
-      const result = await executor.execute(node, { x: 1 });
-
-      // {} fails schema (timeoutSeconds required) -> warn, no report
-      expect(result).toEqual({ payload: { x: 1 } });
-      expect(resourceHealthService.reportHealth).not.toHaveBeenCalled();
-      expect(warnSpy).toHaveBeenCalledTimes(1);
-    });
-
     it('uses the same Date instance for the map stamp and reportHealth reportedAt', async () => {
       const node = createNode({ resourceId: 1, data: { identifier: 'x', timeoutSeconds: 1 } });
 

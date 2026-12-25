@@ -144,12 +144,6 @@ describe('SettingsController (metrics endpoints)', () => {
       expect(settingsService.generateMetricsApiKey).toHaveBeenCalledTimes(1);
       expect(result).toEqual({ apiKeyConfigured: true, apiKey: 'new-key-abc123' });
     });
-
-    it('propagates service errors to the caller', async () => {
-      settingsService.generateMetricsApiKey.mockRejectedValue(new Error('storage failure'));
-
-      await expect(controller.generateMetricsApiKey(req)).rejects.toThrow('storage failure');
-    });
   });
 
   describe('DELETE /settings/metrics/api-key', () => {

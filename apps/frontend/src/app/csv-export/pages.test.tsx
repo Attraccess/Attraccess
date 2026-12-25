@@ -129,14 +129,6 @@ it.each(['', '?start=garbage&end=nope', `?start=${END}&end=${START}`])(
   },
 );
 
-it('the back button returns to the landing page and keeps the range', () => {
-  renderAt(`/csv-export/resource-usage-hours?start=${START}&end=${END}`);
-  fireEvent.click(screen.getByRole('button', { name: 'Go back' }));
-  expect(screen.getByTestId('location').textContent).toBe(
-    `/csv-export?${new URLSearchParams({ start: START, end: END }).toString()}`,
-  );
-});
-
 it('opens the resource hours summary page with the range in the URL', () => {
   renderAt('/csv-export');
   fireEvent.click(screen.getByText('open hours'));

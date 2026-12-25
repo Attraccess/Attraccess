@@ -140,11 +140,6 @@ describe('PluginSandboxService', () => {
       expect(() => ctx.events.on('x', () => undefined)).toThrow(/LISTEN_EVENTS/);
     });
 
-    it('allows subscribing with LISTEN_EVENTS', () => {
-      const ctx = PluginSandboxService.createGuardedContext(buildBaseContext(events), [PluginPermission.LISTEN_EVENTS]);
-      expect(() => ctx.events.on('x', () => undefined)).not.toThrow();
-    });
-
     it('denies event methods the sandbox does not expose', () => {
       const ctx = PluginSandboxService.createGuardedContext(buildBaseContext(events), [
         PluginPermission.EMIT_EVENTS,

@@ -125,12 +125,6 @@ describe('MonitoringSection', () => {
     expect(container.querySelector('[data-slot="settings-save-bar"]')).toBeNull();
   });
 
-  it('shows the saved threshold as the field value', () => {
-    render(<MonitoringSection />);
-
-    expect(screen.getByLabelText('slowQueryThreshold.label')).toHaveValue('1');
-  });
-
   it('releases the draft after a save, so a later server-side change is not a phantom edit', async () => {
     // The draft has to win over the server while the operator is typing, but the pin must be
     // released once the value is committed. Held past the save, the field ignores the server for

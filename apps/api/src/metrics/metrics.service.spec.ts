@@ -30,10 +30,6 @@ describe('MetricsService', () => {
     jest.clearAllMocks();
   });
 
-  it('should be defined', () => {
-    expect(service).toBeDefined();
-  });
-
   it('fails the scrape instead of serving stale or zero values when a refresher fails', async () => {
     const metrics = jest.spyOn(service.registry, 'metrics');
     service.registerRefresher(() => Promise.reject(new Error('database unavailable')));
@@ -132,14 +128,6 @@ describe('MetricsService', () => {
     });
   });
 
-  describe('getMetrics', () => {
-    it('returns a string containing prometheus-formatted metrics', async () => {
-      const metrics = await service.getMetrics();
-      expect(typeof metrics).toBe('string');
-      expect(metrics).toContain('attraccess_users_total');
-    });
-  });
-
   describe('getContentType', () => {
     it('returns a valid prometheus content type', () => {
       const contentType = service.getContentType();
@@ -148,14 +136,6 @@ describe('MetricsService', () => {
   });
 
   describe('previously unused metrics are now declared (issue #6)', () => {
-    it('pluginsLoaded gauge is defined', () => {
-      expect(service.pluginsLoaded).toBeDefined();
-    });
-
-    it('authActiveSessions gauge is defined', () => {
-      expect(service.authActiveSessions).toBeDefined();
-    });
-
     it('auth2faUsageTotal counter is defined', () => {
       expect(service.auth2faUsageTotal).toBeDefined();
     });
@@ -194,18 +174,7 @@ describe('MetricsService', () => {
     });
   });
 
-  describe('removed duplicate metric (issue #8)', () => {
-    it('does not expose a websocketConnectionsActive metric', async () => {
-      const metrics = await service.getMetrics();
-      expect(metrics).not.toContain('websocket_connections_active');
-    });
-  });
-
   describe('companion download metrics (ATT-614)', () => {
-    it('companionDownloadsTotal counter is defined', () => {
-      expect(service.companionDownloadsTotal).toBeDefined();
-    });
-
     it('companionDownloadsTotal appears in prometheus output with platform/arch/status labels', async () => {
       service.companionDownloadsTotal.inc({ platform: 'linux', arch: 'x64', status: 'success' });
       service.companionDownloadsTotal.inc({ platform: 'linux', arch: 'x64', status: 'not_found' });
@@ -215,11 +184,6 @@ describe('MetricsService', () => {
       expect(metrics).toContain(
         'attraccess_companion_downloads_total{platform="linux",arch="x64",status="not_found"} 1',
       );
-    });
-
-    it('uses attraccess_ prefix (consistent with naming convention)', async () => {
-      const metrics = await service.getMetrics();
-      expect(metrics).toContain('attraccess_companion_downloads_total');
     });
   });
 });

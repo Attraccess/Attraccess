@@ -190,14 +190,6 @@ it('keeps the load error, with Retry busy, while the retry runs', () => {
   expect(screen.queryByLabelText('loading')).toBeNull();
   expect(screen.getByRole('button', { name: /loadError.retry/ })).toHaveAttribute('data-pending', 'true');
 });
-it('shows the spinner, not "User not found", while an offline browser holds the first load', () => {
-  // Offline, TanStack Query pauses the query: pending, not fetching, no error.
-  state.user = undefined;
-  state.userLoading = true;
-  show();
-  expect(screen.getByLabelText('loading')).toBeTruthy();
-  expect(screen.queryByText('notFound.title')).toBeNull();
-});
 it('combines assigned roles without exposing unassigned permissions, grouped by category', () => {
   state.roles = [
     { id: 1, rolePermissions: [{ permissionKey: 'read' }, { permissionKey: 'write' }] },

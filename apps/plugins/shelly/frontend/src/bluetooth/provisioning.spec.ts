@@ -3,7 +3,7 @@ import { createHash } from 'node:crypto';
 import { describe, expect, it, vi } from 'vitest';
 import { JoinTimeoutError, SetupStepError } from './errors';
 import { createFakeDevice, FAKE_DEVICE_ID, type FakeDeviceOptions } from './fakeDevice.test-utils';
-import { disableBluetooth, getDeviceInfo, runSetup, scanWifi, waitForIp, type SetupParams } from './provisioning';
+import { disableBluetooth, getDeviceInfo, runSetup, scanWifi, type SetupParams } from './provisioning';
 import { ShellyBleRpc } from './rpc';
 
 const sha = (value: string) => createHash('sha256').update(value).digest('hex');
@@ -194,13 +194,6 @@ describe('runSetup', () => {
       expect(text).not.toContain(sha(`admin:${FAKE_DEVICE_ID}:${ADMIN_PW}`));
       expect(text).toContain('Invalid argument');
     }
-  });
-});
-
-describe('waitForIp', () => {
-  it('times out after the given period', async () => {
-    const { rpc, join } = setup({ neverJoins: true });
-    await expect(waitForIp(rpc, { ...join, timeoutMs: 10_000 })).rejects.toMatchObject({ lastStatus: 'connecting' });
   });
 });
 

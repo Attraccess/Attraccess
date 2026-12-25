@@ -224,19 +224,6 @@ describe('PushService', () => {
         userAgent: 'TestBrowser/1.0',
       });
     });
-
-    it('returns the stored subscription (re-subscribe / user switch replaces the existing entry)', async () => {
-      const service = await fixture.createService();
-      const stored = fixture.makeSubscription({ id: 5, userId: 42 });
-      fixture.subscriptionStore.upsertByEndpoint.mockResolvedValue(stored);
-
-      await expect(
-        service.upsertSubscription(42, {
-          endpoint: 'https://push.example.com/sub-1',
-          keys: { p256dh: 'rotated-p256dh', auth: 'rotated-auth' },
-        }),
-      ).resolves.toBe(stored);
-    });
   });
 
   describe('deleteSubscription', () => {

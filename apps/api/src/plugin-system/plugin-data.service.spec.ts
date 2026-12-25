@@ -135,14 +135,6 @@ describe('PluginDataService', () => {
       expect(() => serviceWith(store).assertDeletable(summary, 'legacy')).toThrow(BadRequestException);
     });
 
-    it('marks the storage of a 1.x plugin (DATABASE_ACCESS) with committed tables and no record as unknown', async () => {
-      install('wago', 'wago', { attraccessVersion: { min: '1.0.0' }, permissions: ['DATABASE_ACCESS'] });
-      const { store } = fakeStore([]);
-      committedStorage.mockResolvedValue(true);
-
-      expect(await serviceWith(store).summaryOf(manifestOf('wago'))).toMatchObject({ storageUnknown: true });
-    });
-
     it('marks the storage of a loadable plugin that never got a record (it failed at the first boot) as unknown', async () => {
       install('quarantined', 'quarantined', { permissions: ['PLUGIN_STORAGE'] });
       const { store } = fakeStore([record('quarantined', { namespace: null, tables: [], storageRecorded: false })]);

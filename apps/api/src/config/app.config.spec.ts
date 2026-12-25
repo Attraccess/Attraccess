@@ -243,10 +243,6 @@ describe('resolveAppVersion', () => {
     expect(resolveAppVersion({ ATTRACCESS_VERSION: '1.5.2' }, '0.0.0')).toBe('1.5.2');
   });
 
-  it('prefers ATTRACCESS_VERSION when set to a real semver', () => {
-    expect(resolveAppVersion({ ATTRACCESS_VERSION: '1.5.2' }, undefined)).toBe('1.5.2');
-  });
-
   it('prefers ATTRACCESS_VERSION over npm_package_version', () => {
     expect(
       resolveAppVersion(

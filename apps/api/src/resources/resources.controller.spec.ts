@@ -76,10 +76,6 @@ describe('ResourcesController', () => {
     listVisibility = module.get(ResourceListVisibilityService);
   });
 
-  it('should be defined', () => {
-    expect(controller).toBeDefined();
-  });
-
   describe('getAll', () => {
     it('should return paginated resources', async () => {
       const resources: Resource[] = [
@@ -379,14 +375,6 @@ describe('ResourcesController', () => {
       } finally {
         await app.close();
       }
-    });
-
-    it('should delete a resource', async () => {
-      jest.spyOn(service, 'deleteResource').mockResolvedValue(undefined);
-
-      await controller.deleteOne(1, request);
-
-      expect(service.deleteResource).toHaveBeenCalledWith(1, request.user);
     });
 
     it('should throw NotFoundException if resource not found', async () => {

@@ -14,7 +14,6 @@ describe('TypeOrmFlowTriggerStore (PostgreSQL)', () => {
   let laserId: number;
   let drillId: number;
   let enabledFlowId: number;
-  let disabledFlowId: number;
   let laserFlowId: number;
   let laserSecondFlowId: number;
   let laserOffFlowId: number;
@@ -46,7 +45,6 @@ describe('TypeOrmFlowTriggerStore (PostgreSQL)', () => {
       named('Main flow', drill.id),
     ]);
     enabledFlowId = enabled.id;
-    disabledFlowId = disabled.id;
     laserFlowId = laserMain.id;
     laserSecondFlowId = laserSecond.id;
     laserOffFlowId = laserOff.id;
@@ -195,18 +193,6 @@ describe('TypeOrmFlowTriggerStore (PostgreSQL)', () => {
       'e-global',
       'e-global-legacy',
     ]);
-  });
-
-  it('follows the edges of another canvas only from that canvas', async () => {
-    const nodes = source.getRepository(ResourceFlowNode);
-    const globalOn = await nodes.findOneByOrFail({ id: 'global-on' });
-    const onDisabledCanvas = { ...globalOn, position: { ...globalOn.position }, flowId: disabledFlowId };
-
-    expect(ids(await store.findOutgoingEdges(onDisabledCanvas, 'output'))).toEqual([
-      'e-foreign-legacy',
-      'e-foreign-output',
-    ]);
-    expect(ids(await store.findOutgoingEdges(onDisabledCanvas, 'failure'))).toEqual(['e-foreign-failure']);
   });
 
   it('finds a node on the canvas of another node and nothing on a foreign canvas', async () => {

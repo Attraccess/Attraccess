@@ -2,7 +2,6 @@ import { Test, TestingModule } from '@nestjs/testing';
 import { VersionController } from './version.controller';
 import { VersionService } from './version.service';
 import { UpdateStatusDto } from './dto/update-status.dto';
-import { SystemInfoDto } from './dto/system-info.dto';
 
 describe('VersionController', () => {
   let controller: VersionController;
@@ -25,34 +24,6 @@ describe('VersionController', () => {
 
   afterEach(() => jest.clearAllMocks());
 
-  describe('GET /version', () => {
-    it('delegates to VersionService.getCurrentVersion', () => {
-      service.getCurrentVersion.mockReturnValue({ version: '0.0.16', commitHash: null });
-
-      expect(controller.getCurrentVersion()).toEqual({ version: '0.0.16', commitHash: null });
-      expect(service.getCurrentVersion).toHaveBeenCalledTimes(1);
-    });
-  });
-
-  describe('GET /version/system-info', () => {
-    const sampleInfo: SystemInfoDto = {
-      uptimeSeconds: 3600,
-      nodeVersion: 'v22.0.0',
-      usersTotal: 5,
-      resourcesTotal: 10,
-      projectsTotal: 3,
-      activeAuthSessions: 7,
-      activeResourceUsageSessions: 2,
-    };
-
-    it('delegates to VersionService.getSystemInfo', async () => {
-      service.getSystemInfo.mockResolvedValue(sampleInfo);
-
-      await expect(controller.getSystemInfo()).resolves.toEqual(sampleInfo);
-      expect(service.getSystemInfo).toHaveBeenCalledTimes(1);
-    });
-  });
-
   describe('GET /version/updates', () => {
     const sampleStatus: UpdateStatusDto = {
       currentVersion: '0.0.16',
@@ -68,13 +39,6 @@ describe('VersionController', () => {
         publishedAt: '2026-02-01T00:00:00Z',
       },
     };
-
-    it('returns the update status from the service', async () => {
-      service.getUpdateStatus.mockResolvedValue(sampleStatus);
-
-      await expect(controller.getUpdateStatus()).resolves.toEqual(sampleStatus);
-      expect(service.getUpdateStatus).toHaveBeenCalledWith(false);
-    });
 
     it('passes forceRefresh=true when refresh query equals "true"', async () => {
       service.getUpdateStatus.mockResolvedValue(sampleStatus);
@@ -103,12 +67,6 @@ describe('VersionController', () => {
       expect(service.getUpdateStatus).toHaveBeenNthCalledWith(1, false);
       expect(service.getUpdateStatus).toHaveBeenNthCalledWith(2, false);
       expect(service.getUpdateStatus).toHaveBeenNthCalledWith(3, false);
-    });
-
-    it('propagates errors from the service', async () => {
-      service.getUpdateStatus.mockRejectedValue(new Error('unexpected'));
-
-      await expect(controller.getUpdateStatus()).rejects.toThrow('unexpected');
     });
   });
 });

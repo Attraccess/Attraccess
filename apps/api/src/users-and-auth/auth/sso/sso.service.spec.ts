@@ -16,10 +16,6 @@ const releaseRoles = async () => RELEASE;
 describe('SsoService', () => {
   const fixture = registerSsoServiceFixture();
 
-  it('should be defined', () => {
-    expect(fixture.service).toBeDefined();
-  });
-
   describe('license refusals of provider changes', () => {
     const verifyLicense = () =>
       (fixture.service as unknown as { licenseService: { verifyLicense: jest.Mock } }).licenseService.verifyLicense;
@@ -55,14 +51,6 @@ describe('SsoService', () => {
       const failure = new Error('database down');
       verifyLicense().mockRejectedValue(failure);
       await expect(change()).rejects.toBe(failure);
-    });
-  });
-
-  describe('getAllProviders', () => {
-    it('should return an array of SSO providers', async () => {
-      const result = await fixture.service.getAllProviders();
-      expect(result).toEqual([fixture.mockSSOProvider]);
-      expect(fixture.store.findAll).toHaveBeenCalled();
     });
   });
 

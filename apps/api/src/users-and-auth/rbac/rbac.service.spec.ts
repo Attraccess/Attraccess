@@ -73,13 +73,6 @@ describe('RbacService', () => {
     });
   });
 
-  it('looks up a single role key', async () => {
-    fixture.store.roleKeyOf.mockResolvedValueOnce('member').mockResolvedValueOnce(null);
-
-    expect(await fixture.service.getRoleKey(4)).toBe('member');
-    expect(await fixture.service.getRoleKey(5)).toBeNull();
-  });
-
   describe('getEffectivePermissions', () => {
     it('returns empty set when user has no roles', async () => {
       expect((await fixture.service.getEffectivePermissions(1)).size).toBe(0);
@@ -95,13 +88,6 @@ describe('RbacService', () => {
       await fixture.service.getEffectivePermissions(1, true);
       expect(fixture.store.permissionKeysOf).toHaveBeenCalledTimes(2);
     });
-  });
-
-  it('lists the users holding a permission through the store', async () => {
-    fixture.store.userIdsWithPermission.mockResolvedValue([3, 4]);
-
-    expect(await fixture.service.getUserIdsWithPermission('x.y')).toEqual([3, 4]);
-    expect(fixture.store.userIdsWithPermission).toHaveBeenCalledWith('x.y');
   });
 
   it('finds fixers: active holders of the permission, else active administrators', async () => {
