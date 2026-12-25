@@ -63,6 +63,7 @@ export function createStage(host: HTMLElement, volume: BuildVolume): Stage {
   controls.target.set(centre[0], centre[1], 0);
   controls.update();
 
+  let fitted = false;
   let frame = 0;
   const draw = () => {
     frame ||= requestAnimationFrame(() => {
@@ -77,6 +78,15 @@ export function createStage(host: HTMLElement, volume: BuildVolume): Stage {
     renderer.setSize(clientWidth, clientHeight);
     camera.aspect = clientWidth / clientHeight;
     camera.updateProjectionMatrix();
+    // Once: a narrow view starts further away, so that the whole plate is in it.
+    if (!fitted) {
+      fitted = true;
+      camera.position
+        .sub(controls.target)
+        .multiplyScalar(Math.max(1, 1.15 / camera.aspect))
+        .add(controls.target);
+      controls.update();
+    }
     draw();
   };
   const observer = new ResizeObserver(resize);

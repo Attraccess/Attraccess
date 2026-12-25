@@ -135,6 +135,7 @@
       "cache": true,
       "inputs": [
         "{projectRoot}/frontend/**/*",
+        "{projectRoot}/shared/**/*",
         "{workspaceRoot}/libs/plugins-frontend-sdk/src/**/*",
         "{workspaceRoot}/apps/plugins/scripts/vite-federation.config.mjs",
         "{workspaceRoot}/apps/plugins/scripts/host-shared-placeholder.mjs"

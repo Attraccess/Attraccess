@@ -127,6 +127,10 @@ Wo ein [Slicer eingerichtet](plugins/printers/slicer.md) ist, nimmt **Hochladen*
 3. Klicken Sie auf **Slicen**. Sie können die Seite verlassen; das Slicen läuft weiter.
 4. **Prüfen** Sie die Schichten, die Druckzeit und das Material, dann **Druck starten** (mit laufender Sitzung und nachdem Sie das Bett geprüft haben) oder **In „Meine Dateien“ speichern**.
 
+![Die Slicer-Seite mit zwei Modellen auf der Platte](../../../_media/app/de/printers-slicer-prepare.webp)
+
+![Die geslicten Schichten mit Druckzeit, Material je Farbe und dem Startknopf](../../../_media/app/de/printers-slicer-check.webp)
+
 In Bambu Studio oder OrcaSlicer auf eine 3MF gemalte Farben bleiben erhalten, und jedes Objekt kann einen eigenen Materialplatz bekommen. Ohne Materialwechsler wird ein farbiges Modell einfarbig gedruckt. Lassen sich Farben einer Datei nicht übernehmen, sagt die Seite das.
 
 Ihre Modelle und Einstellungen bleiben erhalten, sodass Sie etwas ändern und neu slicen können. Modelle, die eine Weile niemand benutzt hat, werden gelöscht (90 Tage, wenn der Verwalter nichts anderes eingestellt hat). Sie sehen nur Ihre eigenen, Verwalter alle.

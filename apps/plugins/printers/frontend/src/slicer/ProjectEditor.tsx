@@ -168,30 +168,33 @@ export function ProjectEditor({ project: initial, context }: { project: ProjectV
           </Tabs>
         )}
         <Card>
-          <Card.Content className="pr:h-[45vh] pr:min-h-64 pr:lg:h-[70vh]">
-            {showLayers ? (
-              <LayerView
-                printerId={project.printerId}
-                projectId={project.id}
-                jobId={result.job.id}
-                volume={context.volume}
-                filaments={result.stats.filaments}
-              />
-            ) : (
-              <PlateView
-                volume={context.volume}
-                picture={picture}
-                state={{
-                  objects,
-                  meshes,
-                  colors: new Map(objects.map((item) => [item.id, colorsOf(item)])),
-                  marked,
-                  selected,
-                  layFlat,
-                }}
-                events={{ onSelect: setSelected, onChange: changeObject }}
-              />
-            )}
+          <Card.Content>
+            {/* The height sits inside: the card's content flexes and ignores one of its own. */}
+            <div className="pr:h-[45vh] pr:min-h-64 pr:lg:h-[70vh]">
+              {showLayers ? (
+                <LayerView
+                  printerId={project.printerId}
+                  projectId={project.id}
+                  jobId={result.job.id}
+                  volume={context.volume}
+                  filaments={result.stats.filaments}
+                />
+              ) : (
+                <PlateView
+                  volume={context.volume}
+                  picture={picture}
+                  state={{
+                    objects,
+                    meshes,
+                    colors: new Map(objects.map((item) => [item.id, colorsOf(item)])),
+                    marked,
+                    selected,
+                    layFlat,
+                  }}
+                  events={{ onSelect: setSelected, onChange: changeObject }}
+                />
+              )}
+            </div>
           </Card.Content>
         </Card>
         {!showLayers && <p className="pr:text-xs pr:text-muted">{t('slicer.prepare.gestures')}</p>}
