@@ -82,6 +82,8 @@ export function CreateAdminStep({ onSuccess, isOverwrite }: CreateAdminStepProps
       onSuccess?.();
     },
     onError: (error) => {
+      // The answer may have been lost in a restart: when the account exists after all, the next try corrects it.
+      queryClient.invalidateQueries({ queryKey: UseGetFirstTimeSetupStatusKeyFn() });
       const policyErrors = extractPolicyErrors(error);
       if (policyErrors) {
         setServerErrors(policyErrors);

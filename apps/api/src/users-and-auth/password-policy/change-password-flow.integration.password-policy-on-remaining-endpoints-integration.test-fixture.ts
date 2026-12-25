@@ -77,7 +77,8 @@ async function buildController(opts: BuildOpts = {}) {
   const consumePasswordResetToken = jest.fn(async () => true);
   const changePassword = jest.fn(async () => undefined);
   const addAuthenticationDetails = jest.fn(async () => ({ id: 1, password: 'hashed-new' }));
-  const verifyEmail = jest.fn(async () => undefined);
+  const checkEmailVerificationToken = jest.fn(async () => user);
+  const consumeEmailVerificationToken = jest.fn(async () => undefined);
   const sendVerificationEmail = jest.fn(async () => undefined);
   const isSSOUser = jest.fn(async () => Boolean(opts.isSSOUser));
   const policyStore = {
@@ -159,7 +160,9 @@ async function buildController(opts: BuildOpts = {}) {
           changePassword,
           notifyPasswordChanged: jest.fn(async () => undefined),
           addAuthenticationDetails,
-          verifyEmail,
+          checkEmailVerificationToken,
+          hasLocalPassword: jest.fn(async () => false),
+          consumeEmailVerificationToken,
           removeAuthenticationDetails: jest.fn(),
           generateEmailVerificationToken: jest.fn(async () => 'token'),
         },
@@ -204,7 +207,7 @@ async function buildController(opts: BuildOpts = {}) {
     policyStore,
     credentialStore,
     user,
-    verifyEmail,
+    consumeEmailVerificationToken,
   };
 }
 export function registerPasswordPolicyOnRemainingEndpointsIntegrationFixture() {

@@ -1,9 +1,9 @@
 name: Main Deliverables Cache
 
 # Builds the firmware and companion binaries on every push to main, so pull requests and the merge queue restore
-# them from the Nx remote cache (and the firmware's compiler cache) instead of building them again while the image
-# job waits. Of the two, the companion builds write the Nx cache, and only for a push to main; the firmware builds
-# keep their compiler cache. Nothing is published.
+# them instead of building them again while the image job waits: the companion from the Nx remote cache, the firmware
+# and the result of its host tests from the Actions cache (scripts/ci/firmware-fingerprint.mjs). The reusable workflows
+# write both caches only for a push to main. Nothing is published.
 
 on:
   push:
@@ -21,8 +21,6 @@ permissions:
 jobs:
   firmware:
     uses: ./.github/workflows/attractap-firmware.yml
-    with:
-      test: false
     secrets:
       NX_CACHE_TOKEN_RO: ${{ secrets.NX_CACHE_TOKEN_RO }}
 

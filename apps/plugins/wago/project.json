@@ -78,6 +78,13 @@
     },
     "typecheck": {
       "executor": "nx:run-commands",
+      "inputs": [
+        "default",
+        "^production",
+        "generatedClients",
+        { "externalDependencies": ["typescript", "@typescript/native"] },
+        "{workspaceRoot}/apps/plugins/scripts/built-plugin.test-utils.ts"
+      ],
       "options": {
         "commands": [
           "pnpm exec tsc --noEmit -p apps/plugins/wago/tsconfig.spec.json",
@@ -94,6 +101,13 @@
     },
     "test": {
       "dependsOn": ["test-frontend", "test-runtime-build", "test-devices"],
+      "inputs": [
+        "testing",
+        "^production",
+        "{workspaceRoot}/apps/plugins/scripts/built-plugin.test-utils.ts",
+        "{workspaceRoot}/apps/plugins/scripts/esbuild-backend.mjs",
+        "{workspaceRoot}/apps/plugins/scripts/dto-metadata.mjs"
+      ],
       "options": {
         "passWithNoTests": true,
         "runInBand": true
@@ -127,7 +141,8 @@
         "{projectRoot}/shared/**/*",
         "{projectRoot}/modbus/**/*",
         "{projectRoot}/measurement-contract.ts",
-        "{workspaceRoot}/apps/plugins/scripts/esbuild-backend.mjs"
+        "{workspaceRoot}/apps/plugins/scripts/esbuild-backend.mjs",
+        "{workspaceRoot}/apps/plugins/scripts/dto-metadata.mjs"
       ],
       "outputs": ["{projectRoot}/package/dist"],
       "options": {

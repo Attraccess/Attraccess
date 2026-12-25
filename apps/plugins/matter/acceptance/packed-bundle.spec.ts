@@ -1,8 +1,8 @@
 import request from 'supertest';
 import { ADMIN, bootHost, type Host } from './host.test-utils';
 
-// Needs `build-backend` first (the e2e target depends on it). Regression for the packed plugin: with no
-// design:paramtypes in the bundle, constructor parameters without @Inject resolve to undefined and the routes 500.
+// Needs `build-backend` first (the e2e target depends on it). Regression for the packed plugin: the bundle carries no
+// constructor type metadata, so constructor parameters without @Inject resolve to undefined and the routes 500.
 describe('Matter plugin packed bundle in the host', () => {
   let host: Host;
   beforeAll(async () => {
@@ -10,10 +10,14 @@ describe('Matter plugin packed bundle in the host', () => {
   }, 60_000);
   afterAll(async () => host.close());
 
-  it('has no decorator metadata, so the test below really exercises explicit injection', () => {
-    expect(
-      require('node:fs').readFileSync(require('node:path').join(__dirname, '../package/dist/index.js'), 'utf8'),
-    ).not.toContain('design:paramtypes');
+  it('has no constructor type metadata, so the test below really exercises explicit injection', () => {
+    const plugin = require('../package/dist/index.js').default;
+    const { controllers, providers } = plugin.register(host.context);
+    const classes = [...controllers, ...providers].filter((entry) => typeof entry === 'function');
+    expect(classes.length).toBeGreaterThan(5);
+    for (const entry of classes) {
+      expect([entry.name, Reflect.getMetadata('design:paramtypes', entry)]).toEqual([entry.name, undefined]);
+    }
   });
 
   it('serves the settings and status routes to an admin', async () => {

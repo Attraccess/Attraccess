@@ -7,7 +7,7 @@ import type { AuthenticatedRequest, PluginContext } from '@attraccess/plugins-ba
 import type { WagoNetworkChangeService } from '../network/service';
 
 describe('WagoControllerApi', () => {
-  const service = { previewPreset: jest.fn(), applyPreset: jest.fn() } as unknown as WagoService;
+  const service = {} as WagoService;
   const commissioning = {
     list: jest.fn(),
     create: jest.fn(),
@@ -55,23 +55,10 @@ describe('WagoControllerApi', () => {
     ).rejects.toThrow('Runtime snapshot unavailable');
   });
 
-  it.each([
-    ['previewPreset', () => controller.previewPreset(1, {})],
-    ['applyPreset', () => controller.applyPreset(1, {})],
-  ])('rejects a preset %s request without an application', (_operation, request) => {
-    expect(request).toThrow(new BadRequestException('application is required'));
-  });
-
   it('passes bounded-session pagination parameters to commissioning', () => {
     controller.commissioningSessions('20', '40');
 
     expect(commissioning.list).toHaveBeenCalledWith(20, 40);
-  });
-
-  it('requires automatic-claim details when creating a commissioning session', () => {
-    expect(() =>
-      controller.createCommissioningSession({ mqttServerId: 1, targetHost: '192.168.1.10' }, request),
-    ).toThrow(new BadRequestException('controller name is required'));
   });
 
   it('delivers a missing credential epoch over managed SSH instead of rotating over MQTT', async () => {

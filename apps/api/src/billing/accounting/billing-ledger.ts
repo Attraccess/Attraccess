@@ -18,6 +18,7 @@ import { BillingConfigurationDto } from '../dto/configuration.dto';
 import { RefundTransactionDto } from '../dto/refund-transaction.dto';
 import { Currency, SetBillingConfigurationDto } from '../dto/set-configuration.dto';
 import { UpdateResourceBillingConfigurationDto } from '../dto/update-resource-billing-configuration.dto';
+import { BillingTransactionNotCompletedException } from '../errors/billing-transaction-not-completed.error';
 import { BillingTransactionNotFoundException } from '../errors/billing-transaction-not-found.error';
 import { InsufficientBalanceError } from '../errors/insufficient-balance.error';
 import { RefundAmountHigherThanTransactionAmountException } from '../errors/refund-amount-higher-than-transaction-amount.error';
@@ -26,7 +27,13 @@ import { ResourceBillingConfigurationChangedEvent } from '../events/resource-bil
 import { bestEffortPush } from '../live-notifications/best-effort-push';
 import { LiveNotificationsService } from '../live-notifications/live-notifications.service';
 import { BillingConfigurationStore } from '../ports/billing-configuration.port';
-import { BillingLedgerStore, BillingTransactionContext } from '../ports/billing-ledger.port';
+import { BillingLedgerStore, BillingTransactionContext, RefundRejection } from '../ports/billing-ledger.port';
+
+const REFUND_REFUSALS: Record<RefundRejection, new () => Error> = {
+  'not-found': BillingTransactionNotFoundException,
+  'not-completed': BillingTransactionNotCompletedException,
+  'exceeds-refundable': RefundAmountHigherThanTransactionAmountException,
+};
 
 /** Balances, transaction history, manual and refund transactions, and the billing configuration. */
 export class BillingLedger {
@@ -83,23 +90,20 @@ export class BillingLedger {
   ): Promise<BillingTransactionRecord> {
     assertBillingAmount(amount);
 
-    const currentBalance = await this.ledgerStore.getBalance(userId);
-    if (currentBalance === null) {
-      throw new UserNotFoundException(userId);
-    }
-
-    const amountIsNegative = amount < 0;
-
-    if (amountIsNegative && failOnInsufficientBalance && currentBalance + amount < 0) {
-      throw new InsufficientBalanceError();
-    }
-
-    const transaction = await this.ledgerStore.insertTransaction({
+    // The store checks the balance and books under one lock, so concurrent charges cannot overdraw it together.
+    const outcome = await this.ledgerStore.insertManualTransaction({
       userId,
       initiatorId,
       amount,
-      status: BillingTransactionStatus.Completed,
+      failOnInsufficientBalance,
     });
+    if (outcome.status === 'not-found') {
+      throw new UserNotFoundException(userId);
+    }
+    if (outcome.status === 'insufficient-balance') {
+      throw new InsufficientBalanceError();
+    }
+    const { transaction } = outcome;
 
     bestEffortPush(
       this.liveNotificationsService.notifyTransactionUpdate(transaction),
@@ -150,9 +154,7 @@ export class BillingLedger {
         }),
     });
     if (outcome.status === 'rejected') {
-      throw outcome.reason === 'not-found'
-        ? new BillingTransactionNotFoundException()
-        : new RefundAmountHigherThanTransactionAmountException();
+      throw new REFUND_REFUSALS[outcome.reason]();
     }
     const { refund } = outcome;
 

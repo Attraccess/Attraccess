@@ -31,8 +31,6 @@ jobs:
     steps:
       - name: Checkout repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          fetch-depth: 0
       - uses: ./.github/actions/setup
         with:
           esp-idf: 'false'
@@ -53,8 +51,6 @@ jobs:
     steps:
       - name: Checkout repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          fetch-depth: 0
       - uses: ./.github/actions/setup
         with:
           esp-idf: 'false'
@@ -103,13 +99,15 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          fetch-depth: 0
+          # Only the rest shards run tests that may read git history.
+          fetch-depth: ${{ endsWith(matrix.shard, '-rest') && '0' || '1' }}
       - uses: ./.github/actions/start-postgres
+        if: ${{ !startsWith(matrix.shard, 'frontend-test') }}
       - uses: ./.github/actions/setup
         with:
           esp-idf: 'false'
       - uses: ./.github/actions/setup-browser-tests
-        if: matrix.group == 'plugins'
+        if: matrix.shard == 'plugins-rest'
       - name: Test ${{ matrix.group }} projects (${{ matrix.shard }})
         run: node scripts/ci/ci-test-projects.mjs --group=${{ matrix.group }} --shard=${{ matrix.shard }}
 
@@ -124,8 +122,6 @@ jobs:
     steps:
       - name: Checkout repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          fetch-depth: 0
       - uses: ./.github/actions/setup
       - name: Build all projects
         env:

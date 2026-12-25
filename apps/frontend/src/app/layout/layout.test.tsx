@@ -53,6 +53,9 @@ vi.mock('../notifications/GlobalSystemNotificationsLive', () => ({
 vi.mock('../notifications/GlobalPushNotifications', () => ({
   GlobalPushNotifications: ({ enabled }: { enabled: boolean }) => <div>Push {String(enabled)}</div>,
 }));
+vi.mock('../../components/LicenseMissingBanner', () => ({
+  LicenseMissingBanner: () => <div>License missing banner</div>,
+}));
 vi.mock('../../components/SystemAlertBanner', () => ({ SystemAlertBanner: () => <div>System alert banner</div> }));
 vi.mock('../notifications/centre/NotificationCentreLive', () => ({
   NotificationCentreLive: ({ enabled }: { enabled: boolean }) => <div>Notification centre {String(enabled)}</div>,
@@ -107,6 +110,7 @@ it('renders unauthenticated content with server status and disables live subscri
   expect(screen.getByText('Page contents')).toBeTruthy();
   expect(screen.getByText('Server status')).toBeTruthy();
   expect(screen.queryByRole('complementary')).toBeNull();
+  expect(screen.queryByText('License missing banner')).toBeNull();
   expect(state.live.enabled).toBe(false);
 });
 it('keeps the mobile bars out of the unauthenticated layout below md', () => {
@@ -161,12 +165,14 @@ it('refreshes billing data on live updates and gates subscriptions during two-fa
 it('shows the system alert banner and keeps the notification centre live once signed in', () => {
   const view = open();
   expect(screen.getByText('System alert banner')).toBeTruthy();
+  expect(screen.getByText('License missing banner')).toBeTruthy();
   expect(screen.getByText('Notification centre true')).toBeTruthy();
   view.unmount();
   // During two-factor setup the user cannot act on an alert yet.
   state.needsTwoFactorSetup = true;
   open();
   expect(screen.queryByText('System alert banner')).toBeNull();
+  expect(screen.queryByText('License missing banner')).toBeNull();
   expect(screen.getByText('Notification centre false')).toBeTruthy();
 });
 

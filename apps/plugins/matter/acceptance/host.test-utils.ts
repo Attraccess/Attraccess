@@ -76,7 +76,7 @@ export type Host = {
 
 /**
  * `source` runs the plugin through ts-jest, which emits decorator metadata. `bundle` loads the packed esbuild output
- * the real host loads: it has no `design:paramtypes`, so every constructor parameter needs an explicit `@Inject`.
+ * the real host loads: it carries no constructor types, so every constructor parameter needs an explicit `@Inject`.
  */
 export type PluginSource = 'source' | 'bundle';
 

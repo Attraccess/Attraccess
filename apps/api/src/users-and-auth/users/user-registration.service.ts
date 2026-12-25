@@ -6,7 +6,7 @@ import type { TransactionContext } from '../../database/transaction-context';
 
 import { EmailService } from '../../email/email.service';
 
-import { AuthService } from '../auth/auth.service';
+import { AuthService, UserEmailInvalidVerificationTokenException } from '../auth/auth.service';
 
 import { PasswordPolicyViolationException } from '../password-policy/password-policy.errors';
 
@@ -119,18 +119,26 @@ export class UserRegistrationService {
   public async acceptInvitation(body: AcceptInvitationDto): Promise<UserRecord> {
     this.logger.debug(`Accepting invitation for: ${body.email} with token: ${body.token.substring(0, 5)}...`);
 
-    await this.authService.verifyEmail(body.email, body.token);
-
-    const user = await this.usersService.findOne({ email: body.email });
+    // Token first: the policy answer must only reach the holder of a valid link. Nothing is written until the password
+    // passes, so a refused one leaves the link usable.
+    const invitee = await this.authService.checkEmailVerificationToken(body.email, body.token);
+    // A password set through "Forgot password?" meanwhile must not be replaced from here, and adding a second one fails.
+    if (await this.authService.hasLocalPassword(invitee.id)) {
+      throw new UserEmailInvalidVerificationTokenException();
+    }
 
     const policyResult = await this.passwordPolicyService.validate(
       body.password,
-      { username: user.username, email: user.email },
-      { role: await this.passwordPolicyService.resolveRole(user) },
+      { username: invitee.username, email: invitee.email },
+      { role: await this.passwordPolicyService.resolveRole(invitee) },
     );
     if (!policyResult.ok) {
       throw new PasswordPolicyViolationException(policyResult.errors);
     }
+
+    // Refused when the token was consumed or replaced while the password was checked.
+    await this.authService.consumeEmailVerificationToken(invitee);
+    const user = await this.usersService.findOne({ id: invitee.id });
 
     await this.authService.addAuthenticationDetails(user.id, {
       type: AuthenticationType.LOCAL_PASSWORD,

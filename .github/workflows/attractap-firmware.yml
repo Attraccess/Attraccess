@@ -37,11 +37,15 @@ jobs:
       contents: read
     outputs:
       list: ${{ steps.list.outputs.list }}
+      key: ${{ steps.fingerprint.outputs.key }}
+      reused: ${{ steps.reuse.outputs.reused }}
     steps:
       - name: Checkout repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          sparse-checkout: apps/attractap/firmware/build_firmwares.py
+          sparse-checkout: |
+            apps/attractap/firmware/build_firmwares.py
+            scripts/ci/firmware-fingerprint.mjs
           sparse-checkout-cone-mode: false
       - name: List release variants
         id: list
@@ -55,10 +59,53 @@ jobs:
           print("list=" + json.dumps(variants))
           EOF
 
+      # Nine out of ten pull requests do not touch the firmware. When main already built these exact sources, this job
+      # hands on that output and no variant is built. Only main saves it (see `build`), and a cache saved by a pull
+      # request is invisible to every other branch. Nightly, manual and release builds always compile: none of their
+      # events are listed here.
+      - name: Fingerprint the firmware sources
+        id: fingerprint
+        run: node scripts/ci/firmware-fingerprint.mjs build >> "$GITHUB_OUTPUT"
+      - name: Restore the firmware main built from the same sources
+        id: restore
+        if: contains(fromJSON('["pull_request", "merge_group", "push"]'), github.event_name)
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: firmware_output
+          key: ${{ steps.fingerprint.outputs.key }}
+      # An incomplete output is built again instead of failing the run.
+      - name: Check the restored firmware
+        id: reuse
+        if: steps.restore.outputs.cache-hit == 'true'
+        env:
+          VARIANTS: ${{ steps.list.outputs.list }}
+        run: |
+          complete() {
+            jq -e --argjson variants "$VARIANTS" '(.firmwares | length) == ($variants | length)' \
+              firmware_output/firmwares.json > /dev/null || return 1
+            jq -r '.firmwares[] | .filename, .filenameOTA, (.elfFilename // empty)' firmware_output/firmwares.json |
+              while read -r name; do [ -s "firmware_output/$name" ] || return 1; done
+          }
+          if complete; then
+            echo "reused=true" >> "$GITHUB_OUTPUT"
+            ls -la firmware_output
+          else
+            echo "::warning::The cached firmware is incomplete; building it again"
+          fi
+      - name: Upload the reused firmware
+        if: steps.reuse.outputs.reused == 'true'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: attractap-firmware-${{ github.run_id }}
+          path: firmware_output/
+          if-no-files-found: error
+          retention-days: 14
+
   # One runner per variant: each variant is a full ESP-IDF build of its own (different sdkconfig), so they share no
   # objects and building them one after another only adds up their times.
   build-variant:
     needs: variants
+    if: needs.variants.outputs.reused != 'true'
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -88,6 +135,7 @@ jobs:
   # that the image and release jobs download.
   build:
     needs: [variants, build-variant]
+    if: needs.variants.outputs.reused != 'true'
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -128,6 +176,12 @@ jobs:
           if-no-files-found: error
           # Longer than the 30 days a manual Balena release can wait for approval before it downloads this.
           retention-days: 31
+      - name: Save the firmware for pull requests that do not change it
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: firmware_output
+          key: ${{ needs.variants.outputs.key }}
 
   test:
     if: inputs.test
@@ -141,21 +195,46 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
+      # The same rule as for the build: tests that passed on main for these exact sources are not run again. The cache
+      # entry is only a marker; it exists when they passed.
+      - name: Fingerprint the tested sources
+        id: fingerprint
+        run: node scripts/ci/firmware-fingerprint.mjs test >> "$GITHUB_OUTPUT"
+      - name: Look up whether main tested the same sources
+        id: passed
+        if: contains(fromJSON('["pull_request", "merge_group", "push"]'), github.event_name)
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: firmware-tests-passed
+          key: ${{ steps.fingerprint.outputs.key }}
+          lookup-only: true
+
       - uses: ./.github/actions/build-attractap-firmware
+        if: steps.passed.outputs.cache-hit != 'true'
         with:
           build: 'false'
 
+      - name: Record that the tests passed
+        if: steps.passed.outputs.cache-hit != 'true' && github.event_name == 'push' && github.ref == 'refs/heads/main'
+        run: echo "$GITHUB_SHA" > firmware-tests-passed
+      - name: Save the record for pull requests that do not change the firmware
+        if: steps.passed.outputs.cache-hit != 'true' && github.event_name == 'push' && github.ref == 'refs/heads/main'
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: firmware-tests-passed
+          key: ${{ steps.fingerprint.outputs.key }}
+
   # Fails unless every requested job succeeded, so a cancelled or never-started job cannot read as success to the
-  # caller.
+  # caller. A reused firmware skips the build jobs, so there `variants` has to succeed instead.
   result:
-    needs: [build, test]
+    needs: [variants, build, test]
     if: always()
     runs-on: ubuntu-latest
     permissions: {}
     steps:
       - name: Require the firmware build and tests to succeed
         env:
-          BUILD: ${{ inputs.build && needs.build.result || 'not requested' }}
+          BUILD: ${{ inputs.build && (needs.variants.outputs.reused == 'true' && needs.variants.result || needs.build.result) || 'not requested' }}
           TEST: ${{ inputs.test && needs.test.result || 'not requested' }}
         run: |
           echo "Firmware build: $BUILD, tests: $TEST"

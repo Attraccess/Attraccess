@@ -2,6 +2,8 @@
   "editor": {
     "createTitle": "Create form",
     "editTitle": "{{formName}}",
+    "fallbackTitle": "Form",
+    "loadError": "Could not load the form",
     "sections": {
       "identity": "Form identity",
       "behavior": "Defaults: when this form is required",

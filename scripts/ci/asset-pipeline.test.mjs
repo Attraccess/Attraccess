@@ -689,6 +689,23 @@ test('no workflow or composite action uses a macOS runner', () => {
   for (const arch of ['x64', 'arm64']) assert.match(uploadStep.with.path, new RegExp(`companion_mac_${arch}\\.zip`));
 });
 
+test('no job removes its Docker builder from a runner that is thrown away anyway', () => {
+  const files = [
+    ...fs.readdirSync('.github/workflows').map((name) => `.github/workflows/${name}`),
+    ...fs.readdirSync('.github/actions').map((name) => `.github/actions/${name}/action.yml`),
+  ].filter((file) => fs.existsSync(file));
+  let found = 0;
+  for (const file of files) {
+    const { jobs, runs } = parse(fs.readFileSync(file, 'utf8'));
+    const steps = [...Object.values(jobs ?? {}), runs ?? {}].flatMap((job) => job.steps ?? []);
+    for (const step of steps.filter(({ uses }) => uses?.startsWith('docker/setup-buildx-action@'))) {
+      found += 1;
+      assert.equal(step.with?.cleanup, false, file);
+    }
+  }
+  assert.ok(found > 0, 'found the builder setups');
+});
+
 test('manual builds use the dispatch ref without accepting a separate checkout ref', () => {
   const { jobs, on: events } = workflow('balena-manual');
   assert.equal(events.workflow_dispatch.inputs.branch, undefined);
