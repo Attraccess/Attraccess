@@ -99,15 +99,25 @@ describe('the setting of a device for the time after an interruption', () => {
         expect.objectContaining({
           action: 'device.interruption_updated',
           actor,
-          details: expect.objectContaining({ provider: 'fake', deviceId: 'plug', afterInterruption: 'off' }),
+          details: expect.objectContaining({
+            provider: 'fake',
+            deviceId: 'plug',
+            afterInterruption: 'off',
+            previousAfterInterruption: 'restore',
+          }),
         }),
       ],
     ]);
     expect(provider.executed).toEqual([]);
   });
 
-  it('is not saved for a device that does not exist', async () => {
-    await expect(service.save({ ...plug, deviceId: 'gone' }, 'off', actor)).rejects.toBeInstanceOf(NotFoundException);
+  it.each([
+    ['device', { ...plug, deviceId: 'gone' }],
+    ['provider', { ...plug, provider: 'nobody' }],
+  ])('is neither shown nor saved for a %s that does not exist', async (_, device) => {
+    await expect(service.get(device)).rejects.toBeInstanceOf(NotFoundException);
+    await expect(service.save(device, 'off', actor)).rejects.toBeInstanceOf(NotFoundException);
+    expect(await store.interruption(device)).toEqual({ mode: 'restore', lastRestore: null });
     expect(audit.record).not.toHaveBeenCalled();
   });
 });

@@ -91,6 +91,7 @@ export class DeviceDirectoryController {
     operationId: 'devicesGetInterruption',
   })
   @ApiResponse({ status: 200, type: DeviceInterruptionDto })
+  @ApiResponse({ status: 404, description: 'There is no such device' })
   getInterruption(
     @Param('provider') provider: string,
     @Param('deviceId') deviceId: string,

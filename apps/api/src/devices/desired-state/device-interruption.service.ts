@@ -26,8 +26,8 @@ export class DeviceInterruptionService {
   ) {}
 
   async get(device: DeviceRef): Promise<DeviceInterruptionDto> {
-    const [{ description }, { mode, lastRestore }, entries] = await Promise.all([
-      this.lookup.find(device),
+    const [description, { mode, lastRestore }, entries] = await Promise.all([
+      this.find(device),
       this.store.interruption(device),
       this.store.entries(device),
     ]);
@@ -70,8 +70,7 @@ export class DeviceInterruptionService {
 
   /** Counts from the next interruption on; nothing is sent now. */
   async save(device: DeviceRef, mode: DeviceInterruptionMode, actor: AuditActor): Promise<DeviceInterruptionDto> {
-    const { description, missing } = await this.lookup.find(device);
-    if (!description && missing === 'device_missing') throw new NotFoundException('There is no such device.');
+    const description = await this.find(device);
     const before = await this.store.interruption(device);
     if (before.mode !== mode) {
       await this.store.saveMode(device, mode);
@@ -85,9 +84,18 @@ export class DeviceInterruptionService {
           deviceId: auditedLine(device.deviceId),
           deviceName: auditedLine(description?.name ?? device.deviceId),
           afterInterruption: mode,
+          previousAfterInterruption: before.mode,
         },
       });
     }
     return this.get(device);
+  }
+
+  /** Null while nobody can say now what the device is; throws when there is none. */
+  private async find(device: DeviceRef): Promise<DeviceDescription | null> {
+    const { description, missing } = await this.lookup.find(device);
+    if (missing === 'device_missing' || missing === 'provider_missing')
+      throw new NotFoundException('There is no such device.');
+    return description;
   }
 }
