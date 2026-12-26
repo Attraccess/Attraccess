@@ -9,7 +9,6 @@ const state = vi.hoisted(() => ({
   user: undefined as Record<string, unknown> | undefined,
   me: 1,
   manageCards: false,
-  manageRoles: true,
   roles: [] as { id: number; rolePermissions?: { permissionKey: string }[] }[],
   permissions: [] as {
     key: string;
@@ -75,8 +74,7 @@ vi.mock('@attraccess/plugins-frontend-ui', async (importOriginal) => ({
 vi.mock('../../../hooks/useAuth', () => ({
   useAuth: () => ({
     user: { id: state.me },
-    hasPermission: (permission: string) =>
-      permission === 'users.roles.manage' ? state.manageRoles : state.manageCards,
+    hasPermission: (permission: string) => permission === 'users.roles.manage' || state.manageCards,
   }),
 }));
 vi.mock('../../../hooks/useRbacCatalogTranslations', () => ({

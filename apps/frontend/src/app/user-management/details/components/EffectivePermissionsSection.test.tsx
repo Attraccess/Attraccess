@@ -1,4 +1,4 @@
-import { cleanup, render, screen, waitFor } from '@testing-library/react';
+import { act, cleanup, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
@@ -27,8 +27,9 @@ afterEach(() => {
   vi.clearAllMocks();
 });
 
+let client: QueryClient;
 function show() {
-  const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+  client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   render(
     <QueryClientProvider client={client}>
       <EffectivePermissionsSection userId={7} />
@@ -57,6 +58,27 @@ it.each([0, 1, 2])('shows an error with Retry, not "no permissions", when reques
   expect(requests().map((request) => request.mock.calls.length)).toEqual(
     [0, 1, 2].map((index) => (index === failing ? 2 : 1)),
   );
+});
+
+it('repeats every failed request with one Retry', async () => {
+  for (const request of requests()) request.mockRejectedValue(new TypeError('offline'));
+  show();
+  expect(await screen.findByText('Could not load the permissions')).toBeTruthy();
+
+  for (const request of requests()) request.mockResolvedValue(sdkResult([]));
+  await userEvent.click(screen.getByRole('button', { name: /retry/i }));
+  expect(await screen.findByText(EMPTY)).toBeTruthy();
+});
+
+it('keeps what it shows when a later refresh fails', async () => {
+  show();
+  await screen.findByText(EMPTY);
+
+  for (const request of requests()) request.mockRejectedValue(new TypeError('offline'));
+  await act(() => client.refetchQueries());
+  expect(requests().map((request) => request.mock.calls.length)).toEqual([2, 2, 2]);
+  expect(screen.getByText(EMPTY)).toBeTruthy();
+  expect(screen.queryByText('Could not load the permissions')).toBeNull();
 });
 
 it('names the permission a viewer needs, and asks for nothing', async () => {
