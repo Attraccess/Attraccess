@@ -348,13 +348,12 @@ export class TypeOrmUserStore implements UserStore {
   ): Promise<AnonymizeUserOutcome> {
     return this.tx.run(context, async (manager) => {
       const repository = manager.getRepository(User);
-      // The lock of a card change (see TypeOrmAttractapCardStore), taken before the cards are read: a card being enrolled
-      // right now is either found below or finds its owner deleted, and the two cannot deadlock. Inserts that only
-      // reference the user do not wait for it.
+      // Locked before anything of the person is read: a card or usage session being added right now is either found below
+      // or finds the account deleted. FOR UPDATE, because an insert that references the user only waits for that.
       const user = await repository.findOne({
         where: { id: userId },
         withDeleted: true,
-        lock: { mode: 'for_no_key_update' },
+        lock: { mode: 'pessimistic_write' },
       });
       if (!user) return { outcome: 'not-found' };
       if (user.deletedAt) return { outcome: 'already-deleted' };

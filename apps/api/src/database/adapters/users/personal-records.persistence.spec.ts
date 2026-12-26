@@ -1,6 +1,8 @@
-import { NFCCard, NFCCardPendingChange, User } from '@attraccess/database-entities';
+import { ResourceType, ResourceUsageAction } from '@attraccess/application-models';
+import { NFCCard, NFCCardPendingChange, Resource, ResourceUsage, User } from '@attraccess/database-entities';
 import type { DataSource, EntityManager } from 'typeorm';
 import { CardOwnerDeletedError } from '../../../attractap/card-store.port';
+import { publishedState } from '../../../resources/usage/sessions/published-state';
 import { closeTestDataSource, createTestDataSource } from '../../../test-utils/test-database';
 import { TypeOrmAttractapCardStore } from '../attractap/typeorm-card.store';
 import { legacyEngineTransactionScope } from '../common/legacy-engine-transaction';
@@ -32,6 +34,15 @@ describe('records of a deleted account (persistence)', () => {
       { username: 'deleted-user', email: 'deleted-user@deleted.local' },
       manager && legacyEngineTransactionScope(manager),
     );
+
+  const deleteTogether = async (userId: number, manager?: EntityManager) => {
+    const store = new TypeOrmUserStore(source, new TransactionContextResolver(source, unitOfWorkFor(source)));
+    const users = [{ id: userId, username: 'deleted-user', email: 'deleted-user@deleted.local' }];
+    const deleted = manager
+      ? await store.anonymizeUsers(users, legacyEngineTransactionScope(manager))
+      : await unitOfWorkFor(source).run((context) => store.anonymizeUsers(users, context));
+    return { outcome: deleted.length ? 'anonymized' : 'active-usage' };
+  };
 
   it('removes personal records, detaches form images, and keeps history and other people as they are', async () => {
     const people = await seedPersonalRecords(source);
@@ -74,7 +85,10 @@ describe('records of a deleted account (persistence)', () => {
     expect(naming.map(({ table }) => table).filter((table) => !known.has(table))).toEqual([]);
   });
 
-  describe('with a card enrolled at the same moment', () => {
+  describe.each([
+    ['one account', (...args: Parameters<typeof deleteAccount>) => deleteAccount(...args)],
+    ['several accounts', (...args: Parameters<typeof deleteAccount>) => deleteTogether(...args)],
+  ])('with something added at the same moment, deleting %s', (_name, remove) => {
     const cardStore = () =>
       new TypeOrmAttractapCardStore(source.getRepository(NFCCard), source.getRepository(NFCCardPendingChange));
     const waitForLock = async () => {
@@ -120,16 +134,35 @@ describe('records of a deleted account (persistence)', () => {
           await manager.update(NFCCard, { user: { id: leaver.id } }, { isActive: false });
           await manager.save(NFCCard, { uid: '04bb', keyNo: 1, key: 'k2', user: { id: leaver.id }, isActive: true });
         },
-        () => deleteAccount(leaver.id),
+        () => remove(leaver.id),
       );
 
       expect(result).toMatchObject({ value: { outcome: 'anonymized' } });
       expect(await source.getRepository(NFCCard).count()).toBe(0);
     });
 
+    it('keeps the account when a usage session was just being started', async () => {
+      const resource = await source.getRepository(Resource).save({ name: 'Laser', type: ResourceType.Machine });
+
+      const result = await overlap(
+        (manager) =>
+          manager.save(ResourceUsage, {
+            ...publishedState,
+            resourceId: resource.id,
+            userId: leaver.id,
+            usageAction: ResourceUsageAction.Usage,
+            startTime: new Date(),
+          }),
+        () => remove(leaver.id),
+      );
+
+      expect(result).toMatchObject({ value: { outcome: 'active-usage' } });
+      expect(await source.getRepository(NFCCard).count()).toBe(1);
+    });
+
     it.each([true, false])('refuses a card once the account is being deleted (activate: %s)', async (activate) => {
       const result = await overlap(
-        (manager) => deleteAccount(leaver.id, manager),
+        (manager) => remove(leaver.id, manager),
         () => cardStore().create(leaver, { uid: '04bb', keyNo: 1, key: 'k2' }, activate),
       );
 
