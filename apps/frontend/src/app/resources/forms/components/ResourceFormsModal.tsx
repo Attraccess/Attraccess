@@ -238,6 +238,8 @@ export function renderSelectInput(
     <Select
       placeholder={options.length ? t('modal.selectPlaceholder') : t('modal.selectUnavailable')}
       isDisabled={!options.length}
+      isInvalid={Boolean(error)}
+      errorMessage={error ?? undefined}
       aria-label={fieldName}
       value={selectedKey}
       onChange={(key) => onChange(key ?? '')}

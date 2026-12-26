@@ -55,7 +55,7 @@ it('validates required text and booleans, then submits typed answers while omitt
     },
   ]);
 });
-it('deduplicates select choices and submits the selected option', async () => {
+it('names a missing required choice, deduplicates select choices and submits the selected option', async () => {
   const submit = vi.fn();
   const forms = [
     form([
@@ -66,9 +66,13 @@ it('deduplicates select choices and submits the selected option', async () => {
     <ResourceFormsModal resourceId={1} isOpen action="takeover" forms={forms} onSubmit={submit} onCancel={vi.fn()} />,
   );
   expect(await screen.findByText('modal.title.takeover')).toBeTruthy();
+  fireEvent.click(screen.getByRole('button', { name: 'modal.submit' }));
+  expect(await screen.findByText('modal.fieldRequired')).toBeTruthy();
+  expect(submit).not.toHaveBeenCalled();
   fireEvent.click(screen.getByRole('button', { name: /Choice$/ }));
   expect(await screen.findAllByRole('option')).toHaveLength(2);
   fireEvent.click(screen.getByRole('option', { name: 'Second' }));
+  expect(screen.queryByText('modal.fieldRequired')).toBeNull();
   fireEvent.click(screen.getByRole('button', { name: 'modal.submit' }));
   expect(submit).toHaveBeenCalledWith([{ formId: 7, answers: [{ fieldId: 1, value: 'Second' }] }]);
 });
