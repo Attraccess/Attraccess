@@ -472,9 +472,9 @@ export class PluginModule {
         publish(serverId, topic, payload, options) {
           return getImplementationClass().pluginMqtt().publish(serverId, topic, payload, options);
         },
-        refreshConnection(serverId) {
-          return getImplementationClass().pluginMqtt().refreshConnection(serverId);
-        },
+        refreshConnection: (serverId) => getImplementationClass().pluginMqtt().refreshConnection(serverId),
+        onConnection: (serverId, listener) =>
+          getImplementationClass().pluginMqtt().onConnection(manifest.id, base.logger, serverId, listener),
       },
       get events(): EventEmitter2 {
         return getImplementationClass().requireRef(getImplementationClass().eventsRef, 'EventEmitter2');

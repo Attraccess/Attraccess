@@ -56,6 +56,7 @@ import { SsoAccessRemovedEmailTemplate1798800000000 } from './1798800000000-sso-
 import { PasswordPolicyDropRotation1798900000000 } from './1798900000000-password-policy-drop-rotation';
 import { UniqueResourceIntroductions1798900000000 } from './1798900000000-unique-resource-introductions';
 import { DeletedAccountRecords1798900000001 } from './1798900000001-deleted-account-records';
+import { MqttDeviceKeptBeside1799100000000 } from './1799100000000-mqtt-device-kept-beside';
 
 /** The released PostgreSQL migration track, in order. Later schema changes are appended here as new migrations. */
 export const postgresMigrations = [
@@ -117,4 +118,5 @@ export const postgresMigrations = [
   PasswordPolicyDropRotation1798900000000,
   UniqueResourceIntroductions1798900000000,
   DeletedAccountRecords1798900000001,
+  MqttDeviceKeptBeside1799100000000,
 ];

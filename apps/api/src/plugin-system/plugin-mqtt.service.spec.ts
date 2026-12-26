@@ -1,5 +1,7 @@
 import { Logger } from '@nestjs/common';
+import type { PluginMqttMessage } from '@attraccess/plugins-backend-sdk';
 import { EventEmitter2 } from '@nestjs/event-emitter';
+import { MqttConnectionEvent } from '../mqtt/mqtt-connection.event';
 import { MqttMessageEvent } from '../mqtt/mqtt-message.event';
 import { PluginMqttService, mqttTopicMatches } from './plugin-mqtt.service';
 
@@ -21,7 +23,13 @@ describe('mqttTopicMatches', () => {
 
 describe('PluginMqttService', () => {
   let events: EventEmitter2;
-  let mqtt: { subscribe: jest.Mock; unsubscribe: jest.Mock; publish: jest.Mock };
+  let mqtt: {
+    subscribe: jest.Mock;
+    unsubscribe: jest.Mock;
+    publish: jest.Mock;
+    isSubscribed: jest.Mock;
+    requestRetained: jest.Mock;
+  };
   let service: PluginMqttService;
 
   beforeEach(() => {
@@ -30,6 +38,8 @@ describe('PluginMqttService', () => {
       subscribe: jest.fn().mockResolvedValue(undefined),
       unsubscribe: jest.fn().mockResolvedValue(undefined),
       publish: jest.fn(),
+      isSubscribed: jest.fn().mockReturnValue(false),
+      requestRetained: jest.fn().mockResolvedValue(undefined),
     };
     service = new PluginMqttService(mqtt as never, events);
   });
@@ -49,7 +59,56 @@ describe('PluginMqttService', () => {
     events.emit(MqttMessageEvent.EVENT_NAME, new MqttMessageEvent(1, 'sensors/kitchen', {}, Buffer.from('delivered')));
     await new Promise(setImmediate);
 
-    expect(handler).toHaveBeenCalledWith({ serverId: 1, topic: 'sensors/kitchen', payload: Buffer.from('delivered') });
+    expect(handler).toHaveBeenCalledWith({
+      serverId: 1,
+      topic: 'sensors/kitchen',
+      payload: Buffer.from('delivered'),
+      retained: false,
+    });
+  });
+
+  const subscribeWith = (handler: (message: PluginMqttMessage) => void | Promise<void>, filter = 'home/#') =>
+    service.subscribe('plugin-id', 'test-plugin', new Logger('Plugin:test-plugin'), 1, filter, handler);
+  const message = (topic: string, retained = false) => new MqttMessageEvent(1, topic, {}, Buffer.from(topic), retained);
+
+  it('tells a plugin that the broker replayed a kept message', async () => {
+    const handler = jest.fn();
+    await subscribeWith(handler);
+    events.emit(MqttMessageEvent.EVENT_NAME, message('home/a', true));
+    expect(handler).toHaveBeenCalledWith(expect.objectContaining({ retained: true }));
+  });
+
+  it('hands a synchronous handler every one of a burst of 300 kept messages', async () => {
+    const seen = new Set<string>();
+    await subscribeWith(({ topic }) => void seen.add(topic));
+    for (let index = 0; index < 300; index++) {
+      events.emit(MqttMessageEvent.EVENT_NAME, message(`home/device-${index}`, true));
+    }
+    expect(seen.size).toBe(300);
+  });
+
+  it('asks the broker again for what it keeps when somebody else holds the filter already', async () => {
+    mqtt.isSubscribed.mockReturnValue(true);
+    await subscribeWith(jest.fn());
+    expect(mqtt.requestRetained).toHaveBeenCalledWith(1, 'home/#');
+  });
+
+  it('limits how long a publish waits', async () => {
+    await service.publish(1, 'home/a/set', '{}');
+    expect(mqtt.publish).toHaveBeenCalledWith(1, 'home/a/set', '{}', undefined, {
+      connectionTimeoutSeconds: 10,
+      acknowledgementTimeoutSeconds: 10,
+    });
+  });
+
+  it('tells a plugin about its server only, until the plugin stops', () => {
+    const listener = jest.fn();
+    service.onConnection('plugin-id', new Logger('Plugin:test-plugin'), 1, listener);
+    events.emit(MqttConnectionEvent.EVENT_NAME, new MqttConnectionEvent(2, false));
+    events.emit(MqttConnectionEvent.EVENT_NAME, new MqttConnectionEvent(1, false));
+    service.clearPlugin('plugin-id');
+    events.emit(MqttConnectionEvent.EVENT_NAME, new MqttConnectionEvent(1, true));
+    expect(listener.mock.calls).toEqual([[false]]);
   });
 
   it('waits for broker subscription acknowledgement', async () => {
@@ -135,6 +194,7 @@ describe('PluginMqttService', () => {
       serverId: 1,
       topic: 'events/open',
       payload: Buffer.from('message'),
+      retained: false,
     });
   });
 
@@ -224,6 +284,12 @@ describe('PluginMqttService', () => {
 
     await service.publish(1, 'binary', payload, { qos: 2, retain: true });
 
-    expect(mqtt.publish).toHaveBeenCalledWith(1, 'binary', payload, { qos: 2, retain: true });
+    expect(mqtt.publish).toHaveBeenCalledWith(
+      1,
+      'binary',
+      payload,
+      { qos: 2, retain: true },
+      { connectionTimeoutSeconds: 10, acknowledgementTimeoutSeconds: 10 },
+    );
   });
 });

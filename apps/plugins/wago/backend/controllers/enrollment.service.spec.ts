@@ -399,6 +399,24 @@ describe('WagoService enrollment and claim lifecycle', () => {
     });
   });
 
+  it('never revokes a credential whose delivery the broker did not answer in time', async () => {
+    const candidate = { ...controller(), fingerprint: 'fingerprint' };
+    const { service, context, test } = await createService([candidate], [enrollmentRow()]);
+    const revoke = jest.fn().mockResolvedValue(undefined);
+    withBrokerConfig(context);
+    (context.getMqttCredentialProvisioning as jest.Mock).mockReturnValue({
+      provision: jest.fn().mockResolvedValue({ username: 'wago-controller-cc100-01', password: 'secret' }),
+      revoke,
+    });
+    const timedOut = Object.assign(new Error('no answer'), { name: 'MqttAcknowledgementTimeoutError' });
+    (context.mqtt.publish as jest.Mock).mockRejectedValue(timedOut);
+
+    await expect(service.claim(candidate.id, 'Controller', 'fingerprint')).rejects.toBe(timedOut);
+
+    expect(test.rows('controllers')[0]).toMatchObject({ trustState: 'claimed', name: 'Controller' });
+    expect(revoke).not.toHaveBeenCalled();
+  });
+
   it('refuses to claim a controller another claim won meanwhile', async () => {
     const candidate = { ...controller(), fingerprint: 'fingerprint' };
     const { service, context, tables } = await createService([candidate], [enrollmentRow()]);

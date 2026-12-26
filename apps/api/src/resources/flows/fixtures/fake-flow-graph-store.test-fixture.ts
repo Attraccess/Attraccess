@@ -215,6 +215,7 @@ export class FakeFlowGraphStore implements FlowGraphStore {
     this.calls.push('replaceCanvas');
     const flow = this.flows.find(({ id }) => id === flowId);
     if (!flow) return null;
+    await options.assertMayWrite?.({ isOpen: true, afterCommit: () => undefined });
     const previous = this.canvasOf(flowId);
     if (this.failWrite) throw this.failWrite;
     const rest = {

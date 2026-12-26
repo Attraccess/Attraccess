@@ -93,6 +93,7 @@ describe('Fresh PostgreSQL install (e2e)', () => {
       'PasswordPolicyDropRotation1798900000000',
       'UniqueResourceIntroductions1798900000000',
       'DeletedAccountRecords1798900000001',
+      'MqttDeviceKeptBeside1799100000000',
     ]);
     expect(postgresBackend.migrationTrack.tableName).toBe('migrations');
     const [{ count }] = await source.query(

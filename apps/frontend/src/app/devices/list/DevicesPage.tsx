@@ -3,6 +3,7 @@ import { DataTable, PageHeader, StatusAlert } from '@attraccess/plugins-frontend
 import { PlusIcon } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { AddDevicePicker } from '../add/AddDevicePicker';
+import { MqttDuplicatesNotice } from '../replace/MqttDuplicatesNotice';
 import { DEVICES_PATH, devicePath, NEW_DEVICE_PATH } from '../shared/devicePaths';
 import { refreshInterval } from '../shared/refreshInterval';
 import { ProviderProblems } from './ProviderProblems';
@@ -43,6 +44,7 @@ export function DevicesPage({ isPickerOpen = false }: Readonly<{ isPickerOpen?: 
         </div>
       )}
       <ProviderProblems providers={data?.providers ?? []} />
+      <MqttDuplicatesNotice />
       <DataTable
         aria-label={t('title')}
         columns={columns}

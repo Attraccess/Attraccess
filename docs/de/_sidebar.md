@@ -139,6 +139,7 @@
   - [RabbitMQ](plugins/rabbitmq/overview.md)
   - [Shelly](plugins/shelly/overview.md)
   - [Status Wall](plugins/status-wall/overview.md)
+  - [Zigbee2MQTT](plugins/zigbee2mqtt/overview.md)
 
 - **Systemeinstellungen**
   - [Überblick](settings/overview.md)

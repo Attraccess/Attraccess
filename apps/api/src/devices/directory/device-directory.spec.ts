@@ -279,6 +279,30 @@ describe('the device directory', () => {
       await expect(directory.getOne('fake', 'nothing')).resolves.toMatchObject({ missing: 'provider_unavailable' });
     });
 
+    it('leaves a replaced device out of the list while its replacement is there', async () => {
+      const successor = new FakeDeviceProvider({ ...plugDescription('successor'), name: 'Successor' });
+      const registration = registry.register('other', successor);
+      registration.setReady(true);
+      provider.devices.set('plug', { ...plugDescription(), replacedBy: { provider: 'other', deviceId: 'successor' } });
+      const listed = async () => (await directory.getAll()).devices.map(({ id }) => id).sort();
+      await expect(listed()).resolves.toEqual(['successor']);
+      // Its own page still opens, and it comes back when nothing stands for it any more.
+      await expect(directory.getOne('fake', 'plug')).resolves.toMatchObject({ id: 'plug', missing: null });
+      registration.unregister();
+      await expect(listed()).resolves.toEqual(['plug']);
+    });
+
+    it('warns about flows left on a replaced device, with a link only away from its own page', async () => {
+      provider.devices.set('plug', { ...plugDescription(), replacedBy: { provider: 'fake', deviceId: 'successor' } });
+      provider.devices.set('successor', plugDescription('successor'));
+      add('lock', control, { parts: ['main'], action: 'on' });
+      const onItsPage = (await directory.getOne('fake', 'plug')).attention;
+      expect(onItsPage).toEqual([expect.objectContaining({ key: 'replaced' })]);
+      expect(onItsPage[0]).not.toHaveProperty('link');
+      const [onTile] = (await tile.getAll(1)).devices;
+      expect(onTile.attention).toEqual([expect.objectContaining({ link: '/devices/fake/plug' })]);
+    });
+
     it('gives the flows that use one part or state of it', async () => {
       add('power', read, { part: 'main', state: 'power' });
       add('on', read, { part: 'main', state: 'on' }, off);

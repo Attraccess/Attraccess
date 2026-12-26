@@ -76,3 +76,9 @@ it('offers Companion PCs only to those who may download the app', () => {
   expect(isVisible('resources.update')).toBe(false);
   expect(companion?.ui.kinds[0].isVisible?.(null)).toBe(false);
 });
+
+it('does not offer the MQTT device for a Zigbee search', () => {
+  const [, mqtt] = renderHook(() => useDeviceUis()).result.current.map(({ ui }) => ui);
+
+  expect(mqtt.kinds?.[0].keywords?.filter((word) => word.includes('zigbee'))).toEqual([]);
+});

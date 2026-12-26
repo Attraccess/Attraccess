@@ -19,6 +19,7 @@ export class FakeShelly {
   changeAfterReply: Fields | null = null;
   mac = 'A8032ABE5434';
   model = 'FAKE';
+  firmware = '1.7.0';
   /** Does what it is asked to, but the answer gets lost. */
   swallowsAnswers = false;
   /** The error code it answers actions with. */
@@ -26,6 +27,10 @@ export class FakeShelly {
   /** The actions it did, as `Switch.Set {"id":0,"on":true}` or `/relay/0?turn=on`. */
   readonly actions: string[] = [];
   nonce = 1000;
+  /** The Zigbee radio; null when the device has none. */
+  zigbee: { enable: boolean; network: string } | null = null;
+  /** POST RPC calls it got, as `Zigbee.SetConfig {"config":{"enable":true}}`. */
+  readonly rpcCalls: string[] = [];
   /** The frames the device got, oldest first. */
   readonly frames: { method: string; src?: string; auth?: Fields; params?: Fields }[] = [];
   readonly httpRequests: string[] = [];
@@ -133,7 +138,14 @@ export class FakeShelly {
     const protectedDevice = this.password !== null;
     return this.generation === 1
       ? { type: this.model, mac: this.mac, auth: protectedDevice }
-      : { id: 'shelly', mac: this.mac, model: this.model, gen: this.generation, auth_en: protectedDevice };
+      : {
+          id: 'shelly',
+          mac: this.mac,
+          model: this.model,
+          gen: this.generation,
+          ver: this.firmware,
+          auth_en: protectedDevice,
+        };
   }
 
   private challenge(): string {
@@ -146,6 +158,29 @@ export class FakeShelly {
     const ha1 = sha256(`admin:shelly:${this.password}`);
     const ha2 = sha256('dummy_method:dummy_uri');
     return auth.response === sha256(`${ha1}:${auth.nonce}:${auth.nc}:${auth.cnonce}:auth:${ha2}`);
+  }
+
+  private answerRpc(method: string, request: IncomingMessage, response: ServerResponse): void {
+    let body = '';
+    request.on('data', (chunk) => (body += chunk));
+    request.on('end', () => {
+      this.rpcCalls.push(`${method} ${body}`);
+      const zigbee = this.zigbee;
+      if (!zigbee || (this.refuses !== null && method !== 'Zigbee.GetConfig')) {
+        response.writeHead(zigbee ? (this.refuses as number) : 404).end('No handler');
+        return;
+      }
+      const answer = (value: unknown) => response.writeHead(200).end(JSON.stringify(value));
+      if (method === 'Zigbee.GetConfig') return answer({ enable: zigbee.enable });
+      if (method === 'Zigbee.GetStatus') return answer({ network_state: zigbee.network });
+      if (method === 'Zigbee.SetConfig') {
+        zigbee.enable = JSON.parse(body).config.enable;
+        zigbee.network = zigbee.enable ? 'initializing' : 'disabled';
+        return answer({ restart_required: true });
+      }
+      if (method === 'Zigbee.StartNetworkSteering') zigbee.network = 'steering';
+      return answer(null);
+    });
   }
 
   private answerHttp(request: IncomingMessage, response: ServerResponse): void {
@@ -166,6 +201,10 @@ export class FakeShelly {
     }
     if (path === '/status') {
       response.writeHead(200, { 'Content-Type': 'application/json' }).end(JSON.stringify(this.status));
+      return;
+    }
+    if (request.method === 'POST' && path.startsWith('/rpc/')) {
+      this.answerRpc(path.slice('/rpc/'.length), request, response);
       return;
     }
     if (this.refuses !== null) {

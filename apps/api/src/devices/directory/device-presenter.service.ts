@@ -56,6 +56,7 @@ export class DevicePresenterService {
       removable: description?.removable ?? false,
       renamable: description?.renamable ?? false,
       attention: description?.attention ?? [],
+      features: description?.features ?? [],
     };
   }
 
@@ -91,7 +92,12 @@ export class DevicePresenterService {
   parts(device: DeviceRef, description: DeviceDescription): DevicePartDto[] {
     return mainPartsFirst(description).map((part) => ({
       ...part,
-      states: part.states.map((state) => ({ ...state, reading: this.view.reading(device, part.key, state) })),
+      // Where a message holds something is between the provider and Attraccess.
+      states: part.states.map(({ mqtt: _mqtt, ...state }) => ({
+        ...state,
+        reading: this.view.reading(device, part.key, state),
+      })),
+      actions: part.actions.map(({ mqtt: _mqtt, ...action }) => action),
     }));
   }
 

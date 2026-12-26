@@ -42,6 +42,15 @@ export class TypeOrmMqttDeviceStore implements MqttDeviceStore {
     );
   }
 
+  async keptBeside(): Promise<ReadonlyMap<string, string>> {
+    const rows = await this.devices.find({ select: { id: true, keptBeside: true } });
+    return new Map(rows.flatMap(({ id, keptBeside }) => (keptBeside ? [[id, keptBeside] as const] : [])));
+  }
+
+  async setKeptBeside(id: string, other: string): Promise<void> {
+    await this.devices.update({ id }, { keptBeside: other });
+  }
+
   async findOnServer(serverId: number): Promise<Pick<MqttDeviceRecord, 'id' | 'name'>[]> {
     const rows = await this.devices
       .createQueryBuilder('device')

@@ -376,6 +376,17 @@ describe('MqttClientService', () => {
       expect(mockClient.publish).toHaveBeenCalled();
     }, 10000);
 
+    it('logs the topic and the size, never what it sends', async () => {
+      const debug = jest.spyOn(Logger.prototype, 'debug').mockImplementation(jest.fn());
+      jest
+        .spyOn(publishScope.service as unknown as MqttClientServicePrivate, 'getOrCreateClient')
+        .mockResolvedValue(mqtt.connect({}));
+      await publishScope.service.publish(1, 'device/credentials', '{"password":"geheim-ü"}');
+      const logged = debug.mock.calls.map(([line]) => String(line));
+      expect(logged).toContain('Published 24 bytes to topic device/credentials');
+      expect(logged.join()).not.toContain('geheim');
+    });
+
     it('should throw an error if publishing fails', async () => {
       // Arrange - mock the client to throw an error on publish
       const getOrCreateClientSpy = jest.spyOn(
@@ -398,6 +409,25 @@ describe('MqttClientService', () => {
 
       // Act & Assert
       await expect(publishScope.service.publish(1, 'test/topic', 'test message')).rejects.toThrow('Publish error');
+    });
+
+    it('gives up on an unreachable broker after the connection limit, and then never sends', async () => {
+      const getOrCreateClientSpy = jest.spyOn(
+        publishScope.service as unknown as MqttClientServicePrivate,
+        'getOrCreateClient',
+      );
+      const mockClient = mqtt.connect({});
+      mockClient.publish = jest.fn();
+      let connect!: (client: typeof mockClient) => void;
+      getOrCreateClientSpy.mockReturnValue(new Promise((resolve) => (connect = resolve)));
+
+      await expect(
+        publishScope.service.publish(1, 'test/topic', 'test message', undefined, { connectionTimeoutSeconds: 0.02 }),
+      ).rejects.toMatchObject({ name: 'MqttConnectionTimeoutError' });
+
+      connect(mockClient);
+      await new Promise(setImmediate);
+      expect(mockClient.publish).not.toHaveBeenCalled();
     });
 
     it('does not wait for the publish callback when dispatch completion is selected', async () => {

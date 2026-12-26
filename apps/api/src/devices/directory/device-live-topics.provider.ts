@@ -23,6 +23,8 @@ type DeviceSubscription = Extract<LiveSubscription, { topic: 'device' }>;
  */
 export function deviceLiveState(model: DeviceModel) {
   return {
+    // A device can be renamed where it comes from while its page is open.
+    name: model.description?.name,
     health: model.gone || !model.known ? UNKNOWN_HEALTH : model.health,
     interrupted: model.interruption,
     readings: (model.description?.parts ?? []).flatMap(({ key: part, states }) =>

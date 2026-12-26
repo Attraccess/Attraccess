@@ -1,0 +1,20 @@
+{
+  "converted": "Geänderte Flows",
+  "convertible": "Diese Flows werden geändert",
+  "conflicts": "Flows, die bleiben, wie sie sind",
+  "none": "Kein Flow nutzt das Gerät.",
+  "node": {
+    "input": "Auslöser",
+    "output": "Aktion",
+    "processing": "Schritt",
+    "flow": "Flow"
+  },
+  "hiddenConverted": {
+    "one": "{{count}} weiterer Flow einer Ressource, die Sie nicht sehen dürfen.",
+    "many": "{{count}} weitere Flows von Ressourcen, die Sie nicht sehen dürfen."
+  },
+  "hiddenConflicts": {
+    "one": "{{count}} Flow einer Ressource, die Sie nicht sehen dürfen, bleibt, wie er ist.",
+    "many": "{{count}} Flows von Ressourcen, die Sie nicht sehen dürfen, bleiben, wie sie sind."
+  }
+}
