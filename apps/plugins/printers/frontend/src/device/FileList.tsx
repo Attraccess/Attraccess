@@ -12,6 +12,7 @@ import {
 import { Trash2Icon } from 'lucide-react';
 import { deleteFile, fetchFiles, fetchPrinter, fetchSetup, type PrinterFile } from '../api';
 import { usePrinterTranslations } from '../i18n';
+import { deleteText } from '../shared/deleteText';
 import { errorText } from '../shared/errorText';
 import { formatDuration, formatGrams } from '../shared/format';
 import { RefreshNotice } from '../shared/RefreshNotice';
@@ -102,7 +103,7 @@ export function FileList({ deviceId }: { deviceId: string }) {
               label: t('files.delete'),
               icon: Trash2Icon,
               tone: 'danger',
-              confirm: { title: t('files.deleteTitle'), message: t('files.deleteText', { name: file.name }) },
+              confirm: { title: t('files.deleteTitle'), message: t(deleteText(file, id), { name: file.name }) },
               onPress: async () => {
                 await deleteFile(id, file.id).catch((failure: unknown) => setDeleteError(errorText(failure, language)));
                 await reload();

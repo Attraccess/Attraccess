@@ -218,6 +218,25 @@ describe('the routes for members', () => {
     ]);
   });
 
+  it('records the deletion for every printer the file goes from', async () => {
+    const other = await rig.addPrinter('second.local', 2);
+    const fileId = await store(MANAGER);
+    const file = await rig.store.tables.files.get(fileId);
+    await rig.files.setPrinters(file as NonNullable<typeof file>, [id, other.id]);
+    await expect(controller.listFiles(other.id, request(MANAGER))).resolves.toEqual([
+      expect.objectContaining({ printerIds: [id, other.id] }),
+    ]);
+    rig.audit.record.mockClear();
+    await controller.removeFile(other.id, fileId, request(MANAGER));
+    const recorded = (printerName: string, resourceId: number) => [
+      expect.objectContaining({
+        action: 'printers.file_deleted',
+        details: { printerName, fileName: 'cube.gcode', resourceId },
+      }),
+    ];
+    expect(rig.audit.record.mock.calls).toEqual([recorded('second.local', 2), recorded('printer.local', 1)]);
+  });
+
   it('lists the other files when one holds what no parser gives today', async () => {
     device.report({
       materials: [0, 1].map((slot) => ({ slot, name: `Slot ${slot}`, type: 'PLA', color: null, loaded: slot === 0 })),

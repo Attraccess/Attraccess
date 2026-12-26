@@ -144,7 +144,8 @@
     "uploading": "Wird hochgeladen …",
     "allowed": "Erlaubt sind: {{types}}",
     "deleteFailed": "Die Datei wurde nicht gelöscht",
-    "outdated": "Neu slicen: etwas wurde geändert"
+    "outdated": "Neu slicen: etwas wurde geändert",
+    "deleteTextShared": "„{{name}}“ wird aus Attraccess gelöscht. Die Datei verschwindet damit auch bei den anderen Druckern, für die sie angeboten wird."
   },
   "prints": {
     "file": "Datei",

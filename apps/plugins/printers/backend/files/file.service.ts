@@ -249,6 +249,13 @@ export class PrinterFiles {
     return links.map((link) => link.printerId);
   }
 
+  /** The printers a file is offered on, `printer` first: deleting it there takes it from all of them. */
+  async offeredOn(file: FileRow, printer: PrinterRow): Promise<PrinterRow[]> {
+    const others = (await this.printersOf(file.id)).filter((id) => id !== printer.id);
+    const rows = await Promise.all(others.map((id) => this.store.get(id)));
+    return [printer, ...rows.filter((row) => !!row)];
+  }
+
   /** Offers an uploaded file on these printers instead of the ones it was on. */
   async setPrinters(file: FileRow, printerIds: readonly number[]): Promise<void> {
     await atomically(this.context.persistence, async (scope) => {

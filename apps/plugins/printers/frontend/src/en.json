@@ -144,7 +144,8 @@
     "uploading": "Uploading …",
     "allowed": "Allowed: {{types}}",
     "deleteFailed": "The file was not deleted",
-    "outdated": "Slice again: something changed"
+    "outdated": "Slice again: something changed",
+    "deleteTextShared": "“{{name}}” is deleted from Attraccess. It disappears from the other printers it is offered on too."
   },
   "prints": {
     "file": "File",

@@ -173,8 +173,8 @@ export class PrinterMachineController {
       projectId: file.projectId,
       /** Why it cannot be started here; null when it can. */
       outdated,
-      /** The printers an uploaded file is offered on. */
-      printerIds: file.projectId === null ? await this.files.printersOf(file.id) : [printerId],
+      /** The printers the file is offered on: a result also counts on a printer identical to its own. */
+      printerIds: await this.files.printersOf(file.id),
       plates: platesOf(file).map((plate) => ({
         ...plate,
         suggestedMapping: this.suggestion(plate, slots, file.slotMapping),
@@ -247,12 +247,14 @@ export class PrinterMachineController {
   ): Promise<void> {
     const { printer, owner } = await this.fileScope(request, id);
     const { file } = await this.files.get(printer, fileId, owner);
+    const printers = await this.files.offeredOn(file, printer);
     await this.files.remove(file);
-    await this.audit.record('file_deleted', request.user, id, {
-      printerName: printer.name,
-      fileName: file.name,
-      resourceId: printer.resourceId ?? undefined,
-    });
+    for (const from of printers)
+      await this.audit.record('file_deleted', request.user, from.id, {
+        printerName: from.name,
+        fileName: file.name,
+        resourceId: from.resourceId ?? undefined,
+      });
   }
 
   @Get(':id/prints')
