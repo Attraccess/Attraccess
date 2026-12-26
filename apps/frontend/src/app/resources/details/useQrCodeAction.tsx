@@ -1,5 +1,5 @@
 import { useTranslations, useUrlQuery } from '@attraccess/plugins-frontend-ui';
-import { useCallback, useEffect, useRef } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { QrCodeAction } from './qrcode/action';
 import {
   FormSubmissionRequestDto,
@@ -33,6 +33,7 @@ export function useQrCodeAction(props: Props) {
   const toast = useToastMessage();
   const navigate = useNavigate();
   const actionExecutedRef = useRef<string | null>(null);
+  const [startingResourceId, setStartingResourceId] = useState<number | null>(null);
   const { user } = useAuth();
   const { requestForms, modal: formsModal, clearFormsDraft, reportLoadFailed } = useResourceFormsSubmission(resourceId);
 
@@ -134,7 +135,7 @@ export function useQrCodeAction(props: Props) {
     [resourceId, user?.id, requestForms, reportLoadFailed],
   );
 
-  const startResource = useCallback(
+  const runStart = useCallback(
     async (forceTakeOver: boolean) => {
       // A machine that requires an estimate asks first, also for QR starts.
       const estimate = await askDuration();
@@ -159,6 +160,18 @@ export function useQrCodeAction(props: Props) {
       });
     },
     [askDuration, gatherForms, startResourceMutate],
+  );
+
+  const startResource = useCallback(
+    async (forceTakeOver: boolean) => {
+      setStartingResourceId(resourceId);
+      try {
+        await runStart(forceTakeOver);
+      } finally {
+        setStartingResourceId(null);
+      }
+    },
+    [resourceId, runStart],
   );
 
   const stopResource = useCallback(() => {
@@ -194,6 +207,8 @@ export function useQrCodeAction(props: Props) {
   }, [urlSearchParams, startResource, stopResource, navigate, resourceId]);
 
   return {
+    /** A start by the link is under way: see `LinkStartContext`. */
+    isStarting: startingResourceId === resourceId,
     confirmationDialog: (
       <>
         {confirmationDialog}

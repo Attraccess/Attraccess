@@ -1,4 +1,4 @@
-import { cleanup, render, screen, waitFor } from '@testing-library/react';
+import { act, cleanup, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { MemoryRouter } from 'react-router-dom';
@@ -6,6 +6,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { ApiError, FormFieldType, SupervisionMode, type Resource } from '@attraccess/react-query-client';
 import * as sdk from '@attraccess/react-query-client/sdk';
 import { useQrCodeAction } from './useQrCodeAction';
+import { LinkStartContext } from '../usage/hooks/LinkStartContext';
+import { StartSessionControls } from '../usage/components/StartSessionControls';
 import API_ERROR_TRANSLATIONS_DE from '../../../global-translations/api-errors.de.json';
 import API_ERROR_TRANSLATIONS_EN from '../../../global-translations/api-errors.en.json';
 import { createMockResource } from '../../../test-utils/fixtures';
@@ -20,17 +22,27 @@ vi.mock('../../../components/toastProvider', () => ({ useToastMessage: () => toa
 vi.mock('../../../hooks/useAuth', () => ({
   useAuth: () => ({ user: { id: 1 }, isAuthenticated: true, hasPermission: () => true }),
 }));
+vi.mock('../../../utils/live-updates', () => ({ useLiveUpdates: () => undefined }));
+vi.mock('../../../components/projectsSelect', () => ({ ProjectsSelect: () => null }));
 
 function QrLink() {
   return useQrCodeAction({ resourceId: 7 }).confirmationDialog;
 }
-function follow(action: string) {
+/** The link and the start button, as the resource page has them. */
+function QrPage() {
+  const { confirmationDialog, isStarting } = useQrCodeAction({ resourceId: 7 });
+  return (
+    <LinkStartContext.Provider value={isStarting}>
+      <StartSessionControls resourceId={7} />
+      {confirmationDialog}
+    </LinkStartContext.Provider>
+  );
+}
+function follow(action: string, page = <QrLink />) {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false }, mutations: { retry: false } } });
   render(
     <QueryClientProvider client={client}>
-      <MemoryRouter initialEntries={[`/resources/7?action=${action}`]}>
-        <QrLink />
-      </MemoryRouter>
+      <MemoryRouter initialEntries={[`/resources/7?action=${action}`]}>{page}</MemoryRouter>
     </QueryClientProvider>,
   );
 }
@@ -166,6 +178,29 @@ describe('a QR start', () => {
     await fillForm('start');
     await waitFor(() => expect(toast.apiError).toHaveBeenCalledOnce());
     expect(begin()).toHaveBeenCalledTimes(2);
+  });
+
+  it('runs alone: a press on Start while the link loads does nothing', async () => {
+    vi.mocked(sdk.resourceUsageStartReadiness).mockResolvedValue(sdkResult({ ready: true, reasons: [] }));
+    vi.mocked(sdk.resourceUsageStartBlocked).mockResolvedValue(sdkResult({ blocked: false }));
+    let answer!: () => void;
+    requirements().mockImplementation(
+      () =>
+        new Promise((resolve) => {
+          answer = () => resolve(sdkResult([formOf('start checklist')]) as never);
+        }) as never,
+    );
+    follow('start', <QrPage />);
+    const button = await screen.findByRole('button', { name: 'Start Using Resource' });
+    await waitFor(() => expect(button).toHaveAttribute('data-pending', 'true'));
+    await userEvent.click(button);
+    await waitFor(() => expect(requirements()).toHaveBeenCalled());
+    await act(async () => answer());
+    await fillForm('start');
+
+    await waitFor(() => expect(begin()).toHaveBeenCalledOnce());
+    expect(requirements()).toHaveBeenCalledOnce();
+    await waitFor(() => expect(button).not.toHaveAttribute('data-pending'));
   });
 
   it('sends nothing when the form is cancelled', async () => {

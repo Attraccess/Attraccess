@@ -24,6 +24,7 @@ import { useDeleteOneResource, useGetOneResourceById, useGetAllResourcesKey } fr
 import { useQueryClient } from '@tanstack/react-query';
 import { PageAction, RoutedTabs, StatusAlert, activeRoutedTab, useTranslations } from '@attraccess/plugins-frontend-ui';
 import { useQrCodeAction } from '../useQrCodeAction';
+import { LinkStartContext } from '../../usage/hooks/LinkStartContext';
 import de from '../resourceDetails.de.json';
 import en from '../resourceDetails.en.json';
 import { NeedsAttentionButton } from '../overview/components/NeedsAttentionButton';
@@ -69,7 +70,7 @@ function ResourceTabsLayoutInner({ resourceId, children }: { resourceId: number;
 
   const { hasPermission } = useAuth();
   const { success, error: showError } = useToastMessage();
-  const { confirmationDialog } = useQrCodeAction({ resourceId });
+  const { confirmationDialog, isStarting: isLinkStarting } = useQrCodeAction({ resourceId });
 
   const { t } = useTranslations({ en, de });
 
@@ -233,7 +234,9 @@ function ResourceTabsLayoutInner({ resourceId, children }: { resourceId: number;
           </div>
 
           {/* p-px keeps the 1px outline of cards, drawn as a box shadow, from being cut at the scroll edge. */}
-          <div className="flex-1 min-h-0 overflow-auto p-px">{children ?? <Outlet />}</div>
+          <div className="flex-1 min-h-0 overflow-auto p-px">
+            <LinkStartContext.Provider value={isLinkStarting}>{children ?? <Outlet />}</LinkStartContext.Provider>
+          </div>
         </div>
         {confirmationDialog}
         <ReleaseDeniedToaster resourceId={resourceId} resourceName={resource.name} />

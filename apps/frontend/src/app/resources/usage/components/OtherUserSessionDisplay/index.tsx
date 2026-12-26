@@ -11,7 +11,7 @@ import {
 } from '@attraccess/plugins-frontend-ui';
 import { formatUserDisplayName } from '@attraccess/shared';
 import { SessionNotesModal, SessionModalMode } from '../SessionNotesModal/index';
-import { useState, useCallback, useMemo } from 'react';
+import { useState, useCallback, useContext, useMemo } from 'react';
 import { useNavigate } from 'react-router-dom';
 import {
   useResourceUsageGetActiveSession,
@@ -41,6 +41,7 @@ import { useStartReadiness } from '../../hooks/useStartReadiness';
 import { useDeviceFailureText } from '../../deviceFailure/useDeviceFailureText';
 import { useEndSession } from '../../endSession/useEndSession';
 import { useSingleFlight } from '../../hooks/useSingleFlight';
+import { LinkStartContext } from '../../hooks/LinkStartContext';
 import { useSessionNotes } from '../SessionNotesModal/useSessionNotes';
 
 export function useInvalidateSessionHistory(resourceId: number) {
@@ -91,7 +92,9 @@ export function OtherUserSessionDisplay({ resourceId }: OtherUserSessionDisplayP
   const sessionKey = activeSession ? `${resourceId}:${activeSession.userId}:${sessionStartOf(activeSession)}` : '';
   const takeoverNotes = useSessionNotes(sessionKey);
   const stopNotes = useSessionNotes(sessionKey);
-  const { run, running } = useSingleFlight<'takeover' | 'stop'>();
+  const isLinkStarting = useContext(LinkStartContext);
+  const { run, running } = useSingleFlight<'takeover' | 'stop'>(isLinkStarting);
+  const isTakingOver = isLinkStarting || running === 'takeover';
 
   const { data: access } = useResourceUsageCanControl({ path: { resourceId } });
 
@@ -306,7 +309,7 @@ export function OtherUserSessionDisplay({ resourceId }: OtherUserSessionDisplayP
             <ButtonGroup className="w-full">
               <Button
                 variant="danger-soft"
-                isPending={running === 'takeover' || startSession.isPending}
+                isPending={isTakingOver || startSession.isPending}
                 isDisabled={takeoverRestricted}
                 onPress={handleImmediateTakeover}
               >
@@ -393,7 +396,7 @@ export function OtherUserSessionDisplay({ resourceId }: OtherUserSessionDisplayP
         onClose={() => setIsTakeoverNotesModalOpen(false)}
         onConfirm={(notes) => void handleTakeoverWithNotes(notes)}
         mode={SessionModalMode.START}
-        isSubmitting={running !== null || startSession.isPending}
+        isSubmitting={isLinkStarting || running !== null || startSession.isPending}
         notes={takeoverNotes.notes}
         onNotesChange={takeoverNotes.setNotes}
         title={t('takeover.notesDialog.title')}
