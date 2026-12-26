@@ -54,6 +54,21 @@ describe('SSO provider update payload', () => {
       await expect(create(blank)).rejects.toBeInstanceOf(BadRequestException);
   });
 
+  it.each([
+    ['OIDC', 'oidcConfiguration', [...REQUIRED_OIDC, 'clientSecret']],
+    ['SAML', 'samlConfiguration', REQUIRED_SAML],
+  ])('refuses blank required fields when a %s provider is created', async (type, configuration, fields) => {
+    const create = (name: string, changes: object = {}) =>
+      pipe.transform(
+        { name, type, [configuration]: { ...Object.fromEntries(fields.map((field) => [field, 'value'])), ...changes } },
+        { type: 'body', metatype: CreateSSOProviderDto },
+      );
+    await expect(create('Provider')).resolves.toBeDefined();
+    await expect(create('  ')).rejects.toBeInstanceOf(BadRequestException);
+    for (const field of fields)
+      await expect(create('Provider', { [field]: '  ' })).rejects.toBeInstanceOf(BadRequestException);
+  });
+
   it('takes missing fields as unchanged and a blank client secret as "keep"', async () => {
     await expect(update({ oidcConfiguration: { clientSecret: '' }, samlConfiguration: {} })).resolves.toEqual({
       oidcConfiguration: { clientSecret: '' },

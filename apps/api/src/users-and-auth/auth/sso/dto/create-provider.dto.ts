@@ -12,7 +12,14 @@ import {
   Max,
   Min,
 } from 'class-validator';
-import { IsCertificate, IsNameClaimPath, IsRolePathList, IsStoredStringList, IsStringArrayRecord } from './validators';
+import {
+  IsCertificate,
+  IsNameClaimPath,
+  IsNotBlank,
+  IsRolePathList,
+  IsStoredStringList,
+  IsStringArrayRecord,
+} from './validators';
 
 export class CreateOIDCConfigurationDto {
   @ApiProperty({
@@ -62,48 +69,42 @@ export class CreateOIDCConfigurationDto {
     description: 'The issuer of the provider',
     example: 'https://sso.example.com/auth/realms/example',
   })
-  @IsString()
-  @IsNotEmpty()
+  @IsNotBlank()
   issuer: string;
 
   @ApiProperty({
     description: 'The authorization URL of the provider',
     example: 'https://sso.example.com/auth/realms/example/protocol/openid-connect/auth',
   })
-  @IsString()
-  @IsNotEmpty()
+  @IsNotBlank()
   authorizationURL: string;
 
   @ApiProperty({
     description: 'The token URL of the provider',
     example: 'https://sso.example.com/auth/realms/example/protocol/openid-connect/token',
   })
-  @IsString()
-  @IsNotEmpty()
+  @IsNotBlank()
   tokenURL: string;
 
   @ApiProperty({
     description: 'The user info URL of the provider',
     example: 'https://sso.example.com/auth/realms/example/protocol/openid-connect/userinfo',
   })
-  @IsString()
-  @IsNotEmpty()
+  @IsNotBlank()
   userInfoURL: string;
 
   @ApiProperty({
     description: 'The client ID of the provider',
     example: 'attraccess-client',
   })
-  @IsString()
-  @IsNotEmpty()
+  @IsNotBlank()
   clientId: string;
 
   @ApiProperty({
     description: 'The client secret of the provider',
     example: 'client-secret',
   })
-  @IsString()
-  @IsNotEmpty()
+  @IsNotBlank()
   clientSecret: string;
 
   @ApiProperty({
@@ -202,16 +203,14 @@ export class CreateSAMLConfigurationDto {
     description: 'Identity Provider SSO entry point URL',
     example: 'https://idp.example.com/realms/master/protocol/saml',
   })
-  @IsString()
-  @IsNotEmpty()
+  @IsNotBlank()
   entryPoint!: string;
 
   @ApiProperty({
     description: 'Service Provider issuer that IdP expects',
     example: 'https://api.attraccess.com',
   })
-  @IsString()
-  @IsNotEmpty()
+  @IsNotBlank()
   issuer!: string;
 
   @ApiProperty({
@@ -357,8 +356,7 @@ export class CreateSSOProviderDto {
     description: 'The name of the SSO provider',
     example: 'Company Keycloak',
   })
-  @IsString()
-  @IsNotEmpty()
+  @IsNotBlank()
   name: string;
 
   @ApiProperty({
