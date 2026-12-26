@@ -9,10 +9,13 @@ import { saveSlicedPrinters } from './slicerApi';
 
 export function SlicedPrintersDialog({
   file,
+  isNew = false,
   onSaved,
   onClose,
 }: {
   file: SlicedFileView;
+  /** Just uploaded: cancelling takes the file away again. */
+  isNew?: boolean;
   onSaved: () => unknown;
   onClose: () => unknown;
 }) {
@@ -29,11 +32,14 @@ export function SlicedPrintersDialog({
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
+  // The file may also be linked to printers the person may not use: those are not counted, and stay linked.
+  const chosen = file.candidates.map((item) => item.printerId).filter((id) => selected.has(String(id)));
+
   const save = async () => {
     setBusy(true);
     setError(null);
     try {
-      await saveSlicedPrinters(file.id, [...selected].map(Number));
+      await saveSlicedPrinters(file.id, chosen);
       await onSaved();
     } catch (failure) {
       setError(errorText(failure, language));
@@ -74,8 +80,8 @@ export function SlicedPrintersDialog({
         <Button variant="secondary" isDisabled={busy} onPress={() => void onClose()}>
           {t('common.cancel')}
         </Button>
-        <Button variant="primary" isDisabled={selected.size === 0} isPending={busy} onPress={() => void save()}>
-          {t('slicer.sliced.keep')}
+        <Button variant="primary" isDisabled={chosen.length === 0} isPending={busy} onPress={() => void save()}>
+          {t(isNew ? 'slicer.sliced.keep' : 'common.save')}
         </Button>
       </ModalFooter>
     </StandardModal>

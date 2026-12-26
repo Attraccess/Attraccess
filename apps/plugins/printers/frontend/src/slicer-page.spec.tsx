@@ -63,6 +63,7 @@ it('keeps a sliced file for the printers named in it, and refuses those that can
           { printerId: 2, name: 'Bambu', refusal: 'type', named: false },
         ],
       }}
+      isNew
       onSaved={saved}
       onClose={vi.fn()}
     />,
@@ -72,6 +73,28 @@ it('keeps a sliced file for the printers named in it, and refuses those that can
   fireEvent.click(screen.getByRole('button', { name: 'Keep file' }));
   await waitFor(() => expect(saveSlicedPrinters).toHaveBeenCalledWith(4, [1]));
   await waitFor(() => expect(saved).toHaveBeenCalled());
+});
+
+it('saves only a choice among the printers offered, not the links the person cannot see', async () => {
+  vi.mocked(saveSlicedPrinters).mockResolvedValue({} as never);
+  mount(
+    <SlicedPrintersDialog
+      file={{
+        id: 4,
+        name: 'gear.gcode',
+        printerModel: null,
+        printerIds: [9],
+        candidates: [{ printerId: 1, name: 'Prusa', refusal: null, named: false }],
+      }}
+      onSaved={vi.fn()}
+      onClose={vi.fn()}
+    />,
+  );
+  const save = screen.getByRole('button', { name: 'Save' }) as HTMLButtonElement;
+  expect(save.disabled).toBe(true);
+  fireEvent.click(screen.getByRole('option', { name: /Prusa/ }));
+  fireEvent.click(save);
+  await waitFor(() => expect(saveSlicedPrinters).toHaveBeenCalledWith(4, [1]));
 });
 
 it('offers to slice the models that are not ready for the printer of a resource', async () => {

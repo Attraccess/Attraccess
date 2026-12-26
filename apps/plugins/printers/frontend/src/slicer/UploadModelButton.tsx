@@ -60,6 +60,7 @@ export function UploadModelButton({
       {asked && (
         <SlicedPrintersDialog
           file={asked}
+          isNew
           onSaved={async () => {
             setAsked(null);
             await reload();
