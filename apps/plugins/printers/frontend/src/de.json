@@ -577,7 +577,12 @@
       "title": "Meine Dateien",
       "name": "Name",
       "printers": "Drucker",
-      "printer": "Drucker",
+      "slicedFor": "Gesliced für",
+      "sort": "Sortieren nach",
+      "sortDirection": {
+        "text": { "ascending": "A bis Z", "descending": "Z bis A" },
+        "date": { "ascending": "älteste zuerst", "descending": "neueste zuerst" }
+      },
       "owner": "Person",
       "mine": "Meine",
       "everybody": "Alle",

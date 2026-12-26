@@ -10,6 +10,7 @@ export function ChoiceSelect({
   description,
   isDisabled,
   dataCy,
+  variant,
 }: {
   label: ReactNode;
   value: string;
@@ -18,10 +19,12 @@ export function ChoiceSelect({
   description?: string;
   isDisabled?: boolean;
   dataCy?: string;
+  variant?: 'primary' | 'secondary';
 }) {
   return (
     <Select
       fullWidth
+      variant={variant}
       isDisabled={isDisabled}
       selectedKey={value}
       onSelectionChange={(key) => onChange(String(key))}

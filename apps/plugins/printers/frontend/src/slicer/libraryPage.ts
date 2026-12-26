@@ -27,7 +27,8 @@ export function libraryFilters({
 }): DataTableSelectFilter<LibraryEntry>[] {
   const printer: DataTableSelectFilter<LibraryEntry> = {
     id: 'printer',
-    label: t('slicer.files.printer'),
+    // It leaves only what has something for the printer: a model never sliced for it is not shown.
+    label: t('slicer.files.slicedFor'),
     defaultValue: ALL,
     options: [
       { value: ALL, label: t('prints.all') },

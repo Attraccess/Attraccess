@@ -20,6 +20,7 @@ import { errorText } from '../shared/errorText';
 import { RefreshNotice } from '../shared/RefreshNotice';
 import { LibraryCards } from './LibraryCards';
 import { LibraryNotices } from './LibraryNotices';
+import { LibrarySort } from './LibrarySort';
 import { libraryFilters, libraryPage } from './libraryPage';
 import { libraryKey, slicerOverviewKey } from './projectCache';
 import { SlicedPrintersDialog } from './SlicedPrintersDialog';
@@ -31,6 +32,8 @@ import { UploadModelButton } from './UploadModelButton';
 const BUSY_MS = 3000;
 
 const PAGE_SIZE = 10;
+/** Columns a narrow window has no room for: what they say stands under the name there. */
+const WIDE_ONLY = 'pr:hidden pr:lg:table-cell';
 const NEWEST: DataTableSort = { column: 'used', direction: 'descending' };
 
 /** Sliced files and models count separately, so their ids can be the same. */
@@ -107,7 +110,13 @@ export function LibraryList({ printerId, from }: { printerId: number | null; fro
       cell: (entry) => (
         <span className="pr:flex pr:flex-col pr:sm:min-w-40">
           <span className="pr:wrap-anywhere">{entry.name}</span>
-          <span className="pr:text-xs pr:text-muted">{kind(entry)}</span>
+          <span className="pr:text-xs pr:text-muted">
+            {kind(entry)}
+            <span className="pr:lg:hidden">
+              {' · '}
+              {[entry.owner, formatDate(entry.lastUsedAt)].filter(Boolean).join(' · ')}
+            </span>
+          </span>
         </span>
       ),
     },
@@ -121,6 +130,7 @@ export function LibraryList({ printerId, from }: { printerId: number | null; fro
           {
             id: 'owner',
             header: t('slicer.files.owner'),
+            className: WIDE_ONLY,
             sortable: true,
             searchable: true,
             sortValue: (entry: LibraryEntry) => entry.owner,
@@ -131,6 +141,7 @@ export function LibraryList({ printerId, from }: { printerId: number | null; fro
     {
       id: 'used',
       header: t('slicer.files.used'),
+      className: WIDE_ONLY,
       sortable: true,
       sortValue: (entry) => entry.lastUsedAt,
       cell: (entry) => formatDate(entry.lastUsedAt),
@@ -189,9 +200,17 @@ export function LibraryList({ printerId, from }: { printerId: number | null; fro
         error={failed && { title: errorText(failed.error, language), onRetry: () => void failed.refetch() }}
         emptyMessage={t(uploads ? 'slicer.files.empty' : 'files.empty')}
         toolbar={
-          uploads && (
-            <UploadModelButton label={t('slicer.files.upload')} printers={printers} printerId={printerId} from={from} />
-          )
+          <>
+            <LibrarySort columns={columns} sort={state.sort} onSort={state.setSort} />
+            {uploads && (
+              <UploadModelButton
+                label={t('slicer.files.upload')}
+                printers={printers}
+                printerId={printerId}
+                from={from}
+              />
+            )}
+          </>
         }
       />
       {asked && (

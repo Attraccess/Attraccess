@@ -577,7 +577,12 @@
       "title": "My files",
       "name": "Name",
       "printers": "Printers",
-      "printer": "Printer",
+      "slicedFor": "Sliced for",
+      "sort": "Sort by",
+      "sortDirection": {
+        "text": { "ascending": "A to Z", "descending": "Z to A" },
+        "date": { "ascending": "oldest first", "descending": "newest first" }
+      },
       "owner": "Person",
       "mine": "Mine",
       "everybody": "Everybody",
