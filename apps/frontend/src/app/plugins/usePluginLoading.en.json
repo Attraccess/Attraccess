@@ -1,6 +1,6 @@
 {
   "disabledTitle": "Plugin \"{{name}}\" is disabled",
-  "refused": "Attraccess refused this plugin: it was built for an older plugin SDK or breaks its rules. Open Settings > Plugins to remove it or install a compatible version.",
+  "refused": "Attraccess refused this plugin: it is damaged or not compatible with this Attraccess version. Open Settings > Plugins to remove it or install a working, compatible version.",
   "failed": "The plugin failed to load. Open Settings > Plugins for details.",
   "frontendFailed": "The plugin's user interface failed to load.",
   "dependencyFailed": "Required plugin {{dependency}} failed to load, so {{name}} is inactive.",

@@ -81,30 +81,36 @@ export interface EmailRequest {
 /**
  * Renders a declared template the way the host does for a recipient: the `t` helper picks the shipped German
  * text (or the inline English default) and fills `{placeholders}` from its escaped arguments; `user`, `host`
- * and `url` come from the host. A mirror of the host's EmailService.convertTemplate for tests.
+ * and `url` come from the host. The subject is plain text, only the body is escaped. A mirror of the host's
+ * render-email-text for tests.
  */
 export function renderEmail(email: EmailRequest, lang: 'en' | 'de', frontend = 'https://app.test'): RenderedEmail {
   const template = EMAIL_TEMPLATES.find((candidate) => candidate.id === email.template);
   if (!template) throw new Error(`Unknown email template "${email.template}"`);
   const texts = lang === 'de' ? template.translations.de : {};
-  const t = (key: string, fallback: string, options: Handlebars.HelperOptions) => {
-    const hash = options.hash ?? {};
-    const raw = texts[key] || fallback;
-    return new Handlebars.SafeString(
-      raw.replace(/\{(\w+(?:\.\w+)*)\}/g, (_: string, name: string) =>
-        Object.hasOwn(hash, name) ? Handlebars.escapeExpression(String(hash[name] ?? '')) : `{${name}}`,
-      ),
-    );
-  };
+  const helpers = (escape: (value: string) => string) => ({
+    t: (key: string, fallback: string, options: Handlebars.HelperOptions) => {
+      const hash = options.hash ?? {};
+      const raw = texts[key] || fallback;
+      return new Handlebars.SafeString(
+        raw.replace(/\{(\w+(?:\.\w+)*)\}/g, (_: string, name: string) =>
+          Object.hasOwn(hash, name) ? escape(String(hash[name] ?? '')) : `{${name}}`,
+        ),
+      );
+    },
+  });
   const context = {
     ...email.variables,
     user: { username: 'tester', displayName: 'Tester' },
     host: { frontend },
     url: frontend,
   };
-  const options = { helpers: { t } };
-  const subject = Handlebars.compile(template.subject)(context, options);
-  const document = Handlebars.compile(mjmlBodies()[template.id])(context, options);
+  const subject = Handlebars.compile(template.subject, { noEscape: true })(context, {
+    helpers: helpers((value) => value),
+  });
+  const document = Handlebars.compile(mjmlBodies()[template.id])(context, {
+    helpers: helpers(Handlebars.escapeExpression),
+  });
   const html = document.slice(document.indexOf('<body'));
   return {
     subject,

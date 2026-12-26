@@ -59,6 +59,12 @@ describe('ResourceGroupsIntroductionsService notifications', () => {
     return { title: request.title({ locale }), body: request.body({ locale }) };
   };
 
+  it('sets the tutor of this grant when a concurrent request created the introduction with another one', async () => {
+    store.createForGroup.mockResolvedValue({ id: 10, tutorUserId: 4 });
+    await service.grant(5, 3, undefined, { tutorUserId: 6 });
+    expect(store.setTutor).toHaveBeenCalledWith(10, 6);
+  });
+
   it('notifies the user with the group name when a group introduction is granted', async () => {
     await service.grant(5, 3);
     await flushNotifications();

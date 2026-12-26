@@ -226,6 +226,16 @@ describe('SessionService', () => {
     });
   });
 
+  describe('removeSessionsOfDeletedUser', () => {
+    it('empties the session store and survives its failure', async () => {
+      await expect(service.removeSessionsOfDeletedUser(4)).resolves.toBe(true);
+      expect(store.revokeAllUserSessions).toHaveBeenCalledWith(4, undefined);
+
+      store.revokeAllUserSessions.mockRejectedValue(new Error('session store unavailable'));
+      await expect(service.removeSessionsOfDeletedUser(4)).resolves.toBe(false);
+    });
+  });
+
   describe('cleanupExpiredSessions', () => {
     it('should update metric when store returns count (SQLite path)', async () => {
       store.cleanupExpired.mockResolvedValue({ remainingActive: 5 });

@@ -131,9 +131,8 @@ export class TypeOrmRbacStore implements RbacStore {
       .getRepository(UserRole)
       .createQueryBuilder('ur')
       .innerJoin('role_permission', 'rp', '"rp"."roleId" = ur."roleId"')
-      // Soft-deleted users keep their user_role rows (anonymizeAndSoftDelete only drops auth
-      // details and sessions), so without this a deleted admin still counts as a permission
-      // holder forever — e.g. as a supervisor who provably cannot supervise (ATT-867).
+      // Deleting an account removes its roles; a row left behind all the same must not make a deleted user a
+      // permission holder, e.g. a supervisor who provably cannot supervise (ATT-867).
       .innerJoin('ur.user', 'u', 'u.deletedAt IS NULL')
       .innerJoin('permission', 'p', '"p"."key" = "rp"."permissionKey" AND "p"."available" = true')
       .select('DISTINCT ur.userId', 'userId')

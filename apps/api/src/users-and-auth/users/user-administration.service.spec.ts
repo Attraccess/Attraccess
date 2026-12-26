@@ -136,6 +136,40 @@ describe('UserAdministrationService', () => {
     });
   });
 
+  describe('sessions of a deleted account', () => {
+    function setup(deletedId: number | null = 7) {
+      const usersService = { deleteOne: jest.fn(), confirmSelfDeletion: jest.fn().mockResolvedValue(deletedId) };
+      const sessions = { removeSessionsOfDeletedUser: jest.fn() };
+      const service = new UserAdministrationService(
+        usersService as never,
+        {} as never,
+        { record: jest.fn() } as never,
+        sessions as never,
+        { assertMayControlAccount: jest.fn() } as never,
+        {} as never,
+      );
+      return { service, sessions, usersService };
+    }
+
+    it('are removed when an administrator deletes it', async () => {
+      const { service, sessions, usersService } = setup();
+      await service.deleteUser(7, { id: 1 } as never, origin);
+      expect(usersService.deleteOne).toHaveBeenCalledWith(7);
+      expect(sessions.removeSessionsOfDeletedUser).toHaveBeenCalledWith(7);
+    });
+
+    it('are removed when its owner confirms the deletion, not on a second click', async () => {
+      const first = setup();
+      await first.service.confirmSelfDeletion('a@example.test', 'tok');
+      expect(first.usersService.confirmSelfDeletion).toHaveBeenCalledWith('a@example.test', 'tok');
+      expect(first.sessions.removeSessionsOfDeletedUser).toHaveBeenCalledWith(7);
+
+      const second = setup(null);
+      await second.service.confirmSelfDeletion('a@example.test', 'tok');
+      expect(second.sessions.removeSessionsOfDeletedUser).not.toHaveBeenCalled();
+    });
+  });
+
   describe('accounts with more permissions than the actor', () => {
     const actor = { id: 1, authenticationMethod: 'session' } as never;
 
@@ -155,7 +189,7 @@ describe('UserAdministrationService', () => {
         usersService as never,
         passwords as never,
         audit as never,
-        {} as never,
+        { removeSessionsOfDeletedUser: jest.fn() } as never,
         rbac as never,
         bruteForce as never,
       );

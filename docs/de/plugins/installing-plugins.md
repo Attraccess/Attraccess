@@ -149,13 +149,13 @@ Fehlt das Modul, zeigt das Plugin den Status **Lizenz fehlt** und was es braucht
 
 Sehen Sie unter **Einstellungen → Plugins** auf den **Status**:
 
-| Status                   | Bedeutung                                                      | Was tun                                                        |
-| ------------------------ | -------------------------------------------------------------- | -------------------------------------------------------------- |
-| **Geladen**              | Es läuft.                                                      | Stimmt trotzdem etwas nicht, hilft das Server-Log.             |
-| **Laden fehlgeschlagen** | Es hat einen Fehler gemeldet und wurde abgeschaltet.           | Siehe [unten](#ein-plugin-das-beim-start-fehlschlägt).         |
-| **Lizenz fehlt**         | Die Lizenz enthält es nicht.                                   | Siehe [Lizenz fehlt](#lizenz-fehlt).                           |
-| **Abgelehnt**            | Es wurde für eine andere Attraccess-Version gebaut.            | Installieren Sie eine passende Version, oder entfernen Sie es. |
-| **Nur Frontend**         | Es ergänzt nur Seiten; auf dem Server gibt es nichts zu laden. | Nichts.                                                        |
+| Status                   | Bedeutung                                                         | Was tun                                                                         |
+| ------------------------ | ----------------------------------------------------------------- | ------------------------------------------------------------------------------- |
+| **Geladen**              | Es läuft.                                                         | Stimmt trotzdem etwas nicht, hilft das Server-Log.                              |
+| **Laden fehlgeschlagen** | Es hat einen Fehler gemeldet und wurde abgeschaltet.              | Siehe [unten](#ein-plugin-das-beim-start-fehlschlägt).                          |
+| **Lizenz fehlt**         | Die Lizenz enthält es nicht.                                      | Siehe [Lizenz fehlt](#lizenz-fehlt).                                            |
+| **Abgelehnt**            | Es ist beschädigt oder für eine andere Attraccess-Version gebaut. | Installieren Sie eine funktionierende, passende Version, oder entfernen Sie es. |
+| **Nur Frontend**         | Es ergänzt nur Seiten; auf dem Server gibt es nichts zu laden.    | Nichts.                                                                         |
 
 - **Alle Plugins sind aus:** Die Seite meldet, dass Plugins deaktiviert sind. Entfernen Sie `DISABLE_PLUGINS=true` aus den [Umgebungsvariablen](installation/environment-variables.md#plugins) und starten Sie neu.
 - **„Installation blocked: …“:** Es wurde nichts installiert, weil das Plugin nicht zu Ihrer Attraccess-Version passt. Wählen Sie eine andere Version.

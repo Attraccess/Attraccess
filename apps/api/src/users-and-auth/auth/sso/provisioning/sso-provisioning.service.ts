@@ -101,6 +101,7 @@ export class SsoProvisioningService {
     const user = await this.resolveUser(target, payload);
     await this.usersService.deleteOne(user.id);
     await recordSsoProvisioningAudit(this.audit, 'user_deleted', user.id, target.provider, { userDeleted: true });
+    await this.sessionService.removeSessionsOfDeletedUser(user.id);
   }
 
   async updatePermissions(target: SsoProvisioningTarget, payload: SSOProvisioningPermissionsDto): Promise<void> {

@@ -169,7 +169,9 @@ export class ResourceIntroductionsService {
     if (!resourceIntroduction) {
       this.logger.debug('No existing introduction found, creating new one');
       resourceIntroduction = await this.createOne(resourceId, userId, tutorUserId);
-    } else if (tutorUserId != null && resourceIntroduction.tutorUserId !== tutorUserId) {
+    }
+    // Also after a create: a concurrent request may have created the introduction with another tutor.
+    if (tutorUserId != null && resourceIntroduction.tutorUserId !== tutorUserId) {
       await this.store.setTutor(resourceIntroduction.id, tutorUserId);
       // Keep the in-memory record in sync so subsequent history/logging sees the updated tutor.
       resourceIntroduction = { ...resourceIntroduction, tutorUserId };

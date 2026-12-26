@@ -224,6 +224,8 @@ Manche Maschinen stellen vor dem Start oder am Ende Fragen.
 1. Tippen Sie auf jedes Feld, und antworten Sie. Felder mit **\*** sind Pflicht.
 2. Tippen Sie auf **Weiter** und nach der letzten Frage auf **Absenden**.
 
+Manche Zahlenfelder nehmen nur Zahlen aus einem bestimmten Bereich an. Liegt Ihre Zahl außerhalb, bleibt der Reader bei der Frage und zeigt, was erlaubt ist, zum Beispiel „Bitte eine Zahl von 1 bis 10 eingeben“. Tippen Sie auf das Feld, ändern Sie die Zahl, bestätigen Sie sie mit dem Häkchen, und tippen Sie erneut auf **Weiter** oder **Absenden**. Dezimalzahlen geben Sie am Reader mit Punkt ein, zum Beispiel 2.5. Reader mit einer Firmware vor 2.32.0 bitten nur um eine gültige Zahl.
+
 **Abbrechen** oben links schließt das Formular. Die Maschine startet dann nicht, oder Ihre Sitzung läuft weiter.
 
 ![Ein Formular am Ende einer Sitzung mit einer Pflichtfrage](../../_media/attractap/de/usage-end-form.webp)

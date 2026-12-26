@@ -1,7 +1,9 @@
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, expect, it, vi } from 'vitest';
 import { FormFieldType, type FormResponseDto } from '@attraccess/react-query-client';
-import { ResourceFormsModal } from './ResourceFormsModal';
+import { numberLimitError, ResourceFormsModal } from './ResourceFormsModal';
+import de from '../translations/de.json';
+import en from '../translations/en.json';
 vi.mock('@attraccess/plugins-frontend-ui', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@attraccess/plugins-frontend-ui')>()),
   ...(await (() => ({ useTranslations: () => ({ t: (key: string) => key }) }))()),
@@ -53,7 +55,7 @@ it('validates required text and booleans, then submits typed answers while omitt
     },
   ]);
 });
-it('deduplicates select choices and submits the selected option', async () => {
+it('names a missing required choice, deduplicates select choices and submits the selected option', async () => {
   const submit = vi.fn();
   const forms = [
     form([
@@ -64,9 +66,13 @@ it('deduplicates select choices and submits the selected option', async () => {
     <ResourceFormsModal resourceId={1} isOpen action="takeover" forms={forms} onSubmit={submit} onCancel={vi.fn()} />,
   );
   expect(await screen.findByText('modal.title.takeover')).toBeTruthy();
+  fireEvent.click(screen.getByRole('button', { name: 'modal.submit' }));
+  expect(await screen.findByText('modal.fieldRequired')).toBeTruthy();
+  expect(submit).not.toHaveBeenCalled();
   fireEvent.click(screen.getByRole('button', { name: /Choice$/ }));
   expect(await screen.findAllByRole('option')).toHaveLength(2);
   fireEvent.click(screen.getByRole('option', { name: 'Second' }));
+  expect(screen.queryByText('modal.fieldRequired')).toBeNull();
   fireEvent.click(screen.getByRole('button', { name: 'modal.submit' }));
   expect(submit).toHaveBeenCalledWith([{ formId: 7, answers: [{ fieldId: 1, value: 'Second' }] }]);
 });
@@ -123,6 +129,52 @@ it('flags every unanswered required field across several forms at once and scrol
   expect(submit).not.toHaveBeenCalled();
   await waitFor(() => expect(scrollIntoView).toHaveBeenCalledTimes(1));
   expect((scrollIntoView.mock.contexts[0] as HTMLElement).dataset.formFieldId).toBe('1');
+});
+it.each([
+  [{ min: 0, max: 100 }, ['-1', '100.5'], ['0', '100'], 'modal.numberOutOfRange'],
+  [{ min: 5 }, ['4.9'], ['5', '1000'], 'modal.numberTooSmall'],
+  [{ max: 0 }, ['0.1'], ['0', '-7'], 'modal.numberTooLarge'],
+])(
+  'shows a number outside the limits %j at the field and allows the limits',
+  async (options, refused, allowed, message) => {
+    const submit = vi.fn();
+    const forms = [form([{ name: 'Temperature', type: FormFieldType.NUMBER, options }])];
+    render(
+      <ResourceFormsModal resourceId={1} isOpen action="start" forms={forms} onSubmit={submit} onCancel={vi.fn()} />,
+    );
+    const input = await screen.findByRole('spinbutton', { name: 'Temperature' });
+    for (const value of refused) {
+      fireEvent.change(input, { target: { value } });
+      expect(screen.queryByText(message)).toBeNull();
+      fireEvent.click(screen.getByRole('button', { name: 'modal.submit' }));
+      expect(await screen.findByText(message)).toBeTruthy();
+    }
+    expect(submit).not.toHaveBeenCalled();
+    for (const value of allowed) {
+      fireEvent.change(input, { target: { value } });
+      fireEvent.click(screen.getByRole('button', { name: 'modal.submit' }));
+      expect(submit).toHaveBeenLastCalledWith([{ formId: 7, answers: [{ fieldId: 1, value: Number(value) }] }]);
+    }
+  },
+);
+it.each([
+  [{ min: -5, max: 100 }, 'Enter a number from -5 to 100', 'Bitte eine Zahl von -5 bis 100 eingeben'],
+  [{ min: 200 }, 'Enter a number of at least 200', 'Bitte eine Zahl ab 200 eingeben'],
+  [{ max: 100 }, 'Enter a number of at most 100', 'Bitte eine Zahl bis 100 eingeben'],
+])('names the limits %j in both languages', (options, english, german) => {
+  const messageIn = (texts: typeof en) =>
+    numberLimitError(
+      'max' in options ? 101 : 0,
+      options,
+      (key, params) =>
+        texts.modal[key.replace('modal.', '') as 'numberTooSmall'].replace(
+          /\{\{(\w+)\}\}/g,
+          (_, name) => params?.[name] ?? '?',
+        ),
+      String,
+    );
+  expect(messageIn(en)).toBe(english);
+  expect(messageIn(de)).toBe(german);
 });
 
 it('says at an empty required choice that it is missing, until one is chosen', async () => {

@@ -103,6 +103,7 @@ describe('Deleting an SSO provider (API on real PostgreSQL)', () => {
       } as never,
       {} as never,
       { isMailConfigured: async () => true, notifySsoAccessRemoved: () => undefined } as never,
+      {} as never,
       audit,
     );
 

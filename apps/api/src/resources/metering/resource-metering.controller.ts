@@ -47,7 +47,8 @@ export class ResourceMeteringController {
 
   /**
    * The running session's consumption follows the activity visibility rule. Without full access, a viewer sees only
-   * their own session's consumption, and no live counter (a moving counter would show the machine is in use).
+   * their own session's consumption, and neither the live counter nor the total (a moving value would show the machine
+   * is in use).
    */
   private async withVisibleSession(
     meters: ResourceMeterDto[],
@@ -64,6 +65,7 @@ export class ResourceMeteringController {
         ...meter,
         session: own ? meter.session : (ownSessions[0] ?? null),
         sessions: ownSessions,
+        lifetimeValue: ownUsageId !== null ? meter.lifetimeValue : null,
         counterValue: ownUsageId !== null ? meter.counterValue : null,
         latestObservedAt: ownUsageId !== null ? meter.latestObservedAt : null,
       };

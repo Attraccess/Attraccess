@@ -95,7 +95,7 @@ export class UserProfileController {
     description: 'Invalid input data.',
   })
   async confirmDeleteAccount(@Body() body: DeleteAccountConfirmDto): Promise<void> {
-    await this.usersService.confirmSelfDeletion(body.email, body.token);
+    await this.administration.confirmSelfDeletion(body.email, body.token);
   }
 
   @SessionAuth()

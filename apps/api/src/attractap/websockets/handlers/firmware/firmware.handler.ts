@@ -11,6 +11,7 @@ import { AttractapUiHandler } from '../ui/ui.handler';
 import { ConversionTransferService } from '../../../secure-conversion/conversion-transfer.service';
 import { SecuredReaderUpdates } from '../../../secure-conversion/secured-reader-updates';
 import { parseBleCapability } from '../ble/ble-wire';
+import { closeOtaFile } from '../../ota-file';
 import { AuthenticatedWebSocket, AttractapEvent, AttractapEventType } from '../../websocket.types';
 
 @Injectable()
@@ -168,6 +169,7 @@ export class AttractapFirmwareHandler {
       reportedSecureVersion,
     );
     if (!offer) return false;
+    closeOtaFile(socket);
     socket.state.ota = { path: offer.image.path, size: offer.image.size } as AuthenticatedWebSocket['state']['ota'];
     await socket.sendMessage(
       new AttractapEvent(AttractapEventType.READER_FIRMWARE_UPDATE_REQUIRED, {
@@ -217,7 +219,8 @@ export class AttractapFirmwareHandler {
         return false;
       }
 
-      // Store OTA context for this socket
+      // Store OTA context for this socket; a new offer starts from the beginning
+      closeOtaFile(socket);
       socket.state.ota = { path: firmwarePath, size } as AuthenticatedWebSocket['state']['ota'];
 
       await socket.sendMessage(
