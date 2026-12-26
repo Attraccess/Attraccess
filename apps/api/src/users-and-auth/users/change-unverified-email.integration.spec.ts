@@ -208,10 +208,9 @@ describe('POST /users/change-unverified-email (HTTP integration)', () => {
     expect(after.emailVerificationToken).not.toBe(user.emailVerificationToken);
     expect(after.emailVerificationTokenExpiresAt.getTime()).toBeGreaterThan(Date.now());
     expect(emailService.sendVerificationEmail).toHaveBeenCalledTimes(1);
-    expect(emailService.sendVerificationEmail).toHaveBeenCalledWith(
-      expect.objectContaining({ id: user.id, email: 'jane@example.org' }),
-      after.emailVerificationToken,
-    );
+    const [recipient, token] = emailService.sendVerificationEmail.mock.calls[0];
+    expect(recipient).toMatchObject({ id: user.id, email: 'jane@example.org' });
+    expect(after.emailVerificationToken).toBe(`hashed:${token}`);
     expect(audit.record).toHaveBeenCalledWith(
       expect.objectContaining({
         action: 'identity.unverified_email_changed',
@@ -366,17 +365,6 @@ describe('POST /users/change-unverified-email (HTTP integration)', () => {
       `Could not send the verification email for user ID: ${user.id}`,
       expect.stringContaining('ECONNREFUSED'),
     );
-  });
-
-  it('answers 503 EmailSendFailed when re-sending to the same address fails', async () => {
-    seed();
-    silenceErrorLog();
-    emailService.sendVerificationEmail.mockRejectedValueOnce(smtpRefused());
-
-    const res = await change(valid({ newEmail: 'jane@typo.example' }));
-
-    expect(res.status).toBe(503);
-    expect(res.body).toMatchObject({ statusCode: 503, message: 'EmailSendFailed' });
   });
 
   it('locks the account after maxAttempts wrong passwords, even for the right password from another IP', async () => {

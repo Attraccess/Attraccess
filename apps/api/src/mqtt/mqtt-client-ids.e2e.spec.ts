@@ -10,8 +10,8 @@ import { MqttClientIds } from './mqtt-client-ids';
 import { MqttClientService } from './mqtt-client.service';
 import { MqttConnectionEvent } from './mqtt-connection.event';
 
-/** Longer than the 5 s a client waits before it reconnects, which is when two clients throw each other off. */
-const WATCHED_MS = 7_000;
+/** The broker drops the first client as soon as a second one connects with its ID. */
+const WATCHED_MS = 1_500;
 
 describe('MQTT client IDs of several API instances on Mosquitto (e2e)', () => {
   let broker: StartedTestContainer;

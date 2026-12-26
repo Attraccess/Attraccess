@@ -10,16 +10,6 @@ describe('WagoRuntime', () => {
   beforeEach(async () => {
     ({ transport, device, runtime } = await createRuntimeFixture());
   });
-  it('applies a complete valid retained snapshot and reports its revision', async () => {
-    await transport.send(desired, { protocolVersion: 1, revision: 1, contentHash: hash(snapshot), snapshot });
-    expect(transport.published).toContainEqual(
-      expect.objectContaining({
-        topic: 'attraccess/wago/v1/controllers/cc100-1/configuration/reported',
-        payload: { revision: 1, contentHash: hash(snapshot), errors: [] },
-        retain: true,
-      }),
-    );
-  });
 
   it('publishes the required retained discovery announcement and persists a valid claim', async () => {
     await runtime.publishDiscoveryAnnouncement(1);

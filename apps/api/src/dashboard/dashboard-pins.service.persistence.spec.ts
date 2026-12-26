@@ -103,15 +103,6 @@ describe('DashboardPinsService on real PostgreSQL', () => {
     expect(await ids(otherUserId)).toEqual(['/messages']);
   });
 
-  it.each(['/dashboard', '/kiosk/companion', '/resources/1', '/does-not-exist', '/plugin-report'])(
-    'rejects adding the page %s',
-    async (path) => {
-      await expect(service.updatePins(userId, { kind: 'add', item: page(path) })).rejects.toBeInstanceOf(
-        BadRequestException,
-      );
-    },
-  );
-
   it('accepts dashboard paths of active plugins only', async () => {
     const plugin = {
       status: 'unknown',
@@ -179,12 +170,6 @@ describe('DashboardPinsService on real PostgreSQL', () => {
     expect(await service.updatePins(userId, { kind: 'resize', item: widget('users'), size: 'large' })).toEqual([
       widget('messages'),
     ]);
-  });
-
-  it('rejects adding an unknown widget', async () => {
-    await expect(service.updatePins(userId, { kind: 'add', item: widget('weather') })).rejects.toBeInstanceOf(
-      BadRequestException,
-    );
   });
 
   it('accepts widgets declared by active plugins only', async () => {

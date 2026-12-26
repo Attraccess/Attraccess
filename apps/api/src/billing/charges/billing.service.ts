@@ -403,6 +403,10 @@ export class BillingService {
     return this.ledger.getTransaction(transactionId, userId);
   }
 
+  async getRefundableAmount(transaction: BillingTransactionRecord): Promise<number> {
+    return this.ledger.getRefundableAmount(transaction);
+  }
+
   async getResourceUsageCharge(resourceUsageId: number, userId: number): Promise<BillingTransactionRecord | null> {
     return this.ledger.getResourceUsageCharge(resourceUsageId, userId);
   }

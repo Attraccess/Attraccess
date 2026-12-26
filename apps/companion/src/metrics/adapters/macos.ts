@@ -1,4 +1,4 @@
-import { spawn } from 'child_process';
+import { execFile, spawn } from 'child_process';
 import * as os from 'os';
 import * as path from 'path';
 import * as fs from 'fs';
@@ -35,20 +35,44 @@ RunLoop.main.run()
   return scriptPath;
 }
 
+/**
+ * /usr/bin/swift exists on every Mac, but without Apple's developer tools running it opens a dialog that asks to
+ * install them. `xcode-select -p` only answers.
+ */
+function hasDeveloperTools(): Promise<boolean> {
+  return new Promise((resolve) => {
+    execFile('xcode-select', ['-p'], (error, stdout) => resolve(!error && fs.existsSync(String(stdout).trim())));
+  });
+}
+
 export class MacosMetricsAdapter extends SystemMetricsAdapter {
   private foregroundProc: ChildProcess | null = null;
   private usbStop: (() => void) | null = null;
   private lastForeground: ForegroundAppInfo | null = null;
+  /** Counts start() and stop(), so that a start() that is still waiting knows it was overtaken. */
+  private run = 0;
+  private missingToolsLogged = false;
 
-  async start(): Promise<void> {
+  async start(reportForeground = true): Promise<void> {
     // USB: libusb events via 'usb' package
     this.usbStop = startUsbWatcher(
       (d) => this.emit('usbDeviceAdded', d),
       (d) => this.emit('usbDeviceRemoved', d),
     );
 
+    if (!reportForeground) return;
+
     // Foreground: NSWorkspace.didActivateApplicationNotification via Swift subprocess.
-    // Falls back silently if 'swift' CLI is not available.
+    const run = ++this.run;
+    const hasTools = await hasDeveloperTools();
+    if (run !== this.run) return;
+    if (!hasTools) {
+      if (!this.missingToolsLogged) console.warn("[companion] the open program needs Apple's Command Line Tools");
+      this.missingToolsLogged = true;
+      return;
+    }
+    // The server forgets the program when the connection drops, so a new start reports it again.
+    this.lastForeground = null;
     const scriptPath = writeForegroundScript();
     this.foregroundProc = spawn('swift', [scriptPath], { stdio: ['ignore', 'pipe', 'ignore'] });
 
@@ -72,6 +96,7 @@ export class MacosMetricsAdapter extends SystemMetricsAdapter {
   }
 
   stop(): void {
+    this.run++;
     this.foregroundProc?.kill();
     this.foregroundProc = null;
     this.usbStop?.();

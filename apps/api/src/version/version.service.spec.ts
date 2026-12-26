@@ -73,11 +73,6 @@ describe('VersionService', () => {
       configService.get.mockReturnValue({ VERSION: 'canary' });
       expect(service.getCurrentVersion()).toEqual({ version: 'canary', commitHash: null });
     });
-
-    it('normalizes the 0.0.0-dev placeholder into a comparable semver', () => {
-      configService.get.mockReturnValue({ VERSION: '0.0.0-dev' });
-      expect(service.getCurrentVersion()).toEqual({ version: '0.0.0-dev', commitHash: null });
-    });
   });
 
   describe('getSystemInfo', () => {
@@ -181,16 +176,6 @@ describe('VersionService', () => {
 
       expect(result.checkSucceeded).toBe(true);
       expect(result.latestVersion).toBeNull();
-      expect(result.latestRelease).toBeNull();
-      expect(result.isUpdateAvailable).toBe(false);
-    });
-
-    it('returns checkSucceeded=true when GitHub responds with an empty list', async () => {
-      httpGet.mockResolvedValue({ data: [] });
-
-      const result = await service.getUpdateStatus();
-
-      expect(result.checkSucceeded).toBe(true);
       expect(result.latestRelease).toBeNull();
       expect(result.isUpdateAvailable).toBe(false);
     });

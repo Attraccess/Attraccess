@@ -201,8 +201,11 @@ export function describeBillingLedgerConformance(fixture: PortBackendFixture): v
         const { userId } = await db.seedMember('refund-seq');
         const original = await topUp(userId, 50);
 
+        expect(await main.service.getRefundableAmount(original)).toBe(50);
         await main.service.refundTransaction(userId, original.id, { amount: 30 });
+        expect(await other.service.getRefundableAmount(original)).toBe(20);
         await other.service.refundTransaction(userId, original.id, { amount: 20 });
+        expect(await main.service.getRefundableAmount(original)).toBe(0);
         await expect(main.service.refundTransaction(userId, original.id, { amount: 1 })).rejects.toBeInstanceOf(
           RefundAmountHigherThanTransactionAmountException,
         );

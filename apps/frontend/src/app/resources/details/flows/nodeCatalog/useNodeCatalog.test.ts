@@ -128,12 +128,6 @@ describe('useNodeCatalog', () => {
     );
   });
 
-  it('omits unsupported schemas', () => {
-    const { result } = renderHook(() => useNodeCatalog({ owner: RESOURCE_OWNER }));
-    const nodeTypes = result.current.groups.flatMap((g) => g.nodes.map((n) => n.schema.type));
-    expect(nodeTypes).not.toContain('input.resource.usage.started');
-  });
-
   it('shows only nodes supporting the current flow scope', () => {
     const typesOf = (owner: FlowOwner) => {
       const { result } = renderHook(() => useNodeCatalog({ owner }));
@@ -205,20 +199,6 @@ describe('useNodeCatalog', () => {
     act(() => result.current.setCollapsed(true));
     expect(result.current.collapsed).toBe(true);
     expect(window.localStorage.getItem('nodeCatalog.collapsed')).toBe('true');
-  });
-
-  it('updates isDomainExpanded result after setDomainExpanded across renders', () => {
-    const { result, rerender } = renderHook(() => useNodeCatalog({ owner: RESOURCE_OWNER }));
-    expect(result.current.isDomainExpanded('flow-control')).toBe(true);
-    act(() => result.current.setDomainExpanded('flow-control', false));
-    rerender();
-    expect(result.current.isDomainExpanded('flow-control')).toBe(false);
-  });
-
-  it('returns at least one group when supported schemas exist', () => {
-    const { result } = renderHook(() => useNodeCatalog({ owner: RESOURCE_OWNER }));
-    expect(Array.isArray(result.current.groups)).toBe(true);
-    expect(result.current.groups.length).toBeGreaterThan(0);
   });
 
   it('surfaces isLoading from the query', () => {

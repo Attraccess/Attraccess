@@ -52,22 +52,25 @@ if name=='stat':
  p=os.path.dirname(os.environ['HOME']) if sys.argv[-1]=='/' else sys.argv[-1]
  s=(os.stat if sys.argv[1]=='-Lc' else os.lstat)(p); fmt=sys.argv[2]; print(fmt.replace('%u',str(s.st_uid)).replace('%g',str(s.st_gid)).replace('%a',format(stat.S_IMODE(s.st_mode),'o')).replace('%h',str(s.st_nlink)))
 elif name=='flock':
- end=time.monotonic()+float(sys.argv[2])
- while True:
-  try:
-   fcntl.flock(int(sys.argv[-1]),fcntl.LOCK_EX|fcntl.LOCK_NB)
-   break
-  except BlockingIOError:
-   if time.monotonic()>=end:
-    with open(os.path.join(os.environ['HOME'],'flock-timeouts'),'a') as log: log.write('timeout\\n')
-    sys.exit(1)
-   time.sleep(0.02)
+ # FW31 BusyBox flock knows no -w: it blocks until the lock is free or something ends it.
+ if '-w' in sys.argv:
+  print("flock: invalid option -- 'w'",file=sys.stderr); sys.exit(1)
+ fcntl.flock(int(sys.argv[1]),fcntl.LOCK_EX)
 elif name=='timeout':
- assert sys.argv[1:3]==['-s','KILL']
+ # timeout -s KILL <seconds> <command> or timeout -k <grace> <seconds> <command>
+ option=sys.argv[1]
+ assert option=='-k' or sys.argv[1:3]==['-s','KILL']
  os.setpgid(0,0)
  child=subprocess.Popen(sys.argv[4:],close_fds=False)
  try: sys.exit(child.wait(timeout=float(sys.argv[3])))
- except subprocess.TimeoutExpired: os.killpg(os.getpid(),signal.SIGKILL)
+ except subprocess.TimeoutExpired:
+  if option=='-s': os.killpg(os.getpid(),signal.SIGKILL)
+  if sys.argv[4]=='flock':
+   with open(os.path.join(os.environ['HOME'],'flock-timeouts'),'a') as log: log.write('timeout\\n')
+  child.terminate()
+  try: child.wait(timeout=float(sys.argv[2]))
+  except subprocess.TimeoutExpired: child.kill()
+  sys.exit(124)
 `;
   for (const tool of ['stat', 'flock', 'timeout']) await writeFile(join(bin, tool), shim, { mode: 0o700 });
 });
@@ -190,6 +193,30 @@ describe('executable isolated management shell fixtures', () => {
     expect(await readFile(path('authorized_keys'), 'utf8')).toBe('# existing key\n');
     await expect(run('install')).rejects.toBeDefined();
   }, 15000);
+
+  it('ends a command that cannot get the lock, without touching the keys', async () => {
+    await prepared();
+    const holder = exec(
+      'python3',
+      [
+        '-c',
+        'import fcntl, os, time; home=os.environ["HOME"]; lock=open(os.path.join(home, ".ssh", ".attraccess-management.lock"), "a"); fcntl.flock(lock, fcntl.LOCK_EX); open(os.path.join(home, "locked"), "w").close(); time.sleep(8)',
+      ],
+      { env: env(), timeout: 12000 },
+    );
+    await waitFor(async () => (await readdir(home)).includes('locked'));
+    await expect(run('install')).rejects.toMatchObject({ code: 124 });
+    expect(await readFile(path('authorized_keys'), 'utf8')).toBe('# existing key\n');
+    await holder;
+  }, 20000);
+
+  it.each(['prepare', 'arm', 'install', 'commit', 'rollback', 'watchdog'] as const)(
+    'waits for the %s lock without the flock option firmware 31 lacks',
+    (action) => {
+      expect(command(action)).not.toMatch(/flock\s+-w/);
+      expect(command(action)).toContain('timeout -k 1 5 flock 9');
+    },
+  );
 
   it('reserves append space and rolls back an installed image of exactly 65536 bytes', async () => {
     const previous = '#'.repeat(65536 - Buffer.byteLength(keyEntry) - 2);

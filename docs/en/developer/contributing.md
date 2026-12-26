@@ -66,7 +66,7 @@ Allowed types are `feat`, `fix`, `docs`, `style`, `refactor`, `perf`, `test`, `b
 - The API, most libraries and plugin backends use **Jest**. The frontend, plugin frontends and the `ui` library use **Vitest**. `pnpm nx test <project>` starts the right one.
 - Place a test next to the file it tests, for example `my-service.spec.ts`.
 - Write tests for new features and bug fixes.
-- Tests that need a database read `TEST_DATABASE_URL`, an administrator connection to PostgreSQL. Each test creates its own database.
+- Tests that need a database read `TEST_DATABASE_URL`, an administrator connection to PostgreSQL. Each test creates its own database. At its end, an API test run removes databases that its tests left behind and names the spec in a warning. What killed runs leave behind is removed by later API test runs: test databases after 24 hours, and the migrated template databases they are copied from after 7 days without use.
 - `pnpm nx run api:test-alerting` checks the Prometheus and Grafana alerts with real containers. It needs Docker, fails without it, and is not part of `pnpm nx test api`.
 
 ## Documentation pages

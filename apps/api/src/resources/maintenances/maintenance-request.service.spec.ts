@@ -66,10 +66,6 @@ describe('MaintenanceRequestService', () => {
     service = module.get(MaintenanceRequestService);
   });
 
-  it('should be defined', () => {
-    expect(service).toBeDefined();
-  });
-
   describe('createRequest', () => {
     it('creates an open request and emits an event', async () => {
       store.create.mockResolvedValue(requestRecord({ id: 10 }));

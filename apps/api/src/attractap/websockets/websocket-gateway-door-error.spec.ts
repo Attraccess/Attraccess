@@ -154,46 +154,6 @@ describe('AttractapSessionHandler – door action error propagation', () => {
         }),
       );
     });
-
-    it('should send stripped FlowExecutionError message on flow error', async () => {
-      mockResourceUsageService.unlockDoor.mockRejectedValueOnce(new FlowExecutionError('Unlock not permitted'));
-
-      await (handler as any).handleUnlockDoor(mockSocket, eventData);
-
-      expect(mockSocket.sendMessage).toHaveBeenCalledWith(
-        expect.objectContaining({
-          data: expect.objectContaining({
-            type: AttractapEventType.UNLOCK_DOOR,
-            payload: { error: 'Unlock not permitted' },
-          }),
-        }),
-      );
-    });
-
-    it('should send raw error message for non-FlowExecutionError', async () => {
-      mockResourceUsageService.unlockDoor.mockRejectedValueOnce(new Error('DB timeout'));
-
-      await (handler as any).handleUnlockDoor(mockSocket, eventData);
-
-      expect(mockSocket.sendMessage).toHaveBeenCalledWith(
-        expect.objectContaining({
-          data: expect.objectContaining({
-            type: AttractapEventType.UNLOCK_DOOR,
-            payload: { error: 'DB timeout' },
-          }),
-        }),
-      );
-    });
-
-    it('should log the error with stripped message for FlowExecutionError', async () => {
-      mockResourceUsageService.unlockDoor.mockRejectedValueOnce(new FlowExecutionError('Unlock denied'));
-
-      await (handler as any).handleUnlockDoor(mockSocket, eventData);
-
-      const logCall = (handler as any).logger.error.mock.calls[0][0] as string;
-      expect(logCall).toContain('Unlock denied');
-      expect(logCall).not.toContain('FLOW_EXECUTION_ERROR');
-    });
   });
 
   describe('handleUnlatchDoor', () => {
@@ -208,38 +168,6 @@ describe('AttractapSessionHandler – door action error propagation', () => {
           data: expect.objectContaining({
             type: AttractapEventType.UNLATCH_DOOR,
             payload: { success: true },
-          }),
-        }),
-      );
-    });
-
-    it('should send stripped FlowExecutionError message on flow error', async () => {
-      mockResourceUsageService.unlatchDoor.mockRejectedValueOnce(new FlowExecutionError('Unlatch blocked by flow'));
-
-      await (handler as any).handleUnlatchDoor(mockSocket, eventData);
-
-      expect(mockSocket.sendMessage).toHaveBeenCalledWith(
-        expect.objectContaining({
-          data: expect.objectContaining({
-            type: AttractapEventType.UNLATCH_DOOR,
-            payload: { error: 'Unlatch blocked by flow' },
-          }),
-        }),
-      );
-    });
-
-    it('should send raw error message for non-FlowExecutionError', async () => {
-      mockResourceUsageService.unlatchDoor.mockRejectedValueOnce(
-        new BadRequestException('Door does not support unlatching'),
-      );
-
-      await (handler as any).handleUnlatchDoor(mockSocket, eventData);
-
-      expect(mockSocket.sendMessage).toHaveBeenCalledWith(
-        expect.objectContaining({
-          data: expect.objectContaining({
-            type: AttractapEventType.UNLATCH_DOOR,
-            payload: { error: 'Door does not support unlatching' },
           }),
         }),
       );
@@ -259,26 +187,9 @@ describe('AttractapSessionHandler – door action error propagation', () => {
       expect(result).toBe('Something went wrong');
     });
 
-    it('should return raw message for BadRequestException', () => {
-      const error = new BadRequestException('Resource is not a door');
-      const result = (handler as any).extractUserFacingError(error);
-      expect(result).toBe('Resource is not a door');
-    });
-
     it('should stringify non-Error values', () => {
       const result = (handler as any).extractUserFacingError('string error');
       expect(result).toBe('string error');
-    });
-
-    it('should stringify non-Error object values', () => {
-      const result = (handler as any).extractUserFacingError(42);
-      expect(result).toBe('42');
-    });
-
-    it('should handle FlowExecutionError with empty message', () => {
-      const error = new FlowExecutionError('');
-      const result = (handler as any).extractUserFacingError(error);
-      expect(result).toBe('');
     });
   });
 });

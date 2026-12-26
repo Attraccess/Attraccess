@@ -1,10 +1,6 @@
 import { loadEnv } from './env';
 
 describe('env', () => {
-  it('should work', () => {
-    expect(loadEnv(() => ({}))).toEqual({});
-  });
-
   it('should return a parsed env object', () => {
     const env = {
       TEST: 'test',

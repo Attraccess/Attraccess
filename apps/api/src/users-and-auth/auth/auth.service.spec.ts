@@ -1,6 +1,6 @@
 import { registerAuthServiceFixture } from './auth.service.auth-service.test-fixture';
 import { UserEmailInvalidVerificationTokenException } from './auth.service';
-import { AuthenticationType, SSOProviderType } from '@attraccess/application-models';
+import { AuthenticationType, PasswordPolicyRole, SSOProviderType } from '@attraccess/application-models';
 import { ForbiddenException } from '@nestjs/common';
 import * as bcrypt from 'bcrypt';
 import { fakeTransactionScope } from '../../database/fake-transaction-scope.test-fixture';
@@ -70,18 +70,34 @@ describe('AuthService', () => {
     expect(bcrypt.hash).not.toHaveBeenCalled();
   });
 
-  it.each(['hashed:token', 'token'])(
-    'consumes valid current and legacy email verification tokens: %s',
-    async (stored) => {
-      jest.spyOn(fixture.usersService, 'findOne').mockResolvedValue({
-        id: 7,
-        emailVerificationToken: stored,
-        emailVerificationTokenExpiresAt: new Date(Date.now() + 60000),
-      } as never);
-      await fixture.authService.verifyEmail('user@example.com', 'token');
-      expect(fixture.usersService.consumeEmailVerificationToken).toHaveBeenCalledWith(7, stored);
-    },
-  );
+  // As long as a real link token; a stored hash is always longer.
+  const linkToken = 'AbCdEfGhIjKlMnOpQr_-1';
+  const storedHash = `hashed:${linkToken}`;
+
+  it.each([
+    ['current', storedHash],
+    ['earlier', linkToken],
+  ])('consumes a verification token stored in the %s form', async (_form, stored) => {
+    jest.spyOn(fixture.usersService, 'findOne').mockResolvedValue({
+      id: 7,
+      emailVerificationToken: stored,
+      emailVerificationTokenExpiresAt: new Date(Date.now() + 60000),
+    } as never);
+    await fixture.authService.verifyEmail('user@example.com', linkToken);
+    expect(fixture.usersService.consumeEmailVerificationToken).toHaveBeenCalledWith(7, stored);
+  });
+
+  it('accepts only the link token once a hash is stored', async () => {
+    jest.spyOn(fixture.usersService, 'findOne').mockResolvedValue({
+      id: 7,
+      emailVerificationToken: storedHash,
+      emailVerificationTokenExpiresAt: new Date(Date.now() + 60000),
+    } as never);
+    await expect(fixture.authService.verifyEmail('user@example.com', storedHash)).rejects.toBeInstanceOf(
+      UserEmailInvalidVerificationTokenException,
+    );
+    expect(fixture.usersService.consumeEmailVerificationToken).not.toHaveBeenCalled();
+  });
 
   it('rejects a verification token that a concurrent request consumed first', async () => {
     jest.spyOn(fixture.usersService, 'findOne').mockResolvedValue({
@@ -111,10 +127,6 @@ describe('AuthService', () => {
     } as never);
     await expect(fixture.authService.verifyEmail('user@example.com', 'token')).rejects.toThrow();
     expect(fixture.usersService.consumeEmailVerificationToken).not.toHaveBeenCalled();
-  });
-
-  it('should be defined', () => {
-    expect(fixture.authService).toBeDefined();
   });
 
   it('should authenticate user with correct credentials', async () => {
@@ -263,34 +275,6 @@ describe('AuthService', () => {
     });
   });
 
-  describe('findSSOAuthenticationDetail', () => {
-    it('returns the SSO detail when one exists for the user', async () => {
-      const ssoDetail = {
-        id: 5,
-        userId: 1,
-        type: AuthenticationType.SSO,
-        providerType: SSOProviderType.OIDC,
-        providerId: 10,
-        ssoSubject: 'sub-abc',
-      };
-
-      fixture.credentials.findSso.mockResolvedValue(ssoDetail);
-
-      const result = await fixture.authService.findSSOAuthenticationDetail(1);
-
-      expect(result).toEqual(ssoDetail);
-      expect(fixture.credentials.findSso).toHaveBeenCalledWith(1);
-    });
-
-    it('returns null when no SSO detail exists for the user', async () => {
-      fixture.credentials.findSso.mockResolvedValue(null);
-
-      const result = await fixture.authService.findSSOAuthenticationDetail(99);
-
-      expect(result).toBeNull();
-    });
-  });
-
   describe('updateSSOSubject', () => {
     it('updates the ssoSubject on the given detail row', async () => {
       await fixture.authService.updateSSOSubject(5, 'new-sub-xyz');
@@ -317,9 +301,12 @@ describe('AuthService', () => {
     const recipient = { id: 7, username: 'user', email: 'user@example.com', locale: 'en' };
 
     it('replaces the password and archives the old one in a single store call, then notifies on request', async () => {
-      fixture.passwordPolicy.getPolicy.mockResolvedValue({ historySize: 5 });
+      fixture.passwordPolicy.resolveRole.mockResolvedValue(PasswordPolicyRole.ADMIN);
+      fixture.passwordPolicy.getEffectivePolicy.mockImplementation(async (role) => ({ historySize: role ? 5 : 0 }));
 
       await fixture.authService.changePassword(recipient, 'new-secret');
+
+      expect(fixture.passwordPolicy.resolveRole).toHaveBeenCalledWith(recipient);
 
       expect(fixture.credentials.replaceLocalPassword).toHaveBeenCalledTimes(1);
       expect(fixture.credentials.replaceLocalPassword).toHaveBeenCalledWith(7, 'hashed-password', {

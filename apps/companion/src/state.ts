@@ -14,8 +14,12 @@ export const state = {
   autoLogoffSeconds: DEFAULT_AUTO_LOGOFF_SECONDS,
   authenticatedPayload: null as CompanionAuthenticatedDto | null,
   pinHash: null as string | null,
+  /** The PIN was entered in the setup window that is open now. */
+  pinVerified: false,
+  permissionWatch: undefined as ReturnType<typeof setInterval> | undefined,
   allowQuit: false,
   updateInProgress: false,
+  updateRefused: false,
   kioskLocked: false,
   wsConnected: false,
   adminOverride: false,

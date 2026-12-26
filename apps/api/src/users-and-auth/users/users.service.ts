@@ -420,10 +420,9 @@ export class UsersService {
 
   async confirmSelfDeletion(email: string, token: string): Promise<void> {
     const expected = this.tokenHashService.hashToken(token);
-    // Raw tokens support confirmations created before tokens were stored as hashes.
-    const user = await this.store.findForDeletionConfirmation(normalizeEmail(email), [expected, token]);
+    const user = await this.store.findForDeletionConfirmation(normalizeEmail(email), expected);
 
-    if (!user || (user.deleteAccountToken !== expected && user.deleteAccountToken !== token)) {
+    if (!user || user.deleteAccountToken !== expected) {
       throw new DeleteAccountTokenInvalidException();
     }
 

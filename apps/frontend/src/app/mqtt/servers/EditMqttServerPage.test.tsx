@@ -1,8 +1,9 @@
 import '@testing-library/jest-dom/vitest';
-import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { MemoryRouter, Route, Routes } from 'react-router-dom';
+import { useReducer } from 'react';
+import { Link, MemoryRouter, Route, Routes } from 'react-router-dom';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { EditMqttServerPage } from './EditMqttServerPage';
 
@@ -21,7 +22,7 @@ const server = {
 };
 
 interface UpdateOptions {
-  onSuccess: () => void;
+  onSuccess: (saved: object, variables: { path: { id: number } }) => void;
   onError: (err: unknown) => void;
 }
 
@@ -33,6 +34,8 @@ const mocks = vi.hoisted(() => ({
   error: vi.fn(),
   status: undefined as unknown,
   loadFailed: false,
+  refreshFailed: false,
+  refresh: () => undefined as void,
   server: undefined as Record<string, unknown> | undefined,
   permissions: [] as string[],
   updateOptions: undefined as undefined | UpdateOptions,
@@ -49,11 +52,16 @@ vi.mock('@attraccess/react-query-client', () => ({
   useMqttServersGetRunningServers: () => ({ data: { names: ['api-1', 'api-2'] } }),
   useMqttServersGetAllKey: 'MqttServersGetAll',
   useMqttServersGetStatusKey: 'MqttServersGetStatus',
-  useMqttServersGetOneById: () => ({
-    data: mocks.loadFailed ? undefined : (mocks.server ?? server),
-    isLoading: false,
-    isError: mocks.loadFailed,
-  }),
+  UseMqttServersGetOneByIdKeyFn: (options: object) => ['MqttServersGetOneById', options],
+  useMqttServersGetOneById: () => {
+    const [, refresh] = useReducer((count: number) => count + 1, 0);
+    mocks.refresh = refresh;
+    return {
+      data: mocks.loadFailed ? undefined : (mocks.server ?? server),
+      isLoading: false,
+      isError: mocks.loadFailed || mocks.refreshFailed,
+    };
+  },
   useMqttServersGetStatus: () => ({ data: mocks.status, isLoading: false }),
   useMqttServersUpdateOne: (_key: unknown, options: UpdateOptions) => {
     mocks.updateOptions = options;
@@ -78,10 +86,13 @@ vi.mock('react-router-dom', async (importOriginal) => ({
   useNavigate: () => mocks.navigate,
 }));
 
+let queryClient = new QueryClient();
 function renderPage() {
+  queryClient = new QueryClient();
   render(
-    <QueryClientProvider client={new QueryClient()}>
+    <QueryClientProvider client={queryClient}>
       <MemoryRouter initialEntries={['/devices/mqtt/servers/4']}>
+        <Link to="/devices/mqtt/servers/5">Other server</Link>
         <Routes>
           <Route path="/devices/mqtt/servers/:serverId" element={<EditMqttServerPage />} />
         </Routes>
@@ -106,6 +117,7 @@ describe('EditMqttServerPage', () => {
     mocks.error.mockReset();
     mocks.status = {};
     mocks.loadFailed = false;
+    mocks.refreshFailed = false;
     mocks.server = undefined;
     mocks.permissions = [];
     mocks.updateOptions = undefined;
@@ -248,7 +260,11 @@ describe('EditMqttServerPage', () => {
 
   it('goes back to the list after a save', () => {
     renderPage();
-    mocks.updateOptions?.onSuccess();
+    const key = ['MqttServersGetOneById', { path: { id: 4 } }];
+    const saved = { ...server, host: 'saved.local' };
+    mocks.updateOptions?.onSuccess(saved, { path: { id: 4 } });
+    // Opened again before, or without, a reload, the page starts from what was saved.
+    expect(queryClient.getQueryData(key)).toEqual(saved);
     expect(mocks.success).toHaveBeenCalled();
     expect(mocks.navigate).toHaveBeenCalledWith('/devices/mqtt/servers');
   });
@@ -358,6 +374,67 @@ describe('EditMqttServerPage', () => {
     expect(screen.getByRole('button', { name: 'Advanced' })).toHaveAttribute('aria-expanded', 'false');
     expect(screen.queryByRole('textbox', { name: 'Client ID' })).toBeNull();
     expect(screen.getByTestId('detail-slot')).toBeInTheDocument();
+  });
+
+  describe('while the server is loaded again', () => {
+    const input = (name: string) =>
+      document.querySelector(`[data-cy="edit-mqtt-server-form-${name}-input"]`) as HTMLInputElement;
+    const refetch = (change: object) => {
+      mocks.server = { ...server, ...change };
+      act(() => mocks.refresh());
+    };
+
+    it('keeps edited fields and the typed password, and updates the others', async () => {
+      renderPage();
+      await userEvent.clear(input('host'));
+      await userEvent.type(input('host'), 'typed.local');
+      await userEvent.type(passwordInput(), 'secret');
+      refetch({ host: 'other.local', name: 'Renamed', port: 8883, username: 'someone' });
+
+      expect(input('host')).toHaveValue('typed.local');
+      expect(passwordInput()).toHaveValue('secret');
+      await press('Save');
+      expect(lastUpdateBody()).toMatchObject({
+        host: 'typed.local',
+        password: 'secret',
+        name: 'Renamed',
+        port: 8883,
+        username: 'someone',
+      });
+    });
+
+    it('starts from the stored values of another server', async () => {
+      renderPage();
+      await userEvent.type(input('host'), '-typed');
+      await userEvent.type(passwordInput(), 'secret');
+      mocks.server = { ...server, id: 5, host: 'second.local' };
+      await userEvent.click(screen.getByRole('link', { name: 'Other server' }));
+      expect(input('host')).toHaveValue('second.local');
+      expect(passwordInput()).toHaveValue('');
+    });
+
+    it('keeps the choice to clear the saved password', async () => {
+      renderPage();
+      await userEvent.click(clearCheckbox());
+      refetch({ name: 'Renamed' });
+      expect(clearCheckbox()).toBeChecked();
+      await press('Save');
+      expect(lastUpdateBody()).toMatchObject({ name: 'Renamed', password: '' });
+    });
+
+    it('keeps the editor, its edits and the SCADA draft when a refresh fails', async () => {
+      mocks.permissions = ['resources.update'];
+      renderPage();
+      await userEvent.type(input('host'), '-typed');
+      await userEvent.click(screen.getByRole('button', { name: 'SCADA feed' }));
+      await userEvent.type(screen.getByTestId('scada-feed'), 'draft');
+      mocks.refreshFailed = true;
+      act(() => mocks.refresh());
+
+      expect(document.querySelector('[data-cy="edit-mqtt-server-page-not-found"]')).toBeNull();
+      expect(input('host')).toHaveValue('mqtt.local-typed');
+      expect(screen.getByTestId('scada-feed')).toHaveValue('draft');
+    });
   });
 
   describe('SCADA feed and message explorer', () => {

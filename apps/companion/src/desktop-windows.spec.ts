@@ -203,6 +203,16 @@ it('reuses settings windows but recreates an elevated PIN dialog with isolated w
   pin.destroy();
   expect(state.mainWindow).toBeNull();
 });
+it('forgets an entered PIN when the setup window closes or is replaced', () => {
+  openWizardWindow();
+  state.pinVerified = true;
+  windows()[0].destroy();
+  expect(state.pinVerified).toBe(false);
+  openWizardWindow();
+  state.pinVerified = true;
+  openWizardWindow({ requirePin: 'settings' });
+  expect(state.pinVerified).toBe(false);
+});
 it('updates tray state and gates settings behind the configured PIN', () => {
   setupTray();
   state.adminOverride = true;

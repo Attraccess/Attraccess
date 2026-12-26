@@ -145,14 +145,14 @@ export interface UserStore {
    * Puts back what an email change replaced, but only while the user still holds the token the change issued, so a
    * newer change is not undone.
    */
-  revertEmailChange(userId: number, issuedToken: string, previous: EmailChangeSnapshot): Promise<boolean>;
+  revertEmailChange(userId: number, storedToken: string, previous: EmailChangeSnapshot): Promise<boolean>;
 
   recordDeleteAccountRequest(userId: number, request: DeleteAccountRequest): Promise<void>;
   /**
    * The user (also a deleted one) a self-deletion confirmation refers to: by email, or by the retained token when
-   * the email no longer identifies it. `tokens` holds the accepted stored forms of the token.
+   * the email no longer identifies it.
    */
-  findForDeletionConfirmation(email: string, tokens: string[]): Promise<UserRecord | null>;
+  findForDeletionConfirmation(email: string, tokenHash: string): Promise<UserRecord | null>;
   /**
    * Retires the account: drops its credentials and database sessions, renames it to `identity`, clears tokens and
    * soft-deletes it. Refuses while the user has a running usage session.

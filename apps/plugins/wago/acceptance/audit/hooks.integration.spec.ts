@@ -355,16 +355,37 @@ describe('composed WAGO hooks through the host audit bridge and the plugin recor
     const controller = await state.deliverAndClaim();
     await state.rotationReady(controller);
     const rotate = state.observeRotationProvider();
-    state.mqtt.publish.mockImplementation(() => new Promise(() => undefined));
-    const started = Date.now();
-    await state.post(`controllers/${controller.id}/credentials/rotate`, { confirm: true }).expect(409);
-    expect(Date.now() - started).toBeGreaterThanOrEqual(29_000);
-    expect(Date.now() - started).toBeLessThan(40_000);
+    const dispatched = new Promise<void>((resolve) => {
+      state.mqtt.publish.mockImplementation(() => {
+        resolve();
+        return new Promise(() => undefined);
+      });
+    });
+    const realDelay = setTimeout;
+    // The HTTP request itself needs the event loop.
+    jest.useFakeTimers({ doNotFake: ['nextTick', 'setImmediate', 'clearImmediate', 'queueMicrotask'] });
+    try {
+      const answered = jest.fn();
+      const response = state
+        .post(`controllers/${controller.id}/credentials/rotate`, { confirm: true })
+        .then((result) => {
+          answered();
+          return result;
+        });
+      await dispatched;
+      await jest.advanceTimersByTimeAsync(29_000);
+      await new Promise((resolve) => realDelay(resolve, 100));
+      expect(answered).not.toHaveBeenCalled();
+      await jest.advanceTimersByTimeAsync(11_000);
+      expect((await response).status).toBe(409);
+    } finally {
+      jest.useRealTimers();
+    }
     expect(rotate).toHaveBeenCalledTimes(1);
     expect((await state.rotationRecord(controller.id)).phase).toBe('pending');
     expect((await state.rotationRecord(controller.id)).encryptedCredentials).not.toContain(privateValue);
     await state.lifecycle('credential_rotation', controller.id, 'failed');
-  }, 45_000);
+  });
 
   it('rejects unauthenticated lifecycle requests before creating audit evidence', async () => {
     await httpRequest(state.app.getHttpServer())

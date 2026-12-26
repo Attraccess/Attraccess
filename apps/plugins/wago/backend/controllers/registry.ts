@@ -57,7 +57,7 @@ export abstract class WagoRegistry extends WagoServiceState {
       return { ...settings, ...patch };
     };
     const settings = operationalPrefix === undefined ? await save() : await this.withClaimConfigurationLock(save);
-    await this.subscribeConfiguredServers();
+    await this.refreshSubscriptionsAfter('a settings change');
     return settings;
   }
 

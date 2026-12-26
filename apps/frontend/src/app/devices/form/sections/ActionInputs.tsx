@@ -3,8 +3,7 @@ import { PlusIcon } from 'lucide-react';
 import { useDeviceForm } from '../DeviceFormContext';
 import type { DraftAction } from '../model/draft';
 import { newArgument } from '../model/newItems';
-import { without } from '../model/replaced';
-import { withArgument } from '../model/withArgument';
+import { withArgument, withoutArgument } from '../model/withArgument';
 import { useFormTranslations } from '../useFormTranslations';
 import { ActionInputCard } from './ActionInputCard';
 import type { ActionParts } from './itemParts';
@@ -35,7 +34,7 @@ export function ActionInputs<Request>({ path, action, parts, onChange }: Readonl
           onChange={(next) => onChange(withArgument(action, next, parts.rewritten))}
           onRemove={() => {
             clearIssues();
-            onChange({ arguments: without(inputs, input.uid) });
+            onChange(withoutArgument(action, input.uid, parts.rewritten));
           }}
         />
       ))}

@@ -9,8 +9,10 @@ const state = vi.hoisted(() => ({
   enabled: true,
   loading: false,
   permitted: true,
-  refunding: false,
-  transaction: { id: 7, userId: 42, amount: -1234 },
+  /** The transaction a refund is pending for. */
+  pendingRefundOf: undefined as number | undefined,
+  transaction: { id: 7, userId: 42, amount: -1234, refundableAmount: 1234 },
+  refetch: vi.fn(),
   transactionQuery: vi.fn(),
   configuration: { minorUnit: 2, currency: 'EUR' } as { minorUnit: number; currency: string } | undefined,
   mutateKey: vi.fn(),
@@ -34,13 +36,24 @@ vi.mock('@attraccess/react-query-client', () => ({
   },
   useGetBillingTransaction: (...args: unknown[]) => {
     state.transactionQuery(...args);
-    return { data: state.transaction };
+    return { data: state.transaction, refetch: state.refetch };
   },
   useGetBillingConfiguration: () => ({ data: state.configuration }),
   useRefundTransaction: (_mutationKey: unknown, callbacks: (typeof state.callbacks)[string]) => {
-    state.callbacks.refund = callbacks;
-    return { mutate: state.refund, isPending: state.refunding };
+    return {
+      mutate: (variables: unknown, options: { onSuccess: () => void }) => {
+        state.refund(variables);
+        state.callbacks.refund = {
+          ...callbacks,
+          onSuccess: () => {
+            callbacks.onSuccess();
+            options.onSuccess();
+          },
+        };
+      },
+    };
   },
+  UseRefundTransactionKeyFn: (key: unknown[]) => ['refund', ...key],
   useGetBillingTransactionsKey: 'transactions',
   UseGetBillingTransactionKeyFn: (input: unknown) => ['transaction', input],
   UseGetBillingBalanceKeyFn: (input: unknown) => ['balance', input],
@@ -77,13 +90,17 @@ vi.mock('../../hooks/useAuth', () => ({ useAuth: () => ({ user: { id: 3 }, hasPe
 vi.mock('../../components/toastProvider', () => ({
   useToastMessage: () => ({ success: state.success, apiError: state.apiError }),
 }));
-vi.mock('@tanstack/react-query', () => ({ useQueryClient: () => ({ invalidateQueries: state.invalidate }) }));
+vi.mock('@tanstack/react-query', () => ({
+  useQueryClient: () => ({ invalidateQueries: state.invalidate }),
+  useIsMutating: ({ mutationKey }: { mutationKey: unknown[] }) => (mutationKey[1] === state.pendingRefundOf ? 1 : 0),
+}));
 beforeEach(() => {
   vi.clearAllMocks();
   state.enabled = true;
   state.loading = false;
   state.permitted = true;
-  state.refunding = false;
+  state.pendingRefundOf = undefined;
+  state.transaction = { id: 7, userId: 42, amount: -1234, refundableAmount: 1234 };
   state.configuration = { minorUnit: 2, currency: 'EUR' };
 });
 afterEach(() => {
@@ -137,16 +154,72 @@ it("submits a billing manager's partial refund of another user's transaction and
   fireEvent.blur(amount);
   fireEvent.click(screen.getByRole('button', { name: 'Refund' }));
   expect(state.refund).toHaveBeenCalledWith({ path: { transactionId: 7 }, body: { amount: 525 } });
+  const expectReload = () => {
+    expect(state.invalidate).toHaveBeenCalledWith({ queryKey: ['transactions'] });
+    expect(state.invalidate).toHaveBeenCalledWith({
+      queryKey: ['transaction', { path: { userId: 42, transactionId: 7 } }],
+    });
+    expect(state.invalidate).toHaveBeenCalledWith({ queryKey: ['balance', { path: { userId: 42 } }] });
+  };
   const error = new Error('Refund rejected');
   act(() => state.callbacks.refund.onError(error));
   expect(state.apiError).toHaveBeenCalledWith(expect.objectContaining({ error }));
+  expectReload();
+  expect(screen.getByRole('dialog')).toBeInTheDocument();
+  state.invalidate.mockClear();
+  fireEvent.click(screen.getByRole('button', { name: 'Refund' }));
   act(() => state.callbacks.refund.onSuccess());
-  expect(state.invalidate).toHaveBeenCalledWith({ queryKey: ['transactions'] });
-  expect(state.invalidate).toHaveBeenCalledWith({
-    queryKey: ['transaction', { path: { userId: 42, transactionId: 7 } }],
-  });
-  expect(state.invalidate).toHaveBeenCalledWith({ queryKey: ['balance', { path: { userId: 42 } }] });
+  expectReload();
+  expect(state.success).toHaveBeenCalledWith({ title: 'Refund successful', description: 'Refund was successful' });
   await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+});
+it('suggests what is still refundable and takes no more', () => {
+  state.transaction = { ...state.transaction, amount: 1000, refundableAmount: 600 };
+  render(<RefundHarness />);
+  fireEvent.click(screen.getByText('Open refund'));
+  expect(state.refetch).toHaveBeenCalled();
+  const amount = screen.getByRole('textbox', { name: 'Amount' });
+  expect(amount).toHaveValue('6.00');
+  const form = amount.closest('form') as HTMLFormElement;
+  for (const value of ['6.01', '0', '']) {
+    fireEvent.change(amount, { target: { value } });
+    expect(screen.getByRole('button', { name: 'Refund' })).toBeDisabled();
+    fireEvent.submit(form);
+  }
+  expect(state.refund).not.toHaveBeenCalled();
+});
+it('keeps a typed amount across a reload, lowers it when less is left and stays open when nothing is', () => {
+  const view = render(<RefundHarness />);
+  fireEvent.click(screen.getByText('Open refund'));
+  const amount = screen.getByRole('textbox', { name: 'Amount' });
+  const reload = (refundableAmount: number) => {
+    state.transaction = { ...state.transaction, refundableAmount };
+    view.rerender(<RefundHarness />);
+  };
+  fireEvent.change(amount, { target: { value: '5,25' } });
+  reload(1000);
+  expect(amount).toHaveValue('5,25');
+  reload(400);
+  expect(amount).toHaveValue('4.00');
+  reload(0);
+  expect(amount).toHaveValue('0.00');
+  expect(screen.getByRole('button', { name: 'Refund' })).toBeDisabled();
+  expect(screen.getByRole('dialog')).toBeInTheDocument();
+  // Nothing is left to open a drawer for.
+  expect(screen.queryByText('Open refund')).toBeNull();
+});
+it('focuses the amount once nothing is left, so that Escape still reaches the drawer when the button disables', () => {
+  const view = render(<RefundHarness />);
+  fireEvent.click(screen.getByText('Open refund'));
+  screen.getByRole('button', { name: 'Refund' }).focus();
+  state.transaction = { ...state.transaction, refundableAmount: 0 };
+  view.rerender(<RefundHarness />);
+  expect(screen.getByRole('textbox', { name: 'Amount' })).toHaveFocus();
+});
+it('offers no refund action when nothing is left', () => {
+  state.transaction = { ...state.transaction, refundableAmount: 0 };
+  render(<RefundHarness />);
+  expect(screen.queryByText('Open refund')).toBeNull();
 });
 it('opens the refund drawer with the full transaction amount again after a cancelled edit', async () => {
   render(
@@ -177,7 +250,8 @@ it('submits the refund on Enter without a native form submission that would relo
   expect(state.refund).toHaveBeenCalledWith({ path: { transactionId: 7 }, body: { amount: 1234 } });
 });
 it('does not send a second refund on Enter while one is in flight', () => {
-  state.refunding = true;
+  // Pending for this transaction, whichever drawer sent it.
+  state.pendingRefundOf = 7;
   render(
     <RefundModal userId={42} transactionId={7}>
       {(open) => <button onClick={open}>Open refund</button>}
@@ -294,15 +368,18 @@ it('edits all resource rates and converts them to minor units', async () => {
     path: { resourceId: 9, meterId: 42 },
     body: { creditsPerUnit: 30 },
   });
-  expect(state.refund).toHaveBeenCalledWith({
-    path: { resourceId: 9 },
-    body: {
-      creditsPerUsage: 125,
-      creditsPerMinute: 250,
-      creditsPerOperatingMinute: 375,
-      projectSwitchCharging: 'new-session',
+  expect(state.refund).toHaveBeenCalledWith(
+    {
+      path: { resourceId: 9 },
+      body: {
+        creditsPerUsage: 125,
+        creditsPerMinute: 250,
+        creditsPerOperatingMinute: 375,
+        projectSwitchCharging: 'new-session',
+      },
     },
-  });
+    expect.any(Object),
+  );
   const error = new Error('Rate rejected');
   act(() => state.callbacks.resource.onError(error));
   expect(state.apiError).toHaveBeenCalledWith(expect.objectContaining({ error }));
@@ -311,3 +388,11 @@ it('edits all resource rates and converts them to minor units', async () => {
   expect(state.success).toHaveBeenCalledWith(expect.objectContaining({ title: 'Billing updated' }));
   await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
 });
+
+function RefundHarness() {
+  return (
+    <RefundModal userId={42} transactionId={7}>
+      {(open) => <button onClick={open}>Open refund</button>}
+    </RefundModal>
+  );
+}

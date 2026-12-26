@@ -860,3 +860,60 @@ it('labels the audit events, details and outcomes of HTTP and MQTT devices in bo
     ]);
   }
 });
+
+it('labels a provider setting whose value was left out by the setting in both languages', () => {
+  const translate = (strings: typeof en) => (key: string, params?: Record<string, unknown>) => {
+    const [, section, value] = /^(\w+)\[(.*)\]$/.exec(key) ?? [];
+    if (section) return (strings as unknown as Record<string, Record<string, string>>)[section][JSON.parse(value)];
+    const [, measure] = key.split('.');
+    return strings.omittedSetting[measure as 'count'].replace('{{field}}', String(params?.field));
+  };
+  const length = 'configuration.omitted.endSessionURL.byteLength';
+  expect(auditLabel('fields', length, translate(en))).toBe('End-session endpoint: value left out, length in bytes');
+  expect(auditLabel('fields', length, translate(de))).toBe('End-Session-Endpunkt: Wert weggelassen, Länge in Bytes');
+  expect(auditLabel('fields', 'configuration.omitted.scopes.count', translate(en))).toBe(
+    'Requested scopes: values left out, number of entries',
+  );
+});
+describe('Refresh', () => {
+  const refresh = () => userEvent.click(screen.getByRole('button', { name: en.refresh }));
+
+  it('asks for the first page again and shows what is new', async () => {
+    list.mockResolvedValue({ items: [entry], nextCursor: undefined });
+    mount();
+    await screen.findByText('Laser cutter');
+    expect(list).toHaveBeenCalledTimes(1);
+
+    list.mockResolvedValue({ items: [{ ...entry, id: 53, subjectLabel: 'New lathe' }], nextCursor: undefined });
+    await refresh();
+
+    expect(await screen.findByText('New lathe')).toBeTruthy();
+    expect(list).toHaveBeenCalledTimes(2);
+  });
+
+  it('goes from an older page to the first one, with the same filter and sort', async () => {
+    list.mockImplementation(async ({ beforeId }) => ({
+      items: [{ ...entry, id: beforeId ? 52 : 50 }],
+      nextCursor: beforeId ? null : 51,
+    }));
+    mount();
+    await screen.findByRole('button', { name: /^Actions for .+ \(#50\)$/ });
+    await userEvent.click(screen.getByRole('button', { name: 'More filters' }));
+    await userEvent.type(screen.getByLabelText('Actor ID'), '7');
+    await userEvent.click(screen.getByRole('button', { name: 'Apply filters' }));
+    await userEvent.click(screen.getByRole('columnheader', { name: /Time/ }));
+    // Oldest first, the next page holds newer events.
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Newer' })).toBeEnabled());
+    await userEvent.click(screen.getByRole('button', { name: 'Newer' }));
+    await screen.findByRole('button', { name: /^Actions for .+ \(#52\)$/ });
+    list.mockClear();
+
+    await refresh();
+    expect(await screen.findByText(/^Page 1/)).toBeInTheDocument();
+    await screen.findByRole('button', { name: /^Actions for .+ \(#50\)$/ });
+    // Only the first page is asked for, not the one that was left.
+    expect(list).toHaveBeenCalledOnce();
+    expect(list.mock.lastCall?.[0]).toMatchObject({ actorId: 7, sortDirection: 'asc' });
+    expect(list.mock.lastCall?.[0].beforeId).toBeUndefined();
+  });
+});

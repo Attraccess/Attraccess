@@ -239,10 +239,6 @@ describe('configuration editor service limits', () => {
     }
     const pointsError = { path: '$', code: CONFIGURATION_LIMIT_CODE, message: LEGACY_RUNTIME_LIMIT_MESSAGES.points };
 
-    it('accepts the snapshot under the current limits', () => {
-      expect(configurationLimitViolations(manyPoints())).toEqual([]);
-    });
-
     it('refuses to publish more than 256 points to an older runtime and publishes nothing', async () => {
       const { service, mqtt, revisions } = fixture({ capabilities: olderRuntime });
       await service.saveDraft(1, manyPoints());

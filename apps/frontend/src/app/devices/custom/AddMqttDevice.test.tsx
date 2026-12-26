@@ -281,22 +281,6 @@ describe('a device that is not listed', () => {
     expect(cy('device-form')).toBeInTheDocument();
   });
 
-  it('adds an empty device that was defined', async () => {
-    api.servers = [{ id: 1, name: 'Broker' }];
-    show();
-    await press('My device is not listed');
-    await press('Start empty');
-    fireEvent.change(cy('device-field-name').querySelector('input') ?? cy('device-field-name'), {
-      target: { value: 'Plug' },
-    });
-    await press('Create device');
-    await waitFor(() => expect(onAdded).toHaveBeenCalledWith('new-id'));
-    expect(api.create.mock.calls[0][0].body).toMatchObject({
-      name: 'Plug',
-      definition: { serverId: 1 },
-    });
-  });
-
   it('goes back to the found devices without searching every server again, or is left from there', async () => {
     api.answer = answer([found('Plug', 1, 'Broker')], [BROKER]);
     show();

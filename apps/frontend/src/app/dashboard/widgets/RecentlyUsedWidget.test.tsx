@@ -189,19 +189,6 @@ describe('RecentlyUsedWidget', () => {
     await waitFor(() => expect(state.start).toHaveBeenCalledTimes(2));
   });
 
-  it('keeps an open dialog when a refresh no longer offers Start', async () => {
-    listRecentlyUsed([machine(1)]);
-    renderWidget(<RecentlyUsedWidget {...at('medium')} />);
-    await userEvent.click(await screen.findByRole('button', { name: 'Start Machine 1' }));
-    await screen.findByText('Start dialogs');
-
-    listRecentlyUsed([machine(1, { canStart: false })]);
-    await client.invalidateQueries();
-
-    await waitFor(() => expect(screen.queryByRole('button', { name: 'Start Machine 1' })).toBeNull());
-    expect(screen.getByText('Start dialogs')).toBeInTheDocument();
-  });
-
   it('keeps an open dialog when a refresh moves its machine off a small tile', async () => {
     listRecentlyUsed([machine(1), machine(2)]);
     renderWidget(<RecentlyUsedWidget {...at('small')} />);

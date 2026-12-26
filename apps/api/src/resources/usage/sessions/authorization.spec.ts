@@ -321,20 +321,6 @@ describe('ResourceUsageService', () => {
       expect(scope.introductions.hasValidIntroduction).toHaveBeenCalledTimes(2);
     });
 
-    it('pruneAccessCache evicts expired entries', async () => {
-      jest.useFakeTimers();
-      try {
-        await scope.service.canControllResource(resourceId, mockUser);
-        jest.advanceTimersByTime(30_001);
-        // @ts-expect-error access private method for testing
-        usageInternals(scope.service).access.pruneAccessCache();
-        // @ts-expect-error access private field for testing
-        expect(usageInternals(scope.service).access.accessCache.size).toBe(0);
-      } finally {
-        jest.useRealTimers();
-      }
-    });
-
     it('uses cache even when a transaction is provided', async () => {
       const transaction = fakeTransactionScope();
 

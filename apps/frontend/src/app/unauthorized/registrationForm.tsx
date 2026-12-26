@@ -102,7 +102,6 @@ export function RegistrationForm({ onHasAccount }: RegisterFormProps) {
           checkHIBP: false,
           checkCommonPasswords: false,
           historySize: 0,
-          rotationDays: 0,
         },
         { username: trimmedUsername, email: trimmedEmail },
       ),

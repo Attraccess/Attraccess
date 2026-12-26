@@ -3,12 +3,9 @@ import {
   CompanionRegisterResponseDto,
   CompanionWsClient,
 } from '@attraccess/companion-ws-client';
-import { createHash, randomBytes } from 'crypto';
 import { app, ipcMain } from 'electron';
-import * as fs from 'fs';
 import * as http from 'http';
 import * as https from 'https';
-import * as path from 'path';
 import {
   disableAdminOverride as _disableAdminOverride,
   enableAdminOverride as _enableAdminOverride,
@@ -26,8 +23,8 @@ import { osAdapter } from './platform-adapter';
 import { normalizeServerUrl } from './server-url';
 import { CompanionSettings, loadSettings, saveSettings, SETTINGS_DEFAULTS } from './settings';
 import { state } from './state';
-import { t } from './translate';
 import { setTrayState, setupTray } from './tray';
+import { handleUpdateOffer } from './updater';
 import { startUsbDevicesMonitoring, stopUsbDevicesMonitoring } from './usb-devices';
 import { openWizardWindow } from './wizard-window';
 
@@ -36,118 +33,6 @@ import { openWizardWindow } from './wizard-window';
 export function allPermissionsGranted(): boolean {
   const { needed, accessibility } = osAdapter.permissionsStatus();
   return !needed || accessibility;
-}
-
-// ─── Auto-update ──────────────────────────────────────────────────────────────
-
-export function downloadFile(url: string, dest: string): Promise<void> {
-  return new Promise((resolve, reject) => {
-    const parsed = new URL(url);
-    const mod = parsed.protocol === 'https:' ? https : http;
-    const file = fs.createWriteStream(dest);
-    const req = mod.get(url, (res) => {
-      if (res.statusCode !== 200) {
-        file.close();
-        fs.unlink(dest, () => undefined);
-        return reject(new Error(`Download failed: HTTP ${res.statusCode ?? 'unknown'}`));
-      }
-      res.pipe(file);
-      file.on('finish', () => file.close(() => resolve()));
-    });
-    req.on('error', (err) => {
-      file.close();
-      fs.unlink(dest, () => undefined);
-      reject(err);
-    });
-    req.setTimeout(120000, () => {
-      req.destroy();
-      file.close();
-      fs.unlink(dest, () => undefined);
-      reject(new Error('Download timed out'));
-    });
-  });
-}
-
-export function computeSha256(filePath: string): Promise<string> {
-  return new Promise((resolve, reject) => {
-    const hash = createHash('sha256');
-    fs.createReadStream(filePath)
-      .on('data', (d) => hash.update(d))
-      .on('end', () => resolve(hash.digest('hex')))
-      .on('error', reject);
-  });
-}
-
-export async function applyUpdate(
-  serverUrl: string,
-  downloadUrl: string,
-  version: string,
-  sha256?: string,
-): Promise<void> {
-  // Validate server-supplied version before using it in a filesystem path to prevent
-  // path traversal (e.g. version="../../../../etc/evil" escaping os.tmpdir()).
-  if (!/^\d+\.\d+\.\d+$/.test(version)) {
-    console.error(`[companion] refusing update with invalid version string: ${JSON.stringify(version)}`);
-    return;
-  }
-  const absUrl = downloadUrl.startsWith('http') ? downloadUrl : `${serverUrl}${downloadUrl}`;
-  // Reject downloads from a different origin than the configured server.
-  // The server always sends relative paths today, but defend against a future
-  // server bug or compromise that returns a redirect to a third-party host.
-  if (downloadUrl.startsWith('http')) {
-    try {
-      const expectedOrigin = new URL(serverUrl).origin;
-      const actualOrigin = new URL(absUrl).origin;
-      if (actualOrigin !== expectedOrigin) {
-        console.error(
-          `[companion] refusing update from different origin: expected ${expectedOrigin}, got ${actualOrigin}`,
-        );
-        return;
-      }
-    } catch {
-      console.error('[companion] refusing update — could not parse server/download URL for origin check');
-      return;
-    }
-  }
-  if (absUrl.startsWith('http:')) {
-    console.warn('[companion] update download is using plain HTTP — no transport encryption');
-  }
-  const ext = path.extname(absUrl.split('?')[0] ?? '') || osAdapter.updateExtension;
-  // random suffix prevents predictable temp path (TOCTOU)
-  const dest = path.join(
-    app.getPath('temp'),
-    `attraccess-companion-update-${version}-${randomBytes(4).toString('hex')}${ext}`,
-  );
-
-  console.info(`[companion] downloading update v${version} from ${absUrl}`);
-  try {
-    await downloadFile(absUrl, dest);
-    if (sha256) {
-      const actual = await computeSha256(dest);
-      if (actual !== sha256) {
-        fs.unlink(dest, () => undefined);
-        console.error(`[companion] update v${version} checksum mismatch — expected ${sha256}, got ${actual}`);
-        state.tray?.setToolTip(`Attraccess Companion — ${t('update.checksumFailed', { version })}`);
-        return;
-      }
-    } else {
-      // Fail closed: refuse to auto-apply updates without a checksum. The server
-      // should always supply sha256 for builds produced by copy-companion-into-assets.js.
-      fs.unlink(dest, () => undefined);
-      console.error(`[companion] update v${version} has no checksum — refusing to apply`);
-      state.tray?.setToolTip(`Attraccess Companion — ${t('update.checksumMissing', { version })}`);
-      return;
-    }
-  } catch (err) {
-    console.error('[companion] update download failed:', err);
-    state.tray?.setToolTip(`Attraccess Companion — ${t('update.downloadFailed', { version })}`);
-    return;
-  }
-
-  console.info(`[companion] update downloaded to ${dest}`);
-  await osAdapter.applyUpdate(dest, version, () => {
-    state.allowQuit = true;
-  });
 }
 
 // ─── Health check ─────────────────────────────────────────────────────────────
@@ -291,20 +176,35 @@ export function startWsClient(serverUrl: string, firstRun: boolean): void {
   });
 
   state.wsClient.on('update_available', (payload) => {
-    if (state.updateInProgress) {
-      console.info(`[companion] update already in progress, ignoring update_available for v${payload.version}`);
-      return;
-    }
-    state.updateInProgress = true;
-    state.tray?.setToolTip(`Attraccess Companion — ${t('update.downloading', { version: payload.version })}`);
-    applyUpdate(state.creds?.serverUrl ?? serverUrl, payload.downloadUrl, payload.version, payload.sha256)
-      .catch((err) => console.error('[companion] applyUpdate error:', err))
-      .finally(() => {
-        state.updateInProgress = false;
-      });
+    void handleUpdateOffer(state.creds?.serverUrl ?? serverUrl, payload);
   });
 
   state.wsClient.connect();
+}
+
+/**
+ * The one rule for connecting a registered PC: at start, after its first PIN and after a permission grant. Never
+ * without a PIN, and never a second client.
+ */
+export function connectIfReady(): boolean {
+  if (!state.creds?.id || !state.pinHash || state.wsClient || !allPermissionsGranted()) return false;
+  startWsClient(state.creds.serverUrl, false);
+  return true;
+}
+
+/** Shorter than the setup window's own check, so that the window usually closes before it shows the next step. */
+const PERMISSION_POLL_MS = 500;
+
+/** The permission is granted in the system settings, with or without a setup window, so the main process asks. */
+function connectOncePermitted(): void {
+  if (state.permissionWatch || allPermissionsGranted()) return;
+  state.permissionWatch = setInterval(() => {
+    if (!allPermissionsGranted()) return;
+    clearInterval(state.permissionWatch);
+    state.permissionWatch = undefined;
+    // Without a PIN nothing connects yet; save-pin does it.
+    if (connectIfReady()) state.mainWindow?.close();
+  }, PERMISSION_POLL_MS);
 }
 
 // ─── Health check ─────────────────────────────────────────────────────────────
@@ -322,25 +222,32 @@ ipcMain.handle('request-permission', (_evt, name: string) => {
 
 ipcMain.handle('is-pin-set', () => !!state.pinHash);
 
+/**
+ * Checked here and not only in the window: once a registered PC has a PIN, its registration and its PIN change only
+ * after that PIN was entered.
+ */
+function pinEntryMissing(): boolean {
+  return !!state.creds?.id && !!state.pinHash && !state.pinVerified;
+}
+
 ipcMain.handle('save-pin', async (_evt, pin: string) => {
+  if (pinEntryMissing()) throw new Error('pin-required');
   const hash = hashPin(pin);
   await savePin(hash);
   state.pinHash = hash;
   // An already-registered device that just set its first PIN can now connect
   // and close the wizard. First-run devices have no creds yet and instead reach
-  // the connect step via the URL screen; changing a PIN re-uses an already-
-  // running client. Both are covered by the creds.id && !wsClient guard.
-  if (state.creds?.id && !state.wsClient) {
-    startWsClient(state.creds.serverUrl, false);
-    state.mainWindow?.close();
-  }
+  // the connect step via the URL screen.
+  if (connectIfReady()) state.mainWindow?.close();
 });
 
 ipcMain.handle('verify-pin', (_evt, pin: string) => {
   if (!pinAllowed()) return false;
   const ok = verifyPinHash(pin, state.pinHash);
-  if (ok) recordPinSuccess();
-  else recordPinFailure();
+  if (ok) {
+    recordPinSuccess();
+    state.pinVerified = true;
+  } else recordPinFailure();
   return ok;
 });
 
@@ -365,6 +272,7 @@ ipcMain.handle('confirm-quit', () => {
 // otherwise a device keeps the same id forever. Clears creds, stops the client
 // and tears down any session so the wizard returns to a clean first-run state.
 ipcMain.handle('disconnect', async () => {
+  if (pinEntryMissing()) return false;
   state.wsClient?.stop();
   state.wsClient = null;
   state.wsConnected = false;
@@ -376,6 +284,7 @@ ipcMain.handle('disconnect', async () => {
   await clearCredentials();
   state.creds = null;
   setTrayState('disconnected');
+  return true;
 });
 
 ipcMain.handle('check-health', async (_evt, serverUrl: string) => {
@@ -383,6 +292,7 @@ ipcMain.handle('check-health', async (_evt, serverUrl: string) => {
 });
 
 ipcMain.handle('register', async (_evt, serverUrl: string) => {
+  if (pinEntryMissing()) throw new Error('pin-required');
   const { needed, accessibility } = osAdapter.permissionsStatus();
   if (needed && !accessibility) throw new Error('accessibility-permission-required');
   const url = normalizeServerUrl(serverUrl);
@@ -394,18 +304,21 @@ ipcMain.handle('register', async (_evt, serverUrl: string) => {
 ipcMain.handle('get-settings', () => state.settings);
 
 ipcMain.handle('save-settings', (_evt, newSettings: CompanionSettings) => {
+  const { foregroundApp } = state.settings;
   state.settings = { ...SETTINGS_DEFAULTS, ...newSettings };
   saveSettings(state.settings);
-  if (state.wsClient) {
+  // Without a connection nothing is reported, and connecting starts all three with the settings of then.
+  if (state.wsConnected) {
     startIdleDetection();
-    stopForegroundAppMonitoring();
-    startForegroundAppMonitoring();
+    // They share one adapter, which reads this setting when it starts and then reports the open program: it restarts,
+    // with both off before either is back on, only when the setting changed.
+    if (state.settings.foregroundApp !== foregroundApp) stopForegroundAppMonitoring();
     stopUsbDevicesMonitoring();
+    startForegroundAppMonitoring();
     startUsbDevicesMonitoring();
   }
 });
 
-// ─── Auto-update ──────────────────────────────────────────────────────────────
 // ─── WebSocket wiring ─────────────────────────────────────────────────────────
 // ─── App lifecycle ────────────────────────────────────────────────────────────
 app.whenReady().then(async () => {
@@ -416,15 +329,18 @@ app.whenReady().then(async () => {
 
   [state.creds, state.pinHash] = await Promise.all([loadCredentials(), loadPin()]);
 
+  // Not tied to the connection: a PC that cannot connect right now must still start after the next login.
+  if (state.creds?.id) {
+    osAdapter.repairStartupEntry?.(app).catch((err) => console.warn('[companion] startup entry repair failed:', err));
+  }
+
   if (!state.creds?.serverUrl || !state.creds?.id) {
     openWizardWindow();
-  } else if (!allPermissionsGranted() || !state.pinHash) {
+  } else if (!connectIfReady()) {
     // Existing device missing permissions or a PIN (e.g. registered before PINs
-    // existed): run the wizard to fix both before connecting. A connection must
-    // never be established without a PIN.
+    // existed): run the wizard to fix both before connecting.
+    connectOncePermitted();
     openWizardWindow();
-  } else {
-    startWsClient(state.creds.serverUrl, false);
   }
 });
 

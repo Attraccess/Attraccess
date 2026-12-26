@@ -27,16 +27,17 @@ If you may manage the system settings, a banner on every page tells you about a 
 3. Choose a time when no machine is in use.
 4. Check in this table whether your update needs extra steps:
 
-| You update from                              | Read this first                                                                                                                                                        |
-| -------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Any version that sets `AUTH_SESSION_SECRET`  | [Fewer environment variables](#fewer-environment-variables). **Every installation** has to delete some variables once.                                                 |
-| balena                                       | [Update a balena device](installation/balena-update.md)                                                                                                                |
-| Any version that sets a variable with `SSL_` | [SSL settings now take effect](#ssl-settings-now-take-effect). Attraccess may switch between `http` and `https`, or not start.                                         |
-| A version before **2.1**                     | [Flows Now Use Devices](#flows-now-use-devices). Some flows may be stopped, and all plugin nodes are removed.                                                          |
-| A version **1.x**                            | [Moving from SQLite to PostgreSQL](#moving-from-sqlite-to-postgresql). You need a database service, and plugins start empty.                                           |
-| A version before the license server          | [License server and telemetry](#license-server-and-telemetry-after-an-upgrade). It starts by itself.                                                                   |
-| Attractap firmware before **2.6.0**          | [Every reader pairs again](attractap/pairing.md#after-the-upgrade-every-reader-pairs-again). The first start deletes all readers with their names, links and settings. |
-| balena with **Duplicati**                    | [From Duplicati to the restic sidecar](#balena-from-duplicati-to-the-restic-sidecar). Attraccess does not start without the new backup settings.                       |
+| You update from                                                 | Read this first                                                                                                                                                        |
+| --------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Any version that sets `AUTH_SESSION_SECRET`                     | [Fewer environment variables](#fewer-environment-variables). **Every installation** has to delete some variables once.                                                 |
+| balena                                                          | [Update a balena device](installation/balena-update.md)                                                                                                                |
+| Any version that sets a variable with `SSL_`                    | [SSL settings now take effect](#ssl-settings-now-take-effect). Attraccess may switch between `http` and `https`, or not start.                                         |
+| Any version with SAML and a stored Service Provider certificate | [SAML sign-in requests are signed only when switched on](#saml-sign-in-requests-are-signed-only-when-switched-on). Signing in may stop working.                        |
+| A version before **2.1**                                        | [Flows Now Use Devices](#flows-now-use-devices). Some flows may be stopped, and all plugin nodes are removed.                                                          |
+| A version **1.x**                                               | [Moving from SQLite to PostgreSQL](#moving-from-sqlite-to-postgresql). You need a database service, and plugins start empty.                                           |
+| A version before the license server                             | [License server and telemetry](#license-server-and-telemetry-after-an-upgrade). It starts by itself.                                                                   |
+| Attractap firmware before **2.6.0**                             | [Every reader pairs again](attractap/pairing.md#after-the-upgrade-every-reader-pairs-again). The first start deletes all readers with their names, links and settings. |
+| balena with **Duplicati**                                       | [From Duplicati to the restic sidecar](#balena-from-duplicati-to-the-restic-sidecar). Attraccess does not start without the new backup settings.                       |
 
 > [!WARNING]
 > **Attraccess stops until the old variables are gone.** It now needs only `DATABASE_URL`. Keep `AUTH_SESSION_SECRET` for the first start, and read [Fewer environment variables](#fewer-environment-variables) **before** you update.
@@ -66,6 +67,10 @@ Then check:
 3. Under **Settings → Plugins**, update the plugins.
 
 **With the Matter plugin:** update the sidecar before the plugin. The commands above do that. Until both match, the Matter page shows `incompatible`, and Attraccess keeps running. If [plugins update by themselves](plugins/installing-plugins.md#automatic-updates), the plugin may be faster; load the sidecar first or set the **Plugin automatic update policy** of the Matter plugin to **Off** ([settings for a single plugin](plugins/installing-plugins.md#settings-for-a-single-plugin)). More: [Matter: upgrades and version skew](plugins/matter/operator.md#upgrades-and-version-skew).
+
+## Companion PCs
+
+The [Companion app](devices/companion.md#updates-of-the-app) on your PCs installs the version that comes with your server by itself, once the PC is unlocked. Its updates carry the signature of the Attraccess project. Updates from a server that you build yourself are not installed automatically: install the app on those PCs by hand. A Mac that was set up from a DMG file needs one installation by hand. On Linux, check after the update from 1.8 to 1.9 that the app is running, and start it by hand if it is not: until then Attraccess cannot lock that PC.
 
 ## Portainer
 
@@ -230,6 +235,12 @@ If Attraccess now uses your own certificate:
 2. After the update, set **Settings → General → Application URL** to the `https` address.
 3. Switch your Attractap readers to SSL, [as described here](installation/ssl-setup.md#option-3-your-own-certificate).
 4. If you use Prometheus, [set `scheme: https`](monitoring/prometheus-grafana.md#customising-the-bundled-configs).
+
+## SAML sign-in requests are signed only when switched on
+
+Only if you use [SAML](user-management/sso-saml.md) with a stored **Service Provider certificate** and **private key**. Until now these alone made Attraccess sign its sign-in requests. Now the switch **Sign AuthnRequests** decides. While an **Identity Provider logout URL** is set, requests are always signed.
+
+If your service only accepts signed requests, turn **Sign AuthnRequests** on before you update. Otherwise nobody can sign in through it after the update.
 
 ## Flows Now Use Devices
 

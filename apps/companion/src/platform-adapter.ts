@@ -15,6 +15,9 @@ export interface OsAdapter {
   /** Add the companion to OS startup so it auto-launches after login. */
   installStartupEntry(app: App): Promise<void>;
 
+  /** Fix a startup entry written earlier that no longer starts the companion. Never creates one. */
+  repairStartupEntry?(app: App): Promise<void>;
+
   /** Snapshot of platform-specific permission state for the renderer wizard. */
   permissionsStatus(): { needed: boolean; accessibility: boolean };
 
@@ -35,7 +38,7 @@ export interface OsAdapter {
    */
   onUnlock?(): void;
 
-  /** Fallback file extension for the update package (e.g. '.exe', '.zip', ''). Used when the download URL has no extension. */
+  /** File extension of the update package (e.g. '.exe', '.zip', ''). */
   readonly updateExtension: string;
 
   /** Apply the downloaded update file and restart/relaunch the app. Call allowQuit() before any app.quit() call. */

@@ -379,6 +379,30 @@ describe('CompanionAuthHandler', () => {
       expect(updateCall[1]).toMatchObject({ version: '2.0.0', sha256: 'deadbeef1234' });
     });
 
+    it.each(['signed.token', undefined])('passes the signed release of the manifest on: %s', async (signedRelease) => {
+      mockService.findById.mockResolvedValue({ id: 5, name: 'PC', tokenHash: 'h' });
+      mockService.verifyToken.mockResolvedValue(true);
+      mockService.touchLastConnection.mockResolvedValue(undefined);
+      mockGatewayService.getResourcesForDevice.mockResolvedValue([]);
+      mockService.getManifest.mockReturnValue({
+        version: '2.0.0',
+        buildId: 'abc',
+        platforms: [{ platform: 'linux', arch: 'x64', filename: 'companion.AppImage', sha256: 'deadbeef' }],
+        signedRelease,
+      });
+
+      const socket = makeSocket();
+      await handler.handleAuthenticate(socket, { id: 5, token: 'tok', platform: 'linux', appVersion: '1.8.1' });
+
+      // sha256, version and downloadUrl stay for compatibility.
+      expect(socket.sendEvent).toHaveBeenCalledWith(CompanionEventType.COMPANION_UPDATE_AVAILABLE, {
+        version: '2.0.0',
+        downloadUrl: '/api/companion/download/linux/x64',
+        sha256: 'deadbeef',
+        ...(signedRelease ? { signedRelease } : {}),
+      });
+    });
+
     it('serves arch-matched binary when arch is provided', async () => {
       mockService.findById.mockResolvedValue({ id: 5, name: 'PC', tokenHash: 'h' });
       mockService.verifyToken.mockResolvedValue(true);
@@ -405,6 +429,25 @@ describe('CompanionAuthHandler', () => {
       const calls = (socket.sendEvent as jest.Mock).mock.calls;
       const updateCall = calls.find((c) => c[0] === CompanionEventType.COMPANION_UPDATE_AVAILABLE);
       expect(updateCall[1]).toMatchObject({ downloadUrl: '/api/companion/download/linux/arm64' });
+    });
+
+    it.each([
+      ['another processor type only', 'linux', 'arm64'],
+      ['nothing for the platform', 'win32', 'x64'],
+    ])('offers no update when the manifest has %s', async (_case, platform, arch) => {
+      mockService.findById.mockResolvedValue({ id: 5, name: 'PC', tokenHash: 'h' });
+      mockService.verifyToken.mockResolvedValue(true);
+      mockService.getManifest.mockReturnValue({
+        version: '2.0.0',
+        buildId: 'abc',
+        platforms: [{ platform: 'linux', arch: 'x64', filename: 'companion-linux-x64.AppImage' }],
+      });
+
+      const socket = makeSocket();
+      await handler.handleAuthenticate(socket, { id: 5, token: 'tok', platform, arch, appVersion: '1.0.0' });
+
+      const calls = (socket.sendEvent as jest.Mock).mock.calls;
+      expect(calls.map((c) => c[0])).toEqual([CompanionEventType.COMPANION_AUTHENTICATED]);
     });
 
     const darwinManifest = (platforms: Array<{ arch: string; filename: string }>) => ({

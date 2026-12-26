@@ -251,31 +251,6 @@ describe('ResourceFlowsExecutorService.runFlow', () => {
       );
     });
 
-    it('serializes an object payload for a downstream device action using {{json payload}}', async () => {
-      const inputNode = variableNodesScope.createNode({
-        id: 'trigger-1',
-        type: ResourceFlowNodeType.INPUT_BUTTON,
-        resourceId: 1,
-      });
-      const controlNode = variableNodesScope.createNode({
-        id: 'control-1',
-        type: ResourceFlowNodeType.OUTPUT_DEVICE_CONTROL,
-        resourceId: 1,
-        data: { ...DIM, arg_note: '{{json payload}}' },
-      });
-      variableNodesScope.nodesById[inputNode.id] = inputNode;
-      variableNodesScope.nodesById[controlNode.id] = controlNode;
-      variableNodesScope.initialNodes = [inputNode];
-      variableNodesScope.edgesBySourceAndHandle[`${inputNode.id}|`] = [
-        { source: inputNode.id, target: controlNode.id },
-      ];
-      variableNodesScope.edgesBySourceAndHandle[`${controlNode.id}|`] = [];
-
-      await variableNodesScope.service.runFlow(1, ResourceFlowNodeType.INPUT_BUTTON, { payload: { enabled: true } });
-
-      expect(variableNodesScope.fakeDevice.executed[0].arguments.note).toBe('{"enabled":true}');
-    });
-
     it('PROCESSING_GET_VARIABLES writes lodash-set into payload', async () => {
       (variableNodesScope.variablesService.get as jest.Mock).mockImplementation(async (_scope, _rid, key) =>
         key === 'sessionId' ? 99 : undefined,

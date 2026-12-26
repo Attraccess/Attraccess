@@ -23,6 +23,7 @@
   },
   "errors": {
     "title": "Import errors",
+    "wholeFile": "Whole file",
     "columns": {
       "row": "Row",
       "field": "Field",

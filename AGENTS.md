@@ -5,6 +5,7 @@ RULES:
 - do not commit auto-generated code (e.g. react-query api client)
 - do not manually modify the CHANGELOG.md, it is auto generated
 - do not commit specs/plan files, repo is code/docs only.
+- never approve a waiting deployment (a GitHub environment review) unless the owner explicitly asks for that run.
 - every page linked from a docs sidebar needs `<!-- llms-description: <one sentence> -->` below its H1 (Prettier keeps one blank line between them), written in the page's language. After any sidebar or description change run `node scripts/docs/generate-llms-txt.mjs` and commit `docs/llms.txt` (it is a published file, not generated code); CI fails otherwise.
 
 ## Worktree Bootstrap
@@ -18,7 +19,8 @@ database: it needs the shared dev PostgreSQL from `services.docker-compose.yml`
 (the bootstrap starts it with Docker when nothing answers; set `POSTGRES_PORT`
 when 5432 is taken, or `DEV_POSTGRES_URL` for an existing server). Tests that
 need a database read `TEST_DATABASE_URL`, an admin connection from which
-per-test databases are created. For Attractap firmware work, run `INSTALL_ESP_IDF=true
+per-test databases are created; API test runs remove `att_*` leftovers there (24 hours, unused templates 7 days),
+so never give a database you want to keep such a name. For Attractap firmware work, run `INSTALL_ESP_IDF=true
 ./scripts/setup-dev-dependencies.sh` in the new worktree to install the
 project-local ESP-IDF v6.0.2 toolchain at `.tools/esp-idf`. The completion
 marker is created only after setup succeeds. If bootstrap fails, rerun that

@@ -254,24 +254,6 @@ export class PasswordPolicyService implements OnModuleInit {
     };
   }
 
-  public async recordHistory(userId: number, passwordHash: string): Promise<void> {
-    const policy = await this.getPolicy();
-    if (policy.historySize <= 0 || !passwordHash) {
-      return;
-    }
-
-    await this.store.recordHistory(userId, passwordHash, policy.historySize);
-  }
-
-  /**
-   * Archives the user's current password to the history on its own. A password change archives it atomically with
-   * the change itself (see CredentialStore.replaceLocalPassword), so callers of a change do not need this.
-   */
-  public async archiveCurrentPasswordToHistory(userId: number): Promise<void> {
-    const currentHash = await this.credentials.findLocalPasswordHash(userId);
-    if (currentHash) await this.recordHistory(userId, currentHash);
-  }
-
   protected async matchesRecentHistory(userId: number, candidate: string, historySize: number): Promise<boolean> {
     const currentHash = await this.credentials.findLocalPasswordHash(userId);
     if (currentHash && (await bcrypt.compare(candidate, currentHash))) {
@@ -295,7 +277,7 @@ export class PasswordPolicyService implements OnModuleInit {
     const sanitized = this.sanitizeOverride(input);
     try {
       return await this.unitOfWork.run(async (scope) => {
-        const policy = await this.store.findPolicy(scope);
+        const policy = await this.store.lockPolicy(scope);
         if (!policy) {
           throw new NotFoundException('Password policy singleton row missing');
         }
@@ -332,6 +314,7 @@ export class PasswordPolicyService implements OnModuleInit {
   public async deleteOverride(role: PasswordPolicyRole, audit?: AuditContext): Promise<void> {
     try {
       await this.unitOfWork.run(async (scope) => {
+        await this.store.lockPolicy(scope);
         const existing = await this.store.findOverride(role, scope);
         if (!existing) {
           throw new NotFoundException(`No password policy override for role=${role}`);
@@ -433,7 +416,7 @@ export class PasswordPolicyService implements OnModuleInit {
     const sanitized = this.sanitizePartial(input);
     try {
       return await this.unitOfWork.run(async (scope) => {
-        const current = await this.store.findPolicy(scope);
+        const current = await this.store.lockPolicy(scope);
         if (!current) {
           throw new NotFoundException('Password policy singleton row missing');
         }

@@ -13,7 +13,6 @@ export interface PasswordPolicyValues {
   checkCommonPasswords: boolean;
   minZxcvbnScore: number;
   historySize: number;
-  rotationDays: number;
 }
 
 /** The rule names of a policy, in the order they are stored and shown. */
@@ -29,7 +28,6 @@ export const PASSWORD_POLICY_FIELDS: ReadonlyArray<keyof PasswordPolicyValues> =
   'checkCommonPasswords',
   'minZxcvbnScore',
   'historySize',
-  'rotationDays',
 ];
 
 /** A per-role override: a null rule falls back to the global policy. */

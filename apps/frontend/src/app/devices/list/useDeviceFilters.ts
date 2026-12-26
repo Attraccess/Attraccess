@@ -8,7 +8,7 @@ import { useListTranslations } from './useListTranslations';
 
 const ALL = 'all';
 /** Attraccess's own kinds first, then the plugins it ships with; others follow by name. */
-const ORDER = ['http', 'mqtt', 'matter', 'shelly', 'wago', 'cesentry'];
+const ORDER = ['http', 'mqtt', 'matter', 'shelly', 'printers', 'wago', 'cesentry'];
 
 const rank = (provider: string) => {
   const index = ORDER.indexOf(provider);

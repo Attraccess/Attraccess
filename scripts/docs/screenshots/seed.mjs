@@ -3,7 +3,7 @@
 //
 //   docker run -d --name docs-mail -p 127.0.0.1:1035:1025 axllent/mailpit
 //   docker run -d --name docs-mqtt -p 127.0.0.1:1894:1883 eclipse-mosquitto:2 mosquitto -c /mosquitto-no-auth.conf
-//   PORT=3070 VITE_PORT=4270 pnpm serve --license=all --with-plugin=reservations,shelly,status-wall
+//   PORT=3070 VITE_PORT=4270 pnpm serve --license=all --with-plugin=printers,reservations,shelly,status-wall
 //   DOCS_APP_URL=http://localhost:4270 node scripts/docs/screenshots/seed.mjs
 //
 // Sessions of past weeks, readers and cards can't be made through the API, so those rows go straight into the database

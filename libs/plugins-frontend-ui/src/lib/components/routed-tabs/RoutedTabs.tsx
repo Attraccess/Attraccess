@@ -110,10 +110,9 @@ export function RoutedTabs({
         </Select>
       </div>
       <div className="hidden sm:block">
-        {/* Rebuilt when the set of tabs changes, such as plugin tabs that load late: the indicator would otherwise
-            keep the place it had among the old ones. */}
+        {/* Remounted when tabs appear later (plugin tabs load late): the indicator would keep its old size and place. */}
         <Tabs
-          key={visible.map((item) => item.key).join('|')}
+          key={visible.map((item) => item.key).join(' ')}
           aria-label={ariaLabel}
           selectedKey={activeKey}
           onSelectionChange={select}

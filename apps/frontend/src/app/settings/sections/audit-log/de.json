@@ -73,6 +73,10 @@
   "invalidSubjectType": "Bitte einen unterstützten Zieltyp eingeben.",
   "invalidDate": "Bitte gültige Datumswerte eingeben.",
   "invalidRange": "Das Enddatum darf nicht vor dem Startdatum liegen.",
+  "omittedSetting": {
+    "byteLength": "{{field}}: Wert weggelassen, Länge in Bytes",
+    "count": "{{field}}: Werte weggelassen, Anzahl der Einträge"
+  },
   "domains": {
     "billing": "Abrechnung",
     "resource": "Ressourcen",
@@ -435,11 +439,16 @@
     "configuration.authorizationURL": "Autorisierungsendpunkt",
     "configuration.tokenURL": "Token-Endpunkt",
     "configuration.userInfoURL": "Benutzerinformations-Endpunkt",
+    "configuration.endSessionURL": "End-Session-Endpunkt",
+    "configuration.jwksURL": "Signaturschlüssel-Endpunkt (JWKS)",
+    "configuration.signingAlgorithms": "Erlaubte Signaturalgorithmen",
     "configuration.clientId": "Client-ID",
     "configuration.scopes": "Angeforderte Scopes",
     "configuration.roleMappings": "Rollenzuordnungen",
     "configuration.entryPoint": "Anmelde-Endpunkt",
     "configuration.audience": "Zielgruppe",
+    "configuration.idpIssuer": "Entity-ID des Identitätsanbieters",
+    "configuration.logoutURL": "Abmelde-Endpunkt des Identitätsanbieters",
     "configuration.roleClaimPaths": "Rollen-Claims",
     "configuration.roleAttributeKeys": "Rollen-Attribute",
     "configuration.emailAttributeKeys": "E-Mail-Attribute",
@@ -633,6 +642,7 @@
   "settingNames": {
     "audit.enabled": "Audit-Protokollierung",
     "audit.domains": "Protokollierte Aktivitätsbereiche",
+    "audit.plugin_domains_disabled": "Nicht protokollierte Plugin-Bereiche",
     "audit.retention_days": "Aufbewahrungsfrist des Audit-Protokolls",
     "app.url": "Anwendungs-URL",
     "app.publicInternetUrl": "Öffentliche Anwendungs-URL",

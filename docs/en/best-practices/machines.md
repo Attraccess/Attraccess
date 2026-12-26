@@ -17,13 +17,13 @@ A machine is created in a minute. Whether people like using it depends on a few 
 
 Cutting the power is the simplest way to block a machine, but not every machine likes it.
 
-| Machine                                 | Our advice                                                                                                         | Because                                                                   |
-| --------------------------------------- | ------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------- |
-| Drill, grinder, table saw               | Switch the power with the session                                                                                  | Without a session nobody can use it                                       |
-| 3D printer                              | Leave the power on, at least at the end of the session                                                             | It has to cool down, and a long print must not break off                  |
-| Laser cutter, milling machine with a PC | Lock the [PC](devices/companion.md) and leave the machine on, or have an electrician connect its release input     | A sudden loss of power can damage the workpiece, the machine or its files |
-| Dust extraction                         | Switch it with the machine and [let it run on for a while](flows/recipes.md#run-the-extraction-two-minutes-longer) | Dust and fumes are still in the air after the last cut                    |
-| Hand tools, workbenches                 | Switch nothing, only record the use                                                                                | The effort isn't worth it                                                 |
+| Machine                                 | Our advice                                                                                                                                                 | Because                                                                   |
+| --------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------- |
+| Drill, grinder, table saw               | Switch the power with the session                                                                                                                          | Without a session nobody can use it                                       |
+| 3D printer                              | Leave the power on, at least at the end of the session, or [switch it off only after the print](plugins/printers/overview.md#a-printer-on-a-switched-plug) | It has to cool down, and a long print must not break off                  |
+| Laser cutter, milling machine with a PC | Lock the [PC](devices/companion.md) and leave the machine on, or have an electrician connect its release input                                             | A sudden loss of power can damage the workpiece, the machine or its files |
+| Dust extraction                         | Switch it with the machine and [let it run on for a while](flows/recipes.md#run-the-extraction-two-minutes-longer)                                         | Dust and fumes are still in the air after the last cut                    |
+| Hand tools, workbenches                 | Switch nothing, only record the use                                                                                                                        | The effort isn't worth it                                                 |
 
 How to switch: [Simple Mode](flows/simple-mode.md).
 

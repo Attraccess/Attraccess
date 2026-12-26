@@ -20,6 +20,7 @@ import { ResourceUsageService } from '../../../../resources/usage/sessions/resou
 import { ResourceActionGuard } from '../resource-action.guard';
 import { CardSessionService } from '../ui/card-session.service';
 import { AttractapMaintenanceHandler, REPEATED_ACTION_WINDOW_MS } from './maintenance.handler';
+import { faultText } from './reader-maintenance';
 
 const RESOURCE = 5;
 const MANAGER = 7;
@@ -466,4 +467,9 @@ describe('AttractapMaintenanceHandler', () => {
     maintenances.startMaintenanceNow.mockRejectedValue(new Error('database gone'));
     expect(await ask('handleStart')).toEqual({ resourceId: RESOURCE, requestId: 8, error: 'REQUEST_FAILED' });
   });
+});
+
+it('does not show a reader the stored identifier of a plugin health entry', () => {
+  const fault = { identifier: 'plugin:printers:printer-error', reason: 'Voron: Klipper is shutdown' };
+  expect(faultText(fault)).toBe('Voron: Klipper is shutdown');
 });

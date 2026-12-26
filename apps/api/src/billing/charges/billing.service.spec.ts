@@ -83,6 +83,27 @@ describe('BillingService', () => {
     });
   });
 
+  describe('getRefundableAmount', () => {
+    const { Completed, Pending, Failed } = BillingTransactionStatus;
+
+    it.each([
+      { case: 'no refund', amount: 100, status: Completed, refunds: [], left: 100 },
+      { case: 'a partial refund', amount: 100, status: Completed, refunds: [40], left: 60 },
+      { case: 'several refunds', amount: 100, status: Completed, refunds: [40, 35], left: 25 },
+      { case: 'a full refund', amount: 100, status: Completed, refunds: [40, 60], left: 0 },
+      { case: 'a charge', amount: -100, status: Completed, refunds: [], left: 100 },
+      { case: 'a partly refunded charge', amount: -100, status: Completed, refunds: [30], left: 70 },
+      { case: 'a pending transaction', amount: 100, status: Pending, refunds: [], left: 0 },
+      { case: 'a failed transaction', amount: 100, status: Failed, refunds: [], left: 0 },
+    ])('is $left after $case', async ({ amount, status, refunds, left }) => {
+      const f = createBillingServiceFixture();
+      const original = await f.ledgerStore.insertTransaction({ userId: 2, amount, status });
+      for (const refunded of refunds) await f.service.refundTransaction(9, original.id, { amount: refunded });
+
+      expect(await f.service.getRefundableAmount(original)).toBe(left);
+    });
+  });
+
   describe('refundTransaction', () => {
     const refundsOf = (originalId: number) => f.ledgerStore.transactions.filter((t) => t.refundOfId === originalId);
 
@@ -272,12 +293,6 @@ describe('BillingService', () => {
     it('allows a negative resulting balance when failOnInsufficientBalance is false', async () => {
       await expect(f.service.createManualTransaction(5, 1, -150, false)).resolves.toMatchObject({ amount: -150 });
       expect(f.ledgerStore.balances.get(5)).toBe(-50);
-    });
-
-    it('throws when the amount is fractional', async () => {
-      await expect(f.service.createManualTransaction(5, 1, 1.5)).rejects.toThrow(
-        'Amount must be an integer (multiply by currency minor unit)',
-      );
     });
 
     it.each([1.5, MAX_BILLING_AMOUNT + 1, -(MAX_BILLING_AMOUNT + 1), Number.MAX_SAFE_INTEGER + 2, 1e20, Number.NaN])(

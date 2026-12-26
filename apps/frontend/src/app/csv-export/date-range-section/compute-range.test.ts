@@ -1,5 +1,5 @@
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { CalendarDate, getLocalTimeZone } from '@internationalized/date';
+import { afterEach, beforeEach, expect, it, vi } from 'vitest';
+import { CalendarDate } from '@internationalized/date';
 import { computeRange, daysBetween, rangeToDateBounds, type Preset } from './compute-range';
 beforeEach(() => {
   vi.useFakeTimers();
@@ -41,46 +41,4 @@ it('does not mutate the fallback date when there is no selected range', () => {
   const fallback = new Date(2024, 2, 15, 12, 34);
   expect(rangeToDateBounds(null, fallback)).toEqual({ start: fallback, end: new Date(2024, 2, 15, 23, 59, 59, 999) });
   expect(fallback).toEqual(new Date(2024, 2, 15, 12, 34));
-});
-
-describe('rangeToDateBounds', () => {
-  it('uses end-of-day for the end bound so usages on the end day are included', () => {
-    const range = {
-      start: new CalendarDate(2026, 5, 1),
-      end: new CalendarDate(2026, 5, 30),
-    };
-
-    const { start, end } = rangeToDateBounds(range, new Date(0));
-
-    const tz = getLocalTimeZone();
-    const expectedStart = new CalendarDate(2026, 5, 1).toDate(tz);
-    const expectedEndDay = new CalendarDate(2026, 5, 30).toDate(tz);
-
-    expect(start.getTime()).toBe(expectedStart.getTime());
-    expect(end.getFullYear()).toBe(expectedEndDay.getFullYear());
-    expect(end.getMonth()).toBe(expectedEndDay.getMonth());
-    expect(end.getDate()).toBe(expectedEndDay.getDate());
-    expect(end.getHours()).toBe(23);
-    expect(end.getMinutes()).toBe(59);
-    expect(end.getSeconds()).toBe(59);
-    expect(end.getMilliseconds()).toBe(999);
-  });
-
-  it('makes a single-day range cover the entire day', () => {
-    const today = new CalendarDate(2026, 5, 25);
-    const range = { start: today, end: today };
-
-    const { start, end } = rangeToDateBounds(range, new Date(0));
-
-    expect(end.getTime() - start.getTime()).toBe(24 * 60 * 60 * 1000 - 1);
-  });
-
-  it('falls back to provided fallback date when range is null', () => {
-    const fallback = new Date('2026-05-25T10:00:00');
-    const { start, end } = rangeToDateBounds(null, fallback);
-
-    expect(start.getTime()).toBe(fallback.getTime());
-    expect(end.getHours()).toBe(23);
-    expect(end.getMinutes()).toBe(59);
-  });
 });

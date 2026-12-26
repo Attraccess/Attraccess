@@ -75,6 +75,30 @@ function assertCanRecreate(git, { remote, remoteRef, tag, startVersion }) {
   }
 }
 
+/**
+ * The checkout is the branch as it is after the approval. After a release or a version change since the run was
+ * started, "patch" would mean another release than the one asked for, for example when a failed run is re-run after
+ * it already pushed its release.
+ */
+function assertStartedFrom(git, { startedFrom, startVersion }) {
+  const released = git.out('tag', '--list', 'v*', '--merged', 'HEAD', '--no-merged', startedFrom);
+  if (released) {
+    const [tag] = released.split('\n');
+    throw new ReleaseError(
+      `${released.replaceAll('\n', ', ')} was released since this run was started. Nothing was pushed. ` +
+        `To finish ${tag}, create its GitHub release if it has none, ${PUBLISH_ONLY_HINT} ${tag.slice(1)}; ` +
+        'for another release, start a new run.',
+    );
+  }
+  const version = readVersion(git, startedFrom);
+  if (version !== startVersion) {
+    throw new ReleaseError(
+      `The branch went from version ${version} to ${startVersion} since this run was started. Nothing was pushed. ` +
+        'Start a new run.',
+    );
+  }
+}
+
 /** Builds the release commit and tag on HEAD; `prepare` must stage the version and changelog changes. */
 async function createReleaseCommit({ git, prepare, specifier, messageTemplate }) {
   const { version, changelog } = await prepare({ specifier, dryRun: false });
@@ -224,6 +248,7 @@ export async function runRelease(options) {
     createGithubRelease,
     specifier,
     dryRun = false,
+    startedFrom = 'HEAD',
     remote = 'origin',
     log = console.log,
   } = options;
@@ -234,6 +259,7 @@ export async function runRelease(options) {
     return describeDryRun({ prepared, messageTemplate, remote, branch, maxAttempts, log });
   }
   const startVersion = readVersion(git, 'HEAD');
+  assertStartedFrom(git, { startedFrom, startVersion });
   const release = await createReleaseCommit({ git, prepare, specifier, messageTemplate });
   const pushed = await pushWithRetry({
     git,
@@ -315,7 +341,14 @@ export function optionsFromEnv(env) {
     throw new ReleaseError(`RELEASE_PUSH_ATTEMPTS must be a positive integer, got "${env.RELEASE_PUSH_ATTEMPTS}".`);
   }
   const client = { token: env.GITHUB_TOKEN, repository: env.GITHUB_REPOSITORY, apiUrl: env.GITHUB_API_URL };
-  return { specifier: env.SPECIFIER, dryRun, maxAttempts, createGithubRelease: githubReleaseClient(client) };
+  return {
+    specifier: env.SPECIFIER,
+    dryRun,
+    maxAttempts,
+    // The commit the run was started on, also in a re-run.
+    startedFrom: env.GITHUB_SHA,
+    createGithubRelease: githubReleaseClient(client),
+  };
 }
 
 async function main() {

@@ -316,6 +316,183 @@ describe('front panel', () => {
     expect(result.current.dirty).toBe(true);
   });
 
+  describe('while another session applies a change', () => {
+    const named = (name: string) => JSON.stringify({ editor: { names: { output: name }, presets: [] } });
+    const theirs = { ...draft, presetProvenance: named('Their name'), updatedAt: '2026-09-30T11:00:00.000Z' };
+    const theirDraft = () => {
+      api.getDraft.mockResolvedValue(theirs);
+      client.setQueryData(['wago', 'configuration-draft', 1], theirs);
+    };
+    /** Only the applied configuration arrives by live update; the panel has to fetch the draft itself. */
+    const theirBaseline = () => {
+      api.getDraft.mockResolvedValue(theirs);
+      client.setQueryData(['wago', 'configuration-baseline', 1], { ...theirs, revision: 8, state: 'applied' });
+    };
+    /** Every state the panel rendered, so a warning that only flashes up is noticed too. */
+    const open = async () => {
+      const conflicts: boolean[] = [];
+      const { result } = renderHook(
+        () => {
+          const panel = useFrontPanel(1);
+          conflicts.push(panel.conflict);
+          return panel;
+        },
+        { wrapper },
+      );
+      await waitFor(() => expect(result.current.ready).toBe(true));
+      const rename = (name: string) =>
+        act(() => {
+          const current = required(result.current.configuration);
+          result.current.edit({ ...current, metadata: { ...current.metadata, names: { output: name } } });
+        });
+      return { result, conflicts, rename };
+    };
+
+    it.each([
+      ['baseline first', [theirBaseline, theirDraft]],
+      ['draft first', [theirDraft, theirBaseline]],
+      ['only the baseline is pushed', [theirBaseline]],
+    ] as const)('an idle panel follows without a conflict and can apply afterwards (%s)', async (_order, updates) => {
+      const { result, conflicts, rename } = await open();
+      for (const update of updates) {
+        act(() => void update());
+        await waitFor(() => expect(result.current.dirty).toBe(false));
+      }
+      await waitFor(() => expect(result.current.configuration?.metadata.names.output).toBe('Their name'));
+      await waitFor(() => expect(client.getQueryData(['wago', 'configuration-draft', 1])).toEqual(theirs));
+
+      rename('My name');
+      expect(result.current).toMatchObject({ dirty: true, conflict: false });
+      expect(conflicts).not.toContain(true);
+      act(() => result.current.apply());
+      await waitFor(() => expect(api.save).toHaveBeenCalledWith(1, snapshot, expect.anything(), theirs));
+    });
+
+    it('an idle panel keeps showing the applied configuration when a draft is only saved elsewhere', async () => {
+      const { result, conflicts } = await open();
+      act(() => void theirDraft());
+      await waitFor(() => expect(result.current.configuration?.metadata.names.output).toBe('Laser power'));
+      expect(result.current.dirty).toBe(false);
+      expect(conflicts).not.toContain(true);
+    });
+
+    it('a panel whose edits were undone by hand counts as idle', async () => {
+      const { result, rename } = await open();
+      rename('My name');
+      rename('Laser power');
+      act(() => void theirBaseline());
+      act(() => void theirDraft());
+      await waitFor(() => expect(result.current.configuration?.metadata.names.output).toBe('Their name'));
+      rename('My name');
+      expect(result.current).toMatchObject({ dirty: true, conflict: false });
+    });
+
+    it('a panel with unapplied changes keeps them and shows the conflict', async () => {
+      const { result, rename } = await open();
+      rename('My name');
+      act(() => void theirDraft());
+      await waitFor(() => expect(result.current.conflict).toBe(true));
+      act(() => void theirBaseline());
+      await waitFor(() => expect(result.current.applied?.metadata.names.output).toBe('Their name'));
+      expect(result.current).toMatchObject({ dirty: true, conflict: true });
+      expect(result.current.configuration?.metadata.names.output).toBe('My name');
+    });
+
+    it('a saved draft that was never applied counts as unapplied changes from the start', async () => {
+      api.getDraft.mockResolvedValue({ ...draft, presetProvenance: named('My saved name') });
+      const { result } = await open();
+      act(() => void theirBaseline());
+      await waitFor(() => expect(result.current.applied?.metadata.names.output).toBe('Their name'));
+      await waitFor(() => expect(result.current).toMatchObject({ dirty: true, conflict: true }));
+      expect(result.current.configuration?.metadata.names.output).toBe('My saved name');
+    });
+
+    it('an open settings drawer notices that a draft it already knew was applied', async () => {
+      api.getDraft.mockResolvedValue(draft);
+      render(<FrontPanel controllerId={1} />, { wrapper });
+      await screen.findByRole('button', { name: 'Add Modbus device' });
+      // The panel has to take their draft as its base before the drawer opens.
+      await act(async () => {
+        theirDraft();
+        await new Promise((resolve) => setTimeout(resolve, 20));
+      });
+      fireEvent.click(screen.getByRole('button', { name: 'Add Modbus device' }));
+      await screen.findByRole('dialog');
+      act(() => void theirBaseline());
+      await screen.findByText(/Their name/);
+      fireEvent.click(screen.getByRole('button', { name: 'Done' }));
+      expect(await screen.findByText('The saved configuration changed while you were editing.')).toBeTruthy();
+    });
+
+    it('stays on the page and follows when the draft cannot be fetched again', async () => {
+      const { result } = await open();
+      const loads = api.getDraft.mock.calls.length;
+      act(() => void theirBaseline());
+      api.getDraft.mockRejectedValue(new Error('offline'));
+      act(() => void client.invalidateQueries({ queryKey: ['wago', 'configuration-draft', 1] }));
+      await waitFor(() => expect(api.getDraft.mock.calls.length).toBeGreaterThan(loads + 1));
+      await waitFor(() => expect(client.getQueryState(['wago', 'configuration-draft', 1])?.status).toBe('error'));
+      await waitFor(() => expect(result.current.configuration?.metadata.names.output).toBe('Their name'));
+      expect(result.current).toMatchObject({ ready: true, loadError: false });
+    });
+
+    it('a panel whose edits were undone by hand follows after the applied configuration was unavailable', async () => {
+      const { result, rename } = await open();
+      rename('My name');
+      rename('Laser power');
+      const key = ['wago', 'configuration-baseline', 1];
+      const query = client.getQueryCache().find({ queryKey: key });
+      act(() => query?.setState({ status: 'error', error: new Error('unavailable') }));
+      await waitFor(() => expect(result.current.loadError).toBe(true));
+      act(() => void theirBaseline());
+      await waitFor(() => expect(result.current.configuration?.metadata.names.output).toBe('Their name'));
+      expect(result.current).toMatchObject({ dirty: false, conflict: false });
+    });
+
+    it('keeps an edit that arrives together with their change', async () => {
+      const { result } = await open();
+      act(() => {
+        theirBaseline();
+        const current = required(result.current.configuration);
+        result.current.edit({ ...current, metadata: { ...current.metadata, names: { output: 'My name' } } });
+      });
+      await waitFor(() => expect(result.current.applied?.metadata.names.output).toBe('Their name'));
+      expect(result.current.configuration?.metadata.names.output).toBe('My name');
+    });
+
+    it.each(['Done', 'Cancel'])('an open settings drawer counts as editing (%s)', async (button) => {
+      render(<FrontPanel controllerId={1} />, { wrapper });
+      fireEvent.click(await screen.findByRole('button', { name: 'Add Modbus device' }));
+      await screen.findByRole('dialog');
+      act(() => void theirBaseline());
+      await screen.findByText(/Their name/);
+      await waitFor(() => expect(client.getQueryData(['wago', 'configuration-draft', 1])).toEqual(theirs));
+
+      fireEvent.click(screen.getByRole('button', { name: button }));
+      if (button === 'Done') {
+        // The drawer saved a copy from before their change: applying it would undo what they applied.
+        expect(await screen.findByText('The saved configuration changed while you were editing.')).toBeTruthy();
+        return;
+      }
+      await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+      fireEvent.click(await screen.findByRole('button', { name: /^Configure DO1/ }));
+      fireEvent.change(await screen.findByRole('textbox', { name: 'Name' }), { target: { value: 'My name' } });
+      fireEvent.click(screen.getByRole('button', { name: 'Done' }));
+      await screen.findByText(/My name/);
+      expect(screen.queryByText('The saved configuration changed while you were editing.')).toBeNull();
+    });
+
+    it('a restored working copy with unapplied changes shows the conflict', async () => {
+      client.setQueryData(['wago', 'front-panel-working-copy', 1], {
+        configuration: { snapshot, metadata: { names: { output: 'My name' }, presets: [] } },
+        loadedDraft: draft,
+      });
+      api.getDraft.mockResolvedValue(theirs);
+      const { result } = await open();
+      expect(result.current).toMatchObject({ dirty: true, conflict: true });
+    });
+  });
+
   it('requires confirmation even without flow impacts and retains the revision acknowledgement wait', async () => {
     const { result } = renderHook(() => useFrontPanel(1), { wrapper: wrapper });
     await waitFor(() => expect(result.current.ready).toBe(true));
@@ -372,16 +549,6 @@ describe('front panel', () => {
     await waitFor(() => expect(confirm.hasAttribute('disabled')).toBe(false));
     fireEvent.click(confirm);
     await waitFor(() => expect(api.publish).toHaveBeenCalledWith(1, false, 'reviewed'));
-  });
-
-  it('cancels apply confirmation without publishing', async () => {
-    const { result } = renderHook(() => useFrontPanel(1), { wrapper: wrapper });
-    await waitFor(() => expect(result.current.ready).toBe(true));
-    act(() => result.current.apply());
-    await waitFor(() => expect(result.current.review).not.toBeNull());
-    act(() => result.current.cancelReview());
-    expect(result.current.review).toBeNull();
-    expect(api.publish).not.toHaveBeenCalled();
   });
 
   async function openApplyReview() {

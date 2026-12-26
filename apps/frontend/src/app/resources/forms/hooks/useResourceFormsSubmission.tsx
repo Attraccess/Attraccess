@@ -4,8 +4,12 @@ import {
   FormSubmissionRequestDto,
   resourceFormsGetRequirements,
 } from '@attraccess/react-query-client';
+import { useTranslations } from '@attraccess/plugins-frontend-ui';
+import { useToastMessage } from '../../../../components/toastProvider';
 import { ResourceFormAction } from '../../../forms/types';
 import { ResourceFormsModal } from '../components/ResourceFormsModal';
+import en from '../translations/en.json';
+import de from '../translations/de.json';
 
 interface PendingRequest {
   action: ResourceFormAction;
@@ -20,7 +24,20 @@ interface PendingRequest {
 /** What the end call sends about the end forms. */
 export type EndFormsAnswer = { formSubmissions: FormSubmissionRequestDto[] } | { skipForms: true };
 
-export function useResourceFormsSubmission(resourceId: number) {
+/**
+ * A failed load of the forms of these actions is reported here, and the caller stops as for a cancel. The project
+ * change reports its own.
+ */
+const SESSION_ACTIONS = ['start', 'takeover', 'end'] as const;
+
+interface Options {
+  /** The forms of a session action could not be loaded. */
+  onLoadFailed?: () => void;
+}
+
+export function useResourceFormsSubmission(resourceId: number, { onLoadFailed }: Readonly<Options> = {}) {
+  const { t } = useTranslations({ en, de });
+  const toast = useToastMessage();
   const [pendingRequest, setPendingRequest] = useState<PendingRequest | null>(null);
   // Retain answers until the enclosing usage operation succeeds or the user cancels.
   const drafts = useRef<{
@@ -36,11 +53,23 @@ export function useResourceFormsSubmission(resourceId: number) {
 
   const askForForms = useCallback(
     async (action: ResourceFormAction, canSkip: boolean): Promise<FormSubmissionRequestDto[] | null> => {
-      const forms = await resourceFormsGetRequirements({
-        path: { resourceId },
-        query: { action },
-        throwOnError: true,
-      }).then(({ data }) => data);
+      let forms: FormResponseDto[] | undefined;
+      try {
+        ({ data: forms } = await resourceFormsGetRequirements({
+          path: { resourceId },
+          query: { action },
+          throwOnError: true,
+        }));
+      } catch (error) {
+        const sessionAction = SESSION_ACTIONS.find((candidate) => candidate === action);
+        if (!sessionAction) throw error;
+        toast.error({
+          title: t(`loadFailed.${sessionAction}.title`),
+          description: t(`loadFailed.${sessionAction}.description`),
+        });
+        onLoadFailed?.();
+        throw new Error('user_cancelled_forms', { cause: error });
+      }
       if (!forms?.length) {
         return [];
       }
@@ -49,7 +78,7 @@ export function useResourceFormsSubmission(resourceId: number) {
         setPendingRequest({ action, forms, canSkip, resolve, reject });
       });
     },
-    [resourceId],
+    [resourceId, t, toast, onLoadFailed],
   );
 
   const requestForms = useCallback(
@@ -59,7 +88,7 @@ export function useResourceFormsSubmission(resourceId: number) {
 
   /**
    * The end forms, which whoever may end another person's session can skip (`canSkip`). Resolves with what the end
-   * call sends, or null when the user cancelled the end.
+   * call sends, or null when the user cancelled the end or the forms could not be loaded.
    */
   const requestEndForms = useCallback(
     async ({ canSkip = false }: { canSkip?: boolean } = {}): Promise<EndFormsAnswer | null> => {

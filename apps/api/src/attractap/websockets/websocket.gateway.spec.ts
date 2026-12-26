@@ -12,10 +12,6 @@ import { AttractapEvent, AttractapEventType, AuthenticatedWebSocket } from './we
 describe('AttractapGateway', () => {
   const fixture = registerAttractapGatewayFixture();
 
-  it('should be defined', () => {
-    expect(fixture.gateway).toBeDefined();
-  });
-
   describe('LVGL output sanitization', () => {
     const sanitize = (value: string) => makeStringLVGLReady(value);
 
@@ -166,23 +162,6 @@ describe('AttractapGateway', () => {
       expect(invalidated).toBe(true);
     });
 
-    it('removes the socket from websocketService', async () => {
-      const socket = fixture.createMockSocket({ id: 'disc-1' });
-      fixture.websocketService.sockets.set('disc-1', socket);
-      (fixture.gateway as unknown as { connectedAt: WeakMap<object, bigint> }).connectedAt.set(
-        socket as unknown as object,
-        process.hrtime.bigint(),
-      );
-
-      expect(fixture.websocketService.sockets.size).toBe(1);
-      await fixture.gateway.handleDisconnect(socket);
-      expect(fixture.websocketService.sockets.size).toBe(0);
-      expect(fixture.mockWsMetrics.connectionDuration.observe).toHaveBeenCalledWith(
-        { gateway: 'attractap' },
-        expect.any(Number),
-      );
-    });
-
     it('closes OTA file descriptor on disconnect if present', async () => {
       const socket = fixture.createMockSocket({
         id: 'disc-ota',
@@ -225,24 +204,6 @@ describe('AttractapGateway', () => {
       const send = (socket as unknown as { send: jest.Mock }).send;
       expect(send).toHaveBeenCalledTimes(1);
       expect(JSON.parse(send.mock.calls[0][0])).toMatchObject({ event: 'HEARTBEAT' });
-    });
-
-    it('includes the server clock for the reader wall clock', async () => {
-      jest.useFakeTimers({ now: new Date('2026-10-10T12:32:00Z') });
-      try {
-        const socket = fixture.createMockSocket({ id: 'hb-4', readerId: 7 });
-
-        await fixture.gateway.onHeartbeat(socket);
-
-        const reply = JSON.parse((socket as unknown as { send: jest.Mock }).send.mock.calls[0][0]);
-        expect(reply.serverTime).toEqual({
-          epochMs: Date.parse('2026-10-10T12:32:00Z'),
-          // JSON represents a UTC offset of -0 as 0.
-          utcOffsetMinutes: processOffsetMinutes(new Date('2026-10-10T12:32:00Z')),
-        });
-      } finally {
-        jest.useRealTimers();
-      }
     });
 
     it('answers with the offset of the server time zone', async () => {

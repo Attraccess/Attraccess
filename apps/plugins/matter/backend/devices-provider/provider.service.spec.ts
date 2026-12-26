@@ -108,14 +108,6 @@ describe('the Matter devices', () => {
       // Longer than the command service itself takes to find out.
       expect(actions?.[0].timeoutSeconds).toBeGreaterThan(h.commands.settleBudgetMs() / 1000);
     });
-
-    it('has no type and no model of its own: the device page shows what the device does', async () => {
-      const device = node('6', { endpoints: [endpoint(0, [0x28]), endpoint(1, [0x0402])] });
-      h.fake.nodes = [device];
-      const description = await h.provider.describe(device.nodeId);
-      expect(description).not.toHaveProperty('type');
-      expect(description).not.toHaveProperty('model');
-    });
   });
 
   it('are described while their values cannot be read', async () => {

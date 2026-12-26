@@ -251,12 +251,8 @@ export class TypeOrmBillingLedgerStore implements BillingLedgerStore {
       if (original.status !== BillingTransactionStatus.Completed)
         return { status: 'rejected', reason: 'not-completed' };
 
-      const refunded = await manager
-        .createQueryBuilder(BillingTransaction, 'refund')
-        .select('COALESCE(SUM(ABS(refund.amount)), 0)', 'total')
-        .where('refund.refundOfId = :id', { id: original.id })
-        .getRawOne<{ total: string | number }>();
-      const amount = signedRefundAmount(Number(original.amount), Number(refunded?.total ?? 0), input.amount);
+      const refunded = await this.sumRefunds(manager, original.id);
+      const amount = signedRefundAmount(Number(original.amount), refunded, input.amount);
       if (amount === null) return { status: 'rejected', reason: 'exceeds-refundable' };
 
       const saved = await manager.getRepository(BillingTransaction).save({
@@ -270,6 +266,19 @@ export class TypeOrmBillingLedgerStore implements BillingLedgerStore {
       await this.audit.record(input.audit(refund), scope);
       return { status: 'refunded', refund };
     });
+  }
+
+  sumRefundedAmount(transactionId: number): Promise<number> {
+    return this.sumRefunds(this.transactions.manager, transactionId);
+  }
+
+  private async sumRefunds(manager: EntityManager, originalId: number): Promise<number> {
+    const refunded = await manager
+      .createQueryBuilder(BillingTransaction, 'refund')
+      .select('COALESCE(SUM(ABS(refund.amount)), 0)', 'total')
+      .where('refund.refundOfId = :id', { id: originalId })
+      .getRawOne<{ total: string | number }>();
+    return Number(refunded?.total ?? 0);
   }
 
   settleUsageCharge(

@@ -20,6 +20,8 @@ Brauchen Sie die Zahlen außerhalb von Attraccess, zum Beispiel für eine Rechnu
 | **Ressourcen-Stundenübersicht** | Eine Zeile pro Maschine: Sitzungen, Personenstunden, Maschinenstunden | **Ressourcen-Berichte exportieren**                                                                   |
 | **Zahlungen**                   | Eine Zeile pro Zahlung, Belastung oder Erstattung                     | **Ressourcen-Berichte exportieren** und **Abrechnung lesen**, dazu das Abrechnungsmodul in der Lizenz |
 
+Zeilen gelöschter Konten bleiben mit einem Platzhalternamen wie `deleted-user-12-…` in den Dateien zu Nutzung und Zahlungen, und gelöschte Maschinen behalten ihren Namen.
+
 > [!WARNING]
 > Die Dateien können Namen, E-Mail-Adressen und Notizen enthalten. Behandeln Sie sie als personenbezogene Daten.
 

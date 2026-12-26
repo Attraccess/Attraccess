@@ -35,10 +35,18 @@ export function CsvInvite({ onSuccess, onError }: Readonly<Props>) {
   const [rowErrors, setRowErrors] = useState<CsvRowError[]>([]);
   const [ignoredRows, setIgnoredRows] = useState<number[]>([]);
 
+  /** Errors and skipped rows belong to one file read with one mapping. */
+  const forgetRowErrors = useCallback(() => {
+    setRowErrors([]);
+    setIgnoredRows([]);
+  }, []);
+
+  // Row 0 is a problem with the whole file, which cannot be skipped (the server rejects it).
+  const hasFileError = rowErrors.some((error) => error.row === 0);
+
   const { mutate: inviteUsers, isPending } = useInviteUsersFromCsv(undefined, {
     onSuccess: () => {
-      setRowErrors([]);
-      setIgnoredRows([]);
+      forgetRowErrors();
       toast.success({
         title: t('success.title'),
         description: t('success.description'),
@@ -94,14 +102,31 @@ export function CsvInvite({ onSuccess, onError }: Readonly<Props>) {
 
   return (
     <div className="flex flex-col gap-4">
-      <Button variant="secondary" onPress={() => pickCsvFile(setSelectedFile)}>
+      {/* Locked while an invite runs: its refusal lists rows of this file, read with this mapping. */}
+      <Button
+        variant="secondary"
+        isDisabled={isPending}
+        onPress={() =>
+          pickCsvFile((file) => {
+            setSelectedFile(file);
+            forgetRowErrors();
+          })
+        }
+      >
         {selectedFile ? selectedFile.name : t('inputs.file')}
       </Button>
 
       <CsvFieldMapping
         csvHeaders={csvHeaders}
         mapping={mapping}
-        onChange={(change) => setMapping((previous) => ({ ...previous, ...change }))}
+        isDisabled={isPending}
+        onChange={(change) => {
+          const next = { ...mapping, ...change };
+          if ((Object.keys(change) as (keyof CsvColumnMapping)[]).some((key) => next[key] !== mapping[key])) {
+            forgetRowErrors();
+          }
+          setMapping(next);
+        }}
       />
 
       <CsvPreviewTable
@@ -115,9 +140,15 @@ export function CsvInvite({ onSuccess, onError }: Readonly<Props>) {
 
       {rowErrors.length > 0 && <CsvRowErrorsTable rowErrors={rowErrors} />}
 
-      <div className="flex justify-end w-full gap-2">
-        {rowErrors.length > 0 && (
-          <Button variant="secondary" onPress={() => submit({ ignoreFailed: true })} isPending={isPending}>
+      <div className="flex flex-wrap justify-end w-full gap-2">
+        {rowErrors.length > 0 && !hasFileError && (
+          <Button
+            variant="secondary"
+            // The German label is wider than a phone: let it take two lines.
+            className="h-auto min-h-10 whitespace-normal py-2 md:min-h-9"
+            onPress={() => submit({ ignoreFailed: true })}
+            isPending={isPending}
+          >
             {t('actions.inviteIgnore')}
           </Button>
         )}

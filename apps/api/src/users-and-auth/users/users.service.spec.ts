@@ -19,10 +19,6 @@ import { fakeTransactionScope } from '../../database/fake-transaction-scope.test
 describe('UsersService', () => {
   const fixture = registerUsersServiceFixture();
 
-  it('should be defined', () => {
-    expect(fixture.service).toBeDefined();
-  });
-
   describe('findOne', () => {
     it('should validate options using Zod', async () => {
       await expect(fixture.service.findOne({})).rejects.toThrow('At least one search criteria must be provided');
@@ -541,16 +537,17 @@ describe('UsersService', () => {
       );
     });
 
-    it('accepts a confirmation created before tokens were stored as hashes', async () => {
+    it('accepts only the token itself', async () => {
       fixture.store.seed({
         email: 'a@example.com',
-        deleteAccountToken: 'tok',
+        deleteAccountToken: 'hashed:tok',
         deleteAccountTokenExpiresAt: futureDate,
       });
 
-      await fixture.service.confirmSelfDeletion('a@example.com', 'tok');
-
-      expect(fixture.store.users[0].deletedAt).toBeInstanceOf(Date);
+      await expect(fixture.service.confirmSelfDeletion('a@example.com', 'hashed:tok')).rejects.toThrow(
+        'DeleteAccountTokenInvalidException',
+      );
+      expect(fixture.store.users[0].deletedAt).toBeNull();
     });
 
     it('retains confirmation token evidence while confirming an account deletion', async () => {

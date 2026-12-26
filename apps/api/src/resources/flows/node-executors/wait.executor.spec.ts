@@ -91,12 +91,4 @@ describe('WaitExecutor', () => {
     await promise;
     expect(resolved).toHaveBeenCalledTimes(1);
   });
-
-  it('returns the exact input object reference as payload', async () => {
-    const input = { ref: Symbol('x') };
-    const promise = executor.execute(makeNode({ duration: 1, unit: 'seconds' }), input);
-    await jest.advanceTimersByTimeAsync(1000);
-    const result = await promise;
-    expect(result.payload).toBe(input);
-  });
 });

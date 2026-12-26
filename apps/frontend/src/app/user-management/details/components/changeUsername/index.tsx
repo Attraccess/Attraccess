@@ -6,20 +6,22 @@ import {
 } from '@attraccess/react-query-client';
 import { cn, TextField, Label, Input } from '@heroui/react';
 import { useQueryClient } from '@tanstack/react-query';
-import { HTMLAttributes, useCallback, useEffect, useState } from 'react';
+import { HTMLAttributes, useCallback, useMemo } from 'react';
 
 import de from './de.json';
 import en from './en.json';
 import { Button, useTranslations } from '@attraccess/plugins-frontend-ui';
 import { useToastMessage } from '../../../../../components/toastProvider';
+import { useServerFormValues } from '../../../../../hooks/useServerFormValues';
 import { ApiError } from '@attraccess/react-query-client';
 
 interface Props {
   userId: number;
 }
 
+const EMPTY_VALUES = { username: '' };
+
 export function ChangeUsernameForm({ userId, ...divProps }: Props & Omit<HTMLAttributes<HTMLDivElement>, 'children'>) {
-  const [username, setUsername] = useState('');
   const queryClient = useQueryClient();
 
   const { t } = useTranslations({ en, de });
@@ -27,14 +29,17 @@ export function ChangeUsernameForm({ userId, ...divProps }: Props & Omit<HTMLAtt
 
   const { data: user, isLoading: isLoadingUser } = useGetOneUserById({ path: { id: userId } });
 
-  useEffect(() => {
-    if (user) {
-      setUsername(user.username);
-    }
-  }, [user]);
+  const serverValues = useMemo(() => user && { username: user.username }, [user]);
+  const { values, setValues, acceptSaved } = useServerFormValues({
+    serverValues,
+    emptyValues: EMPTY_VALUES,
+    recordKey: userId,
+  });
+  const { username } = values;
 
   const { mutate, isPending } = useChangeUserUsername(undefined, {
-    onSuccess: () => {
+    onSuccess: (saved, { body }) => {
+      acceptSaved({ username: body.username }, { username: saved.username });
       queryClient.invalidateQueries({
         queryKey: [useGetOneUserByIdKey],
       });
@@ -74,7 +79,7 @@ export function ChangeUsernameForm({ userId, ...divProps }: Props & Omit<HTMLAtt
 
   return (
     <div {...divProps} className={cn(divProps.className, 'flex flex-col gap-4')}>
-      <TextField value={username} onChange={setUsername} isDisabled={isLoadingUser}>
+      <TextField value={username} onChange={(username) => setValues({ username })} isDisabled={isLoadingUser}>
         <Label>{t('username.label')}</Label>
         <Input />
       </TextField>

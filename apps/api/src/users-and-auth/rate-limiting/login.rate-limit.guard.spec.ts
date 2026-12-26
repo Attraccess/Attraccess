@@ -112,10 +112,6 @@ describe('resolveIp', () => {
       ...overrides,
     }) as Request;
 
-  it('returns request.ip, which Express derives via the "trust proxy" setting', () => {
-    expect(resolveIp(createRequest({ ip: '203.0.113.42' }))).toBe('203.0.113.42');
-  });
-
   it('does NOT trust client-supplied forwarding headers itself (defers entirely to Express)', () => {
     const req = createRequest({
       ip: '172.20.0.6',

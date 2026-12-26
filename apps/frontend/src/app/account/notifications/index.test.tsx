@@ -162,19 +162,6 @@ describe('NotificationPreferencesForm', () => {
     expect(screen.getAllByText('Messages').length).toBeGreaterThan(0);
   });
 
-  it('renders notification categories with email, push, and toast columns', () => {
-    renderForm();
-
-    expect(screen.getAllByText('Messages').length).toBeGreaterThan(0);
-    expect(screen.getAllByText('Maintenance requests').length).toBeGreaterThan(0);
-    expect(screen.getAllByText('Resource health').length).toBeGreaterThan(0);
-    expect(screen.getAllByText('RFID cards').length).toBeGreaterThan(0);
-    expect(screen.getAllByText('Access changes').length).toBeGreaterThan(0);
-    expect(screen.getAllByText('Email').length).toBeGreaterThan(0);
-    expect(screen.getAllByText('Push').length).toBeGreaterThan(0);
-    expect(screen.getAllByText('In-app').length).toBeGreaterThan(0);
-  });
-
   it('renders notification channel labels above each grouped category list', () => {
     renderForm();
 

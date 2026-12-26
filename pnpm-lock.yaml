@@ -372,6 +372,9 @@ importers:
       balena-sdk:
         specifier: ^23.4.1
         version: 23.4.1(@balena/sbvr-types@11.3.14)
+      basic-ftp:
+        specifier: ^6.2.6
+        version: 6.2.6
       bcrypt:
         specifier: ^6.0.0
         version: 6.0.0
@@ -646,6 +649,21 @@ importers:
       '@nestjs/testing':
         specifier: ^12.7.4
         version: 12.7.4(@nestjs/common@12.7.4(class-transformer@0.5.1)(class-validator@0.15.1)(reflect-metadata@0.2.2)(rxjs@7.8.2)(supports-color@8.1.1))(@nestjs/core@12.7.4)(@nestjs/platform-express@12.7.4)
+      '@node-usb/usb-darwin-arm64':
+        specifier: 3.3.1
+        version: 3.3.1
+      '@node-usb/usb-darwin-x64':
+        specifier: 3.3.1
+        version: 3.3.1
+      '@node-usb/usb-linux-arm64-gnu':
+        specifier: 3.3.1
+        version: 3.3.1
+      '@node-usb/usb-linux-x64-gnu':
+        specifier: 3.3.1
+        version: 3.3.1
+      '@node-usb/usb-win32-x64-msvc':
+        specifier: 3.3.1
+        version: 3.3.1
       '@nx/esbuild':
         specifier: 24.1.1
         version: 24.1.1(@babel/traverse@7.29.14(supports-color@8.1.1))(@swc-node/register@1.12.1(@swc/core@1.16.32(@swc/helpers@0.5.24))(@swc/types@0.1.28)(@typescript/typescript6@6.0.2)(supports-color@8.1.1))(@swc/cli@0.8.2(@swc/core@1.16.32(@swc/helpers@0.5.24))(chokidar@5.0.0)(supports-color@8.1.1))(@swc/core@1.16.32(@swc/helpers@0.5.24))(@typescript/typescript6@6.0.2)(esbuild@0.28.2)(nx@24.1.1(@swc-node/register@1.12.1(@swc/core@1.16.32(@swc/helpers@0.5.24))(@swc/types@0.1.28)(@typescript/typescript6@6.0.2)(supports-color@8.1.1))(@swc/core@1.16.32(@swc/helpers@0.5.24))(@typescript/typescript6@6.0.2))(supports-color@8.1.1)(verdaccio@7.2.0(bare-buffer@3.7.2)(supports-color@8.1.1)(typanion@3.14.0))
@@ -877,6 +895,9 @@ importers:
       jsonc-eslint-parser:
         specifier: ^3.3.2
         version: 3.3.2
+      mqtt-packet:
+        specifier: ^10.0.0
+        version: 10.0.0(supports-color@8.1.1)
       nx:
         specifier: 24.1.1
         version: 24.1.1(@swc-node/register@1.12.1(@swc/core@1.16.32(@swc/helpers@0.5.24))(@swc/types@0.1.28)(@typescript/typescript6@6.0.2)(supports-color@8.1.1))(@swc/core@1.16.32(@swc/helpers@0.5.24))(@typescript/typescript6@6.0.2)
@@ -4158,6 +4179,10 @@ packages:
     resolution: {integrity: sha512-SEeaJLb3qBNF/OaXnaR1NmmBbFYk1zC0ZH/52fATcRPLFg/p791YrcyFFy44Bo9sLaGuSuLp5Q6axbb/O+v/RA==}
     engines: {node: ^14.18.0 || >=16.0.0}
 
+  '@platformatic/dynamic-buffer@0.6.0':
+    resolution: {integrity: sha512-EhSFuWB7UJ5rRu0BWHo7p/fkiNbPAR4WMTtxoLLy24LsjT4Zae3Z6q/rY+TT0sqhr8OKaveTbEwsceJobD2FOQ==}
+    engines: {node: '>= 22.19.0'}
+
   '@polka/url@1.0.0-next.29':
     resolution: {integrity: sha512-wwQAWhWSuHaag8c4q/KN/vCoeOJYshAIvMQwD4GpSb3OiZklFfvAgmj0VCBBImRpuF/aFgIRzllXlVX93Jevww==}
 
@@ -6584,6 +6609,10 @@ packages:
   basic-auth@2.0.1:
     resolution: {integrity: sha512-NF+epuEdnUYVlGuhaxbbq+dvJttwLnGY+YixlXlME5KpQ5W3CnXA5cVTneY3SPbPDRkcjMbifrwmFYcClgOZeg==}
     engines: {node: '>= 0.8'}
+
+  basic-ftp@6.2.6:
+    resolution: {integrity: sha512-0EjZCaodOz6yiokv2JA1VyKGNdGxULZ+GGlPgG9tm4d+T/bHtX1hUch8CumDneBfpIbiSdn7TaCGwpM+gwsOlw==}
+    engines: {node: '>=10.0.0'}
 
   bcp-47-match@3.0.0:
     resolution: {integrity: sha512-uwPxc1+D4ARZZXFRL5PDUv4QwUXVTXM58FarV9lL0I1iOmSBqWEaRyjxYHtDAb5ine+cOmX2WxqJAz1JRQ8yyQ==}
@@ -10294,6 +10323,10 @@ packages:
 
   monaco-editor@0.58.0:
     resolution: {integrity: sha512-Lj5hlfT4zdM5GSG9VxTHslWnwibGBvO6d9Mq/+9zmb1CkTZnib4+uAZUKl1zg+tMHRgY2OGax6hHKZNBtldR1g==}
+
+  mqtt-packet@10.0.0:
+    resolution: {integrity: sha512-c7OfoQIt1fYTPk7WUf52DzS9r9Wpcz0djPGmcOfQyvOAszm0vTLOAP7XBu3bg7Rt5BBD74/72TOO7Kl7ppNqSg==}
+    engines: {node: '>=22.19.0'}
 
   mqtt-packet@9.0.2:
     resolution: {integrity: sha512-MvIY0B8/qjq7bKxdN1eD+nrljoeaai+qjLJgfRn3TiMuz0pamsIWY2bFODPZMSNmabsLANXsLl4EMoWvlaTZWA==}
@@ -16600,23 +16633,19 @@ snapshots:
       passport: 0.7.0
       passport-strategy: 1.0.0
 
-  '@node-usb/usb-darwin-arm64@3.3.1':
-    optional: true
+  '@node-usb/usb-darwin-arm64@3.3.1': {}
 
-  '@node-usb/usb-darwin-x64@3.3.1':
-    optional: true
+  '@node-usb/usb-darwin-x64@3.3.1': {}
 
   '@node-usb/usb-linux-arm-gnueabihf@3.3.1':
     optional: true
 
-  '@node-usb/usb-linux-arm64-gnu@3.3.1':
-    optional: true
+  '@node-usb/usb-linux-arm64-gnu@3.3.1': {}
 
   '@node-usb/usb-linux-arm64-musl@3.3.1':
     optional: true
 
-  '@node-usb/usb-linux-x64-gnu@3.3.1':
-    optional: true
+  '@node-usb/usb-linux-x64-gnu@3.3.1': {}
 
   '@node-usb/usb-linux-x64-musl@3.3.1':
     optional: true
@@ -16627,8 +16656,7 @@ snapshots:
   '@node-usb/usb-win32-ia32-msvc@3.3.1':
     optional: true
 
-  '@node-usb/usb-win32-x64-msvc@3.3.1':
-    optional: true
+  '@node-usb/usb-win32-x64-msvc@3.3.1': {}
 
   '@nodelib/fs.scandir@2.1.5':
     dependencies:
@@ -17582,6 +17610,10 @@ snapshots:
   '@pinojs/redact@0.4.0': {}
 
   '@pkgr/core@0.3.6': {}
+
+  '@platformatic/dynamic-buffer@0.6.0':
+    dependencies:
+      buffer: 6.0.3
 
   '@polka/url@1.0.0-next.29': {}
 
@@ -20222,6 +20254,8 @@ snapshots:
   basic-auth@2.0.1:
     dependencies:
       safe-buffer: 5.1.2
+
+  basic-ftp@6.2.6: {}
 
   bcp-47-match@3.0.0: {}
 
@@ -24997,6 +25031,16 @@ snapshots:
       '@vscode/diff': 0.0.2-145
       dompurify: 3.5.1
       marked: 14.0.0
+
+  mqtt-packet@10.0.0(supports-color@8.1.1):
+    dependencies:
+      '@platformatic/dynamic-buffer': 0.6.0
+      buffer: 6.0.3
+      debug: 4.4.3(supports-color@8.1.1)
+      events: 3.3.0
+      process-nextick-args: 2.0.1
+    transitivePeerDependencies:
+      - supports-color
 
   mqtt-packet@9.0.2(supports-color@8.1.1):
     dependencies:

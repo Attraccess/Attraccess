@@ -135,6 +135,7 @@
     - [Adding, Sharing and Removing Devices](plugins/matter/commissioning.md)
     - [Backup and Restore](plugins/matter/backup-restore.md)
     - [Permissions](plugins/matter/permissions.md)
+  - [3D Printers](plugins/printers/overview.md)
   - [RabbitMQ](plugins/rabbitmq/overview.md)
   - [Shelly](plugins/shelly/overview.md)
   - [Status Wall](plugins/status-wall/overview.md)

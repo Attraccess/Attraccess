@@ -48,10 +48,10 @@ Ließ sich ein Zähler beim Stoppen nicht lesen, steht bei der Position **Ausste
 
 ### Eine Transaktion erstatten
 
-Sie können nur Transaktionen mit dem Status **Erfolgreich** erstatten.
+Sie können nur Transaktionen mit dem Status **Erfolgreich** erstatten. Ist alles erstattet, wird die Aktion nicht mehr angezeigt.
 
 1. Öffnen Sie das Aktionsmenü der Transaktion und wählen Sie **Transaktion erstatten**.
-2. Prüfen Sie den Betrag. Sie können auch nur einen Teil erstatten.
+2. Prüfen Sie den Betrag. Vorgeschlagen wird, was noch zu erstatten ist. Sie können auch nur einen Teil erstatten, aber nie mehr als das.
 3. Klicken Sie auf **Erstattung**. Das Guthaben ändert sich sofort.
 
 Eine Erstattung wirkt umgekehrt wie die ursprüngliche Transaktion. Was eine Sitzung gekostet hat, wird wieder gutgeschrieben. Was eine Aufladung gebracht hat, wird wieder abgezogen. Hat die Person die Aufladung schon ausgegeben, kann das Guthaben unter null fallen.

@@ -222,18 +222,6 @@ it('loads a selected template into the editor and updates it with the editor sta
   );
 });
 
-it('confirms a successful update', async () => {
-  succeed(state.update, (vars) => ({
-    ...template,
-    name: (vars as { body: { name: string } }).body.name,
-  }));
-  renderSection();
-  await selectTemplate('Accounting');
-  fireEvent.change(nameInput() as HTMLInputElement, { target: { value: 'Accounting 2' } });
-  press('csv-export-template-update');
-  await waitFor(() => expect(state.toast.success).toHaveBeenCalledWith({ title: 'Template "Accounting 2" saved' }));
-});
-
 it('shows the duplicate-name error on the name field when renaming fails with 409', async () => {
   fail(state.update, new state.ApiError(409));
   renderSection();

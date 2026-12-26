@@ -14,7 +14,7 @@ import {
   TwoFactorUserState,
   User,
 } from '@attraccess/database-entities';
-import { AuthenticationType } from '@attraccess/application-models';
+import { AuthenticationType, PasswordPolicyRole } from '@attraccess/application-models';
 import { DataSource } from 'typeorm';
 import { TypeOrmCredentialStore } from '../../database/adapters/auth/typeorm-credential.store';
 import { TypeOrmPasswordPolicyStore } from '../../database/adapters/auth/typeorm-password-policy.store';
@@ -56,8 +56,11 @@ const SECOND_RESET_PASSWORD = 'Diff3rent-Hummingbird-9!plate';
 const TOO_SHORT_PASSWORD = 'a1!';
 
 /** One application stack (services and stores) on its own connection to the database. */
-function buildStack(db: DataSource) {
-  const rbac = createMock<RbacService>({ getEffectivePermissions: async () => new Set<string>() });
+function buildStack(db: DataSource, permissionsOf: (userId: number) => string[] = () => []) {
+  const rbac = createMock<RbacService>({
+    getEffectivePermissions: async (userId: number) => new Set<string>(permissionsOf(userId)),
+    isLastAdministrator: async () => false,
+  });
   const emailService = createMock<EmailService>();
   const tokenHash = new TokenHashService({
     get: () => ({ MAIN_SECRET: 'single-use-token-secret' }),
@@ -192,6 +195,48 @@ describe('single-use reset and verification tokens (integration)', () => {
   }
 
   const persisted = (id: number) => source.getRepository(User).findOneByOrFail({ id });
+
+  describe('password history', () => {
+    let administratorId: number;
+    let member: ReturnType<typeof buildStack>;
+
+    beforeAll(async () => {
+      member = buildStack(source, (userId) => (userId === administratorId ? ['system.settings.manage'] : []));
+      await member.passwordPolicy.updatePolicy({ historySize: 0 });
+      await member.passwordPolicy.upsertOverride(PasswordPolicyRole.ADMIN, { historySize: 5 });
+    });
+    afterAll(async () => {
+      await member.passwordPolicy.updatePolicy({ historySize: 3 });
+      await member.passwordPolicy.deleteOverride(PasswordPolicyRole.ADMIN);
+    });
+
+    const reset = async (user: User, password: string) => {
+      const token = await member.auth.generatePasswordResetToken(user.email);
+      await member.passwords.changePasswordViaResetToken(user.id, { token, password });
+    };
+
+    it('applies the history size of the administrator override to an administrator', async () => {
+      const administrator = await createLocalUser();
+      administratorId = administrator.id;
+
+      await reset(administrator, FIRST_RESET_PASSWORD);
+      await expect(reset(administrator, INITIAL_PASSWORD)).rejects.toMatchObject({
+        response: { policyErrors: [{ code: 'PASSWORD_REUSED', params: { historySize: 5 } }] },
+      });
+
+      await reset(administrator, SECOND_RESET_PASSWORD);
+      await expect(reset(administrator, FIRST_RESET_PASSWORD)).rejects.toThrow();
+    });
+
+    it('applies the global history size to everybody else', async () => {
+      const user = await createLocalUser();
+
+      await reset(user, FIRST_RESET_PASSWORD);
+      await reset(user, INITIAL_PASSWORD);
+
+      expect(await historyCount(user.id)).toBe(0);
+    });
+  });
 
   const passwordMatches = (userId: number, password: string) =>
     auth.validateAuthenticationDetails(userId, {
@@ -360,6 +405,95 @@ describe('single-use reset and verification tokens (integration)', () => {
       await passwords.changePasswordViaResetToken(user.id, { token, password: FIRST_RESET_PASSWORD });
 
       expect(await passwordMatches(user.id, FIRST_RESET_PASSWORD)).toBe(true);
+    });
+  });
+
+  describe('links and the value kept for them', () => {
+    it('resets the password with the link token only', async () => {
+      const user = await createLocalUser();
+      const token = await auth.generatePasswordResetToken(user.email);
+      const before = await persisted(user.id);
+
+      await expect(
+        passwords.changePasswordViaResetToken(user.id, {
+          token: before.passwordResetToken as string,
+          password: FIRST_RESET_PASSWORD,
+        }),
+      ).rejects.toThrow(new ForbiddenException('Invalid token'));
+      expect((await persisted(user.id)).passwordResetToken).toBe(before.passwordResetToken);
+      expect(await passwordMatches(user.id, INITIAL_PASSWORD)).toBe(true);
+
+      await passwords.changePasswordViaResetToken(user.id, { token, password: FIRST_RESET_PASSWORD });
+      expect(await passwordMatches(user.id, FIRST_RESET_PASSWORD)).toBe(true);
+    });
+
+    it('confirms an address and accepts an invitation with the link token only', async () => {
+      const { user, token } = await invite();
+      const stored = (await persisted(user.id)).emailVerificationToken as string;
+
+      await expect(auth.verifyEmail(user.email, stored)).rejects.toBeInstanceOf(
+        UserEmailInvalidVerificationTokenException,
+      );
+      await expect(
+        stack.registration.acceptInvitation({ email: user.email, token: stored, password: FIRST_RESET_PASSWORD }),
+      ).rejects.toBeInstanceOf(UserEmailInvalidVerificationTokenException);
+      expect(await persisted(user.id)).toMatchObject({ isEmailVerified: false, emailVerificationToken: stored });
+
+      await auth.verifyEmail(user.email, token);
+      expect((await persisted(user.id)).isEmailVerified).toBe(true);
+    });
+
+    it('deletes the account with the link token only, and accepts the link again afterwards', async () => {
+      const user = await createLocalUser();
+      const mail = jest.spyOn(emailService, 'sendDeleteAccountConfirmationEmail').mockResolvedValue(undefined);
+      await users.requestSelfDeletion(user.id);
+      const token = mail.mock.lastCall?.[1] as string;
+      const stored = (await persisted(user.id)).deleteAccountToken as string;
+
+      await expect(users.confirmSelfDeletion(user.email, stored)).rejects.toThrow('DeleteAccountTokenInvalidException');
+      expect((await persisted(user.id)).deletedAt).toBeNull();
+
+      await users.confirmSelfDeletion(user.email, token);
+      await expect(users.confirmSelfDeletion(user.email, token)).resolves.toBeUndefined();
+      await expect(users.confirmSelfDeletion(user.email, stored)).rejects.toThrow('DeleteAccountTokenInvalidException');
+      expect(await source.getRepository(User).findOneBy({ id: user.id })).toBeNull();
+    });
+
+    it('keeps only a hash for an email change, and the mailed link confirms the address', async () => {
+      const user = await createLocalUser();
+      const mail = jest.spyOn(emailService, 'sendVerificationEmail').mockResolvedValue(undefined);
+      const email = `changed-${user.id}@example.test`;
+
+      await users.changeEmail(user.id, email, user);
+
+      const token = mail.mock.lastCall?.[1] as string;
+      const stored = (await persisted(user.id)).emailVerificationToken;
+      expect(stored).toHaveLength(43);
+      expect(stored).not.toBe(token);
+      await auth.verifyEmail(email, token);
+      expect(await persisted(user.id)).toMatchObject({ email, isEmailVerified: true, emailVerificationToken: null });
+    });
+
+    it('restores the previous address when the mail about an email change fails', async () => {
+      const user = await createLocalUser();
+      jest.spyOn(emailService, 'sendVerificationEmail').mockRejectedValueOnce(new Error('SMTP down'));
+
+      await expect(users.changeEmail(user.id, `failed-${user.id}@example.test`, user)).rejects.toThrow('SMTP down');
+
+      expect(await persisted(user.id)).toMatchObject({ email: user.email, emailVerificationToken: null });
+    });
+
+    it('accepts an email change link sent before an update', async () => {
+      const user = await createLocalUser();
+      const token = 'AbCdEfGhIjKlMnOpQr_-1';
+      await users.updateOne(user.id, {
+        emailVerificationToken: token,
+        emailVerificationTokenExpiresAt: new Date(Date.now() + 60_000),
+      });
+
+      await auth.verifyEmail(user.email, token);
+
+      expect(await persisted(user.id)).toMatchObject({ isEmailVerified: true, emailVerificationToken: null });
     });
   });
 

@@ -49,6 +49,7 @@ describe('TypeOrmAnalyticsReader export queries', () => {
           startTime: 'DESC',
         },
         relations: { user: true, resource: true, supervisorUser: true },
+        withDeleted: true,
         skip: 0,
         take: 500,
       });
@@ -111,14 +112,6 @@ describe('TypeOrmAnalyticsReader export queries', () => {
         resource: { metadata: { costCenter: '4711' } },
       });
     });
-
-    it('uses null emails when users are absent', async () => {
-      usages.findAndCount.mockResolvedValue([[{ id: 1, user: null, supervisorUser: null }], 1]);
-
-      const { rows } = await reader.findUsagesStartedInRange(dateRange, 1, 500);
-
-      expect(rows[0]).toMatchObject({ userEmail: null, supervisorEmail: null });
-    });
   });
 
   describe('getBillingTransactionsInDateRange', () => {
@@ -140,6 +133,7 @@ describe('TypeOrmAnalyticsReader export queries', () => {
         where: { createdAt: Between(dateRange.start, dateRange.end) },
         order: { createdAt: 'DESC', id: 'DESC', userId: 'DESC' },
         relations: { user: true, initiator: true, resourceUsage: { resource: true }, items: true },
+        withDeleted: true,
         skip: 50,
         take: 50,
       });

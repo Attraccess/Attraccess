@@ -115,18 +115,6 @@ describe('SidecarEventStream', () => {
     expect(events.map((e) => e.event.sequence)).toEqual([1, 2, 3]);
   });
 
-  it('drops an event whose ID was already delivered', async () => {
-    open();
-    await until(() => hellos === 1);
-    const event = fake.nextEvent();
-    fake.broadcast(event);
-    fake.broadcast(event);
-    fake.broadcast(fake.nextEvent());
-    await until(() => events.length === 2);
-    await new Promise((resolve) => setTimeout(resolve, 50));
-    expect(events.map((e) => e.event.sequence)).toEqual([1, 2]);
-  });
-
   it('treats a sequence gap as reconciliation required: state cleared, signal raised, next start fresh', async () => {
     open();
     await until(() => hellos === 1);

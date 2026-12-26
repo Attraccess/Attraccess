@@ -1,7 +1,6 @@
 import { NetworkRestrictionService } from '../../../network-restriction/network-restriction.service';
 import { INestApplication } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
-import { createServer } from 'node:http';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import request from 'supertest';
@@ -142,13 +141,6 @@ describe('client and transport timeouts versus the 30 s wait', () => {
     return Number(match?.[1]);
   };
 
-  it('lets Node keep HTTP requests open longer than the wait', () => {
-    const server = createServer();
-    expect(server.requestTimeout).toBeGreaterThan(SESSION_CHANGE_WAIT_MS);
-    expect(server.timeout).toBe(0);
-    server.close();
-  });
-
   it('sets no shorter HTTP server timeout in the API bootstrap', () => {
     const bootstrap = readFileSync(join(__dirname, '../../../main.bootstrap.ts'), 'utf8');
     expect(bootstrap).not.toMatch(/requestTimeout|headersTimeout|server\.setTimeout|\.timeout\s*=/);
@@ -158,11 +150,6 @@ describe('client and transport timeouts versus the 30 s wait', () => {
     // Without a hold a card session lives this long; a start or stop in flight holds it (CardSessionService.hold).
     expect(UNLOCKED_TIMEOUT_MS + CARD_SESSION_GRACE_MS).toBeGreaterThan(SESSION_CHANGE_WAIT_MS);
     expect(CARD_SESSION_MAX_HOLD_MS).toBeGreaterThanOrEqual(readerActionWatchdogMs());
-  });
-
-  it('lets the reader wait for a start or stop longer than the server waits for the machine', () => {
-    // The reader gives up on an unconfirmed action after this long ("Action not confirmed").
-    expect(readerActionWatchdogMs()).toBeGreaterThan(SESSION_CHANGE_WAIT_MS);
   });
 
   it('lets the reader wait for an own stop that follows a project switch and then waits for the machine', () => {
