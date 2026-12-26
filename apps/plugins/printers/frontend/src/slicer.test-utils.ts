@@ -66,11 +66,13 @@ export const slicerProject: ProjectView = {
   choices: { quality: 'standard', strength: 'normal', supports: false, material: null, advanced: {} },
   lastUsedAt: '2026-01-02T10:00:00.000Z',
   revision: 'r1',
+  isNew: false,
 };
 
 export const doneJob: JobView = {
   id: 1,
   projectId: 5,
+  printerId: 3,
   state: 'done',
   error: null,
   notices: [],

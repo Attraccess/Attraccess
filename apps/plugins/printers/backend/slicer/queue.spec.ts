@@ -35,8 +35,8 @@ describe('the queue of slices', () => {
     await expect(one.seen(project.id)).resolves.toMatchObject({ state: 'done', outdated: false });
     await change('normal');
     await expect(one.seen(project.id)).resolves.toMatchObject({ outdated: true });
-    await expect(one.controller.save(one.printerId, project.id, job.id, request(2))).rejects.toMatchObject({
-      code: 'job_outdated',
+    await expect(one.rig.files.get(await one.printer(), job.fileId as number, 2)).resolves.toMatchObject({
+      outdated: 'model',
     });
   });
 
@@ -65,7 +65,9 @@ describe('the queue of slices', () => {
     await Promise.all([one.rig.sliceQueue.tick(), two.rig.sliceQueue.tick()]);
     const job = await two.finish(project.id);
     expect(one.slicer.slices).toHaveLength(1);
-    await expect(two.controller.save(two.printerId, project.id, job.id, request(2))).resolves.toBeDefined();
+    await expect(two.rig.files.get(await two.printer(), job.fileId as number, 2)).resolves.toMatchObject({
+      outdated: null,
+    });
   });
 
   it('keeps a long slice alive for the other instance, which can cancel it', async () => {

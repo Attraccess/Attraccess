@@ -1,5 +1,5 @@
-// Slicing projects: the uploaded models, where they stand and what was chosen. Kept until the person deletes them or
-// nobody used them for longer than the slicer settings allow.
+// The files of the slicer: the uploaded models, what is common to all printers and what each printer keeps of its own.
+// Kept until the person deletes them or nobody used them for longer than the slicer settings allow.
 import { Inject, Injectable } from '@nestjs/common';
 import type { PluginContext, PluginTransactionScope } from '@attraccess/plugins-backend-sdk';
 import { randomUUID } from 'node:crypto';
@@ -8,42 +8,35 @@ import { mkdir, readdir, rm, stat, utimes } from 'node:fs/promises';
 import { basename, extname, join } from 'node:path';
 import type { Readable } from 'node:stream';
 import { pipeline } from 'node:stream/promises';
-import { around, freeSpots, placesOnBed, type Rect } from '../../shared/slicer/geometry';
 import { MAX_OBJECTS } from '../../shared/slicer/limits';
 import { invalidOption, type PrinterLimits } from '../../shared/slicer/options';
 import {
   DEFAULT_CHOICES,
   QUALITIES,
   STRENGTHS,
-  type BuildVolume,
+  type CommonObject,
   type MeshInfo,
   type PlateObject,
   type SliceChoices,
-  type Vec3,
 } from '../../shared/slicer/types';
 import { PLUGIN_CONTEXT, PRINTERS_CLOCK, type Clock } from '../constants';
 import { PrinterFailure } from '../control/failure';
+import { modelBytes, requireRoom } from '../files/quota';
 import { filesFolder } from '../files/storage-folder';
 import { PrinterStore } from '../printers/store';
-import type { PrinterRow, SliceProjectRow } from '../storage';
+import type { SliceProjectRow } from '../storage';
 import { atomically } from './atomically';
 import { HeavyLimitError, runHeavy } from './heavy/run';
 import { meshFile, type HeavyInput, type HeavyResult, type HeavyTask } from './heavy/tasks';
-import { MAX_PROJECTS_PER_USER, MAX_TRIANGLES, unpackedLimit } from './limits';
+import { MAX_TRIANGLES, unpackedLimit } from './limits';
 import { MODEL_EXTENSIONS, ModelError } from './mesh/types';
+import { commonObject, splitChoices } from './plates';
 import { SlicerSettings } from './settings.service';
 
-export interface ProjectPatch {
-  name?: string;
-  objects?: PlateObject[];
-  choices?: SliceChoices;
-}
-
 const MAX_NAME = 200;
-/** Extents kept to be used again; one is three numbers. */
-const MAX_MEASURED = 2000;
-/** `<uuid>.<kind>`: uploads, meshes and results; nothing else in the folder is ours. */
-const STORED_FILE = /^([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})\.(part|mesh|file|path|path-low)$/;
+/** `<uuid>.<kind>`: uploads, meshes, pictures and layers; nothing else in the folder is ours. */
+const STORED_FILE =
+  /^([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})\.(part|mesh|file|path|path-low|picture)$/;
 
 /** A name without what cannot be stored: control characters and halves of surrogate pairs. */
 export const cleanName = (name: unknown): string =>
@@ -109,47 +102,39 @@ export function checkedChoices(choices: SliceChoices): SliceChoices {
     !QUALITIES.includes(choices?.quality) ||
     !STRENGTHS.includes(choices.strength) ||
     typeof choices.supports !== 'boolean' ||
-    !(choices.material === null || typeof choices.material === 'string') ||
+    !(choices.material === null || (typeof choices.material === 'string' && choices.material.length <= 255)) ||
     !advanced ||
     typeof advanced !== 'object' ||
     Array.isArray(advanced) ||
-    Object.keys(advanced).length > 64
+    Object.keys(advanced).length > 64 ||
+    !Object.values(advanced).every((value) => typeof value === 'number' || typeof value === 'string')
   )
     throw new PrinterFailure('invalid_project');
   const { quality, strength, supports, material } = choices;
   return { quality, strength, supports, material, advanced: { ...advanced } };
 }
 
-/** Puts the new objects on the bed: all arranged when nothing was there, else into free spots beside the others. */
-export function placeNew(
-  meshes: readonly MeshInfo[],
-  volume: BuildVolume,
-  occupied: readonly Rect[] = [],
-): PlateObject[] {
-  const sizes = meshes.map(({ size }): [number, number] => [size[0], size[1]]);
-  const places = occupied.length === 0 ? placesOnBed(sizes, volume) : freeSpots(sizes, volume, occupied);
-  return meshes.map((mesh, index) => ({
-    id: randomUUID(),
-    meshId: mesh.id,
-    name: mesh.name,
-    x: places[index][0],
-    y: places[index][1],
-    rotation: [0, 0, 0, 1],
-    scale: [1, 1, 1],
-    slot: null,
-    paintSlots: mesh.paintColors.map(() => null),
-  }));
-}
+/** A new object of a mesh, not placed on any printer yet. */
+const objectOf = (mesh: MeshInfo): CommonObject => ({
+  id: randomUUID(),
+  meshId: mesh.id,
+  name: mesh.name,
+  rotation: [0, 0, 0, 1],
+  scale: [1, 1, 1],
+});
 
-const measureKey = ({ meshId, rotation, scale }: PlateObject) => JSON.stringify([meshId, rotation, scale]);
+export interface ProjectChange {
+  name?: string;
+  /** As they stand on the printer. */
+  objects?: PlateObject[];
+  choices?: SliceChoices;
+}
 
 @Injectable()
 export class SliceProjects {
   folder = join(filesFolder(), 'models');
   /** Who is sending a model right now: one at a time per person. */
   private readonly receiving = new Set<number>();
-  /** A mesh never changes, so each turn and scale of it is measured once. */
-  private readonly measured = new Map<string, Vec3>();
 
   constructor(
     @Inject(PLUGIN_CONTEXT) private readonly context: PluginContext,
@@ -177,24 +162,28 @@ export class SliceProjects {
     }
   }
 
-  list(printerId: number, userId: number | null): Promise<SliceProjectRow[]> {
+  /** The person's files, the last used first; null: everybody's. */
+  list(userId: number | null): Promise<SliceProjectRow[]> {
     return this.projects.find({
-      where: userId === null ? { printerId } : { printerId, userId },
+      where: userId === null ? {} : { userId },
       orderBy: [{ field: 'lastUsedAt', direction: 'desc' }],
-      limit: 200,
+      limit: 1000,
     });
   }
 
-  /** The project, when it belongs to this printer and `userId` (null: a manager) may see it. */
-  async get(printerId: number, projectId: number, userId: number | null): Promise<SliceProjectRow> {
+  /** The file, when `userId` (null: a manager) may see it. */
+  async get(projectId: number, userId: number | null): Promise<SliceProjectRow> {
     const project = await this.projects.get(projectId);
-    if (!project || project.printerId !== printerId || (userId !== null && project.userId !== userId))
-      throw new PrinterFailure('project_missing');
+    if (!project || (userId !== null && project.userId !== userId)) throw new PrinterFailure('project_missing');
     return project;
   }
 
-  async touch(project: SliceProjectRow): Promise<void> {
-    await this.projects.update({ id: project.id }, { lastUsedAt: this.clock() });
+  /** Opened, sliced or printed; `printerId` is the one it was used for. */
+  async touch(project: SliceProjectRow, printerId?: number): Promise<void> {
+    await this.projects.update(
+      { id: project.id },
+      { lastUsedAt: this.clock(), ...(printerId === undefined ? {} : { lastPrinterId: printerId }) },
+    );
   }
 
   /** Reads an upload into meshes and stores them. */
@@ -253,120 +242,89 @@ export class SliceProjects {
     }
   }
 
-  private async requireRoom(printerId: number, userId: number, scope?: PluginTransactionScope): Promise<void> {
-    if ((await this.projects.count({ printerId, userId }, { scope })) >= MAX_PROJECTS_PER_USER)
-      throw new PrinterFailure('too_many_projects');
+  private room(userId: number, meshes: readonly MeshInfo[], items: number, scope?: PluginTransactionScope) {
+    return requireRoom(this.store, userId, { bytes: modelBytes(meshes), items }, { scope });
   }
 
-  async create(
-    printer: PrinterRow,
-    userId: number,
-    fileName: string,
-    body: Readable,
-    volume: BuildVolume,
-  ): Promise<SliceProjectRow> {
-    await this.requireRoom(printer.id, userId);
-    return this.receive(userId, fileName, body, (meshes) => {
-      const objects = placeNew(meshes, volume);
-      return atomically(this.context.persistence, async (scope) => {
+  async create(userId: number, fileName: string, body: Readable, printerId?: number): Promise<SliceProjectRow> {
+    await this.room(userId, [], 1);
+    return this.receive(userId, fileName, body, (meshes) =>
+      atomically(this.context.persistence, async (scope) => {
         // Again: other uploads may have finished meanwhile.
-        await this.requireRoom(printer.id, userId, scope);
+        await this.room(userId, meshes, 1, scope);
+        const { common } = splitChoices(DEFAULT_CHOICES);
         return this.projects.insert(
           {
-            printerId: printer.id,
             userId,
             name: cleanName(basename(fileName, extname(fileName))) || 'model',
             meshes,
-            objects,
-            choices: DEFAULT_CHOICES,
+            objects: meshes.map(objectOf),
+            choices: common,
+            lastPrinterId: printerId ?? null,
             lastUsedAt: this.clock(),
           },
           { scope },
         );
-      });
-    });
-  }
-
-  /** The extents of objects along x, y and z as they stand. */
-  async extents(objects: readonly PlateObject[]): Promise<Vec3[]> {
-    const known = new Map(this.measured);
-    const missing = new Map(
-      objects.flatMap((object) => (known.has(measureKey(object)) ? [] : [[measureKey(object), object] as const])),
+      }),
     );
-    if (missing.size > 0) {
-      const items = [...missing.values()].map(({ meshId, rotation, scale }) => ({ meshId, rotation, scale }));
-      const found = await this.heavy('extents', { folder: this.folder, items });
-      [...missing.keys()].forEach((key, index) => {
-        known.set(key, found[index]);
-        this.measured.set(key, found[index]);
-      });
-      for (const key of [...this.measured.keys()].slice(0, Math.max(0, this.measured.size - MAX_MEASURED)))
-        this.measured.delete(key);
-    }
-    return objects.map((object) => known.get(measureKey(object)) as Vec3);
   }
 
-  /** Adds a model of `userId` to the plate as it is by then, and forgets the models that no object uses any more. */
-  addModel(
-    project: SliceProjectRow,
-    userId: number,
-    fileName: string,
-    body: Readable,
-    volume: BuildVolume,
-  ): Promise<SliceProjectRow> {
-    return this.receive(userId, fileName, body, async (added) => {
-      // Measured before the transaction: it holds up every other write of the plugin.
-      const current = await this.projects.get(project.id);
-      const extents = new Map<string, Vec3>();
-      const objectsNow = (current?.objects ?? []) as PlateObject[];
-      (await this.extents(objectsNow)).forEach((extent, index) => extents.set(measureKey(objectsNow[index]), extent));
-      return atomically(this.context.persistence, async (scope) => {
+  /** Adds a model to the file as it is by then, and forgets the models that no object uses any more. */
+  addModel(project: SliceProjectRow, fileName: string, body: Readable): Promise<SliceProjectRow> {
+    // Counts against the owner of the file, also when a manager adds it.
+    return this.receive(project.userId, fileName, body, (added) =>
+      atomically(this.context.persistence, async (scope) => {
         const row = await this.projects.get(project.id, { scope });
         if (!row) throw new PrinterFailure('project_missing');
-        const standing = row.objects as PlateObject[];
+        const standing = row.objects as CommonObject[];
         const stored = row.meshes as MeshInfo[];
         const kept = stored.filter((mesh) => standing.some((object) => object.meshId === mesh.id));
-        const occupied = standing.map((object) => {
-          // Turned or scaled in this moment: as large as the model it is of.
-          const extent = extents.get(measureKey(object)) ?? kept.find((mesh) => mesh.id === object.meshId)?.size;
-          return around([object.x, object.y], [extent?.[0] ?? 0, extent?.[1] ?? 0]);
-        });
         const meshes = [...kept, ...added];
-        const objects = checkedObjects([...standing, ...placeNew(added, volume, occupied)], meshes);
+        const objects = [...standing, ...added.map(objectOf)];
+        if (objects.length > MAX_OBJECTS) throw new PrinterFailure('invalid_project');
+        const triangles = objects.reduce(
+          (sum, object) => sum + (meshes.find((mesh) => mesh.id === object.meshId)?.triangles ?? 0),
+          0,
+        );
+        if (triangles > MAX_TRIANGLES) throw new PrinterFailure('model_too_complex');
+        await this.room(row.userId, added, 0, scope);
         const next = { objects, meshes, lastUsedAt: this.clock() };
         await this.projects.update({ id: row.id }, next, { scope });
         scope.afterCommit(() => this.release(stored.filter((mesh) => !kept.includes(mesh))));
         return { ...row, ...next };
-      });
-    });
+      }),
+    );
   }
 
-  /** Changes what the request names, checked against the project as it is by then: a model may be added meanwhile. */
-  update({ id }: SliceProjectRow, patch: ProjectPatch, limits: PrinterLimits): Promise<SliceProjectRow> {
-    return atomically(this.context.persistence, async (scope) => {
-      const project = await this.projects.get(id, { scope });
-      if (!project) throw new PrinterFailure('project_missing');
-      const next = { ...this.checkedPatch(project, patch, limits), lastUsedAt: this.clock() };
-      await this.projects.update({ id }, next, { scope });
-      return { ...project, ...next };
-    });
-  }
-
-  private checkedPatch(project: SliceProjectRow, patch: ProjectPatch, limits: PrinterLimits) {
-    const choices = patch.choices === undefined ? undefined : checkedChoices(patch.choices);
+  /**
+   * Takes a change made on a printer apart: what is common goes to the file, the rest to `plate`, which stores it for
+   * that printer. Only what is new or changed is checked against the printer: a setting stored for another printer must
+   * not block other edits.
+   */
+  async apply(
+    scope: PluginTransactionScope,
+    project: SliceProjectRow,
+    change: ProjectChange,
+    { limits, stored }: { limits: PrinterLimits; stored: SliceChoices },
+    plate: (objects: PlateObject[] | null, choices: SliceChoices | null) => Promise<void>,
+  ): Promise<SliceProjectRow> {
+    const choices = change.choices === undefined ? null : checkedChoices(change.choices);
     if (choices) {
-      // Only what is new or changed: a value stored before the printer's profiles changed must not block other edits.
-      const stored = (project.choices as SliceChoices).advanced;
-      const changed = Object.entries(choices.advanced).filter(([key, value]) => stored[key] !== value);
+      const changed = Object.entries(choices.advanced).filter(([key, value]) => stored.advanced[key] !== value);
       const refused = invalidOption(Object.fromEntries(changed), limits);
       if (refused) throw new PrinterFailure('invalid_option', { key: refused });
     }
-    const name = cleanName(patch.name);
-    return {
+    const objects = change.objects === undefined ? null : checkedObjects(change.objects, project.meshes as MeshInfo[]);
+    const name = cleanName(change.name);
+    const next = {
       ...(name ? { name } : {}),
-      ...(patch.objects === undefined ? {} : { objects: checkedObjects(patch.objects, project.meshes as MeshInfo[]) }),
-      ...(choices ? { choices } : {}),
+      ...(objects ? { objects: objects.map(commonObject) } : {}),
+      ...(choices ? { choices: splitChoices(choices).common } : {}),
+      lastUsedAt: this.clock(),
     };
+    await this.projects.update({ id: project.id }, next, { scope });
+    if (objects || choices) await plate(objects, choices);
+    return { ...project, ...next };
   }
 
   /** The triangles of one mesh of the project, for the editor. */
@@ -403,14 +361,10 @@ export class SliceProjects {
     return old;
   }
 
-  /** The row (its jobs go with it) and the models. */
+  /** The row (its plates and jobs go with it) and the models. */
   async remove(project: SliceProjectRow): Promise<void> {
     await this.projects.delete({ id: project.id });
     await this.removeMeshes(project.meshes as MeshInfo[]);
-  }
-
-  async ofPrinter(printerId: number): Promise<SliceProjectRow[]> {
-    return this.projects.find({ where: { printerId } });
   }
 
   /** In the order of their ids, after `after`. */
@@ -418,7 +372,7 @@ export class SliceProjects {
     return this.projects.find({ where: { id: { gt: after } }, orderBy: [{ field: 'id' }], limit });
   }
 
-  /** Projects nobody opened or sliced since `before`. */
+  /** Projects nobody opened, sliced or printed since `before`. */
   stale(before: Date): Promise<SliceProjectRow[]> {
     return this.projects.find({ where: { lastUsedAt: { lt: before } }, limit: 200 });
   }

@@ -1,6 +1,17 @@
 // The request bodies of the slicer routes. Nested shapes are checked by the services they go to.
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
-import { IsArray, IsBoolean, IsInt, IsObject, IsString, Max, MaxLength, Min, ValidateIf } from 'class-validator';
+import {
+  ArrayMaxSize,
+  IsArray,
+  IsBoolean,
+  IsInt,
+  IsObject,
+  IsString,
+  Max,
+  MaxLength,
+  Min,
+  ValidateIf,
+} from 'class-validator';
 import {
   MAX_CONCURRENCY,
   MAX_MODEL_MB,
@@ -99,13 +110,10 @@ export class SliceProjectDto {
   choices?: SliceChoices;
 }
 
-export class SliceDto {
-  @ApiPropertyOptional({
-    type: String,
-    description: 'The revision of the project that is meant; refused when the project changed since',
-  })
-  @ValidateIf(given)
-  @IsString()
-  @MaxLength(64)
-  revision?: string;
+export class SlicedPrintersDto {
+  @ApiProperty({ type: [Number] })
+  @IsArray()
+  @ArrayMaxSize(200)
+  @IsInt({ each: true })
+  printerIds!: number[];
 }

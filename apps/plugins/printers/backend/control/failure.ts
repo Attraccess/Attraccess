@@ -31,6 +31,16 @@ const FAILURES = {
   ],
   upload_running: [409, 'Wait until your other upload is finished.', 'Warten Sie, bis Ihr anderer Upload fertig ist.'],
   too_many_files: [400, 'Delete some of your files first.', 'Löschen Sie zuerst einige Ihrer Dateien.'],
+  file_outdated: [
+    409,
+    'The file or the printer’s settings changed since it was sliced. Slice it again.',
+    'Die Datei oder die Einstellungen des Druckers haben sich seit dem Slicen geändert. Slicen Sie sie erneut.',
+  ],
+  result_no_room: [
+    400,
+    'There is no room for the result. Delete some of your files and slice again.',
+    'Für das Ergebnis ist kein Platz. Löschen Sie einige Ihrer Dateien und slicen Sie erneut.',
+  ],
   wrong_model: [
     400,
     'The file was sliced for another printer model.',
@@ -121,7 +131,6 @@ const FAILURES = {
   ],
   profile_missing: [404, 'The profile does not exist.', 'Das Profil gibt es nicht.'],
   project_missing: [404, 'The project does not exist.', 'Das Projekt gibt es nicht.'],
-  too_many_projects: [400, 'Delete some of your projects first.', 'Löschen Sie zuerst einige Ihrer Projekte.'],
   too_many_slices: [
     429,
     'Wait until your other slices are done.',

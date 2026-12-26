@@ -120,7 +120,7 @@ describe('slicing for a printer with a material changer', () => {
       },
     });
 
-    const { fileId } = await slicing.controller.save(printerId, project.id, job.id, request(2));
+    const fileId = job.fileId;
     slicing.rig.startSession(2);
     await slicing.rig.control.start(actor(2), await slicing.printer(), {
       fileId,

@@ -37,6 +37,8 @@ export interface MeshInfo {
   paintColors: string[];
   /** The file had colours that could not be taken over. */
   colorsDropped: boolean;
+  /** Size of the stored model, counted against what a person may keep. */
+  bytes?: number;
 }
 
 export const QUALITIES = ['fine', 'standard', 'fast'] as const;
@@ -77,6 +79,14 @@ export interface BuildVolume {
   height: number;
 }
 
+/** What an object is on every printer. */
+export type CommonObject = Omit<PlateObject, 'x' | 'y' | 'slot' | 'paintSlots'>;
+/** What an object is on one printer. */
+export type PlateSpot = Pick<PlateObject, 'x' | 'y' | 'slot' | 'paintSlots'>;
+/** The choices that are the same on every printer. */
+export type CommonChoices = Omit<SliceChoices, 'material'>;
+
+/** A file as it stands on one printer: what is common to all of them joined with that printer's own. */
 export interface ProjectView {
   id: number;
   printerId: number;
@@ -87,6 +97,90 @@ export interface ProjectView {
   lastUsedAt: string;
   /** Stands for the plate and the choices: another one after every change of them. */
   revision: string;
+  /** The file was never set up for this printer: what is shown was derived. */
+  isNew: boolean;
+}
+
+/** A file without a printer: what its page needs before one is chosen. */
+export interface ProjectHead {
+  id: number;
+  name: string;
+  meshes: MeshInfo[];
+  objects: CommonObject[];
+  /** The printer to start with; null: the person chooses. */
+  printerId: number | null;
+}
+
+/** Where a file stands on one printer. `none`: never sliced for it. */
+export type PrinterFileState = 'ready' | 'outdated' | 'waiting' | 'running' | 'failed' | 'none';
+/** Why a result is outdated. */
+export type OutdatedReason = 'model' | 'printer';
+
+export interface FilePrinterState {
+  printerId: number;
+  name: string;
+  state: PrinterFileState;
+  reason?: OutdatedReason;
+}
+
+/** One entry of the slicer page: a model, or a file that is sliced already. */
+export interface LibraryEntry {
+  kind: 'model' | 'sliced';
+  id: number;
+  name: string;
+  userId: number;
+  /** Who it belongs to; only told to managers who look at everybody's. */
+  owner: string | null;
+  lastUsedAt: string;
+  /** How many colours the models have. */
+  colors: number;
+  /** The printers that say something about it; only ones the person may use. */
+  printers: FilePrinterState[];
+}
+
+/** A printer as the slicer page offers it. */
+export interface SlicerPrinter {
+  id: number;
+  name: string;
+  resourceId: number | null;
+  online: boolean;
+  /** File name endings the printer takes. */
+  extensions: string[];
+  /** Models can be sliced for it. */
+  slices: boolean;
+  /** Its printable space; null without profiles. */
+  volume: BuildVolume | null;
+}
+
+/** What the slicer page and the sidebar entry need to know about the person. */
+export interface SlicerOverview {
+  /** The page is offered: there is a slicer and the person has something to do with it. */
+  offered: boolean;
+  /** May see everybody's files. */
+  manager: boolean;
+  /** Printers the person may keep files for. */
+  printers: SlicerPrinter[];
+  /** False: the slicer does not answer right now. */
+  available: boolean;
+}
+
+/** Why a printer cannot be given an already sliced file. */
+export type SlicedRefusal = 'type' | 'model';
+
+/** An uploaded sliced file and the printers that could print it. */
+export interface SlicedFileView {
+  id: number;
+  name: string;
+  printerModel: string | null;
+  /** The printers it is offered on. */
+  printerIds: number[];
+  candidates: {
+    printerId: number;
+    name: string;
+    refusal: SlicedRefusal | null;
+    /** The model named in the file is this printer's. */
+    named: boolean;
+  }[];
 }
 
 export const JOB_STATES = ['waiting', 'running', 'done', 'failed', 'cancelled'] as const;
@@ -116,6 +210,8 @@ export interface Localized {
 export interface JobView {
   id: number;
   projectId: number;
+  /** The printer it was sliced for. */
+  printerId: number;
   state: JobState;
   error: Localized | null;
   /** Things to know before printing, in plain words. */
@@ -125,7 +221,7 @@ export interface JobView {
   outdated: boolean;
   /** The project's `revision` that `outdated` was told about. */
   revision: string;
-  /** Set once the result was saved to "My files". */
+  /** The kept file of the result, while it is still there. */
   fileId: number | null;
 }
 

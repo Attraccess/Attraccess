@@ -24,7 +24,7 @@ it('gives every body its DTO class', () => {
     'SlicerAdminController.import': 'ImportProfileDto',
     'SlicerAdminController.save': 'SlicerSettingsDto',
     'SlicerAdminController.saveSlicing': 'SlicingSetupDto',
-    'SlicerController.slice': 'SliceDto',
+    'SlicerController.setPrinters': 'SlicedPrintersDto',
     'SlicerController.update': 'SliceProjectDto',
   });
 });

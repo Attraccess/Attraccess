@@ -20,6 +20,8 @@ import { PrinterFiles } from '../files/file.service';
 import { PrinterNotifier } from '../notifications/notifier';
 import { SlicerClient } from '../slicer/client';
 import { SlicingData } from '../slicer/data.service';
+import { SlicePlates } from '../slicer/plate.service';
+import { FileReadiness } from '../slicer/readiness.service';
 import { SlicerProfiles } from '../slicer/profiles.service';
 import { SliceProjects } from '../slicer/projects.service';
 import { SliceQueue } from '../slicer/queue.service';
@@ -94,6 +96,8 @@ export class PrinterRig {
   readonly slicerProfiles: SlicerProfiles;
   readonly sliceProjects: SliceProjects;
   readonly slicing: Slicing;
+  readonly slicePlates: SlicePlates;
+  readonly readiness: FileReadiness;
   readonly sliceQueue: SliceQueue;
   readonly slicingData: SlicingData;
   readonly queries: PrinterQueries;
@@ -119,7 +123,8 @@ export class PrinterRig {
     this.recorder = new PrintRecorder(this.context, this.store, this.connections, this.notifier, clock);
     this.counters = new PrinterCounters(this.context, this.store);
     this.printerHealth = new PrinterHealth(this.context, this.store, this.connections);
-    this.files = new PrinterFiles(this.context, this.store);
+    this.readiness = new FileReadiness(this.store);
+    this.files = new PrinterFiles(this.context, this.store, this.readiness);
     this.housekeeping = new PrinterHousekeeping(this.context, this.store, this.files, clock);
     this.access = new PrinterAccess(this.context);
     this.control = new PrinterControl(
@@ -137,10 +142,13 @@ export class PrinterRig {
     this.slicerClient = new SlicerClient(this.slicerSettings);
     this.slicerProfiles = new SlicerProfiles(this.store, this.slicerClient);
     this.sliceProjects = new SliceProjects(this.context, this.store, this.slicerSettings, clock);
+    this.slicePlates = new SlicePlates(this.store, this.sliceProjects, clock);
     this.slicing = new Slicing(
       this.store,
       this.connections,
       this.sliceProjects,
+      this.slicePlates,
+      this.readiness,
       this.slicerProfiles,
       this.slicerSettings,
       this.slicerClient,
@@ -151,9 +159,17 @@ export class PrinterRig {
       this.slicerSettings,
       this.sliceProjects,
       this.slicing,
+      this.files,
       clock,
     );
-    this.slicingData = new SlicingData(this.context, this.slicerSettings, this.sliceProjects, this.sliceQueue, clock);
+    this.slicingData = new SlicingData(
+      this.context,
+      this.slicerSettings,
+      this.sliceProjects,
+      this.sliceQueue,
+      this.files,
+      clock,
+    );
     this.admin = new PrinterAdmin(
       this.context,
       this.store,

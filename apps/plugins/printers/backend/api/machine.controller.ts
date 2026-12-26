@@ -27,6 +27,7 @@ import { PrinterFailure } from '../control/failure';
 import { suggestedMapping } from '../control/materials';
 import type { MaterialSlot } from '../drivers/contract';
 import { PrinterFiles, platesOf, type StoredPlate } from '../files/file.service';
+import type { Offered } from '../slicer/readiness.service';
 import { PrinterConnections } from '../printers/connections.service';
 import type { FileRow, PrinterRow } from '../storage';
 import { PrinterCommandDto, StartPrintDto } from './dto';
@@ -158,7 +159,7 @@ export class PrinterMachineController {
     }
   }
 
-  private describeFile(printerId: number, file: FileRow, names: Map<number, string>) {
+  private async describeFile(printerId: number, { file, outdated }: Offered, names: Map<number, string>) {
     const username = names.get(file.userId);
     const slots = this.connections.snapshot(printerId).materials;
     return {
@@ -168,6 +169,12 @@ export class PrinterMachineController {
       uploader: username === undefined ? null : { id: file.userId, username },
       printerModel: file.printerModel,
       createdAt: file.createdAt.toISOString(),
+      /** Set for a result of the slicer: the file it was sliced from. */
+      projectId: file.projectId,
+      /** Why it cannot be started here; null when it can. */
+      outdated,
+      /** The printers an uploaded file is offered on. */
+      printerIds: file.projectId === null ? await this.files.printersOf(file.id) : [printerId],
       plates: platesOf(file).map((plate) => ({
         ...plate,
         suggestedMapping: this.suggestion(plate, slots, file.slotMapping),
@@ -186,9 +193,14 @@ export class PrinterMachineController {
   @ApiOperation({ summary: 'The uploaded files of the caller (managers: everyone’s)' })
   async listFiles(@Param('id', ParseIntPipe) id: number, @Req() request: AuthenticatedRequest) {
     const { printer, rights, owner } = await this.fileScope(request, id);
-    const rows = await this.files.list(id, owner);
-    const names = await this.uploaders(request, printer, rights, rows);
-    return rows.map((row) => this.describeFile(id, row, names));
+    const offered = await this.files.list(printer, owner);
+    const names = await this.uploaders(
+      request,
+      printer,
+      rights,
+      offered.map(({ file }) => file),
+    );
+    return Promise.all(offered.map((item) => this.describeFile(id, item, names)));
   }
 
   @Post(':id/files')
@@ -206,7 +218,7 @@ export class PrinterMachineController {
       fileName: file.name,
       resourceId: printer.resourceId ?? undefined,
     });
-    return this.describeFile(id, file, await this.uploaders(request, printer, rights, [file]));
+    return this.describeFile(id, { file, outdated: null }, await this.uploaders(request, printer, rights, [file]));
   }
 
   @Get(':id/files/:fileId/preview/:plate')
@@ -218,8 +230,8 @@ export class PrinterMachineController {
     @Req() request: AuthenticatedRequest,
     @Res({ passthrough: true }) response: ImageResponse,
   ): Promise<StreamableFile> {
-    const { owner } = await this.fileScope(request, id);
-    const image = await this.files.preview(await this.files.get(id, fileId, owner), plate);
+    const { printer, owner } = await this.fileScope(request, id);
+    const image = await this.files.preview((await this.files.get(printer, fileId, owner)).file, plate);
     if (!image) throw new NotFoundException('No preview.');
     response.setHeader('X-Content-Type-Options', 'nosniff');
     return new StreamableFile(image, { type: image[0] === 0x89 ? 'image/png' : 'image/jpeg' });
@@ -234,7 +246,7 @@ export class PrinterMachineController {
     @Req() request: AuthenticatedRequest,
   ): Promise<void> {
     const { printer, owner } = await this.fileScope(request, id);
-    const file = await this.files.get(id, fileId, owner);
+    const { file } = await this.files.get(printer, fileId, owner);
     await this.files.remove(file);
     await this.audit.record('file_deleted', request.user, id, {
       printerName: printer.name,

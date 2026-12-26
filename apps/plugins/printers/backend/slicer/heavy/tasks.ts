@@ -48,9 +48,11 @@ export const HEAVY_TASKS = {
     for (const mesh of meshes) {
       const { name, color, paintColors, colorsDropped } = mesh;
       const id = randomUUID();
-      await writeFile(meshFile(input.folder, id), serializeMesh(mesh));
+      const data = serializeMesh(mesh);
+      await writeFile(meshFile(input.folder, id), data);
       const triangles = mesh.indices.length / 3;
-      stored.push({ id, name, triangles, size: sizeOf(mesh.positions), color, paintColors, colorsDropped });
+      const size = sizeOf(mesh.positions);
+      stored.push({ id, name, triangles, size, color, paintColors, colorsDropped, bytes: data.byteLength });
     }
     return stored;
   },

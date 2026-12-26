@@ -15,6 +15,8 @@ describe('starting a file', () => {
   let file: FileRow;
   /** Lets the file arrive at the printer; until then it travels. */
   let arrive: (error?: Error) => void;
+  /** Uploads that have begun with `slowUpload`. */
+  let sends = 0;
 
   beforeEach(async () => {
     rig = await new PrinterRig().start();
@@ -36,18 +38,24 @@ describe('starting a file', () => {
     return jest.spyOn(connection, 'uploadFile').mockImplementation(
       () =>
         new Promise((resolve, reject) => {
+          sends += 1;
           arrive = (error) => (error ? reject(error) : resolve('/files/Wurfel.gcode'));
         }),
     );
   };
-  const start = async (budgetMs = 5, request: { materialMapping?: number[] } = {}) =>
-    rig.control.startOrHandOver(
+  const start = async (budgetMs = 5, request: { materialMapping?: number[] } = {}) => {
+    const before = device.uploads.length + sends;
+    const answer = await rig.control.startOrHandOver(
       actor(USER),
       await printer(),
       { fileId: file.id, bedConfirmed: true, ...request },
       budgetMs,
     );
-  const soon = () => new Promise((resolve) => setTimeout(resolve, 30));
+    // The file may still be on its way to the upload: `arrive` belongs to this start only once it got there.
+    while (answer === 'sending' && device.uploads.length + sends === before) await soon();
+    return answer;
+  };
+  const soon = () => new Promise((resolve) => setTimeout(resolve, 100));
   const code = async (work: Promise<unknown>) =>
     work.then(
       () => null,

@@ -246,8 +246,9 @@ export class PrinterAdmin {
 
   async remove(actor: PrinterActor | null, id: number): Promise<void> {
     const stored = await this.require(id);
-    await this.files.removeAll(id);
+    // Slices first: one that finishes now must not leave a file behind.
     await this.slicing.removePrinter(id);
+    await this.files.removeAll(id);
     await this.store.tables.printers.delete({ id });
     if (stored.resourceId !== null) await this.health.release(id, stored.resourceId);
     this.store.changed(id);

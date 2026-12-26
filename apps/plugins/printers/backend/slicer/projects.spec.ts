@@ -4,7 +4,7 @@ import { join } from 'node:path';
 import type { ProjectView } from '../../shared/slicer/types';
 import { MAX_PREVIEW_BYTES } from '../../shared/slicer/limits';
 import { request, SlicingRig, STL } from '../testing/slicing-rig.test-utils';
-import { MAX_PROJECTS_PER_USER } from './limits';
+import { MAX_FILES_PER_PERSON } from '../files/quota';
 import type { JobResult } from './slice.service';
 
 const PNG = Buffer.from('89504e470d0a1a0a', 'hex');
@@ -77,7 +77,7 @@ describe('slicing projects', () => {
     const { folder } = slicing.rig.sliceProjects;
     const old = new Date(Date.now() - 25 * 3_600_000);
     await utimes(join(folder, `${project.meshes[0].id}.mesh`), old, old);
-    const prepared = await slicing.rig.slicing.prepare(project.id);
+    const prepared = await slicing.rig.slicing.prepare({ projectId: project.id, printerId, advanced: true });
     await slicing.controller.update(printerId, project.id, { objects: [] }, request(2));
     await slicing.controller.addModel(printerId, project.id, 'more.stl', request(2, STL));
     await slicing.rig.slicingData.sweep();
@@ -85,12 +85,11 @@ describe('slicing projects', () => {
     await expect(run).resolves.toMatchObject({ extension: '.gcode' });
   });
 
-  it('checks a change against the models the project has by then', async () => {
+  it('checks a change against the models the file has by then', async () => {
     const project = await slicing.createProject();
-    const before = await slicing.rig.sliceProjects.get(printerId, project.id, 2);
     await slicing.controller.update(printerId, project.id, { objects: [] }, request(2));
     await slicing.controller.addModel(printerId, project.id, 'more.stl', request(2, STL));
-    const late = slicing.rig.sliceProjects.update(before, { objects: project.objects }, {} as never);
+    const late = slicing.controller.update(printerId, project.id, { objects: project.objects }, request(2));
     await expect(late).rejects.toMatchObject({ code: 'invalid_project' });
   });
 
@@ -111,7 +110,7 @@ describe('slicing projects', () => {
     await expect(files()).resolves.toEqual([]);
   });
 
-  it('takes one upload of a person at a time, and no more projects than allowed', async () => {
+  it('takes one upload of a person at a time, and no more files than allowed', async () => {
     const { body, go } = slowly(STL);
     const first = slicing.controller.create(printerId, 'a.stl', request(2, body));
     await new Promise((resolve) => setTimeout(resolve, 20));
@@ -119,11 +118,11 @@ describe('slicing projects', () => {
     await expect(slicing.createProject(3)).resolves.toBeDefined();
 
     const { sliceProjects } = slicing.rig.store.tables;
-    const row = { printerId, userId: 2, name: 'x', meshes: [], objects: [], choices: {}, lastUsedAt: new Date() };
-    await sliceProjects.insertMany(Array.from({ length: MAX_PROJECTS_PER_USER }, () => row));
+    const row = { userId: 2, name: 'x', meshes: [], objects: [], choices: {}, lastUsedAt: new Date() };
+    await sliceProjects.insertMany(Array.from({ length: MAX_FILES_PER_PERSON }, () => row));
     go();
-    await expect(first).rejects.toMatchObject({ code: 'too_many_projects' });
-    await expect(slicing.createProject()).rejects.toMatchObject({ code: 'too_many_projects' });
+    await expect(first).rejects.toMatchObject({ code: 'too_many_files' });
+    await expect(slicing.createProject()).rejects.toMatchObject({ code: 'too_many_files' });
     await expect(files()).resolves.toHaveLength(1);
   });
 
@@ -146,7 +145,8 @@ describe('slicing projects', () => {
     const yesterday = new Date(Date.now() - 25 * 3_600_000);
     const mine = [
       `${project.meshes[0].id}.mesh`,
-      ...['file', 'path', 'path-low'].map((kind) => `${(job.result as JobResult).artifact}.${kind}`),
+      // The sliced file itself is kept with the other files.
+      ...['path', 'path-low'].map((kind) => `${(job.result as JobResult).artifact}.${kind}`),
     ];
     for (const name of await files()) if (name !== strays[2]) await utimes(join(folder, name), yesterday, yesterday);
     await slicing.rig.slicingData.sweep();
@@ -173,8 +173,6 @@ describe('slicing projects', () => {
       project = await slicing.createProject();
       jobId = (await slicing.slice(project.id)).id;
     });
-    const save = (body?: Buffer | AsyncIterable<Buffer>, id = jobId) =>
-      slicing.controller.save(printerId, project.id, id, request(2, body));
     const toolpath = (detail?: string) => {
       const response = {
         headers: {} as Record<string, string>,
@@ -186,23 +184,17 @@ describe('slicing projects', () => {
       return answer.then((file) => ({ file, headers: response.headers }));
     };
 
-    it('is saved without its picture when that is too large', async () => {
-      const { fileId } = await save(Buffer.concat([PNG, Buffer.alloc(MAX_PREVIEW_BYTES)]));
-      const file = await slicing.rig.files.get(printerId, fileId, 2);
+    it('is kept without its picture when that is too large', async () => {
+      const large = Buffer.concat([PNG, Buffer.alloc(MAX_PREVIEW_BYTES)]);
+      const shown = await slicing.controller.one(printerId, project.id, request(2));
+      await slicing.controller.api.slice(project.id, String(printerId), shown.revision, request(2, large));
+      await slicing.finish(project.id);
+      const file = await slicing.result(project.id);
       await expect(slicing.rig.files.preview(file, 1)).resolves.toBeNull();
     });
 
-    it('is not saved when the project was sliced again while its picture arrived', async () => {
-      const { body, go } = slowly(`${PNG.toString('latin1')}0123456789`);
-      const saving = save(body);
-      await slicing.slice(project.id);
-      go();
-      await expect(saving).rejects.toMatchObject({ code: 'job_missing' });
-    });
-
-    it('is told as outdated, not as a fault of the server, when its files are gone', async () => {
+    it('is told as outdated, not as a fault of the server, when its layers are gone', async () => {
       await rm(slicing.rig.sliceProjects.folder, { recursive: true });
-      await expect(save()).rejects.toMatchObject({ code: 'job_outdated' });
       await expect(toolpath()).rejects.toMatchObject({ code: 'job_outdated' });
     });
 

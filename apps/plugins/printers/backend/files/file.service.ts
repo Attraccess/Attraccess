@@ -1,30 +1,44 @@
-// Uploaded sliced files: stored once in Attraccess, so they can be prepared while the printer is switched off.
+// The sliced files kept in Attraccess, so they can be prepared while a printer is switched off: uploaded ones, named
+// for one or more printers, and the results of the slicer, each for one printer.
 import { Inject, Injectable } from '@nestjs/common';
-import type { PluginContext } from '@attraccess/plugins-backend-sdk';
+import type { PluginContext, PluginTransactionScope } from '@attraccess/plugins-backend-sdk';
 import { randomUUID } from 'node:crypto';
 import { createWriteStream } from 'node:fs';
-import { mkdir, readdir, readFile, rename, rm, stat, writeFile } from 'node:fs/promises';
+import { copyFile, mkdir, readdir, readFile, rename, rm, stat, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import type { Readable } from 'node:stream';
 import { pipeline } from 'node:stream/promises';
 import { PLUGIN_CONTEXT } from '../constants';
-import type { PrinterDriver } from '../drivers/contract';
+import { PrinterFailure } from '../control/failure';
 import { driverById } from '../drivers/registry';
 import { PrinterStore } from '../printers/store';
+import { atomically } from '../slicer/atomically';
+import { FileReadiness, type Offered } from '../slicer/readiness.service';
 import type { FileRow, PrinterRow } from '../storage';
-import { PrinterFailure } from '../control/failure';
+import { requireRoom } from './quota';
 import { safeFileName } from './safe-name';
 import { readSlicedFile, type SlicedPlate } from './sliced-file';
 import { filesFolder } from './storage-folder';
 
 export type StoredPlate = Omit<SlicedPlate, 'preview'> & { hasPreview: boolean };
 
-type SlicedExtras = { preview?: Buffer; slotMapping?: number[] | null };
+/** A result of the slicer to be kept. */
+export interface Result {
+  userId: number;
+  projectId: number;
+  printerId: number;
+  name: string;
+  /** Where the sliced file is. */
+  path: string;
+  extension: string;
+  /** The picture the browser drew of the plate. */
+  preview?: Buffer;
+  /** The chosen printer slots. */
+  slotMapping: number[] | null;
+  input: string;
+  setup: string;
+}
 
-/** Most files one person keeps per printer. */
-const MAX_FILES_PER_USER = 50;
-/** All files of one person per printer together, as a multiple of the upload limit. */
-const MAX_TOTAL_UPLOADS = 10;
 /** What an upload leaves behind when the process ends in the middle is deleted after this time. */
 const ORPHAN_AGE_MS = 24 * 3_600_000;
 /** `<stored name>`, `<stored name>.part` and `<stored name>.<plate>.preview`; nothing else in the folder is ours. */
@@ -53,6 +67,7 @@ export class PrinterFiles {
   constructor(
     @Inject(PLUGIN_CONTEXT) private readonly context: PluginContext,
     @Inject(PrinterStore) private readonly store: PrinterStore,
+    @Inject(FileReadiness) private readonly readiness: FileReadiness,
   ) {}
 
   pathOf(file: Pick<FileRow, 'storedName'>): string {
@@ -63,87 +78,136 @@ export class PrinterFiles {
     return join(this.folder, `${storedName}.${plate}.preview`);
   }
 
-  private driverOf(printer: PrinterRow): PrinterDriver {
-    const driver = driverById(printer.driver);
-    if (!driver) throw new PrinterFailure('not_supported');
-    return driver;
-  }
-
-  /** Refuses when `bytes` more would be too much for one person on one printer. */
-  private async requireRoom(printerId: number, userId: number, bytes: number, maxUploadMb: number): Promise<void> {
-    const files = await this.store.tables.files.find({ where: { printerId, userId } });
-    const total = files.reduce((sum, file) => sum + file.sizeBytes, bytes);
-    if (files.length >= MAX_FILES_PER_USER || total > MAX_TOTAL_UPLOADS * maxUploadMb * 1024 * 1024)
-      throw new PrinterFailure('too_many_files');
-  }
-
   /**
-   * Stores the upload of `userId`, one at a time per person. The stream is written to disk as it arrives and removed
-   * on any failure.
+   * Stores the upload of `userId`, one at a time per person, for the printers it is named for. The stream is written
+   * to disk as it arrives and removed on any failure. `home` decides which file types are taken.
    */
   async save(
-    printer: PrinterRow,
+    home: PrinterRow,
     userId: number,
     originalName: string,
     body: Readable,
-    /** Of a file sliced here: the picture the browser drew, and the chosen printer slots. */
-    sliced: SlicedExtras = {},
+    printerIds: readonly number[] = [home.id],
+    extensions: readonly string[] = driverById(home.driver)?.fileExtensions ?? [],
   ): Promise<FileRow> {
-    const name = safeFileName(originalName, this.driverOf(printer).fileExtensions);
+    const name = safeFileName(originalName, extensions);
     if (!name) throw new PrinterFailure('file_type');
     if (this.uploading.has(userId)) throw new PrinterFailure('upload_running');
     this.uploading.add(userId);
     try {
-      return await this.receive(printer, userId, name, body, sliced);
+      await requireRoom(this.store, userId, { bytes: 1, items: 1 });
+      const { maxUploadMb } = await this.store.settings();
+      await mkdir(this.folder, { recursive: true });
+      const temporary = join(this.folder, `${randomUUID()}.part`);
+      try {
+        const sizeBytes = await this.write(body, temporary, maxUploadMb);
+        if (sizeBytes === 0) throw new PrinterFailure('file_empty');
+        return await this.keep(temporary, sizeBytes, name, {
+          printerIds,
+          row: { printerId: home.id, userId, projectId: null, input: null, setup: null, slotMapping: null },
+          room: (scope) => requireRoom(this.store, userId, { bytes: sizeBytes, items: 1 }, { scope }),
+        });
+      } finally {
+        await rm(temporary, { force: true });
+      }
     } finally {
       this.uploading.delete(userId);
     }
   }
 
-  private async receive(
-    printer: PrinterRow,
-    userId: number,
-    name: string,
-    body: Readable,
-    sliced: SlicedExtras,
+  /**
+   * Keeps a result of the slicer in place of the one the file had for this printer. `first` runs in the same
+   * transaction, before anything changes, and throws when the result is not wanted any more.
+   */
+  async saveResult(
+    { path, name: wanted, extension, preview, ...row }: Result,
+    first: (scope: PluginTransactionScope) => Promise<void>,
+    then: (scope: PluginTransactionScope, file: FileRow) => Promise<void>,
   ): Promise<FileRow> {
-    const { maxUploadMb } = await this.store.settings();
-    await this.requireRoom(printer.id, userId, 1, maxUploadMb);
+    const name = safeFileName(`${wanted}${extension}`, [extension]) ?? `model${extension}`;
     await mkdir(this.folder, { recursive: true });
-    const storedName = randomUUID();
-    const temporary = join(this.folder, `${storedName}.part`);
-    const written: string[] = [temporary];
+    const temporary = join(this.folder, `${randomUUID()}.part`);
     try {
-      const sizeBytes = await this.write(body, temporary, maxUploadMb);
-      if (sizeBytes === 0) throw new PrinterFailure('file_empty');
-      const info = await readSlicedFile(temporary, name).catch(() => {
-        throw new PrinterFailure('file_unreadable');
+      await copyFile(path, temporary);
+      const { size } = await stat(temporary);
+      let replaced: FileRow[] = [];
+      const file = await this.keep(temporary, size, name, {
+        printerIds: [row.printerId],
+        row,
+        preview,
+        room: async (scope) => {
+          await first(scope);
+          replaced = await this.store.tables.files.find(
+            { where: { projectId: row.projectId, printerId: row.printerId } },
+            { scope },
+          );
+          const freed = replaced.reduce((sum, file) => sum + file.sizeBytes, 0);
+          await requireRoom(
+            this.store,
+            row.userId,
+            { bytes: size, items: 0, freed },
+            { scope, code: 'result_no_room' },
+          );
+          for (const old of replaced) await this.store.tables.files.delete({ id: old.id }, { scope });
+        },
+        then,
       });
-      if (info.plates.length === 0) throw new PrinterFailure('file_not_sliced');
+      await Promise.all(replaced.map((old) => this.removeData(old)));
+      return file;
+    } finally {
+      await rm(temporary, { force: true });
+    }
+  }
+
+  private async keep(
+    temporary: string,
+    sizeBytes: number,
+    name: string,
+    {
+      printerIds,
+      row,
+      preview,
+      room,
+      then,
+    }: {
+      printerIds: readonly number[];
+      row: Pick<FileRow, 'printerId' | 'userId' | 'projectId' | 'input' | 'setup' | 'slotMapping'>;
+      preview?: Buffer;
+      /** Refuses what there is no room for, in the transaction that stores it. */
+      room: (scope: PluginTransactionScope) => Promise<void>;
+      then?: (scope: PluginTransactionScope, file: FileRow) => Promise<void>;
+    },
+  ): Promise<FileRow> {
+    const info = await readSlicedFile(temporary, name).catch(() => {
+      throw new PrinterFailure('file_unreadable');
+    });
+    if (info.plates.length === 0) throw new PrinterFailure('file_not_sliced');
+    const storedName = randomUUID();
+    const written: string[] = [];
+    try {
       const plates: StoredPlate[] = [];
       for (const { preview: own, ...plate } of info.plates) {
-        const preview = own ?? (plates.length === 0 ? sliced.preview : undefined);
-        if (preview) {
+        const picture = own ?? (plates.length === 0 ? preview : undefined);
+        if (picture) {
           const path = this.previewPath(storedName, plate.plate);
           written.push(path);
-          await writeFile(path, preview);
+          await writeFile(path, picture);
         }
-        plates.push({ ...plate, hasPreview: !!preview });
+        plates.push({ ...plate, hasPreview: !!picture });
       }
       const target = join(this.folder, storedName);
       await rename(temporary, target);
       written.push(target);
-      // Again: the person may have uploaded through another API instance meanwhile.
-      await this.requireRoom(printer.id, userId, sizeBytes, maxUploadMb);
-      return await this.store.tables.files.insert({
-        printerId: printer.id,
-        userId,
-        name,
-        storedName,
-        sizeBytes,
-        printerModel: info.printerModel,
-        plates,
-        slotMapping: sliced.slotMapping ?? null,
+      return await atomically(this.context.persistence, async (scope) => {
+        await room(scope);
+        const file = await this.store.tables.files.insert(
+          { ...row, name, storedName, sizeBytes, printerModel: info.printerModel, plates },
+          { scope },
+        );
+        for (const printerId of printerIds)
+          await this.store.tables.filePrinters.insert({ fileId: file.id, printerId }, { scope });
+        await then?.(scope, file);
+        return file;
       });
     } catch (error) {
       await Promise.all(written.map((path) => rm(path, { force: true })));
@@ -168,35 +232,69 @@ export class PrinterFiles {
     return size;
   }
 
-  /** The person's own files, newest first; managers pass no user and see all. */
-  list(printerId: number, userId: number | null): Promise<FileRow[]> {
-    return this.store.tables.files.find({
-      where: userId === null ? { printerId } : { printerId, userId },
-      orderBy: [{ field: 'id', direction: 'desc' }],
-      limit: 500,
+  /** The files offered on a printer: the person's own; managers pass no user and see all. */
+  list(printer: PrinterRow, userId: number | null): Promise<Offered[]> {
+    return this.readiness.filesOn(printer, userId);
+  }
+
+  /** The file, when this printer offers it and `userId` (null: a manager) may see it. */
+  async get(printer: PrinterRow, fileId: number, userId: number | null): Promise<Offered> {
+    const offered = await this.readiness.fileOn(printer, fileId, userId);
+    if (!offered) throw new PrinterFailure('file_missing');
+    return offered;
+  }
+
+  async printersOf(fileId: number): Promise<number[]> {
+    const links = await this.store.tables.filePrinters.find({ where: { fileId }, orderBy: [{ field: 'printerId' }] });
+    return links.map((link) => link.printerId);
+  }
+
+  /** Offers an uploaded file on these printers instead of the ones it was on. */
+  async setPrinters(file: FileRow, printerIds: readonly number[]): Promise<void> {
+    await atomically(this.context.persistence, async (scope) => {
+      await this.store.tables.filePrinters.delete({ fileId: file.id }, { scope });
+      for (const printerId of printerIds)
+        await this.store.tables.filePrinters.insert({ fileId: file.id, printerId }, { scope });
+      if (printerIds.length && !printerIds.includes(file.printerId))
+        await this.store.tables.files.update({ id: file.id }, { printerId: printerIds[0] }, { scope });
     });
   }
 
-  /** The file, when it exists on this printer and `userId` (null: a manager) may see it. */
-  async get(printerId: number, fileId: number, userId: number | null): Promise<FileRow> {
-    const file = await this.store.tables.files.get(fileId);
-    if (!file || file.printerId !== printerId || (userId !== null && file.userId !== userId))
+  /** A copy to send to a printer: the file may be replaced or deleted while it travels. */
+  async copyToSend(file: FileRow): Promise<{ path: string; remove: () => Promise<void> }> {
+    const path = join(this.folder, `${randomUUID()}.part`);
+    await copyFile(this.pathOf(file), path).catch(() => {
       throw new PrinterFailure('file_missing');
-    return file;
+    });
+    return { path, remove: () => rm(path, { force: true }) };
   }
 
-  async preview(file: FileRow, plate: number): Promise<Buffer | null> {
+  preview(file: FileRow, plate: number): Promise<Buffer | null> {
     return readFile(this.previewPath(file.storedName, plate)).catch(() => null);
   }
 
   async remove(file: FileRow): Promise<void> {
+    await this.store.tables.filePrinters.delete({ fileId: file.id });
     await this.store.tables.files.delete({ id: file.id });
     await this.removeData(file);
   }
 
-  /** Deletes all files of a printer that is being removed (the rows go with the printer). */
+  /** All results of a file of the slicer, on every printer. */
+  async removeResults(projectId: number): Promise<void> {
+    for (const file of await this.store.tables.files.find({ where: { projectId } })) await this.remove(file);
+  }
+
+  /**
+   * Before a printer is deleted: what is only on it goes, a file that is also on another printer stays there. The
+   * rows of the printer go with it.
+   */
   async removeAll(printerId: number): Promise<void> {
-    for (const file of await this.store.tables.files.find({ where: { printerId } })) await this.removeData(file);
+    for (const file of await this.store.tables.files.find({ where: { printerId } })) {
+      const other = (await this.printersOf(file.id)).find((id) => id !== printerId);
+      if (other === undefined) await this.remove(file);
+      else await this.store.tables.files.update({ id: file.id }, { printerId: other });
+    }
+    await this.store.tables.filePrinters.delete({ printerId });
   }
 
   /**

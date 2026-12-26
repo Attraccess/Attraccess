@@ -1,4 +1,3 @@
-export const MAX_PROJECTS_PER_USER = 50;
 export const MAX_QUEUED_JOBS_PER_USER = 3;
 /** Of all objects on a plate together. */
 export const MAX_TRIANGLES = 1_500_000;

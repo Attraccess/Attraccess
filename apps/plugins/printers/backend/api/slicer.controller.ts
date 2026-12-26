@@ -1,6 +1,7 @@
-// The slicer page: projects, their models, slices and results. Every route checks what the person may do with that
-// printer; people see their own projects, managers all.
-import { Auth, type AuthenticatedRequest } from '@attraccess/plugins-backend-sdk';
+// The slicer page: a person's files, each on any printer they may use, their slices, and already sliced files. Every
+// route checks on the server: what is common to all printers needs the owner or a manager of the printers, anything
+// for a printer also the right to slice there.
+import { Auth, type AuthenticatedRequest, type PluginContext } from '@attraccess/plugins-backend-sdk';
 import {
   Body,
   Controller,
@@ -12,6 +13,7 @@ import {
   ParseIntPipe,
   Patch,
   Post,
+  Put,
   Query,
   Req,
   Res,
@@ -21,19 +23,32 @@ import {
 import { ApiOperation, ApiTags } from '@nestjs/swagger';
 import { createReadStream } from 'node:fs';
 import { access } from 'node:fs/promises';
-import { Readable } from 'node:stream';
+import type { Readable } from 'node:stream';
 import { MAX_PREVIEW_BYTES } from '../../shared/slicer/limits';
-import type { JobView, Localized, PlateObject, ProjectView, SliceChoices } from '../../shared/slicer/types';
+import type {
+  CommonObject,
+  JobView,
+  Localized,
+  ProjectHead,
+  ProjectView,
+  SlicerPrinter,
+} from '../../shared/slicer/types';
 import { PrinterAudit } from '../audit';
+import { PLUGIN_CONTEXT } from '../constants';
 import { PrinterFailure } from '../control/failure';
 import { driverById } from '../drivers/registry';
-import { PrinterFiles } from '../files/file.service';
-import { SlicerAccess } from '../slicer/access.service';
+import { PrinterStore } from '../printers/store';
+import { SlicerAccess, type SlicingGrant } from '../slicer/access.service';
+import { atomically } from '../slicer/atomically';
 import { SlicingData } from '../slicer/data.service';
-import { SliceDto, SliceProjectDto } from '../slicer/dto';
-import { fingerprint } from '../slicer/fingerprint';
+import { SlicedPrintersDto, SliceProjectDto } from '../slicer/dto';
+import { hashOf } from '../slicer/fingerprint';
+import { SlicerLibrary } from '../slicer/library.service';
+import { SlicePlates, type PlateView } from '../slicer/plate.service';
+import { inputOf } from '../slicer/plates';
 import { SliceProjects } from '../slicer/projects.service';
 import { SliceQueue } from '../slicer/queue.service';
+import { FileReadiness } from '../slicer/readiness.service';
 import { Slicing, type JobResult } from '../slicer/slice.service';
 import type { PrinterRow, SliceJobRow, SliceProjectRow } from '../storage';
 import { PrinterErrorsInterceptor } from './errors.interceptor';
@@ -43,45 +58,26 @@ interface BinaryResponse {
   setHeader(name: string, value: string): void;
 }
 
-/** Tells an editor whether the project still is the one it shows. */
-const revisionOf = (project: SliceProjectRow): string => fingerprint(project, null);
+/** Tells an editor whether the file still is the one it shows. */
+const revisionOf = (view: Pick<PlateView, 'objects' | 'choices'>): string => hashOf([view.objects, view.choices]);
 
-const projectView = (project: SliceProjectRow): ProjectView => ({
+const projectView = (project: SliceProjectRow, printerId: number, view: PlateView): ProjectView => ({
   id: project.id,
-  printerId: project.printerId,
+  printerId,
   name: project.name,
   meshes: project.meshes as ProjectView['meshes'],
-  objects: project.objects as PlateObject[],
-  choices: project.choices as SliceChoices,
+  objects: view.objects,
+  choices: view.choices,
   lastUsedAt: project.lastUsedAt.toISOString(),
-  revision: revisionOf(project),
+  revision: revisionOf(view),
+  isNew: view.isNew,
 });
 
-/** The file `userId` saved this result as: the owner's is on the job, everyone else's beside it. */
-const savedFile = (job: SliceJobRow, project: SliceProjectRow, userId: number): number | null =>
-  userId === project.userId ? job.fileId : ((job.result as JobResult | null)?.copies?.[userId] ?? null);
-
-/** `input` is what a slice of the project would be made from now. */
-export function jobView(job: SliceJobRow, project: SliceProjectRow, userId: number, input: string): JobView {
-  const result = job.result as JobResult | null;
-  return {
-    id: job.id,
-    projectId: job.projectId,
-    state: job.state as JobView['state'],
-    error: (job.error as Localized | null) ?? null,
-    notices: result?.notices ?? [],
-    stats: result?.stats ?? null,
-    fileId: savedFile(job, project, userId),
-    outdated: job.input !== input,
-    revision: revisionOf(project),
-  };
-}
-
-/** A sliced file is no use as a model; say where it can go only when this printer can print it. */
-async function forPrinter<T>(printer: PrinterRow, upload: Promise<T>): Promise<T> {
+/** A sliced file is no use as a model; say where it can go only when a printer can print it. */
+async function asModel<T>(printer: PrinterRow | null, upload: Promise<T>): Promise<T> {
   return upload.catch((error: unknown) => {
     const sliced = error instanceof PrinterFailure && error.code === 'model_sliced';
-    if (sliced && !driverById(printer.driver)?.fileExtensions.includes('.3mf'))
+    if (sliced && printer && !driverById(printer.driver)?.fileExtensions.includes('.3mf'))
       throw new PrinterFailure('model_sliced_unprintable');
     throw error;
   });
@@ -90,7 +86,7 @@ async function forPrinter<T>(printer: PrinterRow, upload: Promise<T>): Promise<T
 /** More than any picture of a plate; the rest of the request is not read. */
 const MAX_PICTURE_REQUEST_BYTES = 16 * 1024 * 1024;
 
-/** A PNG picture of the plate. One that is too large or something else is left out: the result counts. */
+/** A PNG picture of the plate. One that is too large or something else is left out: the slice counts. */
 async function readPicture(body: Readable): Promise<Buffer | undefined> {
   const chunks: Buffer[] = [];
   let size = 0;
@@ -105,21 +101,10 @@ async function readPicture(body: Readable): Promise<Buffer | undefined> {
   return data.length > 8 && data.readUInt32BE(0) === 0x89504e47 ? data : undefined;
 }
 
-/** The file of a result. It goes when the project is sliced again, which may be while somebody asks for it. */
-async function requireResult(path: string): Promise<void> {
-  await access(path).catch(() => {
-    throw new PrinterFailure('job_outdated');
-  });
-}
-
-/** Opened only when it is read: a stream that fails before anybody listens would end the server. */
-async function* readResult(path: string): AsyncGenerator<Buffer> {
-  try {
-    yield* createReadStream(path) as AsyncIterable<Buffer>;
-  } catch (error) {
-    throw (error as NodeJS.ErrnoException).code === 'ENOENT' ? new PrinterFailure('job_outdated') : error;
-  }
-}
+const numberOf = (value: unknown): number => {
+  if (typeof value !== 'string' || !/^\d{1,9}$/.test(value)) throw new PrinterFailure('no_printer');
+  return Number(value);
+};
 
 @ApiTags('3D Printers')
 @Auth()
@@ -127,29 +112,113 @@ async function* readResult(path: string): AsyncGenerator<Buffer> {
 @Controller('printers')
 export class SlicerController {
   constructor(
+    @Inject(PLUGIN_CONTEXT) private readonly plugin: PluginContext,
+    @Inject(PrinterStore) private readonly store: PrinterStore,
     @Inject(PrinterQueries) private readonly queries: PrinterQueries,
     @Inject(SlicerAccess) private readonly access: SlicerAccess,
+    @Inject(SlicerLibrary) private readonly library: SlicerLibrary,
     @Inject(SliceProjects) private readonly projects: SliceProjects,
+    @Inject(SlicePlates) private readonly plates: SlicePlates,
+    @Inject(FileReadiness) private readonly readiness: FileReadiness,
     @Inject(SliceQueue) private readonly queue: SliceQueue,
     @Inject(Slicing) private readonly slicing: Slicing,
     @Inject(SlicingData) private readonly data: SlicingData,
-    @Inject(PrinterFiles) private readonly files: PrinterFiles,
     @Inject(PrinterAudit) private readonly audit: PrinterAudit,
   ) {}
 
-  private async scope(request: AuthenticatedRequest, printerId: number) {
-    const printer = await this.queries.visible(request.user, printerId);
-    const grant = await this.access.require(request.user, printer);
-    return { printer, grant, owner: grant.manager ? null : request.user.id };
+  /** The file, when it is the caller's or they manage the printers. */
+  private async file(request: AuthenticatedRequest, fileId: number): Promise<SliceProjectRow> {
+    const manager = await this.library.isManager(request.user);
+    return this.projects.get(fileId, manager ? null : request.user.id);
   }
 
-  private async project(request: AuthenticatedRequest, printerId: number, projectId: number) {
-    const scope = await this.scope(request, printerId);
-    return { ...scope, project: await this.projects.get(printerId, projectId, scope.owner) };
+  private async printer(request: AuthenticatedRequest, printerId: number) {
+    const printer = await this.queries.visible(request.user, printerId);
+    const grant = await this.access.require(request.user, printer);
+    return { printer, grant };
+  }
+
+  private async onPrinter(request: AuthenticatedRequest, fileId: number, printer: string | undefined) {
+    const project = await this.file(request, fileId);
+    return { project, ...(await this.printer(request, numberOf(printer))) };
+  }
+
+  private viewOn(project: SliceProjectRow, grant: SlicingGrant, printer: PrinterRow): Promise<PlateView> {
+    return this.plates.view(project, printer.id, grant.machine.volume);
+  }
+
+  /* ----- the page ----- */
+
+  @Get('slicer/overview')
+  @ApiOperation({ summary: 'Whether the slicer page is offered to the caller, and the printers they may use' })
+  overview(@Req() request: AuthenticatedRequest) {
+    return this.library.overview(request.user);
+  }
+
+  @Get('slicer/library')
+  @ApiOperation({ summary: 'The files of the caller; `all=true` for managers: everybody’s' })
+  list(@Query('all') all: string | undefined, @Req() request: AuthenticatedRequest) {
+    return this.library.entries(request.user, all === 'true');
+  }
+
+  @Post('slicer/library')
+  @ApiOperation({ summary: 'A new file from an STL, 3MF or OBJ sent as the raw request body' })
+  async create(
+    @Query('name') name: string | undefined,
+    @Query('printer') printer: string | undefined,
+    @Req() request: AuthenticatedRequest,
+  ): Promise<{ id: number }> {
+    const chosen = printer === undefined ? null : (await this.printer(request, numberOf(printer))).printer;
+    if (!chosen && !(await this.library.usable(request.user)).some((item) => item.slices))
+      throw new PrinterFailure('slicing_disabled');
+    const created = this.projects.create(request.user.id, String(name ?? ''), request, chosen?.id);
+    return { id: (await asModel(chosen, created)).id };
+  }
+
+  @Get('slicer/library/:fileId')
+  @ApiOperation({ summary: 'A file without a printer, and the printer to start with; opening it counts as using it' })
+  async head(
+    @Param('fileId', ParseIntPipe) fileId: number,
+    @Req() request: AuthenticatedRequest,
+  ): Promise<ProjectHead> {
+    const project = await this.file(request, fileId);
+    await this.projects.touch(project);
+    const usable = await this.library.usable(request.user);
+    return {
+      id: project.id,
+      name: project.name,
+      meshes: project.meshes as ProjectHead['meshes'],
+      objects: project.objects as CommonObject[],
+      printerId: await this.library.preselect(request.user, project, usable),
+    };
+  }
+
+  @Get('slicer/library/:fileId/printers')
+  @ApiOperation({ summary: 'Where the file stands on each printer the caller may slice for' })
+  async printers(
+    @Param('fileId', ParseIntPipe) fileId: number,
+    @Req() request: AuthenticatedRequest,
+  ): Promise<(SlicerPrinter & { state: string; reason?: string })[]> {
+    const project = await this.file(request, fileId);
+    const usable = (await this.library.usable(request.user)).filter((item) => item.slices);
+    const jobs = await this.queue.of([project.id]);
+    const results = await this.store.tables.files.find({ where: { projectId: project.id } });
+    const states = await this.library.states(project, usable, jobs, results);
+    return usable.map((item) => {
+      const { state, reason } = states.find((found) => found.printerId === item.printer.id) ?? { state: 'none' };
+      return { ...this.library.view(item), state, reason };
+    });
+  }
+
+  @Delete('slicer/library/:fileId')
+  @HttpCode(204)
+  @ApiOperation({ summary: 'Deletes a file with its models and results' })
+  async remove(@Param('fileId', ParseIntPipe) fileId: number, @Req() request: AuthenticatedRequest): Promise<void> {
+    await this.data.remove(await this.file(request, fileId));
   }
 
   @Get(':id/slicer')
-  @ApiOperation({ summary: 'What the slicer page needs, or null when slicing is not offered to the caller' })
+  @ApiOperation({ summary: 'What the editor needs about a printer, or null when slicing is not offered to the caller' })
   async context(
     @Param('id', ParseIntPipe) id: number,
     @Req() request: AuthenticatedRequest,
@@ -159,215 +228,258 @@ export class SlicerController {
     response.json(await this.access.context(request.user, printer));
   }
 
-  @Get(':id/projects')
-  @ApiOperation({ summary: 'The kept slicing projects of the caller (managers: everyone’s)' })
-  async list(@Param('id', ParseIntPipe) id: number, @Req() request: AuthenticatedRequest) {
-    const { printer, grant, owner } = await this.scope(request, id);
-    const rows = await this.projects.list(id, owner);
-    // Managers see everybody's, so they are told whose, under the same rule as for the files.
-    const names = grant.manager
-      ? await this.queries.namesFor(
-          request.user,
-          printer,
-          rows.map((row) => row.userId),
-        )
-      : new Map<number, string>();
-    return rows.map(({ id: projectId, name, userId, lastUsedAt }) => ({
-      id: projectId,
-      name,
-      userId,
-      owner: names.get(userId) ?? null,
-      lastUsedAt: lastUsedAt.toISOString(),
-    }));
-  }
+  /* ----- a file on a printer ----- */
 
-  @Post(':id/projects')
-  @ApiOperation({ summary: 'A new project from an STL, 3MF or OBJ sent as the raw request body' })
-  async create(
-    @Param('id', ParseIntPipe) id: number,
-    @Query('name') name: string | undefined,
+  @Get('slicer/library/:fileId/view')
+  @ApiOperation({ summary: 'The file as it stands on one printer' })
+  async view(
+    @Param('fileId', ParseIntPipe) fileId: number,
+    @Query('printer') printerId: string | undefined,
     @Req() request: AuthenticatedRequest,
   ) {
-    const { printer, grant } = await this.scope(request, id);
-    const created = this.projects.create(printer, request.user.id, String(name ?? ''), request, grant.machine.volume);
-    return projectView(await forPrinter(printer, created));
+    const { project, printer, grant } = await this.onPrinter(request, fileId, printerId);
+    await this.projects.touch(project, printer.id);
+    return projectView(project, printer.id, await this.viewOn(project, grant, printer));
   }
 
-  @Get(':id/projects/:projectId')
-  @ApiOperation({ summary: 'One project; opening it counts as using it' })
-  async one(
-    @Param('id', ParseIntPipe) id: number,
-    @Param('projectId', ParseIntPipe) projectId: number,
-    @Req() request: AuthenticatedRequest,
-  ) {
-    const { project } = await this.project(request, id, projectId);
-    await this.projects.touch(project);
-    return projectView(project);
-  }
-
-  @Patch(':id/projects/:projectId')
-  @ApiOperation({ summary: 'Changes the name, the plate or the choices' })
+  @Patch('slicer/library/:fileId')
+  @ApiOperation({ summary: 'Changes the name, or the plate and choices as they stand on one printer' })
   async update(
-    @Param('id', ParseIntPipe) id: number,
-    @Param('projectId', ParseIntPipe) projectId: number,
+    @Param('fileId', ParseIntPipe) fileId: number,
+    @Query('printer') printerId: string | undefined,
     @Body() body: SliceProjectDto,
     @Req() request: AuthenticatedRequest,
   ) {
-    const { project, grant } = await this.project(request, id, projectId);
-    const changed = body.choices?.advanced;
-    if (!grant.advanced && changed && Object.keys(changed).length > 0) throw new PrinterFailure('not_allowed');
-    return projectView(await this.projects.update(project, body, grant.machine.limits));
+    const { project, printer, grant } = await this.onPrinter(request, fileId, printerId);
+    // Measures what needs measuring before the transaction, which holds up every other write of the plugin.
+    await this.viewOn(project, grant, printer);
+    return atomically(this.plugin.persistence, async (scope) => {
+      const row = await this.store.tables.sliceProjects.get(project.id, { scope });
+      if (!row) throw new PrinterFailure('project_missing');
+      const current = await this.plates.view(row, printer.id, grant.machine.volume, scope);
+      const advanced = body.choices?.advanced;
+      if (!grant.advanced && advanced && hashOf(advanced) !== hashOf(current.choices.advanced))
+        throw new PrinterFailure('not_allowed');
+      const next = await this.projects.apply(
+        scope,
+        row,
+        body,
+        { limits: grant.machine.limits, stored: current.choices },
+        (objects, choices) => this.plates.save(scope, row.id, printer.id, current, objects, choices),
+      );
+      return projectView(next, printer.id, await this.plates.view(next, printer.id, grant.machine.volume, scope));
+    });
   }
 
-  @Delete(':id/projects/:projectId')
-  @HttpCode(204)
-  @ApiOperation({ summary: 'Deletes a project with its models' })
-  async remove(
-    @Param('id', ParseIntPipe) id: number,
-    @Param('projectId', ParseIntPipe) projectId: number,
-    @Req() request: AuthenticatedRequest,
-  ): Promise<void> {
-    const { project } = await this.project(request, id, projectId);
-    await this.data.remove(project);
-  }
-
-  @Post(':id/projects/:projectId/models')
+  @Post('slicer/library/:fileId/models')
   @ApiOperation({ summary: 'Adds a model, sent as the raw request body, to the plate' })
   async addModel(
-    @Param('id', ParseIntPipe) id: number,
-    @Param('projectId', ParseIntPipe) projectId: number,
+    @Param('fileId', ParseIntPipe) fileId: number,
     @Query('name') name: string | undefined,
+    @Query('printer') printerId: string | undefined,
     @Req() request: AuthenticatedRequest,
   ) {
-    const { printer, project, grant } = await this.project(request, id, projectId);
-    const { user } = request;
-    const added = this.projects.addModel(project, user.id, String(name ?? ''), request, grant.machine.volume);
-    return projectView(await forPrinter(printer, added));
+    const { project, printer, grant } = await this.onPrinter(request, fileId, printerId);
+    const added = await asModel(printer, this.projects.addModel(project, String(name ?? ''), request));
+    return projectView(added, printer.id, await this.viewOn(added, grant, printer));
   }
 
-  @Get(':id/projects/:projectId/meshes/:meshId')
+  @Get('slicer/library/:fileId/meshes/:meshId')
   @ApiOperation({ summary: 'The triangles of one model' })
   async mesh(
-    @Param('id', ParseIntPipe) id: number,
-    @Param('projectId', ParseIntPipe) projectId: number,
+    @Param('fileId', ParseIntPipe) fileId: number,
     @Param('meshId') meshId: string,
     @Req() request: AuthenticatedRequest,
     @Res({ passthrough: true }) response: BinaryResponse,
   ): Promise<StreamableFile> {
-    const { project } = await this.project(request, id, projectId);
+    const project = await this.file(request, fileId);
     response.setHeader('X-Content-Type-Options', 'nosniff');
     response.setHeader('Cache-Control', 'private, max-age=86400');
     return new StreamableFile(await this.projects.display(project, meshId), { type: 'application/octet-stream' });
   }
 
-  @Post(':id/projects/:projectId/slice')
-  @ApiOperation({ summary: 'Queues a slice of the project as it is stored' })
+  /* ----- slices ----- */
+
+  @Post('slicer/library/:fileId/slice')
+  @ApiOperation({ summary: 'Queues a slice for one printer; the body may hold a PNG picture of the plate' })
   async slice(
-    @Param('id', ParseIntPipe) id: number,
-    @Param('projectId', ParseIntPipe) projectId: number,
-    @Body() body: SliceDto,
+    @Param('fileId', ParseIntPipe) fileId: number,
+    @Query('printer') printerId: string | undefined,
+    @Query('revision') revision: string | undefined,
     @Req() request: AuthenticatedRequest,
   ) {
-    const { printer, project, grant } = await this.project(request, id, projectId);
-    if (body.revision !== undefined && body.revision !== revisionOf(project))
-      throw new PrinterFailure('project_changed');
-    const { advanced } = project.choices as SliceChoices;
-    if (!grant.advanced && Object.keys(advanced).length > 0) throw new PrinterFailure('not_allowed');
+    const picture = await readPicture(request);
+    const { project, printer, grant } = await this.onPrinter(request, fileId, printerId);
+    const shown = await this.viewOn(project, grant, printer);
+    if (revision !== undefined && revision !== revisionOf(shown)) throw new PrinterFailure('project_changed');
     // Refuses what cannot be sliced before it waits in the queue.
-    await this.slicing.plan(printer, project);
-    const job = await this.queue.enqueue(project, request.user.id);
-    return jobView(job, project, request.user.id, job.input);
+    await this.slicing.plan(printer, project, shown, grant.advanced);
+    // The printer is set up from here on: its places and settings stay as they are.
+    await atomically(this.plugin.persistence, (scope) =>
+      this.plates.save(scope, project.id, printer.id, shown, null, null),
+    );
+    const { hash, limits } = await this.readiness.setupOf(printer);
+    const plate = (await this.plates.of(project.id)).find((item) => item.printerId === printer.id);
+    const job = await this.queue.enqueue({
+      projectId: project.id,
+      printerId: printer.id,
+      userId: request.user.id,
+      input: inputOf(project, plate, limits),
+      setup: hash as string,
+      advanced: grant.advanced,
+      picture,
+    });
+    await this.projects.touch(project, printer.id);
+    return this.jobView(job, project, printer, { revision: revisionOf(shown), outdated: false });
   }
 
-  @Get(':id/projects/:projectId/job')
-  @ApiOperation({ summary: 'The last slice of a project, or null' })
+  private async jobView(
+    job: SliceJobRow,
+    project: SliceProjectRow,
+    printer: PrinterRow,
+    { revision, outdated }: { revision: string; outdated: boolean },
+  ): Promise<JobView> {
+    const result = job.result as JobResult | null;
+    // A file deleted since is not there any more.
+    const file = job.fileId === null ? null : await this.store.tables.files.get(job.fileId);
+    return {
+      id: job.id,
+      projectId: project.id,
+      printerId: printer.id,
+      state: job.state as JobView['state'],
+      error: (job.error as Localized | null) ?? null,
+      notices: result?.notices ?? [],
+      stats: result?.stats ?? null,
+      fileId: file?.id ?? null,
+      outdated,
+      revision,
+    };
+  }
+
+  /** The last slice this printer can show: its own, or one of an identical printer that counts here. */
+  private async lastJob(project: SliceProjectRow, printer: PrinterRow) {
+    const own = await this.queue.latest(project.id, printer.id);
+    if (own) return { job: own, served: false };
+    for (const job of (await this.queue.of([project.id])).reverse())
+      if (job.fileId !== null && (await this.readiness.fileOn(printer, job.fileId, project.userId)))
+        return { job, served: true };
+    return null;
+  }
+
+  @Get('slicer/library/:fileId/job')
+  @ApiOperation({ summary: 'The last slice of a file for a printer, or null' })
   async job(
-    @Param('id', ParseIntPipe) id: number,
-    @Param('projectId', ParseIntPipe) projectId: number,
+    @Param('fileId', ParseIntPipe) fileId: number,
+    @Query('printer') printerId: string | undefined,
     @Req() request: AuthenticatedRequest,
     @Res() response: { json(body: unknown): void },
   ): Promise<void> {
-    const { project } = await this.project(request, id, projectId);
-    const job = await this.queue.latest(projectId);
-    if (!job) return void response.json(null);
-    const view = jobView(job, project, request.user.id, await this.slicing.inputOf(project));
-    // A file deleted since is not saved any more.
-    if (view.fileId !== null && !(await this.files.get(id, view.fileId, null).catch(() => null))) view.fileId = null;
-    response.json(view);
+    const { project, printer, grant } = await this.onPrinter(request, fileId, printerId);
+    const found = await this.lastJob(project, printer);
+    if (!found) return void response.json(null);
+    const { job, served } = found;
+    const { hash, limits } = await this.readiness.setupOf(printer);
+    const plate = (await this.plates.of(project.id)).find((item) => item.printerId === printer.id);
+    const outdated = !served && (job.setup !== hash || job.input !== inputOf(project, plate, limits));
+    const revision = revisionOf(await this.viewOn(project, grant, printer));
+    response.json(await this.jobView(job, project, printer, { revision, outdated }));
   }
 
-  @Delete(':id/projects/:projectId/jobs/:jobId')
+  @Delete('slicer/library/:fileId/jobs/:jobId')
   @HttpCode(204)
   @ApiOperation({ summary: 'Cancels a waiting or running slice' })
   async cancel(
-    @Param('id', ParseIntPipe) id: number,
-    @Param('projectId', ParseIntPipe) projectId: number,
+    @Param('fileId', ParseIntPipe) fileId: number,
     @Param('jobId', ParseIntPipe) jobId: number,
     @Req() request: AuthenticatedRequest,
   ): Promise<void> {
-    await this.project(request, id, projectId);
-    await this.queue.cancel(await this.queue.get(projectId, jobId));
+    await this.file(request, fileId);
+    const job = await this.queue.get(fileId, jobId);
+    await this.printer(request, job.printerId);
+    await this.queue.cancel(job);
   }
 
-  private async finished(request: AuthenticatedRequest, id: number, projectId: number, jobId: number) {
-    const scope = await this.project(request, id, projectId);
-    const job = await this.queue.get(projectId, jobId);
-    if (job.state !== 'done' || !job.result) throw new PrinterFailure('job_not_ready');
-    return { ...scope, job, result: job.result as JobResult };
-  }
-
-  @Get(':id/projects/:projectId/jobs/:jobId/toolpath')
+  @Get('slicer/library/:fileId/jobs/:jobId/toolpath')
   @ApiOperation({ summary: 'The layers of a finished slice for the preview' })
   async toolpath(
-    @Param('id', ParseIntPipe) id: number,
-    @Param('projectId', ParseIntPipe) projectId: number,
+    @Param('fileId', ParseIntPipe) fileId: number,
     @Param('jobId', ParseIntPipe) jobId: number,
+    @Query('printer') printerId: string | undefined,
     @Query('detail') detail: string | undefined,
     @Req() request: AuthenticatedRequest,
     @Res({ passthrough: true }) response: BinaryResponse,
   ): Promise<StreamableFile> {
-    const { result } = await this.finished(request, id, projectId, jobId);
-    const path = this.slicing.path(result.artifact, detail === 'low' ? 'path-low' : 'path');
-    await requireResult(path);
+    const { project, printer } = await this.onPrinter(request, fileId, printerId);
+    const job = await this.queue.get(project.id, jobId);
+    const here =
+      job.printerId === printer.id ||
+      (job.fileId !== null && !!(await this.readiness.fileOn(printer, job.fileId, project.userId)));
+    if (!here) throw new PrinterFailure('job_missing');
+    if (job.state !== 'done' || !job.result) throw new PrinterFailure('job_not_ready');
+    const path = this.slicing.path((job.result as JobResult).artifact, detail === 'low' ? 'path-low' : 'path');
+    // It goes when the file is sliced again, which may be while somebody asks for it.
+    await access(path).catch(() => {
+      throw new PrinterFailure('job_outdated');
+    });
     response.setHeader('X-Content-Type-Options', 'nosniff');
     // The layers of a result never change.
     response.setHeader('Cache-Control', 'private, max-age=86400');
     return new StreamableFile(createReadStream(path), { type: 'application/octet-stream' });
   }
 
-  @Post(':id/projects/:projectId/jobs/:jobId/save')
-  @ApiOperation({ summary: 'Puts the result into "My files"; the body may hold a PNG picture of the plate' })
-  async save(
-    @Param('id', ParseIntPipe) id: number,
-    @Param('projectId', ParseIntPipe) projectId: number,
-    @Param('jobId', ParseIntPipe) jobId: number,
-    @Req() request: AuthenticatedRequest,
-  ): Promise<{ fileId: number }> {
-    await this.finished(request, id, projectId, jobId);
-    const preview = await readPicture(request);
-    // Read again: the picture may have taken a while to arrive.
-    const { printer, project, job, result } = await this.finished(request, id, projectId, jobId);
-    if (job.input !== (await this.slicing.inputOf(project))) throw new PrinterFailure('job_outdated');
-    // Saved already by the caller, and still there: the same file again.
-    const saved = savedFile(job, project, request.user.id);
-    if (saved !== null) {
-      const existing = await this.files.get(id, saved, request.user.id).catch(() => null);
-      if (existing) return { fileId: existing.id };
+  /* ----- already sliced files ----- */
+
+  private async recordFor(
+    action: 'uploaded' | 'file_deleted',
+    request: AuthenticatedRequest,
+    printerIds: readonly number[],
+    fileName: string,
+  ): Promise<void> {
+    for (const printerId of printerIds) {
+      const printer = await this.store.get(printerId);
+      if (printer)
+        await this.audit.record(action, request.user, printer.id, {
+          printerName: printer.name,
+          fileName,
+          resourceId: printer.resourceId ?? undefined,
+        });
     }
-    const file = await this.files.save(
-      printer,
-      request.user.id,
-      `${project.name}${result.extension}`,
-      Readable.from(readResult(this.slicing.path(result.artifact, 'file'))),
-      { preview, slotMapping: result.slotMapping },
-    );
-    if (request.user.id === project.userId) await this.queue.saved(job.id, file.id);
-    else await this.queue.savedCopy(job, request.user.id, file.id);
-    await this.audit.record('uploaded', request.user, id, {
-      printerName: printer.name,
-      fileName: file.name,
-      resourceId: printer.resourceId ?? undefined,
-    });
-    return { fileId: file.id };
+  }
+
+  @Post('slicer/sliced')
+  @ApiOperation({ summary: 'An already sliced file sent as the raw request body' })
+  async upload(@Query('name') name: string | undefined, @Req() request: AuthenticatedRequest) {
+    const { view, added } = await this.library.addSliced(request.user, String(name ?? ''), request);
+    await this.recordFor('uploaded', request, added, view.name);
+    return view;
+  }
+
+  @Get('slicer/sliced/:fileId')
+  @ApiOperation({ summary: 'An already sliced file and the printers that could have it' })
+  sliced(@Param('fileId', ParseIntPipe) fileId: number, @Req() request: AuthenticatedRequest) {
+    return this.library.sliced(request.user, fileId);
+  }
+
+  @Put('slicer/sliced/:fileId/printers')
+  @ApiOperation({ summary: 'The printers an already sliced file is offered on' })
+  async setPrinters(
+    @Param('fileId', ParseIntPipe) fileId: number,
+    @Body() body: SlicedPrintersDto,
+    @Req() request: AuthenticatedRequest,
+  ) {
+    const { added, view } = await this.library.setPrinters(request.user, fileId, body.printerIds);
+    await this.recordFor('uploaded', request, added, view.name);
+    return view;
+  }
+
+  @Delete('slicer/sliced/:fileId')
+  @HttpCode(204)
+  @ApiOperation({ summary: 'Deletes an already sliced file' })
+  async removeSliced(
+    @Param('fileId', ParseIntPipe) fileId: number,
+    @Req() request: AuthenticatedRequest,
+  ): Promise<void> {
+    const { file, printerIds } = await this.library.removeSliced(request.user, fileId);
+    await this.recordFor('file_deleted', request, printerIds, file.name);
   }
 }

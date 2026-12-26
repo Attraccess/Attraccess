@@ -1,5 +1,6 @@
 // The queue of slices, shared by all API instances: a job is claimed by a compare-and-set update into one of the
-// unique slots, and its instance keeps it alive. A job that falls silent has lost its instance and fails.
+// unique slots, and its instance keeps it alive. A job that falls silent has lost its instance and fails. A finished
+// slice is kept as the file's result for that printer.
 import {
   Inject,
   Injectable,
@@ -10,18 +11,23 @@ import {
 import {
   PluginStorageUniqueViolation,
   type PluginContext,
+  type PluginStorageWhere,
   type PluginTransactionScope,
 } from '@attraccess/plugins-backend-sdk';
+import { readFile, rm, writeFile, mkdir } from 'node:fs/promises';
+import { randomUUID } from 'node:crypto';
+import { join } from 'node:path';
 import { PLUGIN_CONTEXT, PRINTERS_CLOCK, type Clock } from '../constants';
 import { failureText, PrinterFailure } from '../control/failure';
+import { PrinterFiles } from '../files/file.service';
 import { PrinterStore } from '../printers/store';
-import type { SliceJobRow, SliceProjectRow } from '../storage';
+import type { SliceJobRow } from '../storage';
 import { atomically } from './atomically';
 import { SlicerError } from './client';
 import { MAX_QUEUED_JOBS_PER_USER } from './limits';
 import { SliceProjects } from './projects.service';
 import { SlicerSettings } from './settings.service';
-import { failureOf, SLICING_ERROR, Slicing, type JobResult } from './slice.service';
+import { failureOf, SLICING_ERROR, Slicing, type JobResult, type PreparedSlice } from './slice.service';
 
 /** A new slice and a free place start the next one at once; this is for places another instance freed. */
 const TICK_MS = 5000;
@@ -39,6 +45,21 @@ const reasonOf = (error: unknown): string => {
   return error instanceof Error ? error.message : String(error);
 };
 
+export interface SliceRequest {
+  projectId: number;
+  printerId: number;
+  userId: number;
+  input: string;
+  setup: string;
+  /** The person may use "More options" on this printer. */
+  advanced: boolean;
+  /** A PNG of the plate as the person saw it. */
+  picture?: Buffer;
+}
+
+/** The job was cancelled or removed while its result was on the way. */
+class NotWanted extends Error {}
+
 @Injectable()
 export class SliceQueue implements OnModuleInit, OnModuleDestroy, OnApplicationShutdown {
   private readonly running = new Map<number, AbortController>();
@@ -52,6 +73,7 @@ export class SliceQueue implements OnModuleInit, OnModuleDestroy, OnApplicationS
     @Inject(SlicerSettings) private readonly settings: SlicerSettings,
     @Inject(SliceProjects) private readonly projects: SliceProjects,
     @Inject(Slicing) private readonly slicing: Slicing,
+    @Inject(PrinterFiles) private readonly files: PrinterFiles,
     @Inject(PRINTERS_CLOCK) private readonly clock: Clock,
   ) {}
 
@@ -96,19 +118,32 @@ export class SliceQueue implements OnModuleInit, OnModuleDestroy, OnApplicationS
     return this.jobs.update({ id, state: 'running' }, { state: 'failed', slot: null, error });
   }
 
-  /** The newest job of a project, if any. */
-  async latest(projectId: number): Promise<SliceJobRow | null> {
-    return this.jobs.findOne({ where: { projectId }, orderBy: [{ field: 'id', direction: 'desc' }] });
+  /** The newest job of a file for a printer. A cancelled one gives way to the finished one before it. */
+  async latest(projectId: number, printerId: number): Promise<SliceJobRow | null> {
+    const jobs = await this.jobs.find({
+      where: { projectId, printerId },
+      orderBy: [{ field: 'id', direction: 'desc' }],
+    });
+    return jobs.find((job) => job.state !== 'cancelled') ?? jobs[0] ?? null;
   }
 
-  /** The names of the files that belong to results. */
+  /** All jobs of these files. */
+  async of(projectIds: number[]): Promise<SliceJobRow[]> {
+    if (projectIds.length === 0) return [];
+    return this.jobs.find({ where: { projectId: { in: projectIds } }, orderBy: [{ field: 'id' }] });
+  }
+
+  /** The names of the files that belong to jobs. */
   async artifacts(): Promise<Set<string>> {
     const known = new Set<string>();
     let batch: SliceJobRow[] = [];
     do {
       const where = { id: { gt: batch.at(-1)?.id ?? 0 } };
       batch = await this.jobs.find({ where, orderBy: [{ field: 'id' }], limit: BATCH });
-      for (const job of batch) if (job.result) known.add((job.result as JobResult).artifact);
+      for (const job of batch) {
+        if (job.result) known.add((job.result as JobResult).artifact);
+        if (job.picture) known.add(job.picture);
+      }
     } while (batch.length === BATCH);
     return known;
   }
@@ -119,45 +154,50 @@ export class SliceQueue implements OnModuleInit, OnModuleDestroy, OnApplicationS
     return job;
   }
 
-  async saved(jobId: number, fileId: number): Promise<void> {
-    await this.jobs.update({ id: jobId }, { fileId });
+  private picturePath(picture: string): string {
+    return join(this.projects.folder, `${picture}.picture`);
   }
 
-  async savedCopy(job: SliceJobRow, userId: number, fileId: number): Promise<void> {
-    const result = job.result as JobResult;
-    await this.jobs.update({ id: job.id }, { result: { ...result, copies: { ...result.copies, [userId]: fileId } } });
+  /** Queues a slice. A waiting or running one of the file for this printer is replaced. */
+  async enqueue({ picture: image, ...request }: SliceRequest): Promise<SliceJobRow> {
+    const picture = image ? randomUUID() : null;
+    if (image && picture) {
+      await mkdir(this.projects.folder, { recursive: true });
+      await writeFile(this.picturePath(picture), image);
+    }
+    try {
+      const { projectId, printerId, userId } = request;
+      const job = await atomically(this.context.persistence, async (scope) => {
+        const queued = await this.jobs.find({ where: { userId, state: { in: ['waiting', 'running'] } } }, { scope });
+        // The slice of this file for this printer is replaced, so it does not count.
+        const others = queued.filter((item) => item.projectId !== projectId || item.printerId !== printerId);
+        if (others.length >= MAX_QUEUED_JOBS_PER_USER) throw new PrinterFailure('too_many_slices');
+        await this.remove(
+          { projectId, printerId, state: { in: ['waiting', 'running', 'failed', 'cancelled'] } },
+          scope,
+        );
+        return this.jobs.insert({ ...request, state: 'waiting', picture }, { scope });
+      });
+      void this.tick().catch(() => undefined);
+      return job;
+    } catch (error) {
+      if (picture) await rm(this.picturePath(picture), { force: true });
+      throw error;
+    }
   }
 
-  /** Queues a slice of the project as it is stored. Older results of the project are dropped. */
-  async enqueue(project: SliceProjectRow, userId: number): Promise<SliceJobRow> {
-    await this.projects.touch(project);
-    const input = await this.slicing.inputOf(project);
-    const job = await atomically(this.context.persistence, async (scope) => {
-      const queued = await this.jobs.find({ where: { userId, state: { in: ['waiting', 'running'] } } }, { scope });
-      // The slices of this project are replaced, so they do not count.
-      if (queued.filter((item) => item.projectId !== project.id).length >= MAX_QUEUED_JOBS_PER_USER)
-        throw new PrinterFailure('too_many_slices');
-      await this.remove(project.id, scope);
-      return this.jobs.insert(
-        { projectId: project.id, printerId: project.printerId, userId, state: 'waiting', input },
-        { scope },
-      );
-    });
-    void this.tick().catch(() => undefined);
-    return job;
+  /** Cancels and removes jobs with what they made; a kept result stays. */
+  async drop(where: PluginStorageWhere<SliceJobRow>): Promise<void> {
+    await atomically(this.context.persistence, (scope) => this.remove(where, scope));
   }
 
-  /** Cancels and removes the jobs of a project with their results. */
-  async drop(projectId: number): Promise<void> {
-    await atomically(this.context.persistence, (scope) => this.remove(projectId, scope));
-  }
-
-  private async remove(projectId: number, scope: PluginTransactionScope): Promise<void> {
-    for (const job of await this.jobs.find({ where: { projectId } }, { scope })) {
+  private async remove(where: PluginStorageWhere<SliceJobRow>, scope: PluginTransactionScope): Promise<void> {
+    for (const job of await this.jobs.find({ where }, { scope })) {
       await this.jobs.delete({ id: job.id }, { scope });
       scope.afterCommit(async () => {
         this.running.get(job.id)?.abort();
         await this.slicing.removeArtifacts(job.result as JobResult | null);
+        if (job.picture) await rm(this.picturePath(job.picture), { force: true });
       });
     }
   }
@@ -210,14 +250,13 @@ export class SliceQueue implements OnModuleInit, OnModuleDestroy, OnApplicationS
     const controller = new AbortController();
     this.running.set(job.id, controller);
     try {
-      const prepared = await this.slicing.prepare(job.projectId);
-      // The project may have changed while the slice waited: what is sliced now is what the result is held against.
-      if (!(await this.jobs.update({ id: job.id, state: 'running' }, { input: prepared.input }))) return;
-      const result = await this.slicing.run(prepared, controller.signal);
-      const stored = await this.jobs.update({ id: job.id, state: 'running' }, { state: 'done', slot: null, result });
-      if (!stored) await this.slicing.removeArtifacts(result);
+      const prepared = await this.slicing.prepare(job);
+      // The file may have changed while the slice waited: what is sliced now is what the result is held against.
+      const meant = { input: prepared.input, setup: prepared.setup };
+      if (!(await this.jobs.update({ id: job.id, state: 'running' }, meant))) return;
+      await this.keep(job, prepared, await this.slicing.run(prepared, controller.signal));
     } catch (error) {
-      if (controller.signal.aborted) return;
+      if (controller.signal.aborted || error instanceof NotWanted) return;
       // The sidecar serves somebody else: wait for a turn.
       if (error instanceof SlicerError && error.problem === 'busy') {
         await this.jobs.update({ id: job.id, state: 'running' }, { state: 'waiting', slot: null });
@@ -229,6 +268,41 @@ export class SliceQueue implements OnModuleInit, OnModuleDestroy, OnApplicationS
       this.running.delete(job.id);
     }
     void this.tick().catch(() => undefined);
+  }
+
+  /** Stores the result in place of the file's earlier one for this printer and finishes the job. */
+  private async keep(job: SliceJobRow, prepared: PreparedSlice, result: JobResult): Promise<void> {
+    const { project, printer, input, setup } = prepared;
+    const preview = job.picture ? await readFile(this.picturePath(job.picture)).catch(() => undefined) : undefined;
+    try {
+      await this.files.saveResult(
+        {
+          userId: project.userId,
+          projectId: project.id,
+          printerId: printer.id,
+          name: project.name,
+          path: this.slicing.path(result.artifact, 'file'),
+          extension: result.extension,
+          preview,
+          slotMapping: result.slotMapping,
+          input,
+          setup,
+        },
+        async (scope) => {
+          if ((await this.jobs.get(job.id, { scope }))?.state !== 'running') throw new NotWanted();
+        },
+        async (scope, file) => {
+          await this.jobs.update({ id: job.id }, { state: 'done', slot: null, result, fileId: file.id }, { scope });
+          // The one before it has no use any more.
+          await this.remove({ projectId: project.id, printerId: printer.id, id: { lt: job.id } }, scope);
+        },
+      );
+    } catch (error) {
+      await this.slicing.removeArtifacts(result);
+      throw error;
+    }
+    // The file is kept with the others now.
+    await this.slicing.removeArtifacts(result, ['file']);
   }
 
   async heartbeat(): Promise<void> {

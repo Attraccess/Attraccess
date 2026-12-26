@@ -122,7 +122,7 @@ describe('who may do what with a printer', () => {
   it('keeps files private and checks them before anything travels', async () => {
     const file = await upload(SESSION_USER);
     rig.startSession(OTHER);
-    expect(await code(rig.files.get(id, file.id, OTHER))).toBe('file_missing');
+    expect(await code(rig.files.get(await printer(), file.id, OTHER))).toBe('file_missing');
     expect(await code(rig.control.start(actor(OTHER), await printer(), { fileId: file.id, bedConfirmed: true }))).toBe(
       'file_missing',
     );
@@ -133,7 +133,7 @@ describe('who may do what with a printer', () => {
       code: 'file_too_large',
       values: { max: 1 },
     });
-    expect(await rig.files.list(id, null)).toHaveLength(1);
+    expect(await rig.files.list(await printer(), null)).toHaveLength(1);
   });
 
   it('asks for a material slot when more than one would fit', async () => {

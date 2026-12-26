@@ -47,7 +47,8 @@ export class SlicerAccess {
     return { manager: rights.manager, advanced: rights.manager || row.membersAdvanced, setup, machine };
   }
 
-  private async available(): Promise<boolean> {
+  /** Whether the sidecar answered lately. */
+  async available(): Promise<boolean> {
     if (this.seen && Date.now() - this.seen.at < AVAILABLE_MS) return this.seen.available;
     const available = await this.client.version(PRESENCE_MS).then(
       () => true,

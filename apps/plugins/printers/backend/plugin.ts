@@ -36,6 +36,9 @@ import { PrinterReader } from './reader/reader.service';
 import { SlicerAccess } from './slicer/access.service';
 import { SlicerClient } from './slicer/client';
 import { SlicingData } from './slicer/data.service';
+import { SlicerLibrary } from './slicer/library.service';
+import { SlicePlates } from './slicer/plate.service';
+import { FileReadiness } from './slicer/readiness.service';
 import { SlicerProfiles } from './slicer/profiles.service';
 import { SliceProjects } from './slicer/projects.service';
 import { SliceQueue } from './slicer/queue.service';
@@ -55,8 +58,8 @@ const plugin: PluginBackendModule = {
   register(context: PluginContext): DynamicModule {
     return {
       module: PrintersPluginModule,
-      // SlicerAdminController first: `printers/:id/settings` would otherwise take `printers/slicer/settings`.
-      controllers: [SlicerAdminController, PrintersController, PrinterMachineController, SlicerController],
+      // The slicer's controllers first: `printers/:id/settings` would otherwise take `printers/slicer/settings`.
+      controllers: [SlicerAdminController, SlicerController, PrintersController, PrinterMachineController],
       providers: [
         { provide: PLUGIN_CONTEXT, useValue: context },
         { provide: PRINTERS_CLOCK, useValue: () => new Date() },
@@ -68,6 +71,7 @@ const plugin: PluginBackendModule = {
         PrintRecorder,
         PrinterCounters,
         PrinterHealth,
+        FileReadiness,
         PrinterFiles,
         PrinterHousekeeping,
         PrinterAccess,
@@ -83,6 +87,8 @@ const plugin: PluginBackendModule = {
         SlicerClient,
         SlicerProfiles,
         SliceProjects,
+        SlicePlates,
+        SlicerLibrary,
         Slicing,
         SliceQueue,
         SlicingData,

@@ -9,26 +9,27 @@ import {
   type FilamentSlot,
   type Localized,
   type MeshInfo,
-  type PlateObject,
-  type SliceChoices,
   type SliceStats,
   type SlicingSetup,
 } from '../../shared/slicer/types';
+import { applicableOptions } from '../../shared/slicer/options';
 import { failureText, PrinterFailure, type FailureCode } from '../control/failure';
 import { EXTERNAL_SPOOL_SLOT, type MaterialSlot, type PrinterSnapshot } from '../drivers/contract';
 import { readSlicedFile } from '../files/sliced-file';
 import { ZipLimitError } from '../files/zip';
 import { PrinterConnections } from '../printers/connections.service';
 import { PrinterStore } from '../printers/store';
-import type { PrinterRow, PrinterSlicingRow, SliceProjectRow } from '../storage';
+import type { PrinterRow, SliceJobRow, SliceProjectRow } from '../storage';
 import { SlicerClient, SlicerError, type SlicerProblem } from './client';
-import { fingerprint } from './fingerprint';
 import { HeavyLimitError, runHeavy } from './heavy/run';
 import type { ToolpathResult } from './heavy/tasks';
 import { MAX_PLATE_BYTES, MAX_RESULT_BYTES, MAX_TRIANGLES } from './limits';
 import { planSlice, withOverrides, type Plan } from './plan';
+import { SlicePlates, type PlateView } from './plate.service';
+import { inputOf } from './plates';
 import { SlicerProfiles, type MachineCache } from './profiles.service';
 import { SliceProjects } from './projects.service';
+import { FileReadiness, outputOf, type PrinterSetup } from './readiness.service';
 import { SlicerSettings } from './settings.service';
 import { warningTexts } from './warnings';
 
@@ -40,8 +41,6 @@ export interface JobResult {
   notices: Localized[];
   /** Printer slot per filament, or null when there is no changer. */
   slotMapping: number[] | null;
-  /** By user id: the files of others who saved this result. The project owner's file is on the job. */
-  copies?: Record<string, number>;
 }
 
 export const ARTIFACTS = ['file', 'path', 'path-low'] as const;
@@ -91,9 +90,11 @@ export function namesNoMaterials(printer: Pick<PrinterRow, 'driver'>, snapshot: 
 
 /** A slice that was checked and is ready to be sent. */
 export interface PreparedSlice {
-  /** Stands for what it is made from, see `inputOf`. */
+  /** Stand for what it is made from: the plate, see `inputOf`, and the printer's setup. */
   input: string;
+  setup: string;
   project: SliceProjectRow;
+  printer: PrinterRow;
   plan: Plan;
   machine: MachineCache;
   header: SliceHeader;
@@ -143,6 +144,8 @@ export class Slicing {
     @Inject(PrinterStore) private readonly store: PrinterStore,
     @Inject(PrinterConnections) private readonly connections: PrinterConnections,
     @Inject(SliceProjects) private readonly projects: SliceProjects,
+    @Inject(SlicePlates) private readonly plates: SlicePlates,
+    @Inject(FileReadiness) private readonly readiness: FileReadiness,
     @Inject(SlicerProfiles) private readonly profiles: SlicerProfiles,
     @Inject(SlicerSettings) private readonly settings: SlicerSettings,
     @Inject(SlicerClient) private readonly client: SlicerClient,
@@ -152,63 +155,38 @@ export class Slicing {
     return join(this.projects.folder, `${artifact}.${kind}`);
   }
 
-  async removeArtifacts(result: JobResult | null): Promise<void> {
+  async removeArtifacts(result: Pick<JobResult, 'artifact'> | null, kinds: readonly Artifact[] = ARTIFACTS) {
     if (!result) return;
-    await Promise.all(ARTIFACTS.map((kind) => rm(this.path(result.artifact, kind), { force: true })));
+    await Promise.all(kinds.map((kind) => rm(this.path(result.artifact, kind), { force: true })));
   }
 
-  /** Stands for all a slice of this project is made from: the plate, the choices and the printer's setup. */
-  async inputOf(project: SliceProjectRow): Promise<string> {
-    return this.inputWith(project, await this.profiles.of(project.printerId));
-  }
-
-  private async inputWith(project: SliceProjectRow, row: PrinterSlicingRow | null): Promise<string> {
-    const setup = (row?.setup ?? null) as SlicingSetup | null;
-    const refs = setup
-      ? [setup.machine, ...setup.materials.map((item) => item.profile), ...Object.values(setup.processes)]
-      : [];
-    // Imported profiles never change; removing one does.
-    const used = refs.flatMap((ref) => (ref.source === 'imported' ? [ref.id] : []));
-    const existing = await this.profiles.existing(used);
-    return fingerprint(project, {
-      setup,
-      machine: row?.machine ?? null,
-      removed: used.filter((id) => !existing.has(id)),
-    });
-  }
-
-  /** The plate and settings of a project as they would be sliced now; refuses what cannot be sliced. */
-  async plan(printer: PrinterRow, project: SliceProjectRow): Promise<void> {
-    await this.planWith(printer, project, await this.profiles.of(printer.id));
-  }
-
-  private async planWith(printer: PrinterRow, project: SliceProjectRow, row: PrinterSlicingRow | null) {
-    const setup = row?.setup as SlicingSetup | null | undefined;
-    const machine = row?.machine as MachineCache | null | undefined;
+  /** The plate and settings as they would be sliced now; refuses what cannot be sliced. */
+  async plan(printer: PrinterRow, project: SliceProjectRow, view: PlateView, mayUseAdvanced: boolean) {
+    const { setup, machine, limits } = await this.readiness.setupOf(printer);
     if (!setup || !machine) throw new PrinterFailure('no_profile');
     const meshes = new Map((project.meshes as MeshInfo[]).map((mesh) => [mesh.id, mesh]));
-    const objects = project.objects as PlateObject[];
-    if (!objects.every((object) => meshes.has(object.meshId))) throw new PrinterFailure('invalid_project');
+    if (!view.objects.every((object) => meshes.has(object.meshId))) throw new PrinterFailure('invalid_project');
     const snapshot = this.connections.snapshot(printer.id);
+    // What this printer cannot use, or this person not here, is left out; it stays stored for other printers.
+    const { applied } = applicableOptions(view.choices.advanced, limits, mayUseAdvanced);
+    const choices = { ...view.choices, advanced: applied };
     const plan = planSlice({
-      objects,
+      objects: view.objects,
       meshes,
-      extents: await this.projects.extents(objects),
-      choices: project.choices as SliceChoices,
+      extents: await this.plates.extents(view.objects),
+      choices,
       setup,
       machine,
       ...slotsOf(snapshot.materials),
     });
-    return { plan, setup, machine, noMaterials: namesNoMaterials(printer, snapshot) };
+    return { plan, choices, setup, machine, noMaterials: namesNoMaterials(printer, snapshot) };
   }
 
   private async header(
     printer: PrinterRow,
-    project: SliceProjectRow,
-    { plan, setup }: { plan: Plan; setup: SlicingSetup },
+    { plan, choices, setup }: { plan: Plan; choices: PlateView['choices']; setup: SlicingSetup },
   ): Promise<SliceHeader> {
     const limits = await this.settings.limits();
-    const choices = project.choices as SliceChoices;
     const filaments = [];
     for (const [index, filament] of plan.filaments.entries()) {
       const material = setup.materials.find((item) => item.name === filament.material);
@@ -223,8 +201,7 @@ export class Slicing {
         plan.processOverrides,
       ),
       filaments,
-      // Bambu printers start a sliced 3MF; everything else takes plain G-code.
-      output: printer.driver === 'bambu' ? '3mf' : 'gcode',
+      output: outputOf(printer),
       limits: {
         timeoutSeconds: limits.timeoutMinutes * 60,
         maxUnpackedBytes: MAX_PLATE_BYTES,
@@ -233,20 +210,29 @@ export class Slicing {
     };
   }
 
-  /** The project as it is stored now, checked and ready to be sent. */
-  async prepare(projectId: number): Promise<PreparedSlice> {
-    const project = await this.store.tables.sliceProjects.get(projectId);
-    const printer = project && (await this.store.get(project.printerId));
+  /** The file as it is stored for the job's printer now, checked and ready to be sent. */
+  async prepare(job: Pick<SliceJobRow, 'projectId' | 'printerId' | 'advanced'>): Promise<PreparedSlice> {
+    const project = await this.store.tables.sliceProjects.get(job.projectId);
+    const printer = project && (await this.store.get(job.printerId));
     if (!project || !printer) throw new PrinterFailure('project_missing');
-    const row = await this.profiles.of(printer.id);
-    const { plan, setup, machine, noMaterials } = await this.planWith(printer, project, row);
+    const setup: PrinterSetup = await this.readiness.setupOf(printer);
+    if (!setup.hash || !setup.machine) throw new PrinterFailure('no_profile');
+    const plates = await this.plates.of(project.id);
+    const view = await this.plates.view(project, printer.id, setup.machine.volume, undefined, plates);
+    const planned = await this.plan(printer, project, view, job.advanced);
     return {
-      input: await this.inputWith(project, row),
+      input: inputOf(
+        project,
+        plates.find((plate) => plate.printerId === printer.id),
+        setup.limits,
+      ),
+      setup: setup.hash,
       project,
-      plan,
-      machine,
-      header: await this.header(printer, project, { plan, setup }),
-      noMaterials,
+      printer,
+      plan: planned.plan,
+      machine: planned.machine,
+      header: await this.header(printer, planned),
+      noMaterials: planned.noMaterials,
     };
   }
 
@@ -279,7 +265,7 @@ export class Slicing {
           : null,
       };
     } catch (error) {
-      await this.removeArtifacts({ artifact } as JobResult);
+      await this.removeArtifacts({ artifact });
       throw error;
     }
   }

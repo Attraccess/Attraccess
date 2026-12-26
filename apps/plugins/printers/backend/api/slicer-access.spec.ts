@@ -21,7 +21,7 @@ describe('the routes of a project', () => {
 
   /** Every route below `/projects/:projectId`, called as this person for this printer. */
   const routes: Record<string, (userId: number, printerId: number) => Promise<unknown>> = {
-    one: (user, printer) => slicing.controller.one(printer, project.id, request(user)),
+    view: (user, printer) => slicing.controller.one(printer, project.id, request(user)),
     update: (user, printer) => slicing.controller.update(printer, project.id, { name: 'x' }, request(user)),
     addModel: (user, printer) => slicing.controller.addModel(printer, project.id, 'a.stl', request(user, STL)),
     mesh: (user, printer) =>
@@ -31,7 +31,6 @@ describe('the routes of a project', () => {
     cancel: (user, printer) => slicing.controller.cancel(printer, project.id, jobId, request(user)),
     toolpath: (user, printer) =>
       slicing.controller.toolpath(printer, project.id, jobId, undefined, request(user), response),
-    save: (user, printer) => slicing.controller.save(printer, project.id, jobId, request(user)),
     remove: (user, printer) => slicing.controller.remove(printer, project.id, request(user)),
   };
 
@@ -39,24 +38,36 @@ describe('the routes of a project', () => {
     const handlers = Object.getOwnPropertyNames(SlicerController.prototype).filter((name) =>
       Reflect.hasMetadata(METHOD_METADATA, Reflect.get(SlicerController.prototype, name) as object),
     );
-    expect(handlers.sort()).toEqual([...Object.keys(routes), 'context', 'list', 'create'].sort());
+    // The routes of the slicer page that are not about one file on one printer are covered in library.spec.ts.
+    const page = ['overview', 'list', 'create', 'head', 'printers', 'upload', 'sliced', 'setPrinters', 'removeSliced'];
+    expect(handlers.sort()).toEqual([...Object.keys(routes), 'context', ...page].sort());
   });
 
-  it.each(Object.keys(routes))('%s: only for its owner and managers, and only on its printer', async (name) => {
+  /** What is common to all printers: the owner and managers of the printers. */
+  const common = ['mesh', 'remove'];
+  const onPrinter = Object.keys(routes).filter((name) => !common.includes(name));
+
+  it.each(common)('%s: only for the owner of the file and managers', async (name) => {
+    await expect(routes[name](3, slicing.printerId)).rejects.toMatchObject({ code: 'project_missing' });
+    await expect(routes[name](name === 'remove' ? 1 : 2, slicing.printerId)).resolves.not.toThrow();
+  });
+
+  it.each(onPrinter)('%s: also needs the right to slice on the printer', async (name) => {
     const call = routes[name];
-    const other = await slicing.rig.addPrinter('other.local', 2);
-    slicing.rig.host.starters.set(2, new Set([2, 3]));
-    await slicing.rig.slicerProfiles.save((await slicing.rig.store.get(other.id)) as never, {
-      setup: (await slicing.rig.slicerProfiles.of(slicing.printerId))?.setup as never,
-    });
     await expect(call(3, slicing.printerId)).rejects.toMatchObject({ code: 'project_missing' });
-    await expect(call(2, other.id)).rejects.toMatchObject({ code: 'project_missing' });
-    await expect(call(1, other.id)).rejects.toMatchObject({ code: 'project_missing' });
-    await expect(call(4, slicing.printerId)).rejects.toMatchObject({ code: 'slicing_disabled' });
+    slicing.rig.host.starters.set(1, new Set([3]));
+    await expect(call(2, slicing.printerId)).rejects.toMatchObject({ code: 'slicing_disabled' });
+    slicing.rig.host.starters.set(1, new Set([2, 3]));
     slicing.rig.host.hidden.add(1);
     await expect(call(2, slicing.printerId)).rejects.toBeDefined();
     slicing.rig.host.hidden.clear();
     await expect(call(2, slicing.printerId)).resolves.not.toThrow();
+  });
+
+  it('refuses a printer the owner may not use', async () => {
+    const other = await slicing.rig.addPrinter('other.local', 2);
+    slicing.rig.host.starters.set(2, new Set([3]));
+    await expect(routes['view'](2, other.id)).rejects.toMatchObject({ code: 'slicing_disabled' });
   });
 });
 

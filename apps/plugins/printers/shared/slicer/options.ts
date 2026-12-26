@@ -149,6 +149,12 @@ export const SLICE_OPTIONS: readonly SliceOption[] = [
 
 export type OptionValues = Record<string, string | number>;
 
+/** Settings every printer keeps of its own; all others are the same on all of them. */
+export const isPrinterOption = (key: string): boolean => {
+  const option = SLICE_OPTIONS.find((item) => item.key === key);
+  return key === 'curr_bed_type' || option?.group === 'material' || option?.group === 'speed';
+};
+
 /** Limits a printer and its material add to the general ranges. */
 export interface PrinterLimits {
   minLayerHeight: number | null;
@@ -199,4 +205,19 @@ export function invalidOption(values: Record<string, unknown>, limits: PrinterLi
     if (!option || !isAllowedValue(limitsOf(option, limits), value)) return key;
   }
   return null;
+}
+
+/** The settings that can be used on a printer, and the keys of those that cannot. */
+export function applicableOptions(
+  values: OptionValues,
+  limits: PrinterLimits,
+  mayUse = true,
+): { applied: OptionValues; ignored: string[] } {
+  const applied: OptionValues = {};
+  const ignored: string[] = [];
+  for (const [key, value] of Object.entries(values)) {
+    if (mayUse && invalidOption({ [key]: value }, limits) === null) applied[key] = value;
+    else ignored.push(key);
+  }
+  return { applied, ignored };
 }
