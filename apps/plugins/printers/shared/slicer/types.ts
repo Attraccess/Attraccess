@@ -101,6 +101,9 @@ export interface ProjectView {
   isNew: boolean;
 }
 
+/** The answer to an added model; `before`: the revision the file had just before it joined. */
+export type AddedModel = ProjectView & { before: string };
+
 /** A file without a printer: what its page needs before one is chosen. */
 export interface ProjectHead {
   id: number;

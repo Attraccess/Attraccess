@@ -1,6 +1,6 @@
 // A file as it stands on one printer: what is common to all printers joined with what that printer keeps of its own,
 // and taken apart again when it is saved.
-import { applicableOptions, isPrinterOption, type PrinterLimits } from '../../shared/slicer/options';
+import { applicableOptions, type PrinterLimits } from '../../shared/slicer/options';
 import type {
   CommonChoices,
   CommonObject,
@@ -15,26 +15,6 @@ import { hashOf } from './fingerprint';
 export type Spots = Record<string, PlateSpot>;
 
 export const spotsOf = (plate: Pick<SlicePlateRow, 'spots'> | null | undefined): Spots => (plate?.spots ?? {}) as Spots;
-
-export const commonObject = ({ id, meshId, name, rotation, scale }: PlateObject): CommonObject => ({
-  id,
-  meshId,
-  name,
-  rotation,
-  scale,
-});
-
-export const spotOf = ({ x, y, slot, paintSlots }: PlateObject): PlateSpot => ({ x, y, slot, paintSlots });
-
-/** The common choices, and the printer's own: its material and its part of "More options". */
-export function splitChoices({ material, advanced, ...rest }: SliceChoices) {
-  const entries = Object.entries(advanced);
-  const common: CommonChoices = {
-    ...rest,
-    advanced: Object.fromEntries(entries.filter(([key]) => !isPrinterOption(key))),
-  };
-  return { common, material, printer: Object.fromEntries(entries.filter(([key]) => isPrinterOption(key))) };
-}
 
 export function joinChoices(
   project: Pick<SliceProjectRow, 'choices'>,

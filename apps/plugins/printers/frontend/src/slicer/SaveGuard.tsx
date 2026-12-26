@@ -1,20 +1,49 @@
-// Asks before the project is left inside the app while its last change could not be saved. Reloading and closing the
-// tab are asked about by `useDraft`.
-import { useCallback } from 'react';
+// Holds the person back from leaving the project inside the app while its last change is not saved. A save that
+// succeeds lets them go on without a question. Reloading and closing the tab are asked about by `useDraft`.
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { StatusDialog } from '@attraccess/plugins-frontend-ui';
-import { useBlocker, type BlockerFunction } from 'react-router-dom';
+import { useBlocker, type BlockerFunction, type Location } from 'react-router-dom';
 import { usePrinterTranslations } from '../i18n';
 
-export function SaveGuard({ isUnsaved }: { isUnsaved: boolean }) {
+/** How long a save may take before the person is asked while it is still under way. */
+const ASK_AFTER_MS = 1000;
+
+const at = ({ pathname, search }: Location) => `${pathname}${search}`;
+
+export function SaveGuard({ isUnsaved, save }: { isUnsaved: () => boolean; save: () => Promise<unknown> }) {
   const { t } = usePrinterTranslations();
   const shouldBlock = useCallback<BlockerFunction>(
-    ({ currentLocation, nextLocation }) => isUnsaved && currentLocation.pathname !== nextLocation.pathname,
+    ({ currentLocation, nextLocation }) => isUnsaved() && at(currentLocation) !== at(nextLocation),
     [isUnsaved],
   );
   const blocker = useBlocker(shouldBlock);
+  const held = useRef(blocker);
+  held.current = blocker;
+  const isBlocked = blocker.state === 'blocked';
+  const [isAsking, setAsking] = useState(false);
+
+  useEffect(() => {
+    if (!isBlocked) return setAsking(false);
+    let waiting = true;
+    const ask = () => {
+      if (waiting) setAsking(true);
+    };
+    const timer = setTimeout(ask, ASK_AFTER_MS);
+    const leaveOnceSaved = async () => {
+      do await save();
+      while (waiting && isUnsaved());
+      if (waiting) held.current.proceed?.();
+    };
+    void leaveOnceSaved().catch(ask);
+    return () => {
+      waiting = false;
+      clearTimeout(timer);
+    };
+  }, [isBlocked, save, isUnsaved]);
+
   return (
     <StatusDialog
-      isOpen={blocker.state === 'blocked'}
+      isOpen={isBlocked && isAsking}
       onClose={() => blocker.reset?.()}
       status="warning"
       title={t('slicer.leave.title')}

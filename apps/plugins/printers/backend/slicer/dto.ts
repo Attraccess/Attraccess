@@ -108,6 +108,22 @@ export class SliceProjectDto {
   @ValidateIf(given)
   @IsObject()
   choices?: SliceChoices;
+
+  @ApiPropertyOptional({
+    type: String,
+    description: 'The revision this change starts from; needed for the plate and the choices',
+  })
+  @ValidateIf(given)
+  @IsString()
+  @MaxLength(64)
+  revision?: string;
+
+  @ApiPropertyOptional({ type: [String], description: 'Revisions of own changes that got no answer' })
+  @ValidateIf(given)
+  @IsArray()
+  @ArrayMaxSize(8)
+  @IsString({ each: true })
+  maybe?: string[];
 }
 
 export class SlicedPrintersDto {

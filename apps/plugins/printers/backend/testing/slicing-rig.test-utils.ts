@@ -51,8 +51,17 @@ export const onPrinter = (api: SlicerController) => ({
     return api.view(id, String(printerId), req);
   },
   one: (printerId: number, id: number, req: AuthenticatedRequest) => api.view(id, String(printerId), req),
-  update: (printerId: number, id: number, body: Parameters<SlicerController['update']>[2], req: AuthenticatedRequest) =>
-    api.update(id, String(printerId), body, req),
+  /** As a page that was just loaded: a change that names no revision starts from the stored one. */
+  update: async (
+    printerId: number,
+    id: number,
+    body: Parameters<SlicerController['update']>[2],
+    req: AuthenticatedRequest,
+  ) => {
+    const needs = (body.objects || body.choices) && body.revision === undefined;
+    const revision = needs ? (await api.view(id, String(printerId), req)).revision : body.revision;
+    return api.update(id, String(printerId), { ...body, revision }, req);
+  },
   addModel: (printerId: number, id: number, name: string, req: AuthenticatedRequest) =>
     api.addModel(id, name, String(printerId), req),
   remove: (_printerId: number, id: number, req: AuthenticatedRequest) => api.remove(id, req),

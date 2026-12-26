@@ -429,9 +429,9 @@
       "gone": "Das geslicete Ergebnis wurde gelöscht. Slice neu."
     },
     "changed": {
-      "title": "Projekt an anderer Stelle geändert",
-      "text": "Ein anderer Tab oder ein anderes Gerät hat dieses Projekt geändert. Laden Sie es neu, um den aktuellen Stand zu sehen. Wenn Sie hier weiterarbeiten, ersetzt Ihr Stand den anderen.",
-      "unsavable": "Der hier gezeigte Stand lässt sich nicht mehr speichern. Möglicherweise wurde ein Modell daraus in einem anderen Tab oder auf einem anderen Gerät entfernt. Laden Sie das Projekt neu; nicht gespeicherte Änderungen gehen verloren.",
+      "title": "An anderer Stelle geändert",
+      "text": "Ein anderer Tab oder ein anderes Gerät hat diese Datei geändert. Laden Sie sie neu, um den aktuellen Stand zu sehen. Was Sie hier seitdem geändert haben, wird nicht gespeichert.",
+      "unsavable": "Der hier gezeigte Stand lässt sich nicht mehr speichern. Möglicherweise wurde ein Modell daraus in einem anderen Tab oder auf einem anderen Gerät entfernt. Laden Sie die Datei neu; nicht gespeicherte Änderungen gehen verloren.",
       "reload": "Neu laden"
     },
     "prepare": {
@@ -530,7 +530,7 @@
     },
     "leave": {
       "title": "Ohne Speichern verlassen?",
-      "text": "Ihre letzte Änderung an diesem Projekt ist nicht gespeichert. Wenn Sie die Seite jetzt verlassen, kann sie verloren gehen.",
+      "text": "Ihre letzte Änderung an dieser Datei ist nicht gespeichert. Wenn Sie die Seite jetzt verlassen, kann sie verloren gehen.",
       "leave": "Verlassen",
       "stay": "Weiter bearbeiten"
     },

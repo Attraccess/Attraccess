@@ -2,7 +2,7 @@
 // What a person changes in the editor stays, whatever arrives from the server meanwhile, and what it says is true.
 import { act, cleanup, fireEvent, screen, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import type { MeshInfo, PlateObject, ProjectView, SlicerContext } from '../../../shared/slicer/types';
+import type { AddedModel, MeshInfo, PlateObject, ProjectView, SlicerContext } from '../../../shared/slicer/types';
 import { fetchMachineView, PrintersApiError } from '../api';
 import { doneJob, meshBytes, plateObject, slicerContext, slicerProject } from '../slicer.test-utils';
 import { machineView, mount } from '../test-utils';
@@ -70,7 +70,7 @@ const stored = () => vi.mocked(saveFile).mock.lastCall?.[2].objects ?? [];
 const pass = (ms: number) => act(() => vi.advanceTimersByTimeAsync(ms));
 
 it('keeps what was changed while a model was uploaded and adds only the new model', async () => {
-  let arrive: (view: ProjectView) => void = () => undefined;
+  let arrive: (view: AddedModel) => void = () => undefined;
   vi.mocked(addModel).mockReturnValue(new Promise((resolve) => (arrive = resolve)));
   editor({ objects: [plateObject, second] });
   await field('Position X (mm)');
@@ -88,6 +88,7 @@ it('keeps what was changed while a model was uploaded and adds only the new mode
   await act(async () =>
     arrive({
       ...slicerProject,
+      before: slicerProject.revision,
       meshes: [mesh({}), mesh({ id: 'm2', name: 'lid' })],
       objects: [plateObject, second, lid],
     }),
@@ -278,7 +279,7 @@ it('asks before the page is left with a change that could not be saved', async (
 
 describe('a project that is changed elsewhere too', () => {
   const elsewhere: ProjectView = { ...slicerProject, objects: [{ ...plateObject, x: 90 }], revision: 'r2' };
-  const changed = () => screen.queryByText('Project changed elsewhere');
+  const changed = () => screen.queryByText('Changed elsewhere');
   const focusWindow = () => act(async () => void window.dispatchEvent(new Event('visibilitychange')));
 
   it('shows no result of a plate that is not the one shown, until it is loaded again', async () => {
@@ -477,4 +478,112 @@ it('keeps watching a new slice when an answer about the one before arrives late'
   vi.mocked(fetchJob).mockResolvedValue({ ...doneJob, id: 2 });
   await pass(1_600);
   expect(await screen.findByText(/ready for/)).toBeTruthy();
+});
+
+describe('saving', () => {
+  const lid = { ...plateObject, id: 'o3', meshId: 'm2', name: 'lid', x: 150 };
+  const withLid = {
+    ...slicerProject,
+    meshes: [mesh({}), mesh({ id: 'm2', name: 'lid' })],
+    objects: [plateObject, lid],
+  };
+  const upload = () =>
+    fireEvent.change(document.querySelector('[data-cy=printers-model-input]') as HTMLInputElement, {
+      target: { files: [new File(['x'], 'lid.stl')] },
+    });
+  /** An upload that arrives when the returned function is called. */
+  const slowUpload = () => {
+    let arrive: (view: AddedModel) => void = () => undefined;
+    vi.mocked(addModel).mockReturnValue(new Promise((resolve) => (arrive = resolve)));
+    return (view: AddedModel) => act(async () => arrive(view));
+  };
+  /** A save that is answered when the returned function is called. */
+  const slowSave = () => {
+    let answer: () => void = () => undefined;
+    vi.mocked(saveFile).mockReturnValue(
+      new Promise((resolve) => (answer = () => resolve({ ...slicerProject, revision: 'r2' }))),
+    );
+    return () => act(async () => answer());
+  };
+
+  it('starts every save from the revision of the one before', async () => {
+    vi.mocked(saveFile)
+      .mockResolvedValueOnce({ ...slicerProject, revision: 'r2' })
+      .mockResolvedValue({ ...slicerProject, revision: 'r3' });
+    editor();
+    await enter('Position X (mm)', '70');
+    await waitFor(() => expect(saveFile).toHaveBeenCalledTimes(1));
+    await enter('Position X (mm)', '75');
+    await waitFor(() => expect(saveFile).toHaveBeenCalledTimes(2));
+    expect(vi.mocked(saveFile).mock.calls.map(([, , patch]) => patch.revision)).toEqual(['r1', 'r2']);
+  });
+
+  it('shows that the file was changed elsewhere instead of saving over it', async () => {
+    vi.mocked(saveFile).mockRejectedValue(new PrintersApiError('Changed.', 409, 'project_changed'));
+    vi.mocked(fetchFileOn).mockResolvedValue({ ...slicerProject, objects: [{ ...plateObject, x: 90 }] });
+    editor();
+    await enter('Position X (mm)', '70');
+    expect(await screen.findByText('Changed elsewhere')).toBeTruthy();
+    expect(screen.queryByText('Your last change is not saved.')).toBeNull();
+    fireEvent.click(button('Load again'));
+    await waitFor(async () => expect((await field('Position X (mm)')).value).toBe('90'));
+    expect(screen.queryByText('Changed elsewhere')).toBeNull();
+  });
+
+  it('holds back what is changed during an upload and saves it together with the new model', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    const arrive = slowUpload();
+    editor();
+    await field('Position X (mm)');
+    upload();
+    await pass(100);
+    expect(button('Change').disabled).toBe(true);
+    await enter('Position X (mm)', '70');
+    await pass(2_000);
+    expect(saveFile).not.toHaveBeenCalled();
+
+    await arrive({ ...withLid, before: 'r1', revision: 'r2' });
+    await waitFor(() => expect(saveFile).toHaveBeenCalled());
+    await pass(2_000);
+    for (const [, , patch] of vi.mocked(saveFile).mock.calls) {
+      expect(patch.objects?.map(({ name, x }) => [name, x])).toEqual([
+        ['bracket', 70],
+        ['lid', 150],
+      ]);
+    }
+    expect(vi.mocked(saveFile).mock.calls[0][2].revision).toBe('r2');
+    expect(button('Change').disabled).toBe(false);
+  });
+
+  it('takes nothing over from an upload when the file was changed elsewhere meanwhile', async () => {
+    const arrive = slowUpload();
+    editor();
+    await field('Position X (mm)');
+    upload();
+    await waitFor(() => expect(addModel).toHaveBeenCalled());
+    await arrive({ ...withLid, before: 'r7', revision: 'r8' });
+    expect(await screen.findByText('Changed elsewhere')).toBeTruthy();
+    expect(screen.queryByRole('option', { name: 'lid' })).toBeNull();
+  });
+
+  it('lets the person go without a question once the change under way is saved', async () => {
+    const answer = slowSave();
+    const { router } = editor();
+    await enter('Position X (mm)', '70');
+    await act(() => router.navigate('/elsewhere'));
+    expect(router.state.location.pathname).toBe('/');
+    expect(saveFile).toHaveBeenCalledTimes(1);
+    await answer();
+    await waitFor(() => expect(router.state.location.pathname).toBe('/elsewhere'));
+    expect(screen.queryByRole('alertdialog')).toBeNull();
+  });
+
+  it('asks when saving takes long', async () => {
+    slowSave();
+    const { router } = editor();
+    await enter('Position X (mm)', '70');
+    await act(() => router.navigate('/elsewhere'));
+    expect(await screen.findByRole('button', { name: 'Leave' })).toBeTruthy();
+    expect(router.state.location.pathname).toBe('/');
+  });
 });

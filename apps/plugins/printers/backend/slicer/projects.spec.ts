@@ -3,7 +3,8 @@ import { readdir, rm, utimes, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import type { ProjectView } from '../../shared/slicer/types';
 import { MAX_PREVIEW_BYTES } from '../../shared/slicer/limits';
-import { request, SlicingRig, STL } from '../testing/slicing-rig.test-utils';
+import { revisionOf } from '../../shared/slicer/revision';
+import { request, SETUP, SlicingRig, STL } from '../testing/slicing-rig.test-utils';
 import { MAX_FILES_PER_PERSON } from '../files/quota';
 import type { JobResult } from './slice.service';
 
@@ -55,6 +56,63 @@ describe('slicing projects', () => {
     ]);
     expect([named.id, moved.id]).toEqual([project.id, project.id]);
     await expect(stored(project.id)).resolves.toMatchObject({ name: 'New', objects: [{ x: 50 }] });
+  });
+
+  /** Another printer with the same setup. */
+  const second = async () => {
+    const { id } = await slicing.rig.addPrinter('second.local', 2);
+    slicing.rig.host.starters.set(2, new Set([2, 3]));
+    await slicing.rig.slicerProfiles.save((await slicing.rig.store.get(id)) as never, { setup: SETUP });
+    return id;
+  };
+  const save = (printer: number, id: number, body: object) =>
+    slicing.controller.api.update(id, String(printer), body, request(2));
+
+  it('refuses a change that starts from what another tab has replaced', async () => {
+    const project = await slicing.createProject();
+    const from = project.revision;
+    await save(printerId, project.id, { choices: { ...project.choices, strength: 'strong' }, revision: from });
+    const stale = { choices: { ...project.choices, supports: true }, revision: from };
+    await expect(save(printerId, project.id, stale)).rejects.toMatchObject({ code: 'project_changed' });
+    await expect(save(await second(), project.id, stale)).rejects.toMatchObject({ code: 'project_changed' });
+    await expect(save(printerId, project.id, { ...stale, revision: undefined })).rejects.toMatchObject({
+      code: 'project_changed',
+    });
+    await expect(stored(project.id)).resolves.toMatchObject({ choices: { strength: 'strong', supports: false } });
+  });
+
+  it("keeps each printer's own part apart from the others'", async () => {
+    const project = await slicing.createProject();
+    const other = await second();
+    const there = await slicing.controller.one(other, project.id, request(2));
+    const moved = (x: number) => [{ ...project.objects[0], x }];
+    const own = await save(printerId, project.id, { objects: moved(60), revision: project.revision });
+    // Nothing is stored for the other printer yet, and what all printers share is as it was.
+    await save(other, project.id, { objects: moved(70), revision: there.revision });
+    await expect(save(printerId, project.id, { objects: moved(80), revision: own.revision })).resolves.toBeDefined();
+    const late = save(printerId, project.id, { objects: moved(90), revision: own.revision });
+    await expect(late).rejects.toMatchObject({ code: 'project_changed' });
+    await expect(stored(project.id)).resolves.toMatchObject({ objects: [{ x: 80 }] });
+  });
+
+  it('takes a change again whose first answer never arrived', async () => {
+    const project = await slicing.createProject();
+    const sent = { objects: [{ ...project.objects[0], x: 60 }], choices: project.choices };
+    await save(printerId, project.id, { ...sent, revision: project.revision });
+    const next = {
+      ...sent,
+      objects: [{ ...project.objects[0], x: 70 }],
+      revision: project.revision,
+      maybe: [revisionOf(sent.objects, sent.choices)],
+    };
+    await expect(save(printerId, project.id, next)).resolves.toMatchObject({ objects: [{ x: 70 }] });
+  });
+
+  it('tells the revision the file had just before a model joined it', async () => {
+    const project = await slicing.createProject();
+    const added = await slicing.controller.addModel(printerId, project.id, 'more.stl', request(2, STL));
+    expect(added.before).toBe(project.revision);
+    expect(added.revision).not.toBe(project.revision);
   });
 
   it('leaves the objects where a printer without a stored plate shows them', async () => {

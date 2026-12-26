@@ -10,6 +10,7 @@ import type { Readable } from 'node:stream';
 import { pipeline } from 'node:stream/promises';
 import { MAX_OBJECTS } from '../../shared/slicer/limits';
 import { invalidOption, type PrinterLimits } from '../../shared/slicer/options';
+import { commonObject, splitChoices } from '../../shared/slicer/revision';
 import {
   DEFAULT_CHOICES,
   QUALITIES,
@@ -30,7 +31,6 @@ import { HeavyLimitError, runHeavy } from './heavy/run';
 import { meshFile, type HeavyInput, type HeavyResult, type HeavyTask } from './heavy/tasks';
 import { MAX_TRIANGLES, unpackedLimit } from './limits';
 import { MODEL_EXTENSIONS, ModelError } from './mesh/types';
-import { commonObject, splitChoices } from './plates';
 import { SlicerSettings } from './settings.service';
 
 const MAX_NAME = 200;
@@ -270,12 +270,19 @@ export class SliceProjects {
   }
 
   /** Adds a model to the file as it is by then, and forgets the models that no object uses any more. */
-  addModel(project: SliceProjectRow, fileName: string, body: Readable): Promise<SliceProjectRow> {
+  addModel(
+    project: SliceProjectRow,
+    fileName: string,
+    body: Readable,
+    /** Told the file as it is just before the model joins it. */
+    before: (row: SliceProjectRow, scope: PluginTransactionScope) => Promise<void> = async () => undefined,
+  ): Promise<SliceProjectRow> {
     // Counts against the owner of the file, also when a manager adds it.
     return this.receive(project.userId, fileName, body, (added) =>
       atomically(this.context.persistence, async (scope) => {
         const row = await this.projects.get(project.id, { scope });
         if (!row) throw new PrinterFailure('project_missing');
+        await before(row, scope);
         const standing = row.objects as CommonObject[];
         const stored = row.meshes as MeshInfo[];
         const kept = stored.filter((mesh) => standing.some((object) => object.meshId === mesh.id));

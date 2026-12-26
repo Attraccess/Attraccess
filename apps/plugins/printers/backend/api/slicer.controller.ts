@@ -25,7 +25,9 @@ import { createReadStream } from 'node:fs';
 import { access } from 'node:fs/promises';
 import type { Readable } from 'node:stream';
 import { MAX_PREVIEW_BYTES } from '../../shared/slicer/limits';
+import { isCurrent, revisionOf } from '../../shared/slicer/revision';
 import type {
+  AddedModel,
   CommonObject,
   JobView,
   Localized,
@@ -58,9 +60,6 @@ interface BinaryResponse {
   setHeader(name: string, value: string): void;
 }
 
-/** Tells an editor whether the file still is the one it shows. */
-const revisionOf = (view: Pick<PlateView, 'objects' | 'choices'>): string => hashOf([view.objects, view.choices]);
-
 const projectView = (project: SliceProjectRow, printerId: number, view: PlateView): ProjectView => ({
   id: project.id,
   printerId,
@@ -69,7 +68,7 @@ const projectView = (project: SliceProjectRow, printerId: number, view: PlateVie
   objects: view.objects,
   choices: view.choices,
   lastUsedAt: project.lastUsedAt.toISOString(),
-  revision: revisionOf(view),
+  revision: revisionOf(view.objects, view.choices),
   isNew: view.isNew,
 });
 
@@ -257,6 +256,11 @@ export class SlicerController {
       const row = await this.store.tables.sliceProjects.get(project.id, { scope });
       if (!row) throw new PrinterFailure('project_missing');
       const current = await this.plates.view(row, printer.id, grant.machine.volume, scope);
+      const stored = revisionOf(current.objects, current.choices);
+      const from = [body.revision ?? '', ...(body.maybe ?? [])];
+      // Another tab or device was here meanwhile: what it stored is not replaced unseen.
+      if ((body.objects || body.choices) && !isCurrent(stored, current.isNew, from))
+        throw new PrinterFailure('project_changed');
       const advanced = body.choices?.advanced;
       if (!grant.advanced && advanced && hashOf(advanced) !== hashOf(current.choices.advanced))
         throw new PrinterFailure('not_allowed');
@@ -278,7 +282,7 @@ export class SlicerController {
     @Query('name') name: string | undefined,
     @Query('printer') printerId: string | undefined,
     @Req() request: AuthenticatedRequest,
-  ) {
+  ): Promise<AddedModel> {
     const { project, printer, grant } = await this.onPrinter(request, fileId, printerId);
     // The person sees the objects where this printer shows them: keep that, so only the new one looks for a place.
     const current = await this.viewOn(project, grant, printer);
@@ -288,8 +292,15 @@ export class SlicerController {
           throw new PrinterFailure('project_missing');
         await this.plates.save(scope, project.id, printer.id, current, null, null);
       });
-    const added = await asModel(printer, this.projects.addModel(project, String(name ?? ''), request));
-    return projectView(added, printer.id, await this.viewOn(added, grant, printer));
+    let before = '';
+    const added = await asModel(
+      printer,
+      this.projects.addModel(project, String(name ?? ''), request, async (row, scope) => {
+        const view = await this.plates.view(row, printer.id, grant.machine.volume, scope);
+        before = revisionOf(view.objects, view.choices);
+      }),
+    );
+    return { ...projectView(added, printer.id, await this.viewOn(added, grant, printer)), before };
   }
 
   @Get('slicer/library/:fileId/meshes/:meshId')
@@ -319,7 +330,8 @@ export class SlicerController {
     const picture = await readPicture(request);
     const { project, printer, grant } = await this.onPrinter(request, fileId, printerId);
     const shown = await this.viewOn(project, grant, printer);
-    if (revision !== undefined && revision !== revisionOf(shown)) throw new PrinterFailure('project_changed');
+    if (revision !== undefined && revision !== revisionOf(shown.objects, shown.choices))
+      throw new PrinterFailure('project_changed');
     // Refuses what cannot be sliced before it waits in the queue.
     await this.slicing.plan(printer, project, shown, grant.advanced);
     // The printer is set up from here on: its places and settings stay as they are.
@@ -338,7 +350,8 @@ export class SlicerController {
       picture,
     });
     await this.projects.touch(project, printer.id);
-    return this.jobView(job, project, printer, { revision: revisionOf(shown), outdated: false });
+    const meant = revisionOf(shown.objects, shown.choices);
+    return this.jobView(job, project, printer, { revision: meant, outdated: false });
   }
 
   private async jobView(
@@ -389,7 +402,8 @@ export class SlicerController {
     const { hash, limits } = await this.readiness.setupOf(printer);
     const plate = (await this.plates.of(project.id)).find((item) => item.printerId === printer.id);
     const outdated = !served && (job.setup !== hash || job.input !== inputOf(project, plate, limits));
-    const revision = revisionOf(await this.viewOn(project, grant, printer));
+    const view = await this.viewOn(project, grant, printer);
+    const revision = revisionOf(view.objects, view.choices);
     response.json(await this.jobView(job, project, printer, { revision, outdated }));
   }
 

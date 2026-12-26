@@ -198,6 +198,8 @@ it('reads a file that is opened again only after its last change is saved', asyn
   const { router } = open();
   await moveTo('70');
   await act(() => router.navigate('/printer-slicer'));
+  // The save takes long: the person is asked, and goes anyway.
+  fireEvent.click(await screen.findByRole('button', { name: 'Leave' }));
   await screen.findByRole('button', { name: 'Upload file' });
   expect(saveFile).toHaveBeenCalledTimes(1);
   await act(() => router.navigate('/printer-slicer/5'));

@@ -3,7 +3,15 @@ import { Card } from '@heroui/react';
 import { Button } from '@attraccess/plugins-frontend-ui';
 import { usePrinterTranslations } from '../i18n';
 
-export function PrinterBox({ name, onChange }: { name: string; onChange: () => void }) {
+export function PrinterBox({
+  name,
+  onChange,
+  isDisabled,
+}: {
+  name: string;
+  onChange: () => void;
+  isDisabled: boolean;
+}) {
   const { t } = usePrinterTranslations();
   return (
     <Card>
@@ -12,7 +20,13 @@ export function PrinterBox({ name, onChange }: { name: string; onChange: () => v
           <span className="pr:text-xs pr:text-muted">{t('slicer.printer.label')}</span>
           <span className="pr:font-medium pr:wrap-anywhere">{name}</span>
         </span>
-        <Button size="sm" variant="secondary" onPress={onChange} data-cy="printers-slicer-change">
+        <Button
+          size="sm"
+          variant="secondary"
+          onPress={onChange}
+          isDisabled={isDisabled}
+          data-cy="printers-slicer-change"
+        >
           {t('slicer.printer.change')}
         </Button>
       </Card.Content>

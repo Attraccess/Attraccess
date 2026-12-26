@@ -429,9 +429,9 @@
       "gone": "The sliced result was deleted. Slice again."
     },
     "changed": {
-      "title": "Project changed elsewhere",
-      "text": "Another tab or device changed this project. Load it again to see how it is now. If you go on editing here, your version replaces it.",
-      "unsavable": "What is shown here can no longer be saved. A model in it may have been removed in another tab or on another device. Load the project again; the changes that were not saved are lost.",
+      "title": "Changed elsewhere",
+      "text": "Another tab or device changed this file. Load it again to see how it is now. What you changed here since then is not saved.",
+      "unsavable": "What is shown here can no longer be saved. A model in it may have been removed in another tab or on another device. Load the file again; the changes that were not saved are lost.",
       "reload": "Load again"
     },
     "prepare": {
@@ -530,7 +530,7 @@
     },
     "leave": {
       "title": "Leave without saving?",
-      "text": "Your last change to this project is not saved. If you leave now, it may be lost.",
+      "text": "Your last change to this file is not saved. If you leave now, it may be lost.",
       "leave": "Leave",
       "stay": "Keep editing"
     },

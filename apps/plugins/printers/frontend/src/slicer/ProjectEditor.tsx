@@ -42,7 +42,19 @@ export function ProjectEditor({
   const client = useQueryClient();
   const [choosing, setChoosing] = useState(false);
   const picture = useRef<TakePicture>(null);
-  const { draft, change, saved, take, flush, error: saveError, isUnsavable } = useDraft(project);
+  const {
+    draft,
+    change,
+    saved,
+    take,
+    flush,
+    upload,
+    isUploading,
+    isUnsaved,
+    isForeign,
+    error: saveError,
+    isUnsavable,
+  } = useDraft(project);
   const { objects, choices } = draft;
   const [meshInfos, setMeshInfos] = useState(project.meshes);
   const { meshes, isLoading, error: meshError } = useMeshes(project, objects);
@@ -81,15 +93,17 @@ export function ProjectEditor({
     setSelected(id);
   };
 
-  const add = async (file: File) => {
-    await flush();
-    const next = await addModel(project.id, project.printerId, file);
-    // The upload takes a while: what was changed meanwhile stays, only the new model is taken over.
-    const added = next.objects.filter((object) => !meshInfos.some((mesh) => mesh.id === object.meshId));
-    setMeshInfos(next.meshes);
-    setObjects((current) => [...current, ...added]);
-    if (added.length > 0) select(added[added.length - 1].id);
-  };
+  const add = (file: File) =>
+    upload(
+      () => addModel(project.id, project.printerId, file),
+      // The upload takes a while: what was changed meanwhile stays, only the new model is taken over.
+      (next) => {
+        const added = next.objects.filter((object) => !meshInfos.some((mesh) => mesh.id === object.meshId));
+        setMeshInfos(next.meshes);
+        setObjects((current) => [...current, ...added]);
+        if (added.length > 0) select(added[added.length - 1].id);
+      },
+    );
 
   const setOption = (key: string, value: string | number | undefined) =>
     edit((current) => {
@@ -123,7 +137,7 @@ export function ProjectEditor({
 
   return (
     <div className="pr:flex pr:flex-col pr:gap-4 pr:lg:flex-row pr:lg:items-start" data-cy="printers-slicer-editor">
-      <SaveGuard isUnsaved={saveError !== null} />
+      <SaveGuard isUnsaved={isUnsaved} save={flush} />
       <PlatePane
         project={project}
         context={context}
@@ -167,7 +181,8 @@ export function ProjectEditor({
             />
           )}
         </div>
-        <PrinterBox name={context.printerName} onChange={() => setChoosing(true)} />
+        {/* Another printer would not have the model that is on its way. */}
+        <PrinterBox name={context.printerName} onChange={() => setChoosing(true)} isDisabled={isUploading} />
         {choosing && (
           <PrinterChooser
             fileId={project.id}
@@ -180,7 +195,7 @@ export function ProjectEditor({
         <ProjectNotes
           printerName={context.printerName}
           isNewHere={isNewHere}
-          isOutdated={job?.state === 'done' && !current && !slicing.isChanged}
+          isOutdated={job?.state === 'done' && !current && !slicing.isChanged && !isForeign}
           ignored={ignored}
         />
 
@@ -212,7 +227,7 @@ export function ProjectEditor({
 
         <SliceBar
           job={job}
-          isChanged={slicing.isChanged}
+          isChanged={slicing.isChanged || isForeign}
           isUnsavable={isUnsavable}
           onReload={loadAgain}
           problems={[...new Set([failed, ...obstacles, slicing.error].filter((text) => !!text))] as string[]}
@@ -222,7 +237,9 @@ export function ProjectEditor({
           hasResult={!!result}
           printerName={context.printerName}
           isPending={slicing.busy}
-          isDisabled={obstacles.length > 0 || objects.length === 0 || !context.available || meshes.size === 0}
+          isDisabled={
+            obstacles.length > 0 || objects.length === 0 || !context.available || meshes.size === 0 || isUploading
+          }
           onSlice={() => void slicing.slice()}
           onCancel={() => void slicing.cancel()}
         />

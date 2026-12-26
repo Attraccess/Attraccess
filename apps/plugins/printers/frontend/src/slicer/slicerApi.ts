@@ -1,5 +1,6 @@
 // The slicer routes of the plugin's backend.
 import type {
+  AddedModel,
   JobView,
   LibraryEntry,
   PlateObject,
@@ -45,14 +46,15 @@ export const deleteModel = (fileId: number) => request<null>(filePath(fileId), {
 export const fetchFileOn = (fileId: number, printerId: number) =>
   request<ProjectView>(`${filePath(fileId)}/view${on(printerId)}`);
 export const addModel = (fileId: number, printerId: number, file: File) =>
-  request<ProjectView>(
+  request<AddedModel>(
     `${filePath(fileId)}/models?${new URLSearchParams({ name: file.name, printer: String(printerId) })}`,
     body(file),
   );
+/** `revision`: what the change starts from; `maybe`: earlier changes without an answer, see `shared/slicer/revision`. */
 export const saveFile = (
   fileId: number,
   printerId: number,
-  patch: { name?: string; objects?: PlateObject[]; choices?: SliceChoices },
+  patch: { name?: string; objects?: PlateObject[]; choices?: SliceChoices; revision?: string; maybe?: string[] },
   init: RequestInit = {},
 ) => request<ProjectView>(`${filePath(fileId)}${on(printerId)}`, { ...json('PATCH', patch), ...init });
 

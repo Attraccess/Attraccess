@@ -3,6 +3,7 @@
 import { Inject, Injectable } from '@nestjs/common';
 import type { PluginTransactionScope } from '@attraccess/plugins-backend-sdk';
 import { around, freeSpots, onBed, placesOnBed } from '../../shared/slicer/geometry';
+import { splitChoices, spotOf } from '../../shared/slicer/revision';
 import type {
   BuildVolume,
   CommonObject,
@@ -15,7 +16,7 @@ import type {
 import { PRINTERS_CLOCK, type Clock } from '../constants';
 import { PrinterStore } from '../printers/store';
 import type { SlicePlateRow, SliceProjectRow } from '../storage';
-import { joinChoices, placed, splitChoices, spotOf, spotsOf, type Spots } from './plates';
+import { joinChoices, placed, spotsOf, type Spots } from './plates';
 import { SliceProjects } from './projects.service';
 
 /** Extents kept to be used again; one is three numbers. */
