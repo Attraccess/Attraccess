@@ -33,6 +33,7 @@ On another computer, with a token from `openssl rand -base64 48`:
 ```bash
 docker run -d --name slicer-sidecar --restart unless-stopped \
   -p 8582:8582 --read-only --tmpfs /tmp:exec,size=2g --memory 4g \
+  --cap-drop ALL --security-opt no-new-privileges:true --pids-limit 512 \
   -e SLICER_SIDECAR_AUTH_TOKEN='<token>' \
   -e SLICER_SIDECAR_ALLOWED_HOSTS='<name or address of that computer>' \
   ghcr.io/attraccess/slicer-sidecar:latest
@@ -51,12 +52,14 @@ Open **Settings** and go to the card **3D Printers**, part **Slicer**. Enter the
 | **Largest model (MB)**         | 100     | Largest upload                                  |
 | **Delete unused models after** | 90 days | Projects nobody opened or sliced; empty = never |
 
+Fixed limits: a person keeps up to 50 projects per printer, and has at most 3 slices at a time, including the running one.
+
 ## Set up each printer
 
 A printer can slice once you have chosen its profiles under **Settings** → **Printer settings** of the printer, or in the settings of its resource, part **Slicing**.
 
-- **Printer:** vendor, model and nozzle. Attraccess suggests them for a Bambu Lab printer and for a PrusaLink printer whose model it knows. Printers with two nozzles are not offered.
-- **Plate type** and the **offered materials**.
+- **Printer:** vendor, model and nozzle. Attraccess suggests them for a Bambu Lab printer. PrusaLink, OctoPrint and Klipper do not name the model, so there you choose the printer yourself. Printers with two nozzles are not offered.
+- **Build plate** and the **offered materials**. A model is refused for a slot whose material is not offered.
 - The profiles behind **Fine**, **Standard** and **Fast**.
 - **Members may slice** and **Members see “More options”**, both on. Slicing also needs the printer setting **Members may upload and start files**.
 

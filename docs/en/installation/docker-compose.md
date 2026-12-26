@@ -63,6 +63,7 @@ services:
       SLICER_SIDECAR_AUTH_TOKEN: ${SLICER_SIDECAR_AUTH_TOKEN:-}
     extra_hosts:
       - 'host.docker.internal:host-gateway'
+    networks: [default, slicer]
     depends_on:
       postgres:
         condition: service_healthy
@@ -93,6 +94,11 @@ services:
     image: ${SLICER_SIDECAR_IMAGE:-ghcr.io/attraccess/slicer-sidecar:latest}
     environment:
       SLICER_SIDECAR_AUTH_TOKEN: ${SLICER_SIDECAR_AUTH_TOKEN:-}
+    networks: [slicer]
+    cap_drop: [ALL]
+    security_opt:
+      - no-new-privileges:true
+    pids_limit: 512
     read_only: true
     tmpfs:
       - /tmp:exec,size=2g
@@ -114,6 +120,12 @@ services:
       timeout: 5s
       retries: 5
     restart: unless-stopped
+
+networks:
+  default:
+  # Only Attraccess and the slicer: the slicer reaches neither the internet nor the database.
+  slicer:
+    internal: true
 
 volumes:
   attraccess-storage:

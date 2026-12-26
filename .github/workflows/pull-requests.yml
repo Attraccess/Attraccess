@@ -575,7 +575,7 @@ jobs:
           ghcr-token: ${{ secrets.GITHUB_TOKEN }}
 
   slicer-sidecar-image:
-    # Builds the slicer sidecar image for both architectures and slices a small model in each (arm64 under emulation).
+    # Builds the slicer sidecar image for both architectures and slices samples in each (arm64 under emulation).
     # Only when something the image is made of changed. Pushes a pr-/mq- tag only where the server preview image pushes
     # (not from forks).
     runs-on: ubuntu-latest

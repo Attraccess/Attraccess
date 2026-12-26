@@ -32,6 +32,7 @@ Jede Anwendung ist ein Ordner in `apps/`:
 | `apps/attractap-lab`          | Stellt echte Reader in einem Testlabor über das Netzwerk bereit                                     |
 | `apps/companion`              | Der Companion für Windows, macOS und Linux. Gebaut mit Electron.                                    |
 | `apps/matter-sidecar`         | Ein kleiner Zusatzdienst, der mit smarten Geräten Matter spricht                                    |
+| `apps/slicer-sidecar`         | Ein optionaler Zusatzdienst, der 3D-Modelle mit OrcaSlicer für den Druck vorbereitet                |
 | `apps/plugins`                | Die offiziellen Plugins: 3D-Drucker, Matter, RabbitMQ, Reservierungen, Shelly, Status-Wand und WAGO |
 
 Im Betrieb legt der Server Uploads und installierte Plugins im Ordner `storage/` ab.
@@ -74,6 +75,8 @@ Code, den sich mehrere Anwendungen teilen, liegt in `libs/`:
 | `ui`                                                                 | Logo, Farben und Design für Web-App und Companion                                  |
 | `companion-ws-client`                                                | Verbindung zwischen Companion und API                                              |
 | `matter-contract`                                                    | Nachrichten zwischen Matter-Plugin und Sidecar                                     |
+| `slicer-contract`                                                    | Nachrichten zwischen 3D-Drucker-Plugin und Slicer-Sidecar                          |
+| `sidecar-transport`                                                  | Token und Zertifikat, die beide Sidecars verwenden                                 |
 | `license-server-protocol`                                            | Nachrichten zwischen API und Lizenzserver                                          |
 | `plugins-backend-sdk`, `plugins-frontend-sdk`, `plugins-frontend-ui` | Grundlage aller Plugins, siehe [Plugins entwickeln](plugins/developing-plugins.md) |
 | `api-client`, `react-query-client`                                   | **Generierte** Clients für die API, für Skripte und für React                      |

@@ -23,7 +23,12 @@ vi.mock('node:child_process', () => ({
   spawnSync: state.spawnSync,
   execFileSync: state.execFileSync,
 }));
-vi.mock('node:fs', () => ({ writeFileSync: state.write, rmSync: state.remove }));
+vi.mock('node:fs', () => ({
+  writeFileSync: state.write,
+  rmSync: state.remove,
+  existsSync: () => false,
+  readFileSync: vi.fn(),
+}));
 vi.mock('../lib/find-free-port.mts', () => ({ findFreePort: state.free, isPortFree: state.available }));
 vi.mock('../lib/dev-serve-features.mts', async (original) => ({
   ...(await original<typeof import('../lib/dev-serve-features.mts')>()),

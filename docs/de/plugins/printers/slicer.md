@@ -33,6 +33,7 @@ Auf einem anderen Rechner, mit einem Token aus `openssl rand -base64 48`:
 ```bash
 docker run -d --name slicer-sidecar --restart unless-stopped \
   -p 8582:8582 --read-only --tmpfs /tmp:exec,size=2g --memory 4g \
+  --cap-drop ALL --security-opt no-new-privileges:true --pids-limit 512 \
   -e SLICER_SIDECAR_AUTH_TOKEN='<token>' \
   -e SLICER_SIDECAR_ALLOWED_HOSTS='<Name oder Adresse dieses Rechners>' \
   ghcr.io/attraccess/slicer-sidecar:latest
@@ -51,12 +52,14 @@ Der Sidecar spricht HTTPS mit einem aus dem Token erzeugten Zertifikat, mehr ist
 | **Größtes Modell (MB)**                     | 100     | Größter Upload                                               |
 | **Ungenutzte Modelle löschen nach (Tagen)** | 90      | Projekte, die niemand geöffnet oder gesliced hat; leer = nie |
 
+Feste Grenzen: Eine Person behält bis zu 50 Projekte je Drucker und hat höchstens 3 Slice-Vorgänge gleichzeitig, den laufenden mitgezählt.
+
 ## Jeden Drucker einrichten
 
 Ein Drucker kann slicen, sobald Sie seine Profile gewählt haben, unter **Einstellungen** → **Druckereinstellungen** des Druckers oder in den Einstellungen seiner Ressource, Teil **Slicen**.
 
-- **Drucker:** Hersteller, Modell und Düse. Attraccess schlägt sie für einen Bambu-Lab-Drucker vor und für einen PrusaLink-Drucker, dessen Modell es kennt. Drucker mit zwei Düsen werden nicht angeboten.
-- **Plattentyp** und die **angebotenen Materialien**.
+- **Drucker:** Hersteller, Modell und Düse. Attraccess schlägt sie für einen Bambu-Lab-Drucker vor. PrusaLink, OctoPrint und Klipper nennen das Modell nicht, dort wählen Sie den Drucker selbst. Drucker mit zwei Düsen werden nicht angeboten.
+- **Druckplatte** und die **angebotenen Materialien**. Für einen Materialplatz, dessen Material nicht angeboten wird, wird ein Modell abgelehnt.
 - Die Profile hinter **Fein**, **Standard** und **Schnell**.
 - **Mitglieder dürfen slicen** und **Mitglieder sehen „Mehr Optionen“**, beide eingeschaltet. Zum Slicen braucht es außerdem die Druckereinstellung **Mitglieder dürfen Dateien hochladen und starten**.
 

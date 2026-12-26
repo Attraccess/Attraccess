@@ -120,9 +120,9 @@ Your files stay until you delete them. You can keep up to 50 files per printer, 
 
 ### Slice a model
 
-Where a [slicer is set up](plugins/printers/slicer.md), **Upload** also takes a model as `.stl`, `.obj` or `.3mf`. It opens on the slicer page; a file that already contains G-code (`.gcode.3mf`) is kept as it is. **Slicer** next to the button lists your models.
+Where a [slicer is set up](plugins/printers/slicer.md), **Upload file** also takes a model as `.stl`, `.obj` or `.3mf`. It opens on the slicer page; a file that already contains G-code (`.gcode.3mf`) is kept as it is. **Slicer** next to the button lists your models.
 
-1. **Prepare:** the plate has the size of your printer. Add more models, move, turn, size, copy, arrange or delete them. On a phone tap to select and drag to move; every value can also be typed.
+1. **Prepare:** the plate has the size of your printer. Add more models, move, turn, size, copy, arrange or delete them. On a phone tap to select and drag to move; every value can also be typed, the angles for X, Y and Z too.
 2. **Choose:** quality (**Fine**, **Standard**, **Fast**), strength (**Light**, **Normal**, **Strong**), supports and material. With several material slots the colours are preselected from what is loaded. **More options** holds layer height, walls, infill, temperatures, speeds and more; a manager can switch it off.
 3. Press **Slice**. You can leave the page; the slice goes on.
 4. **Check** the layers, the print time and the material, then **Start print** (with a running session, after you checked the bed) or **Save to My files**.

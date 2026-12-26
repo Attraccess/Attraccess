@@ -2,6 +2,9 @@
 // SLICER_ORCA_PATH and SLICER_PROFILES_DIR naming an extracted OrcaSlicer, from source next to the API.
 
 import { spawnSync } from 'node:child_process';
+import { existsSync, readFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { readDotenvValue, SLICER_TOKEN_ENV, SLICER_TOKEN_FILE_ENV } from '../lib/dev-serve-features.mts';
 
 export const SLICER_HOST = '127.0.0.1';
 const IMAGE = 'attraccess/slicer-sidecar:local';
@@ -15,6 +18,23 @@ export interface DevSlicer {
 
 const docker = (args: string[], env: NodeJS.ProcessEnv, stdio: 'inherit' | 'ignore') =>
   spawnSync('docker', args, { env, stdio }).status === 0;
+
+/**
+ * The environment for `docker run`: with a token file, the container gets the token read from it, because the file is
+ * not in the container. Only Docker gets it, since the API refuses a token next to a token file.
+ */
+function containerEnv(env: NodeJS.ProcessEnv): NodeJS.ProcessEnv {
+  const dotenv = join(process.cwd(), '.env');
+  const file =
+    env[SLICER_TOKEN_FILE_ENV] ||
+    (existsSync(dotenv) ? readDotenvValue(readFileSync(dotenv, 'utf8'), SLICER_TOKEN_FILE_ENV) : undefined);
+  if (!file) return env;
+  try {
+    return { ...env, [SLICER_TOKEN_ENV]: readFileSync(file, 'utf8').trim() };
+  } catch {
+    throw new Error(`${SLICER_TOKEN_FILE_ENV} names ${file}, which cannot be read.`);
+  }
+}
 
 export function startDevSlicer(port: number, env: NodeJS.ProcessEnv): DevSlicer {
   if (env.SLICER_ORCA_PATH) {
@@ -31,7 +51,8 @@ export function startDevSlicer(port: number, env: NodeJS.ProcessEnv): DevSlicer 
       throw new Error('The slicer needs Docker and its image, or SLICER_ORCA_PATH and SLICER_PROFILES_DIR.');
   }
   const name = `attraccess-slicer-dev-${port}`;
-  const started = docker(
+  const started = spawnSync(
+    'docker',
     [
       'run',
       '--detach',
@@ -46,16 +67,23 @@ export function startDevSlicer(port: number, env: NodeJS.ProcessEnv): DevSlicer 
       '/tmp:exec,size=2g',
       '--memory',
       '4g',
+      // As in the shipped Compose files.
+      '--cap-drop',
+      'ALL',
+      '--security-opt',
+      'no-new-privileges:true',
+      '--pids-limit',
+      '512',
       '--env',
-      'SLICER_SIDECAR_AUTH_TOKEN',
+      SLICER_TOKEN_ENV,
       '--env',
       `SLICER_SIDECAR_ALLOWED_HOSTS=${SLICER_HOST},localhost`,
       image,
     ],
-    env,
-    'ignore',
+    { env: containerEnv(env), stdio: ['ignore', 'ignore', 'pipe'], encoding: 'utf8' },
   );
-  if (!started) throw new Error(`The slicer container did not start. See \`docker logs ${name}\`.`);
+  if (started.status !== 0)
+    throw new Error(`The slicer container did not start: ${(started.stderr || String(started.error ?? '')).trim()}`);
   return {
     url: `https://${SLICER_HOST}:${port}`,
     stop: () => {

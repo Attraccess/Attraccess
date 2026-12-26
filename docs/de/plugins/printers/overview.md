@@ -120,9 +120,9 @@ Ihre Dateien bleiben, bis Sie sie löschen. Sie können je Drucker bis zu 50 Dat
 
 ### Ein Modell slicen
 
-Wo ein [Slicer eingerichtet](plugins/printers/slicer.md) ist, nimmt **Hochladen** auch ein Modell als `.stl`, `.obj` oder `.3mf` an. Es öffnet sich auf der Slicer-Seite; eine Datei, die schon G-Code enthält (`.gcode.3mf`), bleibt, wie sie ist. **Slicer** neben dem Knopf listet Ihre Modelle.
+Wo ein [Slicer eingerichtet](plugins/printers/slicer.md) ist, nimmt **Datei hochladen** auch ein Modell als `.stl`, `.obj` oder `.3mf` an. Es öffnet sich auf der Slicer-Seite; eine Datei, die schon G-Code enthält (`.gcode.3mf`), bleibt, wie sie ist. **Slicer** neben dem Knopf listet Ihre Modelle.
 
-1. **Vorbereiten:** Die Platte hat die Größe Ihres Druckers. Fügen Sie Modelle hinzu, verschieben, drehen, skalieren, kopieren, ordnen oder löschen Sie sie. Am Telefon wählen Sie durch Antippen und verschieben durch Ziehen; jeder Wert lässt sich auch eintippen.
+1. **Vorbereiten:** Die Platte hat die Größe Ihres Druckers. Fügen Sie Modelle hinzu, verschieben, drehen, skalieren, kopieren, ordnen oder löschen Sie sie. Am Telefon wählen Sie durch Antippen und verschieben durch Ziehen; jeder Wert lässt sich auch eintippen, auch die Winkel für X, Y und Z.
 2. **Wählen:** Qualität (**Fein**, **Standard**, **Schnell**), Stabilität (**Leicht**, **Normal**, **Stabil**), Stützen und Material. Bei mehreren Materialplätzen sind die Farben nach dem vorgewählt, was eingelegt ist. **Mehr Optionen** enthält Schichthöhe, Wände, Füllung, Temperaturen, Geschwindigkeiten und mehr; ein Verwalter kann es ausschalten.
 3. Klicken Sie auf **Slicen**. Sie können die Seite verlassen; das Slicen läuft weiter.
 4. **Prüfen** Sie die Schichten, die Druckzeit und das Material, dann **Druck starten** (mit laufender Sitzung und nachdem Sie das Bett geprüft haben) oder **In „Meine Dateien“ speichern**.

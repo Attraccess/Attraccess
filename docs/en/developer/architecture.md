@@ -32,6 +32,7 @@ Every application is a folder in `apps/`:
 | `apps/attractap-lab`          | Shares real readers in a test lab over the network                                              |
 | `apps/companion`              | The Companion for Windows, macOS and Linux. Built with Electron.                                |
 | `apps/matter-sidecar`         | A small extra service that speaks Matter with smart devices                                     |
+| `apps/slicer-sidecar`         | An optional extra service that slices 3D models with OrcaSlicer                                 |
 | `apps/plugins`                | The official plugins: 3D Printers, Matter, RabbitMQ, Reservations, Shelly, Status Wall and WAGO |
 
 At runtime the server keeps uploads and installed plugins in the folder `storage/`.
@@ -74,6 +75,8 @@ Code that several applications share is in `libs/`:
 | `ui`                                                                 | Logo, colors and theme for the web app and the Companion                       |
 | `companion-ws-client`                                                | Connection between the Companion and the API                                   |
 | `matter-contract`                                                    | Messages between the Matter plugin and the sidecar                             |
+| `slicer-contract`                                                    | Messages between the 3D Printers plugin and the slicer sidecar                 |
+| `sidecar-transport`                                                  | Token and certificate both sidecars use                                        |
 | `license-server-protocol`                                            | Messages between the API and the license server                                |
 | `plugins-backend-sdk`, `plugins-frontend-sdk`, `plugins-frontend-ui` | What plugins build on, see [Developing Plugins](plugins/developing-plugins.md) |
 | `api-client`, `react-query-client`                                   | **Generated** clients for the API, for scripts and for React                   |

@@ -96,6 +96,11 @@ services:
     restart: unless-stopped
     environment:
       - SLICER_SIDECAR_AUTH_TOKEN=$SERVICE_PASSWORD_64_SLICERSIDECAR
+    # It reads uploaded models: no capabilities, nothing to write to but /tmp.
+    cap_drop: [ALL]
+    security_opt:
+      - no-new-privileges:true
+    pids_limit: 512
     read_only: true
     tmpfs:
       - /tmp:exec,size=2g
