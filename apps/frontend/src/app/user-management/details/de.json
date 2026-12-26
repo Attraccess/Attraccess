@@ -73,7 +73,9 @@
     "title": "Effektive Berechtigungen",
     "empty": "Keine Berechtigungen zugewiesen.",
     "loading": "Berechtigungen werden geladen…",
-    "uncategorized": "Sonstige"
+    "uncategorized": "Sonstige",
+    "loadError": "Die Berechtigungen konnten nicht geladen werden",
+    "notAllowed": "Um dies zu sehen, benötigen Sie die Berechtigung „Benutzerrollen verwalten“."
   },
   "delete": {
     "title": "Benutzer löschen",

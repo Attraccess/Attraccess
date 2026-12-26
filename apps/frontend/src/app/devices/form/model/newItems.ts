@@ -10,6 +10,7 @@ import type {
 } from './draft';
 import { newUid } from './draft';
 import { keyFromName } from './keys';
+import { placedKeyOf } from './withArgument';
 
 // New items of both kinds of device; httpItems.ts and mqttItems.ts add what only one kind has.
 
@@ -77,7 +78,11 @@ export const newAction = <Request>(
 });
 
 export const newArgument = (taken: readonly DraftArgument[]): DraftArgument => ({
-  ...newKeyed(taken, 'value'),
+  // Keys the request still uses for another input are taken too.
+  ...newKeyed(
+    taken.flatMap((input) => [input, { ...input, key: placedKeyOf(input) }]),
+    'value',
+  ),
   type: 'text',
   required: true,
   multiline: false,

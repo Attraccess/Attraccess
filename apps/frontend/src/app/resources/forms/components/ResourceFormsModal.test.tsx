@@ -176,3 +176,49 @@ it.each([
   expect(messageIn(en)).toBe(english);
   expect(messageIn(de)).toBe(german);
 });
+
+it('says at an empty required choice that it is missing, until one is chosen', async () => {
+  const submit = vi.fn();
+  const forms = [form([{ name: 'Choice', type: FormFieldType.SELECT, isRequired: true, options: ['First'] }])];
+  render(
+    <ResourceFormsModal resourceId={1} isOpen action="start" forms={forms} onSubmit={submit} onCancel={vi.fn()} />,
+  );
+  fireEvent.click(await screen.findByRole('button', { name: 'modal.submit' }));
+  expect(await screen.findByText('modal.fieldRequired')).toBeTruthy();
+  expect(submit).not.toHaveBeenCalled();
+  fireEvent.click(screen.getByRole('button', { name: /Choice$/ }));
+  fireEvent.click(await screen.findByRole('option', { name: 'First' }));
+  await waitFor(() => expect(screen.queryByText('modal.fieldRequired')).toBeNull());
+});
+
+it.each([
+  ['a choice that is not offered any more', ['First'], 'modal.selectInvalid'],
+  ['a choice without options', [], 'modal.selectUnavailable'],
+])('shows the error of %s', async (_case, options, message) => {
+  const forms = [form([{ name: 'Choice', type: FormFieldType.SELECT, options }])];
+  render(
+    <ResourceFormsModal
+      resourceId={1}
+      isOpen
+      action="start"
+      forms={forms}
+      initialSubmissions={[{ formId: 7, answers: [{ fieldId: 1, value: 'Gone' }] }]}
+      onSubmit={vi.fn()}
+      onCancel={vi.fn()}
+    />,
+  );
+  fireEvent.click(await screen.findByRole('button', { name: 'modal.submit' }));
+  expect((await screen.findAllByText(message)).length).toBeGreaterThan(0);
+  expect(document.querySelector('[data-slot="field-error"]')?.textContent).toBe(message);
+});
+
+it('says of a required choice without options that there are none, not that one is missing', async () => {
+  const forms = [form([{ name: 'Choice', type: FormFieldType.SELECT, isRequired: true, options: [] }])];
+  render(
+    <ResourceFormsModal resourceId={1} isOpen action="start" forms={forms} onSubmit={vi.fn()} onCancel={vi.fn()} />,
+  );
+  fireEvent.click(await screen.findByRole('button', { name: 'modal.submit' }));
+  await waitFor(() =>
+    expect(document.querySelector('[data-slot="field-error"]')?.textContent).toBe('modal.selectUnavailable'),
+  );
+});

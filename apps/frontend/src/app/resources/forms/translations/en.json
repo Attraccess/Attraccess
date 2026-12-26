@@ -33,5 +33,19 @@
       "one": "At most {{count}} photo is allowed.",
       "many": "At most {{count}} photos are allowed."
     }
+  },
+  "loadFailed": {
+    "start": {
+      "title": "Session not started",
+      "description": "The forms could not be loaded. Please try again."
+    },
+    "takeover": {
+      "title": "Session not taken over",
+      "description": "The forms could not be loaded. Please try again."
+    },
+    "end": {
+      "title": "Session not ended",
+      "description": "The forms could not be loaded, so the session is still running. Please try again."
+    }
   }
 }

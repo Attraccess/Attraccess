@@ -9,8 +9,8 @@ import {
   createTestDatabaseLocation,
   createTestDataSource,
   createTestDataSourceOptions,
-  testAdminUrl,
 } from './test-database';
+import { testAdminUrl } from './test-database-server';
 
 const databaseExists = async (name: string) => {
   const admin = new Client({ connectionString: testAdminUrl() });

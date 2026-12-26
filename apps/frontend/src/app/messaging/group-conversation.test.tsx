@@ -28,7 +28,11 @@ vi.mock('@attraccess/react-query-client', async (importOriginal) => ({
   useMessagingListConversations: () => ({ data: state.conversations, isLoading: false }),
   useMessagingMarkConversationRead: () => ({ mutate: vi.fn() }),
   useMessagingSendMessage: (_key: unknown, options: { onSuccess: (created: unknown) => void }) => ({
-    mutate: () => options.onSuccess({ id: 9, senderId: 1, content: 'x', createdAt: '2026-01-04', conversationId: 7 }),
+    // The handler of the call runs after the one of the hook.
+    mutate: (_request: unknown, call: { onSuccess: () => void }) => {
+      options.onSuccess({ id: 9, senderId: 1, content: 'x', createdAt: '2026-01-04', conversationId: 7 });
+      call.onSuccess();
+    },
     isPending: false,
   }),
   useGetOneResourceById: () => ({ data: { name: 'Lathe' } }),
