@@ -1,4 +1,4 @@
-// The last slice of a project, asked again while it waits or runs. Used by ProjectEditor.
+// The last slice of a project, asked again while it waits or runs. Used by useSlicing.
 import { useEffect } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import type { JobView, ProjectView } from '../../../shared/slicer/types';
@@ -33,7 +33,7 @@ export function useSliceJob(project: ProjectView, saved: Saved) {
   return {
     job,
     /** Whether the slice was made from what is saved. */
-    isCurrent: isOfSaved && !job?.outdated,
+    isOfPlate: isOfSaved && !job?.outdated,
     /** The project was changed elsewhere since this editor loaded or saved it. */
     isForeign,
     set: async (next: JobView) => {
