@@ -116,7 +116,7 @@ it('adds no copy without room for it and forgets the message at the next change'
   fireEvent.click(await screen.findByRole('button', { name: 'Copy' }));
   expect(screen.getByText(/no free space/)).toBeTruthy();
   expect(screen.getAllByText('bracket')).toHaveLength(1);
-  fireEvent.click(screen.getByRole('button', { name: 'Turn around Z' }));
+  fireEvent.click(screen.getByRole('button', { name: '90° around Z' }));
   expect(screen.queryByText(/no free space/)).toBeNull();
 });
 
@@ -135,7 +135,7 @@ it('keeps the tabs over the plate when a change outdates the result, and clears 
   const size = screen.getByRole('textbox', { name: 'Size (%)' });
   fireEvent.change(size, { target: { value: '1000000' } });
   fireEvent.blur(size);
-  fireEvent.click(screen.getByRole('button', { name: 'Turn around Z' }));
+  fireEvent.click(screen.getByRole('button', { name: '90° around Z' }));
   expect(screen.queryByText(/The size can be/)).toBeNull();
   expect(screen.getByRole('tab', { name: 'Layers' })).toBe(layers);
   expect(layers.getAttribute('aria-disabled')).toBe('true');
@@ -159,7 +159,7 @@ it('warns before the page is left with an unsaved change and tries a failed save
       return event.defaultPrevented;
     };
     expect(leave()).toBe(false);
-    fireEvent.click(await screen.findByRole('button', { name: 'Turn around Z' }));
+    fireEvent.click(await screen.findByRole('button', { name: '90° around Z' }));
     expect(leave()).toBe(true);
     expect(await screen.findByText('Your last change is not saved.')).toBeTruthy();
     await act(() => vi.advanceTimersByTimeAsync(3_100));

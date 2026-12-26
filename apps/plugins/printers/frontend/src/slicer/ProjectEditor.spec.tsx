@@ -182,7 +182,7 @@ it('gives a typed number to the object it was typed for', async () => {
 it('keeps a change made between typing a number and leaving its field', async () => {
   editor();
   fireEvent.change(await field('Position X (mm)'), { target: { value: '70' } });
-  fireEvent.click(button('Turn around Z'));
+  fireEvent.click(button('90° around Z'));
   fireEvent.blur(await field('Position X (mm)'));
   await waitFor(() => expect(stored()[0]).toMatchObject({ x: 70 }));
   expect(stored()[0].rotation[2]).toBeCloseTo(Math.SQRT1_2);

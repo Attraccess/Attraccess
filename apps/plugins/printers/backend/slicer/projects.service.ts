@@ -4,11 +4,11 @@ import { Inject, Injectable } from '@nestjs/common';
 import type { PluginContext, PluginTransactionScope } from '@attraccess/plugins-backend-sdk';
 import { randomUUID } from 'node:crypto';
 import { createWriteStream } from 'node:fs';
-import { mkdir, readdir, rm, stat } from 'node:fs/promises';
+import { mkdir, readdir, rm, stat, utimes } from 'node:fs/promises';
 import { basename, extname, join } from 'node:path';
 import type { Readable } from 'node:stream';
 import { pipeline } from 'node:stream/promises';
-import { arrangeOnBed, around, freeSpots, type Rect } from '../../shared/slicer/geometry';
+import { around, freeSpots, placesOnBed, type Rect } from '../../shared/slicer/geometry';
 import { MAX_OBJECTS } from '../../shared/slicer/limits';
 import { invalidOption, type PrinterLimits } from '../../shared/slicer/options';
 import {
@@ -127,8 +127,7 @@ export function placeNew(
   occupied: readonly Rect[] = [],
 ): PlateObject[] {
   const sizes = meshes.map(({ size }): [number, number] => [size[0], size[1]]);
-  const arranged = occupied.length === 0 ? arrangeOnBed(sizes, volume) : null;
-  const places = arranged ?? freeSpots(sizes, volume, occupied);
+  const places = occupied.length === 0 ? placesOnBed(sizes, volume) : freeSpots(sizes, volume, occupied);
   return meshes.map((mesh, index) => ({
     id: randomUUID(),
     meshId: mesh.id,
@@ -267,8 +266,9 @@ export class SliceProjects {
     volume: BuildVolume,
   ): Promise<SliceProjectRow> {
     await this.requireRoom(printer.id, userId);
-    return this.receive(userId, fileName, body, (meshes) =>
-      atomically(this.context.persistence, async (scope) => {
+    return this.receive(userId, fileName, body, (meshes) => {
+      const objects = placeNew(meshes, volume);
+      return atomically(this.context.persistence, async (scope) => {
         // Again: other uploads may have finished meanwhile.
         await this.requireRoom(printer.id, userId, scope);
         return this.projects.insert(
@@ -277,14 +277,14 @@ export class SliceProjects {
             userId,
             name: cleanName(basename(fileName, extname(fileName))) || 'model',
             meshes,
-            objects: placeNew(meshes, volume),
+            objects,
             choices: DEFAULT_CHOICES,
             lastUsedAt: this.clock(),
           },
           { scope },
         );
-      }),
-    );
+      });
+    });
   }
 
   /** The extents of objects along x, y and z as they stand. */
@@ -335,14 +335,24 @@ export class SliceProjects {
         const objects = checkedObjects([...standing, ...placeNew(added, volume, occupied)], meshes);
         const next = { objects, meshes, lastUsedAt: this.clock() };
         await this.projects.update({ id: row.id }, next, { scope });
-        scope.afterCommit(() => this.removeMeshes(stored.filter((mesh) => !kept.includes(mesh))));
+        scope.afterCommit(() => this.release(stored.filter((mesh) => !kept.includes(mesh))));
         return { ...row, ...next };
       });
     });
   }
 
-  async update(project: SliceProjectRow, patch: ProjectPatch, limits: PrinterLimits): Promise<SliceProjectRow> {
-    const meshes = project.meshes as MeshInfo[];
+  /** Changes what the request names, checked against the project as it is by then: a model may be added meanwhile. */
+  update({ id }: SliceProjectRow, patch: ProjectPatch, limits: PrinterLimits): Promise<SliceProjectRow> {
+    return atomically(this.context.persistence, async (scope) => {
+      const project = await this.projects.get(id, { scope });
+      if (!project) throw new PrinterFailure('project_missing');
+      const next = { ...this.checkedPatch(project, patch, limits), lastUsedAt: this.clock() };
+      await this.projects.update({ id }, next, { scope });
+      return { ...project, ...next };
+    });
+  }
+
+  private checkedPatch(project: SliceProjectRow, patch: ProjectPatch, limits: PrinterLimits) {
     const choices = patch.choices === undefined ? undefined : checkedChoices(patch.choices);
     if (choices) {
       // Only what is new or changed: a value stored before the printer's profiles changed must not block other edits.
@@ -352,25 +362,26 @@ export class SliceProjects {
       if (refused) throw new PrinterFailure('invalid_option', { key: refused });
     }
     const name = cleanName(patch.name);
-    // Only what the request names: a model may be added at the same time.
-    const changed = await this.projects.update(
-      { id: project.id },
-      {
-        ...(name ? { name } : {}),
-        ...(patch.objects === undefined ? {} : { objects: checkedObjects(patch.objects, meshes) }),
-        ...(choices ? { choices } : {}),
-        lastUsedAt: this.clock(),
-      },
-    );
-    const row = changed ? await this.projects.get(project.id) : null;
-    if (!row) throw new PrinterFailure('project_missing');
-    return row;
+    return {
+      ...(name ? { name } : {}),
+      ...(patch.objects === undefined ? {} : { objects: checkedObjects(patch.objects, project.meshes as MeshInfo[]) }),
+      ...(choices ? { choices } : {}),
+    };
   }
 
   /** The triangles of one mesh of the project, for the editor. */
   async display(project: SliceProjectRow, meshId: string): Promise<Uint8Array> {
     if (!(project.meshes as MeshInfo[]).some((mesh) => mesh.id === meshId)) throw new PrinterFailure('project_missing');
     return this.heavy('display', { folder: this.folder, meshId });
+  }
+
+  /**
+   * Leaves the files of forgotten models to `removeStrayFiles`: a slice that has started still reads them. Counted as
+   * changed now, so they stay for a while however old they are.
+   */
+  private async release(meshes: readonly MeshInfo[]): Promise<void> {
+    const now = new Date();
+    await Promise.all(meshes.map((mesh) => utimes(meshFile(this.folder, mesh.id), now, now).catch(() => undefined)));
   }
 
   private async removeMeshes(meshes: readonly MeshInfo[]): Promise<void> {

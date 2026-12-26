@@ -63,7 +63,35 @@ describe('slicing projects', () => {
     const added = await slicing.controller.addModel(printerId, project.id, 'more.stl', request(2, STL));
     expect(added.meshes).toHaveLength(1);
     expect(added.meshes[0].id).not.toBe(project.meshes[0].id);
+    // A slice may still read the old one, so its file stays for a day.
+    expect(await files()).toHaveLength(2);
+    const { folder } = slicing.rig.sliceProjects;
+    const yesterday = new Date(Date.now() - 25 * 3_600_000);
+    await utimes(join(folder, `${project.meshes[0].id}.mesh`), yesterday, yesterday);
+    await slicing.rig.slicingData.sweep();
     await expect(files()).resolves.toEqual([`${added.meshes[0].id}.mesh`]);
+  });
+
+  it('lets a slice that has started finish when its model is replaced', async () => {
+    const project = await slicing.createProject();
+    const { folder } = slicing.rig.sliceProjects;
+    const old = new Date(Date.now() - 25 * 3_600_000);
+    await utimes(join(folder, `${project.meshes[0].id}.mesh`), old, old);
+    const prepared = await slicing.rig.slicing.prepare(project.id);
+    await slicing.controller.update(printerId, project.id, { objects: [] }, request(2));
+    await slicing.controller.addModel(printerId, project.id, 'more.stl', request(2, STL));
+    await slicing.rig.slicingData.sweep();
+    const run = slicing.rig.slicing.run(prepared, new AbortController().signal);
+    await expect(run).resolves.toMatchObject({ extension: '.gcode' });
+  });
+
+  it('checks a change against the models the project has by then', async () => {
+    const project = await slicing.createProject();
+    const before = await slicing.rig.sliceProjects.get(printerId, project.id, 2);
+    await slicing.controller.update(printerId, project.id, { objects: [] }, request(2));
+    await slicing.controller.addModel(printerId, project.id, 'more.stl', request(2, STL));
+    const late = slicing.rig.sliceProjects.update(before, { objects: project.objects }, {} as never);
+    await expect(late).rejects.toMatchObject({ code: 'invalid_project' });
   });
 
   it('leaves no files behind when an upload cannot be kept', async () => {

@@ -35,6 +35,14 @@ export function materialFor(type: string | null, chosen: string | null, material
   return materials.find(fits)?.name ?? known ?? names[0];
 }
 
+/** The material a plate is sliced in without a changer: the chosen one while it is offered, else that of the spool. */
+export const singleMaterial = (
+  spool: { type: string | null } | null,
+  chosen: string | null,
+  materials: readonly OfferedMaterial[],
+): string =>
+  chosen && materials.some(({ name }) => name === chosen) ? chosen : materialFor(spool?.type ?? null, null, materials);
+
 /** Where a value of the materials on a plate has to hold for all of them: the lowest of their highest temperatures. */
 export function nozzleLimit(profiles: readonly (MaterialProfile | undefined)[]): number | null {
   const limits = profiles.flatMap((profile) => profile?.maxNozzleTemperature ?? []);

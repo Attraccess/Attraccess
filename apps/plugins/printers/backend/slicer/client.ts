@@ -53,6 +53,7 @@ const ANSWER_MS = 20_000;
 /** How long the pages wait to learn whether the sidecar is there at all. */
 export const PRESENCE_MS = 3_000;
 const MAX_JSON_BYTES = 8 * 1024 * 1024;
+const MAX_RESPONSE_HEADER_BYTES = 64 * 1024;
 
 const CERTIFICATE = /CERT|SIGNATURE|ALTNAME|ISSUER/;
 const NOT_CONNECTED = new Set(['ECONNREFUSED', 'ENOTFOUND', 'EAI_AGAIN', 'EHOSTUNREACH', 'ENETUNREACH']);
@@ -84,6 +85,8 @@ export function sendToSidecar(
         method: body ? 'POST' : 'GET',
         signal,
         agent: false,
+        // The warnings come in a header, and names in other scripts take many bytes there.
+        maxHeaderSize: MAX_RESPONSE_HEADER_BYTES,
         headers: {
           Authorization: `Bearer ${token}`,
           ...(body ? { 'Content-Length': body.length, 'Content-Type': 'application/octet-stream' } : {}),

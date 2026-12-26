@@ -1,7 +1,7 @@
 // The settings for people who know what they do, grouped and closed until asked for.
 import { Accordion } from '@heroui/react';
 import { colorUses, slotPicker } from '../../../shared/slicer/colors';
-import { isOffered, materialFor, nozzleLimit, shownDefaults } from '../../../shared/slicer/materials';
+import { isOffered, materialFor, nozzleLimit, shownDefaults, singleMaterial } from '../../../shared/slicer/materials';
 import { limitsOf, OPTION_GROUPS, SLICE_OPTIONS } from '../../../shared/slicer/options';
 import type { MeshInfo, PlateObject, SliceChoices, SlicerContext } from '../../../shared/slicer/types';
 import { usePrinterTranslations } from '../i18n';
@@ -25,15 +25,13 @@ export function MoreOptions({
   // The materials a slice of this plate uses, as the server picks them: their temperatures and limits apply.
   const meshOf = (id: string) => meshes.find((mesh) => mesh.id === id);
   const pick = slotPicker(objects, meshOf, context.slots, (slot) => isOffered(slot.type, context.materials));
-  const types = context.slots.length
+  const names = context.slots.length
     ? colorUses(objects, meshOf).map(({ chosen, color }) => {
         const slot = context.slots.find((item) => item.slot === pick(chosen, color));
-        return slot?.type ?? null;
+        return materialFor(slot?.type ?? null, choices.material, context.materials);
       })
-    : [choices.material ? null : (context.spool?.type ?? null)];
-  const used = types
-    .map((type) => materialFor(type, choices.material, context.materials))
-    .map((name) => context.materials.find((material) => material.name === name)?.profile);
+    : [singleMaterial(context.spool, choices.material, context.materials)];
+  const used = names.map((name) => context.materials.find((material) => material.name === name)?.profile);
   const defaults = shownDefaults(context.defaults[choices.quality] ?? {}, choices, used[0]);
   const limits = {
     ...context.limits,

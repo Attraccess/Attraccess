@@ -203,38 +203,55 @@ export function freeSpots(
     return values;
   };
   const places: [number, number][] = [];
+  /** Sizes that found no spot: what is no smaller finds none either, and the search is long. */
+  const without: (readonly [number, number])[] = [];
+  const spotFor = ([width, depth]: readonly [number, number]): [number, number] | undefined => {
+    if (without.some((size) => size[0] <= width && size[1] <= depth)) return undefined;
+    // The middle itself first, then the grid.
+    const xs = [centre[0], ...steps(bed.minX, bed.maxX - width).map((x) => x + width / 2)];
+    const ys = [centre[1], ...steps(bed.minY, bed.maxY - depth).map((y) => y + depth / 2)];
+    const fits = (at: [number, number]) => {
+      const rect = around(at, [width, depth]);
+      return !taken.some((other) => overlaps(other, rect, gap)) && onBed(rect, volume);
+    };
+    const spot = xs
+      .flatMap((x) =>
+        ys.map((y) => ({ at: [x, y] as [number, number], far: Math.hypot(x - centre[0], y - centre[1]) })),
+      )
+      .sort((a, b) => a.far - b.far)
+      .find(({ at }) => fits(at));
+    if (!spot) without.push([width, depth]);
+    return spot?.at;
+  };
   const largestFirst = sizes
     .map((_, index) => index)
     .sort((a, b) => sizes[b][0] * sizes[b][1] - sizes[a][0] * sizes[a][1]);
   for (const index of largestFirst) {
     const [width, depth] = sizes[index];
-    let best: { at: [number, number]; distance: number } | null = null;
-    // The middle itself first, then the grid.
-    const xs = [centre[0], ...steps(bed.minX, bed.maxX - width).map((x) => x + width / 2)];
-    const ys = [centre[1], ...steps(bed.minY, bed.maxY - depth).map((y) => y + depth / 2)];
-    for (const x of xs)
-      for (const y of ys) {
-        const distance = Math.hypot(x - centre[0], y - centre[1]);
-        if (best && distance >= best.distance) continue;
-        const rect = around([x, y], sizes[index]);
-        if (onBed(rect, volume) && !taken.some((other) => overlaps(other, rect, gap))) best = { at: [x, y], distance };
-      }
     const tooLarge = width > bed.maxX - bed.minX || depth > bed.maxY - bed.minY;
     const outside = Math.max(bed.maxX, ...taken.map((rect) => rect.maxX)) + gap + width / 2;
-    places[index] = best?.at ?? (tooLarge ? centre : [outside, centre[1]]);
+    places[index] = spotFor(sizes[index]) ?? (tooLarge ? centre : [outside, centre[1]]);
     taken.push(around(places[index], sizes[index]));
   }
   return places;
 }
 
-/** Places for all footprints together: in rows, or around excluded areas and round edges; null when they do not fit. */
-export function arrangeOnBed(sizes: readonly [number, number][], volume: BuildVolume): [number, number][] | null {
-  const allOnBed = (places: [number, number][]) =>
-    places.every((place, index) => onBed(around(place, sizes[index]), volume));
+const allOnBed = (places: [number, number][], sizes: readonly [number, number][], volume: BuildVolume) =>
+  places.every((place, index) => onBed(around(place, sizes[index]), volume));
+
+/**
+ * Places for all footprints on an empty bed: in rows, or around excluded areas and round edges. What does not fit goes
+ * next to the bed, as with `freeSpots`.
+ */
+export function placesOnBed(sizes: readonly [number, number][], volume: BuildVolume): [number, number][] {
   const rows = arrange(sizes, volume);
-  if (rows && allOnBed(rows)) return rows;
-  const spots = freeSpots(sizes, volume, []);
-  return allOnBed(spots) ? spots : null;
+  return rows && allOnBed(rows, sizes, volume) ? rows : freeSpots(sizes, volume, []);
+}
+
+/** Places for all footprints together; null when they do not all fit. */
+export function arrangeOnBed(sizes: readonly [number, number][], volume: BuildVolume): [number, number][] | null {
+  const places = placesOnBed(sizes, volume);
+  return allOnBed(places, sizes, volume) ? places : null;
 }
 
 /**

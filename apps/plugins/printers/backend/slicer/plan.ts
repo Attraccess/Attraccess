@@ -3,7 +3,7 @@
 import type { ProfileSelection, ProfileValues } from '@attraccess/slicer-contract';
 import { colorUses, printedColor, slotPicker } from '../../shared/slicer/colors';
 import { around, placementIssue, towerPosition, type Rect } from '../../shared/slicer/geometry';
-import { HIGH_TEMPERATURE, isOffered, materialFor, nozzleLimit } from '../../shared/slicer/materials';
+import { HIGH_TEMPERATURE, isOffered, materialFor, nozzleLimit, singleMaterial } from '../../shared/slicer/materials';
 import { invalidOption, SLICE_OPTIONS, type PlateType, type SliceOption } from '../../shared/slicer/options';
 import {
   STRENGTH_SETTINGS,
@@ -110,7 +110,7 @@ const materialsOf = ({ setup, machine }: PlanInput) =>
 /** Everything in the one material the printer has loaded. */
 function inOneMaterial(input: PlanInput, meshOf: MeshOf): Coloured {
   const { objects, choices, machine, spool } = input;
-  const material = materialFor(choices.material ? null : (spool?.type ?? null), choices.material, materialsOf(input));
+  const material = singleMaterial(spool, choices.material, materialsOf(input));
   const own = new Set(objects.map((object) => meshOf(object).color).filter(Boolean));
   return {
     entries: objects.map((object) =>

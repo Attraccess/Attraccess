@@ -6,12 +6,14 @@ import {
   axisRotation,
   boundsOf,
   freeSpots,
+  placesOnBed,
   layFlatRotation,
   placedPositions,
   towerPosition,
+  arrangeOnBed,
 } from '../../shared/slicer/geometry';
 import { autoSlot, slotPicker } from '../../shared/slicer/colors';
-import { shownDefaults } from '../../shared/slicer/materials';
+import { shownDefaults, singleMaterial } from '../../shared/slicer/materials';
 import { readZipEntries } from '../files/zip';
 import { decodePaint, encodePaint, mapStates } from './mesh/paint';
 import { deserializeMesh, serializeMesh } from './mesh/mesh';
@@ -239,6 +241,20 @@ describe('new objects on the plate', () => {
     expect(outside[0]).toBeGreaterThan(100);
     expect(freeSpots([[200, 20]], volume, [])).toEqual([[50, 50]]);
   });
+
+  it('are placed quickly on a round bed that is too small for all of them', () => {
+    const bed = Array.from({ length: 100 }, (_, i): [number, number] => {
+      const angle = (i / 100) * 2 * Math.PI;
+      return [250 + 250 * Math.cos(angle), 250 + 250 * Math.sin(angle)];
+    });
+    const sizes = Array.from({ length: 64 }, (_, i): [number, number] => [80 + (i % 7) / 10, 80]);
+    const start = performance.now();
+    const places = placesOnBed(sizes, { ...volume, bed });
+    // The search took half a minute before it stopped at sizes that found no room, and the server waits for it.
+    expect(performance.now() - start).toBeLessThan(3000);
+    expect(places.filter(([x]) => x < 500).length).toBeGreaterThan(12);
+    expect(arrangeOnBed(sizes, { ...volume, bed })).toBeNull();
+  });
 });
 
 describe('the slot of each colour', () => {
@@ -299,4 +315,14 @@ it('shows the values a slice really gets: of the strength, the supports and the 
     nozzle_temperature: '220',
     bed_temperature: '65',
   });
+});
+
+it('prints in the chosen material while it is offered, else in that of the spool', () => {
+  const offered = ['PLA', 'PETG'].map((name) => ({ name, type: name }));
+  const spool = { type: 'PETG' };
+  expect(singleMaterial(spool, 'PLA', offered)).toBe('PLA');
+  expect(singleMaterial(spool, null, offered)).toBe('PETG');
+  // Renamed or removed by a manager since it was chosen.
+  expect(singleMaterial(spool, 'PETG old', offered)).toBe('PETG');
+  expect(singleMaterial(null, 'PETG old', offered)).toBe('PLA');
 });

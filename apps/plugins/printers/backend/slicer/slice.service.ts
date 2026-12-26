@@ -100,6 +100,9 @@ export interface PreparedSlice {
   noMaterials: boolean;
 }
 
+/** OrcaSlicer could not slice the model, and says so with the names of its objects. */
+export const SLICING_ERROR = -100;
+
 /** OrcaSlicer's `return_code`s a person can do something about. */
 const RETURN_CODES: Record<number, FailureCode> = {
   [-14]: 'slicer_memory',
@@ -110,7 +113,7 @@ const RETURN_CODES: Record<number, FailureCode> = {
   [-62]: 'mixed_materials',
   [-63]: 'objects_overlap',
   [-64]: 'objects_overlap',
-  [-100]: 'model_unsliceable',
+  [SLICING_ERROR]: 'model_unsliceable',
   [-101]: 'objects_overlap',
 };
 

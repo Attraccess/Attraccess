@@ -21,7 +21,7 @@ import { SlicerError } from './client';
 import { MAX_QUEUED_JOBS_PER_USER } from './limits';
 import { SliceProjects } from './projects.service';
 import { SlicerSettings } from './settings.service';
-import { failureOf, Slicing, type JobResult } from './slice.service';
+import { failureOf, SLICING_ERROR, Slicing, type JobResult } from './slice.service';
 
 /** A new slice and a free place start the next one at once; this is for places another instance freed. */
 const TICK_MS = 5000;
@@ -31,8 +31,11 @@ const BATCH = 100;
 
 /** For the log: people are told in words of their own. */
 const reasonOf = (error: unknown): string => {
-  if (error instanceof SlicerError)
-    return [error.problem, error.returnCode, error.details].filter((part) => part !== undefined).join(' ');
+  if (error instanceof SlicerError) {
+    // What OrcaSlicer says to this one names the objects of a model.
+    const details = error.returnCode === SLICING_ERROR ? undefined : error.details;
+    return [error.problem, error.returnCode, details].filter((part) => part !== undefined).join(' ');
+  }
   return error instanceof Error ? error.message : String(error);
 };
 

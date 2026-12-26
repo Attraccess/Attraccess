@@ -1,6 +1,6 @@
 // The three or four choices everybody makes: quality, strength, supports and material.
 import { LabeledSwitch, SelectableCardList, StatusAlert } from '@attraccess/plugins-frontend-ui';
-import { materialFor } from '../../../shared/slicer/materials';
+import { singleMaterial } from '../../../shared/slicer/materials';
 import {
   QUALITIES,
   STRENGTHS,
@@ -83,11 +83,7 @@ export function SimpleChoices({
         <ChoiceSelect
           label={t('slicer.choices.material')}
           // The one that is sliced when nothing was chosen: that of the loaded spool.
-          value={materialFor(
-            choices.material ? null : (context.spool?.type ?? null),
-            choices.material,
-            context.materials,
-          )}
+          value={singleMaterial(context.spool, choices.material, context.materials)}
           options={context.materials.map(({ name }) => ({ value: name, label: name }))}
           onChange={(material) => onChange({ material })}
         />

@@ -67,7 +67,6 @@ describe('what the sidecar answers', () => {
 
   it.each([
     [{ code: 'slicer_failed', returnCode: -14 }, 'slicer_memory'],
-    [{ code: 'slicer_failed', returnCode: -100 }, 'model_unsliceable'],
     [{ code: 'slicer_failed', returnCode: -63 }, 'objects_overlap'],
     [{ code: 'slicer_failed', returnCode: -1 }, 'slicer_failed'],
     [{ code: 'timeout' }, 'slice_timeout'],
@@ -80,5 +79,19 @@ describe('what the sidecar answers', () => {
     const project = await slicing.createProject();
     await expect(slicing.slice(project.id)).resolves.toMatchObject({ state: 'failed', error: failureText(code) });
     expect(warn).toHaveBeenCalledWith(expect.stringContaining('objects are too close'));
+  });
+
+  it.each(['字', '😀'])('takes many long warnings in another script (%s)', async (sign) => {
+    slicing.slicer.warnings = Array.from({ length: 10 }, (_, index) => `${index}${sign.repeat(199)}`);
+    const project = await slicing.createProject();
+    await expect(slicing.slice(project.id)).resolves.toMatchObject({ state: 'done' });
+  });
+
+  it('keeps the names of models out of the log', async () => {
+    const warn = jest.spyOn(slicing.rig.context.logger, 'warn' as never);
+    slicing.slicer.fail = { code: 'slicer_failed', returnCode: -100, message: 'object Gift for Kim has no layers' };
+    const { id } = await slicing.createProject();
+    await expect(slicing.slice(id)).resolves.toMatchObject({ error: failureText('model_unsliceable') });
+    expect(warn).toHaveBeenCalledWith(expect.stringMatching(/^Slice \d+ failed: slicer_failed -100$/));
   });
 });
