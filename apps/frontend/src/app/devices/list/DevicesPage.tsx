@@ -1,5 +1,5 @@
 import { useDevicesGetAll } from '@attraccess/react-query-client';
-import { DataTable, PageHeader, StatusAlert } from '@attraccess/plugins-frontend-ui';
+import { DataTable, PageHeader, StatusAlert, useDataTableQuery } from '@attraccess/plugins-frontend-ui';
 import { PlusIcon } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { AddDevicePicker } from '../add/AddDevicePicker';
@@ -15,9 +15,10 @@ import { useListTranslations } from './useListTranslations';
 export function DevicesPage({ isPickerOpen = false }: Readonly<{ isPickerOpen?: boolean }>) {
   const { t } = useListTranslations();
   const navigate = useNavigate();
-  const { data, isLoading, error, refetch, isFetching } = useDevicesGetAll({}, undefined, {
-    refetchInterval: refreshInterval,
-  });
+  const devicesQuery = useDevicesGetAll({}, undefined, { refetchInterval: refreshInterval });
+  const { data, error } = devicesQuery;
+  // Keeps the error while the retry or the next poll fetches again.
+  const loadState = useDataTableQuery(devicesQuery, { errorMessage: { title: t('loadError') } });
   const devices = data?.devices ?? [];
   const columns = useDeviceColumns();
   const filters = useDeviceFilters(devices);
@@ -40,7 +41,7 @@ export function DevicesPage({ isPickerOpen = false }: Readonly<{ isPickerOpen?: 
       />
       {error && data && (
         <div className="mb-4">
-          <StatusAlert status="warning" title={t('refreshError')} data-cy="devices-not-current" />
+          <StatusAlert status="warning" role="alert" title={t('refreshError')} data-cy="devices-not-current" />
         </div>
       )}
       <ProviderProblems providers={data?.providers ?? []} />
@@ -54,10 +55,7 @@ export function DevicesPage({ isPickerOpen = false }: Readonly<{ isPickerOpen?: 
         search={{ placeholder: t('search') }}
         filters={filters}
         defaultSort={{ column: 'name', direction: 'ascending' }}
-        isLoading={isLoading}
-        error={
-          error && !data ? { title: t('loadError'), onRetry: () => void refetch(), isRetrying: isFetching } : undefined
-        }
+        {...loadState}
         emptyMessage={t('empty')}
         data-cy="devices-table"
       />

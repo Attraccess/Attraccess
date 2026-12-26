@@ -67,6 +67,7 @@
       "attribution-partition-matches": "Attributed + unattributed equals operating duration",
       "attributions-within-operating-duration": "Attributed duration does not exceed operating duration"
     },
-    "unavailable": "unavailable"
+    "unavailable": "unavailable",
+    "failed": "The verification could not be run. Please try again."
   }
 }

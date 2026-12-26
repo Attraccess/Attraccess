@@ -40,7 +40,9 @@ vi.mock('@attraccess/react-query-client', () => ({
   },
   useResourceUsageGetHistory: (...args: unknown[]) => {
     state.query(...withoutPlaceholderData(args));
-    return { data: { total: 12, data: state.rows }, error: state.error };
+    return state.error
+      ? { data: undefined, error: state.error, isError: true }
+      : { data: { total: 12, data: state.rows }, error: null, isError: false };
   },
   useGetOneResourceById: () => ({ data: { id: 7, type: state.type } }),
   UseResourceUsageGetHistoryKeyFn: (input: unknown) => ['history', input],
