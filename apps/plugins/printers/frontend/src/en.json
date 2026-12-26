@@ -16,7 +16,8 @@
     "widget": {
       "title": "3D printers",
       "description": "What the printers you may see are doing."
-    }
+    },
+    "sidebar": "3D printing"
   },
   "tabs": {
     "files": "Files",
@@ -142,7 +143,8 @@
     "uploader": "Uploaded by",
     "uploading": "Uploading …",
     "allowed": "Allowed: {{types}}",
-    "deleteFailed": "The file was not deleted"
+    "deleteFailed": "The file was not deleted",
+    "outdated": "Slice again: something changed"
   },
   "prints": {
     "file": "File",
@@ -190,12 +192,14 @@
     "startNeedsSession": "To start a print, start a session on this resource.",
     "loaded": "Loaded: {{materials}}",
     "unknownMaterial": "unknown material",
+    "externalSpool": "External spool",
     "faultHelp": "What does this mean?",
     "statusOnly": "This printer only reports its status.",
     "unreachable": "The printer does not answer, so its current state is not known.",
     "starting": "The file is being sent to the printer. The print starts by itself.",
     "watchOnly": "You can only watch this printer. Managers can change that in the printer settings.",
-    "noControl": "You cannot pause or cancel this print."
+    "noControl": "You cannot pause or cancel this print.",
+    "sliceModel": "Slice a model"
   },
   "dialog": {
     "choose": "Choose a sliced file",
@@ -212,7 +216,10 @@
     "startNeedsSession": "You can keep files here now. To start one, start a session on the resource.",
     "slot": "Material slot",
     "sending": "The file is being sent to the printer …",
-    "notReady": "No print can be started now. You can prepare files for later."
+    "notReady": "No print can be started now. You can prepare files for later.",
+    "readyFor": "Ready for {{name}}",
+    "notReadyFor": "Not ready for {{name}}",
+    "otherPrinter": "Sliced for another printer"
   },
   "widget": {
     "empty": "No printer is assigned to a resource you can see.",
@@ -230,5 +237,364 @@
     "text": "The session does not end with the print. A flow of the resource can do that: Device event “Print finished” → End active session.",
     "docs": "How to build the flow",
     "docsUrl": "https://docs.attraccess.com/#/en/plugins/printers/overview?id=end-the-session-when-the-print-is-finished"
+  },
+  "slicer": {
+    "feature": {
+      "innerWall": "Inner wall",
+      "outerWall": "Outer wall",
+      "overhangWall": "Overhang wall",
+      "sparseInfill": "Sparse infill",
+      "solidInfill": "Internal solid infill",
+      "topSurface": "Top surface",
+      "bottomSurface": "Bottom surface",
+      "ironing": "Ironing",
+      "bridge": "Bridge",
+      "internalBridge": "Internal bridge",
+      "gapInfill": "Gap infill",
+      "floatingShell": "Floating vertical shell",
+      "skirt": "Skirt",
+      "brim": "Brim",
+      "support": "Support",
+      "supportInterface": "Support interface",
+      "supportTransition": "Support transition",
+      "primeTower": "Prime tower",
+      "custom": "Printer commands",
+      "multiple": "Multiple"
+    },
+    "title": "3D printing",
+    "notOffered": "Slicing is not available for you on this printer.",
+    "unavailable": "Slicing is not available right now. Your files are kept.",
+    "modelFailed": "The model was not uploaded",
+    "notFound": "This page does not exist. The file may have been deleted.",
+    "noWebGl": "This browser cannot show 3D. Everything else works, including the numbers of each object.",
+    "slice": "Slice",
+    "sliceAgain": "Slice again",
+    "choices": {
+      "quality": "Quality",
+      "strength": "Strength",
+      "supports": "Supports, only where needed",
+      "overhangs": "This model has overhangs. Supports are probably needed.",
+      "material": "Material",
+      "layer": "{{height}} mm layers"
+    },
+    "quality": {
+      "fine": "Fine",
+      "standard": "Standard",
+      "fast": "Fast"
+    },
+    "strength": {
+      "light": "Light",
+      "normal": "Normal",
+      "strong": "Strong"
+    },
+    "strengthText": {
+      "light": "Decoration, saves material",
+      "normal": "For most parts",
+      "strong": "Parts under load"
+    },
+    "object": {
+      "x": "Position X (mm)",
+      "y": "Position Y (mm)",
+      "size0": "Width (mm)",
+      "size1": "Depth (mm)",
+      "size2": "Height (mm)",
+      "scale": "Size (%)",
+      "turnBy0": "Turn X (°)",
+      "turnBy1": "Turn Y (°)",
+      "turnBy2": "Turn Z (°)",
+      "turn0": "90° around X",
+      "turn1": "90° around Y",
+      "turn2": "90° around Z",
+      "layFlat": "Lay flat",
+      "layFlatHint": "Tap the face of the model that shall lie on the plate.",
+      "sizeHint": "Width, depth, height and size change together, so the shape stays.",
+      "sizeLimit": "The size can be {{min}} % to {{max}} %.",
+      "copy": "Copy",
+      "copyLimit": "A plate holds at most {{max}} objects, so no more copies can be made.",
+      "delete": "Delete",
+      "deleteTitle": "Delete object?",
+      "deleteText": "“{{name}}” is removed from the plate."
+    },
+    "colors": {
+      "base": "Own colour",
+      "object": "Object",
+      "painted": "Painted colour {{number}}",
+      "oneMaterial": "This printer prints one material at a time: the model prints in one colour.",
+      "noMaterials": "The printer names no loaded materials, so the model prints in one colour. To keep the colours, load materials or switch the printer on, then slice again.",
+      "notOffered": "not offered for slicing",
+      "dropped": "Some colours of the file could not be taken over."
+    },
+    "more": {
+      "outOfRange": "Allowed: {{min}} to {{max}}. The value was not changed.",
+      "outOfRangeWhole": "Allowed: whole numbers from {{min}} to {{max}}. The value was not changed.",
+      "title": "More options",
+      "titleChanged": "More options ({{number}} changed)",
+      "changed": "Changed",
+      "reset": "Reset {{name}}"
+    },
+    "group": {
+      "shape": "Shape",
+      "supportsBed": "Supports and bed",
+      "material": "Material",
+      "speed": "Speed",
+      "seam": "Seam and surface"
+    },
+    "option": {
+      "layer_height": "Layer height",
+      "wall_loops": "Walls",
+      "sparse_infill_density": "Infill",
+      "sparse_infill_pattern": "Infill pattern",
+      "top_shell_layers": "Top layers",
+      "bottom_shell_layers": "Bottom layers",
+      "support_type": "Support type",
+      "support_threshold_angle": "Support angle",
+      "brim_type": "Brim",
+      "curr_bed_type": "Build plate",
+      "nozzle_temperature": "Nozzle temperature",
+      "bed_temperature": "Bed temperature",
+      "filament_flow_ratio": "Flow ratio",
+      "fan_min_speed": "Fan, minimum",
+      "fan_max_speed": "Fan, maximum",
+      "outer_wall_speed": "Outer walls",
+      "inner_wall_speed": "Inner walls",
+      "sparse_infill_speed": "Infill speed",
+      "travel_speed": "Travel",
+      "initial_layer_speed": "First layer",
+      "seam_position": "Seam position",
+      "ironing_type": "Ironing",
+      "fuzzy_skin": "Fuzzy skin"
+    },
+    "value": {
+      "grid": "Grid",
+      "gyroid": "Gyroid",
+      "honeycomb": "Honeycomb",
+      "cubic": "Cubic",
+      "line": "Lines",
+      "triangles": "Triangles",
+      "crosshatch": "Cross hatch",
+      "lightning": "Lightning",
+      "concentric": "Concentric",
+      "tree(auto)": "Tree",
+      "normal(auto)": "Normal",
+      "auto_brim": "Automatic",
+      "outer_only": "Outside",
+      "inner_only": "Inside",
+      "outer_and_inner": "Outside and inside",
+      "no_brim": "None",
+      "Cool Plate": "Cool Plate",
+      "Engineering Plate": "Engineering Plate",
+      "High Temp Plate": "High Temp / Smooth PEI Plate",
+      "Textured PEI Plate": "Textured PEI Plate",
+      "Textured Cool Plate": "Textured Cool Plate",
+      "Supertack Plate": "Supertack Plate",
+      "aligned": "Aligned",
+      "nearest": "Nearest",
+      "back": "Back",
+      "random": "Random",
+      "no ironing": "Off",
+      "top": "Top surfaces",
+      "topmost": "Topmost surface",
+      "solid": "All solid layers",
+      "none": "Off",
+      "external": "Outside",
+      "all": "Everywhere"
+    },
+    "unit": {
+      "mm": "mm",
+      "deg": "degrees",
+      "c": "°C",
+      "mmps": "mm/s",
+      "%": "%"
+    },
+    "check": {
+      "view": "View",
+      "model": "Model",
+      "layersTab": "Layers",
+      "layer": "Layer {{layer}} of {{total}}",
+      "truncated": "This picture ends early because the print has very many lines. The print itself is complete.",
+      "layers": "{{number}} layers",
+      "waste": "{{grams}} of it for colour changes",
+      "cannotStart": {
+        "session": "Starting needs a running session on this resource.",
+        "notAllowed": "You may not start prints on this printer.",
+        "noResource": "This printer belongs to no resource, so it cannot be started here.",
+        "offline": "The printer is not reachable.",
+        "unsupported": "This printer cannot be started from Attraccess.",
+        "busy": "The printer is busy with a print.",
+        "fault": "The printer reports an error."
+      },
+      "chooseMaterials": "Choose materials and start",
+      "ready": "Slicing is done. The result is shown.",
+      "kept": "In “My files” and ready for {{name}}.",
+      "gone": "The sliced result was deleted. Slice again."
+    },
+    "changed": {
+      "title": "Project changed elsewhere",
+      "text": "Another tab or device changed this project. Load it again to see how it is now. If you go on editing here, your version replaces it.",
+      "unsavable": "What is shown here can no longer be saved. A model in it may have been removed in another tab or on another device. Load the project again; the changes that were not saved are lost.",
+      "reload": "Load again"
+    },
+    "prepare": {
+      "add": "Add model",
+      "arrange": "Arrange",
+      "objects": "Objects on the plate",
+      "outside": "Outside the plate or too tall. Move or shrink it.",
+      "noRoom": "There is not enough room for all objects.",
+      "noCopyRoom": "There is no free space on the plate for a copy. Move or shrink objects first.",
+      "notSaved": "Your last change is not saved.",
+      "saveAgain": "Save again",
+      "gestures": "Tap to select, drag to move, mouse wheel or two fingers to zoom. The same values can be typed beside or below."
+    },
+    "problem": {
+      "off_bed": "{{name}} is outside the plate.",
+      "too_tall": "{{name}} is too tall for this printer.",
+      "not_offered": "{{slot}} holds {{type}}, which is not offered for slicing on this printer. Choose another slot for this colour or load another material."
+    },
+    "job": {
+      "waiting": "Waiting to be sliced",
+      "running": "Slicing …"
+    },
+    "admin": {
+      "title": "Slicer",
+      "locked": "The connection is provided by the deployment and cannot be changed here.",
+      "deploymentProblem": "The connection given by the deployment cannot be used",
+      "url": "Address of the slicer",
+      "urlHelp": "The slicer is an optional extra container.",
+      "token": "Token",
+      "tokenHelp": "The same token the slicer container was started with.",
+      "concurrency": "Slices at the same time",
+      "timeout": "Time limit (minutes)",
+      "maxModel": "Largest model (MB)",
+      "retention": "Delete unused models after (days)",
+      "retentionHelp": "1 to 3650 days. Leave empty to keep them for ever.",
+      "check": "Check connection",
+      "checkFailed": "The connection could not be checked",
+      "remove": "Remove connection",
+      "removeTitle": "Remove the slicer connection",
+      "removeText": "Nobody can slice until a slicer is connected again. Projects and settings stay.",
+      "range": "{{min}} to {{max}}",
+      "notInRange": "Enter a whole number from {{min}} to {{max}}.",
+      "retentionInvalid": "Enter a whole number from {{min}} to {{max}}, or leave it empty.",
+      "urlMissing": "Enter the address. To disconnect the slicer, use “Remove connection”."
+    },
+    "state": {
+      "connected": "Connected, OrcaSlicer {{version}}",
+      "not_configured": "No slicer is configured.",
+      "settings_invalid": "The address or token is not valid.",
+      "unauthorized": "The slicer refused the token.",
+      "unreachable": "The slicer cannot be reached at this address.",
+      "certificate": "The certificate of the slicer is not the expected one.",
+      "incompatible": "The slicer has a version this plugin does not work with."
+    },
+    "profiles": {
+      "title": "Imported profiles",
+      "help": "JSON files exported from OrcaSlicer: printer, process and filament profiles.",
+      "kind": "Kind",
+      "kinds": {
+        "machine": "Printer",
+        "process": "Process",
+        "filament": "Filament"
+      },
+      "empty": "No imported profiles.",
+      "import": "Import profile",
+      "deleteTitle": "Delete profile",
+      "deleteText": "Remove “{{name}}”? Printers that use it cannot slice until another profile is chosen.",
+      "deleteFailed": "The profile was not deleted",
+      "tooLarge": "The file is too large. A profile may have at most 256 KB."
+    },
+    "setup": {
+      "materialsFull": "At most {{max}} materials can be offered.",
+      "title": "Slicing",
+      "retry": "Try again",
+      "membersMaySlice": "Members may slice",
+      "membersAdvanced": "Members see “More options”",
+      "vendor": "Vendor",
+      "model": "Printer model",
+      "nozzle": "Nozzle",
+      "ownMachine": "Own printer profile",
+      "ownMachineHelp": "Replaces the built-in printer profile. The lists below still follow the model above.",
+      "none": "None",
+      "materials": "Offered materials",
+      "searchMaterials": "Search materials",
+      "noMatch": "No material matches the search.",
+      "gone": "Not available any more",
+      "goneNamed": "{{name}}: not available any more",
+      "goneWarning": "A chosen imported profile is not available any more. Choose another one.",
+      "process": {
+        "fine": "Profile behind “Fine”",
+        "standard": "Profile behind “Standard”",
+        "fast": "Profile behind “Fast”"
+      },
+      "missing": "This printer cannot slice yet. Choose a printer model, at least one material and the three quality profiles.",
+      "incomplete": "Something is missing. The stored profiles stay until printer, material and all qualities are chosen."
+    },
+    "leave": {
+      "title": "Leave without saving?",
+      "text": "Your last change to this project is not saved. If you leave now, it may be lost.",
+      "leave": "Leave",
+      "stay": "Keep editing"
+    },
+    "subtitle": "Turn a 3D model into a print",
+    "noPrinter": "You cannot slice for any printer. You can still see and delete your files. To slice you need a printer you may upload files to, with slicing set up.",
+    "openDevices": "Open Devices",
+    "setUp": "No printer is set up for slicing yet. Open a printer under Devices and set up “Slicing” in its settings.",
+    "sliceFor": "Slice for {{name}}",
+    "sliceAgainFor": "Slice again for {{name}}",
+    "standing": {
+      "ready": "Ready to print",
+      "outdated": "Slice again",
+      "none": "Not sliced yet",
+      "waiting": "Waiting to be sliced",
+      "running": "Slicing …",
+      "failed": "Slicing failed"
+    },
+    "chip": {
+      "outdated": "{{name}}: slice again",
+      "waiting": "{{name}}: waiting",
+      "running": "{{name}}: slicing",
+      "failed": "{{name}}: failed",
+      "none": "{{name}}: not sliced yet"
+    },
+    "chooser": {
+      "title": "Which printer?",
+      "off": "switched off",
+      "tooLarge": "Model is too large"
+    },
+    "printer": {
+      "label": "Printer",
+      "change": "Change",
+      "newHere": "Quality and strength stay the same. Position, temperature and speed are kept for each printer.",
+      "sliceAgain": "Slice again for {{name}}: the model or the settings changed since the last slice.",
+      "ignored": "Not used on this printer: {{names}}. The values are kept for other printers."
+    },
+    "files": {
+      "title": "My files",
+      "name": "Name",
+      "printers": "Printers",
+      "printer": "Printer",
+      "owner": "Person",
+      "mine": "Mine",
+      "everybody": "Everybody",
+      "used": "Last used",
+      "empty": "No files yet. Upload a 3D model to start.",
+      "upload": "Upload file",
+      "model": "3D model",
+      "colored": "3D model, {{number}} colours",
+      "sliced": "Already sliced",
+      "more": "+{{number}}",
+      "change": "Printers",
+      "deleteText": "Delete “{{name}}” with its models, settings and sliced results?",
+      "failed": "That did not work"
+    },
+    "sliced": {
+      "title": "For which printers was {{name}} sliced?",
+      "text": "A sliced file cannot be changed for another printer. For that, upload the 3D model.",
+      "named": "Named in the file",
+      "keep": "Keep file",
+      "refusal": {
+        "type": "Does not take this file type",
+        "model": "The file is for another printer model"
+      }
+    }
   }
 }

@@ -1,0 +1,7 @@
+{
+  "name": "@attraccess/sidecar-transport",
+  "version": "0.1.0-alpha.0",
+  "private": true,
+  "description": "How Attraccess and its sidecars trust each other: the service token and the TLS identity derived from it.",
+  "license": "AGPL-3.0-only"
+}

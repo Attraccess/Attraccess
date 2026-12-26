@@ -1,0 +1,112 @@
+name: 'Slicer sidecar image'
+description: >
+  Build the slicer sidecar image (apps/slicer-sidecar/Dockerfile) and push it, or load it into the local Docker engine
+  for the smoke test. The image carries no token and no state; see docs/en/plugins/printers/slicer.md. Omit the Docker
+  Hub credentials to push to GHCR only; set push to "false" to build without pushing (fork PRs get neither registry
+  credentials nor a writable GITHUB_TOKEN).
+
+inputs:
+  tags:
+    description: 'Newline- or comma-separated image tags'
+    required: true
+  version:
+    description: 'Version recorded in the org.opencontainers.image.version label (empty for PR builds)'
+    required: false
+    default: ''
+  platforms:
+    description: 'Target platforms; more than one needs push "true" (the local engine loads one platform)'
+    required: false
+    default: 'linux/amd64'
+  push:
+    description: 'Push the image to the registries ("false" only builds it)'
+    required: false
+    default: 'true'
+  load:
+    description: 'Load the image into the local Docker engine (single platform only)'
+    required: false
+    default: 'false'
+  setup-builder:
+    description: >
+      Set up a new Buildx builder ("false" reuses the one an earlier use of this action in the same job set up, so a
+      push after the tested build reuses its layers instead of building again)
+    required: false
+    default: 'true'
+  ghcr-token:
+    description: 'Token for the GHCR login (secrets.GITHUB_TOKEN); unused when push is "false"'
+    required: false
+    default: ''
+  dockerhub-username:
+    description: 'Docker Hub username (empty skips the Docker Hub login)'
+    required: false
+    default: ''
+  dockerhub-token:
+    description: 'Docker Hub token (empty skips the Docker Hub login)'
+    required: false
+    default: ''
+
+outputs:
+  digest:
+    description: 'Image digest (sha256:...)'
+    value: ${{ steps.build.outputs.digest }}
+
+runs:
+  using: 'composite'
+  steps:
+    - name: Login to GitHub Container Registry
+      if: inputs.push == 'true'
+      uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
+      with:
+        registry: ghcr.io
+        username: ${{ github.actor }}
+        password: ${{ inputs.ghcr-token }}
+
+    - name: Login to Docker Hub
+      if: inputs.push == 'true' && inputs.dockerhub-username != '' && inputs.dockerhub-token != ''
+      uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
+      with:
+        username: ${{ inputs.dockerhub-username }}
+        password: ${{ inputs.dockerhub-token }}
+
+    - name: Read Node.js version
+      id: node-version
+      shell: bash
+      run: echo "value=$(cat .nvmrc | tr -d '[:space:]')" >> "$GITHUB_OUTPUT"
+
+    # Changes every ISO week, so the cached `apt-get upgrade` layer is rebuilt and picks up new security fixes.
+    - name: Read the OS patch week
+      id: patch-week
+      shell: bash
+      run: echo "value=$(date -u +%G-W%V)" >> "$GITHUB_OUTPUT"
+
+    # The OrcaSlicer stages run on the target platform; the bundle and the profiles are built natively.
+    - name: Set up QEMU
+      if: contains(inputs.platforms, ',') || inputs.platforms != 'linux/amd64'
+      uses: docker/setup-qemu-action@99012661954931238ded8c8b007157a8430204e1 # v4.4.0
+
+    - name: Set up Docker Buildx
+      if: inputs.setup-builder == 'true'
+      uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+      with:
+        # The runner is discarded with the job; removing the builder first can take a minute.
+        cleanup: false
+
+    - name: Build
+      id: build
+      uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
+      with:
+        context: .
+        file: apps/slicer-sidecar/Dockerfile
+        platforms: ${{ inputs.platforms }}
+        push: ${{ inputs.push }}
+        load: ${{ inputs.load }}
+        tags: ${{ inputs.tags }}
+        build-args: |
+          NODE_VERSION=${{ steps.node-version.outputs.value }}
+          OS_PATCH_WEEK=${{ steps.patch-week.outputs.value }}
+          COMMIT_SHA=${{ github.sha }}
+          VERSION=${{ inputs.version }}
+        # Its own cache scope, so it never evicts or reads the server image's layers. Only main-branch builds export
+        # it (see docker-build-push); export errors never fail a build. mode=min: the image alone is large, and the
+        # intermediate stages would crowd other jobs out of the repository's Actions cache.
+        cache-from: type=gha,scope=slicer-sidecar
+        cache-to: ${{ (github.event_name != 'pull_request' && github.event_name != 'merge_group') && 'type=gha,mode=min,scope=slicer-sidecar,ignore-error=true' || '' }}

@@ -81,7 +81,7 @@ describe('the routes for members', () => {
     await expect(call(route, MEMBER, fileId)).resolves.toBe('no_printer');
     expect(device.commands).toEqual([]);
     expect(device.uploads).toEqual([]);
-    await expect(rig.files.list(id, null)).resolves.toHaveLength(1);
+    await expect(rig.files.list(await rig.admin.require(id), null)).resolves.toHaveLength(1);
   });
 
   it.each(ROUTES)('%s: there is no printer for members while it has no machine', async (route) => {
@@ -134,7 +134,7 @@ describe('the routes for members', () => {
     rig.startSession(MEMBER);
     await expect(call(route, MEMBER, fileId)).resolves.toBe('file_missing');
     expect(device.uploads).toEqual([]);
-    await expect(rig.files.list(id, OTHER)).resolves.toHaveLength(1);
+    await expect(rig.files.list(await rig.admin.require(id), OTHER)).resolves.toHaveLength(1);
   });
 
   it('lists only the own files, without saying whose they are', async () => {
@@ -226,8 +226,8 @@ describe('the routes for members', () => {
       { plate: 1, grams: null, durationSeconds: null, hasPreview: false, filaments },
     ];
     const odd = [{}, plate(null), plate([null]), plate([{ index: 4_294_967_296 }]), plate([{ index: 0, type: 5 }])];
-    for (const plates of odd)
-      await rig.store.tables.files.insert({
+    for (const plates of odd) {
+      const file = await rig.store.tables.files.insert({
         printerId: id,
         userId: MEMBER,
         name: 'odd.gcode',
@@ -235,6 +235,8 @@ describe('the routes for members', () => {
         sizeBytes: 1,
         plates: plates as never,
       });
+      await rig.store.tables.filePrinters.insert({ fileId: file.id, printerId: id });
+    }
     await store(MEMBER);
     const files = await routes.files(MEMBER);
     expect(files).toHaveLength(odd.length + 1);

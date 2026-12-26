@@ -1,20 +1,32 @@
 // What the frontend specs share: a query client, a router and examples of what the API answers.
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { configure, render } from '@testing-library/react';
+import { configure, fireEvent, render, screen } from '@testing-library/react';
 import type { ReactNode } from 'react';
-import { MemoryRouter } from 'react-router-dom';
+import { createMemoryRouter, RouterProvider } from 'react-router-dom';
 import type { AdminPrinter, DriverSetup, MachineView, PrinterFile } from './api';
 
 // CI runs these beside everything else: a second is not enough for a dialog to appear.
 configure({ asyncUtilTimeout: 15_000 });
 
-export function mount(node: ReactNode, url = '/') {
-  const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
-  return render(
+const freshClient = () => new QueryClient({ defaultOptions: { queries: { retry: false } } });
+
+export function mount(node: ReactNode, url = '/', client = freshClient()) {
+  // A data router with one route for everything, as the app has it.
+  const router = createMemoryRouter([{ path: '*', element: node }], { initialEntries: [url] });
+  const view = render(
     <QueryClientProvider client={client}>
-      <MemoryRouter initialEntries={[url]}>{node}</MemoryRouter>
+      <RouterProvider router={router} />
     </QueryClientProvider>,
   );
+  return { ...view, client, router };
+}
+
+/** Deletes a table row through its menu and confirms it. */
+export async function deleteRow(name: string) {
+  fireEvent.click(await screen.findByRole('button', { name: new RegExp(name) }));
+  fireEvent.click(await screen.findByRole('menuitem', { name: 'Delete' }));
+  const dialog = await screen.findByRole('alertdialog');
+  fireEvent.click([...dialog.querySelectorAll('button')].find((item) => item.textContent === 'Delete') as HTMLElement);
 }
 
 export const setups: DriverSetup[] = [
@@ -98,6 +110,9 @@ export const printerFile: PrinterFile = {
   sizeBytes: 100,
   printerModel: null,
   createdAt: '2026-01-02T10:00:00.000Z',
+  projectId: null,
+  outdated: null,
+  printerIds: [],
   plates: [
     {
       plate: 1,

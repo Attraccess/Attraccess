@@ -193,6 +193,12 @@ export interface PrinterFile {
   printerModel: string | null;
   createdAt: string;
   plates: Plate[];
+  /** The file of the slicer it was sliced from; null for an uploaded one. */
+  projectId: number | null;
+  /** Set when the file or the printer's settings changed since it was sliced. */
+  outdated: 'model' | 'printer' | null;
+  /** The printers an uploaded file was sliced for. */
+  printerIds: number[];
 }
 
 export interface PrintItem {
@@ -231,31 +237,39 @@ export class PrintersApiError extends PluginApiError {
   }
 }
 
-const client = createPluginApiClient('/api/printers');
+export const client = createPluginApiClient('/api/printers');
 const host = createPluginApiClient('');
 
-async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
-  const response = await client.fetch(path, init);
-  const body = await response.text();
-  if (!response.ok) {
-    let parsed: { message?: string; code?: string; result?: TestResultCode; text?: Localized } = {};
-    try {
-      parsed = JSON.parse(body);
-    } catch {
-      // Not JSON: the status says enough.
-    }
-    throw new PrintersApiError(
-      parsed.message ?? `Request failed (HTTP ${response.status}).`,
-      response.status,
-      parsed.code,
-      parsed.result,
-      parsed.text,
-    );
+/** The refusal an answer that is not `ok` stands for. */
+export async function refusalOf(response: Response): Promise<PrintersApiError> {
+  let parsed: { message?: string; code?: string; result?: TestResultCode; text?: Localized } = {};
+  try {
+    parsed = JSON.parse(await response.text()) ?? {};
+  } catch {
+    // Not JSON: the status says enough.
   }
+  const { status } = response;
+  const unexplained: Localized = {
+    en: `Request failed (HTTP ${status}).`,
+    de: `Die Anfrage ist fehlgeschlagen (HTTP ${status}).`,
+  };
+  return new PrintersApiError(
+    parsed.message ?? unexplained.en,
+    status,
+    parsed.code,
+    parsed.result,
+    parsed.text ?? (parsed.message === undefined ? unexplained : undefined),
+  );
+}
+
+export async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
+  const response = await client.fetch(path, init);
+  if (!response.ok) throw await refusalOf(response);
+  const body = await response.text();
   return (body ? JSON.parse(body) : null) as T;
 }
 
-const json = (method: string, body: unknown): RequestInit => ({
+export const json = (method: string, body: unknown): RequestInit => ({
   method,
   headers: { 'Content-Type': 'application/json' },
   body: JSON.stringify(body),

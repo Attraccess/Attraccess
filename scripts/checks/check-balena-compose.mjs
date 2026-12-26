@@ -8,6 +8,7 @@ import { parse } from '@balena/compose-parser';
 import { backupGateProblems } from './balena-backup-gate.mjs';
 import { setupGateProblems } from './balena-setup-gate.mjs';
 import { matterSidecarProblems } from './matter-sidecar-manifests.mjs';
+import { SLICER_SERVICE } from './slicer-sidecar-manifests.mjs';
 
 const file = process.argv[2] ?? 'docker-compose.balena.yml';
 
@@ -35,6 +36,8 @@ try {
   problems.push(...setupGateProblems({ services, code }));
   // The Matter sidecar (ATT-1000): the setup service provides the token, so the file must not set it.
   problems.push(...matterSidecarProblems(services, { tokenFromDeployment: true }));
+  // balena knows no profiles, so every device would download and run the slicer.
+  if (services[SLICER_SERVICE]) problems.push(`must not have the ${SLICER_SERVICE} service`);
   if (problems.length) throw new Error(problems.join('\n  '));
   console.log(`✓ ${file} is balena-compatible`);
 } catch (err) {

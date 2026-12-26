@@ -1,0 +1,105 @@
+{
+  "name": "slicer-sidecar",
+  "$schema": "../../node_modules/nx/schemas/project-schema.json",
+  "projectType": "application",
+  "sourceRoot": "apps/slicer-sidecar/src",
+  "tags": ["type:app", "scope:plugin"],
+  "namedInputs": {
+    "libSources": ["{workspaceRoot}/libs/slicer-contract/src/**/*", "{workspaceRoot}/libs/sidecar-transport/src/**/*"]
+  },
+  "targets": {
+    "build": {
+      "executor": "nx:run-commands",
+      "cache": true,
+      "dependsOn": [],
+      "inputs": [
+        "{projectRoot}/src/**/!(*.spec).ts",
+        "{projectRoot}/scripts/**/*",
+        "{projectRoot}/package.json",
+        "{projectRoot}/tsconfig*.json",
+        "{workspaceRoot}/tsconfig.base.json",
+        "libSources",
+        {
+          "externalDependencies": ["esbuild"]
+        }
+      ],
+      "outputs": ["{workspaceRoot}/dist/apps/slicer-sidecar"],
+      "options": {
+        "command": "node apps/slicer-sidecar/scripts/build.mjs"
+      }
+    },
+    "serve": {
+      "executor": "nx:run-commands",
+      "continuous": true,
+      "dependsOn": ["build"],
+      "options": {
+        "command": "node dist/apps/slicer-sidecar/main.js"
+      }
+    },
+    "docker-build": {
+      "executor": "nx:run-commands",
+      "cache": false,
+      "options": {
+        "command": "docker build -f apps/slicer-sidecar/Dockerfile -t attraccess/slicer-sidecar:local .",
+        "cwd": "."
+      }
+    },
+    "smoke-image": {
+      "executor": "nx:run-commands",
+      "cache": false,
+      "options": {
+        "command": "docker run --rm --network none --read-only --tmpfs /tmp:exec,size=1g attraccess/slicer-sidecar:local node /app/smoke.js",
+        "cwd": "."
+      }
+    },
+    "typecheck": {
+      "executor": "nx:run-commands",
+      "cache": true,
+      "inputs": [
+        "default",
+        "^production",
+        "{workspaceRoot}/tsconfig.base.json",
+        "libSources",
+        {
+          "externalDependencies": ["typescript", "@typescript/native"]
+        }
+      ],
+      "options": {
+        "command": "tsc --noEmit -p apps/slicer-sidecar/tsconfig.app.json && tsc --noEmit -p apps/slicer-sidecar/tsconfig.spec.json"
+      }
+    },
+    "lint": {
+      "executor": "nx:run-commands",
+      "cache": true,
+      "inputs": [
+        "default",
+        "{workspaceRoot}/eslint.config.cjs",
+        "{workspaceRoot}/tools/eslint-rules/**/*",
+        {
+          "externalDependencies": ["eslint", "prettier"]
+        }
+      ],
+      "options": {
+        "command": "eslint apps/slicer-sidecar --max-warnings=0 && prettier --check apps/slicer-sidecar"
+      }
+    },
+    "test": {
+      "inputs": [
+        "default",
+        "{workspaceRoot}/jest.preset.js",
+        "{workspaceRoot}/package.json",
+        "libSources",
+        {
+          "externalDependencies": ["jest"]
+        }
+      ]
+    },
+    "crap-score": {
+      "dependsOn": ["test"],
+      "executor": "nx:run-commands",
+      "options": {
+        "command": "node scripts/crap-score/run.mjs apps/slicer-sidecar"
+      }
+    }
+  }
+}

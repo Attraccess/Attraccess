@@ -155,7 +155,7 @@ describe('the printer at a reader', () => {
     const content = () => Readable.from([Buffer.from('; filament used [g] = 2\n')]);
     for (let i = 0; i < 6; i++) await rig.files.save(printer, 7, `file${i}.gcode`, content());
     expect(flat(await press('page', { value: 1 }))).toContain('file0.gcode');
-    const [first] = await rig.files.list(id, 7);
+    const [{ file: first }] = await rig.files.list(printer, 7);
     const details = await press('file', { value: first.id, screen: { key: 'files', state: { page: 1 } } });
     expect(flat(details)).toContain('"page":1');
     const confirmed = await press('bed', { screen: { key: 'file', state: { fileId: first.id, page: 1 } } });

@@ -13,9 +13,11 @@ import {
 import { deleteFile, fetchFiles, startPrint, type MachineView, type PrinterFile } from '../api';
 import { usePrinterTranslations } from '../i18n';
 import { errorText } from '../shared/errorText';
+import { formatDuration, formatGrams } from '../shared/format';
 import { RefreshNotice } from '../shared/RefreshNotice';
 import { UploadButton } from '../shared/UploadButton';
 import { filamentsToMap, offeredSlots, suggestedSlot } from './materialChoice';
+import { NotReadyFiles } from './NotReadyFiles';
 import { PrintSettings } from './PrintSettings';
 import { useAutomaticEnd } from './useAutomaticEnd';
 import { usePrintDialog } from './usePrintDialog';
@@ -36,6 +38,13 @@ export function PrintFileDialog({
 }) {
   const { t, language } = usePrinterTranslations();
   const formatDate = useDateTimeFormatter({ showTime: false });
+  /** How long all plates take and what they weigh, when the file says so. */
+  const amountsOf = ({ plates }: PrinterFile) => {
+    const seconds = plates.reduce((sum, item) => sum + (item.durationSeconds ?? 0), 0);
+    const grams = plates.reduce((sum, item) => sum + (item.grams ?? 0), 0);
+    const known = [seconds ? formatDuration(seconds) : null, grams ? formatGrams(grams, language) : null];
+    return known.some(Boolean) ? known : null;
+  };
   const client = useQueryClient();
   const id = view.printerId;
   const { fileId, selectFile } = usePrintDialog(resourceId);
@@ -50,7 +59,9 @@ export function PrintFileDialog({
   // The start being sent makes the printer busy: the dialog must not change under it.
   const start = canPrint || busy;
 
-  const file = files.data?.find((item) => item.id === fileId) ?? null;
+  // A file sliced for this printer before it, or the file behind it, changed cannot be started.
+  const ready = files.data?.filter((item) => !item.outdated);
+  const file = ready?.find((item) => item.id === fileId) ?? null;
   const chosen = file?.plates.find((item) => item.plate === plate) ?? file?.plates[0] ?? null;
   const slots = offeredSlots(view);
   const used = filamentsToMap(chosen, slots);
@@ -112,15 +123,18 @@ export function PrintFileDialog({
         <div className="pr:flex pr:flex-wrap pr:items-center pr:justify-between pr:gap-2">
           <span className="pr:text-sm pr:text-muted">{t('dialog.choose')}</span>
           {view.rights.upload && (
-            <UploadButton
-              printerId={id}
-              accept={view.fileExtensions}
-              onBusy={setUploading}
-              onUploaded={async (uploaded) => {
-                await reload();
-                select(uploaded.id);
-              }}
-            />
+            <div className="pr:flex pr:flex-wrap pr:gap-2">
+              <UploadButton
+                printerId={id}
+                accept={view.fileExtensions}
+                from={resourceId}
+                onBusy={setUploading}
+                onUploaded={async (uploaded) => {
+                  await reload();
+                  select(uploaded.id);
+                }}
+              />
+            </div>
           )}
         </div>
         {files.isError && !files.data && (
@@ -128,13 +142,14 @@ export function PrintFileDialog({
         )}
         {files.data && <RefreshNotice error={files.error} />}
         {files.isLoading && <Spinner />}
-        {files.data?.length === 0 && <p className="pr:text-sm pr:text-muted">{t('files.empty')}</p>}
-        {!!files.data?.length && (
+        {ready && <h4 className="pr:text-sm pr:font-medium">{t('dialog.readyFor', { name: view.name })}</h4>}
+        {ready?.length === 0 && <p className="pr:text-sm pr:text-muted">{t('files.empty')}</p>}
+        {!!ready?.length && (
           <SelectableCardList
             aria-label={t('dialog.choose')}
             selectionMode="single"
             selectedId={fileId === null ? null : String(fileId)}
-            items={files.data}
+            items={ready}
             getItemId={(item) => String(item.id)}
             getItemTextValue={(item) => item.name}
             maxHeight="14rem"
@@ -144,7 +159,9 @@ export function PrintFileDialog({
               <>
                 <span className="pr:break-all pr:font-medium">{item.name}</span>
                 <span className="pr:text-sm pr:text-muted">
-                  {[formatDate(item.createdAt), item.uploader?.username].filter(Boolean).join(' · ')}
+                  {[...(amountsOf(item) ?? [formatDate(item.createdAt)]), item.uploader?.username]
+                    .filter(Boolean)
+                    .join(' · ')}
                 </span>
               </>
             )}
@@ -171,6 +188,9 @@ export function PrintFileDialog({
             onBed={setBedConfirmed}
             onDelete={() => remove(file)}
           />
+        )}
+        {view.rights.upload && (
+          <NotReadyFiles printerId={id} printerName={view.name} resourceId={resourceId} onChanged={reload} />
         )}
         {!view.rights.hasSession && view.rights.mayStartSession && (
           <p className="pr:text-sm pr:text-muted">{t('dialog.startNeedsSession')}</p>

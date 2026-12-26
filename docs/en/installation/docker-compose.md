@@ -59,8 +59,11 @@ services:
       # The Matter plugin's sidecar connection (see "Matter sidecar" below)
       MATTER_SIDECAR_URL: https://host.docker.internal:${MATTER_SIDECAR_PORT:-8581}
       MATTER_SIDECAR_AUTH_TOKEN: ${MATTER_SIDECAR_AUTH_TOKEN:-}
+      SLICER_SIDECAR_URL: ${SLICER_SIDECAR_URL:-}
+      SLICER_SIDECAR_AUTH_TOKEN: ${SLICER_SIDECAR_AUTH_TOKEN:-}
     extra_hosts:
       - 'host.docker.internal:host-gateway'
+    networks: [default, slicer]
     depends_on:
       postgres:
         condition: service_healthy
@@ -85,6 +88,24 @@ services:
     mem_limit: 512m # tunable
     restart: unless-stopped
 
+  # Optional: slicing for the 3D Printers plugin (see "Slicer" below). Only started with the profile "slicer".
+  slicer-sidecar:
+    profiles: [slicer]
+    image: ${SLICER_SIDECAR_IMAGE:-ghcr.io/attraccess/slicer-sidecar:latest}
+    environment:
+      SLICER_SIDECAR_AUTH_TOKEN: ${SLICER_SIDECAR_AUTH_TOKEN:-}
+    networks: [slicer]
+    cap_drop: [ALL]
+    security_opt:
+      - no-new-privileges:true
+    pids_limit: 512
+    read_only: true
+    tmpfs:
+      - /tmp:exec,size=2g
+    stop_grace_period: 15s
+    mem_limit: 4g # tunable
+    restart: unless-stopped
+
   postgres:
     image: postgres:18.7-alpine
     environment:
@@ -99,6 +120,12 @@ services:
       timeout: 5s
       retries: 5
     restart: unless-stopped
+
+networks:
+  default:
+  # Only Attraccess and the slicer: the slicer reaches neither the internet nor the database.
+  slicer:
+    internal: true
 
 volumes:
   attraccess-storage:
@@ -216,6 +243,23 @@ Only needed for the [Matter plugin](plugins/matter/overview.md), for example for
 > The sidecar listens on port 8581 of the server. Block this port for the internet, but allow it for the Docker networks, for example with `ufw allow in from 172.16.0.0/12 to any port 8581 proto tcp`. If your firewall blocks it completely, the Matter page shows **Degraded** – **Unavailable**.
 
 With a nightly image of Attraccess, also set `MATTER_SIDECAR_IMAGE=ghcr.io/attraccess/matter-sidecar:next`. More: [Matter operator guide](plugins/matter/operator.md).
+
+## Slicer
+
+Only needed to slice models in Attraccess with the [3D Printers plugin](plugins/printers/overview.md). It is not started unless you switch it on. The image is about 500 MB to download and 2 GB on disk; plan 2 GB of free memory.
+
+1. Create a token with `openssl rand -base64 48` and add these lines to `.env`:
+
+   ```bash
+   COMPOSE_PROFILES=slicer
+   SLICER_SIDECAR_URL=https://slicer-sidecar:8582
+   SLICER_SIDECAR_AUTH_TOKEN=<token>
+   ```
+
+2. Run `docker compose up -d` again.
+3. Under **Settings → 3D Printers**, the slicer shows **Connected**.
+
+With a nightly image of Attraccess, also set `SLICER_SIDECAR_IMAGE=ghcr.io/attraccess/slicer-sidecar:next`. More: [Set up the slicer](plugins/printers/slicer.md).
 
 ## Brute-Force IP Banning with fail2ban
 

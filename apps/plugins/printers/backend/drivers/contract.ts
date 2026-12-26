@@ -56,8 +56,7 @@ export interface PrinterTemperatures {
   chamber: number | null;
 }
 
-/** The slot of a spool that hangs beside a material changer; a print takes it or the changer, not both. */
-export const EXTERNAL_SPOOL_SLOT = 254;
+export { EXTERNAL_SPOOL_SLOT } from '../../shared/slicer/colors';
 
 export interface MaterialSlot {
   /** Position as the printer counts it, starting at 0; the value used in `materialMapping`. */

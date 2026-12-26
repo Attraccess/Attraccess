@@ -16,6 +16,7 @@ import {
   type AttraccessFrontendPluginAuthData,
   type PluginDashboardWidget,
   type PluginDeviceUi,
+  type PluginSidebarItem,
   type PluginSlotContribution,
   type ResourceActiveSessionSlotContext,
   type ResourceOverviewContribution,
@@ -23,7 +24,7 @@ import {
   type ResourceSlotContext,
   type RouteConfig,
 } from '@attraccess/plugins-frontend-sdk';
-import { PrinterIcon } from 'lucide-react';
+import { BoxIcon, PrinterIcon } from 'lucide-react';
 import type { PluginStore } from 'react-pluggable';
 import { AddPrinter } from './add/AddPrinter';
 import de from './de.json';
@@ -38,6 +39,8 @@ import { SessionPrinterCard } from './machine/SessionPrinterCard';
 import { usePrinterSection } from './machine/usePrinterSection';
 import { MachineSettings } from './settings/MachineSettings';
 import { PrinterPluginSettings } from './settings/PrinterPluginSettings';
+import { SlicerPage } from './slicer/SlicerPage';
+import { isSlicerOffered, refreshSlicerOffered, subscribeSlicerOffered } from './slicer/sidebarState';
 import { PrintersWidget } from './widget/PrintersWidget';
 
 const MANAGE = 'printers.manage';
@@ -68,8 +71,8 @@ export default class PrintersPlugin implements AttraccessFrontendPlugin {
     // Called when the plugin is uninstalled.
   }
 
-  onApiAuthStateChange(_authData: null | AttraccessFrontendPluginAuthData): void {
-    // no-op
+  onApiAuthStateChange(authData: null | AttraccessFrontendPluginAuthData): void {
+    void refreshSlicerOffered(!!authData);
   }
 
   onApiEndpointChange(_endpoint: string): void {
@@ -77,7 +80,20 @@ export default class PrintersPlugin implements AttraccessFrontendPlugin {
   }
 
   getRoutes(): RouteConfig[] {
-    return [];
+    return ['/printer-slicer', '/printer-slicer/:fileId'].map((path) => ({
+      path,
+      authRequired: true,
+      element: <SlicerPage />,
+    }));
+  }
+
+  getSidebarItems(): PluginSidebarItem[] {
+    if (!isSlicerOffered()) return [];
+    return [{ label: labels().sidebar, path: '/printer-slicer', icon: <BoxIcon className="pr:size-5" /> }];
+  }
+
+  onSidebarItemsChange(listener: () => void): () => void {
+    return subscribeSlicerOffered(listener);
   }
 
   getDeviceUi(): PluginDeviceUi {

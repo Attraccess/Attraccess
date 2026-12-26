@@ -3,13 +3,15 @@ import { useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Card, Spinner } from '@heroui/react';
 import { Button, StatusAlert } from '@attraccess/plugins-frontend-ui';
-import { FileUpIcon, PrinterIcon } from 'lucide-react';
+import { BoxIcon, FileUpIcon, PrinterIcon } from 'lucide-react';
+import { useNavigate } from 'react-router-dom';
 import { fetchMachineView } from '../api';
 import { usePrinterTranslations } from '../i18n';
 import { errorText } from '../shared/errorText';
 import { isRunning } from '../shared/format';
 import { RefreshNotice } from '../shared/RefreshNotice';
 import { StateChip } from '../shared/StateChip';
+import { fetchSlicer, slicerPath } from '../slicer/slicerApi';
 import { usePrinterLive } from '../shared/usePrinterLive';
 import { CameraPicture } from './CameraPicture';
 import { PrintControls } from './PrintControls';
@@ -32,6 +34,14 @@ export function PrinterPanel({ resourceId, compact = false }: { resourceId: numb
     refetchInterval: interval,
   });
   const view = query.data;
+  const navigate = useNavigate();
+  // Null when slicing is not offered to this person for this printer: then nothing of it shows.
+  const slicer = useQuery({
+    queryKey: ['printers', 'slicer', view?.printerId],
+    queryFn: () => fetchSlicer(view?.printerId as number),
+    enabled: !!view?.rights.upload,
+    retry: false,
+  });
   const fallback = usePrinterLive(view?.printerId, machineViewKey(resourceId));
   if (fallback !== interval) setInterval(fallback);
 
@@ -72,6 +82,15 @@ export function PrinterPanel({ resourceId, compact = false }: { resourceId: numb
             {rights.start && printable && (
               <Button variant="primary" onPress={dialog.show} isDisabled={view.starting} data-cy="printers-print-file">
                 <FileUpIcon className="pr:size-4" /> {t('card.printFile')}
+              </Button>
+            )}
+            {slicer.data && (
+              <Button
+                variant="secondary"
+                onPress={() => navigate(slicerPath(undefined, view.printerId, resourceId))}
+                data-cy="printers-slice-model"
+              >
+                <BoxIcon className="pr:size-4" /> {t('card.sliceModel')}
               </Button>
             )}
             {/* Files can be prepared whenever none can be started, whatever the printer is doing. */}

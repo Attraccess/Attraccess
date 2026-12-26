@@ -10,6 +10,7 @@ import { usePrinterTranslations } from '../i18n';
 import { ChoiceSelect } from '../shared/ChoiceSelect';
 import { errorText } from '../shared/errorText';
 import { RefreshNotice } from '../shared/RefreshNotice';
+import { SlicingSettings } from '../slicer/settings/SlicingSettings';
 
 const NONE = 'none';
 
@@ -77,6 +78,7 @@ export function MachineSettings({ resourceId }: { resourceId: number }) {
       {error && <StatusAlert role="alert" status="danger" title={error} />}
       {printer.isError && !printer.data && <StatusAlert status="danger" title={errorText(printer.error, language)} />}
       {printer.data && <PrinterSettingsForm printer={printer.data} withMachine={false} />}
+      {current && <SlicingSettings printerId={current.id} />}
     </div>
   );
 }

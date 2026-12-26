@@ -11,7 +11,10 @@
       "{workspaceRoot}/package.json",
       "{projectRoot}/jest.base.config.ts"
     ],
-    "contractSources": ["{workspaceRoot}/libs/matter-contract/src/**/*"]
+    "contractSources": [
+      "{workspaceRoot}/libs/matter-contract/src/**/*",
+      "{workspaceRoot}/libs/sidecar-transport/src/**/*"
+    ]
   },
   "targets": {
     "build": {
@@ -26,6 +29,7 @@
         "{projectRoot}/tsconfig*.json",
         "{workspaceRoot}/tsconfig.base.json",
         "{workspaceRoot}/libs/matter-contract/src/**/!(*.spec).ts",
+        "{workspaceRoot}/libs/sidecar-transport/src/**/!(*.spec).ts",
         "{workspaceRoot}/package.json",
         "{workspaceRoot}/pnpm-lock.yaml",
         {
@@ -64,6 +68,7 @@
         "^production",
         "{workspaceRoot}/tsconfig.base.json",
         "{workspaceRoot}/libs/matter-contract/src/**/*",
+        "{workspaceRoot}/libs/sidecar-transport/src/**/*",
         {
           "externalDependencies": ["typescript", "@typescript/native"]
         }

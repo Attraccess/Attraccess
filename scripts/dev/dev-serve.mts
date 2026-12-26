@@ -17,6 +17,7 @@ import {
 import {
   discoverPlugins,
   ensureMatterToken,
+  ensureSlicerToken,
   type Features,
   LICENSE_SERVER_ENABLED_ENV,
   licenseServerOffByDefault,
@@ -25,7 +26,9 @@ import {
   pluginsToInstall,
   preparationSteps,
   saveChoices,
+  SLICER_TOKEN_ENV,
 } from '../lib/dev-serve-features.mts';
+import { type DevSlicer, startDevSlicer } from './dev-slicer.mts';
 import { findFreePort, isPortFree } from '../lib/find-free-port.mts';
 
 type Target = 'api' | 'frontend' | 'both';
@@ -36,6 +39,7 @@ interface LaunchOptions {
   kiosk: boolean;
   attractap: boolean;
   matter: boolean;
+  slicer: boolean;
   plugins: string[];
   /** False with `--no-picker`: `--tui` then starts without asking what to include. */
   picker: boolean;
@@ -49,6 +53,8 @@ interface Resolved {
   frontendPort?: number;
   previewPort?: number;
   matterPort?: number;
+  slicerPort?: number;
+  slicerUrl?: string;
 }
 
 const PORTS_FILE = join(process.cwd(), '.dev-serve-ports.json');
@@ -59,6 +65,8 @@ const CHOICES_FILE = join(process.cwd(), '.dev-serve-choices.json');
 const MATTER_HOST = '127.0.0.1';
 /** Read by the Matter plugin: with a token it uses this sidecar connection instead of the stored settings. */
 export const MATTER_URL_ENV = 'MATTER_SIDECAR_URL';
+/** Read by the 3D Printers plugin, the same way. */
+export const SLICER_URL_ENV = 'SLICER_SIDECAR_URL';
 
 function url(port: number, host = 'localhost'): string {
   return `http://${host}:${port}`;
@@ -71,6 +79,7 @@ function writePortsFile(r: Resolved): void {
     frontend: r.frontendPort !== undefined ? { port: r.frontendPort, url: url(r.frontendPort) } : undefined,
     preview: r.previewPort !== undefined ? { port: r.previewPort, url: url(r.previewPort) } : undefined,
     matterSidecar: r.matterPort !== undefined ? { port: r.matterPort, url: url(r.matterPort, MATTER_HOST) } : undefined,
+    slicerSidecar: r.slicerPort !== undefined ? { port: r.slicerPort, url: r.slicerUrl } : undefined,
   };
   writeFileSync(PORTS_FILE, `${JSON.stringify(payload, null, 2)}\n`);
 }
@@ -85,6 +94,7 @@ export function parseArgs(argv: string[]): LaunchOptions {
   let kiosk = false;
   let attractap = false;
   let matter = false;
+  let slicer = false;
   let picker = true;
   const plugins = new Set<string>();
   const licenseFlags: string[] = [];
@@ -114,6 +124,10 @@ export function parseArgs(argv: string[]): LaunchOptions {
     }
     if (arg === '--with-matter') {
       matter = true;
+      continue;
+    }
+    if (arg === '--with-slicer') {
+      slicer = true;
       continue;
     }
     if (arg === '--no-picker') {
@@ -148,11 +162,14 @@ export function parseArgs(argv: string[]): LaunchOptions {
       passthroughArgs.push(arg);
     }
   }
-  if (only === 'frontend' && (kiosk || attractap || matter || plugins.size > 0 || licenseFlags.length > 0)) {
-    throw new Error('Asset, plugin, Matter and license flags require the API. Use --only=api or omit --only=frontend.');
+  if (only === 'frontend' && (kiosk || attractap || matter || slicer || plugins.size > 0 || licenseFlags.length > 0)) {
+    throw new Error(
+      'Asset, plugin, sidecar and license flags require the API. Use --only=api or omit --only=frontend.',
+    );
   }
   const license = parseLicenseFlags(licenseFlags);
-  return { only, tui, kiosk, attractap, matter, plugins: [...plugins].sort(), picker, license, passthroughArgs };
+  const names = [...plugins].sort();
+  return { only, tui, kiosk, attractap, matter, slicer, plugins: names, picker, license, passthroughArgs };
 }
 
 export async function resolvePort(envName: string, defaultStart: number, label: string): Promise<number> {
@@ -179,6 +196,7 @@ function banner(r: Resolved): string {
   if (r.previewPort !== undefined) lines.push(`│   Preview  → http://localhost:${String(r.previewPort).padEnd(14)}│`);
   if (r.matterPort !== undefined)
     lines.push(`│   Matter   → http://${MATTER_HOST}:${String(r.matterPort).padEnd(14)}│`);
+  if (r.slicerUrl !== undefined) lines.push(`│   Slicer   → ${r.slicerUrl.padEnd(31)}│`);
   lines.push('└─────────────────────────────────────────────┘');
   return lines.join('\n');
 }
@@ -231,6 +249,7 @@ export async function chooseFeatures(options: LaunchOptions, knownPlugins: strin
     kiosk: options.kiosk,
     attractap: options.attractap,
     matter: options.matter,
+    slicer: options.slicer,
     plugins: options.plugins,
   };
   const unknown = options.plugins.filter((name) => !knownPlugins.includes(name));
@@ -238,7 +257,8 @@ export async function chooseFeatures(options: LaunchOptions, knownPlugins: strin
     throw new Error(`Unknown plugin: ${unknown.join(', ')}. Available: ${knownPlugins.join(', ') || 'none'}.`);
   }
   if (!options.tui || !options.picker || options.only === 'frontend' || !process.stdin.isTTY) return fromFlags;
-  const flagged = fromFlags.kiosk || fromFlags.attractap || fromFlags.matter || fromFlags.plugins.length > 0;
+  const flagged =
+    fromFlags.kiosk || fromFlags.attractap || fromFlags.matter || fromFlags.slicer || fromFlags.plugins.length > 0;
   const initial = flagged ? fromFlags : (loadChoices(CHOICES_FILE, knownPlugins) ?? fromFlags);
   const picked = await pickFeatures(knownPlugins, initial);
   if (picked) saveChoices(CHOICES_FILE, picked);
@@ -354,6 +374,17 @@ export async function main() {
     childEnv[MATTER_URL_ENV] = url(resolved.matterPort, MATTER_HOST);
     projects.push('matter-sidecar');
   }
+  let slicer: DevSlicer | undefined;
+  if (features.slicer) {
+    resolved.slicerPort = await resolvePort('SLICER_SIDECAR_PORT', 8582, 'Slicer sidecar');
+    const token = ensureSlicerToken(join(process.cwd(), '.env'));
+    if (token) childEnv[SLICER_TOKEN_ENV] = token;
+    slicer = startDevSlicer(resolved.slicerPort, childEnv);
+    process.on('exit', slicer.stop);
+    resolved.slicerUrl = slicer.url;
+    childEnv[SLICER_URL_ENV] = slicer.url;
+    if (slicer.project) projects.push(slicer.project);
+  }
 
   console.log(banner(resolved));
   if (resolved.matterPort !== undefined) {
@@ -370,6 +401,8 @@ export async function main() {
   child.on('exit', (code, signal) => {
     if (signal) {
       removePortsFile();
+      // Ending by signal skips the exit handlers.
+      slicer?.stop();
       process.removeAllListeners('SIGINT');
       process.removeAllListeners('SIGTERM');
       process.kill(process.pid, signal);

@@ -66,8 +66,8 @@ export class PrinterStore {
     };
   }
 
-  async settings(): Promise<PluginSettings> {
-    const row = await this.tables.settings.get(1);
+  async settings(options?: PluginStorageCallOptions): Promise<PluginSettings> {
+    const row = await this.tables.settings.get(1, options);
     return row
       ? { retentionDays: row.retentionDays, maxUploadMb: row.maxUploadMb }
       : { retentionDays: DEFAULT_RETENTION_DAYS, maxUploadMb: DEFAULT_MAX_UPLOAD_MB };

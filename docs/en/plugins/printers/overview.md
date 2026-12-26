@@ -102,10 +102,10 @@ Open the resource. The card **3D printer** shows the state, progress, time left,
 
 ### Print your own file
 
-Slice the file in your slicer first; Attraccess does not slice.
+A printer prints sliced files: from your own slicer, or made in Attraccess from a 3D model, see [Slice a model](#slice-a-model).
 
-1. Press **Print a file**.
-2. Upload a file or choose one of yours. You see the print time and material, as far as the file says.
+1. Press **Print a file**. **Ready for** the printer lists your files that fit it, with print time and material as far as the file says.
+2. Choose one, or press **Upload file**.
 3. With several material slots, choose the slot for each colour of the file.
 4. Check the print bed and tick **The print bed is empty and clean**.
 5. Press **Start print**.
@@ -114,15 +114,46 @@ A large file takes minutes to reach the printer. You can leave the page meanwhil
 
 A warning appears when the print takes longer than your session lasts before it [ends automatically](resources/creating-resources.md).
 
-People who may start the resource can also upload files **without** a session, under **My files**, for example at home. Starting them needs a session. Members see only their own files.
+People who may start the resource can also upload and look at their files **without** a session, under **My files**, for example at home. Starting them needs a session. Members see only their own files.
 
-Your files stay until you delete them. You can keep up to 50 files per printer, together at most ten times the largest file allowed. When a person is deleted, their files are deleted too.
+A sliced file is made for one printer model and cannot be converted for another. When you upload one, Attraccess asks for which printers it was sliced, and offers it only there. The printer named in the file is preselected, and printers that cannot print it are greyed out with the reason. You can change the printers later in the menu of the file. To print on a different printer, upload the 3D model and slice it.
+
+### Slice a model
+
+Where a [slicer is set up](plugins/printers/slicer.md), the sidebar has the page **3D printing**. It lists your files and shows for every printer you may use whether the file is ready there, has to be sliced again, or was not sliced yet. A file is yours and works for every printer, so you upload it once.
+
+The entry appears when you may slice for at least one printer or have files of your own. On the page of a resource, **Slice a model** opens it with that printer chosen.
+
+![The page 3D printing with models and sliced files](../../../_media/app/en/printers-slicer-page.webp)
+
+1. **Upload** a model as `.stl`, `.obj` or `.3mf` with **Upload file**, or open a file of yours. A file that already contains G-code (`.gcode.3mf`) is kept as a sliced file.
+2. **Printer:** the box **Printer** names the printer you slice for. Press **Change** to pick another one; each card shows the build volume and whether the file is ready there. A printer on which the model does not fit cannot be chosen.
+3. **Prepare:** the plate has the size of the printer. Add more models, move, turn, size, copy, arrange or delete them. The selected object is outlined. On a phone tap to select and drag to move; every value can also be typed, the angles for X, Y and Z too.
+4. **Choose:** quality (**Fine**, **Standard**, **Fast**), strength (**Light**, **Normal**, **Strong**), supports and material. With several material slots the colours are preselected from what is loaded. **More options** holds layer height, walls, infill, temperatures, speeds and more; a manager can switch it off.
+5. Press **Slice for** the printer. You can leave the page; the slice goes on.
+6. **Check** the layers, the print time and the material. The result is in **My files** of that printer by itself; **Start print** works from here with a running session, after you checked the bed.
+
+![Choosing the printer to slice for](../../../_media/app/en/printers-slicer-chooser.webp)
+
+![The editor with the selected object outlined on the plate](../../../_media/app/en/printers-slicer-prepare.webp)
+
+![The sliced layers with print time, material and the start button](../../../_media/app/en/printers-slicer-check.webp)
+
+What describes the model (objects, their size and rotation, quality, strength, supports and the other shape settings) is the same on every printer. What belongs to a printer (where the objects stand, material slots, plate, material and speed settings) is kept for each printer by itself. A change to the model means that every printer has to slice again; a change for one printer only affects that one. Two printers with the same setup share one slice. If a printer cannot use a setting of the file, the page names it, and it is not used there.
+
+Colours painted onto a 3MF in Bambu Studio or OrcaSlicer are kept, and every object can get its own slot. Without a material changer a coloured model prints in one colour. When colours of a file cannot be taken over, the page says so.
+
+You see only your own files. People with **Manage 3D printers** can also look at everybody's, with the filter **Person**.
+
+### Files and limits
+
+You can keep up to 100 files (models and uploaded sliced files; results do not count), together at most ten times the largest file allowed. Models nobody opened, sliced or printed for a while are deleted with their results (90 days, unless the manager changed it). Uploaded sliced files stay until you delete them. When a person is deleted, their files are deleted too.
 
 ### At the reader
 
 Readers show the progress and the time left of a print on the resource. While a session is running, the reader shows who is using the resource instead. Nothing the plugin shows to a signed-out person names a file or a person.
 
-Touch readers with [plugin screens](plugins/plugin-readers.md) have the tile **3D printer**: state, progress and temperatures, **Pause**, **Resume**, **Cancel print** with a second question, the light, and **Print my file** for the files you uploaded in the web app. If the file has several plates, or Attraccess cannot tell which material slot fits, start the file in the web app. Attractap Lite shows nothing extra.
+Touch readers with [plugin screens](plugins/plugin-readers.md) have the tile **3D printer**: state, progress and temperatures, **Pause**, **Resume**, **Cancel print** with a second question, the light, and **Print my file** for your files that are ready for that printer. If the file has several plates, or Attraccess cannot tell which material slot fits, start the file in the web app. Attractap Lite shows nothing extra.
 
 ## History and messages
 
@@ -140,7 +171,7 @@ The material is a value in grams that only goes up. Depending on the printer and
 
 When the material of a print cannot be determined, the value is not available while that print belongs to a running session. It is never counted as 0, and it does not stop the next person from starting a session.
 
-Deleting a printer also deletes its uploaded files and its print history.
+Deleting a printer also deletes its print history, the results sliced for it and the sliced files that are only for this printer. Models, and sliced files that are also for another printer, stay.
 
 History older than 365 days is deleted. Change this, or the largest file that may be uploaded (200 MB), at the end of the **Settings** page, in the card **3D Printers**, see [system settings](settings/overview.md).
 
@@ -231,7 +262,8 @@ With this, [billing per operating minute](billing/configuration.md) counts only 
 
 ## Limits
 
-- No slicing, no print queue, no spool stock, no firmware updates, no moving axes or setting temperatures.
+- Slicing needs the [slicer](plugins/printers/slicer.md) and does not replace a desktop slicer: no painting of colours or supports, no STEP files, one plate per model.
+- No print queue, no spool stock, no firmware updates, no moving axes or setting temperatures.
 - No live video. Printers whose camera only delivers video (Bambu X1, P2 and H2) show no picture.
 - No Bambu Cloud and no Prusa Connect.
 - PrusaLink is asked every few seconds. A print that ends between two questions counts as finished from 99 %, otherwise as cancelled. When the connection was lost in between, for example after a power cut, the end is unknown.

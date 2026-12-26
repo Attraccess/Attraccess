@@ -1,20 +1,17 @@
 import { defineConfig } from 'vitest/config';
 import { fileURLToPath } from 'node:url';
+import { workspaceAliases } from '../../../../tools/vite/workspace-aliases';
 
 export default defineConfig({
   resolve: {
-    alias: {
-      '@attraccess/shared': fileURLToPath(new URL('../../../../libs/shared/src/index.ts', import.meta.url)),
-      '@attraccess/plugins-frontend-ui': fileURLToPath(
-        new URL('../../../../libs/plugins-frontend-ui/src/index.ts', import.meta.url),
-      ),
-      '@attraccess/react-query-client': fileURLToPath(
-        new URL('../../scripts/react-query-client.test-stub.ts', import.meta.url),
-      ),
-      '@attraccess/plugins-frontend-sdk': fileURLToPath(
-        new URL('../../../../libs/plugins-frontend-sdk/src/index.ts', import.meta.url),
-      ),
-    },
+    alias: [
+      {
+        find: '@attraccess/react-query-client',
+        replacement: fileURLToPath(new URL('../../scripts/react-query-client.test-stub.ts', import.meta.url)),
+      },
+      // The rest from source, also what the backend imports: a spec compares the API calls with its routes.
+      ...workspaceAliases(),
+    ],
   },
   test: {
     testTimeout: 60_000,

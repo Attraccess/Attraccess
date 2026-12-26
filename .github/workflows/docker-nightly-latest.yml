@@ -285,6 +285,47 @@ jobs:
           ghcr-token: ${{ secrets.GITHUB_TOKEN }}
           dockerhub-username: ${{ secrets.DOCKERHUB_USERNAME }}
           dockerhub-token: ${{ secrets.DOCKERHUB_TOKEN }}
+      # The slicer sidecar image ships with @attraccess/plugin-printers in the same way.
+      - name: Plan the slicer sidecar image
+        id: slicer
+        run: node scripts/ci/matter-sidecar-image-tags.mjs "$RUNNER_TEMP/sidecar-plan.json" --sidecar=slicer --ghcr="$GHCR_IMAGE_NAME" --dockerhub="$DOCKERHUB_IMAGE_NAME"
+      # Both architectures slice samples before anything is pushed, as in the pull request job. The push below reuses
+      # the layers of these builds. arm64 comes first: it registers QEMU before the builder all three share starts.
+      - name: Build the arm64 slicer sidecar image for the smoke test
+        if: steps.slicer.outputs.publish == 'true'
+        uses: ./.github/actions/slicer-sidecar-image
+        with:
+          tags: attraccess/slicer-sidecar:smoke-arm64
+          version: ${{ steps.slicer.outputs.version }}
+          platforms: linux/arm64
+          push: 'false'
+          load: 'true'
+      - name: Slice samples in the arm64 image
+        if: steps.slicer.outputs.publish == 'true'
+        run: docker run --rm --platform linux/arm64 --network none --read-only --tmpfs /tmp:exec,size=1g attraccess/slicer-sidecar:smoke-arm64 node /app/smoke.js
+      - name: Build the slicer sidecar image for the smoke test
+        if: steps.slicer.outputs.publish == 'true'
+        uses: ./.github/actions/slicer-sidecar-image
+        with:
+          setup-builder: 'false'
+          tags: attraccess/slicer-sidecar:smoke
+          version: ${{ steps.slicer.outputs.version }}
+          push: 'false'
+          load: 'true'
+      - name: Slice samples in the image
+        if: steps.slicer.outputs.publish == 'true'
+        run: docker run --rm --network none --read-only --tmpfs /tmp:exec,size=1g attraccess/slicer-sidecar:smoke node /app/smoke.js
+      - name: Build and push the slicer sidecar image
+        if: steps.slicer.outputs.publish == 'true'
+        uses: ./.github/actions/slicer-sidecar-image
+        with:
+          setup-builder: 'false'
+          tags: ${{ steps.slicer.outputs.tags }}
+          version: ${{ steps.slicer.outputs.version }}
+          platforms: linux/amd64,linux/arm64
+          ghcr-token: ${{ secrets.GITHUB_TOKEN }}
+          dockerhub-username: ${{ secrets.DOCKERHUB_USERNAME }}
+          dockerhub-token: ${{ secrets.DOCKERHUB_TOKEN }}
       # Publishes what npm lacks: every plugin whose inputs changed since the commit recorded on its `next`
       # version, including changes merged in earlier runs that failed. Never moves `next` backwards. `replaced` lists
       # each package it published with the version `next` named before, for check-npm-plugins to wait past.
