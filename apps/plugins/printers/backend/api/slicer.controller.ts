@@ -171,8 +171,10 @@ export class SlicerController {
     @Req() request: AuthenticatedRequest,
   ): Promise<{ id: number }> {
     const chosen = printer === undefined ? null : (await this.printer(request, numberOf(printer))).printer;
-    if (!chosen && !(await this.library.usable(request.user)).some((item) => item.slices))
-      throw new PrinterFailure('slicing_disabled');
+    const usable = await this.library.usable(request.user);
+    if (!usable.some((item) => item.slices && (!chosen || item.printer.id === chosen.id)))
+      // Allowed to slice there, so what is left is a profile of its setup that was removed.
+      throw new PrinterFailure(chosen ? 'profile_unknown' : 'slicing_disabled');
     const created = this.projects.create(request.user.id, String(name ?? ''), request, chosen?.id);
     return { id: (await asModel(chosen, created)).id };
   }

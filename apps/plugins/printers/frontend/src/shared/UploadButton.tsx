@@ -7,7 +7,7 @@ import { UploadIcon } from 'lucide-react';
 import { PrintersApiError, uploadFile, type PrinterFile } from '../api';
 import { usePrinterTranslations } from '../i18n';
 import { libraryKey } from '../slicer/projectCache';
-import { createFile, fetchSlicer, isModelFile, MODEL_ENDINGS, slicerPath } from '../slicer/slicerApi';
+import { canSlice, createFile, fetchSlicer, isModelFile, MODEL_ENDINGS, slicerPath } from '../slicer/slicerApi';
 import { errorText } from './errorText';
 import { useIsMounted } from './useIsMounted';
 
@@ -44,7 +44,7 @@ export function UploadButton({
     queryFn: () => fetchSlicer(printerId),
     retry: false,
   });
-  const slicing = !!slicer.data;
+  const slicing = canSlice(slicer.data);
 
   const slice = async (file: File) => {
     const { id } = await createFile(file, printerId);

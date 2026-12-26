@@ -18,6 +18,8 @@ import type {
 import { client, json, refusalOf, request } from '../api';
 
 export const fetchSlicer = (printerId: number) => request<SlicerContext | null>(`/${printerId}/slicer`);
+/** Whether a page may offer to slice for the printer: not while a profile of its setup is removed. */
+export const canSlice = (context: SlicerContext | null | undefined): boolean => !!context && !context.profileMissing;
 export const fetchOverview = () => request<SlicerOverview>('/slicer/overview');
 export const fetchLibrary = (everybody: boolean) =>
   request<LibraryEntry[]>(`/slicer/library${everybody ? '?all=true' : ''}`);

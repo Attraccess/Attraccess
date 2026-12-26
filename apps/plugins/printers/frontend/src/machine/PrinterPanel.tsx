@@ -11,7 +11,7 @@ import { errorText } from '../shared/errorText';
 import { isRunning } from '../shared/format';
 import { RefreshNotice } from '../shared/RefreshNotice';
 import { StateChip } from '../shared/StateChip';
-import { fetchSlicer, slicerPath } from '../slicer/slicerApi';
+import { canSlice, fetchSlicer, slicerPath } from '../slicer/slicerApi';
 import { usePrinterLive } from '../shared/usePrinterLive';
 import { CameraPicture } from './CameraPicture';
 import { PrintControls } from './PrintControls';
@@ -84,7 +84,7 @@ export function PrinterPanel({ resourceId, compact = false }: { resourceId: numb
                 <FileUpIcon className="pr:size-4" /> {t('card.printFile')}
               </Button>
             )}
-            {slicer.data && (
+            {canSlice(slicer.data) && (
               <Button
                 variant="secondary"
                 onPress={() => navigate(slicerPath(undefined, view.printerId, resourceId))}

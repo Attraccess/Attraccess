@@ -133,13 +133,14 @@ export class SlicerLibrary {
         at(job.state);
         continue;
       }
-      if (job?.state === 'failed') {
+      const own = results.find((file) => file.printerId === printer.id);
+      const reason = own ? await this.readiness.outdated(own, printer, lookup) : null;
+      // A failed slice takes nothing away: once the change is undone, the result before it is what would be made now.
+      if (job?.state === 'failed' && (!own || reason)) {
         at('failed');
         continue;
       }
-      const own = results.find((file) => file.printerId === printer.id);
       if (own) {
-        const reason = await this.readiness.outdated(own, printer, lookup);
         at(reason ? 'outdated' : 'ready', reason ?? undefined);
         continue;
       }

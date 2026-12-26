@@ -63,6 +63,28 @@ describe('the slicer page', () => {
     });
   });
 
+  it('reads ready again when a slice failed and the change was undone', async () => {
+    const file = await slicing.createProject();
+    await slice(file.id, first);
+    const before = await slicing.controller.one(first, file.id, request(2));
+    const objects = [{ ...before.objects[0], scale: [2, 2, 2] as [number, number, number] }];
+    await slicing.controller.update(first, file.id, { objects }, request(2));
+    slicing.slicer.fail = { code: 'slicer_failed' };
+    await slice(file.id, first);
+    await expect(states(file.id)).resolves.toEqual({ [first]: 'failed' });
+    await slicing.controller.update(first, file.id, { objects: before.objects }, request(2));
+    await expect(states(file.id)).resolves.toEqual({ [first]: 'ready' });
+  });
+
+  it('takes no model for a printer whose imported profile was removed', async () => {
+    const pla = await slicing.rig.slicerProfiles.import(
+      JSON.stringify({ type: 'filament', name: 'Our PLA', filament_type: ['PLA'] }),
+    );
+    await slicing.setUp({ ...SETUP, materials: [{ name: 'PLA', profile: { source: 'imported', id: pla.id } }] });
+    await slicing.rig.slicerProfiles.removeImported(pla.id);
+    await expect(slicing.createProject()).rejects.toMatchObject({ code: 'profile_unknown' });
+  });
+
   it('offers the result of an identical printer until that one is set up for the file', async () => {
     const other = await second();
     const file = await slicing.createProject();

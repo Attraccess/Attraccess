@@ -63,7 +63,7 @@ const calls: Record<string, [handler: string, call: () => Promise<unknown>]> = {
 };
 
 it('knows every function that asks the API', () => {
-  const helpers = ['slicerPath', 'isModelFile'];
+  const helpers = ['slicerPath', 'isModelFile', 'canSlice'];
   const functions = Object.entries(api).flatMap(([name, value]) => (typeof value === 'function' ? [name] : []));
   expect(functions.filter((name) => !helpers.includes(name)).sort()).toEqual(Object.keys(calls).sort());
 });

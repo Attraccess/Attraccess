@@ -11,7 +11,7 @@ import { errorText } from '../shared/errorText';
 import { libraryKey } from '../slicer/projectCache';
 import { SlicedPrintersDialog } from '../slicer/SlicedPrintersDialog';
 import { Standing } from '../slicer/StandingChips';
-import { fetchLibrary, fetchSliced, fetchSlicer, slicerPath } from '../slicer/slicerApi';
+import { canSlice, fetchLibrary, fetchSliced, fetchSlicer, slicerPath } from '../slicer/slicerApi';
 
 export function NotReadyFiles({
   printerId,
@@ -39,7 +39,9 @@ export function NotReadyFiles({
 
   const ready = (entry: LibraryEntry) =>
     entry.printers.some((item) => item.printerId === printerId && item.state === 'ready');
-  const shown = (entries.data ?? []).filter((entry) => !ready(entry) && (entry.kind === 'sliced' || !!slicer.data));
+  const shown = (entries.data ?? []).filter(
+    (entry) => !ready(entry) && (entry.kind === 'sliced' || canSlice(slicer.data)),
+  );
   if (shown.length === 0 && !error) return null;
 
   const reason = (entry: LibraryEntry) => {

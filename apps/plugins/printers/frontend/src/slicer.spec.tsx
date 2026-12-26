@@ -143,6 +143,13 @@ it('shows nothing about slicing when it is not offered', async () => {
   expect(fileInput().accept).toBe('.gcode');
 });
 
+it('offers no model upload while a profile of the printer is removed', async () => {
+  vi.mocked(fetchSlicer).mockResolvedValue({ ...context, profileMissing: true });
+  const { client } = mount(<UploadButton printerId={3} accept={['.gcode']} onUploaded={vi.fn()} />);
+  await waitFor(() => expect(client.getQueryData(['printers', 'slicer', 3])).toBeTruthy());
+  expect(fileInput().accept).toBe('.gcode');
+});
+
 it('proposes materials and qualities from the printer profile', () => {
   const draft = proposed(draftOf(null, machine), machine, options);
   expect(setupOf(draft)).toEqual({
