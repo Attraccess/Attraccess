@@ -54,7 +54,7 @@ export const SessionNotesModal = ({
           </ModalHeader>
 
           <ModalBody>
-            {description && <p className="text-sm mb-3">{description}</p>}
+            {description && <p className="text-sm mb-3 break-words">{description}</p>}
             <div className="space-y-2">
               <label htmlFor="notes" className="text-sm font-medium">
                 {t('notesLabel')}
