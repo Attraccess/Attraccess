@@ -42,7 +42,10 @@ vi.mock('@attraccess/react-query-client', async (importOriginal) => ({
     return { mutate: state.send, isPending: state.sending };
   },
 }));
-vi.mock('./messageCache', () => ({ applyIncomingMessage: state.apply }));
+vi.mock('./messageCache', async (importOriginal) => ({
+  ...(await importOriginal<object>()),
+  applyIncomingMessage: state.apply,
+}));
 beforeEach(() => {
   vi.clearAllMocks();
   state.loading = false;
