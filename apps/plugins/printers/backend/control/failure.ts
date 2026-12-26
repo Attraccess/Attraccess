@@ -206,6 +206,11 @@ const FAILURES = {
     'Slicing was interrupted. Try again.',
     'Das Slicen wurde unterbrochen. Versuchen Sie es erneut.',
   ],
+  project_changed: [
+    409,
+    'This project was changed elsewhere. Load it again.',
+    'Dieses Projekt wurde an anderer Stelle geändert. Laden Sie es neu.',
+  ],
   job_missing: [404, 'The slice does not exist.', 'Den Slicing-Vorgang gibt es nicht.'],
   job_not_ready: [409, 'The slice is not finished.', 'Der Slicing-Vorgang ist nicht fertig.'],
   job_outdated: [

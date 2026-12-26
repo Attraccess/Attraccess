@@ -30,7 +30,8 @@ import { driverById } from '../drivers/registry';
 import { PrinterFiles } from '../files/file.service';
 import { SlicerAccess } from '../slicer/access.service';
 import { SlicingData } from '../slicer/data.service';
-import { SliceProjectDto } from '../slicer/dto';
+import { SliceDto, SliceProjectDto } from '../slicer/dto';
+import { fingerprint } from '../slicer/fingerprint';
 import { SliceProjects } from '../slicer/projects.service';
 import { SliceQueue } from '../slicer/queue.service';
 import { Slicing, type JobResult } from '../slicer/slice.service';
@@ -42,6 +43,9 @@ interface BinaryResponse {
   setHeader(name: string, value: string): void;
 }
 
+/** Tells an editor whether the project still is the one it shows. */
+const revisionOf = (project: SliceProjectRow): string => fingerprint(project, null);
+
 const projectView = (project: SliceProjectRow): ProjectView => ({
   id: project.id,
   printerId: project.printerId,
@@ -50,6 +54,7 @@ const projectView = (project: SliceProjectRow): ProjectView => ({
   objects: project.objects as PlateObject[],
   choices: project.choices as SliceChoices,
   lastUsedAt: project.lastUsedAt.toISOString(),
+  revision: revisionOf(project),
 });
 
 /** The file `userId` saved this result as: the owner's is on the job, everyone else's beside it. */
@@ -68,6 +73,7 @@ export function jobView(job: SliceJobRow, project: SliceProjectRow, userId: numb
     stats: result?.stats ?? null,
     fileId: savedFile(job, project, userId),
     outdated: job.input !== input,
+    revision: revisionOf(project),
   };
 }
 
@@ -259,9 +265,12 @@ export class SlicerController {
   async slice(
     @Param('id', ParseIntPipe) id: number,
     @Param('projectId', ParseIntPipe) projectId: number,
+    @Body() body: SliceDto,
     @Req() request: AuthenticatedRequest,
   ) {
     const { printer, project, grant } = await this.project(request, id, projectId);
+    if (body.revision !== undefined && body.revision !== revisionOf(project))
+      throw new PrinterFailure('project_changed');
     const { advanced } = project.choices as SliceChoices;
     if (!grant.advanced && Object.keys(advanced).length > 0) throw new PrinterFailure('not_allowed');
     // Refuses what cannot be sliced before it waits in the queue.

@@ -28,7 +28,7 @@ describe('slicing', () => {
     const project = await createProject();
     expect(project.objects).toHaveLength(1);
     expect(project.objects[0]).toMatchObject({ x: 100, y: 100 });
-    const queued = await controller.slice(printerId, project.id, request(2));
+    const queued = await controller.slice(printerId, project.id, {}, request(2));
     const job = await finish(project.id);
     expect(job).toMatchObject({ id: queued.id, state: 'done', slot: null });
     expect(job.result).toMatchObject({
@@ -56,7 +56,7 @@ describe('slicing', () => {
 
   it('marks a slice as outdated once the plate or the choices change', async () => {
     const project = await createProject();
-    await controller.slice(printerId, project.id, request(2));
+    await controller.slice(printerId, project.id, {}, request(2));
     await finish(project.id);
     const seen = () => slicing.seen(project.id);
     // The order of keys is not a change.
@@ -76,7 +76,7 @@ describe('slicing', () => {
       advanced: { layer_height: 0.12, nozzle_temperature: 215 },
     };
     await controller.update(printerId, project.id, { choices }, request(2));
-    await controller.slice(printerId, project.id, request(2));
+    await controller.slice(printerId, project.id, {}, request(2));
     await finish(project.id);
     expect(slicer.slices[0].header.process.overrides).toMatchObject({
       wall_loops: '4',
@@ -97,7 +97,7 @@ describe('slicing', () => {
       });
       // As if stored before the printer's profiles changed: it is refused when slicing, not in other edits.
       await rig.store.tables.sliceProjects.update({ id: project.id }, { choices: { ...choices, advanced } });
-      await expect(controller.slice(printerId, project.id, request(2))).rejects.toMatchObject({
+      await expect(controller.slice(printerId, project.id, {}, request(2))).rejects.toMatchObject({
         code: 'invalid_option',
       });
       await expect(
@@ -109,21 +109,23 @@ describe('slicing', () => {
     await expect(controller.update(printerId, project.id, { choices }, request(2))).rejects.toMatchObject({
       code: 'not_allowed',
     });
-    await expect(controller.slice(printerId, project.id, request(2))).rejects.toMatchObject({ code: 'not_allowed' });
+    await expect(controller.slice(printerId, project.id, {}, request(2))).rejects.toMatchObject({
+      code: 'not_allowed',
+    });
   });
 
   it('refuses objects outside the plate before anything is queued', async () => {
     const project = await createProject();
     const objects: PlateObject[] = [{ ...project.objects[0], x: 199 }];
     await controller.update(printerId, project.id, { objects }, request(2));
-    await expect(controller.slice(printerId, project.id, request(2))).rejects.toMatchObject({ code: 'off_bed' });
+    await expect(controller.slice(printerId, project.id, {}, request(2))).rejects.toMatchObject({ code: 'off_bed' });
     await controller.update(
       printerId,
       project.id,
       { objects: [{ ...project.objects[0], scale: [1, 1, 10] }] },
       request(2),
     );
-    await expect(controller.slice(printerId, project.id, request(2))).rejects.toMatchObject({ code: 'too_tall' });
+    await expect(controller.slice(printerId, project.id, {}, request(2))).rejects.toMatchObject({ code: 'too_tall' });
     await expect(rig.sliceQueue.latest(project.id)).resolves.toBeNull();
   });
 
@@ -153,14 +155,14 @@ describe('slicing', () => {
   it('fails a slice in words, cancels one and fails one whose instance is gone', async () => {
     const project = await createProject();
     slicer.fail = { code: 'slicer_failed', returnCode: -52 };
-    await controller.slice(printerId, project.id, request(2));
+    await controller.slice(printerId, project.id, {}, request(2));
     await expect(finish(project.id)).resolves.toMatchObject({
       state: 'failed',
       error: { en: 'Something is not completely on the plate.' },
     });
 
     slicer.fail = 'hang';
-    const running = await controller.slice(printerId, project.id, request(2));
+    const running = await controller.slice(printerId, project.id, {}, request(2));
     await rig.sliceQueue.tick();
     await until(async () => slicer.slices.length === 2);
     await controller.cancel(printerId, project.id, running.id, request(2));
@@ -189,12 +191,12 @@ describe('slicing', () => {
     const projects = [];
     for (let index = 0; index < 5; index++) projects.push(await createProject());
     const asked = await Promise.allSettled(
-      projects.map((project) => controller.slice(printerId, project.id, request(2))),
+      projects.map((project) => controller.slice(printerId, project.id, {}, request(2))),
     );
     expect(asked.map((answer) => answer.status).filter((status) => status === 'fulfilled')).toHaveLength(3);
     // Slicing one of them again replaces its job and needs no further place.
     const queued = projects[asked.findIndex((answer) => answer.status === 'fulfilled')];
-    await expect(controller.slice(printerId, queued.id, request(2))).resolves.toMatchObject({ state: 'waiting' });
+    await expect(controller.slice(printerId, queued.id, {}, request(2))).resolves.toMatchObject({ state: 'waiting' });
     for (const project of projects) await rig.sliceQueue.drop(project.id);
   });
 
@@ -212,7 +214,7 @@ describe('slicing', () => {
 
   it('gives each person their own file of a result and keeps the owner’s', async () => {
     const project = await createProject();
-    await controller.slice(printerId, project.id, request(2));
+    await controller.slice(printerId, project.id, {}, request(2));
     const job = await finish(project.id);
     const seen = async (userId: number) => (await slicing.seen(project.id, userId))?.fileId;
     const own = await controller.save(printerId, project.id, job.id, request(2));
@@ -257,7 +259,7 @@ describe('slicing', () => {
 
   it('outdates a slice when the printer’s setup changes', async () => {
     const project = await createProject();
-    await controller.slice(printerId, project.id, request(2));
+    await controller.slice(printerId, project.id, {}, request(2));
     const job = await finish(project.id);
     await rig.slicerProfiles.save(await printer(), { setup: { ...SETUP, plateType: 'High Temp Plate' } });
     await expect(controller.save(printerId, project.id, job.id, request(2))).rejects.toMatchObject({
@@ -280,7 +282,7 @@ describe('slicing', () => {
     const slice = async (material: string, advanced: Record<string, string | number>) => {
       const choices = { ...project.choices, material, advanced };
       await controller.update(printerId, project.id, { choices }, request(2));
-      return controller.slice(printerId, project.id, request(2));
+      return controller.slice(printerId, project.id, {}, request(2));
     };
     await expect(slice('PETG', { nozzle_temperature: 250 })).resolves.toBeDefined();
     await expect(slice('PLA', { nozzle_temperature: 250 })).rejects.toMatchObject({ code: 'invalid_option' });

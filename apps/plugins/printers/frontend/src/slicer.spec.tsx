@@ -121,6 +121,21 @@ it.each(['model_sliced_unprintable', 'too_many_projects'])('says %s and uploads 
   expect(uploadFile).not.toHaveBeenCalled();
 });
 
+it.each(['too_many_projects', 'model_too_large'])('keeps a sliced .3mf that models may not be (%s)', async (code) => {
+  vi.mocked(createProject).mockRejectedValue(new PrintersApiError('The reason.', 400, code));
+  vi.mocked(uploadFile).mockResolvedValue({ id: 1 } as never);
+  const uploaded = vi.fn();
+  mount(<UploadButton printerId={3} accept={['.gcode', '.3mf']} onUploaded={uploaded} />);
+  await screen.findByRole('button', { name: 'Slicer' });
+  choose(new File(['x'], 'plate.3mf'));
+  await waitFor(() => expect(uploaded).toHaveBeenCalledWith({ id: 1 }));
+
+  // It was a model after all: why it cannot be sliced counts.
+  vi.mocked(uploadFile).mockRejectedValue(new PrintersApiError('Not sliced.', 400, 'file_not_sliced'));
+  choose(new File(['x'], 'model.3mf'));
+  expect(await screen.findByText('The reason.')).toBeTruthy();
+});
+
 it('shows nothing about slicing when it is not offered', async () => {
   vi.mocked(fetchSlicer).mockResolvedValue(null);
   mount(<UploadButton printerId={3} accept={['.gcode']} onUploaded={vi.fn()} />);
@@ -193,7 +208,7 @@ it('saves the plate before it queues a slice', async () => {
   expect(vi.mocked(saveProject).mock.calls[0][2].objects?.[0].x).toBe(55.5);
   expect(sliceProject).not.toHaveBeenCalled();
   saved();
-  await waitFor(() => expect(sliceProject).toHaveBeenCalledWith(3, 5));
+  await waitFor(() => expect(sliceProject).toHaveBeenCalledWith(3, 5, 'r1'));
 });
 
 it('says why the last slice failed', async () => {

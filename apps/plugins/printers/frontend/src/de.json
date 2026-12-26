@@ -422,6 +422,11 @@
       "saved": "Unter „Meine Dateien“ gespeichert.",
       "save": "In „Meine Dateien“ speichern"
     },
+    "changed": {
+      "title": "Projekt an anderer Stelle geändert",
+      "text": "Ein anderer Tab oder ein anderes Gerät hat dieses Projekt geändert. Laden Sie es neu, um den aktuellen Stand zu sehen. Wenn Sie hier weiterarbeiten, ersetzt Ihr Stand den anderen.",
+      "reload": "Neu laden"
+    },
     "prepare": {
       "add": "Modell hinzufügen",
       "arrange": "Anordnen",

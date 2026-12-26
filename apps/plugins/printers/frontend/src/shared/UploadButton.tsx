@@ -9,6 +9,11 @@ import { usePrinterTranslations } from '../i18n';
 import { createProject, fetchSlicer, isModelFile, MODEL_ENDINGS, slicerPath } from '../slicer/slicerApi';
 import { errorText } from './errorText';
 
+/** Refusals that say nothing about a `.3mf` that is sliced already: models have limits of their own. */
+const MODEL_LIMITS = ['too_many_projects', 'model_too_large'];
+
+const codeOf = (failure: unknown) => (failure instanceof PrintersApiError ? failure.code : undefined);
+
 export function UploadButton({
   printerId,
   accept,
@@ -39,17 +44,22 @@ export function UploadButton({
     navigate(slicerPath(printerId, project.id));
   };
 
+  const keep = async (file: File) => onUploaded(await uploadFile(printerId, file));
+
   const take = async (file: File) => {
     const name = file.name.toLowerCase();
-    if (slicing && isModelFile(name) && !name.endsWith('.gcode.3mf')) {
-      try {
-        return await slice(file);
-      } catch (failure) {
-        // A `.3mf` may hold G-code already, which only the server can tell.
-        if (!(failure instanceof PrintersApiError) || failure.code !== 'model_sliced') throw failure;
-      }
+    if (!slicing || !isModelFile(name) || name.endsWith('.gcode.3mf')) return keep(file);
+    try {
+      await slice(file);
+    } catch (failure) {
+      // A `.3mf` may hold G-code already, which only the server can tell.
+      if (codeOf(failure) === 'model_sliced') return keep(file);
+      const mayBeSliced = name.endsWith('.3mf') && accept?.includes('.3mf');
+      if (!mayBeSliced || !MODEL_LIMITS.includes(codeOf(failure) ?? '')) throw failure;
+      await keep(file).catch((other) => {
+        throw codeOf(other) === 'file_not_sliced' ? failure : other;
+      });
     }
-    await onUploaded(await uploadFile(printerId, file));
   };
 
   const report = (next: boolean) => {
@@ -59,7 +69,7 @@ export function UploadButton({
 
   const refusal = (failure: unknown): string => {
     const text = errorText(failure, language);
-    const wrongType = failure instanceof PrintersApiError && failure.code === 'file_type';
+    const wrongType = codeOf(failure) === 'file_type';
     if (!wrongType || !accept?.length || text.includes(accept[0])) return text;
     return `${text} ${t('files.allowed', { types: accept.join(', ') })}`;
   };

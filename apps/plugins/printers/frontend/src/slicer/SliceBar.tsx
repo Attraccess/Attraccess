@@ -1,6 +1,6 @@
 // The bottom of the editor: what is wrong and the button that slices. Always in reach: it stays at the bottom of the
 // screen while scrolling through the choices.
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, type ReactNode } from 'react';
 import { Spinner } from '@heroui/react';
 import { Button, StatusAlert } from '@attraccess/plugins-frontend-ui';
 import { ScissorsIcon } from 'lucide-react';
@@ -10,6 +10,7 @@ import { isQueued } from './useSliceJob';
 
 export function SliceBar({
   job,
+  notice,
   problems,
   saveError,
   onSaveAgain,
@@ -20,6 +21,7 @@ export function SliceBar({
   onCancel,
 }: {
   job: JobView | null;
+  notice: ReactNode;
   problems: string[];
   /** Why the last change is not saved. */
   saveError: string | null;
@@ -44,6 +46,7 @@ export function SliceBar({
   return (
     // Below the page's own padding, or the choices show through beneath the button.
     <div className="pr:sticky pr:-bottom-4 pr:z-10 pr:flex pr:flex-col pr:gap-2 pr:bg-background pr:py-3 pr:md:-bottom-6 pr:lg:-bottom-8">
+      {notice}
       {problems.map((problem) => (
         <StatusAlert key={problem} role="alert" status="danger" title={problem} />
       ))}

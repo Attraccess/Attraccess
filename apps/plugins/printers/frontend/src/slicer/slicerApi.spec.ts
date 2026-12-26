@@ -38,7 +38,7 @@ const calls: Record<string, [handler: string, call: () => Promise<unknown>]> = {
   addModel: ['addModel', () => api.addModel(3, 5, file)],
   saveProject: ['update', () => api.saveProject(3, 5, { name: 'x' })],
   deleteProject: ['remove', () => api.deleteProject(3, 5)],
-  sliceProject: ['slice', () => api.sliceProject(3, 5)],
+  sliceProject: ['slice', () => api.sliceProject(3, 5, 'r1')],
   fetchJob: ['job', () => api.fetchJob(3, 5)],
   cancelJob: ['cancel', () => api.cancelJob(3, 5, 7)],
   saveResult: ['save', () => api.saveResult(3, 5, 7, null)],

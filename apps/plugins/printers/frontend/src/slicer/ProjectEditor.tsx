@@ -2,10 +2,12 @@
 import { useEffect, useRef, useState } from 'react';
 import { StatusAlert } from '@attraccess/plugins-frontend-ui';
 import type { PlateObject, ProjectView, SlicerContext } from '../../../shared/slicer/types';
+import { PrintersApiError } from '../api';
 import { usePrinterTranslations } from '../i18n';
 import { errorText } from '../shared/errorText';
 import { localized } from '../shared/format';
 import { slotName } from '../shared/slotName';
+import { ChangedElsewhere } from './ChangedElsewhere';
 import { MoreOptions } from './MoreOptions';
 import { checkPlate, plateColors } from './plateCheck';
 import { PlateObjects } from './PlateObjects';
@@ -15,7 +17,7 @@ import { ResultPanel } from './ResultPanel';
 import { SaveGuard } from './SaveGuard';
 import { SimpleChoices } from './SimpleChoices';
 import { SliceBar } from './SliceBar';
-import { addModel, cancelJob, sliceProject } from './slicerApi';
+import { addModel, cancelJob, fetchProject, sliceProject } from './slicerApi';
 import { useDraft } from './useDraft';
 import { useMeshes } from './useMeshes';
 import { useSliceJob } from './useSliceJob';
@@ -23,11 +25,11 @@ import { useSliceOutcome } from './useSliceOutcome';
 
 export function ProjectEditor({ project, context }: { project: ProjectView; context: SlicerContext }) {
   const { t, language } = usePrinterTranslations();
-  const { draft, change, stored, flush, error: saveError } = useDraft(project);
+  const { draft, change, saved, take, flush, error: saveError } = useDraft(project);
   const { objects, choices } = draft;
   const [meshInfos, setMeshInfos] = useState(project.meshes);
   const { meshes, isLoading, error: meshError } = useMeshes(project, objects);
-  const slices = useSliceJob(project, stored);
+  const slices = useSliceJob(project, saved);
   const { job } = slices;
   const outcome = useSliceOutcome(job);
   const [selected, setSelected] = useState<string | null>(objects[0]?.id ?? null);
@@ -35,6 +37,8 @@ export function ProjectEditor({ project, context }: { project: ProjectView; cont
   const [side, setSide] = useState<PlateSide>('model');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  /** The server refused to slice: the project is another one by now. */
+  const [isRefused, setIsRefused] = useState(false);
   const picture = useRef<TakePicture>(null);
 
   // Changed settings this person may no longer use would have every save and slice refused, with no way to reset them.
@@ -52,6 +56,7 @@ export function ProjectEditor({ project, context }: { project: ProjectView; cont
   /** A change by the person: what was wrong before may be fixed by it. */
   const edit: typeof change = (patch) => {
     setError(null);
+    setIsRefused(false);
     change(patch);
   };
   const setObjects = (next: (current: PlateObject[]) => PlateObject[]) =>
@@ -84,13 +89,13 @@ export function ProjectEditor({ project, context }: { project: ProjectView; cont
     setBusy(true);
     setError(null);
     try {
-      await flush();
-      const queued = await sliceProject(project.printerId, project.id);
+      const queued = await sliceProject(project.printerId, project.id, await flush());
       outcome.expect(queued.id);
-      slices.set(queued);
+      await slices.set(queued);
       setSide('layers');
     } catch (failure) {
-      setError(errorText(failure, language));
+      if (failure instanceof PrintersApiError && failure.code === 'project_changed') setIsRefused(true);
+      else setError(errorText(failure, language));
     } finally {
       setBusy(false);
     }
@@ -102,7 +107,18 @@ export function ProjectEditor({ project, context }: { project: ProjectView; cont
     await slices.reload();
   };
 
-  const isCurrent = slices.isOf(draft);
+  const loadAgain = async () => {
+    const view = await fetchProject(project.printerId, project.id);
+    if (!take(view)) return;
+    setMeshInfos(view.meshes);
+    setIsRefused(false);
+    select(view.objects[0]?.id ?? null);
+    await slices.reload();
+  };
+
+  const isSaved = saved.draft === draft;
+  const isChanged = isSaved && (isRefused || slices.isForeign);
+  const isCurrent = isSaved && !isChanged && slices.isCurrent;
   const result = isCurrent && job?.state === 'done' && job.stats ? { job, stats: job.stats } : null;
   /** What keeps the plate from being sliced. */
   const obstacles = [
@@ -188,6 +204,7 @@ export function ProjectEditor({ project, context }: { project: ProjectView; cont
 
         <SliceBar
           job={job}
+          notice={isChanged && <ChangedElsewhere onReload={loadAgain} />}
           problems={[...new Set([failed, ...obstacles, error].filter((text) => !!text))] as string[]}
           saveError={saveError}
           onSaveAgain={() => void flush().catch(() => undefined)}

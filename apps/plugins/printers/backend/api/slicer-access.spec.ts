@@ -26,7 +26,7 @@ describe('the routes of a project', () => {
     addModel: (user, printer) => slicing.controller.addModel(printer, project.id, 'a.stl', request(user, STL)),
     mesh: (user, printer) =>
       slicing.controller.mesh(printer, project.id, project.meshes[0].id, request(user), response),
-    slice: (user, printer) => slicing.controller.slice(printer, project.id, request(user)),
+    slice: (user, printer) => slicing.controller.slice(printer, project.id, {}, request(user)),
     job: (user, printer) => slicing.controller.job(printer, project.id, request(user), response),
     cancel: (user, printer) => slicing.controller.cancel(printer, project.id, jobId, request(user)),
     toolpath: (user, printer) =>

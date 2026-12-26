@@ -1,13 +1,13 @@
 // @vitest-environment jsdom
 // What a person changes in the editor stays, whatever arrives from the server meanwhile, and what it says is true.
 import { act, cleanup, fireEvent, screen, waitFor } from '@testing-library/react';
-import { afterEach, beforeEach, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { MeshInfo, PlateObject, ProjectView, SlicerContext } from '../../../shared/slicer/types';
 import { fetchMachineView, PrintersApiError } from '../api';
 import { doneJob, meshBytes, plateObject, slicerContext, slicerProject } from '../slicer.test-utils';
 import { machineView, mount } from '../test-utils';
 import { ProjectEditor } from './ProjectEditor';
-import { addModel, cancelJob, fetchJob, fetchMesh, saveProject, sliceProject } from './slicerApi';
+import { addModel, cancelJob, fetchJob, fetchMesh, fetchProject, saveProject, sliceProject } from './slicerApi';
 
 vi.mock('../api', async (original) => ({
   ...(await original<typeof import('../api')>()),
@@ -19,6 +19,7 @@ vi.mock('./slicerApi', async (original) => ({
   cancelJob: vi.fn(),
   fetchJob: vi.fn(),
   fetchMesh: vi.fn(),
+  fetchProject: vi.fn(),
   saveProject: vi.fn(),
   sliceProject: vi.fn(),
 }));
@@ -99,11 +100,12 @@ it('shows the result of a slice that took over an edit made while it waited', as
   vi.mocked(fetchJob).mockResolvedValue(waiting);
   fireEvent.click(button('Slice'));
   await screen.findByText('Waiting to be sliced');
+  vi.mocked(saveProject).mockResolvedValue({ ...slicerProject, revision: 'r2' });
   await enter('Position X (mm)', '70');
   await pass(800);
   expect(saveProject).toHaveBeenCalled();
 
-  vi.mocked(fetchJob).mockResolvedValue(doneJob);
+  vi.mocked(fetchJob).mockResolvedValue({ ...doneJob, revision: 'r2' });
   await pass(1_600);
   expect(await screen.findByRole('button', { name: 'Save to My files' })).toBeTruthy();
 });
@@ -116,7 +118,9 @@ it('shows no result while the plate has a change the slicer cannot know', async 
   fireEvent.click(button('Slice'));
   await screen.findByText('Waiting to be sliced');
   let answer: () => void = () => undefined;
-  vi.mocked(saveProject).mockReturnValue(new Promise((resolve) => (answer = () => resolve(slicerProject))));
+  vi.mocked(saveProject).mockReturnValue(
+    new Promise((resolve) => (answer = () => resolve({ ...slicerProject, revision: 'r2' }))),
+  );
   await enter('Position X (mm)', '70');
   vi.mocked(fetchJob).mockResolvedValue(doneJob);
   await pass(1_600);
@@ -124,7 +128,7 @@ it('shows no result while the plate has a change the slicer cannot know', async 
   expect(screen.queryByRole('button', { name: 'Save to My files' })).toBeNull();
 
   // Saved, the server is asked whether the slice still is one of this plate.
-  vi.mocked(fetchJob).mockResolvedValue({ ...doneJob, outdated: true });
+  vi.mocked(fetchJob).mockResolvedValue({ ...doneJob, outdated: true, revision: 'r2' });
   const asked = vi.mocked(fetchJob).mock.calls.length;
   await act(async () => answer());
   await waitFor(() => expect(vi.mocked(fetchJob).mock.calls.length).toBeGreaterThan(asked));
@@ -260,4 +264,107 @@ it('asks before the page is left with a change that could not be saved', async (
   await leave();
   fireEvent.click(await screen.findByRole('button', { name: 'Leave' }));
   await waitFor(() => expect(router.state.location.pathname).toBe('/elsewhere'));
+});
+
+describe('a project that is changed elsewhere too', () => {
+  const elsewhere: ProjectView = { ...slicerProject, objects: [{ ...plateObject, x: 90 }], revision: 'r2' };
+  const changed = () => screen.queryByText('Project changed elsewhere');
+  const focusWindow = () => act(async () => void window.dispatchEvent(new Event('visibilitychange')));
+
+  it('shows no result of a plate that is not the one shown, until it is loaded again', async () => {
+    vi.mocked(fetchJob).mockResolvedValue(doneJob);
+    editor();
+    await screen.findByRole('button', { name: 'Save to My files' });
+
+    vi.mocked(fetchJob).mockResolvedValue({ ...doneJob, id: 2, revision: 'r2' });
+    vi.mocked(fetchProject).mockResolvedValue(elsewhere);
+    await focusWindow();
+    await waitFor(() => expect(changed()).toBeTruthy());
+    expect(screen.queryByRole('button', { name: 'Save to My files' })).toBeNull();
+    expect((await field('Position X (mm)')).value).toBe('40');
+
+    fireEvent.click(button('Load again'));
+    await waitFor(async () => expect((await field('Position X (mm)')).value).toBe('90'));
+    expect(changed()).toBeNull();
+    expect(await screen.findByRole('button', { name: 'Save to My files' })).toBeTruthy();
+    expect(saveProject).not.toHaveBeenCalled();
+
+    vi.mocked(sliceProject).mockResolvedValue({ ...waiting, id: 3, revision: 'r2' });
+    fireEvent.click(button('Slice again'));
+    await waitFor(() => expect(sliceProject).toHaveBeenCalledWith(3, 5, 'r2'));
+  });
+
+  it('slices only what is shown, and offers the slice before no more', async () => {
+    vi.mocked(fetchJob).mockResolvedValue(doneJob);
+    vi.mocked(sliceProject).mockRejectedValue(new PrintersApiError('Changed.', 409, 'project_changed'));
+    editor();
+    fireEvent.click(await screen.findByRole('button', { name: 'Slice again' }));
+    await waitFor(() => expect(changed()).toBeTruthy());
+    expect(screen.queryByRole('button', { name: 'Save to My files' })).toBeNull();
+    expect(sliceProject).toHaveBeenCalledWith(3, 5, 'r1');
+
+    // Going on here is a decision for this version.
+    vi.mocked(saveProject).mockImplementation(async (_printer, _id, patch) => ({
+      ...slicerProject,
+      ...patch,
+      revision: 'r3',
+    }));
+    vi.mocked(sliceProject).mockResolvedValue({ ...waiting, revision: 'r3' });
+    await enter('Position X (mm)', '70');
+    expect(changed()).toBeNull();
+    fireEvent.click(button('Slice'));
+    await waitFor(() => expect(sliceProject).toHaveBeenLastCalledWith(3, 5, 'r3'));
+    expect(changed()).toBeNull();
+  });
+
+  it('stays when it cannot be loaded again', async () => {
+    vi.mocked(fetchJob).mockResolvedValue({ ...doneJob, revision: 'r2' });
+    vi.mocked(fetchProject).mockRejectedValue(new PrintersApiError('Not now.', 500));
+    editor();
+    fireEvent.click(await screen.findByRole('button', { name: 'Load again' }));
+    expect(await screen.findByText('Not now.')).toBeTruthy();
+    expect((await field('Position X (mm)')).value).toBe('40');
+  });
+});
+
+it('shows the result although a save before the last one failed', async () => {
+  vi.useFakeTimers({ shouldAdvanceTime: true });
+  vi.mocked(sliceProject).mockResolvedValue(waiting);
+  let fail: () => void = () => undefined;
+  vi.mocked(saveProject).mockReturnValueOnce(new Promise((_, reject) => (fail = () => reject(new Error('gone')))));
+  editor();
+  await enter('Position X (mm)', '70');
+  await pass(800);
+  await enter('Position X (mm)', '75');
+  vi.mocked(fetchJob).mockResolvedValue(doneJob);
+  fireEvent.click(button('Slice'));
+  await pass(5_000);
+  await act(async () => fail());
+  await pass(2_000);
+  expect(await screen.findByRole('button', { name: 'Save to My files' })).toBeTruthy();
+  expect(saveProject).toHaveBeenCalledTimes(2);
+  expect(stored()[0].x).toBe(75);
+  expect(screen.queryByText('Your last change is not saved.')).toBeNull();
+  expect(window.dispatchEvent(new Event('beforeunload', { cancelable: true }))).toBe(true);
+});
+
+it('keeps watching a new slice when an answer about the one before arrives late', async () => {
+  vi.useFakeTimers({ shouldAdvanceTime: true });
+  vi.mocked(fetchJob).mockResolvedValue(doneJob);
+  editor();
+  await screen.findByRole('button', { name: 'Slice again' });
+  let late: () => void = () => undefined;
+  vi.mocked(fetchJob).mockReturnValueOnce(new Promise((resolve) => (late = () => resolve(doneJob))));
+  await act(async () => void window.dispatchEvent(new Event('visibilitychange')));
+  const next = { ...waiting, id: 2 };
+  vi.mocked(sliceProject).mockResolvedValue(next);
+  vi.mocked(fetchJob).mockResolvedValue(next);
+  fireEvent.click(button('Slice again'));
+  await screen.findByText('Waiting to be sliced');
+  await act(async () => late());
+  await pass(100);
+  expect(screen.getByText('Waiting to be sliced')).toBeTruthy();
+  vi.mocked(fetchJob).mockResolvedValue({ ...doneJob, id: 2 });
+  await pass(1_600);
+  expect(await screen.findByRole('button', { name: 'Save to My files' })).toBeTruthy();
 });

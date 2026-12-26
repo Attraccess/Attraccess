@@ -98,3 +98,14 @@ export class SliceProjectDto {
   @IsObject()
   choices?: SliceChoices;
 }
+
+export class SliceDto {
+  @ApiPropertyOptional({
+    type: String,
+    description: 'The revision of the project that is meant; refused when the project changed since',
+  })
+  @ValidateIf(given)
+  @IsString()
+  @MaxLength(64)
+  revision?: string;
+}

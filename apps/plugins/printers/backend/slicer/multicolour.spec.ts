@@ -158,7 +158,7 @@ describe('slicing for a printer with a material changer', () => {
     await expect(slicing.slice(project.id)).resolves.toMatchObject({ result: { slotMapping: [1] } });
     const objects = [{ ...project.objects[0], paintSlots: [0, null] }];
     await slicing.controller.update(printerId, project.id, { objects }, request(2));
-    const slice = () => slicing.controller.slice(printerId, project.id, request(2));
+    const slice = () => slicing.controller.slice(printerId, project.id, {}, request(2));
     await expect(slice()).rejects.toMatchObject({ code: 'material_not_offered', values: { material: 'PETG' } });
 
     slicing.slicer.named['petg'] = { filament_type: ['PETG'] };

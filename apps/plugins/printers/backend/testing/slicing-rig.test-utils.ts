@@ -106,7 +106,7 @@ export class SlicingRig {
   }
 
   async slice(projectId: number, userId = 2): Promise<SliceJobRow> {
-    await this.controller.slice(this.printerId, projectId, request(userId));
+    await this.controller.slice(this.printerId, projectId, {}, request(userId));
     return this.finish(projectId);
   }
 

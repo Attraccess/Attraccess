@@ -65,6 +65,7 @@ export const slicerProject: ProjectView = {
   objects: [plateObject],
   choices: { quality: 'standard', strength: 'normal', supports: false, material: null, advanced: {} },
   lastUsedAt: '2026-01-02T10:00:00.000Z',
+  revision: 'r1',
 };
 
 export const doneJob: JobView = {
@@ -75,6 +76,7 @@ export const doneJob: JobView = {
   notices: [],
   stats: { durationSeconds: 60, grams: 3, wasteGrams: null, layers: 10, filaments: [] },
   outdated: false,
+  revision: 'r1',
   fileId: null,
 };
 

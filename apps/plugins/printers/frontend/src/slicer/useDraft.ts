@@ -1,16 +1,25 @@
 // The plate and choices being edited, saved to the project a moment after the last change. Used by ProjectEditor.
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
-import type { JobView, PlateObject, ProjectView, SliceChoices } from '../../../shared/slicer/types';
+import type { PlateObject, ProjectView, SliceChoices } from '../../../shared/slicer/types';
 import { PrintersApiError } from '../api';
 import { usePrinterTranslations } from '../i18n';
 import { errorText } from '../shared/errorText';
-import { jobKey, keepProject, trackSave } from './projectCache';
+import { keepProject, trackSave } from './projectCache';
 import { saveProject } from './slicerApi';
 
 export interface Draft {
   objects: PlateObject[];
   choices: SliceChoices;
+}
+
+/** What the server has of this editor. */
+export interface Saved {
+  draft: Draft;
+  /** The project's revision with this draft. */
+  revision: string;
+  /** Every revision this editor loaded or saved; any other one was made elsewhere. */
+  own: ReadonlySet<string>;
 }
 
 const SAVE_AFTER_MS = 700;
@@ -25,10 +34,12 @@ export function useDraft(project: ProjectView) {
   const client = useQueryClient();
   const { printerId, id } = project;
   const [draft, setDraft] = useState<Draft>({ objects: project.objects, choices: project.choices });
+  const [saved, setSaved] = useState<Saved>({ draft, revision: project.revision, own: new Set([project.revision]) });
   const [error, setError] = useState<string | null>(null);
   const latest = useRef(draft);
   const dirty = useRef(false);
-  const saving = useRef<Promise<unknown>>(Promise.resolve());
+  /** The last save, with the revision the project has since. */
+  const saving = useRef(Promise.resolve(project.revision));
   const inFlight = useRef(0);
   const failures = useRef(0);
   /** Set when a failed save should be tried again; a new object each time, so the next wait starts. */
@@ -36,28 +47,39 @@ export function useDraft(project: ProjectView) {
 
   const unsaved = useCallback(() => dirty.current || inFlight.current > 0, []);
 
-  /** Saves what is not saved yet; rejects when that fails. */
-  const flush = useCallback((): Promise<unknown> => {
+  const keep = useCallback(
+    (kept: Draft, view: ProjectView) => {
+      setSaved(({ own }) => ({ draft: kept, revision: view.revision, own: new Set(own).add(view.revision) }));
+      keepProject(client, view);
+    },
+    [client],
+  );
+
+  /** Saves what is not saved yet and tells the revision then; rejects when that fails. */
+  const flush = useCallback((): Promise<string> => {
     if (!dirty.current) return saving.current;
     dirty.current = false;
     inFlight.current += 1;
     // One after the other, so an older change never overwrites a newer one.
     saving.current = saving.current
       .catch(() => undefined)
-      .then(() => saveProject(printerId, id, latest.current))
+      .then(async () => {
+        const sent = latest.current;
+        return { sent, view: await saveProject(printerId, id, sent) };
+      })
       .then(
-        (view) => {
+        ({ sent, view }) => {
           inFlight.current -= 1;
           failures.current = 0;
           setRetry(null);
           setError(null);
-          keepProject(client, view);
-          // Only the server knows whether the last slice still is one of what is stored now.
-          const slice = client.getQueryData<{ job: JobView | null }>(jobKey(id));
-          if (slice?.job) void client.invalidateQueries({ queryKey: jobKey(id) });
+          keep(sent, view);
+          return view.revision;
         },
         (failure) => {
           inFlight.current -= 1;
+          // The next save is on its way already, with all there is.
+          if (inFlight.current > 0) throw failure;
           dirty.current = true;
           const after = RETRY_AFTER_MS[Math.min(failures.current, RETRY_AFTER_MS.length - 1)];
           failures.current += 1;
@@ -68,7 +90,7 @@ export function useDraft(project: ProjectView) {
       );
     trackSave(id, saving.current);
     return saving.current;
-  }, [client, printerId, id, language]);
+  }, [keep, printerId, id, language]);
 
   const change = useCallback((patch: (current: Draft) => Partial<Draft>) => {
     latest.current = { ...latest.current, ...patch(latest.current) };
@@ -76,8 +98,15 @@ export function useDraft(project: ProjectView) {
     setDraft(latest.current);
   }, []);
 
-  /** The draft as the server has it, as JSON; null while something is not saved. */
-  const stored = useCallback(() => (unsaved() ? null : JSON.stringify(latest.current)), [unsaved]);
+  /** Takes over the project as it was changed elsewhere; false when something was edited here meanwhile. */
+  const take = (view: ProjectView): boolean => {
+    if (unsaved()) return false;
+    latest.current = { objects: view.objects, choices: view.choices };
+    saving.current = Promise.resolve(view.revision);
+    setDraft(latest.current);
+    keep(latest.current, view);
+    return true;
+  };
 
   useEffect(() => {
     if (!dirty.current) return;
@@ -120,5 +149,5 @@ export function useDraft(project: ProjectView) {
     };
   }, [printerId, id, flush, unsaved]);
 
-  return { draft, change, stored, flush, error };
+  return { draft, change, saved, take, flush, error };
 }

@@ -85,6 +85,8 @@ export interface ProjectView {
   objects: PlateObject[];
   choices: SliceChoices;
   lastUsedAt: string;
+  /** Stands for the plate and the choices: another one after every change of them. */
+  revision: string;
 }
 
 export const JOB_STATES = ['waiting', 'running', 'done', 'failed', 'cancelled'] as const;
@@ -121,6 +123,8 @@ export interface JobView {
   stats: SliceStats | null;
   /** The plate or the choices changed since this slice. */
   outdated: boolean;
+  /** The project's `revision` that `outdated` was told about. */
+  revision: string;
   /** Set once the result was saved to "My files". */
   fileId: number | null;
 }

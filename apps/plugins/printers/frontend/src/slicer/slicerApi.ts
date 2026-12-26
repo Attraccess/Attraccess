@@ -46,8 +46,9 @@ export const saveProject = (
 export const deleteProject = (printerId: number, projectId: number) =>
   request<null>(projectPath(printerId, projectId), { method: 'DELETE' });
 
-export const sliceProject = (printerId: number, projectId: number) =>
-  request<JobView>(`${projectPath(printerId, projectId)}/slice`, { method: 'POST' });
+/** Refused when the project is no longer the one of `revision`. */
+export const sliceProject = (printerId: number, projectId: number, revision: string) =>
+  request<JobView>(`${projectPath(printerId, projectId)}/slice`, json('POST', { revision }));
 export const fetchJob = (printerId: number, projectId: number) =>
   request<JobView | null>(`${projectPath(printerId, projectId)}/job`);
 export const cancelJob = (printerId: number, projectId: number, jobId: number) =>
