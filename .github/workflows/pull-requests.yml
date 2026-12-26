@@ -8,7 +8,6 @@ on:
 
 env:
   GHCR_IMAGE_NAME: ${{ vars.GHCR_IMAGE_NAME }}
-  DOCKERHUB_IMAGE_NAME: ${{ vars.DOCKERHUB_IMAGE_NAME }}
   DOCKER_BUILDKIT: 1
   # merge_group has no pull_request payload; base_sha is the queue target (main).
   NX_AFFECTED_BASE: ${{ github.event_name == 'merge_group' && github.event.merge_group.base_sha || format('origin/{0}', github.event.pull_request.base.ref) }}
@@ -274,7 +273,6 @@ jobs:
             {
               echo "tags<<EOF"
               echo "ghcr.io/${{ env.GHCR_IMAGE_NAME }}:${suffix}"
-              echo "${{ env.DOCKERHUB_IMAGE_NAME }}:${suffix}"
               echo "EOF"
             } >> "$GITHUB_OUTPUT"
           fi
@@ -286,8 +284,6 @@ jobs:
           tags: ${{ steps.tags.outputs.tags }}
           push: ${{ steps.tags.outputs.push }}
           ghcr-token: ${{ secrets.GITHUB_TOKEN }}
-          dockerhub-username: ${{ secrets.DOCKERHUB_USERNAME }}
-          dockerhub-token: ${{ secrets.DOCKERHUB_TOKEN }}
 
       # Fork PRs only get a read-only GITHUB_TOKEN, so posting the comment
       # would fail with "Resource not accessible by integration" — skip it there.
@@ -300,10 +296,9 @@ jobs:
               issue_number: context.issue.number,
               owner: context.repo.owner,
               repo: context.repo.repo,
-              body: `🐳 Docker images built and pushed:
+              body: `🐳 Docker image built and pushed:
 
             GitHub Container Registry: \`ghcr.io/${{ env.GHCR_IMAGE_NAME }}:${{ steps.image-tag.outputs.suffix }}\`
-            Docker Hub: \`${{ env.DOCKERHUB_IMAGE_NAME }}:${{ steps.image-tag.outputs.suffix }}\`
 
             Image Digest: \`${{ steps.build-and-push.outputs.digest }}\``
             })
