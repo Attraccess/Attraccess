@@ -5,6 +5,8 @@ import { useReplaceTranslations } from './useReplaceTranslations';
 
 interface ReplacePreviewProps {
   report: ReplacementReportDto;
+  /** The flows switch something with the device. */
+  hasActions: boolean;
   dropsIgnoredLoss: boolean;
   onDropsIgnoredLossChange: (drops: boolean) => void;
   isApplying: boolean;
@@ -26,14 +28,20 @@ const ENDS_ELSEWHERE = [
   'changed',
   'connection_loss',
   'health_differs',
+  'value_expires',
+  'unit_differs',
   'message_data',
   'result_read',
 ];
+
+/** Reasons that another choice above can end. */
+const OTHER_MATCH = ['not_matched', 'message_differs', 'event_differs', 'filter_missing'];
 
 /** What replacing does to each flow as things are matched now, and the button that does it. */
 export function ReplacePreview(props: Readonly<ReplacePreviewProps>) {
   const {
     report,
+    hasActions,
     dropsIgnoredLoss,
     onDropsIgnoredLossChange,
     isApplying,
@@ -50,10 +58,9 @@ export function ReplacePreview(props: Readonly<ReplacePreviewProps>) {
   return (
     <section className="flex flex-col items-start gap-3">
       <DeviceReplacementReport flows={report.flows} hidden={report.hidden} />
-      {has('not_matched') && <p className="text-sm text-muted">{t('preview.matchHint')}</p>}
-      {(has('state_differs') || has('argument_differs')) && (
-        <p className="text-sm text-muted">{t('preview.unitHint')}</p>
-      )}
+      {hasActions && count > 0 && <p className="text-sm text-muted">{t('preview.confirmHint')}</p>}
+      {OTHER_MATCH.some(has) && <p className="text-sm text-muted">{t('preview.matchHint')}</p>}
+      {has('unit_differs') && <p className="text-sm text-muted">{t('preview.unitHint')}</p>}
       {(dropsIgnoredLoss || has('connection_loss')) && (
         <Checkbox isSelected={dropsIgnoredLoss} onChange={onDropsIgnoredLossChange} data-cy="replace-drop-loss">
           <Checkbox.Content>

@@ -64,6 +64,7 @@
     "cancel": "Abbrechen",
     "error": "Die Flows konnten nicht geprüft werden.",
     "checkAgain": "Erneut prüfen",
+    "confirmHint": "Zigbee-Geräte bestätigen, was sie getan haben. Ein Schritt, der etwas schaltet, schlägt dann ohne Bestätigung fehl. Beim MQTT-Gerät war er erledigt, sobald die Nachricht gesendet war.",
     "matchHint": "Wählen Sie oben aus, was beim Zigbee-Gerät dafür steht. Gibt es nichts, ändern Sie den Flow von Hand.",
     "done": "Fertig"
   },

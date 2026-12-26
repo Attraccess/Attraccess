@@ -11,6 +11,7 @@ interface ReplaceOutcomeProps {
   duplicateOf?: ReplacementDeviceDto;
   /** The answer of the change; none when nothing was changed here. */
   applied?: ReplacementReportDto;
+  hasActions: boolean;
   dropsIgnoredLoss: boolean;
   onDropsIgnoredLossChange: (drops: boolean) => void;
   isApplying: boolean;

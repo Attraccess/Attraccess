@@ -121,6 +121,7 @@ export function ReplaceMqttDevicePage() {
             }
             report={report}
             applied={apply.data}
+            hasActions={matching.data?.used.some(({ kind }) => kind === 'actions') ?? false}
             dropsIgnoredLoss={replacement.drops}
             onDropsIgnoredLossChange={replacement.setDrops}
             isApplying={apply.isPending}

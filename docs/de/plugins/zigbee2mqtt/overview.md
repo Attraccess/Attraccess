@@ -83,10 +83,14 @@ Ein Flow wird ganz oder gar nicht geändert, und nur dort, wo das Zigbee-Gerät 
 
 - wenn ein Wert eine andere Einheit oder Art hat oder ein Zähler anders zählt. Wo nur die Einheit fehlt, setzen Sie sie beim MQTT-Gerät.
 - wenn Ein und Aus das Gegenteil bedeuten. Ein Türkontakt meldet als MQTT-Gerät oft `true` für geschlossen, während `true` bei einem Zigbee-Gerät **Offen** bedeutet. Ändern Sie einen solchen Flow von Hand und kehren Sie seine Bedingung um.
-- wenn die MQTT-Nachricht mehr setzt als die Aktion des Zigbee-Geräts.
+- wenn die MQTT-Nachricht etwas anderes tut als die Aktion des Zigbee-Geräts oder mehr setzt.
+- wenn Zahlen auf einer anderen Skala stehen. Zigbee2MQTT zählt Helligkeit von 0 bis 254, Attraccess in Prozent. Ein MQTT-Gerät, das die reine Zahl sendet oder zeigt, meint mit 80 etwas anderes. Ändern Sie einen solchen Flow von Hand.
+- wenn ein Schritt einen Wert liest oder auf ihn wartet, den das MQTT-Gerät vergisst, sobald er veraltet oder das Gerät offline ist, und den das Zigbee-Gerät behält. Der Grund nennt die Einstellung des MQTT-Geräts, die Sie ändern können, wenn das für Sie in Ordnung ist.
 - wenn ein Schritt bei einem Zustand startet, den das Zigbee-Gerät nie hat. Ein Gerät mit Batterie, das schweigt, ist **Im Ruhezustand**, nicht **Nicht erreichbar**.
 - wenn ein späterer Schritt etwas liest, das beim Zigbee-Gerät anders lautet, etwa die Daten der Nachricht oder den Namen des Ereignisses.
 - solange ihn jemand bearbeitet oder seine Ressource benutzt wird.
+
+Ein Zigbee-Gerät bestätigt, was es getan hat. Ein Schritt, der etwas schaltet, schlägt fehl, wenn keine Bestätigung kommt. Beim MQTT-Gerät war er erledigt, sobald die Nachricht gesendet war. Schritte, die einen Wert lesen, nehmen weiter den zuletzt gemeldeten; im Schritt wählen Sie, ob stattdessen das Gerät gefragt wird.
 
 Ein Schritt kann einen Verbindungsverlust zum MQTT-Server ignorieren, was Zigbee-Geräte nicht können. Schalten Sie die Einstellung im Flow aus, oder setzen Sie den Haken bei **Auch Schritte ändern, die einen Verbindungsverlust zum MQTT-Server ignorieren**: Diese Flows reagieren dann auf einen Verbindungsverlust.
 

@@ -64,6 +64,7 @@
     "cancel": "Cancel",
     "error": "The flows could not be checked.",
     "checkAgain": "Check again",
+    "confirmHint": "Zigbee devices confirm what they did. A step that switches something then fails without a confirmation. With the MQTT device it was done once the message was sent.",
     "matchHint": "Choose above what stands for it on the Zigbee device. If nothing does, change the flow by hand.",
     "done": "Done"
   },

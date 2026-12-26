@@ -11,6 +11,8 @@ import { ReplaceMqttDevicePage } from './ReplaceMqttDevicePage';
 const api = vi.hoisted(() => ({
   duplicates: [] as unknown[],
   flows: [] as { status: string }[],
+  /** What flows use besides the one value. */
+  used: [] as unknown[],
   keep: vi.fn(),
   apply: vi.fn(),
   preview: vi.fn(),
@@ -74,7 +76,7 @@ vi.mock('@attraccess/react-query-client', async (original) => ({
   }),
   useDevicesGetAll: () => ({ data: { devices: api.devices }, isLoading: false, error: null, refetch: vi.fn() }),
   devicesMatchReplacement: async () => ({
-    data: { used: [{ kind: 'states', key: 'watts', name: text('Watts'), unit: 'W' }] },
+    data: { used: [{ kind: 'states', key: 'watts', name: text('Watts'), unit: 'W' }, ...api.used] },
   }),
   devicesPreviewReplacement: async (options: unknown) => {
     api.preview(options);
@@ -137,6 +139,7 @@ beforeEach(() => {
   api.devices = [zigbee('0x1', 'New plug')];
   api.hidden = { converted: 0, conflicts: 0 };
   api.own = {};
+  api.used = [];
   api.own404 = false;
   api.previewFails = false;
   api.applied = undefined;
@@ -300,6 +303,32 @@ it('sends what a person matches by hand, and nothing where nothing fits', async 
   await states({ part: 'main', key: 'power' });
   choose('No match');
   await states(null);
+});
+
+it('says that switching has to be confirmed from now on, where flows switch something', async () => {
+  const hint = /confirm what they did/;
+  const { unmount } = show(<ReplaceMqttDevicePage />);
+  await screen.findByRole('button', { name: 'Change 1 flow' });
+  expect(screen.queryByText(hint)).toBeNull();
+  unmount();
+  api.used = [{ kind: 'actions', key: 'start', name: text('Start') }];
+  show(<ReplaceMqttDevicePage />);
+  expect(await screen.findByText(hint)).toBeTruthy();
+});
+
+it('names a remedy only for the reason it helps with', async () => {
+  const unit = /Where only the unit is missing/;
+  const match = /Choose above what stands for it/;
+  api.flows = [flow(1, 'Saw', 'conflict', 'state_differs')];
+  const first = show(<ReplaceMqttDevicePage />);
+  await screen.findByRole('button', { name: 'Change 0 flows' });
+  expect([screen.queryByText(unit), screen.queryByText(match)]).toEqual([null, null]);
+  first.unmount();
+  api.flows = [flow(1, 'Saw', 'conflict', 'unit_differs'), flow(2, 'Lamp', 'conflict', 'message_differs')];
+  show(<ReplaceMqttDevicePage />);
+  expect(await screen.findByText(unit)).toBeTruthy();
+  expect(screen.getByText(match)).toBeTruthy();
+  expect(screen.getByRole('button', { name: 'Check again' })).toBeTruthy();
 });
 
 it('says what was changed and offers no delete while flows still use the device', async () => {

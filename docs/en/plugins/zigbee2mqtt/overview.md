@@ -83,10 +83,14 @@ A flow is changed as a whole or not at all, and only where the Zigbee device mea
 
 - if a value has another unit or kind, or a counter counts another way. Where only the unit is missing, set it on the MQTT device.
 - if on and off mean the opposite. A door contact often reports `true` for closed on an MQTT device, while `true` means **Open** for a Zigbee device. Change such a flow by hand and turn its condition around.
-- if the MQTT message sets more than the action of the Zigbee device.
+- if the MQTT message does something else than the action of the Zigbee device, or sets more than it.
+- if numbers are on another scale. Zigbee2MQTT counts brightness from 0 to 254, Attraccess in percent. An MQTT device that sends or shows the plain number means something else by 80. Change such a flow by hand.
+- if a step reads or waits for a value that the MQTT device forgets when it is outdated or offline, and the Zigbee device keeps. The reason names the setting of the MQTT device to change if that is fine for you.
 - if a step starts on a state that the Zigbee device never has. A device with a battery that is silent is **Asleep**, not **Not reachable**.
 - if a later step reads something that the Zigbee device says differently, such as the data of the message or the name of the event.
 - while somebody edits it or its resource is in use.
+
+A Zigbee device confirms what it did. A step that switches something fails when no confirmation comes. With the MQTT device it was done once the message was sent. Steps that read a value still take the last reported one; choose in the step whether to ask the device instead.
 
 A step can ignore a lost connection to the MQTT server, which Zigbee devices cannot. Switch the setting off in the flow, or tick **Also change steps that ignore a lost connection to the MQTT server**: these flows then react to a lost connection.
 
