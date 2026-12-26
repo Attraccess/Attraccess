@@ -83,6 +83,9 @@ describe('the context of a run after a link hop', () => {
     expect(byId.get('other')?.ctx).toEqual(
       expect.objectContaining({ resourceId: 4, lifecycleAttemptId: undefined, metering: undefined, actorUserId: 9 }),
     );
+    // Its devices still belong to the session change: what they did is taken back when that does not take place.
+    expect(byId.get('other')?.ctx.sessionChangeId).toBe('attempt-of-3');
+    expect(byId.get('own')?.ctx.sessionChangeId).toBe('attempt-of-3');
     // A receiver of the run's own resource keeps the run's session context.
     expect(byId.get('own')?.input.resource).toEqual(expect.objectContaining({ id: 3, metadata: { ip: '10.0.0.3' } }));
     expect(byId.get('own')?.ctx).toEqual(

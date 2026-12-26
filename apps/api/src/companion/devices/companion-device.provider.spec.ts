@@ -162,6 +162,59 @@ describe('CompanionDeviceProvider', () => {
     expect(readings.find(({ state }) => state === 'locked')?.reading).toMatchObject({ available: true, value: true });
   });
 
+  describe('of an iPad', () => {
+    let ipad: number;
+    beforeEach(async () => {
+      ipad = (await rig.store.registerDevice({ name: 'Laser iPad', tokenHash: 'hash', platform: 'ipados' })).id;
+    });
+
+    it('offers only the lock, which it confirms', async () => {
+      expect((await rig.provider.describe(String(ipad)))?.parts).toEqual([
+        {
+          key: 'main',
+          name: { en: 'iPad', de: 'iPad' },
+          states: [expect.objectContaining({ key: 'locked' })],
+          events: [],
+          actions: [
+            expect.objectContaining({ key: 'lock', confirms: true }),
+            expect.objectContaining({ key: 'unlock', confirms: true }),
+          ],
+        },
+      ]);
+    });
+
+    it('is no fault while its app is not open', async () => {
+      expect((await rig.provider.describe(String(ipad)))?.health).toEqual({
+        state: 'sleeping',
+        reason: 'ipad_app_closed',
+        since: null,
+      });
+      await expect(
+        rig.provider.execute({ deviceId: String(ipad), part: 'main', action: 'lock' } as never),
+      ).resolves.toMatchObject({ outcome: 'unreachable', reason: 'ipad_app_not_open' });
+    });
+
+    it('shows it as locked only once it said so, and warns when it cannot be locked', async () => {
+      const { calls, observer: seen } = observer();
+      rig.provider.observe(String(ipad), seen);
+      await tick();
+      expect(calls.at(-1)).toEqual(['interrupted', 'ipad_app_closed']);
+      await rig.connect(ipad);
+      const [, , readings] = calls.at(-1) as [string, unknown, Array<{ reading: object }>];
+      expect(readings).toEqual([expect.objectContaining({ state: 'locked' })]);
+      expect(readings[0].reading).toMatchObject({ available: false, reason: 'not_reported' });
+
+      rig.gateway.ipadReported(ipad, true);
+      expect(calls.at(-1)).toMatchObject([
+        'readings',
+        [{ reading: { value: true, quality: 'good' } }],
+        { live: false },
+      ]);
+      rig.gateway.ipadDescribed(ipad, false);
+      expect(calls.at(-1)).toMatchObject(['device', { attention: [{ key: 'ipad_cannot_lock', severity: 'danger' }] }]);
+    });
+  });
+
   it('keeps the last values of a PC that left as the last known ones', async () => {
     await rig.connect(id);
     rig.app(id, 'Lightburn');
@@ -257,7 +310,7 @@ describe('CompanionDeviceProvider', () => {
 
     await expect(rig.provider.rename(deviceId, 'CNC PC')).rejects.toMatchObject({
       status: 409,
-      response: { text: { en: 'Another PC already has this name.' } },
+      response: { text: { en: 'Another PC or iPad already has this name.' } },
     });
     expect((await rig.provider.describe(deviceId))?.name).toBe('Desk PC');
   });

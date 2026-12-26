@@ -14,6 +14,23 @@ const REASONS: Readonly<Record<string, DeviceReasonText>> = {
     de: 'Die Geräte können im Moment nicht gelesen werden',
   },
   nothing_yet: { en: 'Nothing to report yet', de: 'Noch nichts zu melden' },
+  // Companion for iPad. The first three are what people read when they start or stop a session.
+  ipad_app_not_open: {
+    en: 'Open the Attraccess app on the iPad, then try again.',
+    de: 'Öffnen Sie die Attraccess-App auf dem iPad und versuchen Sie es dann erneut.',
+  },
+  ipad_lock_not_permitted: {
+    en: 'iPadOS does not let the app lock this iPad. An administrator has to set up the iPad for locking.',
+    de: 'iPadOS lässt die App dieses iPad nicht sperren. Ein Administrator muss das iPad für die Sperre einrichten.',
+  },
+  ipad_override_active: {
+    en: 'The iPad was opened with the PIN. An administrator has to switch that off in the app first.',
+    de: 'Das iPad wurde mit der PIN geöffnet. Ein Administrator muss das zuerst in der App ausschalten.',
+  },
+  ipad_app_closed: {
+    en: 'The app is not open. This is normal while somebody uses the iPad.',
+    de: 'Die App ist nicht geöffnet. Das ist normal, während jemand das iPad benutzt.',
+  },
   not_connected: { en: 'Not connected', de: 'Nicht verbunden' },
   not_connected_yet: {
     en: 'Not connected since Attraccess started',

@@ -333,8 +333,11 @@ export interface DeviceActionRequest {
   executionId: string;
   /** Groups the parts of one control node in one run; null outside a flow. */
   correlationId: string | null;
-  /** The flow run and node, for the provider's own log; null outside a flow. */
-  flow: { runId: string; nodeId: string } | null;
+  /**
+   * The flow run and node, for the provider's own log; null outside a flow. `sessionChangeId` is there while the run is
+   * part of a session start or stop, which has not taken place yet and does not when the action fails.
+   */
+  flow: { runId: string; nodeId: string; sessionChangeId?: string } | null;
 }
 
 export interface DeviceActionResult {

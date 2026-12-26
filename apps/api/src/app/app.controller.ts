@@ -35,8 +35,16 @@ export class AppController {
             'True while a development (TEST) license counts in the license of this instance, which only development ' +
             'builds accept. Every page then shows a banner that it is not valid for production use.',
         },
+        companionPlatforms: {
+          type: 'array',
+          items: { type: 'string' },
+          example: ['linux', 'darwin', 'win32', 'ipados'],
+          description:
+            'What a Companion app may run on. An app whose platform is missing (or the whole field, on older servers) ' +
+            'must not register.',
+        },
       },
-      required: ['name', 'status', 'developmentLicense'],
+      required: ['name', 'status', 'developmentLicense', 'companionPlatforms'],
     },
   })
   getInfo(): Promise<ApiInfo> {

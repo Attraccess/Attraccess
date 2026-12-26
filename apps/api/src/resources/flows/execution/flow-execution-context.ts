@@ -114,6 +114,7 @@ export class FlowExecutionContext {
         resourceId === null ? undefined : (await this.getResourceContext(resourceId, transactionManager)).type,
       actorUserId: options.actorUserId,
       lifecycleAttemptId: options.lifecycleAttemptId,
+      sessionChangeId: options.linkOrigin?.lifecycleAttemptId ?? options.lifecycleAttemptId,
       lifecycleCandidateCancellation: options.lifecycleCandidateCancellation,
       metering: options.metering,
       transactionManager,

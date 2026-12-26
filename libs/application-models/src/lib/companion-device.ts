@@ -5,19 +5,27 @@ export interface CompanionDeviceResource {
   [field: string]: unknown;
 }
 
-/** A registered companion device (a desktop app that locks/unlocks a PC for a machine). */
+/** What an iPad says it runs on; every other platform is a PC. */
+export const COMPANION_IPAD_PLATFORM = 'ipados';
+
+/** A registered companion device (an app that locks/unlocks a PC or an iPad for a machine). */
 export interface CompanionDeviceRecord {
   id: number;
   name: string;
   /** Hash of the device token. Never returned to API clients. */
   tokenHash: string;
   resources: CompanionDeviceResource[];
+  /** What it is meant to be; an iPad during a session start or stop: what that change asked of it. */
   locked: boolean;
   /** Seconds without input after which the lock screen signs a person out. */
   autoLogoffSeconds: number;
   lastConnection: Date;
   firstConnection: Date;
   appVersion: string | null;
+  /** For example `win32` or `ipados`; null until the device reported it. */
+  platform: string | null;
+  /** iPads: whether the app could lock the iPad when it last tried; null until it said so. */
+  canLock: boolean | null;
 }
 
 /** The limits of `autoLogoffSeconds`: the sign-out cannot be switched off. */

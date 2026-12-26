@@ -12,6 +12,7 @@ export class DeviceControlExecutor implements NodeExecutor {
       const result = await this.controls.control(node.data ?? {}, {
         nodeId: node.id,
         runId: ctx.flowRunId,
+        ...(ctx.sessionChangeId ? { sessionChangeId: ctx.sessionChangeId } : {}),
         compile: (template) => ctx.compileTemplate(template, input),
       });
       return { payload: { ...input, [label]: result }, outputHandle: 'output' };

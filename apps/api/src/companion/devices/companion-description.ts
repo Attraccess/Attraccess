@@ -1,6 +1,8 @@
+import type { CompanionDeviceRecord } from '@attraccess/application-models';
 import {
   MAIN_DEVICE_PART,
   type DeviceAction,
+  type DeviceAttention,
   type DeviceDescription,
   type DeviceEvent,
   type DeviceHealth,
@@ -9,7 +11,11 @@ import {
   type DeviceText,
 } from '@attraccess/plugins-backend-sdk';
 
+import { isIpad } from '../ipad';
+
 export { COMPANION_PROVIDER } from '../../devices/core-providers';
+
+export const IPAD_APP_CLOSED = 'ipad_app_closed';
 
 export const COMPANION_STATES = ['locked', 'in_use', 'foreground_app'] as const;
 export type CompanionStateKey = (typeof COMPANION_STATES)[number];
@@ -46,25 +52,59 @@ const EVENTS: DeviceEvent[] = [
   },
 ];
 
-/** The PC answers nothing: that the message was handed over is all anybody knows. */
-const action = (key: string, name: DeviceText): DeviceAction => ({ key, name, timeoutSeconds: 10, confirms: false });
+const action = (key: string, name: DeviceText, confirms: boolean): DeviceAction => ({
+  key,
+  name,
+  timeoutSeconds: 10,
+  confirms,
+});
+const actions = ({ confirms }: { confirms: boolean }) => [
+  action('lock', { en: 'Lock', de: 'Sperren' }, confirms),
+  action('unlock', { en: 'Unlock', de: 'Entsperren' }, confirms),
+];
 
 const PART: DevicePart = {
   key: MAIN_DEVICE_PART,
   name: { en: 'PC', de: 'PC' },
   states: COMPANION_STATES.map((key) => ({ key, ...STATES[key] })),
   events: EVENTS,
-  actions: [action('lock', { en: 'Lock', de: 'Sperren' }), action('unlock', { en: 'Unlock', de: 'Entsperren' })],
+  // It answers nothing: that the message was handed over is all anybody knows.
+  actions: actions({ confirms: false }),
 };
 
+/** iPadOS lets no app see what else happens on the iPad; the lock is all there is, and the app says how it went. */
+const IPAD_PART: DevicePart = {
+  key: MAIN_DEVICE_PART,
+  name: { en: 'iPad', de: 'iPad' },
+  states: [{ key: 'locked', ...STATES.locked }],
+  events: [],
+  actions: actions({ confirms: true }),
+};
+
+const CANNOT_LOCK: DeviceAttention = {
+  key: 'ipad_cannot_lock',
+  severity: 'danger',
+  text: {
+    en: 'iPadOS does not let the app lock this iPad. Check that the iPad is supervised and that its profile allows the app to lock it.',
+    de: 'iPadOS lässt die App dieses iPad nicht sperren. Prüfen Sie, ob das iPad betreut ist und ob sein Profil der App das Sperren erlaubt.',
+  },
+};
+
+export const statesOf = (platform: string | null): readonly CompanionStateKey[] =>
+  isIpad(platform) ? ['locked'] : COMPANION_STATES;
+
+/** What a device page needs to know of a registered PC or iPad. */
+export type CompanionIdentity = Pick<CompanionDeviceRecord, 'id' | 'name' | 'platform' | 'canLock'>;
+
 export const companionDescription = (
-  { id, name }: { id: number; name: string },
+  { id, name, platform, canLock }: CompanionIdentity,
   health: DeviceHealth,
 ): DeviceDescription => ({
   id: String(id),
   name,
-  parts: [PART],
+  parts: [isIpad(platform) ? IPAD_PART : PART],
   health,
   removable: true,
   renamable: true,
+  ...(isIpad(platform) && canLock === false ? { attention: [CANNOT_LOCK] } : {}),
 });

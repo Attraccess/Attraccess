@@ -6,6 +6,7 @@ import { CompanionGatewayService } from './companion-gateway.service';
 import { CompanionAuthHandler } from './companion-auth.handler';
 import { CompanionConnectionLimits } from './companion-connection-limits';
 import { CompanionGateway } from './companion.gateway';
+import { CompanionIpadLocks } from './ipad-locks.service';
 import { CompanionDeviceProvider } from './devices/companion-device.provider';
 import { CompanionController, CompanionDownloadController } from './companion.controller';
 import { DevicesModule } from '../devices/devices.module';
@@ -20,6 +21,7 @@ import { ResourceListVisibilityModule } from '../resources/visibility/resource-l
     CompanionAuthHandler,
     CompanionConnectionLimits,
     CompanionGateway,
+    CompanionIpadLocks,
     CompanionDeviceProvider,
   ],
   controllers: [CompanionController, CompanionDownloadController],

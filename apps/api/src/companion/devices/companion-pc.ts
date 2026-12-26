@@ -11,7 +11,8 @@ import {
   type DeviceValue,
 } from '@attraccess/plugins-backend-sdk';
 import type { CompanionSignal } from '../companion-gateway.service';
-import { COMPANION_STATES, type CompanionStateKey } from './companion-description';
+import { isIpad } from '../ipad';
+import { IPAD_APP_CLOSED, statesOf, type CompanionStateKey } from './companion-description';
 
 type CompanionReport = Extract<CompanionSignal, { payload: object }>;
 /** What a signal means for whoever looks at the PC, in this order. */
@@ -33,27 +34,39 @@ export class CompanionPc {
     return this.connectedAt !== null;
   }
 
-  /** `startedUp`: PCs had the time to connect again after this process started. */
-  health(startedUp: boolean): DeviceHealth {
+  /**
+   * `startedUp`: PCs had the time to connect again after this process started. An iPad whose app is not open is no
+   * fault: that is how it is while somebody uses the iPad.
+   */
+  health(startedUp: boolean, platform: string | null): DeviceHealth {
     if (this.connectedAt) return { state: 'reachable', reason: null, since: this.connectedAt.toISOString() };
+    if (isIpad(platform))
+      return { state: 'sleeping', reason: IPAD_APP_CLOSED, since: this.lostAt?.toISOString() ?? null };
     if (!this.lostAt && !startedUp) return { state: 'unknown', reason: 'not_connected_yet', since: null };
     return { state: 'unreachable', reason: 'not_connected', since: this.lostAt?.toISOString() ?? null };
   }
 
-  readings(): DeviceStateReading[] {
-    return COMPANION_STATES.map((state) => ({ part: MAIN_DEVICE_PART, state, reading: this.reading(state) }));
+  readings(platform: string | null): DeviceStateReading[] {
+    return statesOf(platform).map((state) => ({
+      part: MAIN_DEVICE_PART,
+      state,
+      reading: this.reading(state, isIpad(platform) ? IPAD_APP_CLOSED : UNREACHABLE),
+    }));
   }
 
-  private reading(state: CompanionStateKey): DeviceReading {
+  private reading(state: CompanionStateKey, reasonWhenGone: string): DeviceReading {
     const held = this.values[state];
-    return this.connected ? held : unavailableReading(UNREACHABLE, held);
+    return this.connected ? held : unavailableReading(reasonWhenGone, held);
   }
 
   take(signal: CompanionSignal): CompanionNews {
-    if (signal.kind === 'connected') this.connect(signal.locked);
+    if (signal.kind === 'connected') this.connect(signal.locked, signal.platform);
     if (signal.kind === 'disconnected') this.disconnect();
     // It was told to; a PC never confirms it.
     if (signal.kind === 'told') return { readings: [this.set('locked', signal.locked, true, 'inferred')], event: null };
+    // Until now it was open how the iPad is, so the first report is no change.
+    if (signal.kind === 'reported')
+      return { readings: [this.set('locked', signal.locked, this.values.locked.available)], event: null };
     if (!('payload' in signal)) return { readings: [], event: null };
     return {
       readings: this.valuesOf(signal),
@@ -66,11 +79,12 @@ export class CompanionPc {
     };
   }
 
-  /** `locked`: the stored state, which the PC takes over when it connects. */
-  private connect(locked: boolean): void {
+  /** `locked`: the stored state, which a PC takes over when it connects. An iPad says whether it did. */
+  private connect(locked: boolean, platform: string | null | undefined): void {
     this.connectedAt = new Date();
     this.lostAt = null;
-    this.set('locked', locked, false, 'inferred');
+    if (isIpad(platform)) this.values.locked = unavailableReading('not_reported', this.values.locked);
+    else this.set('locked', locked, false, 'inferred');
     for (const state of ['in_use', 'foreground_app'] as const) {
       this.values[state] = unavailableReading('not_reported', this.values[state]);
     }

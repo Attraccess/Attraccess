@@ -1,22 +1,21 @@
 // One observed PC. Its name comes from the database; events that arrive before it is known follow it.
 import type { DeviceEventOccurrence, DeviceObservation, DeviceObserver } from '@attraccess/plugins-backend-sdk';
 import type { CompanionSignal } from '../companion-gateway.service';
-import { companionDescription } from './companion-description';
+import { companionDescription, type CompanionIdentity, IPAD_APP_CLOSED } from './companion-description';
+import { isIpad } from '../ipad';
 import type { CompanionNews, CompanionPc } from './companion-pc';
 
 const RETRY_MS = 5_000;
-
-type Identity = { id: number; name: string };
 
 export interface CompanionSource {
   pc: CompanionPc;
   startedUp(): boolean;
   /** The registered PC, or null when there is none. */
-  find(): Promise<Identity | null>;
+  find(): Promise<CompanionIdentity | null>;
 }
 
 export class CompanionObservation implements DeviceObservation {
-  private device: Identity | null = null;
+  private device: CompanionIdentity | null = null;
   private early: DeviceEventOccurrence[] = [];
   private retry: NodeJS.Timeout | undefined;
   /** Released, or the PC was removed: an ID is never given to another one. */
@@ -51,13 +50,23 @@ export class CompanionObservation implements DeviceObservation {
       this.device = { ...this.device, name: signal.name };
       this.observer.device(this.describe(this.device));
     }
+    if (signal.kind === 'described') {
+      this.device = { ...this.device, canLock: signal.canLock };
+      this.observer.device(this.describe(this.device));
+    }
+    if (signal.kind === 'connected') {
+      // What it said about itself when it signed in is stored by now.
+      const { platform = this.device.platform, canLock = this.device.canLock } = signal;
+      this.device = { ...this.device, platform, canLock };
+    }
     if (signal.kind === 'connected' || signal.kind === 'disconnected') this.snapshot(this.device);
     for (const { changes, live } of readings) this.observer.readings(changes, { live });
     if (event) this.observer.event(event);
   }
 
   healthChanged(): void {
-    if (this.device && !this.over) this.observer.health(this.source.pc.health(this.source.startedUp()));
+    if (this.device && !this.over)
+      this.observer.health(this.source.pc.health(this.source.startedUp(), this.device.platform));
   }
 
   private end(): void {
@@ -65,13 +74,14 @@ export class CompanionObservation implements DeviceObservation {
     clearTimeout(this.retry);
   }
 
-  private describe(device: Identity) {
-    return companionDescription(device, this.source.pc.health(this.source.startedUp()));
+  private describe(device: CompanionIdentity) {
+    return companionDescription(device, this.source.pc.health(this.source.startedUp(), device.platform));
   }
 
-  private snapshot(device: Identity): void {
-    this.observer.snapshot(this.describe(device), this.source.pc.readings());
-    if (!this.source.pc.connected) this.observer.interrupted('device_unreachable');
+  private snapshot(device: CompanionIdentity): void {
+    this.observer.snapshot(this.describe(device), this.source.pc.readings(device.platform));
+    if (this.source.pc.connected) return;
+    this.observer.interrupted(isIpad(device.platform) ? IPAD_APP_CLOSED : 'device_unreachable');
   }
 
   private async look(): Promise<void> {
@@ -79,7 +89,8 @@ export class CompanionObservation implements DeviceObservation {
       const found = await this.source.find();
       if (this.over) return;
       if (!found) return this.observer.device(null);
-      this.device = { id: found.id, name: found.name };
+      const { id, name, platform, canLock } = found;
+      this.device = { id, name, platform, canLock };
       this.snapshot(this.device);
       for (const event of this.early.splice(0)) this.observer.event(event);
     } catch {

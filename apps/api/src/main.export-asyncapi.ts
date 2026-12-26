@@ -6,6 +6,7 @@ import { CompanionGateway } from './companion/companion.gateway';
 import { CompanionGatewayService } from './companion/companion-gateway.service';
 import { CompanionAuthHandler } from './companion/companion-auth.handler';
 import { CompanionConnectionLimits } from './companion/companion-connection-limits';
+import { CompanionIpadLocks } from './companion/ipad-locks.service';
 import { resolveAppVersion } from './config/app.config';
 import { writeFileSync, mkdirSync } from 'fs';
 import { join } from 'path';
@@ -17,6 +18,7 @@ import { join } from 'path';
     { provide: CompanionGatewayService, useValue: {} },
     { provide: CompanionAuthHandler, useValue: {} },
     { provide: CompanionConnectionLimits, useValue: {} },
+    { provide: CompanionIpadLocks, useValue: {} },
   ],
 })
 class AsyncApiExportModule {}
