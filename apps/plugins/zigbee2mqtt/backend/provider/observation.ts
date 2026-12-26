@@ -10,7 +10,15 @@ import type { BridgeConnection } from '../bridge/connection';
 import { entryOf } from '../bridge/inventory';
 import type { BridgeChange } from '../bridge/model';
 import type { Reason } from '../reasons';
-import { describeLocated, healthOf, linkReason, nameOfLocated, readingOf, readingsOf } from './describe';
+import {
+  currentReading,
+  describeLocated,
+  healthOf,
+  linkReason,
+  nameOfLocated,
+  readingOf,
+  readingsOf,
+} from './describe';
 import { modelOf } from './models';
 
 const BATTERY = ['battery', 'battery_low'];
@@ -86,7 +94,7 @@ export class Zigbee2MqttObservation implements DeviceObservation {
     this.observer.interrupted(reason);
   }
 
-  /** A new list or `bridge/info` can change what a value is, such as when Zigbee2MQTT stops publishing JSON. */
+  /** A new list, `bridge/info` or the availability can change what a value is, such as when it does not count any more. */
   private reread(located: Located): void {
     const changed = readingsOf(located).filter(
       ({ part, state, reading }) => this.values.get(`${part}/${state}`) !== reading.value,
@@ -149,7 +157,10 @@ export class Zigbee2MqttObservation implements DeviceObservation {
       if (change.kind === 'state') this.heardElsewhere(change, source);
       return;
     }
-    if (change.kind === 'availability' && change.name === nameOfLocated(located)) this.tellHealth(located);
+    if (change.kind === 'availability' && change.name === nameOfLocated(located)) {
+      this.tellHealth(located);
+      this.reread(located);
+    }
     if (change.kind === 'state' && change.name === nameOfLocated(located)) this.stateChanged(located, change);
   }
 
@@ -191,7 +202,8 @@ export class Zigbee2MqttObservation implements DeviceObservation {
     const readings: DeviceStateReading[] = [];
     for (const binding of model.states) {
       if (!Object.hasOwn(change.values, binding.property)) continue;
-      const reading = readingOf(binding, connection, change.name);
+      // Who reports is there, also before Zigbee2MQTT says so.
+      const reading = change.retained ? currentReading(binding, located) : readingOf(binding, connection, change.name);
       const key = `${binding.part}/${binding.state.key}`;
       if (this.values.get(key) === reading.value) continue;
       this.values.set(key, reading.value);

@@ -127,6 +127,7 @@ function groupModel(inventory: Inventory, group: Z2mGroup): DeviceModel {
     .map((entry) => ({
       part: MAIN_DEVICE_PART,
       action: entry.action,
+      sets: entry.sets?.map((write) => ({ ...write, property: plain(write.property) })),
       command: (args) => {
         const command = entry.command(args);
         if (typeof command === 'string') return command;

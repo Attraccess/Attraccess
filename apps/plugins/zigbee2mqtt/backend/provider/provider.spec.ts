@@ -270,6 +270,9 @@ describe('Zigbee devices', () => {
     expect(await health()).toMatchObject({ state: 'unknown', reason: 'bridge_offline' });
     rig.broker.lose(1);
     expect(await health()).toMatchObject({ state: 'unreachable', reason: 'broker_unreachable' });
+    // A disabled one never comes back by itself, so nobody could tell that it is over.
+    rig.connection.inventory?.devices.forEach((device) => (device.disabled = device.ieee === BUTTON));
+    expect((await rig.provider.describe(BUTTON))?.health).toMatchObject({ state: 'unknown' });
     // Nothing is claimed before Zigbee2MQTT answers again.
     rig.broker.restore(1);
     expect((await health())?.state).not.toBe('unreachable');

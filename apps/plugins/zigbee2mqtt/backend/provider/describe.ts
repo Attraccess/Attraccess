@@ -29,10 +29,10 @@ const sleeps = ({ device }: Located): boolean => device?.powerSource === 'Batter
 export function healthOf(located: Located): DeviceHealth {
   const { connection, device } = located;
   const health = (state: DeviceHealth['state'], reason: Reason | null = null) => ({ state, reason, since: null });
+  if (device?.disabled) return health('unknown', 'disabled_in_zigbee2mqtt');
   // As with MQTT devices: whoever watches a device has to learn that nothing can be heard from it any more.
   if (connection.status === 'server_unreachable') return health('unreachable', 'broker_unreachable');
   if (connection.status !== 'online') return health('unknown', linkReason(connection));
-  if (device?.disabled) return health('unknown', 'disabled_in_zigbee2mqtt');
   if (device?.interview === 'failed') return health('faulted', 'interview_failed');
   if (connection.availability.get(nameOfLocated(located)) === false) {
     // A battery device without news sleeps; only mains powered ones are expected to answer.
@@ -41,7 +41,7 @@ export function healthOf(located: Located): DeviceHealth {
   return health('reachable');
 }
 
-/** Why a value cannot be shown, or the value. */
+/** Why a value cannot be shown, or the value as it was last reported. */
 export function readingOf(binding: StateBinding, connection: BridgeConnection, name: string) {
   const unit = binding.state.unit ?? null;
   const unavailable = (reason: Reason) => unavailableReading(reason, null, { unit });
@@ -54,12 +54,18 @@ export function readingOf(binding: StateBinding, connection: BridgeConnection, n
     : deviceReading(value, { unit, observedAt: new Date().toISOString() });
 }
 
+/** The value as it counts now: of a device that does not answer, only the last known one is left. */
+export function currentReading(binding: StateBinding, located: Located) {
+  const reading = readingOf(binding, located.connection, nameOfLocated(located));
+  if (!reading.available || healthOf(located).state !== 'unreachable') return reading;
+  return unavailableReading('device_unreachable' satisfies Reason, reading);
+}
+
 export function readingsOf(located: Located): DeviceStateReading[] {
-  const name = nameOfLocated(located);
   return modelOf(located).states.map((binding) => ({
     part: binding.part,
     state: binding.state.key,
-    reading: readingOf(binding, located.connection, name),
+    reading: currentReading(binding, located),
   }));
 }
 
