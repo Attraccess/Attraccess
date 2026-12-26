@@ -95,7 +95,7 @@ function RabbitmqDetailPanels({ mqttServerId }: { mqttServerId: number }) {
 
 export default class RabbitmqPlugin implements AttraccessFrontendPlugin {
   getPluginName(): string {
-    return 'rabbitmq-plugin@0.2.1';
+    return 'rabbitmq-plugin@0.3.0';
   }
 
   getDependencies(): string[] {
