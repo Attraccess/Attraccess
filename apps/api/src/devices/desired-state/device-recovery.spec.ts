@@ -366,6 +366,28 @@ describe('a restore that fails', () => {
     },
   );
 
+  it('is tried again as soon as a device that nobody could judge for a while says that it is there', async () => {
+    Object.assign(RECOVERY_TIMING, { retryAfterMs: 10_000 });
+    const it = await bench();
+    await it.flow('off');
+    it.answer('unreachable');
+    it.lamp.health('unreachable');
+    await quiet(5);
+    it.lamp.set('on', true);
+    // As while the runtime of a controller is replaced: it is heard, and takes no commands.
+    it.lamp.health('unknown');
+    await quiet(80);
+    expect(it.actions).toEqual(['off']);
+    it.answer('confirmed');
+    it.lamp.health('reachable');
+    await quiet(60);
+    expect(it.actions).toEqual(['off', 'off']);
+    it.lamp.health('unknown');
+    it.lamp.health('reachable');
+    await quiet(60);
+    expect(it.actions).toHaveLength(2);
+  });
+
   it('is not repeated when the device says no', async () => {
     const it = await bench();
     await it.flow('off');

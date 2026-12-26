@@ -52,6 +52,10 @@ type Tracked = DeviceRef & {
   isBaseline: boolean;
   /** When it was last noticed that nobody can tell how the device is: older values do not count. */
   awaySince: number;
+  /** Nobody could tell for a while how the device is, though it was not away: its runtime is replaced, for example. */
+  isUnsure: boolean;
+  /** The last try did not get through to the device. */
+  isOwed: boolean;
   /** Ends the restore that is under way. */
   run: AbortController | null;
   unknownTimer: NodeJS.Timeout | null;
@@ -190,6 +194,8 @@ export class DeviceRecoveryService implements OnApplicationBootstrap, OnModuleDe
       isHere: null,
       isBaseline,
       awaySince: Date.now(),
+      isUnsure: false,
+      isOwed: false,
       run: null,
       unknownTimer: null,
       tried: new Set(),
@@ -245,13 +251,16 @@ export class DeviceRecoveryService implements OnApplicationBootstrap, OnModuleDe
     if (!model.known) return;
     switch (model.health.state) {
       case 'reachable':
-        return this.isBack(tracked);
+        this.isBack(tracked);
+        tracked.isUnsure = false;
+        return;
       case 'unreachable':
       case 'stale':
       case 'faulted':
         return this.wentAway(tracked);
       case 'unknown':
         // An MQTT device that does not say whether it is online: after its server returned nothing better will come.
+        tracked.isUnsure = true;
         if (tracked.isHere || tracked.unknownTimer) return;
         tracked.unknownTimer = setTimeout(() => this.isBack(tracked), RECOVERY_TIMING.unknownAfterMs);
         tracked.unknownTimer.unref?.();
@@ -272,7 +281,11 @@ export class DeviceRecoveryService implements OnApplicationBootstrap, OnModuleDe
   private isBack(tracked: Tracked): void {
     if (tracked.unknownTimer) clearTimeout(tracked.unknownTimer);
     tracked.unknownTimer = null;
-    if (tracked.isHere) return;
+    if (tracked.isHere) {
+      // It counted as back too early and could not be told: now it says itself that it is there.
+      if (tracked.isUnsure && tracked.isOwed) this.start(tracked);
+      return;
+    }
     tracked.isHere = true;
     if (tracked.isBaseline) return;
     this.start(tracked);
@@ -305,6 +318,7 @@ export class DeviceRecoveryService implements OnApplicationBootstrap, OnModuleDe
     for (const { id } of entries) tracked.tried.add(id);
     // What flows set from now on reached the device after its return.
     const newest = Math.max(0, ...entries.map(({ id }) => id));
+    tracked.isOwed = false;
     const settled = new Set<number>();
     const results = new Map<number, Done>();
     for (const isLast of [false, true]) {
@@ -366,6 +380,7 @@ export class DeviceRecoveryService implements OnApplicationBootstrap, OnModuleDe
         if (signal.aborted || !this.evaluator.holds(tracked.provider)) return pass;
         const done = await this.repeat(tracked, description, step);
         results.set(entry.id, done);
+        tracked.isOwed = [...results.values()].some((one) => TRY_AGAIN.has(one.outcome));
         if (!TRY_AGAIN.has(done.outcome)) await this.store.markDelivered([entry.id]);
         await this.store.saveLastRestore(tracked, { at: new Date().toISOString(), results: [...results.values()] });
       } finally {
