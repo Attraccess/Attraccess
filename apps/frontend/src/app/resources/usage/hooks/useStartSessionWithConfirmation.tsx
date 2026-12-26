@@ -16,7 +16,14 @@ import API_ERROR_TRANSLATIONS_DE from '../../../../global-translations/api-error
 import API_ERROR_TRANSLATIONS_EN from '../../../../global-translations/api-errors.en.json';
 import { getConfirmationRequired, getStartBlockedReason, useStartConfirmation } from './useStartConfirmation';
 
-export type StartErrorHandler = (error: ApiError, requestBody: StartUsageSessionDto) => void;
+export type StartErrorHandler = (error: ApiError, requestBody: StartUsageSessionDto) => void | Promise<void>;
+
+/** The server's refusal of a start that lacks answers to a form; the start is retried after asking for them. */
+export function isFormsMissingError(error: unknown) {
+  if (!(error instanceof ApiError) || error.status !== 400) return false;
+
+  return (error.body as { message?: unknown } | undefined)?.message === 'MissingFormSubmissionException';
+}
 
 interface Options {
   onSuccess: (requestBody: StartUsageSessionDto) => void;
@@ -81,45 +88,52 @@ export function useStartSessionWithConfirmation(resourceId: number, options: Opt
       }
     },
   });
-  const startRef = useRef<(requestBody: StartUsageSessionDto, onCallError?: StartErrorHandler) => void>(
-    () => undefined,
+  const startRef = useRef<(requestBody: StartUsageSessionDto, onCallError?: StartErrorHandler) => Promise<void>>(
+    async () => undefined,
   );
-  const confirmation = useStartConfirmation<StartUsageSessionDto>((requestBody) =>
-    startRef.current(requestBody, callErrorRef.current),
+  const confirmation = useStartConfirmation<StartUsageSessionDto>(
+    (requestBody) => void startRef.current(requestBody, callErrorRef.current),
   );
   const { handleStartError } = confirmation;
 
+  /**
+   * Resolves once the request is answered and the call's error handler is done; a plugin confirmation or block counts
+   * as an answer. Never resolves when the caller is gone before the reply.
+   */
   const start = useCallback(
     (requestBody: StartUsageSessionDto, onCallError?: StartErrorHandler) => {
       callErrorRef.current = onCallError;
-      mutate(
-        { path: { resourceId }, body: requestBody },
-        {
-          onError: (error) => {
-            if (isNetworkRestrictedError(error)) return;
-            if (handleStartError(error, requestBody)) {
-              optionsRef.current.onPluginNotice?.();
-              return;
-            }
-            const blocked = getStartBlockedReason(error);
-            if (blocked) {
-              toast.error({ title: blocked.title, description: blocked.body });
-              // The page did not know about the block yet: show the notice now instead of with the next poll.
-              void queryClient.invalidateQueries({ queryKey: [useResourceUsageStartBlockedKey] });
-              reloadActiveSession();
-              optionsRef.current.onPluginNotice?.();
-              return;
-            }
-            // The page's copy of the machine's duration settings is stale: reload it so the next start asks.
-            if (getApiErrorCode(error as ApiError)?.startsWith('SESSION_DURATION_')) {
-              void queryClient.invalidateQueries({
-                queryKey: UseGetOneResourceByIdKeyFn({ path: { id: resourceId } }),
-              });
-            }
-            onCallError?.(error as ApiError, requestBody);
+      return new Promise<void>((resolve) => {
+        mutate(
+          { path: { resourceId }, body: requestBody },
+          {
+            onSuccess: () => resolve(),
+            onError: (error) => {
+              if (isNetworkRestrictedError(error)) return resolve();
+              if (handleStartError(error, requestBody)) {
+                optionsRef.current.onPluginNotice?.();
+                return resolve();
+              }
+              const blocked = getStartBlockedReason(error);
+              if (blocked) {
+                toast.error({ title: blocked.title, description: blocked.body });
+                // The page did not know about the block yet: show the notice now instead of with the next poll.
+                void queryClient.invalidateQueries({ queryKey: [useResourceUsageStartBlockedKey] });
+                reloadActiveSession();
+                optionsRef.current.onPluginNotice?.();
+                return resolve();
+              }
+              // The page's copy of the machine's duration settings is stale: reload it so the next start asks.
+              if (getApiErrorCode(error as ApiError)?.startsWith('SESSION_DURATION_')) {
+                void queryClient.invalidateQueries({
+                  queryKey: UseGetOneResourceByIdKeyFn({ path: { id: resourceId } }),
+                });
+              }
+              resolve(onCallError?.(error as ApiError, requestBody));
+            },
           },
-        },
-      );
+        );
+      });
     },
     [handleStartError, mutate, queryClient, reloadActiveSession, resourceId, toast],
   );

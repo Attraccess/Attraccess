@@ -19,6 +19,11 @@
         "description": "Aktuelle Sitzung beenden und eigene mit Notizen starten"
       }
     },
+    "notesDialog": {
+      "title": "Ressource übernehmen",
+      "description": "Mit dem Bestätigen endet die Sitzung von {{name}} sofort, und Ihre eigene beginnt.",
+      "descriptionUnknownUser": "Mit dem Bestätigen endet die laufende Sitzung sofort, und Ihre eigene beginnt."
+    },
     "successful": "Ressourcen-Übernahme erfolgreich",
     "successfulDescription": "Sie haben die Ressource erfolgreich übernommen und eine neue Sitzung gestartet.",
     "error": "Übernahme fehlgeschlagen",

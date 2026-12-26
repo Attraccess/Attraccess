@@ -175,6 +175,8 @@ it('shows the holder and supervisor and sends scoped takeover and stop submissio
     }),
   );
   expect(state.forms).toHaveBeenCalledWith('takeover');
+  // The card runs one flow at a time: the takeover is answered before the stop.
+  await act(async () => state.callbacks.start.onSuccess({ conversationId: 0 }));
   await stopAndConfirm();
   await waitFor(() =>
     expect(state.end).toHaveBeenCalledWith({
@@ -183,7 +185,7 @@ it('shows the holder and supervisor and sends scoped takeover and stop submissio
     }),
   );
   expect(state.forms).toHaveBeenCalledWith('end');
-  for (const action of ['start', 'end']) act(() => state.callbacks[action].onSuccess({ conversationId: 0 }));
+  act(() => state.callbacks.end.onSuccess({ conversationId: 0 }));
   expect(state.invalidate).toHaveBeenCalledWith({ queryKey: ['active', { path: { resourceId: 7 } }] });
   expect(state.success).toHaveBeenCalledWith(expect.objectContaining({ title: 'Takeover Successful' }));
   expect(state.success).toHaveBeenCalledWith(expect.objectContaining({ title: 'Other User Session Stopped' }));

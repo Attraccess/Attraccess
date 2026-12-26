@@ -57,7 +57,7 @@ function setup() {
 
 it('still reports success when the start control unmounts before the reply', async () => {
   const { result, unmount, options } = setup();
-  act(() => result.current.start({ notes: 'n' }));
+  act(() => void result.current.start({ notes: 'n' }));
   await waitFor(() => expect(client.isMutating()).toBe(1));
   unmount(); // the session-started event swapped the start control out
   await act(async () => state.settle.resolve({}));
@@ -67,7 +67,7 @@ it('still reports success when the start control unmounts before the reply', asy
 it('still reports a generic error after unmount, but never a plugin confirmation or block', async () => {
   const { result, unmount, options } = setup();
   const invalidate = vi.spyOn(client, 'invalidateQueries');
-  act(() => result.current.start({}));
+  act(() => void result.current.start({}));
   await waitFor(() => expect(client.isMutating()).toBe(1));
   await act(async () =>
     state.settle.reject(
@@ -77,7 +77,7 @@ it('still reports a generic error after unmount, but never a plugin confirmation
   await waitFor(() => expect(result.current.dialog).not.toBeNull());
   // A reload could swap out the control that shows the question.
   expect(invalidate).not.toHaveBeenCalledWith(activeSession);
-  act(() => result.current.start({}));
+  act(() => void result.current.start({}));
   await waitFor(() => expect(client.isMutating()).toBe(1));
   await act(async () =>
     state.settle.reject(startError(403, { code: 'START_BLOCKED', reason: { code: 'R', title: 'T', body: 'B' } })),
@@ -87,7 +87,7 @@ it('still reports a generic error after unmount, but never a plugin confirmation
   expect(invalidate).toHaveBeenCalledWith({ queryKey: ['ResourceUsageStartBlocked'] });
   expect(invalidate).toHaveBeenCalledWith(activeSession);
 
-  act(() => result.current.start({}));
+  act(() => void result.current.start({}));
   await waitFor(() => expect(client.isMutating()).toBe(1));
   unmount();
   const failure = startError(500, {});
@@ -101,7 +101,7 @@ it('tells whether the error handler of the start answers the error, which it can
   const onCallError = vi.fn();
   const refusal = startError(400, { message: 'MissingFormSubmissionException' });
   const start = async () => {
-    act(() => result.current.start({}, onCallError));
+    act(() => void result.current.start({}, onCallError));
     await waitFor(() => expect(client.isMutating()).toBe(1));
   };
   await start();
@@ -126,7 +126,7 @@ it('shows the translated message for a network restriction and keeps it away fro
     code: 'NETWORK_RESTRICTED',
     action: 'usage.start',
   });
-  act(() => result.current.start({}, onCallError));
+  act(() => void result.current.start({}, onCallError));
   await waitFor(() => expect(client.isMutating()).toBe(1));
   await act(async () => state.settle.reject(restricted));
   await waitFor(() =>

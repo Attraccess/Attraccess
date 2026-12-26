@@ -20,6 +20,8 @@ import { useAuth } from '../../../../../hooks/useAuth';
 import en from './translations/en.json';
 import de from './translations/de.json';
 import { sessionStartOf } from '../../sessionDuration';
+import { useSingleFlight } from '../../hooks/useSingleFlight';
+import { useSessionNotes } from '../SessionNotesModal/useSessionNotes';
 
 export interface ParallelSessionsDisplayProps {
   resourceId: number;
@@ -45,6 +47,10 @@ export function ParallelSessionsDisplay({
   const invalidateSessionHistory = useInvalidateSessionHistory(resourceId);
   const { requestEndForms, modal: formsModal, clearFormsDraft } = useResourceFormsSubmission(resourceId);
   const [usageToEnd, setUsageToEnd] = useState<ResourceUsage | null>(null);
+  const { notes, setNotes, clearNotes } = useSessionNotes(
+    usageToEnd ? `${usageToEnd.userId ?? usageToEnd.id}:${sessionStartOf(usageToEnd)}` : '',
+  );
+  const { run, running } = useSingleFlight<'end'>();
   const [contactingUserId, setContactingUserId] = useState<number | null>(null);
   const { canEndSession } = useCanEndOtherSessions(resourceId);
   const {
@@ -58,13 +64,14 @@ export function ParallelSessionsDisplay({
     onDeviceFailure: () => setUsageToEnd(null),
     onEnded: (ended) => {
       clearFormsDraft();
+      clearNotes();
       setUsageToEnd(null);
       invalidateSessionHistory();
       showMaintenanceRequestResult(ended?.maintenanceRequestFiled);
     },
     onSuccess: () => success({ title: t('endSession.successful'), description: t('endSession.successfulDescription') }),
   });
-  const { end } = endSession;
+  const { endAsync } = endSession;
 
   const contactHolder = useMessagingContactResourceHolder(undefined, {
     onSuccess: ({ conversationId }) => {
@@ -77,16 +84,20 @@ export function ParallelSessionsDisplay({
   });
 
   const confirmEnd = useCallback(
-    async (notes: string) => {
-      if (!usageToEnd) return;
-      // Only asked when the session is the viewer's own.
-      const checkAnswer = await requestMaintenanceCheck(usageToEnd.userId);
-      if (!checkAnswer) return;
-      const forms = await requestEndForms({ canSkip: usageToEnd.userId !== user?.id });
-      if (!forms) return;
-      end({ resourceId, body: { ...checkAnswer, ...forms, usageId: usageToEnd.id, notes } });
-    },
-    [end, requestEndForms, requestMaintenanceCheck, resourceId, usageToEnd, user?.id],
+    (notes: string) =>
+      run('end', async () => {
+        if (!usageToEnd) return;
+        // Only asked when the session is the viewer's own.
+        const checkAnswer = await requestMaintenanceCheck(usageToEnd.userId);
+        if (!checkAnswer) return;
+        const forms = await requestEndForms({ canSkip: usageToEnd.userId !== user?.id });
+        if (!forms) return;
+        // A refusal is reported by the end hook.
+        await endAsync({ resourceId, body: { ...checkAnswer, ...forms, usageId: usageToEnd.id, notes } }).catch(
+          () => undefined,
+        );
+      }),
+    [run, endAsync, requestEndForms, requestMaintenanceCheck, resourceId, usageToEnd, user?.id],
   );
 
   const isFull = activeSessionCount >= maxParallelSessions;
@@ -173,7 +184,9 @@ export function ParallelSessionsDisplay({
         onClose={() => setUsageToEnd(null)}
         onConfirm={(notes) => void confirmEnd(notes)}
         mode={SessionModalMode.END}
-        isSubmitting={endSession.isPending || isWaitingForMaintenanceCheck}
+        isSubmitting={running !== null || endSession.isPending || isWaitingForMaintenanceCheck}
+        notes={notes}
+        onNotesChange={setNotes}
         description={
           usageToEnd
             ? t('endSession.confirm', {
