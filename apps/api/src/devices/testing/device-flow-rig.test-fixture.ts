@@ -132,7 +132,7 @@ export class DeviceFlowRig {
           };
           if (projectAdministrationAuditEvent(told as AdministrationAuditInput)) this.audited.push(event);
         },
-      } as AuditRecorder,
+      } as unknown as AuditRecorder,
     );
   }
 

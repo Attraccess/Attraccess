@@ -74,6 +74,7 @@ describe('mqttUsesOf', () => {
             key: 'a',
             name: 'A',
             arguments: [],
+            sets: [],
             waitForAnswer: true,
             timeoutSeconds: 30,
             request: {

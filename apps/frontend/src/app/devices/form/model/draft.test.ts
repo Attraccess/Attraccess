@@ -366,8 +366,11 @@ describe('keys', () => {
 
 describe('what an action sets', () => {
   const state = { ...newState([], newMqttSource()), type: 'boolean' as const };
-  const definitionOf = (states: (typeof state)[], action: Partial<DraftAction<ReturnType<typeof newMqttRequest>>>) => {
-    const draft = { ...emptyMqttDraft(), states, actions: [{ ...newAction([], newMqttRequest()), ...action }] };
+  const definitionOf = (
+    states: ReturnType<typeof emptyMqttDraft>['states'],
+    action: Partial<DraftAction<ReturnType<typeof newMqttRequest>>>,
+  ) => {
+    const draft = { ...emptyMqttDraft(null), states, actions: [{ ...newAction([], newMqttRequest()), ...action }] };
     return (mqttDefinitionOf(draft) as { actions: { sets: object[] }[] }).actions[0].sets;
   };
 
