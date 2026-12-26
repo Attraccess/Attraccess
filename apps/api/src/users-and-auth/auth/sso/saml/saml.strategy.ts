@@ -40,12 +40,15 @@ import { EncryptionService } from '../../../../encryption/encryption.service';
 import { PassportStrategy } from '@nestjs/passport';
 
 import { pendingSsoIdentityCheck } from '../../identity-check/sso-identity-check-request';
+import { signsSamlRequests } from './signs-saml-requests';
 
 export type StrategyCtor = new (...args: unknown[]) => Strategy;
 
-/** The part of node-saml's parsed assertion that names the sent attributes. */
+type ParsedSamlAttribute = { $?: { Name?: string }; AttributeValue?: Array<{ _?: string }> };
+
+/** The part of node-saml's parsed assertion that holds the sent attributes. */
 type ParsedSamlAssertion = {
-  Assertion?: { AttributeStatement?: Array<{ Attribute?: Array<{ $?: { Name?: string } }> }> };
+  Assertion?: { AttributeStatement?: Array<{ Attribute?: ParsedSamlAttribute[] }> };
 };
 
 export type SamlOptionsCallback = (error: Error | null, samlOptions?: PassportSamlConfig) => void;
@@ -178,24 +181,26 @@ export class SSOSamlStrategy extends PassportStrategy(MultiSamlStrategy as unkno
   }
 
   /**
-   * Whether the assertion carries a role attribute at all, with or without a value. node-saml keeps an attribute with
-   * an empty value as a key without a value, and leaves one without any value element out of the profile; only the
-   * verified assertion still shows that one.
+   * The role attributes of the verified assertion. node-saml's profile leaves out an attribute without any value
+   * element, and does not keep every value when the same attribute name is sent more than once.
    */
+  protected sentRoleAttributes(profile: SamlProfile, candidateKeys: readonly string[]): ParsedSamlAttribute[] {
+    const { getAssertion } = profile as { getAssertion?: () => ParsedSamlAssertion };
+    return (getAssertion?.().Assertion?.AttributeStatement ?? [])
+      .flatMap((statement) => statement.Attribute ?? [])
+      .filter(({ $ }) => $?.Name !== undefined && candidateKeys.includes($.Name.toLowerCase()));
+  }
+
+  /** Whether the assertion carries a role attribute at all, with or without a value. */
   protected hasRoleAttribute(
     profile: SamlProfile,
     config: Pick<SsoSamlConfigurationRecord, 'roleAttributeKeys'>,
   ): boolean {
     const candidateKeys = this.roleAttributeKeys(config);
-    const { attributes, getAssertion } = profile as {
-      attributes?: Record<string, unknown>;
-      getAssertion?: () => ParsedSamlAssertion;
-    };
-    const sent = (getAssertion?.().Assertion?.AttributeStatement ?? []).flatMap((statement) =>
-      (statement.Attribute ?? []).map((attribute) => attribute.$?.Name),
-    );
-    return [...Object.keys(attributes ?? {}), ...sent].some(
-      (name) => name !== undefined && candidateKeys.includes(name.toLowerCase()),
+    const { attributes } = profile as { attributes?: Record<string, unknown> };
+    return (
+      Object.keys(attributes ?? {}).some((name) => candidateKeys.includes(name.toLowerCase())) ||
+      this.sentRoleAttributes(profile, candidateKeys).length > 0
     );
   }
 
@@ -223,6 +228,10 @@ export class SSOSamlStrategy extends PassportStrategy(MultiSamlStrategy as unkno
       if (candidateKeys.includes(profileKey.toLowerCase()) && profileVal !== undefined && profileVal !== null) {
         values.push(profileVal);
       }
+    }
+
+    for (const { AttributeValue } of this.sentRoleAttributes(profile, candidateKeys)) {
+      values.push(...(AttributeValue ?? []).map((value) => value._).filter((value) => value !== undefined));
     }
 
     return values;
@@ -335,7 +344,7 @@ export class SSOSamlStrategy extends PassportStrategy(MultiSamlStrategy as unkno
       ? SSOSamlStrategy.toPem(config.spSigningCertificate)
       : undefined;
 
-    if (config.signRequest && (!signingPrivateKey || !signingCertificatePem)) {
+    if (signsSamlRequests(config) && (!signingPrivateKey || !signingCertificatePem)) {
       logger.warn(
         'SAML request signing is enabled but signing materials are missing. AuthnRequests will be sent unsigned.',
       );
@@ -372,13 +381,12 @@ export class SSOSamlStrategy extends PassportStrategy(MultiSamlStrategy as unkno
     if (!store) throw new Error('The session store is not available; SAML sign-in cannot be checked');
     const providerId = requestOptions.providerId ?? requestOptions.samlConfiguration.ssoProviderId;
     const requestId = requestOptions.loginState?.requestId;
-    const { signRequest, logoutURL } = requestOptions.samlConfiguration;
     const shared = SSOSamlStrategy.buildProviderConfig(moduleRef, requestOptions, logger);
 
     return {
       ...shared,
-      // node-saml signs every request it has a key for. Single Logout needs signing, so a logout URL implies it.
-      privateKey: signRequest || logoutURL ? shared.privateKey : undefined,
+      // node-saml signs every request it has a key for.
+      privateKey: signsSamlRequests(requestOptions.samlConfiguration) ? shared.privateKey : undefined,
       // An identity check asks the provider to have the user log in again.
       ...(requestOptions.loginState?.identityCheck ? { forceAuthn: true } : {}),
       validateInResponseTo: ValidateInResponseTo.always,

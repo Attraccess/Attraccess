@@ -29,6 +29,7 @@ import {
 } from './dto/update-sso-provider.dto';
 
 import { certificateBody } from './dto/validators';
+import { signsSamlRequests } from './saml/signs-saml-requests';
 
 import { SSOProviderNotFoundException } from './errors';
 import { AUDIT_RECORDER, AuditActor, AuditRecorder } from '../../../audit/recorder/audit-event';
@@ -217,7 +218,7 @@ export class SSOService {
     if (config.logoutURL) trustedEndpoint(config.logoutURL);
     if (config.logoutURL && !config.idpIssuer?.trim())
       throw new BadRequestException('SAML logout requires an IdP issuer');
-    const shouldSignRequests = Boolean(config.signRequest || config.logoutURL);
+    const shouldSignRequests = signsSamlRequests(config);
     const normalizedCertificate = certificateBody(config.certificate);
     const normalizedSpSigningCertificate = certificateBody(config.spSigningCertificate ?? '') || null;
     const encryptedPrivateKey = config.spSigningPrivateKey ? this.encryptPrivateKey(config.spSigningPrivateKey) : null;
@@ -328,7 +329,8 @@ export class SSOService {
     const nextLogoutURL = config.logoutURL === undefined ? existing.logoutURL : config.logoutURL;
     const nextIdpIssuer = config.idpIssuer === undefined ? existing.idpIssuer : config.idpIssuer;
     if (nextLogoutURL && !nextIdpIssuer?.trim()) throw new BadRequestException('SAML logout requires an IdP issuer');
-    this.ensureSigningMaterialAvailability(Boolean(nextSignRequest || nextLogoutURL), nextSigningCert, nextSigningKey);
+    const shouldSignRequests = signsSamlRequests({ signRequest: nextSignRequest, logoutURL: nextLogoutURL });
+    this.ensureSigningMaterialAvailability(shouldSignRequests, nextSigningCert, nextSigningKey);
   }
 
   protected encryptPrivateKey(privateKey: string): string {
