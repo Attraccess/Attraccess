@@ -1,4 +1,4 @@
-import { useCallback, useRef } from 'react';
+import { useCallback, useEffect, useRef } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import {
   ApiError,
@@ -21,7 +21,12 @@ export type StartErrorHandler = (error: ApiError, requestBody: StartUsageSession
 interface Options {
   onSuccess: (requestBody: StartUsageSessionDto) => void;
   /** Errors that are neither a plugin confirmation nor a plugin block. */
-  onError: (error: ApiError, requestBody: StartUsageSessionDto, hasCallError: boolean) => void;
+  onError: (
+    error: ApiError,
+    requestBody: StartUsageSessionDto,
+    /** The start has its own error handler, which runs after this; never once the start control is gone. */
+    hasCallError: boolean,
+  ) => void;
   /** The plugin confirmation or block notice just appeared, e.g. to close the caller's own modal. */
   onPluginNotice?: () => void;
 }
@@ -56,6 +61,12 @@ export function useStartSessionWithConfirmation(resourceId: number, options: Opt
   optionsRef.current = options;
   // Per-call error handler of the last start, kept for the confirmed retry (e.g. the missing-forms retry).
   const callErrorRef = useRef<StartErrorHandler | undefined>(undefined);
+  useEffect(
+    () => () => {
+      callErrorRef.current = undefined;
+    },
+    [],
+  );
   const { mutate, isPending } = useResourceUsageStartSession(undefined, {
     onSuccess: (_data, { body }) => optionsRef.current.onSuccess(body),
     onError: (error, { body }) => {

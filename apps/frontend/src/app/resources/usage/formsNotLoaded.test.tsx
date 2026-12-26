@@ -171,6 +171,11 @@ describe('when the forms cannot be loaded', () => {
     );
     expect(toast.apiError).not.toHaveBeenCalled();
     expect(begin()).toHaveBeenCalledOnce();
+
+    requirements().mockResolvedValue(sdkResult([]));
+    await run(START_NOW);
+    await waitFor(() => expect(begin()).toHaveBeenCalledTimes(2));
+    expect(toast.error).toHaveBeenCalledOnce();
   });
 
   it('still reports a retry that the server refuses for its forms again', async () => {

@@ -45,7 +45,10 @@ export interface StartSessionFlowOptions {
   requiresSupervision?: boolean;
   /** Runs after a start (or door action) succeeded, besides the cache refresh and the success toast. */
   onStarted?: () => void;
-  /** Runs when the server refused a start or door action (not a plugin confirmation), so a list can show what changed. */
+  /**
+   * Runs when the server refused a start or door action (not a plugin confirmation), or when the forms of a start could
+   * not be loaded, so a list can show what changed.
+   */
   onStartFailed?: () => void;
   /** Ask the start readiness every 15 s. The dashboard turns it off: the server checks every start. Default: on. */
   pollReadiness?: boolean;
