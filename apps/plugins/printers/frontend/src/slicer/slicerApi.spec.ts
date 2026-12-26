@@ -32,18 +32,24 @@ const file = new File(['x'], 'my part.stl');
 /** Every function that asks the API, with the handler it is meant for. */
 const calls: Record<string, [handler: string, call: () => Promise<unknown>]> = {
   fetchSlicer: ['context', () => api.fetchSlicer(3)],
-  fetchProjects: ['list', () => api.fetchProjects(3)],
-  createProject: ['create', () => api.createProject(3, file)],
-  fetchProject: ['one', () => api.fetchProject(3, 5)],
-  addModel: ['addModel', () => api.addModel(3, 5, file)],
-  saveProject: ['update', () => api.saveProject(3, 5, { name: 'x' })],
-  deleteProject: ['remove', () => api.deleteProject(3, 5)],
-  sliceProject: ['slice', () => api.sliceProject(3, 5, 'r1')],
-  fetchJob: ['job', () => api.fetchJob(3, 5)],
-  cancelJob: ['cancel', () => api.cancelJob(3, 5, 7)],
-  saveResult: ['save', () => api.saveResult(3, 5, 7, null)],
-  fetchMesh: ['mesh', () => api.fetchMesh(3, 5, 'm1')],
-  fetchToolpath: ['toolpath', () => api.fetchToolpath(3, 5, 7, true)],
+  fetchOverview: ['overview', () => api.fetchOverview()],
+  fetchLibrary: ['list', () => api.fetchLibrary(true)],
+  createFile: ['create', () => api.createFile(file, 3)],
+  fetchHead: ['head', () => api.fetchHead(5)],
+  fetchStandings: ['printers', () => api.fetchStandings(5)],
+  deleteModel: ['remove', () => api.deleteModel(5)],
+  fetchFileOn: ['view', () => api.fetchFileOn(5, 3)],
+  addModel: ['addModel', () => api.addModel(5, 3, file)],
+  saveFile: ['update', () => api.saveFile(5, 3, { name: 'x' })],
+  sliceFile: ['slice', () => api.sliceFile(5, 3, 'r1', null)],
+  fetchJob: ['job', () => api.fetchJob(5, 3)],
+  cancelJob: ['cancel', () => api.cancelJob(5, 7)],
+  fetchMesh: ['mesh', () => api.fetchMesh(5, 'm1')],
+  fetchToolpath: ['toolpath', () => api.fetchToolpath(5, 3, 7, true)],
+  uploadSliced: ['upload', () => api.uploadSliced(file)],
+  fetchSliced: ['sliced', () => api.fetchSliced(5)],
+  saveSlicedPrinters: ['setPrinters', () => api.saveSlicedPrinters(5, [3])],
+  deleteSliced: ['removeSliced', () => api.deleteSliced(5)],
   fetchSlicerSettings: ['view', () => api.fetchSlicerSettings()],
   saveSlicerSettings: ['save', () => api.saveSlicerSettings({ concurrency: 1 })],
   fetchSlicerStatus: ['status', () => api.fetchSlicerStatus()],
@@ -76,12 +82,12 @@ it.each(Object.entries(calls))('%s asks a route the backend has', async (_name, 
 it('tells why a model or the layers cannot be loaded, in the language of the page', async () => {
   const text = { en: 'The project does not exist.', de: 'Das Projekt gibt es nicht.' };
   answer(JSON.stringify({ message: text.en, code: 'project_missing', text }), 404);
-  const refused = await api.fetchMesh(3, 5, 'm1').catch((failure: unknown) => failure);
+  const refused = await api.fetchMesh(5, 'm1').catch((failure: unknown) => failure);
   expect(refused).toMatchObject({ status: 404, code: 'project_missing' });
   expect(errorText(refused, 'de')).toBe(text.de);
 
   answer('<html>Bad gateway</html>', 502);
-  for (const call of [() => api.fetchToolpath(3, 5, 7, false), () => api.fetchProjects(3)]) {
+  for (const call of [() => api.fetchToolpath(5, 3, 7, false), () => api.fetchLibrary(false)]) {
     const failed = await call().catch((failure: unknown) => failure);
     expect(errorText(failed, 'de')).toBe('Die Anfrage ist fehlgeschlagen (HTTP 502).');
     expect(errorText(failed, 'en')).toBe('Request failed (HTTP 502).');

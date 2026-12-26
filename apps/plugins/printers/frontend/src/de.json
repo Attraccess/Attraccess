@@ -16,7 +16,8 @@
     "widget": {
       "title": "3D-Drucker",
       "description": "Was die für Sie sichtbaren Drucker gerade tun."
-    }
+    },
+    "sidebar": "3D-Druck"
   },
   "tabs": {
     "files": "Dateien",
@@ -142,7 +143,8 @@
     "uploader": "Hochgeladen von",
     "uploading": "Wird hochgeladen …",
     "allowed": "Erlaubt sind: {{types}}",
-    "deleteFailed": "Die Datei wurde nicht gelöscht"
+    "deleteFailed": "Die Datei wurde nicht gelöscht",
+    "outdated": "Neu slicen: etwas wurde geändert"
   },
   "prints": {
     "file": "Datei",
@@ -196,7 +198,8 @@
     "unreachable": "Der Drucker antwortet nicht, sein aktueller Zustand ist daher nicht bekannt.",
     "starting": "Die Datei wird an den Drucker gesendet. Der Druck startet von selbst.",
     "watchOnly": "Sie können diesen Drucker nur beobachten. Verantwortliche können das in den Druckereinstellungen ändern.",
-    "noControl": "Sie können diesen Druck nicht pausieren oder abbrechen."
+    "noControl": "Sie können diesen Druck nicht pausieren oder abbrechen.",
+    "sliceModel": "Modell slicen"
   },
   "dialog": {
     "choose": "Wählen Sie eine geslicte Datei",
@@ -213,7 +216,10 @@
     "startNeedsSession": "Sie können hier schon Dateien ablegen. Zum Starten beginnen Sie eine Sitzung an der Ressource.",
     "slot": "Materialplatz",
     "sending": "Die Datei wird an den Drucker gesendet …",
-    "notReady": "Gerade kann kein Druck gestartet werden. Sie können Dateien für später vorbereiten."
+    "notReady": "Gerade kann kein Druck gestartet werden. Sie können Dateien für später vorbereiten.",
+    "readyFor": "Bereit für {{name}}",
+    "notReadyFor": "Nicht bereit für {{name}}",
+    "otherPrinter": "Für einen anderen Drucker gesliced"
   },
   "widget": {
     "empty": "Keiner für Sie sichtbaren Ressource ist ein Drucker zugeordnet.",
@@ -255,11 +261,11 @@
       "custom": "Druckerbefehle",
       "multiple": "Mehrere"
     },
-    "title": "Slicer",
-    "notOffered": "Slicen steht Ihnen an diesem Drucker nicht zur Verfügung.",
-    "unavailable": "Der Slicer ist gerade nicht verfügbar. Ihr Projekt bleibt erhalten.",
+    "title": "3D-Druck",
+    "notOffered": "Slicen ist für dich auf diesem Drucker nicht verfügbar.",
+    "unavailable": "Slicen ist gerade nicht möglich. Deine Dateien bleiben erhalten.",
     "modelFailed": "Das Modell wurde nicht hochgeladen",
-    "notFound": "Diese Seite gibt es nicht. Vielleicht wurde der Drucker oder das Projekt gelöscht.",
+    "notFound": "Diese Seite gibt es nicht. Die Datei wurde vielleicht gelöscht.",
     "noWebGl": "Dieser Browser kann kein 3D anzeigen. Alles andere funktioniert, auch die Zahlenfelder jedes Objekts.",
     "slice": "Slicen",
     "sliceAgain": "Neu slicen",
@@ -409,18 +415,18 @@
       "layers": "{{number}} Schichten",
       "waste": "davon {{grams}} für Farbwechsel",
       "cannotStart": {
-        "session": "Zum Starten brauchen Sie eine laufende Sitzung an dieser Ressource. Sie können die Datei unter „Meine Dateien“ speichern.",
-        "notAllowed": "Sie dürfen auf diesem Drucker keine Drucke starten. Sie können die Datei unter „Meine Dateien“ speichern.",
-        "noResource": "Dieser Drucker gehört zu keiner Ressource und kann deshalb hier nicht gestartet werden. Sie können die Datei unter „Meine Dateien“ speichern.",
-        "offline": "Der Drucker ist nicht erreichbar. Sie können die Datei unter „Meine Dateien“ speichern.",
-        "unsupported": "Dieser Drucker kann nicht aus Attraccess gestartet werden. Sie können die Datei unter „Meine Dateien“ speichern.",
-        "busy": "Der Drucker ist mit einem Druck beschäftigt. Sie können die Datei unter „Meine Dateien“ speichern.",
-        "fault": "Der Drucker meldet einen Fehler. Sie können die Datei unter „Meine Dateien“ speichern."
+        "session": "Zum Starten ist eine laufende Sitzung an dieser Ressource nötig.",
+        "notAllowed": "Du darfst auf diesem Drucker keine Drucke starten.",
+        "noResource": "Dieser Drucker gehört zu keiner Ressource und kann hier nicht gestartet werden.",
+        "offline": "Der Drucker ist nicht erreichbar.",
+        "unsupported": "Dieser Drucker lässt sich nicht aus Attraccess starten.",
+        "busy": "Der Drucker druckt gerade.",
+        "fault": "Der Drucker meldet einen Fehler."
       },
       "chooseMaterials": "Materialien wählen und starten",
       "ready": "Das Slicen ist fertig. Das Ergebnis wird angezeigt.",
-      "saved": "Unter „Meine Dateien“ gespeichert.",
-      "save": "In „Meine Dateien“ speichern"
+      "kept": "In „Meine Dateien“ und bereit für {{name}}.",
+      "gone": "Das geslicete Ergebnis wurde gelöscht. Slice neu."
     },
     "changed": {
       "title": "Projekt an anderer Stelle geändert",
@@ -435,7 +441,6 @@
       "outside": "Steht über die Platte hinaus oder ist zu hoch. Verschieben oder verkleinern Sie es.",
       "noRoom": "Für alle Objekte ist nicht genug Platz.",
       "noCopyRoom": "Auf der Platte ist kein freier Platz für eine Kopie. Verschieben oder verkleinern Sie zuerst Objekte.",
-      "advancedRemoved": "Sie dürfen „Mehr Optionen“ auf diesem Drucker nicht mehr verwenden. Die dort geänderten Einstellungen wurden aus diesem Projekt entfernt.",
       "notSaved": "Ihre letzte Änderung ist nicht gespeichert.",
       "saveAgain": "Erneut speichern",
       "gestures": "Antippen zum Auswählen, ziehen zum Verschieben, Mausrad oder zwei Finger zum Zoomen. Dieselben Werte lassen sich daneben oder darunter eingeben."
@@ -448,17 +453,6 @@
     "job": {
       "waiting": "Wartet auf das Slicen",
       "running": "Wird gesliced …"
-    },
-    "projects": {
-      "name": "Projekt",
-      "used": "Zuletzt verwendet",
-      "owner": "Person",
-      "title": "Meine Modelle",
-      "empty": "Noch keine Projekte. Fügen Sie zum Start ein Modell hinzu.",
-      "new": "Neu aus Modell",
-      "deleteTitle": "Projekt löschen",
-      "deleteText": "„{{name}}“ mit Modellen und Einstellungen löschen?",
-      "deleteFailed": "Das Projekt wurde nicht gelöscht"
     },
     "admin": {
       "title": "Slicer",
@@ -539,6 +533,67 @@
       "text": "Ihre letzte Änderung an diesem Projekt ist nicht gespeichert. Wenn Sie die Seite jetzt verlassen, kann sie verloren gehen.",
       "leave": "Verlassen",
       "stay": "Weiter bearbeiten"
+    },
+    "subtitle": "Aus einem 3D-Modell einen Druck machen",
+    "noPrinter": "Du kannst für keinen Drucker slicen. Du kannst deine Dateien weiter ansehen und löschen. Zum Slicen brauchst du einen Drucker, auf den du Dateien laden darfst und für den das Slicen eingerichtet ist.",
+    "setUp": "Noch ist kein Drucker zum Slicen eingerichtet. Öffne unter Geräte einen Drucker und richte in seinen Einstellungen „Slicen“ ein.",
+    "sliceFor": "Für {{name}} slicen",
+    "sliceAgainFor": "Für {{name}} neu slicen",
+    "standing": {
+      "ready": "Druckbereit",
+      "outdated": "Neu slicen",
+      "none": "Noch nicht gesliced",
+      "waiting": "Wartet auf das Slicen",
+      "running": "Wird gesliced …",
+      "failed": "Slicen fehlgeschlagen"
+    },
+    "chip": {
+      "outdated": "{{name}}: neu slicen",
+      "waiting": "{{name}}: wartet",
+      "running": "{{name}}: slicet",
+      "failed": "{{name}}: fehlgeschlagen",
+      "none": "{{name}}: noch nicht gesliced"
+    },
+    "chooser": {
+      "title": "Welcher Drucker?",
+      "off": "ausgeschaltet",
+      "tooLarge": "Modell ist zu groß"
+    },
+    "printer": {
+      "label": "Drucker",
+      "change": "Ändern",
+      "newHere": "Qualität und Stabilität bleiben gleich. Position, Temperatur und Geschwindigkeit werden für jeden Drucker gemerkt.",
+      "sliceAgain": "Für {{name}} neu slicen: Modell oder Einstellungen wurden seit dem letzten Slicen geändert.",
+      "ignored": "Auf diesem Drucker nicht verwendet: {{names}}. Für andere Drucker bleiben die Werte erhalten."
+    },
+    "files": {
+      "title": "Meine Dateien",
+      "name": "Name",
+      "printers": "Drucker",
+      "printer": "Drucker",
+      "owner": "Person",
+      "mine": "Meine",
+      "everybody": "Alle",
+      "used": "Zuletzt verwendet",
+      "empty": "Noch keine Dateien. Lade zum Start ein 3D-Modell hoch.",
+      "upload": "Datei hochladen",
+      "model": "3D-Modell",
+      "colored": "3D-Modell, {{number}} Farben",
+      "sliced": "Schon gesliced",
+      "more": "+{{number}}",
+      "change": "Drucker",
+      "deleteText": "„{{name}}“ mit Modellen, Einstellungen und gesliceten Ergebnissen löschen?",
+      "failed": "Das hat nicht geklappt"
+    },
+    "sliced": {
+      "title": "Für welche Drucker wurde {{name}} gesliced?",
+      "text": "Eine geslicete Datei lässt sich nicht für einen anderen Drucker ändern. Lade dafür das 3D-Modell hoch.",
+      "named": "In der Datei genannt",
+      "keep": "Datei behalten",
+      "refusal": {
+        "type": "Nimmt diesen Dateityp nicht an",
+        "model": "Die Datei ist für ein anderes Druckermodell"
+      }
     }
   }
 }

@@ -53,7 +53,16 @@ function plate(layFlat: boolean) {
   camera.updateMatrixWorld();
   const canvas = document.createElement('canvas');
   canvas.getBoundingClientRect = () => ({ left: 0, top: 0, width: 100, height: 100 }) as DOMRect;
-  const stage = { scene: new Scene(), camera, controls: {}, canvas, draw: vi.fn(), picture: vi.fn(), dispose: vi.fn() };
+  const stage = {
+    scene: new Scene(),
+    camera,
+    controls: {},
+    canvas,
+    draw: vi.fn(),
+    setOverlay: vi.fn(),
+    picture: vi.fn(),
+    dispose: vi.fn(),
+  };
   vi.mocked(createStage).mockReturnValue(stage as never);
   const events = { onSelect: vi.fn(), onChange: vi.fn() };
   const scene = createPlateScene(document.createElement('div'), slicerContext.volume, events);

@@ -4,7 +4,7 @@ import type { JobView, ProjectView } from '../../../shared/slicer/types';
 import { PrintersApiError } from '../api';
 import { usePrinterTranslations } from '../i18n';
 import { errorText } from '../shared/errorText';
-import { cancelJob, sliceProject } from './slicerApi';
+import { cancelJob, sliceFile } from './slicerApi';
 import type { Draft, Saved } from './useDraft';
 import { useSliceJob } from './useSliceJob';
 
@@ -13,7 +13,18 @@ const isChange = (failure: unknown) => failure instanceof PrintersApiError && fa
 export function useSlicing(
   project: ProjectView,
   draft: Draft,
-  { saved, flush, onQueued }: { saved: Saved; flush: () => Promise<string>; onQueued: (job: JobView) => void },
+  {
+    saved,
+    flush,
+    takePicture,
+    onQueued,
+  }: {
+    saved: Saved;
+    flush: () => Promise<string>;
+    /** Draws the plate as it stands, for the file list. */
+    takePicture: () => Promise<Blob | null>;
+    onQueued: (job: JobView) => void;
+  },
 ) {
   const { language } = usePrinterTranslations();
   const { job, isOfPlate, isForeign, set, reload } = useSliceJob(project, saved);
@@ -32,7 +43,8 @@ export function useSlicing(
     for (;;) {
       const revision = await flush();
       try {
-        const queued = await sliceProject(project.printerId, project.id, revision);
+        const picture = await takePicture().catch(() => null);
+        const queued = await sliceFile(project.id, project.printerId, revision, picture);
         await set(queued, revision);
         return queued;
       } catch (failure) {
@@ -56,7 +68,7 @@ export function useSlicing(
 
   const cancel = async () => {
     if (!job) return;
-    await cancelJob(project.printerId, project.id, job.id).catch((failure) => setError(errorText(failure, language)));
+    await cancelJob(project.id, job.id).catch((failure) => setError(errorText(failure, language)));
     await reload();
   };
 

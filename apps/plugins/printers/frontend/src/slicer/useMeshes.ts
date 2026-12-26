@@ -4,12 +4,12 @@ import type { PlateObject, ProjectView } from '../../../shared/slicer/types';
 import { readDisplayMesh, type DisplayMesh } from './scene/meshData';
 import { fetchMesh } from './slicerApi';
 
-export function useMeshes({ printerId, id: projectId }: ProjectView, objects: PlateObject[]) {
+export function useMeshes({ id: projectId }: Pick<ProjectView, 'id'>, objects: Pick<PlateObject, 'meshId'>[]) {
   const ids = [...new Set(objects.map((object) => object.meshId))];
   const results = useQueries({
     queries: ids.map((id) => ({
       queryKey: ['printers', 'mesh', id],
-      queryFn: async () => readDisplayMesh(await fetchMesh(printerId, projectId, id)),
+      queryFn: async () => readDisplayMesh(await fetchMesh(projectId, id)),
       staleTime: Infinity,
     })),
   });

@@ -13,6 +13,7 @@ import {
 } from 'three';
 import { layFlatRotation, multiplyQuat, placedPositions } from '../../../../shared/slicer/geometry';
 import type { BuildVolume, PlateObject } from '../../../../shared/slicer/types';
+import { createHighlight } from './highlight';
 import type { DisplayMesh } from './meshData';
 import { createStage, type Stage } from './stage';
 
@@ -38,6 +39,8 @@ const TAP_PIXELS = 6;
 
 export function createPlateScene(host: HTMLElement, volume: BuildVolume, events: PlateEvents) {
   const stage: Stage = createStage(host, volume);
+  const highlight = createHighlight();
+  stage.setOverlay(highlight.render);
   const shown = new Map<string, Mesh<BufferGeometry, MeshLambertMaterial>>();
   const keys = new Map<string, string>();
   const ray = new Raycaster();
@@ -100,9 +103,8 @@ export function createPlateScene(host: HTMLElement, volume: BuildVolume, events:
       mesh.position.set(object.x, object.y, 0);
       mesh.material.emissive.set(next.marked.has(object.id) ? MARKED : '#000000');
       mesh.material.emissiveIntensity = 0.7;
-      mesh.material.opacity = next.selected && next.selected !== object.id ? 0.75 : 1;
-      mesh.material.transparent = mesh.material.opacity < 1;
     }
+    highlight.set((next.selected && shown.get(next.selected)) || null);
     stage.draw();
   };
 
@@ -178,5 +180,9 @@ export function createPlateScene(host: HTMLElement, volume: BuildVolume, events:
   stage.canvas.addEventListener('pointerup', up);
   stage.canvas.addEventListener('pointercancel', up);
 
-  return { update, picture: () => stage.picture(), dispose: () => stage.dispose() };
+  const dispose = () => {
+    highlight.dispose();
+    stage.dispose();
+  };
+  return { update, picture: () => stage.picture(), dispose };
 }

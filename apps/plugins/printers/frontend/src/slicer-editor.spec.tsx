@@ -9,7 +9,7 @@ import { UploadButton } from './shared/UploadButton';
 import { ProjectEditor } from './slicer/ProjectEditor';
 import { createPlateScene } from './slicer/scene/plateScene';
 import { createStage } from './slicer/scene/stage';
-import { createProject, fetchJob, fetchMesh, fetchSlicer, saveProject, saveResult } from './slicer/slicerApi';
+import { createFile, fetchJob, fetchMesh, fetchSlicer, saveFile, sliceFile } from './slicer/slicerApi';
 import { SlicerPage } from './slicer/SlicerPage';
 import {
   doneJob as done,
@@ -34,12 +34,12 @@ vi.mock('./api', async (original) => ({
 }));
 vi.mock('./slicer/slicerApi', async (original) => ({
   ...(await original<typeof import('./slicer/slicerApi')>()),
-  createProject: vi.fn(),
+  createFile: vi.fn(),
   fetchJob: vi.fn(),
   fetchMesh: vi.fn(),
   fetchSlicer: vi.fn(),
-  saveProject: vi.fn(),
-  saveResult: vi.fn(),
+  saveFile: vi.fn(),
+  sliceFile: vi.fn(),
 }));
 
 const update = vi.fn();
@@ -71,6 +71,7 @@ beforeEach(() => {
       controls: { enabled: true, enableRotate: true, enablePan: true } as never,
       canvas,
       draw: update,
+      setOverlay: vi.fn(),
       picture: () => Promise.resolve(picture),
       dispose,
     };
@@ -79,8 +80,7 @@ beforeEach(() => {
   vi.mocked(fetchJob).mockResolvedValue(null);
   vi.mocked(fetchSlicer).mockResolvedValue(context);
   vi.mocked(fetchMachineView).mockResolvedValue({ ...machineView, state: 'idle' });
-  vi.mocked(saveProject).mockResolvedValue(project);
-  vi.mocked(saveResult).mockResolvedValue({ fileId: 9 });
+  vi.mocked(saveFile).mockResolvedValue(project);
 });
 afterEach(() => {
   cleanup();
@@ -88,24 +88,32 @@ afterEach(() => {
 });
 
 const editor = (patch: Partial<ProjectView> = {}, allowed: Partial<SlicerContext> = {}) =>
-  mount(<ProjectEditor project={{ ...project, ...patch }} context={{ ...context, ...allowed }} />);
+  mount(
+    <ProjectEditor
+      project={{ ...project, ...patch }}
+      context={{ ...context, ...allowed }}
+      isNewHere={false}
+      onPrinter={vi.fn()}
+    />,
+  );
 
-it('keeps the plate behind the layers, so saving stores its picture', async () => {
+it('keeps the plate behind the layers, so slicing again stores its picture', async () => {
   vi.mocked(fetchJob).mockResolvedValue(done);
+  vi.mocked(sliceFile).mockResolvedValue({ ...done, id: 2, state: 'waiting', stats: null });
   editor();
   await waitFor(() => expect(createStage).toHaveBeenCalled());
   fireEvent.click(await screen.findByRole('tab', { name: 'Layers' }));
   expect(screen.getByTestId('layers')).toBeTruthy();
   expect(dispose).not.toHaveBeenCalled();
-  fireEvent.click(screen.getByRole('button', { name: 'Save to My files' }));
-  await waitFor(() => expect(saveResult).toHaveBeenCalledWith(3, 5, 1, picture));
+  fireEvent.click(screen.getByRole('button', { name: /^Slice again for/ }));
+  await waitFor(() => expect(sliceFile).toHaveBeenCalledWith(5, 3, 'r1', picture));
 });
 
 it('places a copy beside the others and leaves them where they are', async () => {
   editor();
   fireEvent.click(await screen.findByRole('button', { name: 'Copy' }));
-  await waitFor(() => expect(saveProject).toHaveBeenCalled());
-  const [first, second] = vi.mocked(saveProject).mock.calls[0][2].objects ?? [];
+  await waitFor(() => expect(saveFile).toHaveBeenCalled());
+  const [first, second] = vi.mocked(saveFile).mock.calls[0][2].objects ?? [];
   expect(first).toMatchObject({ x: 40, y: 40 });
   expect(second?.x !== 40 || second?.y !== 40).toBe(true);
 });
@@ -141,17 +149,18 @@ it('keeps the tabs over the plate when a change outdates the result, and clears 
   expect(layers.getAttribute('aria-disabled')).toBe('true');
 });
 
-it('drops changed settings the person may no longer use, and says so', async () => {
+it('keeps settings this printer cannot use, and names them', async () => {
   editor({ choices: { ...project.choices, advanced: { wall_loops: 5 } } }, { advanced: false });
-  expect(screen.getByText(/were removed from this project/)).toBeTruthy();
-  await waitFor(() => expect(saveProject).toHaveBeenCalled());
-  expect(vi.mocked(saveProject).mock.calls[0][2].choices?.advanced).toEqual({});
+  expect(screen.getByText(/Not used on this printer: Walls/)).toBeTruthy();
+  fireEvent.click(await screen.findByRole('button', { name: '90° around Z' }));
+  await waitFor(() => expect(saveFile).toHaveBeenCalled());
+  expect(vi.mocked(saveFile).mock.calls[0][2].choices?.advanced).toEqual({ wall_loops: 5 });
 });
 
 it('warns before the page is left with an unsaved change and tries a failed save again', async () => {
   vi.useFakeTimers({ shouldAdvanceTime: true });
   try {
-    vi.mocked(saveProject).mockRejectedValueOnce(new TypeError('Failed to fetch')).mockResolvedValue(project);
+    vi.mocked(saveFile).mockRejectedValueOnce(new TypeError('Failed to fetch')).mockResolvedValue(project);
     editor();
     const leave = () => {
       const event = new Event('beforeunload', { cancelable: true });
@@ -163,7 +172,7 @@ it('warns before the page is left with an unsaved change and tries a failed save
     expect(leave()).toBe(true);
     expect(await screen.findByText('Your last change is not saved.')).toBeTruthy();
     await act(() => vi.advanceTimersByTimeAsync(3_100));
-    expect(saveProject).toHaveBeenCalledTimes(2);
+    expect(saveFile).toHaveBeenCalledTimes(2);
     expect(screen.queryByText('Your last change is not saved.')).toBeNull();
     expect(leave()).toBe(false);
   } finally {
@@ -196,9 +205,9 @@ it('says that a page does not exist without asking for it', async () => {
   const { Route, Routes } = await import('react-router-dom');
   mount(
     <Routes>
-      <Route path="/printer-slicer/:printerId/:projectId" element={<SlicerPage />} />
+      <Route path="/printer-slicer/:fileId" element={<SlicerPage />} />
     </Routes>,
-    '/printer-slicer/4/abc',
+    '/printer-slicer/abc',
   );
   expect(screen.getByText(/This page does not exist/)).toBeTruthy();
   expect(fetchSlicer).not.toHaveBeenCalled();
@@ -206,9 +215,11 @@ it('says that a page does not exist without asking for it', async () => {
 
 it('keeps the refusal of the file type when a sliced file cannot be taken', async () => {
   vi.mocked(uploadFile).mockRejectedValue(new PrintersApiError('This printer takes G-code.', 400, 'file_type'));
-  vi.mocked(createProject).mockRejectedValue(new PrintersApiError('Sliced already.', 400, 'model_sliced'));
+  vi.mocked(createFile).mockRejectedValue(new PrintersApiError('Sliced already.', 400, 'model_sliced'));
   mount(<UploadButton printerId={3} accept={['.gcode']} onUploaded={vi.fn()} />);
-  await screen.findByRole('button', { name: 'Slicer' });
+  await waitFor(() =>
+    expect((document.querySelector('input[type=file]') as HTMLInputElement).accept).toContain('.stl'),
+  );
   const input = document.querySelector('input[type=file]') as HTMLInputElement;
   fireEvent.change(input, { target: { files: [new File(['x'], 'part.3mf')] } });
   expect(await screen.findByText(/This printer takes G-code/)).toBeTruthy();

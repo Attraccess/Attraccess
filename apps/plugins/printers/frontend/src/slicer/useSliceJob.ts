@@ -19,11 +19,11 @@ interface Answer {
 
 export function useSliceJob(project: ProjectView, saved: Saved) {
   const client = useQueryClient();
-  const key = jobKey(project.id);
+  const key = jobKey(project.id, project.printerId);
   const query = useQuery({
     queryKey: key,
     queryFn: async (): Promise<Answer> => ({
-      job: await fetchJob(project.printerId, project.id),
+      job: await fetchJob(project.id, project.printerId),
       asked: saved.revision,
     }),
     refetchInterval: (current) => (isQueued(current.state.data?.job) ? POLL_MS : false),

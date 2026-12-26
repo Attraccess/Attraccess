@@ -8,7 +8,7 @@ import { fetchToolpath } from './slicerApi';
 export function useToolpath(printerId: number, projectId: number, jobId: number | null, isShown: boolean) {
   return useQuery({
     queryKey: ['printers', 'toolpath', jobId],
-    queryFn: async () => readLayerPath(await fetchToolpath(printerId, projectId, jobId as number, isWeakDevice())),
+    queryFn: async () => readLayerPath(await fetchToolpath(projectId, printerId, jobId as number, isWeakDevice())),
     enabled: isShown && jobId !== null && hasWebGl(),
     staleTime: Infinity,
     gcTime: 0,

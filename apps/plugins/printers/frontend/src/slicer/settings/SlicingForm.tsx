@@ -16,6 +16,7 @@ import {
   type MachineProfile,
   type SlicingView,
 } from '../slicerApi';
+import { refreshSlicerOffered } from '../sidebarState';
 import { MachinePicker } from './MachinePicker';
 import { MaterialPicker } from './MaterialPicker';
 import { draftOf, materialName, proposed, refKey, setupOf, type SetupDraft } from './setupDraft';
@@ -123,6 +124,7 @@ export function SlicingForm({
     setSwitchError(null);
     try {
       onSaved(await saveSlicing(printerId, patch));
+      void refreshSlicerOffered();
       if (isSetup) setMessage({ status: 'success', text: t('common.saved') });
     } catch (failure) {
       const text = errorText(failure, language);

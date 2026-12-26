@@ -12,6 +12,7 @@ import {
 import { usePrinterTranslations } from '../../i18n';
 import { errorText } from '../../shared/errorText';
 import { TextInput } from '../../shared/TextInput';
+import { refreshSlicerOffered } from '../sidebarState';
 import { fetchSlicerStatus, saveSlicerSettings, type SlicerSettingsView } from '../slicerApi';
 
 export const SETTINGS_KEY = ['printers', 'slicer-settings'];
@@ -64,6 +65,7 @@ export function SlicerConnectionForm({ settings }: { settings: SlicerSettingsVie
     try {
       const saved = await action();
       client.setQueryData(SETTINGS_KEY, saved);
+      void refreshSlicerOffered();
       // What is stored now: the address as the server keeps it, none after removing it.
       setUrl(saved.url ?? '');
       setToken('');

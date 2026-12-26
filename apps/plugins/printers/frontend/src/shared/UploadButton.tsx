@@ -3,14 +3,14 @@ import { useRef, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { useNavigate } from 'react-router-dom';
 import { Button, StatusDialog } from '@attraccess/plugins-frontend-ui';
-import { BoxesIcon, UploadIcon } from 'lucide-react';
+import { UploadIcon } from 'lucide-react';
 import { PrintersApiError, uploadFile, type PrinterFile } from '../api';
 import { usePrinterTranslations } from '../i18n';
-import { createProject, fetchSlicer, isModelFile, MODEL_ENDINGS, slicerPath } from '../slicer/slicerApi';
+import { createFile, fetchSlicer, isModelFile, MODEL_ENDINGS, slicerPath } from '../slicer/slicerApi';
 import { errorText } from './errorText';
 
 /** Refusals that say nothing about a `.3mf` that is sliced already: models have limits of their own. */
-const MODEL_LIMITS = ['too_many_projects', 'model_too_large'];
+const MODEL_LIMITS = ['too_many_files', 'model_too_large'];
 
 const codeOf = (failure: unknown) => (failure instanceof PrintersApiError ? failure.code : undefined);
 
@@ -19,8 +19,11 @@ export function UploadButton({
   accept,
   onUploaded,
   onBusy,
+  from,
 }: {
   printerId: number;
+  /** The resource the person is on, to come back to from the editor. */
+  from?: number;
   /** File name endings the printer takes. */
   accept?: string[];
   onUploaded: (file: PrinterFile) => unknown;
@@ -40,8 +43,8 @@ export function UploadButton({
   const slicing = !!slicer.data;
 
   const slice = async (file: File) => {
-    const project = await createProject(printerId, file);
-    navigate(slicerPath(printerId, project.id));
+    const { id } = await createFile(file, printerId);
+    navigate(slicerPath(id, printerId, from));
   };
 
   const keep = async (file: File) => onUploaded(await uploadFile(printerId, file));
@@ -103,11 +106,6 @@ export function UploadButton({
       <Button variant="secondary" onPress={() => input.current?.click()} isPending={busy} data-cy="printers-upload">
         <UploadIcon className="pr:size-4" /> {t(busy ? 'files.uploading' : 'files.upload')}
       </Button>
-      {slicing && (
-        <Button variant="secondary" onPress={() => navigate(slicerPath(printerId))} data-cy="printers-slicer-open">
-          <BoxesIcon className="pr:size-4" /> {t('slicer.title')}
-        </Button>
-      )}
       <StatusDialog
         isOpen={error !== null}
         onClose={() => setError(null)}

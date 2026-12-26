@@ -193,6 +193,12 @@ export interface PrinterFile {
   printerModel: string | null;
   createdAt: string;
   plates: Plate[];
+  /** The file of the slicer it was sliced from; null for an uploaded one. */
+  projectId: number | null;
+  /** Set when the file or the printer's settings changed since it was sliced. */
+  outdated: 'model' | 'printer' | null;
+  /** The printers an uploaded file was sliced for. */
+  printerIds: number[];
 }
 
 export interface PrintItem {

@@ -69,10 +69,7 @@ it('offers one kind of device and plugs into pages, list, dashboard and settings
   expect(ui.tabs?.map((tab) => tab.key)).toEqual(['files', 'prints']);
   expect(plugin.getDashboardWidgets().map((widget) => widget.id)).toEqual(['printers-overview']);
   expect(plugin.getSlotContributions()).toHaveLength(5);
-  expect(plugin.getRoutes().map((route) => route.path)).toEqual([
-    '/printer-slicer/:printerId',
-    '/printer-slicer/:printerId/:projectId',
-  ]);
+  expect(plugin.getRoutes().map((route) => route.path)).toEqual(['/printer-slicer', '/printer-slicer/:fileId']);
 });
 
 it('leads to the brands when nothing is found, tests and adds', async () => {
@@ -175,6 +172,9 @@ it('lists the files and the prints of a printer', async () => {
       name: 'cube.gcode',
       sizeBytes: 1,
       printerModel: null,
+      projectId: null,
+      outdated: null,
+      printerIds: [],
       createdAt: '2026-01-02T10:00:00.000Z',
       plates: [
         { plate: 1, grams: 34, durationSeconds: 3900, filaments: [], hasPreview: false, suggestedMapping: null },
@@ -233,6 +233,9 @@ it('tells a manager whose file it is', async () => {
     sizeBytes: 1,
     uploader: { id: 2, username: 'ben' },
     printerModel: null,
+    projectId: null,
+    outdated: null,
+    printerIds: [],
     createdAt: '2026-01-02T10:00:00.000Z',
     plates: [],
   };

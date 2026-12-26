@@ -79,7 +79,7 @@ export const doneJob: JobView = {
   stats: { durationSeconds: 60, grams: 3, wasteGrams: null, layers: 10, filaments: [] },
   outdated: false,
   revision: 'r1',
-  fileId: null,
+  fileId: 9,
 };
 
 /** One upright triangle of the given width and depth, as the API sends a mesh. */

@@ -110,6 +110,9 @@ export const printerFile: PrinterFile = {
   sizeBytes: 100,
   printerModel: null,
   createdAt: '2026-01-02T10:00:00.000Z',
+  projectId: null,
+  outdated: null,
+  printerIds: [],
   plates: [
     {
       plate: 1,

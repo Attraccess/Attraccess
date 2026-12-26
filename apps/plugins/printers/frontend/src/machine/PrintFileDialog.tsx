@@ -16,6 +16,7 @@ import { errorText } from '../shared/errorText';
 import { RefreshNotice } from '../shared/RefreshNotice';
 import { UploadButton } from '../shared/UploadButton';
 import { filamentsToMap, offeredSlots, suggestedSlot } from './materialChoice';
+import { NotReadyFiles } from './NotReadyFiles';
 import { PrintSettings } from './PrintSettings';
 import { useAutomaticEnd } from './useAutomaticEnd';
 import { usePrintDialog } from './usePrintDialog';
@@ -50,7 +51,9 @@ export function PrintFileDialog({
   // The start being sent makes the printer busy: the dialog must not change under it.
   const start = canPrint || busy;
 
-  const file = files.data?.find((item) => item.id === fileId) ?? null;
+  // A file sliced for this printer before it, or the file behind it, changed cannot be started.
+  const ready = files.data?.filter((item) => !item.outdated);
+  const file = ready?.find((item) => item.id === fileId) ?? null;
   const chosen = file?.plates.find((item) => item.plate === plate) ?? file?.plates[0] ?? null;
   const slots = offeredSlots(view);
   const used = filamentsToMap(chosen, slots);
@@ -116,6 +119,7 @@ export function PrintFileDialog({
               <UploadButton
                 printerId={id}
                 accept={view.fileExtensions}
+                from={resourceId}
                 onBusy={setUploading}
                 onUploaded={async (uploaded) => {
                   await reload();
@@ -130,13 +134,14 @@ export function PrintFileDialog({
         )}
         {files.data && <RefreshNotice error={files.error} />}
         {files.isLoading && <Spinner />}
-        {files.data?.length === 0 && <p className="pr:text-sm pr:text-muted">{t('files.empty')}</p>}
-        {!!files.data?.length && (
+        {ready && <h4 className="pr:text-sm pr:font-medium">{t('dialog.readyFor', { name: view.name })}</h4>}
+        {ready?.length === 0 && <p className="pr:text-sm pr:text-muted">{t('files.empty')}</p>}
+        {!!ready?.length && (
           <SelectableCardList
             aria-label={t('dialog.choose')}
             selectionMode="single"
             selectedId={fileId === null ? null : String(fileId)}
-            items={files.data}
+            items={ready}
             getItemId={(item) => String(item.id)}
             getItemTextValue={(item) => item.name}
             maxHeight="14rem"
@@ -173,6 +178,9 @@ export function PrintFileDialog({
             onBed={setBedConfirmed}
             onDelete={() => remove(file)}
           />
+        )}
+        {view.rights.upload && (
+          <NotReadyFiles printerId={id} printerName={view.name} resourceId={resourceId} onChanged={reload} />
         )}
         {!view.rights.hasSession && view.rights.mayStartSession && (
           <p className="pr:text-sm pr:text-muted">{t('dialog.startNeedsSession')}</p>

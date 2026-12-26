@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-// The page around the editor: an open project stays open, and is never opened with an older plate.
+// The page around the editor: which printer a file opens with, and an open file stays open and never older.
 import { act, cleanup, fireEvent, screen, waitFor } from '@testing-library/react';
 import { Route, Routes } from 'react-router-dom';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
@@ -8,37 +8,82 @@ import { PrintersApiError } from '../api';
 import { meshBytes, slicerContext, slicerProject } from '../slicer.test-utils';
 import { mount } from '../test-utils';
 import { projectKey } from './projectCache';
-import { fetchJob, fetchMesh, fetchProject, fetchProjects, fetchSlicer, saveProject } from './slicerApi';
+import {
+  fetchFileOn,
+  fetchHead,
+  fetchJob,
+  fetchLibrary,
+  fetchMesh,
+  fetchOverview,
+  fetchSlicer,
+  fetchStandings,
+  saveFile,
+  type PrinterStanding,
+} from './slicerApi';
 import { SlicerPage } from './SlicerPage';
 
 vi.mock('./slicerApi', async (original) => ({
   ...(await original<typeof import('./slicerApi')>()),
+  fetchFileOn: vi.fn(),
+  fetchHead: vi.fn(),
   fetchJob: vi.fn(),
+  fetchLibrary: vi.fn(),
   fetchMesh: vi.fn(),
-  fetchProject: vi.fn(),
-  fetchProjects: vi.fn(),
+  fetchOverview: vi.fn(),
   fetchSlicer: vi.fn(),
-  saveProject: vi.fn(),
+  fetchStandings: vi.fn(),
+  saveFile: vi.fn(),
 }));
+
+const printer: PrinterStanding = {
+  id: 3,
+  name: 'A1 mini',
+  resourceId: 1,
+  online: true,
+  extensions: ['.gcode'],
+  slices: true,
+  volume: {
+    bed: [
+      [0, 0],
+      [180, 0],
+      [180, 180],
+      [0, 180],
+    ],
+    excluded: [],
+    height: 180,
+  },
+  state: 'ready',
+};
+const other: PrinterStanding = { ...printer, id: 4, name: 'Prusa MK4S', state: 'none' };
+const head = { id: 5, name: 'bracket', meshes: slicerProject.meshes, objects: slicerProject.objects, printerId: 3 };
 
 beforeEach(() => {
   vi.resetAllMocks();
   vi.mocked(fetchMesh).mockImplementation(async () => meshBytes(20, 20));
   vi.mocked(fetchJob).mockResolvedValue(null);
-  vi.mocked(fetchProject).mockResolvedValue(slicerProject);
-  vi.mocked(fetchProjects).mockResolvedValue([]);
+  vi.mocked(fetchHead).mockResolvedValue(head);
+  vi.mocked(fetchStandings).mockResolvedValue([printer, other]);
+  vi.mocked(fetchFileOn).mockResolvedValue(slicerProject);
+  vi.mocked(fetchLibrary).mockResolvedValue([]);
+  vi.mocked(fetchOverview).mockResolvedValue({
+    userId: 7,
+    offered: true,
+    manager: false,
+    printers: [printer],
+    available: true,
+  });
   vi.mocked(fetchSlicer).mockResolvedValue(slicerContext);
-  vi.mocked(saveProject).mockImplementation(async (_printer, _id, patch) => ({ ...slicerProject, ...patch }));
+  vi.mocked(saveFile).mockImplementation(async (_file, _printer, patch) => ({ ...slicerProject, ...patch }));
 });
 afterEach(() => {
   cleanup();
   vi.useRealTimers();
 });
 
-const open = (url = '/printer-slicer/3/5') =>
+const open = (url = '/printer-slicer/5') =>
   mount(
     <Routes>
-      {['/printer-slicer/:printerId', '/printer-slicer/:printerId/:projectId'].map((path) => (
+      {['/printer-slicer', '/printer-slicer/:fileId'].map((path) => (
         <Route key={path} path={path} element={<SlicerPage />} />
       ))}
     </Routes>,
@@ -51,6 +96,51 @@ const moveTo = async (value: string) => {
   fireEvent.blur(input);
 };
 const contextKey = ['printers', 'slicer', 3];
+
+it('opens a file with the printer last used for it', async () => {
+  open();
+  await position();
+  expect(fetchFileOn).toHaveBeenCalledWith(5, 3);
+});
+
+it('opens it with the printer of the address', async () => {
+  vi.mocked(fetchFileOn).mockResolvedValue({ ...slicerProject, printerId: 4 });
+  open('/printer-slicer/5?printer=4');
+  await position();
+  expect(fetchFileOn).toHaveBeenCalledWith(5, 4);
+});
+
+it('asks for the printer when nothing says which', async () => {
+  vi.mocked(fetchHead).mockResolvedValue({ ...head, printerId: null });
+  const { router } = open();
+  expect(await screen.findByText('Which printer?')).toBeTruthy();
+  expect(fetchFileOn).not.toHaveBeenCalled();
+  fireEvent.click(await screen.findByRole('option', { name: /Prusa MK4S/ }));
+  await waitFor(() => expect(router.state.location.search).toBe('?printer=4'));
+});
+
+it('lists the files with where they stand on the printers', async () => {
+  vi.mocked(fetchLibrary).mockResolvedValue([
+    {
+      kind: 'model',
+      id: 5,
+      name: 'phone stand',
+      userId: 7,
+      owner: null,
+      lastUsedAt: '2026-01-02T10:00:00.000Z',
+      colors: 2,
+      printers: [
+        { printerId: 3, name: 'A1 mini', state: 'ready' },
+        { printerId: 4, name: 'Prusa MK4S', state: 'outdated' },
+      ],
+    },
+  ]);
+  open('/printer-slicer');
+  expect(await screen.findByText('phone stand')).toBeTruthy();
+  expect(screen.getByText('3D model, 2 colours')).toBeTruthy();
+  expect(screen.getAllByText('A1 mini').length).toBeGreaterThan(0);
+  expect(screen.getByText('Prusa MK4S: slice again')).toBeTruthy();
+});
 
 it.each([
   ['a failed refresh', () => Promise.reject(new TypeError('Failed to fetch')), 'This may be out of date'],
@@ -76,28 +166,28 @@ it('shows only the reason when the page cannot be read at all', async () => {
   vi.mocked(fetchSlicer).mockRejectedValue(new PrintersApiError('Not yours.', 403, 'not_allowed'));
   open();
   expect(await screen.findByText('Not yours.')).toBeTruthy();
-  expect(fetchProject).not.toHaveBeenCalled();
+  expect(fetchFileOn).not.toHaveBeenCalled();
 });
 
 it('takes over what was saved, so that nothing starts from the plate before', async () => {
   const { client } = open();
   await moveTo('70');
-  await waitFor(() => expect(saveProject).toHaveBeenCalled());
-  await waitFor(() => expect(client.getQueryData<ProjectView>(projectKey(3, 5))?.objects[0].x).toBe(70));
+  await waitFor(() => expect(saveFile).toHaveBeenCalled());
+  await waitFor(() => expect(client.getQueryData<ProjectView>(projectKey(5, 3))?.objects[0].x).toBe(70));
 });
 
-it('reads a project that is opened again only after its last change is saved', async () => {
+it('reads a file that is opened again only after its last change is saved', async () => {
   let saved: () => void = () => undefined;
-  vi.mocked(saveProject).mockReturnValue(new Promise((resolve) => (saved = () => resolve(slicerProject))));
+  vi.mocked(saveFile).mockReturnValue(new Promise((resolve) => (saved = () => resolve(slicerProject))));
   const { router } = open();
   await moveTo('70');
-  await act(() => router.navigate('/printer-slicer/3'));
-  await screen.findByRole('button', { name: 'New from model' });
-  expect(saveProject).toHaveBeenCalledTimes(1);
-  await act(() => router.navigate('/printer-slicer/3/5'));
-  expect(fetchProject).toHaveBeenCalledTimes(1);
+  await act(() => router.navigate('/printer-slicer'));
+  await screen.findByRole('button', { name: 'Upload file' });
+  expect(saveFile).toHaveBeenCalledTimes(1);
+  await act(() => router.navigate('/printer-slicer/5'));
+  expect(fetchFileOn).toHaveBeenCalledTimes(1);
   await act(async () => saved());
-  await waitFor(() => expect(fetchProject).toHaveBeenCalledTimes(2));
+  await waitFor(() => expect(fetchFileOn).toHaveBeenCalledTimes(2));
   expect(await position()).toBeTruthy();
 });
 
@@ -105,10 +195,10 @@ it('looks again for a slicer that is away', async () => {
   vi.useFakeTimers({ shouldAdvanceTime: true });
   vi.mocked(fetchSlicer).mockResolvedValue({ ...slicerContext, available: false });
   open();
-  await screen.findByText(/not available at the moment/);
+  await screen.findByText(/not available right now/);
   vi.mocked(fetchSlicer).mockResolvedValue(slicerContext);
   await act(() => vi.advanceTimersByTimeAsync(15_100));
-  await waitFor(() => expect(screen.queryByText(/not available at the moment/)).toBeNull());
+  await waitFor(() => expect(screen.queryByText(/not available right now/)).toBeNull());
   await act(() => vi.advanceTimersByTimeAsync(40_000));
   expect(fetchSlicer).toHaveBeenCalledTimes(2);
 });

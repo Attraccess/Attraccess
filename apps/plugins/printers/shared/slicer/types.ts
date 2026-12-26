@@ -154,6 +154,8 @@ export interface SlicerPrinter {
 
 /** What the slicer page and the sidebar entry need to know about the person. */
 export interface SlicerOverview {
+  /** The caller's own id. */
+  userId: number;
   /** The page is offered: there is a slicer and the person has something to do with it. */
   offered: boolean;
   /** May see everybody's files. */

@@ -1,6 +1,9 @@
 // One project: the plate on the left (on phones on top), the choices beside it, and after slicing the check and print.
-import { useEffect, useRef, useState } from 'react';
-import { StatusAlert } from '@attraccess/plugins-frontend-ui';
+import { useRef, useState } from 'react';
+import { useQueryClient } from '@tanstack/react-query';
+import { Card } from '@heroui/react';
+import { Button, StatusAlert } from '@attraccess/plugins-frontend-ui';
+import { applicableOptions } from '../../../shared/slicer/options';
 import type { PlateObject, ProjectView, SlicerContext } from '../../../shared/slicer/types';
 import { usePrinterTranslations } from '../i18n';
 import { localized } from '../shared/format';
@@ -8,20 +11,37 @@ import { slotName } from '../shared/slotName';
 import { MoreOptions } from './MoreOptions';
 import { checkPlate, plateColors } from './plateCheck';
 import { PlateObjects } from './PlateObjects';
+import { PrinterChooser } from './PrinterChooser';
+import { libraryKey, standingsKey } from './projectCache';
 import { PlatePane, type PlateSide } from './PlatePane';
 import type { TakePicture } from './PlateView';
 import { ResultPanel } from './ResultPanel';
 import { SaveGuard } from './SaveGuard';
 import { SimpleChoices } from './SimpleChoices';
 import { SliceBar } from './SliceBar';
-import { addModel, fetchProject } from './slicerApi';
+import { addModel, fetchFileOn } from './slicerApi';
 import { useDraft } from './useDraft';
 import { useMeshes } from './useMeshes';
 import { useSliceOutcome } from './useSliceOutcome';
 import { useSlicing } from './useSlicing';
 
-export function ProjectEditor({ project, context }: { project: ProjectView; context: SlicerContext }) {
+export function ProjectEditor({
+  project,
+  context,
+  isNewHere,
+  onPrinter,
+}: {
+  project: ProjectView;
+  context: SlicerContext;
+  /** The file was used with another printer and never stood on this one. */
+  isNewHere: boolean;
+  /** Shows the file as it stands on another printer. */
+  onPrinter: (printerId: number) => void;
+}) {
   const { t, language } = usePrinterTranslations();
+  const client = useQueryClient();
+  const [choosing, setChoosing] = useState(false);
+  const picture = useRef<TakePicture>(null);
   const { draft, change, saved, take, flush, error: saveError, isUnsavable } = useDraft(project);
   const { objects, choices } = draft;
   const [meshInfos, setMeshInfos] = useState(project.meshes);
@@ -32,23 +52,18 @@ export function ProjectEditor({ project, context }: { project: ProjectView; cont
   const slicing = useSlicing(project, draft, {
     saved,
     flush,
+    takePicture: async () => picture.current?.() ?? null,
     onQueued: (queued) => {
+      void client.invalidateQueries({ queryKey: libraryKey });
       outcome.expect(queued.id);
       setSide('layers');
     },
   });
   const { job, current, setError } = slicing;
   const outcome = useSliceOutcome(job, current !== null);
-  const picture = useRef<TakePicture>(null);
 
-  // Changed settings this person may no longer use would have every save and slice refused, with no way to reset them.
-  const forbidden = !context.advanced && Object.keys(choices.advanced).length > 0;
-  const [advancedRemoved, setAdvancedRemoved] = useState(false);
-  useEffect(() => {
-    if (!forbidden) return;
-    setAdvancedRemoved(true);
-    change((current) => ({ choices: { ...current.choices, advanced: {} } }));
-  }, [forbidden, change]);
+  // Settings this printer cannot use stay with the file; they are named and not applied here.
+  const { ignored } = applicableOptions(choices.advanced, context.limits, context.advanced);
 
   const check = checkPlate(objects, meshes, context.volume);
   const { pick, colors, refused } = plateColors(objects, meshInfos, context);
@@ -84,8 +99,17 @@ export function ProjectEditor({ project, context }: { project: ProjectView; cont
       return { choices: { ...current.choices, advanced } };
     });
 
+  /** Saves first: the other printer shows the file as the server has it. */
+  const changePrinter = async (printerId: number) => {
+    setChoosing(false);
+    if (printerId === project.printerId) return;
+    await flush();
+    await client.invalidateQueries({ queryKey: standingsKey(project.id) });
+    onPrinter(printerId);
+  };
+
   const loadAgain = async () => {
-    const view = await fetchProject(project.printerId, project.id);
+    const view = await fetchFileOn(project.id, project.printerId);
     if (!take(view, draft)) return;
     setMeshInfos(view.meshes);
     slicing.clear();
@@ -135,12 +159,11 @@ export function ProjectEditor({ project, context }: { project: ProjectView; cont
           {result && (
             <ResultPanel
               printerId={project.printerId}
+              printerName={context.printerName}
               resourceId={context.resourceId}
-              projectId={project.id}
               job={result.job}
               stats={result.stats}
               slots={context.slots}
-              picture={picture}
               onOutdated={(reason) => {
                 setError(reason);
                 void slicing.reload();
@@ -148,7 +171,38 @@ export function ProjectEditor({ project, context }: { project: ProjectView; cont
             />
           )}
         </div>
-        {advancedRemoved && <StatusAlert status="warning" title={t('slicer.prepare.advancedRemoved')} />}
+        <Card>
+          <Card.Content className="pr:flex pr:flex-row pr:flex-wrap pr:items-center pr:justify-between pr:gap-2">
+            <span className="pr:flex pr:min-w-0 pr:flex-col">
+              <span className="pr:text-xs pr:text-muted">{t('slicer.printer.label')}</span>
+              <span className="pr:font-medium pr:wrap-anywhere">{context.printerName}</span>
+            </span>
+            <Button size="sm" variant="secondary" onPress={() => setChoosing(true)} data-cy="printers-slicer-change">
+              {t('slicer.printer.change')}
+            </Button>
+          </Card.Content>
+        </Card>
+        {choosing && (
+          <PrinterChooser
+            fileId={project.id}
+            objects={objects}
+            selected={project.printerId}
+            onSelect={(printerId) => void changePrinter(printerId).catch(() => undefined)}
+            onClose={() => setChoosing(false)}
+          />
+        )}
+        {isNewHere && <StatusAlert status="accent" title={t('slicer.printer.newHere')} />}
+        {job?.state === 'done' && !current && !slicing.isChanged && (
+          <StatusAlert status="warning" title={t('slicer.printer.sliceAgain', { name: context.printerName })} />
+        )}
+        {ignored.length > 0 && (
+          <StatusAlert
+            status="warning"
+            title={t('slicer.printer.ignored', {
+              names: ignored.map((key) => t(`slicer.option.${key}`)).join(', '),
+            })}
+          />
+        )}
 
         <PlateObjects
           context={context}
@@ -185,6 +239,7 @@ export function ProjectEditor({ project, context }: { project: ProjectView; cont
           saveError={saveError}
           onSaveAgain={() => void flush().catch(() => undefined)}
           isAgain={!!result}
+          printerName={context.printerName}
           isPending={slicing.busy}
           isDisabled={obstacles.length > 0 || objects.length === 0 || !context.available || meshes.size === 0}
           onSlice={() => void slicing.slice()}

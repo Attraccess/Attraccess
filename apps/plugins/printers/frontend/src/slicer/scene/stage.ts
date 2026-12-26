@@ -22,6 +22,8 @@ export interface Stage {
   controls: OrbitControls;
   canvas: HTMLCanvasElement;
   draw(): void;
+  /** Draws on top of every frame; not part of the picture. */
+  setOverlay(overlay: (renderer: WebGLRenderer, camera: PerspectiveCamera) => void): void;
   /** A small PNG of what the view shows now. */
   picture(): Promise<Blob | null>;
   dispose(): void;
@@ -70,10 +72,12 @@ export function createStage(host: HTMLElement, volume: BuildVolume): Stage {
   // How much further away than usual the camera stands, so that the whole plate fits a narrow view.
   let fit = 1;
   let frame = 0;
+  let over: ((renderer: WebGLRenderer, camera: PerspectiveCamera) => void) | null = null;
   const draw = () => {
     frame ||= requestAnimationFrame(() => {
       frame = 0;
       renderer.render(scene, camera);
+      over?.(renderer, camera);
     });
   };
   controls.addEventListener('change', draw);
@@ -103,6 +107,10 @@ export function createStage(host: HTMLElement, volume: BuildVolume): Stage {
     controls,
     canvas: renderer.domElement,
     draw,
+    setOverlay(overlay) {
+      over = overlay;
+      draw();
+    },
     picture() {
       // Rendered again right before reading: the buffer is cleared after every frame.
       renderer.render(scene, camera);

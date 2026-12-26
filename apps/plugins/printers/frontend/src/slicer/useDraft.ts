@@ -1,4 +1,4 @@
-// The plate and choices being edited, saved to the project a moment after the last change. Used by ProjectEditor.
+// The plate and choices being edited, saved to the file a moment after the last change. Used by ProjectEditor.
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import type { PlateObject, ProjectView, SliceChoices } from '../../../shared/slicer/types';
@@ -6,7 +6,7 @@ import { PrintersApiError } from '../api';
 import { usePrinterTranslations } from '../i18n';
 import { errorText } from '../shared/errorText';
 import { keepProject, trackSave } from './projectCache';
-import { saveProject } from './slicerApi';
+import { saveFile } from './slicerApi';
 
 export interface Draft {
   objects: PlateObject[];
@@ -64,7 +64,7 @@ export function useDraft(project: ProjectView) {
       .catch(() => undefined)
       .then(async () => {
         const sent = latest.current;
-        return { sent, view: await saveProject(printerId, id, sent) };
+        return { sent, view: await saveFile(id, printerId, sent) };
       })
       .then(
         ({ sent, view }) => {
@@ -141,7 +141,7 @@ export function useDraft(project: ProjectView) {
       event.returnValue = '';
     };
     const send = () => {
-      if (unsaved()) void saveProject(printerId, id, latest.current, { keepalive: true }).catch(() => undefined);
+      if (unsaved()) void saveFile(id, printerId, latest.current, { keepalive: true }).catch(() => undefined);
     };
     window.addEventListener('beforeunload', warn);
     window.addEventListener('pagehide', send);

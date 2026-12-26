@@ -18,6 +18,7 @@ export function SliceBar({
   saveError,
   onSaveAgain,
   isAgain,
+  printerName,
   isPending,
   isDisabled,
   onSlice,
@@ -35,6 +36,7 @@ export function SliceBar({
   onSaveAgain: () => void;
   /** A result is shown already. */
   isAgain: boolean;
+  printerName: string;
   isPending: boolean;
   isDisabled: boolean;
   onSlice: () => void;
@@ -110,7 +112,8 @@ export function SliceBar({
             isDisabled={isDisabled}
             data-cy="printers-slice"
           >
-            <ScissorsIcon className="pr:size-4" /> {t(isAgain ? 'slicer.sliceAgain' : 'slicer.slice')}
+            <ScissorsIcon className="pr:size-4 pr:shrink-0" />{' '}
+            {t(isAgain ? 'slicer.sliceAgainFor' : 'slicer.sliceFor', { name: printerName })}
           </Button>
         )}
       </div>

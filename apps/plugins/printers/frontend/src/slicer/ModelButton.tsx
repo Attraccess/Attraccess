@@ -9,10 +9,13 @@ import { MODEL_ENDINGS } from './slicerApi';
 export function ModelButton({
   label,
   variant = 'secondary',
+  accept = MODEL_ENDINGS,
   onFile,
 }: {
   label: string;
   variant?: 'primary' | 'secondary';
+  /** File name endings offered. */
+  accept?: string[];
   onFile: (file: File) => Promise<unknown>;
 }) {
   const { t, language } = usePrinterTranslations();
@@ -38,7 +41,7 @@ export function ModelButton({
         ref={input}
         type="file"
         hidden
-        accept={MODEL_ENDINGS.join(',')}
+        accept={accept.join(',')}
         data-cy="printers-model-input"
         onChange={(event) => {
           void take(event.target.files?.[0]);
