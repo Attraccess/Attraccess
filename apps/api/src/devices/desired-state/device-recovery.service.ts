@@ -73,7 +73,7 @@ export class DeviceRecoveryService implements OnApplicationBootstrap, OnModuleDe
   private readonly tracked = new Map<string, Tracked>();
   /** The devices with entries as last read; null before the first look. */
   private known: Map<string, DeviceRef> | null = null;
-  /** Those of them that had none before. */
+  /** Those of them that had none before and are not watched yet. */
   private added: ReadonlySet<string> = new Set();
   private readonly stops: (() => void)[] = [];
   private refreshing: Promise<void> | undefined;
@@ -146,7 +146,9 @@ export class DeviceRecoveryService implements OnApplicationBootstrap, OnModuleDe
       owed.set(key, [...(owed.get(key) ?? []), entry.id]);
     }
     if (this.closed) return;
-    this.added = new Set(isFirst ? [] : [...found.keys()].filter((key) => !this.known?.has(key)));
+    // Several devices of one session start come one after the other, and the lock of their provider may take longer.
+    const isNew = (key: string) => !this.known?.has(key) || (this.added.has(key) && !this.tracked.has(key));
+    this.added = new Set(isFirst ? [] : [...found.keys()].filter(isNew));
     this.known = found;
     this.evaluator.want(new Set([...found.values()].map(({ provider }) => provider)), RECOVERY);
     for (const [key, tracked] of [...this.tracked]) if (!found.has(key)) this.untrack(tracked);
@@ -330,7 +332,8 @@ export class DeviceRecoveryService implements OnApplicationBootstrap, OnModuleDe
     const pass: Pass = { unknown: false, pending: false };
     const description = await this.described(tracked);
     if (!description) return { unknown: true, pending: false };
-    for (const { entry } of await this.plan(tracked, description, true)) {
+    for (const planned of await this.plan(tracked, description, true)) {
+      const { entry } = planned;
       if (signal.aborted) return pass;
       if (settled.has(entry.id)) continue;
       // A session start or end is under way; whether it counts is known when it is over.
@@ -340,6 +343,13 @@ export class DeviceRecoveryService implements OnApplicationBootstrap, OnModuleDe
       }
       // Told after the device returned: that is newer than anything the interruption did.
       if (entry.id > newest && entry.delivered) continue;
+      // Without the turn: a device may take a while to say how it is, and no flow should wait for that.
+      if (await this.isAsRemembered(tracked, description, planned)) {
+        settled.add(entry.id);
+        await this.store.markDelivered([entry.id]);
+        continue;
+      }
+      if (signal.aborted) return pass;
       const release = await this.turns.take(tracked, entry.part, 'restore', RECOVERY_TIMING.turnWithinMs);
       if (!release) {
         pass.pending = true;
@@ -353,10 +363,6 @@ export class DeviceRecoveryService implements OnApplicationBootstrap, OnModuleDe
           continue;
         }
         settled.add(entry.id);
-        if (await this.isAsRemembered(tracked, description, step)) {
-          await this.store.markDelivered([entry.id]);
-          continue;
-        }
         if (signal.aborted || !this.evaluator.holds(tracked.provider)) return pass;
         const done = await this.repeat(tracked, description, step);
         results.set(entry.id, done);

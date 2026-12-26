@@ -485,7 +485,8 @@ function administrationDetails(
 
 /**
  * What the host does without a user: installing a plugin update, restarting for it, reporting how it activated,
- * disabling a plugin that failed during startup and applying the license keys the license server sends.
+ * disabling a plugin that failed during startup, applying the license keys the license server sends and restoring a
+ * device after an interruption.
  */
 const SYSTEM_ACTIONS: readonly string[] = [
   'settings.managed_license_key.added',
@@ -494,6 +495,7 @@ const SYSTEM_ACTIONS: readonly string[] = [
   'plugin.restart_requested',
   'plugin.activation_completed',
   'plugin.startup_failed',
+  'device.state_restored',
 ];
 
 function validActor(input: AdministrationAuditInput): boolean {

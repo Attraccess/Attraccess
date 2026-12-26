@@ -3,6 +3,7 @@
 import { ResourceFlowNodeType, type FlowNodeRecord } from '@attraccess/application-models';
 import type { DeviceProvider, DeviceProviderRegistration } from '@attraccess/plugins-backend-sdk';
 import { randomUUID } from 'node:crypto';
+import { projectAdministrationAuditEvent, type AdministrationAuditInput } from '../../audit/policies/administration';
 import type { AuditRecorder } from '../../audit/recorder/audit-event';
 import type { SavedDeviceNode } from '../directory/device-flow-lookup.port';
 import type { DeviceEvaluationLease, DeviceEvaluationLock } from '../device-evaluation-lock.port';
@@ -118,8 +119,18 @@ export class DeviceFlowRig {
       this.controls,
       { findDeviceNodes: async (query) => this.savedNodes(query) },
       {
+        // Only what the policy lets into the log.
         record: async (event) => {
-          this.audited.push(event);
+          const { action, actor, subject, outcome, details } = event;
+          const told = {
+            action,
+            outcome,
+            details,
+            actorId: actor.id,
+            subjectType: subject.type,
+            subjectId: subject.id,
+          };
+          if (projectAdministrationAuditEvent(told as AdministrationAuditInput)) this.audited.push(event);
         },
       } as AuditRecorder,
     );

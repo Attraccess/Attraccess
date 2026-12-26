@@ -551,6 +551,38 @@ describe('a session start or end', () => {
     await quiet(80);
     expect(it.actions).toEqual([]);
   });
+
+  it('does not wait for a restore that is waiting for the device to say how it is', async () => {
+    Object.assign(RECOVERY_TIMING, { reportWithinMs: 500 });
+    const it = await bench();
+    await it.flow('relay', { args: { value: false } });
+    await it.powerCut();
+    const start = Date.now();
+    await it.flow('relay', { args: { value: true } });
+    expect(Date.now() - start).toBeLessThan(400);
+    await quiet(600);
+    // The restore of "off" is out of date by then.
+    expect(it.actions).toEqual([]);
+  });
+});
+
+describe('a device whose first state a flow just set', () => {
+  it('has not returned, however long the lock of its provider takes', async () => {
+    const lock = new InMemoryEvaluationLock();
+    const take = lock.tryAcquire.bind(lock);
+    lock.tryAcquire = async (...given) => {
+      await quiet(60);
+      return take(...given);
+    };
+    const it = await bench(undefined, lock);
+    await it.flow('on');
+    // As when the same session start switches a second device.
+    await it.rig.recovery.refresh();
+    await quiet(150);
+    expect(it.actions).toEqual([]);
+    await it.powerCut({ on: false });
+    expect(it.actions).toEqual(['on']);
+  });
 });
 
 describe('two instances', () => {
