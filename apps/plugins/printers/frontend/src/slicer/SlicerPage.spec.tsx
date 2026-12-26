@@ -113,6 +113,12 @@ it('opens it with the printer of the address', async () => {
   expect(fetchFileOn).toHaveBeenCalledWith(5, 4);
 });
 
+it.each(['4000', 'abc'])('puts an address right that names a printer it cannot show: %s', async (named) => {
+  const { router } = open(`/printer-slicer/5?printer=${named}`);
+  await position();
+  await waitFor(() => expect(router.state.location.search).toBe('?printer=3'));
+});
+
 it('asks for the printer when nothing says which', async () => {
   vi.mocked(fetchHead).mockResolvedValue({ ...head, printerId: null });
   const { router } = open();

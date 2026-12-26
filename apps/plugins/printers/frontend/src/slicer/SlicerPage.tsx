@@ -1,6 +1,6 @@
 // The slicer page: the person's files, or one of them in the editor for one printer. Which printer is in the address,
 // as is the resource the person came from.
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { Spinner } from '@heroui/react';
 import { PageHeader, StatusAlert } from '@attraccess/plugins-frontend-ui';
@@ -44,7 +44,7 @@ export function SlicerPage() {
 
   if (params['fileId'] && fileId === null) return <StatusAlert status="warning" title={t('slicer.notFound')} />;
   if (fileId === null) return <LibraryList printerId={printerId} from={from} />;
-  return <FilePage key={fileId} fileId={fileId} asked={printerId} from={from} />;
+  return <FilePage key={fileId} fileId={fileId} named={search.get('printer')} from={from} />;
 }
 
 /**
@@ -64,7 +64,8 @@ function useSlicerContext(printerId: number | null) {
   return { ...query, known: query.data ?? (last?.printerId === printerId ? last : null) };
 }
 
-function FilePage({ fileId, asked, from }: { fileId: number; asked: number | null; from: number | null }) {
+function FilePage({ fileId, named, from }: { fileId: number; named: string | null; from: number | null }) {
+  const asked = idOf(named);
   const { t, language } = usePrinterTranslations();
   const navigate = useNavigate();
   const head = useQuery({
@@ -81,6 +82,11 @@ function FilePage({ fileId, asked, from }: { fileId: number; asked: number | nul
     head.data && standings.data
       ? (offered(asked) ?? offered(head.data.printerId) ?? (standings.data.length === 1 ? standings.data[0].id : null))
       : null;
+  // An address that names another printer than the one shown is put right.
+  const isMisnamed = named !== null && printerId !== null && named !== String(printerId) && !standings.isFetching;
+  useEffect(() => {
+    if (isMisnamed) navigate(slicerPath(fileId, printerId as number, from), { replace: true });
+  }, [isMisnamed, fileId, printerId, from, navigate]);
   const context = useSlicerContext(printerId);
   const view = useQuery({
     queryKey: projectKey(fileId, printerId ?? 0),
