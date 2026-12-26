@@ -37,6 +37,8 @@ export interface Replacement {
   parts: Readonly<Record<string, string>>;
   /** For what is called differently on `to`: matched by a person. A match makes nothing mean the same. */
   matches?: Matches;
+  /** A person accepts that a step that ignored a lost connection to the MQTT server does not any more. */
+  dropIgnoreConnectionLoss?: boolean;
 }
 
 export type NodeConflict = { code: string; text: DeviceText };
@@ -285,17 +287,21 @@ function checkState(pair: Pair, use: StateUse, match?: KeyMatch): void {
 }
 
 /** Only devices administrators define tell a lost connection to the MQTT server from a device that is away. */
-function checkHealth({ from, to }: Replacement, data: Config): void {
-  if (
+function convertHealth(replacement: Replacement, data: Config, next: Record<string, unknown>) {
+  const { from, to } = replacement;
+  const isLost =
     data.ignoreConnectionLoss === true &&
     isCustomDeviceProvider(from.device.provider) &&
-    !isCustomDeviceProvider(to.device.provider)
-  )
+    !isCustomDeviceProvider(to.device.provider);
+  if (!isLost) return next;
+  if (!replacement.dropIgnoreConnectionLoss)
     conflict(
       'connection_loss',
       'The flow ignores a lost connection to the MQTT server, and the replacement device has no such setting. Open the flow, switch the setting off in this step, then check again.',
       'Der Flow ignoriert einen Verbindungsverlust zum MQTT-Server, und das Ersatzgerät hat diese Einstellung nicht. Öffnen Sie den Flow, schalten Sie die Einstellung in diesem Schritt aus und prüfen Sie erneut.',
     );
+  delete next.ignoreConnectionLoss;
+  return next;
 }
 
 /** The settings of an action under the names they have on the other device. */
@@ -360,7 +366,7 @@ function converted(type: string, data: Config, replacement: Replacement): Record
   if (!kind) return { ...data };
   let next: Record<string, unknown> = { ...data, provider: to.device.provider, deviceId: to.device.deviceId };
   if (kind === 'control') next = convertControl(data, next, replacement);
-  else if (kind === 'health') checkHealth(replacement, data);
+  else if (kind === 'health') next = convertHealth(replacement, data, next);
   else next = convertPart(kind, data, next, replacement);
   // What the old node had wrong already stays the same; only what the other device adds counts.
   const before = settingErrors(kind, data, from.description).map(({ field }) => field);

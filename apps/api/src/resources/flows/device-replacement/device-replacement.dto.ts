@@ -1,5 +1,5 @@
 import { ApiProperty, ApiPropertyOptional, OmitType } from '@nestjs/swagger';
-import { IsNotEmpty, IsObject, IsOptional, IsString, MaxLength, ValidateNested } from 'class-validator';
+import { IsBoolean, IsNotEmpty, IsObject, IsOptional, IsString, MaxLength, ValidateNested } from 'class-validator';
 import { Type } from 'class-transformer';
 import { DeviceFlowDto } from '../../../devices/directory/device-directory.dto';
 import { DeviceTextDto } from '../../../devices/directory/device-model.dto';
@@ -55,6 +55,15 @@ export class ReplaceDeviceDto {
   @IsOptional()
   @IsObject()
   matches?: Matches;
+
+  @ApiPropertyOptional({
+    type: Boolean,
+    description:
+      'Also change steps that ignore a lost connection to the MQTT server, where the other device has no such setting: the setting is removed, so the flow reacts to a lost connection.',
+  })
+  @IsOptional()
+  @IsBoolean()
+  dropIgnoreConnectionLoss?: boolean;
 }
 
 export class ReplacementConflictDto {

@@ -152,6 +152,17 @@ describe('a flow node that moves from an MQTT device', () => {
     });
   });
 
+  it('drops the ignored connection loss only when a person says so', () => {
+    const health = { ignoreConnectionLoss: true };
+    expect(convert('input.device.health-changed', health)).toMatchObject({ conflict: { code: 'connection_loss' } });
+    const result = convertNode(
+      { type: 'input.device.health-changed', data: { ...ref, ...health } },
+      { ...replacement(), dropIgnoreConnectionLoss: true },
+    );
+    expect(result).toMatchObject({ data: { provider: 'zigbee2mqtt' } });
+    expect(result).not.toHaveProperty('data.ignoreConnectionLoss');
+  });
+
   it('keeps what means something else although a person matched it', () => {
     const matches: Matches = { states: { used: { key: 'energy' }, watts: { key: 'on' } } };
     const read = (state: string) => convert('processing.device.read-state', { part: 'main', state }, matches);

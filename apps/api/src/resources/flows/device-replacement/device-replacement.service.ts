@@ -268,6 +268,7 @@ export class DeviceReplacementService {
       to: { device: { provider: to.provider, deviceId: to.deviceId }, description: target.description },
       parts,
       matches,
+      dropIgnoreConnectionLoss: body.dropIgnoreConnectionLoss === true,
     };
   }
 
