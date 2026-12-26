@@ -10,3 +10,5 @@ export const MAX_PROFILE_BYTES = 256 * 1024;
 export const MAX_MATERIALS = 30;
 /** Of the picture of the plate that is kept with a saved file. */
 export const MAX_PREVIEW_BYTES = 512 * 1024;
+/** As many changes without an answer as a save can name. */
+export const MAX_UNANSWERED_WRITES = 100;

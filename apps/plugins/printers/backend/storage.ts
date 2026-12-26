@@ -1,5 +1,6 @@
 // The plugin's own tables. The provider key and `printers.id` (as a string) are stored in flows: neither may change.
 import { definePluginStorage, f, step, table, type PluginStorageRow } from '@attraccess/plugins-backend-sdk';
+import { MAX_STAMP } from '../shared/slicer/revision';
 
 const printers = table(
   {
@@ -91,6 +92,9 @@ const prints = table(
     foreignKeys: [{ fields: ['printerId'], references: 'printers', referencedFields: ['id'], onDelete: 'cascade' }],
   },
 );
+
+/** The id of the client's write that last changed the row's content; see `shared/slicer/revision`. */
+const writeId = () => f.string({ column: 'write_id', length: MAX_STAMP }).optional();
 
 const fileColumns = {
   id: f.id(),
@@ -207,6 +211,7 @@ const sliceProjects = table(
     objects: f.json(),
     /** `CommonChoices`. */
     choices: f.json(),
+    writeId: writeId(),
     /** The printer it was last opened for. */
     lastPrinterId: f.integer({ column: 'last_printer_id' }).optional(),
     createdAt: f.timestamp({ column: 'created_at' }).withDefault({ now: true }),
@@ -227,6 +232,7 @@ const slicePlates = table(
     material: f.string().optional(),
     /** The settings of "More options" that belong to the printer. */
     advanced: f.json(),
+    writeId: writeId(),
     usedAt: f.timestamp({ column: 'used_at' }),
   },
   {

@@ -2,9 +2,11 @@
 // A request whose answer gets lost may have reached the server all the same: the editor must neither take its own change
 // for another tab's, nor replace what another tab stored.
 import { act, cleanup, fireEvent, screen, waitFor } from '@testing-library/react';
+import { focusManager } from '@tanstack/react-query';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { isCurrent, revisionOf } from '../../../shared/slicer/revision';
-import type { MeshInfo, PlateObject, ProjectView, SliceChoices } from '../../../shared/slicer/types';
+import { MAX_UNANSWERED_WRITES } from '../../../shared/slicer/limits';
+import { commonContent, isCurrent, printerContent, revisionOf, uploadStamp } from '../../../shared/slicer/revision';
+import type { MeshInfo, PlateObject, ProjectView, SliceChoices, WriteIds } from '../../../shared/slicer/types';
 import { fetchMachineView, PrintersApiError } from '../api';
 import { doneJob, meshBytes, plateObject, slicerContext, slicerProject } from '../slicer.test-utils';
 import { machineView, mount } from '../test-utils';
@@ -37,12 +39,13 @@ vi.mock('./slicerApi', async (original) => ({
 }));
 
 /** What the server holds of the file on the printer, with the rules it takes changes by. */
-let server: { meshes: MeshInfo[]; objects: PlateObject[]; choices: SliceChoices; isNew: boolean };
+let server: { meshes: MeshInfo[]; objects: PlateObject[]; choices: SliceChoices; isNew: boolean; writes: WriteIds };
 /** The next answers that get lost after the server has done what was asked. */
 let lose = 0;
 let offline = false;
+let others = 0;
 
-const revision = () => revisionOf(server.objects, server.choices, server.isNew);
+const revision = () => revisionOf(server.objects, server.choices, server.isNew, server.writes);
 const view = (): ProjectView => ({ ...slicerProject, ...server, revision: revision() });
 const noAnswer = () => new TypeError('Failed to fetch');
 const answer = <T,>(value: T): T => {
@@ -52,21 +55,59 @@ const answer = <T,>(value: T): T => {
   }
   return value;
 };
+/** Stores as the server does: a write is remembered on the part it changes. */
+const store = (next: { objects?: PlateObject[]; choices?: SliceChoices }, writeId: string) => {
+  const { objects = server.objects, choices = server.choices } = next;
+  const same = (content: typeof commonContent) => content(objects, choices) === content(server.objects, server.choices);
+  const writes = {
+    common: same(commonContent) ? server.writes.common : writeId,
+    printer: !server.isNew && same(printerContent) ? server.writes.printer : writeId,
+  };
+  server = { ...server, objects, choices, isNew: false, writes };
+};
+/** What another tab or device stores. */
+const elsewhereStores = (next: Parameters<typeof store>[0]) => store(next, `other${++others}`);
+const moveElsewhere = (x: number) => elsewhereStores({ objects: [{ ...server.objects[0], x }] });
 const lid = (): { mesh: MeshInfo; object: PlateObject } => ({
   mesh: { ...slicerProject.meshes[0], id: 'm2', name: 'lid' },
   object: { ...plateObject, id: 'o3', meshId: 'm2', name: 'lid', x: 150 },
 });
-/** The model arrives at the server, which keeps it with the plate as it is. */
-const arrive = () => {
-  const before = revision();
+/** The model arrives at the server, which keeps it with the plate as it is. `sent`: the upload, when not another's. */
+const arrive = (sent?: { write: string; seen: string | null }) => {
+  const { write, seen } = sent ?? { write: `other${++others}`, seen: server.writes.common };
   const { mesh, object } = lid();
-  server = { ...server, meshes: [...server.meshes, mesh], objects: [...server.objects, object], isNew: false };
-  return { ...view(), before };
+  server = {
+    meshes: [...server.meshes, mesh],
+    objects: [...server.objects, object],
+    choices: server.choices,
+    isNew: false,
+    writes: {
+      common: uploadStamp(write, server.writes.common, seen),
+      printer: server.isNew ? write : server.writes.printer,
+    },
+  };
+  return view();
+};
+/** As the server takes an upload, answering with `then`. */
+const uploaded =
+  (then: () => ProjectView | never | Promise<ProjectView> = view): typeof addModel =>
+  async (_file, _printer, _model, sent) => {
+    arrive(sent);
+    return then();
+  };
+const lost = () => {
+  throw noAnswer();
 };
 
 beforeEach(() => {
   vi.resetAllMocks();
-  server = { meshes: slicerProject.meshes, objects: [plateObject], choices: slicerProject.choices, isNew: false };
+  server = {
+    meshes: slicerProject.meshes,
+    objects: [plateObject],
+    choices: slicerProject.choices,
+    isNew: false,
+    writes: slicerProject.writes,
+  };
   lose = 0;
   offline = false;
   Element.prototype.getAnimations = () => [];
@@ -88,11 +129,12 @@ beforeEach(() => {
   });
   vi.mocked(saveFile).mockImplementation(async (_file, _printer, patch) => {
     if (offline) throw noAnswer();
-    const from = [patch.revision ?? '', ...(patch.maybe ?? [])];
     // The server's own limit.
-    if ((patch.maybe ?? []).length > 8) throw new PrintersApiError('Too many.', 400);
-    if (!isCurrent(revision(), server.isNew, from)) throw new PrintersApiError('', 409, 'project_changed');
-    server = { ...server, objects: patch.objects ?? [], choices: patch.choices as SliceChoices, isNew: false };
+    if ((patch.unanswered ?? []).length > MAX_UNANSWERED_WRITES) throw new PrintersApiError('Too many.', 400);
+    const stored = { revision: revision(), writes: server.writes, isNew: server.isNew };
+    if (!isCurrent(stored, patch.revision ?? '', patch.unanswered))
+      throw new PrintersApiError('', 409, 'project_changed');
+    store(patch, patch.writeId as string);
     return answer(view());
   });
 });
@@ -122,7 +164,8 @@ const elsewhere = () => screen.queryByText('Changed elsewhere');
 const notSaved = () => screen.queryByText('Your last change is not saved.');
 const upload = (name: string) =>
   fireEvent.change(document.querySelector('[data-cy=printers-model-input]') as HTMLInputElement, {
-    target: { files: [new File(['x'], name)] },
+    // The same file each time, as when it is chosen from the disk again.
+    target: { files: [new File(['x'], name, { lastModified: 1 })] },
   });
 const positions = () => server.objects.map(({ name, x }) => [name, x]);
 /** The error dialog of an upload covers the editor until it is closed. */
@@ -167,7 +210,7 @@ describe('a save whose answer got lost', () => {
 
   it('still replaces nothing that another tab stored meanwhile', async () => {
     await lostThenOffline();
-    server.objects = [{ ...server.objects[0], x: 33 }];
+    moveElsewhere(33);
     offline = false;
     await pass(31_000);
     expect(elsewhere()).toBeTruthy();
@@ -188,10 +231,11 @@ describe('a model whose upload got no answer', () => {
   beforeEach(() => vi.useFakeTimers({ shouldAdvanceTime: true }));
 
   it('is taken over when it arrived, and later changes are saved', async () => {
-    vi.mocked(addModel).mockImplementation(async () => {
-      arrive();
-      throw new PrintersApiError('Request failed (HTTP 504).', 504);
-    });
+    vi.mocked(addModel).mockImplementation(
+      uploaded(() => {
+        throw new PrintersApiError('Request failed (HTTP 504).', 504);
+      }),
+    );
     editor();
     await field('Position X (mm)');
     upload('lid.stl');
@@ -225,7 +269,7 @@ describe('a model whose upload got no answer', () => {
     await field('Position X (mm)');
     upload('lid.stl');
     await dismiss();
-    arrive();
+    arrive(vi.mocked(addModel).mock.calls[0][3]);
     await move(70);
     await pass(800);
     expect(await screen.findByRole('option', { name: 'lid' })).toBeTruthy();
@@ -236,7 +280,41 @@ describe('a model whose upload got no answer', () => {
     ]);
   });
 
-  it('takes over no model of another file, which another tab added', async () => {
+  it('is taken over when it arrives after a later change was saved', async () => {
+    vi.mocked(addModel).mockRejectedValue(noAnswer());
+    vi.mocked(fetchJob).mockImplementation(async () => ({ ...doneJob, outdated: true, revision: revision() }));
+    editor();
+    await field('Position X (mm)');
+    upload('lid.stl');
+    await dismiss();
+    await move(70);
+    await pass(800);
+    arrive(vi.mocked(addModel).mock.calls[0][3]);
+    await move(80);
+    await pass(800);
+    expect(await screen.findByRole('option', { name: 'lid' })).toBeTruthy();
+    expect(elsewhere()).toBeNull();
+    expect(positions()).toEqual([
+      ['bracket', 80],
+      ['lid', 150],
+    ]);
+  });
+
+  it('takes nothing over when another tab changed the file before it arrived', async () => {
+    vi.mocked(addModel).mockRejectedValue(noAnswer());
+    editor();
+    await field('Position X (mm)');
+    upload('lid.stl');
+    await dismiss();
+    strengthElsewhere('strong');
+    arrive(vi.mocked(addModel).mock.calls[0][3]);
+    await move(70);
+    await pass(800);
+    expect(elsewhere()).toBeTruthy();
+    expect(server.choices.strength).toBe('strong');
+  });
+
+  it('takes over no model that another tab added', async () => {
     vi.mocked(addModel).mockImplementation(async () => {
       arrive();
       throw noAnswer();
@@ -313,7 +391,7 @@ describe('a printer nothing is stored for yet', () => {
   });
 
   it('stores what is shown before a model is added to it', async () => {
-    vi.mocked(addModel).mockImplementation(async () => arrive());
+    vi.mocked(addModel).mockImplementation(uploaded());
     editor();
     await field('Position X (mm)');
     upload('lid.stl');
@@ -337,7 +415,7 @@ describe('another printer chosen in a tab that is behind', () => {
     const onPrinter = vi.fn();
     editor({}, onPrinter);
     await field('Position X (mm)');
-    server.objects = [{ ...plateObject, x: 33 }];
+    moveElsewhere(33);
     await move(70);
     await pass(800);
     await choose();
@@ -363,5 +441,169 @@ describe('another printer chosen in a tab that is behind', () => {
     const dialog = await screen.findByRole('alertdialog');
     expect(dialog.textContent).toContain('The printer was not changed');
     expect(onPrinter).not.toHaveBeenCalled();
+  });
+});
+
+const strength = async (name: 'Strong' | 'Normal') => {
+  fireEvent.click(await screen.findByRole('option', { name: new RegExp(`^${name}`) }));
+};
+const strengthElsewhere = (value: SliceChoices['strength']) =>
+  elsewhereStores({ choices: { ...server.choices, strength: value } });
+
+describe('a change elsewhere that leaves the file as it was before', () => {
+  beforeEach(() => vi.useFakeTimers({ shouldAdvanceTime: true }));
+
+  it('is not replaced by the retry of a save that did arrive', async () => {
+    editor();
+    await field('Position X (mm)');
+    lose = 1;
+    await strength('Strong');
+    await pass(800);
+    expect(server.choices.strength).toBe('strong');
+    offline = true;
+    await pass(4_000);
+    strengthElsewhere('normal');
+    offline = false;
+    await pass(60_000);
+    expect(server.choices.strength).toBe('normal');
+    expect(elsewhere()).toBeTruthy();
+  });
+
+  it('is not replaced by changes that were made and undone without a connection', async () => {
+    editor();
+    await field('Position X (mm)');
+    offline = true;
+    await strength('Strong');
+    await pass(800);
+    await strength('Normal');
+    await pass(800);
+    strengthElsewhere('strong');
+    offline = false;
+    await pass(60_000);
+    expect(server.choices.strength).toBe('strong');
+    expect(elsewhere()).toBeTruthy();
+  });
+});
+
+describe('a model that never arrived, and one added elsewhere', () => {
+  it('takes the other one in only with a notice', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    vi.mocked(addModel).mockRejectedValue(noAnswer());
+    editor();
+    await field('Position X (mm)');
+    upload('lid.stl');
+    await dismiss();
+    await move(70);
+    await pass(800);
+    arrive();
+    await move(80);
+    await pass(800);
+    expect(elsewhere()).toBeTruthy();
+    expect(screen.queryByRole('option', { name: 'lid' })).toBeNull();
+    expect(positions()).toEqual([
+      ['bracket', 70],
+      ['lid', 150],
+    ]);
+  });
+});
+
+describe('a model that arrived, with neither the answer nor the file to be read', () => {
+  const lostUpload = async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    vi.mocked(addModel).mockImplementationOnce(uploaded(lost));
+    vi.mocked(fetchFileOn).mockRejectedValueOnce(noAnswer());
+    editor();
+    await field('Position X (mm)');
+    upload('lid.stl');
+    await dismiss();
+  };
+
+  it('is not sent twice when it is chosen again', async () => {
+    vi.mocked(addModel).mockImplementation(uploaded());
+    await lostUpload();
+    upload('lid.stl');
+    await pass(800);
+    expect(await screen.findByRole('option', { name: 'lid' })).toBeTruthy();
+    expect(elsewhere()).toBeNull();
+    expect(screen.getAllByRole('option', { name: 'lid' })).toHaveLength(1);
+    expect(positions()).toEqual([
+      ['bracket', 40],
+      ['lid', 150],
+    ]);
+  });
+
+  it('is part of the slice that is asked for next', async () => {
+    vi.mocked(sliceFile).mockImplementation(async (_file, _printer, from) => {
+      if (from !== revision()) throw new PrintersApiError('', 409, 'project_changed');
+      return { ...doneJob, state: 'waiting', stats: null, revision: from };
+    });
+    await lostUpload();
+    fireEvent.click(await screen.findByRole('button', { name: /^Slice for/ }));
+    expect(await screen.findByText('Waiting to be sliced')).toBeTruthy();
+    expect(screen.getByRole('option', { name: 'lid' })).toBeTruthy();
+    expect(elsewhere()).toBeNull();
+  });
+});
+
+describe('requests still on their way', () => {
+  /** A job of what the server has, asked again when the window is looked at. */
+  const lookAgain = async () => {
+    await act(async () => {
+      focusManager.setFocused(false);
+      focusManager.setFocused(true);
+    });
+    await pass(100);
+  };
+  beforeEach(() => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    vi.mocked(fetchJob).mockImplementation(async () => ({ ...doneJob, outdated: true, revision: revision() }));
+  });
+  afterEach(() => focusManager.setFocused(undefined));
+
+  it('are not taken for a change elsewhere while the upload waits for its answer', async () => {
+    let answerNow = () => undefined as void;
+    vi.mocked(addModel).mockImplementation(
+      uploaded(async () => {
+        const added = view();
+        await new Promise<void>((resolve) => (answerNow = resolve));
+        return added;
+      }),
+    );
+    editor();
+    await field('Position X (mm)');
+    upload('lid.stl');
+    await pass(100);
+    await lookAgain();
+    expect(elsewhere()).toBeNull();
+    await act(async () => answerNow());
+    await pass(800);
+    expect(await screen.findByRole('option', { name: 'lid' })).toBeTruthy();
+    expect(elsewhere()).toBeNull();
+  });
+
+  it('make the tab ask before it is reloaded', async () => {
+    vi.mocked(addModel).mockImplementation(() => new Promise(() => undefined));
+    editor();
+    await field('Position X (mm)');
+    upload('lid.stl');
+    await pass(100);
+    const leaving = new Event('beforeunload', { cancelable: true });
+    window.dispatchEvent(leaving);
+    expect(leaving.defaultPrevented).toBe(true);
+  });
+
+  it('are named by what is sent while the page goes', async () => {
+    vi.mocked(saveFile).mockImplementationOnce(async (_file, _printer, patch) => {
+      store(patch, patch.writeId as string);
+      return new Promise(() => undefined);
+    });
+    editor();
+    await field('Position X (mm)');
+    await move(70);
+    await pass(800);
+    await move(80);
+    window.dispatchEvent(new Event('pagehide'));
+    await pass(100);
+    expect(positions()).toEqual([['bracket', 80]]);
   });
 });

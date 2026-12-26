@@ -3,7 +3,6 @@ import { readdir, rm, utimes, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import type { ProjectView } from '../../shared/slicer/types';
 import { MAX_PREVIEW_BYTES } from '../../shared/slicer/limits';
-import { revisionOf } from '../../shared/slicer/revision';
 import { request, SETUP, SlicingRig, STL } from '../testing/slicing-rig.test-utils';
 import { MAX_FILES_PER_PERSON } from '../files/quota';
 import type { JobResult } from './slice.service';
@@ -116,24 +115,86 @@ describe('slicing projects', () => {
     await expect(late).rejects.toMatchObject({ code: 'project_changed' });
   });
 
-  it('takes a change again whose first answer never arrived', async () => {
+  it('takes a change again whose first answer never arrived, but not over a later one of another tab', async () => {
     const project = await slicing.createProject();
-    const sent = { objects: [{ ...project.objects[0], x: 60 }], choices: project.choices };
-    await save(printerId, project.id, { ...sent, revision: project.revision });
-    const next = {
-      ...sent,
-      objects: [{ ...project.objects[0], x: 70 }],
-      revision: project.revision,
-      maybe: [revisionOf(sent.objects, sent.choices)],
-    };
-    await expect(save(printerId, project.id, next)).resolves.toMatchObject({ objects: [{ x: 70 }] });
+    const at = (x: number) => ({ objects: [{ ...project.objects[0], x }], choices: project.choices });
+    const lost = { ...at(60), revision: project.revision, writeId: 'w1' };
+    await save(printerId, project.id, lost);
+    const retry = { ...at(70), revision: project.revision, writeId: 'w2', unanswered: ['w1'] };
+    const saved = await save(printerId, project.id, retry);
+    expect(saved).toMatchObject({ objects: [{ x: 70 }] });
+    await save(printerId, project.id, { ...at(80), revision: saved.revision, writeId: 'other' });
+    const late = { ...at(90), revision: project.revision, writeId: 'w3', unanswered: ['w1', 'w2'] };
+    await expect(save(printerId, project.id, late)).rejects.toMatchObject({ code: 'project_changed' });
   });
 
-  it('tells the revision the file had just before a model joined it', async () => {
+  it('brings no revision back when a change is undone', async () => {
     const project = await slicing.createProject();
+    const other = await second();
+    const strength = (value: 'normal' | 'strong', revision: string) =>
+      save(printerId, project.id, { choices: { ...project.choices, strength: value }, revision });
+    const strong = await strength('strong', project.revision);
+    const normal = await strength('normal', strong.revision);
+    expect(normal.revision).not.toBe(project.revision);
+    await expect(strength('strong', project.revision)).rejects.toMatchObject({ code: 'project_changed' });
+    // The same for what a printer keeps of its own.
+    const moved = (x: number, revision: string) =>
+      save(printerId, project.id, { objects: [{ ...project.objects[0], x }], revision });
+    const there = await moved(60, normal.revision);
+    const back = await moved(project.objects[0].x, there.revision);
+    await expect(moved(70, normal.revision)).rejects.toMatchObject({ code: 'project_changed' });
+    // And what only one printer keeps refuses nothing on another one.
+    const elsewhere = await slicing.controller.one(other, project.id, request(2));
+    await moved(80, back.revision);
+    const choices = { ...elsewhere.choices, supports: true };
+    await expect(save(other, project.id, { choices, revision: elsewhere.revision })).resolves.toBeDefined();
+  });
+
+  it('names behind an added model what its sender had not seen', async () => {
+    const project = await slicing.createProject();
+    const add = (write: string, seen: string | null) =>
+      slicing.controller.api.addModel(
+        project.id,
+        'more.stl',
+        String(printerId),
+        write,
+        seen ?? undefined,
+        request(2, STL),
+      );
+    const first = await add('u1', project.writes.common);
+    expect(first.writes).toEqual({ common: 'u1', printer: 'u1' });
+    const choices = { ...first.choices, supports: true };
+    await save(printerId, project.id, { choices, revision: first.revision, writeId: 'w1' });
+    await expect(add('u2', 'u1')).resolves.toMatchObject({ writes: { common: 'u2:w1' } });
+  });
+
+  it('answers an added model with the file as it was when the model joined it', async () => {
+    const project = await slicing.createProject();
+    const adding = slicing.rig.sliceProjects.addModel.bind(slicing.rig.sliceProjects);
+    // Another tab moves the first object right after the model was added.
+    jest.spyOn(slicing.rig.sliceProjects, 'addModel').mockImplementationOnce(async (...args) => {
+      const answer = await adding(...args);
+      const now = await stored(project.id);
+      const objects = now.objects.map((object, index) => (index ? object : { ...object, x: 55 }));
+      await save(printerId, project.id, { objects, revision: now.revision });
+      return answer;
+    });
     const added = await slicing.controller.addModel(printerId, project.id, 'more.stl', request(2, STL));
-    expect(added.before).toBe(project.revision);
-    expect(added.revision).not.toBe(project.revision);
+    expect(added.objects[0].x).toBe(project.objects[0].x);
+    const stale = save(printerId, project.id, { objects: added.objects, revision: added.revision });
+    await expect(stale).rejects.toMatchObject({ code: 'project_changed' });
+  });
+
+  it('leaves what another tab stored while a slice was asked for', async () => {
+    const project = await slicing.createProject();
+    const plan = slicing.rig.slicing.plan.bind(slicing.rig.slicing);
+    jest.spyOn(slicing.rig.slicing, 'plan').mockImplementationOnce(async (...args) => {
+      const objects = [{ ...project.objects[0], x: 55 }];
+      await save(printerId, project.id, { objects, revision: project.revision });
+      return plan(...args);
+    });
+    await slicing.controller.slice(printerId, project.id, project, request(2));
+    await expect(stored(project.id)).resolves.toMatchObject({ objects: [{ x: 55 }] });
   });
 
   it('leaves the objects where a printer without a stored plate shows them', async () => {

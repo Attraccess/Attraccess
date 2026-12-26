@@ -1,29 +1,31 @@
-// Requests without an answer: the server may have done them all the same. Tells whether what it has is what this editor
-// sent itself. Used by useDraft and useSlicing.
-import { cleanName } from '../../../shared/slicer/names';
-import { isCurrent, revisionOf } from '../../../shared/slicer/revision';
-import type { PlateObject, ProjectView } from '../../../shared/slicer/types';
+// Requests without an answer: the server may have done them all the same. The editor gives each an id and finds it
+// again in what the server has. Used by useDraft and useSlicing.
+import { MAX_UNANSWERED_WRITES } from '../../../shared/slicer/limits';
+import { isOwnWrite } from '../../../shared/slicer/revision';
+import type { ProjectView } from '../../../shared/slicer/types';
 import { PrintersApiError } from '../api';
 
 /** A refusal stays one however often it is asked; no answer or a fault of the server may pass. */
 export const mayPass = (failure: unknown) => !(failure instanceof PrintersApiError) || failure.status >= 500;
 
-/** Whether a model can have come from this file. A 3MF names its objects itself. */
-const isFrom = (name: string | undefined, file: string) =>
-  file.toLowerCase().endsWith('.3mf') || name === (cleanName(file.replace(/\.[^.]*$/, '')) || 'model');
+/** Not `randomUUID`, which browsers offer only over HTTPS. */
+export const newWriteId = (): string =>
+  Array.from(crypto.getRandomValues(new Uint8Array(16)), (byte) => byte.toString(16).padStart(2, '0')).join('');
+
+/** The first request without an answer is the likeliest to have arrived, then the newest ones. */
+export const named = (ids: readonly string[]): string[] =>
+  ids.length > MAX_UNANSWERED_WRITES ? [ids[0], ...ids.slice(1 - MAX_UNANSWERED_WRITES)] : [...ids];
 
 /**
- * The objects the server has beyond the editor's own, when all else is what the editor sent: one of `revisions`, with
- * new models only from `files` it uploaded. Null: somebody else changed the file.
+ * Whether the server has nothing but what the editor saw (`seen`) and what it sent itself. Else somebody else changed
+ * the file.
  */
-export function ownAdditions(
-  view: ProjectView,
-  { revisions, meshIds, files }: { revisions: string[]; meshIds: ReadonlySet<string>; files: readonly string[] },
-): PlateObject[] | null {
-  const known = view.objects.filter((object) => meshIds.has(object.meshId));
-  const added = view.objects.filter((object) => !meshIds.has(object.meshId));
-  const nameOf = ({ meshId }: PlateObject) => view.meshes.find((mesh) => mesh.id === meshId)?.name;
-  if (!added.every((object) => files.some((file) => isFrom(nameOf(object), file)))) return null;
-  const revision = added.length > 0 ? revisionOf(known, view.choices) : view.revision;
-  return isCurrent(revision, view.isNew, revisions) ? added : null;
+export function isOwnState(
+  view: Pick<ProjectView, 'writes' | 'isNew'>,
+  seen: Pick<ProjectView, 'writes'>,
+  saves: readonly string[],
+  uploads: readonly string[],
+): boolean {
+  const isOwn = (part: keyof ProjectView['writes']) => isOwnWrite(view.writes[part], seen.writes[part], saves, uploads);
+  return isOwn('common') && (view.isNew || isOwn('printer'));
 }

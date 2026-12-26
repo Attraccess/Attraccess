@@ -59,6 +59,7 @@ export function ProjectEditor({
     flush,
     upload,
     isUploading,
+    isAwaiting,
     isUnsaved,
     isForeign,
     error: saveError,
@@ -72,6 +73,7 @@ export function ProjectEditor({
   const slicing = useSlicing(project, draft, {
     saved,
     flush,
+    isAwaiting,
     takePicture: async () => picture.current?.() ?? null,
     onQueued: (queued) => {
       void client.invalidateQueries({ queryKey: libraryKey });

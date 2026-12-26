@@ -1,6 +1,5 @@
 // The slicer routes of the plugin's backend.
 import type {
-  AddedModel,
   JobView,
   LibraryEntry,
   PlateObject,
@@ -47,18 +46,36 @@ export const deleteModel = (fileId: number) => request<null>(filePath(fileId), {
 
 export const fetchFileOn = (fileId: number, printerId: number) =>
   request<ProjectView>(`${filePath(fileId)}/view${on(printerId)}`);
-export const addModel = (fileId: number, printerId: number, file: File) =>
-  request<AddedModel>(
-    `${filePath(fileId)}/models?${new URLSearchParams({ name: file.name, printer: String(printerId) })}`,
-    body(file),
-  );
-/** `revision`: what the change starts from; `maybe`: earlier changes without an answer, see `shared/slicer/revision`. */
-export const saveFile = (
+/** `write`: an id for this upload; `seen`: the write known of what all printers share, see `shared/slicer/revision`. */
+export const addModel = (
   fileId: number,
   printerId: number,
-  patch: { name?: string; objects?: PlateObject[]; choices?: SliceChoices; revision?: string; maybe?: string[] },
-  init: RequestInit = {},
-) => request<ProjectView>(`${filePath(fileId)}${on(printerId)}`, { ...json('PATCH', patch), ...init });
+  file: File,
+  { write, seen }: { write: string; seen: string | null },
+) =>
+  request<ProjectView>(
+    `${filePath(fileId)}/models?${new URLSearchParams({
+      name: file.name,
+      printer: String(printerId),
+      write,
+      ...(seen ? { seen } : {}),
+    })}`,
+    body(file),
+  );
+
+export interface FileChange {
+  name?: string;
+  objects?: PlateObject[];
+  choices?: SliceChoices;
+  /** What the change starts from. */
+  revision?: string;
+  /** An id for this change, and those of the changes before it that got no answer. */
+  writeId?: string;
+  unanswered?: string[];
+}
+
+export const saveFile = (fileId: number, printerId: number, patch: FileChange, init: RequestInit = {}) =>
+  request<ProjectView>(`${filePath(fileId)}${on(printerId)}`, { ...json('PATCH', patch), ...init });
 
 /** Refused when the file is no longer the one of `revision`. `picture` shows the plate in the file list. */
 export const sliceFile = (fileId: number, printerId: number, revision: string, picture: Blob | null) =>

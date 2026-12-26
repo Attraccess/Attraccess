@@ -11,7 +11,7 @@ import { pipeline } from 'node:stream/promises';
 import { MAX_OBJECTS } from '../../shared/slicer/limits';
 import { cleanName } from '../../shared/slicer/names';
 import { invalidOption, type PrinterLimits } from '../../shared/slicer/options';
-import { commonObject, splitChoices } from '../../shared/slicer/revision';
+import { commonContent, commonObject, splitChoices } from '../../shared/slicer/revision';
 import {
   DEFAULT_CHOICES,
   QUALITIES,
@@ -123,6 +123,28 @@ export interface ProjectChange {
   choices?: SliceChoices;
 }
 
+/** What a change is made against and stored for. */
+export interface ChangeTarget {
+  limits: PrinterLimits;
+  /** The plate and choices as they are stored. */
+  objects: PlateObject[];
+  choices: SliceChoices;
+  /** The id of the client's write. */
+  writeId: string;
+}
+
+/** What adding a model needs from the printer the person has it open on. */
+export interface Joining<T> {
+  /** Runs before the transaction, which holds up every other write of the plugin. */
+  prepare(added: readonly CommonObject[]): Promise<unknown>;
+  /** What the file's write id becomes, told the one before. */
+  stamp(before: string | null): string;
+  /** Told the file as it is just before the model joins it. */
+  before(row: SliceProjectRow, scope: PluginTransactionScope): Promise<void>;
+  /** Reads the answer in the same transaction, so nobody else's change gets into it. */
+  after(row: SliceProjectRow, scope: PluginTransactionScope): Promise<T>;
+}
+
 @Injectable()
 export class SliceProjects {
   folder = join(filesFolder(), 'models');
@@ -214,12 +236,12 @@ export class SliceProjects {
   }
 
   /** Takes a model of `userId` in, one at a time. Its meshes are removed again when `store` cannot keep them. */
-  private async receive(
+  private async receive<T>(
     userId: number,
     fileName: string,
     body: Readable,
-    store: (meshes: MeshInfo[]) => Promise<SliceProjectRow>,
-  ): Promise<SliceProjectRow> {
+    store: (meshes: MeshInfo[]) => Promise<T>,
+  ): Promise<T> {
     if (this.receiving.has(userId)) throw new PrinterFailure('upload_running');
     this.receiving.add(userId);
     try {
@@ -263,24 +285,20 @@ export class SliceProjects {
   }
 
   /** Adds a model to the file as it is by then, and forgets the models that no object uses any more. */
-  addModel(
-    project: SliceProjectRow,
-    fileName: string,
-    body: Readable,
-    /** Told the file as it is just before the model joins it. */
-    before: (row: SliceProjectRow, scope: PluginTransactionScope) => Promise<void> = async () => undefined,
-  ): Promise<SliceProjectRow> {
+  addModel<T>(project: SliceProjectRow, fileName: string, body: Readable, joining: Joining<T>): Promise<T> {
     // Counts against the owner of the file, also when a manager adds it.
-    return this.receive(project.userId, fileName, body, (added) =>
-      atomically(this.context.persistence, async (scope) => {
+    return this.receive(project.userId, fileName, body, async (added) => {
+      const fresh = added.map(objectOf);
+      await joining.prepare(fresh);
+      return atomically(this.context.persistence, async (scope) => {
         const row = await this.projects.get(project.id, { scope });
         if (!row) throw new PrinterFailure('project_missing');
-        await before(row, scope);
+        await joining.before(row, scope);
         const standing = row.objects as CommonObject[];
         const stored = row.meshes as MeshInfo[];
         const kept = stored.filter((mesh) => standing.some((object) => object.meshId === mesh.id));
         const meshes = [...kept, ...added];
-        const objects = [...standing, ...added.map(objectOf)];
+        const objects = [...standing, ...fresh];
         if (objects.length > MAX_OBJECTS) throw new PrinterFailure('invalid_project');
         const triangles = objects.reduce(
           (sum, object) => sum + (meshes.find((mesh) => mesh.id === object.meshId)?.triangles ?? 0),
@@ -288,12 +306,12 @@ export class SliceProjects {
         );
         if (triangles > MAX_TRIANGLES) throw new PrinterFailure('model_too_complex');
         await this.room(row.userId, added, 0, scope);
-        const next = { objects, meshes, lastUsedAt: this.clock() };
+        const next = { objects, meshes, writeId: joining.stamp(row.writeId ?? null), lastUsedAt: this.clock() };
         await this.projects.update({ id: row.id }, next, { scope });
         scope.afterCommit(() => this.release(stored.filter((mesh) => !kept.includes(mesh))));
-        return { ...row, ...next };
-      }),
-    );
+        return joining.after({ ...row, ...next }, scope);
+      });
+    });
   }
 
   /**
@@ -305,7 +323,7 @@ export class SliceProjects {
     scope: PluginTransactionScope,
     project: SliceProjectRow,
     change: ProjectChange,
-    { limits, stored }: { limits: PrinterLimits; stored: SliceChoices },
+    { limits, objects: shown, choices: stored, writeId }: ChangeTarget,
     plate: (objects: PlateObject[] | null, choices: SliceChoices | null) => Promise<void>,
   ): Promise<SliceProjectRow> {
     const choices = change.choices === undefined ? null : checkedChoices(change.choices);
@@ -316,7 +334,10 @@ export class SliceProjects {
     }
     const objects = change.objects === undefined ? null : checkedObjects(change.objects, project.meshes as MeshInfo[]);
     const name = cleanName(change.name);
+    // The write is remembered only when it changes what all printers share: else it would refuse their editors.
+    const isShared = commonContent(objects ?? shown, choices ?? stored) !== commonContent(shown, stored);
     const next = {
+      ...(isShared ? { writeId } : {}),
       ...(name ? { name } : {}),
       ...(objects ? { objects: objects.map(commonObject) } : {}),
       ...(choices ? { choices: splitChoices(choices).common } : {}),

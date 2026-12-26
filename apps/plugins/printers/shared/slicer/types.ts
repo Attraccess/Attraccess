@@ -86,6 +86,12 @@ export type PlateSpot = Pick<PlateObject, 'x' | 'y' | 'slot' | 'paintSlots'>;
 /** The choices that are the same on every printer. */
 export type CommonChoices = Omit<SliceChoices, 'material'>;
 
+/** The write that made each part what it is, by the id its writer gave; null while no write changed the part. */
+export interface WriteIds {
+  common: string | null;
+  printer: string | null;
+}
+
 /** A file as it stands on one printer: what is common to all of them joined with that printer's own. */
 export interface ProjectView {
   id: number;
@@ -95,14 +101,12 @@ export interface ProjectView {
   objects: PlateObject[];
   choices: SliceChoices;
   lastUsedAt: string;
-  /** Stands for the plate and the choices: another one after every change of them. */
+  /** Stands for the plate and the choices and for who wrote them: never one of before after a change. */
   revision: string;
+  writes: WriteIds;
   /** The file was never set up for this printer: what is shown was derived. */
   isNew: boolean;
 }
-
-/** The answer to an added model; `before`: the revision the file had just before it joined. */
-export type AddedModel = ProjectView & { before: string };
 
 /** A file without a printer: what its page needs before one is chosen. */
 export interface ProjectHead {

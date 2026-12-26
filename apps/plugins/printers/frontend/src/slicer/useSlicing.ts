@@ -1,5 +1,5 @@
 // What a person does about slices, and what is wrong with it. Used by ProjectEditor.
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import type { JobView, ProjectView } from '../../../shared/slicer/types';
 import { PrintersApiError } from '../api';
 import { usePrinterTranslations } from '../i18n';
@@ -17,22 +17,29 @@ export function useSlicing(
   {
     saved,
     flush,
+    isAwaiting,
     takePicture,
     onQueued,
   }: {
     saved: Saved;
-    flush: (options?: { store: boolean }) => Promise<string>;
+    flush: (options?: { store?: boolean; look?: boolean }) => Promise<string>;
+    isAwaiting: boolean;
     /** Draws the plate as it stands, for the file list. */
     takePicture: () => Promise<Blob | null>;
     onQueued: (job: JobView) => void;
   },
 ) {
   const { language } = usePrinterTranslations();
-  const { job, isOfPlate, isForeign, set, reload } = useSliceJob(project, saved);
+  const { job, isOfPlate, isBeyond, isForeign, set, reload } = useSliceJob(project, saved, isAwaiting);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   /** The server refused to slice: the project is another one by now. */
   const [isRefused, setIsRefused] = useState(false);
+
+  // What looks like a change elsewhere may be a model of this editor that arrived late.
+  useEffect(() => {
+    if (isBeyond) void flush({ look: true }).catch(() => undefined);
+  }, [isBeyond, flush]);
 
   const clear = () => {
     setError(null);
@@ -62,7 +69,7 @@ export function useSlicing(
         await set(queued, revision);
         return queued;
       } catch (failure) {
-        if (!isChange(failure) || (await flush()) === revision) throw failure;
+        if (!isChange(failure) || (await flush({ look: true })) === revision) throw failure;
       }
     }
   };

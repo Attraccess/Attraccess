@@ -3,7 +3,7 @@
 import { Inject, Injectable } from '@nestjs/common';
 import type { PluginTransactionScope } from '@attraccess/plugins-backend-sdk';
 import { around, freeSpots, onBed, placesOnBed } from '../../shared/slicer/geometry';
-import { splitChoices, spotOf } from '../../shared/slicer/revision';
+import { printerContent, splitChoices, spotOf } from '../../shared/slicer/revision';
 import type {
   BuildVolume,
   CommonObject,
@@ -12,6 +12,7 @@ import type {
   PlateSpot,
   SliceChoices,
   Vec3,
+  WriteIds,
 } from '../../shared/slicer/types';
 import { PRINTERS_CLOCK, type Clock } from '../constants';
 import { PrinterStore } from '../printers/store';
@@ -29,6 +30,7 @@ export interface PlateView {
   choices: SliceChoices;
   /** Nothing is stored for this printer yet. */
   isNew: boolean;
+  writes: WriteIds;
 }
 
 @Injectable()
@@ -137,10 +139,14 @@ export class SlicePlates {
       () => [0, 0],
       () => 0,
     );
-    return { objects, choices: joinChoices(project, own), isNew: !own };
+    const writes = { common: project.writeId ?? null, printer: own?.writeId ?? null };
+    return { objects, choices: joinChoices(project, own), isNew: !own, writes };
   }
 
-  /** Stores what the printer keeps of its own; what is not given stays as it is in `current`. */
+  /**
+   * Stores what the printer keeps of its own; what is not given stays as it is in `current`. `writeId`: the client's
+   * write, which is remembered when it changes something here.
+   */
   async save(
     scope: PluginTransactionScope,
     projectId: number,
@@ -148,8 +154,13 @@ export class SlicePlates {
     current: PlateView,
     objects: PlateObject[] | null,
     choices: SliceChoices | null,
+    writeId?: string,
   ): Promise<void> {
     const { material, printer } = splitChoices(choices ?? current.choices);
+    const isChanged =
+      current.isNew ||
+      printerContent(objects ?? current.objects, choices ?? current.choices) !==
+        printerContent(current.objects, current.choices);
     await this.plates.upsert(
       {
         projectId,
@@ -157,6 +168,7 @@ export class SlicePlates {
         spots: Object.fromEntries((objects ?? current.objects).map((object) => [object.id, spotOf(object)])),
         material,
         advanced: printer,
+        writeId: writeId && isChanged ? writeId : current.writes.printer,
         usedAt: this.clock(),
       },
       { conflictOn: ['projectId', 'printerId'], scope },

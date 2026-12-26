@@ -66,6 +66,7 @@ export const slicerProject: ProjectView = {
   choices: { quality: 'standard', strength: 'normal', supports: false, material: null, advanced: {} },
   lastUsedAt: '2026-01-02T10:00:00.000Z',
   revision: 'r1',
+  writes: { common: null, printer: null },
   isNew: false,
 };
 

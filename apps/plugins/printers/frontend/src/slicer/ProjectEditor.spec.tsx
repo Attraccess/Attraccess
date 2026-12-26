@@ -2,7 +2,7 @@
 // What a person changes in the editor stays, whatever arrives from the server meanwhile, and what it says is true.
 import { act, cleanup, fireEvent, screen, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import type { AddedModel, MeshInfo, PlateObject, ProjectView, SlicerContext } from '../../../shared/slicer/types';
+import type { MeshInfo, PlateObject, ProjectView, SlicerContext } from '../../../shared/slicer/types';
 import { fetchMachineView, PrintersApiError, startPrint } from '../api';
 import { doneJob, meshBytes, plateObject, slicerContext, slicerProject } from '../slicer.test-utils';
 import { machineView, mount } from '../test-utils';
@@ -80,9 +80,11 @@ const enter = async (name: string, value: string) => {
 const button = (name: string | RegExp) => screen.getByRole('button', { name }) as HTMLButtonElement;
 const stored = () => vi.mocked(saveFile).mock.lastCall?.[2].objects ?? [];
 const pass = (ms: number) => act(() => vi.advanceTimersByTimeAsync(ms));
+/** What the server stamps on a file that took in the upload under way. */
+const uploadWrites = () => ({ common: vi.mocked(addModel).mock.lastCall?.[3].write ?? null, printer: null });
 
 it('keeps what was changed while a model was uploaded and adds only the new model', async () => {
-  let arrive: (view: AddedModel) => void = () => undefined;
+  let arrive: (view: ProjectView) => void = () => undefined;
   vi.mocked(addModel).mockReturnValue(new Promise((resolve) => (arrive = resolve)));
   editor({ objects: [plateObject, second] });
   await field('Position X (mm)');
@@ -91,7 +93,10 @@ it('keeps what was changed while a model was uploaded and adds only the new mode
   });
   // The file first, then the printer: both are numbers, so only this tells a swap.
   await waitFor(() =>
-    expect(addModel).toHaveBeenCalledWith(slicerProject.id, slicerProject.printerId, expect.any(File)),
+    expect(addModel).toHaveBeenCalledWith(slicerProject.id, slicerProject.printerId, expect.any(File), {
+      write: expect.any(String),
+      seen: null,
+    }),
   );
   await enter('Position X (mm)', '70');
 
@@ -100,7 +105,7 @@ it('keeps what was changed while a model was uploaded and adds only the new mode
   await act(async () =>
     arrive({
       ...slicerProject,
-      before: slicerProject.revision,
+      writes: uploadWrites(),
       meshes: [mesh({}), mesh({ id: 'm2', name: 'lid' })],
       objects: [plateObject, second, lid],
     }),
@@ -546,9 +551,9 @@ describe('saving', () => {
     });
   /** An upload that arrives when the returned function is called. */
   const slowUpload = () => {
-    let arrive: (view: AddedModel) => void = () => undefined;
+    let arrive: (view: ProjectView) => void = () => undefined;
     vi.mocked(addModel).mockReturnValue(new Promise((resolve) => (arrive = resolve)));
-    return (view: AddedModel) => act(async () => arrive(view));
+    return (view: ProjectView) => act(async () => arrive(view));
   };
   /** A save that is answered when the returned function is called. */
   const slowSave = () => {
@@ -595,7 +600,7 @@ describe('saving', () => {
     await pass(2_000);
     expect(saveFile).not.toHaveBeenCalled();
 
-    await arrive({ ...withLid, before: 'r1', revision: 'r2' });
+    await arrive({ ...withLid, writes: uploadWrites(), revision: 'r2' });
     await waitFor(() => expect(saveFile).toHaveBeenCalled());
     await pass(2_000);
     for (const [, , patch] of vi.mocked(saveFile).mock.calls) {
@@ -614,7 +619,7 @@ describe('saving', () => {
     await field('Position X (mm)');
     upload();
     await waitFor(() => expect(addModel).toHaveBeenCalled());
-    await arrive({ ...withLid, before: 'r7', revision: 'r8' });
+    await arrive({ ...withLid, writes: { common: 'another', printer: null }, revision: 'r8' });
     expect(await screen.findByText('Changed elsewhere')).toBeTruthy();
     expect(screen.queryByRole('option', { name: 'lid' })).toBeNull();
   });

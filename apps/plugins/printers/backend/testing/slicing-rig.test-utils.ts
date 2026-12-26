@@ -63,7 +63,7 @@ export const onPrinter = (api: SlicerController) => ({
     return api.update(id, String(printerId), { ...body, revision }, req);
   },
   addModel: (printerId: number, id: number, name: string, req: AuthenticatedRequest) =>
-    api.addModel(id, name, String(printerId), req),
+    api.addModel(id, name, String(printerId), undefined, undefined, req),
   remove: (_printerId: number, id: number, req: AuthenticatedRequest) => api.remove(id, req),
   mesh: (_printerId: number, id: number, meshId: string, req: AuthenticatedRequest, res: Headers) =>
     api.mesh(id, meshId, req, res),

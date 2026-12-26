@@ -18,6 +18,7 @@ import {
   MAX_PROFILE_BYTES,
   MAX_RETENTION_DAYS,
   MAX_TIMEOUT_MINUTES,
+  MAX_UNANSWERED_WRITES,
 } from '../../shared/slicer/limits';
 import type { PlateObject, SliceChoices, SlicingSetup } from '../../shared/slicer/types';
 
@@ -118,12 +119,19 @@ export class SliceProjectDto {
   @MaxLength(64)
   revision?: string;
 
-  @ApiPropertyOptional({ type: [String], description: 'Revisions of own changes that got no answer' })
+  @ApiPropertyOptional({ type: String, description: 'An id the client gives this change, to know it again' })
+  @ValidateIf(given)
+  @IsString()
+  @MaxLength(36)
+  writeId?: string;
+
+  @ApiPropertyOptional({ type: [String], description: 'The ids of own changes that got no answer' })
   @ValidateIf(given)
   @IsArray()
-  @ArrayMaxSize(8)
+  @ArrayMaxSize(MAX_UNANSWERED_WRITES)
   @IsString({ each: true })
-  maybe?: string[];
+  @MaxLength(36, { each: true })
+  unanswered?: string[];
 }
 
 export class SlicedPrintersDto {

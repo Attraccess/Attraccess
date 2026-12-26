@@ -39,7 +39,7 @@ const calls: Record<string, [handler: string, call: () => Promise<unknown>]> = {
   fetchStandings: ['printers', () => api.fetchStandings(5)],
   deleteModel: ['remove', () => api.deleteModel(5)],
   fetchFileOn: ['view', () => api.fetchFileOn(5, 3)],
-  addModel: ['addModel', () => api.addModel(5, 3, file)],
+  addModel: ['addModel', () => api.addModel(5, 3, file, { write: 'w1', seen: null })],
   saveFile: ['update', () => api.saveFile(5, 3, { name: 'x' })],
   sliceFile: ['slice', () => api.sliceFile(5, 3, 'r1', null)],
   fetchJob: ['job', () => api.fetchJob(5, 3)],

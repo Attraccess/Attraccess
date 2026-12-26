@@ -21,13 +21,13 @@ import {
   UseInterceptors,
 } from '@nestjs/common';
 import { ApiOperation, ApiTags } from '@nestjs/swagger';
+import { randomUUID } from 'node:crypto';
 import { createReadStream } from 'node:fs';
 import { access } from 'node:fs/promises';
 import type { Readable } from 'node:stream';
 import { MAX_PREVIEW_BYTES } from '../../shared/slicer/limits';
-import { isCurrent, revisionOf } from '../../shared/slicer/revision';
+import { isCurrent, revisionOf, uploadStamp } from '../../shared/slicer/revision';
 import type {
-  AddedModel,
   CommonObject,
   JobView,
   Localized,
@@ -61,7 +61,10 @@ interface BinaryResponse {
   setHeader(name: string, value: string): void;
 }
 
-const revisionOfView = ({ objects, choices, isNew }: PlateView) => revisionOf(objects, choices, isNew);
+const revisionOfView = ({ objects, choices, isNew, writes }: PlateView) => revisionOf(objects, choices, isNew, writes);
+
+/** The id a client gave its write; one of our own, which it cannot know, when it gave none that can be one. */
+const writeIdOf = (value = ''): string => (/^[\w-]{1,36}$/.test(value) ? value : randomUUID());
 
 const projectView = (project: SliceProjectRow, printerId: number, view: PlateView): ProjectView => ({
   id: project.id,
@@ -72,6 +75,7 @@ const projectView = (project: SliceProjectRow, printerId: number, view: PlateVie
   choices: view.choices,
   lastUsedAt: project.lastUsedAt.toISOString(),
   revision: revisionOfView(view),
+  writes: view.writes,
   isNew: view.isNew,
 });
 
@@ -262,20 +266,20 @@ export class SlicerController {
       const row = await this.store.tables.sliceProjects.get(project.id, { scope });
       if (!row) throw new PrinterFailure('project_missing');
       const current = await this.plates.view(row, printer.id, grant.machine.volume, scope);
-      const stored = revisionOfView(current);
-      const from = [body.revision ?? '', ...(body.maybe ?? [])];
+      const stored = { revision: revisionOfView(current), writes: current.writes, isNew: current.isNew };
       // Another tab or device was here meanwhile: what it stored is not replaced unseen.
-      if ((body.objects || body.choices) && !isCurrent(stored, current.isNew, from))
+      if ((body.objects || body.choices) && !isCurrent(stored, body.revision ?? '', body.unanswered))
         throw new PrinterFailure('project_changed');
       const advanced = body.choices?.advanced;
       if (!grant.advanced && advanced && hashOf(advanced) !== hashOf(current.choices.advanced))
         throw new PrinterFailure('not_allowed');
+      const writeId = writeIdOf(body.writeId);
       const next = await this.projects.apply(
         scope,
         row,
         body,
-        { limits: grant.machine.limits, stored: current.choices },
-        (objects, choices) => this.plates.save(scope, row.id, printer.id, current, objects, choices),
+        { limits: grant.machine.limits, objects: current.objects, choices: current.choices, writeId },
+        (objects, choices) => this.plates.save(scope, row.id, printer.id, current, objects, choices, writeId),
       );
       return projectView(next, printer.id, await this.plates.view(next, printer.id, grant.machine.volume, scope));
     });
@@ -287,22 +291,29 @@ export class SlicerController {
     @Param('fileId', ParseIntPipe) fileId: number,
     @Query('name') name: string | undefined,
     @Query('printer') printerId: string | undefined,
+    @Query('write') write: string | undefined,
+    /** The write of what all printers share that the sender knows of. */
+    @Query('seen') seen: string | undefined,
     @Req() request: AuthenticatedRequest,
-  ): Promise<AddedModel> {
+  ): Promise<ProjectView> {
     const { project, printer, grant } = await this.onPrinter(request, fileId, printerId);
     // Measures what needs measuring before the transaction, which holds up every other write of the plugin.
     await this.viewOn(project, grant, printer);
-    let before = '';
-    const added = await asModel(
+    const writeId = writeIdOf(write);
+    return asModel(
       printer,
-      this.projects.addModel(project, String(name ?? ''), request, async (row, scope) => {
-        const view = await this.plates.view(row, printer.id, grant.machine.volume, scope);
-        before = revisionOfView(view);
-        // The person sees the objects where this printer shows them: keep that, so only the new one looks for a place.
-        if (view.isNew) await this.plates.save(scope, row.id, printer.id, view, null, null);
+      this.projects.addModel(project, String(name ?? ''), request, {
+        prepare: (added) => this.plates.extents(added),
+        stamp: (before) => uploadStamp(writeId, before, seen || null),
+        before: async (row, scope) => {
+          const view = await this.plates.view(row, printer.id, grant.machine.volume, scope);
+          // The person sees the objects where this printer shows them: keep that, so only the new one looks for a place.
+          if (view.isNew) await this.plates.save(scope, row.id, printer.id, view, null, null, writeId);
+        },
+        after: async (row, scope) =>
+          projectView(row, printer.id, await this.plates.view(row, printer.id, grant.machine.volume, scope)),
       }),
     );
-    return { ...projectView(added, printer.id, await this.viewOn(added, grant, printer)), before };
   }
 
   @Get('slicer/library/:fileId/meshes/:meshId')
@@ -335,10 +346,14 @@ export class SlicerController {
     if (revision !== undefined && revision !== revisionOfView(shown)) throw new PrinterFailure('project_changed');
     // Refuses what cannot be sliced before it waits in the queue.
     await this.slicing.plan(printer, project, shown, grant.advanced);
-    // The printer is set up from here on: its places and settings stay as they are.
-    await atomically(this.plugin.persistence, (scope) =>
-      this.plates.save(scope, project.id, printer.id, shown, null, null),
-    );
+    // The printer is set up from here on: its places and settings stay as they are. Read again where they are written:
+    // what was stored meanwhile is not replaced by what was shown before.
+    await atomically(this.plugin.persistence, async (scope) => {
+      const row = await this.store.tables.sliceProjects.get(project.id, { scope });
+      if (!row) throw new PrinterFailure('project_missing');
+      const current = await this.plates.view(row, printer.id, grant.machine.volume, scope);
+      await this.plates.save(scope, row.id, printer.id, current, null, null);
+    });
     const { hash, limits } = await this.readiness.setupOf(printer);
     const plate = (await this.plates.of(project.id)).find((item) => item.printerId === printer.id);
     const job = await this.queue.enqueue({

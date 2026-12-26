@@ -17,7 +17,8 @@ interface Answer {
   asked: string;
 }
 
-export function useSliceJob(project: ProjectView, saved: Saved) {
+/** `isAwaiting`: the server may hold something of this editor's that it has not heard of yet. */
+export function useSliceJob(project: ProjectView, saved: Saved, isAwaiting: boolean) {
   const client = useQueryClient();
   const key = jobKey(project.id, project.printerId);
   const query = useQuery({
@@ -39,12 +40,16 @@ export function useSliceJob(project: ProjectView, saved: Saved) {
     if (isBehind) void refetch();
   }, [isBehind, saved.revision, refetch]);
 
+  /** The server has another revision than the one this editor had saved when it asked. */
+  const isBeyond = !!job && !isOfSaved && isAnswered;
+
   return {
     job,
     /** Whether the slice was made from what is saved. */
     isOfPlate: isOfSaved && !job?.outdated,
+    isBeyond,
     /** The project was changed elsewhere since this editor loaded or saved it. */
-    isForeign: !!job && !isOfSaved && isAnswered,
+    isForeign: isBeyond && !isAwaiting,
     /** Takes over a slice of the revision `asked`. */
     set: async (next: JobView, asked: string) => {
       // An answer still on its way is about the slice before.
