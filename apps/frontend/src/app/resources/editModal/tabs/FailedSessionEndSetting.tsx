@@ -38,12 +38,14 @@ export function FailedSessionEndSetting({
       <Label>{t('inputs.machine.failedEnd.label')}</Label>
       <Description>{t('inputs.machine.failedEnd.description')}</Description>
       {isFixed && (
-        <StatusAlert
-          status="accent"
-          title={t(`inputs.machine.failedEnd.ipad.${ipads.length === 1 ? 'one' : 'many'}`, {
-            names: new Intl.ListFormat(language, { type: 'conjunction' }).format(ipads.map(({ name }) => name)),
-          })}
-        />
+        <div className="mt-2">
+          <StatusAlert
+            status="accent"
+            title={t(`inputs.machine.failedEnd.ipad.${ipads.length === 1 ? 'one' : 'many'}`, {
+              names: new Intl.ListFormat(language, { type: 'conjunction' }).format(ipads.map(({ name }) => name)),
+            })}
+          />
+        </div>
       )}
       {ACTIONS.map((action) => (
         <Radio key={action} value={action} data-cy={`resource-edit-modal-failed-session-end-${action}`}>
