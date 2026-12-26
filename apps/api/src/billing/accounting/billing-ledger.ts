@@ -14,6 +14,7 @@ import { MetricsService } from '../../metrics/metrics.service';
 import { PaginationOptions } from '../../types/request';
 import type { BillingTransactionSortField, ListSort } from '@attraccess/application-models';
 import { assertBillingAmount } from '../billing-amount';
+import { remainingRefundAmount } from './refund-amount';
 import { BillingConfigurationDto } from '../dto/configuration.dto';
 import { RefundTransactionDto } from '../dto/refund-transaction.dto';
 import { Currency, SetBillingConfigurationDto } from '../dto/set-configuration.dto';
@@ -76,6 +77,14 @@ export class BillingLedger {
 
   async getTransaction(transactionId: number, userId?: number): Promise<BillingTransactionDetail | null> {
     return this.ledgerStore.findTransactionDetail(transactionId, userId);
+  }
+
+  /** What is left to refund of a transaction; only a completed one can be refunded. */
+  async getRefundableAmount(transaction: BillingTransactionRecord): Promise<number> {
+    if (transaction.status !== BillingTransactionStatus.Completed) {
+      return 0;
+    }
+    return remainingRefundAmount(transaction.amount, await this.ledgerStore.sumRefundedAmount(transaction.id));
   }
 
   async getResourceUsageCharge(resourceUsageId: number, userId: number): Promise<BillingTransactionRecord | null> {

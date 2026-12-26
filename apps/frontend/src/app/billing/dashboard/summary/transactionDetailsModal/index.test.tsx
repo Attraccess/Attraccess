@@ -81,6 +81,16 @@ it('keeps an open refund drawer when a reload of the transaction fails', async (
   expect(screen.queryByRole('button', { name: 'actions.refund' })).toBeNull();
   expect(state.refundUnmounted).not.toHaveBeenCalled();
 });
+it('closes on Escape when focus was left on the page', async () => {
+  // A refund of everything removes the button that focus would return to.
+  state.transaction = { id: 7, createdAt: '2026-01-02', status: 'completed', amount: 100 };
+  const onClose = vi.fn();
+  render(<TransactionDetailsModal userId={5} transactionId={7} isOpen onClose={onClose} />);
+  await screen.findByRole('dialog');
+  (document.activeElement as HTMLElement).blur();
+  fireEvent.keyDown(document.body, { key: 'Escape' });
+  expect(onClose).toHaveBeenCalledOnce();
+});
 it('shows usage charges, item totals and refund action using minor currency units', async () => {
   state.transaction = {
     id: 7,

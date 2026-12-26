@@ -875,3 +875,45 @@ it('labels a provider setting whose value was left out by the setting in both la
     'Requested scopes: values left out, number of entries',
   );
 });
+describe('Refresh', () => {
+  const refresh = () => userEvent.click(screen.getByRole('button', { name: en.refresh }));
+
+  it('asks for the first page again and shows what is new', async () => {
+    list.mockResolvedValue({ items: [entry], nextCursor: undefined });
+    mount();
+    await screen.findByText('Laser cutter');
+    expect(list).toHaveBeenCalledTimes(1);
+
+    list.mockResolvedValue({ items: [{ ...entry, id: 53, subjectLabel: 'New lathe' }], nextCursor: undefined });
+    await refresh();
+
+    expect(await screen.findByText('New lathe')).toBeTruthy();
+    expect(list).toHaveBeenCalledTimes(2);
+  });
+
+  it('goes from an older page to the first one, with the same filter and sort', async () => {
+    list.mockImplementation(async ({ beforeId }) => ({
+      items: [{ ...entry, id: beforeId ? 52 : 50 }],
+      nextCursor: beforeId ? null : 51,
+    }));
+    mount();
+    await screen.findByRole('button', { name: /^Actions for .+ \(#50\)$/ });
+    await userEvent.click(screen.getByRole('button', { name: 'More filters' }));
+    await userEvent.type(screen.getByLabelText('Actor ID'), '7');
+    await userEvent.click(screen.getByRole('button', { name: 'Apply filters' }));
+    await userEvent.click(screen.getByRole('columnheader', { name: /Time/ }));
+    // Oldest first, the next page holds newer events.
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Newer' })).toBeEnabled());
+    await userEvent.click(screen.getByRole('button', { name: 'Newer' }));
+    await screen.findByRole('button', { name: /^Actions for .+ \(#52\)$/ });
+    list.mockClear();
+
+    await refresh();
+    expect(await screen.findByText(/^Page 1/)).toBeInTheDocument();
+    await screen.findByRole('button', { name: /^Actions for .+ \(#50\)$/ });
+    // Only the first page is asked for, not the one that was left.
+    expect(list).toHaveBeenCalledOnce();
+    expect(list.mock.lastCall?.[0]).toMatchObject({ actorId: 7, sortDirection: 'asc' });
+    expect(list.mock.lastCall?.[0].beforeId).toBeUndefined();
+  });
+});

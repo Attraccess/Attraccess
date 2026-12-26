@@ -223,16 +223,18 @@ This skips the local hook but **CI still validates** all commits in the PR range
 
 Publishing credentials are secrets of GitHub environments (Settings → Environments), not of the repository. An environment limits which branches or tags may use it, and some wait for approval before the job starts.
 
-| Environment       | Branches and tags                          | Approval | Secrets                                                                 | Used by                                                            |
-| ----------------- | ------------------------------------------ | -------- | ----------------------------------------------------------------------- | ------------------------------------------------------------------ |
-| `release`         | `main`, `release/*`, `hotfix/*`            | yes      | `RELEASE_APP_ID`, `RELEASE_APP_PRIVATE_KEY`                             | **Create Release**                                                 |
-| `release-publish` | `v*` tags                                  | no       | `DOCKERHUB_USERNAME`, `DOCKERHUB_TOKEN`, `BALENA_TOKEN`, `BALENA_FLEET` | **Release**: plugins, image, Balena                                |
-| `nightly-publish` | `main`                                     | yes      | `DOCKERHUB_USERNAME`, `DOCKERHUB_TOKEN`                                 | **Docker Nightly Latest**: plugins, image                          |
-| `balena-manual`   | `main`, `release/*`, `hotfix/*`, `v*` tags | yes      | `BALENA_TOKEN`, `BALENA_FLEET`                                          | **Balena Manual Release**                                          |
-| `nx-cache-write`  | `main`                                     | no       | `NX_CACHE_TOKEN_RW`                                                     | **Main Nx Cache**, companion builds of **Main Deliverables Cache** |
-| `sbom`            | `main`, `v*` tags                          | no       | `DEPENDENCYTRACK_API_KEY`                                               | **DependencyTrack SBOM**                                           |
+| Environment       | Branches and tags                          | Approval | Secrets                                                                 | Used by                                                                                                   |
+| ----------------- | ------------------------------------------ | -------- | ----------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------- |
+| `release`         | `main`, `release/*`, `hotfix/*`            | yes      | `RELEASE_APP_ID`, `RELEASE_APP_PRIVATE_KEY`                             | **Create Release**                                                                                        |
+| `release-publish` | `v*` tags                                  | no       | `DOCKERHUB_USERNAME`, `DOCKERHUB_TOKEN`, `BALENA_TOKEN`, `BALENA_FLEET` | **Release**: plugins, image, Balena                                                                       |
+| `nightly-publish` | `main`                                     | yes      | `DOCKERHUB_USERNAME`, `DOCKERHUB_TOKEN`                                 | **Docker Nightly Latest**: plugins, image                                                                 |
+| `balena-manual`   | `main`, `release/*`, `hotfix/*`, `v*` tags | yes      | `BALENA_TOKEN`, `BALENA_FLEET`                                          | **Balena Manual Release**                                                                                 |
+| `nx-cache-write`  | `main`, `gh-readonly-queue/main/*`         | no       | `NX_CACHE_TOKEN_RW`                                                     | **Main Nx Cache**, merge queue runs of **Pull Requests**, companion builds of **Main Deliverables Cache** |
+| `sbom`            | `main`, `v*` tags                          | no       | `DEPENDENCYTRACK_API_KEY`                                               | **DependencyTrack SBOM**                                                                                  |
 
-`NX_CACHE_TOKEN_RO`, the read-only Nx cache token, stays a repository secret: pull request and merge queue runs use it.
+`NX_CACHE_TOKEN_RO`, the read-only Nx cache token, stays a repository secret: pull request runs use it, and so do merge queue runs that may not write.
+
+The repository variable `NX_CACHE_WRITERS` is a JSON list of the GitHub users whose merge queue runs may write the Nx cache, for example `["jappyjan"]`. What counts is who queued the pull request, not who wrote it, so check an outside contribution before you queue it. Without the variable no merge queue run writes. Set it only after `nx-cache-write` holds its secret and allows `gh-readonly-queue/main/*`; otherwise GitHub refuses the jobs and nothing can merge. To stop the writing, delete the variable.
 
 The owner (`jappyjan`) approves, with **Review deployments** on the waiting run:
 

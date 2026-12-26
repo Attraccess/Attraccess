@@ -11,7 +11,8 @@
     }
   },
   "actions": {
-    "topUp": "Topup {{amount}} {{currency}}"
+    "topUp": "Topup {{amount}} {{currency}}",
+    "topUpWithoutAmount": "Topup"
   },
   "loading": "Loading...",
   "unavailable": {
