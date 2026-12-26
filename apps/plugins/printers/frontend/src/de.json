@@ -1,0 +1,234 @@
+{
+  "plugin": {
+    "name": "3D-Drucker",
+    "kind": {
+      "name": "3D-Drucker",
+      "description": "Bambu Lab, Prusa, OctoPrint oder Klipper in Ihrem lokalen Netzwerk."
+    },
+    "sections": {
+      "connection": "Verbindung",
+      "printer": "Druckereinstellungen"
+    },
+    "tabs": {
+      "files": "Dateien",
+      "prints": "Drucke"
+    },
+    "widget": {
+      "title": "3D-Drucker",
+      "description": "Was die für Sie sichtbaren Drucker gerade tun."
+    }
+  },
+  "tabs": {
+    "files": "Dateien",
+    "prints": "Drucke"
+  },
+  "state": {
+    "offline": "Nicht erreichbar",
+    "unknown": "Unbekannt",
+    "idle": "Bereit",
+    "preparing": "Vorbereitung",
+    "printing": "Druckt",
+    "paused": "Pausiert",
+    "finished": "Fertig",
+    "cancelled": "Abgebrochen",
+    "failed": "Fehlgeschlagen",
+    "error": "Fehler"
+  },
+  "fields": {
+    "name": "Name",
+    "kept": "Gespeichert. Leer lassen, um es zu behalten."
+  },
+  "test": {
+    "ok": {
+      "title": "Verbunden",
+      "text": "Status und Steuerung funktionieren."
+    },
+    "status_only": {
+      "title": "Verbunden, aber Steuern ist nicht möglich"
+    },
+    "auth_failed": {
+      "title": "Zugangsdaten abgelehnt",
+      "text": "Der Drucker hat Schlüssel, Passwort oder Zugangscode nicht angenommen. Prüfen Sie die Angabe am Drucker."
+    },
+    "unreachable": {
+      "title": "Nicht erreichbar",
+      "text": "Unter dieser Adresse antwortet nichts. Ist der Drucker eingeschaltet und im selben Netzwerk wie Attraccess?"
+    },
+    "wrong_device": {
+      "title": "Falsche Art von Gerät",
+      "text": "Es antwortet etwas, aber kein Drucker dieser Marke. Prüfen Sie die Adresse und, falls vorhanden, die Seriennummer."
+    }
+  },
+  "authorize": {
+    "button": "Schlüssel bei {{name}} anfordern",
+    "waiting": "Bestätigen Sie die Anfrage in {{name}}.",
+    "open": "{{name}} öffnen",
+    "granted": "Schlüssel erhalten",
+    "denied": "Die Anfrage wurde in {{name}} abgelehnt",
+    "unavailable": "{{name}} kann so keine Schlüssel ausgeben. Fügen Sie einen Schlüssel aus den Einstellungen ein.",
+    "timedOut": "Die Anfrage wurde nicht rechtzeitig bestätigt. Fordern Sie den Schlüssel erneut an."
+  },
+  "add": {
+    "found": "In Ihrem Netzwerk gefunden",
+    "searchAgain": "Erneut suchen",
+    "searching": "Drucker werden gesucht …",
+    "none": "Kein neuer Drucker gefunden",
+    "noneHint": "Das ist normal, wenn der Drucker in einem anderen Netzwerk ist oder Attraccess in einem Container läuft. Geben Sie die Adresse selbst ein.",
+    "notListed": "Mein Drucker ist nicht dabei",
+    "chooseBrand": "Um welchen Drucker geht es?",
+    "duplicate": "Dieser Drucker wurde bereits hinzugefügt.",
+    "test": "Verbindung testen",
+    "submit": "Drucker hinzufügen",
+    "failed": "Die Suche hat nicht geklappt"
+  },
+  "common": {
+    "back": "Zurück",
+    "cancel": "Abbrechen",
+    "close": "Schließen",
+    "save": "Speichern",
+    "saved": "Gespeichert",
+    "networkError": "Attraccess ist nicht erreichbar. Prüfen Sie Ihre Netzwerkverbindung und versuchen Sie es erneut.",
+    "saving": "Wird gespeichert",
+    "notUpdated": "Diese Angaben sind möglicherweise veraltet"
+  },
+  "certificate": {
+    "title": "Das Zertifikat des Druckers hat sich geändert",
+    "text": "Attraccess verbindet sich erst wieder, wenn Sie es annehmen. Das passiert nach einem Firmware-Update oder Zurücksetzen, aber auch wenn ein anderes Gerät unter dieser Adresse antwortet.",
+    "confirmTitle": "Neues Zertifikat annehmen?",
+    "confirmText": "Tun Sie das nur, wenn Sie wissen, warum es sich geändert hat. Vergleichen Sie den Fingerabdruck wenn möglich mit dem Drucker.",
+    "accept": "Zertifikat annehmen",
+    "remembered": "Gemerkter Fingerabdruck",
+    "shown": "Fingerabdruck, den der Drucker jetzt zeigt",
+    "read": "Neues Zertifikat anzeigen",
+    "unreadable": "Der Drucker zeigt gerade kein Zertifikat. Prüfen Sie, ob er eingeschaltet und erreichbar ist."
+  },
+  "settings": {
+    "machine": "Ressource",
+    "machineHelp": "Die Druckerkarte erscheint auf der Seite dieser Ressource.",
+    "noMachine": "Keine Ressource",
+    "printer": "Drucker dieser Ressource",
+    "printerHelp": "Drucker fügen Sie unter Geräte hinzu.",
+    "noPrinter": "Kein Drucker",
+    "noPrinters": "Es gibt noch keinen Drucker. Fügen Sie unter Geräte einen hinzu.",
+    "membersControl": "Mitglieder dürfen pausieren, fortsetzen und abbrechen",
+    "membersUpload": "Mitglieder dürfen Dateien hochladen und starten",
+    "membersCamera": "Mitglieder sehen die Kamera",
+    "blockOnError": "Ressource sperren, solange der Drucker einen schweren Fehler hat",
+    "blockOnOffline": "Ressource auch sperren, solange der Drucker nicht erreichbar ist",
+    "blockOnOfflineHelp": "Lassen Sie dies aus, wenn eine Sitzung an der Ressource den Strom des Druckers schaltet. Mitglieder können eine gesperrte Ressource nicht starten, der Drucker bliebe also aus.",
+    "noSessionAction": "Ein Druck ohne Sitzung",
+    "noSessionHelp": "Greift nach 5 Minuten. Eine in dieser Zeit gestartete Sitzung übernimmt den Druck.",
+    "chooseMachine": "Ressource wählen",
+    "assign": "Zuordnen",
+    "printerKept": "Die Ressource behält „{{name}}“.",
+    "printerLost": "Die Ressource hat jetzt keinen Drucker. Wählen Sie „{{name}}“ erneut."
+  },
+  "noSession": {
+    "none": "Nichts tun",
+    "pause": "Den Druck pausieren",
+    "notify": "Die Verantwortlichen benachrichtigen"
+  },
+  "files": {
+    "name": "Datei",
+    "duration": "Druckzeit",
+    "material": "Material",
+    "uploaded": "Hochgeladen",
+    "upload": "Datei hochladen",
+    "uploadFailed": "Die Datei wurde nicht hochgeladen",
+    "delete": "Löschen",
+    "deleteTitle": "Datei löschen?",
+    "deleteText": "„{{name}}“ wird aus Attraccess gelöscht.",
+    "empty": "Noch keine Dateien.",
+    "uploader": "Hochgeladen von",
+    "uploading": "Wird hochgeladen …",
+    "allowed": "Erlaubt sind: {{types}}",
+    "deleteFailed": "Die Datei wurde nicht gelöscht"
+  },
+  "prints": {
+    "file": "Datei",
+    "person": "Person",
+    "started": "Gestartet",
+    "result": "Ergebnis",
+    "duration": "Dauer",
+    "material": "Material",
+    "all": "Alle",
+    "noSession": "Ohne Sitzung",
+    "hidden": "Für Sie nicht sichtbar",
+    "unknownMaterial": "Unbekannt",
+    "about": "etwa",
+    "empty": "Noch keine Drucke."
+  },
+  "result": {
+    "finished": "Fertig",
+    "cancelled": "Abgebrochen",
+    "failed": "Fehlgeschlagen",
+    "unknown": "Unbekannt"
+  },
+  "card": {
+    "layer": "Schicht {{layer}} von {{total}}",
+    "done": "fertig gegen {{time}} ({{left}})",
+    "nozzle": "Düse {{value}} °C",
+    "bed": "Bett {{value}} °C",
+    "chamber": "Bauraum {{value}} °C",
+    "used": "bisher {{grams}}",
+    "usedAbout": "bisher etwa {{grams}}",
+    "progress": "Druckfortschritt",
+    "camera": "Kamera des Druckers",
+    "noPicture": "Kein Kamerabild",
+    "pause": "Pausieren",
+    "resume": "Fortsetzen",
+    "cancel": "Druck abbrechen",
+    "cancelTitle": "Druck abbrechen?",
+    "cancelText": "Ein abgebrochener Druck kann nicht fortgesetzt werden.",
+    "keep": "Weiterdrucken",
+    "lightOn": "Licht an",
+    "lightOff": "Licht aus",
+    "commandFailed": "Das hat nicht geklappt",
+    "printFile": "Datei drucken",
+    "myFiles": "Meine Dateien",
+    "needSession": "Starten Sie eine Sitzung an dieser Ressource, um den Drucker zu nutzen.",
+    "startNeedsSession": "Zum Starten eines Drucks beginnen Sie eine Sitzung an dieser Ressource.",
+    "loaded": "Geladen: {{materials}}",
+    "unknownMaterial": "unbekanntes Material",
+    "faultHelp": "Was bedeutet das?",
+    "statusOnly": "Dieser Drucker meldet nur seinen Status.",
+    "unreachable": "Der Drucker antwortet nicht, sein aktueller Zustand ist daher nicht bekannt.",
+    "starting": "Die Datei wird an den Drucker gesendet. Der Druck startet von selbst.",
+    "watchOnly": "Sie können diesen Drucker nur beobachten. Verantwortliche können das in den Druckereinstellungen ändern.",
+    "noControl": "Sie können diesen Druck nicht pausieren oder abbrechen."
+  },
+  "dialog": {
+    "choose": "Wählen Sie eine geslicte Datei",
+    "preview": "Vorschau des Drucks",
+    "about": "Etwa {{time}}",
+    "noEstimate": "Die Datei gibt keine Druckzeit an.",
+    "plate": "Platte",
+    "plateNumber": "Platte {{plate}}",
+    "filament": "Dateifarbe {{number}} ({{type}})",
+    "lateTitle": "Der Druck dauert länger als Ihre Sitzung",
+    "lateText": "Sitzungsende: {{end}}. Der Druck braucht voraussichtlich bis {{done}}.",
+    "bed": "Das Druckbett ist leer und sauber",
+    "start": "Druck starten",
+    "startNeedsSession": "Sie können hier schon Dateien ablegen. Zum Starten beginnen Sie eine Sitzung an der Ressource.",
+    "slot": "Materialplatz",
+    "sending": "Die Datei wird an den Drucker gesendet …",
+    "notReady": "Gerade kann kein Druck gestartet werden. Sie können Dateien für später vorbereiten."
+  },
+  "widget": {
+    "empty": "Keiner für Sie sichtbaren Ressource ist ein Drucker zugeordnet.",
+    "more": {
+      "one": "und 1 weiterer",
+      "many": "und {{count}} weitere"
+    }
+  },
+  "admin": {
+    "retention": "Druckverlauf aufbewahren (Tage)",
+    "retentionHelp": "1 bis 36500 Tage. Leer lassen, um ihn unbegrenzt zu behalten.",
+    "upload": "Größte hochladbare Datei (MB)"
+  },
+  "sessionEnd": {
+    "text": "Die Sitzung endet nicht mit dem Druck. Ein Flow der Ressource kann das übernehmen: Geräteereignis „Druck fertig“ → Aktive Sitzung beenden.",
+    "docs": "So bauen Sie den Flow",
+    "docsUrl": "https://docs.attraccess.com/#/de/plugins/printers/overview?id=sitzung-beenden-wenn-der-druck-fertig-ist"
+  }
+}

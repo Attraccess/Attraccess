@@ -1,0 +1,234 @@
+{
+  "plugin": {
+    "name": "3D Printers",
+    "kind": {
+      "name": "3D printer",
+      "description": "Bambu Lab, Prusa, OctoPrint or Klipper in your local network."
+    },
+    "sections": {
+      "connection": "Connection",
+      "printer": "Printer settings"
+    },
+    "tabs": {
+      "files": "Files",
+      "prints": "Prints"
+    },
+    "widget": {
+      "title": "3D printers",
+      "description": "What the printers you may see are doing."
+    }
+  },
+  "tabs": {
+    "files": "Files",
+    "prints": "Prints"
+  },
+  "state": {
+    "offline": "Not reachable",
+    "unknown": "Unknown",
+    "idle": "Ready",
+    "preparing": "Preparing",
+    "printing": "Printing",
+    "paused": "Paused",
+    "finished": "Finished",
+    "cancelled": "Cancelled",
+    "failed": "Failed",
+    "error": "Error"
+  },
+  "fields": {
+    "name": "Name",
+    "kept": "Stored. Leave empty to keep it."
+  },
+  "test": {
+    "ok": {
+      "title": "Connected",
+      "text": "Status and control work."
+    },
+    "status_only": {
+      "title": "Connected, but control is not possible"
+    },
+    "auth_failed": {
+      "title": "Credentials refused",
+      "text": "The printer did not accept the key, password or access code. Check it on the printer."
+    },
+    "unreachable": {
+      "title": "Not reachable",
+      "text": "Nothing answered at this address. Is the printer switched on and in the same network as Attraccess?"
+    },
+    "wrong_device": {
+      "title": "Wrong kind of device",
+      "text": "Something answered, but it is not a printer of this brand. Check the address and, if there is one, the serial number."
+    }
+  },
+  "authorize": {
+    "button": "Ask {{name}} for a key",
+    "waiting": "Confirm the request in {{name}}.",
+    "open": "Open {{name}}",
+    "granted": "Key received",
+    "denied": "The request was refused in {{name}}",
+    "unavailable": "{{name}} cannot hand out keys this way. Paste a key from its settings.",
+    "timedOut": "Nobody confirmed the request in time. Ask for a key again."
+  },
+  "add": {
+    "found": "Found on your network",
+    "searchAgain": "Search again",
+    "searching": "Searching for printers …",
+    "none": "No new printer found",
+    "noneHint": "This is normal when the printer is in another network or Attraccess runs in a container. Enter its address yourself.",
+    "notListed": "My printer is not listed",
+    "chooseBrand": "Which printer is it?",
+    "duplicate": "This printer has been added already.",
+    "test": "Test connection",
+    "submit": "Add printer",
+    "failed": "The search did not work"
+  },
+  "common": {
+    "back": "Back",
+    "cancel": "Cancel",
+    "close": "Close",
+    "save": "Save",
+    "saved": "Saved",
+    "networkError": "Attraccess cannot be reached. Check your network connection and try again.",
+    "saving": "Saving",
+    "notUpdated": "This may be out of date"
+  },
+  "certificate": {
+    "title": "The certificate of the printer has changed",
+    "text": "Attraccess does not connect until you accept it. This happens after a firmware update or a reset, and also when another device answers at this address.",
+    "confirmTitle": "Accept the new certificate?",
+    "confirmText": "Only do this when you know why it changed. Compare the fingerprint with the printer if you can.",
+    "accept": "Accept certificate",
+    "remembered": "Remembered fingerprint",
+    "shown": "Fingerprint the printer shows now",
+    "read": "Show the new certificate",
+    "unreadable": "The printer shows no certificate now. Check that it is switched on and reachable."
+  },
+  "settings": {
+    "machine": "Resource",
+    "machineHelp": "The printer card appears on the page of this resource.",
+    "noMachine": "No resource",
+    "printer": "Printer of this resource",
+    "printerHelp": "Printers are added under Devices.",
+    "noPrinter": "No printer",
+    "noPrinters": "There is no printer yet. Add one under Devices.",
+    "membersControl": "Members may pause, resume and cancel",
+    "membersUpload": "Members may upload and start files",
+    "membersCamera": "Members see the camera",
+    "blockOnError": "Block the resource while the printer has a serious error",
+    "blockOnOffline": "Also block the resource while the printer is not reachable",
+    "blockOnOfflineHelp": "Leave this off if a session on the resource switches the printer's power. Members cannot start a blocked resource, so the printer would stay off.",
+    "noSessionAction": "A print without a session",
+    "noSessionHelp": "Acts after 5 minutes. A session started in that time takes over the print.",
+    "chooseMachine": "Choose resource",
+    "assign": "Assign",
+    "printerKept": "The resource keeps “{{name}}”.",
+    "printerLost": "The resource has no printer now. Choose “{{name}}” again."
+  },
+  "noSession": {
+    "none": "Do nothing",
+    "pause": "Pause the print",
+    "notify": "Tell the managers"
+  },
+  "files": {
+    "name": "File",
+    "duration": "Print time",
+    "material": "Material",
+    "uploaded": "Uploaded",
+    "upload": "Upload file",
+    "uploadFailed": "The file was not uploaded",
+    "delete": "Delete",
+    "deleteTitle": "Delete file?",
+    "deleteText": "“{{name}}” is deleted from Attraccess.",
+    "empty": "No files yet.",
+    "uploader": "Uploaded by",
+    "uploading": "Uploading …",
+    "allowed": "Allowed: {{types}}",
+    "deleteFailed": "The file was not deleted"
+  },
+  "prints": {
+    "file": "File",
+    "person": "Person",
+    "started": "Started",
+    "result": "Result",
+    "duration": "Duration",
+    "material": "Material",
+    "all": "All",
+    "noSession": "Without a session",
+    "hidden": "Not visible to you",
+    "unknownMaterial": "Unknown",
+    "about": "about",
+    "empty": "No prints yet."
+  },
+  "result": {
+    "finished": "Finished",
+    "cancelled": "Cancelled",
+    "failed": "Failed",
+    "unknown": "Unknown"
+  },
+  "card": {
+    "layer": "layer {{layer}} of {{total}}",
+    "done": "done at about {{time}} ({{left}})",
+    "nozzle": "Nozzle {{value}} °C",
+    "bed": "Bed {{value}} °C",
+    "chamber": "Chamber {{value}} °C",
+    "used": "{{grams}} so far",
+    "usedAbout": "about {{grams}} so far",
+    "progress": "Print progress",
+    "camera": "Camera of the printer",
+    "noPicture": "No camera picture",
+    "pause": "Pause",
+    "resume": "Resume",
+    "cancel": "Cancel print",
+    "cancelTitle": "Cancel the print?",
+    "cancelText": "A cancelled print cannot be continued.",
+    "keep": "Keep printing",
+    "lightOn": "Light on",
+    "lightOff": "Light off",
+    "commandFailed": "That did not work",
+    "printFile": "Print a file",
+    "myFiles": "My files",
+    "needSession": "Start a session on this resource to use the printer.",
+    "startNeedsSession": "To start a print, start a session on this resource.",
+    "loaded": "Loaded: {{materials}}",
+    "unknownMaterial": "unknown material",
+    "faultHelp": "What does this mean?",
+    "statusOnly": "This printer only reports its status.",
+    "unreachable": "The printer does not answer, so its current state is not known.",
+    "starting": "The file is being sent to the printer. The print starts by itself.",
+    "watchOnly": "You can only watch this printer. Managers can change that in the printer settings.",
+    "noControl": "You cannot pause or cancel this print."
+  },
+  "dialog": {
+    "choose": "Choose a sliced file",
+    "preview": "Preview of the print",
+    "about": "About {{time}}",
+    "noEstimate": "The file does not say how long it takes.",
+    "plate": "Plate",
+    "plateNumber": "Plate {{plate}}",
+    "filament": "File colour {{number}} ({{type}})",
+    "lateTitle": "The print outlasts your session",
+    "lateText": "Your session ends at {{end}}. The print needs until about {{done}}.",
+    "bed": "The print bed is empty and clean",
+    "start": "Start print",
+    "startNeedsSession": "You can keep files here now. To start one, start a session on the resource.",
+    "slot": "Material slot",
+    "sending": "The file is being sent to the printer …",
+    "notReady": "No print can be started now. You can prepare files for later."
+  },
+  "widget": {
+    "empty": "No printer is assigned to a resource you can see.",
+    "more": {
+      "one": "and 1 more",
+      "many": "and {{count}} more"
+    }
+  },
+  "admin": {
+    "retention": "Keep print history (days)",
+    "retentionHelp": "1 to 36500 days. Leave empty to keep it for ever.",
+    "upload": "Largest file to upload (MB)"
+  },
+  "sessionEnd": {
+    "text": "The session does not end with the print. A flow of the resource can do that: Device event “Print finished” → End active session.",
+    "docs": "How to build the flow",
+    "docsUrl": "https://docs.attraccess.com/#/en/plugins/printers/overview?id=end-the-session-when-the-print-is-finished"
+  }
+}
