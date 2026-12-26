@@ -85,7 +85,7 @@ export function ReplaceMqttDevicePage() {
             isApplying={apply.isPending}
             isOutdated={preview.isPlaceholderData}
             onApply={replacement.run}
-            onCheckAgain={() => void preview.refetch()}
+            onCheckAgain={() => void replacement.recheck()}
             onCancel={() => navigate(back)}
           />
         )}

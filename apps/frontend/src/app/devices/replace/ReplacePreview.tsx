@@ -12,12 +12,12 @@ interface ReplacePreviewProps {
   isOutdated: boolean;
   onApply: () => void;
   onCancel: () => void;
-  /** Asks again, for flows that only wait for somebody else. */
+  /** Looks at the flows again, after something changed elsewhere. */
   onCheckAgain: () => void;
 }
 
-/** Reasons that pass by themselves: nothing has to be repaired. */
-const WAITING = ['being_edited', 'session_running', 'changed'];
+/** Reasons that end elsewhere, by waiting or in the flow's own page: the preview is then asked for again. */
+const ENDS_ELSEWHERE = ['being_edited', 'session_running', 'changed', 'connection_loss'];
 
 /** What replacing does to each flow as things are matched now, and the button that does it. */
 export function ReplacePreview(props: Readonly<ReplacePreviewProps>) {
@@ -55,7 +55,7 @@ export function ReplacePreview(props: Readonly<ReplacePreviewProps>) {
         <Button variant="primary" isDisabled={count === 0 || isOutdated} isPending={isApplying} onPress={onApply}>
           {t('preview.apply', { count })}
         </Button>
-        {WAITING.some(has) && (
+        {ENDS_ELSEWHERE.some(has) && (
           <Button variant="secondary" onPress={onCheckAgain}>
             {t('preview.checkAgain')}
           </Button>

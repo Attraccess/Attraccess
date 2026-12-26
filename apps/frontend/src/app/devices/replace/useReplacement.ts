@@ -78,6 +78,7 @@ export function useReplacement({ deviceId, target, from, to, language }: Replace
       isSending.current = true;
       apply.mutate({ path, body });
     },
+    recheck: () => Promise.all([matching.refetch(), preview.refetch()]),
     /** For another Zigbee device: what was chosen and what was changed say nothing about it. */
     restart: () => {
       apply.reset();
