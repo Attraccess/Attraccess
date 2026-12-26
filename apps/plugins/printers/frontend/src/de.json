@@ -264,8 +264,8 @@
       "multiple": "Mehrere"
     },
     "title": "3D-Druck",
-    "notOffered": "Slicen ist für dich auf diesem Drucker nicht verfügbar.",
-    "unavailable": "Slicen ist gerade nicht möglich. Deine Dateien bleiben erhalten.",
+    "notOffered": "Slicen ist für Sie auf diesem Drucker nicht verfügbar.",
+    "unavailable": "Slicen ist gerade nicht möglich. Ihre Dateien bleiben erhalten.",
     "notFound": "Diese Seite gibt es nicht. Die Datei wurde vielleicht gelöscht.",
     "noWebGl": "Dieser Browser kann kein 3D anzeigen. Alles andere funktioniert, auch die Zahlenfelder jedes Objekts.",
     "slice": "Slicen",
@@ -417,7 +417,7 @@
       "waste": "davon {{grams}} für Farbwechsel",
       "cannotStart": {
         "session": "Zum Starten ist eine laufende Sitzung an dieser Ressource nötig.",
-        "notAllowed": "Du darfst auf diesem Drucker keine Drucke starten.",
+        "notAllowed": "Sie dürfen auf diesem Drucker keine Drucke starten.",
         "noResource": "Dieser Drucker gehört zu keiner Ressource und kann hier nicht gestartet werden.",
         "offline": "Der Drucker ist nicht erreichbar.",
         "unsupported": "Dieser Drucker lässt sich nicht aus Attraccess starten.",
@@ -537,9 +537,9 @@
       "stay": "Weiter bearbeiten"
     },
     "subtitle": "Aus einem 3D-Modell einen Druck machen",
-    "noPrinter": "Du kannst für keinen Drucker slicen. Du kannst deine Dateien weiter ansehen und löschen. Zum Slicen brauchst du einen Drucker, auf den du Dateien laden darfst und für den das Slicen eingerichtet ist.",
+    "noPrinter": "Sie können für keinen Drucker slicen. Sie können Ihre Dateien weiter ansehen und löschen. Zum Slicen brauchen Sie einen Drucker, auf den Sie Dateien laden dürfen und für den das Slicen eingerichtet ist.",
     "openDevices": "Geräte öffnen",
-    "setUp": "Noch ist kein Drucker zum Slicen eingerichtet. Öffne unter Geräte einen Drucker und richte in seinen Einstellungen „Slicen“ ein.",
+    "setUp": "Noch ist kein Drucker zum Slicen eingerichtet. Öffnen Sie unter Geräte einen Drucker und richten Sie in seinen Einstellungen „Slicen“ ein.",
     "sliceFor": "Für {{name}} slicen",
     "sliceAgainFor": "Für {{name}} neu slicen",
     "standing": {
@@ -555,7 +555,7 @@
     "chip": {
       "outdated": "{{name}}: neu slicen",
       "waiting": "{{name}}: wartet",
-      "running": "{{name}}: slicet",
+      "running": "{{name}}: wird gesliced",
       "failed": "{{name}}: fehlgeschlagen",
       "none": "{{name}}: noch nicht gesliced"
     },
@@ -587,19 +587,19 @@
       "mine": "Meine",
       "everybody": "Alle",
       "used": "Zuletzt verwendet",
-      "empty": "Noch keine Dateien. Lade zum Start ein 3D-Modell hoch.",
+      "empty": "Noch keine Dateien. Laden Sie zum Start ein 3D-Modell hoch.",
       "upload": "Datei hochladen",
       "model": "3D-Modell",
       "colored": "3D-Modell, {{number}} Farben",
       "sliced": "Schon gesliced",
       "more": "+{{number}}",
       "change": "Drucker",
-      "deleteText": "„{{name}}“ mit Modellen, Einstellungen und gesliceten Ergebnissen löschen?",
+      "deleteText": "„{{name}}“ mit Modellen, Einstellungen und geslicten Ergebnissen löschen?",
       "failed": "Das hat nicht geklappt"
     },
     "sliced": {
       "title": "Für welche Drucker wurde {{name}} gesliced?",
-      "text": "Eine geslicete Datei lässt sich nicht für einen anderen Drucker ändern. Lade dafür das 3D-Modell hoch.",
+      "text": "Eine geslicte Datei lässt sich nicht für einen anderen Drucker ändern. Laden Sie dafür das 3D-Modell hoch.",
       "named": "In der Datei genannt",
       "keep": "Datei behalten",
       "refusal": {
