@@ -27,16 +27,17 @@ Wenn Sie die Systemeinstellungen verwalten dürfen, weist Sie auf jeder Seite ei
 3. Wählen Sie eine Zeit, in der keine Maschine benutzt wird.
 4. Prüfen Sie in dieser Tabelle, ob Ihr Update besondere Schritte braucht:
 
-| Sie aktualisieren von                             | Lesen Sie zuerst                                                                                                                                                           |
-| ------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Jeder Version, die `AUTH_SESSION_SECRET` setzt    | [Weniger Umgebungsvariablen](#weniger-umgebungsvariablen). **Jede Installation** muss einmal einige Variablen löschen.                                                     |
-| balena                                            | [balena-Gerät aktualisieren](installation/balena-update.md)                                                                                                                |
-| Jeder Version, die eine Variable mit `SSL_` setzt | [SSL-Einstellungen wirken jetzt](#ssl-einstellungen-wirken-jetzt). Attraccess wechselt vielleicht zwischen `http` und `https` oder startet nicht.                          |
-| Einer Version vor **2.1**                         | [Flows arbeiten jetzt mit Geräten](#flows-arbeiten-jetzt-mit-geräten). Manche Flows werden vielleicht gestoppt, und alle Plugin-Knoten werden entfernt.                    |
-| Einer Version **1.x**                             | [Umzug von SQLite auf PostgreSQL](#umzug-von-sqlite-auf-postgresql). Sie brauchen einen Datenbankdienst, und Plugins beginnen leer.                                        |
-| Einer Version vor dem Lizenzserver                | [Lizenzserver und Telemetrie](#lizenzserver-und-telemetrie-nach-einem-update). Er startet von selbst.                                                                      |
-| Attractap-Firmware vor **2.6.0**                  | [Jeder Reader koppelt neu](attractap/pairing.md#nach-dem-upgrade-jeder-reader-koppelt-neu). Der erste Start löscht alle Reader mit Namen, Verknüpfungen und Einstellungen. |
-| balena mit **Duplicati**                          | [Von Duplicati zum restic-Sidecar](#balena-von-duplicati-zum-restic-sidecar). Ohne die neuen Backup-Einstellungen startet Attraccess nicht.                                |
+| Sie aktualisieren von                                               | Lesen Sie zuerst                                                                                                                                                                |
+| ------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Jeder Version, die `AUTH_SESSION_SECRET` setzt                      | [Weniger Umgebungsvariablen](#weniger-umgebungsvariablen). **Jede Installation** muss einmal einige Variablen löschen.                                                          |
+| balena                                                              | [balena-Gerät aktualisieren](installation/balena-update.md)                                                                                                                     |
+| Jeder Version, die eine Variable mit `SSL_` setzt                   | [SSL-Einstellungen wirken jetzt](#ssl-einstellungen-wirken-jetzt). Attraccess wechselt vielleicht zwischen `http` und `https` oder startet nicht.                               |
+| Jeder Version mit SAML und hinterlegtem Service-Provider-Zertifikat | [SAML-Anmeldeanfragen werden nur noch auf Wunsch signiert](#saml-anmeldeanfragen-werden-nur-noch-auf-wunsch-signiert). Die Anmeldung funktioniert danach vielleicht nicht mehr. |
+| Einer Version vor **2.1**                                           | [Flows arbeiten jetzt mit Geräten](#flows-arbeiten-jetzt-mit-geräten). Manche Flows werden vielleicht gestoppt, und alle Plugin-Knoten werden entfernt.                         |
+| Einer Version **1.x**                                               | [Umzug von SQLite auf PostgreSQL](#umzug-von-sqlite-auf-postgresql). Sie brauchen einen Datenbankdienst, und Plugins beginnen leer.                                             |
+| Einer Version vor dem Lizenzserver                                  | [Lizenzserver und Telemetrie](#lizenzserver-und-telemetrie-nach-einem-update). Er startet von selbst.                                                                           |
+| Attractap-Firmware vor **2.6.0**                                    | [Jeder Reader koppelt neu](attractap/pairing.md#nach-dem-upgrade-jeder-reader-koppelt-neu). Der erste Start löscht alle Reader mit Namen, Verknüpfungen und Einstellungen.      |
+| balena mit **Duplicati**                                            | [Von Duplicati zum restic-Sidecar](#balena-von-duplicati-zum-restic-sidecar). Ohne die neuen Backup-Einstellungen startet Attraccess nicht.                                     |
 
 > [!WARNING]
 > **Attraccess hält an, bis die alten Variablen gelöscht sind.** Es braucht jetzt nur noch `DATABASE_URL`. Behalten Sie `AUTH_SESSION_SECRET` für den ersten Start, und lesen Sie [Weniger Umgebungsvariablen](#weniger-umgebungsvariablen), **bevor** Sie aktualisieren.

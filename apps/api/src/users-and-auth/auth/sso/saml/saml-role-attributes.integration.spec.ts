@@ -118,6 +118,11 @@ describe('SAML role attributes of a signed response', () => {
     );
   });
 
+  it('does not take the text next to child elements for a role name', async () => {
+    const sync = await signIn(attribute('groups', value('admins<Scope xmlns="urn:test">other</Scope>')));
+    expect(sync).toHaveBeenCalledWith(USER_ID, [], SSOProviderType.SAML, PROVIDER_ID);
+  });
+
   it('reads the values of one role attribute next to another without any', async () => {
     const sync = await signIn(attribute('roles', '') + attribute('groups', value('admins')));
     expect(sync).toHaveBeenCalledWith(

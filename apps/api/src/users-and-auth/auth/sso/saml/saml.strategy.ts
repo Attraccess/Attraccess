@@ -231,7 +231,11 @@ export class SSOSamlStrategy extends PassportStrategy(MultiSamlStrategy as unkno
     }
 
     for (const { AttributeValue } of this.sentRoleAttributes(profile, candidateKeys)) {
-      values.push(...(AttributeValue ?? []).map((value) => value._).filter((value) => value !== undefined));
+      for (const value of AttributeValue ?? []) {
+        // A value with child elements is no plain role name; the profile does not offer it as text either.
+        const isText = Object.keys(value).every((key) => key === '_' || key === '$');
+        if (isText && value._ !== undefined) values.push(value._);
+      }
     }
 
     return values;
