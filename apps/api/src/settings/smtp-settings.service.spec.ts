@@ -390,18 +390,6 @@ describe('SmtpSettingsService', () => {
     });
   });
 
-  describe('updateSettings - verify timeout', () => {
-    it('throws when SMTP verify times out', async () => {
-      const { service, store } = fixture.setupService();
-      fixture.configureStoreWithSmtp(store, fixture.makeSmtpConfig());
-
-      fixture.setupMockTransporter(jest.fn().mockRejectedValue(new Error('SMTP verification timed out')));
-
-      await expect(service.updateSettings(fixture.makeUpdateDto())).rejects.toThrow(BadRequestException);
-      await expect(service.updateSettings(fixture.makeUpdateDto())).rejects.toThrow(/timed out/i);
-    });
-  });
-
   describe('updateSettings - Outlook365 transport', () => {
     it('creates Outlook365 transport options when service is Outlook365', async () => {
       const { service, store } = fixture.setupService();

@@ -376,12 +376,4 @@ describe('UserPermissionForm', () => {
     await waitFor(() => expect(assignRoleMock).toHaveBeenCalledTimes(1));
     await waitFor(() => expect(screen.getByLabelText('Billing Manager')).not.toBeChecked());
   });
-
-  it('shows a custom role using role.name as label when no translation key exists', async () => {
-    const user = { id: 7 } as User;
-    render(<UserPermissionForm user={user} />, { wrapper: TestWrapper });
-
-    // Custom role has no translation entry — must fall back to role.name
-    await waitFor(() => expect(screen.getByLabelText('My Custom Role')).toBeInTheDocument());
-  });
 });

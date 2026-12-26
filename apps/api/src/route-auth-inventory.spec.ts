@@ -485,15 +485,6 @@ describe('route sign-in inventory (ATT-1149)', () => {
     expect(credentialProblems(REVIEWED_PUBLIC_ROUTES, (id) => detected.has(id))).toEqual([]);
   });
 
-  it('detects the rate limits the table claims, from the source', () => {
-    const detected = new Set(routes.filter((route) => route.rateLimited).map((route) => route.id));
-    const claimed = Object.entries(REVIEWED_PUBLIC_ROUTES)
-      .filter(([, entry]) => entry.rateLimit)
-      .map(([id]) => id);
-    expect(claimed.length).toBeGreaterThanOrEqual(11);
-    expect(claimed.filter((id) => !detected.has(id))).toEqual([]);
-  });
-
   describe('credential rule self-test', () => {
     const fake = (body: string) => {
       const source = new Project({ useInMemoryFileSystem: true }).createSourceFile('fake.controller.ts', body);

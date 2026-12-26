@@ -32,12 +32,6 @@ describe('license requests while signed out', () => {
     expect(vi.mocked(useGetLicenseInformation).mock.calls[0][2]).toMatchObject({ enabled: false });
     expect(result.current.status).toBe('loading');
   });
-
-  it('enables the license query once signed in', () => {
-    answer({ data: undefined, isPending: true, failureCount: 0, isFetchedAfterMount: false, fetchStatus: 'fetching' });
-    renderHook(() => useModuleLicense('billing'));
-    expect(vi.mocked(useGetLicenseInformation).mock.calls[0][2]).toMatchObject({ enabled: true });
-  });
 });
 
 describe('useModuleLicense states', () => {

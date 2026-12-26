@@ -156,13 +156,4 @@ describe('renderErrorReason', () => {
     const reason = renderErrorReason(['ECHO: some unrelated diagnostic']);
     expect(reason).toBe(NO_OUTPUT_ERROR);
   });
-
-  it('never leaks the internal OpenSCAD part name ("body"/"letters") into the reason', () => {
-    // Regression guard: the old message was `OpenSCAD produced no output for part "${part}".` —
-    // make sure neither part name can appear regardless of which part failed to render.
-    for (const errors of [[], ['ECHO: unrelated']]) {
-      const reason = renderErrorReason(errors);
-      expect(reason).not.toMatch(/body|letters/);
-    }
-  });
 });

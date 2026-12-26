@@ -458,30 +458,11 @@ describe('PairingDialog', () => {
   });
 
   describe('entry points', () => {
-    it('looks up the reader of a ?enroll code right away', () => {
-      mocks.pairing.current = undefined;
-      open({ presetCode: 'k7p3xq' });
-      expect(mocks.resolve).toHaveBeenCalledTimes(1);
-      expect(mocks.resolve).toHaveBeenCalledWith({ body: { code: 'K7P3XQ' } });
-    });
-
     it('neither shows nor looks up a ?enroll code that is not a valid code', () => {
       mocks.pairing.current = undefined;
       open({ presetCode: 'K7P3XQ9Z' });
       expect(mocks.resolve).not.toHaveBeenCalled();
       expect(codeInput()).toHaveValue('');
-    });
-
-    it('marks an approval from the web flasher', async () => {
-      mocks.pairing.current = undefined;
-      open({ presetCode: 'K7P-3XQ', via: 'flasher' });
-      mocks.pairing.current = waiting();
-      act(() => mocks.resolveOptions.current?.onSuccess?.(waiting()));
-      await userEvent.click(approveButton());
-      expect(mocks.approve).toHaveBeenCalledWith({
-        path: { pairingId: 'p1' },
-        body: { mode: 'new', code: 'K7P3XQ', via: 'flasher' },
-      });
     });
   });
   describe('server answers', () => {

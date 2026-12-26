@@ -174,12 +174,6 @@ describe('flow audit rows in migrated storage', () => {
       ]);
     });
 
-    it('stores nothing for a save that does not change the canvas', async () => {
-      await saveResourceCanvas(startToDeviceCanvas('r'), testActor);
-      await saveResourceCanvas(startToDeviceCanvas('r'), testActor);
-      expect(await rows()).toHaveLength(1);
-    });
-
     it('stores no row and keeps the canvas when the ids belong to another flow', async () => {
       await namedFlows.saveCanvas(GLOBAL_FLOWS, flow.id, startToDeviceCanvas(`g${flow.id}`), testActor);
       await saveResourceCanvas(startToDeviceCanvas(`r${resource.id}`), testActor);

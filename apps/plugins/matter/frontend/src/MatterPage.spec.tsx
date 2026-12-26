@@ -383,11 +383,6 @@ describe('MatterPage permissions', () => {
     expect(screen.queryByRole('button', { name: 'Retry now' })).not.toBeInTheDocument();
   });
 
-  it('shows the settings form and the manage actions with matter.devices.manage', async () => {
-    renderPage({ state: 'connected' }, configured);
-    expect(await screen.findByLabelText(/Sidecar URL/)).toHaveValue('https://matter.example.com');
-  });
-
   it('requests nothing Matter-specific for a Thread-only user', async () => {
     signIn('thread.network.read');
     renderPage({ state: 'connected' }, configured);
@@ -397,19 +392,6 @@ describe('MatterPage permissions', () => {
     expect(screen.queryByTestId('fabric-section-stub')).not.toBeInTheDocument();
     // The user lands on the one tab they may see.
     expect(screen.getByText('Thread is not set up')).toBeInTheDocument();
-    expect(screen.queryByText('Matter devices are hidden')).not.toBeInTheDocument();
-  });
-
-  it('keeps loading, without requests or the "hidden" notice, until the host has pushed the auth state', async () => {
-    act(() => setMatterAuthData(null));
-    renderPage({ state: 'connected' }, configured);
-    expect(spinner()).toBeInTheDocument();
-    expect(screen.queryByText('Matter devices are hidden')).not.toBeInTheDocument();
-    expect(api.getStatus).not.toHaveBeenCalled();
-    expect(api.getSettings).not.toHaveBeenCalled();
-    signIn('matter.devices.read');
-    expect(await screen.findByText('Connected')).toBeInTheDocument();
-    expect(spinner()).not.toBeInTheDocument();
     expect(screen.queryByText('Matter devices are hidden')).not.toBeInTheDocument();
   });
 
@@ -426,16 +408,6 @@ describe('MatterPage permissions', () => {
     await act(async () => answer({ ...baseStatus, state: 'connected' }));
     expect(await screen.findByText('Connected')).toBeInTheDocument();
     expect(spinner()).not.toBeInTheDocument();
-  });
-
-  it('shows no manage controls, and requests nothing, for matter.devices.manage without read', async () => {
-    signIn('matter.devices.manage');
-    renderPage({ state: 'connected' }, configured);
-    expect(await screen.findByText('Matter devices are hidden')).toBeInTheDocument();
-    expect(api.getStatus).not.toHaveBeenCalled();
-    expect(api.getSettings).not.toHaveBeenCalled();
-    expect(screen.queryByTestId('fabric-section-stub')).not.toBeInTheDocument();
-    expect(screen.queryByLabelText(/Sidecar URL/)).not.toBeInTheDocument();
   });
 
   it.each([

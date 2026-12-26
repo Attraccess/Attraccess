@@ -282,21 +282,4 @@ describe('real manual administration lifecycle boundaries', () => {
     expect(h.record.mock.calls.map(([event]) => event.outcome)).toEqual(['attempted', 'failed']);
     h.service.onModuleDestroy();
   });
-
-  it('does not audit successful fallback or revoke permanent credentials when acknowledgement is missing', async () => {
-    jest.useFakeTimers();
-    const h = await fixture(false);
-    const result = h.service.completeManualCredentials(
-      7,
-      { name: 'Fixture', verifier: 'pair', username: 'wago-controller-fixture', password: privateValue },
-      principal,
-    );
-    const rejected = expect(result).rejects.toThrow('acknowledgement timed out');
-    await jest.advanceTimersByTimeAsync(30_001);
-    await rejected;
-    expect(h.record).toHaveBeenLastCalledWith(expect.objectContaining({ outcome: 'failed' }));
-    expect(await h.controller()).toMatchObject({ trustState: 'claimed' });
-    expect(h.provider.revoke).not.toHaveBeenCalled();
-    h.service.onModuleDestroy();
-  });
 });

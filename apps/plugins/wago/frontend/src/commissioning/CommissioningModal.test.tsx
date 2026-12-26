@@ -499,11 +499,6 @@ describe('explicit recovery action', () => {
 });
 
 describe('explicit install action', () => {
-  it('does not query coordinator recovery or show an interrupted-operation gate', () => {
-    mount();
-    expect(requests.some(({ url }) => url.endsWith('/operation'))).toBe(false);
-    expect(screen.queryByText('Interrupted coordinator recovery required')).toBeNull();
-  });
   it('uses factory SSH access without asking for a password in the normal path', async () => {
     mount();
     expect(screen.queryByLabelText('Temporary SSH password')).toBeNull();

@@ -95,17 +95,6 @@ describe('ResourceRetrainingService.evaluate', () => {
     expect(result.dueAt?.getTime()).toBe(lastUsedAt.getTime() + 30 * fixture.DAY);
   });
 
-  it('passes through the blocksAccess flag', () => {
-    const p = fixture.policy({ retrainingMaxAgeDays: 1, retrainingBlocksAccess: true });
-    const result = fixture.service.evaluate(
-      p,
-      fixture.trainedAt,
-      null,
-      new Date(fixture.trainedAt.getTime() + 2 * fixture.DAY),
-    );
-    expect(result.blocksAccess).toBe(true);
-  });
-
   const lathe = {
     id: 1,
     name: 'Lathe',

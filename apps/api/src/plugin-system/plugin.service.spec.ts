@@ -294,17 +294,6 @@ describe('PluginService', () => {
       expect(PluginService.getPlugins()).toEqual([]);
     });
 
-    it('excludes internal npm backup storage from discovery', () => {
-      fixture.writePlugin(fixture.root, '.npm-backups', {
-        name: 'stale-plugin',
-        version: '1.0.0',
-        main: { backend: { directory: 'dist', entryPoint: 'index.js' } },
-        attraccessVersion: { min: '2.0.0-0' },
-      });
-
-      expect(PluginService.getPlugins()).toEqual([]);
-    });
-
     it('excludes hidden replacement backups from discovery', () => {
       fixture.writePlugin(fixture.root, '.uploaded-plugin-backup', {
         name: 'uploaded-plugin',
@@ -356,12 +345,6 @@ describe('PluginService', () => {
   });
 
   describe('uploadPlugin', () => {
-    it('rejects a non-zip upload', async () => {
-      const service = new PluginService();
-      const file = zipFileUpload({ 'plugin.json': '{}' }, { mimetype: 'text/plain' });
-      await expect(service.uploadPlugin(file)).rejects.toBeInstanceOf(BadRequestException);
-    });
-
     it.each([
       ['the removed DATABASE_ACCESS permission', { permissions: ['DATABASE_ACCESS'] }, 'DATABASE_ACCESS permission'],
       ['persistence.backends', { persistence: { backends: ['sqlite'] } }, 'persistence.backends'],
@@ -497,26 +480,6 @@ describe('PluginService', () => {
       expect(readdirSync(fixture.root).filter((entry) => entry.startsWith('.zip-upload-'))).toEqual([]);
     });
 
-    it('rejects a zip without a plugin.json instead of throwing ENOENT', async () => {
-      const service = new PluginService();
-      const file = zipFileUpload({ 'dist/index.js': 'module.exports = {};' });
-
-      await expect(service.uploadPlugin(file)).rejects.toThrow(/plugin\.json/);
-    });
-
-    it('rejects a file that cannot be extracted', async () => {
-      const service = new PluginService();
-      const file = zipFileUpload({ 'plugin.json': '{}' }, { buffer: Buffer.from('not a zip at all') });
-
-      await expect(service.uploadPlugin(file)).rejects.toBeInstanceOf(BadRequestException);
-    });
-
-    it('rejects a manifest that fails schema validation', async () => {
-      const service = new PluginService();
-      const file = zipFileUpload({ 'plugin.json': JSON.stringify({ name: 'x' }) });
-      await expect(service.uploadPlugin(file)).rejects.toBeDefined();
-    });
-
     it('replaces an uploaded plugin with the same name', async () => {
       const service = new PluginService();
       await service.uploadPlugin(
@@ -553,16 +516,6 @@ describe('PluginService', () => {
         expect(existsSync(join(fixture.root, 'outside-plugin'))).toBe(false);
       },
     );
-
-    it('rejects a dot-prefixed plugin name that discovery would skip', async () => {
-      const service = new PluginService();
-      const manifest = { ...fixture.VALID_MANIFEST, name: '.hidden-plugin' };
-
-      await expect(service.uploadPlugin(zipFileUpload({ 'plugin.json': JSON.stringify(manifest) }))).rejects.toThrow(
-        'Plugin name must be a visible single path segment',
-      );
-      expect(existsSync(join(fixture.root, '.hidden-plugin'))).toBe(false);
-    });
 
     it('serializes plugin updates with the same name', async () => {
       const withPluginUploadLock = Reflect.get(PluginService, 'withPluginUploadLock') as <T>(

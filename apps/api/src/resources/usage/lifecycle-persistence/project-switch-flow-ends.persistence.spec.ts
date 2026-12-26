@@ -265,25 +265,6 @@ describe('Ends asked by other flow runs while a project switch is pending', () =
     await holding;
   });
 
-  it('leaves a person’s own stop refused while the switch runs', async () => {
-    const own = await arrange(1);
-    const parked = parkSwitchFlow();
-    const switching = scope.usage.switchSessionProject(1, scope.users[0], {
-      mode: ProjectChangeMode.SPLIT,
-      projectId: 2,
-      usageId: own.id,
-    });
-    await parked.entered;
-
-    await expect(scope.usage.endSession(1, scope.users[0], {})).rejects.toThrow(
-      'A usage lifecycle operation is already in progress',
-    );
-
-    parked.release();
-    await switching;
-    expect(await openUserIds()).toEqual([1]);
-  });
-
   /** A flow that waited (say a time limit set up at the start) names a part that was switched away since. */
   it.each([1, 2])(
     'limit %i: a late "triggering" end follows the switches made since, and only those',

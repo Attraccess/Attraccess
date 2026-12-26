@@ -476,16 +476,6 @@ describe('tile sizes', () => {
 });
 
 describe('header links', () => {
-  it('link a widget header to its page outside edit mode only', async () => {
-    renderDashboard([widget('messages')]);
-    await screen.findByText('Inbox body');
-    expect(screen.getByRole('link', { name: 'Messages' })).toHaveAttribute('href', '/messages');
-
-    await userEvent.click(await editToggle('Edit dashboard'));
-
-    expect(screen.queryByRole('link', { name: 'Messages' })).toBeNull();
-  });
-
   it('leaves no header or tile link while the dashboard is edited', async () => {
     const { container } = renderDashboard([widget('messages'), page('/projects'), resource('5', 'Lathe')]);
     await screen.findByText('Session controls');

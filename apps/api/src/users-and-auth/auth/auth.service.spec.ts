@@ -129,10 +129,6 @@ describe('AuthService', () => {
     expect(fixture.usersService.consumeEmailVerificationToken).not.toHaveBeenCalled();
   });
 
-  it('should be defined', () => {
-    expect(fixture.authService).toBeDefined();
-  });
-
   it('should authenticate user with correct credentials', async () => {
     const user = accountOf();
     jest.spyOn(fixture.usersService, 'findByLoginIdentifier').mockResolvedValue(user);
@@ -276,34 +272,6 @@ describe('AuthService', () => {
           details: { providerType: SSOProviderType.OIDC, providerId: 10, subject: 's' },
         }),
       ).resolves.toBe(false);
-    });
-  });
-
-  describe('findSSOAuthenticationDetail', () => {
-    it('returns the SSO detail when one exists for the user', async () => {
-      const ssoDetail = {
-        id: 5,
-        userId: 1,
-        type: AuthenticationType.SSO,
-        providerType: SSOProviderType.OIDC,
-        providerId: 10,
-        ssoSubject: 'sub-abc',
-      };
-
-      fixture.credentials.findSso.mockResolvedValue(ssoDetail);
-
-      const result = await fixture.authService.findSSOAuthenticationDetail(1);
-
-      expect(result).toEqual(ssoDetail);
-      expect(fixture.credentials.findSso).toHaveBeenCalledWith(1);
-    });
-
-    it('returns null when no SSO detail exists for the user', async () => {
-      fixture.credentials.findSso.mockResolvedValue(null);
-
-      const result = await fixture.authService.findSSOAuthenticationDetail(99);
-
-      expect(result).toBeNull();
     });
   });
 

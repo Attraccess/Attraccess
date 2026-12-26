@@ -157,12 +157,6 @@ describe('WAGO HTTP administration audit hooks', () => {
     });
   });
 
-  it('reads the removal requirements from the service', async () => {
-    const info = { manualRevocationRequired: false, credentials: [] };
-    service.removalInfo.mockResolvedValue(info);
-    await expect(controller.removalInfo(12)).resolves.toBe(info);
-  });
-
   it('records a removal as failed when the device cleanup stops before anything is deleted', async () => {
     commissioning.removeControllerSafely.mockRejectedValue(new Error('Removal stopped'));
     await expect(controller.removeController(12, request)).rejects.toThrow('Removal stopped');

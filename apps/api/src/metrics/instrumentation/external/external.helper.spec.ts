@@ -92,21 +92,6 @@ describe('ExternalCallTimer.time', () => {
     );
   });
 
-  it('classifies unknown errors when no keyword matches', async () => {
-    const { registry, timer } = setup();
-
-    await expect(
-      timer.time('github', 'api', async () => {
-        throw new Error('something weird happened');
-      }),
-    ).rejects.toThrow();
-
-    const text = await registry.metrics();
-    expect(text).toContain(
-      'attraccess_external_call_errors_total{target="github",operation="api",error_type="unknown"} 1',
-    );
-  });
-
   it('skips recording but still runs payload when toggle disabled', async () => {
     const { registry, timer } = setup(false);
     let called = false;

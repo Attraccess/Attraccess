@@ -45,7 +45,7 @@ describe('multi-admin commissioning', () => {
 
       const session = await commission(stack, pick(sharing));
 
-      expect(session.state).toBe('succeeded');
+      expect(session).toMatchObject({ state: 'succeeded' }); // Prints the reason when it fails.
       expect(light.fabricIds().sort()).toEqual([other.fabricId, stack.fabricId].sort());
       const detail = await until(
         async () => {
@@ -121,7 +121,7 @@ describe('multi-admin commissioning', () => {
 
     // The window is gone: the second controller's attempt with that code fails within its own bounded timeout.
     const other = await cleanup.second();
-    await expect(other.commissionWithCode(shared.body.manualCode)).rejects.toBeDefined();
+    await expect(other.commissionWithCode(shared.body.manualCode, 15)).rejects.toBeDefined();
     expect(light.fabricIds()).toEqual([stack.fabricId]);
     expectNoSecrets(await everythingStored(stack), light, [shared.body.manualCode, shared.body.qrCode]);
   }, 240_000);

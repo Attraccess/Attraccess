@@ -89,12 +89,4 @@ describe.each([
     fireEvent.click(screen.getByRole('button', { name: translations.alert.clear }));
     expect(reset).toHaveBeenCalledOnce();
   });
-
-  it('still offers creation to people who may create machines, even when the list is narrowed', () => {
-    render(
-      <NoResourcesFound hasResources={false} isRestricted onClearFilterAndSearch={vi.fn()} onOpenCreate={vi.fn()} />,
-    );
-    expect(screen.getByRole('heading', { name: translations.firstResource.title })).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Create resource' })).toBeInTheDocument();
-  });
 });

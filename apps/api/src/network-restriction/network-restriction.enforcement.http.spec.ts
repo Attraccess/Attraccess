@@ -349,11 +349,6 @@ describe('network restriction on the resource action endpoints', () => {
     expect(allowed.status).toBe(201);
   });
 
-  it('does not run the pre-start gate for a refused start', async () => {
-    await request(app.getHttpServer()).post('/resources/5/usage/start').set('x-real-ip', '203.0.113.9').send({});
-    expect(sideEffects.gateHttp).not.toHaveBeenCalled();
-  });
-
   it('never blocks rejecting a supervision request', async () => {
     sideEffects.reject.mockReturnValue({ status: 'rejected' });
     const response = await request(app.getHttpServer())

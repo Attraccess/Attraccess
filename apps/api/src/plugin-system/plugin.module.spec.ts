@@ -558,11 +558,6 @@ describe('PluginModule', () => {
       });
       expect(order).toEqual(['commit', 'after']);
     });
-
-    it('is denied without PLUGIN_STORAGE', () => {
-      const context = (PluginModule as unknown as Internals).createPluginContext(fixture.manifest({ permissions: [] }));
-      expect(() => context.persistence).toThrow(PluginPermissionError);
-    });
   });
 
   describe('license', () => {

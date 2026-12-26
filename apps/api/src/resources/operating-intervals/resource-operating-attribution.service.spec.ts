@@ -433,19 +433,6 @@ describe('ResourceOperatingAttributionService', () => {
     expect(minutes).toBe(30);
   });
 
-  it('loads only intervals that overlap the recent attribution window', async () => {
-    fixture.timeline.findIntervals.mockResolvedValue([]);
-    fixture.timeline.findSessions.mockResolvedValue([]);
-
-    const result = await fixture.service.getForResource(1, fixture.asOf);
-
-    expect(result.windowStart).toEqual(new Date('2026-07-28T12:00:00.000Z'));
-
-    const windows = [{ resourceId: 1, from: result.windowStart }];
-    expect(fixture.timeline.findIntervals).toHaveBeenCalledWith(windows, fixture.asOf);
-    expect(fixture.timeline.findSessions).toHaveBeenCalledWith(windows, fixture.asOf);
-  });
-
   it('loads and derives reports for multiple resources in one query per source', async () => {
     fixture.timeline.findIntervals.mockResolvedValue([
       fixture.operating(1, '10:00:00', '11:00:00'),

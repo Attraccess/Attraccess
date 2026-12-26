@@ -295,12 +295,6 @@ describe('BillingService', () => {
       expect(f.ledgerStore.balances.get(5)).toBe(-50);
     });
 
-    it('throws when the amount is fractional', async () => {
-      await expect(f.service.createManualTransaction(5, 1, 1.5)).rejects.toThrow(
-        'Amount must be an integer (multiply by currency minor unit)',
-      );
-    });
-
     it.each([1.5, MAX_BILLING_AMOUNT + 1, -(MAX_BILLING_AMOUNT + 1), Number.MAX_SAFE_INTEGER + 2, 1e20, Number.NaN])(
       'rejects the amount %s with a 400 before reading or writing',
       async (amount) => {

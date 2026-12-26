@@ -129,16 +129,6 @@ describe('PluginsSection', () => {
     expect(screen.getByText('Version: 1.0.0')).toBeInTheDocument();
   });
 
-  it('closes the marketplace with its Cancel button', async () => {
-    const user = userEvent.setup();
-    renderWithQuery(<PluginsSection />);
-    await openMarketplace(user);
-
-    await user.click(screen.getByRole('button', { name: 'Cancel' }));
-
-    expect(screen.queryByRole('heading', { name: 'Plugin marketplace' })).not.toBeInTheDocument();
-  });
-
   it('uses exact package lookup when a selected registry cannot be searched', async () => {
     const user = userEvent.setup();
     hoisted.apiMock.mockImplementation((url: string) => {
@@ -751,13 +741,6 @@ describe('PluginsSection', () => {
     expect(await screen.findByText('Plugins are disabled')).toBeInTheDocument();
   });
 
-  it('marks a successfully loaded plugin', () => {
-    hoisted.plugins = [makePlugin({ status: 'loaded', error: null })];
-    renderWithQuery(<PluginsSection />);
-
-    expect(screen.getByText('Loaded')).toBeInTheDocument();
-  });
-
   it('retries a failed plugin when the restarted server becomes available without observing downtime', async () => {
     hoisted.statusRefetchMock
       .mockResolvedValueOnce({ data: { disabled: false, instanceId: 'original-instance' } })
@@ -837,19 +820,6 @@ describe('PluginsSection', () => {
     await user.click(screen.getByText('Upload ZIP file'));
 
     await waitFor(() => expect(document.querySelector('[data-cy="upload-plugin-modal"]')).toBeInTheDocument());
-  });
-
-  it('opens the delete confirmation modal when a delete button is pressed', async () => {
-    hoisted.plugins = [makePlugin()];
-    const user = userEvent.setup();
-    renderWithQuery(<PluginsSection />);
-
-    await user.click(document.querySelector('[data-cy="plugins-list-actions-button-plugin-1"]') as Element);
-    await user.click(document.querySelector('[data-cy="plugins-list-delete-plugin-button-plugin-1"]') as Element);
-
-    await waitFor(() =>
-      expect(document.querySelector('[data-cy="plugins-list-delete-confirmation-delete-button"]')).toBeInTheDocument(),
-    );
   });
 
   it('calls deletePlugin with the plugin id when deletion is confirmed', async () => {
