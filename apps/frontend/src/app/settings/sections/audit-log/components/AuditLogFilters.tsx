@@ -33,6 +33,7 @@ export function AuditLogFilters({ filterState, isRefreshing, forceOpen }: AuditL
     setFilterError,
     activeFilterCount,
     clearFilters,
+    cursors,
     setCursors,
     filtersOpen,
     setFiltersOpen,
@@ -155,7 +156,11 @@ export function AuditLogFilters({ filterState, isRefreshing, forceOpen }: AuditL
             isPending={isRefreshing}
             onPress={() => {
               setCursors([undefined]);
-              void client.invalidateQueries({ queryKey: UseAuditControllerListKeyFn() });
+              void client.invalidateQueries({
+                queryKey: UseAuditControllerListKeyFn(),
+                // Going back to the first page asks for it anyway; the page that is left needs no request.
+                refetchType: cursors.length > 1 ? 'none' : 'active',
+              });
             }}
           >
             <RefreshCwIcon size={16} />
