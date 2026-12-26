@@ -21,6 +21,7 @@ import {
 } from '@attraccess/react-query-client';
 import { SettingsRow } from '../../components/SettingsRow';
 import { POLICY_BOOL_FIELDS, POLICY_NUMBER_FIELDS, POLICY_FIELD_KEYS } from './policy-fields';
+import { policyErrorKey } from './policyErrorKey';
 import { useEffect, useState } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import { useToastMessage } from '../../../../components/toastProvider';
@@ -42,8 +43,8 @@ interface RoleOverridesModalProps {
 /**
  * Per-role password overrides, kept as a modal rather than inlined into the section.
  *
- * An override is a *sparse* delta: twelve fields that are each either inherited or overridden, so
- * inlining it means twenty-four controls that are empty on a default instance, sitting permanently
+ * An override is a *sparse* delta: fields that are each either inherited or overridden, so
+ * inlining it means two controls per field that are empty on a default instance, sitting permanently
  * above the fold of the section they are an exception to. The row in the section carries the state
  * that matters — inherits, or N fields overridden — and the editor opens on demand.
  *
@@ -57,7 +58,7 @@ export function RoleOverridesModal({ role, existing, globalPolicy, onClose }: Ro
   // Derived, like every other draft in this section. Seeding a full copy from `existing` meant the
   // effect re-ran on every refetch of the overrides list — and the query client has
   // `refetchOnWindowFocus: true` with no `staleTime`, so tabbing away and back mid-edit replaced
-  // twelve fields of in-progress work with the server row. That is exactly the ATT-868 clobber the
+  // all in-progress work with the server row. That is exactly the ATT-868 clobber the
   // rest of this section exists to remove.
   const [draft, setDraft] = useState<OverrideDraft>({});
 
@@ -100,7 +101,7 @@ export function RoleOverridesModal({ role, existing, globalPolicy, onClose }: Ro
       });
       onClose();
     },
-    onError: () => toast.error({ title: t('errorToast.title'), description: t('errorToast.description') }),
+    onError: (error) => toast.error({ title: t('errorToast.title'), description: t(policyErrorKey(error)) }),
   });
 
   const { mutate: remove, isPending: isRemoving } = useDeletePasswordPolicyOverride(undefined, {
@@ -112,7 +113,7 @@ export function RoleOverridesModal({ role, existing, globalPolicy, onClose }: Ro
       });
       onClose();
     },
-    onError: () => toast.error({ title: t('errorToast.title'), description: t('errorToast.description') }),
+    onError: (error) => toast.error({ title: t('errorToast.title'), description: t(policyErrorKey(error)) }),
   });
 
   const isSaving = isUpserting || isRemoving;

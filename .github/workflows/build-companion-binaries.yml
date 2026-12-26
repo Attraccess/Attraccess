@@ -10,7 +10,8 @@ name: Build Companion Binaries
 # cache or publishes a binary passes the WINDOWS_* signing secrets: the cache key
 # of companion:build does not know whether the build was signed. Pull request
 # callers and the manual companion run, which publishes nothing, pass only the
-# read-only cache token.
+# read-only cache token. Callers that go on to sign the installers (release,
+# nightly, manual Balena) pass no cache token, so those are built from source.
 
 on:
   workflow_call:
@@ -36,7 +37,8 @@ jobs:
     env:
       # Nx remote cache. github.event_name and github.ref here are the caller's, so
       # only a push to main writes: it gets the `nx-cache-write` environment above,
-      # which holds the write token. Every other caller reads, and gets no
+      # which holds the write token. Every other caller reads or, when it passes no token
+      # (the callers that sign the installers), does not use the cache, and gets no
       # environment (the name is empty).
       #
       # The Linux and Windows jobs run the same nx command on two different

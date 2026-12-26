@@ -28,7 +28,7 @@ sequenceDiagram
 4. Wählen Sie den PC aus, um seine Seite zu öffnen, und geben Sie ihm im Tab **Einstellungen** einen erkennbaren Namen. Zwei PCs können nicht gleich heißen.
 5. Sagen Sie Attraccess mit einem [Flow](#einen-pc-für-eine-sitzung-entsperren), wann es ihn sperren und entsperren soll.
 
-Die App ist auf einem PC mit deutscher Sprache deutsch, auf allen anderen englisch. Sie startet, wenn sich jemand am PC anmeldet, und installiert Updates von selbst von Ihrem Attraccess-Server.
+Die App ist auf einem PC mit deutscher Sprache deutsch, auf allen anderen englisch. Sie startet, wenn sich jemand am PC anmeldet, und installiert [Updates](#updates-der-app) von selbst von Ihrem Attraccess-Server.
 
 Um die PCs zu sehen, umzubenennen und ihre automatische Abmeldung zu ändern, brauchen Sie **Ressourcen bearbeiten** (`resources.update`). Um einen PC mit den Downloads hinzuzufügen und den Hinweis **Update verfügbar** zu sehen, brauchen Sie außerdem **Systemeinstellungen verwalten** (`system.settings.manage`), um einen PC zu löschen **Ressourcen löschen** (`resources.delete`).
 
@@ -93,6 +93,17 @@ Klicken Sie für Wartungsarbeiten mit der rechten Maustaste auf den Sperrbildsch
 > [!NOTE]
 > Das Programm im Vordergrund und angeschlossene USB-Geräte können personenbezogene Daten sein. Informieren Sie die Personen, die den PC benutzen, und schalten Sie ab, was Sie nicht brauchen.
 
+## Updates der App
+
+Die App installiert eine neuere Version von Ihrem Attraccess-Server von selbst und startet danach neu. Ein Update trägt die Signatur des Attraccess-Projekts, und die App installiert nur Updates mit dieser Signatur.
+
+- **Solange der PC gesperrt ist**, wird nichts installiert. Das Update wird installiert, nachdem der PC entsperrt wurde.
+- **Updates von einem Server, den Sie selbst bauen**, werden nicht automatisch installiert: Sie tragen diese Signatur nicht, und die App zeigt den unten beschriebenen Hinweis. Installieren Sie eine neue Version der App von Hand.
+- **Auf einem Mac, der mit einer DMG-Datei eingerichtet wurde**, installieren Sie die App einmal von Hand [aus der ZIP-Datei](#auf-einem-mac-installieren). Danach aktualisiert sie sich selbst.
+- **Unter Linux kann die App nach dem Update von 1.8 auf 1.9** geschlossen bleiben. Starten Sie sie einmal von Hand; bis dahin kann Attraccess diesen PC nicht sperren.
+
+Der Hinweis **Update nicht installiert: stammt nicht nachweislich von Attraccess** im Menü des Symbols bedeutet, dass der Server ein Update angeboten hat, bei dem die App nicht bestätigen konnte, dass es vom Attraccess-Projekt stammt. Die installierte App läuft weiter und bleibt verbunden. Fragen Sie die Person, die den Server betreibt, nach der neuen Version. Bestätigt sie diese, installieren Sie sie von Hand. Der Hinweis bleibt, bis sich ein späteres Update bestätigen lässt oder bis Sie die neue Version von Hand installieren. Ein Neustart der App entfernt ihn nur, bis der Server dasselbe Update erneut anbietet.
+
 ## Was Flows nutzen können
 
 | Zustand                | Wert                                                                         |
@@ -125,7 +136,7 @@ Ein Flow liest sie zum Beispiel als `{{device.data.appName}}`. Die Filter **Hers
 | Der PC ist **Nicht erreichbar**                           | Er ist aus, im Ruhezustand oder ohne Netz, oder die App läuft nicht. Auf einem Mac fehlt vielleicht die Berechtigung **Bedienungshilfen** |
 | Der PC ist **Unbekannt**                                  | Attraccess wurde gerade gestartet. Warten Sie eine Minute                                                                                 |
 | **Kein Download verfügbar**                               | Ihr Server enthält keine App-Dateien                                                                                                      |
-| **Update verfügbar** in den Einstellungen eines PCs       | Die App ist älter als die auf dem Server und aktualisiert sich selbst. Bleibt der Hinweis, installieren Sie die neue Version von Hand     |
+| **Update verfügbar** in den Einstellungen eines PCs       | Die App ist älter als die auf dem Server und aktualisiert sich, sobald der PC entsperrt ist. Sonst: [Updates](#updates-der-app)           |
 | Viele PCs, einige registrieren sich nicht                 | Je Netzwerkadresse registrieren sich 20 PCs in 10 Minuten, insgesamt 60 pro Stunde. Die übrigen folgen von selbst                         |
 | Bei mehreren API-Instanzen erreicht ein Flow den PC nicht | Betreiben Sie [eine einzige Instanz](devices/overview.md#mehrere-api-instanzen)                                                           |
 

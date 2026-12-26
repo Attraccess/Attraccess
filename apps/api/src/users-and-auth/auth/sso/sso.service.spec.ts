@@ -459,6 +459,31 @@ describe('SsoService', () => {
       await expect(callUpdate(undefined, {})).rejects.toThrow('SAML configuration not found');
     });
 
+    it.each([null, '', '  '])('stores a blank audience (%j) as none', async (audience) => {
+      const existing = storedSaml({ ...baseSamlConfig, audience: 'https://old.example' });
+      expect(await callUpdate(existing, { audience })).toEqual({ audience: null });
+      expect(await callCreateSAMLConfiguration({ ...baseSamlConfig, audience })).toMatchObject({ audience: null });
+    });
+
+    it('clears the Service Provider certificate, except while signing needs it', async () => {
+      const material = { spSigningCertificate: 'SPCERT', spSigningKeyEncrypted: 'enc:key' };
+      const unsigned = storedSaml({ ...baseSamlConfig, ...material, signRequest: false });
+      expect(await callUpdate(unsigned, { spSigningCertificate: null })).toEqual({ spSigningCertificate: null });
+
+      const signed = storedSaml({ ...baseSamlConfig, ...material, signRequest: true });
+      const logout = storedSaml({
+        ...baseSamlConfig,
+        ...material,
+        signRequest: false,
+        idpIssuer: 'https://idp.example.com',
+        logoutURL: 'https://idp.example.com/logout',
+      });
+      const onlyMarkers = '-----BEGIN CERTIFICATE-----\n-----END CERTIFICATE-----';
+      for (const existing of [signed, logout])
+        for (const spSigningCertificate of [null, onlyMarkers])
+          await expect(callUpdate(existing, { spSigningCertificate })).rejects.toBeInstanceOf(BadRequestException);
+    });
+
     it('rejects SAML logout updates that would leave the provider without an IdP issuer', async () => {
       const existing = storedSaml({
         ...baseSamlConfig,

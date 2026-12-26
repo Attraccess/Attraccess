@@ -28,7 +28,7 @@ sequenceDiagram
 4. Choose the PC to open its page, and give it a name you recognize in the tab **Settings**. Two PCs cannot have the same name.
 5. Tell Attraccess when to lock and unlock it, with a [flow](#unlock-a-pc-for-a-session).
 
-The app speaks German on a PC set to German, and English on every other one. It starts when somebody logs in to the PC, and it installs updates from your Attraccess server by itself.
+The app speaks German on a PC set to German, and English on every other one. It starts when somebody logs in to the PC, and it installs [updates](#updates-of-the-app) from your Attraccess server by itself.
 
 You need **Update Resources** (`resources.update`) to see the PCs, rename them and change their automatic sign-out. Adding a PC with its downloads, and the hint **Update available**, also need **Manage System Settings** (`system.settings.manage`). Deleting a PC also needs **Delete Resources** (`resources.delete`).
 
@@ -93,6 +93,17 @@ For maintenance, right-click the lock screen, choose **Admin Override…** and e
 > [!NOTE]
 > The program in front and connected USB devices can be personal data. Tell the people who use the PC, and turn off what you do not need.
 
+## Updates of the app
+
+The app installs a newer version from your Attraccess server by itself and starts again. An update carries the signature of the Attraccess project, and the app installs only updates that have it.
+
+- **While the PC is locked**, nothing is installed. The update is installed after the PC is unlocked.
+- **Updates from a server that you build yourself** are not installed automatically: they do not carry this signature, and the app shows the note described below. Install a new version of the app by hand.
+- **On a Mac that was set up from a DMG file**, install the app [from the ZIP file](#install-on-a-mac) once by hand. After that it updates itself.
+- **On Linux, the update from 1.8 to 1.9** can leave the app closed. Start it once by hand; until then Attraccess cannot lock this PC.
+
+The note **Update not installed: not confirmed as coming from Attraccess** in the menu of the icon means that the server offered an update which the app could not confirm as coming from the Attraccess project. The installed app keeps running and stays connected. Ask the person who runs the server about the new version. If they confirm it, install it by hand. The note stays until a later update can be confirmed, or until you install the new version by hand. Restarting the app removes it only until the server offers the same update again.
+
 ## What flows can use
 
 | State                     | Value                                                  |
@@ -125,7 +136,7 @@ A flow reads them for example as `{{device.data.appName}}`. The filters **Vendor
 | The PC is **Not reachable**                            | It is off, asleep or without a network, or the app does not run. On a Mac, the permission **Accessibility** may be missing |
 | The PC is **Unknown**                                  | Attraccess has just started. Wait a minute                                                                                 |
 | **No download available**                              | Your server has no app files                                                                                               |
-| **Update available** in the settings of a PC           | The app is older than the one on the server and updates itself. If it stays, install the new version by hand               |
+| **Update available** in the settings of a PC           | The app is older than the server's and updates itself once unlocked. If it stays, see [Updates](#updates-of-the-app)       |
 | Many PCs, some do not register                         | 20 PCs per network address register within 10 minutes, 60 per hour in total. The rest follow by themselves                 |
 | With several API instances, a flow cannot reach the PC | Run a [single instance](devices/overview.md#several-api-instances)                                                         |
 

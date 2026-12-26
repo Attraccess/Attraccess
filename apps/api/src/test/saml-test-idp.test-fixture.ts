@@ -47,6 +47,8 @@ export async function createSamlTestIdp(issuer = 'https://idp.example.test') {
     email: string;
     inResponseTo: string | null;
     subjectInResponseTo?: string | null;
+    /** Further `<saml:Attribute>` elements, as XML. */
+    attributes?: string;
     sign: 'Response' | 'Assertion';
   }): string {
     const now = new Date();
@@ -74,7 +76,7 @@ export async function createSamlTestIdp(issuer = 'https://idp.example.test') {
       `<saml:AuthnStatement AuthnInstant="${now.toISOString()}" SessionIndex="_${randomUUID()}">` +
       `<saml:AuthnContext><saml:AuthnContextClassRef>urn:oasis:names:tc:SAML:2.0:ac:classes:PasswordProtectedTransport</saml:AuthnContextClassRef></saml:AuthnContext>` +
       `</saml:AuthnStatement>` +
-      `<saml:AttributeStatement><saml:Attribute Name="email"><saml:AttributeValue>${options.email}</saml:AttributeValue></saml:Attribute></saml:AttributeStatement>` +
+      `<saml:AttributeStatement><saml:Attribute Name="email"><saml:AttributeValue>${options.email}</saml:AttributeValue></saml:Attribute>${options.attributes ?? ''}</saml:AttributeStatement>` +
       `</saml:Assertion></samlp:Response>`;
     return Buffer.from(sign(xml, options.sign)).toString('base64');
   }
