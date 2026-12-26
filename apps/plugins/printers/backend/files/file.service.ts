@@ -11,6 +11,7 @@ import { pipeline } from 'node:stream/promises';
 import { PLUGIN_CONTEXT } from '../constants';
 import { PrinterFailure } from '../control/failure';
 import { driverById } from '../drivers/registry';
+import { MANAGE_PRINTERS } from '../permissions';
 import { PrinterStore } from '../printers/store';
 import { atomically } from '../slicer/atomically';
 import { FileReadiness, type Offered } from '../slicer/readiness.service';
@@ -47,11 +48,16 @@ const BATCH = 100;
 
 /**
  * The owners who no longer exist. No answer or an empty one is a fault of the lookup rather than nobody left: then
- * nobody counts as gone.
+ * nobody counts as gone. Those who manage printers are asked for along with the owners, so that the answer is not
+ * empty when every owner is gone.
  */
 export async function deletedUsers(context: PluginContext, owners: ReadonlySet<number>): Promise<number[]> {
   if (owners.size === 0) return [];
-  const existing = await context.hostData.users.getDisplayNames([...owners]).catch(() => null);
+  const { users } = context.hostData;
+  const existing = await users
+    .listIdsWithAnyPermission([MANAGE_PRINTERS])
+    .then((managers) => users.getDisplayNames([...new Set([...owners, ...managers])]))
+    .catch(() => null);
   return existing?.size ? [...owners].filter((userId) => !existing.has(userId)) : [];
 }
 

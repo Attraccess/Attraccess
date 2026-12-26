@@ -150,6 +150,18 @@ describe('uploaded files', () => {
       await rig.files.removeOrphans();
       await expect(rig.files.list(await rig.admin.require(id), 7)).resolves.toHaveLength(1);
     });
+
+    it('removes them also when not one of the people with files is left', async () => {
+      await save(7);
+      rig.host.managers.add(1);
+      jest
+        .spyOn(rig.context.hostData.users, 'getDisplayNames')
+        .mockImplementation(
+          async (ids) => new Map(ids.filter((userId) => userId === 1).map((userId) => [userId, 'boss'])),
+        );
+      await rig.files.removeOrphans();
+      await expect(rig.files.list(await rig.admin.require(id), 7)).resolves.toEqual([]);
+    });
   });
 
   it('goes with the printer', async () => {
