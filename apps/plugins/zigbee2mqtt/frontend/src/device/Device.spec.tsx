@@ -133,7 +133,7 @@ it('says so when a device has no firmware updates, or they cannot be read', asyn
   expect(await screen.findByText('Zigbee2MQTT is away')).toBeTruthy();
 });
 
-it('forces a removal only after a confirmation that names the flows, and says that it is done', async () => {
+it('forces a removal only after a confirmation that names the flows, and goes to the list', async () => {
   vi.mocked(getDevice).mockResolvedValue({
     ieeeAddress: '0x00124b0001',
     address: '0x00124b0001',
@@ -157,10 +157,8 @@ it('forces a removal only after a confirmation that names the flows, and says th
   expect(useDevicesGetFlows.mock.calls[0][0]).toEqual({ path: { provider: 'zigbee2mqtt', deviceId: '0x1' } });
   expect(forceRemoveDevice).not.toHaveBeenCalled();
   fireEvent.click(within(dialog).getByRole('button', { name: 'Force removal' }));
-  const done = await screen.findByRole('alertdialog', { name: 'Device removed' });
-  expect(forceRemoveDevice).toHaveBeenCalledWith('0x1');
-  fireEvent.click(within(done).getByRole('button', { name: 'Close' }));
   expect(await screen.findByText('The device list')).toBeTruthy();
+  expect(forceRemoveDevice).toHaveBeenCalledWith('0x1');
 });
 
 it('names the power supply in the language of the page, and shows one it does not know as it comes', async () => {

@@ -52,6 +52,16 @@ describe('firmware', () => {
     expect(firmware.state(PLUG).error).toBeNull();
   });
 
+  it('keeps quiet about how an update ended while nothing is known about the firmware', async () => {
+    await firmware.install(PLUG);
+    ends('device did not respond');
+    await pause();
+    expect(firmware.state(PLUG)).toMatchObject({ state: null, error: null, aborted: false });
+    progress('available');
+    await pause();
+    expect(firmware.state(PLUG).error).toBe('device did not respond');
+  });
+
   it('says an update was installed only as long as no other one is offered', async () => {
     await firmware.install(PLUG);
     ends();

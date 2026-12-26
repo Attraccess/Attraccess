@@ -49,6 +49,10 @@ const NAMES: Record<string, DeviceText> = {
   valve_detection: text('Valve detection', 'Ventilerkennung'),
   away_mode: text('Away mode', 'Abwesenheitsmodus'),
   auto_lock: text('Automatic lock', 'Automatische Verriegelung'),
+  ac_frequency: text('AC frequency', 'Netzfrequenz'),
+  dhcp_enabled: text('DHCP', 'DHCP'),
+  switch_type: text('Switch type', 'Schaltertyp'),
+  identify: text('Identify', 'Identifizieren'),
 };
 
 const OFF = text('Off', 'Aus');

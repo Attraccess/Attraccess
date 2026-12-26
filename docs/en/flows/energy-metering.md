@@ -23,7 +23,7 @@ The card shows the **Lifetime total** and the use of the **Current session**.
 
 ## Bill a session from the counter of a device
 
-This works with every device that has a counter: a plug from Shelly or Matter, an [HTTP device](devices/http-devices.md) or an [MQTT device](devices/mqtt-devices.md). The flow has two branches: one reads the counter when a session starts, the other during the session and at its end.
+This works with every device that has a counter: a plug from Shelly, Matter or [Zigbee](plugins/zigbee2mqtt/overview.md), an [HTTP device](devices/http-devices.md) or an [MQTT device](devices/mqtt-devices.md). The flow has two branches: one reads the counter when a session starts, the other during the session and at its end.
 
 ![The two branches of a metering flow](../../_media/app/en/flows-metering.webp)
 

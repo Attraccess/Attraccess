@@ -71,7 +71,7 @@ export function LinkedView({ hardwareId, link, back, pluginMissing, problem, onC
   }
 
   return (
-    <div className="sh:flex sh:flex-col sh:items-start sh:gap-3">
+    <div className="sh:flex sh:flex-col sh:items-start sh:gap-3 sh:text-sm">
       <StepHeading>{t('zigbee.connection')}</StepHeading>
       <StatusAlert status="accent">{t('zigbee.linked')}</StatusAlert>
       <Link to={`/devices/zigbee2mqtt/${encodeURIComponent(link)}`} className="sh:text-accent sh:underline">

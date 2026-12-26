@@ -85,7 +85,13 @@ export function PairStep({ bridges, onAdded, onCancel }: Props) {
           devices={devices}
         />
       )}
-      <PairStatus bridge={bridge} state={state} isWaiting={unnamed === 0} ranOut={ranOut} />
+      <PairStatus
+        bridge={bridge}
+        state={state}
+        isWaiting={unnamed === 0}
+        isOneOfSeveral={bridges.length > 1}
+        ranOut={ranOut}
+      />
       {devices.map((device) => (
         <JoinedDevice
           key={device.deviceId}

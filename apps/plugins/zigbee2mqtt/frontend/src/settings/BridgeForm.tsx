@@ -1,6 +1,6 @@
 // The manual way to a connection: MQTT server and base topic.
 import { Button, ErrorAlert, SelectableCardList, StatusDialog } from '@attraccess/plugins-frontend-ui';
-import { Description, Input, Label, TextField } from '@heroui/react';
+import { Description, FieldError, Input, Label, TextField } from '@heroui/react';
 import { useMutation } from '@tanstack/react-query';
 import { useId, useState } from 'react';
 import { createBridge, updateBridge, type Bridge, type MqttServer } from '../api';
@@ -60,6 +60,7 @@ export function BridgeForm({ servers, bridge, onSaved, onCancel }: Props) {
         <Label>{t('connections.topic')}</Label>
         <Input autoComplete="off" data-cy="zigbee-base-topic" />
         <Description>{t('connect.topicHint')}</Description>
+        <FieldError />
       </TextField>
       <TextField value={name} onChange={setName}>
         <Label>{t('connections.name')}</Label>

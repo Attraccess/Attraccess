@@ -59,7 +59,7 @@
   "pictures": {
     "title": "Produktbilder",
     "label": "Bilder von zigbee2mqtt.io laden",
-    "hint": "Diese Seite sieht dann die IP-Adresse Ihres Servers und die Modelle Ihrer Geräte."
+    "hint": "Die Website sieht dann die IP-Adresse Ihres Servers und die Modelle Ihrer Geräte."
   },
   "connect": {
     "searching": "Zigbee2MQTT wird auf Ihren MQTT-Servern gesucht…",
@@ -129,9 +129,7 @@
     "forceRemove": "Entfernen erzwingen",
     "forceTitle": "Entfernen erzwingen?",
     "forceText": "Zigbee2MQTT vergisst das Gerät, ohne es zu informieren. Ein funktionierendes Gerät kann zurückkommen.",
-    "forceHint": "Das erzwungene Entfernen ist für defekte oder verschwundene Geräte. Das normale Löschen nimmt das Gerät auch aus dem Zigbee-Netzwerk.",
-    "removed": "Gerät entfernt",
-    "removedText": "Zigbee2MQTT kennt das Gerät nicht mehr."
+    "forceHint": "Das erzwungene Entfernen ist für defekte oder verschwundene Geräte. Das normale Löschen nimmt das Gerät auch aus dem Zigbee-Netzwerk."
   },
   "firmware": {
     "installed": "Installiert",

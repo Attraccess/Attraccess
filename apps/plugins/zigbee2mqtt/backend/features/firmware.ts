@@ -100,8 +100,9 @@ export class FirmwareUpdates {
     const update = located?.device && record(located.connection.states.get(located.device.name)?.['update']);
     const phase = text(update?.['state'], 20);
     const result = this.results.get(deviceId);
-    // Up to date after all, such as when it was updated from Zigbee2MQTT: the old failure is over.
-    const failure = phase !== 'idle' && result?.error ? result : null;
+    // Up to date after all, such as when it was updated from Zigbee2MQTT: the old failure is over. While nothing is
+    // known about the firmware, as while the connection is away, nothing is said about it either.
+    const failure = phase !== null && phase !== 'idle' && result?.error ? result : null;
     return {
       supported: located?.device?.definition?.supportsOta === true,
       state: phase,

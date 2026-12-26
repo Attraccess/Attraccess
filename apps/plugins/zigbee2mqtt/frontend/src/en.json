@@ -129,9 +129,7 @@
     "forceRemove": "Force removal",
     "forceTitle": "Force removal?",
     "forceText": "Zigbee2MQTT forgets the device without telling it. A device that still works may come back.",
-    "forceHint": "Force removal is for a device that is broken or gone. The normal Delete also takes the device out of the Zigbee network.",
-    "removed": "Device removed",
-    "removedText": "Zigbee2MQTT no longer knows the device."
+    "forceHint": "Force removal is for a device that is broken or gone. The normal Delete also takes the device out of the Zigbee network."
   },
   "firmware": {
     "installed": "Installed",

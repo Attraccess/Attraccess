@@ -261,6 +261,16 @@ it('asks which connection, and tells equal base topics apart by their MQTT serve
   expect(screen.getByRole('listbox', { name: 'Which connection?' })).toBeTruthy();
 });
 
+it('says which of several connections an open window belongs to', async () => {
+  vi.mocked(listBridges).mockResolvedValue([
+    bridge,
+    { ...bridge, id: 2, mqttServerId: 4, mqttServerName: 'Upstairs broker', pairingOpen: true },
+  ]);
+  vi.mocked(getPairing).mockResolvedValue({ open: true, remainingSeconds: 221, since: 1, devices: [] });
+  show();
+  expect(await screen.findByText(`Upstairs broker · ${bridge.baseTopic}`, { exact: false })).toBeTruthy();
+});
+
 it('shows a refusal in the language of the page', async () => {
   vi.mocked(getPairing).mockResolvedValue(open([joined({})]));
   vi.mocked(renameDevice).mockRejectedValue(

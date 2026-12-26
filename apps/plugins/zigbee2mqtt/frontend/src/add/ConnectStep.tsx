@@ -105,7 +105,9 @@ export function ConnectStep({ hasConnections, onConnected, onCancel }: Props) {
         <Button variant="ghost" onPress={() => setManual(true)} data-cy="zigbee-enter-manually">
           {t('connect.manual')}
         </Button>
-        <Button variant="ghost" onPress={onCancel}>
+      </div>
+      <div className="zz:flex zz:justify-end">
+        <Button variant="secondary" onPress={onCancel}>
           {t('common.cancel')}
         </Button>
       </div>

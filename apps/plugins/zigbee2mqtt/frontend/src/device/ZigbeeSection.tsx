@@ -6,11 +6,9 @@ import {
   ErrorAlert,
   FlowsUsingDevice,
   StatusAlert,
-  StatusDialog,
   TableDataLoadingIndicator,
 } from '@attraccess/plugins-frontend-ui';
 import { useMutation, useQuery } from '@tanstack/react-query';
-import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { forceRemoveDevice, getDevice, setUpDevice } from '../api';
 import { useZigbeeTranslations } from '../i18n';
@@ -29,17 +27,16 @@ const POWER_SOURCES: Record<string, string> = {
 export function ZigbeeSection({ deviceId }: { deviceId: string }) {
   const { t } = useZigbeeTranslations();
   const navigate = useNavigate();
-  const [removed, setRemoved] = useState(false);
   const info = useQuery({
     queryKey: ['zigbee2mqtt', 'device', deviceId],
     queryFn: () => getDevice(deviceId),
     refetchInterval: 10_000,
-    enabled: !removed,
   });
   const setUp = useMutation({ mutationFn: () => setUpDevice(deviceId), onSuccess: () => info.refetch() });
   const force = useMutation({
     mutationFn: () => forceRemoveDevice(deviceId),
-    onSuccess: () => setRemoved(true),
+    // At once: the page of a device that is gone replaces this section, and whatever it shows, within seconds.
+    onSuccess: () => navigate('/devices'),
   });
 
   const device = info.data;
@@ -54,7 +51,7 @@ export function ZigbeeSection({ deviceId }: { deviceId: string }) {
   ];
   return (
     <div className="zz:flex zz:flex-col zz:gap-4">
-      <dl className="zz:grid zz:grid-cols-[auto_1fr] zz:gap-x-4 zz:gap-y-1">
+      <dl className="zz:grid zz:grid-cols-[auto_1fr] zz:gap-x-4 zz:gap-y-1 zz:text-sm">
         {rows.map(([label, value]) => (
           <div key={label} className="zz:contents">
             <dt className="zz:text-muted">{label}</dt>
@@ -86,15 +83,6 @@ export function ZigbeeSection({ deviceId }: { deviceId: string }) {
         />
       </div>
       <p className="zz:text-sm zz:text-muted">{t('device.forceHint')}</p>
-      <StatusDialog
-        isOpen={removed}
-        onClose={() => navigate('/devices')}
-        status="success"
-        title={t('device.removed')}
-        data-cy="zigbee-removed"
-      >
-        {t('device.removedText')}
-      </StatusDialog>
     </div>
   );
 }

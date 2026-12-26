@@ -36,7 +36,7 @@ export function SwitchView({ hardwareId, state, bridges, run }: Props) {
   // A Shelly that does not answer is only shown here after a failed step: it may already be on Zigbee.
   const resumes = state.enabled || !state.reachable;
   return (
-    <div className="sh:flex sh:flex-col sh:items-start sh:gap-3">
+    <div className="sh:flex sh:flex-col sh:items-start sh:gap-3 sh:text-sm">
       <StepHeading>{t('zigbee.start')}</StepHeading>
       {state.enabled && <StatusAlert status="warning">{t('zigbee.halfway')}</StatusAlert>}
       {!resumes && (

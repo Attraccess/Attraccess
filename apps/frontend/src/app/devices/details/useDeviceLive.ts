@@ -23,8 +23,9 @@ export const ATTENTION_REFRESH_MS = 5_000;
 
 type ValuesUpdate = Extract<DeviceLiveUpdate, { eventType: 'values' }>;
 
-/** Whether the server says something else than the loaded device: another value or another health. */
-const isNews = (device: DeviceDetailsDto, { health, readings }: ValuesUpdate) =>
+/** Whether the server says something else than the loaded device: another name, value or health. */
+const isNews = (device: DeviceDetailsDto, { name, health, readings }: ValuesUpdate) =>
+  (name !== undefined && name !== device.name) ||
   device.health.state !== health.state ||
   device.health.reason !== health.reason ||
   readings.some(({ part, state, reading }) => {

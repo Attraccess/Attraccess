@@ -143,6 +143,20 @@ it('does not observe a device that is gone, and does not ask again for it', () =
   expect(live.query.retry(2, new Error('offline'))).toBe(false);
 });
 
+it('asks for the device again after it was renamed where it comes from', () => {
+  vi.useFakeTimers();
+  try {
+    const { client, key } = setup();
+    const invalidate = vi.spyOn(client, 'invalidateQueries');
+    const renamed = { ...values(1), health: { state: 'online', reason: undefined, since: null }, name: 'New name' };
+    act(() => live.options.onUpdate(renamed as unknown as DeviceLiveUpdate));
+    act(() => void vi.advanceTimersByTime(ATTENTION_REFRESH_MS));
+    expect(invalidate).toHaveBeenCalledExactlyOnceWith({ queryKey: key, exact: true });
+  } finally {
+    vi.useRealTimers();
+  }
+});
+
 it('asks for the device again after news, for the notes a live update does not carry, but not for every report', () => {
   vi.useFakeTimers();
   try {

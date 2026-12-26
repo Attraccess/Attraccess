@@ -94,7 +94,7 @@ Geräte, die Zigbee2MQTT aktualisieren kann, haben den Reiter **Firmware**. Klic
 
 ## Bilder
 
-Attraccess lädt das Bild eines Modells von `zigbee2mqtt.io`. Diese Seite sieht dann die IP-Adresse Ihres Servers und die Modelle Ihrer Geräte; über Attraccess wird nichts gesendet. Schalten Sie unter **Einstellungen** → **Zigbee2MQTT** die Option **Bilder von zigbee2mqtt.io laden** aus, um nur das Zigbee2MQTT-Logo zu verwenden. Ein [eigenes Bild](devices/overview.md#bilder-der-geräte) können Sie immer hochladen.
+Attraccess lädt das Bild eines Modells von `zigbee2mqtt.io`. Die Website sieht dann die IP-Adresse Ihres Servers und die Modelle Ihrer Geräte; über Attraccess wird nichts gesendet. Schalten Sie unter **Einstellungen** → **Zigbee2MQTT** die Option **Bilder von zigbee2mqtt.io laden** aus, um nur das Zigbee2MQTT-Logo zu verwenden. Ein [eigenes Bild](devices/overview.md#bilder-der-geräte) können Sie immer hochladen.
 
 ## Einen Gen4-Shelly auf Zigbee umstellen
 
