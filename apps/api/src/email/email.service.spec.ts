@@ -60,6 +60,58 @@ describe('EmailService', () => {
     expect(callArg.html).toContain('cid:attraccess-logo');
   });
 
+  it.each(['Saw & Co', "O'Brien"])(
+    'sends the name %s as plain text in the subject and escaped in the body',
+    async (name) => {
+      for (const [locale, subject] of [
+        ['en', `Username changed for ${name}`],
+        ['de', `Benutzername geändert für ${name}`],
+      ]) {
+        const { service, sendMail } = scope.setup();
+        jest.spyOn((service as any).emailTemplateService, 'findOne').mockResolvedValue({
+          type: EmailTemplateType.USERNAME_CHANGED,
+          subject: '{{t "subject" "Username changed for {username}" username=user.username}}',
+          body: '<p>{{user.username}}</p><p>{{t "hello" "Hello {name}" name=user.username}}</p>',
+        } as any);
+        jest
+          .spyOn((service as any).emailTemplateService, 'getTranslationsMap')
+          .mockImplementation(async (_type: any, requested: any) =>
+            requested === 'de' ? { subject: 'Benutzername geändert für {username}' } : {},
+          );
+
+        await service.sendUsernameChangedEmail(scope.makeUser({ username: name, locale }), 'old');
+
+        const mail = sendMail.mock.calls[0][0];
+        expect(mail.subject).toBe(subject);
+        const escaped = name === 'Saw & Co' ? 'Saw &amp; Co' : 'O&#x27;Brien';
+        expect(mail.html).toContain(`<p>${escaped}</p><p>Hello ${escaped}</p>`);
+      }
+    },
+  );
+
+  it.each(['Saw & Co', "O'Brien"])('sends the name %s unchanged in a subject without translation', async (name) => {
+    const { service, sendMail } = scope.setup();
+
+    await service.sendUsernameChangedEmail(scope.makeUser({ username: name }), 'old');
+
+    expect(sendMail.mock.calls[0][0].subject).toBe(`Username changed for ${name}`);
+  });
+
+  it('sends every subject as one line', async () => {
+    const { service, sendMail } = scope.setup();
+
+    await service.sendUsernameChangedEmail(scope.makeUser({ username: 'Saw\r\nBcc: a@b.c' }), 'old');
+    await service.deliverEmail(scope.makeUser(), 'Direct\nsubject\u2028here', '<p>Hi</p>');
+    // A plugin may leave the subject out.
+    await service.deliverEmail(scope.makeUser(), undefined as never, '<p>Hi</p>');
+
+    expect(sendMail.mock.calls.map(([mail]) => mail.subject)).toEqual([
+      'Username changed for Saw Bcc: a@b.c',
+      'Direct subject here',
+      '',
+    ]);
+  });
+
   it('puts first name, last name and display name into the template context', async () => {
     const { service, sendMail } = scope.setup();
 

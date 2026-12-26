@@ -31,6 +31,7 @@ import { applyListSort } from '../list-sort';
 import { isSetupCompleted, recordSetupCompleted } from '../settings/setup-state';
 import { applyUserListFilters, USER_DISPLAY_NAME_SORT_SQL, USER_SORT_COLUMNS } from './user-list-query';
 import { findRelations } from '../find-options';
+import { removePersonalRecords } from './personal-records';
 
 /**
  * Advisory lock key (one key, transaction-scoped) that serialises account creation and the first-time-setup claim
@@ -347,7 +348,13 @@ export class TypeOrmUserStore implements UserStore {
   ): Promise<AnonymizeUserOutcome> {
     return this.tx.run(context, async (manager) => {
       const repository = manager.getRepository(User);
-      const user = await repository.findOne({ where: { id: userId }, withDeleted: true });
+      // Locked before anything of the person is read: a card or usage session being added right now is either found below
+      // or finds the account deleted. FOR UPDATE, because an insert that references the user only waits for that.
+      const user = await repository.findOne({
+        where: { id: userId },
+        withDeleted: true,
+        lock: { mode: 'pessimistic_write' },
+      });
       if (!user) return { outcome: 'not-found' };
       if (user.deletedAt) return { outcome: 'already-deleted' };
 
@@ -387,14 +394,11 @@ export class TypeOrmUserStore implements UserStore {
     return retired;
   }
 
-  /** Drops the credentials, database sessions and dashboard pins of the accounts, renames them and soft-deletes them. */
+  /** Removes the personal records of the accounts, renames them and soft-deletes them. */
   private async retire(manager: EntityManager, users: Array<UserIdentity & { id: number }>): Promise<void> {
     if (!users.length) return;
     const ids = users.map((user) => user.id);
-    // The user rows stay (soft delete), so their ON DELETE CASCADE never removes these.
-    for (const table of ['authentication_detail', 'session', 'dashboard_pin']) {
-      await manager.query(`DELETE FROM "${table}" WHERE "userId" = ANY($1)`, [ids]);
-    }
+    await removePersonalRecords(manager, ids);
     // One array per column: PostgreSQL takes at most 65535 parameters.
     await manager.query(
       `UPDATE "user" AS u SET

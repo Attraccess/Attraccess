@@ -94,12 +94,13 @@ Diese Zeilen sind für Personen, die Programme mit Attraccess verbinden; nicht a
 
 ## Konto löschen
 
-1. Öffnen Sie **Konto löschen** und wählen Sie **Konto löschen**
-2. Wählen Sie **Bestätigungs-E-Mail senden**
-3. Öffnen Sie den Link in der E-Mail und wählen Sie **Konto löschen**
+1. Haben Sie Ihre RFID-Karte noch, [löschen Sie sie zuerst an einem Reader](attractap/rfid-cards.md#eine-karte-löschen), damit kein alter Schlüssel darauf bleibt
+2. Öffnen Sie **Konto löschen** und wählen Sie **Konto löschen**
+3. Wählen Sie **Bestätigungs-E-Mail senden**
+4. Öffnen Sie den Link in der E-Mail und wählen Sie **Konto löschen**
 
 > [!WARNING]
-> Das lässt sich nicht rückgängig machen. Ihr Name und Ihre E-Mail-Adresse werden entfernt, Sie werden abgemeldet und können sich mit diesem Konto nie wieder anmelden. Frühere Sitzungen bleiben ohne Ihren Namen in den Aufzeichnungen der Werkstatt.
+> Das lässt sich nicht rückgängig machen. Ihr Name, Ihre E-Mail-Adresse, RFID-Karten, Passkeys, API-Tokens, Rollen, Projektmitgliedschaften und Benachrichtigungen werden entfernt, Sie werden abgemeldet und können sich mit diesem Konto nie wieder anmelden. Frühere Sitzungen, Abrechnungen, Formularantworten mit ihren Fotos, Einweisungen, Nachrichten und Ihre eigenen Projekte bleiben ohne Ihren Namen in den Aufzeichnungen der Werkstatt.
 
 Das Löschen ist nicht möglich, solange eine Ihrer Sitzungen läuft oder wenn Sie der einzige Administrator sind.
 

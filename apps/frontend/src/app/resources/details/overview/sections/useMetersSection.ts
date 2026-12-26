@@ -48,7 +48,8 @@ export function useMetersSection({ resourceId }: ResourceSlotContext): SectionSt
             value: meters.length
               ? t(meters.length === 1 ? 'meters.countOne' : 'meters.count', { number: meters.length })
               : t('meters.none'),
-            hint: main ? `${main.name} ${format(main.lifetimeValue)}` : undefined,
+            // The total is hidden from viewers who may not see whether the machine is running.
+            hint: main && (main.lifetimeValue == null ? main.name : `${main.name} ${format(main.lifetimeValue)}`),
           }
         : undefined,
       link: { label: t('meters.link'), href: flowsHref },

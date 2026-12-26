@@ -13,7 +13,7 @@ const SECURE_UID = '04aabbccddee80';
 const CHEAP_UID = '04a1b2c3d4e5f6';
 
 /**
- * Deleting a user keeps their cards, and a card of a soft-deleted user loads without an owner. Every flow that
+ * Deleting a user removes their cards. Should one be left all the same, it loads without an owner: every flow that
  * takes such a card must answer, and grant nothing (ATT-1809).
  */
 describe('the card of a deleted person', () => {
@@ -22,7 +22,7 @@ describe('the card of a deleted person', () => {
   beforeEach(() => resetTestFixture(scope));
   afterEach(() => jest.restoreAllMocks());
 
-  /** A card enrolled for a user who was deleted afterwards. */
+  /** A card that is left of a deleted user. */
   async function ownerlessCard(kind: 'secure' | 'uid-only') {
     const services = createServices();
     services.settings.uidOnlyAllowed = true;

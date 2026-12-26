@@ -454,7 +454,7 @@ describe('single-use reset and verification tokens (integration)', () => {
       expect((await persisted(user.id)).deletedAt).toBeNull();
 
       await users.confirmSelfDeletion(user.email, token);
-      await expect(users.confirmSelfDeletion(user.email, token)).resolves.toBeUndefined();
+      await expect(users.confirmSelfDeletion(user.email, token)).resolves.toBeNull();
       await expect(users.confirmSelfDeletion(user.email, stored)).rejects.toThrow('DeleteAccountTokenInvalidException');
       expect(await source.getRepository(User).findOneBy({ id: user.id })).toBeNull();
     });

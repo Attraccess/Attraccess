@@ -20,15 +20,17 @@ import { toCardOwner, toNfcCard, toPendingChange } from './attractap-mappers';
 /**
  * Activating a card deactivates the owner's other cards first. The owner's row is locked (FOR NO KEY UPDATE) for the
  * rest of the transaction, so two overlapping activations take turns and never leave two active cards. The no-key
- * variant leaves the FOR KEY SHARE locks of inserts referencing the user (sessions, bills) unblocked.
+ * variant leaves the FOR KEY SHARE locks of inserts referencing the user (sessions, bills) unblocked. False when the
+ * owner is deleted: a deletion locks the same row, so it either sees the new card or is seen here.
  */
-async function lockCardOwner(manager: EntityManager, userId: number): Promise<void> {
-  await manager
+async function lockCardOwner(manager: EntityManager, userId: number): Promise<boolean> {
+  const owner = await manager
     .createQueryBuilder(User, 'user')
     .select('user.id')
     .where('user.id = :userId', { userId })
     .setLock('for_no_key_update')
     .getOne();
+  return owner !== null;
 }
 
 /** The unique index on `lower(uid)` (migration NfcCardUniqueUid1796500000100): one card record per UID. */
@@ -75,8 +77,8 @@ export class TypeOrmAttractapCardStore implements AttractapCardStore {
     let saved: NFCCard;
     try {
       saved = await this.cards.manager.transaction(async (manager) => {
+        if (!(await lockCardOwner(manager, owner.id))) throw new CardOwnerDeletedError();
         if (activate) {
-          await lockCardOwner(manager, owner.id);
           await manager.update(NFCCard, { user: { id: owner.id } }, { isActive: false });
         }
         return await manager.save(NFCCard, { ...card, user: { id: owner.id }, isActive: activate });

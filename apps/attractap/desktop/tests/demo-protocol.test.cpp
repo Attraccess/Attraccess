@@ -127,6 +127,19 @@ int main(int argc, char **argv)
     exchange(getFields);
     assert(received["data"]["payload"]["fields"][0]["value"] == "Holz");
 
+    // The demo refuses a number outside its limits like the real server: with the limits, unless it is no number.
+    const auto submitNumber = [&](const char *value) {
+        exchange((std::string(R"({"data":{"type":"RESOURCE_USAGE_FORM_SUBMIT_PAGE","payload":{"resourceId":1,"action":"start","formId":10,"offset":2,"answers":[{"fieldId":103,"value":")") + value + R"("}]}}})").c_str());
+        return received["data"]["payload"];
+    };
+    for (const char *outside : {"0", "481", "-3"}) {
+        const auto refused = submitNumber(outside);
+        assert(refused["valid"] == false && refused["errors"][0]["code"] == "INVALID_NUMBER");
+        assert(refused["errors"][0]["limits"]["min"] == "1" && refused["errors"][0]["limits"]["max"] == "480");
+    }
+    assert(submitNumber("-")["errors"][0]["code"] == "INVALID_NUMBER" && submitNumber("-")["errors"][0]["limits"].isNull());
+    assert(submitNumber("1")["valid"] == true && submitNumber("480")["valid"] == true);
+
     // The first card response is queued while the previous default is still active.
     State::setDefaultLanguage("de");
     assert(DemoStore::addCard("11223344", DemoStore::UserRole::INTRODUCED, "Literal Müller"));

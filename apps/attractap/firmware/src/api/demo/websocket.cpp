@@ -466,8 +466,8 @@ void DemoWebsocket::respondFormFields(uint32_t resourceId, const char *action, u
         else if (strcmp(f.type, "number") == 0)
         {
             // Doubles: the client parses these via is<double>().
-            obj["options"]["min"] = 1.0;
-            obj["options"]["max"] = 480.0;
+            obj["options"]["min"] = static_cast<double>(CNC_NUMBER_MIN);
+            obj["options"]["max"] = static_cast<double>(CNC_NUMBER_MAX);
             obj["options"]["step"] = 1.0;
         }
         else if (strcmp(f.type, "image") == 0)
@@ -517,20 +517,16 @@ void DemoWebsocket::respondFormPageResult(JsonObjectConst data)
             value = v.as<bool>() ? "true" : "false";
         else if (v.is<const char *>())
             value = v.as<const char *>() ? v.as<const char *>() : "";
-        else if (v.is<double>())
-        {
-            char numBuf[32];
-            snprintf(numBuf, sizeof(numBuf), "%.0f", v.as<double>());
-            value = numBuf;
-        }
 
-        // Required-field validation, matching the real server's rejection.
+        // Required fields and the number limits, refused like the real server does.
         bool required = false;
+        bool isNumber = false;
         for (uint32_t i = 0; i < CNC_FIELD_COUNT; i++)
         {
             if (CNC_FIELDS_DE[i].id == fieldId)
             {
                 required = CNC_FIELDS_DE[i].required;
+                isNumber = strcmp(CNC_FIELDS_DE[i].type, "number") == 0;
                 break;
             }
         }
@@ -539,7 +535,27 @@ void DemoWebsocket::respondFormPageResult(JsonObjectConst data)
             JsonObject err = errors.createNestedObject();
             err["fieldId"] = fieldId;
             err["message"] = "Pflichtfeld";
+            err["code"] = "REQUIRED_FIELD";
             continue;
+        }
+        if (isNumber && !value.empty())
+        {
+            char *end = nullptr;
+            const double number = strtod(value.c_str(), &end);
+            const bool isValid = end != value.c_str() && *end == '\0';
+            if (!isValid || number < CNC_NUMBER_MIN || number > CNC_NUMBER_MAX)
+            {
+                JsonObject err = errors.createNestedObject();
+                err["fieldId"] = fieldId;
+                err["message"] = "Number refused";
+                err["code"] = "INVALID_NUMBER";
+                if (isValid)
+                {
+                    err["limits"]["min"] = std::to_string(CNC_NUMBER_MIN);
+                    err["limits"]["max"] = std::to_string(CNC_NUMBER_MAX);
+                }
+                continue;
+            }
         }
         _cncDraft[fieldId] = value;
     }

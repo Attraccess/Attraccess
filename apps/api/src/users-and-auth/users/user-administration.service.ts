@@ -27,6 +27,13 @@ export class UserAdministrationService {
     await this.rbacService.assertMayControlAccount(actor, id);
     await this.usersService.deleteOne(id);
     await this.record('user_deleted', id, origin);
+    await this.sessionService.removeSessionsOfDeletedUser(id);
+  }
+
+  /** The user's own deletion, confirmed with the token from the email. */
+  async confirmSelfDeletion(email: string, token: string): Promise<void> {
+    const deletedId = await this.usersService.confirmSelfDeletion(email, token);
+    if (deletedId !== null) await this.sessionService.removeSessionsOfDeletedUser(deletedId);
   }
 
   async setPassword(id: number, body: SetUserPasswordDto, actor: AuthenticatedUser, origin: AuditOrigin) {
