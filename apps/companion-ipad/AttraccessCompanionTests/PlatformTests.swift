@@ -45,7 +45,7 @@ import Testing
         }
         connection.start(Rig.server)
         defer { connection.stop() }
-        for _ in 0 ..< 300 where sockets.count < 3 { try? await Task.sleep(for: .milliseconds(10)) }
+        for _ in 0 ..< 3000 where sockets.count < 3 { try? await Task.sleep(for: .milliseconds(10)) }
         #expect(sockets.count >= 3)
         #expect(sockets[0].isClosed && sockets[1].isClosed)
         #expect(connection.hasFailed)

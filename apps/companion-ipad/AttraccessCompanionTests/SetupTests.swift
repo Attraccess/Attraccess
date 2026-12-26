@@ -5,8 +5,8 @@ import Testing
 @MainActor
 @Suite struct SetupTests {
     /// A new iPad that has its PIN and asks for the server.
-    private func withPin() throws -> Rig {
-        let rig = Rig(registered: false)
+    private func withPin(registrationTimeout: Duration = .seconds(3600)) throws -> Rig {
+        let rig = Rig(registered: false, registrationTimeout: registrationTimeout)
         #expect(rig.companion.phase == .setup(.pin))
         rig.companion.opened()
         try rig.companion.choosePin("1234")
@@ -66,7 +66,7 @@ import Testing
     }
 
     @Test func saysWhatIsWrongWithTheServer() async throws {
-        let rig = try withPin()
+        let rig = try withPin(registrationTimeout: .milliseconds(200))
         await rig.companion.register(at: "http://")
         #expect(rig.companion.phase == .setup(.server(.invalidAddress)))
         rig.info = .failure(URLError(.cannotConnectToHost))

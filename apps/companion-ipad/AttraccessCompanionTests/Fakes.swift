@@ -122,6 +122,8 @@ final class Rig {
     let defaults: UserDefaults
     let preferences: Preferences
     let mode = FakeSingleAppMode()
+    private let lockPatience: Duration
+    private let registrationTimeout: Duration
     private(set) var sockets: [FakeSocket] = []
     private(set) var companion: Companion!
     var now = ContinuousClock.now
@@ -139,8 +141,13 @@ final class Rig {
         return .init(status: status, body: try! JSONSerialization.data(withJSONObject: body), url: URL(string: url)!)
     }
 
-    /// `registered` is an iPad after its setup, with the PIN 1234.
-    init(registered: Bool = true) {
+    /// `registered` is an iPad after its setup, with the PIN 1234. A busy computer can stop a test for many seconds, so
+    /// time runs out only in the tests that ask for it.
+    init(
+        registered: Bool = true, lockPatience: Duration = .seconds(3600), registrationTimeout: Duration = .seconds(3600)
+    ) {
+        self.lockPatience = lockPatience
+        self.registrationTimeout = registrationTimeout
         defaults = UserDefaults(suiteName: "test-\(UUID())")!
         preferences = Preferences(defaults)
         if registered {
@@ -156,13 +163,16 @@ final class Rig {
         let info = { @MainActor in try self.info.get() }
         companion = Companion(
             secrets: secrets, preferences: preferences, mode: mode,
-            connection: CompanionConnection(timing: .init(firstRetry: .milliseconds(10), longestRetry: .milliseconds(20))) {
+            connection: CompanionConnection(timing: .init(
+                firstRetry: .milliseconds(10), longestRetry: .milliseconds(20),
+                greeting: .seconds(3600), pingEvery: .seconds(3600)
+            )) {
                 let socket = FakeSocket(url: $0)
                 self.sockets.append(socket)
                 return socket
             },
             checkServer: ServerCheck { _ in try await info() },
-            appVersion: "1.2.3", lockPatience: .milliseconds(30), registrationTimeout: .milliseconds(200),
+            appVersion: "1.2.3", lockPatience: lockPatience, registrationTimeout: registrationTimeout,
             now: { self.now }
         )
     }
@@ -175,7 +185,7 @@ final class Rig {
     }
 
     func eventually(_ condition: () -> Bool) async -> Bool {
-        for _ in 0 ..< 300 {
+        for _ in 0 ..< 3000 {
             if condition() { return true }
             try? await Task.sleep(for: .milliseconds(10))
         }

@@ -59,7 +59,7 @@ import Testing
     }
 
     @Test func neverCountsALockThatCameTooLate() async {
-        let rig = Rig()
+        let rig = Rig(lockPatience: .milliseconds(30))
         rig.mode.answer = .silent
         await rig.signIn(locked: false)
         await rig.command(true, "a")
