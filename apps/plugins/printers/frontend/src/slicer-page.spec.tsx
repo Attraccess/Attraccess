@@ -21,7 +21,14 @@ vi.mock('./slicer/slicerApi', async (original) => ({
 beforeEach(() => vi.resetAllMocks());
 afterEach(cleanup);
 
-const overview = (offered: boolean) => ({ userId: 7, offered, manager: false, printers: [], available: true });
+const overview = (offered: boolean) => ({
+  userId: 7,
+  offered,
+  manager: false,
+  printers: [],
+  configured: true,
+  available: true,
+});
 
 it('has its sidebar entry only while the slicer is offered to the person', async () => {
   const plugin = new PrintersPlugin();

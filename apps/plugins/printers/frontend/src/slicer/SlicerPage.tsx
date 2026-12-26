@@ -11,10 +11,11 @@ import { usePrinterTranslations } from '../i18n';
 import { errorText } from '../shared/errorText';
 import { RefreshNotice } from '../shared/RefreshNotice';
 import { LibraryList } from './LibraryList';
+import { LibraryNotices } from './LibraryNotices';
 import { PrinterChooser } from './PrinterChooser';
-import { projectKey, savesDone, standingsKey } from './projectCache';
+import { projectKey, savesDone, slicerOverviewKey, standingsKey } from './projectCache';
 import { ProjectEditor } from './ProjectEditor';
-import { fetchFileOn, fetchHead, fetchSlicer, fetchStandings, slicerPath } from './slicerApi';
+import { fetchFileOn, fetchHead, fetchOverview, fetchSlicer, fetchStandings, slicerPath } from './slicerApi';
 
 /** How soon to look again for a slicer or a printer that is away. */
 const AWAY_MS = 15_000;
@@ -91,6 +92,12 @@ function FilePage({ fileId, asked, from }: { fileId: number; asked: number | nul
     staleTime: Infinity,
     gcTime: 0,
   });
+  // Who has no printer to open the file with is told why, so the overview is asked only then.
+  const overview = useQuery({
+    queryKey: slicerOverviewKey,
+    queryFn: fetchOverview,
+    enabled: standings.data?.length === 0,
+  });
   const failure = head.error ?? standings.error ?? context.error ?? view.error;
   const list = slicerPath(undefined, from === null ? null : printerId, from);
   const open = (next: number) => navigate(slicerPath(fileId, next, from), { replace: true });
@@ -114,7 +121,11 @@ function FilePage({ fileId, asked, from }: { fileId: number; asked: number | nul
       );
     if (isMissing(failure)) return <StatusAlert status="warning" title={t('slicer.notFound')} />;
     if (failure) return <StatusAlert status="danger" title={errorText(failure, language)} />;
-    if (standings.data?.length === 0) return <StatusAlert status="warning" title={t('slicer.noPrinter')} />;
+    if (standings.data?.length === 0) {
+      if (overview.data && !overview.data.configured) return <LibraryNotices overview={overview.data} />;
+      if (overview.isLoading) return <Spinner />;
+      return <StatusAlert status="warning" title={t('slicer.noPrinter')} />;
+    }
     if (context.data === null) return <StatusAlert status="warning" title={t('slicer.notOffered')} />;
     if (head.data && standings.data && printerId === null)
       return (

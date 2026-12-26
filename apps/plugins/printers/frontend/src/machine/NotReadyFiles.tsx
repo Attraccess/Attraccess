@@ -42,7 +42,7 @@ export function NotReadyFiles({
   if (shown.length === 0 && !error) return null;
 
   const reason = (entry: LibraryEntry) => {
-    if (entry.kind === 'sliced') return t('dialog.otherPrinter');
+    if (entry.kind === 'sliced') return t(entry.unassigned ? 'slicer.standing.unassigned' : 'dialog.otherPrinter');
     const state = entry.printers.find((item) => item.printerId === printerId)?.state ?? 'none';
     return t(`slicer.standing.${state}`);
   };

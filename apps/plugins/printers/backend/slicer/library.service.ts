@@ -99,17 +99,17 @@ export class SlicerLibrary {
   async overview(user: AuthenticatedUser): Promise<SlicerOverview> {
     const configured = await this.settings.configured();
     const manager = await this.isManager(user);
-    if (!configured) return { userId: user.id, offered: false, manager, printers: [], available: false };
     const usable = await this.usable(user);
-    let offered = usable.some((item) => item.slices) || (await this.hasFiles(user.id));
+    let offered = configured && (usable.some((item) => item.slices) || (await this.hasFiles(user.id)));
     // Who sets printers up is shown the page while none is, so they find out what is missing.
-    if (!offered && manager)
+    if (configured && !offered && manager)
       offered = !(await this.store.tables.printerSlicing.find()).some((row) => row.setup !== null);
     return {
       userId: user.id,
       offered,
       manager,
       printers: usable.map((item) => this.view(item)),
+      configured,
       available: offered && (await this.access.available()),
     };
   }
@@ -220,6 +220,7 @@ export class SlicerLibrary {
         owner: names.get(file.userId) ?? null,
         lastUsedAt: file.createdAt.toISOString(),
         colors: 0,
+        unassigned: printerIds.length === 0,
         printers: usable
           .filter((item) => printerIds.includes(item.printer.id))
           .map((item) => ({ printerId: item.printer.id, name: item.printer.name, state: 'ready' as const })),

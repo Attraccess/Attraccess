@@ -16,9 +16,12 @@ const LOOK = {
   none: ['default', ClockIcon],
 } as const;
 
-export function StandingChips({ printers }: { printers: FilePrinterState[] }) {
+/** Why a file says nothing about any printer. */
+export type NoStanding = 'none' | 'noPrinter' | 'unassigned';
+
+export function StandingChips({ printers, empty }: { printers: FilePrinterState[]; empty: NoStanding }) {
   const { t } = usePrinterTranslations();
-  if (printers.length === 0) return <span className="pr:text-sm pr:text-muted">{t('slicer.standing.none')}</span>;
+  if (printers.length === 0) return <span className="pr:text-sm pr:text-muted">{t(`slicer.standing.${empty}`)}</span>;
   return (
     <ul className="pr:flex pr:flex-wrap pr:items-center pr:gap-1">
       {printers.slice(0, SHOWN).map((printer) => {

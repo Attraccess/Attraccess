@@ -72,6 +72,7 @@ beforeEach(() => {
     offered: true,
     manager: false,
     printers: [printer],
+    configured: true,
     available: true,
   });
   vi.mocked(fetchSlicer).mockResolvedValue(slicerContext);
@@ -183,6 +184,23 @@ it('shows only the reason when the page cannot be read at all', async () => {
   open();
   expect(await screen.findByText('Not yours.')).toBeTruthy();
   expect(fetchFileOn).not.toHaveBeenCalled();
+});
+
+it.each([
+  [true, /You cannot slice for any printer/],
+  [false, /No slicer is set up/],
+])('says why a file cannot be opened when there is no printer for it (slicer set up: %s)', async (configured, text) => {
+  vi.mocked(fetchStandings).mockResolvedValue([]);
+  vi.mocked(fetchOverview).mockResolvedValue({
+    userId: 7,
+    offered: configured,
+    manager: false,
+    printers: [],
+    configured,
+    available: false,
+  });
+  open();
+  expect(await screen.findByText(text)).toBeTruthy();
 });
 
 it('takes over what was saved, so that nothing starts from the plate before', async () => {

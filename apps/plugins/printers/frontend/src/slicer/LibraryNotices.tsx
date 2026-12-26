@@ -3,18 +3,22 @@ import { Link } from 'react-router-dom';
 import { StatusAlert } from '@attraccess/plugins-frontend-ui';
 import type { SlicerOverview } from '../../../shared/slicer/types';
 import { usePrinterTranslations } from '../i18n';
-import { errorText } from '../shared/errorText';
 
-export function LibraryNotices({
-  overview,
-  error,
-}: {
-  overview: SlicerOverview | undefined;
-  /** Why the page could not be read. */
-  error: unknown;
-}) {
-  const { t, language } = usePrinterTranslations();
-  if (!overview) return error ? <StatusAlert status="danger" title={errorText(error, language)} /> : null;
+/** Where the host shows the settings of the plugins, the slicer connection among them. */
+const SETTINGS_PATH = '/settings#plugins';
+
+export function LibraryNotices({ overview }: { overview: SlicerOverview }) {
+  const { t } = usePrinterTranslations();
+  if (!overview.configured)
+    return (
+      <StatusAlert status="warning" title={t('slicer.notConfigured')}>
+        {overview.manager && (
+          <Link className="pr:underline" to={SETTINGS_PATH}>
+            {t('slicer.openSettings')}
+          </Link>
+        )}
+      </StatusAlert>
+    );
   const slices = overview.printers.some((printer) => printer.slices);
   return (
     <>

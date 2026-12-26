@@ -139,6 +139,8 @@ export interface LibraryEntry {
   colors: number;
   /** The printers that say something about it; only ones the person may use. */
   printers: FilePrinterState[];
+  /** An already sliced file that no printer is named for yet. */
+  unassigned?: boolean;
 }
 
 /** A printer as the slicer page offers it. */
@@ -165,6 +167,8 @@ export interface SlicerOverview {
   manager: boolean;
   /** Printers the person may keep files for. */
   printers: SlicerPrinter[];
+  /** A slicer connection is set up. */
+  configured: boolean;
   /** False: the slicer does not answer right now. */
   available: boolean;
 }

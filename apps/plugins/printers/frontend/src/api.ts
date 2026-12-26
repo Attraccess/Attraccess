@@ -258,7 +258,8 @@ export async function refusalOf(response: Response): Promise<PrintersApiError> {
     status,
     parsed.code,
     parsed.result,
-    parsed.text ?? (parsed.message === undefined ? unexplained : undefined),
+    // A fault of the server says nothing a person could use, and only in English.
+    parsed.text ?? (parsed.message === undefined || (status >= 500 && !parsed.code) ? unexplained : undefined),
   );
 }
 

@@ -546,7 +546,9 @@
       "none": "Not sliced yet",
       "waiting": "Waiting to be sliced",
       "running": "Slicing …",
-      "failed": "Slicing failed"
+      "failed": "Slicing failed",
+      "noPrinter": "No printer available",
+      "unassigned": "No printer chosen yet"
     },
     "chip": {
       "outdated": "{{name}}: slice again",
@@ -595,6 +597,8 @@
         "type": "Does not take this file type",
         "model": "The file is for another printer model"
       }
-    }
+    },
+    "notConfigured": "No slicer is set up, so no models can be sliced.",
+    "openSettings": "Open Settings"
   }
 }

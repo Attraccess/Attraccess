@@ -97,7 +97,7 @@ describe('the slicer page', () => {
     slicing.rig.host.starters.set(1, new Set([3]));
     await expect(slicing.library.overview(user(2))).resolves.toMatchObject({ offered: true, printers: [] });
     await slicing.rig.slicerSettings.save({ url: null });
-    await expect(slicing.library.overview(user(2))).resolves.toMatchObject({ offered: false });
+    await expect(slicing.library.overview(user(2))).resolves.toMatchObject({ offered: false, configured: false });
   });
 
   it('shows everybody’s files only to managers who ask for them', async () => {
@@ -120,6 +120,9 @@ describe('the slicer page', () => {
     const other = await second();
     const view = await slicing.controller.api.upload('gear.gcode', request(2, GCODE));
     expect(view.printerIds).toEqual([]);
+    await expect(slicing.library.entries(user(2), false)).resolves.toEqual([
+      expect.objectContaining({ id: view.id, printers: [], unassigned: true }),
+    ]);
     expect(view.candidates.map((item) => item.printerId).sort()).toEqual([first, other].sort());
     await slicing.controller.api.setPrinters(view.id, { printerIds: [other] }, request(2));
     await expect(states(view.id)).resolves.toEqual({ [other]: 'ready' });

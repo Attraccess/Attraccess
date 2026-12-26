@@ -546,7 +546,9 @@
       "none": "Noch nicht gesliced",
       "waiting": "Wartet auf das Slicen",
       "running": "Wird gesliced …",
-      "failed": "Slicen fehlgeschlagen"
+      "failed": "Slicen fehlgeschlagen",
+      "noPrinter": "Kein Drucker verfügbar",
+      "unassigned": "Noch kein Drucker gewählt"
     },
     "chip": {
       "outdated": "{{name}}: neu slicen",
@@ -595,6 +597,8 @@
         "type": "Nimmt diesen Dateityp nicht an",
         "model": "Die Datei ist für ein anderes Druckermodell"
       }
-    }
+    },
+    "notConfigured": "Es ist kein Slicer eingerichtet, daher können keine Modelle gesliced werden.",
+    "openSettings": "Einstellungen öffnen"
   }
 }

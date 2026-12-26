@@ -59,11 +59,18 @@ export function LibraryList({ printerId, from }: { printerId: number | null; fro
 
   const change = (entry: LibraryEntry) =>
     void fetchSliced(entry.id).then(setAsked, (failure) => setError(errorText(failure, language)));
+  // Without a printer of one's own there is none to choose, and nothing that would take an upload.
+  const hasPrinter = printers.length > 0;
+  const emptyOf = (entry: LibraryEntry) => {
+    if (entry.kind === 'sliced') return hasPrinter && entry.unassigned ? 'unassigned' : 'noPrinter';
+    return printers.some((printer) => printer.slices) ? 'none' : 'noPrinter';
+  };
+  const uploads = hasPrinter && !!overview.data?.configured;
 
   const filters = libraryFilters({ t, printers, entries: entries.data ?? [], manager, userId });
 
   const actionsOf = (entry: LibraryEntry): TableRowAction[] => [
-    ...(entry.kind === 'sliced'
+    ...(entry.kind === 'sliced' && hasPrinter
       ? [{ key: 'printers', label: t('slicer.files.change'), icon: PrinterIcon, onPress: () => change(entry) }]
       : []),
     {
@@ -107,7 +114,7 @@ export function LibraryList({ printerId, from }: { printerId: number | null; fro
     {
       id: 'printers',
       header: t('slicer.files.printers'),
-      cell: (entry) => <StandingChips printers={entry.printers} />,
+      cell: (entry) => <StandingChips printers={entry.printers} empty={emptyOf(entry)} />,
     },
     ...(entries.data?.some((entry) => entry.owner)
       ? [
@@ -142,6 +149,8 @@ export function LibraryList({ printerId, from }: { printerId: number | null; fro
   const hrefOf = (entry: LibraryEntry) => (entry.kind === 'model' ? slicerPath(entry.id, printerId, from) : undefined);
 
   const data = overview.data;
+  // Without the overview the files are not even asked for: its failure is the table's.
+  const failed = !data && overview.isError ? overview : entries.isError && !entries.data ? entries : null;
   return (
     <div className="pr:flex pr:flex-col pr:gap-4" data-cy="printers-slicer-files">
       <PageHeader
@@ -150,7 +159,7 @@ export function LibraryList({ printerId, from }: { printerId: number | null; fro
         backTo={from === null ? undefined : `/resources/${from}`}
         noMargin
       />
-      <LibraryNotices overview={data} error={overview.isError ? overview.error : null} />
+      {data && <LibraryNotices overview={data} />}
       {entries.data && <RefreshNotice error={entries.error} />}
       <DataTable
         aria-label={t('slicer.files.title')}
@@ -166,7 +175,8 @@ export function LibraryList({ printerId, from }: { printerId: number | null; fro
             hrefOf={hrefOf}
             detailsOf={(entry) => [kind(entry), entry.owner, formatDate(entry.lastUsedAt)].filter(Boolean).join(' · ')}
             actionsOf={actionsOf}
-            onOpen={change}
+            emptyOf={emptyOf}
+            onOpen={hasPrinter ? change : undefined}
           />
         }
         isLoading={entries.isLoading || overview.isLoading}
@@ -174,16 +184,14 @@ export function LibraryList({ printerId, from }: { printerId: number | null; fro
         filters={filters}
         pageSize={PAGE_SIZE}
         getRowHref={hrefOf}
-        rowProps={(entry) => ({ onAction: () => change(entry) })}
+        rowProps={hasPrinter ? (entry) => ({ onAction: () => change(entry) }) : undefined}
         dependencies={[printerId, from]}
-        error={
-          entries.isError && !entries.data
-            ? { title: errorText(entries.error, language), onRetry: () => void entries.refetch() }
-            : null
-        }
-        emptyMessage={t('slicer.files.empty')}
+        error={failed && { title: errorText(failed.error, language), onRetry: () => void failed.refetch() }}
+        emptyMessage={t(uploads ? 'slicer.files.empty' : 'files.empty')}
         toolbar={
-          <UploadModelButton label={t('slicer.files.upload')} printers={printers} printerId={printerId} from={from} />
+          uploads && (
+            <UploadModelButton label={t('slicer.files.upload')} printers={printers} printerId={printerId} from={from} />
+          )
         }
       />
       {asked && (

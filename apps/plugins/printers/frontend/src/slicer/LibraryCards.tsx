@@ -3,7 +3,7 @@ import { Card } from '@heroui/react';
 import { Link } from 'react-router-dom';
 import { TableRowActions, type TableRowAction } from '@attraccess/plugins-frontend-ui';
 import type { LibraryEntry } from '../../../shared/slicer/types';
-import { StandingChips } from './StandingChips';
+import { StandingChips, type NoStanding } from './StandingChips';
 
 /** The name stretches over the whole card, so that the card is what is tapped. */
 const STRETCHED = 'pr:text-left pr:font-medium pr:wrap-anywhere pr:after:absolute pr:after:inset-0 pr:cursor-pointer';
@@ -13,14 +13,16 @@ export function LibraryCards({
   hrefOf,
   detailsOf,
   actionsOf,
+  emptyOf,
   onOpen,
 }: {
   entries: LibraryEntry[];
-  /** The page a file opens; a sliced file has none and runs `onOpen`. */
+  /** The page a file opens; a sliced file has none and runs `onOpen`, if there is anything to open. */
   hrefOf: (entry: LibraryEntry) => string | undefined;
   detailsOf: (entry: LibraryEntry) => string;
   actionsOf: (entry: LibraryEntry) => TableRowAction[];
-  onOpen: (entry: LibraryEntry) => void;
+  emptyOf: (entry: LibraryEntry) => NoStanding;
+  onOpen?: (entry: LibraryEntry) => void;
 }) {
   return (
     <ul className="pr:flex pr:flex-col pr:gap-2" data-cy="printers-slicer-cards">
@@ -35,10 +37,12 @@ export function LibraryCards({
                     <Link className={STRETCHED} to={href}>
                       {entry.name}
                     </Link>
-                  ) : (
+                  ) : onOpen ? (
                     <button type="button" className={STRETCHED} onClick={() => onOpen(entry)}>
                       {entry.name}
                     </button>
+                  ) : (
+                    <span className="pr:font-medium pr:wrap-anywhere">{entry.name}</span>
                   )}
                   <span className="pr:text-xs pr:text-muted">{detailsOf(entry)}</span>
                 </span>
@@ -46,7 +50,7 @@ export function LibraryCards({
                   <TableRowActions itemName={entry.name} actions={actionsOf(entry)} />
                 </span>
               </div>
-              <StandingChips printers={entry.printers} />
+              <StandingChips printers={entry.printers} empty={emptyOf(entry)} />
             </Card>
           </li>
         );
