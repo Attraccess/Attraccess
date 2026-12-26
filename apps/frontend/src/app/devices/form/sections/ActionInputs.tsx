@@ -32,7 +32,7 @@ export function ActionInputs<Request>({ path, action, parts, onChange }: Readonl
           siblings={inputs}
           actionKey={action.key}
           onChange={(next) => onChange(withArgument(action, next))}
-          onKeyTyped={() => {
+          onKeyFieldLeft={() => {
             const placed = withPlacedKeys(action, parts.rewritten);
             // Leaving a field without a change must not count as one.
             if (placed !== action) onChange(placed);

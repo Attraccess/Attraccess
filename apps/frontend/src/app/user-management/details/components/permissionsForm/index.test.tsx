@@ -74,7 +74,9 @@ const access = vi.hoisted(() => ({
   rolesFailures: 0,
   assignmentFailures: 0,
 }));
-vi.mock('../../../../../hooks/useAuth', () => ({ useAuth: () => ({ hasPermission: () => access.granted }) }));
+vi.mock('../../../../../hooks/useAuth', () => ({
+  useAuth: () => ({ hasPermission: (key: string) => key === 'users.roles.manage' && access.granted }),
+}));
 
 // Translations are NOT mocked: the component's labels come from the real RBAC catalog
 // via useRbacCatalogTranslations, so the fixture names above (e.g. 'System Admin') must
@@ -177,6 +179,7 @@ describe('UserPermissionForm', () => {
       // A retry that fails again keeps the message.
       await userEvent.click(screen.getByRole('button', { name: 'Retry' }));
       await waitFor(() => expect(access[failing]).toBe(0));
+      await waitFor(() => expect(screen.getByRole('button', { name: 'Retry' })).not.toHaveAttribute('data-pending'));
       expect(screen.getByText('Could not load the roles')).toBeInTheDocument();
       // Only what failed was asked for again.
       expect(access.requests).toBe(3);
@@ -186,6 +189,20 @@ describe('UserPermissionForm', () => {
       expect(screen.getByRole('button', { name: 'Save' })).toBeEnabled();
     },
   );
+
+  it('keeps the form usable when the roles cannot be loaded again', async () => {
+    render(<UserPermissionForm user={{ id: 7 } as User} />, { wrapper: TestWrapper });
+    await userEvent.click(await screen.findByLabelText('Billing Manager'));
+    // Saving asks for the assignments again.
+    access.assignmentFailures = 1;
+    await userEvent.click(screen.getByRole('button', { name: 'Save' }));
+
+    await waitFor(() => expect(access.assignmentFailures).toBe(0));
+    await waitFor(() => expect(toastSuccessMock).toHaveBeenCalled());
+    expect(screen.queryByText('Could not load the roles')).not.toBeInTheDocument();
+    expect(screen.getByLabelText('Resource Manager')).toBeEnabled();
+    expect(screen.getByRole('button', { name: 'Save' })).toBeEnabled();
+  });
 
   it('shows no banner and editable switches for an SSO-linked user without SSO assignments', async () => {
     // The provider maps resource-manager, but the user holds it manually only: the mapping alone locks nothing.

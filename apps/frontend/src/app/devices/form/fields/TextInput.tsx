@@ -8,6 +8,7 @@ interface TextInputProps {
   label: string;
   value: string;
   onChange: (value: string) => void;
+  /** The field was left. Another window or browser tab in front does not count: typing goes on after it. */
   onBlur?: () => void;
   description?: string;
   isRequired?: boolean;
@@ -21,7 +22,7 @@ interface TextInputProps {
 }
 
 export function TextInput(props: Readonly<TextInputProps>) {
-  const { path, label, value, onChange, description, isMultiline, inputRef, children, ...field } = props;
+  const { path, label, value, onChange, onBlur, description, isMultiline, inputRef, children, ...field } = props;
   const { issueAt, clearIssue } = useDeviceForm();
   const issue = issueAt(path);
   return (
@@ -35,6 +36,9 @@ export function TextInput(props: Readonly<TextInputProps>) {
       onChange={(next) => {
         clearIssue(path);
         onChange(next);
+      }}
+      onBlur={({ target }) => {
+        if (document.activeElement !== target) onBlur?.();
       }}
     >
       <Label>{label}</Label>

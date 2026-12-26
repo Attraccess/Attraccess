@@ -1,7 +1,13 @@
 import { Alert, AlertContent, AlertDescription, AlertTitle } from '@heroui/react';
 import { AlertTriangleIcon, CheckCircle2Icon, ShieldCheckIcon } from 'lucide-react';
 import { formatDurationMs } from '@attraccess/shared';
-import { AlertStatusIcon, Button, StatusAlert, useTranslations } from '@attraccess/plugins-frontend-ui';
+import {
+  AlertStatusIcon,
+  Button,
+  StatusAlert,
+  useDataTableQuery,
+  useTranslations,
+} from '@attraccess/plugins-frontend-ui';
 import { useResourceOperatingDiagnosticsVerifyTimeline } from '@attraccess/react-query-client';
 import { useState } from 'react';
 import { FlatSection } from '../../../../components/flatSection';
@@ -19,18 +25,20 @@ interface VerificationSectionProps {
 export function VerificationSection({ resourceId, range }: Readonly<VerificationSectionProps>) {
   const { t } = useTranslations({ en, de });
   const [verificationRequested, setVerificationRequested] = useState(false);
-  const {
-    data: verification,
-    isFetching: isVerifying,
-    isError: hasFailed,
-    refetch: runVerification,
-  } = useResourceOperatingDiagnosticsVerifyTimeline(
+  const query = useResourceOperatingDiagnosticsVerifyTimeline(
     { path: { resourceId }, query: { from: range.from, to: range.to } },
     undefined,
     {
       enabled: verificationRequested,
+      // Runs only when asked: one that nobody started must not replace the result on screen.
+      refetchOnWindowFocus: false,
+      refetchOnReconnect: false,
     },
   );
+  const { data: verification, isFetching: isVerifying, isError, refetch: runVerification } = query;
+  // The kept error covers another run after a failed one, the query's own a failed run after a successful one.
+  const { error: keptError } = useDataTableQuery(query);
+  const hasFailed = isError || keptError !== null;
 
   return (
     <FlatSection icon={<ShieldCheckIcon className="w-4 h-4" />} title={t('verification.title')}>

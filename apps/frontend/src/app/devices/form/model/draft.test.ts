@@ -267,14 +267,14 @@ describe('keys', () => {
     expect(withPlacedKeys(action, rewrittenHttpRequest).request.path).toBe('/{{args.speed_max}}/{{args.speed}}');
   });
 
-  describe('while their key is typed', () => {
+  describe('when their key is changed', () => {
     const inputOf = (key: string, uid: string) => ({ ...newArgument([]), key, uid });
     const actionOf = <Request>(request: Request, ...args: DraftArgument[]) => ({
       ...newAction<Request>([], request),
       arguments: args,
     });
     const httpOf = (path: string, ...args: DraftArgument[]) => actionOf({ ...newHttpRequest([]), path }, ...args);
-    /** What typing these keys, one after the other, into the input `uid` makes of the action. */
+    /** What giving the input `uid` these keys, one after the other, makes of the action. */
     const typed = <Request>(
       action: DraftAction<Request>,
       rewritten: RequestRewriter<Request>,

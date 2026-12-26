@@ -16,6 +16,7 @@ import { useEffect, useRef, useState } from 'react';
 import { useAuth } from '../../../../../hooks/useAuth';
 import { useToastMessage } from '../../../../../components/toastProvider';
 import { useQueryClient } from '@tanstack/react-query';
+import { combinedQuery } from '../combinedQuery';
 import { getSsoProvidersLabel } from './getSsoProvidersLabel';
 import en from './en.json';
 import de from './de.json';
@@ -46,19 +47,10 @@ export function UserPermissionForm({ user, providersById, roleIdToAssign }: User
   const userRolesQuery = useGetUserRoleAssignments({ path: { id: user.id } }, undefined, { enabled: canManage });
   const { data: allRoles } = rolesQuery;
   const { data: userRoles } = userRolesQuery;
-  // Only what has no data blocks the form: a failed refresh keeps it usable.
-  const missing = [rolesQuery, userRolesQuery].filter((query) => query.data === undefined);
-  const { isLoading, error: loadError } = useDataTableQuery(
-    {
-      data: missing.length ? undefined : true,
-      error: missing.find((query) => query.error)?.error,
-      isError: missing.some((query) => query.isError),
-      isLoading: missing.some((query) => query.isLoading),
-      isPaused: missing.some((query) => query.isPaused),
-      refetch: () => missing.filter((query) => query.isError).forEach((query) => void query.refetch()),
-    },
-    { errorMessage: { title: t('loadError') }, resetKey: user.id },
-  );
+  const { isLoading, error: loadError } = useDataTableQuery(combinedQuery([rolesQuery, userRolesQuery]), {
+    errorMessage: { title: t('loadError') },
+    resetKey: user.id,
+  });
 
   const { mutateAsync: assignRole, isPending: isAssigning } = useAssignRoleToUser();
   const { mutateAsync: revokeRole, isPending: isRevoking } = useRevokeRoleFromUser();

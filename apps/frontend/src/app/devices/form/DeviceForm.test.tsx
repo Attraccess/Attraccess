@@ -262,6 +262,17 @@ describe('a new HTTP device', () => {
       expect(field(TEXT)).toHaveValue('{{args.rpm}}/{{args.rpm}}');
     });
 
+    it('waits while another window is in front, as the name may go on', async () => {
+      await startWithPlaceholders();
+      await retype(NAME, 'Speed');
+      // The browser blurs the field but leaves it the active element.
+      fireEvent.blur(field(NAME) as HTMLElement);
+      expect(field(TEXT)).toHaveValue('{{args.value}}/{{args.speed}}');
+      await userEvent.type(field(NAME) as HTMLElement, ' max');
+      await userEvent.tab();
+      expect(field(TEXT)).toHaveValue('{{args.speed_max}}/{{args.speed}}');
+    });
+
     it('does the same for a typed key', async () => {
       await startWithPlaceholders();
       for (const more of screen.getAllByRole('button', { name: /More settings/ })) {

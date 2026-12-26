@@ -105,11 +105,8 @@ export async function auditEntriesWithLabels(
                 : undefined;
     const currentSubject = subjectNames?.get(entry.subjectId);
     // Entries of a role record only its key, which stands in once the role is deleted.
-    const recordedSubject = isRole
-      ? currentSubject
-        ? undefined
-        : name(entry.details.role)
-      : recordedSubjectLabel(entry);
+    const recordedRoleKey = isRole && !currentSubject ? name(entry.details.role) : undefined;
+    const recordedSubject = recordedSubjectLabel(entry) ?? recordedRoleKey;
     const subjectLabel = recordedSubject ?? currentSubject;
     return {
       ...entry,
