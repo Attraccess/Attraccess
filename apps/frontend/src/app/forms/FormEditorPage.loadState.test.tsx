@@ -23,6 +23,7 @@ const replies = new Map<number, Reply>();
 const changes = new Map<number, object>();
 const writes: { method: string; path: string; body?: { name: string; fields: object[] } }[] = [];
 let formRequests = 0;
+let resourcesFail = false;
 let release: () => void = () => undefined;
 let releaseDelete: () => void = () => undefined;
 
@@ -53,6 +54,7 @@ async function fakeFetch(input: RequestInfo | URL): Promise<Response> {
     return json(stored(1));
   }
   const id = /^\/api\/forms\/(\d+)$/.exec(path)?.[1];
+  if (resourcesFail && path.endsWith('/resources')) return json({ message: 'Unavailable' }, 500);
   if (!id) return json(path.endsWith('/resources') ? [] : { data: [], total: 0, page: 1, limit: 20 });
   formRequests += 1;
   const reply = replies.get(Number(id));
@@ -76,6 +78,7 @@ beforeEach(() => {
   changes.clear();
   writes.length = 0;
   formRequests = 0;
+  resourcesFail = false;
 });
 afterEach(() => {
   cleanup();
@@ -283,4 +286,14 @@ it('replaces the editor once a refresh says that the form was deleted', async ()
   await act(() => queryClient.refetchQueries());
   await waitFor(() => expect(document.querySelector('[data-cy="deleted-form-submissions"]')).not.toBeNull());
   expectNoEditor();
+});
+
+it('says that the number of resources is unknown when their list failed to load, and still saves', async () => {
+  resourcesFail = true;
+  mount('/forms/1');
+  await findName('Form 1');
+  expect(await screen.findByText(/It is not known how many resources use this form/)).toBeTruthy();
+  type('Form 1 revised');
+  save();
+  await waitFor(() => expect(writes).toHaveLength(1));
 });

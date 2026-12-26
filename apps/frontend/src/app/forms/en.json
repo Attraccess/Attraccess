@@ -45,7 +45,8 @@
       "submissions": "Submissions"
     },
     "deleteConfirmDescriptionNone": "The form does not apply to any resource. Its submissions are kept and stay visible in the usage history.",
-    "deleteConfirmDescriptionUnknown": "The form is removed from every resource it applies to. Its submissions are kept and stay visible in the usage history."
+    "deleteConfirmDescriptionUnknown": "The form is removed from every resource it applies to. Its submissions are kept and stay visible in the usage history.",
+    "unknownResources": "It is not known how many resources use this form. Changes may affect several of them."
   },
   "fields": {
     "label": "Label",

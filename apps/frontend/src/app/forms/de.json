@@ -45,7 +45,8 @@
       "submissions": "Einreichungen"
     },
     "deleteConfirmDescriptionNone": "Das Formular gilt für keine Ressource. Seine Einreichungen bleiben erhalten und in der Nutzungshistorie sichtbar.",
-    "deleteConfirmDescriptionUnknown": "Das Formular wird von allen Ressourcen entfernt, für die es gilt. Seine Einreichungen bleiben erhalten und in der Nutzungshistorie sichtbar."
+    "deleteConfirmDescriptionUnknown": "Das Formular wird von allen Ressourcen entfernt, für die es gilt. Seine Einreichungen bleiben erhalten und in der Nutzungshistorie sichtbar.",
+    "unknownResources": "Es ist nicht bekannt, wie viele Ressourcen dieses Formular verwenden. Änderungen können mehrere davon betreffen."
   },
   "fields": {
     "label": "Beschriftung",

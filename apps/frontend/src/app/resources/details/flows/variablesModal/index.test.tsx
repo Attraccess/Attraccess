@@ -3,9 +3,11 @@ import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { ResourceFlowVariableScope as Scope } from '@attraccess/react-query-client';
 import { VariablesModal } from './index';
+import { failedQuery, retryingQuery } from '../../../../../test-utils/failedQuery';
 import type { FlowOwner } from '../flowOwner';
 const state = vi.hoisted(() => ({
   loading: false,
+  list: undefined as object | undefined,
   rows: [] as { scope: string; key: string; valueType: string; value: unknown; updatedAt: string }[],
   upsert: vi.fn(),
   globalUpsert: vi.fn(),
@@ -37,10 +39,11 @@ vi.mock('@attraccess/react-query-client', async (importOriginal) => ({
     path.flowId,
   ],
   UseListGlobalFlowVariablesKeyFn: ({ path }: { path: { flowId: number } }) => ['global-variables', path.flowId],
-  useListResourceFlowVariables: (request: unknown, _key: unknown, options: { enabled: boolean }) => ({
-    data: options.enabled && !state.loading ? state.rows : undefined,
-    isLoading: options.enabled && state.loading,
-  }),
+  useListResourceFlowVariables: (request: unknown, _key: unknown, options: { enabled: boolean }) =>
+    state.list ?? {
+      data: options.enabled && !state.loading ? state.rows : undefined,
+      isLoading: options.enabled && state.loading,
+    },
   useListGlobalFlowVariables: (_request: unknown, _key: unknown, options: { enabled: boolean }) => ({
     data: options.enabled ? state.rows : undefined,
   }),
@@ -62,6 +65,7 @@ beforeEach(() => {
   vi.clearAllMocks();
   state.rows = [];
   state.loading = false;
+  state.list = undefined;
 });
 afterEach(cleanup);
 async function choose(scope: string) {
@@ -229,4 +233,22 @@ it('shows a loading state instead of "No variables yet." while the variables loa
   state.loading = true;
   await open();
   expect(screen.queryByText('table.empty')).toBeNull();
+});
+it('keeps the load error while a retry runs, but not for another flow', async () => {
+  state.list = failedQuery();
+  const modal = (flowId: number) => (
+    <VariablesModal owner={{ kind: 'resource', resourceId: 7, flowId }}>
+      {(open) => <button onClick={open}>Variables</button>}
+    </VariablesModal>
+  );
+  const view = render(modal(3));
+  fireEvent.click(screen.getByText('Variables'));
+  await screen.findByText('table.loadError');
+
+  state.list = retryingQuery();
+  view.rerender(modal(3));
+  expect(screen.getByText('table.loadError')).toBeTruthy();
+
+  view.rerender(modal(4));
+  expect(screen.queryByText('table.loadError')).toBeNull();
 });

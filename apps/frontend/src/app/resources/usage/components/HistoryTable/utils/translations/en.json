@@ -46,5 +46,6 @@
       "me": "Only me",
       "all": "All users"
     }
-  }
+  },
+  "refreshError": "The usage history could not be reloaded. The list may be out of date."
 }

@@ -96,6 +96,22 @@ describe('LicenseKeys', () => {
     useTranslationState.getState().setLanguage('en');
   });
 
+  it('keeps the load error while a retry runs, also when it fails again', async () => {
+    let fail: () => void = () => undefined;
+    vi.mocked(listLicenseKeys).mockImplementation(
+      () => new Promise<never>((_resolve, reject) => (fail = () => reject(new Error('offline')))) as never,
+    );
+    renderKeys();
+    fail();
+    await userEvent.click(await screen.findByRole('button', { name: 'Retry' }));
+    await waitFor(() => expect(listLicenseKeys).toHaveBeenCalledTimes(2));
+    expect(screen.getByRole('button', { name: /Retry/ })).toHaveAttribute('data-pending', 'true');
+    expect(screen.getByRole('alert')).toBeInTheDocument();
+    fail();
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Retry' })).not.toHaveAttribute('data-pending'));
+    expect(screen.getByRole('alert')).toBeInTheDocument();
+  });
+
   it('shows each key with its kind, modules, limits and state', async () => {
     renderKeys();
     await screen.findByText(community.id);

@@ -9,6 +9,7 @@ import {
   DataTable,
   DataTableSelectFilter,
   StandardModal,
+  useDataTableQuery,
   useLocalTableState,
   useTranslations,
 } from '@attraccess/plugins-frontend-ui';
@@ -54,13 +55,18 @@ export function VariablesModal(props: Props) {
     (error: ApiError) => toast.apiError({ error, t, tExists, baseTranslationKey: 'api' }),
     [toast, t, tExists],
   );
-  const { variables, isLoading, isError, refetch, save, remove, isSaving } = useFlowOwnerVariables(owner, isOpen, {
+  const { variables, query, save, remove, isSaving } = useFlowOwnerVariables(owner, isOpen, {
     onSaved: () => {
       toast.success({ title: t('toast.saved.title') });
       setEditor({ open: false });
     },
     onDeleted: () => toast.success({ title: t('toast.deleted.title') }),
     onError: apiError,
+  });
+
+  const loadState = useDataTableQuery(query, {
+    errorMessage: { description: t('table.loadError') },
+    resetKey: owner,
   });
 
   const rows = useMemo(() => (variables ?? []) as FlowVariableDto[], [variables]);
@@ -161,8 +167,12 @@ export function VariablesModal(props: Props) {
                     {t('actions.add')}
                   </Button>
                 }
-                isLoading={isLoading}
-                error={isError ? { description: t('table.loadError'), onRetry: () => void refetch() } : null}
+                isLoading={loadState.isLoading}
+                // The second case is a failed refresh of an empty list, which must not read as "no variables".
+                error={
+                  loadState.error ??
+                  (query.isError ? { description: t('table.loadError'), onRetry: () => void query.refetch() } : null)
+                }
                 emptyMessage={t('table.empty')}
               />
             </div>

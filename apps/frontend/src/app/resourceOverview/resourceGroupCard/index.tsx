@@ -3,12 +3,18 @@ import {
   useGetAllResources,
   useResourceGroupsGetOne,
 } from '@attraccess/react-query-client';
-import { Button, Card, CardProps, Skeleton } from '@heroui/react';
+import { Button, Card, CardProps, Skeleton, Spinner } from '@heroui/react';
 import { ResourceListItem } from '../../../components/ResourceListItem';
 import { useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { CogIcon } from 'lucide-react';
-import { EmptyState, useDebounce, useTranslations } from '@attraccess/plugins-frontend-ui';
+import {
+  DataTableLoadError,
+  EmptyState,
+  useDataTableQuery,
+  useDebounce,
+  useTranslations,
+} from '@attraccess/plugins-frontend-ui';
 import { useAuth } from '../../../hooks/useAuth';
 import { FilterProps } from '../filterProps';
 
@@ -38,28 +44,40 @@ export function ResourceGroupCard(props: Readonly<Props & Omit<CardProps, 'child
   const page = paging.filterKey === filterKey ? paging.page : 1;
   const navigate = useNavigate();
 
-  const { data: group, status: fetchStatusGroup } = useResourceGroupsGetOne(
-    { path: { id: groupId as number } },
-    undefined,
-    {
-      enabled: typeof groupId === 'number',
-    },
-  );
-
-  const {
-    data: resources,
-    status: fetchStatus,
-    isFetched: isFetchedResources,
-  } = useGetAllResources({
-    query: {
-      groupId: groupId === 'none' ? -1 : (groupId as number),
-      search,
-      onlyInUseByMe: filter?.onlyInUseByMe,
-      onlyWithPermissions: filter?.onlyWithPermissions,
-      page,
-      limit: perPage,
-    },
+  const groupQuery = useResourceGroupsGetOne({ path: { id: groupId as number } }, undefined, {
+    enabled: typeof groupId === 'number',
   });
+  const { data: group } = groupQuery;
+  const { error: groupError } = useDataTableQuery(groupQuery, {
+    errorMessage: { title: t('groupLoadError') },
+    resetKey: groupId,
+  });
+
+  const resourcesParams = {
+    groupId: groupId === 'none' ? -1 : (groupId as number),
+    search,
+    onlyInUseByMe: filter?.onlyInUseByMe,
+    onlyWithPermissions: filter?.onlyWithPermissions,
+    page,
+    limit: perPage,
+  };
+  const resourcesQuery = useGetAllResources({ query: resourcesParams });
+  const { data: resources, status: fetchStatus, isFetched: isFetchedResources } = resourcesQuery;
+  // The error of one search, filter or page must not stand in for another's.
+  const { isLoading, error: resourcesError } = useDataTableQuery(resourcesQuery, {
+    errorMessage: { title: t('resourcesLoadError') },
+    resetKey: resourcesParams,
+  });
+  // One error block for both requests; its retry repeats the failed ones.
+  const failed = resourcesError ?? groupError;
+  const loadError = failed && {
+    ...failed,
+    onRetry: () => {
+      resourcesError?.onRetry?.();
+      groupError?.onRetry?.();
+    },
+    isRetrying: !!resourcesError?.isRetrying || !!groupError?.isRetrying,
+  };
 
   const totalPages = useMemo(() => {
     if (!resources?.total) {
@@ -89,8 +107,9 @@ export function ResourceGroupCard(props: Readonly<Props & Omit<CardProps, 'child
     }
 
     const trimmed = group?.name?.trim();
-    return trimmed && trimmed.length > 0 ? trimmed : '';
-  }, [groupId, group, t]);
+    if (trimmed) return trimmed;
+    return groupError ? t('accessibility.unknownGroup') : '';
+  }, [groupId, group, groupError, t]);
 
   const subtitle = useMemo(() => {
     if (groupId === 'none') {
@@ -103,9 +122,7 @@ export function ResourceGroupCard(props: Readonly<Props & Omit<CardProps, 'child
 
   const accessibleTitle = title?.trim() ? title : t('accessibility.unknownGroup');
 
-  const groupIsFetched = useMemo(() => {
-    return groupId === 'none' || fetchStatusGroup === 'success';
-  }, [groupId, fetchStatusGroup]);
+  const groupIsFetched = groupId === 'none' || group !== undefined;
 
   if (hideIfEmpty && fetchStatus === 'success' && groupIsFetched && resources?.data.length === 0) {
     return null;
@@ -114,7 +131,7 @@ export function ResourceGroupCard(props: Readonly<Props & Omit<CardProps, 'child
   return (
     <Card aria-label={accessibleTitle} {...cardProps}>
       <Card.Header className="flex flex-row items-start justify-between border-b border-separator pb-4">
-        {groupIsFetched ? (
+        {groupIsFetched || groupError ? (
           <div className="min-w-0">
             <Card.Title className="text-lg font-semibold tracking-tight">{title}</Card.Title>
             {subtitle && <Card.Description className="mt-1 text-muted">{subtitle}</Card.Description>}
@@ -136,23 +153,29 @@ export function ResourceGroupCard(props: Readonly<Props & Omit<CardProps, 'child
       </Card.Header>
 
       <Card.Content>
-        {resources?.data.length === 0 ? (
-          <EmptyState />
-        ) : (
-          <div className="divide-y divide-separator">
-            {(resources?.data ?? []).map((resource) => (
-              <ResourceListItem
-                key={resource.id}
-                resource={resource}
-                onPress={() => navigate(`/resources/${resource.id}`)}
-              />
-            ))}
-          </div>
-        )}
+        {loadError && <DataTableLoadError error={loadError} data-cy="resource-group-card" />}
+        {!resourcesError &&
+          (isLoading ? (
+            <div className="flex justify-center py-6">
+              <Spinner aria-label={t('loading')} />
+            </div>
+          ) : resources?.data.length === 0 ? (
+            <EmptyState />
+          ) : (
+            <div className="divide-y divide-separator">
+              {(resources?.data ?? []).map((resource) => (
+                <ResourceListItem
+                  key={resource.id}
+                  resource={resource}
+                  onPress={() => navigate(`/resources/${resource.id}`)}
+                />
+              ))}
+            </div>
+          ))}
       </Card.Content>
 
       <Card.Footer className="flex w-full justify-center">
-        {isFetchedResources && (
+        {isFetchedResources && !resourcesError && (
           <SimplePagination
             showControls
             page={page}

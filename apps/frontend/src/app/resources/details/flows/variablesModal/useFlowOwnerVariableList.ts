@@ -24,8 +24,7 @@ export function useFlowOwnerVariableList(owner: FlowOwner | undefined, enabled: 
   const list = owner?.kind === 'resource' ? resourceList : globalList;
   return {
     variables: list.data as FlowVariableDto[] | undefined,
-    isLoading: list.isLoading,
-    isError: list.isError,
-    refetch: list.refetch,
+    /** The query's state, for a load error that stays during its retry. */
+    query: list,
   };
 }

@@ -11,6 +11,7 @@ import {
   TableRowActions,
   useTranslations,
   useDataTableQuery,
+  StatusAlert,
 } from '@attraccess/plugins-frontend-ui';
 import {
   type ApiError,
@@ -161,6 +162,10 @@ export function PasskeysCard() {
         <div className="text-sm font-medium">{t('title')}</div>
         <div className="text-sm text-default-500">{t('description')}</div>
       </div>
+
+      {passkeysQuery.isError && passkeys !== undefined && (
+        <StatusAlert status="warning" role="alert" title={t('refreshError')} />
+      )}
 
       <DataTable
         aria-label={t('title')}

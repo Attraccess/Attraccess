@@ -176,6 +176,25 @@ afterEach(() => {
 });
 
 describe('audit admin workflows', () => {
+  it('keeps the load error while a retry runs, but not for another sort', async () => {
+    let fail: () => void = () => undefined;
+    list.mockImplementation(() => new Promise((_resolve, reject) => (fail = () => reject(new Error('offline')))));
+    mount();
+    await waitFor(() => expect(list).toHaveBeenCalledTimes(1));
+    fail();
+    await userEvent.click(await screen.findByRole('button', { name: 'Retry' }));
+    await waitFor(() => expect(list).toHaveBeenCalledTimes(2));
+    expect(screen.getByRole('button', { name: /Retry/ })).toHaveAttribute('data-pending', 'true');
+    expect(screen.getByText(en.loadError)).toBeInTheDocument();
+    fail();
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Retry' })).not.toHaveAttribute('data-pending'));
+    expect(screen.getByText(en.loadError)).toBeInTheDocument();
+
+    await userEvent.click(screen.getByRole('columnheader', { name: /Time/ }));
+    await waitFor(() => expect(list).toHaveBeenCalledTimes(3));
+    expect(screen.queryByText(en.loadError)).toBeNull();
+  });
+
   it.each(['From', 'To'])(
     'blocks applying an incomplete %s date until completed or cleared',
     async (label) => {

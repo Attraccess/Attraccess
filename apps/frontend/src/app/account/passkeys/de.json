@@ -24,5 +24,6 @@
   "errors": {
     "addFailed": "Passkey konnte nicht hinzugefügt werden",
     "deleteFailed": "Passkey konnte nicht gelöscht werden"
-  }
+  },
+  "refreshError": "Die Passkeys konnten nicht neu geladen werden. Die Liste ist möglicherweise nicht aktuell."
 }
