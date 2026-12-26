@@ -3,6 +3,7 @@ import { useGetCompanionDevice } from '@attraccess/react-query-client';
 import { Spinner } from '@heroui/react';
 import { AutoLogoffForm } from './AutoLogoffForm';
 import { CompanionVersion } from './CompanionVersion';
+import { isIpad } from './isIpad';
 import { useCompanionTranslations } from './useCompanionTranslations';
 
 const REFRESH_MS = 30_000;
@@ -12,7 +13,7 @@ interface CompanionSettingsProps {
   onSaved: () => void;
 }
 
-/** What only a Companion PC has: the app on it, and the automatic sign-out of its lock screen. */
+/** What only a Companion PC or iPad has: the app on it, and the automatic sign-out of its lock screen. */
 export function CompanionSettings({ deviceId, onSaved }: Readonly<CompanionSettingsProps>) {
   const { t } = useCompanionTranslations();
   const formatDateTime = useDateTimeFormatter();
@@ -39,7 +40,11 @@ export function CompanionSettings({ deviceId, onSaved }: Readonly<CompanionSetti
       <dl className="grid grid-cols-[fit-content(60%)_1fr] gap-x-4 gap-y-1 text-sm">
         <dt className="text-muted">{t('settings.version')}</dt>
         <dd>
-          <CompanionVersion version={pc.appVersion ?? null} />
+          {isIpad(pc) ? (
+            pc.appVersion || t('settings.versionUnknown')
+          ) : (
+            <CompanionVersion version={pc.appVersion ?? null} />
+          )}
         </dd>
         <dt className="text-muted">{t('settings.lastConnection')}</dt>
         <dd>{formatDateTime(pc.lastConnection)}</dd>

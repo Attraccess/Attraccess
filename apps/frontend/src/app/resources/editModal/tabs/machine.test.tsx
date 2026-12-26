@@ -42,6 +42,7 @@ vi.mock('@attraccess/react-query-client', () => ({
     if (!options.enabled) return { data: undefined, isError: false };
     return state.warningsFailed ? { data: undefined, isError: true } : { data: state.warnings, isError: false };
   },
+  useResourceFailedSessionEndRule: () => ({ data: { ipads: [] } }),
   useGetNodeSchemas: () => ({
     data: [{ type: 'plugin.lights.switch', label: 'Switch lights' }],
   }),
