@@ -402,7 +402,7 @@
     },
     "unit": {
       "mm": "mm",
-      "deg": "degrees",
+      "deg": "°",
       "c": "°C",
       "mmps": "mm/s",
       "%": "%"

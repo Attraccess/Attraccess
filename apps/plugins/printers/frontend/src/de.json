@@ -221,7 +221,7 @@
     "notReady": "Gerade kann kein Druck gestartet werden. Sie können Dateien für später vorbereiten.",
     "readyFor": "Bereit für {{name}}",
     "notReadyFor": "Nicht bereit für {{name}}",
-    "otherPrinter": "Für einen anderen Drucker gesliced"
+    "otherPrinter": "Für einen anderen Drucker geslict"
   },
   "widget": {
     "empty": "Keiner für Sie sichtbaren Ressource ist ein Drucker zugeordnet.",
@@ -402,7 +402,7 @@
     },
     "unit": {
       "mm": "mm",
-      "deg": "Grad",
+      "deg": "°",
       "c": "°C",
       "mmps": "mm/s",
       "%": "%"
@@ -454,7 +454,7 @@
     },
     "job": {
       "waiting": "Wartet auf das Slicen",
-      "running": "Wird gesliced …"
+      "running": "Wird geslict …"
     },
     "admin": {
       "title": "Slicer",
@@ -545,9 +545,9 @@
     "standing": {
       "ready": "Druckbereit",
       "outdated": "Neu slicen",
-      "none": "Noch nicht gesliced",
+      "none": "Noch nicht geslict",
       "waiting": "Wartet auf das Slicen",
-      "running": "Wird gesliced …",
+      "running": "Wird geslict …",
       "failed": "Slicen fehlgeschlagen",
       "noPrinter": "Kein Drucker verfügbar",
       "unassigned": "Noch kein Drucker gewählt"
@@ -555,9 +555,9 @@
     "chip": {
       "outdated": "{{name}}: neu slicen",
       "waiting": "{{name}}: wartet",
-      "running": "{{name}}: wird gesliced",
+      "running": "{{name}}: wird geslict",
       "failed": "{{name}}: fehlgeschlagen",
-      "none": "{{name}}: noch nicht gesliced"
+      "none": "{{name}}: noch nicht geslict"
     },
     "chooser": {
       "title": "Welcher Drucker?",
@@ -579,7 +579,7 @@
       "title": "Meine Dateien",
       "name": "Name",
       "printers": "Drucker",
-      "slicedFor": "Gesliced für",
+      "slicedFor": "Geslict für",
       "sort": "Sortieren nach",
       "sortDirection": {
         "text": { "ascending": "A bis Z", "descending": "Z bis A" },
@@ -593,14 +593,14 @@
       "upload": "Datei hochladen",
       "model": "3D-Modell",
       "colored": "3D-Modell, {{number}} Farben",
-      "sliced": "Schon gesliced",
+      "sliced": "Schon geslict",
       "more": "+{{number}}",
       "change": "Drucker",
       "deleteText": "„{{name}}“ mit Modellen, Einstellungen und geslicten Ergebnissen löschen?",
       "failed": "Das hat nicht geklappt"
     },
     "sliced": {
-      "title": "Für welche Drucker wurde {{name}} gesliced?",
+      "title": "Für welche Drucker wurde {{name}} geslict?",
       "text": "Eine geslicte Datei lässt sich nicht für einen anderen Drucker ändern. Laden Sie dafür das 3D-Modell hoch.",
       "named": "In der Datei genannt",
       "keep": "Datei behalten",
@@ -609,7 +609,7 @@
         "model": "Die Datei ist für ein anderes Druckermodell"
       }
     },
-    "notConfigured": "Es ist kein Slicer eingerichtet, daher können keine Modelle gesliced werden.",
+    "notConfigured": "Es ist kein Slicer eingerichtet, daher können keine Modelle geslict werden.",
     "openSettings": "Einstellungen öffnen",
     "profileMissing": "Ein Slicing-Profil dieses Druckers ist nicht mehr verfügbar. Die Verwaltung muss es neu wählen."
   }

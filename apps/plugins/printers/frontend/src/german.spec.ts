@@ -7,8 +7,8 @@ const INFORMAL =
 /** An order to one "du": the verb without its ending at the start of a sentence. */
 const ORDER =
   /(^|[.!?:] )(Lade|Öffne|Richte|Wähle|Prüfe|Gib|Starte|Tippe|Ziehe|Verschiebe|Verkleinere|Füge|Lege|Schalte|Versuche|Entferne|Stelle|Klicke)(?!\p{L})/u;
-/** One spelling of the participle: "gesliced", "geslicte", "geslicten". */
-const PARTICIPLE = /geslice(?!d(?!\p{L}))/iu;
+/** One spelling of the participle: "geslict", "geslicte", "geslicten". */
+const PARTICIPLE = /geslice/iu;
 
 const texts = (value: object, path = ''): [string, string][] =>
   Object.entries(value).flatMap(([key, item]) =>

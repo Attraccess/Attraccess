@@ -23,7 +23,7 @@ const FAILURES = {
   file_type: [400, 'This printer cannot print this type of file.', 'Diesen Dateityp kann der Drucker nicht drucken.'],
   // Where nobody chose a printer.
   file_type_unknown: [400, 'No printer takes this type of file.', 'Kein Drucker nimmt diesen Dateityp an.'],
-  file_not_sliced: [400, 'The file is not sliced.', 'Die Datei ist nicht gesliced.'],
+  file_not_sliced: [400, 'The file is not sliced.', 'Die Datei ist nicht geslict.'],
   file_unreadable: [400, 'The file cannot be read.', 'Die Datei kann nicht gelesen werden.'],
   file_empty: [400, 'The file is empty.', 'Die Datei ist leer.'],
   file_too_large: [
@@ -46,7 +46,7 @@ const FAILURES = {
   wrong_model: [
     400,
     'The file was sliced for another printer model.',
-    'Die Datei wurde für ein anderes Druckermodell gesliced.',
+    'Die Datei wurde für ein anderes Druckermodell geslict.',
   ],
   plate_missing: [400, 'The file has no such plate.', 'Die Datei hat keine solche Platte.'],
   mixed_spools: [
@@ -125,7 +125,7 @@ const FAILURES = {
   profile_nozzles: [
     400,
     'Printers with more than one nozzle cannot be sliced for here. Choose a profile with one nozzle.',
-    'Für Drucker mit mehreren Düsen kann hier nicht gesliced werden. Wählen Sie ein Profil mit einer Düse.',
+    'Für Drucker mit mehreren Düsen kann hier nicht geslict werden. Wählen Sie ein Profil mit einer Düse.',
   ],
   profiles_mismatch: [
     422,
@@ -153,12 +153,12 @@ const FAILURES = {
   model_sliced: [
     400,
     'This file is sliced already. Upload it as a sliced file.',
-    'Diese Datei ist bereits gesliced. Laden Sie sie als geslicte Datei hoch.',
+    'Diese Datei ist bereits geslict. Laden Sie sie als geslicte Datei hoch.',
   ],
   model_sliced_unprintable: [
     400,
     'This file is sliced already, and this printer cannot print it. Upload the model before slicing (STL, OBJ or 3MF), or G-code.',
-    'Diese Datei ist bereits gesliced, und dieser Drucker kann sie nicht drucken. Laden Sie das Modell vor dem Slicen (STL, OBJ oder 3MF) oder G-Code hoch.',
+    'Diese Datei ist bereits geslict, und dieser Drucker kann sie nicht drucken. Laden Sie das Modell vor dem Slicen (STL, OBJ oder 3MF) oder G-Code hoch.',
   ],
   off_bed: [400, '"{name}" is not completely on the plate.', '„{name}“ liegt nicht vollständig auf der Platte.'],
   too_tall: [400, '"{name}" is too tall for this printer.', '„{name}“ ist zu hoch für diesen Drucker.'],
@@ -180,7 +180,7 @@ const FAILURES = {
   slicer_failed: [
     422,
     'The model cannot be sliced with these settings.',
-    'Das Modell kann mit diesen Einstellungen nicht gesliced werden.',
+    'Das Modell kann mit diesen Einstellungen nicht geslict werden.',
   ],
   slicer_memory: [
     422,
