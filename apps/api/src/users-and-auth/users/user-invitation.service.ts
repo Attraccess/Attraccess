@@ -240,11 +240,14 @@ export class UserInvitationService {
 
     // Taken from the header line: a data row shorter than it would otherwise drop columns for every later row,
     // and a file without data rows would look like one without a header.
-    let header = [] as string[];
+    let header: string[] = [];
 
     const parser = parseCsv({
       bom: true,
-      columns: (headerLine: string[]) => (header = headerLine),
+      columns: (headerLine: string[]) => {
+        header = headerLine;
+        return headerLine;
+      },
       relax_column_count: true,
       skip_empty_lines: false,
       trim: true,
