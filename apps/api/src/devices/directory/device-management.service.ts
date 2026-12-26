@@ -21,6 +21,7 @@ import { auditSubjectKeyId } from '../../audit/policies/administration';
 import { auditedLine } from '../audited-line';
 import { HttpDeviceService } from '../custom/http-device.service';
 import { MqttDeviceService } from '../custom/mqtt-device.service';
+import { persistenceHttpException } from '../../exceptions/persistence-error.filter';
 import { actionNeedsConfirmation } from '../errors';
 import { DeviceControlService } from '../flow/device-control.service';
 import { DeviceReadService } from '../flow/device-read.service';
@@ -216,6 +217,9 @@ export class DeviceManagementService {
       // What the provider answers itself, such as a name it does not take (400), stays its answer.
       if (error instanceof HttpException) throw error;
       if (error instanceof DeviceProviderUnavailableError) throw new BadGatewayException(error.message);
+      // Never the message of the database: it can quote the statement or its values.
+      const databaseFailure = persistenceHttpException(error);
+      if (databaseFailure) throw databaseFailure;
       throw new BadGatewayException(error instanceof Error ? error.message : String(error));
     }
   }

@@ -8,6 +8,7 @@
     "subtitle": "Download the companion app for your platform",
     "noBinaries": "No download available — binaries are not bundled in this server build.",
     "loadError": "The downloads could not be loaded",
+    "retry": "Try again",
     "button": "Download",
     "platforms": {
       "windows-x64": "Windows x64",
@@ -19,7 +20,7 @@
   },
   "setup": {
     "title": "Setup Instructions",
-    "subtitle": "How to connect a new device",
+    "subtitle": "How to connect a new PC",
     "steps": {
       "download": {
         "title": "Download & install",
@@ -38,7 +39,7 @@
         "description": "The companion app registers itself with a random name of four characters. The PC then appears under “New PCs” on this page."
       },
       "name": {
-        "title": "Name the device",
+        "title": "Name the PC",
         "description": "Choose the PC under “New PCs” to open its page. Under Settings, give it a recognizable name."
       },
       "flow": {
@@ -66,6 +67,7 @@
     "lastConnection": "Last connection",
     "saved": "Automatic sign-out saved",
     "saveError": "The automatic sign-out could not be saved",
+    "saveForbidden": "You do not have the permission to change this PC.",
     "autoLogoff": "Automatic sign-out (seconds)",
     "autoLogoffHint": "Signs a person out at the lock screen of this PC when nobody uses it for this long. {{min}} to {{max}} seconds; it applies the next time the lock screen loads.",
     "autoLogoffError": "Enter a whole number from {{min}} to {{max}}.",

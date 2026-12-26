@@ -1,10 +1,10 @@
 import { COMPANION_AUTO_LOGOFF_SECONDS } from '@attraccess/application-models';
 import { Button } from '@attraccess/plugins-frontend-ui';
-import { useRenameCompanionDevice, type ApiError } from '@attraccess/react-query-client';
+import { useRenameCompanionDevice } from '@attraccess/react-query-client';
 import { Description, FieldError, Form, Label, NumberField, NumberFieldGroup, NumberFieldInput } from '@heroui/react';
 import { useState } from 'react';
 import { useToastMessage } from '../../../components/toastProvider';
-import { getApiErrorMessage } from '../../../utils/apiError';
+import { deviceErrorText } from '../shared/deviceErrorText';
 import { useCompanionTranslations } from './useCompanionTranslations';
 
 const { min, max } = COMPANION_AUTO_LOGOFF_SECONDS;
@@ -14,15 +14,17 @@ interface AutoLogoffFormProps {
   /** The stored time, in seconds. */
   saved: number;
   /** Asks for the stored time again. */
-  onSaved: () => Promise<void>;
+  onSaved: () => void;
 }
 
 /** After how long without input the lock screen of the PC signs a person out. */
 export function AutoLogoffForm({ id, saved, onSaved }: Readonly<AutoLogoffFormProps>) {
-  const { t } = useCompanionTranslations();
+  const { t, language } = useCompanionTranslations();
   const toast = useToastMessage();
   // Null until it is edited: the field shows the stored time, also when that changes elsewhere.
   const [edited, setEdited] = useState<number | null>(null);
+  // Only once the stored time has arrived: until then the field would fall back to the old one.
+  if (edited !== null && edited === saved) setEdited(null);
   const { mutateAsync, isPending } = useRenameCompanionDevice();
   const seconds = edited ?? saved;
   const isValid = Number.isInteger(seconds) && seconds >= min && seconds <= max;
@@ -32,10 +34,12 @@ export function AutoLogoffForm({ id, saved, onSaved }: Readonly<AutoLogoffFormPr
     try {
       await mutateAsync({ path: { id }, body: { autoLogoffSeconds: seconds } });
       toast.success({ title: t('settings.saved') });
-      await onSaved();
-      setEdited(null);
+      onSaved();
     } catch (error) {
-      toast.error({ title: t('settings.saveError'), description: getApiErrorMessage(error as ApiError | Error) });
+      toast.error({
+        title: t('settings.saveError'),
+        description: deviceErrorText(error, t('settings.saveForbidden'), language),
+      });
     }
   };
 

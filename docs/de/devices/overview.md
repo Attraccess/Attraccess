@@ -114,7 +114,7 @@ Die Geräte in den [Flows einer Ressource](flows/overview.md#flows-einer-ressour
 
 ## Wer was darf
 
-Alles rund um Geräte braucht die Berechtigung **Ressourcen bearbeiten** (`resources.update`). Manche Plugins verlangen mehr: Matter hat zum Beispiel eine eigene Berechtigung zum Hinzufügen.
+Alles rund um Geräte braucht die Berechtigung **Ressourcen bearbeiten** (`resources.update`). Manche Arten verlangen mehr: Matter hat zum Beispiel eine eigene Berechtigung zum Hinzufügen. Um einen [Companion-PC](devices/companion.md) hinzuzufügen, brauchen Sie außerdem **Systemeinstellungen verwalten**, um einen zu löschen **Ressourcen löschen**.
 
 > [!WARNING]
 > Wer Flows bearbeiten darf, kann darin **jedes** Gerät verwenden, auch Türschlösser, und zwar ohne die Berechtigungen des Plugins. Ein Flow fragt nicht noch einmal nach: „Entriegeln“ in einem Flow entriegelt die Tür. Geben Sie **Ressourcen bearbeiten** nur Personen, denen Sie das anvertrauen, und prüfen Sie, wer einen Flow starten kann, der etwas öffnet.

@@ -17,6 +17,7 @@ const state = vi.hoisted(() => ({
   manifest: undefined as object | undefined,
   manifestError: null as Error | null,
   isManifestLoading: false,
+  retry: vi.fn(),
 }));
 vi.mock('@attraccess/react-query-client', () => ({
   ApiError,
@@ -25,6 +26,7 @@ vi.mock('@attraccess/react-query-client', () => ({
     data: state.manifest,
     isLoading: state.isManifestLoading,
     error: state.manifestError,
+    refetch: state.retry,
   }),
 }));
 vi.mock('../../../api/index', () => ({ getBaseUrl: () => 'https://api.example.test' }));
@@ -53,10 +55,12 @@ it('says that there is no download only once that is known, and explains the set
   expect(screen.getByText(/appears under “New PCs” on this page/)).toBeInTheDocument();
 });
 
-it('does not claim that there is no download when the server failed to answer', () => {
+it('does not claim that there is no download when the server failed to answer, and tries again', async () => {
   state.manifestError = new ApiError(500);
   render(page());
-  expect(screen.getByText('The downloads could not be loaded')).toBeInTheDocument();
+  expect(screen.getByRole('alert')).toHaveTextContent('The downloads could not be loaded');
+  await userEvent.click(screen.getByRole('button', { name: 'Try again' }));
+  expect(state.retry).toHaveBeenCalledOnce();
   expect(screen.queryByText(/No download available/)).toBeNull();
 });
 
@@ -116,7 +120,7 @@ it('keeps the found PCs and says so when they cannot be checked, and can be left
   const view = render(page());
   state.pcs = { ...loaded(pc(1, 'aB3x')), isError: true };
   view.rerender(page());
-  expect(screen.getByText(/New PCs cannot be checked/)).toBeInTheDocument();
+  expect(screen.getByRole('alert')).toHaveTextContent(/New PCs cannot be checked/);
   expect(screen.getByRole('option', { name: /aB3x/ })).toBeInTheDocument();
   await userEvent.click(screen.getByRole('button', { name: 'Cancel' }));
   expect(onCancel).toHaveBeenCalledOnce();

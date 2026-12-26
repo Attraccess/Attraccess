@@ -9,6 +9,7 @@ const state = vi.hoisted(() => ({
   isError: false,
   latest: undefined as string | undefined,
   mayManageSettings: true,
+  askPc: vi.fn(),
   askVersions: vi.fn(),
   save: vi.fn(),
   refetch: vi.fn(),
@@ -16,7 +17,10 @@ const state = vi.hoisted(() => ({
   error: vi.fn(),
 }));
 vi.mock('@attraccess/react-query-client', () => ({
-  useGetCompanionDevice: () => ({ data: state.pc, isError: state.isError, refetch: state.refetch }),
+  useGetCompanionDevice: (_options: object, _key: unknown, options: object) => {
+    state.askPc(options);
+    return { data: state.pc, isError: state.isError, refetch: state.refetch };
+  },
   useGetCompanionVersions: (_options: object, _key: unknown, { enabled }: { enabled: boolean }) => {
     state.askVersions(enabled);
     return { data: enabled && state.latest ? { version: state.latest } : undefined };
@@ -83,11 +87,32 @@ it('keeps what was entered when saving fails, and says why', async () => {
   await userEvent.clear(seconds());
   await userEvent.type(seconds(), '90');
   await save();
-  expect(state.error).toHaveBeenCalledWith(
-    expect.objectContaining({ title: 'The automatic sign-out could not be saved' }),
-  );
+  expect(state.error).toHaveBeenCalledWith({
+    title: 'The automatic sign-out could not be saved',
+    description: 'No connection',
+  });
   expect(seconds()).toHaveValue('90');
   expect(onSaved).not.toHaveBeenCalled();
+});
+
+it('shows the saved time until the server confirms it, and follows the server from then on', async () => {
+  const view = render(card());
+  await userEvent.clear(seconds());
+  await userEvent.type(seconds(), '90');
+  await save();
+  // The stored time has not arrived again yet, or could not be loaded.
+  expect(seconds()).toHaveValue('90');
+  state.pc = pc({ autoLogoffSeconds: 90 });
+  view.rerender(card());
+  state.pc = pc({ autoLogoffSeconds: 120 });
+  view.rerender(card());
+  expect(seconds()).toHaveValue('120');
+});
+
+it('says when the PC was last connected, and keeps that up to date', () => {
+  render(card());
+  expect(screen.getByText('Last connection').nextElementSibling).toHaveTextContent(/2026/);
+  expect(state.askPc).toHaveBeenCalledWith(expect.objectContaining({ refetchInterval: 30_000 }));
 });
 
 it('follows a time that was changed elsewhere until it is edited', () => {
