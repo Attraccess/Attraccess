@@ -44,7 +44,7 @@ it('has its sidebar entry only while the slicer is offered to the person', async
 
   // Signed out: nothing is asked and nothing shown.
   vi.mocked(fetchOverview).mockClear();
-  await refreshSlicerOffered(false);
+  plugin.onApiAuthStateChange({ authToken: '', user: null as never, effectivePermissions: [] });
   expect(fetchOverview).not.toHaveBeenCalled();
 });
 

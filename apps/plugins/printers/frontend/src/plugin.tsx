@@ -72,7 +72,8 @@ export default class PrintersPlugin implements AttraccessFrontendPlugin {
   }
 
   onApiAuthStateChange(authData: null | AttraccessFrontendPluginAuthData): void {
-    void refreshSlicerOffered(!!authData);
+    // Signed out, the host still tells the endpoint and the rights, without a user.
+    void refreshSlicerOffered(!!authData?.user);
   }
 
   onApiEndpointChange(_endpoint: string): void {
