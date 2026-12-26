@@ -27,6 +27,7 @@ export function checkHeader(header: SliceHeader): SliceHeader {
     !Array.isArray(filaments) ||
     filaments.length === 0 ||
     filaments.length > MAX_FILAMENTS ||
+    !filaments.every((filament) => filament && typeof filament === 'object') ||
     (header.output !== '3mf' && header.output !== 'gcode') ||
     !positive(limits?.timeoutSeconds) ||
     !positive(limits?.maxUnpackedBytes) ||

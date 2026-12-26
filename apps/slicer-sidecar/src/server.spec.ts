@@ -132,6 +132,14 @@ describe('slicer sidecar', () => {
     expect(await response.text()).toContain('G1 X1 Y1 E1');
   });
 
+  it('names an own printer profile after the built-in one it inherits from, which the processes list', async () => {
+    await start();
+    const content = { name: 'My Mini', inherits: 'Mini 0.4 nozzle', from: 'User' };
+    expect((await post(request({ machine: { content } }))).status).toBe(200);
+    const run = JSON.parse(await readFile(join(root, 'last-run.json'), 'utf8'));
+    expect(run.machine).toMatchObject({ name: 'Mini 0.4 nozzle', printable_height: '180' });
+  });
+
   it('passes on why the slicer refused, without its paths', async () => {
     await start('off_bed');
     const response = await post(request());
@@ -150,6 +158,7 @@ describe('slicer sidecar', () => {
     expect(await code(request({ limits: { ...header.limits, maxTriangles: 5 } }))).toBe('too_complex');
     expect(await code(request({ limits: { ...header.limits, maxUnpackedBytes: 100 } }))).toBe('too_large');
     expect(await code(request({ filaments: [] }))).toBe('bad_request');
+    expect(await code(request({ filaments: [null] as never }))).toBe('bad_request');
     expect(await code(Buffer.from('xx'))).toBe('bad_request');
   });
 

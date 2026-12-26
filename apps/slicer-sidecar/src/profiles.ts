@@ -100,6 +100,19 @@ export class Profiles {
     return result;
   }
 
+  /** The nearest profile up the `inherits` chain that stands for a printer people can choose. */
+  private async builtinParent(content: Raw): Promise<string | null> {
+    let name = content['inherits'];
+    let vendor: string | undefined;
+    for (let depth = 0; depth < MAX_DEPTH && typeof name === 'string' && name; depth++) {
+      const found = await this.lookup('machine', name, vendor);
+      if (!found) return null;
+      if (found[0]['instantiation'] !== 'false') return name;
+      [name, vendor] = [found[0]['inherits'], found[1]];
+    }
+    return null;
+  }
+
   /** The complete settings of a selection, with its overrides applied. */
   async resolve(kind: ProfileKind, selection: ProfileSelection): Promise<ProfileValues> {
     let vendor = selection.vendor;
@@ -118,6 +131,11 @@ export class Profiles {
     values['type'] = kind;
     values['from'] = 'system';
     values['name'] = typeof values['name'] === 'string' ? values['name'] : (selection.name ?? 'profile');
+    if (kind === 'machine' && selection.content) {
+      // Process profiles list the printers they are for by name: an own printer profile is for those of the built-in
+      // one it inherits from, so it goes by that name.
+      values['name'] = (await this.builtinParent(selection.content)) ?? values['name'];
+    }
     return values as ProfileValues;
   }
 

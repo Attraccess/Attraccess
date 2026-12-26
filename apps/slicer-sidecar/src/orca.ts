@@ -17,6 +17,9 @@ export async function runOrca(
 ): Promise<RunResult> {
   const runtimeDir = join(workDir, 'run');
   await mkdir(runtimeDir, { mode: 0o700 });
+  // Orca's own temporary folders go with the job, also when it is killed.
+  const tempDir = join(workDir, 'tmp');
+  await mkdir(tempDir);
   return new Promise((resolve, reject) => {
     const child = spawn(executable, args, {
       cwd: workDir,
@@ -24,7 +27,7 @@ export async function runOrca(
       detached: true,
       stdio: 'ignore',
       // Nothing of the sidecar's environment, so no token reaches the slicer.
-      env: { PATH: process.env['PATH'], HOME: workDir, XDG_RUNTIME_DIR: runtimeDir, LANG: 'C.UTF-8' },
+      env: { PATH: process.env['PATH'], HOME: workDir, XDG_RUNTIME_DIR: runtimeDir, TMPDIR: tempDir, LANG: 'C.UTF-8' },
     });
     let stopped: RunResult['stopped'] = null;
     const kill = (why: 'timeout' | 'cancelled') => {
