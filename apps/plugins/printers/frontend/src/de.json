@@ -425,6 +425,7 @@
     "changed": {
       "title": "Projekt an anderer Stelle geändert",
       "text": "Ein anderer Tab oder ein anderes Gerät hat dieses Projekt geändert. Laden Sie es neu, um den aktuellen Stand zu sehen. Wenn Sie hier weiterarbeiten, ersetzt Ihr Stand den anderen.",
+      "unsavable": "Der hier gezeigte Stand lässt sich nicht mehr speichern. Möglicherweise wurde ein Modell daraus in einem anderen Tab oder auf einem anderen Gerät entfernt. Laden Sie das Projekt neu; nicht gespeicherte Änderungen gehen verloren.",
       "reload": "Neu laden"
     },
     "prepare": {

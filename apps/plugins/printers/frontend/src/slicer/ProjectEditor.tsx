@@ -5,7 +5,6 @@ import type { PlateObject, ProjectView, SlicerContext } from '../../../shared/sl
 import { usePrinterTranslations } from '../i18n';
 import { localized } from '../shared/format';
 import { slotName } from '../shared/slotName';
-import { ChangedElsewhere } from './ChangedElsewhere';
 import { MoreOptions } from './MoreOptions';
 import { checkPlate, plateColors } from './plateCheck';
 import { PlateObjects } from './PlateObjects';
@@ -23,7 +22,7 @@ import { useSlicing } from './useSlicing';
 
 export function ProjectEditor({ project, context }: { project: ProjectView; context: SlicerContext }) {
   const { t, language } = usePrinterTranslations();
-  const { draft, change, saved, take, flush, error: saveError } = useDraft(project);
+  const { draft, change, saved, take, flush, error: saveError, isUnsavable } = useDraft(project);
   const { objects, choices } = draft;
   const [meshInfos, setMeshInfos] = useState(project.meshes);
   const { meshes, isLoading, error: meshError } = useMeshes(project, objects);
@@ -39,7 +38,7 @@ export function ProjectEditor({ project, context }: { project: ProjectView; cont
     },
   });
   const { job, current, setError } = slicing;
-  const outcome = useSliceOutcome(job);
+  const outcome = useSliceOutcome(job, current !== null);
   const picture = useRef<TakePicture>(null);
 
   // Changed settings this person may no longer use would have every save and slice refused, with no way to reset them.
@@ -87,7 +86,7 @@ export function ProjectEditor({ project, context }: { project: ProjectView; cont
 
   const loadAgain = async () => {
     const view = await fetchProject(project.printerId, project.id);
-    if (!take(view)) return;
+    if (!take(view, draft)) return;
     setMeshInfos(view.meshes);
     slicing.clear();
     select(view.objects[0]?.id ?? null);
@@ -179,7 +178,9 @@ export function ProjectEditor({ project, context }: { project: ProjectView; cont
 
         <SliceBar
           job={job}
-          notice={slicing.isChanged && <ChangedElsewhere onReload={loadAgain} />}
+          isChanged={slicing.isChanged}
+          isUnsavable={isUnsavable}
+          onReload={loadAgain}
           problems={[...new Set([failed, ...obstacles, slicing.error].filter((text) => !!text))] as string[]}
           saveError={saveError}
           onSaveAgain={() => void flush().catch(() => undefined)}

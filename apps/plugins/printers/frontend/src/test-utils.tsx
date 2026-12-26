@@ -8,8 +8,9 @@ import type { AdminPrinter, DriverSetup, MachineView, PrinterFile } from './api'
 // CI runs these beside everything else: a second is not enough for a dialog to appear.
 configure({ asyncUtilTimeout: 15_000 });
 
-export function mount(node: ReactNode, url = '/') {
-  const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+const freshClient = () => new QueryClient({ defaultOptions: { queries: { retry: false } } });
+
+export function mount(node: ReactNode, url = '/', client = freshClient()) {
   // A data router with one route for everything, as the app has it.
   const router = createMemoryRouter([{ path: '*', element: node }], { initialEntries: [url] });
   const view = render(

@@ -283,11 +283,15 @@ describe('a project that is changed elsewhere too', () => {
     expect(screen.queryByRole('button', { name: 'Save to My files' })).toBeNull();
     expect((await field('Position X (mm)')).value).toBe('40');
 
+    act(() => button('Load again').focus());
     fireEvent.click(button('Load again'));
     await waitFor(async () => expect((await field('Position X (mm)')).value).toBe('90'));
     expect(changed()).toBeNull();
     expect(await screen.findByRole('button', { name: 'Save to My files' })).toBeTruthy();
     expect(saveProject).not.toHaveBeenCalled();
+
+    // The pressed button is gone.
+    await waitFor(() => expect(document.activeElement).toBe(button('Slice again')));
 
     vi.mocked(sliceProject).mockResolvedValue({ ...waiting, id: 3, revision: 'r2' });
     fireEvent.click(button('Slice again'));
@@ -315,6 +319,98 @@ describe('a project that is changed elsewhere too', () => {
     fireEvent.click(button('Slice'));
     await waitFor(() => expect(sliceProject).toHaveBeenLastCalledWith(3, 5, 'r3'));
     expect(changed()).toBeNull();
+  });
+
+  /** Saves as the server does: every change makes another revision. */
+  const savesAs = (revision: string) =>
+    vi.mocked(saveProject).mockImplementation(async (_printer, _id, patch) => ({
+      ...slicerProject,
+      ...patch,
+      revision,
+    }));
+  const seenElsewhere = async () => {
+    vi.mocked(fetchJob).mockResolvedValue({ ...doneJob, revision: 'r2' });
+    editor();
+    await waitFor(() => expect(changed()).toBeTruthy());
+  };
+
+  it('is this version again once the person goes on with it', async () => {
+    await seenElsewhere();
+    savesAs('r3');
+    vi.mocked(fetchJob).mockResolvedValue({ ...doneJob, revision: 'r3', outdated: true });
+    await enter('Position X (mm)', '70');
+    await waitFor(() => expect(saveProject).toHaveBeenCalled());
+    await act(async () => undefined);
+    await waitFor(() => expect(button('Slice')).toBeTruthy());
+    expect(changed()).toBeNull();
+  });
+
+  it('is not taken for changed because of a slice known from before it was opened', async () => {
+    vi.mocked(fetchJob).mockResolvedValue(doneJob);
+    const { client } = editor();
+    await screen.findByRole('button', { name: 'Save to My files' });
+    cleanup();
+    vi.mocked(fetchJob).mockReturnValue(new Promise(() => undefined));
+    mount(<ProjectEditor project={elsewhere} context={slicerContext} />, '/', client);
+    expect((await field('Position X (mm)')).value).toBe('90');
+    expect(changed()).toBeNull();
+  });
+
+  it('can be loaded again when this version cannot be saved any more', async () => {
+    await seenElsewhere();
+    vi.mocked(saveProject).mockRejectedValue(new PrintersApiError('Not valid.', 400, 'invalid_project'));
+    await enter('Position X (mm)', '70');
+    expect(await screen.findByText(/can no longer be saved/)).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Save again' })).toBeNull();
+    vi.mocked(fetchProject).mockResolvedValue(elsewhere);
+    fireEvent.click(button('Load again'));
+    await waitFor(async () => expect((await field('Position X (mm)')).value).toBe('90'));
+    expect(screen.queryByText(/can no longer be saved/)).toBeNull();
+    expect(window.dispatchEvent(new Event('beforeunload', { cancelable: true }))).toBe(true);
+  });
+
+  it('is not loaded over a change made and saved meanwhile', async () => {
+    await seenElsewhere();
+    let answer: () => void = () => undefined;
+    vi.mocked(fetchProject).mockReturnValue(new Promise((resolve) => (answer = () => resolve(elsewhere))));
+    fireEvent.click(button('Load again'));
+    savesAs('r3');
+    vi.mocked(fetchJob).mockResolvedValue({ ...doneJob, revision: 'r3', outdated: true });
+    await enter('Position X (mm)', '70');
+    await waitFor(() => expect(saveProject).toHaveBeenCalled());
+    await act(async () => answer());
+    expect((await field('Position X (mm)')).value).toBe('70');
+  });
+
+  it('is not meant when an own change overtakes the request to slice', async () => {
+    let refuse: () => void = () => undefined;
+    const refused = new PrintersApiError('Changed.', 409, 'project_changed');
+    vi.mocked(sliceProject).mockReturnValueOnce(new Promise((_, reject) => (refuse = () => reject(refused))));
+    vi.mocked(sliceProject).mockResolvedValue({ ...waiting, revision: 'r3' });
+    editor();
+    await field('Position X (mm)');
+    fireEvent.click(button('Slice'));
+    await waitFor(() => expect(sliceProject).toHaveBeenCalledWith(3, 5, 'r1'));
+    savesAs('r3');
+    vi.mocked(fetchJob).mockResolvedValue({ ...waiting, revision: 'r3' });
+    await enter('Position X (mm)', '70');
+    await act(async () => refuse());
+    await waitFor(() => expect(sliceProject).toHaveBeenLastCalledWith(3, 5, 'r3'));
+    expect(await screen.findByText('Waiting to be sliced')).toBeTruthy();
+    expect(changed()).toBeNull();
+  });
+
+  it('is not announced as sliced', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    vi.mocked(sliceProject).mockResolvedValue(waiting);
+    editor();
+    await field('Position X (mm)');
+    fireEvent.click(button('Slice'));
+    await screen.findByText('Waiting to be sliced');
+    vi.mocked(fetchJob).mockResolvedValue({ ...doneJob, revision: 'r2' });
+    await pass(1_600);
+    await waitFor(() => expect(changed()).toBeTruthy());
+    expect(screen.queryByText(/The result is shown/)).toBeNull();
   });
 
   it('stays when it cannot be loaded again', async () => {

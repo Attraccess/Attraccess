@@ -18,8 +18,6 @@ export interface Saved {
   draft: Draft;
   /** The project's revision with this draft. */
   revision: string;
-  /** Every revision this editor loaded or saved; any other one was made elsewhere. */
-  own: ReadonlySet<string>;
 }
 
 const SAVE_AFTER_MS = 700;
@@ -34,8 +32,9 @@ export function useDraft(project: ProjectView) {
   const client = useQueryClient();
   const { printerId, id } = project;
   const [draft, setDraft] = useState<Draft>({ objects: project.objects, choices: project.choices });
-  const [saved, setSaved] = useState<Saved>({ draft, revision: project.revision, own: new Set([project.revision]) });
-  const [error, setError] = useState<string | null>(null);
+  const [saved, setSaved] = useState<Saved>({ draft, revision: project.revision });
+  /** Why the last change is not saved. */
+  const [failure, setFailure] = useState<unknown>(null);
   const latest = useRef(draft);
   const dirty = useRef(false);
   /** The last save, with the revision the project has since. */
@@ -49,7 +48,7 @@ export function useDraft(project: ProjectView) {
 
   const keep = useCallback(
     (kept: Draft, view: ProjectView) => {
-      setSaved(({ own }) => ({ draft: kept, revision: view.revision, own: new Set(own).add(view.revision) }));
+      setSaved({ draft: kept, revision: view.revision });
       keepProject(client, view);
     },
     [client],
@@ -72,25 +71,25 @@ export function useDraft(project: ProjectView) {
           inFlight.current -= 1;
           failures.current = 0;
           setRetry(null);
-          setError(null);
+          setFailure(null);
           keep(sent, view);
           return view.revision;
         },
-        (failure) => {
+        (reason) => {
           inFlight.current -= 1;
           // The next save is on its way already, with all there is.
-          if (inFlight.current > 0) throw failure;
+          if (inFlight.current > 0) throw reason;
           dirty.current = true;
           const after = RETRY_AFTER_MS[Math.min(failures.current, RETRY_AFTER_MS.length - 1)];
           failures.current += 1;
-          setRetry(mayPass(failure) ? { after } : null);
-          setError(errorText(failure, language));
-          throw failure;
+          setRetry(mayPass(reason) ? { after } : null);
+          setFailure(reason);
+          throw reason;
         },
       );
     trackSave(id, saving.current);
     return saving.current;
-  }, [keep, printerId, id, language]);
+  }, [keep, printerId, id]);
 
   const change = useCallback((patch: (current: Draft) => Partial<Draft>) => {
     latest.current = { ...latest.current, ...patch(latest.current) };
@@ -98,9 +97,12 @@ export function useDraft(project: ProjectView) {
     setDraft(latest.current);
   }, []);
 
-  /** Takes over the project as it was changed elsewhere; false when something was edited here meanwhile. */
-  const take = (view: ProjectView): boolean => {
-    if (unsaved()) return false;
+  /** Takes over the project as it was changed elsewhere in place of `shown`; false when that was edited meanwhile. */
+  const take = (view: ProjectView, shown: Draft): boolean => {
+    if (latest.current !== shown || inFlight.current > 0) return false;
+    dirty.current = false;
+    setRetry(null);
+    setFailure(null);
     latest.current = { objects: view.objects, choices: view.choices };
     saving.current = Promise.resolve(view.revision);
     setDraft(latest.current);
@@ -149,5 +151,14 @@ export function useDraft(project: ProjectView) {
     };
   }, [printerId, id, flush, unsaved]);
 
-  return { draft, change, saved, take, flush, error };
+  return {
+    draft,
+    change,
+    saved,
+    take,
+    flush,
+    error: failure ? errorText(failure, language) : null,
+    /** What is shown cannot be saved as it is: a model in it may have been removed elsewhere. */
+    isUnsavable: failure instanceof PrintersApiError && failure.code === 'invalid_project',
+  };
 }

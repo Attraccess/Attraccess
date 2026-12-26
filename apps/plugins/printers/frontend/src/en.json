@@ -425,6 +425,7 @@
     "changed": {
       "title": "Project changed elsewhere",
       "text": "Another tab or device changed this project. Load it again to see how it is now. If you go on editing here, your version replaces it.",
+      "unsavable": "What is shown here can no longer be saved. A model in it may have been removed in another tab or on another device. Load the project again; the changes that were not saved are lost.",
       "reload": "Load again"
     },
     "prepare": {

@@ -3,7 +3,8 @@
 import { useEffect, useRef, useState } from 'react';
 import type { JobView } from '../../../shared/slicer/types';
 
-export function useSliceOutcome(job: JobView | null) {
+/** `isShown`: the slice is one of what is shown, so its end is told. */
+export function useSliceOutcome(job: JobView | null, isShown: boolean) {
   const target = useRef<HTMLDivElement>(null);
   const [awaited, setAwaited] = useState<number | null>(null);
   /** The job that just ended, to be told to screen readers. */
@@ -12,9 +13,10 @@ export function useSliceOutcome(job: JobView | null) {
   useEffect(() => {
     if (!job || job.id !== awaited || (job.state !== 'done' && job.state !== 'failed')) return;
     setAwaited(null);
+    if (!isShown) return;
     setEnded(job);
     target.current?.scrollIntoView?.({ behavior: 'smooth', block: 'start' });
-  }, [job, awaited]);
+  }, [job, awaited, isShown]);
 
   const expect = (jobId: number) => {
     setEnded(null);

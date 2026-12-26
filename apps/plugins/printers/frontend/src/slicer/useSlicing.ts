@@ -8,6 +8,8 @@ import { cancelJob, sliceProject } from './slicerApi';
 import type { Draft, Saved } from './useDraft';
 import { useSliceJob } from './useSliceJob';
 
+const isChange = (failure: unknown) => failure instanceof PrintersApiError && failure.code === 'project_changed';
+
 export function useSlicing(
   project: ProjectView,
   draft: Draft,
@@ -25,15 +27,27 @@ export function useSlicing(
     setIsRefused(false);
   };
 
+  /** Slices what is shown, also when it is edited and saved while the request is on its way. */
+  const request = async () => {
+    for (;;) {
+      const revision = await flush();
+      try {
+        const queued = await sliceProject(project.printerId, project.id, revision);
+        await set(queued, revision);
+        return queued;
+      } catch (failure) {
+        if (!isChange(failure) || (await flush()) === revision) throw failure;
+      }
+    }
+  };
+
   const slice = async () => {
     setBusy(true);
     clear();
     try {
-      const queued = await sliceProject(project.printerId, project.id, await flush());
-      await set(queued);
-      onQueued(queued);
+      onQueued(await request());
     } catch (failure) {
-      if (failure instanceof PrintersApiError && failure.code === 'project_changed') setIsRefused(true);
+      if (isChange(failure)) setIsRefused(true);
       else setError(errorText(failure, language));
     } finally {
       setBusy(false);
