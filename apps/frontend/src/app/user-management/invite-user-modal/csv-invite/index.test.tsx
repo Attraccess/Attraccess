@@ -82,7 +82,7 @@ describe('CsvInvite', () => {
       .map((row) => Array.from(row.querySelectorAll('td, th'), (cell) => cell.textContent));
 
     expect(rows).toEqual([
-      ['#0', 'email', en.errors.reasons.COLUMN_MISSING, '-'],
+      [en.errors.wholeFile, 'email', en.errors.reasons.COLUMN_MISSING, '-'],
       ['#2', en.inputs.fieldMapping.email, en.errors.reasons.DUPLICATE_IN_DB, 'a@example.com'],
       ['#3', 'Mail Column', 'SOMETHING_NEW', 'b'],
       ['#4', en.inputs.fieldMapping.username, en.errors.reasons.INVALID_USERNAME_FORMAT, 'bad name!'],
