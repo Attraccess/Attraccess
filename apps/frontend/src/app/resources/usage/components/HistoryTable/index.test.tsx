@@ -4,13 +4,17 @@ import { afterEach, expect, it, vi } from 'vitest';
 import { failedQuery } from '../../../../../test-utils/failedQuery';
 import { HistoryTable } from '.';
 
-const state = vi.hoisted(() => ({ resource: undefined as object | undefined }));
+const state = vi.hoisted(() => ({
+  resource: undefined as object | undefined,
+  history: undefined as object | undefined,
+}));
 vi.mock('@attraccess/react-query-client', () => ({
   ResourceType: { MACHINE: 'machine', DOOR: 'door' },
   ResourceUsageAction: {},
   useGetOneResourceById: () => state.resource,
   // Waits for the resource, so it is neither loading nor failed here.
-  useResourceUsageGetHistory: () => ({ data: undefined, isPending: true, isLoading: false, refetch: vi.fn() }),
+  useResourceUsageGetHistory: () =>
+    state.history ?? { data: undefined, isPending: true, isLoading: false, refetch: vi.fn() },
   UseResourceUsageGetHistoryKeyFn: () => ['history'],
   useResourceUsageGetSessionKey: 'session',
 }));
@@ -25,7 +29,10 @@ vi.mock('../../../operatingDuration', () => ({
   attributedOperatingDurationForUsage: () => undefined,
 }));
 vi.mock('../../../../../components/projectsSelect/index', () => ({ ProjectsSelect: () => null }));
-afterEach(cleanup);
+afterEach(() => {
+  cleanup();
+  state.history = undefined;
+});
 
 const table = () => (
   <HistoryTable
@@ -56,4 +63,24 @@ it('stops loading and offers a retry when the resource cannot be loaded, then sh
   view.rerender(table());
   expect(screen.queryByText('Error loading usage history. Please try again.')).toBeNull();
   expect(screen.getAllByRole('columnheader').length).toBeGreaterThan(1);
+});
+
+it('offers a retry when the history cannot be loaded', () => {
+  state.resource = { data: { id: 7, type: 'machine' } };
+  const failure = failedQuery();
+  state.history = failure;
+  render(table(), { wrapper: MemoryRouter });
+  expect(screen.getByText('Error loading usage history. Please try again.')).toBeTruthy();
+  fireEvent.click(screen.getByRole('button', { name: 'Retry' }));
+  expect(failure.refetch).toHaveBeenCalled();
+});
+
+it('keeps the rows after a failed refresh, and says that they may be out of date', () => {
+  state.resource = { data: { id: 7, type: 'machine' } };
+  state.history = failedQuery({ data: { data: [{ id: 1, startTime: '2026-01-01T10:00:00.000Z' }], total: 1 } });
+  render(table(), { wrapper: MemoryRouter });
+  expect(screen.getByRole('alert').textContent).toContain(
+    'The usage history could not be reloaded. The list may be out of date.',
+  );
+  expect(screen.getAllByRole('row')).toHaveLength(2);
 });

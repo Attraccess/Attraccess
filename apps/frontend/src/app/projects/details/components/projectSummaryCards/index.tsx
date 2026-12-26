@@ -1,5 +1,10 @@
 import { Card, Skeleton } from '@heroui/react';
-import { useTranslations, useNumberFormatter } from '@attraccess/plugins-frontend-ui';
+import {
+  DataTableLoadError,
+  useDataTableQuery,
+  useTranslations,
+  useNumberFormatter,
+} from '@attraccess/plugins-frontend-ui';
 import { ActivityIcon, CircleDollarSignIcon, Clock3Icon, UsersIcon } from 'lucide-react';
 import { useGetProjectUsageStats } from '@attraccess/react-query-client';
 import { dbCurrencyToUserCurrency } from '@attraccess/shared';
@@ -19,7 +24,9 @@ export function ProjectSummaryCards({ projectId }: ProjectSummaryCardsProps) {
   const { t } = useTranslations({ en, de });
   const formatNumber = useNumberFormatter();
   const formatHours = useNumberFormatter(HOURS_FORMAT);
-  const { data, isLoading } = useGetProjectUsageStats({ path: { id: projectId } });
+  const statsQuery = useGetProjectUsageStats({ path: { id: projectId } });
+  const { data } = statsQuery;
+  const { isLoading, error } = useDataTableQuery(statsQuery, { resetKey: projectId });
   const summary = data?.summary;
 
   const cards = [
@@ -54,6 +61,16 @@ export function ProjectSummaryCards({ projectId }: ProjectSummaryCardsProps) {
       icon: <CircleDollarSignIcon className="size-5" />,
     },
   ];
+
+  if (error) {
+    return (
+      <Card>
+        <Card.Content>
+          <DataTableLoadError error={error} data-cy="project-summary" />
+        </Card.Content>
+      </Card>
+    );
+  }
 
   return (
     <div className="grid gap-4 grid-cols-1 sm:grid-cols-2 xl:grid-cols-4">

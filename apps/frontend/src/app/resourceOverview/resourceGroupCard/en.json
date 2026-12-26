@@ -12,5 +12,8 @@
   "accessibility": {
     "unknownGroup": "Resource group",
     "tableLabel": "Resources in {{group}}"
-  }
+  },
+  "loading": "Loading resources…",
+  "resourcesLoadError": "Could not load the resources",
+  "groupLoadError": "Could not load the group"
 }

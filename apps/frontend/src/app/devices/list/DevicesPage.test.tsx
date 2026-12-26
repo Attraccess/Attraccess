@@ -1,7 +1,7 @@
 import '@testing-library/jest-dom/vitest';
 import { cleanup, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { QueryClient, QueryClientProvider, useQuery } from '@tanstack/react-query';
 import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { HeroUIRouter } from '../../../test-utils/HeroUIRouter';
@@ -14,7 +14,7 @@ const state = vi.hoisted(() => ({
 }));
 vi.mock('@attraccess/react-query-client', async (original) => ({
   ...(await original<typeof import('@attraccess/react-query-client')>()),
-  useDevicesGetAll: () => state.list,
+  useDevicesGetAll: () => (typeof state.list === 'function' ? (state.list as () => object)() : state.list),
   useDevicesGetFlows: () => ({ data: { flows: [] } }),
   useDevicesDeleteOne: (_key: unknown, options: { onSuccess: () => void }) => ({
     mutateAsync: async (variables: object) => {
@@ -179,4 +179,22 @@ it('names the provider of an HTTP or MQTT device in the language of the page', (
   state.list = { data: { devices: [plug], providers: [] }, isLoading: false };
   show();
   expect(within(screen.getByRole('row', { name: /Plug/ })).getByText('MQTT device')).toBeInTheDocument();
+});
+
+it('keeps the load error while a retry runs, also when it fails again', async () => {
+  let fail: () => void = () => undefined;
+  const load = vi.fn(() => new Promise<never>((_resolve, reject) => (fail = () => reject(new Error('offline')))));
+  state.list = function useList() {
+    return useQuery({ queryKey: ['devices'], queryFn: load, retry: false });
+  };
+  show();
+  fail();
+  const retry = await screen.findByRole('button', { name: 'Retry' });
+  await userEvent.click(retry);
+  await waitFor(() => expect(load).toHaveBeenCalledTimes(2));
+  expect(screen.getByRole('button', { name: /Retry/ })).toHaveAttribute('data-pending', 'true');
+  expect(screen.getByRole('alert')).toBeInTheDocument();
+  fail();
+  await waitFor(() => expect(screen.getByRole('button', { name: 'Retry' })).not.toHaveAttribute('data-pending'));
+  expect(screen.getByRole('alert')).toBeInTheDocument();
 });

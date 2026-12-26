@@ -1,6 +1,7 @@
 import { cleanup, render, screen } from '@testing-library/react';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { ProjectSummaryCards } from './index';
+import { failedQuery, retryingQuery } from '../../../../../test-utils/failedQuery';
 const state = vi.hoisted(() => ({
   loading: false,
   summary: undefined as
@@ -14,6 +15,7 @@ const state = vi.hoisted(() => ({
         minorUnit: number;
       },
   query: vi.fn(),
+  result: undefined as object | undefined,
 }));
 vi.mock('@attraccess/plugins-frontend-ui', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@attraccess/plugins-frontend-ui')>()),
@@ -27,7 +29,7 @@ vi.mock('@attraccess/plugins-frontend-ui', async (importOriginal) => ({
 vi.mock('@attraccess/react-query-client', () => ({
   useGetProjectUsageStats: (params: unknown) => {
     state.query(params);
-    return { data: { summary: state.summary }, isLoading: state.loading };
+    return state.result ?? { data: { summary: state.summary }, isLoading: state.loading };
   },
 }));
 afterEach(cleanup);
@@ -35,6 +37,7 @@ beforeEach(() => {
   vi.clearAllMocks();
   state.loading = false;
   state.summary = undefined;
+  state.result = undefined;
 });
 it('shows empty results and loads the requested project', () => {
   render(<ProjectSummaryCards projectId={7} />);
@@ -67,4 +70,23 @@ it('defaults omitted totals to zero and respects currencies without fractional u
   render(<ProjectSummaryCards projectId={7} />);
   expect(screen.getAllByText('0')).toHaveLength(3);
   expect(screen.getByText('JPY 123')).toBeTruthy();
+});
+it('says that the statistics could not be loaded instead of showing no data, also while retrying', () => {
+  const failure = failedQuery();
+  state.result = failure;
+  const view = render(<ProjectSummaryCards projectId={7} />);
+  expect(screen.getByRole('alert')).toBeTruthy();
+  expect(screen.queryByText('summary.empty')).toBeNull();
+  screen.getByRole('button', { name: 'Retry' }).click();
+  expect(failure.refetch).toHaveBeenCalled();
+
+  state.result = retryingQuery();
+  view.rerender(<ProjectSummaryCards projectId={7} />);
+  expect(screen.getByRole('alert')).toBeTruthy();
+});
+it('keeps the numbers after a failed refresh', () => {
+  state.result = failedQuery({ data: { summary: { totalSessions: 4, currency: 'EUR', minorUnit: 2 } } });
+  render(<ProjectSummaryCards projectId={7} />);
+  expect(screen.getByText('4')).toBeTruthy();
+  expect(screen.queryByRole('alert')).toBeNull();
 });

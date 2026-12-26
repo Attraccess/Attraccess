@@ -26,5 +26,7 @@
   "source": {
     "system": "System",
     "custom": "Custom"
-  }
+  },
+  "notAllowed": "You need the permission “Manage User Roles” to change the roles of this user.",
+  "loadError": "Could not load the roles"
 }

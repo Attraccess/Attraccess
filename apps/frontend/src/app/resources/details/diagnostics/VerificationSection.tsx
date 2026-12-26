@@ -1,7 +1,7 @@
 import { Alert, AlertContent, AlertDescription, AlertTitle } from '@heroui/react';
 import { AlertTriangleIcon, CheckCircle2Icon, ShieldCheckIcon } from 'lucide-react';
 import { formatDurationMs } from '@attraccess/shared';
-import { AlertStatusIcon, Button, useTranslations } from '@attraccess/plugins-frontend-ui';
+import { AlertStatusIcon, Button, StatusAlert, useTranslations } from '@attraccess/plugins-frontend-ui';
 import { useResourceOperatingDiagnosticsVerifyTimeline } from '@attraccess/react-query-client';
 import { useState } from 'react';
 import { FlatSection } from '../../../../components/flatSection';
@@ -22,6 +22,7 @@ export function VerificationSection({ resourceId, range }: Readonly<Verification
   const {
     data: verification,
     isFetching: isVerifying,
+    isError: hasFailed,
     refetch: runVerification,
   } = useResourceOperatingDiagnosticsVerifyTimeline(
     { path: { resourceId }, query: { from: range.from, to: range.to } },
@@ -50,7 +51,9 @@ export function VerificationSection({ resourceId, range }: Readonly<Verification
             {isVerifying ? t('verification.running') : t('verification.run')}
           </Button>
         </div>
-        {verification && (
+        {hasFailed && <StatusAlert status="danger" role="alert" title={t('verification.failed')} />}
+        {/* After a failed run the earlier result would be taken for the new one. */}
+        {verification && !hasFailed && (
           <div className="flex flex-col gap-2">
             <Alert status={verification.consistent ? 'success' : 'danger'}>
               <AlertStatusIcon status={verification.consistent ? 'success' : 'danger'} />

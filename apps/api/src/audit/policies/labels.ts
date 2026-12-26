@@ -68,7 +68,7 @@ export async function auditEntriesWithLabels(
     entries
       .filter((entry) => entry.domain === domain && entry.subjectType === type && !recordedSubjectLabel(entry))
       .map((entry) => entry.subjectId);
-  const [users, usernames, resources, groups, projects] = await Promise.all([
+  const [users, usernames, resources, groups, projects, roles] = await Promise.all([
     currentNames(reader, 'user', [
       ...entries.map((entry) => entry.actorId),
       ...subjects('identity', 'identity.user'),
@@ -82,13 +82,14 @@ export async function auditEntriesWithLabels(
     currentNames(reader, 'resource', subjects('resource', 'resource')),
     currentNames(reader, 'resource-group', subjects('resource', 'resource_group')),
     currentNames(reader, 'project', subjects('project', 'project')),
+    currentNames(reader, 'role', subjects('identity', 'identity.role')),
   ]);
   return entries.map((entry) => {
     const recordedActor = name(entry.details.actorUsername);
     const actorUsername = recordedActor ?? usernames.get(entry.actorId);
     // The account's current display name; a deleted account only has the username that was recorded.
     const actorDisplayName = users.get(entry.actorId) ?? actorUsername;
-    const recordedSubject = recordedSubjectLabel(entry);
+    const isRole = entry.domain === 'identity' && entry.subjectType === 'identity.role';
     const subjectNames =
       entry.domain === 'resource' && entry.subjectType === 'resource'
         ? resources
@@ -99,8 +100,17 @@ export async function auditEntriesWithLabels(
             : (entry.domain === 'identity' && entry.subjectType === 'identity.user') ||
                 (entry.domain === 'sso' && entry.subjectType === 'user')
               ? users
-              : undefined;
-    const subjectLabel = recordedSubject ?? subjectNames?.get(entry.subjectId);
+              : isRole
+                ? roles
+                : undefined;
+    const currentSubject = subjectNames?.get(entry.subjectId);
+    // Entries of a role record only its key, which stands in once the role is deleted.
+    const recordedSubject = isRole
+      ? currentSubject
+        ? undefined
+        : name(entry.details.role)
+      : recordedSubjectLabel(entry);
+    const subjectLabel = recordedSubject ?? currentSubject;
     return {
       ...entry,
       ...(actorDisplayName ? { actorDisplayName } : {}),

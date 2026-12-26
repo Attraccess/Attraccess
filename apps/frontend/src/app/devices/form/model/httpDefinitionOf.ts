@@ -1,6 +1,7 @@
 import { CUSTOM_DEVICE_DEFAULT_POLL_SECONDS } from '@attraccess/application-models';
 import type { DraftHeader } from './draft';
 import { commonDefinitionOf, type Json } from './definitionItems';
+import { rewrittenHttpRequest } from './httpItems';
 import type { DraftHttpConnection, DraftHttpRequest, DraftHttpSource, DraftLogin, HttpDeviceDraft } from './httpDraft';
 
 /** Null for a secret asks the server to keep what it has; without one it answers that the secret is missing. */
@@ -38,6 +39,6 @@ const sourceOf = (source: DraftHttpSource): Json => ({
 
 /** The `HttpDeviceDefinition` sent to the API: connections, states and actions; it has no events or availability. */
 export const httpDefinitionOf = (draft: HttpDeviceDraft): Json => ({
-  ...commonDefinitionOf(draft, sourceOf, requestOf),
+  ...commonDefinitionOf(draft, sourceOf, requestOf, rewrittenHttpRequest),
   connections: draft.connections.map(connectionOf),
 });

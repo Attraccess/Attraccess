@@ -16,7 +16,7 @@ import { mqttDraftOf } from './mqttDraftOf';
 import { emptyMqttDraft, newMqttRequest, newMqttSource, rewrittenMqttRequest } from './mqttItems';
 import { newAction, newArgument, newState, newStateOption } from './newItems';
 import { renamed } from './renamed';
-import { type RequestRewriter, withArgument, withoutArgument } from './withArgument';
+import { type RequestRewriter, withArgument, withoutArgument, withPlacedKeys } from './withArgument';
 
 const mqttDefinition = MqttDeviceDefinitionSchema.parse({
   discoveryId: 'found',
@@ -229,7 +229,7 @@ describe('keys', () => {
         ],
       },
     };
-    expect(withArgument(http, { ...input, key: 'level' }, rewrittenHttpRequest).request).toMatchObject({
+    expect(withPlacedKeys(withArgument(http, { ...input, key: 'level' }), rewrittenHttpRequest).request).toMatchObject({
       path: '/{{args.level}}/{{args.other}}',
       body: '{{args.level}}',
       headers: [{ value: '{{args.level}}' }, { value: null }],
@@ -246,12 +246,25 @@ describe('keys', () => {
         reply: { topic: 'b/{{args.value}}', timeoutSeconds: 1 },
       },
     };
-    expect(withArgument(mqtt, { ...input, key: 'level' }, rewrittenMqttRequest).request).toMatchObject({
+    expect(withPlacedKeys(withArgument(mqtt, { ...input, key: 'level' }), rewrittenMqttRequest).request).toMatchObject({
       topic: 'a/{{args.level}}',
       payload: '{{args.level}}',
       reply: { topic: 'b/{{args.level}}' },
     });
-    expect(withArgument(mqtt, { ...input, name: 'Level' }, rewrittenMqttRequest).request).toBe(mqtt.request);
+    expect(withPlacedKeys(withArgument(mqtt, { ...input, name: 'Level' }), rewrittenMqttRequest).request).toBe(
+      mqtt.request,
+    );
+  });
+
+  it('moves nothing while a key is typed, so a key that is only passed through keeps its placeholders', () => {
+    const input = { ...newArgument([]), uid: 'a' };
+    let action = { ...newAction([], newHttpRequest([])), arguments: [input] };
+    action = { ...action, request: { ...action.request, path: '/{{args.value}}/{{args.speed}}' } };
+    for (const key of ['speed', 'speed_max']) {
+      action = withArgument(action, { ...action.arguments[0], key });
+      expect(action.request.path).toBe('/{{args.value}}/{{args.speed}}');
+    }
+    expect(withPlacedKeys(action, rewrittenHttpRequest).request.path).toBe('/{{args.speed_max}}/{{args.speed}}');
   });
 
   describe('while their key is typed', () => {
@@ -270,7 +283,8 @@ describe('keys', () => {
     ) =>
       keys.reduce((current, key) => {
         const input = current.arguments.find((item) => item.uid === uid) as DraftArgument;
-        const next = withArgument(current, { ...input, key }, rewritten);
+        // As if the field were left after each of these.
+        const next = withPlacedKeys(withArgument(current, { ...input, key }), rewritten);
         expect(JSON.stringify(next.request)).not.toContain('{{args.}}');
         return next;
       }, action);

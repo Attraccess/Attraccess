@@ -64,4 +64,4 @@ export interface AuditEntryFilter extends ListSort<AuditSortField> {
 
 /** Kinds of subjects whose current display name the audit listing can look up. */
 /** `user` resolves to the display name, `username` to the plain username. */
-export type AuditSubjectNameKind = 'user' | 'username' | 'resource' | 'resource-group' | 'project';
+export type AuditSubjectNameKind = 'user' | 'username' | 'resource' | 'resource-group' | 'project' | 'role';

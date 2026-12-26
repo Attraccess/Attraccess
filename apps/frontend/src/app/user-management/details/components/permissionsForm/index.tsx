@@ -1,5 +1,5 @@
 import { RoleRow } from './RoleRow';
-import { Button, useTranslations } from '@attraccess/plugins-frontend-ui';
+import { Button, DataTableLoadError, useDataTableQuery, useTranslations } from '@attraccess/plugins-frontend-ui';
 import {
   SsoProvider,
   UserRole,
@@ -13,6 +13,7 @@ import {
   User,
 } from '@attraccess/react-query-client';
 import { useEffect, useRef, useState } from 'react';
+import { useAuth } from '../../../../../hooks/useAuth';
 import { useToastMessage } from '../../../../../components/toastProvider';
 import { useQueryClient } from '@tanstack/react-query';
 import { getSsoProvidersLabel } from './getSsoProvidersLabel';
@@ -38,8 +39,26 @@ export function UserPermissionForm({ user, providersById, roleIdToAssign }: User
   const toast = useToastMessage();
   const queryClient = useQueryClient();
 
-  const { data: allRoles, isLoading: isLoadingRoles } = useListRoles();
-  const { data: userRoles, isLoading: isLoadingUserRoles } = useGetUserRoleAssignments({ path: { id: user.id } });
+  const { hasPermission } = useAuth();
+  // Roles need their own permission; the page itself only needs `users.read`.
+  const canManage = hasPermission('users.roles.manage');
+  const rolesQuery = useListRoles(undefined, undefined, { enabled: canManage });
+  const userRolesQuery = useGetUserRoleAssignments({ path: { id: user.id } }, undefined, { enabled: canManage });
+  const { data: allRoles } = rolesQuery;
+  const { data: userRoles } = userRolesQuery;
+  // Only what has no data blocks the form: a failed refresh keeps it usable.
+  const missing = [rolesQuery, userRolesQuery].filter((query) => query.data === undefined);
+  const { isLoading, error: loadError } = useDataTableQuery(
+    {
+      data: missing.length ? undefined : true,
+      error: missing.find((query) => query.error)?.error,
+      isError: missing.some((query) => query.isError),
+      isLoading: missing.some((query) => query.isLoading),
+      isPaused: missing.some((query) => query.isPaused),
+      refetch: () => missing.filter((query) => query.isError).forEach((query) => void query.refetch()),
+    },
+    { errorMessage: { title: t('loadError') }, resetKey: user.id },
+  );
 
   const { mutateAsync: assignRole, isPending: isAssigning } = useAssignRoleToUser();
   const { mutateAsync: revokeRole, isPending: isRevoking } = useRevokeRoleFromUser();
@@ -131,7 +150,15 @@ export function UserPermissionForm({ user, providersById, roleIdToAssign }: User
     }
   };
 
-  if (isLoadingRoles || isLoadingUserRoles) {
+  if (!canManage) {
+    return <p className="text-sm text-muted">{t('notAllowed')}</p>;
+  }
+
+  if (loadError) {
+    return <DataTableLoadError error={loadError} data-cy="user-permission-form" />;
+  }
+
+  if (isLoading) {
     return (
       <div className="flex justify-center p-4" data-cy="user-permission-form-loading">
         {t('loading')}
