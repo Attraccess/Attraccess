@@ -116,6 +116,12 @@ describe('the slicer page', () => {
     });
   });
 
+  it('names no printer for a type nobody’s printer takes', async () => {
+    await expect(slicing.controller.api.upload('notes.txt', request(2, GCODE))).rejects.toMatchObject({
+      code: 'file_type_unknown',
+    });
+  });
+
   it('asks for the printers of an uploaded sliced file when more than one could have it', async () => {
     const other = await second();
     const view = await slicing.controller.api.upload('gear.gcode', request(2, GCODE));

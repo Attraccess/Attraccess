@@ -293,7 +293,7 @@ export class SlicerLibrary {
       (a, b) => b.length - a.length,
     );
     const home = usable.find((item) => extensionsOf(item.printer).some((extension) => lower.endsWith(extension)));
-    if (!home) throw new PrinterFailure('file_type');
+    if (!home) throw new PrinterFailure('file_type_unknown');
     const file = await this.files.save(home.printer, user.id, name, body, [], extensions);
     const fitting = this.candidates(file, usable).filter((candidate) => !candidate.refusal);
     if (fitting.length === 0) {

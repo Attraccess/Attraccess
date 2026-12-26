@@ -180,7 +180,8 @@ export class SlicerSettings {
         const next = input.url === undefined ? url : sidecarUrl(input.url);
         if (!next) throw new PrinterFailure('slicer_url');
         // The stored token is only ever sent to the address it was entered for.
-        if (input.token === undefined && (next !== url || !credential)) throw new PrinterFailure('slicer_token');
+        if (input.token === undefined && !credential) throw new PrinterFailure('slicer_token_missing');
+        if (input.token === undefined && next !== url) throw new PrinterFailure('slicer_token');
         if (input.token !== undefined) {
           if (!SERVICE_TOKEN_PATTERN.test(input.token)) throw new PrinterFailure('slicer_token_format');
           credential = this.context.secrets.encrypt(input.token);

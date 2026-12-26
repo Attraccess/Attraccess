@@ -55,7 +55,7 @@ export function ModelButton({
         isOpen={error !== null}
         onClose={() => setError(null)}
         status="error"
-        title={t('slicer.modelFailed')}
+        title={t('files.uploadFailed')}
       >
         {error}
       </StatusDialog>

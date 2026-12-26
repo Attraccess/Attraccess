@@ -21,6 +21,8 @@ const FAILURES = {
   ],
   file_missing: [404, 'The file does not exist.', 'Die Datei gibt es nicht.'],
   file_type: [400, 'This printer cannot print this type of file.', 'Diesen Dateityp kann der Drucker nicht drucken.'],
+  // Where nobody chose a printer.
+  file_type_unknown: [400, 'No printer takes this type of file.', 'Kein Drucker nimmt diesen Dateityp an.'],
   file_not_sliced: [400, 'The file is not sliced.', 'Die Datei ist nicht gesliced.'],
   file_unreadable: [400, 'The file cannot be read.', 'Die Datei kann nicht gelesen werden.'],
   file_empty: [400, 'The file is empty.', 'Die Datei ist leer.'],
@@ -87,6 +89,7 @@ const FAILURES = {
     'Geben Sie eine https-Adresse ein, oder http zu diesem Rechner.',
   ],
   slicer_token: [400, 'Enter the token again for this address.', 'Geben Sie das Token für diese Adresse erneut ein.'],
+  slicer_token_missing: [400, 'Enter the token.', 'Geben Sie das Token ein.'],
   slicer_token_format: [
     400,
     'The token has 32 to 512 characters without spaces.',

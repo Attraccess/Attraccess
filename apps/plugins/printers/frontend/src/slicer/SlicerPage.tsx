@@ -28,9 +28,11 @@ const idOf = (value: string | null | undefined): number | null =>
 const retry = (count: number, failure: Error) =>
   !(failure instanceof PrintersApiError && failure.status < 500) && count < 2;
 
-/** A page the plugin does not know: its own refusals have a code and say more. */
+/** A page the plugin does not know, or a file that is not there for this person; other refusals say more. */
 const isMissing = (failure: unknown) =>
-  failure instanceof PrintersApiError && failure.status === 404 && failure.code === undefined;
+  failure instanceof PrintersApiError &&
+  failure.status === 404 &&
+  (failure.code === undefined || failure.code === 'project_missing');
 
 export function SlicerPage() {
   const params = useParams();

@@ -332,5 +332,7 @@ describe('slicing', () => {
     await expect(rig.slicerSettings.save({ url: 'http://elsewhere.example', token: TOKEN })).rejects.toMatchObject({
       code: 'slicer_url',
     });
+    await rig.slicerSettings.save({ url: null });
+    await expect(rig.slicerSettings.save({ url: slicer.url })).rejects.toMatchObject({ code: 'slicer_token_missing' });
   });
 });

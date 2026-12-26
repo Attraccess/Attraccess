@@ -203,6 +203,14 @@ it.each([
   expect(await screen.findByText(text)).toBeTruthy();
 });
 
+it('shows a file that is not there, or not the person’s, as a page that does not exist', async () => {
+  const missing = new PrintersApiError('The file does not exist.', 404, 'project_missing');
+  vi.mocked(fetchHead).mockRejectedValue(missing);
+  vi.mocked(fetchStandings).mockRejectedValue(missing);
+  open();
+  expect(await screen.findByText(/This page does not exist/)).toBeTruthy();
+});
+
 it('takes over what was saved, so that nothing starts from the plate before', async () => {
   const { client } = open();
   await moveTo('70');
