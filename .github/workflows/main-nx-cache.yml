@@ -24,7 +24,8 @@ jobs:
       name: nx-cache-write
       deployment: false
     env:
-      # Only pushes to main write the cache: the write token is in the `nx-cache-write` environment. Falls back to
+      # Only pushes to main and the merge queue runs of NX_CACHE_WRITERS (pull-requests.yml) write the cache: the write
+      # token is in the `nx-cache-write` environment. Falls back to
       # the read-only token if it is missing, so a rotation gap degrades to reads.
       NX_SELF_HOSTED_REMOTE_CACHE_SERVER: ${{ secrets.NX_CACHE_TOKEN_RO && vars.NX_CACHE_URL || '' }}
       NX_SELF_HOSTED_REMOTE_CACHE_ACCESS_TOKEN: ${{ secrets.NX_CACHE_TOKEN_RW || secrets.NX_CACHE_TOKEN_RO }}
