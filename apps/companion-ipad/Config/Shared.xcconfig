@@ -1,0 +1,26 @@
+// The settings of every build. What depends on who signs the app is in Signing.xcconfig, which is not committed:
+// copy Signing.example.xcconfig there.
+
+APP_BUNDLE_ID = com.attraccess.companion.ipad
+
+MARKETING_VERSION = 1.0.0
+CURRENT_PROJECT_VERSION = 1
+
+SDKROOT = iphoneos
+SUPPORTED_PLATFORMS = iphoneos iphonesimulator
+SUPPORTS_MACCATALYST = NO
+SUPPORTS_MAC_DESIGNED_FOR_IPHONE_IPAD = NO
+IPHONEOS_DEPLOYMENT_TARGET = 17.0
+TARGETED_DEVICE_FAMILY = 2
+
+SWIFT_VERSION = 6.0
+CLANG_ENABLE_MODULES = YES
+ENABLE_USER_SCRIPT_SANDBOXING = YES
+LOCALIZATION_PREFERS_STRING_CATALOGS = NO
+LD_RUNPATH_SEARCH_PATHS = $(inherited) @executable_path/Frameworks @loader_path/Frameworks
+
+CODE_SIGN_STYLE = Automatic
+// Enough for the simulator, where the Keychain needs a signed app, but no identity.
+CODE_SIGN_IDENTITY[sdk=iphonesimulator*] = -
+
+#include? "Signing.xcconfig"

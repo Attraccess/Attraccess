@@ -5,6 +5,7 @@ import { HandshakeRefusedError } from '../attractap/security/handshake-limiter';
 import { CompanionAuthHandler } from './companion-auth.handler';
 import { CompanionService } from './companion.service';
 import { CompanionGatewayService } from './companion-gateway.service';
+import { CompanionIpadLocks } from './ipad-locks.service';
 import { CompanionConnection } from './companion-connection-limits';
 import { CompanionAuthenticateDto, CompanionEventType, CompanionSocket } from './companion.types';
 
@@ -52,6 +53,7 @@ describe('CompanionAuthHandler', () => {
         CompanionAuthHandler,
         { provide: CompanionService, useValue: mockService },
         { provide: CompanionGatewayService, useValue: mockGatewayService },
+        { provide: CompanionIpadLocks, useValue: {} },
       ],
     }).compile();
 

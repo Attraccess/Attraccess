@@ -2,7 +2,7 @@
 
 <!-- llms-description: Install the Companion app on Windows, macOS or Linux PCs so that Attraccess locks and unlocks them with a session, and use idle time, open programs and USB devices in flows. -->
 
-The **Companion app** turns a PC into a [device](devices/overview.md). The PC next to a laser cutter, for example, stays locked until somebody starts a session at the machine. So nobody without an introduction can use the machine's software, and you don't have to cut the power of the PC, which could damage its files.
+The **Companion app** turns a PC into a [device](devices/overview.md). The PC next to a laser cutter, for example, stays locked until somebody starts a session at the machine. So nobody without an introduction can use the machine's software, and you don't have to cut the power of the PC, which could damage its files. For an iPad, there is [an app of its own](devices/companion-ipad.md).
 
 ```mermaid
 sequenceDiagram
@@ -22,9 +22,9 @@ sequenceDiagram
 
 ![The page Add a new Companion PC with the download buttons, the setup instructions and two PCs that have just registered](../../_media/app/en/devices-companion.webp)
 
-1. On the PC, open Attraccess → **Devices** → **All devices**, press **Add device** and choose **Companion PC**. Download the app, install it and start it. On a Mac, see [below](#install-on-a-mac).
+1. On the PC, open Attraccess → **Devices** → **All devices**, press **Add device** and choose **Companion PC or iPad**. Download the app, install it and start it. On a Mac, see [below](#install-on-a-mac).
 2. **Set a PIN** with at least 4 characters. Everyone who looks after the PC needs it: the app asks for it before it opens its settings or quits. Keep it safe.
-3. Enter the address of your Attraccess server and press **Connect**. If the page from step 1 is still open, the PC appears there under **New PCs**. It is in the list of all devices, too.
+3. Enter the address of your Attraccess server and press **Connect**. If the page from step 1 is still open, the PC appears there under **New PCs and iPads**. It is in the list of all devices, too.
 4. Choose the PC to open its page, and give it a name you recognize in the tab **Settings**. Two PCs cannot have the same name.
 5. Tell Attraccess when to lock and unlock it, with a [flow](#unlock-a-pc-for-a-session).
 

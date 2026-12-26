@@ -45,6 +45,8 @@ export interface NodeExecutionContext {
   /** The user whose action started this run; never taken from the payload, which nodes can replace. */
   actorUserId?: number;
   lifecycleAttemptId?: string;
+  /** Like `lifecycleAttemptId`, but also in flows of other resources the run was sent to: it depends on them too. */
+  sessionChangeId?: string;
   lifecycleCandidateCancellation?: boolean;
   metering?: MeteringRunContext;
   /** The resource the run acts on: the node's own resource, or the triggering resource in a global flow. */

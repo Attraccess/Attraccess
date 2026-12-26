@@ -170,7 +170,7 @@ export function MachineTab(props: EditorTabProps) {
         </LabeledSwitch>
       )}
 
-      {hasMaintenance && <FailedSessionEndSetting formData={formData} setField={setField} />}
+      {hasMaintenance && <FailedSessionEndSetting formData={formData} setField={setField} resource={resource} />}
     </div>
   );
 }

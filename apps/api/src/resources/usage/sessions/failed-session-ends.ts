@@ -6,16 +6,19 @@ import {
   type UsageSessionUser,
 } from '@attraccess/application-models';
 import { Inject, Injectable, Logger } from '@nestjs/common';
+import { isIpadLockReason } from '../../../companion/ipad';
 import { isSafeToRetry } from '../../../database/persistence-errors';
 import type { TransactionScope } from '../../../database/unit-of-work';
 import { createTranslator } from '../../../i18n/translate';
 import { LicenseService } from '../../../license/license.service';
+import type { ExternalEffectFailureError } from '../../flows/errors/external-effect-failure.error';
 import { isMaintenanceLicensed } from '../../maintenances/maintenance-license';
 import { MaintenanceRequestService } from '../../maintenances/maintenance-request.service';
 import { ResourceMaintenanceService } from '../../maintenances/maintenance.service';
 import { RESOURCE_USAGE_LOG_CONTEXT } from '../lifecycle/usage-lifecycle';
 import * as de from './failed-session-end.de.json';
 import * as en from './failed-session-end.en.json';
+import { IpadStopLocks } from './ipad-stop-locks';
 import { SESSION_END_FAILURE_STORE, type SessionEndFailureStore } from './session-end-failure-store.port';
 
 const t = createTranslator({ en, de });
@@ -44,15 +47,24 @@ export class FailedSessionEnds {
     private readonly license: LicenseService,
     private readonly maintenances: ResourceMaintenanceService,
     private readonly requests: MaintenanceRequestService,
+    private readonly ipadLocks: IpadStopLocks,
   ) {}
 
-  /** How the session ends although this try failed; `null` keeps it running. */
-  async planEnd(session: UsageSession, force: boolean): Promise<EndDespiteDevicePlan | null> {
+  /** How the session ends although this try failed; `null` when nothing failed or it keeps running. */
+  async planEnd(
+    session: UsageSession,
+    force: boolean,
+    failure: ExternalEffectFailureError | null,
+  ): Promise<EndDespiteDevicePlan | null> {
+    if (!failure) return null;
     if (force) return 'forced';
     const action = session.resource?.failedSessionEndAction ?? FailedSessionEndAction.REQUEST_MAINTENANCE;
     if (session.resource?.type !== ResourceType.Machine || action === FailedSessionEndAction.KEEP_RUNNING) return null;
     const failedEnds = (await this.failures.countFailedEnds(session.id)) + 1;
     if (failedEnds < TRIES_BEFORE_ACTION || !(await isMaintenanceLicensed(this.license))) return null;
+    // An unlocked iPad cannot be locked without its app: a session that ended by itself would leave it open to everybody.
+    if (isIpadLockReason(failure.failure.reason?.code)) return null;
+    if ((await this.ipadLocks.find(session.resourceId)).length > 0) return null;
     return action;
   }
 

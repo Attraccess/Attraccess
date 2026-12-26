@@ -29,9 +29,12 @@ import {
 } from './companion-connection-limits';
 
 import { CompanionGatewayService } from './companion-gateway.service';
+import { CompanionIpadLocks } from './ipad-locks.service';
 
 import {
   CompanionAuthenticateDto,
+  CompanionCommandResultDto,
+  CompanionRegisterDto,
   CompanionAuthenticatePayload,
   CompanionEventType,
   CompanionSocket,
@@ -65,6 +68,9 @@ export class CompanionGateway implements OnGatewayInit, OnGatewayConnection, OnG
 
   @Inject(CompanionAuthHandler)
   protected readonly authHandler: CompanionAuthHandler;
+
+  @Inject(CompanionIpadLocks)
+  protected readonly ipads: CompanionIpadLocks;
 
   @Inject(CompanionConnectionLimits)
   protected readonly limits: CompanionConnectionLimits;
@@ -105,14 +111,19 @@ export class CompanionGateway implements OnGatewayInit, OnGatewayConnection, OnG
 
   // ─── Client → Server ─────────────────────────────────────────────────────
 
+  // The payload stays an open object in the contract: PCs send none, and their generated client takes no argument here.
   @SubscribeMessage('COMPANION_REGISTER')
+  @UsePipes(new ValidationPipe({ transform: true, whitelist: true }))
   @AsyncApiReceive({
     channel: 'COMPANION_REGISTER',
     message: { name: 'COMPANION_REGISTER', payload: Object },
-    summary: 'Register a new companion device (first run)',
+    summary: 'Register a new companion device (first run). An iPad sends { platform: "ipados" }',
   })
-  async onRegister(@ConnectedSocket() socket: CompanionSocket): Promise<void> {
-    await this.authHandler.handleRegister(socket);
+  async onRegister(
+    @MessageBody() body: CompanionRegisterDto,
+    @ConnectedSocket() socket: CompanionSocket,
+  ): Promise<void> {
+    await this.authHandler.handleRegister(socket, body?.platform);
   }
 
   @SubscribeMessage('COMPANION_AUTHENTICATE')
@@ -163,7 +174,7 @@ export class CompanionGateway implements OnGatewayInit, OnGatewayConnection, OnG
   @AsyncApiSend({
     channel: 'COMPANION_LOCK_PC',
     message: { name: 'COMPANION_LOCK_PC', payload: Object },
-    summary: 'Server instructs the companion to lock the PC',
+    summary: 'Server instructs the companion to lock the PC. An iPad gets a commandId to answer with',
   })
   public sendLockPc(deviceId: number): void {
     void this.gatewayService.sendLockCommand(deviceId);
@@ -172,7 +183,7 @@ export class CompanionGateway implements OnGatewayInit, OnGatewayConnection, OnG
   @AsyncApiSend({
     channel: 'COMPANION_UNLOCK_PC',
     message: { name: 'COMPANION_UNLOCK_PC', payload: Object },
-    summary: 'Server instructs the companion to unlock the PC',
+    summary: 'Server instructs the companion to unlock the PC. An iPad gets a commandId to answer with',
   })
   public sendUnlockPc(deviceId: number): void {
     void this.gatewayService.sendUnlockCommand(deviceId);
@@ -203,6 +214,21 @@ export class CompanionGateway implements OnGatewayInit, OnGatewayConnection, OnG
   })
   protected _specAutoLogoffChanged() {
     /* emitted by CompanionGatewayService.sendAutoLogoffChanged */
+  }
+
+  @SubscribeMessage('COMPANION_COMMAND_RESULT')
+  @CompanionAuthenticated()
+  @UsePipes(new ValidationPipe({ transform: true, whitelist: true }))
+  @AsyncApiReceive({
+    channel: 'COMPANION_COMMAND_RESULT',
+    message: { name: 'COMPANION_COMMAND_RESULT', payload: CompanionCommandResultDto },
+    summary: 'An iPad says whether it locked or unlocked as told; PCs do not answer',
+  })
+  async onCommandResult(
+    @MessageBody() body: CompanionCommandResultDto,
+    @ConnectedSocket() socket: CompanionSocket,
+  ): Promise<void> {
+    await this.ipads.answered(socket.deviceId as number, body);
   }
 
   @SubscribeMessage('COMPANION_IDLE')

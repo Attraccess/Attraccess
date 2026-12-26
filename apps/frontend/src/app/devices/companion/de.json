@@ -36,11 +36,11 @@
       },
       "register": {
         "title": "Automatische Registrierung",
-        "description": "Die Companion-App registriert sich selbst mit einem zufälligen Namen aus vier Zeichen. Danach erscheint der PC auf dieser Seite unter „Neue PCs“."
+        "description": "Die Companion-App registriert sich selbst mit einem zufälligen Namen aus vier Zeichen. Danach erscheint der PC auf dieser Seite unter „Neue PCs und iPads“."
       },
       "name": {
         "title": "PC benennen",
-        "description": "Wählen Sie den PC unter „Neue PCs“, um seine Seite zu öffnen. Geben Sie ihm dort unter „Einstellungen“ einen erkennbaren Namen."
+        "description": "Wählen Sie den PC unter „Neue PCs und iPads“, um seine Seite zu öffnen. Geben Sie ihm dort unter „Einstellungen“ einen erkennbaren Namen."
       },
       "flow": {
         "title": "Flow-Knoten hinzufügen",
@@ -48,28 +48,35 @@
       }
     }
   },
+  "ipad": {
+    "title": "iPad",
+    "subtitle": "Für die Companion-App für iPad gibt es hier keinen Download: Sie signieren sie selbst und installieren sie auf dem iPad.",
+    "text": "Das iPad braucht iPadOS 17 oder neuer und muss betreut sein. Sobald die App darauf eingerichtet ist, erscheint das iPad unten.",
+    "guide": "So richten Sie ein iPad ein"
+  },
   "newPcs": {
-    "title": "Neue PCs",
-    "subtitle": "PCs, die sich registriert haben, seit Sie diese Seite geöffnet haben. Wählen Sie einen aus, um ihn zu öffnen.",
-    "waiting": "Warten auf einen neuen PC …",
+    "title": "Neue PCs und iPads",
+    "subtitle": "PCs und iPads, die sich registriert haben, seit Sie diese Seite geöffnet haben. Wählen Sie eines aus, um es zu öffnen.",
+    "waiting": "Warten auf einen neuen PC oder ein neues iPad …",
     "found": {
-      "one": "{{count}} neuer PC",
-      "many": "{{count}} neue PCs"
+      "one": "{{count}} neues Gerät",
+      "many": "{{count}} neue Geräte"
     },
     "registeredAt": "Registriert um {{time}}",
-    "error": "Neue PCs können im Moment nicht abgefragt werden. Diese Seite versucht es weiter."
+    "ipadRegisteredAt": "iPad, registriert um {{time}}",
+    "error": "Neue PCs und iPads können im Moment nicht abgefragt werden. Diese Seite versucht es weiter."
   },
   "settings": {
-    "loading": "PC wird geladen",
-    "loadError": "Die Einstellungen dieses PCs konnten nicht geladen werden",
+    "loading": "Gerät wird geladen",
+    "loadError": "Die Einstellungen dieses Geräts konnten nicht geladen werden",
     "version": "App-Version",
     "versionUnknown": "Unbekannt",
     "lastConnection": "Letzte Verbindung",
     "saved": "Automatische Abmeldung gespeichert",
     "saveError": "Die automatische Abmeldung konnte nicht gespeichert werden",
-    "saveForbidden": "Sie haben keine Berechtigung, diesen PC zu ändern.",
+    "saveForbidden": "Sie haben keine Berechtigung, dieses Gerät zu ändern.",
     "autoLogoff": "Automatische Abmeldung (Sekunden)",
-    "autoLogoffHint": "Meldet eine Person am Sperrbildschirm dieses PCs ab, wenn ihn so lange niemand bedient. {{min}} bis {{max}} Sekunden; gilt, sobald der Sperrbildschirm das nächste Mal geladen wird.",
+    "autoLogoffHint": "Meldet eine Person am Sperrbildschirm dieses Geräts ab, wenn es so lange niemand bedient. {{min}} bis {{max}} Sekunden; gilt, sobald der Sperrbildschirm das nächste Mal geladen wird.",
     "autoLogoffError": "Geben Sie eine ganze Zahl von {{min}} bis {{max}} ein.",
     "save": "Speichern"
   },

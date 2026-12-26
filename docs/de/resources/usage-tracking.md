@@ -51,6 +51,7 @@ flowchart TD
 | **Beenden erzwingen**               | Beendet die Sitzung sofort, ohne Wartung. Nur für Einweiser, Wartende und Personen mit **Ressourcen bearbeiten** |
 
 - Was nach dem zweiten Fehlversuch geschieht, ist eine [Einstellung der Maschine](resources/maintenance.md#wenn-sich-eine-sitzung-nicht-beenden-lässt). Ohne das Modul **maintenance** in Ihrer Lizenz läuft die Sitzung weiter, bis ein Versuch klappt oder jemand das Beenden erzwingt.
+- Sperrt ein Flow am Ende ein [iPad](devices/companion-ipad.md), läuft die Sitzung immer weiter, bis das iPad gesperrt ist. Öffnen Sie darauf die Attraccess-App und versuchen Sie es dann erneut.
 - Es spielt keine Rolle, wer es versucht und wo. Ein Versuch am Leser zählt wie einer in der Web-App.
 - Ist die Zeit abgelaufen, versucht Attraccess es jede Minute von selbst, nach denselben Regeln.
 - Ein Flow, der das Beenden absichtlich mit dem Knoten [**Fehler**](flows/node-types.md#fehler) ablehnt, hat immer Vorrang. Dann hilft auch **Beenden erzwingen** nicht. Dasselbe gilt für einen Fehler im Flow selbst, etwa eine Vorlage, die nicht funktioniert.
@@ -66,6 +67,7 @@ Eine Sitzung endet von selbst, wenn die Maschine eine [maximale Sitzungsdauer ha
 - **+1 h** bis **+24 h** und **Auf Maximum verlängern** verlängern die Sitzung, höchstens bis zur maximalen Sitzungsdauer.
 - Die Person bekommt 15 und 5 Minuten vor dem Ende eine Nachricht. Ein Touch-Leser an der Maschine [warnt ebenfalls](attractap/using-the-reader.md#warnungen-vor-dem-automatischen-stopp).
 - Nach Ablauf der Zeit endet die Sitzung innerhalb von etwa einer Minute und wird wie gewohnt abgerechnet. Formulare für das Ende entfallen.
+- Eine Ausnahme ist eine Maschine, deren Flow ein [iPad](devices/companion-ipad.md) sperrt: Solange die Attraccess-App auf dem iPad geschlossen ist, läuft die Sitzung weiter und kostet möglicherweise weiter Geld.
 
 > [!WARNING]
 > Ein Flow, der am Ende einer Sitzung den Strom abschaltet, tut das auch beim automatischen Stopp, selbst mitten in einem Druck.

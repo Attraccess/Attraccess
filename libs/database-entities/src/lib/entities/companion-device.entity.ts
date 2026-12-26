@@ -41,4 +41,15 @@ export class CompanionDevice {
   @Column({ type: 'text', nullable: true, default: null })
   @ApiProperty({ description: 'App version reported by this device on last connect', nullable: true })
   appVersion!: string | null;
+
+  @Column({ type: 'text', nullable: true, default: null })
+  @ApiProperty({
+    description: 'What the device runs on, for example win32 or ipados; empty until reported',
+    nullable: true,
+  })
+  platform!: string | null;
+
+  @Column({ type: 'boolean', nullable: true, default: null })
+  @ApiProperty({ description: 'iPads: whether the app could lock the iPad when it last tried', nullable: true })
+  canLock!: boolean | null;
 }

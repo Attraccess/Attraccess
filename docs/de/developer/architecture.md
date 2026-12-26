@@ -9,7 +9,7 @@ flowchart TD
   accTitle: Die Teile von Attraccess und wie sie miteinander sprechen
   W[Web-App] -->|HTTPS| A
   R[Attractap-Reader] -->|WebSocket| A
-  C[Companion auf einem PC] -->|WebSocket| A
+  C[Companion auf einem PC oder iPad] -->|WebSocket| A
   A[API<br>apps/api] --> D[(PostgreSQL)]
   A --> P[Plugins<br>laufen in der API]
   A -.->|mehrere Instanzen| V[(Valkey)]
@@ -31,6 +31,7 @@ Jede Anwendung ist ein Ordner in `apps/`:
 | `apps/attractap/nfc-emulator` | Firmware für eine Platine, die sich als NFC-Karte ausgibt, für automatische Tests                   |
 | `apps/attractap-lab`          | Stellt echte Reader in einem Testlabor über das Netzwerk bereit                                     |
 | `apps/companion`              | Der Companion für Windows, macOS und Linux. Gebaut mit Electron.                                    |
+| `apps/companion-ipad`         | Der Companion für iPad. Gebaut mit Swift und Xcode, außerhalb des Nx-Workspace.                     |
 | `apps/matter-sidecar`         | Ein kleiner Zusatzdienst, der mit smarten Geräten Matter spricht                                    |
 | `apps/plugins`                | Die offiziellen Plugins: 3D-Drucker, Matter, RabbitMQ, Reservierungen, Shelly, Status-Wand und WAGO |
 

@@ -36,11 +36,11 @@
       },
       "register": {
         "title": "Automatic registration",
-        "description": "The companion app registers itself with a random name of four characters. The PC then appears under “New PCs” on this page."
+        "description": "The companion app registers itself with a random name of four characters. The PC then appears under “New PCs and iPads” on this page."
       },
       "name": {
         "title": "Name the PC",
-        "description": "Choose the PC under “New PCs” to open its page. Under Settings, give it a recognizable name."
+        "description": "Choose the PC under “New PCs and iPads” to open its page. Under Settings, give it a recognizable name."
       },
       "flow": {
         "title": "Add a flow node",
@@ -48,28 +48,35 @@
       }
     }
   },
+  "ipad": {
+    "title": "iPad",
+    "subtitle": "The Companion app for iPad has no download here: you sign it yourself and install it on the iPad.",
+    "text": "The iPad needs iPadOS 17 or later and has to be supervised. Once the app on it is set up, the iPad appears below.",
+    "guide": "How to set up an iPad"
+  },
   "newPcs": {
-    "title": "New PCs",
-    "subtitle": "PCs that registered since you opened this page. Choose one to open it.",
-    "waiting": "Waiting for a new PC …",
+    "title": "New PCs and iPads",
+    "subtitle": "PCs and iPads that registered since you opened this page. Choose one to open it.",
+    "waiting": "Waiting for a new PC or iPad …",
     "found": {
-      "one": "{{count}} new PC",
-      "many": "{{count}} new PCs"
+      "one": "{{count}} new device",
+      "many": "{{count}} new devices"
     },
     "registeredAt": "Registered at {{time}}",
-    "error": "New PCs cannot be checked at the moment. This page keeps trying."
+    "ipadRegisteredAt": "iPad, registered at {{time}}",
+    "error": "New PCs and iPads cannot be checked at the moment. This page keeps trying."
   },
   "settings": {
-    "loading": "Loading the PC",
-    "loadError": "The settings of this PC could not be loaded",
+    "loading": "Loading the device",
+    "loadError": "The settings of this device could not be loaded",
     "version": "App version",
     "versionUnknown": "Unknown",
     "lastConnection": "Last connection",
     "saved": "Automatic sign-out saved",
     "saveError": "The automatic sign-out could not be saved",
-    "saveForbidden": "You do not have the permission to change this PC.",
+    "saveForbidden": "You do not have the permission to change this device.",
     "autoLogoff": "Automatic sign-out (seconds)",
-    "autoLogoffHint": "Signs a person out at the lock screen of this PC when nobody uses it for this long. {{min}} to {{max}} seconds; it applies the next time the lock screen loads.",
+    "autoLogoffHint": "Signs a person out at the lock screen of this device when nobody uses it for this long. {{min}} to {{max}} seconds; it applies the next time the lock screen loads.",
     "autoLogoffError": "Enter a whole number from {{min}} to {{max}}.",
     "save": "Save"
   },

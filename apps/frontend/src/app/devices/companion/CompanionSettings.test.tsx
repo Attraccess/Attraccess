@@ -146,6 +146,15 @@ it.each([
   expect(screen.queryByText('Update available') !== null).toBe(isOutdated);
 });
 
+it('shows the version of an iPad without comparing it: the server has no app for it', () => {
+  state.pc = pc({ platform: 'ipados', appVersion: '1.0.0' });
+  state.latest = '2.0.0';
+  render(card());
+  expect(screen.getByText('1.0.0')).toBeInTheDocument();
+  expect(screen.queryByText('Update available')).toBeNull();
+  expect(state.askVersions).not.toHaveBeenCalled();
+});
+
 it('does not ask for the newest version without the permission for it', () => {
   state.latest = '2.0.0';
   state.mayManageSettings = false;
@@ -160,7 +169,7 @@ it('does not ask for the newest version without the permission for it', () => {
 it('says when the PC could not be loaded, but keeps what it knows', () => {
   Object.assign(state, { pc: undefined, isError: true });
   const view = render(card());
-  expect(screen.getByText('The settings of this PC could not be loaded')).toBeInTheDocument();
+  expect(screen.getByText('The settings of this device could not be loaded')).toBeInTheDocument();
   state.pc = pc();
   view.rerender(card());
   expect(seconds()).toBeInTheDocument();

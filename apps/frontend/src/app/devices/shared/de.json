@@ -6,7 +6,8 @@
     "unreachable": "Nicht erreichbar",
     "faulted": "Störung",
     "unknown": "Unbekannt",
-    "missing": "Fehlt"
+    "missing": "Fehlt",
+    "appClosed": "Nicht geöffnet"
   },
   "missing": {
     "provider_missing": "Das Plugin dieses Geräts fehlt, ist deaktiviert oder nicht lizenziert",

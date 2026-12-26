@@ -1,9 +1,10 @@
 import { SelectableCardList, StatusAlert, useDateTimeFormatter } from '@attraccess/plugins-frontend-ui';
 import { Card, Spinner } from '@heroui/react';
+import { isIpad } from './isIpad';
 import { useCompanionTranslations } from './useCompanionTranslations';
 import { useNewCompanionPcs } from './useNewCompanionPcs';
 
-/** The PCs that registered while the page is open. Several may do so at once, so the user picks the one to open. */
+/** The PCs and iPads that registered while the page is open. Several may do so at once, so the user picks the one to open. */
 export function NewCompanionPcs({ onOpen }: Readonly<{ onOpen: (deviceId: string) => void }>) {
   const { t } = useCompanionTranslations();
   const formatTime = useDateTimeFormatter({ showDate: false, showSeconds: true });
@@ -39,7 +40,9 @@ export function NewCompanionPcs({ onOpen }: Readonly<{ onOpen: (deviceId: string
               <>
                 <span className="font-medium wrap-anywhere">{pc.name}</span>
                 <span className="text-sm text-muted">
-                  {t('newPcs.registeredAt', { time: formatTime(pc.firstConnection) })}
+                  {t(isIpad(pc) ? 'newPcs.ipadRegisteredAt' : 'newPcs.registeredAt', {
+                    time: formatTime(pc.firstConnection),
+                  })}
                 </span>
               </>
             )}

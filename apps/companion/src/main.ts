@@ -166,7 +166,7 @@ export function startWsClient(serverUrl: string, firstRun: boolean): void {
 
   state.wsClient.on('device_renamed', (payload) => {
     if (state.authenticatedPayload) {
-      state.authenticatedPayload = { ...state.authenticatedPayload, deviceName: payload.deviceName };
+      state.authenticatedPayload = { ...state.authenticatedPayload, name: payload.deviceName };
     }
   });
 

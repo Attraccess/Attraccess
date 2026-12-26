@@ -142,6 +142,8 @@ export interface DeviceDescription {
   /** Stable and unique in the provider: saved flow nodes refer to it. Never an address that can change. */
   id: string;
   name: string;
+  /** What the device is, in a word or two, such as `iPad`. Shown behind the name of the provider. */
+  kind?: string;
   parts: readonly DevicePart[];
   health: DeviceHealth;
   /** `remove` works: the device page offers Delete. */
@@ -333,8 +335,11 @@ export interface DeviceActionRequest {
   executionId: string;
   /** Groups the parts of one control node in one run; null outside a flow. */
   correlationId: string | null;
-  /** The flow run and node, for the provider's own log; null outside a flow. */
-  flow: { runId: string; nodeId: string } | null;
+  /**
+   * The flow run and node, for the provider's own log; null outside a flow. `sessionChangeId` is there while the run is
+   * part of a session start or stop, which has not taken place yet and does not when the action fails.
+   */
+  flow: { runId: string; nodeId: string; sessionChangeId?: string } | null;
 }
 
 export interface DeviceActionResult {

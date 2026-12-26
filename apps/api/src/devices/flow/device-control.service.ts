@@ -43,6 +43,8 @@ export type ControlRun = {
   /** Missing only outside the flow engine. */
   runId: string | undefined;
   compile: (template: string) => string;
+  /** The session start or stop the run is part of. */
+  sessionChangeId?: string;
 };
 
 type Call = Pick<DeviceActionRequest, 'origin' | 'correlationId' | 'flow'>;
@@ -55,7 +57,7 @@ export class DeviceControlService {
   constructor(private readonly registry: DeviceProviderRegistry) {}
 
   /** Throws a `DeviceNodeFailure` unless every part did it; a missing configuration throws a plain error. */
-  async control(config: Config, { nodeId, runId, compile }: ControlRun): Promise<ControlResult> {
+  async control(config: Config, { nodeId, runId, compile, sessionChangeId }: ControlRun): Promise<ControlResult> {
     const [device, action, parts, label] = [
       deviceRefOf(config),
       actionKeyOf(config),
@@ -67,7 +69,7 @@ export class DeviceControlService {
     const result = await this.execute(device, parts, action, configuredArguments(config, compile), {
       origin: 'flow',
       correlationId: flowCorrelationId(run),
-      flow: { runId: run, nodeId },
+      flow: { runId: run, nodeId, ...(sessionChangeId ? { sessionChangeId } : {}) },
     });
     if (isDone(result.outcome)) return result;
     const reason = deviceReasonText(result.reason, 'en');

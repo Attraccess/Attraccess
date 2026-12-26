@@ -8,7 +8,7 @@ import { COMPANION_DEVICE_PROVIDER } from '../shared/companionDeviceProvider';
 import de from './de.json';
 import en from './en.json';
 
-/** PCs with the Companion app plug into the device pages like a plugin does. */
+/** PCs and iPads with the Companion app plug into the device pages like a plugin does. */
 export function useCompanionDeviceUi(): PluginDeviceUi {
   const { t } = useTranslations({ en, de });
   return useMemo(
@@ -21,7 +21,19 @@ export function useCompanionDeviceUi(): PluginDeviceUi {
           name: t('companion.name'),
           description: t('companion.description'),
           icon: <MonitorIcon className="size-5" />,
-          keywords: ['companion', 'pc', 'computer', 'windows', 'mac', 'macos', 'linux', 'desktop'],
+          keywords: [
+            'companion',
+            'pc',
+            'computer',
+            'windows',
+            'mac',
+            'macos',
+            'linux',
+            'desktop',
+            'ipad',
+            'ipados',
+            'tablet',
+          ],
           // The API gives the downloads only to those who hold it.
           isVisible: (auth) => auth?.effectivePermissions.includes('system.settings.manage') ?? false,
           render: ({ onAdded, onCancel }) => <AddCompanionDevice onAdded={onAdded} onCancel={onCancel} />,

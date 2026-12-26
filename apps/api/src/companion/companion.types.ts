@@ -1,8 +1,18 @@
 import { ApiProperty } from '@nestjs/swagger';
-import { IsIn, IsInt, IsNotEmpty, IsNumber, IsOptional, IsString, MaxLength } from 'class-validator';
+import { IsBoolean, IsIn, IsInt, IsNotEmpty, IsNumber, IsOptional, IsString, MaxLength } from 'class-validator';
 import type { CompanionConnection } from './companion-connection-limits';
 
 // ─── Client → Server DTOs ────────────────────────────────────────────────────
+
+/** What the app may run on. `GET /api/info` lists them, so that an app can tell an older server before it registers. */
+export const COMPANION_PLATFORMS = ['linux', 'darwin', 'win32', 'ipados'] as const;
+
+export class CompanionRegisterDto {
+  @ApiProperty({ description: 'OS platform; an iPad has to send ipados', enum: COMPANION_PLATFORMS, required: false })
+  @IsOptional()
+  @IsIn(COMPANION_PLATFORMS)
+  platform?: string;
+}
 
 export class CompanionAuthenticateDto {
   @ApiProperty({ description: 'Stored device ID (a new PC sends COMPANION_REGISTER instead)', required: false })
@@ -16,9 +26,9 @@ export class CompanionAuthenticateDto {
   @MaxLength(128)
   token?: string;
 
-  @ApiProperty({ description: 'OS platform (e.g. linux, darwin, win32)', required: false })
+  @ApiProperty({ description: 'OS platform (e.g. linux, darwin, win32, ipados)', required: false })
   @IsOptional()
-  @IsIn(['linux', 'darwin', 'win32'])
+  @IsIn(COMPANION_PLATFORMS)
   platform?: string;
 
   @ApiProperty({ description: 'CPU architecture (e.g. x64, arm64)', required: false })
@@ -41,6 +51,35 @@ export class CompanionAuthenticateDto {
   @IsString()
   @MaxLength(16)
   updateExtension?: string;
+
+  @ApiProperty({ description: 'iPads: whether the app could lock the iPad when it last tried', required: false })
+  @IsOptional()
+  @IsBoolean()
+  canLock?: boolean;
+}
+
+export class CompanionCommandResultDto {
+  @ApiProperty({ description: 'The commandId of the lock, unlock or sign-in answer this is about' })
+  @IsString()
+  @MaxLength(64)
+  commandId!: string;
+
+  @ApiProperty({
+    description: 'What the iPad is now, or that it could not do it',
+    enum: ['locked', 'unlocked', 'refused'],
+  })
+  @IsIn(['locked', 'unlocked', 'refused'])
+  result!: 'locked' | 'unlocked' | 'refused';
+
+  @ApiProperty({
+    description:
+      'Why it was refused: iPadOS does not let the app lock the iPad, or an administrator opened the iPad with the PIN',
+    enum: ['not_permitted', 'override'],
+    required: false,
+  })
+  @IsOptional()
+  @IsIn(['not_permitted', 'override'])
+  reason?: 'not_permitted' | 'override';
 }
 
 // ─── Server → Client DTOs ────────────────────────────────────────────────────
@@ -66,7 +105,7 @@ export class CompanionAuthenticatedDto {
   deviceId!: number;
 
   @ApiProperty({ description: 'Admin-assigned device display name' })
-  deviceName!: string;
+  name!: string;
 
   @ApiProperty({ description: 'Resources this device controls', type: [CompanionResourceDto] })
   resources!: CompanionResourceDto[];
@@ -81,6 +120,12 @@ export class CompanionAuthenticatedDto {
     required: false,
   })
   autoLogoffSeconds?: number;
+
+  @ApiProperty({
+    description: 'iPads only: answered with COMPANION_COMMAND_RESULT once the iPad is locked or unlocked as told',
+    required: false,
+  })
+  commandId?: string;
 }
 
 export class CompanionAutoLogoffChangedDto {
@@ -173,6 +218,7 @@ export enum CompanionEventType {
   COMPANION_UNAUTHORIZED = 'COMPANION_UNAUTHORIZED',
   COMPANION_LOCK_PC = 'COMPANION_LOCK_PC',
   COMPANION_UNLOCK_PC = 'COMPANION_UNLOCK_PC',
+  COMPANION_COMMAND_RESULT = 'COMPANION_COMMAND_RESULT',
   COMPANION_UPDATE_AVAILABLE = 'COMPANION_UPDATE_AVAILABLE',
   COMPANION_IDLE = 'COMPANION_IDLE',
   COMPANION_ACTIVE = 'COMPANION_ACTIVE',
@@ -190,6 +236,7 @@ export interface CompanionAuthenticatePayload {
   arch?: string;
   appVersion?: string;
   updateExtension?: string;
+  canLock?: boolean;
 }
 
 export interface CompanionSocket extends Omit<WebSocket, 'send'> {

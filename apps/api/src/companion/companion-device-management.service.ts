@@ -50,13 +50,16 @@ const notFound = (id: number) =>
     statusCode: 404,
     error: 'Not Found',
     message: `Companion device ${id} not found`,
-    text: { en: 'This PC no longer exists.', de: 'Diesen PC gibt es nicht mehr.' },
+    text: { en: 'This device no longer exists.', de: 'Dieses Gerät gibt es nicht mehr.' },
   });
 
 const nameTaken = () =>
   new ConflictException({
     statusCode: 409,
     error: 'Conflict',
-    message: 'Another PC already has this name.',
-    text: { en: 'Another PC already has this name.', de: 'Ein anderer PC hat bereits diesen Namen.' },
+    message: 'Another PC or iPad already has this name.',
+    text: {
+      en: 'Another PC or iPad already has this name.',
+      de: 'Ein anderer PC oder ein iPad hat bereits diesen Namen.',
+    },
   });

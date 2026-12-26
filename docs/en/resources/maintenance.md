@@ -77,7 +77,7 @@ A device that should switch the machine off can be unreachable. The session then
 | **End and request maintenance** | The session ends, and you get a request. This is the normal choice |
 | **Keep the session running**    | Nothing ends. People can try as often as they like                 |
 
-Set it under **Settings** → **Resource type and behavior** → **When a device keeps a session from ending**. More about it: [If a session cannot be ended](resources/usage-tracking.md#if-a-session-cannot-be-ended).
+Set it under **Settings** → **Resource type and behavior** → **When a device keeps a session from ending**. While a flow locks an [iPad](devices/companion-ipad.md) at the end of a session, the choice is fixed on **Keep the session running**. More about it: [If a session cannot be ended](resources/usage-tracking.md#if-a-session-cannot-be-ended).
 
 ## Maintenance Schedules
 

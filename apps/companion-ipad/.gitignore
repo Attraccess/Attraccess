@@ -1,0 +1,4 @@
+# Who signs the app is nobody else's business.
+/Config/Signing.xcconfig
+/build/
+xcuserdata/

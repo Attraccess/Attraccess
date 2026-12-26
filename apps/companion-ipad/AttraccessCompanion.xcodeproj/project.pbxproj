@@ -1,0 +1,313 @@
+// !$*UTF8*$!
+{
+	archiveVersion = 1;
+	classes = {
+	};
+	objectVersion = 77;
+	objects = {
+
+/* Begin PBXContainerItemProxy section */
+		A77ACC000000000000000031 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = A77ACC000000000000000001 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = A77ACC000000000000000010;
+			remoteInfo = AttraccessCompanion;
+		};
+/* End PBXContainerItemProxy section */
+
+/* Begin PBXFileReference section */
+		A77ACC000000000000000011 /* AttraccessCompanion.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = AttraccessCompanion.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		A77ACC000000000000000021 /* AttraccessCompanionTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = AttraccessCompanionTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
+		A77ACC000000000000000041 /* Shared.xcconfig */ = {isa = PBXFileReference; lastKnownFileType = text.xcconfig; path = Shared.xcconfig; sourceTree = "<group>"; };
+		A77ACC000000000000000042 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
+		A77ACC000000000000000043 /* Signing.example.xcconfig */ = {isa = PBXFileReference; lastKnownFileType = text.xcconfig; path = Signing.example.xcconfig; sourceTree = "<group>"; };
+/* End PBXFileReference section */
+
+/* Begin PBXFileSystemSynchronizedRootGroup section */
+		A77ACC000000000000000012 /* AttraccessCompanion */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			path = AttraccessCompanion;
+			sourceTree = "<group>";
+		};
+		A77ACC000000000000000022 /* AttraccessCompanionTests */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			path = AttraccessCompanionTests;
+			sourceTree = "<group>";
+		};
+/* End PBXFileSystemSynchronizedRootGroup section */
+
+/* Begin PBXFrameworksBuildPhase section */
+		A77ACC000000000000000014 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		A77ACC000000000000000024 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXFrameworksBuildPhase section */
+
+/* Begin PBXGroup section */
+		A77ACC000000000000000002 = {
+			isa = PBXGroup;
+			children = (
+				A77ACC000000000000000012 /* AttraccessCompanion */,
+				A77ACC000000000000000022 /* AttraccessCompanionTests */,
+				A77ACC000000000000000004 /* Config */,
+				A77ACC000000000000000003 /* Products */,
+			);
+			sourceTree = "<group>";
+		};
+		A77ACC000000000000000003 /* Products */ = {
+			isa = PBXGroup;
+			children = (
+				A77ACC000000000000000011 /* AttraccessCompanion.app */,
+				A77ACC000000000000000021 /* AttraccessCompanionTests.xctest */,
+			);
+			name = Products;
+			sourceTree = "<group>";
+		};
+		A77ACC000000000000000004 /* Config */ = {
+			isa = PBXGroup;
+			children = (
+				A77ACC000000000000000042 /* Info.plist */,
+				A77ACC000000000000000041 /* Shared.xcconfig */,
+				A77ACC000000000000000043 /* Signing.example.xcconfig */,
+			);
+			path = Config;
+			sourceTree = "<group>";
+		};
+/* End PBXGroup section */
+
+/* Begin PBXNativeTarget section */
+		A77ACC000000000000000010 /* AttraccessCompanion */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = A77ACC000000000000000060 /* Build configuration list for PBXNativeTarget "AttraccessCompanion" */;
+			buildPhases = (
+				A77ACC000000000000000013 /* Sources */,
+				A77ACC000000000000000014 /* Frameworks */,
+				A77ACC000000000000000015 /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			fileSystemSynchronizedGroups = (
+				A77ACC000000000000000012 /* AttraccessCompanion */,
+			);
+			name = AttraccessCompanion;
+			productName = AttraccessCompanion;
+			productReference = A77ACC000000000000000011 /* AttraccessCompanion.app */;
+			productType = "com.apple.product-type.application";
+		};
+		A77ACC000000000000000020 /* AttraccessCompanionTests */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = A77ACC000000000000000070 /* Build configuration list for PBXNativeTarget "AttraccessCompanionTests" */;
+			buildPhases = (
+				A77ACC000000000000000023 /* Sources */,
+				A77ACC000000000000000024 /* Frameworks */,
+				A77ACC000000000000000025 /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+				A77ACC000000000000000030 /* PBXTargetDependency */,
+			);
+			fileSystemSynchronizedGroups = (
+				A77ACC000000000000000022 /* AttraccessCompanionTests */,
+			);
+			name = AttraccessCompanionTests;
+			productName = AttraccessCompanionTests;
+			productReference = A77ACC000000000000000021 /* AttraccessCompanionTests.xctest */;
+			productType = "com.apple.product-type.bundle.unit-test";
+		};
+/* End PBXNativeTarget section */
+
+/* Begin PBXProject section */
+		A77ACC000000000000000001 /* Project object */ = {
+			isa = PBXProject;
+			attributes = {
+				BuildIndependentTargetsInParallel = 1;
+				LastSwiftUpdateCheck = 2600;
+				LastUpgradeCheck = 2600;
+				TargetAttributes = {
+					A77ACC000000000000000010 = {
+						CreatedOnToolsVersion = 26.0;
+					};
+					A77ACC000000000000000020 = {
+						CreatedOnToolsVersion = 26.0;
+						TestTargetID = A77ACC000000000000000010;
+					};
+				};
+			};
+			buildConfigurationList = A77ACC000000000000000050 /* Build configuration list for PBXProject "AttraccessCompanion" */;
+			developmentRegion = en;
+			hasScannedForEncodings = 0;
+			knownRegions = (
+				en,
+				de,
+				Base,
+			);
+			mainGroup = A77ACC000000000000000002;
+			minimizedProjectReferenceProxies = 1;
+			preferredProjectObjectVersion = 77;
+			productRefGroup = A77ACC000000000000000003 /* Products */;
+			projectDirPath = "";
+			projectRoot = "";
+			targets = (
+				A77ACC000000000000000010 /* AttraccessCompanion */,
+				A77ACC000000000000000020 /* AttraccessCompanionTests */,
+			);
+		};
+/* End PBXProject section */
+
+/* Begin PBXResourcesBuildPhase section */
+		A77ACC000000000000000015 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		A77ACC000000000000000025 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXResourcesBuildPhase section */
+
+/* Begin PBXSourcesBuildPhase section */
+		A77ACC000000000000000013 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		A77ACC000000000000000023 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXSourcesBuildPhase section */
+
+/* Begin PBXTargetDependency section */
+		A77ACC000000000000000030 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = A77ACC000000000000000010 /* AttraccessCompanion */;
+			targetProxy = A77ACC000000000000000031 /* PBXContainerItemProxy */;
+		};
+/* End PBXTargetDependency section */
+
+/* Begin XCBuildConfiguration section */
+		A77ACC000000000000000051 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			baseConfigurationReference = A77ACC000000000000000041 /* Shared.xcconfig */;
+			buildSettings = {
+				DEBUG_INFORMATION_FORMAT = dwarf;
+				ENABLE_TESTABILITY = YES;
+				ONLY_ACTIVE_ARCH = YES;
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = "DEBUG $(inherited)";
+				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
+			};
+			name = Debug;
+		};
+		A77ACC000000000000000052 /* Release */ = {
+			isa = XCBuildConfiguration;
+			baseConfigurationReference = A77ACC000000000000000041 /* Shared.xcconfig */;
+			buildSettings = {
+				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
+				SWIFT_COMPILATION_MODE = wholemodule;
+				VALIDATE_PRODUCT = YES;
+			};
+			name = Release;
+		};
+		A77ACC000000000000000061 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
+				INFOPLIST_FILE = Config/Info.plist;
+				PRODUCT_BUNDLE_IDENTIFIER = "$(APP_BUNDLE_ID)";
+				PRODUCT_NAME = "$(TARGET_NAME)";
+			};
+			name = Debug;
+		};
+		A77ACC000000000000000062 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
+				INFOPLIST_FILE = Config/Info.plist;
+				PRODUCT_BUNDLE_IDENTIFIER = "$(APP_BUNDLE_ID)";
+				PRODUCT_NAME = "$(TARGET_NAME)";
+			};
+			name = Release;
+		};
+		A77ACC000000000000000071 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				GENERATE_INFOPLIST_FILE = YES;
+				PRODUCT_BUNDLE_IDENTIFIER = "$(APP_BUNDLE_ID).tests";
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/AttraccessCompanion.app/AttraccessCompanion";
+			};
+			name = Debug;
+		};
+		A77ACC000000000000000072 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				GENERATE_INFOPLIST_FILE = YES;
+				PRODUCT_BUNDLE_IDENTIFIER = "$(APP_BUNDLE_ID).tests";
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/AttraccessCompanion.app/AttraccessCompanion";
+			};
+			name = Release;
+		};
+/* End XCBuildConfiguration section */
+
+/* Begin XCConfigurationList section */
+		A77ACC000000000000000050 /* Build configuration list for PBXProject "AttraccessCompanion" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				A77ACC000000000000000051 /* Debug */,
+				A77ACC000000000000000052 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		A77ACC000000000000000060 /* Build configuration list for PBXNativeTarget "AttraccessCompanion" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				A77ACC000000000000000061 /* Debug */,
+				A77ACC000000000000000062 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		A77ACC000000000000000070 /* Build configuration list for PBXNativeTarget "AttraccessCompanionTests" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				A77ACC000000000000000071 /* Debug */,
+				A77ACC000000000000000072 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+/* End XCConfigurationList section */
+	};
+	rootObject = A77ACC000000000000000001 /* Project object */;
+}

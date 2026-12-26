@@ -38,6 +38,20 @@ export class CompanionDeviceDto {
 
   @ApiProperty({ description: 'App version reported by this device on last connect', nullable: true })
   appVersion!: string | null;
+
+  @ApiProperty({
+    description: 'What the device runs on, for example win32 or ipados; null until the device reported it',
+    type: String,
+    nullable: true,
+  })
+  platform!: string | null;
+
+  @ApiProperty({
+    description: 'iPads: whether the app could lock the iPad when it last tried; null until it said so',
+    type: Boolean,
+    nullable: true,
+  })
+  canLock!: boolean | null;
 }
 
 @ApiSchema({ name: 'CompanionDeviceDetailDto' })
@@ -57,5 +71,7 @@ export function toCompanionDeviceDto(device: CompanionDeviceRecord): CompanionDe
     lastConnection: device.lastConnection,
     firstConnection: device.firstConnection,
     appVersion: device.appVersion,
+    platform: device.platform,
+    canLock: device.canLock,
   };
 }

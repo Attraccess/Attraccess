@@ -52,6 +52,10 @@
       "failedEnd": {
         "label": "When a device keeps a session from ending",
         "description": "After the first failed try, the session keeps running and people can try again. Choose what happens after the second one.",
+        "ipad": {
+          "one": "Fixed while a flow locks {{names}} when a session stops: the session may only end once that iPad is locked. Your earlier choice applies again when the flow no longer locks an iPad.",
+          "many": "Fixed while flows lock {{names}} when a session stops: the session may only end once these iPads are locked. Your earlier choice applies again when no flow locks an iPad anymore."
+        },
         "options": {
           "start-maintenance": {
             "label": "End and start maintenance",

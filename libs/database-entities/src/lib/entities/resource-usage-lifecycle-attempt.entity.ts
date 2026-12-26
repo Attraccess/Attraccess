@@ -42,6 +42,13 @@ export class ResourceUsageLifecycleAttempt {
   @Column({ type: 'jsonb' })
   billingItems!: LifecycleBillingItem[];
 
+  /**
+   * By Companion device ID: the lock state its flow asked of an iPad, `at` in seconds. It becomes the state of the iPad
+   * when the change commits, and is gone with the attempt when it does not.
+   */
+  @Column({ type: 'jsonb', default: {} })
+  companionLocks!: Record<string, { locked: boolean; at: number }>;
+
   @CreateDateColumn({ type: 'timestamptz' })
   createdAt!: Date;
 }

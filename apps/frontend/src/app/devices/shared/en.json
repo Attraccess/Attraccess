@@ -6,7 +6,8 @@
     "unreachable": "Not reachable",
     "faulted": "Fault",
     "unknown": "Unknown",
-    "missing": "Missing"
+    "missing": "Missing",
+    "appClosed": "Not open"
   },
   "missing": {
     "provider_missing": "The plugin of this device is missing, disabled or not licensed",
