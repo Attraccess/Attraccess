@@ -1,0 +1,129 @@
+@testable import AttraccessCompanion
+import Foundation
+import Testing
+
+@MainActor
+@Suite struct SetupTests {
+    /// A new iPad that has its PIN and asks for the server.
+    private func withPin() throws -> Rig {
+        let rig = Rig(registered: false)
+        #expect(rig.companion.phase == .setup(.pin))
+        rig.companion.opened()
+        try rig.companion.choosePin("1234")
+        #expect(rig.companion.phase == .setup(.server(nil)))
+        return rig
+    }
+
+    private func register(_ rig: Rig) async {
+        await rig.companion.register(at: "attraccess.test:3000/")
+        await rig.settle()
+        rig.socket.serverSends("COMPANION_REQUEST_AUTHENTICATION")
+        await rig.settle()
+        #expect(rig.socket.data(of: "COMPANION_REGISTER").first?["platform"] as? String == "ipados")
+        rig.socket.serverSends("COMPANION_REGISTER_RESPONSE", ["id": 7, "token": "secret"])
+        await rig.settle()
+    }
+
+    @Test func registersChecksTheLockAndSignsIn() async throws {
+        let rig = try withPin()
+        await register(rig)
+        #expect(rig.companion.registration == Registration(server: Rig.server, deviceID: 7, token: "secret"))
+        #expect(rig.mode.requests == [true, false])
+        #expect(!rig.mode.isActive)
+        #expect(rig.companion.phase == .running)
+        await rig.answerSignIn(locked: false)
+        #expect(rig.socket.data(of: "COMPANION_AUTHENTICATE").last?["canLock"] as? Bool == true)
+        // Only the Keychain has it.
+        let settings = rig.defaults.dictionaryRepresentation().description
+        #expect(!settings.contains("secret"))
+    }
+
+    @Test func saysWhenIpadOSRefusesTheLockAndTriesAgain() async throws {
+        let rig = try withPin()
+        rig.mode.answer = .refuse
+        await register(rig)
+        #expect(rig.companion.phase == .setup(.lockRefused))
+        await rig.answerSignIn(locked: false)
+        #expect(rig.socket.data(of: "COMPANION_AUTHENTICATE").last?["canLock"] as? Bool == false)
+        #expect(rig.companion.phase == .setup(.lockRefused))
+
+        rig.mode.answer = .allow
+        rig.companion.checkLock()
+        await rig.settle()
+        #expect(rig.companion.phase == .running)
+        await rig.answerSignIn(locked: false)
+        #expect(rig.socket.data(of: "COMPANION_AUTHENTICATE").last?["canLock"] as? Bool == true)
+    }
+
+    @Test func doesNotRegisterAtAServerThatDoesNotKnowIpads() async throws {
+        let rig = try withPin()
+        for platforms in [nil, ["linux", "darwin", "win32"]] {
+            rig.info = .success(Rig.info(platforms: platforms))
+            await rig.companion.register(at: "attraccess.test")
+            #expect(rig.companion.phase == .setup(.server(.tooOld)))
+        }
+        #expect(rig.sockets.isEmpty)
+    }
+
+    @Test func saysWhatIsWrongWithTheServer() async throws {
+        let rig = try withPin()
+        await rig.companion.register(at: "http://")
+        #expect(rig.companion.phase == .setup(.server(.invalidAddress)))
+        rig.info = .failure(URLError(.cannotConnectToHost))
+        await rig.companion.register(at: "attraccess.test")
+        #expect(rig.companion.phase == .setup(.server(.unreachable)))
+        rig.info = .success(.init(status: 200, body: Data("<html>".utf8), url: Rig.server))
+        await rig.companion.register(at: "attraccess.test")
+        #expect(rig.companion.phase == .setup(.server(.notAttraccess)))
+        #expect(rig.sockets.isEmpty)
+        // The server is there but does not register anybody right now: it gives no answer.
+        rig.info = .success(Rig.info(platforms: ["ipados"]))
+        await rig.companion.register(at: "attraccess.test")
+        #expect(await rig.eventually { rig.companion.phase == .setup(.server(.noAnswer)) })
+        #expect(rig.socket.isClosed)
+        #expect(rig.companion.registration == nil)
+    }
+
+    @Test func doesNotKeepARegistrationThatCouldNotBeSaved() async throws {
+        let rig = try withPin()
+        await rig.companion.register(at: "attraccess.test")
+        await rig.settle()
+        rig.socket.serverSends("COMPANION_REQUEST_AUTHENTICATION")
+        await rig.settle()
+        rig.secrets.isBroken = true
+        rig.socket.serverSends("COMPANION_REGISTER_RESPONSE", ["id": 7, "token": "secret"])
+        await rig.settle()
+        #expect(rig.companion.phase == .setup(.server(.notSaved)))
+    }
+
+    @Test func goesWhereTheServerRedirectsTo() async throws {
+        let rig = try withPin()
+        rig.info = .success(Rig.info(platforms: ["ipados"], url: "https://attraccess.test/api/info"))
+        await rig.companion.register(at: "attraccess.test")
+        await rig.settle()
+        #expect(rig.socket.url.absoluteString == "wss://attraccess.test/api/companion/websocket")
+    }
+
+    @Test func startsAnewAfterTheAppWasDeleted() {
+        let rig = Rig()
+        rig.preferences.hasBeenOpened = false
+        rig.restart()
+        #expect(rig.companion.phase == .setup(.pin))
+        #expect(rig.secrets.stored.isEmpty)
+    }
+
+    @Test(arguments: [
+        ("localhost:3000", "http://localhost:3000"),
+        (" 10.0.0.5 ", "http://10.0.0.5"),
+        ("https://attraccess.example.com//", "https://attraccess.example.com"),
+        ("HTTP://Host/path/", "HTTP://Host/path"),
+    ])
+    func readsAddressesLikeTheAppForPCs(typed: String, meant: String) {
+        #expect(ServerAddress.normalize(typed)?.absoluteString == meant)
+    }
+
+    @Test(arguments: ["", "http://", "not an address"])
+    func refusesWhatIsNoAddress(typed: String) {
+        #expect(ServerAddress.normalize(typed) == nil)
+    }
+}
