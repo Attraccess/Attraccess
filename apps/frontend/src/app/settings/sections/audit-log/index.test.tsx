@@ -542,6 +542,7 @@ describe('audit admin workflows', () => {
       expect(found).not.toBeNull();
       return found as HTMLElement;
     });
+    expect(screen.getByRole('alert')).toHaveTextContent('Activity could not be loaded.');
     expect(screen.getByRole('button', { name: /^Actions for .+ \(#52\)$/ })).toBeInTheDocument();
     expect(screen.getByText(/events on this page/)).toBeInTheDocument();
     await userEvent.click(within(alert).getByRole('button', { name: 'Retry' }));

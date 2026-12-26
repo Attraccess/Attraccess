@@ -171,7 +171,7 @@ it('says when the devices could not be loaded', () => {
   cleanup();
   state.list = { data: { devices: [plug], providers: [] }, error: new Error('offline'), refetch: vi.fn() };
   show();
-  expect(screen.getByText(/The devices could not be read again/)).toBeInTheDocument();
+  expect(screen.getByRole('alert')).toHaveTextContent('The devices could not be read again');
   expect(screen.getByRole('row', { name: /Plug/ })).toBeInTheDocument();
 });
 

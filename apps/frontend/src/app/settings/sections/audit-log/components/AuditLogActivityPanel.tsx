@@ -37,7 +37,7 @@ export function AuditLogActivityPanel({ filterState, columns, exportError, onIns
       {exportError && <StatusAlert status="danger" title={t('exportError')} />}
       {/* A failed refresh keeps the last page on screen (the table shows its error only without rows). */}
       {activity.isError && items.length > 0 && (
-        <StatusAlert status="danger" title={t('loadError')} data-cy="audit-log-refresh-error">
+        <StatusAlert status="danger" role="alert" title={t('loadError')} data-cy="audit-log-refresh-error">
           <Button size="sm" variant="secondary" isPending={activity.isFetching} onPress={() => void activity.refetch()}>
             {t('retry')}
           </Button>

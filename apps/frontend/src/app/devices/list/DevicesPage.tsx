@@ -40,7 +40,7 @@ export function DevicesPage({ isPickerOpen = false }: Readonly<{ isPickerOpen?: 
       />
       {error && data && (
         <div className="mb-4">
-          <StatusAlert status="warning" title={t('refreshError')} data-cy="devices-not-current" />
+          <StatusAlert status="warning" role="alert" title={t('refreshError')} data-cy="devices-not-current" />
         </div>
       )}
       <ProviderProblems providers={data?.providers ?? []} />
