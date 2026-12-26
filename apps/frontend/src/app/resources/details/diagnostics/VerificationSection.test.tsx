@@ -33,6 +33,7 @@ function mount() {
       <VerificationSection resourceId={1} range={rangeToBounds('1')} />
     </QueryClientProvider>,
   );
+  return client;
 }
 
 beforeEach(() => verify.mockReset());
@@ -76,15 +77,19 @@ it('keeps the message while another run after a failed one is under way', async 
   expect(screen.queryByText(failure)).toBeNull();
 });
 
-it('does not run again on its own when the window gets the focus', async () => {
-  mount();
+it('does not run again on its own when the window gets the focus or everything is reloaded', async () => {
+  const client = mount();
   verify.mockResolvedValueOnce(result);
   await run();
   await screen.findByText('Timeline consistent');
 
-  act(() => {
+  await act(async () => {
     focusManager.setFocused(false);
     focusManager.setFocused(true);
+    // The client refetches a few microtasks later.
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    // As the live updates do after they were interrupted.
+    await client.invalidateQueries();
   });
   expect(verify).toHaveBeenCalledTimes(1);
   expect(screen.getByText('Timeline consistent')).toBeInTheDocument();

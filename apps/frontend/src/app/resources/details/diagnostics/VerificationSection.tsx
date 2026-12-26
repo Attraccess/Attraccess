@@ -9,7 +9,6 @@ import {
   useTranslations,
 } from '@attraccess/plugins-frontend-ui';
 import { useResourceOperatingDiagnosticsVerifyTimeline } from '@attraccess/react-query-client';
-import { useState } from 'react';
 import { FlatSection } from '../../../../components/flatSection';
 import type { DiagnosticsRange } from './diagnosticsRange';
 import { formatDuration } from './formatDuration';
@@ -24,16 +23,11 @@ interface VerificationSectionProps {
 /** Recomputes the operating timeline on demand and compares it with the reported value. Mount it per range. */
 export function VerificationSection({ resourceId, range }: Readonly<VerificationSectionProps>) {
   const { t } = useTranslations({ en, de });
-  const [verificationRequested, setVerificationRequested] = useState(false);
   const query = useResourceOperatingDiagnosticsVerifyTimeline(
     { path: { resourceId }, query: { from: range.from, to: range.to } },
     undefined,
-    {
-      enabled: verificationRequested,
-      // Runs only when asked: one that nobody started must not replace the result on screen.
-      refetchOnWindowFocus: false,
-      refetchOnReconnect: false,
-    },
+    // Only the button runs it: a run that nobody started must not replace the result on screen.
+    { enabled: false },
   );
   const { data: verification, isFetching: isVerifying, isError, refetch: runVerification } = query;
   // The kept error covers another run after a failed one, the query's own a failed run after a successful one.
@@ -49,10 +43,7 @@ export function VerificationSection({ resourceId, range }: Readonly<Verification
             variant="secondary"
             size="sm"
             isPending={isVerifying}
-            onPress={() => {
-              setVerificationRequested(true);
-              void runVerification();
-            }}
+            onPress={() => void runVerification()}
             data-testid="diagnostics-run-verification"
           >
             <ShieldCheckIcon size={16} />
