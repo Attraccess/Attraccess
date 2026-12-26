@@ -19,7 +19,7 @@ import type {
   UsageSessionWithParties,
 } from '@attraccess/application-models';
 import { Injectable } from '@nestjs/common';
-import { EntityManager, FindOptionsWhere, In, IsNull, MoreThanOrEqual } from 'typeorm';
+import { FindOptionsWhere, In, IsNull, MoreThanOrEqual } from 'typeorm';
 import {
   ContinuationDraft,
   DoorActionDraft,
