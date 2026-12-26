@@ -75,6 +75,8 @@ export function useStartSessionWithConfirmation(resourceId: number, options: Opt
     [],
   );
   const { mutate, isPending } = useResourceUsageStartSession(undefined, {
+    // Offline, fail at once: a paused request would lock the controls and start the session unannounced later on.
+    networkMode: 'always',
     onSuccess: (_data, { body }) => optionsRef.current.onSuccess(body),
     onError: (error, { body }) => {
       // The controls were drawn for another network: say why, and ask again so they match.

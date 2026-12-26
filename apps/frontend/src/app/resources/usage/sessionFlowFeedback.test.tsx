@@ -443,6 +443,27 @@ describe('session notes', () => {
     expect(screen.getByText('user4')).toBeTruthy();
   });
 
+  it('are not sent with a takeover when somebody else took over while the form was filled in', async () => {
+    requirements().mockResolvedValue(sdkResult([form]));
+    const client = show(other);
+    await run(takeoverWithNotes);
+    await userEvent.type(notesBox(), 'For user2');
+    await run([button('Confirm')]);
+    await screen.findByRole('button', { name: 'Submit forms' });
+    const usage = sessionOf(4, 44, '2026-12-01T11:00:00.000Z');
+    vi.mocked(sdk.resourceUsageGetActiveSession).mockResolvedValue(sdkResult({ usage, usages: [usage] }));
+    await act(() => client.invalidateQueries());
+    await screen.findByText('user4');
+    await waitFor(() => expect(screen.getAllByRole('textbox')).toHaveLength(1));
+    await userEvent.type(screen.getByRole('textbox'), 'yes');
+    await run([button('Submit forms')]);
+    await waitFor(() =>
+      expect(toast.error).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({ title: 'Takeover Failed' })),
+    );
+    expect(begin()).not.toHaveBeenCalled();
+    await waitFor(() => expect(isPending(screen.getByRole('button', { name: TAKEOVER }))).toBe(false));
+  });
+
   it.each<[string, Step[]]>([
     ['takeover', takeoverWithNotes],
     ['force-end', stopWithNotes],

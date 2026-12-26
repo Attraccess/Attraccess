@@ -11,7 +11,7 @@ import {
 } from '@attraccess/plugins-frontend-ui';
 import { formatUserDisplayName } from '@attraccess/shared';
 import { SessionNotesModal, SessionModalMode } from '../SessionNotesModal/index';
-import { useState, useCallback, useContext, useMemo } from 'react';
+import { useState, useCallback, useContext, useMemo, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
 import {
   useResourceUsageGetActiveSession,
@@ -91,6 +91,8 @@ export function OtherUserSessionDisplay({ resourceId }: OtherUserSessionDisplayP
 
   // What is typed about one person's session must not show up for the next person's.
   const sessionKey = activeSession ? `${resourceId}:${activeSession.userId}:${sessionStartOf(activeSession)}` : '';
+  const shownSessionKey = useRef(sessionKey);
+  shownSessionKey.current = sessionKey;
   const takeoverNotes = useSessionNotes(sessionKey);
   const stopNotes = useSessionNotes(sessionKey);
   const isLinkStarting = useContext(LinkStartContext);
@@ -194,6 +196,11 @@ export function OtherUserSessionDisplay({ resourceId }: OtherUserSessionDisplayP
           }
           throw error;
         }
+        // Somebody else took over while the user answered: they agreed to end the former session, not this one.
+        if (shownSessionKey.current && shownSessionKey.current !== sessionKey) {
+          showError({ title: t('takeover.error'), description: t('takeover.errorDescription') });
+          return;
+        }
 
         await startTakeover({
           ...body,
@@ -202,7 +209,7 @@ export function OtherUserSessionDisplay({ resourceId }: OtherUserSessionDisplayP
           ...(estimate === undefined ? {} : { estimatedDurationMinutes: estimate }),
         });
       }),
-    [run, askDuration, requestForms, startTakeover],
+    [run, askDuration, requestForms, startTakeover, sessionKey, showError, t],
   );
 
   const runStopOtherSession = useCallback(

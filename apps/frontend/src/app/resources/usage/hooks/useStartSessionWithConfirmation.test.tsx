@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
 import { act, cleanup, renderHook, waitFor } from '@testing-library/react';
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { onlineManager, QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { ApiError, UseResourceUsageGetActiveSessionKeyFn } from '@attraccess/react-query-client';
 import { useStartSessionWithConfirmation } from './useStartSessionWithConfirmation';
@@ -153,4 +153,19 @@ it.each([
   expect(over).not.toHaveBeenCalled();
   await act(async () => state.settle.reject(startError(status, body)));
   await waitFor(() => expect(over).toHaveBeenCalledOnce());
+});
+
+it('fails at once while offline instead of starting the session later on', async () => {
+  onlineManager.setOnline(false);
+  try {
+    const { result, options } = setup();
+    const settle = state.settle;
+    act(() => void result.current.start({}));
+    await waitFor(() => expect(state.settle).not.toBe(settle));
+    await act(async () => state.settle.reject(new TypeError('Failed to fetch')));
+    await waitFor(() => expect(options.onError).toHaveBeenCalledOnce());
+    expect(result.current.isPending).toBe(false);
+  } finally {
+    onlineManager.setOnline(true);
+  }
 });
