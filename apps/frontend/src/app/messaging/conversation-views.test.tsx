@@ -23,7 +23,7 @@ const state = vi.hoisted(() => ({
   send: vi.fn(),
   apply: vi.fn(),
   success: undefined as undefined | ((value: unknown) => void),
-  client: {},
+  client: { removeQueries: vi.fn() },
 }));
 vi.mock('@attraccess/plugins-frontend-ui', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@attraccess/plugins-frontend-ui')>()),

@@ -33,6 +33,9 @@ export interface Props {
 
 export const PAGE_SIZE = 20;
 
+const listKey = (conversationId: number, limit: number) =>
+  UseMessagingListMessagesKeyFn({ path: { id: conversationId }, query: { page: 1, limit } });
+
 export function MessageThread(props: Props) {
   const formatDateTime = useDateTimeFormatter({ showSeconds: true });
   const { conversationId, currentUserId, pendingResourceId, pendingDraft, showSenderNames, onSent } = props;
@@ -70,26 +73,22 @@ export function MessageThread(props: Props) {
 
   // The longer list loads beside the shown one, which stays until it arrived, also when it fails.
   const isAskingForOlder = wantedLimit > limit;
-  const olderRequest = useMemo(
-    () => ({ path: { id: conversationId }, query: { page: 1, limit: wantedLimit } }),
-    [conversationId, wantedLimit],
-  );
-  const older = useMessagingListMessages(olderRequest, undefined, {
-    enabled: isAskingForOlder,
+  const older = useMessagingListMessages(
+    { path: { id: conversationId }, query: { page: 1, limit: wantedLimit } },
+    undefined,
     // Offline the request fails and says so, instead of waiting without a word.
-    networkMode: 'always',
-  });
-  // Not a list kept from an earlier visit: it may lack the newest messages.
-  const olderLoaded = isAskingForOlder && older.isSuccess && !older.isFetching ? older.data : undefined;
+    { enabled: isAskingForOlder, networkMode: 'always' },
+  );
+  const olderLoaded = isAskingForOlder ? older.data : undefined;
 
   useEffect(() => {
     if (!olderLoaded) return;
     const complete = withNewerMessages(olderLoaded, data?.data ?? []);
-    if (complete !== olderLoaded) queryClient.setQueryData(UseMessagingListMessagesKeyFn(olderRequest), complete);
+    if (complete !== olderLoaded) queryClient.setQueryData(listKey(conversationId, wantedLimit), complete);
     const element = listRef.current?.firstElementChild;
     anchorRef.current = element ? { element, top: element.getBoundingClientRect().top } : null;
     setLimit(wantedLimit);
-  }, [olderLoaded, data, olderRequest, queryClient, wantedLimit]);
+  }, [olderLoaded, data, conversationId, queryClient, wantedLimit]);
 
   useLayoutEffect(() => {
     const anchor = anchorRef.current;
@@ -101,8 +100,13 @@ export function MessageThread(props: Props) {
 
   const loadOlder = () => {
     // Until one was asked for, `older` is the shown page's own query: its failed refresh says nothing about older ones.
-    if (isAskingForOlder && older.isError) void older.refetch();
-    else setWantedLimit(limit + PAGE_SIZE);
+    if (isAskingForOlder && older.isError) {
+      void older.refetch();
+      return;
+    }
+    // A list kept from an earlier visit may lack newer messages that are shown now.
+    queryClient.removeQueries({ queryKey: listKey(conversationId, limit + PAGE_SIZE), exact: true });
+    setWantedLimit(limit + PAGE_SIZE);
   };
 
   const { mutate: sendMessage, isPending: isSending } = useMessagingSendMessage(undefined, {

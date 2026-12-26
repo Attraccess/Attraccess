@@ -146,7 +146,10 @@ it('says so at once when the browser is offline', async () => {
   }
 });
 
-it('does not show a longer list kept from an earlier visit, which lacks newer messages', async () => {
+it.each([
+  ['at once', false],
+  ['after a failure, during which another message came in', true],
+])('never shows a longer list kept from an earlier visit, which lacks newer messages: %s', async (_case, fails) => {
   const visit = show();
   await screen.findByText('Message 45');
   await loadOlder();
@@ -158,6 +161,15 @@ it('does not show a longer list kept from an earlier visit, which lacks newer me
   listed().mockImplementation((async ({ query }: Query) => sdkResult(withNewest(query.limit))) as never);
   show();
   await screen.findByText('Message 46');
+  if (fails) {
+    listed().mockRejectedValue(new TypeError('offline'));
+    await loadOlder();
+    await screen.findByRole('alert');
+    act(() => applyIncomingMessage(client, message(47) as never, 1));
+    await screen.findByText('Message 47');
+    expect(screen.getByText('Message 46')).toBeTruthy();
+    listed().mockImplementation((async ({ query }: Query) => sdkResult(withNewest(query.limit))) as never);
+  }
   scrollIntoView.mockClear();
   await loadOlder();
   expect(await screen.findByText('Message 7')).toBeTruthy();
