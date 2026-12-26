@@ -228,6 +228,10 @@ export interface JobView {
   stats: SliceStats | null;
   /** The plate or the choices changed since this slice. */
   outdated: boolean;
+  /** What changed, when outdated: the printer's profiles, or the file on it. */
+  outdatedReason?: OutdatedReason;
+  /** For a failed slice: the one before it that worked, which a failure does not take away. */
+  previous?: JobView;
   /** The project's `revision` that `outdated` was told about. */
   revision: string;
   /** The kept file of the result, while it is still there. */

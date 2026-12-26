@@ -145,7 +145,8 @@
     "allowed": "Erlaubt sind: {{types}}",
     "deleteFailed": "Die Datei wurde nicht gelöscht",
     "outdated": "Neu slicen: etwas wurde geändert",
-    "deleteTextShared": "„{{name}}“ wird aus Attraccess gelöscht. Die Datei verschwindet damit auch bei den anderen Druckern, für die sie angeboten wird."
+    "deleteTextShared": "„{{name}}“ wird aus Attraccess gelöscht. Die Datei verschwindet damit auch bei den anderen Druckern, für die sie angeboten wird.",
+    "outdatedPrinter": "Neu slicen: Die Druckereinstellungen wurden geändert"
   },
   "prints": {
     "file": "Datei",
@@ -567,7 +568,8 @@
       "change": "Ändern",
       "newHere": "Qualität und Stabilität bleiben gleich. Position, Temperatur und Geschwindigkeit werden für jeden Drucker gemerkt.",
       "sliceAgain": "Für {{name}} neu slicen: Modell oder Einstellungen wurden seit dem letzten Slicen geändert.",
-      "ignored": "Auf diesem Drucker nicht verwendet: {{names}}. Für andere Drucker bleiben die Werte erhalten."
+      "ignored": "Auf diesem Drucker nicht verwendet: {{names}}. Für andere Drucker bleiben die Werte erhalten.",
+      "settingsChanged": "Für {{name}} neu slicen: Die Druckereinstellungen wurden seit dem letzten Slicen geändert."
     },
     "files": {
       "title": "Meine Dateien",

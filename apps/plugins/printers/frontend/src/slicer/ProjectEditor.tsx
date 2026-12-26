@@ -131,7 +131,9 @@ export function ProjectEditor({
     await slicing.reload();
   };
 
-  const result = current?.state === 'done' && current.stats ? { job: current, stats: current.stats } : null;
+  const done = current?.state === 'done' ? current : slicing.previous;
+  const result = done?.stats ? { job: done, stats: done.stats } : null;
+  const isOutdated = job?.state === 'done' && !current && !slicing.isChanged && !isForeign;
   const obstacles = plateObstacles(check, refused, t);
   const failed = current?.state === 'failed' ? localized(current.error ?? undefined, language) : null;
 
@@ -141,7 +143,7 @@ export function ProjectEditor({
       <PlatePane
         project={project}
         context={context}
-        job={job}
+        job={result?.job ?? job}
         result={result?.stats ?? null}
         side={side}
         onSide={setSide}
@@ -195,7 +197,7 @@ export function ProjectEditor({
         <ProjectNotes
           printerName={context.printerName}
           isNewHere={isNewHere}
-          isOutdated={job?.state === 'done' && !current && !slicing.isChanged && !isForeign}
+          outdated={isOutdated ? (job.outdatedReason ?? 'model') : null}
           ignored={ignored}
         />
 
@@ -233,7 +235,7 @@ export function ProjectEditor({
           problems={[...new Set([failed, ...obstacles, slicing.error].filter((text) => !!text))] as string[]}
           saveError={saveError}
           onSaveAgain={() => void flush().catch(() => undefined)}
-          isAgain={job?.state === 'done'}
+          isAgain={job?.state === 'done' || !!job?.previous}
           hasResult={!!result}
           printerName={context.printerName}
           isPending={slicing.busy}

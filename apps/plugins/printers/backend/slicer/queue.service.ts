@@ -127,6 +127,16 @@ export class SliceQueue implements OnModuleInit, OnModuleDestroy, OnApplicationS
     return jobs.find((job) => job.state !== 'cancelled') ?? jobs[0] ?? null;
   }
 
+  /** The last finished slice of a file for a printer. */
+  async lastDone(projectId: number, printerId: number): Promise<SliceJobRow | null> {
+    const [job] = await this.jobs.find({
+      where: { projectId, printerId, state: 'done' },
+      orderBy: [{ field: 'id', direction: 'desc' }],
+      limit: 1,
+    });
+    return job ?? null;
+  }
+
   /** All jobs of these files. */
   async of(projectIds: number[]): Promise<SliceJobRow[]> {
     if (projectIds.length === 0) return [];

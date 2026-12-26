@@ -145,7 +145,8 @@
     "allowed": "Allowed: {{types}}",
     "deleteFailed": "The file was not deleted",
     "outdated": "Slice again: something changed",
-    "deleteTextShared": "“{{name}}” is deleted from Attraccess. It disappears from the other printers it is offered on too."
+    "deleteTextShared": "“{{name}}” is deleted from Attraccess. It disappears from the other printers it is offered on too.",
+    "outdatedPrinter": "Slice again: the printer's settings changed"
   },
   "prints": {
     "file": "File",
@@ -567,7 +568,8 @@
       "change": "Change",
       "newHere": "Quality and strength stay the same. Position, temperature and speed are kept for each printer.",
       "sliceAgain": "Slice again for {{name}}: the model or the settings changed since the last slice.",
-      "ignored": "Not used on this printer: {{names}}. The values are kept for other printers."
+      "ignored": "Not used on this printer: {{names}}. The values are kept for other printers.",
+      "settingsChanged": "Slice again for {{name}}: the printer's settings changed since the last slice."
     },
     "files": {
       "title": "My files",

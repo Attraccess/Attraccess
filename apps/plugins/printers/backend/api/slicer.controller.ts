@@ -31,6 +31,7 @@ import type {
   CommonObject,
   JobView,
   Localized,
+  OutdatedReason,
   ProjectHead,
   ProjectView,
   SlicerPrinter,
@@ -351,14 +352,14 @@ export class SlicerController {
     });
     await this.projects.touch(project, printer.id);
     const meant = revisionOf(shown.objects, shown.choices);
-    return this.jobView(job, project, printer, { revision: meant, outdated: false });
+    return this.jobView(job, project, printer, { revision: meant });
   }
 
   private async jobView(
     job: SliceJobRow,
     project: SliceProjectRow,
     printer: PrinterRow,
-    { revision, outdated }: { revision: string; outdated: boolean },
+    { revision, outdatedReason }: { revision: string; outdatedReason?: OutdatedReason },
   ): Promise<JobView> {
     const result = job.result as JobResult | null;
     // A file deleted since is not there any more.
@@ -372,7 +373,8 @@ export class SlicerController {
       notices: result?.notices ?? [],
       stats: result?.stats ?? null,
       fileId: file?.id ?? null,
-      outdated,
+      outdated: !!outdatedReason,
+      ...(outdatedReason ? { outdatedReason } : {}),
       revision,
     };
   }
@@ -401,10 +403,16 @@ export class SlicerController {
     const { job, served } = found;
     const { hash, limits } = await this.readiness.setupOf(printer);
     const plate = (await this.plates.of(project.id)).find((item) => item.printerId === printer.id);
-    const outdated = !served && (job.setup !== hash || job.input !== inputOf(project, plate, limits));
+    const input = inputOf(project, plate, limits);
     const view = await this.viewOn(project, grant, printer);
     const revision = revisionOf(view.objects, view.choices);
-    response.json(await this.jobView(job, project, printer, { revision, outdated }));
+    const shown = (item: SliceJobRow) => {
+      const changed = item.setup !== hash ? 'printer' : item.input !== input ? 'model' : undefined;
+      return this.jobView(item, project, printer, { revision, outdatedReason: served ? undefined : changed });
+    };
+    // A failed slice takes nothing away: the one that worked before it is still there to print.
+    const before = job.state === 'failed' && !served ? await this.queue.lastDone(project.id, printer.id) : null;
+    response.json({ ...(await shown(job)), ...(before ? { previous: await shown(before) } : {}) });
   }
 
   @Delete('slicer/library/:fileId/jobs/:jobId')

@@ -275,9 +275,26 @@ describe('slicing', () => {
     await controller.slice(printerId, project.id, {}, request(2));
     const job = await finish(project.id);
     await rig.slicerProfiles.save(await printer(), { setup: { ...SETUP, plateType: 'High Temp Plate' } });
-    await expect(slicing.seen(project.id)).resolves.toMatchObject({ outdated: true });
+    await expect(slicing.seen(project.id)).resolves.toMatchObject({ outdated: true, outdatedReason: 'printer' });
     await expect(rig.files.get(await printer(), job.fileId as number, 2)).resolves.toMatchObject({
       outdated: 'printer',
+    });
+  });
+
+  it('keeps the result of the slice before a failed one, and says what changed since', async () => {
+    const project = await createProject();
+    await controller.slice(printerId, project.id, {}, request(2));
+    const done = await finish(project.id);
+    slicer.fail = { code: 'slicer_failed', returnCode: -52 };
+    await controller.slice(printerId, project.id, {}, request(2));
+    await finish(project.id);
+    await expect(slicing.seen(project.id)).resolves.toMatchObject({
+      state: 'failed',
+      previous: { id: done.id, state: 'done', outdated: false, fileId: done.fileId },
+    });
+    await controller.update(printerId, project.id, { choices: { ...project.choices, supports: true } }, request(2));
+    await expect(slicing.seen(project.id)).resolves.toMatchObject({
+      previous: { outdated: true, outdatedReason: 'model' },
     });
   });
 

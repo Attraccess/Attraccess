@@ -78,6 +78,10 @@ describe('the slicer page', () => {
     await expect(slicing.rig.files.get(await printer(other), result.id, 2)).rejects.toMatchObject({
       code: 'file_missing',
     });
+    // Who starts it anyway is told that it no longer counts, not that it was never there; somebody else is not.
+    const start = async (who: number) => slicing.rig.files.toStart(await printer(other), result.id, who);
+    await expect(start(2)).rejects.toMatchObject({ code: 'file_outdated' });
+    await expect(start(3)).rejects.toMatchObject({ code: 'file_missing' });
   });
 
   it('does not offer a result on a printer that is not the same', async () => {

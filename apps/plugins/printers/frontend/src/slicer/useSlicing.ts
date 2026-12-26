@@ -75,8 +75,12 @@ export function useSlicing(
   const isSaved = saved.draft === draft;
   /** What is shown is not what the server has: another tab or device changed it. */
   const isChanged = isSaved && (isRefused || isForeign);
+  const before = job?.previous;
+  const isOfShown = isSaved && !isChanged && before?.revision === saved.revision && !before.outdated;
   return {
     job,
+    /** The slice before a failed one, while its result still is there and of what is shown. */
+    previous: isOfShown && before?.fileId !== null ? (before ?? null) : null,
     /** The last slice, when it was made from what is shown. */
     current: isSaved && !isChanged && isOfPlate ? job : null,
     isChanged,

@@ -221,7 +221,7 @@ export class PrinterReader implements OnModuleInit, OnModuleDestroy {
     page: number,
   ): Promise<ReaderUiActionResult> {
     await this.ownFiles({ id: ctx.userId }, printer);
-    const { file, outdated } = await this.files.get(printer, fileId, ctx.userId);
+    const { file, outdated } = await this.files.toStart(printer, fileId, ctx.userId);
     if (outdated) throw new PrinterFailure('file_outdated');
     const snapshot = this.connections.snapshot(printer.id);
     const plates = platesOf(file);

@@ -439,6 +439,31 @@ describe('a project that is changed elsewhere too', () => {
   });
 });
 
+it('keeps the result of the slice before a failed one, to print or to slice again', async () => {
+  const failed = { ...doneJob, id: 2, state: 'failed' as const, stats: null, fileId: null };
+  vi.mocked(fetchJob).mockResolvedValue({ ...failed, previous: doneJob });
+  editor();
+  expect(await screen.findByText(/ready for/)).toBeTruthy();
+  expect(button(/^Slice again for/)).toBeTruthy();
+});
+
+it('does not show one from before a failure that is not of the plate any more', async () => {
+  const failed = { ...doneJob, id: 2, state: 'failed' as const, stats: null, fileId: null };
+  vi.mocked(fetchJob).mockResolvedValue({ ...failed, previous: { ...doneJob, outdated: true } });
+  editor();
+  expect(await screen.findByRole('button', { name: /^Slice again for/ })).toBeTruthy();
+  expect(screen.queryByText(/ready for/)).toBeNull();
+});
+
+it.each([
+  ['printer', /the printer's settings changed since the last slice/],
+  ['model', /the model or the settings changed/],
+] as const)('says what made the last slice outdated: %s', async (outdatedReason, text) => {
+  vi.mocked(fetchJob).mockResolvedValue({ ...doneJob, outdated: true, outdatedReason });
+  editor();
+  expect(await screen.findByText(text)).toBeTruthy();
+});
+
 it('shows the result although a save before the last one failed', async () => {
   vi.useFakeTimers({ shouldAdvanceTime: true });
   vi.mocked(sliceFile).mockResolvedValue(waiting);

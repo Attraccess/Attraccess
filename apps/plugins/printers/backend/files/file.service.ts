@@ -244,6 +244,22 @@ export class PrinterFiles {
     return offered;
   }
 
+  /**
+   * `get` for a start: a result of an identical printer that no longer counts for this one is outdated, not gone.
+   */
+  async toStart(printer: PrinterRow, fileId: number, userId: number | null): Promise<Offered> {
+    const offered = await this.readiness.fileOn(printer, fileId, userId);
+    if (offered) return offered;
+    const file = await this.store.tables.files.get(fileId);
+    const lapsed =
+      !!file &&
+      file.projectId !== null &&
+      file.printerId !== printer.id &&
+      (userId === null || file.userId === userId) &&
+      (await this.readiness.setupOf(printer)).hash === file.setup;
+    throw new PrinterFailure(lapsed ? 'file_outdated' : 'file_missing');
+  }
+
   async printersOf(fileId: number): Promise<number[]> {
     const links = await this.store.tables.filePrinters.find({ where: { fileId }, orderBy: [{ field: 'printerId' }] });
     return links.map((link) => link.printerId);

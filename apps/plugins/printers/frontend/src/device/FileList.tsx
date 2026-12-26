@@ -42,7 +42,11 @@ export function FileList({ deviceId }: { deviceId: string }) {
       cell: (file) => (
         <span className="pr:flex pr:min-w-40 pr:flex-col">
           <span className="pr:wrap-anywhere">{file.name}</span>
-          {file.outdated && <span className="pr:text-xs pr:text-warning">{t('files.outdated')}</span>}
+          {file.outdated && (
+            <span className="pr:text-xs pr:text-warning">
+              {t(file.outdated === 'printer' ? 'files.outdatedPrinter' : 'files.outdated')}
+            </span>
+          )}
         </span>
       ),
     },

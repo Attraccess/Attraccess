@@ -154,7 +154,7 @@ export class PrinterControl {
     const rights = await this.rightsOf(actor, printer);
     if (!rights.start) throw new PrinterFailure(rights.hasSession ? 'not_allowed' : 'no_session');
     const snapshot = this.requireOnline(printer.id);
-    const { file, outdated } = await this.files.get(printer, request.fileId, rights.manager ? null : actor.id);
+    const { file, outdated } = await this.files.toStart(printer, request.fileId, rights.manager ? null : actor.id);
     // A result the file or the printer's setup moved away from would print something else than what is shown.
     if (outdated) throw new PrinterFailure('file_outdated');
     const { plate, mapping } = this.prepare(printer, snapshot, file, request);
