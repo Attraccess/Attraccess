@@ -67,6 +67,7 @@
       "attribution-partition-matches": "Zugeordnet + nicht zugeordnet entspricht der Betriebsdauer",
       "attributions-within-operating-duration": "Zugeordnete Dauer übersteigt die Betriebsdauer nicht"
     },
-    "unavailable": "nicht verfügbar"
+    "unavailable": "nicht verfügbar",
+    "failed": "Die Verifizierung konnte nicht ausgeführt werden. Bitte versuchen Sie es erneut."
   }
 }

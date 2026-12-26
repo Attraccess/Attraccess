@@ -26,5 +26,7 @@
   "source": {
     "system": "System",
     "custom": "Eigene"
-  }
+  },
+  "notAllowed": "Um die Rollen dieses Benutzers zu ändern, benötigen Sie die Berechtigung „Benutzerrollen verwalten“.",
+  "loadError": "Die Rollen konnten nicht geladen werden"
 }
