@@ -1,7 +1,9 @@
 {
   "title": "Refund",
   "inputs": {
-    "amount": "Amount"
+    "amount": "Amount",
+    "exceedsRefundable": "At most {{amount}} {{currency}} can still be refunded.",
+    "invalidAmount": "Enter an amount such as 12.50, without thousands separators."
   },
   "actions": {
     "refund": "Refund"

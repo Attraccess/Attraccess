@@ -1,4 +1,5 @@
 const nx = require('@nx/eslint-plugin');
+const formSubmitPreventsDefaultConfig = require('./tools/eslint-rules/form-submit-prevents-default.config.cjs');
 const iconButtonHasLabelConfig = require('./tools/eslint-rules/icon-button-has-label.config.cjs');
 const noHookReturnTypeConfig = require('./tools/eslint-rules/no-hook-return-type.config.cjs');
 const prettierConfig = require('eslint-config-prettier/flat');
@@ -142,6 +143,8 @@ module.exports = [
   // Icon-only controls need a translated accessible name. Plugin frontends lint from the
   // workspace root; frontend, the plugin UI libs and companion lint from their own folder and add the block themselves.
   iconButtonHasLabelConfig(['apps/plugins/*/frontend/**/*.tsx']),
+  // Enter in a form must not reload the page (ATT-1902). Same split between this config and the frontend's own.
+  formSubmitPreventsDefaultConfig(['apps/plugins/*/frontend/**/*.tsx']),
   // Plugin code, plugin tests and the examples (the SDK lints from its own folder and adds the block itself).
   ...pluginStorageBoundaryConfig(
     ['apps/plugins/**/*.{ts,tsx,js,mjs,cjs}', 'examples/**/*.{ts,tsx,js,mjs,cjs}'],
@@ -202,6 +205,7 @@ module.exports = [
 // Shared with project configs that lint from their own folder (see no-hook-return-type.config.cjs).
 module.exports.noHookReturnTypeConfig = noHookReturnTypeConfig;
 module.exports.iconButtonHasLabelConfig = iconButtonHasLabelConfig;
+module.exports.formSubmitPreventsDefaultConfig = formSubmitPreventsDefaultConfig;
 module.exports.pluginStorageBoundaryConfig = pluginStorageBoundaryConfig;
 // Projects that add nx's flat/react after the base config re-enable layout rules; they end with this again.
 module.exports.prettierConfig = prettierConfig;

@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import de from './de.json';
 import en from './en.json';
+import summaryDe from '../de.json';
+import summaryEn from '../en.json';
 
 // System billing item names emitted by the API (apps/api/src/billing/charges/billing.service.ts).
 // The modal falls back to the raw item name when no translation exists, so every
@@ -33,5 +35,14 @@ describe('transaction details modal item translations', () => {
 
   it('keeps English and German system item keys in sync', () => {
     expect(Object.keys(de.items.system).sort()).toEqual(Object.keys(en.items.system).sort());
+  });
+});
+
+describe('transaction status wording', () => {
+  it.each([
+    ['en', en, summaryEn],
+    ['de', de, summaryDe],
+  ])('names a status in the %s details as in the list', (_language, details, summary) => {
+    expect(details.status).toEqual(summary.transactions.table.cells.status);
   });
 });
