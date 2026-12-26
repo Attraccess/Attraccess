@@ -6,6 +6,7 @@ import {
   useDevicesGetAllKey,
   useDevicesGetOneKey,
   useDevicesGetReplacementKey,
+  useDevicesGetMqttReplacementsKey,
   useResourceDevicesGetAllKey,
 } from '@attraccess/react-query-client';
 import { useQueryClient } from '@tanstack/react-query';
@@ -20,6 +21,7 @@ const KEYS = [
   useDevicesGetOneKey,
   // What stands for a device changes with its settings, such as a link to a device of another provider.
   useDevicesGetReplacementKey,
+  useDevicesGetMqttReplacementsKey,
   useResourceDevicesGetAllKey,
 ];
 

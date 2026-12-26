@@ -1,7 +1,9 @@
-import type { DeviceDetailsDto } from '@attraccess/react-query-client';
+import { useDevicesGetAll, type DeviceDetailsDto } from '@attraccess/react-query-client';
 import { PageHeader } from '@attraccess/plugins-frontend-ui';
-import { Trash2Icon } from 'lucide-react';
+import { ArrowRightLeftIcon, Trash2Icon } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
+import { replaceMqttDevicePath, ZIGBEE_PROVIDER } from '../replace/replacePaths';
+import { useReplaceTranslations } from '../replace/useReplaceTranslations';
 import { deviceName } from '../shared/deviceName';
 import { DEVICES_PATH } from '../shared/devicePaths';
 import { AwaitedDeviceThumbnail } from '../shared/AwaitedDeviceThumbnail';
@@ -16,6 +18,10 @@ export function DeviceHeader({ device }: Readonly<{ device: DeviceDetailsDto }>)
   const navigate = useNavigate();
   const { remove, confirmFor } = useDeleteDevice();
   const provider = useProviderName()(device);
+  const { t: tReplace } = useReplaceTranslations();
+  const isMqtt = device.provider === 'mqtt';
+  const all = useDevicesGetAll({}, undefined, { enabled: isMqtt });
+  const hasZigbee = all.data?.devices.some((entry) => entry.provider === ZIGBEE_PROVIDER) === true;
 
   return (
     <PageHeader
@@ -24,6 +30,15 @@ export function DeviceHeader({ device }: Readonly<{ device: DeviceDetailsDto }>)
       icon={<AwaitedDeviceThumbnail picture={device.picture} size="md" />}
       backTo={DEVICES_PATH}
       actions={[
+        {
+          key: 'replace',
+          label: tReplace('page.action'),
+          icon: <ArrowRightLeftIcon className="size-4" />,
+          variant: 'secondary',
+          isHidden: !isMqtt || !hasZigbee,
+          onPress: () => navigate(replaceMqttDevicePath(device.id)),
+          dataCy: 'device-details-replace',
+        },
         {
           key: 'delete',
           label: t('delete'),

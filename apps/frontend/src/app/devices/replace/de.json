@@ -1,0 +1,70 @@
+{
+  "notice": {
+    "title": {
+      "one": "{{count}} MQTT-Gerät sieht aus wie ein Zigbee-Gerät, das Sie jetzt haben",
+      "many": "{{count}} MQTT-Geräte sehen aus wie Zigbee-Geräte, die Sie jetzt haben"
+    },
+    "message": "Ersetzen Sie sie, damit Flows das Zigbee-Gerät nutzen und nichts doppelt aufgeführt ist.",
+    "review": "Ansehen"
+  },
+  "duplicates": {
+    "title": "Mögliche Duplikate",
+    "subtitle": "MQTT-Geräte, die wahrscheinlich Zigbee-Geräte sind, die Sie jetzt haben.",
+    "probably": "Wahrscheinlich {{name}} ({{provider}}): gleiches Topic {{topic}}",
+    "flows": {
+      "one": "von {{count}} Flow genutzt",
+      "many": "von {{count}} Flows genutzt"
+    },
+    "unused": "von keinem Flow genutzt",
+    "replace": "Ersetzen…",
+    "keepBoth": "Beide behalten",
+    "hint": "„Beide behalten“ blendet den Eintrag für alle aus. Die Aktion auf der Seite des MQTT-Geräts bleibt.",
+    "empty": "Kein MQTT-Gerät sieht aus wie ein Zigbee-Gerät.",
+    "loadError": "Die Liste konnte nicht geladen werden.",
+    "keepError": "Beide konnten nicht behalten werden."
+  },
+  "page": {
+    "action": "Durch Zigbee-Gerät ersetzen",
+    "title": "MQTT-Gerät {{name}} ersetzen",
+    "with": "Ersetzen durch",
+    "suggested": "Vorschlag: gleiches Topic",
+    "noTargets": "Es gibt noch kein Zigbee-Gerät.",
+    "loadError": "Die Geräte konnten nicht geladen werden."
+  },
+  "match": {
+    "title": "Zuordnen, was Ihre Flows nutzen",
+    "hint": "Nur Werte, Ereignisse und Aktionen, die ein Flow nutzt. Ausgefüllt, wo es eindeutig ist; Sie können jede Zeile ändern.",
+    "states": "Wert",
+    "actions": "Aktion",
+    "events": "Ereignis",
+    "noUnit": "ohne Einheit",
+    "choose": "Auswählen…",
+    "target": "Zigbee-Seite von {{name}}"
+  },
+  "preview": {
+    "dropLoss": "Auch Schritte ändern, die einen Verbindungsverlust zum MQTT-Server ignorieren",
+    "dropLossHint": "Zigbee-Geräte haben diese Einstellung nicht. Diese Flows reagieren dann auf einen Verbindungsverlust, den sie bisher ignoriert haben.",
+    "unitHint": "Wo nur die Einheit fehlt, setzen Sie sie beim MQTT-Gerät. Sonst ändern Sie den Flow von Hand.",
+    "apply": {
+      "one": "{{count}} Flow ändern",
+      "many": "{{count}} Flows ändern"
+    },
+    "cancel": "Abbrechen",
+    "error": "Die Flows konnten nicht geprüft werden."
+  },
+  "result": {
+    "changed": {
+      "one": "{{count}} Flow geändert.",
+      "many": "{{count}} Flows geändert."
+    },
+    "stillUsed": {
+      "one": "{{count}} nutzt das MQTT-Gerät noch.",
+      "many": "{{count}} nutzen das MQTT-Gerät noch."
+    },
+    "unused": "Kein Flow nutzt das MQTT-Gerät mehr.",
+    "delete": "MQTT-Gerät löschen",
+    "notYet": "Möglich, sobald kein Flow es mehr nutzt.",
+    "keep": "Behalten",
+    "applyError": "Die Flows konnten nicht geändert werden."
+  }
+}
