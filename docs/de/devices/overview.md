@@ -105,7 +105,7 @@ Eine Steckdose oder ein Relais schaltet sich vielleicht wieder ein, wenn der Str
 - **Schalten mehrere Flows dasselbe Gerät**, zählt der letzte.
 - **Ein fehlgeschlagener Sitzungsbeginn** wird nicht gemerkt. Endet eine Sitzung, obwohl das Gerät nicht geantwortet hat, wird es ausgeschaltet, sobald es wieder da ist.
 - **Attraccess fragt das Gerät zuerst** und sendet nichts, wenn es schon wie gemerkt ist. Nimmt das Gerät die Aktion nicht an, versucht Attraccess es nach etwa 30 Sekunden noch einmal, danach erst wieder nach der nächsten Unterbrechung.
-- **Es bleibt eine Lücke**, bis das Gerät verbunden und geprüft ist. Ein Ausfall, der kürzer ist, als Attraccess zum Erkennen braucht, bleibt unbemerkt, ebenso der eines [MQTT-Geräts ohne **Erreichbarkeit**](devices/mqtt-devices.md#erreichbarkeit).
+- **Es bleibt eine Lücke**, bis das Gerät verbunden und geprüft ist. Meist sind das Sekunden, bei manchen Geräten nach einem längeren Ausfall etwa eine Minute. Ein Ausfall, der kürzer ist, als Attraccess zum Erkennen braucht, bleibt unbemerkt, ebenso der eines [MQTT-Geräts ohne **Erreichbarkeit**](devices/mqtt-devices.md#erreichbarkeit).
 - **Vergessen wird es**, wenn kein eingeschalteter Flow den Teil mehr steuert und wenn das Gerät gelöscht oder ersetzt wird.
 
 Nach dem Update von einer älteren Version ist nichts gemerkt, bis ein Flow das Gerät das nächste Mal schaltet. Die Karte zeigt, was gemerkt ist und was zuletzt wiederhergestellt wurde. Jedes Wiederherstellen steht im [Audit-Protokoll](settings/audit-log.md).

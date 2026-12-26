@@ -105,7 +105,7 @@ A plug or relay may switch itself on again when its power returns, although the 
 - **If several flows switch the same device**, the last one counts.
 - **A failed session start** is not remembered. If a session ends although its device did not answer, the device is switched off when it is back.
 - **Attraccess asks the device first** and sends nothing if it is already as remembered. If the device does not take the action, Attraccess tries once more after about 30 seconds, and then not until the next interruption.
-- **There is a gap** until the device is connected and checked. A cut that is shorter than the time Attraccess needs to notice it goes unnoticed, and so does one of an [MQTT device without **Availability**](devices/mqtt-devices.md#availability).
+- **There is a gap** until the device is connected and checked. It usually lasts seconds, for some devices about a minute after a longer cut. A cut that is shorter than the time Attraccess needs to notice it goes unnoticed, and so does one of an [MQTT device without **Availability**](devices/mqtt-devices.md#availability).
 - **It is forgotten** when no enabled flow controls the part any more, and when the device is deleted or replaced.
 
 After an update from an older version, nothing is remembered until a flow switches the device the next time. The card shows what is remembered and what was restored last. Every restore is in the [audit log](settings/audit-log.md).
