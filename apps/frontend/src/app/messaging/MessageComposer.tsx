@@ -6,6 +6,7 @@ import { SendIcon, BoxIcon, XIcon } from 'lucide-react';
 import { MessageReferenceType, useGetOneResourceById, useMessagingSendMessage } from '@attraccess/react-query-client';
 import { useQueryClient } from '@tanstack/react-query';
 import { FormEvent, KeyboardEvent, useEffect, useRef, useState } from 'react';
+import { flushSync } from 'react-dom';
 import { Button, useTranslations } from '@attraccess/plugins-frontend-ui';
 import en from './en.json';
 import de from './de.json';
@@ -19,9 +20,12 @@ export interface Props {
   pendingResourceId?: number;
   /** Text the composer starts with. */
   pendingDraft?: string;
-  /** Called after a message went out, so the page can drop the text and resource it handed over. */
+  /**
+   * Called after a message went out, so the page can drop the text and resource it handed over. Not once the composer
+   * is closed or another resource was handed over.
+   */
   onSent?: () => void;
-  /** Called after a message was stored, only while the composer is shown. */
+  /** Called after each message that went out while the composer is shown. */
   onStored: () => void;
 }
 
@@ -52,11 +56,6 @@ export function MessageComposer(props: Props) {
     enabled: !!attachedResourceId,
   });
 
-  const failureText = (error: unknown, otherwise: string) => {
-    const seconds = getRetryAfterSeconds(error as Error);
-    return seconds === '' ? otherwise : t('composer.sendRateLimited', { seconds });
-  };
-
   const {
     mutate: sendMessage,
     isPending: isSending,
@@ -68,12 +67,14 @@ export function MessageComposer(props: Props) {
     // With the composer gone, only a toast can still say it.
     onError: (error) => {
       if (isOpenRef.current) return;
+      const seconds = getRetryAfterSeconds(error as Error);
       toast.error({
         title: t('toast.sendFailedTitle'),
-        description: failureText(error, t('toast.sendFailedDescription')),
+        description: seconds ? t('toast.sendRateLimitedDescription', { seconds }) : t('toast.sendFailedDescription'),
       });
     },
   });
+  const secondsToWait = sendError ? getRetryAfterSeconds(sendError as Error) : '';
 
   const submit = () => {
     const content = draft.trim();
@@ -101,8 +102,11 @@ export function MessageComposer(props: Props) {
           if (pendingResourceRef.current === handedOverResourceId) onSent?.();
         },
         onError: () => {
-          setDraft((typed) => (typed ? `${unsent}\n${typed}` : unsent));
-          setAttachedResourceId((attached) => attached ?? unsentResourceId);
+          // At once: a key pressed before a later render would replace the text with what the field still shows.
+          flushSync(() => {
+            setDraft((typed) => (typed ? `${unsent}\n${typed}` : unsent));
+            setAttachedResourceId((attached) => attached ?? unsentResourceId);
+          });
         },
       },
     );
@@ -124,7 +128,7 @@ export function MessageComposer(props: Props) {
     <div className="border-t border-border">
       {sendError && (
         <p role="alert" className="px-3 pt-2 text-sm text-danger">
-          {failureText(sendError, t('composer.sendFailed'))}
+          {secondsToWait ? t('composer.sendRateLimited', { seconds: secondsToWait }) : t('composer.sendFailed')}
         </p>
       )}
 

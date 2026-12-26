@@ -118,8 +118,9 @@ export function MessageThread(props: Props) {
 
   // A sent message is not added to a list that never loaded, so that one is asked for again.
   const reloadUnloaded = () => {
-    if (data) return;
     const filters = { queryKey: listKey(conversationId, PAGE_SIZE), exact: true };
+    // Not `data`, which is from when the message was sent: the list may have loaded since.
+    if (queryClient.getQueryData(filters.queryKey)) return;
     // A load already under way may have been answered before the message was stored.
     void queryClient.cancelQueries(filters).then(() => queryClient.refetchQueries(filters));
   };

@@ -27,14 +27,15 @@
     "attachedResource": "Resource",
     "removeReference": "Remove attached resource",
     "sendFailed": "The message was not sent. Please try again.",
-    "sendRateLimited": "You are sending messages too quickly. Please try again in {{seconds}} s."
+    "sendRateLimited": "You are sending messages too quickly. Please try again in {{seconds}} seconds."
   },
   "toast": {
     "newMessageTitle": "New message from {{sender}}",
     "newMessageFallbackSender": "Someone",
     "openMessage": "Open",
     "sendFailedTitle": "Message not sent",
-    "sendFailedDescription": "One of your messages was not sent. Please open the conversation and write it again."
+    "sendFailedDescription": "One of your messages was not sent. Please open the conversation and write it again.",
+    "sendRateLimitedDescription": "You are sending messages too quickly. Please wait {{seconds}} seconds, then open the conversation and write your message again."
   },
   "settingsButton": "Settings"
 }

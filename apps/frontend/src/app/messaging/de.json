@@ -27,14 +27,15 @@
     "attachedResource": "Ressource",
     "removeReference": "Angehängte Ressource entfernen",
     "sendFailed": "Die Nachricht wurde nicht gesendet. Bitte versuchen Sie es erneut.",
-    "sendRateLimited": "Sie senden zu viele Nachrichten in kurzer Zeit. Bitte versuchen Sie es in {{seconds}} s erneut."
+    "sendRateLimited": "Sie senden zu viele Nachrichten in kurzer Zeit. Bitte versuchen Sie es in {{seconds}} Sekunden erneut."
   },
   "toast": {
     "newMessageTitle": "Neue Nachricht von {{sender}}",
     "newMessageFallbackSender": "Jemand",
     "openMessage": "Öffnen",
     "sendFailedTitle": "Nachricht nicht gesendet",
-    "sendFailedDescription": "Eine Ihrer Nachrichten wurde nicht gesendet. Bitte öffnen Sie die Unterhaltung und schreiben Sie sie erneut."
+    "sendFailedDescription": "Eine Ihrer Nachrichten wurde nicht gesendet. Bitte öffnen Sie die Unterhaltung und schreiben Sie sie erneut.",
+    "sendRateLimitedDescription": "Sie senden zu viele Nachrichten in kurzer Zeit. Bitte warten Sie {{seconds}} Sekunden, öffnen Sie dann die Unterhaltung und schreiben Sie Ihre Nachricht erneut."
   },
   "settingsButton": "Einstellungen"
 }
