@@ -49,7 +49,8 @@ describe('CompanionController device endpoints', () => {
     await expect(pipe.transform({ name: 'Desk PC' }, meta)).resolves.toMatchObject({ name: 'Desk PC' });
     for (const autoLogoffSeconds of [10, 3600])
       await expect(pipe.transform({ autoLogoffSeconds }, meta)).resolves.toMatchObject({ autoLogoffSeconds });
-    for (const name of ['', null])
+    await expect(pipe.transform({ name: ' Desk PC ' }, meta)).resolves.toMatchObject({ name: 'Desk PC' });
+    for (const name of ['', '   ', null])
       await expect(pipe.transform({ name }, meta)).rejects.toBeInstanceOf(BadRequestException);
     for (const autoLogoffSeconds of [0, 9, 3601, 30.5, null, 'soon'])
       await expect(pipe.transform({ autoLogoffSeconds }, meta)).rejects.toBeInstanceOf(BadRequestException);
