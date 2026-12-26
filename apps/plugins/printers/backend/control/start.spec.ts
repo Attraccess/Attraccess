@@ -100,10 +100,22 @@ describe('starting a file', () => {
     expect(await pending()).toBeNull();
   });
 
+  it('does not send a result that is outdated', async () => {
+    // A result of the slicer whose file is gone is not what would be shown.
+    await rig.store.tables.files.update({ id: file.id }, { projectId: 999 });
+    expect(await code(start())).toBe('file_outdated');
+    expect(device.uploads).toEqual([]);
+    expect(device.commands).toEqual([]);
+    expect(await pending()).toBeNull();
+  });
+
   it('holds the printer for as long as the file travels', async () => {
     jest.useFakeTimers({ doNotFake: ['setImmediate', 'nextTick'] });
     slowUpload();
+    const before = sends;
     const first = rig.control.start(actor(USER), await printer(), { fileId: file.id, bedConfirmed: true });
+    // Time must not pass before the file is on its way.
+    while (sends === before) await new Promise((resolve) => setImmediate(resolve));
     for (let step = 0; step < 8; step++) {
       rig.passes(PENDING_START_MS / 4000);
       await jest.advanceTimersByTimeAsync(PENDING_START_MS / 4);
