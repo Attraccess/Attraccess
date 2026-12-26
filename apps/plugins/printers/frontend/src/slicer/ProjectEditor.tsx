@@ -11,6 +11,7 @@ import { checkPlate, plateColors, plateObstacles } from './plateCheck';
 import { PlateObjects } from './PlateObjects';
 import { PrinterChooser } from './PrinterChooser';
 import { PrinterBox } from './PrinterBox';
+import { PrinterNotChanged } from './PrinterNotChanged';
 import { ProjectNotes } from './ProjectNotes';
 import { libraryKey, standingsKey } from './projectCache';
 import { PlatePane, type PlateSide } from './PlatePane';
@@ -19,7 +20,7 @@ import { ResultPanel } from './ResultPanel';
 import { SaveGuard } from './SaveGuard';
 import { SimpleChoices } from './SimpleChoices';
 import { SliceBar } from './SliceBar';
-import { addModel, fetchFileOn } from './slicerApi';
+import { fetchFileOn } from './slicerApi';
 import { useDraft } from './useDraft';
 import { useMeshes } from './useMeshes';
 import { useSliceOutcome } from './useSliceOutcome';
@@ -45,10 +46,13 @@ export function ProjectEditor({
   const client = useQueryClient();
   const [choosing, setChoosing] = useState(false);
   const [switching, setSwitching] = useState(false);
+  /** Why the printer chosen last was not changed to. */
+  const [stayed, setStayed] = useState<unknown>(null);
   const [barHeight, setBarHeight] = useState(0);
   const picture = useRef<TakePicture>(null);
   const {
     draft,
+    meshInfos,
     change,
     saved,
     take,
@@ -61,7 +65,6 @@ export function ProjectEditor({
     isUnsavable,
   } = useDraft(project);
   const { objects, choices } = draft;
-  const [meshInfos, setMeshInfos] = useState(project.meshes);
   const { meshes, isLoading, error: meshError } = useMeshes(project, objects);
   const [selected, setSelected] = useState<string | null>(objects[0]?.id ?? null);
   const [layFlat, setLayFlat] = useState(false);
@@ -100,17 +103,12 @@ export function ProjectEditor({
     setSelected(id);
   };
 
-  const add = (file: File) =>
-    upload(
-      () => addModel(project.id, project.printerId, file),
-      // The upload takes a while: what was changed meanwhile stays, only the new model is taken over.
-      (next) => {
-        const added = next.objects.filter((object) => !meshInfos.some((mesh) => mesh.id === object.meshId));
-        setMeshInfos(next.meshes);
-        setObjects((current) => [...current, ...added]);
-        if (added.length > 0) select(added[added.length - 1].id);
-      },
-    );
+  const add = async (file: File) => {
+    const added = await upload(file);
+    if (added.length === 0) return;
+    slicing.clear();
+    select(added[added.length - 1].id);
+  };
 
   const setOption = (key: string, value: string | number | undefined) =>
     edit((current) => {
@@ -129,6 +127,8 @@ export function ProjectEditor({
       await flush();
       await client.invalidateQueries({ queryKey: standingsKey(project.id) });
       onPrinter(printerId);
+    } catch (reason) {
+      setStayed(reason);
     } finally {
       setSwitching(false);
     }
@@ -137,7 +137,6 @@ export function ProjectEditor({
   const loadAgain = async () => {
     const view = await fetchFileOn(project.id, project.printerId);
     if (!take(view, draft)) return;
-    setMeshInfos(view.meshes);
     slicing.clear();
     select(view.objects[0]?.id ?? null);
     await slicing.reload();
@@ -215,10 +214,11 @@ export function ProjectEditor({
             fileId={project.id}
             objects={objects}
             selected={project.printerId}
-            onSelect={(printerId) => void changePrinter(printerId).catch(() => undefined)}
+            onSelect={(printerId) => void changePrinter(printerId)}
             onClose={() => setChoosing(false)}
           />
         )}
+        {stayed !== null && <PrinterNotChanged reason={stayed} onReload={loadAgain} onClose={() => setStayed(null)} />}
         <ProjectNotes
           printerName={context.printerName}
           isNewHere={isNewHere}

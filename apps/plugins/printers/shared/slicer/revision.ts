@@ -46,16 +46,20 @@ function digest(text: string): string {
   return (4294967296 * (2097151 & b) + (a >>> 0)).toString(36);
 }
 
-/** `<common>.<printer's own>` of a file as it stands on one printer. */
-export function revisionOf(objects: readonly PlateObject[], choices: SliceChoices): string {
+/**
+ * The printer's part while nothing is stored for the printer. What it shows then is taken from the plate used last and
+ * may move with every change on another printer, so it is not what a change is compared with.
+ */
+const UNSTORED = 'new';
+
+export const isUnstored = (revision: string): boolean => revision.endsWith(`.${UNSTORED}`);
+
+/** `<common>.<printer's own>` of a file as it stands on one printer; `isNew`: nothing is stored for that printer. */
+export function revisionOf(objects: readonly PlateObject[], choices: SliceChoices, isNew = false): string {
   const { common, material, printer } = splitChoices(choices);
   const spots = Object.fromEntries(objects.map((object) => [object.id, spotOf(object)]));
-  return [
-    [objects.map(commonObject), common],
-    [spots, material, printer],
-  ]
-    .map((part) => digest(canonical(part)))
-    .join('.');
+  const own = isNew ? UNSTORED : digest(canonical([spots, material, printer]));
+  return `${digest(canonical([objects.map(commonObject), common]))}.${own}`;
 }
 
 /**

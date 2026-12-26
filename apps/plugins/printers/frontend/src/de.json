@@ -571,7 +571,9 @@
       "sliceAgain": "Für {{name}} neu slicen: Modell oder Einstellungen wurden seit dem letzten Slicen geändert.",
       "ignored": "Auf diesem Drucker nicht verwendet: {{names}}. Für andere Drucker bleiben die Werte erhalten.",
       "settingsChanged": "Für {{name}} neu slicen: Die Druckereinstellungen wurden seit dem letzten Slicen geändert.",
-      "withheld": "Für Sie auf diesem Drucker nicht verfügbar: {{names}}. Die Werte bleiben erhalten."
+      "withheld": "Für Sie auf diesem Drucker nicht verfügbar: {{names}}. Die Werte bleiben erhalten.",
+      "notChanged": "Der Drucker wurde nicht gewechselt",
+      "changedElsewhere": "Ein anderer Tab oder ein anderes Gerät hat diese Datei geändert. Laden Sie sie neu, um den jetzigen Stand zu sehen, und wechseln Sie dann den Drucker. Was Sie seitdem hier geändert haben, ist nicht gespeichert."
     },
     "files": {
       "title": "Meine Dateien",

@@ -61,6 +61,8 @@ interface BinaryResponse {
   setHeader(name: string, value: string): void;
 }
 
+const revisionOfView = ({ objects, choices, isNew }: PlateView) => revisionOf(objects, choices, isNew);
+
 const projectView = (project: SliceProjectRow, printerId: number, view: PlateView): ProjectView => ({
   id: project.id,
   printerId,
@@ -69,7 +71,7 @@ const projectView = (project: SliceProjectRow, printerId: number, view: PlateVie
   objects: view.objects,
   choices: view.choices,
   lastUsedAt: project.lastUsedAt.toISOString(),
-  revision: revisionOf(view.objects, view.choices),
+  revision: revisionOfView(view),
   isNew: view.isNew,
 });
 
@@ -258,7 +260,7 @@ export class SlicerController {
       const row = await this.store.tables.sliceProjects.get(project.id, { scope });
       if (!row) throw new PrinterFailure('project_missing');
       const current = await this.plates.view(row, printer.id, grant.machine.volume, scope);
-      const stored = revisionOf(current.objects, current.choices);
+      const stored = revisionOfView(current);
       const from = [body.revision ?? '', ...(body.maybe ?? [])];
       // Another tab or device was here meanwhile: what it stored is not replaced unseen.
       if ((body.objects || body.choices) && !isCurrent(stored, current.isNew, from))
@@ -286,20 +288,16 @@ export class SlicerController {
     @Req() request: AuthenticatedRequest,
   ): Promise<AddedModel> {
     const { project, printer, grant } = await this.onPrinter(request, fileId, printerId);
-    // The person sees the objects where this printer shows them: keep that, so only the new one looks for a place.
-    const current = await this.viewOn(project, grant, printer);
-    if (current.isNew)
-      await atomically(this.plugin.persistence, async (scope) => {
-        if (!(await this.store.tables.sliceProjects.get(project.id, { scope })))
-          throw new PrinterFailure('project_missing');
-        await this.plates.save(scope, project.id, printer.id, current, null, null);
-      });
+    // Measures what needs measuring before the transaction, which holds up every other write of the plugin.
+    await this.viewOn(project, grant, printer);
     let before = '';
     const added = await asModel(
       printer,
       this.projects.addModel(project, String(name ?? ''), request, async (row, scope) => {
         const view = await this.plates.view(row, printer.id, grant.machine.volume, scope);
-        before = revisionOf(view.objects, view.choices);
+        before = revisionOfView(view);
+        // The person sees the objects where this printer shows them: keep that, so only the new one looks for a place.
+        if (view.isNew) await this.plates.save(scope, row.id, printer.id, view, null, null);
       }),
     );
     return { ...projectView(added, printer.id, await this.viewOn(added, grant, printer)), before };
@@ -332,8 +330,7 @@ export class SlicerController {
     const picture = await readPicture(request);
     const { project, printer, grant } = await this.onPrinter(request, fileId, printerId);
     const shown = await this.viewOn(project, grant, printer);
-    if (revision !== undefined && revision !== revisionOf(shown.objects, shown.choices))
-      throw new PrinterFailure('project_changed');
+    if (revision !== undefined && revision !== revisionOfView(shown)) throw new PrinterFailure('project_changed');
     // Refuses what cannot be sliced before it waits in the queue.
     await this.slicing.plan(printer, project, shown, grant.advanced);
     // The printer is set up from here on: its places and settings stay as they are.
@@ -352,7 +349,7 @@ export class SlicerController {
       picture,
     });
     await this.projects.touch(project, printer.id);
-    const meant = revisionOf(shown.objects, shown.choices);
+    const meant = revisionOfView(shown);
     return this.jobView(job, project, printer, { revision: meant });
   }
 
@@ -405,8 +402,7 @@ export class SlicerController {
     const { hash, limits } = await this.readiness.setupOf(printer);
     const plate = (await this.plates.of(project.id)).find((item) => item.printerId === printer.id);
     const input = inputOf(project, plate, limits);
-    const view = await this.viewOn(project, grant, printer);
-    const revision = revisionOf(view.objects, view.choices);
+    const revision = revisionOfView(await this.viewOn(project, grant, printer));
     const shown = (item: SliceJobRow) => {
       const changed = item.setup !== hash ? 'printer' : item.input !== input ? 'model' : undefined;
       return this.jobView(item, project, printer, { revision, outdatedReason: served ? undefined : changed });

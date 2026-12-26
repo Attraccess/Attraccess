@@ -9,6 +9,7 @@ import { basename, extname, join } from 'node:path';
 import type { Readable } from 'node:stream';
 import { pipeline } from 'node:stream/promises';
 import { MAX_OBJECTS } from '../../shared/slicer/limits';
+import { cleanName } from '../../shared/slicer/names';
 import { invalidOption, type PrinterLimits } from '../../shared/slicer/options';
 import { commonObject, splitChoices } from '../../shared/slicer/revision';
 import {
@@ -33,17 +34,9 @@ import { MAX_TRIANGLES, unpackedLimit } from './limits';
 import { MODEL_EXTENSIONS, ModelError } from './mesh/types';
 import { SlicerSettings } from './settings.service';
 
-const MAX_NAME = 200;
 /** `<uuid>.<kind>`: uploads, meshes, pictures and layers; nothing else in the folder is ours. */
 const STORED_FILE =
   /^([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})\.(part|mesh|file|path|path-low|picture)$/;
-
-/** A name without what cannot be stored: control characters and halves of surrogate pairs. */
-export const cleanName = (name: unknown): string =>
-  String(name ?? '')
-    .slice(0, MAX_NAME)
-    .replace(/\p{Cc}|\p{Cs}/gu, '')
-    .trim();
 
 const finite = (value: unknown, min: number, max: number): value is number =>
   typeof value === 'number' && Number.isFinite(value) && value >= min && value <= max;

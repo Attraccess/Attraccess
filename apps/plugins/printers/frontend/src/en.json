@@ -571,7 +571,9 @@
       "sliceAgain": "Slice again for {{name}}: the model or the settings changed since the last slice.",
       "ignored": "Not used on this printer: {{names}}. The values are kept for other printers.",
       "settingsChanged": "Slice again for {{name}}: the printer's settings changed since the last slice.",
-      "withheld": "Not available to you on this printer: {{names}}. The values are kept."
+      "withheld": "Not available to you on this printer: {{names}}. The values are kept.",
+      "notChanged": "The printer was not changed",
+      "changedElsewhere": "Another tab or device changed this file. Load it again to see how it is now, then change the printer. What you changed here since then is not saved."
     },
     "files": {
       "title": "My files",

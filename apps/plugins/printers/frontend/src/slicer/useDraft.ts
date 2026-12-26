@@ -1,13 +1,14 @@
 // The plate and choices being edited, saved to the file a moment after the last change. Used by ProjectEditor.
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
-import { revisionOf } from '../../../shared/slicer/revision';
+import { isUnstored, revisionOf } from '../../../shared/slicer/revision';
 import type { AddedModel, PlateObject, ProjectView, SliceChoices } from '../../../shared/slicer/types';
 import { PrintersApiError } from '../api';
 import { usePrinterTranslations } from '../i18n';
 import { errorText } from '../shared/errorText';
+import { mayPass, ownAdditions } from './ownChanges';
 import { keepProject, trackSave } from './projectCache';
-import { saveFile } from './slicerApi';
+import { addModel, fetchFileOn, saveFile } from './slicerApi';
 
 export interface Draft {
   objects: PlateObject[];
@@ -24,11 +25,15 @@ export interface Saved {
 const SAVE_AFTER_MS = 700;
 /** A save that failed for want of an answer is tried again after these, the last one for good. */
 const RETRY_AFTER_MS = [3_000, 10_000, 30_000];
-/** How many saves without an answer are named to the server; it takes a few more. */
-const MAX_UNSURE = 4;
+/** As many earlier revisions as the server takes with a save. */
+const MAX_NAMED = 8;
 
-/** A refusal stays one however often it is asked; no answer or a fault of the server may pass. */
-const mayPass = (failure: unknown) => !(failure instanceof PrintersApiError) || failure.status >= 500;
+/** The first save without an answer is the likeliest to have arrived, then the newest ones. */
+const named = (unsure: readonly string[]) =>
+  unsure.length > MAX_NAMED ? [unsure[0], ...unsure.slice(1 - MAX_NAMED)] : [...unsure];
+
+const isChangedElsewhere = (failure: unknown) =>
+  failure instanceof PrintersApiError && failure.code === 'project_changed';
 
 export function useDraft(project: ProjectView) {
   const { language } = usePrinterTranslations();
@@ -36,14 +41,19 @@ export function useDraft(project: ProjectView) {
   const { printerId, id } = project;
   const [draft, setDraft] = useState<Draft>({ objects: project.objects, choices: project.choices });
   const [saved, setSaved] = useState<Saved>({ draft, revision: project.revision });
+  /** The models of the file, which uploads add to. */
+  const [meshInfos, setMeshInfos] = useState(project.meshes);
+  const meshIds = useRef(new Set(project.meshes.map((mesh) => mesh.id)));
   /** Why the last change is not saved. */
   const [failure, setFailure] = useState<unknown>(null);
   const latest = useRef(draft);
   const dirty = useRef(false);
   /** The revision of what the server has as far as this editor knows: every save starts from it. */
   const base = useRef(project.revision);
-  /** Revisions of saves sent without an answer: the server may have them all the same. */
+  /** The revisions of all saves sent without an answer: the server may have any of them. */
   const unsure = useRef<string[]>([]);
+  /** The model files sent without an answer. */
+  const unanswered = useRef<string[]>([]);
   /** The last save or upload, with the revision the project has since. */
   const saving = useRef(Promise.resolve(project.revision));
   const inFlight = useRef(0);
@@ -56,7 +66,7 @@ export function useDraft(project: ProjectView) {
   const unsaved = useCallback(() => dirty.current || inFlight.current > 0, []);
 
   const patchOf = useCallback(
-    (content: Draft) => ({ ...content, revision: base.current, maybe: [...unsure.current] }),
+    (content: Draft) => ({ ...content, revision: base.current, maybe: named(unsure.current) }),
     [],
   );
 
@@ -70,80 +80,146 @@ export function useDraft(project: ProjectView) {
     [client],
   );
 
-  /** Saves what is not saved yet and tells the revision then; rejects when that fails. */
-  const flush = useCallback((): Promise<string> => {
-    if (!dirty.current) return saving.current;
-    dirty.current = false;
-    inFlight.current += 1;
-    // One after the other, so an older change never overwrites a newer one.
-    saving.current = saving.current
-      .catch(() => undefined)
-      .then(async () => {
-        const sent = latest.current;
-        const patch = patchOf(sent);
-        const before = unsure.current;
-        unsure.current = [...before, revisionOf(sent.objects, sent.choices)].slice(-MAX_UNSURE);
-        try {
-          return { sent, view: await saveFile(id, printerId, patch) };
-        } catch (reason) {
-          // A refusal says it was not stored; without an answer it may have been.
-          if (!mayPass(reason)) unsure.current = before;
-          throw reason;
-        }
-      })
-      .then(
-        ({ sent, view }) => {
-          inFlight.current -= 1;
-          failures.current = 0;
-          setRetry(null);
-          setFailure(null);
-          keep(sent, view);
-          return view.revision;
-        },
-        (reason) => {
-          inFlight.current -= 1;
-          // The next save is on its way already, with all there is.
-          if (inFlight.current > 0) throw reason;
-          dirty.current = true;
-          const after = RETRY_AFTER_MS[Math.min(failures.current, RETRY_AFTER_MS.length - 1)];
-          failures.current += 1;
-          setRetry(mayPass(reason) ? { after } : null);
-          setFailure(reason);
-          throw reason;
-        },
-      );
-    trackSave(id, saving.current);
-    return saving.current;
-  }, [keep, patchOf, printerId, id]);
-
   const change = useCallback((patch: (current: Draft) => Partial<Draft>) => {
     latest.current = { ...latest.current, ...patch(latest.current) };
     dirty.current = true;
     setDraft(latest.current);
   }, []);
 
+  const learn = useCallback((meshes: ProjectView['meshes']) => {
+    meshes.forEach((mesh) => meshIds.current.add(mesh.id));
+    setMeshInfos(meshes);
+  }, []);
+
+  /** Puts the models the server took in on the plate; `revision` is the project's with them. */
+  const adopt = useCallback(
+    ({ meshes, revision }: Pick<ProjectView, 'meshes' | 'revision'>, added: PlateObject[]) => {
+      learn(meshes);
+      base.current = revision;
+      unanswered.current = [];
+      change((current) => ({ objects: [...current.objects, ...added] }));
+      setSaved((current) => ({ ...current, revision }));
+      keepProject(client, { id, printerId, meshes, revision });
+    },
+    [learn, change, client, id, printerId],
+  );
+
+  /**
+   * Reads what the server has after requests without an answer. When that is what this editor sent, later saves start
+   * from it, and the models that were not on the plate yet are put there and returned. Null: it was changed elsewhere.
+   */
+  const rebase = useCallback(async (): Promise<PlateObject[] | null> => {
+    if (unsure.current.length === 0 && unanswered.current.length === 0) return null;
+    const view = await fetchFileOn(id, printerId);
+    const revisions = [base.current, ...unsure.current];
+    const added = ownAdditions(view, { revisions, meshIds: meshIds.current, files: unanswered.current });
+    if (!added) return null;
+    base.current = view.revision;
+    if (added.length > 0) adopt(view, added);
+    return added;
+  }, [adopt, id, printerId]);
+
+  const send = useCallback(async () => {
+    const sent = latest.current;
+    const patch = patchOf(sent);
+    const before = unsure.current;
+    const revision = revisionOf(sent.objects, sent.choices);
+    if (!before.includes(revision)) unsure.current = [...before, revision];
+    try {
+      return { sent, view: await saveFile(id, printerId, patch) };
+    } catch (reason) {
+      // A refusal says it was not stored; without an answer it may have been.
+      if (!mayPass(reason)) unsure.current = before;
+      throw reason;
+    }
+  }, [patchOf, id, printerId]);
+
+  /**
+   * Saves what is not saved yet and tells the revision then; rejects when that fails. `store`: a printer with nothing
+   * stored shows what was taken from another one, and is given what is shown first.
+   */
+  const flush = useCallback(
+    ({ store = false } = {}): Promise<string> => {
+      if (!dirty.current && !(store && isUnstored(base.current))) return saving.current;
+      dirty.current = false;
+      inFlight.current += 1;
+      // One after the other, so an older change never overwrites a newer one.
+      saving.current = saving.current
+        .catch(() => undefined)
+        .then(async () => {
+          try {
+            return await send();
+          } catch (reason) {
+            // Refused, perhaps over what this editor stored itself and never heard of.
+            if (!isChangedElsewhere(reason) || !(await rebase())) throw reason;
+            return send();
+          }
+        })
+        .then(
+          ({ sent, view }) => {
+            inFlight.current -= 1;
+            failures.current = 0;
+            setRetry(null);
+            setFailure(null);
+            keep(sent, view);
+            return view.revision;
+          },
+          (reason) => {
+            inFlight.current -= 1;
+            // The next save is on its way already, with all there is.
+            if (inFlight.current > 0) throw reason;
+            dirty.current = true;
+            const after = RETRY_AFTER_MS[Math.min(failures.current, RETRY_AFTER_MS.length - 1)];
+            failures.current += 1;
+            setRetry(mayPass(reason) ? { after } : null);
+            setFailure(reason);
+            throw reason;
+          },
+        );
+      trackSave(id, saving.current);
+      return saving.current;
+    },
+    [send, rebase, keep, id],
+  );
+
+  /** Sends a model; without an answer the server is asked whether it has it all the same. */
+  const deliver = useCallback(
+    async (file: File): Promise<PlateObject[]> => {
+      let view: AddedModel;
+      try {
+        view = await addModel(id, printerId, file);
+      } catch (reason) {
+        if (!mayPass(reason)) throw reason;
+        unanswered.current = [...unanswered.current, file.name];
+        const arrived = await rebase().catch(() => null);
+        if (!arrived?.length) throw reason;
+        return arrived;
+      }
+      // Changed elsewhere before the model arrived: this editor does not show that, so it takes nothing over.
+      if (view.before !== base.current && !unsure.current.includes(view.before)) {
+        setFailure(new PrintersApiError('', 409, 'project_changed'));
+        return [];
+      }
+      const added = view.objects.filter((object) => !meshIds.current.has(object.meshId));
+      unsure.current = [];
+      adopt(view, added);
+      return added;
+    },
+    [rebase, adopt, id, printerId],
+  );
+
   /**
    * Adds a model on the server as one link in the chain of saves: what is changed meanwhile is saved after it, on top
-   * of it. `take` puts what was added into the draft, before the next save reads it.
+   * of it. Returns the objects it brought.
    */
   const upload = useCallback(
-    async (send: () => Promise<AddedModel>, take: (view: AddedModel) => void): Promise<void> => {
-      await flush();
+    async (file: File): Promise<PlateObject[]> => {
+      await flush({ store: true });
       uploads.current += 1;
       setUploading(true);
       const added = saving.current
         .catch(() => undefined)
-        .then(send)
-        .then((view) => {
-          // Changed elsewhere before the model arrived: this editor does not show that, so it takes nothing over.
-          if (view.before !== base.current && !unsure.current.includes(view.before))
-            return setFailure(new PrintersApiError('', 409, 'project_changed'));
-          base.current = view.revision;
-          unsure.current = [];
-          setSaved((current) => ({ ...current, revision: view.revision }));
-          keepProject(client, { id, printerId, meshes: view.meshes, revision: view.revision });
-          take(view);
-        })
+        .then(() => deliver(file))
         .finally(() => {
           uploads.current -= 1;
           setUploading(uploads.current > 0);
@@ -153,9 +229,9 @@ export function useDraft(project: ProjectView) {
         () => base.current,
       );
       trackSave(id, saving.current);
-      await added;
+      return added;
     },
-    [flush, client, id, printerId],
+    [flush, deliver, id],
   );
 
   /** Takes over the project as it was changed elsewhere in place of `shown`; false when that was edited meanwhile. */
@@ -164,6 +240,8 @@ export function useDraft(project: ProjectView) {
     dirty.current = false;
     setRetry(null);
     setFailure(null);
+    learn(view.meshes);
+    unanswered.current = [];
     latest.current = { objects: view.objects, choices: view.choices };
     saving.current = Promise.resolve(view.revision);
     setDraft(latest.current);
@@ -215,6 +293,7 @@ export function useDraft(project: ProjectView) {
   const isForeign = failure instanceof PrintersApiError && failure.code === 'project_changed';
   return {
     draft,
+    meshInfos,
     change,
     saved,
     take,

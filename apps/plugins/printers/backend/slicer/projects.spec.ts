@@ -95,6 +95,27 @@ describe('slicing projects', () => {
     await expect(stored(project.id)).resolves.toMatchObject({ objects: [{ x: 80 }] });
   });
 
+  it('lets a change on one printer refuse nothing on a printer nothing is stored for', async () => {
+    const project = await slicing.createProject();
+    const other = await second();
+    slicing.rig.host.resources.add(3);
+    const third = (await slicing.rig.addPrinter('third.local', 3)).id;
+    slicing.rig.host.starters.set(3, new Set([2]));
+    await slicing.rig.slicerProfiles.save((await slicing.rig.store.get(third)) as never, { setup: SETUP });
+    await slicing.slice(project.id);
+    const there = await slicing.controller.one(other, project.id, request(2));
+    // The plate used last is where a printer without one takes its places from.
+    const from = (await slicing.controller.one(third, project.id, request(2))).revision;
+    await save(third, project.id, { objects: [{ ...project.objects[0], x: 60 }], revision: from });
+    let seen: unknown;
+    await slicing.controller.job(other, project.id, request(2), { json: (value) => (seen = value) });
+    expect(seen).toMatchObject({ revision: there.revision });
+    await expect(slicing.controller.slice(other, project.id, there, request(2))).resolves.toBeDefined();
+    // Sliced for, it has a plate of its own: what was seen before that no longer is what is stored.
+    const late = save(other, project.id, { objects: [{ ...project.objects[0], x: 90 }], revision: there.revision });
+    await expect(late).rejects.toMatchObject({ code: 'project_changed' });
+  });
+
   it('takes a change again whose first answer never arrived', async () => {
     const project = await slicing.createProject();
     const sent = { objects: [{ ...project.objects[0], x: 60 }], choices: project.choices };

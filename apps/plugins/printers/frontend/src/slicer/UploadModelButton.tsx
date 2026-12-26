@@ -46,7 +46,11 @@ export function UploadModelButton({
       // A `.3mf` may hold G-code already, which only the server can tell. That the printer the person came for cannot
       // print it does not matter here: the file is asked about like any other.
       const sliced = ['model_sliced', 'model_sliced_unprintable'];
-      if (!(failure instanceof PrintersApiError) || !sliced.includes(failure.code ?? '')) throw failure;
+      if (!(failure instanceof PrintersApiError) || !sliced.includes(failure.code ?? '')) {
+        // Without an answer the file may be there all the same.
+        void reload();
+        throw failure;
+      }
       await keep(file);
       return { id: null };
     });

@@ -4,9 +4,10 @@ import type { JobView, ProjectView } from '../../../shared/slicer/types';
 import { PrintersApiError } from '../api';
 import { usePrinterTranslations } from '../i18n';
 import { errorText } from '../shared/errorText';
+import { mayPass } from './ownChanges';
 import { cancelJob, sliceFile } from './slicerApi';
 import type { Draft, Saved } from './useDraft';
-import { useSliceJob } from './useSliceJob';
+import { isQueued, useSliceJob } from './useSliceJob';
 
 const isChange = (failure: unknown) => failure instanceof PrintersApiError && failure.code === 'project_changed';
 
@@ -20,7 +21,7 @@ export function useSlicing(
     onQueued,
   }: {
     saved: Saved;
-    flush: () => Promise<string>;
+    flush: (options?: { store: boolean }) => Promise<string>;
     /** Draws the plate as it stands, for the file list. */
     takePicture: () => Promise<Blob | null>;
     onQueued: (job: JobView) => void;
@@ -38,13 +39,26 @@ export function useSlicing(
     setIsRefused(false);
   };
 
+  /** Asks for the slice; without an answer it may be queued all the same. */
+  const send = async (revision: string) => {
+    const before = job?.id;
+    const picture = await takePicture().catch(() => null);
+    try {
+      return await sliceFile(project.id, project.printerId, revision, picture);
+    } catch (failure) {
+      if (!mayPass(failure)) throw failure;
+      const found = (await reload()).data?.job;
+      if (!found || found.id === before || found.outdated) throw failure;
+      return found;
+    }
+  };
+
   /** Slices what is shown, also when it is edited and saved while the request is on its way. */
   const request = async () => {
     for (;;) {
-      const revision = await flush();
+      const revision = await flush({ store: true });
       try {
-        const picture = await takePicture().catch(() => null);
-        const queued = await sliceFile(project.id, project.printerId, revision, picture);
+        const queued = await send(revision);
         await set(queued, revision);
         return queued;
       } catch (failure) {
@@ -68,8 +82,13 @@ export function useSlicing(
 
   const cancel = async () => {
     if (!job) return;
-    await cancelJob(project.id, job.id).catch((failure) => setError(errorText(failure, language)));
-    await reload();
+    const failed = await cancelJob(project.id, job.id).then(
+      () => null,
+      (failure: unknown) => ({ failure }),
+    );
+    const { data } = await reload();
+    // Without an answer it may be cancelled all the same.
+    if (failed && (!mayPass(failed.failure) || isQueued(data?.job))) setError(errorText(failed.failure, language));
   };
 
   const isSaved = saved.draft === draft;
