@@ -248,11 +248,11 @@ async function pickAllMapped() {
   await map('inputs.fieldMapping.roleKeyColumn', 'role');
 }
 
-async function pickNext(content: string, name = 'next.csv', previous = 'people.csv') {
+async function pickNext(content: string, name = 'next.csv', previous = 'people.csv', email = 'ben@example.test') {
   state.file = csv(content, name);
   pick(previous);
   // The preview shows the new file once its headers are read.
-  await screen.findByText('ben@example.test');
+  await screen.findByText(email);
 }
 
 it.each(['next.csv', 'people.csv'])(
@@ -351,9 +351,27 @@ it('judges the choices by the picked file only, never by the one before it', asy
   invite();
   expect(sentConfig()).toEqual(ALL_COLUMNS);
 
-  await pickNext('email,username,first,last,role\r\nben@example.test,Ben,Ben,Byron,member\r\n', 'next.csv', 'slow.csv');
+  await pickNext(
+    'email,username,first,last\r\ncy@example.test,Cy,Cy,Young\r\n',
+    'next.csv',
+    'slow.csv',
+    'cy@example.test',
+  );
   await act(async () => finishReading());
-  expect(warning()).toBeUndefined();
+  expect(warning()).toBe('missingColumns: errors.fields.roleColumn');
   invite();
-  expect(sentConfig()).toEqual(ALL_COLUMNS);
+  expect(sentConfig()).toEqual({ ...ALL_COLUMNS, roleKeyColumn: undefined });
+});
+
+it('forgets a missing column once the administrator chooses none', async () => {
+  await pickAllMapped();
+  await pickNext('email,username,first,last\r\nben@example.test,Ben,Ben,Byron\r\n');
+  await map('inputs.fieldMapping.roleKeyColumn', '—');
+  expect(warning()).toBeUndefined();
+
+  state.file = csv('email,username,first,last,role\r\ncy@example.test,Cy,Cy,Young,member\r\n', 'third.csv');
+  pick('next.csv');
+  await screen.findByText('cy@example.test');
+  invite();
+  expect(sentConfig()).not.toHaveProperty('roleKeyColumn');
 });

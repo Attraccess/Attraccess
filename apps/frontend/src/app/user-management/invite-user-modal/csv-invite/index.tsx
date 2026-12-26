@@ -136,7 +136,8 @@ export function CsvInvite({ onSuccess, onError }: Readonly<Props>) {
 
       <CsvFieldMapping
         csvHeaders={csvHeaders}
-        mapping={mapping}
+        // Not `mapping`: a field without its column would read "—", and choosing "—" there would do nothing.
+        mapping={chosen}
         isDisabled={isPending}
         onChange={(change) => {
           if ((Object.keys(change) as (keyof CsvColumnMapping)[]).some((key) => change[key] !== mapping[key])) {
