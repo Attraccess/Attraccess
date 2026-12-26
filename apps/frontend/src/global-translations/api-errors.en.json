@@ -15,6 +15,10 @@
     "title": "Resource already in use",
     "description": "The resource is currently in use by another user and cannot be started by you until it is released."
   },
+  "MissingFormSubmissionException": {
+    "title": "Form required",
+    "description": "A required form of this resource was not filled in. Please use the buttons on the resource page and fill in the form."
+  },
   "ResourceFullError": {
     "title": "Machine is full",
     "description": "As many people as allowed are already using this machine. Please try again when someone has finished."
