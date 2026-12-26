@@ -308,3 +308,9 @@ installed accept the old spare, so the next release reaches them; raise the Comp
 **Version rule:** every pull request that changes what the app ships (`apps/companion` without docs, tests and check
 configuration, `libs/companion-ws-client`, `libs/ui`, the app icon, or the Electron or `usb` version) raises `version` in `apps/companion/package.json`.
 The check `companion-version` enforces it.
+
+### Companion App for iPad
+
+`apps/companion-ipad` is a Swift app outside the Nx workspace: its [README](apps/companion-ipad/README.md) shows how to build and test it on a Mac. The workflow **Companion iPad App** does both on a macOS runner, only when files of the app change, and keeps an **unsigned** IPA as the artifact `companion-ipad-unsigned`. It needs no secrets, is not part of the merge queue, and no release publishes the IPA. Start it by hand for a new one after the artifact has expired.
+
+The repository is public: keep team IDs, signing identities and provisioning profiles out of it. They belong in `apps/companion-ipad/Config/Signing.xcconfig`, which Git ignores.

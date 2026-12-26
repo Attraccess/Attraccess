@@ -691,7 +691,7 @@ test('deliverable workflows avoid overlapping automatic PR builds and require do
   );
 });
 
-test('no workflow or composite action uses a macOS runner', () => {
+test('only the iPad app, which needs Xcode, uses a macOS runner', () => {
   const files = [
     ...fs.readdirSync('.github/workflows').map((name) => `.github/workflows/${name}`),
     ...fs
@@ -699,9 +699,12 @@ test('no workflow or composite action uses a macOS runner', () => {
       .flatMap((name) => ['yml', 'yaml'].map((ext) => `.github/actions/${name}/action.${ext}`)),
   ].filter((file) => fs.existsSync(file));
   assert.ok(files.length > 10, 'found the workflow and action files');
-  for (const file of files) {
-    assert.doesNotMatch(fs.readFileSync(file, 'utf8'), /runs-on:.*macos|macos-(latest|\d)/i, file);
-  }
+  const macosFiles = files.filter((file) => /runs-on:.*macos|macos-(latest|\d)/i.test(fs.readFileSync(file, 'utf8')));
+  assert.deepEqual(macosFiles, ['.github/workflows/companion-ipad.yml']);
+  // macOS runners are few, so it runs only when the app or the workflow itself changes.
+  const { on } = workflow('companion-ipad');
+  const paths = ['apps/companion-ipad/**', '.github/workflows/companion-ipad.yml'];
+  assert.deepEqual([on.pull_request.paths, on.push.paths], [paths, paths]);
   assert.ok(!fs.existsSync('.github/workflows/hardware.yml'), 'the simulator tests do not run in CI');
   const macos = workflow('build-companion-binaries').jobs['build-companion-macos'];
   assert.equal(macos['runs-on'], 'ubuntu-latest');
