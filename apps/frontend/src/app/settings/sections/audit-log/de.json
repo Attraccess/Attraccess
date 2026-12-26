@@ -489,6 +489,7 @@
     "target": "Topic oder Adresse",
     "actionOutcome": "Ergebnis der Aktion",
     "afterInterruption": "Nach einer Unterbrechung",
+    "previousAfterInterruption": "Bisherige Einstellung",
     "cardId": "Karten-ID",
     "subjectLabel": "Name",
     "topic": "Thema",
@@ -578,6 +579,11 @@
       "unreachable": "Gerät nicht erreichbar"
     },
     "afterInterruption": {
+      "restore": "Letzten Zustand wiederherstellen",
+      "off": "Nur ausschalten",
+      "none": "Nichts tun"
+    },
+    "previousAfterInterruption": {
       "restore": "Letzten Zustand wiederherstellen",
       "off": "Nur ausschalten",
       "none": "Nichts tun"

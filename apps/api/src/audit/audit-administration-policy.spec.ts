@@ -123,7 +123,7 @@ describe('administration audit policy', () => {
     const changed = {
       ...restored,
       action: 'device.interruption_updated' as const,
-      details: { afterInterruption: 'off' },
+      details: { afterInterruption: 'off', previousAfterInterruption: 'restore' },
     };
     expect(projectAdministrationAuditEvent(changed)).toBeNull();
     expect(projectAdministrationAuditEvent({ ...changed, actorId: 1 })).not.toBeNull();

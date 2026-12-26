@@ -335,6 +335,7 @@ rules['device.interruption_updated'] = {
     deviceId: text,
     deviceName: text,
     afterInterruption: enumeration('restore', 'off', 'none'),
+    previousAfterInterruption: enumeration('restore', 'off', 'none'),
   },
 };
 rules['device.renamed'] = {
