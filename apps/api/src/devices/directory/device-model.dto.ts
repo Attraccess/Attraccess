@@ -299,6 +299,9 @@ export class DeviceSummaryDto {
   @ApiProperty({ type: DeviceAttentionDto, isArray: true })
   attention!: readonly DeviceAttention[];
 
+  @ApiProperty({ type: String, isArray: true, description: 'Codes of the provider, for its own parts of the page' })
+  features!: readonly string[];
+
   @ApiProperty({ type: DevicePictureDto })
   picture!: DevicePictureDto;
 }

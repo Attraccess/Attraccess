@@ -42,6 +42,16 @@ export class FakeMqttDeviceStore extends FakeDeviceStore<MqttDeviceDefinition> i
     if (device) device.definition.picture = picture;
   }
 
+  private readonly kept = new Map<string, string>();
+
+  async keptBeside(): Promise<ReadonlyMap<string, string>> {
+    return this.kept;
+  }
+
+  async setKeptBeside(id: string, other: string): Promise<void> {
+    this.kept.set(id, other);
+  }
+
   async findOnServer(serverId: number): Promise<Pick<MqttDeviceRecord, 'id' | 'name'>[]> {
     return [...this.devices.values()]
       .filter(({ definition }) => definition.serverId === serverId)

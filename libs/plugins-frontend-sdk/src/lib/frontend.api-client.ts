@@ -33,6 +33,8 @@ export class PluginApiError extends Error {
   constructor(
     message: string,
     public readonly status: number,
+    /** The message in the languages of the app, when the backend sends it; `message` is the English one. */
+    public readonly text?: Partial<Record<'en' | 'de', string>>,
   ) {
     super(message);
     this.name = 'PluginApiError';
@@ -74,10 +76,10 @@ function joinErrorMessages(parts: readonly string[]): string {
 // instead of a bare status code.
 async function toError(res: Response): Promise<PluginApiError> {
   try {
-    const body = (await res.json()) as { message?: string | string[] };
+    const body = (await res.json()) as { message?: string | string[]; text?: PluginApiError['text'] };
     const message = Array.isArray(body.message) ? joinErrorMessages(body.message) : body.message;
     if (message) {
-      return new PluginApiError(message, res.status);
+      return new PluginApiError(message, res.status, body.text);
     }
   } catch {
     // Non-JSON error body — fall through to the generic message.

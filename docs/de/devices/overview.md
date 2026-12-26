@@ -25,14 +25,15 @@ flowchart LR
   what{{Was möchten Sie<br/>verbinden?}}
   what -->|"ein Shelly"| shelly[Shelly]
   what -->|"Matter-Logo auf der Packung"| matter[Matter-Gerät]
-  what -->|"Tasmota, Zigbee2MQTT,<br/>ESPHome oder anderes MQTT"| mqtt[MQTT-Gerät]
+  what -->|"Zigbee2MQTT"| zigbee[Zigbee-Gerät]
+  what -->|"Tasmota, ESPHome<br/>oder anderes MQTT"| mqtt[MQTT-Gerät]
   what -->|"einen WAGO CC100"| wago[WAGO-CC100-Controller]
   what -->|"ein 3D-Drucker"| printer[3D-Drucker]
   what -->|"einen PC mit Windows,<br/>macOS oder Linux"| pc[Companion-App]
   what -->|"etwas anderes mit<br/>Web-Schnittstelle"| http[HTTP-Gerät]
 ```
 
-Jede Art hat ihre eigene Seite: [Shelly](plugins/shelly/overview.md), [Matter](plugins/matter/overview.md), [MQTT-Geräte](devices/mqtt-devices.md), [WAGO](plugins/wago/overview.md), [3D-Drucker](plugins/printers/overview.md), [Companion-App](devices/companion.md), [HTTP-Geräte](devices/http-devices.md). Weitere Plugins können weitere Arten mitbringen.
+Jede Art hat ihre eigene Seite: [Shelly](plugins/shelly/overview.md), [Matter](plugins/matter/overview.md), [Zigbee2MQTT](plugins/zigbee2mqtt/overview.md), [MQTT-Geräte](devices/mqtt-devices.md), [WAGO](plugins/wago/overview.md), [3D-Drucker](plugins/printers/overview.md), [Companion-App](devices/companion.md), [HTTP-Geräte](devices/http-devices.md). Weitere Plugins können weitere Arten mitbringen.
 
 ## Ein Gerät hinzufügen
 
@@ -95,13 +96,13 @@ Attraccess nennt vorher die Flows, die das Gerät verwenden. Löschen Sie es tro
 Jedes Gerät hat ein kleines Bild neben seinem Namen: in der Liste, auf seiner Seite, in der Liste hinter der Kachel **Geräte** einer Ressource, bei den Geräten, die eine Suche gefunden hat, und in der Geräteauswahl eines Flow-Knotens. Attraccess zeigt das Erste davon, das vorhanden ist:
 
 1. **Ihr eigenes Bild**, für dieses Gerät hochgeladen.
-2. Das **Produktbild**: Der WAGO-CC100-Controller bringt sein Bild mit, und Plugins können eigene mitbringen. HTTP- und MQTT-Geräte haben keines; laden Sie ein eigenes hoch.
+2. Das **Produktbild**: Der WAGO-CC100-Controller bringt sein Bild mit, und Plugins können eigene mitbringen; das [Zigbee2MQTT-Plugin](plugins/zigbee2mqtt/overview.md#bilder) lädt sie von `zigbee2mqtt.io`, was Sie abschalten können. HTTP- und MQTT-Geräte haben keines; laden Sie ein eigenes hoch.
 3. Das **Logo** der Marke oder des Projekts: Shelly, Tasmota, ESPHome oder Zigbee2MQTT.
 4. Ein neutrales Gerätesymbol. Matter-Geräte, HTTP-Geräte, Companion-PCs, CESentry-Schlösser und Geräte, die Attraccess nicht erkennt, zeigen es.
 
 **Eigenes Bild:** Öffnen Sie das Gerät → **Einstellungen** → Karte **Bild** → **Bild hochladen** (JPEG, PNG oder WebP). Es gilt nur für dieses Gerät. **Bild ersetzen** tauscht es aus, **Bild entfernen** führt zurück zum Produktbild, zum Logo oder zum Symbol. Beim Löschen des Geräts wird auch Ihr Bild gelöscht, spätestens etwa eine Minute später.
 
-**Was erkannt wird:** Attraccess liest das aus der [Ankündigung](devices/mqtt-devices.md#geräte-suchen) eines Geräts, und die Vorlagen für Tasmota, ESPHome und Zigbee2MQTT setzen das Logo. Aus Namen oder Topics wird nichts geraten. MQTT-Geräte, die Sie früher aus einer Suche hinzugefügt haben, werden erneut nachgeschlagen, sobald ihr MQTT-Server verbunden ist; ist Ihr Topic-Präfix nicht `homeassistant`, genügt eine Suche mit Ihrem Präfix.
+**Was erkannt wird:** Attraccess liest das aus der [Ankündigung](devices/mqtt-devices.md#geräte-suchen) eines Geräts, und die Vorlagen für Tasmota und ESPHome setzen das Logo. Aus Namen oder Topics wird nichts geraten. MQTT-Geräte, die Sie früher aus einer Suche hinzugefügt haben, werden erneut nachgeschlagen, sobald ihr MQTT-Server verbunden ist; ist Ihr Topic-Präfix nicht `homeassistant`, genügt eine Suche mit Ihrem Präfix.
 
 **Keine fremden Seiten:** Für HTTP- und MQTT-Geräte lädt Attraccess nie ein Bild von einer anderen Seite. Die Logos sind in Attraccess enthalten.
 

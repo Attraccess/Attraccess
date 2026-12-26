@@ -1,0 +1,169 @@
+{
+  "plugin": {
+    "kind": {
+      "name": "Zigbee-Gerät",
+      "description": "Ein mit Zigbee2MQTT verbundenes Gerät"
+    },
+    "deleteNotice": "Das Gerät wird auch aus dem Zigbee-Netzwerk entfernt.",
+    "sections": {
+      "zigbee": "Zigbee"
+    },
+    "tabs": {
+      "firmware": "Firmware"
+    }
+  },
+  "common": {
+    "cancel": "Abbrechen",
+    "save": "Speichern",
+    "close": "Schließen"
+  },
+  "status": {
+    "connecting": "Verbindet…",
+    "online": "Online",
+    "offline": "Zigbee2MQTT ist offline",
+    "no_answer": "Keine Antwort: Prüfen Sie das Basis-Topic",
+    "server_unreachable": "MQTT-Server nicht erreichbar",
+    "devices": {
+      "one": "{{count}} Gerät",
+      "many": "{{count}} Geräte"
+    },
+    "groups": {
+      "one": "{{count}} Gruppe",
+      "many": "{{count}} Gruppen"
+    },
+    "pairingOpen": "Kopplung offen",
+    "pairingClosed": "Kopplung geschlossen",
+    "adapter": "Adapter: {{type}}"
+  },
+  "connections": {
+    "title": "Verbindungen",
+    "name": "Name",
+    "server": "MQTT-Server",
+    "topic": "Basis-Topic",
+    "status": "Status",
+    "add": "Weitere hinzufügen",
+    "addTitle": "Zigbee2MQTT verbinden",
+    "editTitle": "Verbindung bearbeiten",
+    "edit": "Bearbeiten",
+    "disconnect": "Trennen",
+    "disconnectTitle": "{{name}} trennen?",
+    "disconnectText": "Die zugehörigen Geräte verschwinden aus Attraccess. Das Zigbee-Netzwerk bleibt unverändert.",
+    "affected": "Diese Flows nutzen die Geräte und funktionieren danach nicht mehr:",
+    "affectedNone": "Kein Flow nutzt diese Geräte.",
+    "affectedLoading": "Flows, die diese Geräte nutzen, werden gesucht…",
+    "affectedError": "Die Flows, die diese Geräte nutzen, konnten nicht geladen werden.",
+    "empty": "Noch nicht mit Zigbee2MQTT verbunden.",
+    "moveTitle": "Verbindung ändern?",
+    "moveText": "Die Geräte der bisherigen Verbindung verschwinden aus Attraccess. Flows, die sie nutzen, funktionieren nicht mehr, außer an der neuen Stelle gibt es dieselben Geräte."
+  },
+  "pictures": {
+    "title": "Produktbilder",
+    "label": "Bilder von zigbee2mqtt.io laden",
+    "hint": "Die Website sieht dann die IP-Adresse Ihres Servers und die Modelle Ihrer Geräte."
+  },
+  "connect": {
+    "searching": "Zigbee2MQTT wird auf Ihren MQTT-Servern gesucht…",
+    "version": "Zigbee2MQTT {{version}}",
+    "devices": {
+      "one": "{{count}} Gerät",
+      "many": "{{count}} Geräte"
+    },
+    "connect": "Verbinden",
+    "unreachable": {
+      "one": "Dieser MQTT-Server ist nicht erreichbar: {{servers}}",
+      "many": "Diese MQTT-Server sind nicht erreichbar: {{servers}}"
+    },
+    "again": "Erneut suchen",
+    "notListed": "Nicht dabei?",
+    "manual": "Manuell eingeben",
+    "noServer": "Zigbee2MQTT spricht über einen MQTT-Server mit Attraccess, und es ist noch keiner eingerichtet.",
+    "createServer": "MQTT-Server einrichten",
+    "topicHint": "Das base_topic von Zigbee2MQTT, meist zigbee2mqtt.",
+    "nameHint": "Optional, um mehrere Verbindungen zu unterscheiden.",
+    "none": "Es wurde kein Zigbee2MQTT gefunden.",
+    "noneOther": "Es wurde kein weiteres Zigbee2MQTT gefunden.",
+    "noneHint": "Prüfen Sie, ob es läuft und einen Ihrer MQTT-Server nutzt. Mit RabbitMQ findet die Suche nur das Basis-Topic zigbee2mqtt: Geben Sie jedes andere manuell ein."
+  },
+  "pair": {
+    "title": "Neues Gerät koppeln",
+    "hint": "Halten Sie das Gerät nah an den Zigbee-Adapter und klicken Sie auf „Kopplung starten“. Versetzen Sie es dann in den Kopplungsmodus, meist indem Sie seine Taste etwa 5 Sekunden gedrückt halten.",
+    "which": "Welche Verbindung?",
+    "start": "Kopplung starten",
+    "openFor": "Kopplung ist offen · noch {{time}}",
+    "stop": "Kopplung beenden",
+    "closed": "Die Kopplung ist geschlossen.",
+    "waiting": "Versetzen Sie das Gerät jetzt in den Kopplungsmodus, meist indem Sie seine Taste etwa 5 Sekunden gedrückt halten. Es wird darauf gewartet…",
+    "joined": "Ein Gerät ist beigetreten",
+    "interviewing": "Es wird gelesen, was es kann…",
+    "failed": "Zigbee2MQTT konnte dieses Gerät nicht lesen. Halten Sie es nah, setzen Sie es zurück und koppeln Sie erneut.",
+    "found": "Gefunden: {{model}}",
+    "unknownModel": "unbekanntes Modell",
+    "name": "Name",
+    "saveAndOpen": "Speichern und öffnen",
+    "another": "Speichern und weiteres koppeln",
+    "retry": "Erneut versuchen",
+    "timedOut": "Kein Gerät ist rechtzeitig beigetreten.",
+    "notReady": "Über diese Verbindung kann gerade nicht gekoppelt werden: {{status}}",
+    "known": "Geräte, die schon in Zigbee2MQTT sind, müssen Sie nicht hinzufügen: Sie stehen in der Geräteliste.",
+    "abilities": "Es kann: {{abilities}}"
+  },
+  "device": {
+    "model": "Modell",
+    "address": "Adresse",
+    "power": "Stromversorgung",
+    "powerSources": {
+      "unknown": "Unbekannt",
+      "mains": "Netzstrom (einphasig)",
+      "threePhase": "Netzstrom (dreiphasig)",
+      "battery": "Batterie",
+      "dc": "Gleichstromquelle",
+      "emergency": "Notstrom, dauerhaft versorgt",
+      "emergencySwitch": "Notstrom mit Umschalter"
+    },
+    "lastHeard": "Zuletzt gehört",
+    "signal": "Signalqualität",
+    "never": "Seit dem Start von Attraccess nicht",
+    "setUp": "Neu einrichten",
+    "setUpHint": "Zigbee2MQTT liest das Gerät erneut. Ein Batteriegerät muss dafür eventuell per Tastendruck geweckt werden.",
+    "setUpDone": "Das Gerät wurde neu eingerichtet.",
+    "forceRemove": "Entfernen erzwingen",
+    "forceTitle": "Entfernen erzwingen?",
+    "forceText": "Zigbee2MQTT vergisst das Gerät, ohne es zu informieren. Ein funktionierendes Gerät kann zurückkommen.",
+    "forceHint": "Das erzwungene Entfernen ist für defekte oder verschwundene Geräte. Das normale Löschen nimmt das Gerät auch aus dem Zigbee-Netzwerk."
+  },
+  "firmware": {
+    "installed": "Installiert",
+    "latest": "Neueste",
+    "unknown": "Unbekannt",
+    "available": "Update verfügbar",
+    "current": "Aktuell",
+    "installing": "Wird installiert",
+    "installingProgress": "Wird installiert: {{progress}} %",
+    "remaining": {
+      "one": "noch etwa {{count}} Minute",
+      "many": "noch etwa {{count}} Minuten"
+    },
+    "check": "Nach Updates suchen",
+    "none": "Es ist kein Update verfügbar.",
+    "install": "Update installieren",
+    "installTitle": "Update installieren?",
+    "installText": "Das Gerät schaltet sich dabei eventuell kurz aus. Starten Sie nicht, während die Ressource benutzt wird.",
+    "abort": "Update abbrechen",
+    "done": "Das Update wurde installiert.",
+    "failed": "Das Update ist fehlgeschlagen",
+    "unsupported": "Für dieses Gerät gibt es keine Firmware-Updates.",
+    "starting": "Das Update startet…",
+    "aborted": "Das Update wurde abgebrochen."
+  },
+  "duplicates": {
+    "title": {
+      "one": "{{count}} MQTT-Gerät sieht aus wie ein Zigbee-Gerät, das Sie jetzt haben",
+      "many": "{{count}} MQTT-Geräte sehen aus wie Zigbee-Geräte, die Sie jetzt haben"
+    },
+    "message": {
+      "one": "Ersetzen Sie es, damit Flows das Zigbee-Gerät nutzen und es nicht doppelt aufgeführt ist.",
+      "many": "Ersetzen Sie sie, damit Flows das Zigbee-Gerät nutzen und nichts doppelt aufgeführt ist."
+    },
+    "review": "Ansehen"
+  }
+}

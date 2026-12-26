@@ -25,14 +25,15 @@ flowchart LR
   what{{What do you<br/>want to connect?}}
   what -->|"a Shelly"| shelly[Shelly]
   what -->|"Matter logo on the box"| matter[Matter device]
-  what -->|"Tasmota, Zigbee2MQTT,<br/>ESPHome or other MQTT"| mqtt[MQTT device]
+  what -->|"Zigbee2MQTT"| zigbee[Zigbee device]
+  what -->|"Tasmota, ESPHome<br/>or other MQTT"| mqtt[MQTT device]
   what -->|"a WAGO CC100"| wago[WAGO CC100 controller]
   what -->|"a 3D printer"| printer[3D printer]
   what -->|"a Windows, Mac<br/>or Linux PC"| pc[Companion app]
   what -->|"something else<br/>with a web interface"| http[HTTP device]
 ```
 
-Each kind has its own page: [Shelly](plugins/shelly/overview.md), [Matter](plugins/matter/overview.md), [MQTT devices](devices/mqtt-devices.md), [WAGO](plugins/wago/overview.md), [3D printers](plugins/printers/overview.md), [Companion app](devices/companion.md), [HTTP devices](devices/http-devices.md). Other plugins can add more kinds.
+Each kind has its own page: [Shelly](plugins/shelly/overview.md), [Matter](plugins/matter/overview.md), [Zigbee2MQTT](plugins/zigbee2mqtt/overview.md), [MQTT devices](devices/mqtt-devices.md), [WAGO](plugins/wago/overview.md), [3D printers](plugins/printers/overview.md), [Companion app](devices/companion.md), [HTTP devices](devices/http-devices.md). Other plugins can add more kinds.
 
 ## Add a device
 
@@ -95,13 +96,13 @@ Attraccess first lists the flows that use the device. If you delete it anyway, t
 Every device has a small picture next to its name: in the list, on its page, in the list behind the **Devices** tile of a resource, on the devices a search found and in the device picker of a flow node. Attraccess shows the first of these that it has:
 
 1. **Your own picture**, uploaded for this device.
-2. The **product picture**: the WAGO CC100 controller has its picture built in, and plugins can bring their own. HTTP and MQTT devices have none; upload your own.
+2. The **product picture**: the WAGO CC100 controller has its picture built in, and plugins can bring their own; the [Zigbee2MQTT plugin](plugins/zigbee2mqtt/overview.md#pictures) loads them from `zigbee2mqtt.io`, which you can switch off. HTTP and MQTT devices have none; upload your own.
 3. The **logo** of the brand or project: Shelly, Tasmota, ESPHome or Zigbee2MQTT.
 4. A neutral device icon. Matter devices, HTTP devices, Companion PCs, CESentry locks and devices that Attraccess does not recognize show it.
 
 **Your own picture:** open the device → **Settings** → card **Picture** → **Upload picture** (JPEG, PNG or WebP). It applies to this device only. **Replace picture** exchanges it, **Remove picture** goes back to the product picture, the logo or the icon. Deleting the device also deletes your picture, at the latest about a minute later.
 
-**What is recognized:** Attraccess reads this from the [announcement](devices/mqtt-devices.md#find-devices) of a device, and the templates for Tasmota, ESPHome and Zigbee2MQTT set the logo. It guesses nothing from names or topics. MQTT devices that you added from a search before are looked up again when their MQTT server is connected; if your topic prefix is not `homeassistant`, one search with your prefix does it.
+**What is recognized:** Attraccess reads this from the [announcement](devices/mqtt-devices.md#find-devices) of a device, and the templates for Tasmota and ESPHome set the logo. It guesses nothing from names or topics. MQTT devices that you added from a search before are looked up again when their MQTT server is connected; if your topic prefix is not `homeassistant`, one search with your prefix does it.
 
 **No other sites:** Attraccess never loads a picture from another site for an HTTP or MQTT device. The logos come with Attraccess.
 

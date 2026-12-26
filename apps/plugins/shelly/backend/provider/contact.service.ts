@@ -12,6 +12,7 @@ import { DeviceRegistryService, type IdentifiedDevice } from '../devices/registr
 import type { ShellyDevice } from '../devices/registry/storage';
 import type { ProbeResult } from '../devices/types';
 import { componentsOf, readComponents } from '../state/read-components';
+import { ShellyZigbeeService, ZIGBEE_GENERATION } from '../zigbee/service';
 import { problemOf } from './failures';
 import { ShellyHealthBook } from './health';
 
@@ -28,9 +29,16 @@ const differs = (device: ShellyDevice, probe: ProbeResult): boolean =>
   probe.authState !== device.authState ||
   device.lastProbeError !== null;
 
+const firmwareOf = ({ raw }: ProbeResult): string | null => {
+  const version = (raw as { ver?: unknown } | null)?.ver;
+  return typeof version === 'string' ? version : null;
+};
+
 @Injectable()
 export class ShellyContactService implements OnApplicationBootstrap, OnModuleDestroy {
   private readonly lastContact = new Map<number, number>();
+  /** The firmware a device had when it was last asked for a Zigbee radio: an update can bring support for it. */
+  private readonly radioAskedOf = new Map<number, string | null>();
   private readonly running = new Map<number, Promise<void>>();
   private readonly stopListening: () => void;
   private timer: NodeJS.Timeout | null = null;
@@ -43,6 +51,7 @@ export class ShellyContactService implements OnApplicationBootstrap, OnModuleDes
     @Inject(ShellySessionService) private readonly sessions: ShellySessionService,
     @Inject(ShellyHealthBook) private readonly health: ShellyHealthBook,
     @Inject(AddressClaims) private readonly claims: AddressClaims,
+    @Inject(ShellyZigbeeService) private readonly zigbee: ShellyZigbeeService,
   ) {
     // Something else changed the record, such as a stored password: what was found out before says little now.
     this.stopListening = registry.onChange((id) => {
@@ -115,6 +124,19 @@ export class ShellyContactService implements OnApplicationBootstrap, OnModuleDes
     );
     await this.learn(found, status);
     this.health.set(found.hardwareId, 'reachable');
+    await this.askForRadio(found, firmwareOf(probe));
+  }
+
+  /** Whether the device page offers to switch to Zigbee. A "no" is asked again once per firmware (and start). */
+  private async askForRadio(device: IdentifiedDevice, firmware: string | null): Promise<void> {
+    if (device.zigbeeRadio === true || device.generation < ZIGBEE_GENERATION) return;
+    if (device.zigbeeRadio === false && this.radioAskedOf.get(device.id) === firmware) return;
+    try {
+      await this.zigbee.config(device);
+      this.radioAskedOf.set(device.id, firmware);
+    } catch (error) {
+      this.context.logger.warn?.(String(error));
+    }
   }
 
   private record(device: ShellyDevice, { hardwareId, generation, model, authState }: ProbeResult): Promise<number> {

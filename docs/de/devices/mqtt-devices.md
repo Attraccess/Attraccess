@@ -1,6 +1,6 @@
 # MQTT-Geräte
 
-<!-- llms-description: So fügen Sie ein MQTT-Gerät hinzu: auf Ihren MQTT-Servern finden, mit einer Vorlage (Tasmota, Zigbee2MQTT, ESPHome) anfangen oder Zustände, Ereignisse und Aktionen selbst festlegen. -->
+<!-- llms-description: So fügen Sie ein MQTT-Gerät hinzu: auf Ihren MQTT-Servern finden, mit einer Vorlage (Tasmota, ESPHome) anfangen oder Zustände, Ereignisse und Aktionen selbst festlegen. -->
 
 Ein **MQTT-Gerät** sendet und empfängt Nachrichten über einen Ihrer [MQTT-Server](mqtt/server-setup.md): Tasmota-Steckdosen, Zigbee-Sensoren hinter Zigbee2MQTT, ESPHome-Platinen und vieles mehr. MQTT ist neu für Sie? Lesen Sie zuerst, [was MQTT ist](mqtt/overview.md).
 
@@ -42,13 +42,11 @@ Gefundene Geräte zeigen ein [Bild](devices/overview.md#bilder-der-geräte), wen
 
 Klicken Sie auf **Mein Gerät ist nicht dabei**. Wählen Sie die Vorlage und den MQTT-Server (danach fragt Attraccess nur, wenn Sie mehrere haben) und tragen Sie ein, wonach die Vorlage fragt. Klicken Sie auf **Weiter**, prüfen Sie den Namen und klicken Sie auf **Gerät anlegen**.
 
-| Vorlage                      | Was Sie bekommen                                                                                   |
-| ---------------------------- | -------------------------------------------------------------------------------------------------- |
-| **Tasmota-Steckdose (MQTT)** | Ein/aus, Leistung, Energiezähler, Spannung, Strom, Online-Status; Schalten                         |
-| **Zigbee2MQTT-Steckdose**    | Ein/aus, Leistung, Energiezähler, Spannung, Strom; Schalten                                        |
-| **Zigbee2MQTT-Sensor**       | Temperatur und Luftfeuchtigkeit, ein Kontakt, Bewegung oder erkanntes Wasser, jeweils mit Batterie |
-| **ESPHome über MQTT**        | Online-Status, ein Schalter, ein Leistungs- und ein Energiesensor                                  |
-| **Schalter (MQTT)**          | Alles, was mit zwei Texten auf einem Topic schaltet                                                |
+| Vorlage                      | Was Sie bekommen                                                           |
+| ---------------------------- | -------------------------------------------------------------------------- |
+| **Tasmota-Steckdose (MQTT)** | Ein/aus, Leistung, Energiezähler, Spannung, Strom, Online-Status; Schalten |
+| **ESPHome über MQTT**        | Online-Status, ein Schalter, ein Leistungs- und ein Energiesensor          |
+| **Schalter (MQTT)**          | Alles, was mit zwei Texten auf einem Topic schaltet                        |
 
 ### Tasmota-Steckdose
 
@@ -61,11 +59,7 @@ Tasmota sendet Messwerte nur alle fünf Minuten. Für Grenzen wie „Leistung ü
 
 ### Zigbee2MQTT
 
-1. Wählen Sie **Zigbee2MQTT-Steckdose** oder **Zigbee2MQTT-Sensor** und tragen Sie den „Friendly name“ genau so ein, wie er in Zigbee2MQTT steht. Lassen Sie das Basis-Topic `zigbee2mqtt`, wenn Sie es dort nicht geändert haben.
-2. Wählen Sie bei einem Sensor, was er misst.
-3. Setzen Sie **„Availability“ ist in Zigbee2MQTT eingeschaltet** nur, wenn das stimmt. Dort ist sie standardmäßig aus, und dann würde das Gerät hier nie als online gelten.
-
-Ein Zigbee-Taster ist ein [Ereignis](#ereignisse): Topic `zigbee2mqtt/<Name des Tasters>`, **Nur Nachrichten mit einem bestimmten Wert zählen**, Stelle `action`, Wert `single`.
+Nutzen Sie das [Zigbee2MQTT-Plugin](plugins/zigbee2mqtt/overview.md): Es bietet die Geräte von Zigbee2MQTT an, ohne dass Sie Topics eintragen. Geräte, die Sie früher als MQTT-Geräte angelegt haben, funktionieren weiter, und Sie können sie [durch ihr Zigbee-Gerät ersetzen](plugins/zigbee2mqtt/overview.md#mqtt-geräte-ersetzen): Ihre Flows nutzen dann das Zigbee-Gerät.
 
 ### ESPHome
 

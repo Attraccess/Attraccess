@@ -1,0 +1,77 @@
+{
+  "notice": {
+    "title": {
+      "one": "{{count}} MQTT device looks like a Zigbee device you have now",
+      "many": "{{count}} MQTT devices look like Zigbee devices you have now"
+    },
+    "message": {
+      "one": "Replace it so flows use the Zigbee device, and it is not listed twice.",
+      "many": "Replace them so flows use the Zigbee device, and nothing is listed twice."
+    },
+    "review": "Review"
+  },
+  "duplicates": {
+    "title": "Possible duplicates",
+    "subtitle": "MQTT devices that are probably Zigbee devices you have now.",
+    "probably": "Probably {{name}} ({{provider}}): same topic {{topic}}",
+    "flows": {
+      "one": "used by {{count}} flow",
+      "many": "used by {{count}} flows"
+    },
+    "unused": "not used by flows",
+    "replace": "Replace…",
+    "keepBoth": "Keep both",
+    "hint": "“Keep both” hides the entry for everyone. The action on the page of the MQTT device stays.",
+    "empty": "No MQTT device looks like a Zigbee device.",
+    "loadError": "The list could not be loaded.",
+    "keepError": "Both could not be kept."
+  },
+  "page": {
+    "action": "Replace with Zigbee device",
+    "title": "Replace MQTT device {{name}}",
+    "with": "Replace it with",
+    "suggested": "Suggested: same topic",
+    "noTargets": "There is no Zigbee device yet.",
+    "loadError": "The devices could not be loaded.",
+    "search": "Search devices",
+    "noMatch": "No device matches the search."
+  },
+  "match": {
+    "title": "Match what your flows use",
+    "hint": "Only values, events and actions that a flow uses. Filled in where it is clear; you can change every row.",
+    "states": "value",
+    "actions": "action",
+    "events": "event",
+    "noUnit": "no unit",
+    "choose": "Choose…",
+    "target": "Zigbee side of {{name}}"
+  },
+  "preview": {
+    "dropLoss": "Also change steps that ignore a lost connection to the MQTT server",
+    "dropLossHint": "Zigbee devices have no such setting. These flows then react to a lost connection, which they ignored before.",
+    "unitHint": "Where only the unit is missing, set it on the MQTT device. Otherwise change the flow by hand.",
+    "apply": {
+      "one": "Change {{count}} flow",
+      "many": "Change {{count}} flows"
+    },
+    "cancel": "Cancel",
+    "error": "The flows could not be checked.",
+    "checkAgain": "Check again"
+  },
+  "result": {
+    "changed": {
+      "one": "{{count}} flow changed.",
+      "many": "{{count}} flows changed."
+    },
+    "stillUsed": {
+      "one": "{{count}} still uses the MQTT device.",
+      "many": "{{count}} still use the MQTT device."
+    },
+    "unused": "No flow uses the MQTT device any more.",
+    "delete": "Delete MQTT device",
+    "notYet": "Possible once no flow uses it.",
+    "keep": "Keep it",
+    "applyError": "The flows could not be changed.",
+    "unusedBefore": "No flow uses the MQTT device."
+  }
+}

@@ -19,6 +19,8 @@ import { MqttClientIds } from './mqtt-client-ids';
 
 import { buildMqttConnectionSettings } from './mqtt-connection-options';
 
+import { acknowledgedWithin } from './acknowledged-within';
+import { connectWithin } from './connect-within';
 import { MqttConnectionEvent } from './mqtt-connection.event';
 import type { MqttConnectionState } from './mqtt-connection-state';
 import { MqttConnectionStateTracker } from './mqtt-connection-state-tracker';
@@ -378,11 +380,15 @@ export class MqttClientService implements OnModuleDestroy {
     topic: string,
     message: string | Buffer,
     options?: { qos?: 0 | 1 | 2; retain?: boolean },
-    completion?: { awaitAcknowledgement?: boolean; acknowledgementTimeoutSeconds?: number },
+    completion?: {
+      awaitAcknowledgement?: boolean;
+      acknowledgementTimeoutSeconds?: number;
+      connectionTimeoutSeconds?: number;
+    },
   ): Promise<void> {
     try {
       const [client, server] = await Promise.all([
-        this.getOrCreateClient(serverId),
+        connectWithin(this.getOrCreateClient(serverId), serverId, completion?.connectionTimeoutSeconds),
         this.mqttServers.findServer(serverId),
       ]);
 
@@ -399,7 +405,8 @@ export class MqttClientService implements OnModuleDestroy {
               this.logger.error(`Failed to publish to topic ${topic}: ${error.message}`);
               reject(error);
             } else {
-              this.logger.debug(`Published to topic ${topic}: ${message.toString()}`);
+              // Never the payload: it can hold credentials, such as those a controller is given.
+              this.logger.debug(`Published ${Buffer.byteLength(message)} bytes to topic ${topic}`);
               resolve();
             }
           });
@@ -418,21 +425,7 @@ export class MqttClientService implements OnModuleDestroy {
           return publish;
         }
 
-        let acknowledgementTimeout: ReturnType<typeof setTimeout> | undefined;
-        return Promise.race([
-          publish,
-          new Promise<never>((_resolve, reject) => {
-            acknowledgementTimeout = setTimeout(() => {
-              const error = new Error(`MQTT publish acknowledgement timed out after ${completionTimeout} seconds`);
-              error.name = 'MqttAcknowledgementTimeoutError';
-              reject(error);
-            }, completionTimeout * 1000);
-          }),
-        ]).finally(() => {
-          if (acknowledgementTimeout) {
-            clearTimeout(acknowledgementTimeout);
-          }
-        });
+        return acknowledgedWithin(publish, completionTimeout);
       });
     } catch (error) {
       this.logger.error(`Failed to publish to MQTT server ${serverId}`, error);

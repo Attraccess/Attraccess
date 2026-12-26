@@ -3,7 +3,10 @@
 import type { DeviceAction, DeviceDescription, DevicePart, DeviceText } from '@attraccess/plugins-backend-sdk';
 import { MAIN_DEVICE_PART } from '@attraccess/plugins-backend-sdk';
 import { Injectable } from '@nestjs/common';
+import { deviceKeyOf } from '../directory/node-use';
 import { within } from '../model/deadline';
+import { RecentLists } from '../model/recent-lists';
+import { replacedKeys } from '../model/replaced';
 import { partOf, stateOf } from '../model/device-model';
 import type { DevicePictureDto } from '../pictures/device-picture.dto';
 import { DevicePictureService } from '../pictures/device-picture.service';
@@ -68,8 +71,6 @@ import { settingErrors, type FieldError } from './device-node-validation';
 
 /** How long a provider may take to list or describe devices for the editor. */
 const DESCRIBE_MS = 5_000;
-/** How long the picker offers the same devices: the editor asks for the settings several times per change. */
-const CHOICES_MS = 10_000;
 
 /** A device as the picker offers it. */
 export type DeviceChoice = {
@@ -79,9 +80,6 @@ export type DeviceChoice = {
   title: string;
   picture: DevicePictureDto;
 };
-
-/** The devices of one provider; null when it did not answer. */
-type Listed = { devices: Promise<readonly DeviceDescription[] | null>; until: number };
 
 /** What could be found out about the node's device. `reason` says why not. */
 type Found = { description: DeviceDescription | null | undefined; reason: 'missing' | 'unavailable' | null };
@@ -131,39 +129,45 @@ const partChoices = (parts: readonly DevicePart[]) => parts.map(({ key, name }) 
 
 @Injectable()
 export class DeviceNodeSchemaService {
-  private readonly lists = new Map<string, Listed>();
+  /** The devices of one provider; null when it did not answer. */
+  private readonly lists: RecentLists<readonly DeviceDescription[] | null>;
 
   constructor(
     private readonly registry: DeviceProviderRegistry,
     private readonly pictures: DevicePictureService,
   ) {
-    // Also told when an HTTP or MQTT device was saved or deleted, so a new one is offered at once.
-    registry.onChange(({ key }) => this.lists.delete(key));
+    // The editor asks for the settings several times per change. A device that was just saved is offered at once.
+    this.lists = new RecentLists(registry, (key) => within(DESCRIBE_MS, this.registry.list(key)).catch(() => null));
   }
 
-  /** Asks a provider once for everybody who wants its devices now. */
-  private listed(key: string): Listed['devices'] {
-    const known = this.lists.get(key);
-    if (known && Date.now() < known.until) return known.devices;
-    const devices = within(DESCRIBE_MS, this.registry.list(key)).catch(() => null);
-    const entry: Listed = { devices, until: Infinity };
-    this.lists.set(key, entry);
-    void devices.then(() => (entry.until = Date.now() + CHOICES_MS));
-    return devices;
-  }
-
-  /** Every device of every provider that can be listed now, by name. */
-  async choices(): Promise<{ devices: DeviceChoice[]; unavailable: RegisteredProvider[] }> {
+  /**
+   * Every device of every provider that can be listed now, by name. Replaced devices are left out, except `keep`: a
+   * node that names one still shows it.
+   */
+  async choices(
+    keep: DeviceRef | null = null,
+  ): Promise<{ devices: DeviceChoice[]; unavailable: RegisteredProvider[] }> {
     const providers = this.registry.all();
-    const lists = await Promise.all(providers.map(({ key }) => this.listed(key)));
+    const lists = await Promise.all(providers.map(({ key }) => this.lists.get(key)));
+    const hidden = replacedKeys(
+      providers.flatMap(({ key }, index) =>
+        (lists[index] ?? []).map((description) => ({
+          device: { provider: key, deviceId: description.id },
+          description,
+        })),
+      ),
+    );
+    if (keep) hidden.delete(deviceKeyOf(keep));
     const devices = providers.flatMap(({ key, provider }, index) =>
-      (lists[index] ?? []).map((device) => ({
-        provider: key,
-        providerName: provider.name,
-        deviceId: device.id,
-        title: device.name,
-        keys: device.picture,
-      })),
+      (lists[index] ?? [])
+        .filter(({ id }) => !hidden.has(deviceKeyOf({ provider: key, deviceId: id })))
+        .map((device) => ({
+          provider: key,
+          providerName: provider.name,
+          deviceId: device.id,
+          title: device.name,
+          keys: device.picture,
+        })),
     );
     devices.sort((a, b) => a.title.localeCompare(b.title) || a.providerName.localeCompare(b.providerName));
     const pictures = await this.pictures.views(
@@ -208,7 +212,7 @@ export class DeviceNodeSchemaService {
   /** The node's config schema for what is selected so far (`dynamic`, refreshed on every selection). */
   async schema(kind: DeviceNodeKind, config: Config): Promise<Record<string, unknown>> {
     const device = deviceRefOf(config);
-    const [{ devices, unavailable }, found] = await Promise.all([this.choices(), this.find(device)]);
+    const [{ devices, unavailable }, found] = await Promise.all([this.choices(device), this.find(device)]);
     const fields: Fields = {
       properties: {
         provider: hidden({ type: 'string' }),

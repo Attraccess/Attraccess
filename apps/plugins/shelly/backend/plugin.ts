@@ -36,6 +36,8 @@ import { ShellyContactService } from './provider/contact.service';
 import { ShellyHealthBook } from './provider/health';
 import { ShellyDeviceProvider } from './provider/provider.service';
 import { ShellyWatcherFactory } from './provider/watchers';
+import { ShellyZigbeeController } from './zigbee/controller';
+import { ShellyZigbeeService } from './zigbee/service';
 
 // The host hands each plugin its PluginContext under this token. Recreate it
 // locally (do not import the value) so the artifact has no runtime dependency on
@@ -51,7 +53,7 @@ const plugin: PluginBackendModule = {
   register(context: PluginContext): DynamicModule {
     return {
       module: ShellyPluginModule,
-      controllers: [ShellyController],
+      controllers: [ShellyController, ShellyZigbeeController],
       providers: [
         { provide: PLUGIN_CONTEXT, useValue: context },
         DeviceRegistryService,
@@ -71,6 +73,7 @@ const plugin: PluginBackendModule = {
         ShellyContactService,
         ShellyActionService,
         ShellyDeviceProvider,
+        ShellyZigbeeService,
       ],
     };
   },

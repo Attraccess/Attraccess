@@ -62,6 +62,17 @@ describe('settings of the device nodes', () => {
       expect(list).toHaveBeenCalledTimes(2);
     });
 
+    it('leaves out a replaced device while its replacement is there, except for a node that names it', async () => {
+      const other = new FakeDeviceProvider({ ...plugDescription('new'), name: 'New' });
+      const registration = rig.offer('other', other);
+      fake.devices.set('plug', { ...plugDescription(), replacedBy: { provider: 'other', deviceId: 'new' } });
+      await expect(titles()).resolves.toEqual(['Air', 'New']);
+      const { devices } = await rig.schemas.choices({ provider: 'fake', deviceId: 'plug' });
+      expect(devices.map(({ title }) => title)).toEqual(['Air', 'Laser plug', 'New']);
+      registration.unregister();
+      await expect(titles()).resolves.toEqual(['Air', 'Laser plug']);
+    });
+
     it('has a new device at once when the provider says so, and devices of another provider stay known', async () => {
       const other = new FakeDeviceProvider({ ...plugDescription('other'), name: 'Other' });
       const registration = rig.offer('other', other);

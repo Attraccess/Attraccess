@@ -1,0 +1,204 @@
+{
+  "name": "plugin-zigbee2mqtt",
+  "$schema": "../../../node_modules/nx/schemas/project-schema.json",
+  "projectType": "application",
+  "sourceRoot": "apps/plugins/zigbee2mqtt",
+  "// lint": "lint runs from the workspace root on purpose: @nx/enforce-module-boundaries no-ops when eslint runs from inside a project directory. See eslint.config.cjs for the plugin isolation rules.",
+  "tags": ["type:plugin", "scope:plugin"],
+  "targets": {
+    "install-dev": {
+      "executor": "nx:run-commands",
+      "cache": false,
+      "dependsOn": ["build"],
+      "options": {
+        "command": "node apps/plugins/scripts/install-dev-plugin.mjs --src apps/plugins/zigbee2mqtt/package"
+      }
+    },
+    "lint": {
+      "executor": "nx:run-commands",
+      "cache": true,
+      "inputs": [
+        "{projectRoot}/backend/**/*",
+        "{projectRoot}/frontend/src/**/*",
+        "{projectRoot}/acceptance/**/*",
+        "{workspaceRoot}/eslint.config.cjs",
+        "{workspaceRoot}/tools/eslint-rules/**/*"
+      ],
+      "outputs": [],
+      "options": {
+        "command": "eslint apps/plugins/zigbee2mqtt/backend apps/plugins/zigbee2mqtt/frontend/src apps/plugins/zigbee2mqtt/acceptance --max-warnings=0 && prettier --check apps/plugins/zigbee2mqtt/backend apps/plugins/zigbee2mqtt/frontend/src apps/plugins/zigbee2mqtt/acceptance"
+      }
+    },
+    "typecheck": {
+      "executor": "nx:run-commands",
+      "cache": true,
+      "inputs": [
+        "^production",
+        "{workspaceRoot}/apps/plugins/scripts/built-plugin.test-utils.ts",
+        "{projectRoot}/*.ts",
+        "{projectRoot}/backend/**/*",
+        "{projectRoot}/acceptance/**/*",
+        "{projectRoot}/tsconfig.spec.json",
+        "{workspaceRoot}/tsconfig.base.json",
+        "{workspaceRoot}/libs/plugins-backend-sdk/src/**/*",
+        "{workspaceRoot}/apps/api/src/**/*",
+        {
+          "externalDependencies": ["typescript", "@typescript/native"]
+        }
+      ],
+      "outputs": [],
+      "options": {
+        "command": "tsc --noEmit -p apps/plugins/zigbee2mqtt/tsconfig.spec.json --module esnext --moduleResolution bundler"
+      }
+    },
+    "test-frontend": {
+      "executor": "nx:run-commands",
+      "cache": true,
+      "inputs": [
+        "{projectRoot}/frontend/**/*",
+        "{workspaceRoot}/libs/plugins-frontend-sdk/src/**/*",
+        "{workspaceRoot}/libs/plugins-frontend-ui/src/**/*"
+      ],
+      "outputs": ["{workspaceRoot}/coverage/apps/plugins/zigbee2mqtt/test-frontend"],
+      "options": {
+        "cwd": "apps/plugins/zigbee2mqtt",
+        "command": "pnpm exec vitest run --root frontend"
+      }
+    },
+    "test": {
+      "dependsOn": ["test-frontend", "test-acceptance"],
+      "inputs": [
+        "testing",
+        "^production",
+        "{workspaceRoot}/apps/plugins/scripts/built-plugin.test-utils.ts",
+        "{workspaceRoot}/apps/plugins/scripts/esbuild-backend.mjs",
+        "{workspaceRoot}/apps/plugins/scripts/dto-metadata.mjs"
+      ],
+      "options": {
+        "passWithNoTests": true
+      }
+    },
+    "test-acceptance": {
+      "executor": "nx:run-commands",
+      "cache": true,
+      "inputs": [
+        "default",
+        "^production",
+        "{workspaceRoot}/jest.preset.js",
+        "{workspaceRoot}/apps/api/src/devices/**/*",
+        "{workspaceRoot}/libs/plugins-backend-sdk/src/**/*",
+        {
+          "externalDependencies": ["jest"]
+        }
+      ],
+      "outputs": [],
+      "options": {
+        "command": "jest --config ./apps/plugins/zigbee2mqtt/jest.acceptance.config.ts",
+        "cwd": ".",
+        "env": {
+          "TS_NODE_COMPILER_OPTIONS": "{\"moduleResolution\":\"node10\",\"module\":\"commonjs\",\"customConditions\":null}",
+          "NODE_OPTIONS": "--experimental-vm-modules"
+        }
+      }
+    },
+    "build-backend": {
+      "executor": "nx:run-commands",
+      "cache": true,
+      "inputs": [
+        "{projectRoot}/backend/**/*",
+        "{workspaceRoot}/apps/plugins/scripts/esbuild-backend.mjs",
+        "{workspaceRoot}/apps/plugins/scripts/dto-metadata.mjs"
+      ],
+      "outputs": ["{projectRoot}/package/dist"],
+      "options": {
+        "cwd": "apps/plugins/zigbee2mqtt",
+        "command": "node ../scripts/esbuild-backend.mjs --entry backend/plugin.ts --outfile package/dist/index.js"
+      }
+    },
+    "build-frontend": {
+      "executor": "nx:run-commands",
+      "cache": true,
+      "inputs": [
+        "{projectRoot}/frontend/**/*",
+        "{workspaceRoot}/libs/plugins-frontend-sdk/src/**/*",
+        "{workspaceRoot}/apps/plugins/scripts/vite-federation.config.mjs",
+        "{workspaceRoot}/apps/plugins/scripts/host-shared-placeholder.mjs"
+      ],
+      "outputs": ["{projectRoot}/package/frontend"],
+      "options": {
+        "cwd": "apps/plugins/zigbee2mqtt",
+        "command": "pnpm exec vite build --config frontend/vite.config.ts"
+      }
+    },
+    "build": {
+      "executor": "nx:run-commands",
+      "cache": true,
+      "dependsOn": ["build-backend", "build-frontend"],
+      "inputs": ["{projectRoot}/package.json", "{projectRoot}/plugin.json", "{projectRoot}/LICENSE.md"],
+      "outputs": [
+        "{projectRoot}/package/package.json",
+        "{projectRoot}/package/plugin.json",
+        "{projectRoot}/package/LICENSE.md"
+      ],
+      "options": {
+        "cwd": "apps/plugins/zigbee2mqtt",
+        "command": "node -e \"for (const file of ['package.json', 'plugin.json', 'LICENSE.md']) require('fs').copyFileSync(file, 'package/' + file)\""
+      }
+    },
+    "zip": {
+      "executor": "nx:run-commands",
+      "cache": true,
+      "dependsOn": ["build"],
+      "inputs": ["{projectRoot}/package/**/*", "{workspaceRoot}/apps/plugins/scripts/zip-plugin.mjs"],
+      "outputs": ["{projectRoot}/dist/plugin-zigbee2mqtt.zip"],
+      "options": {
+        "cwd": "apps/plugins/zigbee2mqtt",
+        "command": "node ../scripts/zip-plugin.mjs --src package --out dist/plugin-zigbee2mqtt.zip"
+      }
+    },
+    "pack": {
+      "executor": "nx:run-commands",
+      "cache": false,
+      "dependsOn": ["build"],
+      "inputs": ["{projectRoot}/package/**/*"],
+      "outputs": ["{projectRoot}/dist"],
+      "options": {
+        "cwd": "apps/plugins/zigbee2mqtt",
+        "command": "rm -rf dist && mkdir dist && (cd package && npm pack --pack-destination ../dist)"
+      }
+    },
+    "pack-test": {
+      "executor": "nx:run-commands",
+      "cache": false,
+      "dependsOn": ["pack", "plugins-backend-sdk:build"],
+      "inputs": [
+        "{projectRoot}/package/**/*",
+        "{workspaceRoot}/apps/plugins/scripts/verify-packed-plugin.mjs",
+        "{workspaceRoot}/package.json"
+      ],
+      "options": {
+        "cwd": "apps/plugins/zigbee2mqtt",
+        "command": "node ../scripts/verify-packed-plugin.mjs package package.json dist/index.js frontend/remoteEntry.js frontend/style.css",
+        "env": {
+          "ATTRACCESS_PLUGIN_TEST_HOST_VERSION": "2.1.0"
+        }
+      }
+    },
+    "publish": {
+      "executor": "nx:run-commands",
+      "cache": false,
+      "dependsOn": ["pack-test"],
+      "options": {
+        "cwd": "apps/plugins/zigbee2mqtt",
+        "command": "node ../scripts/publish-plugin.mjs package dist"
+      }
+    },
+    "crap-score": {
+      "executor": "nx:run-commands",
+      "dependsOn": ["test", "test-frontend"],
+      "options": {
+        "command": "node scripts/crap-score/run.mjs apps/plugins/zigbee2mqtt"
+      }
+    }
+  }
+}

@@ -99,12 +99,15 @@ import { DeviceProviderRegistry } from './provider-registry.service';
     MqttExchangeService,
   ],
   exports: [
+    DevicesPersistenceModule,
+    DeviceLookupService,
     DeviceProviderRegistry,
     DeviceWatchService,
     DeviceEvaluatorService,
     DeviceControlService,
     DeviceNodeSchemaService,
     DeviceNodesService,
+    MqttDeviceService,
   ],
 })
 export class DevicesModule {}

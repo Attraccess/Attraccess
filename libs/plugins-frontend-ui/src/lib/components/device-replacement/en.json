@@ -1,0 +1,20 @@
+{
+  "converted": "Changed flows",
+  "convertible": "These flows will be changed",
+  "conflicts": "Flows that stay as they are",
+  "none": "No flow uses the device.",
+  "node": {
+    "input": "Trigger",
+    "output": "Action",
+    "processing": "Step",
+    "flow": "Flow"
+  },
+  "hiddenConverted": {
+    "one": "{{count}} more flow of a resource you may not see.",
+    "many": "{{count}} more flows of resources you may not see."
+  },
+  "hiddenConflicts": {
+    "one": "{{count}} flow of a resource you may not see stays as it is.",
+    "many": "{{count}} flows of resources you may not see stay as they are."
+  }
+}

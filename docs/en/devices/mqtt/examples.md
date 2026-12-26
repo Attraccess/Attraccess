@@ -17,7 +17,7 @@ flowchart LR
   stopped([Usage stopped]) --> off[Control device<br/>Laser power: Turn off]
 ```
 
-1. [Add the plug or relay](devices/mqtt-devices.md). Tasmota, Zigbee2MQTT and ESPHome need hardly any typing. For any other relay, define two actions:
+1. [Add the plug or relay](devices/mqtt-devices.md). Tasmota and ESPHome need hardly any typing. For any other relay, define two actions:
 
    | Action       | Topic                  | Message |
    | ------------ | ---------------------- | ------- |

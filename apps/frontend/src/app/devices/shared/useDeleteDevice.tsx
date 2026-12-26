@@ -2,6 +2,7 @@ import { useDevicesDeleteOne, type ApiError } from '@attraccess/react-query-clie
 import { FlowsUsingDevice, type ConfirmableConfirmOptions } from '@attraccess/plugins-frontend-ui';
 import { useToastMessage } from '../../../components/toastProvider';
 import { getApiErrorMessage } from '../../../utils/apiError';
+import { DeviceDeleteNotice } from './DeviceDeleteNotice';
 import { useRefreshDevices } from './useRefreshDevices';
 import { useSharedTranslations } from './useSharedTranslations';
 
@@ -30,6 +31,7 @@ export function useDeleteDevice() {
     message: (
       <div className="flex flex-col gap-3">
         <p>{t('delete.message')}</p>
+        <DeviceDeleteNotice provider={provider} />
         <FlowsUsingDevice provider={provider} deviceId={id} />
       </div>
     ),

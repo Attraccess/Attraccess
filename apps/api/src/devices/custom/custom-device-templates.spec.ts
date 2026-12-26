@@ -5,7 +5,6 @@ import {
   MQTT_DEVICE_PROVIDER,
   MQTT_DEVICE_TEMPLATES,
   type CustomDeviceProviderKey,
-  type CustomDeviceTemplateInput,
   type CustomDeviceTemplateValues,
   type HttpDeviceTemplate,
   type MqttDeviceTemplate,
@@ -30,13 +29,6 @@ type Sample = {
   outcome?: 'sent' | 'confirmed';
 };
 
-const zigbeeSensor = (measures: string, message: object, states: Record<string, DeviceValue>): Sample => ({
-  values: { serverId: BROKER, friendlyName: 'Door', measures },
-  says: { 'zigbee2mqtt/Door': JSON.stringify({ linkquality: 120, voltage: 2995, ...message }) },
-  states,
-  actions: {},
-});
-
 const relay = 'stat/tasmota_1A2B3C/POWER';
 const SAMPLES: Record<string, Sample[]> = {
   'tasmota-plug': [
@@ -57,32 +49,6 @@ const SAMPLES: Record<string, Sample[]> = {
       },
       outcome: 'confirmed',
     },
-  ],
-  'zigbee2mqtt-plug': [
-    {
-      values: { serverId: BROKER, friendlyName: 'Laser plug', availability: true },
-      says: {
-        'zigbee2mqtt/Laser plug/availability': '{"state":"online"}',
-        'zigbee2mqtt/Laser plug':
-          '{"child_lock":"UNLOCK","current":0.06,"energy":4.21,"indicator_mode":"off/on","linkquality":102,"power":13.5,"power_outage_memory":"restore","state":"OFF","voltage":230}',
-      },
-      states: { on: false, power: 13.5, energy: 4.21, voltage: 230, current: 0.06 },
-      actions: {
-        on: { sends: ['zigbee2mqtt/Laser plug/set', '{"state":"ON"}'] },
-        off: { sends: ['zigbee2mqtt/Laser plug/set', '{"state":"OFF"}'] },
-        toggle: { sends: ['zigbee2mqtt/Laser plug/set', '{"state":"TOGGLE"}'] },
-      },
-    },
-  ],
-  'zigbee2mqtt-sensor': [
-    zigbeeSensor(
-      'climate',
-      { battery: 97, humidity: 48.31, pressure: 1003.2, temperature: 21.54 },
-      { temperature: 21.54, humidity: 48.31, battery: 97 },
-    ),
-    zigbeeSensor('contact', { battery: 100, contact: false }, { contact: false, battery: 100 }),
-    zigbeeSensor('motion', { battery: 88, illuminance: 12, occupancy: true }, { occupancy: true, battery: 88 }),
-    zigbeeSensor('leak', { battery: 100, battery_low: false, water_leak: true }, { leak: true, battery: 100 }),
   ],
   'switch-http': [
     {
@@ -216,12 +182,5 @@ describe('devices made from a template', () => {
       const { outcome } = await providerOf(template).execute({ ...REQUEST, deviceId, action });
       expect([action, outcome, ...lastSent()]).toEqual([action, sample.outcome ?? 'sent', ...sends]);
     }
-  });
-
-  it('are tried with everything a sensor can measure', () => {
-    const { inputs = [] as readonly CustomDeviceTemplateInput[] } =
-      MQTT_DEVICE_TEMPLATES.find(({ id }) => id === 'zigbee2mqtt-sensor') ?? {};
-    const choices = inputs.find(({ key }) => key === 'measures')?.options?.map(({ value }) => value);
-    expect(SAMPLES['zigbee2mqtt-sensor'].map(({ values }) => values.measures)).toEqual(choices);
   });
 });

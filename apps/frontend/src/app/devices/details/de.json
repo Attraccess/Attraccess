@@ -54,5 +54,14 @@
     "removeError": "Das Bild konnte nicht entfernt werden",
     "removeTitle": "Dieses Bild entfernen?",
     "removeText": "Das Gerät zeigt dann wieder sein Produktbild oder Logo, oder ein neutrales Symbol, wenn es beides nicht hat."
+  },
+  "replacement": {
+    "replacedBy": "Dieses Gerät ist jetzt {{name}}",
+    "replaces": "Übernimmt von {{name}} ({{provider}})",
+    "open": "{{provider}}-Seite öffnen",
+    "settingsStay": "Einstellungen der Hardware selbst bleiben dort.",
+    "pending": "Einige Flows nutzen noch das ersetzte Gerät",
+    "failed": "Nicht jeder Flow ließ sich ändern",
+    "forbidden": "Sie dürfen die Flows dieses Geräts nicht ändern."
   }
 }

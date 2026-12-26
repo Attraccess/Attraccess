@@ -14,6 +14,10 @@ export class MqttDevice {
   @Column({ type: 'jsonb' })
   definition!: MqttDeviceDefinition;
 
+  /** The `provider:deviceId` somebody keeps this device alongside, so it is not offered to be replaced by it. */
+  @Column({ type: 'text', nullable: true })
+  keptBeside!: string | null;
+
   @CreateDateColumn({ type: 'timestamptz' })
   createdAt!: Date;
 

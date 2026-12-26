@@ -8,6 +8,7 @@ import { closeTestDataSource, createTestDataSource } from '../../../test-utils/t
 import { TypeOrmHttpDeviceStore } from '../../adapters/devices/typeorm-http-device.store';
 import { TypeOrmMqttDeviceStore } from '../../adapters/devices/typeorm-mqtt-device.store';
 import { DeviceWithoutTypeAndModel1797900000001 } from './1797900000001-device-without-type-and-model';
+import { MqttDeviceKeptBeside1798900000001 } from './1798900000001-mqtt-device-kept-beside';
 import { postgresMigrations } from './index';
 
 jest.setTimeout(120_000);
@@ -74,6 +75,10 @@ describe('DeviceWithoutTypeAndModel1797900000001 (persistence)', () => {
 
   it('leaves devices that load, show, edit and save with the strict schemas', async () => {
     await run('up');
+    // The stores read with the entities of today, which have the columns of later migrations.
+    const runner = source.createQueryRunner();
+    await new MqttDeviceKeptBeside1798900000001().up(runner);
+    await runner.release();
     const http = new TypeOrmHttpDeviceStore(source.getRepository(HttpDevice));
     const mqtt = new TypeOrmMqttDeviceStore(source.getRepository(MqttDevice));
 

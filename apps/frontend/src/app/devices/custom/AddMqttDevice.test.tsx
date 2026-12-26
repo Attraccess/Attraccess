@@ -222,13 +222,7 @@ describe('a device that is not listed', () => {
   it('offers the templates of MQTT devices, and nothing of HTTP', async () => {
     show();
     await press('My device is not listed');
-    for (const name of [
-      'Tasmota plug (MQTT)',
-      'Zigbee2MQTT plug',
-      'Zigbee2MQTT sensor',
-      'ESPHome over MQTT',
-      'Switch (MQTT)',
-    ]) {
+    for (const name of ['Tasmota plug (MQTT)', 'ESPHome over MQTT', 'Switch (MQTT)']) {
       expect(screen.getByRole('button', { name })).toBeInTheDocument();
     }
     expect(screen.queryByRole('button', { name: 'Switch (HTTP)' })).toBeNull();

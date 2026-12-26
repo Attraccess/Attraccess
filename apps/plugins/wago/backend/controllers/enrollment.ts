@@ -16,8 +16,7 @@ import {
 import { WagoEnrollment } from './enrollment.entity';
 
 import { WagoAudit } from '../audit/index';
-
-import { type PluginAuditPrincipal, type PluginStoragePatch } from '@attraccess/plugins-backend-sdk';
+import { mayHaveBeenSent, type PluginAuditPrincipal, type PluginStoragePatch } from '@attraccess/plugins-backend-sdk';
 
 import {
   WagoControllerBusyError,
@@ -309,20 +308,26 @@ export abstract class WagoControllerEnrollment extends WagoRevisions {
         );
         await assertOwned();
         manual?.dispatched();
-        await this.context.mqtt.publish(
-          prepared.mqttServerId,
-          `${discoveryTopic(prepared.controller.hardwareId)}/claim`,
-          JSON.stringify({
-            username: prepared.credential.username,
-            password: prepared.credential.password,
-            configuration: prepared.configuration,
-            // The runtime stores it with the credentials; without it, it never offers credential rotation.
-            credentialEpoch: prepared.controller.credentialEpoch,
-            acknowledgementToken,
-            ...(manual ? { expiresAt: manual.expiresAt } : {}),
-          }),
-          { qos: 1 },
-        );
+        try {
+          await this.context.mqtt.publish(
+            prepared.mqttServerId,
+            `${discoveryTopic(prepared.controller.hardwareId)}/claim`,
+            JSON.stringify({
+              username: prepared.credential.username,
+              password: prepared.credential.password,
+              configuration: prepared.configuration,
+              // The runtime stores it with the credentials; without it, it never offers credential rotation.
+              credentialEpoch: prepared.controller.credentialEpoch,
+              acknowledgementToken,
+              ...(manual ? { expiresAt: manual.expiresAt } : {}),
+            }),
+            { qos: 1 },
+          );
+        } catch (error) {
+          // The broker may still hand it to the controller: a credential that may be in use is never revoked.
+          if (mayHaveBeenSent(error)) prepared.credentialDelivered = true;
+          throw error;
+        }
         prepared.credentialDelivered = true;
         await assertOwned();
         await this.context.mqtt.publish(prepared.mqttServerId, discoveryTopic(prepared.controller.hardwareId), '', {

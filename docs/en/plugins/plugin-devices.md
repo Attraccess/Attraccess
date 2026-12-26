@@ -189,6 +189,15 @@ Rules:
 | Action: `timeoutSeconds`    | How long Attraccess waits for the outcome. `null` waits without a limit. Answer earlier when you know more                                                                                                |
 | Action: `confirms`          | The device can confirm the action. With `false`, `sent` counts as done                                                                                                                                    |
 | Action: `guard`             | See [Test actions and `guard`](#test-actions-and-guard)                                                                                                                                                   |
+| `features`                  | Codes of your own that your pages read, for example to show a settings section only for devices that need it                                                                                              |
+| `replacedBy`                | Another device stands for this one, see [Replaced devices](#replaced-devices)                                                                                                                             |
+| `mqttAddress`               | `{ serverId, topic }` of a device you reach over MQTT. Attraccess offers to replace an MQTT device that uses these topics                                                                                 |
+
+### Replaced devices
+
+Hardware can move to another provider, for example from Wi-Fi to Zigbee. Say so in the description: `replacedBy: { provider, deviceId, parts }`, where `parts` maps your part keys to those of the other device. While the other device can be described, lists and pickers leave yours out. It stays reachable by its address and usable by the flows that name it.
+
+`POST /api/devices/{provider}/{deviceId}/replacement` (permission `resources.update`) changes those flows to the other device; `.../replacement/preview` only says what would happen. A flow is changed as a whole or not at all, and only where the other device offers the same: kind, type, unit and every argument and filter. The device page lists what stays. Where the other device calls something differently, send `matches` to say what is what; `.../replacement/matching` lists what the flows use, with suggestions.
 
 ### When you cannot answer
 
@@ -444,6 +453,7 @@ getDeviceUi(): PluginDeviceUi {
 - `isVisible` hides a kind, section or tab, for example for users without a permission of your plugin. A section or tab gets the `device` (`PluginDeviceDetails`: provider, id, name, `removable`, `renamable`, health) for it.
 - Keys are stable and unique in your plugin. A tab must not use `overview`, `settings` or `flows`.
 - The host renders every piece inside an error boundary: a piece that throws does not break the page.
+- `deleteNotice` is one optional sentence for the **Delete** confirmation of your devices, for what else deleting does, for example that the device also leaves its network.
 - `getDeviceUi()` is optional. Without it the devices still have the common pages, only without your add steps and settings.
 - Do not add a sidebar item or a page for your devices. If your plugin had them, return a route that redirects to `/devices?provider=<key>`, so that bookmarks still work.
 - What concerns the **plugin as a whole** (a connection, defaults, an overview of all devices) belongs to the admin settings: return a contribution for `ADMIN_SETTINGS_SLOT` from `getSlotContributions()`. It appears as its own section under **Settings**.

@@ -1,0 +1,169 @@
+{
+  "plugin": {
+    "kind": {
+      "name": "Zigbee device",
+      "description": "A device connected to Zigbee2MQTT"
+    },
+    "deleteNotice": "The device also leaves the Zigbee network.",
+    "sections": {
+      "zigbee": "Zigbee"
+    },
+    "tabs": {
+      "firmware": "Firmware"
+    }
+  },
+  "common": {
+    "cancel": "Cancel",
+    "save": "Save",
+    "close": "Close"
+  },
+  "status": {
+    "connecting": "Connecting…",
+    "online": "Online",
+    "offline": "Zigbee2MQTT is offline",
+    "no_answer": "No answer: check the base topic",
+    "server_unreachable": "MQTT server cannot be reached",
+    "devices": {
+      "one": "{{count}} device",
+      "many": "{{count}} devices"
+    },
+    "groups": {
+      "one": "{{count}} group",
+      "many": "{{count}} groups"
+    },
+    "pairingOpen": "pairing open",
+    "pairingClosed": "pairing closed",
+    "adapter": "Adapter: {{type}}"
+  },
+  "connections": {
+    "title": "Connections",
+    "name": "Name",
+    "server": "MQTT server",
+    "topic": "Base topic",
+    "status": "Status",
+    "add": "Add another",
+    "addTitle": "Connect Zigbee2MQTT",
+    "editTitle": "Edit connection",
+    "edit": "Edit",
+    "disconnect": "Disconnect",
+    "disconnectTitle": "Disconnect {{name}}?",
+    "disconnectText": "Its devices leave Attraccess. The Zigbee network stays as it is.",
+    "affected": "These flows use its devices and stop working:",
+    "affectedNone": "No flow uses its devices.",
+    "affectedLoading": "Looking for flows that use its devices…",
+    "affectedError": "The flows that use its devices could not be loaded.",
+    "empty": "Not connected to Zigbee2MQTT yet.",
+    "moveTitle": "Change the connection?",
+    "moveText": "The devices of the previous connection leave Attraccess. Flows that use them stop working, unless the same devices are found at the new place."
+  },
+  "pictures": {
+    "title": "Product pictures",
+    "label": "Load pictures from zigbee2mqtt.io",
+    "hint": "That site then sees the IP address of your server and the models of your devices."
+  },
+  "connect": {
+    "searching": "Looking for Zigbee2MQTT on your MQTT servers…",
+    "version": "Zigbee2MQTT {{version}}",
+    "devices": {
+      "one": "{{count}} device",
+      "many": "{{count}} devices"
+    },
+    "connect": "Connect",
+    "unreachable": {
+      "one": "This MQTT server cannot be reached: {{servers}}",
+      "many": "These MQTT servers cannot be reached: {{servers}}"
+    },
+    "again": "Search again",
+    "notListed": "Not listed?",
+    "manual": "Enter manually",
+    "noServer": "Zigbee2MQTT talks to Attraccess through an MQTT server, and none is set up yet.",
+    "createServer": "Set up an MQTT server",
+    "topicHint": "The base_topic of Zigbee2MQTT, usually zigbee2mqtt.",
+    "nameHint": "Optional, to tell several connections apart.",
+    "none": "No Zigbee2MQTT was found.",
+    "noneOther": "No other Zigbee2MQTT was found.",
+    "noneHint": "Check that it is running and uses one of your MQTT servers. With RabbitMQ the search only finds the base topic zigbee2mqtt: enter any other one manually."
+  },
+  "pair": {
+    "title": "Pair a new device",
+    "hint": "Hold the device close to the Zigbee adapter and press Start pairing. Then put it into pairing mode, usually by holding its button for about 5 seconds.",
+    "which": "Which connection?",
+    "start": "Start pairing",
+    "openFor": "Pairing is open · {{time}} left",
+    "stop": "Stop pairing",
+    "closed": "Pairing is closed.",
+    "waiting": "Put the device into pairing mode now, usually by holding its button for about 5 seconds. Waiting for it…",
+    "joined": "A device has joined",
+    "interviewing": "Reading what it can do…",
+    "failed": "Zigbee2MQTT could not read this device. Keep it close, reset it and pair again.",
+    "found": "Found: {{model}}",
+    "unknownModel": "unknown model",
+    "name": "Name",
+    "saveAndOpen": "Save and open",
+    "another": "Save and pair another",
+    "retry": "Try again",
+    "timedOut": "No device joined in time.",
+    "notReady": "This connection cannot pair now: {{status}}",
+    "known": "Devices already in Zigbee2MQTT need no adding: they are in the device list.",
+    "abilities": "It can: {{abilities}}"
+  },
+  "device": {
+    "model": "Model",
+    "address": "Address",
+    "power": "Power supply",
+    "powerSources": {
+      "unknown": "Unknown",
+      "mains": "Mains (single phase)",
+      "threePhase": "Mains (3 phase)",
+      "battery": "Battery",
+      "dc": "DC source",
+      "emergency": "Emergency mains, constantly powered",
+      "emergencySwitch": "Emergency mains with transfer switch"
+    },
+    "lastHeard": "Last heard",
+    "signal": "Signal quality",
+    "never": "Not since Attraccess started",
+    "setUp": "Set up again",
+    "setUpHint": "Zigbee2MQTT reads the device again. A battery device may need a button press to wake up.",
+    "setUpDone": "The device was set up again.",
+    "forceRemove": "Force removal",
+    "forceTitle": "Force removal?",
+    "forceText": "Zigbee2MQTT forgets the device without telling it. A device that still works may come back.",
+    "forceHint": "Force removal is for a device that is broken or gone. The normal Delete also takes the device out of the Zigbee network."
+  },
+  "firmware": {
+    "installed": "Installed",
+    "latest": "Latest",
+    "unknown": "Unknown",
+    "available": "Update available",
+    "current": "Up to date",
+    "installing": "Installing",
+    "installingProgress": "Installing: {{progress}} %",
+    "remaining": {
+      "one": "about {{count}} minute left",
+      "many": "about {{count}} minutes left"
+    },
+    "check": "Check for updates",
+    "none": "No update is available.",
+    "install": "Install update",
+    "installTitle": "Install the update?",
+    "installText": "The device may switch off for a moment. Do not start while the resource is in use.",
+    "abort": "Stop the update",
+    "done": "The update was installed.",
+    "failed": "The update failed",
+    "unsupported": "This device has no firmware updates.",
+    "starting": "The update is starting…",
+    "aborted": "The update was stopped."
+  },
+  "duplicates": {
+    "title": {
+      "one": "{{count}} MQTT device looks like a Zigbee device you have now",
+      "many": "{{count}} MQTT devices look like Zigbee devices you have now"
+    },
+    "message": {
+      "one": "Replace it so flows use the Zigbee device, and it is not listed twice.",
+      "many": "Replace them so flows use the Zigbee device, and nothing is listed twice."
+    },
+    "review": "Review"
+  }
+}
