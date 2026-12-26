@@ -2,6 +2,7 @@
   "picker": {
     "title": "Gerät hinzufügen",
     "search": "Nach einer Geräteart suchen",
+    "loading": "Gerätearten werden geladen",
     "none": "Es kann nichts hinzugefügt werden: Kein Plugin mit Geräten ist aktiv, oder Sie dürfen es nicht nutzen.",
     "noMatch": "Nichts passt zu Ihrer Suche."
   },

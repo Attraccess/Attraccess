@@ -1,8 +1,10 @@
 import '@testing-library/jest-dom/vitest';
 import { cleanup, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import { act } from 'react';
 import { MemoryRouter } from 'react-router-dom';
-import { afterEach, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, expect, it, vi } from 'vitest';
+import usePluginState from '../../plugins/plugin.state';
 import { AddDevicePicker } from './AddDevicePicker';
 
 const state = vi.hoisted(() => ({ entries: [] as object[] }));
@@ -26,6 +28,7 @@ const show = (onClose = vi.fn()) =>
       <AddDevicePicker isOpen onClose={onClose} />
     </MemoryRouter>,
   );
+beforeEach(() => usePluginState.setState({ isInitialized: true }));
 afterEach(cleanup);
 
 it('has exactly one entry per kind, without groups, templates or find entries', () => {
@@ -46,6 +49,18 @@ it('narrows the kinds by the search, also by keywords, and says when nothing mat
   expect(screen.getAllByRole('link')).toHaveLength(1);
   expect(screen.getByRole('link', { name: /MQTT device/ })).toBeInTheDocument();
   await userEvent.type(screen.getByRole('searchbox'), 'zzz');
+  expect(screen.getByText('Nothing matches your search.')).toBeInTheDocument();
+});
+
+it('does not say that nothing matches while plugins are still loading', async () => {
+  usePluginState.setState({ isInitialized: false });
+  state.entries = kinds.slice(0, 2);
+  show();
+  await userEvent.type(screen.getByRole('searchbox'), 'shelly');
+  expect(screen.getByLabelText('Loading the kinds of device')).toBeInTheDocument();
+  expect(screen.queryByText('Nothing matches your search.')).toBeNull();
+  act(() => usePluginState.setState({ isInitialized: true }));
+  expect(screen.queryByLabelText('Loading the kinds of device')).toBeNull();
   expect(screen.getByText('Nothing matches your search.')).toBeInTheDocument();
 });
 
