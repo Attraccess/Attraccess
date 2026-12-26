@@ -151,7 +151,7 @@ export function ProjectEditor({
   return (
     <div
       // What the keyboard focuses is scrolled clear of the bar that stays at the bottom of the screen.
-      className="pr:flex pr:flex-col pr:gap-4 pr:xl:flex-row pr:xl:items-start pr:[&_:not([data-slice-bar]_*)]:scroll-mb-(--pr-slice-bar)"
+      className="pr:flex pr:flex-col pr:gap-4 pr:xl:flex-row pr:xl:items-start pr:[&_:not([data-slice-bar]_*)]:scroll-mb-[calc(var(--pr-slice-bar)+1.5rem)]"
       style={{ '--pr-slice-bar': `${barHeight}px` } as CSSProperties}
       data-cy="printers-slicer-editor"
     >
