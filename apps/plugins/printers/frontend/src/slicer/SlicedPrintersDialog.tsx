@@ -51,7 +51,10 @@ export function SlicedPrintersDialog({
     <StandardModal isOpen onOpenChange={(open) => !open && !busy && void onClose()} size="lg">
       <ModalCloseTrigger aria-label={t('common.close')} />
       <ModalHeader>
-        <ModalHeading className="pr:wrap-anywhere">{t('slicer.sliced.title', { name: file.name })}</ModalHeading>
+        {/* Clear of the close button in the corner. */}
+        <ModalHeading className="pr:pr-8 pr:wrap-anywhere">
+          {t('slicer.sliced.title', { name: file.name })}
+        </ModalHeading>
       </ModalHeader>
       <ModalBody className="pr:flex pr:flex-col pr:gap-3">
         <p className="pr:text-sm pr:text-muted">{t('slicer.sliced.text')}</p>

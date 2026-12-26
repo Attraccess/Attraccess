@@ -153,11 +153,12 @@ export function PrintFileDialog({
             getItemId={(item) => String(item.id)}
             getItemTextValue={(item) => item.name}
             maxHeight="14rem"
-            // On a short screen the dialog scrolls; the list must not shrink to one row.
-            className="pr:shrink-0"
+            // On a short screen the dialog scrolls; the list must not shrink to one row. The list's own padding, which
+            // holds the focus ring, would set these cards in from those of the files that are not ready.
+            className="pr:-mx-1 pr:w-auto pr:shrink-0"
             renderItem={(item) => (
               <>
-                <span className="pr:break-all pr:font-medium">{item.name}</span>
+                <span className="pr:wrap-anywhere pr:font-medium">{item.name}</span>
                 <span className="pr:text-sm pr:text-muted">
                   {[...(amountsOf(item) ?? [formatDate(item.createdAt)]), item.uploader?.username]
                     .filter(Boolean)
