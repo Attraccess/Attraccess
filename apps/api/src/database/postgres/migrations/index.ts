@@ -53,6 +53,7 @@ import { FailedSessionEnd1798600000000 } from './1798600000000-failed-session-en
 import { MachineHelpConversations1798600000001 } from './1798600000001-machine-help-conversations';
 import { DevicePictures1798700000000 } from './1798700000000-device-pictures';
 import { SsoAccessRemovedEmailTemplate1798800000000 } from './1798800000000-sso-access-removed-email-template';
+import { MqttDeviceKeptBeside1798900000000 } from './1798900000000-mqtt-device-kept-beside';
 
 /** The released PostgreSQL migration track, in order. Later schema changes are appended here as new migrations. */
 export const postgresMigrations = [
@@ -111,4 +112,5 @@ export const postgresMigrations = [
   MachineHelpConversations1798600000001,
   DevicePictures1798700000000,
   SsoAccessRemovedEmailTemplate1798800000000,
+  MqttDeviceKeptBeside1798900000000,
 ];

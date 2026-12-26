@@ -107,6 +107,7 @@ import { DeviceProviderRegistry } from './provider-registry.service';
     DeviceControlService,
     DeviceNodeSchemaService,
     DeviceNodesService,
+    MqttDeviceService,
   ],
 })
 export class DevicesModule {}

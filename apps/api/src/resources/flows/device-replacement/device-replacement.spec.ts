@@ -91,6 +91,7 @@ function rigOf(flows: { flow: ReturnType<typeof flowOf>; nodes: Node[] }[]) {
     { rewriteCanvas: rewrite } as never,
     { canSee } as never,
     health as never,
+    { record: async () => null } as never,
     {
       findDeviceNodes: async (query: { provider: string; deviceId: string; resourceId?: number }) =>
         flows

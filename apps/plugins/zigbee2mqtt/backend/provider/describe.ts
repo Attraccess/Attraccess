@@ -132,6 +132,10 @@ export function describeLocated(located: Located, { pictures }: DescribeOptions)
   return {
     id: deviceIdOf(located) as string,
     name: nameOfLocated(located),
+    mqttAddress: {
+      serverId: located.connection.config.mqttServerId,
+      topic: `${located.connection.config.baseTopic}/${nameOfLocated(located)}`,
+    },
     parts: modelOf(located).parts,
     health: healthOf(located),
     // Groups are created, renamed and deleted in Zigbee2MQTT.

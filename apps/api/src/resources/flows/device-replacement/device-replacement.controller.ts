@@ -1,7 +1,12 @@
 import { Auth, type AuthenticatedRequest } from '@attraccess/plugins-backend-sdk';
 import { Body, Controller, Get, HttpCode, Param, Post, Req } from '@nestjs/common';
 import { ApiOperation, ApiResponse, ApiTags } from '@nestjs/swagger';
-import { ReplaceDeviceDto, ReplacementOverviewDto, ReplacementReportDto } from './device-replacement.dto';
+import {
+  ReplaceDeviceDto,
+  ReplacementMatchingDto,
+  ReplacementOverviewDto,
+  ReplacementReportDto,
+} from './device-replacement.dto';
 import { DeviceReplacementService } from './device-replacement.service';
 
 @ApiTags('Devices')
@@ -22,6 +27,22 @@ export class DeviceReplacementController {
     @Req() req: AuthenticatedRequest,
   ): Promise<ReplacementOverviewDto> {
     return this.replacement.overview({ provider, deviceId }, req.user);
+  }
+
+  @Post('matching')
+  @HttpCode(200)
+  @ApiOperation({
+    summary: 'What of this device flows use, and what of another device each probably is',
+    operationId: 'devicesMatchReplacement',
+  })
+  @ApiResponse({ status: 200, type: ReplacementMatchingDto })
+  @ApiResponse({ status: 409, description: 'One of the two devices cannot be described' })
+  matching(
+    @Param('provider') provider: string,
+    @Param('deviceId') deviceId: string,
+    @Body() body: ReplaceDeviceDto,
+  ): Promise<ReplacementMatchingDto> {
+    return this.replacement.matching({ provider, deviceId }, body);
   }
 
   @Post('preview')

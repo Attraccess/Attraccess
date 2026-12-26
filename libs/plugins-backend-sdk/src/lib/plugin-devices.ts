@@ -160,6 +160,11 @@ export interface DeviceDescription {
    * the device page, for example to leave out a tab the device has no use for.
    */
   features?: readonly string[];
+  /**
+   * Where the device is heard on an MQTT server, when it is: the topic its messages are on or below. Attraccess uses it
+   * to recognise a device somebody defined by hand over the same topics.
+   */
+  mqttAddress?: { serverId: number; topic: string };
   /** What picture stands for the device. Without it, or without a picture for it, a neutral icon is shown. */
   picture?: DevicePictureKeys;
 }

@@ -33,6 +33,8 @@ import { ResourceListVisibilityModule } from '../visibility/resource-list-visibi
 import { UsagePersistenceModule } from '../../database/adapters/usage/usage-persistence.module';
 import { DeviceReplacementController } from './device-replacement/device-replacement.controller';
 import { DeviceReplacementService } from './device-replacement/device-replacement.service';
+import { MqttReplacementController } from './device-replacement/mqtt-replacement.controller';
+import { MqttReplacementService } from './device-replacement/mqtt-replacement.service';
 
 @Module({
   imports: [
@@ -59,6 +61,7 @@ import { DeviceReplacementService } from './device-replacement/device-replacemen
     ResourceFlowScopedVariablesController,
     GlobalFlowVariablesController,
     DeviceReplacementController,
+    MqttReplacementController,
   ],
   providers: [
     FlowLogRecorderService,
@@ -74,6 +77,7 @@ import { DeviceReplacementService } from './device-replacement/device-replacemen
     { provide: DEVICE_FLOW_STARTER, useExisting: ResourceFlowsExecutorService },
     DeviceTriggerService,
     DeviceReplacementService,
+    MqttReplacementService,
   ],
   exports: [ResourceFlowsService, ResourceFlowsExecutorService, ResourceFlowVariablesService, FlowLogRecorderService],
 })

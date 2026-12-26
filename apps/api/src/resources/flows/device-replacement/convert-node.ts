@@ -26,6 +26,8 @@ import {
   type DeviceRef,
 } from '../../../devices/model/node-config';
 
+import type { KeyMatch, Matches } from './matches';
+
 const HEALTH_SET_NODE: string = ResourceFlowNodeType.OUTPUT_RESOURCE_HEALTH_SET;
 
 export interface Replacement {
@@ -33,6 +35,8 @@ export interface Replacement {
   to: { device: DeviceRef; description: DeviceDescription };
   /** Part keys of `from` to those of `to`; a part not listed keeps its key. */
   parts: Readonly<Record<string, string>>;
+  /** For what is called differently on `to`: matched by a person. A match makes nothing mean the same. */
+  matches?: Matches;
 }
 
 export type NodeConflict = { code: string; text: DeviceText };
@@ -63,9 +67,12 @@ interface Pair {
   target: DevicePart;
 }
 
-function partPair(replacement: Replacement, key: string): Pair {
+const targetPartOf = ({ parts }: Replacement, key: string, match?: KeyMatch): string =>
+  match?.part ?? parts[key] ?? key;
+
+function partPair(replacement: Replacement, key: string, match?: KeyMatch): Pair {
   const source = partOf(replacement.from.description, key);
-  const target = partOf(replacement.to.description, replacement.parts[key] ?? key);
+  const target = partOf(replacement.to.description, targetPartOf(replacement, key, match));
   if (!source)
     return conflict('part_unknown', `The device has no part "${key}".`, `Das Gerät hat keinen Teil „${key}“.`);
   return target
@@ -259,18 +266,22 @@ const EVENT_RULES: Rules<DeviceEvent, EventUse> = {
   },
 };
 
-function checkEvent(pair: Pair, use: EventUse): void {
+function checkEvent(pair: Pair, use: EventUse, match?: KeyMatch): void {
   const key = eventKeyOf(use.data);
   if (!key) return;
   const source = find(pair.source.events, key, ['event', 'kein Ereignis']);
-  compare(EVENT_RULES, source, find(pair.target.events, key, ['event', 'kein Ereignis'], source), use);
+  const target = find(pair.target.events, match?.key ?? key, ['event', 'kein Ereignis'], source);
+  compare(EVENT_RULES, source, target, use);
 }
 
-function checkState(pair: Pair, use: StateUse): void {
-  const key = typeof use.data.state === 'string' ? use.data.state : '';
+const stateKeyOf = (data: Config): string => (typeof data.state === 'string' ? data.state : '');
+
+function checkState(pair: Pair, use: StateUse, match?: KeyMatch): void {
+  const key = stateKeyOf(use.data);
   if (!key) return;
   const source = find(pair.source.states, key, ['value', 'keinen Wert']);
-  compare(STATE_RULES, source, find(pair.target.states, key, ['value', 'keinen Wert'], source), use);
+  const target = find(pair.target.states, match?.key ?? key, ['value', 'keinen Wert'], source);
+  compare(STATE_RULES, source, target, use);
 }
 
 /** Only devices administrators define tell a lost connection to the MQTT server from a device that is away. */
@@ -282,42 +293,75 @@ function checkHealth({ from, to }: Replacement, data: Config): void {
   )
     conflict(
       'connection_loss',
-      'The flow ignores a lost connection to the MQTT server. The replacement device has no such setting.',
-      'Der Flow ignoriert einen Verbindungsverlust zum MQTT-Server. Das Ersatzgerät hat diese Einstellung nicht.',
+      'The flow ignores a lost connection to the MQTT server, and the replacement device has no such setting. Open the flow, switch the setting off in this step, then check again.',
+      'Der Flow ignoriert einen Verbindungsverlust zum MQTT-Server, und das Ersatzgerät hat diese Einstellung nicht. Öffnen Sie den Flow, schalten Sie die Einstellung in diesem Schritt aus und prüfen Sie erneut.',
     );
+}
+
+/** The settings of an action under the names they have on the other device. */
+function renamedArguments(data: Config, names: Readonly<Record<string, string>>): Record<string, unknown> {
+  const next: Record<string, unknown> = { ...data };
+  for (const from of Object.keys(names)) delete next[`${ARGUMENT_PREFIX}${from}`];
+  for (const [from, to] of Object.entries(names)) {
+    const value = data[`${ARGUMENT_PREFIX}${from}`];
+    if (value !== undefined) next[`${ARGUMENT_PREFIX}${to}`] = value;
+  }
+  return next;
+}
+
+function convertControl(data: Config, next: Record<string, unknown>, replacement: Replacement) {
+  const action = actionKeyOf(data);
+  const match = action ? replacement.matches?.actions?.[action] : undefined;
+  const names = match?.arguments ?? {};
+  const settings = renamedArguments(next, names);
+  const chosen = partKeysOf(data);
+  for (const key of chosen) {
+    const pair = partPair(replacement, key, match);
+    if (!action) continue;
+    const source = find(pair.source.actions, action, ['action', 'keine Aktion']);
+    const target = find(pair.target.actions, match?.key ?? action, ['action', 'keine Aktion'], source);
+    const before = source.arguments?.map((argument) => ({ ...argument, key: names[argument.key] ?? argument.key }));
+    compare(ACTION_RULES, { ...source, arguments: before }, target, settings);
+  }
+  if (match) settings.action = match.key;
+  if (chosen.length) settings.parts = [...new Set(chosen.map((key) => targetPartOf(replacement, key, match)))];
+  return settings;
+}
+
+/** A node that names one part: it waits for, reads or starts on a value or an event. */
+function convertPart(
+  kind: 'changed' | 'read' | 'wait' | 'event',
+  data: Config,
+  next: Record<string, unknown>,
+  replacement: Replacement,
+) {
+  const key = partKeyOf(data);
+  if (!key) return next;
+  const isEvent = kind === 'event' || (kind === 'wait' && waitForOf(data) === 'event');
+  const named = isEvent ? eventKeyOf(data) : stateKeyOf(data);
+  const match = named ? replacement.matches?.[isEvent ? 'events' : 'states']?.[named] : undefined;
+  const pair = partPair(replacement, key, match);
+  next.part = targetPartOf(replacement, key, match);
+  if (isEvent) checkEvent(pair, { kind: kind as 'event' | 'wait', data }, match);
+  else checkState(pair, { kind: kind as 'changed' | 'read' | 'wait', data }, match);
+  if (!match) return next;
+  next[isEvent ? 'event' : 'state'] = match.key;
+  // Such as: the message "double" of an MQTT device is one kind of the event of the other one.
+  for (const [filter, value] of Object.entries(match.filters ?? {})) next[`${FILTER_PREFIX}${filter}`] = value;
+  return next;
 }
 
 /** The data of a node for the other device. */
 function converted(type: string, data: Config, replacement: Replacement): Record<string, unknown> {
-  const { from, to, parts } = replacement;
+  const { from, to } = replacement;
   if (type === HEALTH_SET_NODE)
     return { ...data, identifier: healthIdentifierOf(to.device.provider, to.device.deviceId) };
   const kind = deviceNodeKindOf(type);
   if (!kind) return { ...data };
-  const next: Record<string, unknown> = { ...data, provider: to.device.provider, deviceId: to.device.deviceId };
-  const map = (key: string) => parts[key] ?? key;
-  if (kind === 'control') {
-    const action = actionKeyOf(data);
-    const chosen = partKeysOf(data);
-    for (const key of chosen) {
-      const pair = partPair(replacement, key);
-      if (action) {
-        const source = find(pair.source.actions, action, ['action', 'keine Aktion']);
-        compare(ACTION_RULES, source, find(pair.target.actions, action, ['action', 'keine Aktion'], source), data);
-      }
-    }
-    if (chosen.length) next.parts = chosen.map(map);
-  } else if (kind === 'health') {
-    checkHealth(replacement, data);
-  } else {
-    const key = partKeyOf(data);
-    if (key) {
-      const pair = partPair(replacement, key);
-      next.part = map(key);
-      if (kind === 'event' || (kind === 'wait' && waitForOf(data) === 'event')) checkEvent(pair, { kind, data });
-      else checkState(pair, { kind, data });
-    }
-  }
+  let next: Record<string, unknown> = { ...data, provider: to.device.provider, deviceId: to.device.deviceId };
+  if (kind === 'control') next = convertControl(data, next, replacement);
+  else if (kind === 'health') checkHealth(replacement, data);
+  else next = convertPart(kind, data, next, replacement);
   // What the old node had wrong already stays the same; only what the other device adds counts.
   const before = settingErrors(kind, data, from.description).map(({ field }) => field);
   const added = settingErrors(kind, next, to.description).find(({ field }) => !before.includes(field));

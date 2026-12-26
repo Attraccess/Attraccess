@@ -113,6 +113,14 @@ export class MqttDeviceService implements OnModuleInit {
     return this.devices.setPicture(id, picture);
   }
 
+  keptBeside(): Promise<ReadonlyMap<string, string>> {
+    return this.devices.keptBeside();
+  }
+
+  setKeptBeside(id: string, other: string): Promise<void> {
+    return this.devices.setKeptBeside(id, other);
+  }
+
   /** A definition ready to be used and what is wrong with it. Throws when it is none. */
   async sealed(
     given: unknown,
