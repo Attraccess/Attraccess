@@ -102,8 +102,7 @@ it('shows the saved time until the server confirms it, and follows the server fr
   await save();
   // The stored time has not arrived again yet, or could not be loaded.
   expect(seconds()).toHaveValue('90');
-  state.pc = pc({ autoLogoffSeconds: 90 });
-  view.rerender(card());
+  // Somebody else was faster: 90 never arrives.
   state.pc = pc({ autoLogoffSeconds: 120 });
   view.rerender(card());
   expect(seconds()).toHaveValue('120');

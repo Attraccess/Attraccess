@@ -3,6 +3,7 @@ import { DownloadIcon, MonitorIcon } from 'lucide-react';
 import { buttonVariants } from '@heroui/styles';
 import { Button, StatusAlert } from '@attraccess/plugins-frontend-ui';
 import { useGetCompanionVersions } from '@attraccess/react-query-client';
+import { useState } from 'react';
 import { getBaseUrl } from '../../../api/index';
 import { isNotFoundError } from '../../../api/isNotFoundError';
 import { useCompanionTranslations } from './useCompanionTranslations';
@@ -22,8 +23,11 @@ const downloadUrl = (platform: string, arch: string) => `${getBaseUrl()}/api/com
 export function CompanionDownloadCard() {
   const { t } = useCompanionTranslations();
   const { data: manifest, isLoading: manifestLoading, isFetching, error, refetch } = useGetCompanionVersions();
-  // The server answers 404 when it has no downloads; anything else says nothing about them.
-  const hasFailed = !manifest && !!error && !isNotFoundError(error);
+  // The server answers 404 when it has no downloads; anything else says nothing about them. A new attempt forgets the
+  // error, but the button to try again has to stay until it is over.
+  const isRefused = !manifest && !!error && !isNotFoundError(error);
+  const [hasFailed, setHasFailed] = useState(false);
+  if (!isFetching && hasFailed !== isRefused) setHasFailed(isRefused);
   return (
     <Card>
       <Card.Header className="flex flex-col items-start gap-1">

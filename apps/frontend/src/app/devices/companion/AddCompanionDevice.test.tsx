@@ -25,6 +25,7 @@ vi.mock('@attraccess/react-query-client', () => ({
   useGetCompanionVersions: () => ({
     data: state.manifest,
     isLoading: state.isManifestLoading,
+    isFetching: state.isManifestLoading,
     error: state.manifestError,
     refetch: state.retry,
   }),
@@ -39,7 +40,12 @@ const page = () => <AddCompanionDevice onAdded={onAdded} onCancel={onCancel} />;
 
 beforeEach(() => {
   vi.clearAllMocks();
-  Object.assign(state, { pcs: loaded(), manifest: undefined, manifestError: null, isManifestLoading: false });
+  Object.assign(state, {
+    pcs: loaded(),
+    manifest: undefined,
+    manifestError: null,
+    isManifestLoading: false,
+  });
 });
 afterEach(cleanup);
 
@@ -57,10 +63,20 @@ it('says that there is no download only once that is known, and explains the set
 
 it('does not claim that there is no download when the server failed to answer, and tries again', async () => {
   state.manifestError = new ApiError(500);
-  render(page());
+  const view = render(page());
   expect(screen.getByRole('alert')).toHaveTextContent('The downloads could not be loaded');
   await userEvent.click(screen.getByRole('button', { name: 'Try again' }));
   expect(state.retry).toHaveBeenCalledOnce();
+  // As the query does: a new attempt has no error yet.
+  Object.assign(state, { manifestError: null, isManifestLoading: true });
+  view.rerender(page());
+  expect(screen.getByRole('alert')).toHaveTextContent('The downloads could not be loaded');
+  Object.assign(state, {
+    manifest: { version: '2.0.0', platforms: [{ platform: 'linux', arch: 'x64' }] },
+    isManifestLoading: false,
+  });
+  view.rerender(page());
+  expect(screen.queryByRole('alert')).toBeNull();
   expect(screen.queryByText(/No download available/)).toBeNull();
 });
 

@@ -23,8 +23,12 @@ export function AutoLogoffForm({ id, saved, onSaved }: Readonly<AutoLogoffFormPr
   const toast = useToastMessage();
   // Null until it is edited: the field shows the stored time, also when that changes elsewhere.
   const [edited, setEdited] = useState<number | null>(null);
-  // Only once the stored time has arrived: until then the field would fall back to the old one.
-  if (edited !== null && edited === saved) setEdited(null);
+  // The time that was sent stays in the field until a new stored one arrives: until then it would show the old one.
+  const [sent, setSent] = useState<{ seconds: number; before: number } | null>(null);
+  if (sent && sent.before !== saved) {
+    setSent(null);
+    if (edited === sent.seconds) setEdited(null);
+  }
   const { mutateAsync, isPending } = useRenameCompanionDevice();
   const seconds = edited ?? saved;
   const isValid = Number.isInteger(seconds) && seconds >= min && seconds <= max;
@@ -33,6 +37,7 @@ export function AutoLogoffForm({ id, saved, onSaved }: Readonly<AutoLogoffFormPr
     if (!isValid || isPending) return;
     try {
       await mutateAsync({ path: { id }, body: { autoLogoffSeconds: seconds } });
+      setSent({ seconds, before: saved });
       toast.success({ title: t('settings.saved') });
       onSaved();
     } catch (error) {
