@@ -23,7 +23,7 @@ export function AddDevicePage() {
   if (!entry) {
     return (
       <div>
-        <PageHeader title={t('page.back')} backTo={NEW_DEVICE_PATH} />
+        <PageHeader title={t('page.notFoundTitle')} backTo={NEW_DEVICE_PATH} />
         <StatusAlert status="warning" title={t('page.notFound')}>
           {t('page.notFoundText')}
         </StatusAlert>
@@ -43,7 +43,6 @@ export function AddDevicePage() {
         subtitle={kind.description}
         icon={kind.icon}
         backTo={NEW_DEVICE_PATH}
-        backLabel={t('page.back')}
       />
       {owner.manifestName ? (
         <PluginLiveUpdatesIdentityProvider name={owner.manifestName}>{body}</PluginLiveUpdatesIdentityProvider>

@@ -25,8 +25,6 @@ interface PageHeaderProps {
   subtitle?: string | ReactNode;
   backTo?: string;
   onBack?: () => void;
-  /** Shown beside the back arrow, naming where it goes, such as "Add device". Without it the arrow stands alone. */
-  backLabel?: string;
   actions?: PageAction[];
   maxVisibleActions?: number;
   moreActionsLabel?: string;
@@ -44,7 +42,6 @@ export function PageHeader({
   subtitle,
   backTo,
   onBack,
-  backLabel,
   actions,
   maxVisibleActions,
   moreActionsLabel,
@@ -90,13 +87,12 @@ export function PageHeader({
           <Button
             variant="ghost"
             onPress={goBack}
-            isIconOnly={!backLabel}
-            aria-label={backLabel ? undefined : t('back')}
+            isIconOnly
+            aria-label={t('back')}
             className={cn('mr-4', isInTitleBar && 'max-md:hidden')}
             data-cy="back-button"
           >
             <ArrowLeft className="w-6 h-6" />
-            {backLabel}
           </Button>
         )}
         <div className="flex-shrink flex flex-col">

@@ -7,7 +7,7 @@
   },
   "page": {
     "title": "{{title}} hinzufügen",
-    "back": "Gerät hinzufügen",
+    "notFoundTitle": "Gerät hinzufügen",
     "notFound": "Diese Geräteart gibt es nicht",
     "notFoundText": "Das Plugin fehlt oder ist deaktiviert, oder Sie dürfen es nicht nutzen."
   }

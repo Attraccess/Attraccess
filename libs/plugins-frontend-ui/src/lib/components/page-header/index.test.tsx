@@ -65,15 +65,6 @@ describe('PageHeader', () => {
     expect(screen.getByText('Previous page')).toHaveAttribute('data-state', JSON.stringify({ vtBack: true }));
   });
 
-  it('names where the back button goes when it has a label', async () => {
-    const user = userEvent.setup();
-    renderAt(<PageHeader title="Add a new Shelly" backTo="/previous" backLabel="Add device" />);
-
-    await user.click(screen.getByRole('button', { name: 'Add device' }));
-
-    expect(screen.getByText('Previous page')).toBeInTheDocument();
-  });
-
   it('calls onBack when there is no backTo', async () => {
     const user = userEvent.setup();
     const onBack = vi.fn();

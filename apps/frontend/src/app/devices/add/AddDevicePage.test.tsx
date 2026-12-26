@@ -52,10 +52,10 @@ it('takes the person back to the choice on cancel', async () => {
   expect(router.state.location.pathname).toBe('/devices/new');
 });
 
-it('goes back to the choice over the named back link', async () => {
+it('goes back to the choice over the back arrow', async () => {
   options.entries = [entry];
   const router = show('/devices/new/shelly');
-  await userEvent.click(screen.getByRole('button', { name: 'Add device' }));
+  await userEvent.click(screen.getByRole('button', { name: 'Go back' }));
   expect(router.state.location.pathname).toBe('/devices/new');
 });
 
@@ -74,12 +74,13 @@ it('keeps the page when the add page of a plugin throws', () => {
   ];
   show('/devices/new/shelly');
   expect(screen.getByRole('heading', { level: 1, name: 'Add a new Shelly' })).toBeInTheDocument();
-  expect(screen.getByRole('button', { name: 'Add device' })).toBeInTheDocument();
+  expect(screen.getByRole('button', { name: 'Go back' })).toBeInTheDocument();
   error.mockRestore();
 });
 
 it('says when no plugin offers the kind', () => {
   options.entries = [];
   show('/devices/new/gone');
+  expect(screen.getByRole('heading', { level: 1, name: 'Add device' })).toBeInTheDocument();
   expect(screen.getByText('This kind of device does not exist')).toBeInTheDocument();
 });
