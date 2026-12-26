@@ -99,6 +99,11 @@ export function LibraryList({ printerId, from }: { printerId: number | null; fro
     return entry.colors > 1 ? t('slicer.files.colored', { number: entry.colors }) : t('slicer.files.model');
   };
 
+  const hasOwners = !!entries.data?.some((entry) => entry.owner);
+  // Without a least width a long file name takes the room, and the printers' chips stack up in what is left. With the
+  // person as a further column there is room for the wider one only on a large window.
+  const printersWidth = `pr:sm:min-w-44 ${hasOwners ? 'pr:xl:min-w-60' : 'pr:lg:min-w-60'}`;
+
   const columns: DataTableColumn<LibraryEntry>[] = [
     {
       id: 'name',
@@ -108,7 +113,7 @@ export function LibraryList({ printerId, from }: { printerId: number | null; fro
       searchable: true,
       sortValue: (entry) => entry.name,
       cell: (entry) => (
-        <span className="pr:flex pr:flex-col pr:sm:min-w-40">
+        <span className="pr:flex pr:flex-col pr:sm:min-w-32 pr:xl:min-w-40">
           <span className="pr:wrap-anywhere">{entry.name}</span>
           <span className="pr:text-xs pr:text-muted">
             {kind(entry)}
@@ -123,9 +128,13 @@ export function LibraryList({ printerId, from }: { printerId: number | null; fro
     {
       id: 'printers',
       header: t('slicer.files.printers'),
-      cell: (entry) => <StandingChips printers={entry.printers} empty={emptyOf(entry)} />,
+      cell: (entry) => (
+        <div className={printersWidth}>
+          <StandingChips printers={entry.printers} empty={emptyOf(entry)} />
+        </div>
+      ),
     },
-    ...(entries.data?.some((entry) => entry.owner)
+    ...(hasOwners
       ? [
           {
             id: 'owner',

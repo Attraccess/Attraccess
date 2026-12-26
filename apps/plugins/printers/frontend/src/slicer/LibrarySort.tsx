@@ -26,7 +26,7 @@ export function LibrarySort({
       ),
     );
   return (
-    <div className="pr:w-full pr:sm:w-64 pr:lg:hidden" data-cy="printers-slicer-sort">
+    <div className="pr:w-full pr:sm:w-72 pr:lg:hidden" data-cy="printers-slicer-sort">
       <ChoiceSelect
         label={t('slicer.files.sort')}
         variant="secondary"
