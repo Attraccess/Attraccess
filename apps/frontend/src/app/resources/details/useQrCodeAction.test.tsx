@@ -51,6 +51,17 @@ vi.mock('@tanstack/react-query', () => ({
 vi.mock('../../../components/toastProvider', () => ({
   useToastMessage: () => ({ success: state.success, apiError: state.apiError, error: state.error }),
 }));
+// The forms of a QR start have their own tests, with the real hooks (useQrCodeAction.forms.test.tsx).
+vi.mock('./readQrStartKind', () => ({ readQrStartKind: async () => null }));
+vi.mock('../forms/hooks/useResourceFormsSubmission', () => ({
+  useResourceFormsSubmission: () => ({
+    requestForms: vi.fn(),
+    modal: null,
+    clearFormsDraft: vi.fn(),
+    reportLoadFailed: vi.fn(),
+  }),
+}));
+vi.mock('../../../hooks/useAuth', () => ({ useAuth: () => ({ user: { id: 1 } }) }));
 vi.mock('../usage/hooks/useSessionDurationEstimate', () => ({
   useSessionDurationEstimate: () => ({ ask: async () => state.estimate, dialog: null, required: false }),
 }));

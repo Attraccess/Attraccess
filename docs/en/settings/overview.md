@@ -141,7 +141,7 @@ Under **General**, **Who can see resource activity** decides who sees which mach
 | **Everyone with Read Resources** (default) | Everyone with the permission **Read Resources**                                                                                                              |
 | **Only people introduced to the resource** | People introduced to it (directly or through a group), its introducers and maintainers, and everyone with **Update Resources** or **Manage Resource Access** |
 
-With the second option, all others still find the machine in the list, but don't see whether it is in use. If the machine offers [supervised use](resources/introductions.md#supervision-mode), they see **Available** or **In Use**, without a name.
+With the second option, all others still find the machine in the list, but don't see whether it is in use. The total of its [meters](flows/energy-metering.md) is hidden from them too, because a rising number would give it away. If the machine offers [supervised use](resources/introductions.md#supervision-mode), they see **Available** or **In Use**, without a name.
 
 You always see your own session. The names of introducers and maintainers stay visible, so people know whom to ask. Email addresses are never shown.
 

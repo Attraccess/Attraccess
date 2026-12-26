@@ -11,7 +11,7 @@ import {
   TextArea,
 } from '@heroui/react';
 import { formImageLimit, parseFormImageIds } from '@attraccess/application-models';
-import { LabeledSwitch, StandardDrawer, useTranslations } from '@attraccess/plugins-frontend-ui';
+import { LabeledSwitch, StandardDrawer, useNumberFormatter, useTranslations } from '@attraccess/plugins-frontend-ui';
 import { FormFieldType, FormSubmissionRequestDto, FormResponseDto } from '@attraccess/react-query-client';
 import {
   parseFieldOptions,
@@ -72,6 +72,29 @@ export function fieldHasValue(type: FormFieldType, value: FieldValue | undefined
     return typeof value === 'string' && value.trim().length > 0;
   }
   return Boolean(value && String(value).trim().length > 0);
+}
+
+/** Limits are shown with every digit and as they can be typed: a number field does not take thousands separators. */
+const LIMIT_FORMAT: Intl.NumberFormatOptions = { maximumFractionDigits: 20, useGrouping: false };
+
+/** The message for a number outside the field's limits, or null. The limits themselves are allowed. */
+export function numberLimitError(
+  value: number,
+  options: NumberFieldOptions,
+  t: (key: string, params?: Record<string, string>) => string,
+  formatNumber: (value: number) => string,
+): string | null {
+  const min = typeof options.min === 'number' ? options.min : undefined;
+  const max = typeof options.max === 'number' ? options.max : undefined;
+  const isTooSmall = min !== undefined && value < min;
+  const isTooLarge = max !== undefined && value > max;
+  if (!isTooSmall && !isTooLarge) return null;
+  if (min !== undefined && max !== undefined) {
+    return t('modal.numberOutOfRange', { min: formatNumber(min), max: formatNumber(max) });
+  }
+  return min !== undefined
+    ? t('modal.numberTooSmall', { min: formatNumber(min) })
+    : t('modal.numberTooLarge', { max: formatNumber(max as number) });
 }
 
 export function normalizeValue(
@@ -152,13 +175,19 @@ export function renderNumberInput(
   value: FieldValue | undefined,
   onChange: (value: FieldValue) => void,
   error?: string | null,
+  fieldName?: string,
 ) {
   const min = typeof options.min === 'number' ? options.min : undefined;
   const max = typeof options.max === 'number' ? options.max : undefined;
   const step = typeof options.step === 'number' ? options.step : undefined;
 
   return (
-    <TextField value={(value as string) ?? ''} onChange={onChange as (v: string) => void} isInvalid={Boolean(error)}>
+    <TextField
+      aria-label={fieldName}
+      value={(value as string) ?? ''}
+      onChange={onChange as (v: string) => void}
+      isInvalid={Boolean(error)}
+    >
       <Input type="number" min={min} max={max} step={step} />
       {error && <FieldError>{error}</FieldError>}
     </TextField>
@@ -232,7 +261,7 @@ export function renderFieldInput(
     case FormFieldType.TEXT:
       return renderTextInput(options as TextFieldOptions, value, onChange, error);
     case FormFieldType.NUMBER:
-      return renderNumberInput(options as NumberFieldOptions, value, onChange, error);
+      return renderNumberInput(options as NumberFieldOptions, value, onChange, error, field.name);
     case FormFieldType.BOOLEAN:
       return renderBooleanInput(value, onChange, error, t);
     case FormFieldType.SELECT:
@@ -262,6 +291,7 @@ export function ResourceFormsModal({
   onSkip,
 }: ResourceFormsModalProps) {
   const { t } = useTranslations({ en, de });
+  const formatNumber = useNumberFormatter(LIMIT_FORMAT);
   const [values, setValues] = useState<Record<number, FieldValue>>({});
   const [errors, setErrors] = useState<Record<number, string | null>>({});
   /** The image fields with an upload running: submitting then would leave the photo out. */
@@ -359,6 +389,14 @@ export function ResourceFormsModal({
         if (normalizedValue === undefined) {
           fail(field.id);
           return;
+        }
+        if (typeof normalizedValue === 'number') {
+          const options = parseFieldOptions(field.type, field.options as Record<string, unknown> | null);
+          const limitError = numberLimitError(normalizedValue, options as NumberFieldOptions, t, formatNumber);
+          if (limitError) {
+            fail(field.id, limitError);
+            return;
+          }
         }
         answers.push({ fieldId: field.id, value: normalizedValue });
       });

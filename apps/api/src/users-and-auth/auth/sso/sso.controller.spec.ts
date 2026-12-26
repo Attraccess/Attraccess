@@ -749,6 +749,7 @@ describe('SsoController', () => {
 
       expect(result).toEqual({ OK: true });
       expect(usersService.deleteOne).toHaveBeenCalledWith(77);
+      expect(fixture.module.get(SessionService).removeSessionsOfDeletedUser).toHaveBeenCalledWith(77);
       expect(fixture.ssoAudit.record).toHaveBeenCalledWith(
         expect.objectContaining({
           domain: 'sso',

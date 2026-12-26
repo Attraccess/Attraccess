@@ -438,6 +438,32 @@ void testFormAndProjectLocaleRefresh(Renderer &renderer)
     FirmwareI18n::refreshTree(guard.root, "de");
     requireObject(guard.root, &lv_label_class, "Bitte eine gültige Zahl eingeben");
     renderer.capture("form-server-error-german");
+    // The limits of a number, in both languages, as in the web app. Older servers send none: the text above stays.
+    struct { const char *min, *max, *german, *english; } limits[] = {
+        {"1", "10", "Bitte eine Zahl von 1 bis 10 eingeben", "Enter a number from 1 to 10"},
+        {"-2.5", "", "Bitte eine Zahl ab -2.5 eingeben", "Enter a number of at least -2.5"},
+        {"", "0", "Bitte eine Zahl bis 0 eingeben", "Enter a number of at most 0"},
+        {"-100000000000000000000000000000000000", "100000000000000000000000000000000000",
+         "Bitte eine Zahl von -100000000000000000000000000000000000 bis 100000000000000000000000000000000000 eingeben",
+         "Enter a number from -100000000000000000000000000000000000 to 100000000000000000000000000000000000"},
+    };
+    for (const auto &limit : limits) {
+        result.errors[0].min = limit.min; result.errors[0].max = limit.max;
+        forms.showFormPageErrors(result);
+        for (const bool german : {true, false}) {
+            FirmwareI18n::refreshTree(guard.root, german ? "de" : "en");
+            auto *shown = requireObject(guard.root, &lv_label_class, german ? limit.german : limit.english);
+            lv_obj_update_layout(guard.root);
+            lv_area_t area; lv_obj_get_coords(shown, &area);
+            lv_point_t text; lv_text_get_size(&text, lv_label_get_text(shown), lv_obj_get_style_text_font(shown, LV_PART_MAIN), 0, 0,
+                                              lv_obj_get_content_width(shown), LV_TEXT_FLAG_NONE);
+            expect(area.x1 >= 0 && area.x2 < 480 && lv_obj_is_visible(shown) && text.x <= lv_obj_get_width(shown) &&
+                       text.y <= lv_obj_get_height(shown),
+                   "The limits of a number stay on the screen");
+        }
+    }
+    renderer.capture("form-number-limits-long");
+    result.errors[0].min.clear(); result.errors[0].max.clear();
     result.errors[0].code = "UNKNOWN_FIELD";
     forms.showFormPageErrors(result);
     FirmwareI18n::refreshTree(guard.root, "de");

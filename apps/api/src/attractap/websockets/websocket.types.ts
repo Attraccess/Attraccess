@@ -9,7 +9,6 @@ export {
   ResourceUsageFormFieldsPayload,
   ResourceUsageFormGetFieldsPayload,
   ResourceUsageFormMetaPayload,
-  ResourceUsageFormPageErrorPayload,
   ResourceUsageFormPageResultPayload,
   ResourceUsageFormRequestPayload,
   ResourceUsageFormSubmitPagePayload,

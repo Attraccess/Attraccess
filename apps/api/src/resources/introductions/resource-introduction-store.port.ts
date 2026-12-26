@@ -28,6 +28,7 @@ export interface ResourceIntroductionStore {
 
   historyOfGroupUser(groupId: number, userId: number): Promise<IntroductionHistoryRecord[]>;
 
+  /** Creates the introduction, or returns the one a concurrent request created first. */
   createForGroup(groupId: number, userId: number, tutorUserId?: number): Promise<IntroductionRecord>;
 
   findById(introductionId: number): Promise<IntroductionRecord | null>;
@@ -49,6 +50,7 @@ export interface ResourceIntroductionStore {
 
   historyOfUser(resourceId: number, userId: number): Promise<IntroductionHistoryRecord[]>;
 
+  /** Creates the introduction, or returns the one a concurrent request created first. */
   create(resourceId: number, userId: number, tutorUserId?: number): Promise<IntroductionRecord>;
 
   setTutor(introductionId: number, tutorUserId: number): Promise<void>;

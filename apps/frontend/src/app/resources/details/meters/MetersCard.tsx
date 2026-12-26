@@ -74,10 +74,13 @@ export function MetersCard({
               {manage && <MeterActions resourceId={resourceId} meter={meter} onMoved={onMoved} />}
             </div>
             <dl className="grid grid-cols-2 gap-2 text-sm">
-              <div>
-                <dt className="text-muted">{t('lifetime')}</dt>
-                <dd className="font-medium break-all">{format(meter.lifetimeValue)}</dd>
-              </div>
+              {/* Hidden from viewers who may not see whether the machine is running. */}
+              {meter.lifetimeValue != null && (
+                <div>
+                  <dt className="text-muted">{t('lifetime')}</dt>
+                  <dd className="font-medium break-all">{format(meter.lifetimeValue)}</dd>
+                </div>
+              )}
               <div>
                 <dt className="text-muted break-all">
                   {meter.session ? t('sessionName', { name: meter.session.meterName }) : t('session')}

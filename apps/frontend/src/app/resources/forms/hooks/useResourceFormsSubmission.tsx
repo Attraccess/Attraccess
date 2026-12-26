@@ -39,6 +39,7 @@ export function useResourceFormsSubmission(resourceId: number, { onLoadFailed }:
   const { t } = useTranslations({ en, de });
   const toast = useToastMessage();
   const [pendingRequest, setPendingRequest] = useState<PendingRequest | null>(null);
+  const rejectShownRequest = useRef<((reason: Error) => void) | null>(null);
   // Retain answers until the enclosing usage operation succeeds or the user cancels.
   const drafts = useRef<{
     resourceId: number;
@@ -50,6 +51,16 @@ export function useResourceFormsSubmission(resourceId: number, { onLoadFailed }:
   const clearFormsDraft = useCallback(() => {
     drafts.current = { resourceId, values: {} };
   }, [resourceId]);
+
+  /** Says that a session action did not happen because what it has to ask could not be loaded. */
+  const reportLoadFailed = useCallback(
+    (action: (typeof SESSION_ACTIONS)[number]) =>
+      toast.error({
+        title: t(`loadFailed.${action}.title`),
+        description: t(`loadFailed.${action}.description`),
+      }),
+    [t, toast],
+  );
 
   const askForForms = useCallback(
     async (action: ResourceFormAction, canSkip: boolean): Promise<FormSubmissionRequestDto[] | null> => {
@@ -63,10 +74,7 @@ export function useResourceFormsSubmission(resourceId: number, { onLoadFailed }:
       } catch (error) {
         const sessionAction = SESSION_ACTIONS.find((candidate) => candidate === action);
         if (!sessionAction) throw error;
-        toast.error({
-          title: t(`loadFailed.${sessionAction}.title`),
-          description: t(`loadFailed.${sessionAction}.description`),
-        });
+        reportLoadFailed(sessionAction);
         onLoadFailed?.();
         throw new Error('user_cancelled_forms', { cause: error });
       }
@@ -75,10 +83,13 @@ export function useResourceFormsSubmission(resourceId: number, { onLoadFailed }:
       }
 
       return new Promise<FormSubmissionRequestDto[] | null>((resolve, reject) => {
+        // Only one request can be shown: whoever waits for a replaced one must not wait forever.
+        rejectShownRequest.current?.(new Error('user_cancelled_forms'));
+        rejectShownRequest.current = reject;
         setPendingRequest({ action, forms, canSkip, resolve, reject });
       });
     },
-    [resourceId, t, toast, onLoadFailed],
+    [resourceId, reportLoadFailed, onLoadFailed],
   );
 
   const requestForms = useCallback(
@@ -143,5 +154,5 @@ export function useResourceFormsSubmission(resourceId: number, { onLoadFailed }:
     />
   );
 
-  return { requestForms, requestEndForms, modal, clearFormsDraft };
+  return { requestForms, requestEndForms, modal, clearFormsDraft, reportLoadFailed };
 }

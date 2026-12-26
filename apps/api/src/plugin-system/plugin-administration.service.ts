@@ -29,7 +29,9 @@ import { InstalledNpmPlugin, NpmPluginAuditState, NpmPluginService } from './npm
 
 import { automaticUpdateRefusal } from './npm/package-models';
 
+import { packageNamesOf } from './plugin-identity-migration';
 import { PluginService } from './plugin.service';
+import { duplicatePluginId } from './runtime/plugin-identity';
 import { isPluginRestartRequired } from './runtime/restart-required';
 
 import { PluginUninstallService } from './plugin-uninstall.service';
@@ -247,10 +249,14 @@ export class PluginAdministrationService {
   ): Promise<PluginRemovalResult> {
     // Read before the removal moves the directories, so discovery still finds them.
     const manifests = this.manifestsOf(removing);
+    // A plugin whose manifest cannot be read is listed under its folder; its package names say which plugin it is.
+    const names = manifests.flatMap((manifest) =>
+      manifest.id === duplicatePluginId(manifest.pluginDirectory) ? packageNamesOf(manifest) : [manifest.name],
+    );
     const toDelete = options.deleteData ? await this.dataToDelete(manifests, options.confirmations ?? []) : [];
     await removeFiles();
     await this.stopRemoved(manifests.map((manifest) => manifest.id));
-    await this.clearHealthEntries(manifests.map((manifest) => manifest.name));
+    await this.clearHealthEntries(names);
     for (const plugin of removing) await this.recordPackage(actor, 'plugin.removed', plugin);
     return this.deleteDataOf(toDelete, 'uninstall', actor);
   }

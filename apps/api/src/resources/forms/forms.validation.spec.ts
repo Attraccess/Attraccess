@@ -1,6 +1,6 @@
 import { BadRequestException } from '@nestjs/common';
 import { FormFieldType } from '@attraccess/application-models';
-import { isEmptyAnswer, parseFieldOptions, parseFieldValue } from './forms.validation';
+import { isEmptyAnswer, NumberOutOfLimitsException, parseFieldOptions, parseFieldValue } from './forms.validation';
 
 const ID_A = '3f2b6c1e-8a4d-4b7e-9c11-2d5e7f8a9b01';
 const ID_B = '9a8b7c6d-5e4f-4a3b-8c2d-1e0f9a8b7c6d';
@@ -87,6 +87,54 @@ describe('forms.validation', () => {
   describe('parseFieldValue', () => {
     it('parses numeric values from strings', () => {
       expect(parseFieldValue(FormFieldType.NUMBER, '42')).toBe('42');
+    });
+
+    it.each([
+      [
+        { min: 0, max: 10 },
+        ['0', '10', 5.5],
+        [
+          [-0.1, 'at least 0'],
+          ['10.01', 'at most 10'],
+        ],
+      ],
+      [{ min: -5 }, [-5, '1000000'], [[-6, 'at least -5']]],
+      [{ max: 0 }, [0, '-1000000'], [['1', 'at most 0']]],
+      [{ step: 0.5 }, ['0.3'], []],
+      [null, [-1, 1e9], []],
+    ] as [Record<string, number> | null, unknown[], [unknown, string][]][])(
+      'enforces the number limits %j, which are allowed themselves',
+      (options, allowed, refused) => {
+        for (const value of allowed) {
+          expect(parseFieldValue(FormFieldType.NUMBER, value, options)).toBe(String(Number(value)));
+        }
+        for (const [value, message] of refused) {
+          expect(() => parseFieldValue(FormFieldType.NUMBER, value, options)).toThrow(message);
+        }
+      },
+    );
+
+    it.each([
+      [{ min: 1, max: 10 }, 0, { min: '1', max: '10' }],
+      [{ min: 1, max: 10 }, '11', { min: '1', max: '10' }],
+      [{ min: -5.25 }, -6, { min: '-5.25' }],
+      [{ max: 0.1 }, '0.2', { max: '0.1' }],
+      [{ min: 1e-7, max: 1234567.5 }, 0, { min: '0.0000001', max: '1234567.5' }],
+      [{ max: 1e21 }, 1e22, { max: '1000000000000000000000' }],
+    ])('names the limits %j as they can be typed when it refuses %p', (options, value, limits) => {
+      const refuse = () => parseFieldValue(FormFieldType.NUMBER, value, options);
+      expect(refuse).toThrow(NumberOutOfLimitsException);
+      expect(refuse).toThrow(expect.objectContaining({ limits }));
+      for (const limit of Object.values(limits)) {
+        expect(limit).toMatch(/^-?\d+(\.\d+)?$/);
+        expect(parseFieldValue(FormFieldType.NUMBER, limit, options)).toBe(String(Number(limit)));
+      }
+    });
+
+    it.each(['-', '1-2', '.', 'abc'])('refuses %p as no number at all, not as outside the limits', (value) => {
+      const refuse = () => parseFieldValue(FormFieldType.NUMBER, value, { min: 1, max: 10 });
+      expect(refuse).toThrow(BadRequestException);
+      expect(refuse).not.toThrow(NumberOutOfLimitsException);
     });
 
     it('normalizes boolean values', () => {

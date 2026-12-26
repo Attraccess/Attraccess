@@ -4,6 +4,8 @@ import { ApiOperation, ApiResponse, ApiTags } from '@nestjs/swagger';
 import { AttractapFirmwareService } from './firmware.service';
 import { AttractapFirmware } from './dtos/firmware.dto';
 import { Response } from 'express';
+import type { ReadStream } from 'fs';
+import { sendFileStream } from '../common/net/send-file-stream';
 import { AttractapGateway } from './websockets/websocket.gateway';
 import { RequiresLicense } from '../license/require-license.decorator';
 import { LicenseModuleType } from '../license/license.service';
@@ -51,26 +53,7 @@ export class AttractapFirmwareController {
     try {
       const { stream, size, filename } = this.attractapFirmwareService.getOtaFile(firmwareName, variantName);
 
-      res.set({
-        'Content-Type': 'application/octet-stream',
-        'Content-Disposition': `attachment; filename="${filename}"`,
-        'Content-Length': size.toString(),
-        Connection: 'keep-alive',
-        'Cache-Control': 'no-cache',
-      });
-
-      stream.on('error', (error) => {
-        this.logger.error(`Stream error during OTA firmware download: ${error.message}`, (error as Error).stack);
-        if (!res.headersSent) {
-          res.status(500).send('Stream error during firmware download');
-        }
-      });
-
-      stream.on('end', () => {
-        this.logger.debug('OTA firmware stream completed successfully');
-      });
-
-      stream.pipe(res);
+      this.sendFirmware(res, stream, size, filename);
     } catch (err) {
       const e = err as Error;
       this.logger.error(`Error serving OTA firmware: ${e.message}`, e.stack);
@@ -97,51 +80,9 @@ export class AttractapFirmwareController {
     this.logger.debug(`Parameters: firmwareName=${firmwareName}, variantName=${variantName}, filename=${filename}`);
 
     try {
-      const stream = this.attractapFirmwareService.getFirmwareBinaryStream(firmwareName, variantName);
       const fileSize = this.attractapFirmwareService.getFirmwareBinarySize(firmwareName, variantName);
-
-      this.logger.debug('Setting response headers for firmware binary download');
-      res.set({
-        'Content-Type': 'application/octet-stream',
-        'Content-Disposition': `attachment; filename="firmware.bin"`,
-        'Content-Length': fileSize.toString(),
-        Connection: 'keep-alive',
-        'Cache-Control': 'no-cache',
-      });
-
-      this.logger.debug('Piping firmware binary stream to response');
-
-      // Add stream event handlers for better debugging
-      stream.on('error', (error) => {
-        this.logger.error(`Stream error during firmware download: ${error.message}`, error.stack);
-        if (!res.headersSent) {
-          res.status(500).send('Stream error during firmware download');
-        }
-      });
-
-      stream.on('end', () => {
-        this.logger.debug('Firmware binary stream completed successfully');
-      });
-
-      let bytesTransferred = 0;
-      const logInterval = 128 * 1024; // Log every 128KB
-      let nextLogPoint = logInterval;
-
-      stream.on('data', (chunk) => {
-        bytesTransferred += chunk.length;
-        if (bytesTransferred >= nextLogPoint) {
-          this.logger.debug(
-            `Firmware download progress: ${bytesTransferred} / ${fileSize} bytes (${Math.round(
-              (bytesTransferred / fileSize) * 100,
-            )}%)`,
-          );
-          nextLogPoint += logInterval;
-        }
-      });
-
-      stream.pipe(res);
-
-      this.logger.debug('Firmware binary stream piped successfully');
+      const stream = this.attractapFirmwareService.getFirmwareBinaryStream(firmwareName, variantName);
+      this.sendFirmware(res, stream, fileSize, 'firmware.bin');
     } catch (err) {
       this.logger.error(`Error serving firmware binary: ${err.message}`, err.stack);
       this.logger.debug(
@@ -149,5 +90,19 @@ export class AttractapFirmwareController {
       );
       res.status(404).send('Firmware binary not found');
     }
+  }
+
+  private sendFirmware(res: Response, stream: ReadStream, size: number, filename: string): void {
+    sendFileStream(res, stream, {
+      headers: {
+        'Content-Type': 'application/octet-stream',
+        'Content-Disposition': `attachment; filename="${filename}"`,
+        'Content-Length': size.toString(),
+        Connection: 'keep-alive',
+        'Cache-Control': 'no-cache',
+      },
+      errorMessage: 'Stream error during firmware download',
+      logger: this.logger,
+    });
   }
 }

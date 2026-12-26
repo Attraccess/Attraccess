@@ -13,6 +13,9 @@ export interface CsvColumnMapping {
   roleKeyColumn?: string;
 }
 
+// A column name without spaces would run under the dropdown arrow on a phone.
+const LONG_HEADER_WRAPS = 'min-w-0 wrap-anywhere';
+
 interface CsvFieldMappingProps {
   csvHeaders: string[];
   mapping: CsvColumnMapping;
@@ -32,6 +35,7 @@ export function CsvFieldMapping({ csvHeaders, mapping, isDisabled, onChange }: R
         label={t('inputs.fieldMapping.email')}
         isDisabled={isDisabled}
         value={mapping.emailKey ?? ''}
+        valueClassName={LONG_HEADER_WRAPS}
         onChange={(emailKey) => onChange({ emailKey })}
         items={headerItems}
         isRequired
@@ -41,6 +45,7 @@ export function CsvFieldMapping({ csvHeaders, mapping, isDisabled, onChange }: R
         label={t('inputs.fieldMapping.username')}
         isDisabled={isDisabled}
         value={mapping.usernameKey ?? ''}
+        valueClassName={LONG_HEADER_WRAPS}
         onChange={(usernameKey) => onChange({ usernameKey })}
         items={headerItems}
         isRequired
@@ -52,6 +57,7 @@ export function CsvFieldMapping({ csvHeaders, mapping, isDisabled, onChange }: R
             label={t('inputs.fieldMapping.firstName')}
             isDisabled={isDisabled}
             value={mapping.firstNameKey ?? ''}
+            valueClassName={LONG_HEADER_WRAPS}
             onChange={(v) => onChange({ firstNameKey: v || undefined })}
             items={[{ label: '—', key: '' }, ...headerItems]}
           />
@@ -59,6 +65,7 @@ export function CsvFieldMapping({ csvHeaders, mapping, isDisabled, onChange }: R
             label={t('inputs.fieldMapping.lastName')}
             isDisabled={isDisabled}
             value={mapping.lastNameKey ?? ''}
+            valueClassName={LONG_HEADER_WRAPS}
             onChange={(v) => onChange({ lastNameKey: v || undefined })}
             items={[{ label: '—', key: '' }, ...headerItems]}
           />
@@ -70,6 +77,7 @@ export function CsvFieldMapping({ csvHeaders, mapping, isDisabled, onChange }: R
           label={t('inputs.fieldMapping.roleKeyColumn')}
           isDisabled={isDisabled}
           value={mapping.roleKeyColumn ?? ''}
+          valueClassName={LONG_HEADER_WRAPS}
           onChange={(v) => onChange({ roleKeyColumn: v || undefined })}
           items={[{ label: '—', key: '' }, ...headerItems]}
         />

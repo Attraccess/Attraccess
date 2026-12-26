@@ -133,7 +133,7 @@
     "retryError": "Das Plugin konnte nicht erneut geladen werden.",
     "refused": "Abgelehnt",
     "refusedTitle": "Attraccess hat {{pluginName}} abgelehnt",
-    "refusedDescription": "Dieses Plugin ist mit dieser Attraccess-Version nicht kompatibel (es wurde etwa für ein älteres Plugin-SDK gebaut) und wird nie geladen; ein erneuter Versuch ist daher nicht möglich. Installieren Sie eine kompatible Version oder entfernen Sie es; beim Entfernen bleiben seine gespeicherten Daten erhalten. Der Server meldete:",
+    "refusedDescription": "Dieses Plugin ist beschädigt oder mit dieser Attraccess-Version nicht kompatibel (es wurde etwa für ein älteres Plugin-SDK gebaut). Es wird nie geladen; ein erneuter Versuch ist daher nicht möglich. Installieren Sie eine funktionierende, kompatible Version oder entfernen Sie es; beim Entfernen bleiben seine gespeicherten Daten erhalten. Der Server meldete:",
     "remove": "Plugin entfernen"
   },
   "noPermissions": "Keine angefordert",

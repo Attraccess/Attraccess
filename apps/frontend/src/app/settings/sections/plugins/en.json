@@ -133,7 +133,7 @@
     "retryError": "Could not retry the plugin.",
     "refused": "Refused",
     "refusedTitle": "Attraccess refused {{pluginName}}",
-    "refusedDescription": "This plugin is not compatible with this Attraccess version (for example it was built for an older plugin SDK) and is never loaded, so it cannot be retried. Install a compatible version or remove it; removing keeps its stored data. The server reported:",
+    "refusedDescription": "This plugin is damaged or not compatible with this Attraccess version (for example built for an older plugin SDK). It is never loaded, so it cannot be retried. Install a working, compatible version or remove it; removing keeps its stored data. The server reported:",
     "remove": "Remove plugin"
   },
   "noPermissions": "None requested",

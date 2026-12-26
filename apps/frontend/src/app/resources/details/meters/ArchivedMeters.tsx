@@ -37,9 +37,11 @@ export function ArchivedMeters({
               <div key={meter.id} className="flex flex-wrap items-start justify-between gap-2">
                 <div className="min-w-0 flex-1 text-sm">
                   <h4 className="font-medium break-all">{meter.name}</h4>
-                  <p className="break-all">
-                    {t('lifetime')}: {format(meter.lifetimeValue)}
-                  </p>
+                  {meter.lifetimeValue != null && (
+                    <p className="break-all">
+                      {t('lifetime')}: {format(meter.lifetimeValue)}
+                    </p>
+                  )}
                   {meter.archivedAt && (
                     <p className="text-muted">{t('archivedAt', { time: formatDateTime(meter.archivedAt) })}</p>
                   )}

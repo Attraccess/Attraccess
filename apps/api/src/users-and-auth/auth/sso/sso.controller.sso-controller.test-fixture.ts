@@ -140,6 +140,7 @@ export function registerSsoControllerFixture() {
             }),
             audit: identityAudit,
             revokeAllUserSessions: jest.fn().mockResolvedValue(undefined),
+            removeSessionsOfDeletedUser: jest.fn().mockResolvedValue(undefined),
           },
         },
         {

@@ -76,6 +76,16 @@ describe('RecentlyUsedWidget with the real start flow', () => {
     await waitFor(() => expect(sdk.resourceUsageStartSession).toHaveBeenCalledOnce());
   });
 
+  it('shows a spinner on the pressed Start while the forms load', async () => {
+    vi.mocked(sdk.resourceFormsGetRequirements).mockReturnValue(new Promise(() => undefined) as never);
+    renderWidget();
+    const start = await screen.findByRole('button', { name: 'Start Lathe' });
+    await userEvent.click(start);
+
+    await waitFor(() => expect(start.querySelector('[class*="spinner"]')).toBeInTheDocument());
+    expect(start).toHaveAttribute('data-pending', 'true');
+  });
+
   it('starts the machine on one press, then refreshes the list', async () => {
     renderWidget();
     await userEvent.click(await screen.findByRole('button', { name: 'Start Lathe' }));

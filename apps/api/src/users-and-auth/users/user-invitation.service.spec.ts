@@ -122,11 +122,35 @@ describe('UserInvitationService – parseCsvFile', () => {
     ]);
   });
 
-  it('throws for missing header row', async () => {
-    const file: FileUpload = { buffer: Buffer.from('\n\n') } as FileUpload;
-    const config = buildConfig();
+  it.each(['', '\n\n', ' , \nada@example.com,ada\n'])('throws for missing header row in %j', async (csv) => {
+    const file: FileUpload = { buffer: Buffer.from(csv) } as FileUpload;
 
-    await expect(service.parseCsvFile(file, config)).rejects.toThrow('MISSING_HEADER_ROW');
+    await expect(service.parseCsvFile(file, buildConfig())).rejects.toThrow('MISSING_HEADER_ROW');
+  });
+
+  const roleRows = 'email,username,role\na@example.com,ada\nb@example.com,ben,administrator\n';
+
+  it.each([
+    ['', undefined, [undefined, 'administrator']],
+    [', also when the short row is skipped', [1], ['administrator']],
+  ])('keeps the columns a short first row lacks%s', async (_case, ignoredRows, roles) => {
+    const result = await service.parseCsvFile(
+      { buffer: Buffer.from(roleRows) } as FileUpload,
+      buildConfig({ roleKeyColumn: 'role', ignoredRows }),
+    );
+
+    expect(result.errors).toEqual([]);
+    expect(result.candidates.map(({ roleKey }: { roleKey?: string }) => roleKey)).toEqual(roles);
+  });
+
+  it('reports a blank first data row only as empty', async () => {
+    const result = await service.parseCsvFile(
+      { buffer: Buffer.from('email,username,role\n\nb@example.com,ben,administrator\n') } as FileUpload,
+      buildConfig({ roleKeyColumn: 'role' }),
+    );
+
+    expect(result.errors).toEqual([{ row: 1, message: 'Row is empty' }]);
+    expect(result.candidates).toHaveLength(1);
   });
 });
 
@@ -253,6 +277,36 @@ describe('CSV invitations', () => {
       response: { message: 'NO_CANDIDATES_IN_CSV' },
     });
     expect(users.createMany).not.toHaveBeenCalled();
+  });
+  it('refuses a role column that is not in the file and invites nobody', async () => {
+    const { service, users } = setup();
+    await expect(
+      service.inviteUsersFromCsv(file('email,username,rolle\nalex@example.com,Alex,operator\n'), config),
+    ).rejects.toMatchObject({
+      response: { message: 'INVALID_CSV', errors: [{ row: 0, field: 'role', message: 'REQUIRED' }] },
+    });
+    expect(users.createMany).not.toHaveBeenCalled();
+  });
+  it.each(['email,username,role', 'email,username,role\n', '\uFEFFemail, username, role\r\n'])(
+    'finds no candidates, not a missing header, in the header-only file %j',
+    async (csv) => {
+      const { service } = setup();
+      await expect(service.inviteUsersFromCsv(file(csv), config)).rejects.toMatchObject({
+        response: { message: 'NO_CANDIDATES_IN_CSV', errors: [{ row: 0, message: 'NO_VALID_ROWS_FOUND_IN_CSV' }] },
+      });
+    },
+  );
+  it('names the missing columns of a header-only file', async () => {
+    const { service } = setup();
+    await expect(service.inviteUsersFromCsv(file('email\n'), config)).rejects.toMatchObject({
+      response: {
+        message: 'INVALID_CSV',
+        errors: [
+          { row: 0, field: 'username', message: 'REQUIRED' },
+          { row: 0, field: 'role', message: 'REQUIRED' },
+        ],
+      },
+    });
   });
   it('collects missing, invalid and duplicate identity errors without accepting those rows', async () => {
     const { service, users } = setup();

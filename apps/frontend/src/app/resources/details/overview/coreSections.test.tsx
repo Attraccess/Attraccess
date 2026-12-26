@@ -250,6 +250,16 @@ describe('resource page per viewer', () => {
     }
   });
 
+  it.each([
+    ['12', 'Energy 12'],
+    [null, 'Energy'],
+  ])('shows the first meter in the Meters tile, with its total only when it is visible (%s)', (lifetimeValue, hint) => {
+    state.meters = [{ id: 1, name: 'Energy', creditsPerUnit: 0, lifetimeValue }];
+    mount('admin');
+    expect(cy('resource-summary-meters')).toHaveTextContent(hint);
+    expect(cy('resource-summary-meters')?.textContent).not.toMatch(/null|NaN|Energy 0/);
+  });
+
   it('reports a meter in a switched-off flow from the Meters tile when billing is off', () => {
     state.modules = ['maintenance'];
     state.meters = [{ id: 1, name: 'Energy', creditsPerUnit: 0, lifetimeValue: '12' }];

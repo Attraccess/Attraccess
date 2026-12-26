@@ -46,12 +46,25 @@ From then on:
 ## Deleting Users
 
 > [!WARNING]
-> Deleting removes the personal data for good and cannot be undone. Past sessions stay in the records without the person's name.
+> Deleting removes the personal data for good and cannot be undone.
 
-1. Open the user.
-2. Click **Delete user** and confirm.
+1. If the person has an RFID card, [delete the card at a reader](attractap/rfid-cards.md#delete-a-card) first.
+2. Open the user.
+3. Click **Delete user** and confirm.
 
 This is not possible while the person has a running session.
+
+| Removed                                                                   | Kept, without the person's name                             |
+| ------------------------------------------------------------------------- | ----------------------------------------------------------- |
+| Name, email address, password, passkeys and two-factor authentication     | Past sessions, billing records and form answers with photos |
+| RFID cards, API tokens and connected programs                             | Introductions and their history                             |
+| Roles, the right to introduce others, project memberships and invitations | Messages, maintenance and own projects                      |
+| Notifications and their settings                                          |                                                             |
+
+The [audit log](settings/audit-log.md) keeps its entries, but shows the person only as a number, for example **#13**. Only entries that recorded a name keep it.
+
+> [!TIP]
+> A card you did not delete at a reader first can still be enrolled for somebody else. But the old key stays on it and takes up one of its few places for Attraccess. Cards registered by their number only (UID-only cards) hold no key.
 
 ## Users with More Permissions than You
 

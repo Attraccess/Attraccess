@@ -106,6 +106,9 @@ void FormsScreen::buildCurrentFormField()
             {
                lv_obj_add_state(sw, LV_STATE_CHECKED);
             }
+            lv_obj_add_event_cb(sw, [](lv_event_t *e)
+                                { static_cast<FormsScreen *>(lv_event_get_user_data(e))->clearFormFieldErrors(); },
+                                LV_EVENT_VALUE_CHANGED, this);
          }
          else if (field.type == API::ResourceUsageFormFieldType::SELECT)
          {
@@ -152,6 +155,9 @@ void FormsScreen::buildCurrentFormField()
          FirmwareI18n::setLabel(widget.errorLabel, FirmwareI18n::Text::literal("") /* i18n-data: Empty control caption; no prose. */);
           lv_obj_set_style_text_color(widget.errorLabel, DisplayTheme::danger(), LV_PART_MAIN | LV_STATE_DEFAULT);
           lv_obj_set_style_text_font(widget.errorLabel, &attractap_font_montserrat_latin1_14, LV_PART_MAIN | LV_STATE_DEFAULT);
+          // Long limits wrap instead of running off the screen.
+          lv_obj_set_width(widget.errorLabel, lv_pct(100));
+          lv_label_set_long_mode(widget.errorLabel, LV_LABEL_LONG_WRAP);
       }
    }
 
@@ -189,6 +195,7 @@ void FormsScreen::onSelectOptionClick(lv_event_t *e)
       widget.selectedOptionIndex = evtData->optionIndex;
    }
 
+   self->clearFormFieldErrors();
    self->updateSelectButtonStyles(widget);
 }
 void FormsScreen::onSelectContainerSizeChanged(lv_event_t *e)
@@ -463,15 +470,20 @@ bool FormsScreen::collectCurrentField(API::FormPageSubmission &outPage)
          }
          hasErrors = true;
       };
+      // An empty text is sent too: it replaces an answer given before that the person has removed.
+      auto addText = [&](const std::string &value)
+      {
+         API::FormSubmissionAnswer &answer = outPage.answers[outPage.answerCount++];
+         answer.fieldId = widget.fieldId;
+         answer.type = API::FormSubmissionAnswer::ValueType::STRING;
+         answer.stringValue = value;
+      };
 
       if (widget.type == API::ResourceUsageFormFieldType::IMAGE)
       {
          // The photos reach the server from the phone; the server fills in their ids and decides whether enough were
          // added (REQUIRED_FIELD comes back on the button like for any other field).
-         API::FormSubmissionAnswer &answer = outPage.answers[outPage.answerCount++];
-         answer.fieldId = widget.fieldId;
-         answer.type = API::FormSubmissionAnswer::ValueType::STRING;
-         answer.stringValue = "";
+         addText("");
          continue;
       }
       if (widget.type == API::ResourceUsageFormFieldType::BOOLEAN)
@@ -497,7 +509,9 @@ bool FormsScreen::collectCurrentField(API::FormPageSubmission &outPage)
             if (widget.isRequired)
             {
                setError(FirmwareI18n::Message::RequiredField);
+               continue;
             }
+            addText("");
             continue;
          }
          // Convert to 0-based index for accessing the values array
@@ -507,10 +521,7 @@ bool FormsScreen::collectCurrentField(API::FormPageSubmission &outPage)
             setError(SELECT_FIELD_INVALID);
             continue;
          }
-         API::FormSubmissionAnswer &answer = outPage.answers[outPage.answerCount++];
-         answer.fieldId = widget.fieldId;
-         answer.type = API::FormSubmissionAnswer::ValueType::STRING;
-         answer.stringValue = widget.definition->options.select.values[valueIndex];
+         addText(widget.definition->options.select.values[valueIndex]);
          continue;
       }
 
@@ -518,28 +529,14 @@ bool FormsScreen::collectCurrentField(API::FormPageSubmission &outPage)
       std::string value = widget.textValue;
       trimString(value);
 
-      if (value.length() == 0)
+      if (value.empty() && widget.isRequired)
       {
-         if (widget.isRequired)
-         {
-            setError(FirmwareI18n::Message::RequiredField);
-         }
+         setError(FirmwareI18n::Message::RequiredField);
          continue;
       }
 
-      API::FormSubmissionAnswer &answer = outPage.answers[outPage.answerCount++];
-      answer.fieldId = widget.fieldId;
-
-      if (widget.type == API::ResourceUsageFormFieldType::NUMBER)
-      {
-         answer.type = API::FormSubmissionAnswer::ValueType::NUMBER;
-         answer.numberValue = strtod(value.c_str(), nullptr);
-      }
-      else
-      {
-         answer.type = API::FormSubmissionAnswer::ValueType::STRING;
-         answer.stringValue = value;
-      }
+      // Numbers go out as typed: converting them here would round them and turn "-" into 0.
+      addText(value);
    }
 
    if (hasErrors)
@@ -548,6 +545,7 @@ bool FormsScreen::collectCurrentField(API::FormPageSubmission &outPage)
       {
          FirmwareI18n::setLabel(this->formsErrorLabel, FirmwareI18n::Message::PleaseCompleteTheHighlightedFields);
       }
+      this->revealFieldErrors();
       return false;
    }
 

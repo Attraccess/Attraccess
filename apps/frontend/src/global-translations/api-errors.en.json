@@ -15,6 +15,10 @@
     "title": "Resource already in use",
     "description": "The resource is currently in use by another user and cannot be started by you until it is released."
   },
+  "MissingFormSubmissionException": {
+    "title": "Form required",
+    "description": "A required form of this resource was not filled in. Please use the buttons on the resource page and fill in the form."
+  },
   "ResourceFullError": {
     "title": "Machine is full",
     "description": "As many people as allowed are already using this machine. Please try again when someone has finished."
@@ -361,11 +365,11 @@
   },
   "NO_CANDIDATES_IN_CSV": {
     "title": "No users to invite",
-    "description": "No rows are left to invite because all rows were skipped. Check the file and the column mapping."
+    "description": "No rows are left to invite: the file has no rows below the column names, or all rows were skipped. Check the file and the column mapping."
   },
   "MISSING_HEADER_ROW": {
-    "title": "CSV file has no data",
-    "description": "The CSV file has no header row or no rows below it. The first row must contain the column names, followed by one row per user."
+    "title": "CSV file has no column names",
+    "description": "The first row of the CSV file must contain the column names, followed by one row per user."
   },
   "NETWORK_RESTRICTED": {
     "title": "Only available from the local network",
