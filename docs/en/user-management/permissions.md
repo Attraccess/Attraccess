@@ -111,6 +111,7 @@ Some plugins bring their own permissions. They appear as a separate group when y
 
 | Plugin                                           | Permissions                                         | Given at first installation to                           |
 | ------------------------------------------------ | --------------------------------------------------- | -------------------------------------------------------- |
+| [3D Printers](plugins/printers/overview.md)      | **Manage 3D printers**                              | Resource Manager, System Administrator                   |
 | [Matter & Thread](plugins/matter/permissions.md) | See, set up, add and directly switch Matter devices | Resource Manager                                         |
 | [RabbitMQ](plugins/rabbitmq/overview.md)         | See the broker, manage the broker                   | System Administrator (both), Resource Manager (see only) |
 | [Status Wall](plugins/status-wall/overview.md)   | **Manage status walls**                             | Resource Manager                                         |

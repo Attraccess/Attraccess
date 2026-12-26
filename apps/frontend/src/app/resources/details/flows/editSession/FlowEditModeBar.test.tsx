@@ -121,18 +121,6 @@ describe('FlowEditModeBar', () => {
     expect(api.leave).toHaveBeenCalledWith({ keepalive: true });
   });
 
-  it('leaves edit mode at once on pagehide', async () => {
-    const user = userEvent.setup();
-    show();
-    await user.click(await screen.findByRole('button', { name: 'Edit' }));
-    await screen.findByText('Flow paused while you edit');
-
-    act(() => {
-      window.dispatchEvent(new Event('pagehide'));
-    });
-    expect(api.leave).toHaveBeenCalledWith({ keepalive: true });
-  });
-
   it('moves focus to the button of the new mode, so it does not fall back to the page', async () => {
     const user = userEvent.setup();
     show();

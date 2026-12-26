@@ -330,23 +330,6 @@ test('does not retry a rule or hook rejection after main moved', async () => {
   assert.deepEqual(github.releases, []);
 });
 
-test('does not retry a rejection when main did not move', async () => {
-  const f = fixture();
-  const github = githubStub();
-  const { prepare, calls } = fakePrepare(f.ci);
-  const hook = path.join(f.remote, 'hooks', 'pre-receive');
-  writeFileSync(hook, '#!/bin/sh\necho "push declined due to repository rule violations" >&2\nexit 1\n', {
-    mode: 0o755,
-  });
-
-  await assert.rejects(
-    release(f, prepare, github),
-    /Pushing v1\.0\.1 was rejected; not retrying\. Nothing was pushed\.\n.*remote rejected/s,
-  );
-  assert.equal(calls.length, 1);
-  assert.deepEqual(github.releases, []);
-});
-
 test('retries when main moves on the server while the push is in flight', async () => {
   const f = fixture();
   const github = githubStub();

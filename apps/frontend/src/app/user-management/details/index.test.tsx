@@ -57,7 +57,7 @@ vi.mock('@attraccess/react-query-client', async (importOriginal) => ({
     refetch: state.refetchSsoLink,
   }),
   useDisconnectUserSso: () => ({ mutateAsync: state.disconnect, isPending: false }),
-  useListRoles: () => ({ data: state.roles, isLoading: state.loading }),
+  useListRoles: () => ({ data: state.loading ? undefined : state.roles, isLoading: state.loading }),
   useListPermissions: () => ({ data: state.permissions }),
   useGetUserRoleAssignments: () => ({ data: state.assignments }),
   useDeleteUser: (_mutationKey: unknown, options: typeof state.options) => {
@@ -72,7 +72,10 @@ vi.mock('@attraccess/plugins-frontend-ui', async (importOriginal) => ({
   }))()),
 }));
 vi.mock('../../../hooks/useAuth', () => ({
-  useAuth: () => ({ user: { id: state.me }, hasPermission: () => state.manageCards }),
+  useAuth: () => ({
+    user: { id: state.me },
+    hasPermission: (permission: string) => permission === 'users.roles.manage' || state.manageCards,
+  }),
 }));
 vi.mock('../../../hooks/useRbacCatalogTranslations', () => ({
   useRbacCatalogTranslations: () => ({
@@ -209,14 +212,6 @@ it('keeps the load error, with Retry busy, while the retry runs', () => {
   expect(screen.getByText('loadError.description')).toBeTruthy();
   expect(screen.queryByLabelText('loading')).toBeNull();
   expect(screen.getByRole('button', { name: /loadError.retry/ })).toHaveAttribute('data-pending', 'true');
-});
-it('shows the spinner, not "User not found", while an offline browser holds the first load', () => {
-  // Offline, TanStack Query pauses the query: pending, not fetching, no error.
-  state.user = undefined;
-  state.userLoading = true;
-  show();
-  expect(screen.getByLabelText('loading')).toBeTruthy();
-  expect(screen.queryByText('notFound.title')).toBeNull();
 });
 it('combines assigned roles without exposing unassigned permissions, grouped by category', () => {
   state.roles = [

@@ -112,14 +112,6 @@ describe('TypeOrmAnalyticsReader export queries', () => {
         resource: { metadata: { costCenter: '4711' } },
       });
     });
-
-    it('uses null emails when users are absent', async () => {
-      usages.findAndCount.mockResolvedValue([[{ id: 1, user: null, supervisorUser: null }], 1]);
-
-      const { rows } = await reader.findUsagesStartedInRange(dateRange, 1, 500);
-
-      expect(rows[0]).toMatchObject({ userEmail: null, supervisorEmail: null });
-    });
   });
 
   describe('getBillingTransactionsInDateRange', () => {

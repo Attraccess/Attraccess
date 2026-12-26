@@ -8,9 +8,13 @@ const state = vi.hoisted(() => ({
   reader: undefined as unknown,
   queryOptions: undefined as unknown as { refetchInterval: (query: { state: { data: unknown } }) => number | false },
   mutate: undefined as unknown as ReturnType<typeof vi.fn>,
+  updated: undefined as undefined | ((data: unknown, variables: unknown) => void),
+  setQueryData: vi.fn(),
 }));
 
-vi.mock('@tanstack/react-query', () => ({ useQueryClient: () => ({ invalidateQueries: vi.fn() }) }));
+vi.mock('@tanstack/react-query', () => ({
+  useQueryClient: () => ({ invalidateQueries: vi.fn(), setQueryData: state.setQueryData }),
+}));
 vi.mock('@attraccess/react-query-client', () => ({
   useGetReaderById: (_query: unknown, _key: unknown, options: typeof state.queryOptions) => {
     state.queryOptions = options;
@@ -18,12 +22,21 @@ vi.mock('@attraccess/react-query-client', () => ({
   },
   useGetReadersKey: 'readers',
   UseGetReaderByIdKeyFn: () => ['reader'],
-  useUpdateReader: () => ({ mutate: state.mutate, isPending: false }),
+  useUpdateReader: (_key: unknown, options: { onSuccess: (data: unknown, variables: unknown) => void }) => {
+    state.updated = options.onSuccess;
+    return { mutate: state.mutate, isPending: false };
+  },
 }));
 vi.mock('@attraccess/plugins-frontend-ui', async (importOriginal) => ({
   ...(await importOriginal<object>()),
   useTranslations: () => ({ t: (key: string) => key }),
-  ResourceSelector: () => null,
+  ResourceSelector: ({
+    selection,
+    onSelectionChange,
+  }: {
+    selection: number[];
+    onSelectionChange: (ids: number[]) => void;
+  }) => <button onClick={() => onSelectionChange([...selection, 9])}>resources {selection.join(',')}</button>,
 }));
 vi.mock('../../../components/toastProvider', () => ({ useToastMessage: () => ({ success: vi.fn(), error: vi.fn() }) }));
 vi.mock('../../../components/standardDrawer', () => ({
@@ -167,4 +180,79 @@ describe('AttractapEditor right after pairing', () => {
     expect(interval({ id: 1, firmware: { name: 'attractap_bridge', capabilities: { nfc: false } } })).toBe(false);
     expect(interval(undefined)).toBe(false);
   });
+});
+
+describe('AttractapEditor while the reader is loaded again', () => {
+  const reader = (change: object = {}) => ({
+    id: 1,
+    name: 'Door',
+    ledBrightness: 100,
+    allowPluginBle: false,
+    resources: [{ id: 3 }],
+    lastConnection: '2026-12-25T10:00:00Z',
+    firmware: { capabilities: { hasLeds: true } },
+    ...change,
+  });
+  const editor = (readerId: number | undefined = 1) => (
+    <AttractapEditor readerId={readerId} isOpen={readerId !== undefined} onSave={vi.fn()} onCancel={vi.fn()} />
+  );
+  const nameInput = () => screen.getByPlaceholderText('enterReaderName');
+  const savedBody = () => {
+    fireEvent.click(screen.getByRole('button', { name: 'save' }));
+    return state.mutate.mock.calls.at(-1)?.[0].body;
+  };
+
+  beforeEach(() => {
+    state.mutate = vi.fn();
+    state.reader = reader();
+  });
+
+  it('keeps all four edited settings when a heartbeat changed the reader', () => {
+    const view = render(editor());
+    fireEvent.change(nameInput(), { target: { value: 'Front door' } });
+    fireEvent.change(screen.getByRole('slider'), { target: { value: '40' } });
+    fireEvent.click(screen.getByRole('switch', { name: 'allowPluginBle' }));
+    fireEvent.click(screen.getByRole('tab', { name: 'tabs.resources' }));
+    fireEvent.click(screen.getByRole('button', { name: 'resources 3' }));
+
+    state.reader = reader({ lastConnection: '2026-12-25T10:00:30Z' });
+    view.rerender(editor());
+
+    expect(savedBody()).toEqual({
+      name: 'Front door',
+      ledBrightness: 40,
+      allowPluginBle: true,
+      connectedResourceIds: [3, 9],
+    });
+  });
+
+  it('follows the server in the settings that were not edited', () => {
+    const view = render(editor());
+    fireEvent.change(nameInput(), { target: { value: 'Front door' } });
+    state.reader = reader({ name: 'Gate', ledBrightness: 7, allowPluginBle: true, resources: [{ id: 4 }] });
+    view.rerender(editor());
+    expect(savedBody()).toEqual({ name: 'Front door', ledBrightness: 7, connectedResourceIds: [4] });
+  });
+
+  it('starts from the stored values for another reader and after closing', () => {
+    const view = render(editor());
+    fireEvent.change(nameInput(), { target: { value: 'Front door' } });
+    state.reader = reader({ id: 2, name: 'Workshop' });
+    view.rerender(editor(2));
+    expect(nameInput()).toHaveValue('Workshop');
+
+    fireEvent.change(nameInput(), { target: { value: 'Typed' } });
+    view.rerender(<AttractapEditor readerId={2} isOpen={false} onSave={vi.fn()} onCancel={vi.fn()} />);
+    view.rerender(editor(2));
+    expect(nameInput()).toHaveValue('Workshop');
+  });
+});
+
+it('gives a reader reopened right after a save the saved resources, not the ones from before', () => {
+  const onSave = vi.fn();
+  render(<AttractapEditor readerId={1} isOpen onSave={onSave} onCancel={vi.fn()} />);
+  const saved = { id: 1, resources: [{ id: 2 }, { id: 3 }] };
+  state.updated?.({ reader: saved }, { path: { readerId: 1 } });
+  expect(state.setQueryData).toHaveBeenCalledWith(['reader'], saved);
+  expect(onSave).toHaveBeenCalledOnce();
 });

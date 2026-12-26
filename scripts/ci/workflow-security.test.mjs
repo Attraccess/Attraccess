@@ -193,6 +193,14 @@ test('no script has inputs, secrets or event values pasted into it', () => {
   }
 });
 
+// A merge queue run writes the Nx cache only when somebody listed in the NX_CACHE_WRITERS variable queued it. Without the
+// variable nobody is listed. Pull request runs never write: a contributor starts them.
+const queuedByWriter =
+  "github.event_name == 'merge_group' && contains(fromJSON(vars.NX_CACHE_WRITERS || '[]'), github.actor)";
+const queueWriteToken = `\${{ ${queuedByWriter} && secrets.NX_CACHE_TOKEN_RW || secrets.NX_CACHE_TOKEN_RO }}`;
+/** The jobs whose tasks main-nx-cache.yml runs again after the merge. */
+const queueWriters = ['lint-and-typecheck', 'build-all', 'test', 'plugins'];
+
 test('the Nx cache credentials are set only on the jobs that call Nx', () => {
   const server = 'NX_SELF_HOSTED_REMOTE_CACHE_SERVER';
   const token = 'NX_SELF_HOSTED_REMOTE_CACHE_ACCESS_TOKEN';
@@ -201,7 +209,7 @@ test('the Nx cache credentials are set only on the jobs that call Nx', () => {
   const readWrite = '${{ secrets.NX_CACHE_TOKEN_RW || secrets.NX_CACHE_TOKEN_RO }}';
   const onMainPush =
     "${{ github.event_name == 'push' && github.ref == 'refs/heads/main' && secrets.NX_CACHE_TOKEN_RW || secrets.NX_CACHE_TOKEN_RO }}";
-  // Who may write the cache (only pushes to main): every job of a workflow has the same value.
+  // Who may write the cache: every job of a workflow has the same value, except the `queueWriters`.
   const tokens = {
     'pull-requests': readOnly,
     'docker-nightly-latest': readOnly,
@@ -230,12 +238,13 @@ test('the Nx cache credentials are set only on the jobs that call Nx', () => {
       }
       const rule = `${name}: ${id} calls Nx and must set`;
       assert.equal(job.env?.[server], serverValue, `${rule} ${server}`);
-      assert.equal(job.env?.[token], tokens[name], `${rule} ${token}`);
+      const expected = name === 'pull-requests' && queueWriters.includes(id) ? queueWriteToken : tokens[name];
+      assert.equal(job.env?.[token], expected, `${rule} ${token}`);
     }
   }
 });
 
-test('pull request and merge queue runs hold no Docker Hub credentials or cache write token', () => {
+test('pull request runs hold no Docker Hub credentials or cache write token, and merge queue runs only the latter', () => {
   const files = workflowFiles.filter((file) =>
     ['pull_request', 'pull_request_target', 'merge_group'].some((event) => event in parse(read(file)).on),
   );
@@ -243,6 +252,7 @@ test('pull request and merge queue runs hold no Docker Hub credentials or cache 
   for (const file of files) {
     const offending = read(file)
       .split('\n')
+      .map((line) => line.replace(`NX_SELF_HOSTED_REMOTE_CACHE_ACCESS_TOKEN: ${queueWriteToken}`, ''))
       .flatMap((line, index) => (/docker ?hub|NX_CACHE_TOKEN_RW/i.test(line) ? [`${index + 1}: ${line.trim()}`] : []));
     assert.deepEqual(offending, [], `${file} must not mention Docker Hub or NX_CACHE_TOKEN_RW`);
   }
@@ -258,6 +268,7 @@ const withoutRecord = (name) => ({ name, deployment: false });
 const cacheWriteOnMainPush = withoutRecord(
   "${{ github.event_name == 'push' && github.ref == 'refs/heads/main' && 'nx-cache-write' || '' }}",
 );
+const cacheWriteFromQueue = withoutRecord(`\${{ ${queuedByWriter} && 'nx-cache-write' || '' }}`);
 const environmentJobs = {
   'create-release: release': ['release', ['RELEASE_APP_ID', 'RELEASE_APP_PRIVATE_KEY']],
   'release: publish-plugins': ['release-publish', dockerHub],
@@ -273,6 +284,7 @@ const environmentJobs = {
   'build-companion-binaries: build-companion-linux': [cacheWriteOnMainPush, cacheWrite],
   'build-companion-binaries: build-companion-macos': [cacheWriteOnMainPush, cacheWrite],
   'build-companion-binaries: build-companion-windows': [cacheWriteOnMainPush, cacheWrite],
+  ...Object.fromEntries(queueWriters.map((id) => [`pull-requests: ${id}`, [cacheWriteFromQueue, cacheWrite]])),
   'dependency-track: sbom': [withoutRecord('sbom'), ['DEPENDENCYTRACK_API_KEY']],
 };
 // Every secret that is not a publishing one. Any other belongs to a job, with its environment, in `environmentJobs`.

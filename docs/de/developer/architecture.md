@@ -22,17 +22,17 @@ Die durchgezogenen Verbindungen gibt es immer. Valkey ist nur nötig, wenn sich 
 
 Jede Anwendung ist ein Ordner in `apps/`:
 
-| Ordner                        | Was es ist                                                                              |
-| ----------------------------- | --------------------------------------------------------------------------------------- |
-| `apps/api`                    | Der Server: REST-API, WebSockets, alle Regeln. Gebaut mit NestJS.                       |
-| `apps/frontend`               | Die Web-App. Gebaut mit React.                                                          |
-| `apps/attractap/firmware`     | Firmware der Attractap-Kartenleser (ESP32, C++)                                         |
-| `apps/attractap/desktop`      | Die Bildschirme des Readers als Programm auf Ihrem Computer, ein Simulator              |
-| `apps/attractap/nfc-emulator` | Firmware für eine Platine, die sich als NFC-Karte ausgibt, für automatische Tests       |
-| `apps/attractap-lab`          | Stellt echte Reader in einem Testlabor über das Netzwerk bereit                         |
-| `apps/companion`              | Der Companion für Windows, macOS und Linux. Gebaut mit Electron.                        |
-| `apps/matter-sidecar`         | Ein kleiner Zusatzdienst, der mit smarten Geräten Matter spricht                        |
-| `apps/plugins`                | Die offiziellen Plugins: Matter, RabbitMQ, Reservierungen, Shelly, Status-Wand und WAGO |
+| Ordner                        | Was es ist                                                                                          |
+| ----------------------------- | --------------------------------------------------------------------------------------------------- |
+| `apps/api`                    | Der Server: REST-API, WebSockets, alle Regeln. Gebaut mit NestJS.                                   |
+| `apps/frontend`               | Die Web-App. Gebaut mit React.                                                                      |
+| `apps/attractap/firmware`     | Firmware der Attractap-Kartenleser (ESP32, C++)                                                     |
+| `apps/attractap/desktop`      | Die Bildschirme des Readers als Programm auf Ihrem Computer, ein Simulator                          |
+| `apps/attractap/nfc-emulator` | Firmware für eine Platine, die sich als NFC-Karte ausgibt, für automatische Tests                   |
+| `apps/attractap-lab`          | Stellt echte Reader in einem Testlabor über das Netzwerk bereit                                     |
+| `apps/companion`              | Der Companion für Windows, macOS und Linux. Gebaut mit Electron.                                    |
+| `apps/matter-sidecar`         | Ein kleiner Zusatzdienst, der mit smarten Geräten Matter spricht                                    |
+| `apps/plugins`                | Die offiziellen Plugins: 3D-Drucker, Matter, RabbitMQ, Reservierungen, Shelly, Status-Wand und WAGO |
 
 Im Betrieb legt der Server Uploads und installierte Plugins im Ordner `storage/` ab.
 

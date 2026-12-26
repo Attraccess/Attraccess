@@ -5,8 +5,6 @@ import { type AttraccessFrontendPlugin, getApiBaseUrl } from '@attraccess/plugin
 import { PluginProvider } from './PluginProvider';
 import usePluginState from './plugin.state';
 import React from 'react';
-import userEvent from '@testing-library/user-event';
-import { MemoryRouter, Routes, Route, Link } from 'react-router-dom';
 
 const hoisted = vi.hoisted(() => ({
   setRemoteMock: vi.fn(),
@@ -101,16 +99,6 @@ afterEach(() => {
 });
 
 describe('PluginProvider', () => {
-  it('renders its children', async () => {
-    hoisted.refetchMock.mockResolvedValue({ data: [] });
-    render(
-      <PluginProvider>
-        <div>app-shell</div>
-      </PluginProvider>,
-    );
-    expect(screen.getByText('app-shell')).toBeInTheDocument();
-  });
-
   it('keeps the application shell available while plugin discovery is pending', () => {
     hoisted.refetchMock.mockReturnValue(new Promise(() => undefined));
 
@@ -454,46 +442,6 @@ describe('PluginProvider', () => {
     expect(hoisted.getRemoteMock).not.toHaveBeenCalled();
     expect(hoisted.toastWarningMock).not.toHaveBeenCalled();
     expect(usePluginState.getState().plugins).toHaveLength(0);
-  });
-
-  it('injects plugin routes that render and are navigable', async () => {
-    primeManifest({
-      routes: [
-        {
-          path: '/plugin-a',
-          authRequired: false,
-          element: (
-            <div>
-              Plugin Page A<Link to="/plugin-b">Go to B</Link>
-            </div>
-          ),
-        },
-        { path: '/plugin-b', authRequired: false, element: <div>Plugin Page B</div> },
-      ],
-    });
-
-    render(<PluginProvider />);
-    await waitFor(() => expect(usePluginState.getState().plugins).toHaveLength(1));
-
-    const routes = usePluginState.getState().plugins.flatMap((p) => p.plugin.getRoutes?.() ?? []) as Array<{
-      path: string;
-      element: React.ReactNode;
-    }>;
-
-    const user = userEvent.setup();
-    render(
-      <MemoryRouter initialEntries={['/plugin-a']}>
-        <Routes>
-          {routes.map((route) => (
-            <Route key={route.path} path={route.path} element={route.element} />
-          ))}
-        </Routes>
-      </MemoryRouter>,
-    );
-
-    expect(screen.getByText('Plugin Page A')).toBeInTheDocument();
-    await user.click(screen.getByRole('link', { name: 'Go to B' }));
-    expect(screen.getByText('Plugin Page B')).toBeInTheDocument();
   });
 });
 

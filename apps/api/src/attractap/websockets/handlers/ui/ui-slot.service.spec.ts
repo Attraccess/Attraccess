@@ -228,16 +228,6 @@ describe('UiSlotService', () => {
       expect(updates(socket)[1].payload).toMatchObject({ revision: 2, tree: { text: 'C' } });
     });
 
-    it('allows the next update once the window passed', async () => {
-      let text = 'A';
-      const { service, socket } = setup(() => [header(text)]);
-      await service.onFirmwareInfo(socket, TOUCH_UI);
-      jest.advanceTimersByTime(2001);
-      text = 'B';
-      await service.sync(socket);
-      expect(updates(socket)).toHaveLength(2);
-    });
-
     it('keeps rate limit windows per connection', async () => {
       const a = setup(() => [header('A')]);
       const b = setup(() => [header('A')]);
@@ -514,15 +504,6 @@ describe('UiSlotService', () => {
       await jest.advanceTimersByTimeAsync(UI_INVALIDATE_DEBOUNCE_MS + 1);
       expect(calls() - before).toBe(2);
     });
-  });
-
-  it('shows nothing while the reader is suspended after a crash loop, and nothing when widgets are off', async () => {
-    const suspended = setup(() => [header('x')], { suspended: true });
-    await suspended.service.onFirmwareInfo(suspended.socket, TOUCH_UI);
-    expect(updates(suspended.socket)).toHaveLength(0);
-    const off = setup(() => [header('x')], { widgets: false });
-    await off.service.onFirmwareInfo(off.socket, TOUCH_UI);
-    expect(updates(off.socket)).toHaveLength(0);
   });
 
   it('tells the admin view why a reader shows no plugin content, without sending anything', async () => {

@@ -301,4 +301,20 @@ describe('ResourceDiagnosticsTab', () => {
     expect(bounds.end.getTime() - bounds.start.getTime()).toBe(7 * 24 * 60 * MINUTE);
     expect(verifyTimeline).toHaveBeenLastCalledWith(expect.anything(), undefined, { enabled: false });
   });
+
+  it.each([7, 30, 90])('asks for the last %d days when that range is chosen', async (days) => {
+    const user = userEvent.setup();
+    renderTab();
+    // Away from the default first, so that choosing 30 days is a change too.
+    for (const other of [days === 7 ? 90 : 7, days]) {
+      await user.click(screen.getByRole('button', { name: /Range$/ }));
+      await user.click(await screen.findByRole('option', { name: `Last ${other} days` }));
+    }
+
+    for (const hook of [verifyTimeline, getDataQuality]) {
+      const [{ path, query }] = hook.mock.calls.at(-1) as [{ path: object; query: { from: string; to: string } }];
+      expect(path).toEqual({ resourceId: 11 });
+      expect(Date.parse(query.to) - Date.parse(query.from)).toBe(days * 24 * 60 * MINUTE);
+    }
+  });
 });

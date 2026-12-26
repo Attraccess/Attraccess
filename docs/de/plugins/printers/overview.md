@@ -1,0 +1,240 @@
+# 3D-Drucker
+
+<!-- llms-description: Bambu-Lab-, Prusa-, OctoPrint- und Klipper-Drucker anbinden: Fortschritt, Pausieren und Abbrechen, eigene Dateien, Druckverlauf, Materialabrechnung, Flows und Lesegerät. -->
+
+Mit dem Plugin **3D-Drucker** sehen Mitglieder ihren Druck auf der Seite der Ressource und am Lesegerät, pausieren ihn, brechen ihn ab und starten eigene geslicte Dateien. Verwalter bekommen den Verlauf aller Drucke, den Materialverbrauch und Meldungen, wenn etwas schiefgeht. Alles bleibt in Ihrem Netzwerk: eine Cloud eines Herstellers wird nicht benutzt.
+
+```mermaid
+flowchart LR
+  accTitle: Attraccess liest den Drucker und gibt Befehle berechtigter Personen an ihn weiter
+  member[Mitglied<br/>Web oder Lesegerät] --> attraccess[Attraccess]
+  attraccess -->|"starten, pausieren,<br/>abbrechen"| printer[3D-Drucker]
+  printer -->|"Zustand, Fortschritt,<br/>Temperaturen"| attraccess
+```
+
+> [!NOTE]
+> Nur verfügbar, wenn das Plugin **3D-Drucker** installiert ist, siehe [Plugins installieren](plugins/installing-plugins.md). Zum Hinzufügen und Einrichten von Druckern brauchen Sie die Berechtigung **3D-Drucker verwalten** (`printers.manage`); Ressourcenverwalter und Administratoren haben sie.
+
+> [!WARNING]
+> Ein Start aus der Ferne bewegt eine echte Maschine. Jemand muss prüfen, ob das Druckbett leer und sauber ist. Attraccess ist **keine Sicherheitsfunktion**: Es ersetzt weder Aufsicht noch Brandschutz.
+
+## Einen Drucker hinzufügen
+
+1. Öffnen Sie **Geräte** → **Alle Geräte** → **Gerät hinzufügen** → **3D-Drucker**.
+2. Wählen Sie Ihren Drucker unter **In Ihrem Netzwerk gefunden**. Fehlt er, klicken Sie auf **Mein Drucker ist nicht dabei**, wählen die Marke und geben die Adresse ein.
+3. Geben Sie ein, was die Marke verlangt (siehe unten), und klicken Sie auf **Verbindung testen**.
+4. Klicken Sie auf **Drucker hinzufügen**.
+
+Wenn Attraccess in einem Container läuft oder der Drucker in einem anderen Netzwerk steht, wird nichts gefunden. Das ist normal: Geben Sie die Adresse selbst ein.
+
+![Die Seite „3D-Drucker hinzufügen“ mit den wählbaren Marken](../../../_media/app/de/printers-add.webp)
+
+| Testergebnis                                  | Was zu tun ist                                                               |
+| --------------------------------------------- | ---------------------------------------------------------------------------- |
+| **Verbunden**                                 | Status und Steuerung funktionieren                                           |
+| **Verbunden, aber Steuern ist nicht möglich** | Der Drucker meldet nur. Der Text sagt, was Sie am Drucker einschalten müssen |
+| **Zugangsdaten abgelehnt**                    | Prüfen Sie Schlüssel, Passwort oder Zugangscode am Drucker                   |
+| **Nicht erreichbar**                          | Prüfen Sie die Adresse, ob der Drucker an ist, und das Netzwerk              |
+| **Falsche Art von Gerät**                     | Unter dieser Adresse antwortet etwas anderes                                 |
+
+Derselbe Drucker lässt sich nicht zweimal hinzufügen. Eine neue IP-Adresse tragen Sie unter **Einstellungen** → **Verbindung** des Druckers ein; er bleibt dasselbe Gerät.
+
+### Bambu Lab (Serien X1, P1, A1 und H2)
+
+1. Schalten Sie am Drucker **LAN Only** und den **Developer Mode** ein. Ohne sie meldet der Drucker eventuell nur seinen Status.
+2. Geben Sie IP-Adresse, Seriennummer (am Drucker unter **Device**) und Zugangscode ein.
+
+Attraccess merkt sich das Zertifikat des Druckers. Ändert es sich, zum Beispiel nach einem Firmware-Update, verbindet Attraccess erst wieder, wenn ein Verwalter in den Einstellungen des Druckers auf **Neues Zertifikat anzeigen** klickt, die beiden Fingerabdrücke vergleicht und das neue annimmt.
+
+### Prusa (PrusaLink)
+
+Schalten Sie PrusaLink am Drucker ein. Geben Sie Adresse, Benutzername (in der Regel `maker`) und das Passwort aus den Netzwerkeinstellungen des Druckers ein. Ältere Firmware verwendet stattdessen einen API-Schlüssel.
+
+### OctoPrint
+
+Geben Sie die Adresse von OctoPrint ein. Klicken Sie auf **Schlüssel bei OctoPrint anfordern** und bestätigen Sie die Anfrage in OctoPrint, oder fügen Sie einen API-Schlüssel aus dessen Einstellungen ein.
+
+### Klipper (Moonraker)
+
+Geben Sie die Adresse des Klipper-Rechners ein. Der Port ist 7125, sofern Sie ihn nicht geändert haben. Ein Schlüssel ist nur nötig, wenn Moonraker danach fragt; stattdessen können Sie den Attraccess-Server bei Moonraker als vertrauenswürdigen Client eintragen.
+
+## Was welche Marke kann
+
+| Funktion                         | Bambu Lab                      | PrusaLink           | OctoPrint         | Klipper                                          |
+| -------------------------------- | ------------------------------ | ------------------- | ----------------- | ------------------------------------------------ |
+| Pausieren, fortsetzen, abbrechen | Ja, im Developer Mode          | Ja                  | Ja                | Ja                                               |
+| Dateien hochladen und starten    | `.gcode.3mf`, `.3mf`, `.gcode` | `.bgcode`, `.gcode` | `.gcode`, `.gco`  | `.gcode`                                         |
+| Kamera (Standbilder)             | Serien A1 und P1               | Wenn vorhanden      | Wenn eingerichtet | Wenn eingerichtet                                |
+| Licht                            | Ja                             | Nein                | Nein              | Ein Power-Gerät oder Ausgangs-Pin namens „light“ |
+| Material wählen (Plätze)         | Mit AMS                        | Nein                | Nein              | Nein                                             |
+| Schichten                        | Ja                             | Nein                | Nein              | Wenn der Slicer sie schreibt                     |
+
+Schaltflächen für etwas, das ein Drucker nicht kann, werden nicht angezeigt.
+
+## Einen Drucker einer Ressource zuordnen
+
+Jeder Drucker gehört zu höchstens einer [Ressource](resources/creating-resources.md). Klicken Sie unter **Einstellungen** → **Druckereinstellungen** des Druckers auf **Ressource wählen**, oder wählen Sie den Drucker in den Einstellungen der Ressource unter **3D-Drucker**.
+
+| Einstellung                                                          | Bedeutung                                                                                             | Vorgabe    |
+| -------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------- | ---------- |
+| **Mitglieder dürfen pausieren, fortsetzen und abbrechen**            | Mit laufender Sitzung                                                                                 | An         |
+| **Mitglieder dürfen Dateien hochladen und starten**                  | Starten braucht eine laufende Sitzung                                                                 | An         |
+| **Mitglieder sehen die Kamera**                                      | Mit laufender Sitzung                                                                                 | An         |
+| **Ein Druck ohne Sitzung**                                           | **Nichts tun**, **Die Verantwortlichen benachrichtigen** oder **Den Druck pausieren**, nach 5 Minuten | Nichts tun |
+| **Ressource sperren, solange der Drucker einen schweren Fehler hat** | Die Ressource braucht Aufmerksamkeit, bis der Drucker sich erholt                                     | An         |
+| **Ressource auch sperren, solange der Drucker nicht erreichbar ist** | Dasselbe, wenn der Drucker nicht antwortet                                                            | Aus        |
+
+**Lassen Sie die letzte Einstellung aus, wenn eine Sitzung an der Ressource den Strom des Druckers schaltet.** Mitglieder können eine gesperrte Ressource nicht starten, der Drucker bliebe also ausgeschaltet. Das Häkchen **Ressource als ungesund markieren, solange ein Gerät nicht erreichbar oder gestört ist** im [einfachen Modus](flows/simple-mode.md#den-zustand-der-geräte-überwachen) wirkt genauso, wenn der Drucker dort eines der Geräte ist.
+
+Die Sperre wegen eines schweren Fehlers wird aufgehoben, wenn niemand eine Sitzung an der Ressource hat und der Drucker seit einer Minute nicht erreichbar ist, etwa weil sein Strom abgeschaltet wurde. Besteht der Fehler noch, wenn der Drucker zurückkommt, wird die Ressource wieder gesperrt. Wer Meldungen über den Zustand der Ressource bekommt, erfährt beim Aufheben, dass sie wiederhergestellt ist.
+
+Ein abgebrochener oder einfach fehlgeschlagener Druck sperrt die Ressource nicht. OctoPrint und Klipper laufen auf einem eigenen Computer: Antwortet dieser, aber der Drucker ist ausgeschaltet, gilt der Drucker als nicht erreichbar, nicht als fehlerhaft.
+
+## Den Drucker benutzen
+
+Öffnen Sie die Ressource. Die Karte **3D-Drucker** zeigt Zustand, Fortschritt, Restzeit, Temperaturen, Kamera und das bisher verbrauchte Material.
+
+![Die Karte „3D-Drucker“ auf der Seite einer Ressource während eines laufenden Drucks](../../../_media/app/de/printers-machine.webp)
+
+- Ohne laufende Sitzung sehen Sie nur Zustand, Fortschritt und Restzeit.
+- Mit einer Sitzung können Sie pausieren, fortsetzen und abbrechen, wenn die Druckereinstellungen es erlauben.
+- Verwalter, also Personen mit **3D-Drucker verwalten** oder Wartungsrecht für die Ressource, dürfen ohne Sitzung alles außer einen Druck starten: Zum **Starten** brauchen auch sie, wie alle anderen, eine laufende Sitzung.
+
+### Eine eigene Datei drucken
+
+Slicen Sie die Datei vorher in Ihrem Slicer; Attraccess slict nicht.
+
+1. Klicken Sie auf **Datei drucken**.
+2. Laden Sie eine Datei hoch oder wählen Sie eine eigene. Sie sehen Druckzeit und Material, soweit die Datei sie nennt.
+3. Bei mehreren Materialplätzen wählen Sie den Platz für jede Farbe der Datei.
+4. Prüfen Sie das Druckbett und setzen Sie den Haken bei **Das Druckbett ist leer und sauber**.
+5. Klicken Sie auf **Druck starten**.
+
+Eine große Datei braucht Minuten bis zum Drucker. Sie können die Seite inzwischen verlassen: Der Druck startet von selbst, außer Ihre Sitzung ist bis dahin zu Ende. Sie bekommen eine Meldung, wenn er nicht gestartet werden konnte.
+
+Dauert der Druck länger, als Ihre Sitzung läuft, bevor sie [automatisch endet](resources/creating-resources.md), erscheint eine Warnung.
+
+Wer die Ressource starten darf, kann Dateien auch **ohne** Sitzung hochladen, unter **Meine Dateien**, zum Beispiel von zu Hause. Zum Starten braucht es eine Sitzung. Mitglieder sehen nur ihre eigenen Dateien.
+
+Ihre Dateien bleiben, bis Sie sie löschen. Sie können je Drucker bis zu 50 Dateien ablegen, zusammen höchstens zehnmal so viel wie die größte erlaubte Datei. Wird eine Person gelöscht, werden auch ihre Dateien gelöscht.
+
+### Am Lesegerät
+
+Lesegeräte zeigen Fortschritt und Restzeit eines Drucks an der Ressource. Läuft eine Sitzung, zeigt das Lesegerät stattdessen, wer die Ressource benutzt. Ohne Anmeldung nennt das Plugin weder eine Datei noch eine Person.
+
+Touch-Lesegeräte mit [Plugin-Bildschirmen](plugins/plugin-readers.md) haben die Kachel **3D-Drucker**: Zustand, Fortschritt und Temperaturen, **Pausieren**, **Fortsetzen**, **Druck abbrechen** mit Rückfrage, Licht und **Meine Datei drucken** für die Dateien, die Sie in der Web-App hochgeladen haben. Hat die Datei mehrere Platten oder kann Attraccess nicht erkennen, welcher Materialplatz passt, starten Sie die Datei in der Web-App. Attractap Lite zeigt nichts Zusätzliches.
+
+## Verlauf und Meldungen
+
+Der Reiter **Drucke** eines Druckers listet jeden Druck, den Attraccess gesehen hat, mit Person, Ergebnis, Dauer (die Druckzeit ohne Pausen) und Material.
+
+Ein Druck gehört der Person, die ihn in Attraccess gestartet hat. Ein am Drucker gestarteter Druck gehört der einzigen laufenden Sitzung der Ressource; läuft keine, übernimmt ihn die erste Sitzung, die innerhalb von 5 Minuten beginnt. Sonst steht er **Ohne Sitzung**.
+
+Die Person bekommt eine Meldung, wenn der Druck fertig ist, fehlgeschlagen ist oder vom Drucker pausiert wurde; hat jemand den Druck pausiert, gibt es keine Meldung. Wenn Sie das einstellen, werden Personen mit **3D-Drucker verwalten** und die Einweiser der Ressource über Drucke ohne Sitzung informiert. Sie erfahren es auch, wenn ein solcher Druck pausiert werden sollte, der Drucker das aber nicht getan hat. Die Kanäle wählt jede Person in ihren [Benachrichtigungseinstellungen](end-user/messages.md#wählen-was-sie-erreicht); Administratoren können die [E-Mail-Texte](settings/overview.md) anpassen.
+
+Das [Dashboard](end-user/dashboard.md) hat ein Widget **3D-Drucker**.
+
+## Material
+
+Das Material ist ein Wert in Gramm, der nur steigt. Je nach Drucker und Datei ist er **gemessen** (Klipper) oder aus dem Gewicht in der Datei und dem Fortschritt **geschätzt**. Die Prozentzahl eines Bambu-Druckers zählt auch Aufheizen und Kalibrieren mit, deshalb beginnt die Schätzung bei ihm erst, wenn der Drucker zu drucken beginnt. Behandeln Sie ihn nicht wie eine geeichte Waage.
+
+Lässt sich das Material eines Drucks nicht bestimmen, ist der Wert nicht verfügbar, solange der Druck zu einer laufenden Sitzung gehört. Er wird nie als 0 gezählt und hält die nächste Person nicht davon ab, eine Sitzung zu starten.
+
+Wird ein Drucker gelöscht, werden auch seine hochgeladenen Dateien und sein Druckverlauf gelöscht.
+
+Ein Verlauf, der älter als 365 Tage ist, wird gelöscht. Dies und die größte Datei, die hochgeladen werden darf (200 MB), ändern Sie am Ende der Seite **Einstellungen** in der Karte **3D-Drucker**, siehe [Systemeinstellungen](settings/overview.md).
+
+## Flows
+
+Ein Drucker ist ein [Gerät](devices/overview.md), also arbeiten die [Geräteknoten](flows/device-nodes.md) mit ihm. Er bietet:
+
+- **Zustände:** Druckstatus, Fortschritt, Restzeit, Endzeit, Schicht, Dateiname, Temperaturen, Licht, verbrauchtes Material, Druckstunden, Fehler
+- **Ereignisse:** Druck gestartet, fertig, fehlgeschlagen, abgebrochen, pausiert, fortgesetzt, Fehler gemeldet
+- **Aktionen:** pausieren, fortsetzen, abbrechen, Licht ein oder aus, eine auf dem Drucker gespeicherte Datei starten
+
+Die Aktion, die eine Datei startet, funktioniert ohne laufende Sitzung, denn hier entscheidet ein Flow und keine Person. Sorgen Sie dafür, dass das Druckbett leer ist, bevor ein solcher Flow läuft.
+
+Der Druckstatus ist einer der Werte `idle`, `preparing`, `printing`, `paused`, `finished`, `cancelled`, `failed`, `error`.
+
+Bauen Sie diese Rezepte an der Ressource des Druckers, unter deren Flows.
+
+### Sitzung beenden, wenn der Druck fertig ist
+
+Viele vergessen, ihre Sitzung zu beenden. Das erledigt dieser Flow.
+
+**Geräteereignis** (Druck fertig) → **Aktive Sitzung beenden** (alle Sitzungen)
+
+### Sitzung halten, solange gedruckt wird
+
+**Nutzung beendet** → **Gerätezustand lesen** (Druckstatus, Ergebnisname `printer`) → **Wenn** → **Fehler**
+
+1. Vergleichen Sie im ersten **Wenn** `printer.value` mit `printing`. Verbinden Sie **wahr** mit **Fehler** und einer Meldung wie „Der Drucker druckt noch.“
+2. Verbinden Sie **falsch** mit einem zweiten **Wenn**, das `printer.value` mit `paused` vergleicht, und dessen **wahr** mit demselben **Fehler**. Ein drittes für `preparing` deckt auch das Aufheizen ab.
+
+> [!WARNING]
+> Ein Knoten **Fehler** an **Nutzung beendet** stoppt auch **Beenden erzwingen** und das automatische Ende von Sitzungen. Solange der Flow eingeschaltet ist und der Drucker druckt, kann niemand die Sitzung beenden, auch kein Administrator. Nur übernehmen kann man sie noch, wenn die Ressource das erlaubt. Um sie trotzdem zu beenden, schalten Sie den Flow aus.
+
+#### Drucker an einer geschalteten Steckdose
+
+Schaltet die Sitzung die Steckdose des Druckers, schützt das Rezept oben den Druck allein nicht. Alle Auslöser **Nutzung beendet** laufen nebeneinander. Steht das Ausschalten der Steckdose in einem anderen Flow oder Zweig, wie ihn der [einfache Modus](flows/simple-mode.md) baut, wird das Ende der Sitzung abgelehnt, die Steckdose aber trotzdem ausgeschaltet, und der Druck ist verloren.
+
+Bauen Sie stattdessen einen Flow mit einer einzigen Kette ab **Nutzung beendet**. Richten Sie **Gerätezustand lesen** und jedes **Wenn** wie im Rezept oben ein: Ergebnisname `printer`, verglichen wird `printer.value`.
+
+```mermaid
+flowchart TD
+  accTitle: Der Beginn der Sitzung schaltet die Steckdose ein. Das Ende liest den Druckstatus und schaltet die Steckdose nur aus, wenn der Drucker nicht vorbereitet, druckt oder pausiert, oder wenn er nicht verfügbar ist
+  A["Nutzung gestartet"] --> B["Gerät steuern<br/>Steckdose: ein"]
+  C["Nutzung beendet"] --> D["Gerätezustand lesen<br/>Druckstatus"]
+  D -- Ausgabe --> E{"Wenn<br/>druckt?"} -- Falsch --> F{"Wenn<br/>pausiert?"} -- Falsch --> G{"Wenn<br/>bereitet vor?"} -- Falsch --> H["Gerät steuern<br/>Steckdose: aus"]
+  E -- Wahr --> X["Fehler"]
+  F -- Wahr --> X
+  G -- Wahr --> X
+  D -- Nicht verfügbar --> H
+```
+
+Der Ausgang **Nicht verfügbar** ist für einen Drucker, der schon ausgeschaltet ist. Ohne ihn bliebe die Steckdose an.
+
+> [!WARNING]
+> Kein anderer Flow darf diese Steckdose am Ende der Nutzung ausschalten, auch nicht der einfache Modus.
+
+Nutzen mehrere Personen die Ressource gleichzeitig, geht die Steckdose aus, sobald die erste geht und nichts gedruckt wird. [Prüfen Sie dann zuerst, wer noch da ist](flows/recipes.md#für-eine-maschine-die-mehrere-gleichzeitig-nutzen).
+
+Attraccess kann einen ausgeschalteten Drucker nicht von einem unterscheiden, den es nicht erreicht. Geht die Verbindung zu einem Drucker verloren, während er druckt, schaltet das Beenden der Sitzung seine Steckdose aus.
+
+#### Erst die Düse abkühlen lassen
+
+Wird die Steckdose direkt nach einem Druck ausgeschaltet, steht auch der Kühllüfter still. Damit auf die Düse gewartet wird, ohne dass die Person warten muss, ändern Sie den Flow so:
+
+1. Fügen Sie zwischen **Nutzung gestartet** und **Gerät steuern** den Knoten **Variablen setzen** ein: Schlüssel `printer_in_use`, Geltungsbereich **Ressource**, Wert `true`.
+2. Ersetzen Sie hinter dem Ausgang **Falsch** des letzten **Wenn** das **Gerät steuern** durch **Variablen setzen**: gleicher Schlüssel und Geltungsbereich, Wert `false`. Der Ausgang **Nicht verfügbar** führt weiter zu **Gerät steuern** (Steckdose: aus).
+3. Ergänzen Sie im selben Flow eine zweite Kette: **Variable geändert** (`printer_in_use`, **Ressource**) → **Wenn** `change.newValue` ist gleich `false` → **Auf Gerät warten** (Düsentemperatur des Druckers **Unter** 50, **Zeitlimit** 30 Minuten) → **Variablen lesen** (`printer_in_use`, Name in den Daten `in_use_now`) → **Wenn** `in_use_now` ist gleich `false` → **Gerät steuern** (Steckdose: aus).
+
+Verbinden Sie **Ausgabe** und **Zeit ist um** von **Auf Gerät warten** mit **Variablen lesen**, damit die Steckdose auch ausgeht, wenn keine Temperatur ankommt. Die Sitzung endet sofort, und eine neue Sitzung während des Wartens lässt die Steckdose an. Startet Attraccess während des Wartens neu, bleibt die Steckdose an, bis die nächste Sitzung endet.
+
+> [!WARNING]
+> Ein Druck, den jemand ohne Sitzung am Drucker startet, während die Düse abkühlt, ist nicht geschützt: Die Steckdose geht aus, wenn die Zeit um ist.
+
+### Material nach Gramm abrechnen
+
+Legen Sie einen [Zähler](flows/energy-metering.md) namens „Filament (g)“ an, geben Sie ihm einen Preis pro Gramm und bauen Sie beide Zweige:
+
+- **Messung starten** → **Gerätezustand lesen** (verbrauchtes Material) → **Messung bereit** mit dem Startwert `{{device.value}}`
+- **Messwert abfragen** → **Gerätezustand lesen** (verbrauchtes Material) → **Zähler melden**, **Kumulativer Zählerstand**, Wert `{{device.value}}`
+
+Ein abgebrochener Druck kostet seinen Anteil. Läuft ein Druck nach dem Ende seiner Sitzung weiter, wird das Material ab dann niemandem berechnet oder der nächsten Sitzung, sobald sie begonnen hat. Das Rezept oben verhindert das. Solange das Material unbekannt ist, bleiben die Kosten des Zählers ausstehend, statt 0 zu sein; Sie können darauf verzichten. Lassen Sie den Ausgang **Nicht verfügbar** beider Knoten **Gerätezustand lesen** unverbunden. Solange der Zähler einen Preis hat, kann niemand eine Sitzung übernehmen, deren Druck unbekanntes Material hat. Der abgelehnte Versuch beendet auch die Messung der laufenden Sitzung, ihre Kosten für diesen Zähler können dann nur noch erlassen werden.
+
+### Betriebszeit erfassen
+
+**Gerätezustand geändert** (Druckstatus, jede Änderung) → **Wenn** `device.value` = `printing` → **wahr:** [**Betriebsbeginn aufzeichnen**](flows/node-types.md), **falsch:** **Betriebsende aufzeichnen**
+
+Damit zählt die [Abrechnung pro Betriebsminute](billing/configuration.md) nur die Zeit, in der der Drucker wirklich druckt.
+
+## Grenzen
+
+- Kein Slicen, keine Druckwarteschlange, keine Spulenverwaltung, keine Firmware-Updates, kein Bewegen der Achsen oder Setzen von Temperaturen.
+- Kein Live-Video. Drucker, deren Kamera nur Video liefert (Bambu X1, P2 und H2), zeigen kein Bild.
+- Keine Bambu Cloud und kein Prusa Connect.
+- PrusaLink wird alle paar Sekunden gefragt. Ein Druck, der zwischen zwei Abfragen endet, gilt ab 99 % als fertig, sonst als abgebrochen. War die Verbindung dazwischen unterbrochen, etwa nach einem Stromausfall, ist das Ende unbekannt.
+- Druckstunden zählen nur die Zeit, in der Attraccess mit dem Drucker verbunden war.
+- Ein Upload zu Attraccess, der länger als 5 Minuten dauert, wird abgebrochen.
+- Bei mehreren API-Instanzen verbindet sich jede Instanz mit jedem Drucker. Eine geänderte Einstellung kommt bei den anderen Instanzen innerhalb einer halben Minute an. Bambu-Drucker erlauben nur wenige Verbindungen gleichzeitig. Hochgeladene Dateien brauchen einen Speicher, den alle Instanzen teilen.

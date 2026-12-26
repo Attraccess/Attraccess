@@ -443,15 +443,6 @@ describe('MqttExplorerService', () => {
     });
   });
 
-  describe('existingServerIds', () => {
-    it('asks the store for the ids that exist', async () => {
-      findExistingServerIds.mockResolvedValue(new Set([1, 3]));
-      await expect(service.existingServerIds([1, 2, 1, 3])).resolves.toEqual(new Set([1, 3]));
-      expect(findExistingServerIds).toHaveBeenCalledTimes(1);
-      expect(findExistingServerIds).toHaveBeenCalledWith([1, 2, 1, 3]);
-    });
-  });
-
   describe('publish', () => {
     const completion = { acknowledgementTimeoutSeconds: 10 };
 

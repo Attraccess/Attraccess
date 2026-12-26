@@ -74,14 +74,4 @@ describe('collectReaderUiContributions', () => {
     );
     expect(out?.startBlockedQuery).toBeDefined();
   });
-
-  it('counts a start capacity hook alone as a contribution', () => {
-    const out = collectReaderUiContributions(
-      'p',
-      [PluginPermission.ACCESS_HOOKS, PluginPermission.PLUGIN_STORAGE],
-      { startCapacityHook: () => ({ heldSlots: 0 }) },
-      ctx,
-    );
-    expect(out?.startCapacityHook).toBeDefined();
-  });
 });

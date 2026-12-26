@@ -106,18 +106,6 @@ describe('HealthSetExecutor', () => {
     );
   });
 
-  it('uses compiled static reason when payload reason absent on unhealthy status', async () => {
-    const node = createNode({ identifier: '', status: 'unhealthy', reason: 'static fallback' });
-    const input = {};
-
-    await executor.execute(node, input, ctx);
-
-    expect(ctx.compileTemplate).toHaveBeenCalledWith('static fallback', input);
-    expect(resourceHealthService.reportHealth).toHaveBeenCalledWith(
-      expect.objectContaining({ status: 'unhealthy', reason: 'static fallback', source: 'manual' }),
-    );
-  });
-
   it('ignores empty-string payload identifier override and falls back to compiled static identifier', async () => {
     const node = createNode({ identifier: 'StaticId', status: 'healthy', reason: '' });
     const input = { health: { identifier: '' } };

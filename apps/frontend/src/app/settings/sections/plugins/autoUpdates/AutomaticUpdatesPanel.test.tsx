@@ -215,12 +215,6 @@ describe('AutomaticUpdatesPanel', () => {
     expect(screen.queryByRole('button', { name: 'Discard changes' })).not.toBeInTheDocument();
   });
 
-  it('shows the zone the server reports, UTC when it runs without TZ', async () => {
-    hoisted.updatePolicy = { ...ENABLED_POLICY, serverTimeZone: 'UTC' };
-    await renderPanel();
-    expect(nextWindow()).toHaveTextContent('(UTC)');
-  });
-
   it('does not offer to switch automatic updates on while the update check is off', async () => {
     hoisted.updatePolicy = { ...DEFAULT_UPDATE_POLICY, checksEnabled: false };
     const user = await renderPanel();

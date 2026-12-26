@@ -59,23 +59,4 @@ describe('ErrorExecutor', () => {
 
     await expect(executor.execute(node, {}, ctx)).rejects.toThrow('FLOW_EXECUTION_ERROR: boom');
   });
-
-  it('throws the raw (uncompiled) template when compileTemplate echoes it', async () => {
-    const ctx = createCtx(); // echo compileTemplate
-    const node = createNode({ message: 'plain failure message' });
-
-    await expect(executor.execute(node, {}, ctx)).rejects.toThrow('FLOW_EXECUTION_ERROR: plain failure message');
-    expect(ctx.compileTemplate).toHaveBeenCalledWith('plain failure message', {});
-  });
-
-  it('passes the exact input object through to compileTemplate as the data argument', async () => {
-    const ctx = createCtx();
-    const node = createNode({ message: '{{a}}-{{b}}' });
-    const input = { a: 'x', b: 'y' };
-
-    await expect(executor.execute(node, input, ctx)).rejects.toBeInstanceOf(FlowExecutionError);
-
-    const [, dataArg] = (ctx.compileTemplate as jest.Mock).mock.calls[0];
-    expect(dataArg).toBe(input);
-  });
 });

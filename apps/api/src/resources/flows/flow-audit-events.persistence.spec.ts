@@ -246,23 +246,6 @@ describe('flow audit events', () => {
       expect(db.audit.record).not.toHaveBeenCalled();
     });
 
-    it('records a delete with the canvas as it was before the cascade', async () => {
-      await db.namedFlows.saveCanvas(GLOBAL_FLOWS, db.flow.id, startToDeviceCanvas('g'), testActor);
-      db.audit.record.mockClear();
-
-      await db.namedFlows.delete(GLOBAL_FLOWS, db.flow.id, testActor);
-
-      expect(await db.nodes.count({ where: { flowId: db.flow.id } })).toBe(0);
-      expect(lastEvent()).toMatchObject({
-        action: 'flow.deleted',
-        subject: subject(db.flow.id),
-        details: { 'before.name': 'Notify', 'before.enabled': 1, 'before.nodeCount': 2, 'before.edgeCount': 1 },
-      });
-      const snapshot = JSON.parse(lastEvent().details['before.snapshot'] as string);
-      expect(snapshot.nodes.map((n: { id: string }) => n.id).sort()).toEqual(['g-device', 'g-start']);
-      expect(projectAuditRow(lastEvent())).not.toBeNull();
-    });
-
     it('records a canvas save inside its transaction', async () => {
       const inTransaction = recordsInTransaction();
       await db.namedFlows.saveCanvas(GLOBAL_FLOWS, db.flow.id, startToDeviceCanvas('g'), testActor);

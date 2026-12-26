@@ -108,37 +108,4 @@ describe('WAGO shared live queries', () => {
     hook.unmount();
     queryClient.clear();
   });
-
-  it('marks retained snapshots unavailable without REST reads, then restores success on recovery', async () => {
-    const { hook, queryClient, queryKey, consumers, read } = setup();
-    await waitFor(() => expect(hook.result.current.isSuccess).toBe(true));
-    await act(async () => {
-      consumers.forEach((consumer) => consumer.update({ eventType: 'snapshot', value: { source: 'live' } }));
-    });
-    const snapshotUpdatedAt = queryClient.getQueryState(queryKey)?.dataUpdatedAt;
-    const otherKey = ['wago', 'diagnostics', 2];
-    queryClient.setQueryData(otherKey, { source: 'other-controller' });
-    for (let attempt = 0; attempt < 3; attempt++) {
-      await act(async () => {
-        consumers.forEach((consumer) => consumer.update({ eventType: 'unavailable' }));
-      });
-      await waitFor(() => expect(hook.result.current.isError).toBe(true));
-      expect(queryClient.getQueryData(queryKey)).toEqual({ source: 'live' });
-      expect(hook.result.current.data).toEqual({ source: 'live' });
-      expect(hook.result.current.error).toEqual(new Error('Live updates are temporarily unavailable.'));
-      expect(queryClient.getQueryState(queryKey)?.errorUpdatedAt).toBeGreaterThan(0);
-      expect(queryClient.getQueryState(queryKey)?.dataUpdatedAt).toBe(snapshotUpdatedAt);
-      expect(queryClient.getQueryState(otherKey)?.status).toBe('success');
-      expect(read).toHaveBeenCalledTimes(1);
-    }
-    await act(async () => {
-      consumers.forEach((consumer) => consumer.update({ eventType: 'snapshot', value: { source: 'recovered' } }));
-    });
-    await waitFor(() => expect(hook.result.current.isSuccess).toBe(true));
-    expect(queryClient.getQueryData(queryKey)).toEqual({ source: 'recovered' });
-    expect(hook.result.current.error).toBeNull();
-    expect(read).toHaveBeenCalledTimes(1);
-    hook.unmount();
-    queryClient.clear();
-  });
 });

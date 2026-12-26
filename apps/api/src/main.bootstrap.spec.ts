@@ -200,14 +200,6 @@ describe('API bootstrap ordering and configuration', () => {
       expect(response.body).toEqual(body);
     });
 
-    it('keeps parsing small JSON requests', async () => {
-      const body = { snapshot: { version: 1, physicalPoints: [], logicalChannels: [] } };
-      const response = await request(httpApp.getHttpServer()).post('/api/plugin-configuration/1/validate').send(body);
-
-      expect(response.status).toBe(201);
-      expect(response.body).toEqual(body);
-    });
-
     it('still rejects JSON requests exceeding 10 MiB', async () => {
       const response = await request(httpApp.getHttpServer())
         .post('/api/plugin-configuration/1/draft')

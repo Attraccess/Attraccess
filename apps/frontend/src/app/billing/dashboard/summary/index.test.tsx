@@ -2,7 +2,7 @@ import { cleanup, fireEvent, render, screen, within } from '@testing-library/rea
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router-dom';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
-import { ReactNode } from 'react';
+import { ReactNode, useEffect } from 'react';
 import { withoutPlaceholderData } from '../../../../test-utils/withoutPlaceholderData';
 import { SummaryCard } from './index';
 import { failedQuery } from '../../../../test-utils/failedQuery';
@@ -27,6 +27,8 @@ const state = vi.hoisted(() => ({
   balanceQuery: vi.fn(),
   transactionsQuery: vi.fn(),
   refund: vi.fn(),
+  drawerMounted: vi.fn(),
+  canRefund: true,
   refundUserIds: [] as number[],
   refundTransactionIds: [] as number[],
   detailsUserIds: [] as number[],
@@ -59,7 +61,10 @@ vi.mock('@attraccess/plugins-frontend-ui', async (importOriginal) => ({
   }))()),
 }));
 vi.mock('../../../../hooks/useAuth', () => ({
-  useAuth: () => ({ user: state.userId ? { id: state.userId } : undefined }),
+  useAuth: () => ({
+    user: state.userId ? { id: state.userId } : undefined,
+    hasPermission: () => state.canRefund,
+  }),
 }));
 vi.mock('@attraccess/react-query-client', () => ({
   BillingTransactionStatus: { PENDING: 'pending', COMPLETED: 'completed', FAILED: 'failed' },
@@ -90,19 +95,20 @@ vi.mock('./transactionDetailsModal', () => ({
     return isOpen ? <button onClick={onClose}>Details #{transactionId}</button> : null;
   },
 }));
-vi.mock('./transactionDetailsModal/refund', () => ({
-  RefundModal: ({
-    userId,
-    transactionId,
-    children,
-  }: {
-    userId: number;
-    transactionId: number;
-    children: (open: () => void) => ReactNode;
-  }) => {
+vi.mock('./transactionDetailsModal/refund/RefundGate', () => ({
+  RefundGate: ({ userId, transactionId, children }: { userId: number; transactionId: number; children: ReactNode }) => {
     state.refundUserIds.push(userId);
     state.refundTransactionIds.push(transactionId);
-    return children(state.refund);
+    return children;
+  },
+}));
+vi.mock('./transactionDetailsModal/refund/RefundDrawer', () => ({
+  RefundDrawer: ({ userId, transactionId, isOpen }: { userId: number; transactionId: number; isOpen: boolean }) => {
+    useEffect(() => state.drawerMounted(), []);
+    useEffect(() => {
+      if (isOpen) state.refund(userId, transactionId);
+    }, [isOpen, userId, transactionId]);
+    return null;
   },
 }));
 afterEach(() => {
@@ -118,6 +124,7 @@ beforeEach(() => {
   state.transactionsLoading = false;
   state.transactionsFailure = undefined;
   state.transactions = [];
+  state.canRefund = true;
   state.refundUserIds = [];
   state.refundTransactionIds = [];
   state.detailsUserIds = [];
@@ -229,8 +236,22 @@ it('opens the refund drawer from the row actions without opening the details', a
   await userEvent.click(
     within(screen.getByRole('menu')).getByRole('menuitem', { name: 'transactions.table.actions.refund' }),
   );
-  expect(state.refund).toHaveBeenCalledOnce();
+  expect(state.refund).toHaveBeenCalledWith(7, 1);
   expect(screen.queryByRole('button', { name: 'Details #1' })).toBeNull();
+});
+it('opens a new refund drawer for another transaction, so nothing of the previous one is left in it', async () => {
+  const base = { amount: 500, status: 'completed', createdAt: '2026-09-01', initiatorId: 7 };
+  state.transactions = [
+    { ...base, id: 1 },
+    { ...base, id: 2 },
+  ];
+  open();
+  for (const id of [1, 2]) {
+    await userEvent.click(screen.getByRole('button', { name: `Actions for #${id}` }));
+    await userEvent.click(within(screen.getByRole('menu')).getByRole('menuitem'));
+  }
+  expect(state.refund).toHaveBeenLastCalledWith(7, 2);
+  expect(state.drawerMounted).toHaveBeenCalledTimes(2);
 });
 it('offers a refund only for completed transactions', () => {
   state.transactions = [
@@ -241,8 +262,17 @@ it('offers a refund only for completed transactions', () => {
   open();
   expect(screen.getAllByRole('button', { name: /^Actions for/ })).toHaveLength(1);
   expect(screen.getByRole('button', { name: 'Actions for #3' })).toBeTruthy();
-  // The other rows do not mount the drawer, which would load each transaction.
+  // The other rows have no gate, which would load each transaction.
   expect(new Set(state.refundTransactionIds)).toEqual(new Set([3]));
+});
+it('has no actions column for a member who may not refund', () => {
+  state.canRefund = false;
+  state.transactions = [{ id: 3, amount: 500, status: 'completed', createdAt: '2026-09-03', initiatorId: 7 }];
+  open();
+  // ID, date, status, details and amount.
+  expect(screen.getAllByRole('columnheader')).toHaveLength(5);
+  expect(screen.queryByRole('button', { name: /^Actions for/ })).toBeNull();
+  expect(state.refundTransactionIds).toEqual([]);
 });
 it("hands the selected user to the refund drawer and details of a billing manager's view", async () => {
   // The signed-in billing manager is 7; Billing administration shows user 42.
@@ -257,7 +287,7 @@ it("hands the selected user to the refund drawer and details of a billing manage
   await userEvent.click(
     within(screen.getByRole('menu')).getByRole('menuitem', { name: 'transactions.table.actions.refund' }),
   );
-  expect(state.refund).toHaveBeenCalledOnce();
+  expect(state.refund).toHaveBeenCalledWith(42, 2);
 
   fireEvent.click(screen.getAllByRole('row')[1]);
   expect(screen.getByRole('button', { name: 'Details #1' })).toBeTruthy();

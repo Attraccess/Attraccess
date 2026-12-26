@@ -210,6 +210,8 @@ export function renderSelectInput(
       placeholder={options.length ? t('modal.selectPlaceholder') : t('modal.selectUnavailable')}
       isDisabled={!options.length}
       aria-label={fieldName}
+      isInvalid={Boolean(error)}
+      errorMessage={error}
       value={selectedKey}
       onChange={(key) => onChange(key ?? '')}
       items={options.map((option) => ({ key: option, label: option }))}
@@ -342,7 +344,9 @@ export function ResourceFormsModal({
         }
 
         if (!fieldHasValue(field.type, rawValue)) {
-          if (field.isRequired) fail(field.id, t('modal.fieldRequired'));
+          // Without options there is nothing to choose, so "required" would ask for the impossible.
+          if (field.isRequired)
+            fail(field.id, t(selectOptions?.length === 0 ? 'modal.selectUnavailable' : 'modal.fieldRequired'));
           return;
         }
 

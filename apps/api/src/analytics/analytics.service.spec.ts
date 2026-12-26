@@ -37,10 +37,6 @@ describe('AnalyticsService', () => {
     jest.clearAllMocks();
   });
 
-  it('should be defined', () => {
-    expect(service).toBeDefined();
-  });
-
   describe('getResourceUsageHoursInDateRange', () => {
     const dateRange: DateRangeValue = { start: new Date('2023-01-01'), end: new Date('2023-01-31') };
 

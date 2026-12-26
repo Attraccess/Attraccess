@@ -23,7 +23,7 @@ const state = vi.hoisted(() => ({
   send: vi.fn(),
   apply: vi.fn(),
   success: undefined as undefined | ((value: unknown) => void),
-  client: {},
+  client: { removeQueries: vi.fn() },
 }));
 vi.mock('@attraccess/plugins-frontend-ui', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@attraccess/plugins-frontend-ui')>()),
@@ -42,7 +42,10 @@ vi.mock('@attraccess/react-query-client', async (importOriginal) => ({
     return { mutate: state.send, isPending: state.sending };
   },
 }));
-vi.mock('./messageCache', () => ({ applyIncomingMessage: state.apply }));
+vi.mock('./messageCache', async (importOriginal) => ({
+  ...(await importOriginal<object>()),
+  applyIncomingMessage: state.apply,
+}));
 beforeEach(() => {
   vi.clearAllMocks();
   state.loading = false;
@@ -123,10 +126,13 @@ it('sends trimmed replies with a resource reference and clears the composer afte
   fireEvent.keyDown(input, { key: 'Enter', shiftKey: true });
   expect(state.send).not.toHaveBeenCalled();
   fireEvent.keyDown(input, { key: 'Enter' });
-  expect(state.send).toHaveBeenCalledWith({
-    path: { id: 8 },
-    body: { content: 'Hello', referenceType: MessageReferenceType.RESOURCE, referenceId: 7 },
-  });
+  expect(state.send).toHaveBeenCalledWith(
+    {
+      path: { id: 8 },
+      body: { content: 'Hello', referenceType: MessageReferenceType.RESOURCE, referenceId: 7 },
+    },
+    expect.any(Object),
+  );
   const created = { id: 3 };
   act(() => state.success?.(created));
   expect(input).toHaveValue('');
@@ -143,7 +149,7 @@ it('removes pending references and submits a plain reply', () => {
   fireEvent.click(screen.getByRole('button', { name: 'composer.removeReference' }));
   fireEvent.change(screen.getByPlaceholderText('composer.placeholder'), { target: { value: 'Plain' } });
   fireEvent.click(screen.getByRole('button', { name: 'composer.send' }));
-  expect(state.send).toHaveBeenCalledWith({ path: { id: 8 }, body: { content: 'Plain' } });
+  expect(state.send).toHaveBeenCalledWith({ path: { id: 8 }, body: { content: 'Plain' } }, expect.any(Object));
 });
 it('shows empty threads and prevents duplicate sends while a request is pending', () => {
   state.sending = true;

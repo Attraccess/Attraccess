@@ -6,6 +6,7 @@ import {
   type CustomDeviceTemplateInput,
 } from '@attraccess/application-models';
 import { describe, expect, it } from 'vitest';
+import type { DraftAction, DraftArgument } from './draft';
 import { httpDefinitionOf } from './httpDefinitionOf';
 import { httpDraftOf } from './httpDraftOf';
 import { emptyHttpDraft, newHttpRequest, newHttpSource, rewrittenHttpRequest } from './httpItems';
@@ -15,7 +16,7 @@ import { mqttDraftOf } from './mqttDraftOf';
 import { emptyMqttDraft, newMqttRequest, newMqttSource, rewrittenMqttRequest } from './mqttItems';
 import { newAction, newArgument, newState, newStateOption } from './newItems';
 import { renamed } from './renamed';
-import { withArgument } from './withArgument';
+import { type RequestRewriter, withArgument, withoutArgument } from './withArgument';
 
 const mqttDefinition = MqttDeviceDefinitionSchema.parse({
   discoveryId: 'found',
@@ -251,5 +252,84 @@ describe('keys', () => {
       reply: { topic: 'b/{{args.level}}' },
     });
     expect(withArgument(mqtt, { ...input, name: 'Level' }, rewrittenMqttRequest).request).toBe(mqtt.request);
+  });
+
+  describe('while their key is typed', () => {
+    const inputOf = (key: string, uid: string) => ({ ...newArgument([]), key, uid });
+    const actionOf = <Request>(request: Request, ...args: DraftArgument[]) => ({
+      ...newAction<Request>([], request),
+      arguments: args,
+    });
+    const httpOf = (path: string, ...args: DraftArgument[]) => actionOf({ ...newHttpRequest([]), path }, ...args);
+    /** What typing these keys, one after the other, into the input `uid` makes of the action. */
+    const typed = <Request>(
+      action: DraftAction<Request>,
+      rewritten: RequestRewriter<Request>,
+      uid: string,
+      keys: string[],
+    ) =>
+      keys.reduce((current, key) => {
+        const input = current.arguments.find((item) => item.uid === uid) as DraftArgument;
+        const next = withArgument(current, { ...input, key }, rewritten);
+        expect(JSON.stringify(next.request)).not.toContain('{{args.}}');
+        return next;
+      }, action);
+
+    it('follow it when the field was emptied in between', () => {
+      const action = httpOf('/{{args.level}}', inputOf('level', 'a'));
+      const next = typed(action, rewrittenHttpRequest, 'a', ['', 'p', 'po', 'pow', 'powe', 'power']);
+      expect(next.request.path).toBe('/{{args.power}}');
+      expect(next.arguments[0].key).toBe('power');
+    });
+
+    it('leave the placeholders of a sibling alone when its key is passed through', () => {
+      const action = httpOf('/{{args.value}}/{{args.value_2}}', inputOf('value', 'a'), inputOf('value_2', 'b'));
+      const passed = typed(action, rewrittenHttpRequest, 'b', ['value_', 'value']);
+      expect(passed.request.path).toBe('/{{args.value}}/{{args.value_}}');
+      expect(passed.arguments[1].key).toBe('value');
+      const further = typed(passed, rewrittenHttpRequest, 'b', ['valuex']);
+      expect(further.request.path).toBe('/{{args.value}}/{{args.valuex}}');
+    });
+
+    it('keep the last usable key while the typed one is invalid, and take a key that becomes free', () => {
+      const action = httpOf('/{{args.one}}/{{args.two}}', inputOf('one', 'a'), inputOf('two', 'b'));
+      const invalid = typed(action, rewrittenHttpRequest, 'a', ['1x', 'x y', 'x'.repeat(81)]);
+      expect(invalid.request.path).toBe('/{{args.one}}/{{args.two}}');
+
+      const taken = typed(action, rewrittenHttpRequest, 'a', ['two']);
+      expect(taken.request.path).toBe('/{{args.one}}/{{args.two}}');
+      expect(typed(taken, rewrittenHttpRequest, 'b', ['three']).request.path).toBe('/{{args.two}}/{{args.three}}');
+      // Removing the sibling frees the key too.
+      expect(withoutArgument(taken, 'b', rewrittenHttpRequest).request.path).toBe('/{{args.two}}/{{args.two}}');
+    });
+
+    it('follow two inputs whose keys were swapped in one step each', () => {
+      const action = httpOf('/{{args.value}}/{{args.value_2}}', inputOf('value', 'a'), inputOf('value_2', 'b'));
+      const first = typed(action, rewrittenHttpRequest, 'a', ['value_2']);
+      expect(first.request.path).toBe('/{{args.value}}/{{args.value_2}}');
+      expect(typed(first, rewrittenHttpRequest, 'b', ['value']).request.path).toBe('/{{args.value_2}}/{{args.value}}');
+    });
+
+    it('do not give a new input a key the request still uses for another', () => {
+      const emptied = typed(httpOf('/{{args.value}}', inputOf('value', 'a')), rewrittenHttpRequest, 'a', ['']);
+      expect(newArgument(emptied.arguments).key).toBe('value_2');
+    });
+
+    it('follow it in topic, payload and reply topic of an MQTT message', () => {
+      const action = actionOf(
+        {
+          ...newMqttRequest(),
+          topic: 'a/{{args.value}}',
+          payload: '{{args.value}}',
+          reply: { topic: 'b/{{args.value}}', timeoutSeconds: 1 },
+        },
+        inputOf('value', 'a'),
+      );
+      expect(typed(action, rewrittenMqttRequest, 'a', ['', 'on']).request).toMatchObject({
+        topic: 'a/{{args.on}}',
+        payload: '{{args.on}}',
+        reply: { topic: 'b/{{args.on}}' },
+      });
+    });
   });
 });

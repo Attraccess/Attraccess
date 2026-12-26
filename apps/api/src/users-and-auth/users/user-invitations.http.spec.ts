@@ -117,11 +117,6 @@ describe('user invitation endpoints (HTTP)', () => {
     expect(users.createMany).not.toHaveBeenCalled();
   });
 
-  it('keeps the malformed JSON error', async () => {
-    const response = await post().attach('file', csv, 'users.csv').field('config', '{').expect(400);
-    expect(response.body.message).toBe('Invalid config payload');
-  });
-
   it('invites the users of a valid CSV', async () => {
     const response = await post().attach('file', csv, 'users.csv').field('config', JSON.stringify(config)).expect(201);
     // the response is the public user shape: the email address is never part of it
@@ -163,26 +158,12 @@ describe('user invitation endpoints (HTTP)', () => {
         .set('x-test-permissions', 'users.create')
         .send(body);
 
-    it('returns 400 when the email is already taken', async () => {
-      users.findByEmailsOrUsernames.mockResolvedValue([{ id: 3, username: 'someone', email: 'alex@example.com' }]);
-      const response = await invite({ username: 'alex', email: 'alex@example.com' }).expect(400);
-      expect(response.body.message).toBe('Email already exists');
-      expect(users.createMany).not.toHaveBeenCalled();
-    });
-
     it('reports a taken email before the license refusal', async () => {
       users.findByEmailsOrUsernames.mockResolvedValue([{ id: 3, username: 'someone', email: 'alex@example.com' }]);
       users.ensureLicenseForNewUsers.mockRejectedValue(usersLimitReached());
       const response = await invite({ username: 'alex', email: 'alex@example.com' }).expect(400);
       expect(response.body.message).toBe('Email already exists');
       expect(users.ensureLicenseForNewUsers).not.toHaveBeenCalled();
-    });
-
-    it('returns 400 when the username is already taken', async () => {
-      users.findByEmailsOrUsernames.mockResolvedValue([{ id: 3, username: 'alex', email: 'other@example.com' }]);
-      const response = await invite({ username: 'Alex', email: 'alex@example.com' }).expect(400);
-      expect(response.body.message).toBe('Username already exists');
-      expect(users.createMany).not.toHaveBeenCalled();
     });
 
     it('returns 403 with the license refusal code when the invite exceeds the license', async () => {

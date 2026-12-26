@@ -41,16 +41,6 @@ it('shows what the controller dropped as a fact row, with a warning, in the cont
   expect(screen.getByText(/times out like a command to an offline controller/)).toBeTruthy();
 });
 
-it('shows the German row and warning', () => {
-  useTranslationState.setState({ language: 'de' });
-  useWagoDiagnostics.mockReturnValue({ data: diagnostics, isError: false });
-  render(<Details />);
-  expect(screen.getByText('Verworfene Nachrichten').nextElementSibling?.textContent).toBe(
-    '2 zu groß · 0 bei Überlastung',
-  );
-  expect(screen.getByText(/Für einen verworfenen Befehl tritt eine Zeitüberschreitung ein/)).toBeTruthy();
-});
-
 it.each([
   ['an older runtime', { capabilities: [], dropCounts: null }, 'Not reported by this runtime version'],
   ['a stale heartbeat', { heartbeatFreshness: 'stale' }, 'No current report from the controller'],

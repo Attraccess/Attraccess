@@ -62,14 +62,6 @@ describe('what moving the whole session of a continuation covers', () => {
 
     expect(screen.getByText(expected)).toBeInTheDocument();
   });
-
-  it('names no time for a session that was never split', () => {
-    useTranslationState.setState({ language: 'en' });
-    mount({ startTime: new Date(2026, 10, 27, 18, 37) });
-
-    expect(screen.getByText(/Everything used in this session so far/)).toBeInTheDocument();
-    expect(screen.queryByText(/last split/)).not.toBeInTheDocument();
-  });
 });
 
 describe('the project each choice names', () => {

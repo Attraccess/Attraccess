@@ -4,13 +4,15 @@ import {
   useMqttServersGetAllKey,
   useMqttServersGetStatusKey,
   useMqttServersUpdateOne,
+  UseMqttServersGetOneByIdKeyFn,
 } from '@attraccess/react-query-client';
 import { Form, Spinner } from '@heroui/react';
 import { useQueryClient } from '@tanstack/react-query';
-import { useEffect, useRef, useState } from 'react';
+import { useMemo, useRef, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { useToastMessage } from '../../../components/toastProvider';
 import { useAuth } from '../../../hooks/useAuth';
+import { useServerFormValues } from '../../../hooks/useServerFormValues';
 import { getApiErrorMessage } from '../../../utils/apiError';
 import { PluginSlot } from '../../plugins/PluginSlot';
 import { MqttMessageExplorer } from '../explorer/MqttMessageExplorer';
@@ -28,6 +30,7 @@ import {
   isValidPort,
   isConnectionFormValid,
   LIST_PATH,
+  toFormValues,
   toServerBody,
   type MqttServerFormValues,
 } from './form/serverForm';
@@ -42,6 +45,8 @@ import { ConnectionTestResult } from './test/ConnectionTestResult';
 const PREFIX = 'edit-mqtt-server-form';
 /** The header's Save button sits outside the form and submits it by this id. */
 const FORM_ID = 'edit-mqtt-server-form';
+/** Everything the page edits. The saved password never reaches the browser, so it is typed anew or cleared. */
+const EMPTY_VALUES = { form: EMPTY_SERVER_FORM, clearPassword: false };
 const PAGE_CLASS = 'max-w-5xl mx-auto px-4 py-8 flex flex-col gap-6';
 
 export function EditMqttServerPage() {
@@ -56,41 +61,27 @@ export function EditMqttServerPage() {
   const status = statuses[String(id)];
   const statusDetail = useStatusDetail(status);
 
-  const [values, setValues] = useState<MqttServerFormValues>(EMPTY_SERVER_FORM);
-  const [clearPassword, setClearPassword] = useState(false);
   // Saves and tests tried so far; from the first one on, the fields show what is wrong.
   const [attempts, setAttempts] = useState(0);
   const showErrors = attempts > 0;
   const form = useRef<HTMLFormElement>(null);
 
-  const { data: server, isLoading, isError } = useMqttServersGetOneById({ path: { id } });
+  const { data: server, isLoading } = useMqttServersGetOneById({ path: { id } });
+  const serverValues = useMemo(() => server && { form: toFormValues(server), clearPassword: false }, [server]);
+  const { values: edited, setValues: setEdited } = useServerFormValues({
+    serverValues,
+    emptyValues: EMPTY_VALUES,
+    recordKey: id,
+  });
+  const { form: values, clearPassword } = edited;
   const test = useConnectionTest({ values, serverId: id, clearPassword });
 
-  useEffect(() => {
-    if (!server) return;
-    setClearPassword(false);
-    setValues({
-      name: server.name,
-      host: server.host,
-      port: server.port,
-      clientId: server.clientId ?? '',
-      clientIdMode: server.clientIdMode,
-      clientIdNamePosition: server.clientIdNamePosition,
-      clientIdsByServer: server.clientIdsByServer,
-      username: server.username ?? '',
-      password: '',
-      useTls: server.useTls,
-      caCert: server.caCert ?? '',
-      tlsInsecure: server.tlsInsecure ?? false,
-      tlsServername: server.tlsServername ?? '',
-      defaultPublishQos: server.defaultPublishQos ?? 0,
-      defaultPublishRetain: server.defaultPublishRetain ?? false,
-      defaultSubscribeQos: server.defaultSubscribeQos ?? 0,
-    });
-  }, [server]);
-
   const update = useMqttServersUpdateOne(undefined, {
-    onSuccess: () => {
+    onSuccess: (saved, { path }) => {
+      const serverKey = UseMqttServersGetOneByIdKeyFn({ path: { id: path.id } });
+      // Known at once: opened again before the reload, or when that fails, the page must build on what was just saved.
+      queryClient.setQueryData(serverKey, saved);
+      queryClient.invalidateQueries({ queryKey: serverKey });
       success({ title: t('edit.saved'), description: t('edit.savedDesc') });
       queryClient.invalidateQueries({ queryKey: [useMqttServersGetAllKey] });
       queryClient.invalidateQueries({ queryKey: [useMqttServersGetStatusKey] });
@@ -105,7 +96,8 @@ export function EditMqttServerPage() {
     },
   });
 
-  const patch = (change: Partial<MqttServerFormValues>) => setValues((previous) => ({ ...previous, ...change }));
+  const patch = (change: Partial<MqttServerFormValues>) =>
+    setEdited((previous) => ({ ...previous, form: { ...previous.form, ...change } }));
 
   const handleSave = () => {
     // Enter in a field while a save runs would send it twice.
@@ -134,7 +126,8 @@ export function EditMqttServerPage() {
     );
   }
 
-  if (isError || !server) {
+  // Only when it was never loaded: a failed refresh must not take away the editor and what was typed.
+  if (!server) {
     return (
       <div className={PAGE_CLASS} data-cy="edit-mqtt-server-page-not-found">
         <PageHeader noMargin title={t('edit.title')} backTo={LIST_PATH} />
@@ -205,7 +198,7 @@ export function EditMqttServerPage() {
           dataCyPrefix={PREFIX}
           hasSavedPassword={server.hasPassword}
           clearPassword={clearPassword}
-          onClearPasswordChange={setClearPassword}
+          onClearPasswordChange={(clear) => setEdited((previous) => ({ ...previous, clearPassword: clear }))}
         />
         <TlsCard values={values} onChange={patch} dataCyPrefix={PREFIX} />
 

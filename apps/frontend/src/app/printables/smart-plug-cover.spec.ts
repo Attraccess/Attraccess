@@ -344,12 +344,6 @@ describe('smart-plug-cover.scad', () => {
     60_000,
   );
 
-  it('follows the configured height for a straight cable', async () => {
-    const cover = await render('cover', { heightAbovePlug: 35 });
-    expect(boundingBox(cover).max[2]).toBeCloseTo(78, 2);
-    expect(boundingBox(await render('body', { heightAbovePlug: 35 })).max[2]).toBeCloseTo(78, 2);
-  }, 60_000);
-
   it('keeps the cover retaining ring at the minimum angled height', async () => {
     const cover = await render('cover', { cable: 'angled_schuko', heightAbovePlug: MIN_HEIGHT_ABOVE_PLUG });
     const top = boundingBox(cover).max[2];

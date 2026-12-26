@@ -27,11 +27,12 @@ flowchart LR
   what -->|"Matter logo on the box"| matter[Matter device]
   what -->|"Tasmota, Zigbee2MQTT,<br/>ESPHome or other MQTT"| mqtt[MQTT device]
   what -->|"a WAGO CC100"| wago[WAGO CC100 controller]
+  what -->|"a 3D printer"| printer[3D printer]
   what -->|"a Windows, Mac<br/>or Linux PC"| pc[Companion app]
   what -->|"something else<br/>with a web interface"| http[HTTP device]
 ```
 
-Each kind has its own page: [Shelly](plugins/shelly/overview.md), [Matter](plugins/matter/overview.md), [MQTT devices](devices/mqtt-devices.md), [WAGO](plugins/wago/overview.md), [Companion app](devices/companion.md), [HTTP devices](devices/http-devices.md). Other plugins can add more kinds.
+Each kind has its own page: [Shelly](plugins/shelly/overview.md), [Matter](plugins/matter/overview.md), [MQTT devices](devices/mqtt-devices.md), [WAGO](plugins/wago/overview.md), [3D printers](plugins/printers/overview.md), [Companion app](devices/companion.md), [HTTP devices](devices/http-devices.md). Other plugins can add more kinds.
 
 ## Add a device
 

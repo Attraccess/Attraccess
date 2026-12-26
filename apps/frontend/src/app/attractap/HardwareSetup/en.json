@@ -38,6 +38,12 @@
         "title": "Setup complete",
         "description": "The device is connected to Attraccess and closed its Bluetooth connection, as expected."
       }
+    },
+    "usb": {
+      "failed": {
+        "title": "Could not connect over USB",
+        "description": "Close other programs or browser tabs that use the device, plug it in again and retry. Connecting via USB needs Chrome or Edge on a computer, and a secure (https) address."
+      }
     }
   },
   "tabs": {

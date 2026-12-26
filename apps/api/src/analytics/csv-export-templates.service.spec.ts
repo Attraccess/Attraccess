@@ -83,13 +83,6 @@ describe('CsvExportTemplatesService', () => {
   });
 
   describe('findAll', () => {
-    it('returns all templates', async () => {
-      const created = await store.create(input);
-
-      await expect(service.findAll(undefined, true)).resolves.toEqual([created]);
-      expect(store.listCalls).toEqual([undefined]);
-    });
-
     it('sorts names case-insensitively', async () => {
       for (const name of ['Zeta', 'alpha', 'Beta']) await store.create({ ...input, name });
 

@@ -106,3 +106,37 @@ it('leaves for the Shellys in the device list with "Done" after a search, not ba
   await waitFor(() => expect(screen.getByTestId('location').textContent).toBe('/devices?provider=shelly'));
   expect(onCancel).not.toHaveBeenCalled();
 });
+
+/** Submits the form of a field as Enter does; false when the browser would not reload the page. */
+const pressEnter = (field: HTMLElement) => fireEvent.submit(field.closest('form') as HTMLFormElement);
+
+it('searches the typed subnet on Enter without reloading the page, once while the search runs', async () => {
+  renderAdd();
+  await screen.findByText('Found light');
+  const subnet = screen.getByLabelText(/^Subnet to scan/) as HTMLInputElement;
+  fireEvent.change(subnet, { target: { value: '192.0.2.0/24' } });
+  vi.mocked(discoverDevices).mockReturnValue(new Promise(() => undefined));
+  expect(pressEnter(subnet)).toBe(false);
+  expect(pressEnter(subnet)).toBe(false);
+  expect(discoverDevices).toHaveBeenCalledTimes(2);
+  expect(discoverDevices).toHaveBeenLastCalledWith({ cidr: '192.0.2.0/24' });
+  expect(subnet.value).toBe('192.0.2.0/24');
+});
+
+it('adds the typed address on Enter without reloading the page, and asks for one that is only spaces', async () => {
+  renderAdd();
+  await screen.findByText('Found light');
+  fireEvent.click(screen.getByRole('button', { name: 'Enter an address' }));
+  const address = screen.getByLabelText('IP address') as HTMLInputElement;
+  fireEvent.change(address, { target: { value: '   ' } });
+  expect(pressEnter(address)).toBe(false);
+  expect(document.querySelector('[data-cy="shelly-add-error"]')).not.toBeNull();
+  expect(addDevice).not.toHaveBeenCalled();
+
+  vi.mocked(addDevice).mockReturnValue(new Promise(() => undefined));
+  fireEvent.change(address, { target: { value: '192.0.2.9' } });
+  expect(pressEnter(address)).toBe(false);
+  expect(pressEnter(address)).toBe(false);
+  expect(addDevice).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({ ipAddress: '192.0.2.9' }));
+  expect(address.value).toBe('192.0.2.9');
+});

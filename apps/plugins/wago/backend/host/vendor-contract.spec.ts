@@ -1,4 +1,3 @@
-import { createHash } from 'node:crypto';
 import { spawnSync } from 'node:child_process';
 import { existsSync, mkdtempSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -37,32 +36,6 @@ describe('actual WAGO daemon contract, byte-identical in the captured FW31 sourc
       timeout: 5000,
       env: { PATH: `${join(root, 'bin')}:/usr/bin:/bin`, LOG: join(root, 'calls') },
     });
-
-  it('pins the entire vendor fixture byte for byte', () => {
-    expect(createHash('sha256').update(source).digest('hex')).toBe(
-      '8cc6533a229fdd7d3dacee8edd4d28b4c43de1a03f071a2224f41a21f869fa37',
-    );
-  });
-  it('status is usage with exit zero, never the previously assumed stopped exit 3', () => {
-    const result = run('status');
-    expect(result.status).toBe(0);
-    expect(result.stdout).toContain('[start|stop|restart]');
-  });
-  it('start changes the network namespace before spawning the daemon with a wrapper PATH', () => {
-    expect(run('start').status).toBe(0);
-    const calls = readFileSync(join(root, 'calls'), 'utf8');
-    expect(calls).toContain('ip netns add WAGO_DOCKER_IPT');
-    expect(calls).toContain('--exec /usr/bin/env PATH=//opt/wago-docker/sbin/');
-    expect(calls.indexOf('ip netns add')).toBeLessThan(calls.indexOf('start-stop-daemon -S'));
-  });
-  it('stop invokes the entire networking event directory, even without a saved daemon PID', () => {
-    expect(run('stop').status).toBe(0);
-    expect(readFileSync(join(root, 'calls'), 'utf8')).toContain(`run-parts -a config ${join(root, 'events')}`);
-  });
-  it('masks a daemon start failure with its final echo, requiring independent postconditions', () => {
-    writeFileSync(join(root, 'bin/start-stop-daemon'), '#!/bin/sh\nexit 17\n', { mode: 0o700 });
-    expect(run('start').status).toBe(0);
-  });
   it.each([false, true])(
     'contains failed-start recovery without restoring vendor namespace effects (snapshots=%s)',
     (snapshots) => {

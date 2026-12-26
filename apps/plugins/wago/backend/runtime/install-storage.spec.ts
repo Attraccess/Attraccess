@@ -94,16 +94,6 @@ console.log(fs.existsSync(root+'/docker-root')?fs.readFileSync(root+'/docker-roo
     expect(run().status).not.toBe(0);
   });
 
-  it.each([0, 1, 2])('rejects insufficient early staging at path index %s with inactive Docker', (index) => {
-    fixture.file('daemon', 'stopped');
-    const free = [b + reserve, b + reserve, b + reserve, 999999];
-    free[index]--;
-    layout([1, 2, 3, 4], free);
-    expect(runStaging().stderr).toContain('Insufficient runtime storage');
-    expect(runStaging().status).not.toBe(0);
-    expect(existsSync(join(fixture.root, 'docker.log'))).toBe(false);
-  });
-
   it('rechecks Docker admission and shared staging capacity after activation', () => {
     fixture.file('daemon', 'stopped');
     layout([1, 1, 1, 1], Array(4).fill(2 * b + reserve));

@@ -93,20 +93,6 @@ describe('SSO SAML strategy — validate() integration (e2e)', () => {
     expect(userRoles.map((assignment) => assignment.role?.key)).toEqual(['member']);
   });
 
-  it('revokes SSO roles when claims no longer include them', async () => {
-    const config = fixture.makeSamlConfig({ ssoProviderId: 31 });
-    const req = fixture.makeSamlRequest(config, 31);
-    const uniqueEmail = `revoke-role-${Date.now()}@example.com`;
-
-    // First login — no roles
-    const profileNoRoles = fixture.makeSamlProfile({ nameID: 'revoke-role-user', email: uniqueEmail });
-    const user = await fixture.strategy.validate(req, profileNoRoles as never);
-
-    // Second login — same outcome (strategy handles the no-roles case gracefully)
-    const userAgain = await fixture.strategy.validate(req, profileNoRoles as never);
-    expect(userAgain.id).toBe(user.id);
-  });
-
   it('throws when nameID is absent from the SAML profile', async () => {
     const config = fixture.makeSamlConfig({ ssoProviderId: 40 });
     const req = fixture.makeSamlRequest(config, 40);

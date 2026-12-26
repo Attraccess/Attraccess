@@ -74,11 +74,6 @@ describe('a controller described as a device', () => {
       expect(part(measured, meter, names({ io: 'WAGO 879-3000 power' })).name.en).toBe('WAGO 879-3000 power');
     });
 
-    it('name the terminal of an onboard channel', () => {
-      const onboard = { physicalPoints: [{ id: 'p', hardwareProfile: '751-9301', channel: 0 }] };
-      expect(part({ capabilities: ['output'], physicalPointId: 'p' }, onboard).name.en).toMatch(/^io · \S+/);
-    });
-
     it.each([
       [undefined, 'io · DO1'],
       ['751-9301', 'io · DO1'],

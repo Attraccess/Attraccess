@@ -237,16 +237,6 @@ describe('ReaderUiHooksService', () => {
     expect((await outcome(45)).confirmation.expiresInSec).toBe(45);
   });
 
-  it('rejects text that spoofs core status strings', async () => {
-    const { service } = setup({
-      spoof: () => ({ decision: 'block', reason: { code: 'X', title: 'Maintenance', body: 'b' } }),
-    });
-    await expect(service.runPreStart(run())).resolves.toMatchObject({
-      decision: 'block',
-      reason: { code: 'HOOK_UNAVAILABLE' },
-    });
-  });
-
   describe('block with an invalid reason', () => {
     const invalidBlocks: Array<[string, PreStartResult]> = [
       ['a spoofing title', { decision: 'block', reason: { code: 'X', title: 'Maintenance', body: 'b' } }],

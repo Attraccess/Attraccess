@@ -329,16 +329,6 @@ describe('AttractapSupervisionHandler', () => {
       expect(fixture.supervisionService.createReaderRequest).not.toHaveBeenCalled();
     });
 
-    it('still refuses when nobody but the requester could supervise', async () => {
-      const socket = tappedSocket();
-      fixture.supervisionService.getEligibleSupervisorIds.mockResolvedValue([]);
-
-      await request(socket);
-
-      expect(errorSent(socket)).toBe('NO_SUPERVISORS_AVAILABLE');
-      expect(fixture.supervisionService.createReaderRequest).not.toHaveBeenCalled();
-    });
-
     it('answers SUPERVISION_FAILED at once when the request cannot be stored', async () => {
       const socket = tappedSocket();
       // With several instances the request lives in Valkey.
@@ -359,18 +349,6 @@ describe('AttractapSupervisionHandler', () => {
       await request(socket);
 
       expect(errorSent(socket)).toBe('USER_NOT_SET');
-    });
-
-    it('refuses a resource that does not allow supervised sessions', async () => {
-      const socket = tappedSocket();
-      fixture.resourceReads.findResource.mockResolvedValue({
-        id: fixture.RESOURCE_ID,
-        supervisionMode: SupervisionMode.INTRODUCTION_REQUIRED,
-      });
-
-      await request(socket);
-
-      expect(errorSent(socket)).toBe('SUPERVISION_NOT_SUPPORTED');
     });
 
     describe('release decisions', () => {

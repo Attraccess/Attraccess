@@ -19,10 +19,6 @@ import { fakeTransactionScope } from '../../database/fake-transaction-scope.test
 describe('UsersService', () => {
   const fixture = registerUsersServiceFixture();
 
-  it('should be defined', () => {
-    expect(fixture.service).toBeDefined();
-  });
-
   describe('findOne', () => {
     it('should validate options using Zod', async () => {
       await expect(fixture.service.findOne({})).rejects.toThrow('At least one search criteria must be provided');

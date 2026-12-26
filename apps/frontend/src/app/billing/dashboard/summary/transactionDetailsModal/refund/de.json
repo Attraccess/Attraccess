@@ -1,7 +1,9 @@
 {
   "title": "Erstattung",
   "inputs": {
-    "amount": "Betrag"
+    "amount": "Betrag",
+    "exceedsRefundable": "Es können höchstens noch {{amount}} {{currency}} erstattet werden.",
+    "invalidAmount": "Geben Sie einen Betrag wie 12,50 ein, ohne Tausendertrennzeichen."
   },
   "actions": {
     "refund": "Erstattung"

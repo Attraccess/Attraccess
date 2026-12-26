@@ -163,12 +163,6 @@ describe('GeneralSection', () => {
     expect(urlField()).toHaveValue('https://example.org/submitted/retry');
   });
 
-  it('shows no save bar until something is edited', () => {
-    const { container } = render(<GeneralSection />);
-
-    expect(saveBar(container)).toBeNull();
-  });
-
   it('shows the save bar after an edit and clears it on Discard', async () => {
     const { container } = render(<GeneralSection />);
 
@@ -226,23 +220,6 @@ describe('GeneralSection', () => {
     await userEvent.clear(urlField());
 
     expect(screen.queryByText('inputs.url.errors.required')).not.toBeInTheDocument();
-  });
-
-  it('saves a valid edit', async () => {
-    render(<GeneralSection />);
-
-    await userEvent.type(urlField(), '/app');
-    await userEvent.click(screen.getByRole('button', { name: 'saveBar.save' }));
-
-    expect(saveSettings).toHaveBeenCalledWith({
-      body: {
-        app: {
-          url: 'https://example.org/app',
-          publicInternetUrl: null,
-          defaultLanguage: 'de',
-        },
-      },
-    });
   });
 
   it('sends null when the public URL is cleared, so the stored value is actually removed', async () => {

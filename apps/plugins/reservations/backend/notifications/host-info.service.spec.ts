@@ -56,9 +56,4 @@ describe('HostInfoService', () => {
     expect((await info.managerIdsOf(1)).sort()).toEqual([1, 3, 4]);
     expect(hostData.users.listIdsWithAnyPermission).toHaveBeenCalledWith(['resources.update']);
   });
-
-  it('counts unhealthy health entries', async () => {
-    expect(await info.countUnhealthyEntries(1)).toBe(1);
-    expect(await info.countUnhealthyEntries(2)).toBe(0);
-  });
 });

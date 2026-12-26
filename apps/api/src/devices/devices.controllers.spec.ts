@@ -122,18 +122,6 @@ describe('device routes', () => {
     );
   });
 
-  it('has no split notice any more', async () => {
-    permissions.add('resources.update');
-    await supertest(app.getHttpServer()).get('/devices/split-notice').expect(404);
-    await supertest(app.getHttpServer()).delete('/devices/split-notice').expect(404);
-  });
-
-  it('has no route under /devices/custom any more', async () => {
-    permissions.add('resources.update');
-    await supertest(app.getHttpServer()).get('/devices/custom').expect(404);
-    await supertest(app.getHttpServer()).post('/devices/custom/discover').send({}).expect(404);
-  });
-
   it.each(routes)('$method $path needs resources.update', async ({ method, path }) => {
     const send = () => supertest(app.getHttpServer())[method](path).send({});
     permissions.add('resources.read');

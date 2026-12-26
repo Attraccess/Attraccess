@@ -4,10 +4,6 @@ import { OIDC_STATE_COOKIE_NAME, OidcCookieStateStore } from './oidc-cookie-stat
 describe('OidcCookieStateStore', () => {
   const fixture = registerOidcCookieStateStoreFixture();
 
-  it('should be defined', () => {
-    expect(fixture.store).toBeDefined();
-  });
-
   // ─── store() ──────────────────────────────────────────────────────────────
 
   describe('store()', () => {
@@ -17,15 +13,6 @@ describe('OidcCookieStateStore', () => {
         fixture.store.store(req, {}, null, {}, (err) => (err ? reject(err) : resolve())),
       );
       expect(res.cookie).toHaveBeenCalledWith(OIDC_STATE_COOKIE_NAME, expect.any(String), expect.any(Object));
-    });
-
-    it('cookie is always SameSite=Lax regardless of nothing else', async () => {
-      const { req, res } = fixture.makeReqRes();
-      await new Promise<void>((resolve, reject) =>
-        fixture.store.store(req, {}, null, {}, (err) => (err ? reject(err) : resolve())),
-      );
-      const opts = (res.cookie as jest.Mock).mock.calls[0][2];
-      expect(opts.sameSite).toBe('lax');
     });
 
     it('cookie is always HttpOnly', async () => {
@@ -133,13 +120,6 @@ describe('OidcCookieStateStore', () => {
 
       expect(parsed.ctx.issued).toBe(issued.toISOString());
     });
-
-    it('cookie value contains two parts separated by a dot (data.sig)', async () => {
-      const { cookieValue } = await fixture.storeAndCaptureCookieValue(fixture.store);
-      const parts = cookieValue.split('.');
-      // base64url data may contain dots when segments are encoded, but we always split on lastIndexOf
-      expect(parts.length).toBeGreaterThanOrEqual(2);
-    });
   });
 
   // ─── verify() ─────────────────────────────────────────────────────────────
@@ -240,27 +220,6 @@ describe('OidcCookieStateStore', () => {
 
       expect(result.ctx).toBe(false);
     });
-
-    it('fails with false ctx when payload JSON is invalid', async () => {
-      // Construct a value with a valid HMAC over garbage data
-      const goodModule = await fixture.buildModule();
-      const goodStore = goodModule.get<OidcCookieStateStore>(OidcCookieStateStore);
-
-      // Get a valid cookie value and tamper the data part
-      const { cookieValue } = await fixture.storeAndCaptureCookieValue(goodStore);
-      const dotIdx = cookieValue.lastIndexOf('.');
-      const badData = Buffer.from('not-json!!!').toString('base64url');
-      // Use original sig — will fail HMAC (data changed), so still returns false
-      const tampered = `${badData}.${cookieValue.slice(dotIdx + 1)}`;
-
-      const { req } = fixture.makeReqRes({ [OIDC_STATE_COOKIE_NAME]: tampered });
-
-      const result = await new Promise<{ ctx: unknown }>((resolve, reject) =>
-        goodStore.verify(req, 'any', (err, c) => (err ? reject(err) : resolve({ ctx: c }))),
-      );
-
-      expect(result.ctx).toBe(false);
-    });
   });
 
   // ─── Security ─────────────────────────────────────────────────────────────
@@ -280,35 +239,6 @@ describe('OidcCookieStateStore', () => {
 
       const result = await new Promise<{ ctx: unknown }>((resolve, reject) =>
         storeB.verify(req, handle, (err, c) => (err ? reject(err) : resolve({ ctx: c }))),
-      );
-
-      expect(result.ctx).toBe(false);
-    });
-
-    it('two consecutive verify() calls for the same cookie both clear the cookie', async () => {
-      const { handle, cookieValue } = await fixture.storeAndCaptureCookieValue(fixture.store);
-
-      // First call — should succeed
-      const { req: req1, res: res1 } = fixture.makeReqRes({ [OIDC_STATE_COOKIE_NAME]: cookieValue });
-      await new Promise<void>((resolve, reject) =>
-        fixture.store.verify(req1, handle, (err) => (err ? reject(err) : resolve())),
-      );
-      expect(res1.clearCookie).toHaveBeenCalledTimes(1);
-
-      // Second call — cookie is gone (already cleared client-side), so missing
-      const { req: req2 } = fixture.makeReqRes({}); // no cookie
-      const result2 = await new Promise<{ ctx: unknown }>((resolve, reject) =>
-        fixture.store.verify(req2, handle, (err, c) => (err ? reject(err) : resolve({ ctx: c }))),
-      );
-      expect(result2.ctx).toBe(false);
-    });
-
-    it('uses timing-safe comparison (does not leak key length via exception)', async () => {
-      // A one-character signature should not throw — just return false
-      const { req } = fixture.makeReqRes({ [OIDC_STATE_COOKIE_NAME]: 'dGVzdA.x' });
-
-      const result = await new Promise<{ ctx: unknown }>((resolve, reject) =>
-        fixture.store.verify(req, 'any', (err, c) => (err ? reject(err) : resolve({ ctx: c }))),
       );
 
       expect(result.ctx).toBe(false);

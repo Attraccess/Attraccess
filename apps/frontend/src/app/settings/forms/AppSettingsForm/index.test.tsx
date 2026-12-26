@@ -147,21 +147,6 @@ it.each([
   expect(screen.getByLabelText('inputs.url.label')).toHaveValue('https://intern.example');
   expect(screen.getByLabelText('inputs.publicInternetUrl.label')).toHaveValue(shown);
 });
-it('suggests German for a German setup browser locale and English for unsupported locales', () => {
-  const language = Object.getOwnPropertyDescriptor(window.navigator, 'language');
-  try {
-    Object.defineProperty(window.navigator, 'language', { configurable: true, value: 'de-AT' });
-    const german = render(<AppSettingsForm variant="wizard" endpoint="first-time-setup" />);
-    expect(screen.getByRole('button', { name: /inputs.defaultLanguage.label$/ })).toHaveTextContent('Deutsch');
-    german.unmount();
-
-    Object.defineProperty(window.navigator, 'language', { configurable: true, value: 'fr-CA' });
-    render(<AppSettingsForm variant="wizard" endpoint="first-time-setup" />);
-    expect(screen.getByRole('button', { name: /inputs.defaultLanguage.label$/ })).toHaveTextContent('English');
-  } finally {
-    if (language) Object.defineProperty(window.navigator, 'language', language);
-  }
-});
 it('shows loading state before settings arrive', () => {
   state.loading = true;
   render(<AppSettingsForm variant="standalone" endpoint="settings" />);

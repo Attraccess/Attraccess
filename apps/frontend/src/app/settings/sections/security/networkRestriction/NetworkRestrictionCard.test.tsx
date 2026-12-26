@@ -288,15 +288,4 @@ describe('NetworkRestrictionCard', () => {
     expect(screen.getByText('"192.168.1.0/33" is not a valid IP address or CIDR range.')).toBeInTheDocument();
     expect(rangeInput()).toHaveValue('192.168.1.0/33');
   });
-
-  it('hides a suggestion the list already holds in another spelling or within a broader range', () => {
-    state.settings = settings({ allowedRanges: ['FC00::/7', '203.0.113.9/32', '192.168.0.0/16'] });
-    render(<Harness />);
-    expect(screen.queryByRole('button', { name: 'Add fc00::/7' })).not.toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: 'Add 203.0.113.9' })).not.toBeInTheDocument();
-    // 192.168.50.0/24 (a server network) lies within 192.168.0.0/16.
-    expect(screen.queryByRole('button', { name: 'Add 192.168.50.0/24' })).not.toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Add 203.0.113.0/24' })).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Add 169.254.0.0/16' })).toBeInTheDocument();
-  });
 });

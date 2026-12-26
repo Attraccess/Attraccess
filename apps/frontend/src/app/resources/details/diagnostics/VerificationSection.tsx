@@ -23,9 +23,13 @@ export function VerificationSection({ resourceId, range }: Readonly<Verification
     data: verification,
     isFetching: isVerifying,
     refetch: runVerification,
-  } = useResourceOperatingDiagnosticsVerifyTimeline({ path: { resourceId }, ...range }, undefined, {
-    enabled: verificationRequested,
-  });
+  } = useResourceOperatingDiagnosticsVerifyTimeline(
+    { path: { resourceId }, query: { from: range.from, to: range.to } },
+    undefined,
+    {
+      enabled: verificationRequested,
+    },
+  );
 
   return (
     <FlatSection icon={<ShieldCheckIcon className="w-4 h-4" />} title={t('verification.title')}>

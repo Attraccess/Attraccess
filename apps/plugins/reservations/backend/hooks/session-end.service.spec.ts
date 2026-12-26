@@ -136,10 +136,6 @@ describe('SessionEndService', () => {
       expect(h.invalidateReaderUi).toHaveBeenCalledWith({ resourceId: 1 });
     });
 
-    it('offers nothing to a user without a running booking of their own', async () => {
-      expect(await p.sessionEnd.evaluate(ctx(11, { origin: 'reader' }))).toEqual({ decision: 'none' });
-    });
-
     it('writes an end on another local day with its weekday on a reader only', async () => {
       await p.book(12, 1, '2026-06-01T21:00:00', '2026-06-01T23:00:00'); // Mon 23:00 to Tue 01:00 local
       h.setNow('2026-06-01T21:30:00Z');

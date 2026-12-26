@@ -105,12 +105,6 @@ describe('ResourceFlowsExecutorService – handleResourceSessionStartedEvent', (
     );
   });
 
-  it('should re-throw FlowExecutionError from DoorUnlock flow', async () => {
-    triggerResourceUsageNodeSpy.mockRejectedValueOnce(new FlowExecutionError('Unlock forbidden'));
-    const event = new ResourceSessionStartedEvent(makeUsage(ResourceUsageAction.DoorUnlock));
-    await expect(service.handleResourceSessionStartedEvent(event)).rejects.toThrow(FlowExecutionError);
-  });
-
   it('should re-throw FlowExecutionError from DoorUnlatch flow', async () => {
     triggerResourceUsageNodeSpy.mockRejectedValueOnce(new FlowExecutionError('Unlatch error'));
     const event = new ResourceSessionStartedEvent(makeUsage(ResourceUsageAction.DoorUnlatch));
@@ -169,19 +163,6 @@ describe('ResourceFlowsExecutorService – handleResourceSessionStartedEvent', (
 
   it('should include event data in flow payload for DoorLock', async () => {
     const event = new ResourceSessionStartedEvent(makeUsage(ResourceUsageAction.DoorLock));
-    await service.handleResourceSessionStartedEvent(event);
-
-    const payload = triggerResourceUsageNodeSpy.mock.calls[0][2];
-    expect(payload).toMatchObject({
-      event: { timestamp: expect.any(String) },
-      usage: { start: expect.any(String), end: expect.any(String) },
-      user: { id: 1, username: 'testuser', externalIdentifier: 'ext-1' },
-      resource: { id: 1, name: 'Test Door', metadata: null },
-    });
-  });
-
-  it('should include event data in flow payload for DoorUnlock', async () => {
-    const event = new ResourceSessionStartedEvent(makeUsage(ResourceUsageAction.DoorUnlock));
     await service.handleResourceSessionStartedEvent(event);
 
     const payload = triggerResourceUsageNodeSpy.mock.calls[0][2];

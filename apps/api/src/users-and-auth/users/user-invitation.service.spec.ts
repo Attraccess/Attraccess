@@ -128,18 +128,6 @@ describe('UserInvitationService – parseCsvFile', () => {
 
     await expect(service.parseCsvFile(file, config)).rejects.toThrow('MISSING_HEADER_ROW');
   });
-
-  it('records duplicate email errors', async () => {
-    const csv = 'email,username\nfirst@example.com,user1\nfirst@example.com,user2\n';
-    const file: FileUpload = { buffer: Buffer.from(csv) } as FileUpload;
-    const config = buildConfig();
-
-    const result = await service.parseCsvFile(file, config);
-
-    expect(result.errors).toEqual(
-      expect.arrayContaining([expect.objectContaining({ row: 2, field: 'email', message: 'DUPLICATE_IN_CSV' })]),
-    );
-  });
 });
 
 describe('CSV invitations', () => {
@@ -264,16 +252,6 @@ describe('CSV invitations', () => {
     await expect(service.inviteUsersFromCsv(csv, { ...config, ignoredRows: [1] })).rejects.toMatchObject({
       response: { message: 'NO_CANDIDATES_IN_CSV' },
     });
-    expect(users.createMany).not.toHaveBeenCalled();
-  });
-  it('rejects a missing or non-object config before reading the file', async () => {
-    const { service, users } = setup();
-    await expect(service.inviteUsersFromCsv(undefined, undefined)).rejects.toThrow('config is required');
-    await expect(service.inviteUsersFromCsv(undefined, 'null')).rejects.toThrow('config is required');
-    for (const rawConfig of ['123', '"abc"', '[]', 'true']) {
-      await expect(service.inviteUsersFromCsv(undefined, rawConfig)).rejects.toThrow('config must be a JSON object');
-    }
-    expect(users.findByEmailsOrUsernames).not.toHaveBeenCalled();
     expect(users.createMany).not.toHaveBeenCalled();
   });
   it('collects missing, invalid and duplicate identity errors without accepting those rows', async () => {

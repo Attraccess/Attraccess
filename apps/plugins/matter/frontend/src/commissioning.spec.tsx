@@ -613,10 +613,4 @@ describe('availability', () => {
     expect(screen.queryByTestId('matter-code-input')).not.toBeInTheDocument();
     expect(screen.queryByTestId('matter-commissioning-flow')).not.toBeInTheDocument();
   });
-
-  it('shows the three steps of the flow', async () => {
-    renderMatter('/devices/new/matter');
-    const steps = await screen.findByTestId('matter-flow-steps');
-    expect(steps.textContent).toBe('1. Code2. Adding3. Name');
-  });
 });

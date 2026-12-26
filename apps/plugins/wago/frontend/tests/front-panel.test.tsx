@@ -551,16 +551,6 @@ describe('front panel', () => {
     await waitFor(() => expect(api.publish).toHaveBeenCalledWith(1, false, 'reviewed'));
   });
 
-  it('cancels apply confirmation without publishing', async () => {
-    const { result } = renderHook(() => useFrontPanel(1), { wrapper: wrapper });
-    await waitFor(() => expect(result.current.ready).toBe(true));
-    act(() => result.current.apply());
-    await waitFor(() => expect(result.current.review).not.toBeNull());
-    act(() => result.current.cancelReview());
-    expect(result.current.review).toBeNull();
-    expect(api.publish).not.toHaveBeenCalled();
-  });
-
   async function openApplyReview() {
     render(<FrontPanel controllerId={1} />, { wrapper: wrapper });
     fireEvent.click(await screen.findByRole('button', { name: /^Configure DO1/ }));

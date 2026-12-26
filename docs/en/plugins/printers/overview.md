@@ -1,0 +1,240 @@
+# 3D Printers
+
+<!-- llms-description: Connect Bambu Lab, Prusa, OctoPrint and Klipper printers: live progress, pause and cancel, own files, print history, material billing, flows and the reader. -->
+
+With the **3D Printers** plugin members see their print on the page of the resource and at the reader, pause or cancel it and start their own sliced files. Managers get the history of all prints, the material they used and messages when something goes wrong. Everything stays in your local network: no vendor cloud is used.
+
+```mermaid
+flowchart LR
+  accTitle: Attraccess reads the printer and passes commands of allowed people on to it
+  member[Member<br/>web or reader] --> attraccess[Attraccess]
+  attraccess -->|"start, pause, cancel"| printer[3D printer]
+  printer -->|"state, progress,<br/>temperatures"| attraccess
+```
+
+> [!NOTE]
+> Only available when the **3D Printers** plugin is installed, see [Installing Plugins](plugins/installing-plugins.md). Adding and configuring printers needs the permission **Manage 3D printers** (`printers.manage`); resource managers and administrators have it.
+
+> [!WARNING]
+> A remote start moves a real machine. Somebody has to check that the print bed is empty and clean. Attraccess is **not a safety function**: it does not replace supervision or fire protection.
+
+## Add a printer
+
+1. Open **Devices** → **All devices** → **Add device** → **3D printer**.
+2. Choose your printer under **Found on your network**. Is it missing, press **My printer is not listed**, choose the brand and enter the address.
+3. Enter what the brand asks for, see below, and press **Test connection**.
+4. Press **Add printer**.
+
+Nothing is found when Attraccess runs in a container or the printer is in another network. That is normal: enter the address yourself.
+
+![The page Add 3D printer with the brands that can be chosen](../../../_media/app/en/printers-add.webp)
+
+| Test result                                | What to do                                                               |
+| ------------------------------------------ | ------------------------------------------------------------------------ |
+| **Connected**                              | Status and control work                                                  |
+| **Connected, but control is not possible** | The printer only reports. The text says what to switch on at the printer |
+| **Credentials refused**                    | Check the key, password or access code on the printer                    |
+| **Not reachable**                          | Check the address, that the printer is on, and the network               |
+| **Wrong kind of device**                   | Something else answers at this address                                   |
+
+The same printer cannot be added twice. A new IP address is entered under **Settings** → **Connection** of the printer; it stays the same device.
+
+### Bambu Lab (X1, P1, A1 and H2 series)
+
+1. On the printer, switch on **LAN Only** and **Developer Mode**. Without them the printer may only report its status.
+2. Enter the IP address, the serial number (on the printer under **Device**) and the access code.
+
+Attraccess remembers the certificate of the printer. If it changes, for example after a firmware update, Attraccess does not connect until a manager presses **Show the new certificate** in the settings of the printer, compares the two fingerprints and accepts the new one.
+
+### Prusa (PrusaLink)
+
+Switch on PrusaLink on the printer. Enter the address, the user name (usually `maker`) and the password shown in the network settings of the printer. Older firmware uses an API key instead.
+
+### OctoPrint
+
+Enter the address of OctoPrint. Press **Ask OctoPrint for a key** and confirm the request in OctoPrint, or paste an API key from its settings.
+
+### Klipper (Moonraker)
+
+Enter the address of the Klipper computer. The port is 7125 unless you changed it. A key is only needed when Moonraker asks for one; instead you can add the Attraccess server to the trusted clients of Moonraker.
+
+## What each brand can do
+
+| Feature                  | Bambu Lab                      | PrusaLink           | OctoPrint        | Klipper                                  |
+| ------------------------ | ------------------------------ | ------------------- | ---------------- | ---------------------------------------- |
+| Pause, resume, cancel    | Yes, in Developer Mode         | Yes                 | Yes              | Yes                                      |
+| Upload and start files   | `.gcode.3mf`, `.3mf`, `.gcode` | `.bgcode`, `.gcode` | `.gcode`, `.gco` | `.gcode`                                 |
+| Camera (still pictures)  | A1 and P1 series               | If it has one       | If set up        | If set up                                |
+| Light                    | Yes                            | No                  | No               | A power device or output pin named light |
+| Choose materials (slots) | With an AMS                    | No                  | No               | No                                       |
+| Layers                   | Yes                            | No                  | No               | If the slicer writes them                |
+
+Buttons a printer cannot do are not shown.
+
+## Put a printer on a resource
+
+Each printer belongs to at most one [resource](resources/creating-resources.md). Press **Choose resource** under **Settings** → **Printer settings** of the printer, or choose the printer in the settings of the resource under **3D printer**.
+
+| Setting                                                        | Meaning                                                                       | Default    |
+| -------------------------------------------------------------- | ----------------------------------------------------------------------------- | ---------- |
+| **Members may pause, resume and cancel**                       | With a running session                                                        | On         |
+| **Members may upload and start files**                         | Start needs a running session                                                 | On         |
+| **Members see the camera**                                     | With a running session                                                        | On         |
+| **A print without a session**                                  | **Do nothing**, **Tell the managers** or **Pause the print**, after 5 minutes | Do nothing |
+| **Block the resource while the printer has a serious error**   | The resource needs attention until the printer recovers                       | On         |
+| **Also block the resource while the printer is not reachable** | The same when the printer does not answer                                     | Off        |
+
+**Leave the last setting off when a session on the resource switches the printer's power.** Members cannot start a blocked resource, so the printer would stay switched off. The checkbox **Mark the resource unhealthy while a device is unreachable or faulted** of [simple mode](flows/simple-mode.md#watch-the-health-of-the-devices) has the same effect when the printer is one of the devices there.
+
+The block for a serious error is lifted when nobody has a session on the resource and the printer has not been reachable for a minute, for example because its power was switched off. If the error is still there when the printer comes back, the resource is blocked again. Whoever gets messages about the state of the resource is told that it has recovered when the block is lifted.
+
+A cancelled or simply failed print does not block the resource. OctoPrint and Klipper run on their own computer: when that answers but the printer is switched off, the printer counts as not reachable, not as an error.
+
+## Use the printer
+
+Open the resource. The card **3D printer** shows the state, progress, time left, temperatures, the camera and the material used so far.
+
+![The card 3D printer on the page of a resource while a print is running](../../../_media/app/en/printers-machine.webp)
+
+- Without a running session you see only the state, the progress and the time left.
+- With a session you can pause, resume and cancel, if the printer settings allow it.
+- Managers, that is people with **Manage 3D printers** or who maintain the resource, can do everything without a session except start a print: to **start** one, they need a running session like everybody else.
+
+### Print your own file
+
+Slice the file in your slicer first; Attraccess does not slice.
+
+1. Press **Print a file**.
+2. Upload a file or choose one of yours. You see the print time and material, as far as the file says.
+3. With several material slots, choose the slot for each colour of the file.
+4. Check the print bed and tick **The print bed is empty and clean**.
+5. Press **Start print**.
+
+A large file takes minutes to reach the printer. You can leave the page meanwhile: the print starts by itself, unless your session has ended by then. You get a message if it could not be started.
+
+A warning appears when the print takes longer than your session lasts before it [ends automatically](resources/creating-resources.md).
+
+People who may start the resource can also upload files **without** a session, under **My files**, for example at home. Starting them needs a session. Members see only their own files.
+
+Your files stay until you delete them. You can keep up to 50 files per printer, together at most ten times the largest file allowed. When a person is deleted, their files are deleted too.
+
+### At the reader
+
+Readers show the progress and the time left of a print on the resource. While a session is running, the reader shows who is using the resource instead. Nothing the plugin shows to a signed-out person names a file or a person.
+
+Touch readers with [plugin screens](plugins/plugin-readers.md) have the tile **3D printer**: state, progress and temperatures, **Pause**, **Resume**, **Cancel print** with a second question, the light, and **Print my file** for the files you uploaded in the web app. If the file has several plates, or Attraccess cannot tell which material slot fits, start the file in the web app. Attractap Lite shows nothing extra.
+
+## History and messages
+
+The tab **Prints** of a printer lists every print Attraccess saw, with person, result, duration (the time it was printing, without pauses) and material.
+
+A print belongs to the person who started it in Attraccess. A print started at the printer belongs to the only running session of the resource; if nobody has one, the first session started within 5 minutes takes it over. Otherwise it is **Without a session**.
+
+The person gets a message when the print is finished, or failed or was paused by the printer; a print that somebody paused causes no message. If you choose that, people with **Manage 3D printers** and the introducers of the resource are told about prints without a session. They are also told when such a print should have been paused but the printer did not do it. Everybody sets the channels under their [notification settings](end-user/messages.md#choose-what-reaches-you); administrators can edit the [email texts](settings/overview.md).
+
+The [dashboard](end-user/dashboard.md) has a widget **3D printers**.
+
+## Material
+
+The material is a value in grams that only goes up. Depending on the printer and file it is **measured** (Klipper) or **estimated** from the weight in the file and the progress. The percentage of a Bambu printer also counts heating and calibrating, so for it the estimate only counts from the moment the printer begins to print. Do not treat it like a calibrated scale.
+
+When the material of a print cannot be determined, the value is not available while that print belongs to a running session. It is never counted as 0, and it does not stop the next person from starting a session.
+
+Deleting a printer also deletes its uploaded files and its print history.
+
+History older than 365 days is deleted. Change this, or the largest file that may be uploaded (200 MB), at the end of the **Settings** page, in the card **3D Printers**, see [system settings](settings/overview.md).
+
+## Flows
+
+A printer is a [device](devices/overview.md), so the [device nodes](flows/device-nodes.md) work with it. It offers:
+
+- **States:** print state, progress, time left, finish time, layer, file name, temperatures, light, material used, print hours, error
+- **Events:** print started, finished, failed, cancelled, paused, resumed, error raised
+- **Actions:** pause, resume, cancel, light on or off, start a file stored on the printer
+
+The action that starts a file works without a running session, because here a flow decides and not a person. Make sure that the print bed is empty before such a flow runs.
+
+The print state is one of `idle`, `preparing`, `printing`, `paused`, `finished`, `cancelled`, `failed`, `error`.
+
+Build these recipes on the resource of the printer, under its flows.
+
+### End the session when the print is finished
+
+People forget to end their session. This does it for them.
+
+**Device event** (print finished) → **End active session** (all sessions)
+
+### Keep the session while the printer prints
+
+**Usage stopped** → **Read device state** (print state, result name `printer`) → **If** → **Error**
+
+1. In the first **If** compare `printer.value` with `printing`. Connect **true** to **Error** with a message such as "The printer is still printing."
+2. Connect **false** to a second **If** that compares `printer.value` with `paused`, and its **true** to the same **Error**. A third one for `preparing` also covers the time the printer heats up.
+
+> [!WARNING]
+> An **Error** node at **Usage stopped** also stops **Force end** and the automatic end of sessions. While the flow is switched on and the printer prints, nobody can end the session, not even an administrator. Only taking it over still works, where the resource allows that. To end it anyway, switch the flow off.
+
+#### A printer on a switched plug
+
+If the session switches the printer's plug, the recipe above does not protect the print by itself. All **Usage stopped** triggers run side by side. With the plug's "off" in another flow or branch, which is what [simple mode](flows/simple-mode.md) builds, the session end is refused, but the plug is switched off all the same and the print is lost.
+
+Build one flow with a single chain from **Usage stopped** instead. Set up **Read device state** and each **If** as in the recipe above: result name `printer`, comparing `printer.value`.
+
+```mermaid
+flowchart TD
+  accTitle: The session start switches the plug on. The session end reads the print state and switches the plug off only if the printer is not preparing, printing or paused, or is not available
+  A["Usage started"] --> B["Control device<br/>plug: on"]
+  C["Usage stopped"] --> D["Read device state<br/>print state"]
+  D -- Output --> E{"If<br/>printing?"} -- False --> F{"If<br/>paused?"} -- False --> G{"If<br/>preparing?"} -- False --> H["Control device<br/>plug: off"]
+  E -- True --> X["Error"]
+  F -- True --> X
+  G -- True --> X
+  D -- Unavailable --> H
+```
+
+The **Unavailable** output is for a printer that is switched off already. Without it the plug would stay on.
+
+> [!WARNING]
+> No other flow may switch this plug off at the end of usage, simple mode included.
+
+If several people use the resource at once, the plug goes off when the first of them leaves and nothing is printing. [Check first who is still there](flows/recipes.md#for-a-machine-several-people-use-at-once).
+
+Attraccess cannot tell a switched off printer from one it cannot reach. If the connection to a printer is lost while it prints, ending the session switches its plug off.
+
+#### Let the nozzle cool first
+
+Switching the plug off right after a print also stops the cooling fan. To wait for the nozzle without making the person wait, change the flow like this:
+
+1. Between **Usage started** and **Control device**, add **Set variables**: key `printer_in_use`, scope **Resource**, value `true`.
+2. Behind the **false** output of the last **If**, replace **Control device** with **Set variables**: the same key and scope, value `false`. The **Unavailable** output still leads to **Control device** (plug: off).
+3. In the same flow add a second chain: **Variable changed** (`printer_in_use`, **Resource**) → **If** `change.newValue` is equal to `false` → **Wait for device** (the printer's nozzle temperature **Below** 50, **Timeout** 30 minutes) → **Get variables** (`printer_in_use`, name in the data `in_use_now`) → **If** `in_use_now` is equal to `false` → **Control device** (plug: off).
+
+Connect **Output** and **Time is over** of **Wait for device** to **Get variables**, so that the plug also goes off when the temperature does not arrive. The session ends at once, and a new session within the wait keeps the plug on. If Attraccess restarts during the wait, the plug stays on until the next session ends.
+
+> [!WARNING]
+> A print that somebody starts at the printer without a session while the nozzle cools is not protected: the plug goes off when the time is over.
+
+### Bill the material by gram
+
+Create a [meter](flows/energy-metering.md) named "Filament (g)", give it a price per gram, and build both branches:
+
+- **Metering start** → **Read device state** (material used) → **Metering ready** with the baseline `{{device.value}}`
+- **Metering collection** → **Read device state** (material used) → **Report meter**, **Cumulative total**, value `{{device.value}}`
+
+A cancelled print costs its share. If a print goes on after its session has ended, what it uses from then on is charged to nobody, or to the next session once that has started. The recipe above prevents this. While the material is unknown, the cost of the meter stays pending instead of being 0; you can waive it. Leave the **Unavailable** output of both **Read device state** nodes without a connection. While the meter has a price, nobody can take over a session whose print has unknown material. The refused attempt also ends the measurement of the running session, so its charge for this meter can only be waived.
+
+### Record the operating time
+
+**Device state changed** (print state, any change) → **If** `device.value` = `printing` → **true:** [**Record operation started**](flows/node-types.md), **false:** **Record operation stopped**
+
+With this, [billing per operating minute](billing/configuration.md) counts only the time the printer really prints.
+
+## Limits
+
+- No slicing, no print queue, no spool stock, no firmware updates, no moving axes or setting temperatures.
+- No live video. Printers whose camera only delivers video (Bambu X1, P2 and H2) show no picture.
+- No Bambu Cloud and no Prusa Connect.
+- PrusaLink is asked every few seconds. A print that ends between two questions counts as finished from 99 %, otherwise as cancelled. When the connection was lost in between, for example after a power cut, the end is unknown.
+- Print hours count only the time in which Attraccess had a connection to the printer.
+- An upload to Attraccess that takes longer than 5 minutes is cut off.
+- With several API instances every instance connects to each printer. A changed setting reaches the other instances within half a minute. Bambu printers allow only a few connections at once. Uploaded files need storage all instances share.

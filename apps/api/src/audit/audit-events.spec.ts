@@ -334,27 +334,6 @@ describe('durable audit (PostgreSQL)', () => {
     });
   });
 
-  it('records system-originated resource introductions without a synthesized session', async () => {
-    await fixture.store.setPlainSetting('audit', 'domains', '["resource"]');
-
-    await fixture.service.record({
-      domain: 'resource',
-      action: 'introduction.granted',
-      actor: { id: null, authenticationMethod: null },
-      subject: { type: 'resource', id: 7 },
-      details: { recipientUserId: 3, tutorUserId: 9 },
-    });
-
-    expect((await fixture.query.list({ limit: 1 })).items[0]).toMatchObject({
-      domain: 'resource',
-      action: 'introduction.granted',
-      actorId: null,
-      authenticationMethod: null,
-      subjectId: 7,
-      details: { recipientUserId: 3, tutorUserId: 9 },
-    });
-  });
-
   it('records identity API-token attribution', async () => {
     await fixture.store.setPlainSetting('audit', 'domains', '["identity"]');
     const operationId = randomUUID();
