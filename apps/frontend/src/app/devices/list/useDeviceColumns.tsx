@@ -5,7 +5,7 @@ import { deviceName } from '../shared/deviceName';
 import { DeviceThumbnail } from '../shared/DeviceThumbnail';
 import { useDeviceKind } from '../shared/useDeviceKind';
 import { useSharedTranslations } from '../shared/useSharedTranslations';
-import { deviceHealthKey } from './deviceHealthKey';
+import { deviceHealthKey } from '../shared/deviceHealthKey';
 import { DeviceFlowsCell } from './DeviceFlowsCell';
 import { DeviceRowActions } from './DeviceRowActions';
 import { DeviceValuesCell } from './DeviceValuesCell';
