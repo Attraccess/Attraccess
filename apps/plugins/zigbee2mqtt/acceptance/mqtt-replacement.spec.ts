@@ -192,6 +192,12 @@ describe('a match by hand', () => {
 });
 
 describe('what is suggested', () => {
+  it('names the action that takes a fixed value in the step', () => {
+    const thermostat = moved(EXPOSES.climate, { actions: [send('warm', '{"occupied_heating_setpoint": 21}')] });
+    expect(thermostat.suggest('actions', 'warm')).toMatchObject({ key: 'occupied_heating_setpoint' });
+    expect(thermostat.action('warm')).toMatchObject(refused('argument_differs'));
+  });
+
   it('sets both channels or stays', () => {
     const double = moved(EXPOSES.doubleSwitch, { actions: [send('both', '{"state_l1": "ON", "state_l2": "ON"}')] });
     expect(double.action('both')).toMatchObject(refused('message_more'));
@@ -213,7 +219,11 @@ describe('what is suggested', () => {
         send('on', '{"state": "ON"}'),
       ],
     });
-    expect(light.suggest('actions', 'white')).toBeUndefined();
+    // The suggestion only leads to the reason: a fixed color stays with a person.
+    expect(light.suggest('actions', 'white')).toMatchObject({ key: 'color' });
+    expect(light.action('white')).toMatchObject({
+      conflict: { code: 'argument_differs', text: { en: expect.stringContaining('to "#ffffff"') } },
+    });
     expect(light.action('more')).toMatchObject(refused('message_more'));
     expect(light.action('on')).toMatchObject({ data: { action: 'on' } });
   });

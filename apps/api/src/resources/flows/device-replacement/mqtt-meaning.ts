@@ -88,6 +88,13 @@ export function hearsGestures({ topic, match }: MqttDeviceEvent, origin: MqttOri
   return fieldAt(topic, match?.path ?? null, origin) === ACTION_FIELD;
 }
 
+/** Whether it is about a value: of a field that holds one, or every message of a topic that values are read from. */
+export function isReport({ topic, match }: MqttDeviceEvent, origin: MqttOrigin): boolean {
+  if (!match) return origin.definition.states.some(({ source }) => source.topic === topic);
+  const field = fieldAt(topic, match.path, origin);
+  return field !== null && origin.fields.has(field);
+}
+
 const eventDiffers = ({ name }: DeviceEvent) =>
   conflict(
     'event_differs',
@@ -105,9 +112,9 @@ export function sameMessage(
   const { match } = source;
   const kind = chosen[ACTION_FIELD];
   const isGesture = hearsGestures(source, origin);
-  if (origin.own && !isGesture) eventDiffers(target);
+  if (!isGesture && (origin.own || isReport(source, origin))) eventDiffers(target);
   if (!match) {
-    if (origin.own && Object.keys(chosen).length) eventDiffers(target);
+    if (isGesture && Object.keys(chosen).length) eventDiffers(target);
     return;
   }
   if (target.filters?.length && !Object.keys(chosen).length)
@@ -134,6 +141,15 @@ const messageDiffers = ({ name }: DeviceAction) =>
     `„${name.de}“ des Ersatzgeräts tut etwas anderes als die MQTT-Nachricht.`,
   );
 
+function setsMore({ name }: DeviceAction, more: readonly Written[]): void {
+  const fields = more.map(({ property }) => property).join(', ');
+  conflict(
+    'message_more',
+    `The MQTT message also sets ${fields}, "${name.en}" of the replacement device does not.`,
+    `Die MQTT-Nachricht setzt auch ${fields}, „${name.de}“ des Ersatzgeräts nicht.`,
+  );
+}
+
 /** Whether one field gets the same from both. */
 function sameField(
   written: Written,
@@ -142,10 +158,17 @@ function sameField(
   names: Readonly<Record<string, string>>,
 ) {
   if (written.argument === undefined) {
+    if (write.argument !== undefined)
+      conflict(
+        'argument_differs',
+        `The MQTT message always sets ${written.property} to "${written.value}", "${target.name.en}" of the replacement device asks for the value in the step. Change this step by hand.`,
+        `Die MQTT-Nachricht setzt ${written.property} immer auf „${written.value}“, „${target.name.de}“ des Ersatzgeräts erwartet den Wert im Schritt. Ändern Sie diesen Schritt von Hand.`,
+      );
     if (written.value.toLowerCase() !== write.value?.toLowerCase()) messageDiffers(target);
     return;
   }
-  if ((names[written.argument] ?? written.argument) !== write.argument) messageDiffers(target);
+  if (write.argument === undefined || (names[written.argument] ?? written.argument) !== write.argument)
+    messageDiffers(target);
   // The MQTT device sends what it is given as it is.
   if (isFactor(1, write.factor === undefined ? 1 : write.factor)) return;
   const name = target.arguments?.find(({ key }) => key === write.argument)?.name ?? target.name;
@@ -156,7 +179,10 @@ function sameField(
   );
 }
 
-/** Of a device under other topics only what is called the same can be compared, and a plain opposite. */
+/**
+ * Of a device under other topics: a message that names the same fields talks the same language and has to say the same.
+ * Any other one is what a person says it is, unless it is the plain opposite.
+ */
 function noContradiction(
   source: MqttDeviceAction,
   target: DeviceAction,
@@ -164,10 +190,17 @@ function noContradiction(
   all: readonly Written[],
 ): void {
   const sets = target.mqtt ?? [];
+  // The only switch of one device can be one of several channels of the other.
+  const fieldOf = ({ property }: Written) =>
+    sets.find((write) => write.property === property) ??
+    (property === 'state' ? sets.find((write) => isSwitch(write.property)) : undefined);
+  const more = all.filter((written) => !fieldOf(written));
   for (const written of all) {
-    const same = sets.find(({ property }) => property === written.property);
+    const same = fieldOf(written);
     if (same) sameField(written, same, target, names);
   }
+  if (more.length && (more.length < all.length || more.some(({ property }) => isSwitch(property))))
+    setsMore(target, more);
   const word = (all.find(({ property }) => isSwitch(property))?.value ?? source.request.payload).trim().toLowerCase();
   const fixed = sets.find(({ property, implied }) => isSwitch(property) && !implied)?.value?.toLowerCase();
   if (fixed && word !== fixed && OPPOSITES.some((words) => words.includes(word) && words.includes(fixed)))
@@ -199,14 +232,7 @@ export function sameRequest(
     messageDiffers(target);
   for (const written of known)
     sameField(written, sets.find(({ property }) => property === written.property) as DeviceMqttWrite, target, names);
-  if (more.length) {
-    const fields = more.map(({ property }) => property).join(', ');
-    conflict(
-      'message_more',
-      `The MQTT message also sets ${fields}, "${target.name.en}" of the replacement device does not.`,
-      `Die MQTT-Nachricht setzt auch ${fields}, „${target.name.de}“ des Ersatzgeräts nicht.`,
-    );
-  }
+  if (more.length) setsMore(target, more);
   const given = source.arguments.map(({ key }) => names[key] ?? key);
   const isLeftOut = ({ property, argument, implied }: DeviceMqttWrite) =>
     !implied &&

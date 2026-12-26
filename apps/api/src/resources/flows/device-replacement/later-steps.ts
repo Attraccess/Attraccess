@@ -65,15 +65,23 @@ export interface Canvas {
   edges: readonly { source: string; target: string }[];
 }
 
-/** The nodes that come after one, which its result reaches. In a loop it can reach the node itself. */
-function after(id: string, edges: Canvas['edges']): Set<string> {
+/**
+ * The nodes the result of one reaches. In a loop it can reach the node itself. It ends at another device step with the
+ * same label, which puts its own result there in any case.
+ */
+function after(id: string, label: string, { nodes, edges }: Canvas): Set<string> {
+  const writes = new Set(
+    nodes
+      .filter(({ type, data }) => deviceNodeKindOf(type) !== null && labelOf((data ?? {}) as Config) === label)
+      .map((node) => node.id),
+  );
   const found = new Set<string>();
   const open = [id];
   for (let at = open.pop(); at !== undefined; at = open.pop())
     for (const { source, target } of edges)
       if (source === at && !found.has(target)) {
         found.add(target);
-        open.push(target);
+        if (!writes.has(target)) open.push(target);
       }
   return found;
 }
@@ -81,15 +89,15 @@ function after(id: string, edges: Canvas['edges']): Set<string> {
 /** What stands in the way in the nodes after a moved one, which may read its result. */
 export function laterStepConflicts(
   moved: readonly MovedNode[],
-  { nodes, edges }: Canvas,
+  canvas: Canvas,
   replacement: Replacement,
 ): NamedConflict[] {
-  const reads = new Map(nodes.map(({ id, type, data }) => [id, dataReadsOf(type, data)]));
+  const reads = new Map(canvas.nodes.map(({ id, type, data }) => [id, dataReadsOf(type, data)]));
   const found = new Map<string, NamedConflict>();
   for (const node of moved) {
     const label = labelOf(node.before);
     if (!label) continue;
-    const later = [...after(node.id, edges)].flatMap((id) => reads.get(id) ?? []);
+    const later = [...after(node.id, label, canvas)].flatMap((id) => reads.get(id) ?? []);
     const others = otherFields(node, replacement);
     for (const { name, field } of later) {
       // The whole data holds the result as well, and the whole result every field of it.

@@ -11,7 +11,7 @@ import type {
   DeviceText,
 } from '@attraccess/plugins-backend-sdk';
 import type { KeyMatch, MatchKind } from './matches';
-import { ACTION_FIELD, hearsGestures, sameRequest } from './mqtt-meaning';
+import { ACTION_FIELD, hearsGestures, isReport, sameRequest } from './mqtt-meaning';
 import { fieldAt, originOf, writtenBy, type MqttOrigin, type Written } from './mqtt-message';
 import { ConflictError } from './node-conflict';
 
@@ -97,7 +97,7 @@ function atMessage(entries: Entry<DeviceAction>[], all: readonly Written[], pass
     !write.implied &&
     write.property === main.property &&
     (main.argument === undefined
-      ? main.value.toLowerCase() === write.value?.toLowerCase()
+      ? write.argument !== undefined || main.value.toLowerCase() === write.value?.toLowerCase()
       : write.argument !== undefined);
   return (
     single(entries, ({ entry }) => passes(entry)) ?? single(entries, ({ entry }) => entry.mqtt?.some(isAbout) ?? false)
@@ -133,7 +133,8 @@ function suggestEvent(source: DeviceEvent, from: Suggestable, to: DeviceDescript
     // One message is one kind of an event; the event itself would be every kind of it.
     if (found) return { ...matchOf(found), ...(value === undefined ? {} : { filters: { [ACTION_FIELD]: value } }) };
   }
-  if (origin?.own) return undefined;
+  // Every message of a topic is hardly the press of a button.
+  if (origin && (origin.own || !defined?.match || isReport(defined, origin))) return undefined;
   const same = sameKeyOrName(entries, source);
   return same && !(defined?.match && same.entry.filters?.length) ? matchOf(same) : undefined;
 }

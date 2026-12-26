@@ -120,6 +120,47 @@ describe('a device under other topics', () => {
       expect(action(topic, payload)).toMatchObject({ conflict: { code: 'message_differs' } });
   });
 
+  it('keeps to the channel and to everything a message in the same language sets', () => {
+    const channel = (payload: string, topic = `${old}/set`) =>
+      move(
+        { actions: [{ key: 'go', name: 'Go', request: { topic, payload } }] },
+        { actions: [{ ...on, mqtt: [{ property: 'state_l1', value: 'ON' }] }] },
+        'output.device.control',
+        { parts: ['main'], action: 'go' },
+        { actions: { go: { key: 'on' } } },
+      );
+    const more = { conflict: { code: 'message_more' } };
+    expect(channel('{"state_l1": "ON"}')).toHaveProperty('data');
+    expect(channel('ON', `${old}/l1/set`)).toHaveProperty('data');
+    // Here the device itself is called so.
+    expect(channel('ON', 'zigbee2mqtt/2/set')).toHaveProperty('data');
+    // One channel of the new device instead of the only one of the old device.
+    expect(channel('ON')).toHaveProperty('data');
+    expect(channel('{"state": "ON", "on_time": 300}')).toMatchObject(more);
+    expect(channel('{"state_l1": "ON", "state_l2": "ON"}')).toMatchObject(more);
+    expect(channel('{"state_l2": "ON"}')).toMatchObject(more);
+    expect(channel('ON', `${old}/l2/set`)).toMatchObject(more);
+    expect(channel('ON', `${old}/set/state_l2`)).toMatchObject(more);
+  });
+
+  it('knows a report from a press', () => {
+    const press = (event: object, states: object[] = []) =>
+      move(
+        { states, events: [{ key: 'action', name: 'Press', topic: old, ...event }] },
+        {
+          states: [{ key: 'battery', name: name('Battery'), type: 'number', mqtt: { property: 'battery' } }],
+          events: [{ key: 'action', name: name('Action') }],
+        },
+        'input.device.event',
+        { part: 'main', event: 'action' },
+      );
+    const differs = { conflict: { code: 'event_differs' } };
+    expect(press({ match: { path: 'battery', value: '5' } })).toMatchObject(differs);
+    expect(press({ match: { path: 'click', value: 'x' } })).toHaveProperty('data');
+    expect(press({}, [state('x', { type: 'number', source: { topic: old } })])).toMatchObject(differs);
+    expect(press({ topic: 'shop/button' })).toHaveProperty('data');
+  });
+
   it('believes a unit, except where the same field says otherwise', () => {
     const value = (path: string, factor: number | null) =>
       move(
@@ -227,7 +268,7 @@ describe('what a person matched', () => {
 });
 
 describe('the message of an action', () => {
-  const origin: MqttOrigin = { definition: {} as never, address: at, own: true };
+  const origin: MqttOrigin = { definition: {} as never, address: at, own: true, fields: new Set() };
   const written = (topic: string, payload: string) => writtenBy({ request: { topic, payload } } as never, origin);
 
   it.each([

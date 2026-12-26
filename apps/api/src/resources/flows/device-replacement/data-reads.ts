@@ -18,9 +18,11 @@ const QUOTED = /(?<!\[)(["'])(?:\\.|(?!\1)[^\\])*\1/g;
 const PATH = /(?<![\w@.\]/-])(@?[A-Za-z_][\w-]*|\[[^\]]*\]|\.{1,2}(?![\w[]))((?:[./]+(?:\[[^\]]*\]|[\w-]+))*)/g;
 const STEP = /\[([^\]]*)\]|[\w@-]+/g;
 const ALL = new Set(['this', '@root', '.', '..']);
-/** Inside them `this` is an entry of a list or a part of the data. */
-const OPENS = /^\s*~?\s*#\s*(?:each|with)\b/;
-const CLOSES = /^\s*~?\s*\/\s*(?:each|with)\b/;
+const OPENS = /^\s*~?\s*[#^]\s*\S/;
+/** Inside them `this` is an entry of a list or a part of the data, except after `else`. */
+const OPENS_INNER = /^\s*~?\s*#\s*(?:each|with)\b/;
+const ELSE = /^\s*~?\s*(?:else\b|\^\s*~?\s*$)/;
+const CLOSES = /^\s*~?\s*\//;
 
 const stepsOf = (path: string): string[] =>
   path === '.' || path === '..'
@@ -39,20 +41,22 @@ function readOf(path: string, isInner: boolean): DataRead | null {
 
 function templateReads(text: string): DataRead[] {
   const reads: DataRead[] = [];
-  let depth = 0;
+  /** The open blocks: whether each of them changes what `this` is. */
+  const blocks: boolean[] = [];
   for (const [, expression] of text.matchAll(EXPRESSION)) {
     if (/^\s*~?\s*!/.test(expression)) continue;
     if (CLOSES.test(expression)) {
-      depth = Math.max(0, depth - 1);
+      blocks.pop();
       continue;
     }
+    if (ELSE.test(expression) && blocks.length) blocks[blocks.length - 1] = false;
     // `lookup name "field"` reads the field, and `render "{{name}}"` what its text says.
     const known = expression.replace(/\blookup\s+(\S+)\s+(["'])([^"']+)\2/g, '$1.[$3]');
     for (const [path] of known.replace(QUOTED, ' ').matchAll(PATH)) {
-      const read = readOf(path, depth > 0);
+      const read = readOf(path, blocks.includes(true));
       if (read) reads.push(read);
     }
-    if (OPENS.test(expression)) depth += 1;
+    if (OPENS.test(expression)) blocks.push(OPENS_INNER.test(expression));
   }
   return reads;
 }

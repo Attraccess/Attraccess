@@ -325,6 +325,19 @@ describe('replacing an MQTT device in flows', () => {
       { from: { device: ref, description: plug }, to: { device: to, description: zigbee }, parts: {} },
     );
     expect(before).toEqual([]);
+    const node = (id: string, data: object, type = 'output.log') => ({ id, type, data });
+    const own = node('c', { label: 'press' }, 'output.device.control');
+    const chain = (...ids: string[]) => ids.slice(1).map((target, index) => ({ source: ids[index], target }));
+    const found = (edges: { source: string; target: string }[]) =>
+      laterStepConflicts(
+        [{ id: 'a', type: trigger.type, before: trigger.data, after: trigger.data }],
+        { nodes: [trigger, log, own], edges },
+        { from: { device: ref, description: plug }, to: { device: to, description: zigbee }, parts: {} },
+      ).map(({ code }) => code);
+    // Another device step under the same label puts its own result there, on this way only.
+    expect(found(chain('a', 'c', 'b'))).toEqual([]);
+    expect(found([...chain('a', 'c', 'b'), ...chain('a', 'b')])).toEqual(['message_data']);
+    expect(found(chain('a', 'b', 'a'))).toEqual(['message_data']);
   });
 
   it('refuses matches it cannot read', async () => {

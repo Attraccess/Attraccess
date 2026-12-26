@@ -152,6 +152,14 @@ const stateDiffers = (target: DeviceState, en: string, de: string) =>
     `„${target.name.de}“ des Ersatzgeräts ${de}.`,
   );
 
+/** Equal names of an MQTT device say nothing, and this one does not say what its messages are. */
+const incomparable = () =>
+  conflict(
+    'message_unclear',
+    'The replacement device does not say what its messages mean, so nobody can compare them. Change this step by hand.',
+    'Das Ersatzgerät sagt nicht, was seine Nachrichten bedeuten, daher lassen sie sich nicht vergleichen. Ändern Sie diesen Schritt von Hand.',
+  );
+
 const unitDiffers = ({ name }: { name: DeviceText }) =>
   conflict(
     'unit_differs',
@@ -170,7 +178,8 @@ const STATE_RULES: Rules<DeviceState, StateUse> = {
     if ((source.unit ?? null) !== (target.unit ?? null)) unitDiffers(target);
   },
   mqtt: (_source, target, { kind, defined, origin, target: device }) => {
-    if (!defined || !origin) return;
+    if (!defined) return;
+    if (!origin) return incomparable();
     sameValue(defined, target, origin);
     if (kind !== 'changed') sameLifetime(defined, device, origin.definition);
   },
@@ -272,7 +281,9 @@ type ActionUse = {
 const ACTION_RULES: Rules<DeviceAction, ActionUse> = {
   key: irrelevant,
   mqtt: (_source, target, { defined, names, origin }) => {
-    if (defined && origin) sameRequest(defined, target, names, origin);
+    if (!defined) return;
+    if (!origin) return incomparable();
+    sameRequest(defined, target, names, origin);
   },
   name: irrelevant,
   arguments: (source, target, { settings }) => sameArguments(source, target, settings),
@@ -304,6 +315,7 @@ const EVENT_RULES: Rules<DeviceEvent, EventUse> = {
   key: irrelevant,
   name: irrelevant,
   filters: (source, target, { data, defined, chosen, origin }) => {
+    if (defined && !origin) incomparable();
     if (defined && origin) sameMessage(defined, target, chosen ?? {}, origin);
     for (const filter of source.filters ?? []) {
       const value = data[`${FILTER_PREFIX}${filter.key}`];

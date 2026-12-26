@@ -14,14 +14,22 @@ export interface MqttOrigin {
    * under an old name: then only what is called the same can be, and the rest is what a person says.
    */
   own: boolean;
+  /** The fields the other device puts its values in. */
+  fields: ReadonlySet<string>;
 }
 
 export function originOf(
   definition: MqttDeviceDefinition | undefined,
-  { mqttAddress }: Pick<DeviceDescription, 'mqttAddress'>,
+  { mqttAddress, parts }: Pick<DeviceDescription, 'mqttAddress' | 'parts'>,
 ): MqttOrigin | undefined {
   if (!definition || !mqttAddress) return undefined;
-  return { definition, address: mqttAddress.topic, own: usesAddress(definition, mqttAddress) };
+  const fields = parts.flatMap(({ states }) => states.flatMap(({ mqtt }) => mqtt?.property ?? []));
+  return {
+    definition,
+    address: mqttAddress.topic,
+    own: usesAddress(definition, mqttAddress),
+    fields: new Set(fields),
+  };
 }
 
 /** One field a message sets: to a fixed value, or to what whoever uses the action gives. */
@@ -55,13 +63,20 @@ function parsed(payload: string): unknown {
   }
 }
 
+/** What Zigbee2MQTT calls the channels of a device; where the device ends is not known for other topics. */
+const ENDPOINT = /^(l?\d+|left|right|center|top|bottom|up|down)$/i;
+
 /** The levels after the device: `set`, `<endpoint>/set` or `set/<field>`. */
 function targetOf(topic: string, { address, own }: MqttOrigin): { endpoint: string; field?: string } | null {
   if (own && !topic.startsWith(`${address}/`)) return null;
-  const levels = own ? topic.slice(address.length + 1).split('/') : topic.split('/').slice(-2);
+  const levels = own
+    ? topic.slice(address.length + 1).split('/')
+    : topic.split('/').slice(topic.endsWith('/set') ? -2 : -3);
   const at = levels.indexOf('set');
   if (at < 0 || at > 1 || levels.length > at + 2) return null;
-  return { endpoint: own && at === 1 ? `_${levels[0]}` : '', field: levels[at + 1] };
+  // `<server>/<device>/<endpoint>/set`: with a level less it is the device that is called so.
+  const isEndpoint = at === 1 && (own || (topic.split('/').length > 3 && ENDPOINT.test(levels[0])));
+  return { endpoint: isEndpoint ? `_${levels[0]}` : '', field: levels[at + 1] };
 }
 
 /** Everything the message of an action sets; null when it goes elsewhere or nobody can tell. */
