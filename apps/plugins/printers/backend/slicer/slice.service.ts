@@ -162,8 +162,9 @@ export class Slicing {
 
   /** The plate and settings as they would be sliced now; refuses what cannot be sliced. */
   async plan(printer: PrinterRow, project: SliceProjectRow, view: PlateView, mayUseAdvanced: boolean) {
-    const { setup, machine, limits } = await this.readiness.setupOf(printer);
+    const { setup, machine, limits, hash } = await this.readiness.setupOf(printer);
     if (!setup || !machine) throw new PrinterFailure('no_profile');
+    if (!hash) throw new PrinterFailure('profile_unknown');
     const meshes = new Map((project.meshes as MeshInfo[]).map((mesh) => [mesh.id, mesh]));
     if (!view.objects.every((object) => meshes.has(object.meshId))) throw new PrinterFailure('invalid_project');
     const snapshot = this.connections.snapshot(printer.id);
@@ -216,7 +217,7 @@ export class Slicing {
     const printer = project && (await this.store.get(job.printerId));
     if (!project || !printer) throw new PrinterFailure('project_missing');
     const setup: PrinterSetup = await this.readiness.setupOf(printer);
-    if (!setup.hash || !setup.machine) throw new PrinterFailure('no_profile');
+    if (!setup.hash || !setup.machine) throw new PrinterFailure(setup.setup ? 'profile_unknown' : 'no_profile');
     const plates = await this.plates.of(project.id);
     const view = await this.plates.view(project, printer.id, setup.machine.volume, undefined, plates);
     const planned = await this.plan(printer, project, view, job.advanced);

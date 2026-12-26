@@ -1,7 +1,6 @@
 // Profiles a manager imports from OrcaSlicer.
 import type { ProfileRef } from '../../shared/slicer/types';
-import { builtin, SETUP, SlicingRig } from '../testing/slicing-rig.test-utils';
-import { failureText } from '../control/failure';
+import { builtin, request, SETUP, SlicingRig } from '../testing/slicing-rig.test-utils';
 
 describe('imported profiles', () => {
   let slicing: SlicingRig;
@@ -34,11 +33,13 @@ describe('imported profiles', () => {
     // Without the profile the result is no longer what a slice would make now.
     await expect(slicing.seen(project.id)).resolves.toMatchObject({ outdated: false });
     await profiles().removeImported(pla.id);
-    await expect(slicing.seen(project.id)).resolves.toMatchObject({ outdated: true });
-    await expect(slicing.slice(project.id)).resolves.toMatchObject({
-      state: 'failed',
-      error: failureText('profile_unknown'),
-    });
+    await expect(slicing.seen(project.id)).resolves.toMatchObject({ outdated: true, outdatedReason: 'printer' });
+    // Nothing is queued that could only fail, and the printer is no longer one to slice for.
+    await expect(slicing.slice(project.id)).rejects.toMatchObject({ code: 'profile_unknown' });
+    await expect(slicing.controller.api.printers(project.id, request(2))).resolves.toEqual([]);
+    const context = { json: jest.fn() };
+    await slicing.controller.context(slicing.printerId, request(2), context);
+    expect(context.json).toHaveBeenCalledWith(expect.objectContaining({ profileMissing: true }));
   });
 
   it('are refused when the printer has several nozzles', async () => {

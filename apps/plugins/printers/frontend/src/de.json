@@ -602,6 +602,7 @@
       }
     },
     "notConfigured": "Es ist kein Slicer eingerichtet, daher können keine Modelle gesliced werden.",
-    "openSettings": "Einstellungen öffnen"
+    "openSettings": "Einstellungen öffnen",
+    "profileMissing": "Ein Slicing-Profil dieses Druckers ist nicht mehr verfügbar. Die Verwaltung muss es neu wählen."
   }
 }

@@ -602,6 +602,7 @@
       }
     },
     "notConfigured": "No slicer is set up, so no models can be sliced.",
-    "openSettings": "Open Settings"
+    "openSettings": "Open Settings",
+    "profileMissing": "A slicing profile of this printer is not available any more. A manager has to choose it again."
   }
 }

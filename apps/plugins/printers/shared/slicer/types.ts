@@ -240,6 +240,8 @@ export interface JobView {
 
 /** What the slicer page needs to know about a printer. */
 export interface SlicerContext {
+  /** A profile the printer slices with was removed: it cannot slice until a manager chooses again. */
+  profileMissing?: boolean;
   printerId: number;
   printerName: string;
   /** The resource the printer belongs to; a print needs a session on it. */

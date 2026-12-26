@@ -473,6 +473,13 @@ it.each([
   expect(await screen.findByText(text)).toBeTruthy();
 });
 
+it('does not offer to slice for a printer whose profile is gone, and says why', async () => {
+  editor({}, { profileMissing: true });
+  expect(await screen.findByText(/slicing profile of this printer is not available/)).toBeTruthy();
+  await field('Position X (mm)');
+  expect(button(/^Slice for/).disabled).toBe(true);
+});
+
 it('shows the result although a save before the last one failed', async () => {
   vi.useFakeTimers({ shouldAdvanceTime: true });
   vi.mocked(sliceFile).mockResolvedValue(waiting);

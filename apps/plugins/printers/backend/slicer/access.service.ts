@@ -9,6 +9,7 @@ import { PrinterConnections } from '../printers/connections.service';
 import type { PrinterRow } from '../storage';
 import { PRESENCE_MS, SlicerClient } from './client';
 import { SlicerProfiles, type MachineCache } from './profiles.service';
+import { importedIds } from './readiness.service';
 import { SlicerSettings } from './settings.service';
 import { namesNoMaterials, slotsOf } from './slice.service';
 
@@ -68,6 +69,8 @@ export class SlicerAccess {
     const { setup, machine, advanced } = grant;
     const snapshot = this.connections.snapshot(printer.id);
     const { slots, spool } = slotsOf(snapshot.materials);
+    const used = importedIds(setup);
+    const profileMissing = (await this.profiles.existing(used)).size < new Set(used).size;
     const { maxModelMb } = await this.settings.limits();
     return {
       printerId: printer.id,
@@ -89,6 +92,7 @@ export class SlicerAccess {
       advanced,
       available: await this.available(),
       maxModelMb,
+      ...(profileMissing ? { profileMissing } : {}),
     };
   }
 }

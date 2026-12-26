@@ -165,6 +165,7 @@ export function ProjectEditor({
 
       <div className="pr:flex pr:min-w-0 pr:flex-col pr:gap-4 pr:lg:w-96">
         {!context.available && <StatusAlert status="warning" title={t('slicer.unavailable')} />}
+        {context.profileMissing && <StatusAlert status="warning" title={t('slicer.profileMissing')} />}
         {/* A failure is told by its alert below. */}
         <p className="pr:sr-only" role="status">
           {outcome.ended?.state === 'done' && t('slicer.check.ready')}
@@ -243,7 +244,12 @@ export function ProjectEditor({
           printerName={context.printerName}
           isPending={slicing.busy}
           isDisabled={
-            obstacles.length > 0 || objects.length === 0 || !context.available || meshes.size === 0 || isUploading
+            obstacles.length > 0 ||
+            objects.length === 0 ||
+            !context.available ||
+            !!context.profileMissing ||
+            meshes.size === 0 ||
+            isUploading
           }
           onSlice={() => void slicing.slice()}
           onCancel={() => void slicing.cancel()}

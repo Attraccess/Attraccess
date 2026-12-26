@@ -11,7 +11,8 @@ import { inputOf } from './plates';
 import type { MachineCache } from './profiles.service';
 
 export interface PrinterSetup {
-  /** Stands for the printer's profiles and the kind of file it takes; null: it cannot slice. */
+  /** Stands for the printer's profiles and the kind of file it takes; null: it cannot slice. `setup` with no hash:
+   * one of its profiles is gone. */
   hash: string | null;
   limits: PrinterLimits;
   setup: SlicingSetup | null;
@@ -28,6 +29,12 @@ export interface Offered {
 }
 
 const BATCH = 200;
+
+/** The imported profiles a setup is made of. They never change, but a manager can remove one. */
+export const importedIds = (setup: SlicingSetup): number[] =>
+  [setup.machine, ...setup.materials.map((item) => item.profile), ...Object.values(setup.processes)].flatMap((ref) =>
+    ref.source === 'imported' ? [ref.id] : [],
+  );
 
 export const outputOf = (printer: Pick<PrinterRow, 'driver'>): '3mf' | 'gcode' =>
   // Bambu printers start a sliced 3MF; everything else takes plain G-code.
@@ -64,13 +71,12 @@ export class FileReadiness {
     };
     if (!setup || !machine || !driverById(printer.driver))
       return { ...members, hash: null, limits: NO_LIMITS, setup: null, machine: null };
-    const refs = [setup.machine, ...setup.materials.map((item) => item.profile), ...Object.values(setup.processes)];
-    // Imported profiles never change; removing one does.
-    const used = refs.flatMap((ref) => (ref.source === 'imported' ? [ref.id] : []));
+    const used = importedIds(setup);
     const rows = used.length ? await this.tables.slicerProfiles.find({ where: { id: { in: used } } }) : [];
     const existing = new Set(rows.map((item) => item.id));
     const removed = used.filter((id) => !existing.has(id));
-    const hash = hashOf({ setup, machine, removed, output: outputOf(printer) });
+    // Without one of its profiles the printer cannot slice, and no result is what it would make now.
+    const hash = removed.length ? null : hashOf({ setup, machine, removed, output: outputOf(printer) });
     return { ...members, hash, limits: machine.limits ?? NO_LIMITS, setup, machine };
   }
 
