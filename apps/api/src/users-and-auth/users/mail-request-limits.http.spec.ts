@@ -168,7 +168,7 @@ describe('mails that people can trigger (HTTP)', () => {
           useValue: {
             validate: async () => ({ ok: true }),
             resolveRole: async () => null,
-            getPolicy: async () => ({ historySize: 0 }),
+            getEffectivePolicy: async () => ({ historySize: 0 }),
           },
         },
       ],

@@ -19,6 +19,7 @@ import { SettingsSaveBar } from '../../../components/SettingsSaveBar';
 import { useToastMessage } from '../../../../../components/toastProvider';
 import { getRateLimitDraft } from '../getRateLimitDraft';
 import { POLICY_FIELD_KEYS, POLICY_NUMBER_FIELDS } from '../policy-fields';
+import { policyErrorKey } from '../policyErrorKey';
 import { policyValue } from '../policyValue';
 import { SecurityDrafts } from '../useSecurityDrafts';
 import { NetworkRestrictionDrafts } from '../useNetworkRestrictionDrafts';
@@ -94,8 +95,8 @@ export function SecuritySaveBar({
       setIsConfirmOpen(false);
       toast.success({ title: t('savedToast.title'), description: t('savedToast.description') });
     },
-    onError() {
-      toast.error({ title: t('errorToast.title'), description: t('errorToast.description') });
+    onError(error) {
+      toast.error({ title: t('errorToast.title'), description: t(policyErrorKey(error)) });
     },
   });
 

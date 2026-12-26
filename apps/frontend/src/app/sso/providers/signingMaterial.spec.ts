@@ -64,4 +64,21 @@ describe('hasRequiredSamlSigningMaterial', () => {
       }),
     ).toBe(true);
   });
+
+  it('compares certificates the way the API stores them', () => {
+    const stored = { isSigningEnabled: true, storedCertificate: 'CERTBODY', storedKey: 'enc:key' };
+    const pem = '-----BEGIN CERTIFICATE-----\nCERT\nBODY\n-----END CERTIFICATE-----\n';
+    expect(hasRequiredSamlSigningMaterial({ ...stored, inputCertificate: pem })).toBe(true);
+    const markers = '-----BEGIN CERTIFICATE-----\n-----END CERTIFICATE-----';
+    expect(hasRequiredSamlSigningMaterial({ ...stored, inputCertificate: markers, inputPrivateKey: 'KEY' })).toBe(
+      false,
+    );
+  });
+
+  it('does not count a stored certificate whose input was emptied', () => {
+    const stored = { isSigningEnabled: true, storedCertificate: 'CERT', storedKey: 'enc:key' };
+    expect(hasRequiredSamlSigningMaterial({ ...stored, inputCertificate: ' ' })).toBe(false);
+    expect(hasRequiredSamlSigningMaterial({ ...stored, inputCertificate: '', inputPrivateKey: 'KEY' })).toBe(false);
+    expect(hasRequiredSamlSigningMaterial({ ...stored, isSigningEnabled: false, inputCertificate: '' })).toBe(true);
+  });
 });

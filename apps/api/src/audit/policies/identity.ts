@@ -149,6 +149,7 @@ export const policySnapshotFields: Record<string, (value: unknown) => boolean> =
   minZxcvbnScore: nullable(integerBetween(0, 4)),
   twoFactorPolicy: oneOf('optional', 'required_for_privileged', 'required_for_all'),
   historySize: nullable(integerBetween(0, 50)),
+  // Retired rule; events recorded before its removal carry it.
   rotationDays: nullable(integerBetween(0, 3650)),
 };
 

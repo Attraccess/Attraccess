@@ -49,7 +49,6 @@ These rules apply whenever somebody sets a new password. Existing passwords stay
 | **Reject common passwords**            | On           | Refuses passwords such as `password123`                                         |
 | **Minimum zxcvbn score (0-4)**         | 3            | How hard the password is to guess. 4 is the strictest.                          |
 | **Password history size**              | 0 (off)      | Refuses the last passwords of the person                                        |
-| **Forced rotation (days)**             | 0 (off)      | Asks for a new password after this many days                                    |
 
 - **Live preview** next to the rules shows whether a password would pass, before you save.
 - **Per-role overrides** set other rules for a role, for example longer passwords for administrators.

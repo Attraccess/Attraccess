@@ -22,6 +22,10 @@ const listPayload = (values: string[], stored: string[] | null | undefined) => {
 
 const sanitizeOptional = (value?: string) => (value && value.trim().length > 0 ? value.trim() : undefined);
 
+/** An optional text; one that is empty is cleared on the stored provider (`null`) and left out for a new one. */
+const clearableText = (value: string | null | undefined, isEditing: boolean) =>
+  sanitizeOptional(value ?? undefined) ?? (isEditing ? null : undefined);
+
 const hasStoredMappings = (config?: { roleMappings?: Record<string, unknown> | null }) =>
   Object.keys(config?.roleMappings ?? {}).length > 0;
 
@@ -105,7 +109,8 @@ export function buildSamlPayload({
     ...base,
     idpIssuer: base.idpIssuer?.trim() || null,
     logoutURL: base.logoutURL?.trim() || null,
-    audience: sanitizeOptional(base.audience),
+    audience: clearableText(base.audience, isEditing),
+    spSigningCertificate: clearableText(base.spSigningCertificate, isEditing),
     firstNameClaimPath: sanitizeOptional(base.firstNameClaimPath ?? undefined) ?? null,
     lastNameClaimPath: sanitizeOptional(base.lastNameClaimPath ?? undefined) ?? null,
   };
@@ -116,13 +121,6 @@ export function buildSamlPayload({
   ] as const) {
     if (value !== undefined) Object.assign(payload, { [field]: value });
     else delete payload[field];
-  }
-
-  const sanitizedSigningCertificate = sanitizeOptional(base.spSigningCertificate);
-  if (sanitizedSigningCertificate) {
-    payload.spSigningCertificate = sanitizedSigningCertificate;
-  } else {
-    delete payload.spSigningCertificate;
   }
 
   if (base.spSigningPrivateKey && base.spSigningPrivateKey.trim().length > 0) {

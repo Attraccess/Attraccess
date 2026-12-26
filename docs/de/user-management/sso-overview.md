@@ -68,6 +68,7 @@ flowchart LR
 Gut zu wissen:
 
 - Personen erhalten die Rolle bei der nächsten Anmeldung und verlieren sie wieder, wenn sie nicht mehr in der Gruppe sind.
+- Sendet Ihr Dienst eine leere Gruppenliste, verliert die Person alle Rollen, die sie über diesen Dienst erhalten hat. Sendet er gar keine Gruppenliste, ändert sich nichts.
 - Rollen, die Sie von Hand gegeben haben, bleiben unberührt.
 - Groß- und Kleinschreibung und Sonderzeichen spielen keine Rolle: `Laser-Team` und `laserteam` sind dasselbe.
 
