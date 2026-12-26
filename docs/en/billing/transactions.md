@@ -48,10 +48,10 @@ If a meter could not be read when you stopped, the item says **Pending**. Your s
 
 ### Refund a transaction
 
-You can only refund transactions with the status **Completed**.
+You can only refund transactions with the status **Completed**. Once everything is refunded, the action is no longer shown.
 
 1. Open the actions menu of the transaction and choose **Refund transaction**.
-2. Check the amount. You can also refund only a part.
+2. Check the amount. It suggests what is still left to refund. You can also refund only a part, but never more than that.
 3. Click **Refund**. The balance changes at once.
 
 A refund works in the opposite direction of the original transaction. What a session took off is added back. What a top-up added is taken off. If the person has already spent the top-up, the balance can go below zero.

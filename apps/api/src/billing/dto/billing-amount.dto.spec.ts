@@ -26,7 +26,7 @@ const OUT_OF_RANGE = [
 ];
 
 describe.each([
-  { name: 'ModifyBalanceDto', dto: ModifyBalanceDto, valid: [-MAX_BILLING_AMOUNT, -1, 0, 1, MAX_BILLING_AMOUNT] },
+  { name: 'ModifyBalanceDto', dto: ModifyBalanceDto, valid: [-MAX_BILLING_AMOUNT, -1, 1, MAX_BILLING_AMOUNT] },
   { name: 'RefundTransactionDto', dto: RefundTransactionDto, valid: [1, MAX_BILLING_AMOUNT] },
   { name: 'SumupTopUpDto', dto: SumupTopUpDto, valid: [1, MAX_BILLING_AMOUNT] },
 ])('$name amount', ({ dto, valid }) => {
@@ -37,6 +37,10 @@ describe.each([
   it.each(OUT_OF_RANGE)('rejects %p', async (amount) => {
     expect(await amountErrorsFor(dto, amount)).toHaveLength(1);
   });
+});
+
+it('rejects a manual transaction of 0', async () => {
+  expect(await amountErrorsFor(ModifyBalanceDto, 0)).toHaveLength(1);
 });
 
 describe.each([
