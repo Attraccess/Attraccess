@@ -7,7 +7,7 @@ Mit dem Slicer slicen Mitglieder ein Modell für einen Ihrer Drucker in Attracce
 ```mermaid
 flowchart LR
   accTitle: Der Browser spricht nur mit Attraccess, das jeden Slice-Auftrag an den Slicer-Sidecar schickt
-  browser[Browser] --> attraccess[Attraccess<br/>Projekte, Einstellungen, Dateien]
+  browser[Browser] --> attraccess[Attraccess<br/>Modelle, Einstellungen, Dateien]
   attraccess -->|"Modell und Einstellungen"| sidecar[Slicer-Sidecar<br/>OrcaSlicer]
   sidecar -->|"G-Code"| attraccess
 ```
@@ -45,18 +45,18 @@ Der Sidecar spricht HTTPS mit einem aus dem Token erzeugten Zertifikat, mehr ist
 
 Öffnen Sie **Einstellungen**, Karte **3D-Drucker**, Teil **Slicer**. Tragen Sie die Adresse ein, zum Beispiel `https://slicer.lan:8582`, und das Token, dann **Speichern**. Der Zustand zeigt **Verbunden** mit der OrcaSlicer-Version oder den Grund, warum keine Verbindung besteht. Adresse und Token aus [Umgebungsvariablen](installation/environment-variables.md#slicer-sidecar) werden gesperrt angezeigt. Das gespeicherte Token ist verschlüsselt und wird nie wieder angezeigt.
 
-| Einstellung                                 | Vorgabe | Bedeutung                                                    |
-| ------------------------------------------- | ------- | ------------------------------------------------------------ |
-| **Gleichzeitige Slice-Vorgänge**            | 1       | Weitere warten in einer Warteschlange                        |
-| **Zeitlimit (Minuten)**                     | 10      | Ein Vorgang, der länger dauert, wird abgebrochen             |
-| **Größtes Modell (MB)**                     | 100     | Größter Upload                                               |
-| **Ungenutzte Modelle löschen nach (Tagen)** | 90      | Projekte, die niemand geöffnet oder gesliced hat; leer = nie |
+| Einstellung                                 | Vorgabe | Bedeutung                                                             |
+| ------------------------------------------- | ------- | --------------------------------------------------------------------- |
+| **Gleichzeitige Slice-Vorgänge**            | 1       | Weitere warten in einer Warteschlange                                 |
+| **Zeitlimit (Minuten)**                     | 10      | Ein Vorgang, der länger dauert, wird abgebrochen                      |
+| **Größtes Modell (MB)**                     | 100     | Größter Upload                                                        |
+| **Ungenutzte Modelle löschen nach (Tagen)** | 90      | Modelle, die niemand geöffnet, gesliced oder gedruckt hat; leer = nie |
 
-Feste Grenzen: Eine Person behält bis zu 50 Projekte je Drucker und hat höchstens 3 Slice-Vorgänge gleichzeitig, den laufenden mitgezählt.
+Feste Grenzen: Eine Person behält bis zu 100 Dateien über alle Drucker und hat höchstens 3 Slice-Vorgänge gleichzeitig, den laufenden mitgezählt.
 
 ## Jeden Drucker einrichten
 
-Ein Drucker kann slicen, sobald Sie seine Profile gewählt haben, unter **Einstellungen** → **Druckereinstellungen** des Druckers oder in den Einstellungen seiner Ressource, Teil **Slicen**.
+Richten Sie jeden Drucker ein, für den Mitglieder slicen sollen; jeder hat seine eigenen Einstellungen. Ein Drucker kann slicen, sobald Sie seine Profile gewählt haben, unter **Einstellungen** → **Druckereinstellungen** des Druckers oder in den Einstellungen seiner Ressource, Teil **Slicen**.
 
 - **Drucker:** Hersteller, Modell und Düse. Attraccess schlägt sie für einen Bambu-Lab-Drucker vor. PrusaLink, OctoPrint und Klipper nennen das Modell nicht, dort wählen Sie den Drucker selbst. Drucker mit zwei Düsen werden nicht angeboten.
 - **Druckplatte** und die **angebotenen Materialien**. Für einen Materialplatz, dessen Material nicht angeboten wird, wird ein Modell abgelehnt.
@@ -70,7 +70,7 @@ Für eigene Einstellungen exportieren Sie in OrcaSlicer ein Drucker-, Prozess- o
 
 ## Sicherung
 
-Profile, Druckereinstellungen, Projekte und Modelle gehören zu Attraccess: zur [Datenbank und zum Storage-Volume](installation/backup-restore.md). Am Sidecar ist nichts zu sichern.
+Profile, Druckereinstellungen, Modelle und Slice-Ergebnisse gehören zu Attraccess: zur [Datenbank und zum Storage-Volume](installation/backup-restore.md). Am Sidecar ist nichts zu sichern.
 
 ## Lizenz
 

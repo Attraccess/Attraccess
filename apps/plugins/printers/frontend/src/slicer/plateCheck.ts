@@ -4,6 +4,7 @@ import { footprint, placementIssue, type PlacementIssue, type Rect } from '../..
 import { isOffered } from '../../../shared/slicer/materials';
 import type { BuildVolume, FilamentSlot, MeshInfo, PlateObject, SlicerContext } from '../../../shared/slicer/types';
 import { hasOverhangs, placedBounds, type DisplayMesh } from './scene/meshData';
+import { slotName } from '../shared/slotName';
 
 /** A model without a colour of its own, on a printer that names none. */
 const PLAIN = '#8fa3b8';
@@ -79,4 +80,19 @@ export function plateColors(
     colors: new Map(objects.map((object) => [object.id, colorsOf(object)])),
     refused: used.find((slot) => slot && !offered(slot)) ?? null,
   };
+}
+
+/** What keeps the plate from being sliced, in words. */
+export function plateObstacles(
+  { misplaced }: PlateCheck,
+  refused: FilamentSlot | null,
+  t: (key: string, values?: Record<string, string>) => string,
+): string[] {
+  const obstacles: string[] = [];
+  if (misplaced) obstacles.push(t(`slicer.problem.${misplaced.issue}`, { name: misplaced.name }));
+  if (refused) {
+    const slot = slotName(refused.name, t);
+    obstacles.push(t('slicer.problem.not_offered', { slot, type: refused.type ?? '' }));
+  }
+  return obstacles;
 }

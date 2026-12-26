@@ -7,7 +7,7 @@ With the slicer, members slice a model for one of your printers in Attraccess, s
 ```mermaid
 flowchart LR
   accTitle: The browser talks to Attraccess only, which sends each slice to the slicer sidecar
-  browser[Browser] --> attraccess[Attraccess<br/>projects, settings, files]
+  browser[Browser] --> attraccess[Attraccess<br/>models, settings, files]
   attraccess -->|"model and settings"| sidecar[Slicer sidecar<br/>OrcaSlicer]
   sidecar -->|"G-code"| attraccess
 ```
@@ -45,18 +45,18 @@ The sidecar speaks HTTPS with a certificate made from the token, so there is not
 
 Open **Settings** and go to the card **3D Printers**, part **Slicer**. Enter the address, for example `https://slicer.lan:8582`, and the token, then press **Save**. The state shows **Connected** and the version of OrcaSlicer, or why it does not connect. An address and token from [environment variables](installation/environment-variables.md#slicer-sidecar) are shown locked. The stored token is encrypted and never shown again.
 
-| Setting                        | Default | Meaning                                         |
-| ------------------------------ | ------- | ----------------------------------------------- |
-| **Slices at the same time**    | 1       | Further slices wait in a queue                  |
-| **Time limit (minutes)**       | 10      | A slice that takes longer is stopped            |
-| **Largest model (MB)**         | 100     | Largest upload                                  |
-| **Delete unused models after** | 90 days | Projects nobody opened or sliced; empty = never |
+| Setting                        | Default | Meaning                                                |
+| ------------------------------ | ------- | ------------------------------------------------------ |
+| **Slices at the same time**    | 1       | Further slices wait in a queue                         |
+| **Time limit (minutes)**       | 10      | A slice that takes longer is stopped                   |
+| **Largest model (MB)**         | 100     | Largest upload                                         |
+| **Delete unused models after** | 90 days | Models nobody opened, sliced or printed; empty = never |
 
-Fixed limits: a person keeps up to 50 projects per printer, and has at most 3 slices at a time, including the running one.
+Fixed limits: a person keeps up to 100 files, over all printers, and has at most 3 slices at a time, including the running one.
 
 ## Set up each printer
 
-A printer can slice once you have chosen its profiles under **Settings** → **Printer settings** of the printer, or in the settings of its resource, part **Slicing**.
+Set up every printer members should slice for; each keeps its own settings. A printer can slice once you have chosen its profiles under **Settings** → **Printer settings** of the printer, or in the settings of its resource, part **Slicing**.
 
 - **Printer:** vendor, model and nozzle. Attraccess suggests them for a Bambu Lab printer. PrusaLink, OctoPrint and Klipper do not name the model, so there you choose the printer yourself. Printers with two nozzles are not offered.
 - **Build plate** and the **offered materials**. A model is refused for a slot whose material is not offered.
@@ -70,7 +70,7 @@ To use your own settings, export a printer, process or filament profile in OrcaS
 
 ## Backup
 
-Profiles, printer settings, projects and the models are part of Attraccess: the [database and the storage volume](installation/backup-restore.md). The sidecar has nothing to back up.
+Profiles, printer settings, models and slice results are part of Attraccess: the [database and the storage volume](installation/backup-restore.md). The sidecar has nothing to back up.
 
 ## Licence
 

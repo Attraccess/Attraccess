@@ -1,17 +1,16 @@
 // One project: the plate on the left (on phones on top), the choices beside it, and after slicing the check and print.
 import { useRef, useState } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
-import { Card } from '@heroui/react';
-import { Button, StatusAlert } from '@attraccess/plugins-frontend-ui';
+import { StatusAlert } from '@attraccess/plugins-frontend-ui';
 import { applicableOptions } from '../../../shared/slicer/options';
 import type { PlateObject, ProjectView, SlicerContext } from '../../../shared/slicer/types';
 import { usePrinterTranslations } from '../i18n';
 import { localized } from '../shared/format';
-import { slotName } from '../shared/slotName';
 import { MoreOptions } from './MoreOptions';
-import { checkPlate, plateColors } from './plateCheck';
+import { checkPlate, plateColors, plateObstacles } from './plateCheck';
 import { PlateObjects } from './PlateObjects';
 import { PrinterChooser } from './PrinterChooser';
+import { PrinterBox } from './PrinterBox';
 import { ProjectNotes } from './ProjectNotes';
 import { libraryKey, standingsKey } from './projectCache';
 import { PlatePane, type PlateSide } from './PlatePane';
@@ -84,7 +83,7 @@ export function ProjectEditor({
 
   const add = async (file: File) => {
     await flush();
-    const next = await addModel(project.printerId, project.id, file);
+    const next = await addModel(project.id, project.printerId, file);
     // The upload takes a while: what was changed meanwhile stays, only the new model is taken over.
     const added = next.objects.filter((object) => !meshInfos.some((mesh) => mesh.id === object.meshId));
     setMeshInfos(next.meshes);
@@ -119,11 +118,7 @@ export function ProjectEditor({
   };
 
   const result = current?.state === 'done' && current.stats ? { job: current, stats: current.stats } : null;
-  /** What keeps the plate from being sliced. */
-  const obstacles = [
-    check.misplaced && t(`slicer.problem.${check.misplaced.issue}`, { name: check.misplaced.name }),
-    refused && t('slicer.problem.not_offered', { slot: slotName(refused.name, t), type: refused.type ?? '' }),
-  ].filter((text) => text !== null);
+  const obstacles = plateObstacles(check, refused, t);
   const failed = current?.state === 'failed' ? localized(current.error ?? undefined, language) : null;
 
   return (
@@ -172,17 +167,7 @@ export function ProjectEditor({
             />
           )}
         </div>
-        <Card>
-          <Card.Content className="pr:flex pr:flex-row pr:flex-wrap pr:items-center pr:justify-between pr:gap-2">
-            <span className="pr:flex pr:min-w-0 pr:flex-col">
-              <span className="pr:text-xs pr:text-muted">{t('slicer.printer.label')}</span>
-              <span className="pr:font-medium pr:wrap-anywhere">{context.printerName}</span>
-            </span>
-            <Button size="sm" variant="secondary" onPress={() => setChoosing(true)} data-cy="printers-slicer-change">
-              {t('slicer.printer.change')}
-            </Button>
-          </Card.Content>
-        </Card>
+        <PrinterBox name={context.printerName} onChange={() => setChoosing(true)} />
         {choosing && (
           <PrinterChooser
             fileId={project.id}

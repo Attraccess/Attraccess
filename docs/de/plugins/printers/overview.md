@@ -102,10 +102,10 @@ Ein abgebrochener oder einfach fehlgeschlagener Druck sperrt die Ressource nicht
 
 ### Eine eigene Datei drucken
 
-Die Datei muss gesliced sein: in Ihrem eigenen Slicer oder in Attraccess, siehe [Ein Modell slicen](#ein-modell-slicen).
+Ein Drucker druckt geslicte Dateien: aus Ihrem eigenen Slicer oder in Attraccess aus einem 3D-Modell erzeugt, siehe [Ein Modell slicen](#ein-modell-slicen).
 
-1. Klicken Sie auf **Datei drucken**.
-2. Laden Sie eine Datei hoch oder wählen Sie eine eigene. Sie sehen Druckzeit und Material, soweit die Datei sie nennt.
+1. Klicken Sie auf **Datei drucken**. Unter **Bereit für** den Drucker stehen Ihre Dateien, die zu ihm passen, mit Druckzeit und Material, soweit die Datei sie nennt.
+2. Wählen Sie eine aus oder klicken Sie auf **Datei hochladen**.
 3. Bei mehreren Materialplätzen wählen Sie den Platz für jede Farbe der Datei.
 4. Prüfen Sie das Druckbett und setzen Sie den Haken bei **Das Druckbett ist leer und sauber**.
 5. Klicken Sie auf **Druck starten**.
@@ -114,32 +114,46 @@ Eine große Datei braucht Minuten bis zum Drucker. Sie können die Seite inzwisc
 
 Dauert der Druck länger, als Ihre Sitzung läuft, bevor sie [automatisch endet](resources/creating-resources.md), erscheint eine Warnung.
 
-Wer die Ressource starten darf, kann Dateien auch **ohne** Sitzung hochladen, unter **Meine Dateien**, zum Beispiel von zu Hause. Zum Starten braucht es eine Sitzung. Mitglieder sehen nur ihre eigenen Dateien.
+Wer die Ressource starten darf, kann Dateien auch **ohne** Sitzung hochladen und ansehen, unter **Meine Dateien**, zum Beispiel von zu Hause. Zum Starten braucht es eine Sitzung. Mitglieder sehen nur ihre eigenen Dateien.
 
-Ihre Dateien bleiben, bis Sie sie löschen. Sie können je Drucker bis zu 50 Dateien ablegen, zusammen höchstens zehnmal so viel wie die größte erlaubte Datei. Wird eine Person gelöscht, werden auch ihre Dateien gelöscht.
+Eine geslicte Datei ist für ein Druckermodell gemacht und lässt sich nicht für ein anderes umwandeln. Beim Hochladen fragt Attraccess, für welche Drucker sie gesliced wurde, und bietet sie nur dort an. Der in der Datei genannte Drucker ist vorgewählt, Drucker, die sie nicht drucken können, sind mit Begründung ausgegraut. Die Drucker lassen sich später im Menü der Datei ändern. Um auf einem anderen Drucker zu drucken, laden Sie das 3D-Modell hoch und slicen es.
 
 ### Ein Modell slicen
 
-Wo ein [Slicer eingerichtet](plugins/printers/slicer.md) ist, nimmt **Datei hochladen** auch ein Modell als `.stl`, `.obj` oder `.3mf` an. Es öffnet sich auf der Slicer-Seite; eine Datei, die schon G-Code enthält (`.gcode.3mf`), bleibt, wie sie ist. **Slicer** neben dem Knopf listet Ihre Modelle.
+Wo ein [Slicer eingerichtet](plugins/printers/slicer.md) ist, hat die Seitenleiste die Seite **3D-Druck**. Sie listet Ihre Dateien und zeigt für jeden Drucker, den Sie benutzen dürfen, ob die Datei dort bereit ist, neu gesliced werden muss oder noch nicht gesliced wurde. Eine Datei gehört Ihnen und gilt für alle Drucker, Sie laden sie also einmal hoch.
 
-1. **Vorbereiten:** Die Platte hat die Größe Ihres Druckers. Fügen Sie Modelle hinzu, verschieben, drehen, skalieren, kopieren, ordnen oder löschen Sie sie. Am Telefon wählen Sie durch Antippen und verschieben durch Ziehen; jeder Wert lässt sich auch eintippen, auch die Winkel für X, Y und Z.
-2. **Wählen:** Qualität (**Fein**, **Standard**, **Schnell**), Stabilität (**Leicht**, **Normal**, **Stabil**), Stützen und Material. Bei mehreren Materialplätzen sind die Farben nach dem vorgewählt, was eingelegt ist. **Mehr Optionen** enthält Schichthöhe, Wände, Füllung, Temperaturen, Geschwindigkeiten und mehr; ein Verwalter kann es ausschalten.
-3. Klicken Sie auf **Slicen**. Sie können die Seite verlassen; das Slicen läuft weiter.
-4. **Prüfen** Sie die Schichten, die Druckzeit und das Material, dann **Druck starten** (mit laufender Sitzung und nachdem Sie das Bett geprüft haben) oder **In „Meine Dateien“ speichern**.
+Der Eintrag erscheint, wenn Sie für mindestens einen Drucker slicen dürfen oder eigene Dateien haben. Auf der Seite einer Ressource öffnet **Modell slicen** ihn mit diesem Drucker.
 
-![Die Slicer-Seite mit zwei Modellen auf der Platte](../../../_media/app/de/printers-slicer-prepare.webp)
+![Die Seite „3D-Druck“ mit Modellen und geslicten Dateien](../../../_media/app/de/printers-slicer-page.webp)
 
-![Die geslicten Schichten mit Druckzeit, Material je Farbe und dem Startknopf](../../../_media/app/de/printers-slicer-check.webp)
+1. **Hochladen:** ein Modell als `.stl`, `.obj` oder `.3mf` mit **Datei hochladen**, oder öffnen Sie eine eigene Datei. Eine Datei, die schon G-Code enthält (`.gcode.3mf`), bleibt als geslicte Datei erhalten.
+2. **Drucker:** Das Feld **Drucker** nennt den Drucker, für den Sie slicen. **Ändern** wählt einen anderen; jede Karte zeigt den Bauraum und ob die Datei dort bereit ist. Ein Drucker, auf den das Modell nicht passt, ist nicht wählbar.
+3. **Vorbereiten:** Die Platte hat die Größe des Druckers. Fügen Sie Modelle hinzu, verschieben, drehen, skalieren, kopieren, ordnen oder löschen Sie sie. Das gewählte Objekt ist umrandet. Am Telefon wählen Sie durch Antippen und verschieben durch Ziehen; jeder Wert lässt sich auch eintippen, auch die Winkel für X, Y und Z.
+4. **Wählen:** Qualität (**Fein**, **Standard**, **Schnell**), Stabilität (**Leicht**, **Normal**, **Stabil**), Stützen und Material. Bei mehreren Materialplätzen sind die Farben nach dem vorgewählt, was eingelegt ist. **Mehr Optionen** enthält Schichthöhe, Wände, Füllung, Temperaturen, Geschwindigkeiten und mehr; ein Verwalter kann es ausschalten.
+5. Klicken Sie auf **Slicen für** den Drucker. Sie können die Seite verlassen; das Slicen läuft weiter.
+6. **Prüfen** Sie die Schichten, die Druckzeit und das Material. Das Ergebnis steht von selbst unter **Meine Dateien** dieses Druckers; **Druck starten** geht von hier aus mit laufender Sitzung und nachdem Sie das Bett geprüft haben.
+
+![Den Drucker zum Slicen wählen](../../../_media/app/de/printers-slicer-chooser.webp)
+
+![Der Editor mit dem umrandeten ausgewählten Objekt auf der Platte](../../../_media/app/de/printers-slicer-prepare.webp)
+
+![Die geslicten Schichten mit Druckzeit, Material und dem Startknopf](../../../_media/app/de/printers-slicer-check.webp)
+
+Was das Modell beschreibt (Objekte, ihre Größe und Drehung, Qualität, Stabilität, Stützen und die weiteren Formeinstellungen), gilt für alle Drucker gleich. Was zu einem Drucker gehört (wo die Objekte stehen, Materialplätze, Platte, Einstellungen zu Material und Geschwindigkeit), wird für jeden Drucker für sich gespeichert. Ändert sich das Modell, muss für jeden Drucker neu gesliced werden; eine Änderung für einen Drucker betrifft nur diesen. Zwei Drucker mit derselben Einrichtung teilen sich ein Slice-Ergebnis. Kann ein Drucker eine Einstellung der Datei nicht nutzen, nennt die Seite sie, und sie wird dort nicht angewendet.
 
 In Bambu Studio oder OrcaSlicer auf eine 3MF gemalte Farben bleiben erhalten, und jedes Objekt kann einen eigenen Materialplatz bekommen. Ohne Materialwechsler wird ein farbiges Modell einfarbig gedruckt. Lassen sich Farben einer Datei nicht übernehmen, sagt die Seite das.
 
-Ihre Modelle und Einstellungen bleiben erhalten, sodass Sie etwas ändern und neu slicen können. Modelle, die eine Weile niemand benutzt hat, werden gelöscht (90 Tage, wenn der Verwalter nichts anderes eingestellt hat), ebenso die Modelle einer gelöschten Person. Sie sehen nur Ihre eigenen, Verwalter alle.
+Sie sehen nur Ihre eigenen Dateien. Personen mit **3D-Drucker verwalten** können mit dem Filter **Person** auch die aller anderen ansehen.
+
+### Dateien und Grenzen
+
+Sie können bis zu 100 Dateien behalten (Modelle und hochgeladene geslicte Dateien; Ergebnisse zählen nicht), zusammen höchstens zehnmal so viel wie die größte erlaubte Datei. Modelle, die eine Weile niemand geöffnet, gesliced oder gedruckt hat, werden mit ihren Ergebnissen gelöscht (90 Tage, wenn der Verwalter nichts anderes eingestellt hat). Hochgeladene geslicte Dateien bleiben, bis Sie sie löschen. Wird eine Person gelöscht, werden auch ihre Dateien gelöscht.
 
 ### Am Lesegerät
 
 Lesegeräte zeigen Fortschritt und Restzeit eines Drucks an der Ressource. Läuft eine Sitzung, zeigt das Lesegerät stattdessen, wer die Ressource benutzt. Ohne Anmeldung nennt das Plugin weder eine Datei noch eine Person.
 
-Touch-Lesegeräte mit [Plugin-Bildschirmen](plugins/plugin-readers.md) haben die Kachel **3D-Drucker**: Zustand, Fortschritt und Temperaturen, **Pausieren**, **Fortsetzen**, **Druck abbrechen** mit Rückfrage, Licht und **Meine Datei drucken** für die Dateien, die Sie in der Web-App hochgeladen haben. Hat die Datei mehrere Platten oder kann Attraccess nicht erkennen, welcher Materialplatz passt, starten Sie die Datei in der Web-App. Attractap Lite zeigt nichts Zusätzliches.
+Touch-Lesegeräte mit [Plugin-Bildschirmen](plugins/plugin-readers.md) haben die Kachel **3D-Drucker**: Zustand, Fortschritt und Temperaturen, **Pausieren**, **Fortsetzen**, **Druck abbrechen** mit Rückfrage, Licht und **Meine Datei drucken** für Ihre Dateien, die für diesen Drucker bereit sind. Hat die Datei mehrere Platten oder kann Attraccess nicht erkennen, welcher Materialplatz passt, starten Sie die Datei in der Web-App. Attractap Lite zeigt nichts Zusätzliches.
 
 ## Verlauf und Meldungen
 
@@ -157,7 +171,7 @@ Das Material ist ein Wert in Gramm, der nur steigt. Je nach Drucker und Datei is
 
 Lässt sich das Material eines Drucks nicht bestimmen, ist der Wert nicht verfügbar, solange der Druck zu einer laufenden Sitzung gehört. Er wird nie als 0 gezählt und hält die nächste Person nicht davon ab, eine Sitzung zu starten.
 
-Wird ein Drucker gelöscht, werden auch seine hochgeladenen Dateien und sein Druckverlauf gelöscht.
+Wird ein Drucker gelöscht, werden auch sein Druckverlauf, die für ihn geslicten Ergebnisse und die geslicten Dateien gelöscht, die nur für diesen Drucker sind. Modelle und geslicte Dateien, die auch für einen anderen Drucker sind, bleiben.
 
 Ein Verlauf, der älter als 365 Tage ist, wird gelöscht. Dies und die größte Datei, die hochgeladen werden darf (200 MB), ändern Sie am Ende der Seite **Einstellungen** in der Karte **3D-Drucker**, siehe [Systemeinstellungen](settings/overview.md).
 
@@ -248,7 +262,7 @@ Damit zählt die [Abrechnung pro Betriebsminute](billing/configuration.md) nur d
 
 ## Grenzen
 
-- Zum Slicen braucht es den [Slicer](plugins/printers/slicer.md), und er ersetzt keinen Desktop-Slicer: kein Malen von Farben oder Stützen, keine STEP-Dateien, eine Platte pro Projekt.
+- Zum Slicen braucht es den [Slicer](plugins/printers/slicer.md), und er ersetzt keinen Desktop-Slicer: kein Malen von Farben oder Stützen, keine STEP-Dateien, eine Platte pro Modell.
 - Keine Druckwarteschlange, keine Spulenverwaltung, keine Firmware-Updates, kein Bewegen der Achsen oder Setzen von Temperaturen.
 - Kein Live-Video. Drucker, deren Kamera nur Video liefert (Bambu X1, P2 und H2), zeigen kein Bild.
 - Keine Bambu Cloud und kein Prusa Connect.

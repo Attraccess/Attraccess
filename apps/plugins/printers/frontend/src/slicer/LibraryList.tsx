@@ -4,7 +4,6 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   DataTable,
   PageHeader,
-  StatusAlert,
   StatusDialog,
   TableActionsColumnHeader,
   TableRowActions,
@@ -15,12 +14,12 @@ import {
   type TableRowAction,
 } from '@attraccess/plugins-frontend-ui';
 import { PrinterIcon, Trash2Icon } from 'lucide-react';
-import { Link } from 'react-router-dom';
 import type { LibraryEntry, SlicedFileView } from '../../../shared/slicer/types';
 import { usePrinterTranslations } from '../i18n';
 import { errorText } from '../shared/errorText';
 import { RefreshNotice } from '../shared/RefreshNotice';
 import { LibraryCards } from './LibraryCards';
+import { LibraryNotices } from './LibraryNotices';
 import { libraryFilters, libraryPage } from './libraryPage';
 import { libraryKey } from './projectCache';
 import { SlicedPrintersDialog } from './SlicedPrintersDialog';
@@ -151,17 +150,7 @@ export function LibraryList({ printerId, from }: { printerId: number | null; fro
         backTo={from === null ? undefined : `/resources/${from}`}
         noMargin
       />
-      {overview.isError && !data && <StatusAlert status="danger" title={errorText(overview.error, language)} />}
-      {data && !data.available && data.offered && <StatusAlert status="warning" title={t('slicer.unavailable')} />}
-      {data && !data.printers.some((printer) => printer.slices) && (
-        <StatusAlert status="warning" title={t(data.manager ? 'slicer.setUp' : 'slicer.noPrinter')}>
-          {data.manager && (
-            <Link className="pr:underline" to="/devices">
-              {t('slicer.openDevices')}
-            </Link>
-          )}
-        </StatusAlert>
-      )}
+      <LibraryNotices overview={data} error={overview.isError ? overview.error : null} />
       {entries.data && <RefreshNotice error={entries.error} />}
       <DataTable
         aria-label={t('slicer.files.title')}

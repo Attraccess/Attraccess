@@ -77,7 +77,10 @@ it('keeps what was changed while a model was uploaded and adds only the new mode
   fireEvent.change(document.querySelector('[data-cy=printers-model-input]') as HTMLInputElement, {
     target: { files: [new File(['x'], 'lid.stl')] },
   });
-  await waitFor(() => expect(addModel).toHaveBeenCalled());
+  // The file first, then the printer: both are numbers, so only this tells a swap.
+  await waitFor(() =>
+    expect(addModel).toHaveBeenCalledWith(slicerProject.id, slicerProject.printerId, expect.any(File)),
+  );
   await enter('Position X (mm)', '70');
 
   // The server answers with the plate as it was stored when the upload arrived.
