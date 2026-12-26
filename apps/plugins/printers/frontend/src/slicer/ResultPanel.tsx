@@ -44,8 +44,8 @@ export function ResultPanel({
   stats: SliceStats;
   /** What is loaded, to name the filaments. */
   slots: SlicerContext['slots'];
-  /** The printer's settings changed since this result was sliced. */
-  onOutdated: (reason: string) => void;
+  /** The server has this result no more as it is shown; the reason, unless the panel says it itself. */
+  onOutdated: (reason: string | null) => void;
 }) {
   const { t, language } = usePrinterTranslations();
   const client = useQueryClient();
@@ -62,11 +62,14 @@ export function ResultPanel({
     enabled: resourceId !== null,
     refetchInterval: interval,
   });
+  /** A result found deleted when it was to be started. */
+  const [deleted, setDeleted] = useState<number | null>(null);
+  const isGone = job.fileId === null || job.fileId === deleted;
   const fallback = usePrinterLive(resourceId === null ? undefined : printerId, machineViewKey(resourceId ?? 0));
   if (fallback !== interval) setInterval(fallback);
   const why = resourceId === null ? 'noResource' : view.data ? obstacle(view.data) : null;
   // The start being sent makes the printer busy: the button must not vanish under it.
-  const mayStart = busy || (job.fileId !== null && !!view.data && why === null);
+  const mayStart = busy || (!isGone && !!view.data && why === null);
 
   const start = async (fileId: number) => {
     setBusy(true);
@@ -80,6 +83,10 @@ export function ResultPanel({
     } catch (failure) {
       if (failure instanceof PrintersApiError && failure.code === 'file_outdated')
         return onOutdated(errorText(failure, language));
+      if (failure instanceof PrintersApiError && failure.code === 'file_missing') {
+        setDeleted(fileId);
+        return onOutdated(null);
+      }
       setError(errorText(failure, language));
       if (failure instanceof PrintersApiError && CHOOSE_MATERIALS.includes(failure.code ?? '')) setUnmapped(fileId);
     } finally {
@@ -118,12 +125,12 @@ export function ResultPanel({
           {t('slicer.check.chooseMaterials')}
         </Button>
       )}
-      {job.fileId === null ? (
-        <StatusAlert status="warning" title={t('slicer.check.gone')} />
+      {isGone ? (
+        <StatusAlert role="alert" status="warning" title={t('slicer.check.gone')} />
       ) : (
         <StatusAlert status="success" title={t('slicer.check.kept', { name: printerName })} />
       )}
-      {mayStart && job.fileId !== null && (
+      {mayStart && job.fileId !== null && !isGone && (
         <div>
           <Button
             variant="primary"

@@ -426,7 +426,7 @@
       "chooseMaterials": "Materialien wählen und starten",
       "ready": "Das Slicen ist fertig. Das Ergebnis wird angezeigt.",
       "kept": "In „Meine Dateien“ und bereit für {{name}}.",
-      "gone": "Das geslicete Ergebnis wurde gelöscht. Slice neu."
+      "gone": "Das geslicte Ergebnis wurde gelöscht. Slicen Sie neu."
     },
     "changed": {
       "title": "An anderer Stelle geändert",

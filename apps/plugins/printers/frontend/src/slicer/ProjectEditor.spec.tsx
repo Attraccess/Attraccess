@@ -3,7 +3,7 @@
 import { act, cleanup, fireEvent, screen, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { AddedModel, MeshInfo, PlateObject, ProjectView, SlicerContext } from '../../../shared/slicer/types';
-import { fetchMachineView, PrintersApiError } from '../api';
+import { fetchMachineView, PrintersApiError, startPrint } from '../api';
 import { doneJob, meshBytes, plateObject, slicerContext, slicerProject } from '../slicer.test-utils';
 import { machineView, mount } from '../test-utils';
 import { ProjectEditor } from './ProjectEditor';
@@ -12,6 +12,7 @@ import { addModel, cancelJob, fetchJob, fetchMesh, fetchFileOn, saveFile, sliceF
 vi.mock('../api', async (original) => ({
   ...(await original<typeof import('../api')>()),
   fetchMachineView: vi.fn(),
+  startPrint: vi.fn(),
 }));
 vi.mock('./slicerApi', async (original) => ({
   ...(await original<typeof import('./slicerApi')>()),
@@ -586,4 +587,16 @@ describe('saving', () => {
     expect(await screen.findByRole('button', { name: 'Leave' })).toBeTruthy();
     expect(router.state.location.pathname).toBe('/');
   });
+});
+
+it('says that the result was deleted when a tab that still shows it tries to start it', async () => {
+  vi.mocked(fetchJob).mockResolvedValue(doneJob);
+  vi.mocked(fetchMachineView).mockResolvedValue({ ...machineView, state: 'idle' });
+  vi.mocked(startPrint).mockRejectedValue(new PrintersApiError('The file does not exist.', 404, 'file_missing'));
+  editor();
+  fireEvent.click(await screen.findByRole('checkbox', { name: /print bed/i }));
+  fireEvent.click(button('Start print'));
+  expect(await screen.findByText('The sliced result was deleted. Slice again.')).toBeTruthy();
+  expect(screen.queryByRole('button', { name: 'Start print' })).toBeNull();
+  expect(screen.queryByText('The file does not exist.')).toBeNull();
 });
