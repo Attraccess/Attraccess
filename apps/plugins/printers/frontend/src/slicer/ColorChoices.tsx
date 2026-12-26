@@ -7,6 +7,16 @@ import { ColorDot } from '../shared/ColorDot';
 import { slotName } from '../shared/slotName';
 import type { PickSlot } from './plateCheck';
 
+/** A colour of the file by its name and as it looks. */
+function ColorLabel({ text, color }: { text: string; color: string | null }) {
+  return (
+    <span className="pr:flex pr:items-center pr:gap-2">
+      {text}
+      <ColorDot color={color} />
+    </span>
+  );
+}
+
 export function ColorChoices({
   slots,
   materials,
@@ -36,7 +46,12 @@ export function ColorChoices({
   return (
     <div className="pr:flex pr:flex-col pr:gap-3">
       <ChoiceSelect
-        label={t(mesh.paintColors.length ? 'slicer.colors.base' : 'slicer.colors.object')}
+        label={
+          <ColorLabel
+            text={t(mesh.paintColors.length ? 'slicer.colors.base' : 'slicer.colors.object')}
+            color={mesh.color}
+          />
+        }
         value={chosen(object.slot, mesh.color)}
         options={options}
         onChange={(value) => onChange(() => ({ slot: Number(value) }))}
@@ -44,12 +59,7 @@ export function ColorChoices({
       {mesh.paintColors.map((color, index) => (
         <ChoiceSelect
           key={color}
-          label={
-            <span className="pr:flex pr:items-center pr:gap-2">
-              {t('slicer.colors.painted', { number: index + 1 })}
-              <ColorDot color={color} />
-            </span>
-          }
+          label={<ColorLabel text={t('slicer.colors.painted', { number: index + 1 })} color={color} />}
           value={chosen(object.paintSlots[index] ?? null, color)}
           options={options}
           onChange={(value) =>
