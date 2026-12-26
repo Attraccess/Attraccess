@@ -29,15 +29,15 @@ export const PLATE_TYPES = [
 ] as const;
 export type PlateType = (typeof PLATE_TYPES)[number];
 
-/** The bed temperature keys of a filament profile, per plate. */
-const BED_KEYS = [
-  'cool_plate_temp',
-  'eng_plate_temp',
-  'hot_plate_temp',
-  'textured_plate_temp',
-  'textured_cool_plate_temp',
-  'supertack_plate_temp',
-];
+/** The filament profile key of the bed temperature on each plate. */
+export const BED_TEMPERATURE_KEYS: Record<PlateType, string> = {
+  'Cool Plate': 'cool_plate_temp',
+  'Engineering Plate': 'eng_plate_temp',
+  'High Temp Plate': 'hot_plate_temp',
+  'Textured PEI Plate': 'textured_plate_temp',
+  'Textured Cool Plate': 'textured_cool_plate_temp',
+  'Supertack Plate': 'supertack_plate_temp',
+};
 
 const speed = (key: string): SliceOption => ({
   key,
@@ -116,7 +116,7 @@ export const SLICE_OPTIONS: readonly SliceOption[] = [
     key: 'bed_temperature',
     group: 'material',
     target: 'filament',
-    profileKeys: BED_KEYS.flatMap((key) => [key, `${key}_initial_layer`]),
+    profileKeys: Object.values(BED_TEMPERATURE_KEYS).flatMap((key) => [key, `${key}_initial_layer`]),
     type: 'integer',
     min: 0,
     max: 120,

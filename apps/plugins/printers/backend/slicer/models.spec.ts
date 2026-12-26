@@ -12,6 +12,7 @@ import {
 } from '../../shared/slicer/geometry';
 import { autoSlot, slotPicker } from '../../shared/slicer/colors';
 import { shownDefaults } from '../../shared/slicer/materials';
+import { readZipEntries } from '../files/zip';
 import { decodePaint, encodePaint, mapStates } from './mesh/paint';
 import { deserializeMesh, serializeMesh } from './mesh/mesh';
 import { parseModel } from './mesh/parse';
@@ -188,6 +189,37 @@ describe('uploaded models', () => {
   });
 });
 
+it('writes objects into the plate where they stand, turned and scaled', async () => {
+  const folder = await mkdtemp(join(tmpdir(), 'slicer-plate-'));
+  try {
+    const obj = `${CORNERS.map((corner) => `v ${corner.join(' ')}`).join('\n')}\nf 1 3 2\nf 1 2 4\nf 1 4 3\nf 2 3 4`;
+    await writeFile(join(folder, 'a.obj'), obj);
+    const [mesh] = await parseModel(join(folder, 'a.obj'), 'a.obj', LIMITS);
+    const placement: Placement = { x: 40, y: 60, rotation: axisRotation(0, 90), scale: [2, 1, 3] };
+    const entry = { mesh, name: 'a & <b>', extruder: 1, paintExtruders: [] };
+    const plate = writePlate([
+      { ...entry, placement },
+      { ...entry, placement: PLACE },
+    ]);
+    await writeFile(join(folder, 'plate.3mf'), plate);
+    const xml = (
+      await readZipEntries(join(folder, 'plate.3mf'), (name) => name.endsWith('.model'), {
+        maxEntryBytes: 1e6,
+        maxTotalBytes: 1e6,
+      })
+    ).get('3D/3dmodel.model') as Buffer;
+    const written = [...tags(xml.toString())]
+      .filter(({ name }) => name === 'vertex')
+      .flatMap(({ attributes: { x, y, z } }) => [Number(x), Number(y), Number(z)]);
+    const expected = [placement, PLACE].flatMap((place) => [...placedPositions(mesh.positions, place)]);
+    expect(written).toHaveLength(expected.length);
+    written.forEach((value, index) => expect(value).toBeCloseTo(expected[index], 3));
+    expect(boundsOf(written.slice(0, written.length / 2)).min[2]).toBe(0);
+  } finally {
+    await rm(folder, { recursive: true, force: true });
+  }
+});
+
 describe('new objects on the plate', () => {
   const volume = {
     bed: [
@@ -234,6 +266,18 @@ describe('the slot of each colour', () => {
     expect(chosen).toBe(2);
     expect(automatic).not.toBe(2);
   });
+});
+
+it('says in words what hangs in the air, and shows what it does not know as the slicer says it', () => {
+  const [hangs, thin] = warningTexts([
+    'It seems object Vase 2.0 has floating regions. Please re-orient the object or enable support generation.',
+    'Something new',
+  ]);
+  expect(hangs).toEqual({
+    en: 'Parts of "Vase 2.0" hang in the air. Turn it or switch on supports.',
+    de: 'Teile von „Vase 2.0“ hängen in der Luft. Drehen Sie es oder schalten Sie Stützen ein.',
+  });
+  expect(thin.en).toBe('The slicer warns: Something new');
 });
 
 it('does not warn about the warm plate every PLA slice has', () => {

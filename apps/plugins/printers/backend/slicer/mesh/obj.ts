@@ -1,4 +1,5 @@
 // Wavefront OBJ: vertices and faces. Its colours live in separate files, which are not uploaded.
+import { linesOf } from './lines';
 import { MeshBuilder } from './mesh';
 import { ModelError, type ModelLimits, type SourceMesh } from './types';
 
@@ -6,10 +7,12 @@ export function parseObj(data: Buffer, name: string, limits: ModelLimits): Sourc
   const builder = new MeshBuilder(limits);
   const vertices: [number, number, number][] = [];
   let colored = false;
-  for (const line of data.toString('utf8').split('\n')) {
-    const [kind, ...parts] = line.trim().split(/\s+/);
-    if (kind === 'v') vertices.push([Number(parts[0]), Number(parts[1]), Number(parts[2])]);
-    else if (kind === 'usemtl') colored = true;
+  for (const line of linesOf(data)) {
+    const [kind, ...parts] = line.split(/\s+/);
+    if (kind === 'v') {
+      if (vertices.length >= limits.maxTriangles * 3) throw new ModelError('model_too_complex');
+      vertices.push([Number(parts[0]), Number(parts[1]), Number(parts[2])]);
+    } else if (kind === 'usemtl') colored = true;
     else if (kind === 'f') {
       const face = parts.map((part) => {
         const number = Number.parseInt(part, 10);

@@ -96,7 +96,14 @@ export interface SliceStats {
   /** Part of `grams` that goes into colour changes, when more than one colour is printed. */
   wasteGrams: number | null;
   layers: number | null;
-  filaments: { slot: number | null; type: string | null; color: string | null; grams: number | null }[];
+  filaments: {
+    slot: number | null;
+    type: string | null;
+    color: string | null;
+    grams: number | null;
+    /** The offered material it was sliced with. */
+    material?: string;
+  }[];
 }
 
 export interface Localized {
@@ -122,7 +129,7 @@ export interface JobView {
 export interface SlicerContext {
   printerId: number;
   printerName: string;
-  /** The machine the printer belongs to; a print needs a session on it. */
+  /** The resource the printer belongs to; a print needs a session on it. */
   resourceId: number | null;
   volume: BuildVolume;
   nozzle: number;
@@ -136,6 +143,8 @@ export interface SlicerContext {
   slots: { slot: number; name: string; type: string | null; color: string | null }[];
   /** The loaded spool of a printer without a changer. */
   spool: { slot: number; name: string; type: string | null; color: string | null } | null;
+  /** The printer has a material changer but names nothing loaded, or has not been heard since the server started. */
+  noMaterials: boolean;
   advanced: boolean;
   available: boolean;
   maxModelMb: number;

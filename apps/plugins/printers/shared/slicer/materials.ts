@@ -2,16 +2,6 @@
 import { PLATE_TYPES, type PlateType } from './options';
 import { STRENGTH_SETTINGS, type SliceChoices } from './types';
 
-/** The filament profile key of the bed temperature on each plate. */
-export const BED_TEMPERATURE_KEYS: Record<PlateType, string> = {
-  'Cool Plate': 'cool_plate_temp',
-  'Engineering Plate': 'eng_plate_temp',
-  'High Temp Plate': 'hot_plate_temp',
-  'Textured PEI Plate': 'textured_plate_temp',
-  'Textured Cool Plate': 'textured_cool_plate_temp',
-  'Supertack Plate': 'supertack_plate_temp',
-};
-
 /** What one offered material's filament profile says. */
 export interface MaterialProfile {
   /** Its values by option key, shown as defaults of "More options". */
@@ -21,18 +11,25 @@ export interface MaterialProfile {
   maxNozzleTemperature: number | null;
 }
 
-export const HIGH_TEMPERATURE = /^(ABS|ASA|PC|PA|PPS|PPA)/i;
+/** PCTG prints like PETG, unlike the polycarbonates its name begins with. */
+export const HIGH_TEMPERATURE = /^(ABS|ASA|PC(?!TG)|PA|PPS|PPA)/i;
 
 export interface OfferedMaterial {
   name: string;
   type: string | null;
 }
 
+const isOfType = (material: OfferedMaterial, type: string) =>
+  (material.type ?? material.name).toLowerCase() === type.toLowerCase();
+
+/** Whether what a slot holds can be sliced for; a slot that does not say what it holds takes any material. */
+export const isOffered = (type: string | null, materials: readonly OfferedMaterial[]): boolean =>
+  !type || materials.some((material) => isOfType(material, type));
+
 /** The offered material for a slot of this type, else the chosen one, else the first. */
 export function materialFor(type: string | null, chosen: string | null, materials: readonly OfferedMaterial[]): string {
   const names = materials.map((material) => material.name);
-  const fits = (material: OfferedMaterial) =>
-    !!type && (material.type ?? material.name).toLowerCase() === type.toLowerCase();
+  const fits = (material: OfferedMaterial) => !!type && isOfType(material, type);
   const known = chosen && names.includes(chosen) ? chosen : null;
   if (known && (!type || fits(materials[names.indexOf(known)]))) return known;
   return materials.find(fits)?.name ?? known ?? names[0];

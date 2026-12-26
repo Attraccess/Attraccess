@@ -7,7 +7,8 @@ export const EXTERNAL_SPOOL_SLOT = 254;
 
 const rgb = (color: string): number[] => [1, 3, 5].map((at) => Number.parseInt(color.slice(at, at + 2), 16) || 0);
 
-const distance = (a: string, b: string): number =>
+/** How different two colours are; 0 for the same. */
+export const colorDistance = (a: string, b: string): number =>
   rgb(a).reduce((sum, value, index) => sum + (value - rgb(b)[index]) ** 2, 0);
 
 /** The slot of the changer that looks most like `color`, or its first one; null without slots. */
@@ -16,7 +17,7 @@ export function autoSlot(color: string | null, slots: readonly FilamentSlot[]): 
   const candidates = changer.length > 0 ? changer : slots;
   if (candidates.length === 0) return null;
   if (!color) return candidates[0].slot;
-  const score = (slot: FilamentSlot) => (slot.color ? distance(slot.color, color) : Number.MAX_SAFE_INTEGER);
+  const score = (slot: FilamentSlot) => (slot.color ? colorDistance(slot.color, color) : Number.MAX_SAFE_INTEGER);
   return [...candidates].sort((a, b) => score(a) - score(b))[0].slot;
 }
 
@@ -40,15 +41,17 @@ export const printedColor = (slot: FilamentSlot): string => slot.color?.toLowerC
 /**
  * The slot each colour of the plate prints in: the chosen one while it is loaded, else one that looks alike. Different
  * colours of the file keep apart as long as there are spools for them, without mixing high and low temperature
- * materials.
+ * materials. Slots that are not `usable` are only taken when nothing else is loaded.
  */
 export function slotPicker(
   objects: Objects,
   meshOf: MeshColors,
   slots: readonly FilamentSlot[],
+  usable: (slot: FilamentSlot) => boolean = () => true,
 ): (chosen: number | null, color: string | null) => number | null {
   const changer = slots.filter((slot) => slot.slot !== EXTERNAL_SPOOL_SLOT);
-  const candidates = changer.length > 0 ? changer : slots;
+  const usual = changer.length > 0 ? changer : slots;
+  const candidates = usual.some(usable) ? usual.filter(usable) : usual;
   const isHot = (slot: FilamentSlot) => HIGH_TEMPERATURE.test(slot.type ?? '');
   const loaded = (chosen: number | null) => slots.find((slot) => slot.slot === chosen);
   /** Which colours of the file each printed colour already stands for. */
@@ -72,7 +75,7 @@ export function slotPicker(
       candidates.map((slot) => ({
         color,
         slot,
-        score: slot.color ? distance(slot.color, color) : Number.MAX_SAFE_INTEGER,
+        score: slot.color ? colorDistance(slot.color, color) : Number.MAX_SAFE_INTEGER,
       })),
     )
     .sort((a, b) => a.score - b.score);
@@ -87,5 +90,5 @@ export function slotPicker(
   return (chosen, color) =>
     loaded(chosen)?.slot ??
     (color ? assigned.get(color.toLowerCase()) : undefined) ??
-    autoSlot(color, alike.length > 0 ? alike : slots);
+    autoSlot(color, alike.length > 0 ? alike : candidates);
 }

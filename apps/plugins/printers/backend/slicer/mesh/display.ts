@@ -1,18 +1,19 @@
 // What the editor draws: plain triangles with a colour state each; painted triangles are split as they were painted.
+import { byteList, floatList } from './number-list';
 import { decodePaint, eachPaintedTriangle, type Point } from './paint';
 import type { SourceMesh } from './types';
 
 /** `uint32 triangles`, 9 floats per triangle, one byte of colour state per triangle. */
 export function displayMesh(mesh: SourceMesh): Buffer {
-  const positions: number[] = [];
-  const states: number[] = [];
+  const positions = floatList();
+  const states = byteList();
   const point = (index: number): Point => [
     mesh.positions[index * 3],
     mesh.positions[index * 3 + 1],
     mesh.positions[index * 3 + 2],
   ];
   const add = (triangle: [Point, Point, Point], state: number) => {
-    for (const corner of triangle) positions.push(corner[0], corner[1], corner[2]);
+    for (const corner of triangle) for (const value of corner) positions.push(value);
     states.push(state);
   };
   for (let t = 0; t < mesh.indices.length / 3; t++) {
@@ -28,6 +29,5 @@ export function displayMesh(mesh: SourceMesh): Buffer {
   }
   const header = Buffer.alloc(4);
   header.writeUInt32LE(states.length);
-  const floats = Float32Array.from(positions);
-  return Buffer.concat([header, Buffer.from(floats.buffer), Buffer.from(Uint8Array.from(states))]);
+  return Buffer.concat([header, positions.bytes(), states.bytes()]);
 }

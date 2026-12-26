@@ -7,6 +7,8 @@ export type PaintNode =
   | { sides: number; special: number; /** In the order of the string: the last part first. */ children: PaintNode[] };
 
 const MAX_NODES = 20_000;
+/** The highest colour state a leaf's digits can name. */
+export const MAX_PAINT_STATE = 18 + 15;
 
 /** Null for a string that is no complete tree. */
 export function decodePaint(text: string): PaintNode | null {

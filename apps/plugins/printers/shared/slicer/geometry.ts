@@ -107,6 +107,14 @@ export const rectOf = (points: readonly (readonly [number, number])[]): Rect => 
 
 export const footprint = ({ min, max }: Bounds): Rect => ({ minX: min[0], minY: min[1], maxX: max[0], maxY: max[1] });
 
+/** The footprint of `size` around its centre. */
+export const around = ([x, y]: readonly [number, number], [width, depth]: readonly [number, number]): Rect => ({
+  minX: x - width / 2,
+  minY: y - depth / 2,
+  maxX: x + width / 2,
+  maxY: y + depth / 2,
+});
+
 export const overlaps = (a: Rect, b: Rect, gap = 0): boolean =>
   a.minX < b.maxX + gap && b.minX < a.maxX + gap && a.minY < b.maxY + gap && b.minY < a.maxY + gap;
 
@@ -200,12 +208,6 @@ export function freeSpots(
     .sort((a, b) => sizes[b][0] * sizes[b][1] - sizes[a][0] * sizes[a][1]);
   for (const index of largestFirst) {
     const [width, depth] = sizes[index];
-    const around = ([x, y]: [number, number]): Rect => ({
-      minX: x - width / 2,
-      minY: y - depth / 2,
-      maxX: x + width / 2,
-      maxY: y + depth / 2,
-    });
     let best: { at: [number, number]; distance: number } | null = null;
     // The middle itself first, then the grid.
     const xs = [centre[0], ...steps(bed.minX, bed.maxX - width).map((x) => x + width / 2)];
@@ -214,20 +216,31 @@ export function freeSpots(
       for (const y of ys) {
         const distance = Math.hypot(x - centre[0], y - centre[1]);
         if (best && distance >= best.distance) continue;
-        const rect = around([x, y]);
+        const rect = around([x, y], sizes[index]);
         if (onBed(rect, volume) && !taken.some((other) => overlaps(other, rect, gap))) best = { at: [x, y], distance };
       }
     const tooLarge = width > bed.maxX - bed.minX || depth > bed.maxY - bed.minY;
     const outside = Math.max(bed.maxX, ...taken.map((rect) => rect.maxX)) + gap + width / 2;
     places[index] = best?.at ?? (tooLarge ? centre : [outside, centre[1]]);
-    taken.push(around(places[index]));
+    taken.push(around(places[index], sizes[index]));
   }
   return places;
 }
 
+/** Places for all footprints together: in rows, or around excluded areas and round edges; null when they do not fit. */
+export function arrangeOnBed(sizes: readonly [number, number][], volume: BuildVolume): [number, number][] | null {
+  const allOnBed = (places: [number, number][]) =>
+    places.every((place, index) => onBed(around(place, sizes[index]), volume));
+  const rows = arrange(sizes, volume);
+  if (rows && allOnBed(rows)) return rows;
+  const spots = freeSpots(sizes, volume, []);
+  return allOnBed(spots) ? spots : null;
+}
+
 /**
  * A place for the prime tower of `size` mm that lies on the bed and keeps clear of the objects: the free spot farthest
- * from the middle. Null when there is none. Returns the lower left corner.
+ * from the middle, and of equal ones the front one: a tower of many colours grows to the back. Null when there is none.
+ * Returns the lower left corner.
  */
 export function towerPosition(
   objects: readonly Rect[],
@@ -244,7 +257,8 @@ export function towerPosition(
       const tower = { minX: x, minY: y, maxX: x + size[0], maxY: y + size[1] };
       if (!onBed(tower, volume) || objects.some((object) => overlaps(object, tower, gap))) continue;
       const distance = Math.hypot(x + size[0] / 2 - centre[0], y + size[1] / 2 - centre[1]);
-      if (!best || distance > best.distance) best = { at: [x, y], distance };
+      const farther = best ? distance - best.distance : Infinity;
+      if (farther > 1e-6 || (best && farther > -1e-6 && y < best.at[1])) best = { at: [x, y], distance };
     }
   return best?.at ?? null;
 }

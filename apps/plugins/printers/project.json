@@ -66,6 +66,7 @@
       "cache": true,
       "inputs": [
         "{projectRoot}/frontend/**/*",
+        "{projectRoot}/shared/**/*",
         "{workspaceRoot}/apps/plugins/scripts/*.test-*.ts",
         "{workspaceRoot}/libs/shared/src/**/*",
         "{workspaceRoot}/libs/plugins-frontend-sdk/src/**/*",
@@ -119,6 +120,8 @@
       "inputs": [
         "{projectRoot}/backend/**/*",
         "{projectRoot}/shared/**/*",
+        "{projectRoot}/tsconfig.spec.json",
+        "{workspaceRoot}/tsconfig.base.json",
         "{workspaceRoot}/libs/slicer-contract/src/**/*",
         "{workspaceRoot}/libs/sidecar-transport/src/**/*",
         "{workspaceRoot}/apps/plugins/scripts/esbuild-backend.mjs",
@@ -127,7 +130,7 @@
       "outputs": ["{projectRoot}/package/dist"],
       "options": {
         "cwd": "apps/plugins/printers",
-        "command": "node ../scripts/esbuild-backend.mjs --tsconfig tsconfig.spec.json --entry backend/plugin.ts --outfile package/dist/index.js"
+        "command": "node ../scripts/esbuild-backend.mjs --tsconfig tsconfig.spec.json --entry backend/plugin.ts --outfile package/dist/index.js --entry backend/slicer/heavy/worker.ts --outfile package/dist/slicer-worker.js"
       }
     },
     "build-frontend": {
@@ -194,7 +197,7 @@
       ],
       "options": {
         "cwd": "apps/plugins/printers",
-        "command": "node ../scripts/verify-packed-plugin.mjs package package.json dist/index.js frontend/remoteEntry.js frontend/style.css",
+        "command": "node ../scripts/verify-packed-plugin.mjs package package.json dist/index.js dist/slicer-worker.js frontend/remoteEntry.js frontend/style.css",
         "env": {
           "ATTRACCESS_PLUGIN_TEST_HOST_VERSION": "2.1.0"
         }
