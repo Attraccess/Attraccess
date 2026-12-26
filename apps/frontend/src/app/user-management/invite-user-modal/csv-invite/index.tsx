@@ -1,5 +1,4 @@
-import { Alert, AlertContent, AlertDescription, AlertIndicator } from '@heroui/react';
-import { Button, useTranslations } from '@attraccess/plugins-frontend-ui';
+import { Button, StatusAlert, useTranslations } from '@attraccess/plugins-frontend-ui';
 import en from './en.json';
 import de from './de.json';
 import { useCallback, useState } from 'react';
@@ -127,16 +126,13 @@ export function CsvInvite({ onSuccess, onError }: Readonly<Props>) {
       </Button>
 
       {stillCleared.length > 0 && (
-        <Alert status="warning">
-          <AlertIndicator />
-          <AlertContent>
-            <AlertDescription>
-              {t('clearedColumns.warning', {
-                fields: stillCleared.map((key) => t(`clearedColumns.fields.${key}`)).join(', '),
-              })}
-            </AlertDescription>
-          </AlertContent>
-        </Alert>
+        <StatusAlert
+          status="warning"
+          role="alert"
+          title={t('clearedColumns.warning', {
+            fields: stillCleared.map((key) => t(`clearedColumns.fields.${key}`)).join(', '),
+          })}
+        />
       )}
 
       <CsvFieldMapping

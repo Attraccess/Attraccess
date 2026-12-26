@@ -247,7 +247,8 @@ it.each(['next.csv', 'people.csv'])(
     await pickAllMapped();
     await pickNext('email,username,first,group\r\nben@example.test,Ben,Ben,member\r\n', name);
 
-    expect(await screen.findByText('clearedColumns.warning')).toBeTruthy();
+    // No toast reports the cleared choices, so the warning has to announce itself.
+    expect((await screen.findByRole('alert')).textContent).toContain('clearedColumns.warning');
     invite();
     expect(sentConfig()).toEqual({
       emailKey: 'email',
