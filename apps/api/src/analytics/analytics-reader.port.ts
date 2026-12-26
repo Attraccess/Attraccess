@@ -25,13 +25,19 @@ export interface ResourceInRange {
 export const ANALYTICS_READER = Symbol.for('attraccess.analytics.reader');
 
 export interface AnalyticsReader {
-  /** Ended, finished-lifecycle usage sessions that started in the range, newest first, one page. No running sessions. */
+  /**
+   * Ended, finished-lifecycle usage sessions that started in the range, newest first, one page. No running sessions.
+   * Deleted (anonymized) users and deleted resources are filled in.
+   */
   findUsagesStartedInRange(
     range: DateRangeValue,
     page: number,
     limit: number,
   ): Promise<{ rows: ResourceUsageExportRow[]; total: number }>;
-  /** Billing transactions created in the range, newest first, one page. Emails are filled only on request. */
+  /**
+   * Billing transactions created in the range, newest first, one page. Emails are filled only on request.
+   * Deleted (anonymized) users and deleted resources are filled in.
+   */
   findBillingTransactionsInRange(
     range: DateRangeValue,
     page: number,

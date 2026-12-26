@@ -78,6 +78,49 @@ describe('MqttExplorerService', () => {
       expect(events).toEqual([{ eventType: 'messages', messages: [], dropped: 0 }]);
     });
 
+    describe('a second viewer of the same filter', () => {
+      const live = { eventType: 'messages', messages: [], dropped: 0 };
+      const watch = async () => {
+        const events: MqttExplorerEvent[] = [];
+        const sub = (await service.subscribe(user, 1, '#')).subscribe((event) => events.push(event.data));
+        return { events, sub };
+      };
+
+      it('is told at once that a quiet stream is live; the first viewer gets nothing extra', async () => {
+        const { send, events, sub } = await capture({ keepReady: true });
+        await settle();
+        send('a/b', Buffer.from('old'));
+        jest.advanceTimersByTime(250);
+        expect(events).toHaveLength(2);
+
+        const second = await watch();
+        expect(second.events).toEqual([live]);
+        expect(events).toHaveLength(2);
+        expect(subscribe).toHaveBeenCalledTimes(1);
+
+        send('a/b', Buffer.from('new'));
+        jest.advanceTimersByTime(250);
+        expect(events).toHaveLength(3);
+        expect(second.events).toHaveLength(2);
+        sub.unsubscribe();
+        second.sub.unsubscribe();
+        expect(streams().size).toBe(0);
+      });
+
+      it('is told once, with the first, when it joins before the broker acknowledged', async () => {
+        let acknowledge!: (subscription: { unsubscribe: () => void }) => void;
+        subscribe.mockReturnValue(new Promise((resolve) => (acknowledge = resolve)));
+        const first = await watch();
+        const second = await watch();
+        expect([first.events, second.events]).toEqual([[], []]);
+        acknowledge({ unsubscribe: jest.fn() });
+        await settle();
+        expect([first.events, second.events]).toEqual([[live], [live]]);
+        first.sub.unsubscribe();
+        second.sub.unsubscribe();
+      });
+    });
+
     it('opens no stream for a view that is never watched', async () => {
       await service.subscribe(user, 1, '#');
       expect(streams().size).toBe(0);

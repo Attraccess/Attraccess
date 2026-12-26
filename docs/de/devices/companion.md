@@ -39,6 +39,8 @@ Für diese Seite brauchen Sie **Ressourcen bearbeiten** (`resources.update`). Um
 3. Öffnen Sie die App. macOS blockiert sie beim ersten Mal: Wählen Sie unter **Systemeinstellungen** → **Datenschutz & Sicherheit** die Option **Dennoch öffnen**.
 4. Die App bittet um die Berechtigung **Bedienungshilfen**. Klicken Sie auf **Erteilen** und erlauben Sie sie. Ohne diese Berechtigung kann die App Maus und Tastatur nicht blockieren, während der PC gesperrt ist.
 
+Auf einem Mac meldet die App das Programm im Vordergrund nur, wenn Apples **Command Line Tools** installiert sind (`xcode-select --install` im Terminal). Alles andere funktioniert auch ohne sie.
+
 ## Einen PC für eine Sitzung entsperren
 
 Öffnen Sie die Flows der Maschine und verbinden Sie:
@@ -118,13 +120,13 @@ Ein Flow liest sie zum Beispiel als `{{device.data.appName}}`. Die Filter **Hers
 
 ## Wenn etwas nicht funktioniert
 
-| Was Sie sehen                                             | Grund und Hilfe                                                                                                                       |
-| --------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------- |
-| Der PC ist **Nicht erreichbar**                           | Er ist aus, im Ruhezustand oder ohne Netz, oder die App läuft nicht                                                                   |
-| Der PC ist **Unbekannt**                                  | Attraccess wurde gerade gestartet. Warten Sie eine Minute                                                                             |
-| **Kein Download verfügbar**                               | Ihr Server enthält keine App-Dateien, oder Ihnen fehlt die Berechtigung **Systemeinstellungen verwalten**                             |
-| **Update verfügbar** neben einem PC                       | Die App ist älter als die auf dem Server und aktualisiert sich selbst. Bleibt der Hinweis, installieren Sie die neue Version von Hand |
-| Viele PCs, einige registrieren sich nicht                 | Je Netzwerkadresse registrieren sich 20 PCs in 10 Minuten, insgesamt 60 pro Stunde. Die übrigen folgen von selbst                     |
-| Bei mehreren API-Instanzen erreicht ein Flow den PC nicht | Betreiben Sie [eine einzige Instanz](devices/overview.md#mehrere-api-instanzen)                                                       |
+| Was Sie sehen                                             | Grund und Hilfe                                                                                                                           |
+| --------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------- |
+| Der PC ist **Nicht erreichbar**                           | Er ist aus, im Ruhezustand oder ohne Netz, oder die App läuft nicht. Auf einem Mac fehlt vielleicht die Berechtigung **Bedienungshilfen** |
+| Der PC ist **Unbekannt**                                  | Attraccess wurde gerade gestartet. Warten Sie eine Minute                                                                                 |
+| **Kein Download verfügbar**                               | Ihr Server enthält keine App-Dateien, oder Ihnen fehlt die Berechtigung **Systemeinstellungen verwalten**                                 |
+| **Update verfügbar** neben einem PC                       | Die App ist älter als die auf dem Server und aktualisiert sich selbst. Bleibt der Hinweis, installieren Sie die neue Version von Hand     |
+| Viele PCs, einige registrieren sich nicht                 | Je Netzwerkadresse registrieren sich 20 PCs in 10 Minuten, insgesamt 60 pro Stunde. Die übrigen folgen von selbst                         |
+| Bei mehreren API-Instanzen erreicht ein Flow den PC nicht | Betreiben Sie [eine einzige Instanz](devices/overview.md#mehrere-api-instanzen)                                                           |
 
 **Löschen** im ⋮-Menü eines PCs beendet seine Verbindung endgültig. Attraccess nennt vorher die Flows, die ihn verwenden; deren Knoten zeigen danach einen Fehler.

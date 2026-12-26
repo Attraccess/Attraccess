@@ -1,4 +1,5 @@
 import { WindowCounterEntry } from '../../common/rate-limiting/fixed-window-counter';
+import { addressBucket } from '../../device-enrollment/client-address';
 
 export type RateLimitScope =
   | 'login'
@@ -32,17 +33,21 @@ export const MAX_COUNTER_ENTRIES = 10_000;
 // ponytail: coarse per-IP threshold = maxAttempts * 10; prevents username-spray bypass; tune multiplier if needed
 export const COARSE_IP_MULTIPLIER = 10;
 
+/** The longest a growing block gets, unless the configured lockout duration is longer. */
+const MAX_BACKOFF_MS = 24 * 60 * 60 * 1000;
+
+/** An entry is kept for one window after its block ended, so that the next block still knows of the earlier ones. */
 export function isStale(entry: CounterEntry, now: number, windowMs: number): boolean {
-  if (entry.lockoutUntil > now) return false;
-  return now - entry.firstAt > windowMs;
+  return now - Math.max(entry.firstAt, entry.lockoutUntil) > windowMs;
 }
 
+/** Addresses count per bucket: an IPv6 address by its /64 network, an IPv4 address on its own. */
 export function ipKey(scope: RateLimitScope, ip: string, username: string | null = null): string {
-  return `${scope}:${ip}:${username ?? ''}`;
+  return `${scope}:${addressBucket(ip)}:${username ?? ''}`;
 }
 
 export function ipCoarseKey(scope: RateLimitScope, ip: string): string {
-  return `${scope}:${ip}`;
+  return `${scope}:${addressBucket(ip)}`;
 }
 
 export function computeLockoutMs(
@@ -53,5 +58,6 @@ export function computeLockoutMs(
   if (!policy.exponentialBackoff || priorLockouts <= 0) {
     return baseMs;
   }
-  return Math.floor(baseMs * Math.pow(policy.backoffMultiplier, priorLockouts));
+  const grownMs = Math.floor(baseMs * Math.pow(policy.backoffMultiplier, priorLockouts));
+  return Math.min(grownMs, Math.max(baseMs, MAX_BACKOFF_MS));
 }

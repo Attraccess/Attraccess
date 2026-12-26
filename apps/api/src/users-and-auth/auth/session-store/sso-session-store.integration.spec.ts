@@ -125,6 +125,25 @@ for (const backend of ['PostgreSQL', 'Valkey'] as const) {
       ).toBe(0);
     });
 
+    it('finds a session by its token only, not by the value it is stored under', async () => {
+      await create('person', oidc);
+      const stored = hash.hashToken('person');
+      const later = new Date(Date.now() + 60000);
+
+      expect(await store.authenticateSession(stored)).toBeNull();
+      expect(await store.validateSession(stored)).toBeNull();
+      expect(await store.getLogoutSession(stored)).toBeNull();
+      expect(await store.getSsoContext(stored)).toBeNull();
+      expect(await store.rotateSession(stored, hash.hashToken('other'), later)).toBe(false);
+      expect(await store.revokeSession(stored)).toBe(false);
+
+      expect(await store.validateSession('other')).toBeNull();
+      expect(await store.validateSession('person')).not.toBeNull();
+      expect(await store.getSsoContext('person')).toEqual(oidc);
+      expect(await store.rotateSession('person', hash.hashToken('next'), later)).toBe(true);
+      expect(await store.revokeSession('next')).toBe(true);
+    });
+
     it('compare-and-sets the SSO context of a live session lineage across refreshes', async () => {
       await create('syncing', oidc);
       const handle = await store.getLogoutSession('syncing');

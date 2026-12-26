@@ -142,7 +142,11 @@ export function WizardApp() {
   }
 
   async function handleDisconnect() {
-    await window.companion.disconnect();
+    if (!(await window.companion.disconnect())) {
+      setPendingAction('settings');
+      setStep('pin-entry');
+      return;
+    }
     setRegistered(false);
     setConnected(false);
     setConnectError('');
@@ -214,7 +218,7 @@ export function WizardApp() {
               connected={connected}
               onServerUrlChange={setServerUrl}
               onConnect={handleConnect}
-              onDisconnect={handleDisconnect}
+              onDisconnect={pendingAction === 'settings' ? handleDisconnect : undefined}
               onChangePin={pendingAction === 'settings' ? () => setStep('pin-setup') : undefined}
               onOpenSettings={pendingAction === 'settings' ? () => setStep('settings') : undefined}
             />

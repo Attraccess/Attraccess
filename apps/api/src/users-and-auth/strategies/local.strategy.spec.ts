@@ -1,5 +1,5 @@
 import { Test, TestingModule } from '@nestjs/testing';
-import { UnauthorizedException } from '@nestjs/common';
+import { BadRequestException, UnauthorizedException } from '@nestjs/common';
 import { Request } from 'express';
 import { LocalStrategy } from './local.strategy';
 import { AuthService } from '../auth/auth.service';
@@ -51,6 +51,12 @@ describe('LocalStrategy', () => {
       undefined,
       expect.anything(),
     );
+  });
+
+  it('refuses credentials outside the request body without checking them', async () => {
+    const outside = { body: {}, query: { username: 'testuser', password: 'password2' } } as unknown as Request;
+    await expect(localStrategy.validate(outside, 'testuser', 'password2')).rejects.toBeInstanceOf(BadRequestException);
+    expect(authService.getUserByLoginIdentifierAndAuthenticationDetails).not.toHaveBeenCalled();
   });
 
   it('refuses a disabled user before any two-factor prompt', async () => {

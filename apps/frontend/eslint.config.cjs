@@ -66,6 +66,8 @@ module.exports = [
   baseConfig.noHookReturnTypeConfig(['src/**/*.{ts,tsx}']),
   // Icon-only controls need a translated accessible name.
   baseConfig.iconButtonHasLabelConfig(['src/**/*.tsx']),
+  // Enter in a form must not reload the page (ATT-1902).
+  baseConfig.formSubmitPreventsDefaultConfig(['src/**/*.tsx']),
   // Last: flat/react re-enables layout rules that Prettier owns.
   baseConfig.prettierConfig,
 ];

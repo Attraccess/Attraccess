@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef } from 'react';
+import { useEffect, useImperativeHandle, useMemo, useRef, type Ref } from 'react';
 import grapesjs from 'grapesjs';
 import type { Component } from 'grapesjs';
 import { useTranslations } from '@attraccess/plugins-frontend-ui';
@@ -52,6 +52,18 @@ export const analyzeInitialValue = (initialValue: string) => {
   return { initialMjml, droppedHead: head, useXmlParser: isWellFormedXml(initialMjml), scriptsStripped };
 };
 
+/**
+ * Brings what is being typed into GrapesJS' model. It does that itself only on a mousedown elsewhere in the page, which
+ * the app's buttons do not let through, and asynchronously: `disableEditing` is the view method it runs then.
+ */
+async function commitOpenEdit(editor: ReturnType<typeof grapesjs.init>, container: HTMLElement): Promise<void> {
+  // A field of the side panels takes over its value when it loses the focus.
+  const focused = document.activeElement;
+  if (focused instanceof HTMLElement && container.contains(focused)) focused.blur();
+  const view = editor.getEditing()?.view as { disableEditing?: () => Promise<void> } | undefined;
+  await view?.disableEditing?.();
+}
+
 // grapesjs-mjml and the locale files ship as CJS; depending on the bundler's
 // interop the callable/plain export is either the module itself or `.default`.
 export const unwrapDefault = <T,>(mod: T): T => (mod as { default?: T })?.default ?? mod;
@@ -76,7 +88,17 @@ export const warningTranslations = {
       'Diese Vorlage enthält <script>-Tags, die aus der visuellen Vorschau entfernt wurden. Wechseln Sie zum Code-Editor, um Vorlagen mit Skripten zu bearbeiten.',
   },
 };
+export interface MjmlVisualEditorHandle {
+  /**
+   * Reports everything visible in the canvas through `onChange` before it resolves: text still being typed and changes
+   * the debounce holds back. Reports nothing when nothing changed, so an untouched value stays as it was given. Await
+   * it before reading the reported value or remounting the editor.
+   */
+  flush: () => Promise<void>;
+}
+
 export interface MjmlVisualEditorProps {
+  ref?: Ref<MjmlVisualEditorHandle>;
   /** MJML fragment (mj-section...) or full <mjml> document. Read once on mount — remount (key) to reload. */
   initialValue: string;
   onChange: (mjml: string) => void;
@@ -107,6 +129,10 @@ export function MjmlVisualEditor(props: MjmlVisualEditorProps) {
 
   const propsRef = useRef(props);
   propsRef.current = props;
+
+  // Set once the canvas is ready; before that there is nothing to flush.
+  const flushRef = useRef<(() => Promise<void>) | null>(null);
+  useImperativeHandle(props.ref, () => ({ flush: async () => flushRef.current?.() }), []);
 
   const analysis = useMemo(() => analyzeInitialValue(props.initialValue), [props.initialValue]);
 
@@ -234,15 +260,28 @@ export function MjmlVisualEditor(props: MjmlVisualEditorProps) {
       const e = editor;
       e.onReady(() => {
         if (cancelled) return;
+        // GrapesJS normalizes on export, so the export of an untouched canvas differs from the initial value. Compared
+        // with this one, it tells whether there is anything to report.
+        let lastExport = e.getHtml();
+        const report = () => {
+          if (debounceTimer) clearTimeout(debounceTimer);
+          debounceTimer = null;
+          lastExport = e.getHtml();
+          const mjml = withLogoPlaceholder(lastExport, previewLogoUrl);
+          propsRef.current.onChange(propsRef.current.exportFullDocument ? mjml : unwrapFragment(mjml));
+        };
         e.on('update', () => {
           if (cancelled) return;
           if (debounceTimer) clearTimeout(debounceTimer);
           debounceTimer = setTimeout(() => {
-            if (cancelled) return;
-            const mjml = withLogoPlaceholder(e.getHtml(), previewLogoUrl);
-            propsRef.current.onChange(propsRef.current.exportFullDocument ? mjml : unwrapFragment(mjml));
+            if (!cancelled) report();
           }, 300);
         });
+        flushRef.current = async () => {
+          await commitOpenEdit(e, container);
+          // By content, not only by the timer: GrapesJS announces a change with 'update' some ticks after making it.
+          if (!cancelled && (debounceTimer || e.getHtml() !== lastExport)) report();
+        };
       });
 
       // Handle for e2e tests and debugging (the canvas is otherwise unreachable from outside).
@@ -253,6 +292,7 @@ export function MjmlVisualEditor(props: MjmlVisualEditorProps) {
 
     return () => {
       cancelled = true;
+      flushRef.current = null;
       if (debounceTimer) clearTimeout(debounceTimer);
       editor?.destroy();
     };

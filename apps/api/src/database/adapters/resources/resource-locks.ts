@@ -16,6 +16,7 @@ import type { EntityManager } from 'typeorm';
  * - 584_302, 584_303: flow canvas, flow variables (`adapters/flows/*`, two keys)
  * - 584_401: local password per user (`adapters/auth/typeorm-credential.store.ts`, two keys)
  * - 584_402: Attractap pairing key (`adapters/attractap/typeorm-credential.store.ts`, two keys)
+ * - 584_403: SSO link per user (`adapters/auth/sso-link-lock.ts`, two keys)
  * - 584_501: plugin transactions and writes without scope, per plugin (`postgres/plugin-storage/postgres-storage-sessions.ts`,
  *   two keys, `hashtext(<plugin name>)` second)
  * - 584_601: MCP OAuth client registration (`adapters/mcp/typeorm-mcp-oauth.store.ts`, one key)

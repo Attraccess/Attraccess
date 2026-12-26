@@ -126,19 +126,26 @@ jobs:
 
   lint-and-typecheck:
     runs-on: ubuntu-latest
+    environment:
+      name: ${{ github.event_name == 'merge_group' && contains(fromJSON(vars.NX_CACHE_WRITERS || '[]'), github.actor) && 'nx-cache-write' || '' }}
+      deployment: false
     env:
       # Self-hosted Nx remote cache (jappyjan/nx-cache-server). Fork PRs get no
       # secrets, so the server URL resolves to '' and caching turns itself off.
-      # PR and merge-queue builds only ever get the read-only token: workflow
-      # files are not part of most Nx hashes, so a PR that could write would be
-      # able to plant an artifact under a hash main later restores
-      # (CVE-2025-36852).
+      # PR builds only ever get the read-only token: workflow files are not part
+      # of most Nx hashes, so a PR that could write would be able to plant an
+      # artifact under a hash main later restores (CVE-2025-36852).
+      # A merge-queue run writes when somebody listed in the NX_CACHE_WRITERS repo
+      # variable queued it, so main-nx-cache.yml restores the same commit's results
+      # instead of computing them again. GitHub hands the write token only to a job
+      # that names the `nx-cache-write` environment; for everybody else the name is
+      # empty (CONTRIBUTING.md, "Publishing environments").
       # Kill switch: clear the NX_CACHE_URL repo variable to disable the cache
       # everywhere. Nx exits 1 when the server is unreachable or rejects a token —
       # it does not degrade to "no cache" — so clear it before taking the server
       # down or rotating tokens.
       NX_SELF_HOSTED_REMOTE_CACHE_SERVER: ${{ secrets.NX_CACHE_TOKEN_RO && vars.NX_CACHE_URL || '' }}
-      NX_SELF_HOSTED_REMOTE_CACHE_ACCESS_TOKEN: ${{ secrets.NX_CACHE_TOKEN_RO }}
+      NX_SELF_HOSTED_REMOTE_CACHE_ACCESS_TOKEN: ${{ github.event_name == 'merge_group' && contains(fromJSON(vars.NX_CACHE_WRITERS || '[]'), github.actor) && secrets.NX_CACHE_TOKEN_RW || secrets.NX_CACHE_TOKEN_RO }}
     steps:
       - name: Checkout repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -190,6 +197,14 @@ jobs:
           pnpm nx affected --target=lint --parallel=5 --base="$NX_AFFECTED_BASE" --exclude="$exclude"
       # Always repo-wide, also for this file: the skip list, with a reason per group, is .prettierignore. Late and also
       # after a failed step: formatting and the lint and typecheck results must not hide each other.
+      # Prettier skips a file whose content, options and Prettier version were formatted when main saved this cache.
+      - name: Restore main's Prettier cache
+        if: ${{ !cancelled() }}
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: node_modules/.cache/prettier
+          key: prettier-${{ runner.os }}-${{ github.sha }}
+          restore-keys: prettier-${{ runner.os }}-
       - name: Check formatting
         if: ${{ !cancelled() }}
         run: pnpm format:check
@@ -206,9 +221,12 @@ jobs:
     runs-on: ubuntu-latest
     permissions:
       contents: read
+    environment:
+      name: ${{ github.event_name == 'merge_group' && contains(fromJSON(vars.NX_CACHE_WRITERS || '[]'), github.actor) && 'nx-cache-write' || '' }}
+      deployment: false
     env:
       NX_SELF_HOSTED_REMOTE_CACHE_SERVER: ${{ secrets.NX_CACHE_TOKEN_RO && vars.NX_CACHE_URL || '' }}
-      NX_SELF_HOSTED_REMOTE_CACHE_ACCESS_TOKEN: ${{ secrets.NX_CACHE_TOKEN_RO }}
+      NX_SELF_HOSTED_REMOTE_CACHE_ACCESS_TOKEN: ${{ github.event_name == 'merge_group' && contains(fromJSON(vars.NX_CACHE_WRITERS || '[]'), github.actor) && secrets.NX_CACHE_TOKEN_RW || secrets.NX_CACHE_TOKEN_RO }}
     steps:
       - name: Checkout repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -250,9 +268,12 @@ jobs:
             api-test-alerting,
             core-rest,
           ]
+    environment:
+      name: ${{ github.event_name == 'merge_group' && contains(fromJSON(vars.NX_CACHE_WRITERS || '[]'), github.actor) && 'nx-cache-write' || '' }}
+      deployment: false
     env:
       NX_SELF_HOSTED_REMOTE_CACHE_SERVER: ${{ secrets.NX_CACHE_TOKEN_RO && vars.NX_CACHE_URL || '' }}
-      NX_SELF_HOSTED_REMOTE_CACHE_ACCESS_TOKEN: ${{ secrets.NX_CACHE_TOKEN_RO }}
+      NX_SELF_HOSTED_REMOTE_CACHE_ACCESS_TOKEN: ${{ github.event_name == 'merge_group' && contains(fromJSON(vars.NX_CACHE_WRITERS || '[]'), github.actor) && secrets.NX_CACHE_TOKEN_RW || secrets.NX_CACHE_TOKEN_RO }}
       DATABASE_TYPE: postgres
       DATABASE_URL: postgres://attraccess:attraccess@127.0.0.1:5432/attraccess
       # Admin connection the tests create one database per test from.
@@ -331,9 +352,12 @@ jobs:
       fail-fast: false
       matrix:
         shard: [plugin-wago-test-1, plugin-wago-test-2, plugin-wago-test-3, plugin-wago-test-4, plugins-rest]
+    environment:
+      name: ${{ github.event_name == 'merge_group' && contains(fromJSON(vars.NX_CACHE_WRITERS || '[]'), github.actor) && 'nx-cache-write' || '' }}
+      deployment: false
     env:
       NX_SELF_HOSTED_REMOTE_CACHE_SERVER: ${{ secrets.NX_CACHE_TOKEN_RO && vars.NX_CACHE_URL || '' }}
-      NX_SELF_HOSTED_REMOTE_CACHE_ACCESS_TOKEN: ${{ secrets.NX_CACHE_TOKEN_RO }}
+      NX_SELF_HOSTED_REMOTE_CACHE_ACCESS_TOKEN: ${{ github.event_name == 'merge_group' && contains(fromJSON(vars.NX_CACHE_WRITERS || '[]'), github.actor) && secrets.NX_CACHE_TOKEN_RW || secrets.NX_CACHE_TOKEN_RO }}
       DATABASE_TYPE: postgres
       DATABASE_URL: postgres://attraccess:attraccess@127.0.0.1:5432/attraccess
       # Admin connection the tests create one database per test from.

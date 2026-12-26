@@ -21,7 +21,7 @@ on:
       - 'scripts/ci/trivy-scan.sh'
       - '.github/workflows/image-scan.yml'
   schedule:
-    # Monday noon, after the weekly nightly (02:00) has published.
+    # Monday noon, after the weekly nightly (02:00). That one publishes only once approved.
     - cron: '0 12 * * 1'
   workflow_dispatch:
 

@@ -37,11 +37,11 @@ Sie brauchen die Berechtigung **Statuswände verwalten**. Administratoren und Re
 > [!WARNING]
 > Wer den Link hat, kann die Wand sehen. Sie zeigt Namen, Bilder und Zustände der Maschinen, aber nie, wer sie benutzt oder warum eine in Wartung ist.
 
-Sie finden den Link im Menü **⋮** der Wand unter **Link anzeigen** wieder. **Neuer Link** ersetzt ihn: Bildschirme mit dem alten zeigen dann „Dieser Link ist nicht mehr gültig“. **Löschen** entfernt die Wand samt Link.
+Sie finden den Link im Menü **⋮** der Wand unter **Link anzeigen** wieder. **Neuer Link** ersetzt ihn, **Löschen** entfernt die Wand samt Link. Offene Bildschirme mit dem alten Link zeigen nach zwei bis drei Minuten „Dieser Link ist nicht mehr gültig“.
 
 ## Gut zu wissen
 
 - **Live:** Eine Änderung erscheint nach etwa einer Sekunde. Neue Namen und Bilder brauchen bis zu einer Minute.
-- **Keine Verbindung:** Die Wand behält den letzten Stand und zeigt oben ein Symbol.
+- **Keine Verbindung:** Die Wand behält den letzten Stand und zeigt oben ein Symbol. Sobald der Server wieder da ist, läuft sie von selbst weiter.
 - **Verborgene Maschinen:** Sie können nur Maschinen und Gruppen wählen, die Sie selbst sehen dürfen. Eine Gruppe zeigt aber alle ihre Maschinen, auch für Sie verborgene, und **Alle Ressourcen zeigen** geht nur, wenn Ihre eigene Liste vollständig ist (siehe [Sichtbarkeit der Maschinenliste](settings/overview.md#sichtbarkeit-der-maschinenliste)).
 - **Eine Wand lässt sich nicht speichern**, wenn sie etwas enthält, das Sie nicht mehr sehen dürfen. Leeren Sie die Auswahl und wählen Sie neu, oder bitten Sie jemanden, der alles sehen darf.

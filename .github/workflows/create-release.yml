@@ -1,4 +1,7 @@
 name: Create Release
+# What the approval is for: the run waits before its first step.
+run-name: >-
+  Create Release ${{ inputs.specifier }}${{ inputs.publish-only && ' (publish only)' || '' }}${{ inputs.dry-run && ' (dry run)' || '' }}
 
 on:
   workflow_dispatch:
@@ -36,15 +39,16 @@ env:
 jobs:
   release:
     runs-on: ubuntu-latest
+    # Waits for the owner's approval, dry runs and publish-only runs included.
+    environment: release
     permissions:
       contents: read
       # npm trusted publishing (OIDC) — no long-lived npm token.
       id-token: write
     env:
-      # Nx remote cache — writable only when dispatched on main; a dispatch against
-      # any other ref reads but cannot plant artifacts.
+      # Nx remote cache, read only: the pushes to main write it (main-nx-cache.yml).
       NX_SELF_HOSTED_REMOTE_CACHE_SERVER: ${{ secrets.NX_CACHE_TOKEN_RO && vars.NX_CACHE_URL || '' }}
-      NX_SELF_HOSTED_REMOTE_CACHE_ACCESS_TOKEN: ${{ github.ref == 'refs/heads/main' && secrets.NX_CACHE_TOKEN_RW || secrets.NX_CACHE_TOKEN_RO }}
+      NX_SELF_HOSTED_REMOTE_CACHE_ACCESS_TOKEN: ${{ secrets.NX_CACHE_TOKEN_RO }}
     steps:
       # Mint a short-lived GitHub App installation token. The App is added as a
       # bypass actor on the `main` ruleset, so its pushes skip the PR-required
@@ -57,11 +61,14 @@ jobs:
           private-key: ${{ secrets.RELEASE_APP_PRIVATE_KEY }}
 
       - name: Checkout repository
+        id: checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 0
           token: ${{ steps.app-token.outputs.token }}
-          ref: ${{ inputs.publish-only && format('refs/tags/v{0}', inputs.specifier) || '' }}
+          # The branch as it is now, not as dispatched: the approval can come days later. create-release.mjs refuses
+          # when a release or a version change landed in between, also when this run is re-run after its own release.
+          ref: ${{ inputs.publish-only && format('refs/tags/v{0}', inputs.specifier) || github.ref_name }}
 
       - uses: ./.github/actions/setup
 
@@ -119,13 +126,14 @@ jobs:
         if: ${{ !inputs.dry-run && !inputs.publish-only }}
         env:
           RELEASE_SHA: ${{ steps.release.outputs.sha }}
+          INSTALLED_SHA: ${{ steps.checkout.outputs.commit }}
         run: |
           if [ "$(git rev-parse HEAD)" != "$RELEASE_SHA" ]; then
             echo "HEAD is not the pushed release commit $RELEASE_SHA" >&2
             exit 1
           fi
           # After a retry the release sits on a newer main; a PR merged meanwhile may have changed the dependencies.
-          if ! git diff --quiet "$GITHUB_SHA" HEAD^ -- pnpm-lock.yaml pnpm-workspace.yaml package.json .npmrc; then
+          if ! git diff --quiet "$INSTALLED_SHA" HEAD^ -- pnpm-lock.yaml pnpm-workspace.yaml package.json .npmrc; then
             pnpm install --frozen-lockfile
           fi
           exclude="$(node scripts/ci/ci-nx-exclude.mjs build)"

@@ -2,6 +2,7 @@
 import '@testing-library/jest-dom/vitest';
 import { act, cleanup, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import { useReducer } from 'react';
 import { createMemoryRouter, RouterProvider, useParams } from 'react-router-dom';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { ScadaFeedSection } from './ScadaFeedSection';
@@ -40,6 +41,8 @@ const mocks = vi.hoisted(() => ({
   valid: true,
   failed: false,
   loading: false,
+  feedError: false,
+  refresh: () => undefined as void,
   update: vi.fn(),
   rebirth: vi.fn(),
   feedRequests: vi.fn(),
@@ -66,8 +69,10 @@ vi.mock('@attraccess/react-query-client', () => ({
         : { data: { valid: mocks.valid, modules: mocks.modules } },
   useScadaFeedGet: ({ path }: { path: { serverId: number } }) => {
     mocks.feedRequests();
+    const [, refresh] = useReducer((count: number) => count + 1, 0);
+    mocks.refresh = refresh;
     // Server 8 has an edge node of its own; both are cached, so switching never unmounts the section.
-    return { data: path.serverId === 8 ? mocks.otherFeed : mocks.feed, isError: false, refetch: vi.fn() };
+    return { data: path.serverId === 8 ? mocks.otherFeed : mocks.feed, isError: mocks.feedError, refetch: vi.fn() };
   },
   useScadaFeedGetKey: 'scada-feed',
   useScadaFeedStatus: () => ({ data: mocks.status, isError: false, refetch: vi.fn() }),
@@ -112,6 +117,7 @@ beforeEach(() => {
   mocks.valid = true;
   mocks.failed = false;
   mocks.loading = false;
+  mocks.feedError = false;
   mocks.feed = baseFeed();
   mocks.status = baseStatus();
 });
@@ -330,6 +336,26 @@ describe('SCADA feed section', () => {
       title: 'The SCADA feed could not be saved',
       description: 'The database is not reachable',
     });
+  });
+
+  it('keeps the draft and its unsaved-changes guard when a refresh fails', async () => {
+    const router = show();
+    await userEvent.type(textbox('Group ID'), '-typed');
+    mocks.feedError = true;
+    act(() => mocks.refresh());
+
+    expect(document.querySelector('[data-cy="scada-feed-load-error"]')).toBeNull();
+    expect(textbox('Group ID')).toHaveValue('Attraccess-typed');
+    await act(() => router.navigate('/devices/mqtt/servers'));
+    expect(screen.queryByText('Server list')).toBeNull();
+    expect(screen.getByRole('alertdialog')).toBeInTheDocument();
+  });
+
+  it('shows the load error when the feed was never loaded', () => {
+    mocks.feed = undefined as never;
+    mocks.feedError = true;
+    show();
+    expect(document.querySelector('[data-cy="scada-feed-load-error"]')).toBeInTheDocument();
   });
 
   it('shows the feed status and sends a rebirth', async () => {

@@ -20,6 +20,8 @@ Do you need the numbers outside Attraccess, for example for an invoice, a fundin
 | **Resource Hours Summary** | One row per machine: sessions, person hours, machine hours | **Export Resource Reports**                                                               |
 | **Billing Transactions**   | One row per payment, charge or refund                      | **Export Resource Reports** and **Read Billing**, plus the billing module in your license |
 
+Rows of deleted accounts stay in the usage and billing files with a placeholder name such as `deleted-user-12-…`, and deleted machines keep their name.
+
 > [!WARNING]
 > The files can contain names, email addresses and notes. Treat them as personal data.
 

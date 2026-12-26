@@ -78,6 +78,11 @@ describe('RBAC persistence adapter on real PostgreSQL', () => {
       `INSERT INTO "user" ("id", "username", "email") VALUES (10,'a','a@example.test'),(11,'b','b@example.test'),(12,'c','c@example.test')`,
     );
     await query(`INSERT INTO "sso_provider" ("id", "name", "type") VALUES (5,'Five','OIDC'),(9,'Nine','OIDC')`);
+    // a role sync writes only for users who are linked to the provider
+    await query(
+      `INSERT INTO "authentication_detail" ("userId", "type", "providerType", "providerId")
+       VALUES (10,'sso','OIDC',5),(11,'sso','OIDC',5),(12,'sso','OIDC',5)`,
+    );
     // rows with explicit ids do not advance the sequences
     await query(
       `SELECT setval(pg_get_serial_sequence('role', 'id'), 100), setval(pg_get_serial_sequence('user', 'id'), 100)`,
@@ -94,6 +99,21 @@ describe('RBAC persistence adapter on real PostgreSQL', () => {
 
       expect((await stack.store.permissionKeysOf(10)).sort()).toEqual(['a.read', 'b.write']);
       expect(await stack.store.userIdsWithPermission('b.write')).toEqual([10]);
+    });
+
+    it('finds the users who hold more than the allowed permissions, those of unloaded plugins included', async () => {
+      await query(
+        `INSERT INTO "user_role" ("userId", "roleId", "source") VALUES (10, 2, 'manual'), (11, 1, 'manual'), (12, 4, 'manual')`,
+      );
+      const others = async (ids: number[], allowed: string[]) =>
+        (await stack.store.userIdsHoldingOtherPermissions(ids, allowed)).sort((a, b) => a - b);
+
+      expect(await others([10, 11, 12], ['a.read'])).toEqual([11]);
+      expect(await others([10, 11, 12], [])).toEqual([10, 11]);
+      expect(await others([10, 12], ['a.read', 'b.write'])).toEqual([]);
+      await query(`UPDATE "permission" SET "available" = false WHERE "key" = 'b.write'`);
+      expect(await others([10, 11, 12], ['a.read'])).toEqual([11]);
+      await query(`UPDATE "permission" SET "available" = true`);
     });
 
     it('answers active holders of a permission and of a role, leaving out deleted and disabled users', async () => {

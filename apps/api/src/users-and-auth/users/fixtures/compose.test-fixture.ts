@@ -42,6 +42,7 @@ export function composeUsersService(
     emailService as never,
     unitOfWork,
     new MailRequestLimitService(),
+    tokenHashService as never,
   );
   return new UsersService(
     store,

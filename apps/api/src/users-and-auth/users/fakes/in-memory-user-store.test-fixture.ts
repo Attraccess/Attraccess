@@ -153,6 +153,10 @@ export class InMemoryUserStore implements UserStore {
     return first ? { ...first } : null;
   }
 
+  async findUserIdsWithActiveUsage(userIds: number[]) {
+    return userIds.filter((id) => this.activeUsageUserIds.has(id));
+  }
+
   async listUsers(query: UserListQuery) {
     const matching = this.active()
       .filter((user) => !query.ids || query.ids.includes(user.id))
@@ -216,7 +220,12 @@ export class InMemoryUserStore implements UserStore {
   async claimFirstTimeSetupAccount(userId: number, identity: UserIdentity) {
     const user = this.users.find((candidate) => candidate.id === userId);
     if (!user || user.isEmailVerified || this.active().some((other) => other.id !== userId)) return false;
-    Object.assign(user, identity, { emailVerificationToken: null, emailVerificationTokenExpiresAt: null });
+    Object.assign(user, identity, {
+      emailVerificationToken: null,
+      emailVerificationTokenExpiresAt: null,
+      passwordResetToken: null,
+      passwordResetTokenExpiresAt: null,
+    });
     return true;
   }
 
@@ -247,16 +256,29 @@ export class InMemoryUserStore implements UserStore {
     return true;
   }
 
-  async consumePasswordResetToken(userId: number, storedToken: string) {
-    const user = this.users.find((candidate) => candidate.id === userId);
-    if (!user || user.passwordResetToken !== storedToken) return false;
-    Object.assign(user, { passwordResetToken: null, passwordResetTokenExpiresAt: null });
+  async issuePasswordResetToken(userId: number, email: string, storedToken: string, expiresAt: Date) {
+    const user = this.active().find((candidate) => candidate.id === userId && candidate.email === email);
+    if (!user) return false;
+    Object.assign(user, { passwordResetToken: storedToken, passwordResetTokenExpiresAt: expiresAt });
     return true;
   }
 
-  async revertEmailChange(userId: number, issuedToken: string, previous: EmailChangeSnapshot) {
+  async consumePasswordResetToken(userId: number, storedToken: string) {
     const user = this.users.find((candidate) => candidate.id === userId);
-    if (!user || user.emailVerificationToken !== issuedToken) return false;
+    if (!user || user.passwordResetToken !== storedToken) return false;
+    Object.assign(user, {
+      passwordResetToken: null,
+      passwordResetTokenExpiresAt: null,
+      isEmailVerified: true,
+      emailVerificationToken: null,
+      emailVerificationTokenExpiresAt: null,
+    });
+    return true;
+  }
+
+  async revertEmailChange(userId: number, storedToken: string, previous: EmailChangeSnapshot) {
+    const user = this.users.find((candidate) => candidate.id === userId);
+    if (!user || user.emailVerificationToken !== storedToken) return false;
     Object.assign(user, previous);
     return true;
   }
@@ -270,10 +292,10 @@ export class InMemoryUserStore implements UserStore {
     }
   }
 
-  async findForDeletionConfirmation(email: string, tokens: string[]) {
+  async findForDeletionConfirmation(email: string, tokenHash: string) {
     return (
-      this.users.find((user) => user.email === email && tokens.includes(user.deleteAccountToken ?? '')) ??
-      this.users.find((user) => user.deletedAt && tokens.includes(user.deleteAccountToken ?? '')) ??
+      this.users.find((user) => user.email === email && user.deleteAccountToken === tokenHash) ??
+      this.users.find((user) => user.deletedAt && user.deleteAccountToken === tokenHash) ??
       this.users.find((user) => user.email === email) ??
       null
     );
@@ -286,5 +308,14 @@ export class InMemoryUserStore implements UserStore {
     if (this.activeUsageUserIds.has(userId)) return { outcome: 'active-usage' };
     Object.assign(user, identity, { isEmailVerified: false, deletedAt: new Date() });
     return { outcome: 'anonymized', locale: user.locale };
+  }
+
+  async anonymizeUsers(users: Array<UserIdentity & { id: number }>): Promise<Array<{ id: number; locale: string }>> {
+    const retired: Array<{ id: number; locale: string }> = [];
+    for (const { id, ...identity } of users) {
+      const result = await this.anonymizeUser(id, identity);
+      if (result.outcome === 'anonymized') retired.push({ id, locale: result.locale });
+    }
+    return retired;
   }
 }

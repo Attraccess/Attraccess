@@ -162,15 +162,17 @@ fi`;
     // A nested timeout has its own process group: cap it independently if the outer command dies.
     body = `active\nif [ "$remaining" -gt 1500 ]; then delay=15; fi\ntimeout -s KILL "$delay" sh -c ${quote(helpers + body)}`;
   }
+  // FW31 BusyBox flock has no -w option, so timeout bounds the wait; the lock stays with this shell's fd 9.
+  const waitForLock = 'timeout -k 1 5 flock 9';
   const lock =
     action === 'watchdog'
       ? `attempt=0
-until flock -w 5 9; do
+until ${waitForLock}; do
   attempt=$((attempt + 1))
   test "$attempt" -lt 12 || exit 1
   sleep 1
 done`
-      : 'flock -w 5 9';
+      : waitForLock;
   const command = script
     .replace('LOCK', lock)
     .replace('TOKEN', quote(token))

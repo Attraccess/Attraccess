@@ -49,11 +49,11 @@ https://ihre-attraccess-instanz/api
 
 ## Authentifizierung
 
-| Zugang              | Für                        | So geht es                                                                                          |
-| ------------------- | -------------------------- | --------------------------------------------------------------------------------------------------- |
-| **Sitzungs-Cookie** | Personen im Browser        | `POST /api/auth/session/local` mit `username` und `password` (und `twoFactorCode`) setzt das Cookie |
-| **API-Token**       | Skripte und andere Systeme | `Authorization: Bearer <token>`                                                                     |
-| **OAuth**           | KI-Assistenten             | Nur unter `/api/mcp`, siehe [MCP](developer/mcp.md)                                                 |
+| Zugang              | Für                        | So geht es                                                                                                       |
+| ------------------- | -------------------------- | ---------------------------------------------------------------------------------------------------------------- |
+| **Sitzungs-Cookie** | Personen im Browser        | `POST /api/auth/session/local` mit `username` und `password` (und `twoFactorCode`) im JSON-Body setzt das Cookie |
+| **API-Token**       | Skripte und andere Systeme | `Authorization: Bearer <token>`                                                                                  |
+| **OAuth**           | KI-Assistenten             | Nur unter `/api/mcp`, siehe [MCP](developer/mcp.md)                                                              |
 
 - **Was ein Token darf:** was auf seiner Liste steht **und** was sein Besitzer in diesem Moment darf. Verliert der Besitzer eine Berechtigung, verliert das Token sie sofort.
 - **Grenze:** 1.000 Anfragen pro Minute und Token. Darüber lautet die Antwort `429` mit `retryAfterSeconds`. Ohne Valkey werden Anfragen mit Token mit `503` beantwortet.

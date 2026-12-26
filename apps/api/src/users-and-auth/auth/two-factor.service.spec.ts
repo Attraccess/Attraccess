@@ -140,6 +140,12 @@ describe('TwoFactorService enrollment and login', () => {
     await expect(service.assertTwoFactorForLogin(user, undefined)).rejects.toThrow('TwoFactorRequired');
     otp.verify.mockResolvedValueOnce(false);
     await expect(service.assertTwoFactorForLogin(user, '000000')).rejects.toThrow('TwoFactorInvalidCode');
+    // otplib throws on a code that is not six digits
+    otp.verify.mockRejectedValue(new Error('Token must be 6 digits'));
+    for (const code of ['12345', '1234567', 'abcdef']) {
+      await expect(service.assertTwoFactorForLogin(user, code)).rejects.toThrow('TwoFactorInvalidCode');
+    }
+    otp.verify.mockResolvedValue({ valid: true });
     await expect(service.assertTwoFactorForLogin(user, '123456')).resolves.toBeUndefined();
   });
 

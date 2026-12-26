@@ -1,6 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import { InjectDataSource } from '@nestjs/typeorm';
 import {
+  AuthenticationType,
   UserRoleSource,
   type PermissionRecord,
   type RoleRecord,
@@ -10,13 +11,14 @@ import {
   type SsoRoleChanges,
   type UserRoleRecord,
 } from '@attraccess/application-models';
-import { Permission, Role, RolePermission, SSOProvider, User, UserRole } from '@attraccess/database-entities';
+import { AuthenticationDetail, Permission, Role, RolePermission, User, UserRole } from '@attraccess/database-entities';
 import { DataSource, EntityManager, In } from 'typeorm';
 import type { RbacStore } from '../../../users-and-auth/rbac/rbac.port';
 import { isUniqueViolation } from '../../persistence-errors';
 import type { TransactionContext } from '../../transaction-context';
 import { TransactionContextResolver } from '../transaction-context';
 import { findRelations } from '../find-options';
+import { lockSsoProviderAgainstDeletion, lockUserSsoLink } from '../auth/sso-link-lock';
 
 const toRolePermission = (rp: RolePermission) => ({
   id: rp.id,
@@ -87,12 +89,31 @@ export class TypeOrmRbacStore implements RbacStore {
     return this.rolePermissionKeysOf(userId, true);
   }
 
-  dormantPermissionKeysOf(userId: number): Promise<string[]> {
-    return this.rolePermissionKeysOf(userId, false);
+  dormantPermissionKeysOf(userId: number, context?: TransactionContext): Promise<string[]> {
+    return this.rolePermissionKeysOf(userId, false, context);
   }
 
-  private async rolePermissionKeysOf(userId: number, available: boolean): Promise<string[]> {
-    const rows = await this.source
+  async userIdsHoldingOtherPermissions(
+    userIds: number[],
+    allowedKeys: string[],
+    context?: TransactionContext,
+  ): Promise<number[]> {
+    if (userIds.length === 0) return [];
+    const rows: { userId: number }[] = await this.manager(context).query(
+      `SELECT DISTINCT ur."userId" FROM "user_role" ur
+         JOIN "role_permission" rp ON rp."roleId" = ur."roleId"
+       WHERE ur."userId" = ANY($1) AND rp."permissionKey" <> ALL($2)`,
+      [userIds, allowedKeys],
+    );
+    return rows.map((row) => row.userId);
+  }
+
+  private async rolePermissionKeysOf(
+    userId: number,
+    available: boolean,
+    context?: TransactionContext,
+  ): Promise<string[]> {
+    const rows = await this.manager(context)
       .getRepository(UserRole)
       .createQueryBuilder('ur')
       .innerJoin('ur.role', 'r')
@@ -134,8 +155,8 @@ export class TypeOrmRbacStore implements RbacStore {
     return rows.map((r) => Number(r.userId));
   }
 
-  async activeUserIdsWithRole(roleKey: string): Promise<number[]> {
-    const rows = await this.source
+  async activeUserIdsWithRole(roleKey: string, context?: TransactionContext): Promise<number[]> {
+    const rows = await this.manager(context)
       .getRepository(UserRole)
       .createQueryBuilder('ur')
       .innerJoin('ur.role', 'r', 'r.key = :roleKey', { roleKey })
@@ -264,8 +285,9 @@ export class TypeOrmRbacStore implements RbacStore {
     providerType: string,
     providerId: number,
     context?: TransactionContext,
+    userId?: number,
   ): Promise<SsoProviderAssignmentRecord[]> {
-    const rows = await this.manager(context)
+    const query = this.manager(context)
       .getRepository(UserRole)
       .createQueryBuilder('ur')
       // before the joins: it decides whether they skip soft-deleted users
@@ -282,9 +304,9 @@ export class TypeOrmRbacStore implements RbacStore {
       .where('ur.source = :source', { source: UserRoleSource.SSO })
       .andWhere('ur.ssoProviderId = :providerId', { providerId })
       // the stored spelling of the type may differ from the provider's
-      .andWhere('LOWER(ur.ssoProviderType) = LOWER(:providerType)', { providerType })
-      .getRawMany<SsoProviderAssignmentRecord>();
-    return rows;
+      .andWhere('LOWER(ur.ssoProviderType) = LOWER(:providerType)', { providerType });
+    if (userId !== undefined) query.andWhere('ur.userId = :userId', { userId });
+    return query.getRawMany<SsoProviderAssignmentRecord>();
   }
 
   async hasEnabledRoleHolder(
@@ -347,15 +369,17 @@ export class TypeOrmRbacStore implements RbacStore {
     const roleRepository = manager.getRepository(Role);
     // A lock shared with the provider's deletion: either the deletion sees what this sync writes, or the sync finds
     // the provider gone and writes nothing. Taken before the administrator lock, as the deletion does.
-    const provider = await manager
-      .getRepository(SSOProvider)
-      .createQueryBuilder('provider')
-      .where('provider.id = :ssoProviderId', { ssoProviderId })
-      .setLock('for_key_share')
-      .getOne();
+    const provider = await lockSsoProviderAgainstDeletion(manager, ssoProviderId);
     if (!provider || provider.type.toLowerCase() !== ssoProviderType.toLowerCase()) {
       return { added: [], removed: [], updated: [] };
     }
+    // A user who was disconnected gets nothing back from a session that is still running. Locked first, so that a
+    // disconnect either removes what this sync writes or the sync sees the link gone.
+    await lockUserSsoLink(manager, userId);
+    const linked = await manager
+      .getRepository(AuthenticationDetail)
+      .existsBy({ userId, type: AuthenticationType.SSO, providerId: ssoProviderId });
+    if (!linked) return { added: [], removed: [], updated: [] };
     // roleKey -> external claim value that granted it (source metadata for the UI)
     const targetByKey = new Map(targets.map((r) => [r.roleKey, r.externalValue ?? null]));
 

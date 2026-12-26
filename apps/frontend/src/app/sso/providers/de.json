@@ -174,6 +174,64 @@
     "affected": {
       "one": "{{count}} Benutzer hat Rollen von diesem Anbieter. Was soll mit diesen Rollen geschehen?",
       "many": "{{count}} Benutzer haben Rollen von diesem Anbieter. Was soll mit diesen Rollen geschehen?"
+    },
+    "users": {
+      "linked": {
+        "one": "{{count}} Benutzer meldet sich mit diesem Anbieter an und braucht ein neues Passwort, um sich wieder anzumelden.",
+        "many": "{{count}} Benutzer melden sich mit diesem Anbieter an und brauchen ein neues Passwort, um sich wieder anzumelden."
+      },
+      "selfLockout": "Sie können diesen Anbieter nicht löschen: Ihr eigenes Konto meldet sich damit an und E-Mail ist nicht eingerichtet, Sie würden sich also aussperren. Richten Sie zuerst E-Mail ein oder verwenden Sie ein anderes Administratorkonto.",
+      "ownAccount": "Ihr eigenes Konto meldet sich mit diesem Anbieter an. Sie müssen selbst ein neues Passwort festlegen.",
+      "noEmail": "E-Mail ist nicht eingerichtet: Es werden keine E-Mails versendet. Eine Administratorin oder ein Administrator muss die Passwörter setzen.",
+      "missingUserDelete": "Sie können die Benutzer nicht löschen: Dafür benötigen Sie die Berechtigung „Benutzer löschen“.",
+      "choiceLabel": "Was soll mit diesen Benutzern geschehen?",
+      "keep": {
+        "label": "Benutzer behalten",
+        "description": "Die Benutzer erhalten eine E-Mail mit einem Link, um ein Passwort festzulegen. Deaktivierte Konten erhalten keine.",
+        "descriptionNoEmail": "Eine Administratorin oder ein Administrator muss ihre Passwörter setzen."
+      },
+      "delete": {
+        "label": "Benutzer löschen",
+        "description": "Die Konten werden gelöscht und die persönlichen Daten anonymisiert. Dies kann nicht rückgängig gemacht werden."
+      },
+      "willDelete": {
+        "one": "{{count}} Konto wird endgültig gelöscht.",
+        "many": "{{count}} Konten werden endgültig gelöscht."
+      },
+      "willDeleteNone": "Es wird kein Konto gelöscht.",
+      "kept": {
+        "self": {
+          "one": "Ihr eigenes Konto bleibt erhalten.",
+          "many": "Ihr eigenes Konto bleibt erhalten."
+        },
+        "missingPermissions": {
+          "one": "{{count}} Benutzer bleibt erhalten, weil er Berechtigungen hat, die Ihnen fehlen.",
+          "many": "{{count}} Benutzer bleiben erhalten, weil sie Berechtigungen haben, die Ihnen fehlen."
+        },
+        "activeSession": {
+          "one": "{{count}} Benutzer bleibt erhalten: An einer Maschine läuft noch eine Sitzung.",
+          "many": "{{count}} Benutzer bleiben erhalten: An Maschinen laufen noch Sitzungen."
+        },
+        "lastAdministrator": {
+          "one": "{{count}} Benutzer bleibt als letzter Administrator erhalten.",
+          "many": "{{count}} Benutzer bleiben als letzte Administratoren erhalten."
+        }
+      },
+      "keptEmail": "Behaltene Benutzer werden vom Anbieter getrennt und erhalten eine E-Mail mit einem Link, um ein Passwort festzulegen. Deaktivierte Konten erhalten keine.",
+      "keptNoEmail": "Behaltene Benutzer werden vom Anbieter getrennt. Eine Administratorin oder ein Administrator muss ihre Passwörter setzen.",
+      "changed": "Die Benutzer dieses Anbieters haben sich inzwischen geändert. Bitte wählen Sie erneut."
     }
+  },
+  "deletedToast": {
+    "deleted": {
+      "one": "{{count}} Konto wurde gelöscht.",
+      "many": "{{count}} Konten wurden gelöscht."
+    },
+    "kept": {
+      "one": "{{count}} Benutzer wurde behalten.",
+      "many": "{{count}} Benutzer wurden behalten."
+    },
+    "emailSent": "Behaltene Benutzer erhalten eine E-Mail mit einem Link, um ein Passwort festzulegen, sofern ihr Konto nicht deaktiviert ist.",
+    "noEmail": "Es wurde keine E-Mail versendet: Setzen Sie die Passwörter der behaltenen Benutzer selbst."
   }
 }

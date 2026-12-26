@@ -407,6 +407,25 @@ describe('CompanionAuthHandler', () => {
       expect(updateCall[1]).toMatchObject({ downloadUrl: '/api/companion/download/linux/arm64' });
     });
 
+    it.each([
+      ['another processor type only', 'linux', 'arm64'],
+      ['nothing for the platform', 'win32', 'x64'],
+    ])('offers no update when the manifest has %s', async (_case, platform, arch) => {
+      mockService.findById.mockResolvedValue({ id: 5, name: 'PC', tokenHash: 'h' });
+      mockService.verifyToken.mockResolvedValue(true);
+      mockService.getManifest.mockReturnValue({
+        version: '2.0.0',
+        buildId: 'abc',
+        platforms: [{ platform: 'linux', arch: 'x64', filename: 'companion-linux-x64.AppImage' }],
+      });
+
+      const socket = makeSocket();
+      await handler.handleAuthenticate(socket, { id: 5, token: 'tok', platform, arch, appVersion: '1.0.0' });
+
+      const calls = (socket.sendEvent as jest.Mock).mock.calls;
+      expect(calls.map((c) => c[0])).toEqual([CompanionEventType.COMPANION_AUTHENTICATED]);
+    });
+
     const darwinManifest = (platforms: Array<{ arch: string; filename: string }>) => ({
       version: '2.0.0',
       buildId: 'abc',

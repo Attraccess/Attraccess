@@ -424,7 +424,12 @@ describe('user store on real PostgreSQL', () => {
           if (kind === 'verification') {
             expect(after).toMatchObject({ isEmailVerified: true, emailVerificationToken: null });
           } else {
-            expect(after).toMatchObject({ passwordResetToken: null, passwordResetTokenExpiresAt: null });
+            // the link went to that address, so using it verifies the address
+            expect(after).toMatchObject({
+              passwordResetToken: null,
+              passwordResetTokenExpiresAt: null,
+              isEmailVerified: true,
+            });
           }
         }
       },
@@ -633,6 +638,60 @@ describe('user store on real PostgreSQL', () => {
       expect(await store.findUser({ id: user.id })).toMatchObject({ username: 'busy' });
     });
 
+    it('anonymizes many accounts at once and leaves alone who is in a session, deleted or not named', async () => {
+      const [first, busy, gone, second, other] = await store.insertUsers(
+        ['first', 'busy', 'gone', 'second', 'other'].map((name) => aNewUser(name, { externalIdentifier: name })),
+      );
+      for (const user of [first, busy, second, other]) {
+        await source
+          .getRepository(AuthenticationDetail)
+          .save({ userId: user.id, type: AuthenticationType.LOCAL_PASSWORD });
+        await source
+          .getRepository(Session)
+          .save({ token: `token-${user.id}`, userId: user.id, expiresAt: new Date(Date.now() + 60_000) });
+        await source
+          .getRepository(DashboardPin)
+          .insert({ userId: user.id, itemType: 'page', itemId: '/projects', position: 0 });
+      }
+      const resource = await source.getRepository(Resource).save({ name: 'Lathe', type: ResourceType.Machine });
+      await source.getRepository(ResourceUsage).save({
+        ...publishedState,
+        usageAction: ResourceUsageAction.Usage,
+        resourceId: resource.id,
+        userId: busy.id,
+        startTime: new Date(),
+      });
+      await store.anonymizeUser(gone.id, identity);
+      await store.updateUser(first.id, { firstName: 'Ada', passwordResetToken: 'p' });
+      const newIdentity = (id: number) => ({ id, username: `deleted-${id}`, email: `deleted-${id}@deleted.local` });
+
+      const retired = await unitOfWorkFor(source).run((scope) =>
+        store.anonymizeUsers(
+          [second, gone, busy, first].map((user) => newIdentity(user.id)),
+          scope,
+        ),
+      );
+
+      expect(retired).toEqual([first, second].map((user) => ({ id: user.id, locale: 'en' })));
+      for (const user of [first, second]) {
+        const row = await source.getRepository(User).findOne({ where: { id: user.id }, withDeleted: true });
+        expect(row).toMatchObject({
+          ...newIdentity(user.id),
+          isEmailVerified: false,
+          externalIdentifier: null,
+          firstName: null,
+          passwordResetToken: null,
+          deletedAt: expect.any(Date),
+        });
+      }
+      const left = [busy.id, other.id];
+      expect((await source.getRepository(User).find({ order: { id: 'ASC' } })).map((row) => row.id)).toEqual(left);
+      for (const entity of [AuthenticationDetail, Session, DashboardPin]) {
+        const rows = await source.getRepository<{ userId: number }>(entity).find();
+        expect(rows.map((row) => row.userId).sort((a, b) => a - b)).toEqual(left);
+      }
+    });
+
     it('finds the confirmation by email, or by the retained token once the email was anonymized and reused', async () => {
       const [leaver, other] = await store.insertUsers([aNewUser('leaver'), aNewUser('other')]);
       await store.recordDeleteAccountRequest(leaver.id, {
@@ -641,7 +700,7 @@ describe('user store on real PostgreSQL', () => {
         requestedAt: new Date(),
       });
 
-      expect(await store.findForDeletionConfirmation('leaver@example.com', ['hashed:tok', 'tok'])).toMatchObject({
+      expect(await store.findForDeletionConfirmation('leaver@example.com', 'hashed:tok')).toMatchObject({
         id: leaver.id,
         deleteAccountToken: 'hashed:tok',
       });
@@ -649,10 +708,10 @@ describe('user store on real PostgreSQL', () => {
       await store.anonymizeUser(leaver.id, identity);
       await store.updateUser(other.id, { email: 'leaver@example.com' });
 
-      const found = await store.findForDeletionConfirmation('leaver@example.com', ['hashed:tok', 'tok']);
+      const found = await store.findForDeletionConfirmation('leaver@example.com', 'hashed:tok');
       expect(found).toMatchObject({ id: leaver.id });
       expect(found?.deletedAt).toBeInstanceOf(Date);
-      expect(await store.findForDeletionConfirmation('nobody@example.com', ['unknown'])).toBeNull();
+      expect(await store.findForDeletionConfirmation('nobody@example.com', 'unknown')).toBeNull();
     });
   });
 });

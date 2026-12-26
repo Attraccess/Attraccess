@@ -1,4 +1,9 @@
-import { MqttClientIdMode, MqttClientIdNamePosition, type CreateMqttServerDto } from '@attraccess/react-query-client';
+import {
+  MqttClientIdMode,
+  MqttClientIdNamePosition,
+  type CreateMqttServerDto,
+  type MqttServer,
+} from '@attraccess/react-query-client';
 import { clientIdBody } from './clientIdForm';
 
 /** What the cards edit: the fields of the create request (the password is only sent when it was typed). */
@@ -25,6 +30,28 @@ export const EMPTY_SERVER_FORM: MqttServerFormValues = {
   defaultPublishRetain: false,
   defaultSubscribeQos: 0,
 };
+
+/** The form values of a stored server. */
+export function toFormValues(server: MqttServer): MqttServerFormValues {
+  return {
+    name: server.name,
+    host: server.host,
+    port: server.port,
+    clientId: server.clientId ?? '',
+    clientIdMode: server.clientIdMode,
+    clientIdNamePosition: server.clientIdNamePosition,
+    clientIdsByServer: server.clientIdsByServer,
+    username: server.username ?? '',
+    password: '',
+    useTls: server.useTls,
+    caCert: server.caCert ?? '',
+    tlsInsecure: server.tlsInsecure ?? false,
+    tlsServername: server.tlsServername ?? '',
+    defaultPublishQos: server.defaultPublishQos ?? 0,
+    defaultPublishRetain: server.defaultPublishRetain ?? false,
+    defaultSubscribeQos: server.defaultSubscribeQos ?? 0,
+  };
+}
 
 /** A port is a whole number from 1 to 65535, as the API checks it. */
 export function isValidPort(port: number | undefined): boolean {
