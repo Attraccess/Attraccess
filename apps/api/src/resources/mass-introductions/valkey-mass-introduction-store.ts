@@ -36,7 +36,7 @@ const JOIN_POLL_MS = 100;
  * sessions become visible (ATT-1955). The list and the counter live at least as long as every session they cover.
  * A repeated call for a stored session (a client retry) only returns its number.
  */
-export const CREATE_SESSION_SCRIPT = `local stored = redis.call('get', KEYS[1])
+const CREATE_SESSION_SCRIPT = `local stored = redis.call('get', KEYS[1])
 if stored then return cjson.decode(stored).sequence end
 local s = cjson.decode(ARGV[1])
 s.sequence = redis.call('incr', KEYS[4])

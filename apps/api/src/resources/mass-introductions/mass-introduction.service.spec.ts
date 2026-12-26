@@ -107,6 +107,7 @@ describe('MassIntroductionService', () => {
 
   afterEach(() => {
     jest.useRealTimers();
+    jest.restoreAllMocks();
   });
 
   describe('started at the reader', () => {
@@ -369,14 +370,16 @@ describe('MassIntroductionService', () => {
   });
 
   it.each([
-    ['stands still', 0],
-    ['steps back', -60_000],
-  ])('leaves one of two concurrent starts when the clock %s', async (_clock, stepMs) => {
+    ['the same time as', 0],
+    ['an older time than', -60_000],
+    ['a newer time than', 60_000],
+  ])('leaves the start visible last when it has %s the other one', async (_time, offsetMs) => {
     const { store } = service as unknown as { store: { create: (session: object) => Promise<unknown> } };
     const create = store.create.bind(store);
+    let nowMs = 0;
+    jest.spyOn(Date, 'now').mockImplementation(() => nowMs);
     // Session ids are random and must not matter, so one lucky pair proves nothing.
     for (let round = 0; round < 20; round++) {
-      const now = jest.spyOn(Date, 'now');
       let release!: () => void;
       let arrived!: () => void;
       const held = new Promise<void>((resolve) => (release = resolve));
@@ -387,17 +390,17 @@ describe('MassIntroductionService', () => {
         return create(session);
       });
 
-      now.mockReturnValue(1_800_000_000_000 + stepMs);
+      nowMs = 1_800_000_000_000 + offsetMs;
       const slow = service.start(introducer, { resourceId: 5 });
       await reached;
-      now.mockReturnValue(1_800_000_000_000);
+      nowMs = 1_800_000_000_000;
       const fast = await service.start(introducer, { resourceId: 5 });
       release();
       const last = await slow;
-      now.mockRestore();
 
       await expect(service.get(fast.id, introducer.id)).rejects.toBeInstanceOf(NotFoundException);
-      await expect(service.get(last.id, introducer.id)).resolves.toBeDefined();
+      const staying = await service.get(last.id, introducer.id);
+      expect(staying).not.toHaveProperty('sequence'); // Internal to the store.
       await service.cancel(last.id, introducer.id);
     }
   });

@@ -155,8 +155,9 @@ describe('concurrent mass-introduction starts on instances sharing Valkey', () =
     const b = await instance(clientB).start(user(1), { resourceId: 5 });
     const { id } = await a.release();
 
-    expect(b).not.toHaveProperty('sequence'); // Internal to the store.
     expect(await onlySession()).toBe(id);
+    // Read back from the store, where the number is; it must stay internal.
+    expect(await instance(clientB).get(id, 1)).not.toHaveProperty('sequence');
     expect(ended).toEqual([{ sessionId: b.id, reason: MassIntroductionEndReason.CANCELLED }]);
     // The expiry of the ended session is cancelled without the start waiting for it.
     await new Promise(setImmediate);
@@ -212,7 +213,7 @@ describe('concurrent mass-introduction starts on instances sharing Valkey', () =
     });
 
     const succeeding = older.start(user(1), { resourceId: 5 });
-    await lookUp.reached;
+    await Promise.race([lookUp.reached, succeeding]);
     const failing = instance(clientB).start(user(1), { resourceId: 5, readerId: 3 });
     await arming.reached;
     lookUp.open();

@@ -18,8 +18,9 @@ export interface StoredMassIntroduction {
   /** Started at the reader itself: nobody else has the QR code, so the session ends with the reader. */
   startedAtReader?: boolean;
   /**
-   * Set by {@link MassIntroductionStore.create}: higher than that of every running session of the introducer that
-   * became visible earlier. Internal; sessions stored by older versions have none and count as the oldest.
+   * Given to the stored copy by {@link MassIntroductionStore.create}: higher than that of every running session of the
+   * introducer that became visible earlier. Internal; sessions stored by older versions have none and count as the
+   * oldest.
    */
   sequence?: number;
   createdAt: number;
@@ -34,12 +35,12 @@ export interface EndedMassIntroduction {
 
 /**
  * Where mass-introduction sessions live: in this process (one API instance) or in Valkey (several, ATT-1163).
- * Operations that decide something (ending, attaching the reader, joining) are atomic in either.
+ * Operations that decide something (creating, ending, attaching the reader, joining) are atomic in either.
  */
 export interface MassIntroductionStore {
   /**
-   * Stores the session and, in the same atomic step that makes it visible to `findForIntroducer`, numbers it. Returns
-   * that number; clocks play no part in it. Creating a stored session again changes nothing and returns its number.
+   * Stores a copy of the session and, in the same atomic step that makes it visible to `findForIntroducer`, numbers
+   * it. Returns that number; clocks play no part in it. The session passed in stays as it is, without a number.
    */
   create(session: StoredMassIntroduction): Promise<number>;
   get(sessionId: string): Promise<StoredMassIntroduction | null>;
@@ -93,11 +94,8 @@ export class InMemoryMassIntroductionStore implements MassIntroductionStore {
   // Each method changes the maps before its first await, so callers see the change right away.
 
   async create(session: StoredMassIntroduction): Promise<number> {
-    const stored = this.sessions.get(session.id)?.sequence;
-    if (stored !== undefined) return stored;
     const sequence = ++this.lastSequence;
-    session.sequence = sequence;
-    this.sessions.set(session.id, session);
+    this.sessions.set(session.id, { ...session, sequence });
     this.idsByPublicId.set(session.publicId, session.id);
     this.participantsBySession.set(session.id, new Map());
     return sequence;
