@@ -1,5 +1,6 @@
 // The three or four choices everybody makes: quality, strength, supports and material.
 import { LabeledSwitch, SelectableCardList, StatusAlert } from '@attraccess/plugins-frontend-ui';
+import { materialFor } from '../../../shared/slicer/materials';
 import {
   QUALITIES,
   STRENGTHS,
@@ -11,6 +12,9 @@ import {
 import { usePrinterTranslations } from '../i18n';
 import { ChoiceSelect } from '../shared/ChoiceSelect';
 
+/** Three cards beside each other also on a phone, and never more columns than cards. */
+const THIRD = 'max(5.5rem, calc((100% - 1.1rem) / 3))';
+
 export function SimpleChoices({
   context,
   choices,
@@ -21,7 +25,7 @@ export function SimpleChoices({
   choices: SliceChoices;
   /** Something on the plate likely needs supports. */
   overhangs: boolean;
-  onChange: (choices: SliceChoices) => void;
+  onChange: (patch: Partial<SliceChoices>) => void;
 }) {
   const { t, language } = usePrinterTranslations();
   const cards = <T extends string>(
@@ -36,6 +40,7 @@ export function SimpleChoices({
       <SelectableCardList
         aria-label={label}
         selectionMode="single"
+        minCardWidth={THIRD}
         selectedId={value}
         items={[...values]}
         getItemId={(item) => item}
@@ -61,25 +66,30 @@ export function SimpleChoices({
         choices.quality,
         QUALITIES,
         (item) => [t(`slicer.quality.${item}`), layer(item)],
-        (quality) => onChange({ ...choices, quality }),
+        (quality) => onChange({ quality }),
       )}
       {cards<Strength>(
         t('slicer.choices.strength'),
         choices.strength,
         STRENGTHS,
         (item) => [t(`slicer.strength.${item}`), t(`slicer.strengthText.${item}`)],
-        (strength) => onChange({ ...choices, strength }),
+        (strength) => onChange({ strength }),
       )}
-      <LabeledSwitch isSelected={choices.supports} onChange={(supports) => onChange({ ...choices, supports })}>
+      <LabeledSwitch isSelected={choices.supports} onChange={(supports) => onChange({ supports })}>
         <span>{t('slicer.choices.supports')}</span>
       </LabeledSwitch>
       {overhangs && !choices.supports && <StatusAlert status="warning" title={t('slicer.choices.overhangs')} />}
       {context.slots.length === 0 && context.materials.length > 1 && (
         <ChoiceSelect
           label={t('slicer.choices.material')}
-          value={choices.material ?? context.materials[0].name}
+          // The one that is sliced when nothing was chosen: that of the loaded spool.
+          value={materialFor(
+            choices.material ? null : (context.spool?.type ?? null),
+            choices.material,
+            context.materials,
+          )}
           options={context.materials.map(({ name }) => ({ value: name, label: name }))}
-          onChange={(material) => onChange({ ...choices, material })}
+          onChange={(material) => onChange({ material })}
         />
       )}
     </div>

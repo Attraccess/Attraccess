@@ -1,4 +1,5 @@
 // The form state of a printer's slicing settings and the proposals it starts from.
+import { MAX_MATERIALS } from '../../../../shared/slicer/limits';
 import { QUALITIES, type ProfileRef, type Quality, type SlicingSetup } from '../../../../shared/slicer/types';
 import type { MachineOptions, MachineProfile } from '../slicerApi';
 
@@ -13,8 +14,6 @@ export interface SetupDraft {
   materials: SlicingSetup['materials'] | null;
   processes: Partial<Record<Quality, ProfileRef>>;
 }
-
-export const MAX_MATERIALS = 30;
 
 export const refKey = (ref: ProfileRef) => (ref.source === 'imported' ? `i:${ref.id}` : `b:${ref.vendor}/${ref.name}`);
 

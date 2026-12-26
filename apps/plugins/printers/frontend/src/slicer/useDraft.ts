@@ -1,9 +1,11 @@
 // The plate and choices being edited, saved to the project a moment after the last change. Used by ProjectEditor.
 import { useCallback, useEffect, useRef, useState } from 'react';
-import type { PlateObject, ProjectView, SliceChoices } from '../../../shared/slicer/types';
+import { useQueryClient } from '@tanstack/react-query';
+import type { JobView, PlateObject, ProjectView, SliceChoices } from '../../../shared/slicer/types';
 import { PrintersApiError } from '../api';
 import { usePrinterTranslations } from '../i18n';
 import { errorText } from '../shared/errorText';
+import { jobKey, keepProject, trackSave } from './projectCache';
 import { saveProject } from './slicerApi';
 
 export interface Draft {
@@ -20,6 +22,8 @@ const mayPass = (failure: unknown) => !(failure instanceof PrintersApiError) || 
 
 export function useDraft(project: ProjectView) {
   const { language } = usePrinterTranslations();
+  const client = useQueryClient();
+  const { printerId, id } = project;
   const [draft, setDraft] = useState<Draft>({ objects: project.objects, choices: project.choices });
   const [error, setError] = useState<string | null>(null);
   const latest = useRef(draft);
@@ -30,6 +34,8 @@ export function useDraft(project: ProjectView) {
   /** Set when a failed save should be tried again; a new object each time, so the next wait starts. */
   const [retry, setRetry] = useState<{ after: number } | null>(null);
 
+  const unsaved = useCallback(() => dirty.current || inFlight.current > 0, []);
+
   /** Saves what is not saved yet; rejects when that fails. */
   const flush = useCallback((): Promise<unknown> => {
     if (!dirty.current) return saving.current;
@@ -38,13 +44,17 @@ export function useDraft(project: ProjectView) {
     // One after the other, so an older change never overwrites a newer one.
     saving.current = saving.current
       .catch(() => undefined)
-      .then(() => saveProject(project.printerId, project.id, latest.current))
+      .then(() => saveProject(printerId, id, latest.current))
       .then(
-        () => {
+        (view) => {
           inFlight.current -= 1;
           failures.current = 0;
           setRetry(null);
           setError(null);
+          keepProject(client, view);
+          // Only the server knows whether the last slice still is one of what is stored now.
+          const slice = client.getQueryData<{ job: JobView | null }>(jobKey(id));
+          if (slice?.job) void client.invalidateQueries({ queryKey: jobKey(id) });
         },
         (failure) => {
           inFlight.current -= 1;
@@ -56,8 +66,9 @@ export function useDraft(project: ProjectView) {
           throw failure;
         },
       );
+    trackSave(id, saving.current);
     return saving.current;
-  }, [project.printerId, project.id, language]);
+  }, [client, printerId, id, language]);
 
   const change = useCallback((patch: (current: Draft) => Partial<Draft>) => {
     latest.current = { ...latest.current, ...patch(latest.current) };
@@ -65,14 +76,8 @@ export function useDraft(project: ProjectView) {
     setDraft(latest.current);
   }, []);
 
-  /** Takes over what the server made of the plate, after a model was added. */
-  const replace = useCallback((view: ProjectView) => {
-    latest.current = { objects: view.objects, choices: view.choices };
-    dirty.current = false;
-    setRetry(null);
-    setError(null);
-    setDraft(latest.current);
-  }, []);
+  /** The draft as the server has it, as JSON; null while something is not saved. */
+  const stored = useCallback(() => (unsaved() ? null : JSON.stringify(latest.current)), [unsaved]);
 
   useEffect(() => {
     if (!dirty.current) return;
@@ -87,12 +92,17 @@ export function useDraft(project: ProjectView) {
   }, [retry, flush]);
 
   // Leaving the page saves the last change.
-  useEffect(() => () => void flush().catch(() => undefined), [flush]);
+  useEffect(
+    () => () => {
+      keepProject(client, { printerId, id, ...latest.current });
+      void flush().catch(() => undefined);
+    },
+    [client, printerId, id, flush],
+  );
 
   // Reloading or closing the tab: ask first while something is not saved, and send it with a request that outlives the
   // page in case the person leaves all the same.
   useEffect(() => {
-    const unsaved = () => dirty.current || inFlight.current > 0;
     const warn = (event: BeforeUnloadEvent) => {
       if (!unsaved()) return;
       void flush().catch(() => undefined);
@@ -100,8 +110,7 @@ export function useDraft(project: ProjectView) {
       event.returnValue = '';
     };
     const send = () => {
-      if (unsaved())
-        void saveProject(project.printerId, project.id, latest.current, { keepalive: true }).catch(() => undefined);
+      if (unsaved()) void saveProject(printerId, id, latest.current, { keepalive: true }).catch(() => undefined);
     };
     window.addEventListener('beforeunload', warn);
     window.addEventListener('pagehide', send);
@@ -109,7 +118,7 @@ export function useDraft(project: ProjectView) {
       window.removeEventListener('beforeunload', warn);
       window.removeEventListener('pagehide', send);
     };
-  }, [project.printerId, project.id, flush]);
+  }, [printerId, id, flush, unsaved]);
 
-  return { draft, change, replace, flush, error };
+  return { draft, change, stored, flush, error };
 }

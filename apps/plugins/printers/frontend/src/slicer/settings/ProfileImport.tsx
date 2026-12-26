@@ -5,18 +5,19 @@ import {
   Button,
   DataTable,
   StatusAlert,
+  StatusDialog,
   TableActionsColumnHeader,
   TableRowActions,
   type DataTableColumn,
 } from '@attraccess/plugins-frontend-ui';
 import { Trash2Icon, UploadIcon } from 'lucide-react';
+import { MAX_PROFILE_BYTES } from '../../../../shared/slicer/limits';
 import { usePrinterTranslations } from '../../i18n';
 import { errorText } from '../../shared/errorText';
+import { RefreshNotice } from '../../shared/RefreshNotice';
 import { deleteProfile, fetchImportedProfiles, importProfile, type ImportedProfile } from '../slicerApi';
 
 export const PROFILES_KEY = ['printers', 'slicer-profiles'];
-/** What the server takes for one profile. */
-const MAX_PROFILE_BYTES = 256 * 1024;
 
 export function ProfileImport() {
   const { t, language } = usePrinterTranslations();
@@ -25,6 +26,7 @@ export function ProfileImport() {
   const [busy, setBusy] = useState(false);
   /** One message per file of the last import that was not taken. */
   const [errors, setErrors] = useState<string[]>([]);
+  const [deleteError, setDeleteError] = useState<string | null>(null);
   const profiles = useQuery({ queryKey: PROFILES_KEY, queryFn: fetchImportedProfiles });
   const reload = () => client.invalidateQueries({ queryKey: PROFILES_KEY });
 
@@ -81,7 +83,9 @@ export function ProfileImport() {
                 message: t('slicer.profiles.deleteText', { name: profile.name }),
               },
               onPress: async () => {
-                await deleteProfile(profile.id);
+                await deleteProfile(profile.id).catch((failure: unknown) =>
+                  setDeleteError(errorText(failure, language)),
+                );
                 await reload();
               },
             },
@@ -108,8 +112,9 @@ export function ProfileImport() {
         }}
       />
       {errors.map((error, index) => (
-        <StatusAlert key={index} status="danger" title={error} />
+        <StatusAlert key={index} role="alert" status="danger" title={error} />
       ))}
+      {profiles.data && <RefreshNotice error={profiles.error} />}
       <DataTable
         aria-label={t('slicer.profiles.title')}
         columns={columns}
@@ -118,6 +123,11 @@ export function ProfileImport() {
         search
         pageSize={10}
         urlPrefix="profiles"
+        error={
+          profiles.isError && !profiles.data
+            ? { title: errorText(profiles.error, language), onRetry: () => void profiles.refetch() }
+            : null
+        }
         emptyMessage={t('slicer.profiles.empty')}
         toolbar={
           <Button variant="secondary" isPending={busy} onPress={() => input.current?.click()}>
@@ -125,6 +135,14 @@ export function ProfileImport() {
           </Button>
         }
       />
+      <StatusDialog
+        isOpen={deleteError !== null}
+        onClose={() => setDeleteError(null)}
+        status="error"
+        title={t('slicer.profiles.deleteFailed')}
+      >
+        {deleteError}
+      </StatusDialog>
     </div>
   );
 }

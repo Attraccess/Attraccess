@@ -1,4 +1,5 @@
 // One setting of "More options": what the profile says until changed, marked when changed, with a way back.
+import { useRef } from 'react';
 import { Button } from '@attraccess/plugins-frontend-ui';
 import { RotateCcwIcon } from 'lucide-react';
 import { isAllowedValue, type SliceOption } from '../../../shared/slicer/options';
@@ -18,13 +19,20 @@ export function OptionInput({
   onChange: (value: string | number | undefined) => void;
 }) {
   const { t, language } = usePrinterTranslations();
+  const field = useRef<HTMLDivElement>(null);
   const changed = value !== undefined;
   const name = t(`slicer.option.${option.key}`);
   const label = changed ? `${name} · ${t('slicer.more.changed')}` : name;
 
+  const reset = () => {
+    onChange(undefined);
+    // The button goes away with the change.
+    field.current?.querySelector<HTMLElement>(option.type === 'enum' ? 'button' : 'input')?.focus();
+  };
+
   return (
     <div className="pr:flex pr:items-end pr:gap-2">
-      <div className="pr:min-w-0 pr:flex-1">
+      <div ref={field} className="pr:min-w-0 pr:flex-1">
         {option.type === 'enum' ? (
           <ChoiceSelect
             label={label}
@@ -34,7 +42,7 @@ export function OptionInput({
           />
         ) : (
           <NumberInput
-            refusal={t('slicer.more.outOfRange', {
+            refusal={t(option.type === 'number' ? 'slicer.more.outOfRange' : 'slicer.more.outOfRangeWhole', {
               min: option.min.toLocaleString(language),
               max: option.max.toLocaleString(language),
             })}
@@ -49,12 +57,7 @@ export function OptionInput({
         )}
       </div>
       {changed && (
-        <Button
-          isIconOnly
-          variant="secondary"
-          aria-label={t('slicer.more.reset', { name })}
-          onPress={() => onChange(undefined)}
-        >
+        <Button isIconOnly variant="secondary" aria-label={t('slicer.more.reset', { name })} onPress={reset}>
           <RotateCcwIcon className="pr:size-4" />
         </Button>
       )}

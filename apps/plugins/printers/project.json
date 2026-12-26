@@ -67,8 +67,11 @@
       "inputs": [
         "{projectRoot}/frontend/**/*",
         "{projectRoot}/shared/**/*",
+        "{projectRoot}/backend/**/*",
+        "{workspaceRoot}/tools/vite/**/*",
         "{workspaceRoot}/apps/plugins/scripts/*.test-*.ts",
         "{workspaceRoot}/libs/shared/src/**/*",
+        "{workspaceRoot}/libs/slicer-contract/src/**/*",
         "{workspaceRoot}/libs/plugins-frontend-sdk/src/**/*",
         "{workspaceRoot}/libs/plugins-frontend-ui/src/**/*"
       ],

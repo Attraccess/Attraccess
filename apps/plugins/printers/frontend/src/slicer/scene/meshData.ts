@@ -1,5 +1,5 @@
 // The display meshes and layer previews as the API sends them, and what the editor works out from them.
-import { boundsOf, turned } from '../../../../shared/slicer/geometry';
+import { boundsOf, turned, type Bounds } from '../../../../shared/slicer/geometry';
 import type { Placement, Vec3 } from '../../../../shared/slicer/types';
 
 export interface DisplayMesh {
@@ -24,6 +24,8 @@ export interface LayerPath {
   lines: Float32Array;
   feature: Uint8Array;
   tool: Uint8Array;
+  /** The print has more lines than are kept: the picture stops before its end. */
+  truncated: boolean;
 }
 
 export function readLayerPath(data: ArrayBuffer): LayerPath {
@@ -32,6 +34,7 @@ export function readLayerPath(data: ArrayBuffer): LayerPath {
     layers: LayerPath['layers'];
     features: string[];
     segments: number;
+    truncated?: boolean;
   };
   const at = 4 + length;
   return {
@@ -40,19 +43,55 @@ export function readLayerPath(data: ArrayBuffer): LayerPath {
     lines: new Float32Array(data, at, header.segments * 4),
     feature: new Uint8Array(data, at + header.segments * 16, header.segments),
     tool: new Uint8Array(data, at + header.segments * 17, header.segments),
+    truncated: !!header.truncated,
   };
 }
 
+type Orientation = Pick<Placement, 'rotation' | 'scale'>;
+
+/** What going through all vertices of a turned and scaled mesh finds out. */
+interface Shape {
+  /** Before the object is moved onto the bed. */
+  bounds: Bounds;
+  overhangs: boolean;
+}
+
+/** Per mesh and orientation: a move shifts an object without changing its shape, and comes many times a second. */
+const shapes = new WeakMap<DisplayMesh, Map<string, Shape>>();
+
+function shapeOf(mesh: DisplayMesh, { rotation, scale }: Orientation): Shape {
+  const known = shapes.get(mesh) ?? new Map<string, Shape>();
+  shapes.set(mesh, known);
+  const key = JSON.stringify([rotation, scale]);
+  let shape = known.get(key);
+  if (!shape) {
+    const points = turned(mesh.positions, { rotation, scale, x: 0, y: 0 });
+    const bounds = boundsOf(points);
+    shape = { bounds, overhangs: overhanging(points, bounds.min[2]) };
+    known.set(key, shape);
+  }
+  return shape;
+}
+
+/** The bounds of `placedPositions`. */
+export function placedBounds(mesh: DisplayMesh, placement: Placement): Bounds {
+  const { min, max } = shapeOf(mesh, placement).bounds;
+  const dx = placement.x - (min[0] + max[0]) / 2;
+  const dy = placement.y - (min[1] + max[1]) / 2;
+  return { min: [min[0] + dx, min[1] + dy, 0], max: [max[0] + dx, max[1] + dy, max[2] - min[2]] };
+}
+
 /** The size of an object as it stands. */
-export function placedSize(mesh: DisplayMesh, placement: Placement): Vec3 {
-  const { min, max } = boundsOf(turned(mesh.positions, placement));
+export function placedSize(mesh: DisplayMesh, placement: Orientation): Vec3 {
+  const { min, max } = shapeOf(mesh, placement).bounds;
   return [max[0] - min[0], max[1] - min[1], max[2] - min[2]];
 }
 
 /** Whether faces hang in the air steeply enough that supports are likely needed (more than about 1 cm²). */
-export function hasOverhangs(mesh: DisplayMesh, placement: Placement): boolean {
-  const points = turned(mesh.positions, placement);
-  const floor = boundsOf(points).min[2] + 0.5;
+export const hasOverhangs = (mesh: DisplayMesh, placement: Orientation): boolean => shapeOf(mesh, placement).overhangs;
+
+function overhanging(points: Float64Array, lowest: number): boolean {
+  const floor = lowest + 0.5;
   let area = 0;
   for (let i = 0; i < points.length; i += 9) {
     const [ax, ay, az, bx, by, bz, cx, cy, cz] = points.subarray(i, i + 9);

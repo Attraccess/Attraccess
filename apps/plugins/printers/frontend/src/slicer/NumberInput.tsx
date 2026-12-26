@@ -10,6 +10,7 @@ export function NumberInput({
   isDisabled,
   description,
   refusal,
+  signed = false,
 }: {
   label: string;
   value: number;
@@ -18,31 +19,37 @@ export function NumberInput({
   refusal?: string;
   isDisabled?: boolean;
   description?: string;
+  /** Takes negative numbers: the number pad of an iPhone has no minus. */
+  signed?: boolean;
 }) {
   const { language } = usePrinterTranslations();
-  const [text, setText] = useState<string | null>(null);
+  /**
+   * What is typed, with the handler of that moment: a tap may show another object in this field before the field loses
+   * the focus, and the number is not meant for that one.
+   */
+  const [typed, setTyped] = useState<{ text: string; commit: typeof onCommit } | null>(null);
   const [refused, setRefused] = useState(false);
   const commit = () => {
-    if (text === null) return;
-    const parsed = Number(text.replace(',', '.'));
-    const given = text.trim() !== '' && Number.isFinite(parsed);
-    if (given && onCommit(parsed) === false) return setRefused(true);
+    if (!typed) return;
+    const parsed = Number(typed.text.replace(',', '.'));
+    const given = typed.text.trim() !== '' && Number.isFinite(parsed);
+    if (given && typed.commit(parsed) === false) return setRefused(true);
     setRefused(false);
-    setText(null);
+    setTyped(null);
   };
   return (
     <TextField
       // With the decimal sign of the language; no grouping, so what is shown can be entered again.
-      value={text ?? value.toLocaleString(language, { maximumFractionDigits: 2, useGrouping: false })}
+      value={typed?.text ?? value.toLocaleString(language, { maximumFractionDigits: 4, useGrouping: false })}
       onChange={(next) => {
         setRefused(false);
-        setText(next);
+        setTyped({ text: next, commit: onCommit });
       }}
       onBlur={commit}
       onKeyDown={(event) => event.key === 'Enter' && commit()}
       isDisabled={isDisabled}
       isInvalid={refused}
-      inputMode="decimal"
+      inputMode={signed ? undefined : 'decimal'}
       fullWidth
     >
       <Label>{label}</Label>

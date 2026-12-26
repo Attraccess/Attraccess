@@ -9,9 +9,6 @@ import { usePrinterTranslations } from '../i18n';
 import { createProject, fetchSlicer, isModelFile, MODEL_ENDINGS, slicerPath } from '../slicer/slicerApi';
 import { errorText } from './errorText';
 
-/** A `.3mf` may hold G-code already; the server says so by refusing one that does not. */
-const NOT_SLICED = ['file_not_sliced', 'file_type'];
-
 export function UploadButton({
   printerId,
   accept,
@@ -44,17 +41,15 @@ export function UploadButton({
 
   const take = async (file: File) => {
     const name = file.name.toLowerCase();
-    const model = slicing && isModelFile(name) && !name.endsWith('.gcode.3mf');
-    if (model && !name.endsWith('.3mf')) return slice(file);
-    try {
-      await onUploaded(await uploadFile(printerId, file));
-    } catch (failure) {
-      if (!model || !(failure instanceof PrintersApiError) || !NOT_SLICED.includes(failure.code ?? '')) throw failure;
-      // A sliced file of a kind this printer does not take is refused by both: then the first refusal says why.
-      await slice(file).catch((refused: unknown) => {
-        throw refused instanceof PrintersApiError && refused.code === 'model_sliced' ? failure : refused;
-      });
+    if (slicing && isModelFile(name) && !name.endsWith('.gcode.3mf')) {
+      try {
+        return await slice(file);
+      } catch (failure) {
+        // A `.3mf` may hold G-code already, which only the server can tell.
+        if (!(failure instanceof PrintersApiError) || failure.code !== 'model_sliced') throw failure;
+      }
     }
+    await onUploaded(await uploadFile(printerId, file));
   };
 
   const report = (next: boolean) => {

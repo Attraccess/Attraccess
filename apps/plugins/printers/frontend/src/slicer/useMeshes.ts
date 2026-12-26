@@ -1,20 +1,25 @@
-// The triangles of the project's models. Used by ProjectEditor.
+// The triangles of the models on the plate. Used by ProjectEditor.
 import { useQueries } from '@tanstack/react-query';
-import type { ProjectView } from '../../../shared/slicer/types';
+import type { PlateObject, ProjectView } from '../../../shared/slicer/types';
 import { readDisplayMesh, type DisplayMesh } from './scene/meshData';
 import { fetchMesh } from './slicerApi';
 
-export function useMeshes(project: ProjectView) {
+export function useMeshes({ printerId, id: projectId }: ProjectView, objects: PlateObject[]) {
+  const ids = [...new Set(objects.map((object) => object.meshId))];
   const results = useQueries({
-    queries: project.meshes.map((mesh) => ({
-      queryKey: ['printers', 'mesh', mesh.id],
-      queryFn: async () => readDisplayMesh(await fetchMesh(project.printerId, project.id, mesh.id)),
+    queries: ids.map((id) => ({
+      queryKey: ['printers', 'mesh', id],
+      queryFn: async () => readDisplayMesh(await fetchMesh(printerId, projectId, id)),
       staleTime: Infinity,
     })),
   });
   const meshes = new Map<string, DisplayMesh>();
   results.forEach((result, index) => {
-    if (result.data) meshes.set(project.meshes[index].id, result.data);
+    if (result.data) meshes.set(ids[index], result.data);
   });
-  return { meshes, error: results.find((result) => result.error)?.error ?? null };
+  return {
+    meshes,
+    isLoading: results.some((result) => result.isLoading),
+    error: results.find((result) => result.error)?.error ?? null,
+  };
 }

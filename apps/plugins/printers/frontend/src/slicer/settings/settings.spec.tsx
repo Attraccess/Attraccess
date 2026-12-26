@@ -3,8 +3,10 @@
 import { cleanup, fireEvent, screen, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import type { SlicingSetup } from '../../../../shared/slicer/types';
-import { mount } from '../../test-utils';
+import { PrintersApiError } from '../../api';
+import { deleteRow, mount } from '../../test-utils';
 import {
+  deleteProfile,
   fetchImportedProfiles,
   fetchMachineOptions,
   fetchMachineProfiles,
@@ -24,6 +26,7 @@ import { SlicingSettings } from './SlicingSettings';
 
 vi.mock('../slicerApi', async (original) => ({
   ...(await original<typeof import('../slicerApi')>()),
+  deleteProfile: vi.fn(),
   fetchImportedProfiles: vi.fn(),
   fetchMachineOptions: vi.fn(),
   fetchMachineProfiles: vi.fn(),
@@ -222,4 +225,63 @@ it('removes the connection after asking and empties the address', async () => {
   await waitFor(() =>
     expect((screen.getByRole('textbox', { name: 'Address of the slicer' }) as HTMLInputElement).value).toBe(''),
   );
+});
+
+it('says that a profile was not deleted, and why', async () => {
+  vi.mocked(fetchImportedProfiles).mockResolvedValue([{ id: 4, kind: 'filament', name: 'Own PLA' }]);
+  vi.mocked(deleteProfile).mockRejectedValue(new PrintersApiError('A printer still uses it.', 409, 'in_use'));
+  mount(<SlicerAdminSettings />);
+  await deleteRow('Own PLA');
+  expect(await screen.findByText('The profile was not deleted')).toBeTruthy();
+  expect(screen.getByText('A printer still uses it.')).toBeTruthy();
+  expect(deleteProfile).toHaveBeenCalledWith(4);
+});
+
+it('says when the profiles cannot be read and reads them again', async () => {
+  vi.mocked(fetchImportedProfiles).mockRejectedValueOnce(new PrintersApiError('Not now.', 503));
+  mount(<SlicerAdminSettings />);
+  expect(await screen.findByText('Not now.')).toBeTruthy();
+  expect(screen.queryByText(/No profiles/)).toBeNull();
+  vi.mocked(fetchImportedProfiles).mockResolvedValue([{ id: 4, kind: 'filament', name: 'Own PLA' }]);
+  fireEvent.click(screen.getByRole('button', { name: /again|retry/i }));
+  expect(await screen.findByText('Own PLA')).toBeTruthy();
+});
+
+it('names a deployment connection that cannot be used', async () => {
+  vi.mocked(fetchSlicerSettings).mockResolvedValue({
+    ...settings,
+    url: null,
+    source: 'deployment',
+    deploymentProblem: 'PRINTERS_SLICER_TOKEN is missing.',
+  });
+  mount(<SlicerAdminSettings />);
+  expect(await screen.findByText('The connection given by the deployment cannot be used')).toBeTruthy();
+  expect(screen.getByText('PRINTERS_SLICER_TOKEN is missing.')).toBeTruthy();
+  expect(screen.queryByText(/^Address of the slicer/)).toBeNull();
+});
+
+it('does not call a connection connected whose check just failed', async () => {
+  mount(<SlicerAdminSettings />);
+  await screen.findByText('Connected, OrcaSlicer 2.5.4');
+  vi.mocked(fetchSlicerStatus).mockRejectedValue(new PrintersApiError('Server is busy.', 503));
+  fireEvent.click(screen.getByRole('button', { name: 'Check connection' }));
+  expect(await screen.findByText('The connection could not be checked')).toBeTruthy();
+  expect(screen.getByText('Server is busy.')).toBeTruthy();
+  expect(screen.queryByText(/^Connected/)).toBeNull();
+});
+
+it('keeps the slicing settings in sight when the slicer cannot be checked', async () => {
+  vi.mocked(fetchSlicerStatus).mockRejectedValueOnce(new PrintersApiError('Server is busy.', 503));
+  mount(<SlicingSettings printerId={3} />);
+  expect(await screen.findByText('Server is busy.')).toBeTruthy();
+  fireEvent.click(screen.getByRole('button', { name: 'Try again' }));
+  expect(await screen.findByRole('option', { name: 'PLA @BBL' })).toBeTruthy();
+  expect(screen.queryByText('Server is busy.')).toBeNull();
+});
+
+it('shows no slicing settings where no slicer is set up', async () => {
+  vi.mocked(fetchSlicerStatus).mockResolvedValue({ state: 'not_configured', orcaslicer: null });
+  const { container } = mount(<SlicingSettings printerId={3} />);
+  await waitFor(() => expect(container.querySelector('[data-cy=printers-slicing]')).toBeNull());
+  expect(fetchSlicing).not.toHaveBeenCalled();
 });

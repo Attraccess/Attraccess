@@ -6,12 +6,13 @@ import { usePrinterTranslations } from '../../i18n';
 import { errorText } from '../../shared/errorText';
 import { fetchImportedProfiles, fetchMachineProfiles, fetchSlicerStatus, fetchSlicing } from '../slicerApi';
 import { PROFILES_KEY } from './ProfileImport';
+import { STATUS_KEY } from './SlicerConnectionForm';
 import { SlicingForm } from './SlicingForm';
 
 export function SlicingSettings({ printerId }: { printerId: number }) {
   const { t, language } = usePrinterTranslations();
   const client = useQueryClient();
-  const status = useQuery({ queryKey: ['printers', 'slicer-status'], queryFn: fetchSlicerStatus, retry: false });
+  const status = useQuery({ queryKey: STATUS_KEY, queryFn: fetchSlicerStatus, retry: false });
   const configured = !!status.data && status.data.state !== 'not_configured';
   const key = ['printers', 'slicing', printerId];
   const view = useQuery({ queryKey: key, queryFn: () => fetchSlicing(printerId), enabled: configured });
@@ -22,16 +23,28 @@ export function SlicingSettings({ printerId }: { printerId: number }) {
     retry: false,
   });
   const imported = useQuery({ queryKey: PROFILES_KEY, queryFn: fetchImportedProfiles, enabled: configured });
-  if (!configured) return null;
+  // Not known because the check failed is no reason to hide the settings without a word.
+  if (status.data ? !configured : !status.isFetched) return null;
 
+  // Asking again after a first failure is neither an error nor an answer, and must not take the button away.
+  const failed = [status, machines].filter((query) => query.isError || (query.isFetched && !query.data));
   const failure = view.error ?? machines.error ?? imported.error;
   return (
     <div className="pr:flex pr:flex-col pr:gap-4" data-cy="printers-slicing">
       <h3 className="pr:text-base pr:font-semibold">{t('slicer.setup.title')}</h3>
-      {failure && <StatusAlert status="danger" title={errorText(failure, language)} />}
-      {machines.isError && (
+      {status.isError && (
+        <StatusAlert role="alert" status="danger" title={t('slicer.admin.checkFailed')}>
+          {errorText(status.error, language)}
+        </StatusAlert>
+      )}
+      {failure && <StatusAlert role="alert" status="danger" title={errorText(failure, language)} />}
+      {failed.length > 0 && (
         <div className="pr:flex pr:justify-end">
-          <Button variant="secondary" onPress={() => void machines.refetch()} isPending={machines.isFetching}>
+          <Button
+            variant="secondary"
+            onPress={() => failed.forEach((query) => void query.refetch())}
+            isPending={failed.some((query) => query.isFetching)}
+          >
             {t('slicer.setup.retry')}
           </Button>
         </div>
@@ -49,7 +62,7 @@ export function SlicingSettings({ printerId }: { printerId: number }) {
           onSaved={(saved) => client.setQueryData<typeof saved>(key, (old) => ({ ...old, ...saved }))}
         />
       ) : (
-        !failure && <Spinner />
+        configured && !failure && <Spinner />
       )}
     </div>
   );

@@ -14,6 +14,7 @@ import {
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import { rectOf } from '../../../../shared/slicer/geometry';
 import type { BuildVolume } from '../../../../shared/slicer/types';
+import { pictureOf } from './picture';
 
 export interface Stage {
   scene: Scene;
@@ -21,7 +22,7 @@ export interface Stage {
   controls: OrbitControls;
   canvas: HTMLCanvasElement;
   draw(): void;
-  /** A PNG of what the view shows now. */
+  /** A small PNG of what the view shows now. */
   picture(): Promise<Blob | null>;
   dispose(): void;
 }
@@ -105,7 +106,7 @@ export function createStage(host: HTMLElement, volume: BuildVolume): Stage {
     picture() {
       // Rendered again right before reading: the buffer is cleared after every frame.
       renderer.render(scene, camera);
-      return new Promise((resolve) => renderer.domElement.toBlob(resolve, 'image/png'));
+      return pictureOf(renderer.domElement);
     },
     dispose() {
       cancelAnimationFrame(frame);

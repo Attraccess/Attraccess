@@ -2,8 +2,8 @@
 import { useState } from 'react';
 import { SearchField } from '@heroui/react';
 import { SelectableCardList } from '@attraccess/plugins-frontend-ui';
+import { MAX_MATERIALS } from '../../../../shared/slicer/limits';
 import { usePrinterTranslations } from '../../i18n';
-import { MAX_MATERIALS } from './setupDraft';
 
 export function MaterialPicker({
   choices,

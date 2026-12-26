@@ -8,7 +8,7 @@ import type {
   SlicerContext,
   SlicingSetup,
 } from '../../../shared/slicer/types';
-import { client, json, PrintersApiError, request } from '../api';
+import { client, json, refusalOf, request } from '../api';
 
 export interface ProjectSummary {
   id: number;
@@ -61,7 +61,7 @@ export const saveResult = (printerId: number, projectId: number, jobId: number, 
 
 async function binary(path: string): Promise<ArrayBuffer> {
   const response = await client.fetch(path);
-  if (!response.ok) throw new PrintersApiError(`Request failed (HTTP ${response.status}).`, response.status);
+  if (!response.ok) throw await refusalOf(response);
   return response.arrayBuffer();
 }
 

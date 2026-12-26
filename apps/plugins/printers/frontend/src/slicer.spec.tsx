@@ -2,7 +2,6 @@
 // Slicing as the pages offer it: model uploads, a printer's slicing settings, the editor and the system settings.
 import { cleanup, fireEvent, screen, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
-import type { ProjectView, SlicerContext } from '../../shared/slicer/types';
 import { fetchMachineView, PrintersApiError, uploadFile } from './api';
 import { UploadButton } from './shared/UploadButton';
 import { ProjectEditor } from './slicer/ProjectEditor';
@@ -27,6 +26,7 @@ import {
   type MachineOptions,
   type MachineProfile,
 } from './slicer/slicerApi';
+import { doneJob, meshBytes, slicerContext as context, slicerProject as project } from './slicer.test-utils';
 import { machineView, mount } from './test-utils';
 
 vi.mock('./api', async (original) => ({
@@ -51,71 +51,6 @@ vi.mock('./slicer/slicerApi', async (original) => ({
   saveSlicing: vi.fn(),
   sliceProject: vi.fn(),
 }));
-
-const context: SlicerContext = {
-  printerId: 3,
-  printerName: 'Ender',
-  resourceId: 2,
-  volume: {
-    bed: [
-      [0, 0],
-      [180, 0],
-      [180, 180],
-      [0, 180],
-    ],
-    excluded: [],
-    height: 180,
-  },
-  nozzle: 0.4,
-  layerHeights: { fine: 0.12, standard: 0.2, fast: 0.28 },
-  limits: {
-    minLayerHeight: 0.08,
-    maxLayerHeight: 0.28,
-    maxSpeed: 500,
-    maxNozzleTemperature: 300,
-    maxBedTemperature: 100,
-    plateTypes: ['Textured PEI Plate'],
-  },
-  defaults: { fine: {}, standard: {}, fast: {} },
-  materials: [{ name: 'PLA', type: 'PLA' }],
-  slots: [],
-  spool: null,
-  advanced: true,
-  available: true,
-  maxModelMb: 100,
-};
-
-const project: ProjectView = {
-  id: 5,
-  printerId: 3,
-  name: 'bracket',
-  meshes: [
-    {
-      id: 'm1',
-      name: 'bracket',
-      triangles: 1,
-      size: [10, 10, 10],
-      color: null,
-      paintColors: [],
-      colorsDropped: false,
-    },
-  ],
-  objects: [
-    {
-      id: 'o1',
-      meshId: 'm1',
-      name: 'bracket',
-      x: 90,
-      y: 90,
-      rotation: [0, 0, 0, 1],
-      scale: [1, 1, 1],
-      slot: null,
-      paintSlots: [],
-    },
-  ],
-  choices: { quality: 'standard', strength: 'normal', supports: false, material: null, advanced: {} },
-  lastUsedAt: '2026-01-02T10:00:00.000Z',
-};
 
 const machine: MachineProfile = {
   vendor: 'BBL',
@@ -147,27 +82,43 @@ afterEach(cleanup);
 const fileInput = () => document.querySelector('input[type=file]') as HTMLInputElement;
 const choose = (file: File) => fireEvent.change(fileInput(), { target: { files: [file] } });
 
-it('opens a model in the slicer and keeps a sliced file as a file', async () => {
+it('opens a model in the slicer without storing it as a file', async () => {
   vi.mocked(createProject).mockResolvedValue(project);
-  const uploaded = vi.fn();
-  vi.mocked(uploadFile)
-    .mockRejectedValueOnce(new PrintersApiError('no', 400, 'file_not_sliced'))
-    .mockResolvedValue({ id: 1 } as never);
-  mount(<UploadButton printerId={3} accept={['.gcode']} onUploaded={uploaded} />);
+  const { router } = mount(<UploadButton printerId={3} accept={['.gcode']} onUploaded={vi.fn()} />);
   await screen.findByRole('button', { name: 'Slicer' });
   expect(fileInput().accept).toBe('.gcode,.stl,.obj,.3mf');
 
-  choose(new File(['x'], 'part.stl'));
-  await waitFor(() => expect(createProject).toHaveBeenCalledTimes(1));
+  // Also a `.3mf`: with "My files" full it would never get to the slicer.
+  for (const [index, name] of ['part.stl', 'part.3mf'].entries()) {
+    choose(new File(['x'], name));
+    await waitFor(() => expect(createProject).toHaveBeenCalledTimes(index + 1));
+    await waitFor(() => expect(router.state.location.pathname).toBe('/printer-slicer/3/5'));
+  }
   expect(uploadFile).not.toHaveBeenCalled();
+});
 
-  // A 3MF without G-code is a model.
-  choose(new File(['x'], 'part.3mf'));
-  await waitFor(() => expect(createProject).toHaveBeenCalledTimes(2));
-
+it('keeps a sliced file as a file, whatever its name says', async () => {
+  vi.mocked(createProject).mockRejectedValue(new PrintersApiError('Sliced already.', 400, 'model_sliced'));
+  vi.mocked(uploadFile).mockResolvedValue({ id: 1 } as never);
+  const uploaded = vi.fn();
+  mount(<UploadButton printerId={3} accept={['.3mf']} onUploaded={uploaded} />);
+  await screen.findByRole('button', { name: 'Slicer' });
   choose(new File(['x'], 'sliced.gcode.3mf'));
-  await waitFor(() => expect(uploaded).toHaveBeenCalledWith({ id: 1 }));
-  expect(createProject).toHaveBeenCalledTimes(2);
+  await waitFor(() => expect(uploaded).toHaveBeenCalledTimes(1));
+  expect(createProject).not.toHaveBeenCalled();
+
+  choose(new File(['x'], 'sliced.3mf'));
+  await waitFor(() => expect(uploaded).toHaveBeenCalledTimes(2));
+  expect(createProject).toHaveBeenCalledTimes(1);
+});
+
+it.each(['model_sliced_unprintable', 'too_many_projects'])('says %s and uploads nothing else', async (code) => {
+  vi.mocked(createProject).mockRejectedValue(new PrintersApiError('The reason.', 400, code));
+  mount(<UploadButton printerId={3} accept={['.gcode']} onUploaded={vi.fn()} />);
+  await screen.findByRole('button', { name: 'Slicer' });
+  choose(new File(['x'], 'part.3mf'));
+  expect(await screen.findByText('The reason.')).toBeTruthy();
+  expect(uploadFile).not.toHaveBeenCalled();
 });
 
 it('shows nothing about slicing when it is not offered', async () => {
@@ -227,23 +178,34 @@ it('leaves the printer settings alone without a slicer', async () => {
 });
 
 it('saves the plate before it queues a slice', async () => {
-  vi.mocked(fetchMesh).mockRejectedValue(new Error('unused'));
-  vi.mocked(fetchJob).mockResolvedValue({
-    id: 1,
-    projectId: 5,
-    state: 'failed',
-    error: { en: 'Try again.', de: 'Bitte erneut.' },
-    notices: [],
-    stats: null,
-    outdated: false,
-    fileId: null,
-  });
-  vi.mocked(saveProject).mockResolvedValue(project);
+  vi.mocked(fetchMesh).mockResolvedValue(meshBytes(20, 20));
+  let saved: () => void = () => undefined;
+  vi.mocked(saveProject).mockReturnValue(new Promise((resolve) => (saved = () => resolve(project))));
   vi.mocked(sliceProject).mockReturnValue(new Promise(() => undefined));
   mount(<ProjectEditor project={project} context={context} />);
-  expect(await screen.findByText('Try again.')).toBeTruthy();
   // The numbers are the way to place an object without the 3D view.
   expect(screen.getByText(/cannot show 3D/)).toBeTruthy();
+  const x = await screen.findByRole('textbox', { name: 'Position X (mm)' });
+  fireEvent.change(x, { target: { value: '55.5' } });
+  fireEvent.blur(x);
+  fireEvent.click(screen.getByRole('button', { name: 'Slice' }));
+  await waitFor(() => expect(saveProject).toHaveBeenCalledTimes(1));
+  expect(vi.mocked(saveProject).mock.calls[0][2].objects?.[0].x).toBe(55.5);
+  expect(sliceProject).not.toHaveBeenCalled();
+  saved();
+  await waitFor(() => expect(sliceProject).toHaveBeenCalledWith(3, 5));
+});
+
+it('says why the last slice failed', async () => {
+  vi.mocked(fetchMesh).mockResolvedValue(meshBytes(20, 20));
+  vi.mocked(fetchJob).mockResolvedValue({
+    ...doneJob,
+    state: 'failed',
+    error: { en: 'Try again.', de: 'Bitte erneut.' },
+    stats: null,
+  });
+  mount(<ProjectEditor project={project} context={context} />);
+  expect(await screen.findByText('Try again.')).toBeTruthy();
 });
 
 it('keeps the stored connection while only the limits change', async () => {

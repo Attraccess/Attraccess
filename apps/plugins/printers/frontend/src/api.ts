@@ -234,24 +234,32 @@ export class PrintersApiError extends PluginApiError {
 export const client = createPluginApiClient('/api/printers');
 const host = createPluginApiClient('');
 
+/** The refusal an answer that is not `ok` stands for. */
+export async function refusalOf(response: Response): Promise<PrintersApiError> {
+  let parsed: { message?: string; code?: string; result?: TestResultCode; text?: Localized } = {};
+  try {
+    parsed = JSON.parse(await response.text()) ?? {};
+  } catch {
+    // Not JSON: the status says enough.
+  }
+  const { status } = response;
+  const unexplained: Localized = {
+    en: `Request failed (HTTP ${status}).`,
+    de: `Die Anfrage ist fehlgeschlagen (HTTP ${status}).`,
+  };
+  return new PrintersApiError(
+    parsed.message ?? unexplained.en,
+    status,
+    parsed.code,
+    parsed.result,
+    parsed.text ?? (parsed.message === undefined ? unexplained : undefined),
+  );
+}
+
 export async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
   const response = await client.fetch(path, init);
+  if (!response.ok) throw await refusalOf(response);
   const body = await response.text();
-  if (!response.ok) {
-    let parsed: { message?: string; code?: string; result?: TestResultCode; text?: Localized } = {};
-    try {
-      parsed = JSON.parse(body);
-    } catch {
-      // Not JSON: the status says enough.
-    }
-    throw new PrintersApiError(
-      parsed.message ?? `Request failed (HTTP ${response.status}).`,
-      response.status,
-      parsed.code,
-      parsed.result,
-      parsed.text,
-    );
-  }
   return (body ? JSON.parse(body) : null) as T;
 }
 

@@ -1,15 +1,19 @@
 // The kept projects of one printer, and starting a new one from a model file.
+import { useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   DataTable,
+  StatusDialog,
   TableActionsColumnHeader,
   TableRowActions,
+  useDateTimeFormatter,
   type DataTableColumn,
 } from '@attraccess/plugins-frontend-ui';
 import { Trash2Icon } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { usePrinterTranslations } from '../i18n';
 import { errorText } from '../shared/errorText';
+import { RefreshNotice } from '../shared/RefreshNotice';
 import { ModelButton } from './ModelButton';
 import { createProject, deleteProject, fetchProjects, slicerPath, type ProjectSummary } from './slicerApi';
 
@@ -18,6 +22,8 @@ export function ProjectList({ printerId }: { printerId: number }) {
   const client = useQueryClient();
   const navigate = useNavigate();
   const projects = useQuery({ queryKey: ['printers', 'projects', printerId], queryFn: () => fetchProjects(printerId) });
+  const formatDate = useDateTimeFormatter({ showTime: false });
+  const [deleteError, setDeleteError] = useState<string | null>(null);
 
   const columns: DataTableColumn<ProjectSummary>[] = [
     {
@@ -47,7 +53,7 @@ export function ProjectList({ printerId }: { printerId: number }) {
       header: t('slicer.projects.used'),
       sortable: true,
       sortValue: (project) => project.lastUsedAt,
-      cell: (project) => new Date(project.lastUsedAt).toLocaleDateString(language),
+      cell: (project) => formatDate(project.lastUsedAt),
     },
     {
       id: 'actions',
@@ -67,7 +73,9 @@ export function ProjectList({ printerId }: { printerId: number }) {
                 message: t('slicer.projects.deleteText', { name: project.name }),
               },
               onPress: async () => {
-                await deleteProject(printerId, project.id);
+                await deleteProject(printerId, project.id).catch((failure: unknown) =>
+                  setDeleteError(errorText(failure, language)),
+                );
                 await client.invalidateQueries({ queryKey: ['printers', 'projects', printerId] });
               },
             },
@@ -78,30 +86,43 @@ export function ProjectList({ printerId }: { printerId: number }) {
   ];
 
   return (
-    <DataTable
-      aria-label={t('slicer.projects.title')}
-      columns={columns}
-      rows={projects.data}
-      isLoading={projects.isLoading}
-      search
-      pageSize={10}
-      urlPrefix="projects"
-      defaultSort={{ column: 'used', direction: 'descending' }}
-      getRowHref={(project) => slicerPath(printerId, project.id)}
-      error={
-        projects.isError ? { title: errorText(projects.error, language), onRetry: () => void projects.refetch() } : null
-      }
-      emptyMessage={t('slicer.projects.empty')}
-      toolbar={
-        <ModelButton
-          label={t('slicer.projects.new')}
-          variant="primary"
-          onFile={async (file) => {
-            const project = await createProject(printerId, file);
-            navigate(slicerPath(printerId, project.id));
-          }}
-        />
-      }
-    />
+    <div className="pr:flex pr:flex-col pr:gap-3">
+      {projects.data && <RefreshNotice error={projects.error} />}
+      <DataTable
+        aria-label={t('slicer.projects.title')}
+        columns={columns}
+        rows={projects.data}
+        isLoading={projects.isLoading}
+        search
+        pageSize={10}
+        urlPrefix="projects"
+        defaultSort={{ column: 'used', direction: 'descending' }}
+        getRowHref={(project) => slicerPath(printerId, project.id)}
+        error={
+          projects.isError && !projects.data
+            ? { title: errorText(projects.error, language), onRetry: () => void projects.refetch() }
+            : null
+        }
+        emptyMessage={t('slicer.projects.empty')}
+        toolbar={
+          <ModelButton
+            label={t('slicer.projects.new')}
+            variant="primary"
+            onFile={async (file) => {
+              const project = await createProject(printerId, file);
+              navigate(slicerPath(printerId, project.id));
+            }}
+          />
+        }
+      />
+      <StatusDialog
+        isOpen={deleteError !== null}
+        onClose={() => setDeleteError(null)}
+        status="error"
+        title={t('slicer.projects.deleteFailed')}
+      >
+        {deleteError}
+      </StatusDialog>
+    </div>
   );
 }

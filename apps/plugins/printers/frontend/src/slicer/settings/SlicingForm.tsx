@@ -3,6 +3,7 @@ import { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { Form, Spinner } from '@heroui/react';
 import { Button, LabeledSwitch, StatusAlert } from '@attraccess/plugins-frontend-ui';
+import { MAX_MATERIALS } from '../../../../shared/slicer/limits';
 import { PLATE_TYPES } from '../../../../shared/slicer/options';
 import { QUALITIES, type ProfileRef } from '../../../../shared/slicer/types';
 import { usePrinterTranslations } from '../../i18n';
@@ -17,7 +18,7 @@ import {
 } from '../slicerApi';
 import { MachinePicker } from './MachinePicker';
 import { MaterialPicker } from './MaterialPicker';
-import { draftOf, materialName, MAX_MATERIALS, proposed, refKey, setupOf, type SetupDraft } from './setupDraft';
+import { draftOf, materialName, proposed, refKey, setupOf, type SetupDraft } from './setupDraft';
 
 interface Choice {
   ref: ProfileRef;
@@ -164,7 +165,7 @@ export function SlicingForm({
             onChange={(plateType) => change({ ...draft, plateType })}
           />
           {options.isFetching && <Spinner size="sm" />}
-          {options.isError && <StatusAlert status="danger" title={errorText(options.error, language)} />}
+          {options.isError && <StatusAlert role="alert" status="danger" title={errorText(options.error, language)} />}
           {filaments.length > 0 && (
             <MaterialPicker
               // Another printer model starts with a fresh search and order.
@@ -192,11 +193,21 @@ export function SlicingForm({
                 }
               />
             ))}
-          {gone && <StatusAlert status="warning" title={t('slicer.setup.goneWarning')} />}
+          {gone && <StatusAlert role="alert" status="warning" title={t('slicer.setup.goneWarning')} />}
           {!gone && !setup && (
-            <StatusAlert status="warning" title={t(view.setup ? 'slicer.setup.incomplete' : 'slicer.setup.missing')} />
+            <StatusAlert
+              role="alert"
+              status="warning"
+              title={t(view.setup ? 'slicer.setup.incomplete' : 'slicer.setup.missing')}
+            />
           )}
-          {message && <StatusAlert status={message.status} title={message.text} />}
+          {message && (
+            <StatusAlert
+              role={message.status === 'danger' ? 'alert' : undefined}
+              status={message.status}
+              title={message.text}
+            />
+          )}
           <div className="pr:flex pr:justify-end">
             <Button
               variant="primary"

@@ -4,7 +4,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Card, Checkbox } from '@heroui/react';
 import { Button, StatusAlert } from '@attraccess/plugins-frontend-ui';
 import { useNavigate } from 'react-router-dom';
-import type { JobView, SliceStats } from '../../../shared/slicer/types';
+import type { JobView, SlicerContext, SliceStats } from '../../../shared/slicer/types';
 import { fetchMachineView, PrintersApiError, startPrint, type MachineView } from '../api';
 import { usePrinterTranslations } from '../i18n';
 import { machineViewKey } from '../machine/PrinterPanel';
@@ -12,6 +12,7 @@ import { ColorDot } from '../shared/ColorDot';
 import { errorText } from '../shared/errorText';
 import { formatDuration, formatGrams, isRunning, localized } from '../shared/format';
 import { usePrinterLive } from '../shared/usePrinterLive';
+import { filamentName } from './filamentName';
 import type { TakePicture } from './PlateView';
 import { saveResult } from './slicerApi';
 
@@ -34,6 +35,7 @@ export function ResultPanel({
   projectId,
   job,
   stats,
+  slots,
   picture,
   onOutdated,
 }: {
@@ -43,6 +45,8 @@ export function ResultPanel({
   projectId: number;
   job: JobView;
   stats: SliceStats;
+  /** What is loaded, to name the filaments. */
+  slots: SlicerContext['slots'];
   picture: RefObject<TakePicture>;
   /** The printer's settings changed since this result was sliced. */
   onOutdated: (reason: string) => void;
@@ -115,7 +119,7 @@ export function ResultPanel({
               {stats.filaments.map((filament, index) => (
                 <li key={index} className="pr:flex pr:items-center pr:gap-2">
                   <ColorDot color={filament.color} />
-                  {filament.type}
+                  {filamentName(filament, slots, t)}
                   <span className="pr:text-muted">
                     {filament.grams === null ? '' : formatGrams(filament.grams, language)}
                   </span>
@@ -131,7 +135,7 @@ export function ResultPanel({
         </Card.Content>
       </Card>
       {job.notices.map((notice, index) => (
-        <StatusAlert key={index} status="warning" title={localized(notice, language)} />
+        <StatusAlert key={index} role="alert" status="warning" title={localized(notice, language)} />
       ))}
       {mayStart && (
         <Checkbox isSelected={bed} onChange={setBed} data-cy="printers-slicer-bed">
@@ -144,8 +148,10 @@ export function ResultPanel({
         </Checkbox>
       )}
       {!mayStart && why && <p className="pr:text-sm pr:text-muted">{t(`slicer.check.cannotStart.${why}`)}</p>}
-      {view.isError && !view.data && <StatusAlert status="danger" title={errorText(view.error, language)} />}
-      {error && <StatusAlert status="danger" title={error} />}
+      {view.isError && !view.data && (
+        <StatusAlert role="alert" status="danger" title={errorText(view.error, language)} />
+      )}
+      {error && <StatusAlert role="alert" status="danger" title={error} />}
       {unmapped !== null && (
         <Button
           variant="primary"

@@ -293,7 +293,9 @@
       "size1": "Depth (mm)",
       "size2": "Height (mm)",
       "scale": "Size (%)",
-      "turnBy": "Turn (degrees)",
+      "turnBy0": "Turn X (°)",
+      "turnBy1": "Turn Y (°)",
+      "turnBy2": "Turn Z (°)",
       "turn0": "Turn around X",
       "turn1": "Turn around Y",
       "turn2": "Turn around Z",
@@ -302,17 +304,23 @@
       "sizeHint": "Width, depth, height and size change together, so the shape stays.",
       "sizeLimit": "The size can be {{min}} % to {{max}} %.",
       "copy": "Copy",
-      "delete": "Delete"
+      "copyLimit": "A plate holds at most {{max}} objects, so no more copies can be made.",
+      "delete": "Delete",
+      "deleteTitle": "Delete object?",
+      "deleteText": "“{{name}}” is removed from the plate."
     },
     "colors": {
       "base": "Own colour",
       "object": "Object",
-      "painted": "Painted colour {{number}} ({{color}})",
+      "painted": "Painted colour {{number}}",
       "oneMaterial": "This printer prints one material at a time: the model prints in one colour.",
+      "noMaterials": "The printer names no loaded materials, so the model prints in one colour. To keep the colours, load materials or switch the printer on, then slice again.",
+      "notOffered": "not offered for slicing",
       "dropped": "Some colours of the file could not be taken over."
     },
     "more": {
       "outOfRange": "Allowed: {{min}} to {{max}}. The value was not changed.",
+      "outOfRangeWhole": "Allowed: whole numbers from {{min}} to {{max}}. The value was not changed.",
       "title": "More options",
       "titleChanged": "More options ({{number}} changed)",
       "changed": "Changed",
@@ -397,6 +405,7 @@
       "model": "Model",
       "layersTab": "Layers",
       "layer": "Layer {{layer}} of {{total}}",
+      "truncated": "This picture ends early because the print has very many lines. The print itself is complete.",
       "layers": "{{number}} layers",
       "waste": "{{grams}} of it for colour changes",
       "cannotStart": {
@@ -423,11 +432,12 @@
       "advancedRemoved": "You may no longer use “More options” on this printer. The settings changed there were removed from this project.",
       "notSaved": "Your last change is not saved.",
       "saveAgain": "Save again",
-      "gestures": "Tap to select, drag to move, two fingers to zoom. The same values can be typed below."
+      "gestures": "Tap to select, drag to move, mouse wheel or two fingers to zoom. The same values can be typed beside or below."
     },
     "problem": {
       "off_bed": "{{name}} is outside the plate.",
-      "too_tall": "{{name}} is too tall for this printer."
+      "too_tall": "{{name}} is too tall for this printer.",
+      "not_offered": "{{slot}} holds {{type}}, which is not offered for slicing on this printer. Choose another slot for this colour or load another material."
     },
     "job": {
       "waiting": "Waiting to be sliced",
@@ -441,11 +451,13 @@
       "empty": "No projects yet. Add a model to start.",
       "new": "New from model",
       "deleteTitle": "Delete project",
-      "deleteText": "Delete “{{name}}” with its models and settings?"
+      "deleteText": "Delete “{{name}}” with its models and settings?",
+      "deleteFailed": "The project was not deleted"
     },
     "admin": {
       "title": "Slicer",
       "locked": "The connection is provided by the deployment and cannot be changed here.",
+      "deploymentProblem": "The connection given by the deployment cannot be used",
       "url": "Address of the slicer",
       "urlHelp": "The slicer is an optional extra container.",
       "token": "Token",
@@ -456,6 +468,7 @@
       "retention": "Delete unused models after (days)",
       "retentionHelp": "1 to 3650 days. Leave empty to keep them for ever.",
       "check": "Check connection",
+      "checkFailed": "The connection could not be checked",
       "remove": "Remove connection",
       "removeTitle": "Remove the slicer connection",
       "removeText": "Nobody can slice until a slicer is connected again. Projects and settings stay.",
@@ -486,6 +499,7 @@
       "import": "Import profile",
       "deleteTitle": "Delete profile",
       "deleteText": "Remove “{{name}}”? Printers that use it cannot slice until another profile is chosen.",
+      "deleteFailed": "The profile was not deleted",
       "tooLarge": "The file is too large. A profile may have at most 256 KB."
     },
     "setup": {
@@ -513,6 +527,12 @@
       },
       "missing": "This printer cannot slice yet. Choose a printer model, at least one material and the three quality profiles.",
       "incomplete": "Something is missing. The stored profiles stay until printer, material and all qualities are chosen."
+    },
+    "leave": {
+      "title": "Leave without saving?",
+      "text": "Your last change to this project is not saved. If you leave now, it may be lost.",
+      "leave": "Leave",
+      "stay": "Keep editing"
     }
   }
 }
