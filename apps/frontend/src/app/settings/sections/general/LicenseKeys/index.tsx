@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { PlusIcon } from 'lucide-react';
-import { Button, useTranslations } from '@attraccess/plugins-frontend-ui';
+import { Button, useDataTableQuery, useTranslations } from '@attraccess/plugins-frontend-ui';
 import { ApiError, useAddLicenseKey, useListLicenseKeys, useRemoveLicenseKey } from '@attraccess/react-query-client';
 import { CommunityLicenseButton } from '../../../../../components/CommunityLicenseButton';
 import { useToastMessage } from '../../../../../components/toastProvider';
@@ -20,7 +20,12 @@ export function LicenseKeys() {
   const refresh = useRefreshLicenseQueries();
   const [isAdding, setIsAdding] = useState(false);
 
-  const { data: licenseKeys, isLoading, isError, isFetching, refetch } = useListLicenseKeys();
+  const licenseKeysQuery = useListLicenseKeys();
+  const { data: licenseKeys, isError, isFetching, refetch } = licenseKeysQuery;
+  // Keeps the error of a failed load while the retry fetches again.
+  const { isLoading, error: loadError } = useDataTableQuery(licenseKeysQuery, {
+    errorMessage: { title: t('loadFailed') },
+  });
   const { mutate: addCommunityKey, isPending: isAddingCommunityKey } = useAddLicenseKey(undefined, {
     onSuccess() {
       void refresh();
@@ -49,7 +54,11 @@ export function LicenseKeys() {
         <LicenseKeyTable
           licenseKeys={licenseKeys}
           isLoading={isLoading}
-          error={isError ? { title: t('loadFailed'), onRetry: () => void refetch(), isRetrying: isFetching } : null}
+          // The second case is a failed refresh of an empty list, which must not read as "no keys".
+          error={
+            loadError ??
+            (isError ? { title: t('loadFailed'), onRetry: () => void refetch(), isRetrying: isFetching } : null)
+          }
           onRemove={(id) => removeKey({ path: { id } })}
         />
         <div className="flex flex-wrap gap-2">

@@ -176,6 +176,37 @@ afterEach(() => {
 });
 
 describe('audit admin workflows', () => {
+  it('keeps the load error while a retry runs, but not for another sort', async () => {
+    let fail: () => void = () => undefined;
+    list.mockImplementation(() => new Promise((_resolve, reject) => (fail = () => reject(new Error('offline')))));
+    mount();
+    await waitFor(() => expect(list).toHaveBeenCalledTimes(1));
+    fail();
+    await userEvent.click(await screen.findByRole('button', { name: 'Retry' }));
+    await waitFor(() => expect(list).toHaveBeenCalledTimes(2));
+    expect(screen.getByRole('button', { name: /Retry/ })).toHaveAttribute('data-pending', 'true');
+    expect(screen.getByText(en.loadError)).toBeInTheDocument();
+    expect(screen.queryByText(/events on this page/)).toBeNull();
+    fail();
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Retry' })).not.toHaveAttribute('data-pending'));
+    expect(screen.getByText(en.loadError)).toBeInTheDocument();
+
+    await userEvent.click(screen.getByRole('columnheader', { name: /Time/ }));
+    await waitFor(() => expect(list).toHaveBeenCalledTimes(3));
+    expect(screen.queryByText(en.loadError)).toBeNull();
+  });
+
+  it('does not call an empty log empty after a failed refresh', async () => {
+    list.mockResolvedValue({ items: [], nextCursor: null });
+    mount();
+    await screen.findByText(/events on this page/);
+    list.mockRejectedValue(new Error('offline'));
+    await act(() => client.refetchQueries());
+    expect(await screen.findByText(en.loadError)).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Retry' })).toBeInTheDocument();
+    expect(screen.queryByText(/events on this page/)).toBeNull();
+  });
+
   it.each(['From', 'To'])(
     'blocks applying an incomplete %s date until completed or cleared',
     async (label) => {
@@ -523,6 +554,7 @@ describe('audit admin workflows', () => {
       expect(found).not.toBeNull();
       return found as HTMLElement;
     });
+    expect(screen.getByRole('alert')).toHaveTextContent('Activity could not be loaded.');
     expect(screen.getByRole('button', { name: /^Actions for .+ \(#52\)$/ })).toBeInTheDocument();
     expect(screen.getByText(/events on this page/)).toBeInTheDocument();
     await userEvent.click(within(alert).getByRole('button', { name: 'Retry' }));

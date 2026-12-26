@@ -5,6 +5,7 @@ import {
   useServerTableQuery,
   useTranslations,
   useDataTableQuery,
+  StatusAlert,
 } from '@attraccess/plugins-frontend-ui';
 import { historyTableColumns } from './historyTableColumns';
 import {
@@ -182,7 +183,7 @@ export const HistoryTable = ({
       : [];
   const {
     state: table,
-    result: { error },
+    result: historyResult,
     tableProps,
   } = useServerTableQuery(useResourceUsageGetHistory<ResourceUsageGetHistoryResponse>, {
     // Stable, so the rows (and the operating-duration range read from them) change only with the response.
@@ -198,6 +199,7 @@ export const HistoryTable = ({
       userId: canUpdateResources && state.filters[USERS_FILTER] === 'all' ? undefined : user?.id,
     }),
     queryOptions: { enabled: !!user && !!resource },
+    errorMessage: { title: t('errorLoadingHistory') },
     selectRows: useCallback((data: ResourceUsageGetHistoryResponse) => sessionsOfType(data.data, resource), [resource]),
   });
   const showAllUsers = canUpdateResources && table.filters[USERS_FILTER] === 'all';
@@ -219,14 +221,10 @@ export const HistoryTable = ({
     operatingDurationRange,
   );
 
-  if (error) {
-    return <div className="text-center py-4 text-red-500">{t('errorLoadingHistory')}</div>;
-  }
-
   // The columns depend on the resource's type; without it one column holds the loading or error state.
   const columns = resource ? columnsFor(showAllUsers) : [{ id: 'resource', header: null, isRowHeader: true }];
 
-  return (
+  const historyTable = (
     <DataTable<ResourceUsage>
       aria-label={t('table.ariaLabel')}
       data-cy="resource-usage-history-table"
@@ -238,5 +236,15 @@ export const HistoryTable = ({
       error={resourceState.error ?? tableProps.error}
       dependencies={[operatingDurationForPage, updatingSessionIds, resolveProjectId]}
     />
+  );
+
+  return (
+    <div className="flex flex-col gap-3">
+      {/* A failed refresh keeps the rows; without any, the table itself shows the error. */}
+      {historyResult.isError && filteredHistory.length > 0 && (
+        <StatusAlert status="warning" role="alert" title={t('refreshError')} />
+      )}
+      {historyTable}
+    </div>
   );
 };

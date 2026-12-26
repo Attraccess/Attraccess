@@ -65,6 +65,11 @@ export interface ReplaceCanvasOptions {
    * (editor mode advanced) in the same transaction.
    */
   fitsSimpleMode?: (saved: FlowCanvas) => boolean;
+  /**
+   * Looks once more, inside the transaction and before anything is written, at what may stand in the way of the save.
+   * What it throws leaves the flow as it is.
+   */
+  assertMayWrite?: (scope: TransactionScope) => Promise<void>;
 }
 
 /**

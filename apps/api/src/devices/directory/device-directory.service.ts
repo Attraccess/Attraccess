@@ -1,6 +1,7 @@
 // Every device of every provider for the Devices page, with the flows that use it. Nothing here is stored.
 import { Inject, Injectable } from '@nestjs/common';
 import type { DeviceRef } from '../model/node-config';
+import { replacedKeys } from '../model/replaced';
 import { DEVICE_FLOW_LOOKUP, type DeviceFlowLookup } from './device-flow-lookup.port';
 import type { DeviceDetailsDto, DeviceListDto, DeviceListItemDto, DeviceFlowsDto } from './device-directory.dto';
 import { DeviceLookupService, type ProviderDevices } from './device-lookup.service';
@@ -35,19 +36,26 @@ export class DeviceDirectoryService {
     const flows = (device: DeviceRef) =>
       flowsOf(uses.get(deviceKeyOf(device)) ?? []).map(({ nodes: _nodes, ...flow }) => flow);
     const there = new Set(found.map(({ device }) => deviceKeyOf(device)));
+    const hidden = replacedKeys(found);
     const reasons = new Map(providers.map((entry) => [entry.provider.key, missingFrom(entry)]));
     const gone = used.filter(({ device }) => !there.has(deviceKeyOf(device))).map(({ device }) => device);
     const pictures = await this.present.pictures([...found, ...gone.map((device) => ({ device, description: null }))]);
     return {
       providers: providers.map(({ provider }) => provider),
       devices: [
-        ...found.map(({ device, description }, index): DeviceListItemDto => ({
-          ...this.present.summary(device, description),
-          picture: pictures[index],
-          missing: null,
-          flows: flows(device),
-          values: this.present.values(device, description),
-        })),
+        ...found.flatMap(({ device, description }, index): DeviceListItemDto[] =>
+          hidden.has(deviceKeyOf(device))
+            ? []
+            : [
+                {
+                  ...this.present.summary(device, description),
+                  picture: pictures[index],
+                  missing: null,
+                  flows: flows(device),
+                  values: this.present.values(device, description),
+                },
+              ],
+        ),
         ...gone.map((device, index): DeviceListItemDto => ({
           ...this.present.summary(device, null),
           picture: pictures[found.length + index],
@@ -68,8 +76,11 @@ export class DeviceDirectoryService {
     if (!description && missing !== 'provider_unavailable' && flows.length === 0) return null;
     if (description) await this.view.look([{ ...device, focus: 'all' }]);
     const [picture] = await this.present.pictures([{ device, description }]);
+    const summary = this.present.summary(device, description);
+    const replaced = flows.length > 0 ? await this.lookup.replacedAttention(device, description, true) : [];
     return {
-      ...this.present.summary(device, description),
+      ...summary,
+      attention: [...summary.attention, ...replaced],
       picture,
       missing,
       parts: description ? this.present.parts(device, description) : [],

@@ -112,6 +112,8 @@ Für ein eigenes Passwort setzen Sie die passende Variable, statt das Passwort i
 
 **Zigbee2MQTT** startet auf einem neuen Gerät mit einer Einrichtungsseite. Tragen Sie dort `mqtt://rabbitmq:1883` als MQTT-Server ein, mit dem Benutzer `attraccess` und dem RabbitMQ-Passwort. Ändert sich dieses Passwort später, trägt das Gerät das neue selbst ein.
 
+Um die Zigbee-Geräte in Attraccess zu nutzen, installieren Sie das [Zigbee2MQTT-Plugin](plugins/zigbee2mqtt/overview.md) und verbinden es mit diesem MQTT-Server.
+
 ## DNS und HTTPS
 
 Die Domain und alle Namen darunter müssen zum Gerät führen, und der Browser braucht dafür ein gültiges Zertifikat.

@@ -21,7 +21,7 @@ export function useMqttDeviceUi(): PluginDeviceUi {
           name: t('mqtt.name'),
           description: t('mqtt.description'),
           icon: <RadioIcon className="size-5" />,
-          keywords: ['mqtt', 'broker', 'home assistant', 'zigbee2mqtt', 'tasmota', 'esphome', 'discovery', 'template'],
+          keywords: ['mqtt', 'broker', 'home assistant', 'tasmota', 'esphome', 'discovery', 'template'],
           render: ({ onAdded, onCancel }) => <AddMqttDevice onAdded={onAdded} onCancel={onCancel} />,
         },
       ],

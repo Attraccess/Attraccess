@@ -1,5 +1,5 @@
 import { createPostgresAuditService } from '../database/adapters/audit/postgres-audit-service.test-fixture';
-import { AuditLog, Resource, Setting, User } from '@attraccess/database-entities';
+import { AuditLog, Resource, Role, Setting, User } from '@attraccess/database-entities';
 import { ResourceType } from '@attraccess/application-models';
 import { randomUUID } from 'node:crypto';
 import { mkdtemp, rm } from 'node:fs/promises';
@@ -241,6 +241,34 @@ describe('persisted audit names', () => {
     expect(items.find((entry) => entry.domain === 'demo')).toMatchObject({ actorId: 7, subjectId: 7 });
     expect(items.find((entry) => entry.domain === 'demo')?.actorUsername).toBeUndefined();
     expect(await source.getRepository(AuditLog).count()).toBe(2);
+  });
+
+  it('labels role entries with the current role name, and a deleted role with its recorded key', async () => {
+    const roles = source.getRepository(Role);
+    const [kept, gone] = await roles.save([
+      roles.create({ key: 'workshop-lead', name: 'Workshop lead', description: '' }),
+      roles.create({ key: 'temp-helper', name: 'Temporary helper', description: '' }),
+    ]);
+    const record = (action: string, role: Role) =>
+      service.record({
+        domain: 'identity',
+        action,
+        actor: { id: 7, authenticationMethod: 'session' },
+        subject: { type: 'identity.role', id: role.id },
+        details: { role: role.key },
+      });
+    await record('identity.role_created', kept);
+    await record('identity.role_updated', kept);
+    await record('identity.role_deleted', gone);
+    await roles.delete(gone.id);
+
+    const { items } = await controller.list({ limit: 50 });
+    const labels = items.map((entry) => [entry.action, entry.subjectLabel, entry.subjectLabelSource]);
+    expect(labels).toEqual([
+      ['identity.role_deleted', 'temp-helper', 'recorded'],
+      ['identity.role_updated', 'Workshop lead', 'current'],
+      ['identity.role_created', 'Workshop lead', 'current'],
+    ]);
   });
 
   it('uses recorded MQTT names without joining coincident resource IDs', async () => {

@@ -9,6 +9,7 @@ import { OtherDeviceError, unknownAddress } from '../identity';
 import type { AuthState } from '../types';
 import { adminPasswordStateOf, type DeviceFields } from './device-fields';
 import { mergeRecords } from './merge';
+import { storedZigbeeLink, type ZigbeeLink } from '../../zigbee/link';
 import { shellyStorage, type ShellyDevice, type ShellyDeviceRow } from './storage';
 
 // The host hands each plugin its PluginContext under this token. Recreate it
@@ -32,6 +33,9 @@ export type IdentifiedDevice = ShellyDevice & {
   hardwareId: string;
   generation: number;
   components: ShellyComponent[];
+  /** Whether it has a Zigbee radio; null until it was asked. */
+  zigbeeRadio: boolean | null;
+  zigbeeLink: ZigbeeLink | null;
 };
 
 /** A Shelly that answered (or was typed in) at an address. */
@@ -82,6 +86,9 @@ export function toPublicDevice(row: ShellyDeviceRow): ShellyDevice {
     mqttProvisionedServerId,
     mqttProvisionedUsername,
     components,
+    zigbeeRadio,
+    zigbeeDeviceId,
+    zigbeeParts,
     /* eslint-enable @typescript-eslint/no-unused-vars */
     ...device
   } = row;
@@ -91,7 +98,16 @@ export function toPublicDevice(row: ShellyDeviceRow): ShellyDevice {
 function identified(row: ShellyDeviceRow): IdentifiedDevice[] {
   const { hardwareId, generation } = row;
   if (hardwareId === null || generation === null) return [];
-  return [{ ...toPublicDevice(row), hardwareId, generation, components: parseComponents(row.components) }];
+  return [
+    {
+      ...toPublicDevice(row),
+      hardwareId,
+      generation,
+      components: parseComponents(row.components),
+      zigbeeRadio: row.zigbeeRadio ?? null,
+      zigbeeLink: storedZigbeeLink(row.zigbeeDeviceId, row.zigbeeParts),
+    },
+  ];
 }
 
 function storedPassword(password: StoredAdminPassword | undefined): DeviceFields {
@@ -311,6 +327,23 @@ export class DeviceRegistryService {
   /** Remembers what the device has, for when it cannot be asked. */
   async saveComponents(id: number, components: readonly ShellyComponent[]): Promise<void> {
     await this.write(id, { components: JSON.stringify(components) });
+    this.changed(id);
+  }
+
+  async saveZigbeeRadio(id: number, zigbeeRadio: boolean): Promise<void> {
+    await this.write(id, { zigbeeRadio });
+    this.changed(id);
+  }
+
+  /**
+   * Records (or, with null, forgets) the Zigbee2MQTT device this Shelly is now. Rejects with `UNIQUE_VIOLATION` when
+   * another Shelly is that device.
+   */
+  async saveZigbeeLink(id: number, link: ZigbeeLink | null): Promise<void> {
+    await this.write(id, {
+      zigbeeDeviceId: link?.deviceId ?? null,
+      zigbeeParts: link && JSON.stringify(link.parts),
+    });
     this.changed(id);
   }
 

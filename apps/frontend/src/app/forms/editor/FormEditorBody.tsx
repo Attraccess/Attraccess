@@ -1,4 +1,4 @@
-import { AlertStatusIcon, Button } from '@attraccess/plugins-frontend-ui';
+import { AlertStatusIcon, Button, StatusAlert } from '@attraccess/plugins-frontend-ui';
 import { Alert, AlertContent, AlertDescription } from '@heroui/react';
 import { Dispatch, SetStateAction } from 'react';
 import { FormPreview } from '../components/FormPreview';
@@ -36,6 +36,11 @@ export function FormEditorBody({
   return (
     <div className="grid gap-8 lg:grid-cols-[2fr_1fr]" data-cy="form-editor-page">
       <div className="flex flex-col gap-8">
+        {appliesTo?.error && (
+          <StatusAlert status="warning" role="alert" data-cy="form-editor-unknown-resources">
+            {t('editor.unknownResources')}
+          </StatusAlert>
+        )}
         {activeResourceCount > 1 && (
           <Alert status="accent" data-cy="form-editor-shared-notice">
             <AlertStatusIcon status="accent" />

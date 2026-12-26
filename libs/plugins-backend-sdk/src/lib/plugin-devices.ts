@@ -34,6 +34,33 @@ export interface DeviceOption {
   name: DeviceText;
 }
 
+/**
+ * Where the JSON message of a device with an `mqttAddress` holds a value. Attraccess compares it with what an MQTT
+ * device somebody defined reads, before it replaces that one: names alone do not say that both mean the same.
+ */
+export interface DeviceMqttState {
+  /** The field, with dots for one inside another: `power`, `color.x`. */
+  property: string;
+  /** Of a number: the value is the field times this. 1 without it; null when it is computed in another way. */
+  factor?: number | null;
+  /** Of a `boolean`: the texts that mean true and false, such as `ON` and `OFF`. */
+  onValue?: string;
+  offValue?: string;
+}
+
+/** One field an action sets with its message to `<topic>/set`. */
+export interface DeviceMqttWrite {
+  /** As in `DeviceMqttState`. */
+  property: string;
+  /** What it always sends. Without it, `argument` says where the value comes from. */
+  value?: string;
+  argument?: string;
+  /** Of a number: the field is the argument times this. 1 without it; null when it is computed in another way. */
+  factor?: number | null;
+  /** It happens as well without being sent, such as a light that goes on with its brightness. */
+  implied?: boolean;
+}
+
 export interface DeviceState {
   /** Stable: saved flow nodes refer to it. */
   key: string;
@@ -45,6 +72,8 @@ export interface DeviceState {
   max?: number;
   /** The values of an `enum` state. For a `boolean` state optional names of `'true'` and `'false'`. */
   options?: readonly DeviceOption[];
+  /** Of a device with an `mqttAddress`: where its message holds the value. */
+  mqtt?: DeviceMqttState;
   /** A counter that only grows, until it is reset. A drop never counts as a change. */
   cumulative?: boolean;
   /** The device itself can be asked for this value now. Without it, reads answer what was last pushed. */
@@ -112,6 +141,8 @@ export interface DeviceAction {
    * confirmed. Flows are not asked.
    */
   guard?: { text: DeviceText };
+  /** Of a device with an `mqttAddress`: everything the action sets. Without it nobody can compare it with a message. */
+  mqtt?: readonly DeviceMqttWrite[];
 }
 
 /** A part of a device with its own states, events and actions: a socket, a channel, a lock behind a bridge. */
@@ -146,13 +177,40 @@ export interface DeviceDescription {
   kind?: string;
   parts: readonly DevicePart[];
   health: DeviceHealth;
+  /** Without news the device counts as `sleeping`, not as `unreachable`, as devices with a battery do. */
+  sleeps?: boolean;
   /** `remove` works: the device page offers Delete. */
   removable?: boolean;
   /** `rename` works: the device page offers a name field. */
   renamable?: boolean;
   attention?: readonly DeviceAttention[];
+  /**
+   * Another device stands for this one, for example after its hardware moved to another protocol. Attraccess leaves this
+   * device out of the list and the pickers as long as the other one can be described; it stays usable by flows that
+   * name it, and its page opens by its address.
+   */
+  replacedBy?: DeviceReplacement;
+  /**
+   * What this device can do beyond its parts, as short codes of the provider. Passed to the provider's own pieces of
+   * the device page, for example to leave out a tab the device has no use for.
+   */
+  features?: readonly string[];
+  /**
+   * Where the device is heard on an MQTT server, when it is: the topic its messages are on or below. Attraccess uses it
+   * to recognise a device somebody defined by hand over the same topics. Its pages offer to replace one only by a
+   * device of Zigbee2MQTT so far.
+   */
+  mqttAddress?: { serverId: number; topic: string };
   /** What picture stands for the device. Without it, or without a picture for it, a neutral icon is shown. */
   picture?: DevicePictureKeys;
+}
+
+/** The device that stands for another one. */
+export interface DeviceReplacement {
+  provider: string;
+  deviceId: string;
+  /** Which part of the other device stands for which part here; a part that is not listed keeps its key. */
+  parts?: Readonly<Record<string, string>>;
 }
 
 /**

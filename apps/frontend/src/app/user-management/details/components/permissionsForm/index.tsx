@@ -1,5 +1,5 @@
 import { RoleRow } from './RoleRow';
-import { Button, useTranslations } from '@attraccess/plugins-frontend-ui';
+import { Button, DataTableLoadError, useDataTableQuery, useTranslations } from '@attraccess/plugins-frontend-ui';
 import {
   SsoProvider,
   UserRole,
@@ -13,8 +13,10 @@ import {
   User,
 } from '@attraccess/react-query-client';
 import { useEffect, useRef, useState } from 'react';
+import { useAuth } from '../../../../../hooks/useAuth';
 import { useToastMessage } from '../../../../../components/toastProvider';
 import { useQueryClient } from '@tanstack/react-query';
+import { combinedQuery } from '../combinedQuery';
 import { getSsoProvidersLabel } from './getSsoProvidersLabel';
 import en from './en.json';
 import de from './de.json';
@@ -38,8 +40,17 @@ export function UserPermissionForm({ user, providersById, roleIdToAssign }: User
   const toast = useToastMessage();
   const queryClient = useQueryClient();
 
-  const { data: allRoles, isLoading: isLoadingRoles } = useListRoles();
-  const { data: userRoles, isLoading: isLoadingUserRoles } = useGetUserRoleAssignments({ path: { id: user.id } });
+  const { hasPermission } = useAuth();
+  // Roles need their own permission; the page itself only needs `users.read`.
+  const canManage = hasPermission('users.roles.manage');
+  const rolesQuery = useListRoles(undefined, undefined, { enabled: canManage });
+  const userRolesQuery = useGetUserRoleAssignments({ path: { id: user.id } }, undefined, { enabled: canManage });
+  const { data: allRoles } = rolesQuery;
+  const { data: userRoles } = userRolesQuery;
+  const { isLoading, error: loadError } = useDataTableQuery(combinedQuery([rolesQuery, userRolesQuery]), {
+    errorMessage: { title: t('loadError') },
+    resetKey: user.id,
+  });
 
   const { mutateAsync: assignRole, isPending: isAssigning } = useAssignRoleToUser();
   const { mutateAsync: revokeRole, isPending: isRevoking } = useRevokeRoleFromUser();
@@ -131,7 +142,15 @@ export function UserPermissionForm({ user, providersById, roleIdToAssign }: User
     }
   };
 
-  if (isLoadingRoles || isLoadingUserRoles) {
+  if (!canManage) {
+    return <p className="text-sm text-muted">{t('notAllowed')}</p>;
+  }
+
+  if (loadError) {
+    return <DataTableLoadError error={loadError} data-cy="user-permission-form" />;
+  }
+
+  if (isLoading) {
     return (
       <div className="flex justify-center p-4" data-cy="user-permission-form-loading">
         {t('loading')}

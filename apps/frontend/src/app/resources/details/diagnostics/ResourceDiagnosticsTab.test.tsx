@@ -299,7 +299,11 @@ describe('ResourceDiagnosticsTab', () => {
     await user.click(await screen.findByRole('option', { name: 'Last 7 days' }));
     const bounds = useOperatingDurationMock.mock.calls.at(-1)?.[2];
     expect(bounds.end.getTime() - bounds.start.getTime()).toBe(7 * 24 * 60 * MINUTE);
-    expect(verifyTimeline).toHaveBeenLastCalledWith(expect.anything(), undefined, { enabled: false });
+    expect(verifyTimeline).toHaveBeenLastCalledWith(
+      expect.anything(),
+      undefined,
+      expect.objectContaining({ enabled: false }),
+    );
   });
 
   it.each([7, 30, 90])('asks for the last %d days when that range is chosen', async (days) => {

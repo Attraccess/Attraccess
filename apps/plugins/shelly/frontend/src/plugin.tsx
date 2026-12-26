@@ -27,6 +27,7 @@ import { MqttSection } from './device/MqttSection';
 import de from './de.json';
 import en from './en.json';
 import { ShellyAdminSettings } from './settings/ShellyAdminSettings';
+import { ZigbeeSection } from './zigbee/ZigbeeSection';
 import { SHELLY_DEVICES_PATH } from './shellyPaths';
 
 // The UI language the app is showing right now, read each time the host asks.
@@ -106,6 +107,12 @@ export default class ShellyPlugin implements AttraccessFrontendPlugin {
           key: 'admin-password',
           title: text.sections.adminPassword,
           render: ({ deviceId, onSaved }) => <AdminPasswordSection deviceId={deviceId} onSaved={onSaved} />,
+        },
+        {
+          key: 'zigbee',
+          title: text.sections.zigbee,
+          isVisible: (device) => device.features?.includes('zigbee-radio') === true,
+          render: ({ deviceId, onSaved }) => <ZigbeeSection deviceId={deviceId} onSaved={onSaved} />,
         },
         {
           key: 'mqtt',

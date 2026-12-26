@@ -30,7 +30,15 @@ export class ResourceDevicesService {
     const pictures = await this.present.pictures(
       used.map(({ device, found }) => ({ device, description: found.description })),
     );
-    return { devices: used.map((entry, index) => ({ ...this.device(entry), picture: pictures[index] })) };
+    const replaced = await Promise.all(
+      used.map(({ device, found }) => this.lookup.replacedAttention(device, found.description)),
+    );
+    return {
+      devices: used.map((entry, index) => {
+        const shown = this.device(entry);
+        return { ...shown, attention: [...shown.attention, ...replaced[index]], picture: pictures[index] };
+      }),
+    };
   }
 
   private device({ device, uses, found: { description, missing } }: UsedDevice): Omit<ResourceDeviceDto, 'picture'> {

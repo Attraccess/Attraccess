@@ -73,6 +73,28 @@ describe('WAGO command checks', () => {
     ).rejects.toMatchObject({ kind: 'refused', message: expect.stringContaining('no applied configuration') });
   });
 
+  describe('a publish that fails', () => {
+    const config = { controllerId: 1, channelId: 'lamp', action: 'set', value: true, acknowledgementTimeoutSeconds: 1 };
+    const publish = jest.fn();
+    const sender = new WagoCommandHandler({
+      context: { ...spy.context, mqtt: { publish } } as unknown as PluginContext,
+      controllers: () => storage.tables.controllers,
+      claimedController: async () => ({ mqttServerId: 1, hardwareId: 'workshop' }) as never,
+      getSettings: async () => ({ operationalPrefix: 'attraccess/wago' }) as never,
+      appliedRevision,
+    });
+
+    it('waits for the controller when the broker did not answer in time: the command may be on its way', async () => {
+      publish.mockRejectedValue(Object.assign(new Error('slow broker'), { name: 'MqttAcknowledgementTimeoutError' }));
+      await expect(sender.execute(config)).rejects.toMatchObject({ kind: 'acknowledgement-timeout' });
+    });
+
+    it('fails at once when the command was not sent', async () => {
+      publish.mockRejectedValue(new Error('not connected'));
+      await expect(sender.execute(config)).rejects.toMatchObject({ kind: 'transport-dispatch' });
+    });
+  });
+
   it.each([
     { change: { controllerId: 'one' }, field: 'controllerId' },
     { change: { controllerId: 99 }, field: 'controllerId' },

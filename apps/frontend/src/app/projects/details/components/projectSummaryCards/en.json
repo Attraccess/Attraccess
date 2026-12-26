@@ -17,6 +17,7 @@
       "description": "Credits consumed"
     },
     "loading": "Loading usage summary…",
-    "empty": "No usage data available yet"
+    "empty": "No usage data available yet",
+    "loadError": "Could not load the usage summary"
   }
 }
