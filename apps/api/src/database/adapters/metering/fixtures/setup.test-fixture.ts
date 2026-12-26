@@ -37,6 +37,9 @@ export async function resetTestFixture(scope: FlowDefinedMeteringTestScope) {
   for (const method of ['debug', 'log', 'warn', 'error'] as const) {
     jest.spyOn(Logger.prototype, method).mockImplementation(() => undefined);
   }
+  // A test may start over within itself: release what it used so far.
+  scope.usage?.onModuleDestroy();
+  await closeTestDataSource(scope.source);
   // The released schema with its triggers and indexes, in a database of its own (dropped by `closeMeteringFixture`).
   scope.source = await createTestDataSource();
   await scope.source.getRepository(Resource).save({
