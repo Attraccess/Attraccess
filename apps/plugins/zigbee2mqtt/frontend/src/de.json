@@ -156,5 +156,13 @@
     "unsupported": "Für dieses Gerät gibt es keine Firmware-Updates.",
     "starting": "Das Update startet…",
     "aborted": "Das Update wurde abgebrochen."
+  },
+  "duplicates": {
+    "title": {
+      "one": "{{count}} MQTT-Gerät sieht aus wie ein Zigbee-Gerät, das Sie jetzt haben",
+      "many": "{{count}} MQTT-Geräte sehen aus wie Zigbee-Geräte, die Sie jetzt haben"
+    },
+    "message": "Ersetzen Sie sie, damit Flows das Zigbee-Gerät nutzen und nichts doppelt aufgeführt ist.",
+    "review": "Ansehen"
   }
 }

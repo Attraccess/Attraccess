@@ -23,6 +23,7 @@ import { useMqttServers } from '../shared/useMqttServers';
 import { AffectedFlows } from './AffectedFlows';
 import { BridgeForm } from './BridgeForm';
 import { BridgeStatusChip } from './BridgeStatusChip';
+import { MqttDuplicates } from './MqttDuplicates';
 import { PictureSetting } from './PictureSetting';
 
 export function ZigbeeSettings() {
@@ -99,6 +100,7 @@ export function ZigbeeSettings() {
   return (
     <div className="zz:flex zz:flex-col zz:gap-4">
       <ErrorAlert error={error ?? remove.error} />
+      <MqttDuplicates />
       {!bridges && !error && <TableDataLoadingIndicator />}
       {bridges && (
         <DataTable<Bridge>

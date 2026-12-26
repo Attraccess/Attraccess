@@ -8,6 +8,7 @@ import {
   getSettings,
   listBridges,
   listHostDevices,
+  listMqttReplacements,
   listMqttServers,
   updateBridge,
   type Bridge,
@@ -20,6 +21,7 @@ vi.mock('../api', async (original) => ({
   getSettings: vi.fn(),
   listBridges: vi.fn(),
   listHostDevices: vi.fn(),
+  listMqttReplacements: vi.fn(),
   listMqttServers: vi.fn(),
   updateBridge: vi.fn(),
 }));
@@ -45,6 +47,7 @@ beforeEach(() => {
   vi.resetAllMocks();
   vi.mocked(listMqttServers).mockResolvedValue([{ id: 2, name: 'Broker' }]);
   vi.mocked(getSettings).mockResolvedValue({ pictures: true });
+  vi.mocked(listMqttReplacements).mockResolvedValue([]);
 });
 afterEach(cleanup);
 
@@ -133,4 +136,12 @@ it('names the connection to disconnect and links to the flows that use its devic
   expect(await screen.findByRole('alertdialog', { name: 'Disconnect Broker · zigbee2mqtt?' })).toBeTruthy();
   const link = await screen.findByRole('link', { name: 'Fan (Laser)' });
   expect(link.getAttribute('href')).toBe('/resources/5/flows/7');
+});
+
+it('points to the MQTT devices that are probably Zigbee devices and still undecided', async () => {
+  vi.mocked(listBridges).mockResolvedValue([bridge]);
+  vi.mocked(listMqttReplacements).mockResolvedValue([{ keptBoth: false }, { keptBoth: true }]);
+  show();
+  expect(await screen.findByText('1 MQTT device looks like a Zigbee device you have now')).toBeTruthy();
+  expect(screen.getByRole('link', { name: 'Review' }).getAttribute('href')).toBe('/devices/duplicates');
 });

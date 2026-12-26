@@ -137,5 +137,7 @@ export const saveSettings = (pictures: boolean) =>
 
 export const listMqttServers = () => host.request<MqttServer[]>('/mqtt/servers');
 export const listHostDevices = async () => (await host.request<{ devices: HostDevice[] }>('/devices')).devices;
+/** MQTT devices that use the topics of a device of a plugin. */
+export const listMqttReplacements = () => host.request<{ keptBoth: boolean }[]>('/devices/mqtt-replacements');
 export const renameDevice = (id: string, name: string) =>
   host.request<null>(`/devices/zigbee2mqtt/${encodeURIComponent(id)}`, { method: 'PATCH', body: { name } });

@@ -156,5 +156,13 @@
     "unsupported": "This device has no firmware updates.",
     "starting": "The update is starting…",
     "aborted": "The update was stopped."
+  },
+  "duplicates": {
+    "title": {
+      "one": "{{count}} MQTT device looks like a Zigbee device you have now",
+      "many": "{{count}} MQTT devices look like Zigbee devices you have now"
+    },
+    "message": "Replace them so flows use the Zigbee device, and nothing is listed twice.",
+    "review": "Review"
   }
 }
