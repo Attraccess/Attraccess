@@ -134,3 +134,14 @@ it('sends no skip when there is no form to answer', async () => {
   fireEvent.click(screen.getByText('End other'));
   await waitFor(() => expect(submitted).toHaveBeenCalledWith({ formSubmissions: [] }));
 });
+
+it('ends the wait for a request that another one replaces', async () => {
+  requirements.mockResolvedValue({ data: forms });
+  render(<Harness />);
+  fireEvent.click(screen.getByText('End own'));
+  await screen.findByPlaceholderText('Notes');
+  fireEvent.click(screen.getByText('Start'));
+  await waitFor(() => expect(submitted).toHaveBeenCalledExactlyOnceWith(null));
+  await enterAndSubmit();
+  expect(submitted).toHaveBeenCalledTimes(2);
+});

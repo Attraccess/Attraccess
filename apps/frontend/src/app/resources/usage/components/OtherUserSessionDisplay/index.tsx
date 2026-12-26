@@ -11,7 +11,7 @@ import {
 } from '@attraccess/plugins-frontend-ui';
 import { formatUserDisplayName } from '@attraccess/shared';
 import { SessionNotesModal, SessionModalMode } from '../SessionNotesModal/index';
-import { useState, useCallback, useMemo } from 'react';
+import { useState, useCallback, useContext, useMemo, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
 import {
   useResourceUsageGetActiveSession,
@@ -40,6 +40,9 @@ import { sessionStartOf } from '../../sessionDuration';
 import { useStartReadiness } from '../../hooks/useStartReadiness';
 import { useDeviceFailureText } from '../../deviceFailure/useDeviceFailureText';
 import { useEndSession } from '../../endSession/useEndSession';
+import { useSessionFlow } from '../../hooks/useSessionFlow';
+import { LinkStartContext } from '../../hooks/LinkStartContext';
+import { useSessionNotes } from '../SessionNotesModal/useSessionNotes';
 
 export function useInvalidateSessionHistory(resourceId: number) {
   const queryClient = useQueryClient();
@@ -77,13 +80,23 @@ export function OtherUserSessionDisplay({ resourceId }: OtherUserSessionDisplayP
   const { success, error: showError } = useToastMessage();
   const invalidateSessionHistory = useInvalidateSessionHistory(resourceId);
   const navigate = useNavigate();
-  const [isTakeoverNotesModalOpen, setIsTakeoverNotesModalOpen] = useState(false);
-  const [isStopOtherUserSessionNotesModalOpen, setIsStopOtherUserSessionNotesModalOpen] = useState(false);
+  // The session whose notes dialog is open: when somebody else takes over, a dialog about the former session closes.
+  const [takeoverNotesFor, setTakeoverNotesFor] = useState<string | null>(null);
+  const [stopNotesFor, setStopNotesFor] = useState<string | null>(null);
   const { describeError } = useDeviceFailureText();
   const { requestForms, requestEndForms, modal: formsModal, clearFormsDraft } = useResourceFormsSubmission(resourceId);
 
   const { data: activeSessionResponse } = useResourceUsageGetActiveSession({ path: { resourceId } });
   const activeSession = useMemo(() => activeSessionResponse?.usage, [activeSessionResponse]);
+
+  // What is typed about one person's session must not show up for the next person's.
+  const sessionKey = activeSession ? `${resourceId}:${activeSession.userId}:${sessionStartOf(activeSession)}` : '';
+  const shownSessionKey = useRef(sessionKey);
+  shownSessionKey.current = sessionKey;
+  const takeoverNotes = useSessionNotes(sessionKey);
+  const stopNotes = useSessionNotes(sessionKey);
+  const isLinkStarting = useContext(LinkStartContext);
+  const { run, running, isBusy } = useSessionFlow<'takeover' | 'stop'>(isLinkStarting);
 
   const { data: access } = useResourceUsageCanControl({ path: { resourceId } });
 
@@ -107,7 +120,8 @@ export function OtherUserSessionDisplay({ resourceId }: OtherUserSessionDisplayP
   const startSession = useStartSessionWithConfirmation(resourceId, {
     onSuccess: () => {
       clearFormsDraft();
-      setIsTakeoverNotesModalOpen(false);
+      takeoverNotes.clearNotes();
+      setTakeoverNotesFor(null);
 
       invalidateSessionHistory();
       success({
@@ -124,19 +138,20 @@ export function OtherUserSessionDisplay({ resourceId }: OtherUserSessionDisplayP
       invalidateSessionHistory();
     },
     // The plugin confirmation or block notice replaces the notes modal.
-    onPluginNotice: () => setIsTakeoverNotesModalOpen(false),
+    onPluginNotice: () => setTakeoverNotesFor(null),
   });
 
   const { start: startTakeover } = startSession;
   const { ask: askDuration, dialog: durationDialog } = useSessionDurationEstimate(resourceId);
 
   // After a refusal, e.g. NETWORK_RESTRICTED when the user's network changed since the controls were drawn, the notes
-  // modal stays open (the notes typed into it are cleared on confirm), and the refreshed status disables the control.
+  // modal stays open with what was typed, and the refreshed status disables the control.
   const stopSession = useEndSession({
-    onDeviceFailure: () => setIsStopOtherUserSessionNotesModalOpen(false),
+    onDeviceFailure: () => setStopNotesFor(null),
     onEnded: () => {
       clearFormsDraft();
-      setIsStopOtherUserSessionNotesModalOpen(false);
+      stopNotes.clearNotes();
+      setStopNotesFor(null);
       invalidateSessionHistory();
     },
     onSuccess: () => {
@@ -146,7 +161,11 @@ export function OtherUserSessionDisplay({ resourceId }: OtherUserSessionDisplayP
       });
     },
   });
-  const { end } = stopSession;
+  const { endAsync } = stopSession;
+
+  const isTakingOver = isLinkStarting || running === 'takeover' || startSession.isPending;
+  const isStopping = running === 'stop' || stopSession.isPending;
+  const isAnyRunning = isBusy || isTakingOver || isStopping;
 
   const contactHolder = useMessagingContactResourceHolder(undefined, {
     onSuccess: ({ conversationId }) => {
@@ -163,41 +182,49 @@ export function OtherUserSessionDisplay({ resourceId }: OtherUserSessionDisplayP
   }, [activeSession?.userId, contactHolder, resourceId]);
 
   const runTakeover = useCallback(
-    async (body: { notes?: string }) => {
-      // The new holder states how long they will use the machine, as for a start.
-      const estimate = await askDuration();
-      if (estimate === null) return;
-      let formSubmissions: FormSubmissionRequestDto[];
-      try {
-        formSubmissions = await requestForms('takeover');
-      } catch (error) {
-        if ((error as Error).message === 'user_cancelled_forms') {
+    (body: { notes?: string }) =>
+      run('takeover', async () => {
+        // The new holder states how long they will use the machine, as for a start.
+        const estimate = await askDuration();
+        if (estimate === null) return;
+        let formSubmissions: FormSubmissionRequestDto[];
+        try {
+          formSubmissions = await requestForms('takeover');
+        } catch (error) {
+          if ((error as Error).message === 'user_cancelled_forms') {
+            return;
+          }
+          throw error;
+        }
+        // Somebody else took over while the user answered: they agreed to end the former session, not this one.
+        if (shownSessionKey.current && shownSessionKey.current !== sessionKey) {
+          showError({ title: t('takeover.error'), description: t('takeover.errorDescription') });
           return;
         }
-        throw error;
-      }
 
-      startTakeover({
-        ...body,
-        forceTakeOver: true,
-        formSubmissions,
-        ...(estimate === undefined ? {} : { estimatedDurationMinutes: estimate }),
-      });
-    },
-    [askDuration, requestForms, startTakeover],
+        await startTakeover({
+          ...body,
+          forceTakeOver: true,
+          formSubmissions,
+          ...(estimate === undefined ? {} : { estimatedDurationMinutes: estimate }),
+        });
+      }),
+    [run, askDuration, requestForms, startTakeover, sessionKey, showError, t],
   );
 
   const runStopOtherSession = useCallback(
-    async (body: { notes?: string }) => {
-      // Target the shown session by id: if it ended meanwhile, the server refuses instead of stopping whoever
-      // started next.
-      const usageId = activeSession?.id;
-      if (usageId === undefined) return;
-      const forms = await requestEndForms({ canSkip: true });
-      if (!forms) return;
-      end({ resourceId, body: { ...body, ...forms, usageId } });
-    },
-    [activeSession?.id, end, requestEndForms, resourceId],
+    (body: { notes?: string }) =>
+      run('stop', async () => {
+        // Target the shown session by id: if it ended meanwhile, the server refuses instead of stopping whoever
+        // started next.
+        const usageId = activeSession?.id;
+        if (usageId === undefined) return;
+        const forms = await requestEndForms({ canSkip: true });
+        if (!forms) return;
+        // A refusal is reported by the end hook.
+        await endAsync({ resourceId, body: { ...body, ...forms, usageId } }).catch(() => undefined);
+      }),
+    [run, activeSession?.id, endAsync, requestEndForms, resourceId],
   );
 
   const handleStopOtherUserSessionWithNotes = async (notes: string) => {
@@ -213,11 +240,11 @@ export function OtherUserSessionDisplay({ resourceId }: OtherUserSessionDisplayP
   }, [runTakeover]);
 
   const handleOpenTakeoverModal = () => {
-    setIsTakeoverNotesModalOpen(true);
+    setTakeoverNotesFor(sessionKey);
   };
 
   const handleOpenStopOtherUserSessionModal = () => {
-    setIsStopOtherUserSessionNotesModalOpen(true);
+    setStopNotesFor(sessionKey);
   };
 
   const handleImmediateStopOtherUserSession = useCallback(() => {
@@ -293,8 +320,8 @@ export function OtherUserSessionDisplay({ resourceId }: OtherUserSessionDisplayP
             <ButtonGroup className="w-full">
               <Button
                 variant="danger-soft"
-                isPending={startSession.isPending}
-                isDisabled={takeoverRestricted}
+                isPending={isTakingOver}
+                isDisabled={takeoverRestricted || isStopping}
                 onPress={handleImmediateTakeover}
               >
                 <UserX className="w-4 h-4" />
@@ -302,7 +329,7 @@ export function OtherUserSessionDisplay({ resourceId }: OtherUserSessionDisplayP
               </Button>
               <Dropdown>
                 <DropdownTrigger
-                  isDisabled={takeoverRestricted}
+                  isDisabled={takeoverRestricted || isAnyRunning}
                   aria-label={t('takeover.optionsMenu.label')}
                   className={`${buttonVariants({ isIconOnly: true, variant: 'danger-soft' })} inline-flex items-center justify-center`}
                 >
@@ -327,6 +354,8 @@ export function OtherUserSessionDisplay({ resourceId }: OtherUserSessionDisplayP
             <ButtonGroup className="w-full">
               {/* Ending someone else's session cannot be undone, so it asks first. The notes option asks in its modal. */}
               <ConfirmableButton
+                // A confirmation about one person's session must not turn into one about the next person's.
+                key={sessionKey}
                 label={
                   holderName
                     ? t('stopOtherUserSession.button', { name: holderName })
@@ -334,8 +363,8 @@ export function OtherUserSessionDisplay({ resourceId }: OtherUserSessionDisplayP
                 }
                 icon={<UserX className="w-4 h-4" />}
                 status="error"
-                isPending={stopSession.isPending}
-                isDisabled={endRestricted}
+                isPending={isStopping}
+                isDisabled={endRestricted || isTakingOver}
                 data-cy="stop-other-user-session-button"
                 confirm={{
                   title: holderName
@@ -351,7 +380,7 @@ export function OtherUserSessionDisplay({ resourceId }: OtherUserSessionDisplayP
               />
               <Dropdown>
                 <DropdownTrigger
-                  isDisabled={endRestricted}
+                  isDisabled={endRestricted || isAnyRunning}
                   aria-label={t('stopOtherUserSession.optionsMenu.label')}
                   className={`${buttonVariants({ isIconOnly: true, variant: 'danger' })} inline-flex items-center justify-center`}
                 >
@@ -376,19 +405,29 @@ export function OtherUserSessionDisplay({ resourceId }: OtherUserSessionDisplayP
       </SessionStatusCard>
 
       <SessionNotesModal
-        isOpen={isTakeoverNotesModalOpen}
-        onClose={() => setIsTakeoverNotesModalOpen(false)}
+        isOpen={takeoverNotesFor === sessionKey}
+        onClose={() => setTakeoverNotesFor(null)}
         onConfirm={(notes) => void handleTakeoverWithNotes(notes)}
         mode={SessionModalMode.START}
-        isSubmitting={startSession.isPending}
+        isSubmitting={isAnyRunning}
+        notes={takeoverNotes.notes}
+        onNotesChange={takeoverNotes.setNotes}
+        title={t('takeover.notesDialog.title')}
+        description={
+          holderName
+            ? t('takeover.notesDialog.description', { name: holderName })
+            : t('takeover.notesDialog.descriptionUnknownUser')
+        }
       />
 
       <SessionNotesModal
-        isOpen={isStopOtherUserSessionNotesModalOpen}
-        onClose={() => setIsStopOtherUserSessionNotesModalOpen(false)}
+        isOpen={stopNotesFor === sessionKey}
+        onClose={() => setStopNotesFor(null)}
         onConfirm={(notes) => void handleStopOtherUserSessionWithNotes(notes)}
         mode={SessionModalMode.END}
-        isSubmitting={stopSession.isPending}
+        isSubmitting={isAnyRunning}
+        notes={stopNotes.notes}
+        onNotesChange={stopNotes.setNotes}
       />
       {formsModal}
       {stopSession.dialog}

@@ -1,4 +1,3 @@
-import { useState } from 'react';
 import { ModalBody, ModalFooter, ModalHeader, ModalHeading } from '@heroui/react';
 import { Button } from '@heroui/react';
 import { TextArea } from '@heroui/react';
@@ -17,6 +16,11 @@ export type SessionNotesModalProps = {
   onConfirm: (notes: string) => void;
   mode: SessionModalMode;
   isSubmitting: boolean;
+  /** The typed notes, held by the caller so that they outlive a start or end that did not happen. */
+  notes: string;
+  onNotesChange: (notes: string) => void;
+  /** Instead of the title of the mode. */
+  title?: string;
   /** Extra context shown above the notes, e.g. whose session is being ended. */
   description?: string;
 };
@@ -27,32 +31,31 @@ export const SessionNotesModal = ({
   onConfirm,
   mode,
   isSubmitting,
+  notes,
+  onNotesChange,
+  title,
   description,
 }: SessionNotesModalProps) => {
   const { t } = useTranslations({ en, de });
-  const [notes, setNotes] = useState('');
-
-  const handleConfirm = () => {
-    onConfirm(notes);
-    setNotes(''); // Reset notes after submission
-  };
-
   return (
     <StandardModal
       isOpen={isOpen}
       onOpenChange={(open) => {
-        if (!open) onClose();
+        // As Cancel: closing would not stop a start or end that is under way.
+        if (!open && !isSubmitting) onClose();
       }}
       size="md"
     >
       {({ close }) => (
         <>
           <ModalHeader>
-            <ModalHeading>{mode === SessionModalMode.START ? t('title.start') : t('title.end')}</ModalHeading>
+            <ModalHeading>
+              {title ?? (mode === SessionModalMode.START ? t('title.start') : t('title.end'))}
+            </ModalHeading>
           </ModalHeader>
 
           <ModalBody>
-            {description && <p className="text-sm mb-3">{description}</p>}
+            {description && <p className="text-sm mb-3 break-words">{description}</p>}
             <div className="space-y-2">
               <label htmlFor="notes" className="text-sm font-medium">
                 {t('notesLabel')}
@@ -61,7 +64,8 @@ export const SessionNotesModal = ({
                 id="notes"
                 placeholder={t('notesPlaceholder')}
                 value={notes}
-                onChange={(e) => setNotes(e.target.value)}
+                onChange={(e) => onNotesChange(e.target.value)}
+                readOnly={isSubmitting}
                 className="w-full"
               />
               <p className="text-xs text-gray-500">{t('notesOptional')}</p>
@@ -72,7 +76,7 @@ export const SessionNotesModal = ({
             <Button variant="ghost" onPress={close} isDisabled={isSubmitting}>
               {t('cancel')}
             </Button>
-            <Button onPress={handleConfirm} isDisabled={isSubmitting}>
+            <Button onPress={() => onConfirm(notes)} isDisabled={isSubmitting}>
               {isSubmitting ? t('processing') : t('confirm')}
             </Button>
           </ModalFooter>

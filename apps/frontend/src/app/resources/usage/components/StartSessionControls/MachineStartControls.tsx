@@ -51,7 +51,7 @@ export function MachineStartControls({
         </Button>
         <Dropdown>
           <DropdownTrigger
-            isDisabled={disabled}
+            isDisabled={disabled || isStarting}
             aria-label={t('machine.alternativeStartSessionOptionsMenu.label')}
             className={`${buttonVariants({ isIconOnly: true })} inline-flex items-center justify-center`}
           >
