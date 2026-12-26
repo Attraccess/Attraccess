@@ -30,7 +30,12 @@ export function ResourceGroupCard(props: Readonly<Props & Omit<CardProps, 'child
 
   const debouncedSearchValue = useDebounce(filter?.search, 250);
   const perPage = 10;
-  const [page, setPage] = useState(1);
+  const search = debouncedSearchValue?.trim() || undefined;
+  // Other matches start on their first page: an old page number can lie past their end and hide them all.
+  const filterKey = JSON.stringify([search, !!filter?.onlyInUseByMe, !!filter?.onlyWithPermissions]);
+  const [paging, setPaging] = useState({ filterKey, page: 1 });
+  if (paging.filterKey !== filterKey) setPaging({ filterKey, page: 1 });
+  const page = paging.filterKey === filterKey ? paging.page : 1;
   const navigate = useNavigate();
 
   const { data: group, status: fetchStatusGroup } = useResourceGroupsGetOne(
@@ -48,7 +53,7 @@ export function ResourceGroupCard(props: Readonly<Props & Omit<CardProps, 'child
   } = useGetAllResources({
     query: {
       groupId: groupId === 'none' ? -1 : (groupId as number),
-      search: debouncedSearchValue?.trim() || undefined,
+      search,
       onlyInUseByMe: filter?.onlyInUseByMe,
       onlyWithPermissions: filter?.onlyWithPermissions,
       page,
@@ -148,7 +153,12 @@ export function ResourceGroupCard(props: Readonly<Props & Omit<CardProps, 'child
 
       <Card.Footer className="flex w-full justify-center">
         {isFetchedResources && (
-          <SimplePagination showControls page={page} total={totalPages} onChange={(page) => setPage(page)} />
+          <SimplePagination
+            showControls
+            page={page}
+            total={totalPages}
+            onChange={(page) => setPaging({ filterKey, page })}
+          />
         )}
       </Card.Footer>
     </Card>

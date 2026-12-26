@@ -23,6 +23,7 @@
   },
   "errors": {
     "title": "Import-Fehler",
+    "wholeFile": "Ganze Datei",
     "columns": {
       "row": "Zeile",
       "field": "Feld",

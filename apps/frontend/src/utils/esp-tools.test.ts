@@ -119,8 +119,13 @@ it('distinguishes cancelled selection, port-open failure and connection failure'
   });
   state.request.mockRejectedValueOnce(new Error('Unavailable'));
   expect(await esp.connectToDevice()).toMatchObject({ success: false, error: { type: 'CONNECTION_FAILED' } });
+  // A failed connection leaves nothing behind that the next try would take for a connected device.
+  state.connect.mockRejectedValueOnce(new Error('Still open'));
+  expect(await esp.connectToDevice()).toMatchObject({ success: false, error: { type: 'CONNECTION_FAILED' } });
+  expect(esp.isConnected).toBe(false);
   state.close.mockRejectedValueOnce(new Error('Already closed'));
   expect(await esp.connectToDevice()).toMatchObject({ success: true });
+  expect(state.connect).toHaveBeenCalledTimes(2);
 });
 it('frames commands and parses matching responses across chunks while ignoring noise and other topics', async () => {
   const esp = await instance();

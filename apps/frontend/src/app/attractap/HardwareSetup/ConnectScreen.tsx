@@ -3,7 +3,7 @@ import { Alert, AlertContent, AlertDescription, AlertTitle, Separator } from '@h
 import { BluetoothIcon, UsbIcon } from 'lucide-react';
 import { useCallback, useState } from 'react';
 import { BleConfigurator, isBluetoothBlocked, isWebBluetoothAvailable } from '../../../utils/ble-configurator';
-import { ESPTools } from '../../../utils/esp-tools';
+import { ESPTools, ESPToolsErrorType } from '../../../utils/esp-tools';
 
 import de from './de.json';
 import en from './en.json';
@@ -20,15 +20,22 @@ interface Props {
 export function ConnectScreen({ closedAfterPairing = false, bluetoothLost = false }: Props) {
   const { t } = useTranslations({ de, en });
   const [isConnectingUsb, setIsConnectingUsb] = useState(false);
+  const [usbFailed, setUsbFailed] = useState(false);
   const [isConnectingBluetooth, setIsConnectingBluetooth] = useState(false);
   const [bluetoothNotice, setBluetoothNotice] = useState<BluetoothNotice>(null);
 
   const connectUsb = useCallback(async () => {
     setIsConnectingUsb(true);
     try {
-      await ESPTools.getInstance().connectToDevice();
+      // Failures resolve; NO_PORT_SELECTED: the user closed the browser's port list, nothing to report.
+      const { success, error } = await ESPTools.getInstance().connectToDevice();
+      if (!success && error?.type !== ESPToolsErrorType.NO_PORT_SELECTED) {
+        console.error('Failed to connect to device', error);
+        setUsbFailed(true);
+      }
     } catch (err) {
       console.error('Failed to connect to device', err);
+      setUsbFailed(true);
     } finally {
       setIsConnectingUsb(false);
     }
@@ -97,6 +104,14 @@ export function ConnectScreen({ closedAfterPairing = false, bluetoothLost = fals
         {t('connect.bluetooth.button')}
       </Button>
 
+      <StatusDialog
+        isOpen={usbFailed}
+        onClose={() => setUsbFailed(false)}
+        status="error"
+        title={t('connect.usb.failed.title')}
+      >
+        {t('connect.usb.failed.description')}
+      </StatusDialog>
       <StatusDialog
         isOpen={bluetoothNotice === 'unavailable'}
         onClose={() => setBluetoothNotice(null)}
