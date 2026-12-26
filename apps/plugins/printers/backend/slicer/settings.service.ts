@@ -74,8 +74,10 @@ export function readDeployment(
       return broken('SLICER_SIDECAR_AUTH_TOKEN_FILE: the file cannot be read.');
     }
   }
-  if (!token || !SERVICE_TOKEN_PATTERN.test(token))
-    return broken('The token must be 32-512 printable ASCII characters, without spaces.');
+  if (!token || !SERVICE_TOKEN_PATTERN.test(token)) {
+    const name = file ? 'SLICER_SIDECAR_AUTH_TOKEN_FILE' : 'SLICER_SIDECAR_AUTH_TOKEN';
+    return broken(`${name}: the token must be 32-512 printable ASCII characters, without spaces.`);
+  }
   return { url, token, problem: null };
 }
 

@@ -111,9 +111,11 @@ function SettingsForm({ settings }: { settings: SlicerSettingsView }) {
       {locked && <StatusAlert status="accent" title={t('slicer.admin.locked')} />}
       {settings.deploymentProblem && <StatusAlert status="danger" title={settings.deploymentProblem} />}
       {locked ? (
-        <p className="pr:break-all pr:text-sm">
-          {t('slicer.admin.url')}: {settings.url}
-        </p>
+        settings.url && (
+          <p className="pr:break-all pr:text-sm">
+            {t('slicer.admin.url')}: {settings.url}
+          </p>
+        )
       ) : (
         <>
           <TextInput
