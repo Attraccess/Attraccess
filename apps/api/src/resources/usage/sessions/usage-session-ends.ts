@@ -290,7 +290,7 @@ export class UsageSessionEnds {
         // The requester stops it (maybe someone else's session); a flow end passes on the user who caused it.
         { lifecycleAttemptId: attemptId, actorUserId: auditOrigin.id ?? options.triggeredByUserId },
       );
-      const plan = deviceFailure ? await this.failedEnds.planEnd(prepared.activeSession, dto.force === true) : null;
+      const plan = await this.failedEnds.planEnd(prepared.activeSession, dto.force === true, deviceFailure);
       if (deviceFailure && !plan) throw deviceFailure;
       // Stop effects have run; only now read the final total. Failure leaves energy billing pending, not the stop undone.
       // The meter is often on the device that just failed, and a person waits for the answer: no long series of retries.

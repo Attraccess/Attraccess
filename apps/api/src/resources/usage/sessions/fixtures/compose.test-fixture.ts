@@ -21,6 +21,9 @@ import { usagePersistenceFor } from '../../../../database/adapters/usage/usage-p
  * Builds ResourceUsageService and its collaborators without Nest, taking the dependencies in the order the
  * service's constructor took them before it was split into collaborators.
  */
+/** No flow of these machines locks an iPad. */
+export const noIpads = { find: async () => [] };
+
 export function composeResourceUsageService(
   _resourceRepository: unknown,
   resourceUsageRepository: unknown,
@@ -116,6 +119,7 @@ export function composeResourceUsageService(
       license as never,
       resourceMaintenanceService as never,
       maintenanceRequests as never,
+      noIpads as never,
     ),
   );
   const starts = new UsageSessionStarts(

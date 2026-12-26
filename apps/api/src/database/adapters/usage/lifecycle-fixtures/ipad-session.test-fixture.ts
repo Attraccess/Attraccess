@@ -1,0 +1,168 @@
+// A machine whose flows unlock an iPad when a session starts and lock it when one stops: the real flows, device nodes,
+// session changes and Companion services on a real database. Only the app on the iPad is simulated.
+import { CompanionDevice, ResourceFlowEdge, ResourceFlowNode } from '@attraccess/database-entities';
+import { ResourceFlowNodeType } from '@attraccess/application-models';
+import { CompanionDeviceManagementService } from '../../../../companion/companion-device-management.service';
+import { CompanionGatewayService } from '../../../../companion/companion-gateway.service';
+import { CompanionEventType, type CompanionSocket } from '../../../../companion/companion.types';
+import { CompanionDeviceProvider } from '../../../../companion/devices/companion-device.provider';
+import { CompanionIpadLocks } from '../../../../companion/ipad-locks.service';
+import { DeviceControlService } from '../../../../devices/flow/device-control.service';
+import { DeviceProviderRegistry } from '../../../../devices/provider-registry.service';
+import { ResourceFlowsExecutorService } from '../../../../resources/flows/execution/resource-flows-executor.service';
+import { FlowLogRecorderService } from '../../../../resources/flows/logs/flow-log-recorder.service';
+import { ResourceUsageLifecycleAbortedEvent } from '../../../../resources/usage/events/resource-usage.events';
+import { IpadStopLocks } from '../../../../resources/usage/sessions/ipad-stop-locks';
+import { seedResourceFlow } from '../../../../test-utils/resource-flow.test-fixture';
+import { TypeOrmCompanionDeviceStore } from '../../companion/typeorm-companion-device.store';
+import { TypeOrmFlowEditLeaseStore } from '../../flows/typeorm-flow-edit-lease.store';
+import { TypeOrmFlowGraphStore } from '../../flows/typeorm-flow-graph.store';
+import { TypeOrmFlowTriggerStore } from '../../flows/typeorm-flow-trigger.store';
+import { unitOfWorkFor } from '../../shared-unit-of-work';
+import { registerFailedSessionEndFixture } from './failed-session-end.test-fixture';
+
+/** `silent`: the connection is open, but nobody answers, as when the app is in the background. */
+export type IpadApp = 'works' | 'silent' | 'not-permitted';
+
+export function registerIpadSessionFixture() {
+  const session = registerFailedSessionEndFixture();
+  const { scope } = session;
+  let gateway: CompanionGatewayService;
+  let ipads: CompanionIpadLocks;
+  let store: TypeOrmCompanionDeviceStore;
+  let provider: CompanionDeviceProvider | undefined;
+  let deviceId: number;
+  let sockets = 0;
+
+  /** What the server makes of its database, also after a restart. */
+  const startServer = () => {
+    provider?.onModuleDestroy();
+    scope.events.removeAllListeners(ResourceUsageLifecycleAbortedEvent.EVENT_NAME);
+    store = new TypeOrmCompanionDeviceStore(
+      scope.source.getRepository(CompanionDevice),
+      scope.source.getRepository(ResourceFlowNode),
+    );
+    gateway = new CompanionGatewayService(store);
+    ipads = new CompanionIpadLocks(store, gateway);
+    const registry = new DeviceProviderRegistry();
+    const management = new CompanionDeviceManagementService(store, gateway);
+    provider = new CompanionDeviceProvider(store, gateway, registry, management, ipads);
+    provider.onModuleInit();
+    scope.events.on(ResourceUsageLifecycleAbortedEvent.EVENT_NAME, () => void ipads.syncAll());
+    const unitOfWork = unitOfWorkFor(scope.source);
+    const untimed = (_name: string, work: () => unknown) => work();
+    const flows = new ResourceFlowsExecutorService(
+      new TypeOrmFlowTriggerStore(scope.source, new TypeOrmFlowEditLeaseStore(scope.source)),
+      new FlowLogRecorderService(),
+      {} as never,
+      unitOfWork,
+      {} as never,
+      { getAll: async () => ({ flow: {}, resource: {}, global: {} }), getMany: async () => ({}) } as never,
+      { time: untimed } as never,
+      { timeFlow: untimed, timeNode: untimed } as never,
+      {} as never,
+      { controls: new DeviceControlService(registry) } as never,
+      new TypeOrmFlowEditLeaseStore(scope.source),
+    );
+    scope.flow.runFlow.mockImplementation((...args: Parameters<typeof flows.runFlow>) => flows.runFlow(...args));
+    const graph = new TypeOrmFlowGraphStore(scope.source, unitOfWork, { record: jest.fn() } as never);
+    const stopLocks = new IpadStopLocks(graph, store);
+    session.ipadLocks.find.mockImplementation((resourceId: number) => stopLocks.find(resourceId));
+  };
+
+  const control = (provider: string, id: string, action: string, onFailure?: string) => ({
+    provider,
+    deviceId: id,
+    parts: ['main'],
+    action,
+    label: 'device',
+    ...(onFailure ? { failureBehavior: onFailure } : {}),
+  });
+
+  beforeEach(async () => {
+    startServer();
+    deviceId = (await store.registerDevice({ name: 'Laser iPad', tokenHash: 'hash', platform: 'ipados' })).id;
+    const flowId = await seedResourceFlow(scope.source);
+    const node = (id: string, type: ResourceFlowNodeType, data: object = {}) =>
+      scope.source.getRepository(ResourceFlowNode).insert({
+        id,
+        flowId,
+        resourceId: 1,
+        type,
+        position: { x: 0, y: 0 },
+        data: data as never,
+      });
+    const edge = (source: string, target: string) =>
+      scope.source
+        .getRepository(ResourceFlowEdge)
+        .insert({ id: `${source}-${target}`, flowId, resourceId: 1, source, target });
+    await node('started', ResourceFlowNodeType.INPUT_RESOURCE_USAGE_STARTED);
+    await node('unlock', ResourceFlowNodeType.OUTPUT_DEVICE_CONTROL, control('companion', String(deviceId), 'unlock'));
+    await node('stopped', ResourceFlowNodeType.INPUT_RESOURCE_USAGE_STOPPED);
+    await node('lock', ResourceFlowNodeType.OUTPUT_DEVICE_CONTROL, control('companion', String(deviceId), 'lock'));
+    await edge('started', 'unlock');
+    await edge('stopped', 'lock');
+  });
+
+  afterEach(() => {
+    provider?.onModuleDestroy();
+    provider = undefined;
+  });
+
+  /** Somebody opens the app; `locked` is how the iPad is from then on. */
+  async function openApp(behaviour: IpadApp = 'works') {
+    const app = { locked: undefined as boolean | undefined, asked: [] as boolean[], close: () => undefined as void };
+    const take = (locked: boolean, commandId: string) => {
+      app.asked.push(locked);
+      if (behaviour === 'silent') return;
+      const refused = locked && behaviour === 'not-permitted';
+      if (!refused) app.locked = locked;
+      const result = refused ? 'refused' : locked ? 'locked' : 'unlocked';
+      void ipads.answered(deviceId, { commandId, result, ...(refused ? { reason: 'not_permitted' } : {}) });
+    };
+    const socket = {
+      id: `socket-${(sockets += 1)}`,
+      deviceId: null,
+      platform: 'ipados',
+      sendEvent: (type: CompanionEventType, { commandId }: { commandId: string }) =>
+        take(type === CompanionEventType.COMPANION_LOCK_PC, commandId),
+    } as unknown as CompanionSocket;
+    app.close = () => gateway.socketClosed(socket);
+    gateway.sockets.set(socket.id, socket);
+    await ipads.signIn(socket, deviceId, (state) => state && take(state.locked, state.commandId));
+    return app;
+  }
+
+  /** Puts another step behind the one that locks or unlocks, one whose device does not exist: it always fails. */
+  async function addFailingStepAfter(source: 'lock' | 'unlock') {
+    const { flowId } = await scope.source.getRepository(ResourceFlowNode).findOneByOrFail({ id: source });
+    await scope.source.getRepository(ResourceFlowNode).insert({
+      id: 'broken',
+      flowId,
+      resourceId: 1,
+      type: ResourceFlowNodeType.OUTPUT_DEVICE_CONTROL,
+      position: { x: 0, y: 0 },
+      data: control('companion', '4711', 'lock') as never,
+    });
+    await scope.source
+      .getRepository(ResourceFlowEdge)
+      .insert({ id: 'to-broken', flowId, resourceId: 1, source, target: 'broken' });
+  }
+
+  const setOnFailure = (onFailure: string) =>
+    scope.source
+      .getRepository(ResourceFlowNode)
+      .update({ id: 'lock' }, { data: control('companion', String(deviceId), 'lock', onFailure) as never });
+
+  return {
+    ...session,
+    openApp,
+    addFailingStepAfter,
+    setOnFailure,
+    startServer,
+    locked: async () => (await store.findDevice(deviceId))?.locked,
+    setLocked: (locked: boolean) => store.setLocked(deviceId, locked),
+    removeLockStep: () => scope.source.getRepository(ResourceFlowNode).delete({ id: 'lock' }),
+    command: (locked: boolean) => ipads.command(deviceId, locked),
+  };
+}

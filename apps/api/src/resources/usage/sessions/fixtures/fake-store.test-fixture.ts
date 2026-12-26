@@ -27,6 +27,8 @@ import { SESSION_DEADLINE_STORE } from '../../session-duration/session-deadline-
 import { USAGE_SESSION_STORE, UsageSessionStore } from '../../usage-session-store.port';
 import { ResourceUsageService } from '../resource-usage.service';
 import { SESSION_END_FAILURE_STORE } from '../session-end-failure-store.port';
+import { FLOW_GRAPH_STORE } from '../../../flows/flow-graph.port';
+import { COMPANION_DEVICE_STORE } from '../../../../companion/companion-device.port';
 import { InMemoryUsageSessionStore } from './in-memory-store.test-fixture';
 
 /**
@@ -96,6 +98,12 @@ async function buildUsageScope<S extends UsageSessionStore>(store: S, unitOfWork
     maintenanceRequests: { createRequest: jest.fn() },
     license: { verifyLicense: jest.fn().mockResolvedValue(undefined) },
     endFailures: { countFailedEnds: jest.fn().mockResolvedValue(0), recordFailedEnd: jest.fn() },
+    flowGraph: {
+      loadEnabledGlobalCanvases: jest.fn().mockResolvedValue([]),
+      loadEnabledResourceCanvases: jest.fn().mockResolvedValue([]),
+      locateNodes: jest.fn().mockResolvedValue([]),
+    },
+    companions: { listDevices: jest.fn().mockResolvedValue([]) },
     health: { isResourceUnhealthy: jest.fn().mockResolvedValue(false) },
     billing: {
       validateResourceUsageStart: jest.fn().mockResolvedValue(undefined),
@@ -139,6 +147,8 @@ async function buildUsageScope<S extends UsageSessionStore>(store: S, unitOfWork
         },
       },
       { provide: SESSION_END_FAILURE_STORE, useValue: mocks.endFailures },
+      { provide: FLOW_GRAPH_STORE, useValue: mocks.flowGraph },
+      { provide: COMPANION_DEVICE_STORE, useValue: mocks.companions },
       { provide: LicenseService, useValue: mocks.license },
       { provide: MaintenanceRequestService, useValue: mocks.maintenanceRequests },
       { provide: UNIT_OF_WORK, useValue: unitOfWork },
