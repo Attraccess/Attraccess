@@ -188,7 +188,8 @@ des einen Prozesses.
   gestarteter Ablauf dann.
 - **Sammeleinweisungen**: Sitzungen, Teilnehmende und Zähler falscher Codes liegen mit nativen TTLs in Valkey. Jede
   Person wird je Sitzung höchstens einmal eingewiesen (atomare Beitritts-Sperre; ein gleichzeitiger Beitritt wartet auf
-  den Gewinner), fünf falsche Codes je Minute zählen über alle Instanzen, und eine Sitzung endet genau einmal. Eine am
+  den Gewinner), fünf falsche Codes je Minute zählen über alle Instanzen, und eine Sitzung endet genau einmal. Von
+  gleichzeitigen Starts einer einweisenden Person für dasselbe Ziel bleibt genau eine Sitzung bestehen. Eine am
   Reader selbst gestartete Sitzung endet mit der Verbindung dieses Readers; eine im Web gestartete verliert nur den Reader,
   und ihr QR-Code gilt weiter.
 - **Aufsichtsanfragen**: Offene Anfragen liegen in Valkey. Genehmigen, Ablehnen, Ablauf, Abbruch durch die anfragende

@@ -368,6 +368,48 @@ describe('MassIntroductionService', () => {
     await expect(scan(second, alice)).resolves.toBeDefined();
   });
 
+  it.each([
+    ['stands still', 0],
+    ['steps back', -60_000],
+  ])('leaves one of two concurrent starts when the clock %s', async (_clock, stepMs) => {
+    const { store } = service as unknown as { store: { create: (session: object) => Promise<unknown> } };
+    const create = store.create.bind(store);
+    // Session ids are random and must not matter, so one lucky pair proves nothing.
+    for (let round = 0; round < 20; round++) {
+      const now = jest.spyOn(Date, 'now');
+      let release!: () => void;
+      let arrived!: () => void;
+      const held = new Promise<void>((resolve) => (release = resolve));
+      const reached = new Promise<void>((resolve) => (arrived = resolve));
+      jest.spyOn(store, 'create').mockImplementationOnce(async (session) => {
+        arrived();
+        await held;
+        return create(session);
+      });
+
+      now.mockReturnValue(1_800_000_000_000 + stepMs);
+      const slow = service.start(introducer, { resourceId: 5 });
+      await reached;
+      now.mockReturnValue(1_800_000_000_000);
+      const fast = await service.start(introducer, { resourceId: 5 });
+      release();
+      const last = await slow;
+      now.mockRestore();
+
+      await expect(service.get(fast.id, introducer.id)).rejects.toBeInstanceOf(NotFoundException);
+      await expect(service.get(last.id, introducer.id)).resolves.toBeDefined();
+      await service.cancel(last.id, introducer.id);
+    }
+  });
+
+  it('leaves one of many concurrent starts', async () => {
+    const started = await Promise.all(Array.from({ length: 5 }, () => service.start(introducer, { resourceId: 5 })));
+
+    const found = await Promise.allSettled(started.map(({ id }) => service.get(id, introducer.id)));
+    expect(found.filter(({ status }) => status === 'fulfilled')).toHaveLength(1);
+    expect(eventsOfType(MassIntroductionLiveEventType.ENDED)).toHaveLength(4);
+  });
+
   it('ends the session when the introducer has lost the introducer role', async () => {
     const session = await service.start(introducer, { resourceId: 5 });
     resourceIntroducers.isIntroducer.mockResolvedValue(false);

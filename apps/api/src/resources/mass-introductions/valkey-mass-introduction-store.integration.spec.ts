@@ -100,6 +100,34 @@ describe('shared mass-introduction and supervision stores against Valkey', () =>
     expect(await a.attachReader('gone', { id: 3, name: 'x', state: MassIntroductionReaderState.ACTIVE })).toBe(false);
   });
 
+  it('numbers the sessions of an introducer in the order they become visible, whatever their clocks say', async () => {
+    expect(await a.create(session('n1', { createdAt: 3_000 }))).toBe(1);
+    expect(await b.create(session('n2', { createdAt: 2_000 }))).toBe(2);
+    // A client that lost the answer sends the script again: same session, same number.
+    expect(await a.create(session('n1', { createdAt: 3_000 }))).toBe(1);
+    expect(await b.create(session('n3', { createdAt: 1_000 }))).toBe(3);
+
+    await b.attachReader('n1', { id: 3, name: 'Entrance', state: MassIntroductionReaderState.ACTIVE });
+    await b.detachReader('n1', 3);
+    const found = await a.findForIntroducer(1, { type: MassIntroductionTargetType.RESOURCE, id: 5 });
+    expect(Object.fromEntries(found.map(({ id, sequence }) => [id, sequence]))).toEqual({ n1: 1, n2: 2, n3: 3 });
+  });
+
+  it('keeps numbering and the session list at least as long as every session they cover', async () => {
+    await a.create(session('long', { expiresAt: Date.now() + 600_000 }));
+    await b.create(session('short', { expiresAt: Date.now() + 1_000 }));
+
+    const sessionTtl = await clientA.pttl('attraccess:mass-introduction:session:long');
+    expect(sessionTtl).toBeGreaterThan(600_000);
+    // Read later than the session's, so allow for the time in between.
+    for (const key of ['sequence:1', 'introducer:1']) {
+      expect(await clientA.pttl(`attraccess:mass-introduction:${key}`)).toBeGreaterThan(sessionTtl - 5_000);
+    }
+    await a.remove('long');
+    await b.remove('short');
+    expect(await b.create(session('next'))).toBe(3);
+  });
+
   it('grants a user at most once per session under concurrent joins on two instances', async () => {
     await a.create(session('s3'));
     let grants = 0;

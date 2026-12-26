@@ -17,6 +17,11 @@ export interface StoredMassIntroduction {
   reader: MassIntroductionReader | null;
   /** Started at the reader itself: nobody else has the QR code, so the session ends with the reader. */
   startedAtReader?: boolean;
+  /**
+   * Set by {@link MassIntroductionStore.create}: higher than that of every running session of the introducer that
+   * became visible earlier. Internal; sessions stored by older versions have none and count as the oldest.
+   */
+  sequence?: number;
   createdAt: number;
   expiresAt: number;
 }
@@ -32,7 +37,11 @@ export interface EndedMassIntroduction {
  * Operations that decide something (ending, attaching the reader, joining) are atomic in either.
  */
 export interface MassIntroductionStore {
-  create(session: StoredMassIntroduction): Promise<void>;
+  /**
+   * Stores the session and, in the same atomic step that makes it visible to `findForIntroducer`, numbers it. Returns
+   * that number; clocks play no part in it. Creating a stored session again changes nothing and returns its number.
+   */
+  create(session: StoredMassIntroduction): Promise<number>;
   get(sessionId: string): Promise<StoredMassIntroduction | null>;
   getByPublicId(publicId: string): Promise<StoredMassIntroduction | null>;
   /** The introducer's running sessions for one target. */
@@ -77,15 +86,21 @@ export class InMemoryMassIntroductionStore implements MassIntroductionStore {
   private readonly participantsBySession = new Map<string, Map<number, MassIntroductionParticipant>>();
   private readonly joining = new Map<string, Promise<{ participant: MassIntroductionParticipant; added: boolean }>>();
   private readonly wrongCodes = new Map<string, { windowStart: number; count: number }>();
+  private lastSequence = 0;
 
   constructor(private readonly maxWrongCodes: number) {}
 
   // Each method changes the maps before its first await, so callers see the change right away.
 
-  async create(session: StoredMassIntroduction): Promise<void> {
+  async create(session: StoredMassIntroduction): Promise<number> {
+    const stored = this.sessions.get(session.id)?.sequence;
+    if (stored !== undefined) return stored;
+    const sequence = ++this.lastSequence;
+    session.sequence = sequence;
     this.sessions.set(session.id, session);
     this.idsByPublicId.set(session.publicId, session.id);
     this.participantsBySession.set(session.id, new Map());
+    return sequence;
   }
 
   async get(sessionId: string): Promise<StoredMassIntroduction | null> {
