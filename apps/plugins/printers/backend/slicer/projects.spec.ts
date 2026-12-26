@@ -57,6 +57,14 @@ describe('slicing projects', () => {
     await expect(stored(project.id)).resolves.toMatchObject({ name: 'New', objects: [{ x: 50 }] });
   });
 
+  it('leaves the objects where a printer without a stored plate shows them', async () => {
+    const project = await slicing.createProject();
+    const added = await slicing.controller.addModel(printerId, project.id, 'more.stl', request(2, STL));
+    const [first, second] = added.objects;
+    expect(first).toEqual(project.objects[0]);
+    expect([second.x, second.y]).not.toEqual([first.x, first.y]);
+  });
+
   it('forgets the models no object uses any more when another one is added', async () => {
     const project = await slicing.createProject();
     await slicing.controller.update(printerId, project.id, { objects: [] }, request(2));

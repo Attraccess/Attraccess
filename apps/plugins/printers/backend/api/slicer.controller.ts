@@ -280,6 +280,14 @@ export class SlicerController {
     @Req() request: AuthenticatedRequest,
   ) {
     const { project, printer, grant } = await this.onPrinter(request, fileId, printerId);
+    // The person sees the objects where this printer shows them: keep that, so only the new one looks for a place.
+    const current = await this.viewOn(project, grant, printer);
+    if (current.isNew)
+      await atomically(this.plugin.persistence, async (scope) => {
+        if (!(await this.store.tables.sliceProjects.get(project.id, { scope })))
+          throw new PrinterFailure('project_missing');
+        await this.plates.save(scope, project.id, printer.id, current, null, null);
+      });
     const added = await asModel(printer, this.projects.addModel(project, String(name ?? ''), request));
     return projectView(added, printer.id, await this.viewOn(added, grant, printer));
   }
