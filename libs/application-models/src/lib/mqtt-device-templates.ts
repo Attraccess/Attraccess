@@ -63,6 +63,9 @@ const publish = (key: string, name: string, topic: string, payload: string, repl
   request: { topic, payload, retain: false, reply: replyTopic ? { topic: replyTopic } : null },
 });
 
+/** An action after which the device stays on or off, so it can be done again after an interruption. */
+const switchTo = (isOn: boolean, action: Action): Action => ({ ...action, sets: [{ state: 'on', value: isOn }] });
+
 /** Power, energy, voltage and current out of one JSON message. */
 const measurements = (
   source: State['source'],
@@ -107,8 +110,8 @@ const tasmotaPlug = template(
         ),
       ],
       actions: [
-        publish('on', t(NAMES.switchOn), command, 'ON', state),
-        publish('off', t(NAMES.switchOff), command, 'OFF', state),
+        switchTo(true, publish('on', t(NAMES.switchOn), command, 'ON', state)),
+        switchTo(false, publish('off', t(NAMES.switchOff), command, 'OFF', state)),
         publish('toggle', t(NAMES.toggle), command, 'TOGGLE', state),
         // An empty message asks without switching.
         publish('query', t(NAMES.query), command, '', state),
@@ -160,8 +163,8 @@ const switchMqtt = template(
     return {
       states: text('stateTopic') ? states : [],
       actions: [
-        publish('on', t(NAMES.switchOn), text('commandTopic'), on),
-        publish('off', t(NAMES.switchOff), text('commandTopic'), off),
+        switchTo(true, publish('on', t(NAMES.switchOn), text('commandTopic'), on)),
+        switchTo(false, publish('off', t(NAMES.switchOff), text('commandTopic'), off)),
       ],
     };
   },
@@ -229,8 +232,8 @@ const esphome = template(
       states,
       actions: relay
         ? [
-            publish('on', t(NAMES.switchOn), command, 'ON'),
-            publish('off', t(NAMES.switchOff), command, 'OFF'),
+            switchTo(true, publish('on', t(NAMES.switchOn), command, 'ON')),
+            switchTo(false, publish('off', t(NAMES.switchOff), command, 'OFF')),
             publish('toggle', t(NAMES.toggle), command, 'TOGGLE'),
           ]
         : [],

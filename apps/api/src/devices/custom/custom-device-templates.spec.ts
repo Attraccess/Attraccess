@@ -183,4 +183,13 @@ describe('devices made from a template', () => {
       expect([action, outcome, ...lastSent()]).toEqual([action, sample.outcome ?? 'sent', ...sends]);
     }
   });
+
+  it.each(cases)('$id $measures says what stays after switching, and never repeats anything else', async (one) => {
+    if (!one.sample) throw new Error('Add what this device sends and takes to the samples.');
+    const { part } = await make(one.template, one.sample);
+    for (const { key, sets } of part.actions) {
+      const isSwitch = key === 'on' || key === 'off';
+      expect([key, sets]).toEqual([key, isSwitch ? [{ state: 'on', value: key === 'on' }] : undefined]);
+    }
+  });
 });

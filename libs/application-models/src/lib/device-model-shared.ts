@@ -110,6 +110,29 @@ export const CustomDeviceArgumentSchema = z.discriminatedUnion('type', [
     .strict(),
 ]);
 
+/**
+ * A lasting state an action sets: a fixed `value`, or what the caller gives as `argument`. Attraccess remembers it when
+ * a flow does the action, and does the action again after the device was away. `state` is the key of a state, or a name
+ * of its own when the device does not report it.
+ */
+export const CustomDeviceSetStateSchema = z
+  .object({
+    state: CustomDeviceKeySchema,
+    value: z
+      .union([z.boolean(), z.number(), z.string().min(1).max(1000)])
+      .nullable()
+      .default(null),
+    argument: CustomDeviceKeySchema.nullable().default(null),
+  })
+  .strict()
+  .refine(({ value, argument }) => (value === null) !== (argument === null), {
+    path: ['value'],
+    message: 'Give either a value or an argument',
+  });
+
+/** The states an action sets, the main one first. Empty: the action is never repeated. */
+export const customDeviceSetsField = z.array(CustomDeviceSetStateSchema).max(10).default([]);
+
 /** The index of the first value that is already there before it, or -1. */
 function findDuplicate(values: readonly string[]): number {
   return values.findIndex((value, index) => values.indexOf(value) !== index);
@@ -144,4 +167,5 @@ export function checkUniqueKeys(
 
 /** A state as far as both kinds are alike: what its value is, not where it comes from. */
 export type CustomDeviceStateValue = z.output<z.ZodObject<typeof customDeviceStateFields>>;
+export type CustomDeviceSetState = z.output<typeof CustomDeviceSetStateSchema>;
 export type CustomDeviceArgument = z.output<typeof CustomDeviceArgumentSchema>;
