@@ -134,6 +134,8 @@ export class CompanionDeviceProvider implements DeviceProvider, OnModuleInit, On
   }
 
   private hear(signal: CompanionSignal): void {
+    // The connection of a deleted PC ends only after the PC is gone.
+    if (signal.kind === 'disconnected' && !this.pcs.has(signal.deviceId)) return;
     const added = signal.kind === 'connected' && !this.pcs.has(signal.deviceId);
     const news = this.pcOf(signal.deviceId).take(signal);
     this.observations.get(signal.deviceId)?.hear(signal, news);

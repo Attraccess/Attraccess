@@ -56,7 +56,7 @@ export class TypeOrmCompanionDeviceStore implements CompanionDeviceStore {
     await this.devices.update(id, { locked });
   }
 
-  async updateDevice(id: number, changes: CompanionDeviceChanges): Promise<CompanionDeviceRecord> {
+  async updateDevice(id: number, changes: CompanionDeviceChanges): Promise<CompanionDeviceRecord | null> {
     // Without a field to set, TypeORM refuses the update.
     if (Object.values(changes).some((value) => value !== undefined)) {
       await this.devices.update(id, changes).catch((error: unknown) => {
@@ -64,7 +64,7 @@ export class TypeOrmCompanionDeviceStore implements CompanionDeviceStore {
         throw isUniqueViolation(error) ? new CompanionNameTakenError() : error;
       });
     }
-    return toRecord(await this.devices.findOneOrFail({ where: { id } }));
+    return this.findDevice(id);
   }
 
   async deleteDevice(id: number): Promise<void> {

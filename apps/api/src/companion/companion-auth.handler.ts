@@ -80,6 +80,7 @@ export class CompanionAuthHandler {
       this.logger.warn(`Companion device ${id} was deleted while it signed in`);
       this.refuseSignIn(socket);
       this.gatewayService.disconnectDevice(id);
+      this.gatewayService.deviceRemoved(id);
       return;
     }
     socket.connection.signedIn();

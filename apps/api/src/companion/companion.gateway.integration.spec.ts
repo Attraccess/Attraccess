@@ -242,6 +242,33 @@ describe('companion connections through the real gateway', () => {
     await until(() => !gatewayService.isConnected(device.id));
   });
 
+  it.each([true, false])(
+    'disconnects a PC that signs in while it is being deleted (succeeds: %s)',
+    async (succeeds) => {
+      const { device, token } = await service.createDevice();
+      const deleteDevice = store.deleteDevice.bind(store);
+      let finish = () => undefined as void;
+      const held = new Promise<void>((resolve) => (finish = resolve));
+      const deletion = jest.spyOn(store, 'deleteDevice').mockImplementation(async (id) => {
+        await held;
+        await deleteDevice(id);
+        // The connection to the database may drop after the deletion was committed.
+        if (!succeeds) throw new Error('database down');
+      });
+      const removed = app.get(CompanionDeviceManagementService).remove(device.id);
+      const settled = Promise.allSettled([removed]);
+      await until(() => deletion.mock.calls.length === 1);
+      const client = await connected();
+      client.send('COMPANION_AUTHENTICATE', { id: device.id, token });
+      await client.next('COMPANION_AUTHENTICATED');
+
+      finish();
+      expect((await settled)[0].status).toBe(succeeds ? 'fulfilled' : 'rejected');
+      await client.closed;
+      await until(() => !gatewayService.isConnected(device.id));
+    },
+  );
+
   it('does not count a server error as a failed sign-in', async () => {
     const { device, token } = await service.createDevice();
     const client = await connected();

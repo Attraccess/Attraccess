@@ -17,6 +17,7 @@ export class CompanionDeviceManagementService {
     const updated = await this.devices.updateDevice(id, changes).catch((error: unknown) => {
       throw error instanceof CompanionNameTakenError ? nameTaken() : error;
     });
+    if (!updated) throw notFound(id);
     if (updated.name !== device.name) this.gateway.sendDeviceRenamed(id, updated.name);
     if (updated.autoLogoffSeconds !== device.autoLogoffSeconds)
       this.gateway.sendAutoLogoffChanged(id, updated.autoLogoffSeconds);
@@ -26,9 +27,13 @@ export class CompanionDeviceManagementService {
   /** Ends the connection of the PC and forgets its token. */
   async remove(id: number): Promise<void> {
     await this.require(id);
-    await this.devices.deleteDevice(id);
-    // Afterwards, so that a PC that signs in meanwhile either is connected already or finds itself deleted.
-    this.gateway.disconnectDevice(id);
+    try {
+      await this.devices.deleteDevice(id);
+    } finally {
+      // Afterwards, so that a PC that signs in meanwhile either is connected already or finds itself deleted. Also
+      // when it failed: the PC may be gone nevertheless, and one that is not connects again.
+      this.gateway.disconnectDevice(id);
+    }
     this.gateway.deviceRemoved(id);
   }
 

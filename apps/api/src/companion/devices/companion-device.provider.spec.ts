@@ -269,6 +269,9 @@ describe('CompanionDeviceProvider', () => {
     await rig.provider.remove(deviceId);
 
     expect(rig.gateway.sockets.has(socket.id)).toBe(false);
+    // A real socket ends only after the PC is gone; nothing is kept for it.
+    rig.gateway.socketClosed(socket);
+    expect((rig.provider as unknown as { pcs: Map<number, unknown> }).pcs.has(id)).toBe(false);
     expect(await rig.store.findDevice(id)).toBeNull();
     await expect(rig.provider.describe(deviceId)).resolves.toBeNull();
     await expect(rig.provider.remove(deviceId)).rejects.toMatchObject({ status: 404 });

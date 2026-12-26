@@ -49,9 +49,9 @@ export class FakeCompanionDeviceStore implements CompanionDeviceStore {
     if (device) device.locked = locked;
   }
 
-  async updateDevice(id: number, changes: CompanionDeviceChanges): Promise<CompanionDeviceRecord> {
+  async updateDevice(id: number, changes: CompanionDeviceChanges): Promise<CompanionDeviceRecord | null> {
     const device = this.devices.get(id);
-    if (!device) throw new Error(`Companion device ${id} not found`);
+    if (!device) return null;
     if ([...this.devices.values()].some((other) => other.id !== id && other.name === changes.name))
       throw new CompanionNameTakenError();
     Object.assign(device, changes);

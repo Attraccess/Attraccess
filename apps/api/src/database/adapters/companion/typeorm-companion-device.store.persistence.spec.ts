@@ -43,6 +43,7 @@ describe('TypeOrmCompanionDeviceStore on real PostgreSQL', () => {
     expect(await store.listDevices()).toHaveLength(1);
 
     await store.deleteDevice(created.id);
+    expect(await store.updateDevice(created.id, { name: 'Gone PC' })).toBeNull();
     expect(await store.findDevice(created.id)).toBeNull();
   });
 

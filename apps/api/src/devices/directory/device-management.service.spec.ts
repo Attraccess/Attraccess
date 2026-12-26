@@ -334,15 +334,15 @@ describe('the device management service', () => {
       expect(audit.record).not.toHaveBeenCalled();
     });
 
-    it('never tells what the database said', async () => {
+    it.each([
+      ['22021', 400, INVALID_DATABASE_INPUT_MESSAGE],
+      ['25006', 502, 'The device could not be changed.'],
+    ])('never tells what the database said (%s)', async (code, status, message) => {
       registerPersistenceErrorClassifier(postgresErrorClassifier);
       (provider as unknown as { rename: unknown }).rename = async () => {
-        throw Object.assign(new Error('invalid byte sequence for encoding "UTF8": 0x00'), { code: '22021' });
+        throw Object.assign(new Error('what the database said'), { code });
       };
-      await expect(service.rename(device, 'x', actor, none)).rejects.toMatchObject({
-        status: 400,
-        message: INVALID_DATABASE_INPUT_MESSAGE,
-      });
+      await expect(service.rename(device, 'x', actor, none)).rejects.toMatchObject({ status, message });
     });
   });
 });
