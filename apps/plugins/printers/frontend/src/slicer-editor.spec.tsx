@@ -149,9 +149,9 @@ it('keeps the tabs over the plate when a change outdates the result, and clears 
   expect(layers.getAttribute('aria-disabled')).toBe('true');
 });
 
-it('keeps settings this printer cannot use, and names them', async () => {
+it('keeps settings the person may not use on this printer, and names them', async () => {
   editor({ choices: { ...project.choices, advanced: { wall_loops: 5 } } }, { advanced: false });
-  expect(screen.getByText(/Not used on this printer: Walls/)).toBeTruthy();
+  expect(screen.getByText(/Not available to you on this printer: Walls/)).toBeTruthy();
   fireEvent.click(await screen.findByRole('button', { name: '90° around Z' }));
   await waitFor(() => expect(saveFile).toHaveBeenCalled());
   expect(vi.mocked(saveFile).mock.calls[0][2].choices?.advanced).toEqual({ wall_loops: 5 });
