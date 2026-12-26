@@ -8,15 +8,22 @@ import {
   StatusDialog,
   TableActionsColumnHeader,
   TableRowActions,
+  filterRows,
+  sortRows,
   useDateTimeFormatter,
+  useTableUrlState,
   type DataTableColumn,
   type DataTableFilter,
+  type DataTableSort,
+  type TableRowAction,
 } from '@attraccess/plugins-frontend-ui';
 import { PrinterIcon, Trash2Icon } from 'lucide-react';
+import { Link } from 'react-router-dom';
 import type { LibraryEntry, SlicedFileView } from '../../../shared/slicer/types';
 import { usePrinterTranslations } from '../i18n';
 import { errorText } from '../shared/errorText';
 import { RefreshNotice } from '../shared/RefreshNotice';
+import { LibraryCards } from './LibraryCards';
 import { libraryKey } from './projectCache';
 import { SlicedPrintersDialog } from './SlicedPrintersDialog';
 import { StandingChips } from './StandingChips';
@@ -28,6 +35,8 @@ const BUSY_MS = 3000;
 
 const ALL = 'all';
 const MINE = 'mine';
+const PAGE_SIZE = 10;
+const NEWEST: DataTableSort = { column: 'used', direction: 'descending' };
 
 /** Sliced files and models count separately, so their ids can be the same. */
 const rowId = (entry: LibraryEntry) => `${entry.kind}-${entry.id}`;
@@ -90,6 +99,28 @@ export function LibraryList({ printerId, from }: { printerId: number | null; fro
       : []),
   ];
 
+  const actionsOf = (entry: LibraryEntry): TableRowAction[] => [
+    ...(entry.kind === 'sliced'
+      ? [{ key: 'printers', label: t('slicer.files.change'), icon: PrinterIcon, onPress: () => change(entry) }]
+      : []),
+    {
+      key: 'delete',
+      label: t('files.delete'),
+      icon: Trash2Icon,
+      tone: 'danger' as const,
+      confirm: {
+        title: t('files.deleteTitle'),
+        message: t(entry.kind === 'sliced' ? 'files.deleteText' : 'slicer.files.deleteText', { name: entry.name }),
+      },
+      onPress: async () => {
+        await (entry.kind === 'sliced' ? deleteSliced : deleteModel)(entry.id).catch((failure: unknown) =>
+          setError(errorText(failure, language)),
+        );
+        await reload();
+      },
+    },
+  ];
+
   const kind = (entry: LibraryEntry) => {
     if (entry.kind === 'sliced') return t('slicer.files.sliced');
     return entry.colors > 1 ? t('slicer.files.colored', { number: entry.colors }) : t('slicer.files.model');
@@ -138,36 +169,26 @@ export function LibraryList({ printerId, from }: { printerId: number | null; fro
       id: 'actions',
       header: <TableActionsColumnHeader />,
       isActions: true,
-      cell: (entry) => (
-        <TableRowActions
-          itemName={entry.name}
-          actions={[
-            ...(entry.kind === 'sliced'
-              ? [{ key: 'printers', label: t('slicer.files.change'), icon: PrinterIcon, onPress: () => change(entry) }]
-              : []),
-            {
-              key: 'delete',
-              label: t('files.delete'),
-              icon: Trash2Icon,
-              tone: 'danger' as const,
-              confirm: {
-                title: t('files.deleteTitle'),
-                message: t(entry.kind === 'sliced' ? 'files.deleteText' : 'slicer.files.deleteText', {
-                  name: entry.name,
-                }),
-              },
-              onPress: async () => {
-                await (entry.kind === 'sliced' ? deleteSliced : deleteModel)(entry.id).catch((failure: unknown) =>
-                  setError(errorText(failure, language)),
-                );
-                await reload();
-              },
-            },
-          ]}
-        />
-      ),
+      cell: (entry) => <TableRowActions itemName={entry.name} actions={actionsOf(entry)} />,
     },
   ];
+
+  // Sorted, filtered and paged here rather than by the table: the cards of a phone show the same page of it.
+  const state = useTableUrlState({ prefix: 'files', filters, defaultSort: NEWEST });
+  const found = filterRows(entries.data ?? [], columns, state.debouncedQuery).filter((entry) =>
+    filters.every((filter) => {
+      if (filter.kind === 'custom') return true;
+      const value = state.filters[filter.id] ?? filter.defaultValue;
+      // "All printers" hides nothing; "Mine" does.
+      const hidesNothing = value === filter.defaultValue && !filter.expandingValues;
+      return hidesNothing || !!filter.matches?.(entry, value);
+    }),
+  );
+  const shown = sortRows(found, columns, state.sort, language).slice(
+    (state.page - 1) * PAGE_SIZE,
+    state.page * PAGE_SIZE,
+  );
+  const hrefOf = (entry: LibraryEntry) => (entry.kind === 'model' ? slicerPath(entry.id, printerId, from) : undefined);
 
   const data = overview.data;
   return (
@@ -181,21 +202,37 @@ export function LibraryList({ printerId, from }: { printerId: number | null; fro
       {overview.isError && !data && <StatusAlert status="danger" title={errorText(overview.error, language)} />}
       {data && !data.available && data.offered && <StatusAlert status="warning" title={t('slicer.unavailable')} />}
       {data && !data.printers.some((printer) => printer.slices) && (
-        <StatusAlert status="warning" title={t(data.manager ? 'slicer.setUp' : 'slicer.noPrinter')} />
+        <StatusAlert status="warning" title={t(data.manager ? 'slicer.setUp' : 'slicer.noPrinter')}>
+          {data.manager && (
+            <Link className="pr:underline" to="/devices">
+              {t('slicer.openDevices')}
+            </Link>
+          )}
+        </StatusAlert>
       )}
       {entries.data && <RefreshNotice error={entries.error} />}
       <DataTable
         aria-label={t('slicer.files.title')}
         columns={columns}
-        rows={entries.data}
+        mode="server"
+        state={state}
+        rows={entries.data && shown}
+        totalItems={found.length}
         getRowId={rowId}
+        smallScreenContent={
+          <LibraryCards
+            entries={shown}
+            hrefOf={hrefOf}
+            detailsOf={(entry) => [kind(entry), entry.owner, formatDate(entry.lastUsedAt)].filter(Boolean).join(' · ')}
+            actionsOf={actionsOf}
+            onOpen={change}
+          />
+        }
         isLoading={entries.isLoading || overview.isLoading}
         search
         filters={filters}
-        pageSize={10}
-        urlPrefix="files"
-        defaultSort={{ column: 'used', direction: 'descending' }}
-        getRowHref={(entry) => (entry.kind === 'model' ? slicerPath(entry.id, printerId, from) : undefined)}
+        pageSize={PAGE_SIZE}
+        getRowHref={hrefOf}
         rowProps={(entry) => ({ onAction: () => change(entry) })}
         dependencies={[printerId, from]}
         error={

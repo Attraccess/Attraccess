@@ -238,7 +238,8 @@ export function ProjectEditor({
           problems={[...new Set([failed, ...obstacles, slicing.error].filter((text) => !!text))] as string[]}
           saveError={saveError}
           onSaveAgain={() => void flush().catch(() => undefined)}
-          isAgain={!!result}
+          isAgain={job?.state === 'done'}
+          hasResult={!!result}
           printerName={context.printerName}
           isPending={slicing.busy}
           isDisabled={obstacles.length > 0 || objects.length === 0 || !context.available || meshes.size === 0}

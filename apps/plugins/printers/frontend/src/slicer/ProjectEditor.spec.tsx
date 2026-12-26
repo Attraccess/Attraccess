@@ -323,7 +323,7 @@ describe('a project that is changed elsewhere too', () => {
     vi.mocked(sliceFile).mockResolvedValue({ ...waiting, revision: 'r3' });
     await enter('Position X (mm)', '70');
     expect(changed()).toBeNull();
-    fireEvent.click(button(/^Slice for/));
+    fireEvent.click(button(/^Slice again for/));
     await waitFor(() => expect(sliceFile).toHaveBeenLastCalledWith(5, 3, 'r3', null));
     expect(changed()).toBeNull();
   });
@@ -348,7 +348,7 @@ describe('a project that is changed elsewhere too', () => {
     await enter('Position X (mm)', '70');
     await waitFor(() => expect(saveFile).toHaveBeenCalled());
     await act(async () => undefined);
-    await waitFor(() => expect(button(/^Slice for/)).toBeTruthy());
+    await waitFor(() => expect(button(/^Slice again for/)).toBeTruthy());
     expect(changed()).toBeNull();
   });
 

@@ -536,6 +536,7 @@
     },
     "subtitle": "Turn a 3D model into a print",
     "noPrinter": "You cannot slice for any printer. You can still see and delete your files. To slice you need a printer you may upload files to, with slicing set up.",
+    "openDevices": "Open Devices",
     "setUp": "No printer is set up for slicing yet. Open a printer under Devices and set up “Slicing” in its settings.",
     "sliceFor": "Slice for {{name}}",
     "sliceAgainFor": "Slice again for {{name}}",

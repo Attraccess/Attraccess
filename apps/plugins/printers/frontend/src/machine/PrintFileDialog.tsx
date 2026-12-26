@@ -13,6 +13,7 @@ import {
 import { deleteFile, fetchFiles, startPrint, type MachineView, type PrinterFile } from '../api';
 import { usePrinterTranslations } from '../i18n';
 import { errorText } from '../shared/errorText';
+import { formatDuration, formatGrams } from '../shared/format';
 import { RefreshNotice } from '../shared/RefreshNotice';
 import { UploadButton } from '../shared/UploadButton';
 import { filamentsToMap, offeredSlots, suggestedSlot } from './materialChoice';
@@ -37,6 +38,13 @@ export function PrintFileDialog({
 }) {
   const { t, language } = usePrinterTranslations();
   const formatDate = useDateTimeFormatter({ showTime: false });
+  /** How long all plates take and what they weigh, when the file says so. */
+  const amountsOf = ({ plates }: PrinterFile) => {
+    const seconds = plates.reduce((sum, item) => sum + (item.durationSeconds ?? 0), 0);
+    const grams = plates.reduce((sum, item) => sum + (item.grams ?? 0), 0);
+    const known = [seconds ? formatDuration(seconds) : null, grams ? formatGrams(grams, language) : null];
+    return known.some(Boolean) ? known : null;
+  };
   const client = useQueryClient();
   const id = view.printerId;
   const { fileId, selectFile } = usePrintDialog(resourceId);
@@ -151,7 +159,9 @@ export function PrintFileDialog({
               <>
                 <span className="pr:break-all pr:font-medium">{item.name}</span>
                 <span className="pr:text-sm pr:text-muted">
-                  {[formatDate(item.createdAt), item.uploader?.username].filter(Boolean).join(' · ')}
+                  {[...(amountsOf(item) ?? [formatDate(item.createdAt)]), item.uploader?.username]
+                    .filter(Boolean)
+                    .join(' · ')}
                 </span>
               </>
             )}

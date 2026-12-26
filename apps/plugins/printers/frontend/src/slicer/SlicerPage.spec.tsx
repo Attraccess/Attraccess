@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 // The page around the editor: which printer a file opens with, and an open file stays open and never older.
-import { act, cleanup, fireEvent, screen, waitFor } from '@testing-library/react';
+import { act, within, cleanup, fireEvent, screen, waitFor } from '@testing-library/react';
 import { Route, Routes } from 'react-router-dom';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import type { ProjectView } from '../../../shared/slicer/types';
@@ -136,10 +136,14 @@ it('lists the files with where they stand on the printers', async () => {
     },
   ]);
   open('/printer-slicer');
-  expect(await screen.findByText('phone stand')).toBeTruthy();
-  expect(screen.getByText('3D model, 2 colours')).toBeTruthy();
-  expect(screen.getAllByText('A1 mini').length).toBeGreaterThan(0);
-  expect(screen.getByText('Prusa MK4S: slice again')).toBeTruthy();
+  // The table and the cards of a phone hold the same rows; the style sheet shows one of them.
+  const table = within(await screen.findByRole('grid'));
+  expect(await table.findByText('phone stand')).toBeTruthy();
+  expect(table.getByText('3D model, 2 colours')).toBeTruthy();
+  expect(table.getAllByText('A1 mini').length).toBeGreaterThan(0);
+  expect(table.getByText('Prusa MK4S: slice again')).toBeTruthy();
+  const cards = within(document.querySelector<HTMLElement>('[data-cy=printers-slicer-cards]') as HTMLElement);
+  expect(cards.getByRole('link', { name: 'phone stand' }).getAttribute('href')).toBe('/printer-slicer/5');
 });
 
 it.each([

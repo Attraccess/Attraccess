@@ -18,6 +18,7 @@ export function SliceBar({
   saveError,
   onSaveAgain,
   isAgain,
+  hasResult,
   printerName,
   isPending,
   isDisabled,
@@ -34,8 +35,10 @@ export function SliceBar({
   /** Why the last change is not saved. */
   saveError: string | null;
   onSaveAgain: () => void;
-  /** A result is shown already. */
+  /** This printer was sliced for before, whether or not that result still fits. */
   isAgain: boolean;
+  /** A result is shown already. */
+  hasResult: boolean;
   printerName: string;
   isPending: boolean;
   isDisabled: boolean;
@@ -106,7 +109,7 @@ export function SliceBar({
         ) : (
           <Button
             fullWidth
-            variant={isAgain ? 'secondary' : 'primary'}
+            variant={hasResult ? 'secondary' : 'primary'}
             onPress={onSlice}
             isPending={isPending}
             isDisabled={isDisabled}

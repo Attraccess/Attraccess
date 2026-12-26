@@ -536,6 +536,7 @@
     },
     "subtitle": "Aus einem 3D-Modell einen Druck machen",
     "noPrinter": "Du kannst für keinen Drucker slicen. Du kannst deine Dateien weiter ansehen und löschen. Zum Slicen brauchst du einen Drucker, auf den du Dateien laden darfst und für den das Slicen eingerichtet ist.",
+    "openDevices": "Geräte öffnen",
     "setUp": "Noch ist kein Drucker zum Slicen eingerichtet. Öffne unter Geräte einen Drucker und richte in seinen Einstellungen „Slicen“ ein.",
     "sliceFor": "Für {{name}} slicen",
     "sliceAgainFor": "Für {{name}} neu slicen",

@@ -21,8 +21,9 @@ import { FullScreenQuad } from 'three/examples/jsm/postprocessing/Pass.js';
 
 /** Width of the outline outwards from the object, in CSS pixels. */
 const OUTLINE = 6;
-/** Room between the object and its frame on the plate, in mm. */
+/** Room between the object and its frame on the plate: in mm, and at least this many CSS pixels, outside the outline. */
 const MARGIN = 3;
+const MARGIN_PIXELS = 14;
 
 // From the object outwards: dark, cyan, dark, white. One of them stands out against any model colour, light or dark.
 const SHADER = {
@@ -81,6 +82,8 @@ export function createHighlight() {
   const size = new Vector2();
   const box = new Box3();
   const corner = new Vector3();
+  const beside = new Vector3();
+  let framed = 0;
 
   /** The part of the view the outline can be in, in CSS pixels; the whole view when a corner is behind the camera. */
   const area = (camera: Camera) => {
@@ -105,6 +108,26 @@ export function createHighlight() {
     };
   };
 
+  /** Lays the frame around the footprint, wide enough to show beside the outline at this zoom. */
+  const layFrame = (camera: Camera) => {
+    box.getCenter(corner);
+    beside.setFromMatrixColumn(camera.matrixWorld, 0).add(corner).project(camera);
+    corner.project(camera);
+    // CSS pixels of one mm across the view, at the object.
+    const scale = (Math.abs(beside.x - corner.x) / 2) * size.x;
+    const margin = Math.round(Math.max(MARGIN, MARGIN_PIXELS / (scale || 1)) * 2) / 2;
+    if (margin === framed) return;
+    framed = margin;
+    const [left, right] = [box.min.x - margin, box.max.x + margin];
+    const [front, back] = [box.min.y - margin, box.max.y + margin];
+    lines.setPositions(
+      [left, front, right, front, right, back, left, back, left, front].flatMap((value, index, all) =>
+        index % 2 ? [] : [value, all[index + 1], 0.3],
+      ),
+    );
+    frame[1].computeLineDistances();
+  };
+
   return {
     /** The object to mark; call again after it moved or changed its shape. */
     set(mesh: Mesh<BufferGeometry> | null): void {
@@ -114,14 +137,7 @@ export function createHighlight() {
       shape.position.copy(mesh.position);
       mesh.geometry.computeBoundingBox();
       box.copy(mesh.geometry.boundingBox as Box3).translate(mesh.position);
-      const [left, right] = [box.min.x - MARGIN, box.max.x + MARGIN];
-      const [front, back] = [box.min.y - MARGIN, box.max.y + MARGIN];
-      lines.setPositions(
-        [left, front, right, front, right, back, left, back, left, front].flatMap((value, index, all) =>
-          index % 2 ? [] : [value, all[index + 1], 0.3],
-        ),
-      );
-      frame[1].computeLineDistances();
+      framed = 0;
     },
 
     /** Draws over what the renderer just drew. */
@@ -134,6 +150,7 @@ export function createHighlight() {
       outline.uniforms['texel'].value.set(1 / width, 1 / height);
       edge.resolution.copy(size);
       dashes.resolution.copy(size);
+      layFrame(camera);
 
       renderer.setRenderTarget(target);
       renderer.clear();
