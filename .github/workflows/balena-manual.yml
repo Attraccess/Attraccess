@@ -48,19 +48,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        shard:
-          [
-            api-test-1,
-            api-test-2,
-            api-test-3,
-            api-test-4,
-            api-test-5,
-            frontend-test-1,
-            frontend-test-2,
-            frontend-test-3,
-            api-test-alerting,
-            core-rest,
-          ]
+        shard: [api-test-1, api-test-2, api-test-3, frontend-test-1, frontend-test-2, api-test-alerting, core-rest]
     env:
       DATABASE_TYPE: postgres
       DATABASE_URL: postgres://attraccess:attraccess@127.0.0.1:5432/attraccess
