@@ -1,5 +1,7 @@
-import { BadRequestException, ServiceUnavailableException } from '@nestjs/common';
+import { ServiceUnavailableException } from '@nestjs/common';
 import type { EmailService } from '../../email/email.service';
+import { SMTP_CONFIGURATION_INCOMPLETE } from '../../settings/smtp-settings.service';
+import { MailNotConfiguredException } from './errors/mailNotConfigured.exception';
 
 const TRANSIENT_TRANSPORT_CODES: ReadonlySet<string> = new Set([
   'ECONNREFUSED',
@@ -12,14 +14,20 @@ const TRANSIENT_TRANSPORT_CODES: ReadonlySet<string> = new Set([
   'EDNS',
 ]);
 
+const isSmtpNotConfigured = (error: unknown): boolean =>
+  error instanceof Error && error.message === 'SMTP configuration not set';
+
+const isSmtpIncomplete = (error: unknown): boolean =>
+  error instanceof Error && error.message === SMTP_CONFIGURATION_INCOMPLETE;
+
 /**
  * Maps SMTP configuration and transient transport failures to client-safe errors,
  * while re-throwing every other error unchanged. Extracted from UsersController so
  * the focused user controllers/services can share identical behavior.
  */
 export function mapEmailSendError(error: unknown): never {
-  if (error instanceof Error && error.message === 'SMTP configuration not set') {
-    throw new BadRequestException('SMTP is not configured. Configure email before sending email.');
+  if (isSmtpNotConfigured(error)) {
+    throw new MailNotConfiguredException();
   }
 
   // nodemailer reports a refused connection as code ESOCKET and keeps the system code in originalCode.
@@ -39,5 +47,16 @@ export async function assertMailConfigured(emailService: Pick<EmailService, 'ass
     await emailService.assertSmtpConfigured();
   } catch (error) {
     throw mapEmailSendError(error);
+  }
+}
+
+/** Whether mail can be sent. Settings that are missing or incomplete mean "no"; failing to read them is an error. */
+export async function isMailConfigured(emailService: Pick<EmailService, 'assertSmtpConfigured'>): Promise<boolean> {
+  try {
+    await emailService.assertSmtpConfigured();
+    return true;
+  } catch (error) {
+    if (isSmtpNotConfigured(error) || isSmtpIncomplete(error)) return false;
+    throw error;
   }
 }

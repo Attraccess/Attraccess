@@ -5,6 +5,7 @@ import {
   type CredentialRecord,
   type NotificationRecipient,
   type SsoCredentialRecord,
+  type UserRecord,
 } from '@attraccess/application-models';
 
 import { Inject, Injectable, Logger, ForbiddenException, UnauthorizedException } from '@nestjs/common';
@@ -75,6 +76,9 @@ export class UserEmailVerificationTokenExpiredException extends UnauthorizedExce
   }
 }
 
+/** The shape of a mailed link token. A stored hash is longer, so the two cannot be confused. */
+const LINK_TOKEN = /^[\w-]{21}$/;
+
 @Injectable()
 export class AuthService {
   constructor(
@@ -109,7 +113,7 @@ export class AuthService {
     await this.credentials.updateSsoSubject(detailId, ssoSubject);
   }
 
-  async generatePasswordResetToken(email: string): Promise<string> {
+  async generatePasswordResetToken(email: string): Promise<string | null> {
     const user = await this.usersService.findOne({ email });
     if (!user) {
       this.logger.debug(`No user found with email: ${email}`);
@@ -118,12 +122,10 @@ export class AuthService {
 
     const token = randomBytes(16).toString('base64url').slice(0, 21);
     const storedToken = this.tokenHashService.hashToken(token);
-    await this.usersService.updateOne(user.id, {
-      passwordResetToken: storedToken,
-      passwordResetTokenExpiresAt: addDays(new Date(), 1),
-    });
-
-    return token;
+    // using the link also verifies the address, so it must not reach an account whose address changed meanwhile
+    const expiresAt = addDays(new Date(), 1);
+    const issued = await this.usersService.issuePasswordResetToken(user.id, user.email, storedToken, expiresAt);
+    return issued ? token : null;
   }
 
   /** Whether the user can prove themselves with a local password. */
@@ -185,6 +187,11 @@ export class AuthService {
 
   async verifyEmail(email: string, token: string): Promise<void> {
     this.logger.debug(`Verifying email: ${email} with token: ${token.substring(0, 5)}...`);
+    await this.consumeEmailVerificationToken(await this.checkEmailVerificationToken(email, token));
+  }
+
+  /** The account a verification link belongs to, once its token and expiry are accepted. Changes nothing. */
+  async checkEmailVerificationToken(email: string, token: string): Promise<UserRecord> {
     const user = await this.usersService.findOne({ email });
 
     if (!user) {
@@ -193,7 +200,10 @@ export class AuthService {
     }
 
     const expected = this.tokenHashService.hashToken(token);
-    if (user.emailVerificationToken !== expected && user.emailVerificationToken !== token) {
+    const stored = user.emailVerificationToken;
+    // Email changes used to store the link token itself. Those links are valid for 3 days, so the second comparison can
+    // be removed in a later release.
+    if (stored !== expected && !(stored === token && LINK_TOKEN.test(stored))) {
       this.logger.debug(`Invalid verification token for user ID: ${user.id}`);
       throw new UserEmailInvalidVerificationTokenException();
     }
@@ -203,6 +213,11 @@ export class AuthService {
       throw new UserEmailVerificationTokenExpiredException();
     }
 
+    return user;
+  }
+
+  /** Uses up the token that {@link checkEmailVerificationToken} accepted and marks the address as verified. */
+  async consumeEmailVerificationToken(user: UserRecord): Promise<void> {
     this.logger.debug(`Marking email as verified for user ID: ${user.id}`);
     // Exactly one of any number of concurrent requests with the same token gets to consume it.
     if (!(await this.usersService.consumeEmailVerificationToken(user.id, user.emailVerificationToken))) {

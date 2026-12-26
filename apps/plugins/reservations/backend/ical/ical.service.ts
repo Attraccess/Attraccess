@@ -173,6 +173,8 @@ export class IcalService {
       await this.assertSelectable(actor, selection.resourceIds, parseSelection(feed.selection).resourceIds);
       changes.selection = JSON.stringify(selection);
     }
+    // Storage refuses an empty patch.
+    if (Object.keys(changes).length === 0) return this.toDto(feed);
     return this.toDto(await this.patch(feed, changes));
   }
 

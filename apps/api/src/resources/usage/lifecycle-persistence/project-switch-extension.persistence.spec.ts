@@ -7,7 +7,8 @@ import {
 import { createUsageLifecyclePersistenceAroundExternalFlowsFixture } from '../../../database/adapters/usage/lifecycle-fixtures/state.test-fixture';
 import { SessionExtensionNotPossibleException } from '../session-duration/session-duration.errors';
 import { usageInternals } from '../sessions/fixtures/compose.test-fixture';
-import { someoneWaitsForALock, until, watchSwitchHoldUps } from '../sessions/fixtures/switch-signals.test-fixture';
+import { someoneWaitsForALock, until } from '../../../test-utils/lock-waits.test-fixture';
+import { watchSwitchHoldUps } from '../sessions/fixtures/switch-signals.test-fixture';
 
 jest.setTimeout(60_000);
 

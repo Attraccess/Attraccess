@@ -88,7 +88,11 @@ module.exports = [
         'error',
         {
           enforceBuildableLibDependency: true,
-          allow: ['^.*/eslint(\\.base)?\\.config\\.[cm]?js$', '^(\\.\\./)+tools/vite/'],
+          allow: [
+            '^.*/eslint(\\.base)?\\.config\\.[cm]?js$',
+            '^(\\.\\./)+tools/vite/',
+            '^(\\.\\./)+scripts/built-plugin\\.test-utils$',
+          ],
           depConstraints: [
             // Plugins are encapsulated, separately shipped products. They may build
             // only on the public plugin SDKs — never on core apps, core libs, or

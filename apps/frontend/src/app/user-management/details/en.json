@@ -19,7 +19,54 @@
     "notLinkedChip": "Not linked",
     "linked": "{{count}} linked",
     "provider": "Provider",
-    "userId": "SSO user ID"
+    "userId": "SSO user ID",
+    "providerDeleted": "This provider was deleted. The user cannot sign in with it.",
+    "loading": "Loading the SSO link…",
+    "linkFailed": "The SSO link could not be loaded.",
+    "retry": "Try again",
+    "disconnect": {
+      "button": "Disconnect SSO",
+      "title": "Disconnect from SSO?",
+      "description": "{{name}} can then no longer sign in with SSO and signs in with a password.",
+      "descriptionSelf": "You can then no longer sign in with SSO. You sign in with a password instead.",
+      "descriptionProviderDeleted": "{{name}} can then sign in with a password again.",
+      "descriptionProviderDeletedSelf": "You can then sign in with a password again.",
+      "descriptionDisabled": "{{name}} is no longer linked to SSO afterwards.",
+      "sessions": "They are signed out.",
+      "sessionsSelf": "Your other sessions are signed out.",
+      "email": "They get an email with a link to set a password.",
+      "emailSelf": "You get an email with a link to set a password.",
+      "disabled": "The account is disabled, so no email is sent.",
+      "noEmail": "No email will be sent: set a password for this user by hand.",
+      "selfNoEmail": "You cannot disconnect your own account while email is not set up.",
+      "confirm": "Disconnect",
+      "cancel": "Cancel",
+      "roles": {
+        "label": "Roles from this provider",
+        "intro": "The user holds these roles from the provider: {{roles}}. What should happen to them?",
+        "convert": {
+          "label": "Keep as manual roles",
+          "description": "The user keeps the roles. From then on they count as manually assigned."
+        },
+        "delete": {
+          "label": "Remove roles",
+          "description": "The user loses the roles immediately. The last administrator keeps their role as a manual role."
+        }
+      },
+      "refusal": {
+        "MISSING_ROLE_MANAGEMENT": "You cannot remove the roles: this needs the permission “Manage User Roles”.",
+        "ROLES_EXCEED_OWN_PERMISSIONS": "You cannot remove the roles: they grant permissions you do not have."
+      },
+      "success": {
+        "title": "Disconnected from SSO",
+        "emailSent": "An email with a link to set a password is on its way.",
+        "noEmail": "Set a password for this user by hand.",
+        "disabled": "The account is disabled, so no email was sent.",
+        "administratorKept": "The administrator role was kept: this is the last administrator.",
+        "sessionsLeftOpen": "The user could not be signed out. Setting a password ends the sessions that are still open.",
+        "sessionsLeftOpenSelf": "Your other sessions could not be ended. They end when you set a password."
+      }
+    }
   },
   "effectivePermissions": {
     "caption": "Computed from the roles assigned to this user. Change the roles to change these permissions.",

@@ -1,7 +1,7 @@
 {
   "title": "Von der Lizenz blockiert",
   "LICENSE_KEY_NOT_CONFIGURED": {
-    "admin": "Es ist kein Lizenzschlüssel eingerichtet, deshalb ist diese Aktion blockiert. Fügen Sie in den Einstellungen einen Lizenzschlüssel hinzu, oder nutzen Sie für gemeinnützige Zwecke „Community-/Non-Profit-Lizenz verwenden“.",
+    "admin": "Es ist kein Lizenzschlüssel eingerichtet, deshalb ist diese Aktion blockiert. Fügen Sie in den Einstellungen einen Lizenzschlüssel hinzu, oder nutzen Sie „Community-/Non-Profit-Lizenz verwenden“, wenn Sie Attraccess privat als Hobby oder für eine kleine, nachweislich gemeinnützige Organisation nutzen.",
     "other": "Es ist kein Lizenzschlüssel eingerichtet, deshalb ist diese Aktion blockiert. Bitten Sie eine Administratorin oder einen Administrator, einen Lizenzschlüssel hinzuzufügen."
   },
   "LICENSE_NOT_VALID": {
@@ -30,7 +30,7 @@
       "LICENSE_MODULE_MISSING": "Nicht in der Lizenz enthalten"
     },
     "LICENSE_KEY_NOT_CONFIGURED": {
-      "admin": "Es ist kein Lizenzschlüssel eingerichtet, deshalb ist diese Seite nicht verfügbar. Fügen Sie in den Einstellungen einen Lizenzschlüssel hinzu, oder nutzen Sie für gemeinnützige Zwecke „Community-/Non-Profit-Lizenz verwenden“.",
+      "admin": "Es ist kein Lizenzschlüssel eingerichtet, deshalb ist diese Seite nicht verfügbar. Fügen Sie in den Einstellungen einen Lizenzschlüssel hinzu, oder nutzen Sie „Community-/Non-Profit-Lizenz verwenden“, wenn Sie Attraccess privat als Hobby oder für eine kleine, nachweislich gemeinnützige Organisation nutzen.",
       "other": "Es ist kein Lizenzschlüssel eingerichtet, deshalb ist diese Seite nicht verfügbar. Bitten Sie eine Administratorin oder einen Administrator, einen Lizenzschlüssel hinzuzufügen."
     },
     "LICENSE_NOT_VALID": {

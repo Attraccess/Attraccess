@@ -22,7 +22,7 @@ import type {
   NewAttractapSecureBootKey,
 } from '@attraccess/application-models';
 import type { TransactionScope, UnitOfWork } from '../database/unit-of-work';
-import { type AttractapCardStore, CardAlreadyEnrolledError } from './card-store.port';
+import { type AttractapCardStore, CardAlreadyEnrolledError, CardOwnerDeletedError } from './card-store.port';
 import { normalizeCardUid } from './card-uid';
 import type { AttractapCrashReportStore } from './crash-report-store.port';
 import type { AttractapReaderStore } from './reader-store.port';
@@ -218,7 +218,8 @@ export class FakeCardStore implements AttractapCardStore {
   async activateExclusively(id: number) {
     const card = this.cards.find((c) => c.id === id);
     if (!card) throw new Error(`Card with ID ${id} not found`);
-    for (const other of this.cards) if (other.user?.id === card.user?.id) other.isActive = false;
+    if (!card.user) throw new CardOwnerDeletedError();
+    for (const other of this.cards) if (other.user?.id === card.user.id) other.isActive = false;
     card.isActive = true;
     return card;
   }

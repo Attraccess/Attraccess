@@ -22,7 +22,10 @@ export interface AttractapCardStore {
    * Throws `CardAlreadyEnrolledError` when another record holds the UID (in any letter case); nothing is changed then.
    */
   create(owner: AttractapCardOwner, card: NewAttractapNfcCard, activate: boolean): Promise<AttractapNfcCard>;
-  /** Activates the card and deactivates the user's other cards atomically. Throws when the card does not exist. */
+  /**
+   * Activates the card and deactivates the user's other cards atomically. Throws when the card does not exist, and
+   * `CardOwnerDeletedError` when its owner was deleted; nothing is changed then.
+   */
   activateExclusively(id: number): Promise<AttractapNfcCard>;
   deactivate(id: number): Promise<void>;
   /** True when a card was deleted. */
@@ -45,6 +48,14 @@ export class CardAlreadyEnrolledError extends Error {
   constructor() {
     super('A card with this UID is already enrolled');
     this.name = 'CardAlreadyEnrolledError';
+  }
+}
+
+/** The card's owner was deleted: there is nobody whose active card it could be. */
+export class CardOwnerDeletedError extends Error {
+  constructor() {
+    super('The owner of this card was deleted');
+    this.name = 'CardOwnerDeletedError';
   }
 }
 

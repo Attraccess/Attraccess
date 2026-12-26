@@ -417,12 +417,20 @@ export class EmailService {
   }
 
   async sendPasswordResetEmail(user: NotificationRecipient, resetToken: string) {
+    await this.sendPasswordLink(EmailTemplateType.RESET_PASSWORD, user, resetToken);
+  }
+
+  /** The link of a password reset, for users who did not ask for one: their SSO sign-in was removed. */
+  async sendSsoAccessRemovedEmail(user: NotificationRecipient, resetToken: string) {
+    await this.sendPasswordLink(EmailTemplateType.SSO_ACCESS_REMOVED, user, resetToken);
+  }
+
+  private async sendPasswordLink(type: EmailTemplateType, user: NotificationRecipient, resetToken: string) {
     const url = await this.settingsService.getUrl();
     if (!url) throw new Error('Application URL not configured');
     const resetUrl = `${url}/reset-password?userId=${user.id}&token=${encodeURIComponent(resetToken)}`;
-
     const context = { ...(await this.getBaseContext(user)), url: resetUrl };
-    await this.sendEmail(user, EmailTemplateType.RESET_PASSWORD, context);
+    await this.sendEmail(user, type, context);
   }
 
   async sendDeleteAccountConfirmationEmail(user: NotificationRecipient, token: string) {

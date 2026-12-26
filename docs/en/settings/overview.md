@@ -64,7 +64,7 @@ Under **General**, **License keys** shows every key, what it unlocks and how lon
 To add a key:
 
 1. Open **Settings → General** and go to **License keys**.
-2. Click **Add license key** and paste the key. For [non-commercial use](getting-started/overview.md#activation), click **Use community / non-profit license** instead.
+2. Click **Add license key** and paste the key. If you [may use Attraccess for free](getting-started/overview.md#licensing), click **Use community / non-profit license** instead.
 3. Attraccess checks the key. If it is invalid or expired, you see why, and nothing is saved.
 
 Keep your own copy: a saved key is never shown again. The list shows only a short fingerprint of it.

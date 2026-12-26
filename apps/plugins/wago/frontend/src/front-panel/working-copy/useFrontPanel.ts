@@ -1,6 +1,6 @@
 import { FLOW_NODE_PREVIEW_QUERY_KEY } from '@attraccess/plugins-frontend-sdk';
 import { useMutation, useQuery, useQueryClient, type UseQueryResult } from '@tanstack/react-query';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import type { WagoDiagnostics } from '../../../../diagnostics-types';
 import { outputBehavior } from '../../../../channel-behavior';
 import {
@@ -72,8 +72,11 @@ function canUseLiveControls(diagnostics: WagoDiagnostics | undefined, baselineRe
 /**
  * Working copy of the controller configuration plus live controls, shared by the front panel page, its
  * alerts, the device cards and the apply confirmation so they all edit and apply the same copy.
+ *
+ * `settingsOpen`: a settings drawer copied values from the working copy and may still save them. A change made elsewhere
+ * meanwhile must then show up as a conflict.
  */
-export function useFrontPanel(controllerId: number): FrontPanelWorkingCopy {
+export function useFrontPanel(controllerId: number, settingsOpen = false): FrontPanelWorkingCopy {
   const client = useQueryClient();
   const key = ['wago', 'front-panel-working-copy', controllerId];
   const [restored] = useState(() => client.getQueryData<WorkingCopy>(key));
@@ -93,7 +96,19 @@ export function useFrontPanel(controllerId: number): FrontPanelWorkingCopy {
   const [review, setReview] = useState<ConfigurationReview | null>(null);
   const [waitingRevision, setWaitingRevision] = useState<number | null>(null);
   const initialized = useRef(Boolean(restored));
-  const loadedBaseline = useRef<number | null>(baseline.data?.revision ?? null);
+  const applied = baseline.data ? readConfiguration(baseline.data) : null;
+  /** The applied revision the working copy started from. */
+  const loadedBaseline = useRef(baseline.data?.revision ?? null);
+  /** The last render had no unapplied changes. */
+  const idle = useRef(false);
+  const dirty = Boolean(
+    configuration &&
+    JSON.stringify(configuration) !==
+      JSON.stringify(applied ?? { snapshot: emptyConfiguration, metadata: emptyMetadata }),
+  );
+  // Without unapplied changes there is nothing a newer draft could conflict with.
+  const conflict =
+    dirty && draft.data !== undefined && draftIdentity(loadedDraft.current) !== draftIdentity(draft.data);
   useEffect(() => {
     if (initialized.current || !draft.isSuccess || !baseline.isSuccess) return;
     try {
@@ -116,25 +131,28 @@ export function useFrontPanel(controllerId: number): FrontPanelWorkingCopy {
     }
   }, [draft.isSuccess, draft.data, baseline.isSuccess, baseline.data]);
   useEffect(() => {
+    // An idle panel keeps showing the applied configuration and only takes a draft saved elsewhere as the base of its
+    // next edit. Must run before the working copy is stored below.
+    idle.current = configuration !== null && baseline.data !== undefined && !dirty;
+    if (idle.current && !settingsOpen && draft.data !== undefined) loadedDraft.current = draft.data;
+  }, [configuration, dirty, settingsOpen, draft.data, baseline.data]);
+  useEffect(() => {
     client.setQueryDefaults(['wago', 'front-panel-working-copy'], { gcTime: Infinity });
     if (editing && configuration) client.setQueryData(key, { configuration, loadedDraft: loadedDraft.current });
     else client.removeQueries({ queryKey: key, exact: true });
   }, [client, controllerId, configuration, editing, draft.data]);
-  const applied = baseline.data ? readConfiguration(baseline.data) : null;
-  useEffect(() => {
+  // Before the browser paints: an idle panel must not flash as if it had unapplied changes.
+  useLayoutEffect(() => {
     const revision = baseline.data?.revision ?? null;
     if (!initialized.current || loadedBaseline.current === revision) return;
     loadedBaseline.current = revision;
-    // Follow successful application/rollback without replacing local edits.
-    if (!editing) setConfiguration(readConfiguration(baseline.data));
-  }, [baseline.data, editing]);
-  const dirty = Boolean(
-    configuration &&
-    JSON.stringify(configuration) !==
-      JSON.stringify(applied ?? { snapshot: emptyConfiguration, metadata: emptyMetadata }),
-  );
-  const conflict =
-    initialized.current && draft.isSuccess && draftIdentity(loadedDraft.current) !== draftIdentity(draft.data);
+    // Only the applied configuration is pushed live. Its draft changed too: without it the next apply would be refused.
+    void client.invalidateQueries({ queryKey: ['wago', 'configuration-draft', controllerId] });
+    // The open drawer still holds values from before this change, so no saved draft matches what it will save.
+    if (settingsOpen && idle.current) loadedDraft.current = null;
+    // Follow successful application/rollback without replacing local edits. Edits that were undone by hand are none.
+    if (!editing || idle.current) setConfiguration(readConfiguration(baseline.data));
+  }, [client, controllerId, baseline.data, editing, settingsOpen]);
   useEffect(() => {
     if (!dirty) return;
     const preventUnload = (event: BeforeUnloadEvent) => {
@@ -152,6 +170,12 @@ export function useFrontPanel(controllerId: number): FrontPanelWorkingCopy {
       client.invalidateQueries({ queryKey: ['wago', 'diagnostics', controllerId] }),
       client.invalidateQueries({ queryKey: FLOW_NODE_PREVIEW_QUERY_KEY }),
     ]);
+  };
+  const storeDraft = async (saved: WagoConfigurationDraft) => {
+    // A refetch that started before the save would bring the older draft back.
+    await client.cancelQueries({ queryKey: ['wago', 'configuration-draft', controllerId] });
+    loadedDraft.current = saved;
+    client.setQueryData(['wago', 'configuration-draft', controllerId], saved);
   };
   const apply = useMutation({
     mutationFn: async (confirmed: boolean) => {
@@ -173,11 +197,9 @@ export function useFrontPanel(controllerId: number): FrontPanelWorkingCopy {
           configuration.metadata,
           loadedDraft.current,
         );
-        loadedDraft.current = saved;
-        client.setQueryData(['wago', 'configuration-draft', controllerId], saved);
+        await storeDraft(saved);
         currentReview = await reviewConfiguration(controllerId);
-        loadedDraft.current = currentReview.draft;
-        client.setQueryData(['wago', 'configuration-draft', controllerId], currentReview.draft);
+        await storeDraft(currentReview.draft);
         await diagnostics.refetch();
         setReview(currentReview);
         return;
@@ -229,8 +251,7 @@ export function useFrontPanel(controllerId: number): FrontPanelWorkingCopy {
       if (!latest.isSuccess) throw new Error('Could not load controller configuration');
       const configuration = readConfiguration(latest.data);
       const saved = await saveDraft(controllerId, configuration.snapshot, configuration.metadata, draft.data ?? null);
-      loadedDraft.current = saved;
-      client.setQueryData(['wago', 'configuration-draft', controllerId], saved);
+      await storeDraft(saved);
       setConfiguration(configuration);
       setEditing(false);
       setReview(null);
@@ -258,8 +279,9 @@ export function useFrontPanel(controllerId: number): FrontPanelWorkingCopy {
     errorKey,
     backendError,
     validationErrors,
-    ready: Boolean(configuration && draft.isSuccess && baseline.isSuccess),
-    loadError: draft.isError || baseline.isError,
+    // A draft refetch that fails must not take the panel, or an open drawer, off the page.
+    ready: Boolean(configuration && draft.data !== undefined && baseline.isSuccess),
+    loadError: (draft.isError && draft.data === undefined) || baseline.isError,
     live: {
       applied,
       diagnostics: diagnostics.data,
@@ -272,6 +294,7 @@ export function useFrontPanel(controllerId: number): FrontPanelWorkingCopy {
       },
     },
     edit: (next: PanelConfiguration) => {
+      idle.current = false;
       setConfiguration(next);
       setEditing(true);
       setReview(null);

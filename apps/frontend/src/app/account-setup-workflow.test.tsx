@@ -159,6 +159,9 @@ it('presents first-admin policy and API errors and clears policy errors on edits
   fireEvent.change(screen.getByLabelText('Password'), { target: { value: 'new-password' } });
   expect(screen.getByRole('status')).toHaveTextContent('[]');
   const error = new Error('Unavailable');
+  state.invalidate.mockClear();
   act(() => state.callbacks.create.onError(error));
+  // The account may exist after all: its answer was lost.
+  expect(state.invalidate).toHaveBeenCalledWith({ queryKey: ['setup'] });
   expect(state.apiError).toHaveBeenCalledWith(expect.objectContaining({ error, baseTranslationKey: 'api' }));
 });

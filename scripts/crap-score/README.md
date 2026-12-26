@@ -33,7 +33,8 @@ score, complexity and statement coverage. Reports are written before enforcement
 so they remain available when the limit fails.
 
 Project selection is Nx's own. The PR and merge-queue workflow runs
-`nx affected -t crap-score` and uploads `crap-score-reports` for 14 days; the
+`nx affected -t crap-score` and uploads `crap-score-reports` for 14 days: the JSON
+files, plus the HTML reports when the job fails; the
 `precommit-check` gate blocks on it. The pre-commit hook does not run it; use
 `pnpm crap-score:affected --base=origin/main` before pushing when a change adds
 complex code.

@@ -74,6 +74,8 @@ export interface UserStore {
   findByEmailsOrUsernames(emails: string[], usernames: string[]): Promise<UserRecord[]>;
   /** The first active user by id, or null on an empty installation. */
   findFirstUser(context?: TransactionContext): Promise<UserRecord | null>;
+  /** Those of `userIds` with a running usage session, which keeps them from being deleted. */
+  findUserIdsWithActiveUsage(userIds: number[], context?: TransactionContext): Promise<number[]>;
   listUsers(query: UserListQuery): Promise<{ users: UserAccount[]; total: number }>;
 
   /**
@@ -128,25 +130,42 @@ export interface UserStore {
    * exactly `storedToken`. True for exactly one of any number of concurrent callers.
    */
   consumeEmailVerificationToken(userId: number, storedToken: string, context?: TransactionContext): Promise<boolean>;
-  /** Single use, like {@link consumeEmailVerificationToken}, for the password reset token. */
+  /**
+   * Stores a new password reset token, but only while the user still has the address the link is sent to. Returns
+   * whether it was stored.
+   */
+  issuePasswordResetToken(userId: number, email: string, storedToken: string, expiresAt: Date): Promise<boolean>;
+  /**
+   * Single use, like {@link consumeEmailVerificationToken}, for the password reset token. It marks the email verified
+   * too: the token was sent to that address and ends when the address changes. Without it an account that only ever
+   * signed in with SSO and an unverified address could set a password but not sign in with it.
+   */
   consumePasswordResetToken(userId: number, storedToken: string, context?: TransactionContext): Promise<boolean>;
   /**
    * Puts back what an email change replaced, but only while the user still holds the token the change issued, so a
    * newer change is not undone.
    */
-  revertEmailChange(userId: number, issuedToken: string, previous: EmailChangeSnapshot): Promise<boolean>;
+  revertEmailChange(userId: number, storedToken: string, previous: EmailChangeSnapshot): Promise<boolean>;
 
   recordDeleteAccountRequest(userId: number, request: DeleteAccountRequest): Promise<void>;
   /**
    * The user (also a deleted one) a self-deletion confirmation refers to: by email, or by the retained token when
-   * the email no longer identifies it. `tokens` holds the accepted stored forms of the token.
+   * the email no longer identifies it.
    */
-  findForDeletionConfirmation(email: string, tokens: string[]): Promise<UserRecord | null>;
+  findForDeletionConfirmation(email: string, tokenHash: string): Promise<UserRecord | null>;
   /**
    * Retires the account: drops its credentials and database sessions, renames it to `identity`, clears tokens and
    * soft-deletes it. Refuses while the user has a running usage session.
    */
   anonymizeUser(userId: number, identity: UserIdentity, context?: TransactionContext): Promise<AnonymizeUserOutcome>;
+  /**
+   * {@link anonymizeUser} for many accounts, in a number of statements that does not grow with them. Returns the ones it
+   * retired: an account that is deleted already or has a running usage session is left alone.
+   */
+  anonymizeUsers(
+    users: Array<UserIdentity & { id: number }>,
+    context: TransactionContext,
+  ): Promise<Array<{ id: number; locale: string }>>;
 }
 
 export const USER_STORE = Symbol.for('attraccess.users-and-auth.user-store');

@@ -193,6 +193,11 @@ describe('IcalService', () => {
       );
     });
 
+    it('leaves the feed as it is for an empty patch', async () => {
+      const created = await ical.create(principal(10), { name: 'a', selection: selection({ ownOnly: true }) });
+      await expect(ical.update(principal(10), created.feed.id, {})).resolves.toEqual(created.feed);
+    });
+
     it('regenerate kills the old token at once; revoke kills the feed and is audited', async () => {
       const created = await ical.create(principal(10), { name: 'a', selection: selection({ ownOnly: true }) });
       const fresh = await ical.regenerate(principal(10), created.feed.id);

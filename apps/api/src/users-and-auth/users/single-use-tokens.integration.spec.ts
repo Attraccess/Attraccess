@@ -1,6 +1,7 @@
 import { MailRequestLimitService } from '../rate-limiting/mail-request-limit.service';
 import { createMock } from '@golevelup/ts-jest';
-import { ForbiddenException } from '@nestjs/common';
+import { inspect } from 'node:util';
+import { ForbiddenException, Logger } from '@nestjs/common';
 import {
   AuthenticationDetail,
   PasswordHistory,
@@ -33,14 +34,20 @@ import { TokenHashService } from '../../encryption/token-hash.service';
 import { LicenseService } from '../../license/license.service';
 import { MetricsService } from '../../metrics/metrics.service';
 import { SessionService } from '../auth/session.service';
-import { AuthService, UserEmailInvalidVerificationTokenException } from '../auth/auth.service';
+import {
+  AuthService,
+  UserEmailInvalidVerificationTokenException,
+  UserEmailVerificationTokenExpiredException,
+} from '../auth/auth.service';
 import { HibpClient } from '../password-policy/hibp.client';
 import { PasswordPolicyViolationException } from '../password-policy/password-policy.errors';
 import { PasswordPolicyService } from '../password-policy/password-policy.service';
 import { ZxcvbnService } from '../password-policy/zxcvbn.service';
 import { RbacService } from '../rbac/rbac.service';
 import { composeUsersService } from './fixtures/compose.test-fixture';
+import { SignupDomainService } from './signup-domain.service';
 import { UserPasswordService } from './user-password.service';
+import { UserRegistrationService } from './user-registration.service';
 import { UsersService } from './users.service';
 
 const INITIAL_PASSWORD = 'Initial-Hummingbird-9!plate';
@@ -50,7 +57,10 @@ const TOO_SHORT_PASSWORD = 'a1!';
 
 /** One application stack (services and stores) on its own connection to the database. */
 function buildStack(db: DataSource) {
-  const rbac = createMock<RbacService>({ getEffectivePermissions: async () => new Set<string>() });
+  const rbac = createMock<RbacService>({
+    getEffectivePermissions: async () => new Set<string>(),
+    isLastAdministrator: async () => false,
+  });
   const emailService = createMock<EmailService>();
   const tokenHash = new TokenHashService({
     get: () => ({ MAIN_SECRET: 'single-use-token-secret' }),
@@ -117,7 +127,17 @@ function buildStack(db: DataSource) {
     new MailRequestLimitService(),
     createMock<BruteForceProtectionService>({ runAccountAttempt: async (_userId, attempt) => attempt() }),
   );
-  return { users, auth, passwords, emailService };
+  const mailLimits = new MailRequestLimitService();
+  const registration = new UserRegistrationService(
+    users,
+    auth,
+    emailService,
+    passwordPolicy,
+    createMock<SignupDomainService>(),
+    { record: jest.fn() },
+    mailLimits,
+  );
+  return { users, auth, passwords, emailService, passwordPolicy, registration, mailLimits };
 }
 
 describe('single-use reset and verification tokens (integration)', () => {
@@ -127,13 +147,15 @@ describe('single-use reset and verification tokens (integration)', () => {
   let auth: AuthService;
   let passwords: UserPasswordService;
   let emailService: EmailService;
+  let stack: ReturnType<typeof buildStack>;
   let userCount = 0;
 
   beforeAll(async () => {
     database = await createTestDatabaseLocation();
     source = await createTestDataSource({ location: database.location });
 
-    ({ users, auth, passwords, emailService } = buildStack(source));
+    stack = buildStack(source);
+    ({ users, auth, passwords, emailService } = stack);
     // Keep password history on so a rejected reset can be shown not to archive anything.
     await auth['passwordPolicy'].getPolicy();
     await auth['passwordPolicy'].updatePolicy({ historySize: 3, checkHIBP: false });
@@ -160,6 +182,16 @@ describe('single-use reset and verification tokens (integration)', () => {
       details: { password: INITIAL_PASSWORD },
     });
     return user;
+  }
+
+  async function invite(): Promise<{ user: User; token: string }> {
+    userCount++;
+    const user = await users.createOne({
+      username: `invited-${userCount}`,
+      email: `invited-${userCount}@example.test`,
+      externalIdentifier: null,
+    });
+    return { user, token: await auth.generateEmailVerificationToken(user) };
   }
 
   const persisted = (id: number) => source.getRepository(User).findOneByOrFail({ id });
@@ -252,6 +284,19 @@ describe('single-use reset and verification tokens (integration)', () => {
       expect(await passwordMatches(user.id, SECOND_RESET_PASSWORD)).toBe(false);
     });
 
+    it('issues no token when the address changes while the link is being made', async () => {
+      const user = await createLocalUser();
+      const find = users.findOne.bind(users);
+      jest.spyOn(users, 'findOne').mockImplementationOnce(async (options) => {
+        const found = await find(options);
+        await source.getRepository(User).update(user.id, { email: 'moved@example.test' });
+        return found;
+      });
+
+      expect(await auth.generatePasswordResetToken(user.email)).toBeNull();
+      expect(await persisted(user.id)).toMatchObject({ passwordResetToken: null, passwordResetTokenExpiresAt: null });
+    });
+
     it('consumes the reset token even when the password-changed email fails', async () => {
       const user = await createLocalUser();
       const token = await auth.generatePasswordResetToken(user.email);
@@ -321,6 +366,95 @@ describe('single-use reset and verification tokens (integration)', () => {
     });
   });
 
+  describe('links and the value kept for them', () => {
+    it('resets the password with the link token only', async () => {
+      const user = await createLocalUser();
+      const token = await auth.generatePasswordResetToken(user.email);
+      const before = await persisted(user.id);
+
+      await expect(
+        passwords.changePasswordViaResetToken(user.id, {
+          token: before.passwordResetToken as string,
+          password: FIRST_RESET_PASSWORD,
+        }),
+      ).rejects.toThrow(new ForbiddenException('Invalid token'));
+      expect((await persisted(user.id)).passwordResetToken).toBe(before.passwordResetToken);
+      expect(await passwordMatches(user.id, INITIAL_PASSWORD)).toBe(true);
+
+      await passwords.changePasswordViaResetToken(user.id, { token, password: FIRST_RESET_PASSWORD });
+      expect(await passwordMatches(user.id, FIRST_RESET_PASSWORD)).toBe(true);
+    });
+
+    it('confirms an address and accepts an invitation with the link token only', async () => {
+      const { user, token } = await invite();
+      const stored = (await persisted(user.id)).emailVerificationToken as string;
+
+      await expect(auth.verifyEmail(user.email, stored)).rejects.toBeInstanceOf(
+        UserEmailInvalidVerificationTokenException,
+      );
+      await expect(
+        stack.registration.acceptInvitation({ email: user.email, token: stored, password: FIRST_RESET_PASSWORD }),
+      ).rejects.toBeInstanceOf(UserEmailInvalidVerificationTokenException);
+      expect(await persisted(user.id)).toMatchObject({ isEmailVerified: false, emailVerificationToken: stored });
+
+      await auth.verifyEmail(user.email, token);
+      expect((await persisted(user.id)).isEmailVerified).toBe(true);
+    });
+
+    it('deletes the account with the link token only, and accepts the link again afterwards', async () => {
+      const user = await createLocalUser();
+      const mail = jest.spyOn(emailService, 'sendDeleteAccountConfirmationEmail').mockResolvedValue(undefined);
+      await users.requestSelfDeletion(user.id);
+      const token = mail.mock.lastCall?.[1] as string;
+      const stored = (await persisted(user.id)).deleteAccountToken as string;
+
+      await expect(users.confirmSelfDeletion(user.email, stored)).rejects.toThrow('DeleteAccountTokenInvalidException');
+      expect((await persisted(user.id)).deletedAt).toBeNull();
+
+      await users.confirmSelfDeletion(user.email, token);
+      await expect(users.confirmSelfDeletion(user.email, token)).resolves.toBeUndefined();
+      await expect(users.confirmSelfDeletion(user.email, stored)).rejects.toThrow('DeleteAccountTokenInvalidException');
+      expect(await source.getRepository(User).findOneBy({ id: user.id })).toBeNull();
+    });
+
+    it('keeps only a hash for an email change, and the mailed link confirms the address', async () => {
+      const user = await createLocalUser();
+      const mail = jest.spyOn(emailService, 'sendVerificationEmail').mockResolvedValue(undefined);
+      const email = `changed-${user.id}@example.test`;
+
+      await users.changeEmail(user.id, email, user);
+
+      const token = mail.mock.lastCall?.[1] as string;
+      const stored = (await persisted(user.id)).emailVerificationToken;
+      expect(stored).toHaveLength(43);
+      expect(stored).not.toBe(token);
+      await auth.verifyEmail(email, token);
+      expect(await persisted(user.id)).toMatchObject({ email, isEmailVerified: true, emailVerificationToken: null });
+    });
+
+    it('restores the previous address when the mail about an email change fails', async () => {
+      const user = await createLocalUser();
+      jest.spyOn(emailService, 'sendVerificationEmail').mockRejectedValueOnce(new Error('SMTP down'));
+
+      await expect(users.changeEmail(user.id, `failed-${user.id}@example.test`, user)).rejects.toThrow('SMTP down');
+
+      expect(await persisted(user.id)).toMatchObject({ email: user.email, emailVerificationToken: null });
+    });
+
+    it('accepts an email change link sent before an update', async () => {
+      const user = await createLocalUser();
+      const token = 'AbCdEfGhIjKlMnOpQr_-1';
+      await users.updateOne(user.id, {
+        emailVerificationToken: token,
+        emailVerificationTokenExpiresAt: new Date(Date.now() + 60_000),
+      });
+
+      await auth.verifyEmail(user.email, token);
+
+      expect(await persisted(user.id)).toMatchObject({ isEmailVerified: true, emailVerificationToken: null });
+    });
+  });
+
   describe('verifyEmail', () => {
     it('accepts a verification token once and rejects its reuse', async () => {
       const user = await createLocalUser();
@@ -336,6 +470,153 @@ describe('single-use reset and verification tokens (integration)', () => {
       await expect(auth.verifyEmail(user.email, token)).rejects.toBeInstanceOf(
         UserEmailInvalidVerificationTokenException,
       );
+    });
+  });
+
+  describe('acceptInvitation', () => {
+    const localPasswords = (userId: number) =>
+      source.getRepository(AuthenticationDetail).count({ where: { userId, type: AuthenticationType.LOCAL_PASSWORD } });
+
+    it('writes nothing for a refused password and accepts a good one on the same link', async () => {
+      const { user, token } = await invite();
+      const before = await persisted(user.id);
+      const forget = jest.spyOn(stack.mailLimits, 'forget');
+      const consume = jest.spyOn(users, 'consumeEmailVerificationToken');
+
+      for (let attempt = 0; attempt < 3; attempt++) {
+        await expect(
+          stack.registration.acceptInvitation({ email: user.email, token, password: TOO_SHORT_PASSWORD }),
+        ).rejects.toBeInstanceOf(PasswordPolicyViolationException);
+      }
+
+      expect(await persisted(user.id)).toMatchObject({
+        isEmailVerified: false,
+        emailVerificationToken: before.emailVerificationToken,
+        emailVerificationTokenExpiresAt: before.emailVerificationTokenExpiresAt,
+      });
+      expect(await localPasswords(user.id)).toBe(0);
+      expect(forget).not.toHaveBeenCalled();
+      // Consuming the token is what records setup completion.
+      expect(consume).not.toHaveBeenCalled();
+
+      const accepted = await stack.registration.acceptInvitation({
+        email: user.email,
+        token,
+        password: FIRST_RESET_PASSWORD,
+      });
+
+      expect(consume).toHaveBeenCalledTimes(1);
+      expect(accepted).toMatchObject({ id: user.id, isEmailVerified: true });
+      expect(await persisted(user.id)).toMatchObject({ isEmailVerified: true, emailVerificationToken: null });
+      expect(await localPasswords(user.id)).toBe(1);
+      expect(await passwordMatches(user.id, FIRST_RESET_PASSWORD)).toBe(true);
+      expect(forget).toHaveBeenCalledWith('verification', user.email);
+      await expect(
+        stack.registration.acceptInvitation({ email: user.email, token, password: SECOND_RESET_PASSWORD }),
+      ).rejects.toBeInstanceOf(UserEmailInvalidVerificationTokenException);
+    });
+
+    it.each([TOO_SHORT_PASSWORD, FIRST_RESET_PASSWORD])(
+      'refuses an unusable link without evaluating the password "%s"',
+      async (password) => {
+        const { user, token } = await invite();
+        const used = await invite();
+        await auth.verifyEmail(used.user.email, used.token);
+        const expired = await invite();
+        await source
+          .getRepository(User)
+          .update(expired.user.id, { emailVerificationTokenExpiresAt: new Date(Date.now() - 1000) });
+        const validate = jest.spyOn(stack.passwordPolicy, 'validate');
+
+        for (const [email, attempted] of [
+          ['nobody@example.test', token],
+          [user.email, 'wrong-token'],
+          [used.user.email, used.token],
+        ]) {
+          await expect(
+            stack.registration.acceptInvitation({ email, token: attempted, password }),
+          ).rejects.toStrictEqual(new UserEmailInvalidVerificationTokenException());
+        }
+        await expect(
+          stack.registration.acceptInvitation({ email: expired.user.email, token: expired.token, password }),
+        ).rejects.toStrictEqual(new UserEmailVerificationTokenExpiredException());
+        expect(validate).not.toHaveBeenCalled();
+      },
+    );
+
+    it('refuses the link, and leaves the new one usable, when it is replaced while the password is checked', async () => {
+      const { user, token } = await invite();
+      let replacement = '';
+      jest.spyOn(stack.passwordPolicy, 'validate').mockImplementationOnce(async () => {
+        replacement = await auth.generateEmailVerificationToken(user);
+        return { ok: true, errors: [] };
+      });
+
+      await expect(
+        stack.registration.acceptInvitation({ email: user.email, token, password: FIRST_RESET_PASSWORD }),
+      ).rejects.toBeInstanceOf(UserEmailInvalidVerificationTokenException);
+
+      expect(await localPasswords(user.id)).toBe(0);
+      expect(await persisted(user.id)).toMatchObject({ isEmailVerified: false });
+      await expect(
+        stack.registration.acceptInvitation({
+          email: user.email,
+          token: replacement,
+          password: FIRST_RESET_PASSWORD,
+        }),
+      ).resolves.toMatchObject({ id: user.id });
+    });
+
+    it('refuses the link of an account that got a password through a reset link', async () => {
+      const { user, token } = await invite();
+      const resetToken = await auth.generatePasswordResetToken(user.email);
+      await passwords.changePasswordViaResetToken(user.id, { token: resetToken, password: FIRST_RESET_PASSWORD });
+      // Using the mailed reset link proved the address, so it ended the invitation link.
+      expect(await persisted(user.id)).toMatchObject({ isEmailVerified: true, emailVerificationToken: null });
+
+      await expect(
+        stack.registration.acceptInvitation({ email: user.email, token, password: SECOND_RESET_PASSWORD }),
+      ).rejects.toStrictEqual(new UserEmailInvalidVerificationTokenException());
+      expect(await passwordMatches(user.id, FIRST_RESET_PASSWORD)).toBe(true);
+    });
+
+    it.each([TOO_SHORT_PASSWORD, SECOND_RESET_PASSWORD])(
+      'refuses the link of an account that got a password from an administrator, for the password "%s"',
+      async (password) => {
+        const { user, token } = await invite();
+        await passwords.setUserPassword(user.id, { password: FIRST_RESET_PASSWORD });
+        const before = await persisted(user.id);
+        expect(before.emailVerificationToken).toEqual(expect.any(String));
+
+        await expect(stack.registration.acceptInvitation({ email: user.email, token, password })).rejects.toStrictEqual(
+          new UserEmailInvalidVerificationTokenException(),
+        );
+
+        expect(await persisted(user.id)).toMatchObject({
+          isEmailVerified: false,
+          emailVerificationToken: before.emailVerificationToken,
+        });
+        expect(await passwordMatches(user.id, FIRST_RESET_PASSWORD)).toBe(true);
+      },
+    );
+
+    it('logs neither the password nor the full token', async () => {
+      const logged: string[] = [];
+      for (const level of ['verbose', 'debug', 'log', 'warn', 'error'] as const) {
+        jest.spyOn(Logger.prototype, level).mockImplementation((...parts: unknown[]) => {
+          logged.push(inspect(parts, { depth: null }));
+        });
+      }
+      const { user, token } = await invite();
+
+      for (const password of [TOO_SHORT_PASSWORD, FIRST_RESET_PASSWORD]) {
+        await stack.registration.acceptInvitation({ email: user.email, token, password }).catch(() => undefined);
+      }
+
+      expect(await localPasswords(user.id)).toBe(1);
+      const output = logged.join('\n');
+      expect(output).toContain('Accepting invitation');
+      for (const secret of [TOO_SHORT_PASSWORD, FIRST_RESET_PASSWORD, token]) expect(output).not.toContain(secret);
     });
   });
 
@@ -370,6 +651,24 @@ describe('single-use reset and verification tokens (integration)', () => {
         expect(await passwordMatches(user.id, winner)).toBe(true);
         expect(await passwordMatches(user.id, loser)).toBe(false);
         expect(await persisted(user.id)).toMatchObject({ passwordResetToken: null });
+      }
+    }, 60_000);
+
+    it('lets exactly one of two concurrent invitation accepts store its password', async () => {
+      for (let round = 0; round < 5; round++) {
+        const { user, token } = await invite();
+
+        const settled = await Promise.allSettled([
+          stack.registration.acceptInvitation({ email: user.email, token, password: FIRST_RESET_PASSWORD }),
+          second.registration.acceptInvitation({ email: user.email, token, password: SECOND_RESET_PASSWORD }),
+        ]);
+
+        expect(settled.filter((result) => result.status === 'fulfilled')).toHaveLength(1);
+        const rejected = settled.find((result) => result.status === 'rejected') as PromiseRejectedResult;
+        expect(rejected.reason).toBeInstanceOf(UserEmailInvalidVerificationTokenException);
+        const winner = settled[0].status === 'fulfilled' ? FIRST_RESET_PASSWORD : SECOND_RESET_PASSWORD;
+        expect(await passwordMatches(user.id, winner)).toBe(true);
+        expect(await source.getRepository(AuthenticationDetail).count({ where: { userId: user.id } })).toBe(1);
       }
     }, 60_000);
 

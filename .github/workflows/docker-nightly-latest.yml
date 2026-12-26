@@ -4,6 +4,9 @@ name: Docker Nightly Latest (Main Branch)
 # three lab readers, and merges come faster than that. Pushes to main
 # keep the Nx cache warm through main-nx-cache.yml. Run it by hand (on main) to
 # publish sooner.
+#
+# publish-plugins and containerize wait until the owner approves the `nightly-publish` environment; reject the
+# waiting run to skip a week. A waiting run holds back the next one.
 on:
   schedule:
     - cron: '0 2 * * 1'
@@ -11,7 +14,7 @@ on:
 
 # One nightly at a time: its HIL jobs hold all three lab readers, but a HIL job waits only ATTRACTAP_LAB_WAIT_MINUTES
 # (default 30) for a busy reader, so a second nightly would fail its HIL jobs.
-# GitHub keeps one waiting run per group: a newer one replaces it. The lab
+# GitHub keeps one pending run per group: a newer one replaces it. The lab
 # workflow has no group on purpose, as one would cancel a queued release.
 concurrency:
   group: docker-nightly-latest-${{ github.ref }}
@@ -77,10 +80,9 @@ jobs:
   lint:
     runs-on: ubuntu-latest
     env:
-      # Nx remote cache — main is the only branch that writes it. Falls back to the
-      # read-only token if RW is missing, so a rotation gap degrades to reads.
+      # Nx remote cache, read only: the pushes to main write it (main-nx-cache.yml).
       NX_SELF_HOSTED_REMOTE_CACHE_SERVER: ${{ secrets.NX_CACHE_TOKEN_RO && vars.NX_CACHE_URL || '' }}
-      NX_SELF_HOSTED_REMOTE_CACHE_ACCESS_TOKEN: ${{ github.ref == 'refs/heads/main' && (secrets.NX_CACHE_TOKEN_RW || secrets.NX_CACHE_TOKEN_RO) || secrets.NX_CACHE_TOKEN_RO }}
+      NX_SELF_HOSTED_REMOTE_CACHE_ACCESS_TOKEN: ${{ secrets.NX_CACHE_TOKEN_RO }}
     steps:
       - name: Checkout repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -99,7 +101,7 @@ jobs:
     runs-on: ubuntu-latest
     env:
       NX_SELF_HOSTED_REMOTE_CACHE_SERVER: ${{ secrets.NX_CACHE_TOKEN_RO && vars.NX_CACHE_URL || '' }}
-      NX_SELF_HOSTED_REMOTE_CACHE_ACCESS_TOKEN: ${{ github.ref == 'refs/heads/main' && (secrets.NX_CACHE_TOKEN_RW || secrets.NX_CACHE_TOKEN_RO) || secrets.NX_CACHE_TOKEN_RO }}
+      NX_SELF_HOSTED_REMOTE_CACHE_ACCESS_TOKEN: ${{ secrets.NX_CACHE_TOKEN_RO }}
     steps:
       - name: Checkout repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -137,7 +139,7 @@ jobs:
           ]
     env:
       NX_SELF_HOSTED_REMOTE_CACHE_SERVER: ${{ secrets.NX_CACHE_TOKEN_RO && vars.NX_CACHE_URL || '' }}
-      NX_SELF_HOSTED_REMOTE_CACHE_ACCESS_TOKEN: ${{ github.ref == 'refs/heads/main' && (secrets.NX_CACHE_TOKEN_RW || secrets.NX_CACHE_TOKEN_RO) || secrets.NX_CACHE_TOKEN_RO }}
+      NX_SELF_HOSTED_REMOTE_CACHE_ACCESS_TOKEN: ${{ secrets.NX_CACHE_TOKEN_RO }}
       DATABASE_TYPE: postgres
       DATABASE_URL: postgres://attraccess:attraccess@127.0.0.1:5432/attraccess
       # Admin connection the tests create one database per test from.
@@ -158,7 +160,7 @@ jobs:
     runs-on: ubuntu-latest
     env:
       NX_SELF_HOSTED_REMOTE_CACHE_SERVER: ${{ secrets.NX_CACHE_TOKEN_RO && vars.NX_CACHE_URL || '' }}
-      NX_SELF_HOSTED_REMOTE_CACHE_ACCESS_TOKEN: ${{ github.ref == 'refs/heads/main' && (secrets.NX_CACHE_TOKEN_RW || secrets.NX_CACHE_TOKEN_RO) || secrets.NX_CACHE_TOKEN_RO }}
+      NX_SELF_HOSTED_REMOTE_CACHE_ACCESS_TOKEN: ${{ secrets.NX_CACHE_TOKEN_RO }}
     steps:
       - name: Checkout repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -183,7 +185,7 @@ jobs:
         shard: [plugin-wago-test-1, plugin-wago-test-2, plugin-wago-test-3, plugin-wago-test-4, plugins-rest]
     env:
       NX_SELF_HOSTED_REMOTE_CACHE_SERVER: ${{ secrets.NX_CACHE_TOKEN_RO && vars.NX_CACHE_URL || '' }}
-      NX_SELF_HOSTED_REMOTE_CACHE_ACCESS_TOKEN: ${{ github.ref == 'refs/heads/main' && (secrets.NX_CACHE_TOKEN_RW || secrets.NX_CACHE_TOKEN_RO) || secrets.NX_CACHE_TOKEN_RO }}
+      NX_SELF_HOSTED_REMOTE_CACHE_ACCESS_TOKEN: ${{ secrets.NX_CACHE_TOKEN_RO }}
       REST: ${{ matrix.shard == 'plugins-rest' }}
       DATABASE_TYPE: postgres
       DATABASE_URL: postgres://attraccess:attraccess@127.0.0.1:5432/attraccess
@@ -230,6 +232,8 @@ jobs:
       ]
     if: always() && !contains(needs.*.result, 'failure') && !contains(needs.*.result, 'cancelled') && needs.changes.outputs.changed == 'true'
     runs-on: ubuntu-latest
+    outputs:
+      image-digest: ${{ needs.prebuild-image.outputs.digest }}
     steps:
       - run: echo "All build, test and HIL jobs passed or were skipped"
 
@@ -238,6 +242,7 @@ jobs:
     # Without an explicit condition a skipped job further up (HIL variable off) would skip this job too.
     if: ${{ !cancelled() && needs.publish-gate.result == 'success' }}
     runs-on: ubuntu-latest
+    environment: nightly-publish
     permissions:
       contents: read
       # npm trusted publishing (OIDC) and the Matter sidecar image on GHCR.
@@ -250,7 +255,7 @@ jobs:
       replaced: ${{ steps.publish.outputs.replaced }}
     env:
       NX_SELF_HOSTED_REMOTE_CACHE_SERVER: ${{ secrets.NX_CACHE_TOKEN_RO && vars.NX_CACHE_URL || '' }}
-      NX_SELF_HOSTED_REMOTE_CACHE_ACCESS_TOKEN: ${{ github.ref == 'refs/heads/main' && (secrets.NX_CACHE_TOKEN_RW || secrets.NX_CACHE_TOKEN_RO) || secrets.NX_CACHE_TOKEN_RO }}
+      NX_SELF_HOSTED_REMOTE_CACHE_ACCESS_TOKEN: ${{ secrets.NX_CACHE_TOKEN_RO }}
     steps:
       - name: Checkout repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -393,10 +398,9 @@ jobs:
     uses: ./.github/workflows/attractap-firmware.yml
     secrets:
       NX_CACHE_TOKEN_RO: ${{ secrets.NX_CACHE_TOKEN_RO }}
-      NX_CACHE_TOKEN_RW: ${{ secrets.NX_CACHE_TOKEN_RW }}
 
   # Builds and pushes the image while the lab readers run, as a candidate that only GHCR carries
-  # (nightly-candidate-<sha7>; like the pr-<n> images, nothing points users at it). containerize copies it to the
+  # (nightly-candidate-<sha>; like the pr-<n> images, nothing points users at it). containerize copies it to the
   # nightly tags once the gate passed, so neither the build nor its layer cache export waits for the hardware tests.
   prebuild-image:
     needs: [changes, build-companion, sign-companion, build-attractap-firmware]
@@ -405,6 +409,8 @@ jobs:
     permissions:
       contents: read
       packages: write
+    outputs:
+      digest: ${{ steps.candidate.outputs.digest }}
     steps:
       - name: Checkout repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -418,6 +424,7 @@ jobs:
           signed: 'true'
 
       - name: Build and push the candidate image
+        id: candidate
         uses: ./.github/actions/docker-build-push
         with:
           tags: ghcr.io/${{ env.GHCR_IMAGE_NAME }}:nightly-candidate-${{ github.sha }}
@@ -432,6 +439,7 @@ jobs:
     # Same condition as publish-plugins, so both publish or both skip.
     if: ${{ !cancelled() && needs.publish-gate.result == 'success' }}
     runs-on: ubuntu-latest
+    environment: nightly-publish
     permissions:
       contents: read
       packages: write
@@ -456,12 +464,15 @@ jobs:
 
       - name: Set up Docker Buildx
         uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+        with:
+          # The runner is discarded with the job; removing the builder first can take a minute.
+          cleanup: false
 
-      # The image the gate tested the commit with, unchanged: imagetools copies its manifests and layers.
+      # The image this run built, by digest: imagetools copies its manifests and layers unchanged.
       - name: Publish the candidate as nightly-<sha7>
         id: image
         env:
-          CANDIDATE: ghcr.io/${{ env.GHCR_IMAGE_NAME }}:nightly-candidate-${{ github.sha }}
+          CANDIDATE: ghcr.io/${{ env.GHCR_IMAGE_NAME }}@${{ needs.publish-gate.outputs.image-digest }}
         run: |
           tag="nightly-${GITHUB_SHA:0:7}"
           docker buildx imagetools create --tag "ghcr.io/$GHCR_IMAGE_NAME:$tag" --tag "$DOCKERHUB_IMAGE_NAME:$tag" "$CANDIDATE"

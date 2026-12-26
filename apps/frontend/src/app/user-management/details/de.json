@@ -19,7 +19,54 @@
     "notLinkedChip": "Nicht verknüpft",
     "linked": "{{count}} verknüpft",
     "provider": "Anbieter",
-    "userId": "SSO-Benutzer-ID"
+    "userId": "SSO-Benutzer-ID",
+    "providerDeleted": "Dieser Anbieter wurde gelöscht. Der Benutzer kann sich damit nicht anmelden.",
+    "loading": "SSO-Verknüpfung wird geladen …",
+    "linkFailed": "Die SSO-Verknüpfung konnte nicht geladen werden.",
+    "retry": "Erneut versuchen",
+    "disconnect": {
+      "button": "SSO trennen",
+      "title": "Von SSO trennen?",
+      "description": "{{name}} kann sich dann nicht mehr mit SSO anmelden, sondern meldet sich mit einem Passwort an.",
+      "descriptionSelf": "Sie können sich dann nicht mehr mit SSO anmelden, sondern melden sich mit einem Passwort an.",
+      "descriptionProviderDeleted": "{{name}} kann sich dann wieder mit einem Passwort anmelden.",
+      "descriptionProviderDeletedSelf": "Sie können sich dann wieder mit einem Passwort anmelden.",
+      "descriptionDisabled": "{{name}} ist danach nicht mehr mit SSO verknüpft.",
+      "sessions": "Der Benutzer wird abgemeldet.",
+      "sessionsSelf": "Ihre anderen Sitzungen werden abgemeldet.",
+      "email": "Der Benutzer erhält eine E-Mail mit einem Link, um ein Passwort festzulegen.",
+      "emailSelf": "Sie erhalten eine E-Mail mit einem Link, um ein Passwort festzulegen.",
+      "disabled": "Das Konto ist deaktiviert, daher wird keine E-Mail versendet.",
+      "noEmail": "Es wird keine E-Mail versendet: Setzen Sie für diesen Benutzer selbst ein Passwort.",
+      "selfNoEmail": "Sie können Ihr eigenes Konto nicht trennen, solange E-Mail nicht eingerichtet ist.",
+      "confirm": "Trennen",
+      "cancel": "Abbrechen",
+      "roles": {
+        "label": "Rollen von diesem Anbieter",
+        "intro": "Der Benutzer hat diese Rollen vom Anbieter: {{roles}}. Was soll damit geschehen?",
+        "convert": {
+          "label": "Als manuelle Rollen behalten",
+          "description": "Der Benutzer behält die Rollen. Sie gelten danach als manuell zugewiesen."
+        },
+        "delete": {
+          "label": "Rollen entfernen",
+          "description": "Der Benutzer verliert die Rollen sofort. Der letzte Administrator behält seine Rolle als manuelle Rolle."
+        }
+      },
+      "refusal": {
+        "MISSING_ROLE_MANAGEMENT": "Sie können die Rollen nicht entfernen: Dafür benötigen Sie die Berechtigung „Benutzerrollen verwalten“.",
+        "ROLES_EXCEED_OWN_PERMISSIONS": "Sie können die Rollen nicht entfernen: Darin sind Berechtigungen enthalten, die Sie selbst nicht haben."
+      },
+      "success": {
+        "title": "Von SSO getrennt",
+        "emailSent": "Eine E-Mail mit einem Link zum Festlegen eines Passworts ist unterwegs.",
+        "noEmail": "Setzen Sie für diesen Benutzer selbst ein Passwort.",
+        "disabled": "Das Konto ist deaktiviert, daher wurde keine E-Mail versendet.",
+        "administratorKept": "Die Administratorrolle wurde behalten: Dies ist der letzte Administrator.",
+        "sessionsLeftOpen": "Der Benutzer konnte nicht abgemeldet werden. Sobald ein Passwort gesetzt wird, enden die noch offenen Sitzungen.",
+        "sessionsLeftOpenSelf": "Ihre anderen Sitzungen konnten nicht beendet werden. Sie enden, sobald Sie ein Passwort festlegen."
+      }
+    }
   },
   "effectivePermissions": {
     "caption": "Ergeben sich aus den Rollen dieses Benutzers. Um sie zu ändern, passen Sie die Rollen an.",

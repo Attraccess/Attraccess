@@ -64,7 +64,7 @@ Unter **Allgemein** zeigt **Lizenzschlüssel** jeden Schlüssel, was er freischa
 So fügen Sie einen Schlüssel hinzu:
 
 1. Öffnen Sie **Einstellungen → Allgemein** und gehen Sie zu **Lizenzschlüssel**.
-2. Klicken Sie auf **Lizenzschlüssel hinzufügen** und fügen Sie den Schlüssel ein. Für die [nicht-kommerzielle Nutzung](getting-started/overview.md#aktivierung) klicken Sie stattdessen auf **Community-/Non-Profit-Lizenz verwenden**.
+2. Klicken Sie auf **Lizenzschlüssel hinzufügen** und fügen Sie den Schlüssel ein. Wenn Sie [Attraccess kostenlos nutzen dürfen](getting-started/overview.md#lizenzierung), klicken Sie stattdessen auf **Community-/Non-Profit-Lizenz verwenden**.
 3. Attraccess prüft den Schlüssel. Ist er ungültig oder abgelaufen, sehen Sie den Grund, und es wird nichts gespeichert.
 
 Bewahren Sie eine eigene Kopie auf: Ein gespeicherter Schlüssel wird nie wieder angezeigt. Die Liste zeigt nur einen kurzen Fingerabdruck.

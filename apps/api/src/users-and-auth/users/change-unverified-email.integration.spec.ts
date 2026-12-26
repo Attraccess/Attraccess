@@ -208,10 +208,9 @@ describe('POST /users/change-unverified-email (HTTP integration)', () => {
     expect(after.emailVerificationToken).not.toBe(user.emailVerificationToken);
     expect(after.emailVerificationTokenExpiresAt.getTime()).toBeGreaterThan(Date.now());
     expect(emailService.sendVerificationEmail).toHaveBeenCalledTimes(1);
-    expect(emailService.sendVerificationEmail).toHaveBeenCalledWith(
-      expect.objectContaining({ id: user.id, email: 'jane@example.org' }),
-      after.emailVerificationToken,
-    );
+    const [recipient, token] = emailService.sendVerificationEmail.mock.calls[0];
+    expect(recipient).toMatchObject({ id: user.id, email: 'jane@example.org' });
+    expect(after.emailVerificationToken).toBe(`hashed:${token}`);
     expect(audit.record).toHaveBeenCalledWith(
       expect.objectContaining({
         action: 'identity.unverified_email_changed',

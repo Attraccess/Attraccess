@@ -20,19 +20,34 @@ permissions:
 jobs:
   lint:
     runs-on: ubuntu-latest
+    environment:
+      name: nx-cache-write
+      deployment: false
     env:
-      # Main is the only branch that writes the cache. Falls back to the read-only
-      # token if RW is missing, so a rotation gap degrades to reads.
+      # Only pushes to main write the cache: the write token is in the `nx-cache-write` environment. Falls back to
+      # the read-only token if it is missing, so a rotation gap degrades to reads.
       NX_SELF_HOSTED_REMOTE_CACHE_SERVER: ${{ secrets.NX_CACHE_TOKEN_RO && vars.NX_CACHE_URL || '' }}
       NX_SELF_HOSTED_REMOTE_CACHE_ACCESS_TOKEN: ${{ secrets.NX_CACHE_TOKEN_RW || secrets.NX_CACHE_TOKEN_RO }}
     steps:
       - name: Checkout repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          fetch-depth: 0
       - uses: ./.github/actions/setup
         with:
           esp-idf: 'false'
+      # For the format check of pull requests. Before the lint, so a newer push that cancels this run rarely loses it.
+      - name: Restore the Prettier cache
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: node_modules/.cache/prettier
+          key: prettier-${{ runner.os }}-${{ github.sha }}
+          restore-keys: prettier-${{ runner.os }}-
+      - name: Check formatting
+        run: pnpm format:check
+      - name: Save the Prettier cache
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: node_modules/.cache/prettier
+          key: prettier-${{ runner.os }}-${{ github.sha }}
       - name: Lint all projects
         run: |
           exclude="$(node scripts/ci/ci-nx-exclude.mjs lint)"
@@ -41,14 +56,15 @@ jobs:
 
   typecheck:
     runs-on: ubuntu-latest
+    environment:
+      name: nx-cache-write
+      deployment: false
     env:
       NX_SELF_HOSTED_REMOTE_CACHE_SERVER: ${{ secrets.NX_CACHE_TOKEN_RO && vars.NX_CACHE_URL || '' }}
       NX_SELF_HOSTED_REMOTE_CACHE_ACCESS_TOKEN: ${{ secrets.NX_CACHE_TOKEN_RW || secrets.NX_CACHE_TOKEN_RO }}
     steps:
       - name: Checkout repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          fetch-depth: 0
       - uses: ./.github/actions/setup
         with:
           esp-idf: 'false'
@@ -64,6 +80,9 @@ jobs:
     name: test (${{ matrix.group }} ${{ matrix.shard }})
     # The plugin tests need the Docker of the image pull-requests.yml runs them on.
     runs-on: ${{ matrix.group == 'plugins' && 'ubuntu-26.04' || 'ubuntu-latest' }}
+    environment:
+      name: nx-cache-write
+      deployment: false
     strategy:
       fail-fast: false
       matrix:
@@ -94,26 +113,29 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          fetch-depth: 0
+          # Only the rest shards run tests that may read git history.
+          fetch-depth: ${{ endsWith(matrix.shard, '-rest') && '0' || '1' }}
       - uses: ./.github/actions/start-postgres
+        if: ${{ !startsWith(matrix.shard, 'frontend-test') }}
       - uses: ./.github/actions/setup
         with:
           esp-idf: 'false'
       - uses: ./.github/actions/setup-browser-tests
-        if: matrix.group == 'plugins'
+        if: matrix.shard == 'plugins-rest'
       - name: Test ${{ matrix.group }} projects (${{ matrix.shard }})
         run: node scripts/ci/ci-test-projects.mjs --group=${{ matrix.group }} --shard=${{ matrix.shard }}
 
   build:
     runs-on: ubuntu-latest
+    environment:
+      name: nx-cache-write
+      deployment: false
     env:
       NX_SELF_HOSTED_REMOTE_CACHE_SERVER: ${{ secrets.NX_CACHE_TOKEN_RO && vars.NX_CACHE_URL || '' }}
       NX_SELF_HOSTED_REMOTE_CACHE_ACCESS_TOKEN: ${{ secrets.NX_CACHE_TOKEN_RW || secrets.NX_CACHE_TOKEN_RO }}
     steps:
       - name: Checkout repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          fetch-depth: 0
       - uses: ./.github/actions/setup
       - name: Build all projects
         env:

@@ -180,7 +180,7 @@ A plugin can require an Attraccess license. The host enforces the requirement wi
 features (a valid key, optionally with named modules), so a plugin never re-implements a license check.
 
 A plugin without its own license terms is under the core license (see the `LICENSE.md` of the repository), including
-its free use by private individuals and non-profit organizations. A plugin with its own commercial license is not
+its [free use](getting-started/overview.md#licensing) by private individuals and small, proven non-profit organizations. A plugin with its own commercial license is not
 covered by that non-profit permission: it ships its own `LICENSE.md` and declares its paid module as below. The
 non-profit key grants the core modules only and **never a plugin module**.
 
@@ -345,6 +345,43 @@ Attraccess puts `/api` in front of your controller path, so this example answers
 
 > [!WARNING]
 > A route without `@Auth()`, `@AuthAny()` or `@SessionAuth()` is open to everybody who can reach the server. Put one on every controller, see [Using the keys](#using-the-keys).
+
+### Validating request bodies
+
+Type a request body as a **class** with [`class-validator`](https://github.com/typestack/class-validator) rules. An interface, a type alias or an inline type does not exist at runtime, so nothing can check it.
+
+```ts
+import { Body, Post, ValidationPipe } from '@nestjs/common';
+import { ApiBody, ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
+import { IsBoolean, IsOptional, IsString } from 'class-validator';
+
+class GreetingDto {
+  @ApiProperty({ type: String })
+  @IsString()
+  name!: string;
+
+  @ApiPropertyOptional({ type: Boolean })
+  @IsOptional()
+  @IsBoolean()
+  shout?: boolean;
+}
+
+// In the controller:
+@Post('greetings')
+@ApiBody({ type: GreetingDto })
+greet(@Body(new ValidationPipe({ expectedType: GreetingDto, whitelist: true, transform: true })) body: GreetingDto) {
+  return { greeting: body.shout ? body.name.toUpperCase() : body.name };
+}
+```
+
+A wrong body is answered with `400` and a message per field, and unknown fields are dropped.
+
+- **Name the class for the pipe.** The server's own validation only knows the class when the build writes it into the bundle, and esbuild does not. `expectedType` needs no such information. The build of the plugins in this repository (`apps/plugins/scripts/esbuild-backend.mjs`) writes it, so those use a plain `@Body() body: GreetingDto`.
+- **Name it for the API documentation too.** Without `@ApiBody({ type: GreetingDto })` the documentation shows no body, and AI assistants cannot fill one in. The build in this repository makes it unnecessary.
+- **Lists need their own pipe.** Use `@Body(new ParseArrayPipe({ items: GreetingDto, whitelist: true })) body: GreetingDto[]`. A `GreetingDto[]` or `Partial<GreetingDto>` on its own is not checked, and the build in this repository refuses it.
+- **Types are strict.** `"false"` is not accepted for a boolean, nor `123` for a string.
+- **Give every `@ApiProperty` a `type`.** The API documentation cannot work it out from the bundle.
+- **`@Query()` classes are checked the same way.** Query values are text and are not converted on their own: use `@Type(() => Number)` for a number. For a boolean, write your own `@Transform`, because `@Type(() => Boolean)` turns `"false"` into `true`.
 
 ### The PluginContext
 
@@ -2811,9 +2848,9 @@ so they share the workspace toolchain, caching and CI.
   SDK libraries, other Nx inputs) changed since then. A plugin that was never published, or has no recorded commit,
   is always published. Changes merged in a failed run are therefore picked up by the next green one, and an older
   run finishing late never moves a tag backwards.
-  - **Nightly** (main, once a night after all build, test and hardware gates pass) publishes the `package.json` version
-    without its prerelease suffix plus `-nightly.<run>.<attempt>` (e.g. `0.2.0-nightly.1180.1`) under `next`, in
-    the same gated outcome as the `nightly-<sha>` image.
+  - **Nightly** (main, once a week after all build, test and hardware gates pass, and after the owner approved the
+    run) publishes the `package.json` version without its prerelease suffix plus `-nightly.<run>.<attempt>` (e.g.
+    `0.2.0-nightly.1180.1`) under `next`, in the same gated outcome as the `nightly-<sha>` image.
   - **Release** publishes the `package.json` version without its prerelease suffix (`0.2.0-alpha.0` becomes
     `0.2.0`) under `latest`. The release checks every planned version before publishing any; if one already
     exists, raise that plugin's major, minor or patch number (changing only the prerelease suffix is not
@@ -2823,8 +2860,11 @@ so they share the workspace toolchain, caching and CI.
     version already exists or a planned plugin was never published to npm. CI publishes through npm trusted
     publishing, which npm sets up only for a package it already has, so publish a new plugin to npm once by hand
     (with a version other than the one the release will publish, a prerelease will do) and set up trusted
-    publishing for `release.yml` before its first release. Only the `publish-plugins` job publishes, after the lab
-    tests and the `plugins` job have passed.
+    publishing, allowing `npm publish`: for `docker-nightly-latest.yml` with the environment `nightly-publish` right
+    before the owner approves its first nightly, and for `release.yml` with the environment `release-publish` right
+    before its first release. npm drops an entry that does not publish within 2 days
+    ([Publishing environments](https://github.com/Attraccess/Attraccess/blob/main/CONTRIBUTING.md#publishing-environments)).
+    Only the `publish-plugins` job publishes, after the lab tests and the `plugins` job have passed.
   - The tags are explained under [Release channels](plugins/installing-plugins.md#release-channels).
   - **Plugin load guard:** the `plugins` job of pull requests, nightlies and releases also runs
     `pnpm nx run api:verify-packed-plugins` after packing. It installs every packed plugin tarball under its npm

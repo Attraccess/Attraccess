@@ -13,6 +13,7 @@ import {
   Put,
   Query,
 } from '@nestjs/common';
+import { RabbitmqPermissionDto, UpsertRabbitmqUserDto } from './dto';
 import { ParseMqttServerIdPipe } from '../management/mqtt-server-id.pipe';
 import { RabbitmqManagementClient } from '../management/client';
 import { requireMqttServerConfig, type RabbitmqServerConfig } from '../management/config';
@@ -49,25 +50,6 @@ export interface RabbitmqUserList {
   readonly mqttServerId: number;
   readonly users: RabbitmqUser[];
   readonly vhosts: string[];
-}
-
-// Body of PUT /rabbitmq/users/:mqttServerId/:username (create or update).
-// - `password` is required when the user does not exist yet; on update an
-//   absent/empty password keeps the current one (we re-send the stored hash).
-// - `tags` replaces the user's tags (empty array = no tags).
-// - `permissions`, when present, is applied per vhost after the user upsert.
-export interface UpsertRabbitmqUserDto {
-  password?: string;
-  tags?: string[];
-  permissions?: RabbitmqPermission[];
-}
-
-// Body of PUT /rabbitmq/users/:mqttServerId/:username/permissions.
-export interface SetRabbitmqPermissionDto {
-  vhost: string;
-  configure: string;
-  write: string;
-  read: string;
 }
 
 // The permissions an MQTT client needs on a RabbitMQ broker: it may only
@@ -173,12 +155,8 @@ export class RabbitmqUsersService {
     const body: PutUserBody = { tags: (dto.tags ?? this.normalizeTags(existing?.tags)).join(',') };
     if (password) {
       body.password = password;
-    } else if (existing?.password_hash) {
-      // PUT replaces the record — re-send the stored hash to keep the password.
-      body.password_hash = existing.password_hash;
-      if (existing.hashing_algorithm) {
-        body.hashing_algorithm = existing.hashing_algorithm;
-      }
+    } else if (existing) {
+      Object.assign(body, await this.storedPassword(config, username, existing));
     }
 
     await this.client.request(config, 'PUT', `/users/${encodeURIComponent(username)}`, body);
@@ -205,9 +183,8 @@ export class RabbitmqUsersService {
     await this.client.request(config, 'DELETE', `/users/${encodeURIComponent(username)}`);
   }
 
-  async setPermissions(mqttServerId: number, username: string, dto: SetRabbitmqPermissionDto): Promise<void> {
+  async setPermissions(mqttServerId: number, username: string, dto: RabbitmqPermissionDto): Promise<void> {
     this.assertValidName(username, 'Username');
-    this.assertValidName(dto.vhost, 'Vhost');
     const config = await requireMqttServerConfig(this.context, mqttServerId);
     await this.putPermission(config, username, dto);
   }
@@ -226,7 +203,7 @@ export class RabbitmqUsersService {
   private async putPermission(
     config: RabbitmqServerConfig,
     username: string,
-    permission: RabbitmqPermission | SetRabbitmqPermissionDto,
+    permission: RabbitmqPermissionDto,
   ): Promise<void> {
     await this.client.request(
       config,
@@ -240,10 +217,40 @@ export class RabbitmqUsersService {
     );
   }
 
+  // PUT replaces the whole user record, so keeping a password means re-sending the stored hash. RabbitMQ 4 no longer
+  // returns it with the user; the definitions export (administrators only, like the PUT) still does. An empty hash is
+  // a user without a password and stays one.
+  private async storedPassword(
+    config: RabbitmqServerConfig,
+    username: string,
+    existing: RawUser,
+  ): Promise<Pick<PutUserBody, 'password_hash' | 'hashing_algorithm'>> {
+    const stored = typeof existing.password_hash === 'string' ? existing : await this.exportedUser(config, username);
+
+    if (typeof stored?.password_hash !== 'string') {
+      // Writing the user without a hash would remove its password.
+      throw new HttpException(
+        'The broker does not reveal the stored password. Enter a new password to change this user.',
+        HttpStatus.BAD_GATEWAY,
+      );
+    }
+    return { password_hash: stored.password_hash, hashing_algorithm: stored.hashing_algorithm };
+  }
+
+  private async exportedUser(config: RabbitmqServerConfig, username: string): Promise<RawUser | undefined> {
+    const definitions = await this.read<{ users?: RawUser[] }>(config, '/definitions');
+    return definitions?.users?.find((user) => user.name === username);
+  }
+
   // Reads one user; null when the broker doesn't know the name.
-  private async findUser(config: RabbitmqServerConfig, username: string): Promise<RawUser | null> {
+  private findUser(config: RabbitmqServerConfig, username: string): Promise<RawUser | null> {
+    return this.read<RawUser>(config, `/users/${encodeURIComponent(username)}`);
+  }
+
+  // Null when the broker answers 404.
+  private async read<T>(config: RabbitmqServerConfig, path: string): Promise<T | null> {
     try {
-      return await this.client.request<RawUser>(config, 'GET', `/users/${encodeURIComponent(username)}`);
+      return await this.client.request<T>(config, 'GET', path);
     } catch (error) {
       if (error instanceof HttpException && error.getStatus() === HttpStatus.NOT_FOUND) {
         return null;
@@ -295,7 +302,7 @@ export class RabbitmqUsersController {
     @Param('username') username: string,
     @Body() dto: UpsertRabbitmqUserDto,
   ): Promise<void> {
-    return this.users.upsertUser(mqttServerId, username, dto ?? {});
+    return this.users.upsertUser(mqttServerId, username, dto);
   }
 
   @Auth(RABBITMQ_MANAGE_PERMISSION)
@@ -312,11 +319,8 @@ export class RabbitmqUsersController {
   setPermissions(
     @Param('mqttServerId', ParseMqttServerIdPipe) mqttServerId: number,
     @Param('username') username: string,
-    @Body() dto: SetRabbitmqPermissionDto,
+    @Body() dto: RabbitmqPermissionDto,
   ): Promise<void> {
-    if (!dto || typeof dto.vhost !== 'string') {
-      throw new HttpException('A vhost is required.', HttpStatus.BAD_REQUEST);
-    }
     return this.users.setPermissions(mqttServerId, username, dto);
   }
 

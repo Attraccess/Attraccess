@@ -103,6 +103,7 @@ function formatLine(fields: AuthAuditFields): string {
   return parts.join(' ');
 }
 
+/** Control characters go too: log readers such as fail2ban treat more of them as white space than JavaScript does. */
 function sanitize(value: string): string {
-  return String(value).replace(/[\s"]+/g, '_');
+  return String(value).replace(/[\s\p{Cc}"]+/gu, '_');
 }

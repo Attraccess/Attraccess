@@ -26,6 +26,9 @@ module.exports = (env = {}) => {
         compiler: 'tsc',
         main: './src/main.ts',
         tsConfig: './tsconfig.app.json',
+        // `pnpm serve` runs this build again on every change. Checking the whole API each time slows the restart and
+        // adds a process; editors, the pre-commit hook and the production build report type errors.
+        typeCheckOptions: testLicenses ? false : undefined,
         assets: ['./src/assets'],
         optimization: false,
         outputHashing: 'none',

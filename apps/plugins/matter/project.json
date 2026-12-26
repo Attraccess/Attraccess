@@ -97,6 +97,7 @@
         "{workspaceRoot}/apps/matter-sidecar/trust/**/*",
         "{workspaceRoot}/apps/plugins/scripts/plugin-publish-plan.mjs",
         "{workspaceRoot}/apps/plugins/scripts/esbuild-backend.mjs",
+        "{workspaceRoot}/apps/plugins/scripts/dto-metadata.mjs",
         "{projectRoot}/package.json"
       ],
       "outputs": [],
@@ -117,6 +118,7 @@
         "{projectRoot}/backend/**/!(*.spec).ts",
         "{projectRoot}/shared/**/*.ts",
         "{workspaceRoot}/apps/plugins/scripts/esbuild-backend.mjs",
+        "{workspaceRoot}/apps/plugins/scripts/dto-metadata.mjs",
         "{workspaceRoot}/libs/matter-contract/src/**/!(*.spec).ts",
         "{workspaceRoot}/tsconfig.base.json"
       ],

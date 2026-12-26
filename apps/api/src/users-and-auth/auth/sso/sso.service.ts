@@ -1,4 +1,3 @@
-import type { SsoRoleRelease } from '@attraccess/application-models';
 import type { TransactionContext } from '../../../database/transaction-context';
 import { SSOProviderType } from '@attraccess/application-models';
 import type {
@@ -31,7 +30,7 @@ import {
 
 import { SSOProviderNotFoundException } from './errors';
 import { AUDIT_RECORDER, AuditActor, AuditRecorder } from '../../../audit/recorder/audit-event';
-import { recordSsoProvisioningAudit, ssoProviderAuditEvent } from './audit/provider-audit';
+import { recordSsoProvisioningAudit, ssoProviderAuditEvent, type SsoProviderRelease } from './audit/provider-audit';
 
 import { OIDC_SIGNING_ALGORITHMS, trustedEndpoint } from './logout-endpoints';
 import {
@@ -149,20 +148,21 @@ export class SSOService {
     return updated;
   }
 
-  /** Deletes the provider; `releaseRoles` deals with its role assignments in the same transaction. */
-  public async deleteProvider(
+  /** Deletes the provider; `release` deals with its users and role assignments in the same transaction. */
+  public async deleteProvider<T extends SsoProviderRelease>(
     id: number,
     actor: AuditActor,
-    releaseRoles: (provider: SsoProviderRecord, context: TransactionContext) => Promise<SsoRoleRelease>,
-  ): Promise<void> {
+    release: (provider: SsoProviderRecord, context: TransactionContext) => Promise<T>,
+  ): Promise<T> {
     await this.assertSsoLicensed();
     await this.getProviderById(id);
-    const released = await this.store.remove(id, releaseRoles, (removed, released) => {
+    const released = await this.store.remove(id, release, (removed, released) => {
       this.decryptProviderSecrets(removed);
       return ssoProviderAuditEvent('deleted', actor, removed, released);
     });
-    // deleted by someone else meanwhile: this caller's choice for the roles was not applied
+    // deleted by someone else meanwhile: this caller's choices were not applied
     if (!released) throw new SSOProviderNotFoundException();
+    return released;
   }
 
   /** A license refusal is a 403 with its code, not a 500. */

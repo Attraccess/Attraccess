@@ -31,13 +31,15 @@ permissions:
 jobs:
   build-companion-linux:
     runs-on: ubuntu-latest
+    environment:
+      name: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' && 'nx-cache-write' || '' }}
+      deployment: false
     env:
       # Nx remote cache. github.event_name and github.ref here are the caller's, so
-      # PR and manual-dispatch callers read only and push-to-main writes. The nightly
-      # and release callers pass no token and do not use the cache. The ref check has to be push/schedule-specific —
-      # a release event's ref is the
-      # tag — and it is what stops a future push-triggered caller on some other
-      # branch from inheriting a write credential.
+      # only a push to main writes: it gets the `nx-cache-write` environment above,
+      # which holds the write token. Every other caller reads or, when it passes no token
+      # (the callers that sign the installers), does not use the cache, and gets no
+      # environment (the name is empty).
       #
       # The Linux and Windows jobs run the same nx command on two different
       # OSes and share one cache, so every cached target reached from here must
@@ -48,7 +50,7 @@ jobs:
       # shares a cache entry with the Linux build. Check that before adding a
       # target here, or a runner will restore the wrong binaries.
       NX_SELF_HOSTED_REMOTE_CACHE_SERVER: ${{ secrets.NX_CACHE_TOKEN_RO && vars.NX_CACHE_URL || '' }}
-      NX_SELF_HOSTED_REMOTE_CACHE_ACCESS_TOKEN: ${{ (((github.event_name == 'push' || github.event_name == 'schedule') && github.ref == 'refs/heads/main') || github.event_name == 'release') && secrets.NX_CACHE_TOKEN_RW || secrets.NX_CACHE_TOKEN_RO }}
+      NX_SELF_HOSTED_REMOTE_CACHE_ACCESS_TOKEN: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' && secrets.NX_CACHE_TOKEN_RW || secrets.NX_CACHE_TOKEN_RO }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: ./.github/actions/setup
@@ -74,9 +76,12 @@ jobs:
     # and ad-hoc signed by apps/companion/tools/after-pack-macos-sign.cjs. Not notarized: there is no Apple
     # Developer account. A Developer ID would only add secrets to that hook, not a macOS runner.
     runs-on: ubuntu-latest
+    environment:
+      name: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' && 'nx-cache-write' || '' }}
+      deployment: false
     env:
       NX_SELF_HOSTED_REMOTE_CACHE_SERVER: ${{ secrets.NX_CACHE_TOKEN_RO && vars.NX_CACHE_URL || '' }}
-      NX_SELF_HOSTED_REMOTE_CACHE_ACCESS_TOKEN: ${{ (((github.event_name == 'push' || github.event_name == 'schedule') && github.ref == 'refs/heads/main') || github.event_name == 'release') && secrets.NX_CACHE_TOKEN_RW || secrets.NX_CACHE_TOKEN_RO }}
+      NX_SELF_HOSTED_REMOTE_CACHE_ACCESS_TOKEN: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' && secrets.NX_CACHE_TOKEN_RW || secrets.NX_CACHE_TOKEN_RO }}
       # Not named RCODESIGN_*: rcodesign reads that prefix as its own configuration and fails with "configuration file error".
       APPLE_CODESIGN_VERSION: 0.29.0
       # SHA-256 of apple-codesign-<version>-x86_64-unknown-linux-musl.tar.gz from
@@ -111,9 +116,12 @@ jobs:
 
   build-companion-windows:
     runs-on: windows-latest
+    environment:
+      name: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' && 'nx-cache-write' || '' }}
+      deployment: false
     env:
       NX_SELF_HOSTED_REMOTE_CACHE_SERVER: ${{ secrets.NX_CACHE_TOKEN_RO && vars.NX_CACHE_URL || '' }}
-      NX_SELF_HOSTED_REMOTE_CACHE_ACCESS_TOKEN: ${{ (((github.event_name == 'push' || github.event_name == 'schedule') && github.ref == 'refs/heads/main') || github.event_name == 'release') && secrets.NX_CACHE_TOKEN_RW || secrets.NX_CACHE_TOKEN_RO }}
+      NX_SELF_HOSTED_REMOTE_CACHE_ACCESS_TOKEN: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' && secrets.NX_CACHE_TOKEN_RW || secrets.NX_CACHE_TOKEN_RO }}
       HAS_WINDOWS_CERT: ${{ secrets.WINDOWS_CERT_BASE64 != '' }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
