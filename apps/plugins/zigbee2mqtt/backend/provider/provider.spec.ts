@@ -263,6 +263,27 @@ describe('Zigbee devices', () => {
     });
   });
 
+  it('are unreachable while the server is away, unknown while only Zigbee2MQTT is', async () => {
+    const health = async () => (await rig.provider.describe(PLUG))?.health;
+    rig.z2m.offline();
+    await until(() => rig.connection.status === 'offline');
+    expect(await health()).toMatchObject({ state: 'unknown', reason: 'bridge_offline' });
+    rig.broker.lose(1);
+    expect(await health()).toMatchObject({ state: 'unreachable', reason: 'broker_unreachable' });
+    // Nothing is claimed before Zigbee2MQTT answers again.
+    rig.broker.restore(1);
+    expect((await health())?.state).not.toBe('unreachable');
+  });
+
+  it('say where they are heard, by the name they have now', async () => {
+    const address = async () => (await rig.provider.describe(PLUG))?.mqttAddress;
+    expect(await address()).toEqual({ serverId: 1, topic: 'zigbee2mqtt/Saw plug' });
+    await rig.provider.rename(PLUG, 'Table saw');
+    await until(() => rig.z2m.devices[0].friendly_name === 'Table saw');
+    await pause();
+    expect(await address()).toEqual({ serverId: 1, topic: 'zigbee2mqtt/Table saw' });
+  });
+
   it('sleep or are unreachable only when Zigbee2MQTT says they are away', async () => {
     const health = async () => (await rig.provider.describe(PLUG))?.health.state;
     expect(await health()).toBe('reachable');
@@ -273,6 +294,7 @@ describe('Zigbee devices', () => {
     rig.z2m.list();
     await pause();
     expect(await health()).toBe('sleeping');
+    expect(await rig.provider.describe(PLUG)).toHaveProperty('sleeps', true);
     rig.z2m.send('Saw plug/availability', 'online', true);
     await pause();
     expect(await health()).toBe('reachable');
@@ -294,7 +316,10 @@ describe('Zigbee devices', () => {
     await pause(250);
     rig.broker.down.add(1);
     await rig.restart();
-    expect(await rig.provider.describe(PLUG)).toMatchObject({ name: 'Saw plug', health: { state: 'unknown' } });
+    expect(await rig.provider.describe(PLUG)).toMatchObject({
+      name: 'Saw plug',
+      health: { state: 'unreachable', reason: 'broker_unreachable' },
+    });
     expect(await rig.provider.list()).toHaveLength(2);
   });
 

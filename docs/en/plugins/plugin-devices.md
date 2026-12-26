@@ -176,22 +176,24 @@ Rules:
 
 ### Everything a description can hold
 
-| Field                       | What it is for                                                                                                                                                                                            |
-| --------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Part: `secondary`           | The part holds only what belongs to the whole device, such as its battery. It is never preselected next to other parts                                                                                    |
-| State: `type`               | `boolean`, `number`, `enum`, `text` or `datetime`                                                                                                                                                         |
-| State: `options`            | The values of an `enum`. For a `boolean`, optional names of `'true'` and `'false'`                                                                                                                        |
-| State: `unit`, `min`, `max` | Shown next to the value and used in the node settings                                                                                                                                                     |
-| Event: `filters`            | Fields of the event's data that a flow can compare: `choice`, `text` or `number`                                                                                                                          |
-| Event: `recoversMissed`     | You can report events that happened while you could not hear the device (`missed: true`)                                                                                                                  |
-| Action: `arguments`         | `text` (optional `multiline`), `number` (`min`, `max`, `step`, `unit`, and `control`: `slider`, `position` or `colorTemperature`), `boolean`, `choice`, `color` (`#rrggbb`) or `duration` (whole seconds) |
-| Argument: `required`        | Without it the argument may stay empty and is then not passed to `execute`                                                                                                                                |
-| Action: `timeoutSeconds`    | How long Attraccess waits for the outcome. `null` waits without a limit. Answer earlier when you know more                                                                                                |
-| Action: `confirms`          | The device can confirm the action. With `false`, `sent` counts as done                                                                                                                                    |
-| Action: `guard`             | See [Test actions and `guard`](#test-actions-and-guard)                                                                                                                                                   |
-| `features`                  | Codes of your own that your pages read, for example to show a settings section only for devices that need it                                                                                              |
-| `replacedBy`                | Another device stands for this one, see [Replaced devices](#replaced-devices)                                                                                                                             |
-| `mqttAddress`               | `{ serverId, topic }` of a device you reach over MQTT. Attraccess offers to replace an MQTT device that uses these topics                                                                                 |
+| Field                        | What it is for                                                                                                                                                                                            |
+| ---------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Part: `secondary`            | The part holds only what belongs to the whole device, such as its battery. It is never preselected next to other parts                                                                                    |
+| State: `type`                | `boolean`, `number`, `enum`, `text` or `datetime`                                                                                                                                                         |
+| State: `onValue`, `offValue` | Of a `boolean` of a device with an `mqttAddress`: the texts that mean true and false in its message, such as `ON` and `OFF`. Compared before an MQTT device is replaced                                   |
+| `sleeps`                     | `true` for a device that counts as `sleeping`, not as `unreachable`, while it is silent                                                                                                                   |
+| State: `options`             | The values of an `enum`. For a `boolean`, optional names of `'true'` and `'false'`                                                                                                                        |
+| State: `unit`, `min`, `max`  | Shown next to the value and used in the node settings                                                                                                                                                     |
+| Event: `filters`             | Fields of the event's data that a flow can compare: `choice`, `text` or `number`                                                                                                                          |
+| Event: `recoversMissed`      | You can report events that happened while you could not hear the device (`missed: true`)                                                                                                                  |
+| Action: `arguments`          | `text` (optional `multiline`), `number` (`min`, `max`, `step`, `unit`, and `control`: `slider`, `position` or `colorTemperature`), `boolean`, `choice`, `color` (`#rrggbb`) or `duration` (whole seconds) |
+| Argument: `required`         | Without it the argument may stay empty and is then not passed to `execute`                                                                                                                                |
+| Action: `timeoutSeconds`     | How long Attraccess waits for the outcome. `null` waits without a limit. Answer earlier when you know more                                                                                                |
+| Action: `confirms`           | The device can confirm the action. With `false`, `sent` counts as done                                                                                                                                    |
+| Action: `guard`              | See [Test actions and `guard`](#test-actions-and-guard)                                                                                                                                                   |
+| `features`                   | Codes of your own that your pages read, for example to show a settings section only for devices that need it                                                                                              |
+| `replacedBy`                 | Another device stands for this one, see [Replaced devices](#replaced-devices)                                                                                                                             |
+| `mqttAddress`                | `{ serverId, topic }` of a device you reach over MQTT. Attraccess recognises an MQTT device that uses these topics. So far it offers to replace one only by a device of Zigbee2MQTT                       |
 
 ### Replaced devices
 

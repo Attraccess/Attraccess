@@ -24,15 +24,19 @@ export const nameOfLocated = (located: Located): string => (located.device ?? lo
 export const linkReason = ({ status }: BridgeConnection): Reason =>
   status === 'server_unreachable' ? 'broker_unreachable' : 'bridge_offline';
 
+const sleeps = ({ device }: Located): boolean => device?.powerSource === 'Battery';
+
 export function healthOf(located: Located): DeviceHealth {
   const { connection, device } = located;
   const health = (state: DeviceHealth['state'], reason: Reason | null = null) => ({ state, reason, since: null });
+  // As with MQTT devices: whoever watches a device has to learn that nothing can be heard from it any more.
+  if (connection.status === 'server_unreachable') return health('unreachable', 'broker_unreachable');
   if (connection.status !== 'online') return health('unknown', linkReason(connection));
   if (device?.disabled) return health('unknown', 'disabled_in_zigbee2mqtt');
   if (device?.interview === 'failed') return health('faulted', 'interview_failed');
   if (connection.availability.get(nameOfLocated(located)) === false) {
     // A battery device without news sleeps; only mains powered ones are expected to answer.
-    return device?.powerSource === 'Battery' ? health('sleeping') : health('unreachable', 'device_offline');
+    return sleeps(located) ? health('sleeping') : health('unreachable', 'device_offline');
   }
   return health('reachable');
 }
@@ -138,6 +142,7 @@ export function describeLocated(located: Located, { pictures }: DescribeOptions)
     },
     parts: modelOf(located).parts,
     health: healthOf(located),
+    ...(sleeps(located) ? { sleeps: true } : {}),
     // Groups are created, renamed and deleted in Zigbee2MQTT.
     removable: Boolean(located.device),
     renamable: Boolean(located.device),

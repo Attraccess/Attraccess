@@ -17,7 +17,10 @@ export const valuesOf = (expose: Json): string[] =>
 export const choices = (values: readonly string[], key = '') =>
   values.map((value) => ({ value, name: valueName(key, value) }));
 
-type StateShape = Pick<DeviceState, 'type' | 'unit' | 'min' | 'max' | 'options' | 'cumulative'>;
+type StateShape = Pick<
+  DeviceState,
+  'type' | 'unit' | 'min' | 'max' | 'options' | 'cumulative' | 'onValue' | 'offValue'
+>;
 
 /** The state of a leaf; null for a type that has none. `key` is what it is called without the endpoint. */
 export function leafState(
@@ -29,7 +32,7 @@ export function leafState(
       const on = expose['value_on'] ?? true;
       const off = expose['value_off'] ?? false;
       return {
-        shape: { type: 'boolean', options: booleanOptions(key) },
+        shape: { type: 'boolean', options: booleanOptions(key), onValue: String(on), offValue: String(off) },
         decode: (raw) => (raw === on ? true : raw === off ? false : null),
       };
     }

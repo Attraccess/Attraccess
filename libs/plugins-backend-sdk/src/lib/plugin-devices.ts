@@ -45,6 +45,12 @@ export interface DeviceState {
   max?: number;
   /** The values of an `enum` state. For a `boolean` state optional names of `'true'` and `'false'`. */
   options?: readonly DeviceOption[];
+  /**
+   * Of a `boolean` state of a device with an `mqttAddress`: the texts in its message that mean true and false, such as
+   * `ON` and `OFF`. Attraccess compares them before it replaces an MQTT device by this one.
+   */
+  onValue?: string;
+  offValue?: string;
   /** A counter that only grows, until it is reset. A drop never counts as a change. */
   cumulative?: boolean;
   /** The device itself can be asked for this value now. Without it, reads answer what was last pushed. */
@@ -144,6 +150,8 @@ export interface DeviceDescription {
   name: string;
   parts: readonly DevicePart[];
   health: DeviceHealth;
+  /** Without news the device counts as `sleeping`, not as `unreachable`, as devices with a battery do. */
+  sleeps?: boolean;
   /** `remove` works: the device page offers Delete. */
   removable?: boolean;
   /** `rename` works: the device page offers a name field. */
@@ -162,7 +170,8 @@ export interface DeviceDescription {
   features?: readonly string[];
   /**
    * Where the device is heard on an MQTT server, when it is: the topic its messages are on or below. Attraccess uses it
-   * to recognise a device somebody defined by hand over the same topics.
+   * to recognise a device somebody defined by hand over the same topics. Its pages offer to replace one only by a
+   * device of Zigbee2MQTT so far.
    */
   mqttAddress?: { serverId: number; topic: string };
   /** What picture stands for the device. Without it, or without a picture for it, a neutral icon is shown. */
