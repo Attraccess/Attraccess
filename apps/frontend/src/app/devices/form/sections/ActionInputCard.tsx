@@ -21,11 +21,13 @@ interface ActionInputCardProps {
   siblings: readonly DraftArgument[];
   actionKey: string;
   onChange: (input: DraftArgument) => void;
+  /** The name or key field was left: what was typed is complete. */
+  onKeyTyped: () => void;
   onRemove: () => void;
 }
 
 export function ActionInputCard(props: Readonly<ActionInputCardProps>) {
-  const { path, input, siblings, actionKey, onChange, onRemove } = props;
+  const { path, input, siblings, actionKey, onChange, onKeyTyped, onRemove } = props;
   const { t } = useFormTranslations();
   const { name, type } = input;
   const title = name || t('unnamed');
@@ -52,6 +54,7 @@ export function ActionInputCard(props: Readonly<ActionInputCardProps>) {
           label={t('inputs.name')}
           value={name}
           onChange={(next) => onChange(renamed(input, next, siblings, 'value'))}
+          onBlur={onKeyTyped}
         />
         <SelectInput
           path={`${path}.type`}
@@ -85,7 +88,7 @@ export function ActionInputCard(props: Readonly<ActionInputCardProps>) {
         <div className="grid items-start gap-4 sm:grid-cols-2">
           <ActionInputDefault path={`${path}.default`} input={input} onChange={set} />
           <ActionInputRange path={path} input={input} onChange={set} />
-          <KeyInput path={`${path}.key`} item={input} onChange={set} />
+          <KeyInput path={`${path}.key`} item={input} onChange={set} onBlur={onKeyTyped} />
         </div>
       </MoreSettings>
     </ItemCard>

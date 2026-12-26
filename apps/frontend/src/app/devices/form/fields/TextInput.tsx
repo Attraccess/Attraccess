@@ -8,6 +8,7 @@ interface TextInputProps {
   label: string;
   value: string;
   onChange: (value: string) => void;
+  onBlur?: () => void;
   description?: string;
   isRequired?: boolean;
   isReadOnly?: boolean;

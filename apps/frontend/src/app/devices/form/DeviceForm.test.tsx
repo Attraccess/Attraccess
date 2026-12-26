@@ -104,7 +104,12 @@ function show(path: string) {
 }
 
 const field = (path: string) => document.querySelector<HTMLInputElement>(`[data-cy="device-field-${path}"]`);
-const type = (path: string, value: string) => fireEvent.change(field(path) as HTMLInputElement, { target: { value } });
+/** Enters a value and leaves the field, as somebody filling in the form does. */
+const type = (path: string, value: string) => {
+  const input = field(path) as HTMLInputElement;
+  fireEvent.change(input, { target: { value } });
+  fireEvent.blur(input);
+};
 const press = (name: string | RegExp) => userEvent.click(screen.getByRole('button', { name }));
 const cy = (name: string) => document.querySelector(`[data-cy="${name}"]`) as HTMLElement;
 
@@ -219,6 +224,64 @@ describe('a new HTTP device', () => {
     expect(field('actions.0.request.path')).toHaveValue('{{args.level}}');
     type('actions.0.arguments.0.name', 'Brightness');
     expect(field('actions.0.request.path')).toHaveValue('{{args.brightness}}');
+  });
+
+  describe.each([
+    ['HTTP', 'actions.0.request.path'],
+    ['MQTT', 'actions.0.request.topic'],
+  ])('with a hand-written placeholder in an action of an %s device', (kind, TEXT) => {
+    const NAME = 'actions.0.arguments.0.name';
+    const KEY = 'actions.0.arguments.0.key';
+    const startWithPlaceholders = async () => {
+      show(`/devices/${kind.toLowerCase()}/new`);
+      if (kind === 'MQTT') await press('My device is not listed');
+      await press('Start empty');
+      await press('Add action');
+      await press('Add input');
+      type(TEXT, '{{args.value}}/{{args.speed}}');
+    };
+    const retype = async (path: string, text: string) => {
+      await userEvent.clear(field(path) as HTMLElement);
+      await userEvent.type(field(path) as HTMLElement, text);
+    };
+
+    it('leaves it alone while a longer name passes through it', async () => {
+      await startWithPlaceholders();
+      await retype(NAME, 'Speed max');
+      await userEvent.tab();
+      expect(field(TEXT)).toHaveValue('{{args.speed_max}}/{{args.speed}}');
+    });
+
+    it('takes it once the name ends there, and moves both on a later rename', async () => {
+      await startWithPlaceholders();
+      await retype(NAME, 'Speed');
+      await userEvent.tab();
+      expect(field(TEXT)).toHaveValue('{{args.speed}}/{{args.speed}}');
+      await retype(NAME, 'Rpm');
+      await userEvent.tab();
+      expect(field(TEXT)).toHaveValue('{{args.rpm}}/{{args.rpm}}');
+    });
+
+    it('does the same for a typed key', async () => {
+      await startWithPlaceholders();
+      for (const more of screen.getAllByRole('button', { name: /More settings/ })) {
+        if (!field(KEY)) await userEvent.click(more);
+      }
+      await retype(KEY, 'speed_max');
+      await userEvent.tab();
+      expect(field(TEXT)).toHaveValue('{{args.speed_max}}/{{args.speed}}');
+    });
+
+    it('saves the same while the name field still has the focus', async () => {
+      await startWithPlaceholders();
+      await retype(NAME, 'Speed max');
+      // Without the focus leaving the field.
+      fireEvent.click(screen.getByRole('button', { name: 'Create device' }));
+      await waitFor(() => expect(api.create).toHaveBeenCalled());
+      const { arguments: inputs, request } = sent(api.create).body.definition.actions[0];
+      expect(inputs[0].key).toBe('speed_max');
+      expect(JSON.stringify(request)).toContain('{{args.speed_max}}/{{args.speed}}');
+    });
   });
 
   describe('with an input whose key is typed by hand', () => {

@@ -1,4 +1,5 @@
 import type { DraftAction, DraftArgument, DraftDevice, DraftState } from './draft';
+import { type RequestRewriter, withPlacedKeys } from './withArgument';
 
 // The parts of a definition that both kinds of device have, as they are sent to the API. It may be incomplete; the
 // API says what is missing.
@@ -76,7 +77,9 @@ export const commonDefinitionOf = <Source, Request>(
   { states, actions }: DraftDevice<Source, Request>,
   sourceOf: (source: Source) => Json,
   requestOf: (request: Request) => Json,
+  rewritten: RequestRewriter<Request>,
 ): Json => ({
   states: states.map((state) => stateDefinitionOf(state, sourceOf)),
-  actions: actions.map((action) => actionDefinitionOf(action, requestOf)),
+  // A name or key may still be in its field, so the request may use the earlier one.
+  actions: actions.map((action) => actionDefinitionOf(withPlacedKeys(action, rewritten), requestOf)),
 });

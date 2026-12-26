@@ -3,7 +3,7 @@ import { PlusIcon } from 'lucide-react';
 import { useDeviceForm } from '../DeviceFormContext';
 import type { DraftAction } from '../model/draft';
 import { newArgument } from '../model/newItems';
-import { withArgument, withoutArgument } from '../model/withArgument';
+import { withArgument, withoutArgument, withPlacedKeys } from '../model/withArgument';
 import { useFormTranslations } from '../useFormTranslations';
 import { ActionInputCard } from './ActionInputCard';
 import type { ActionParts } from './itemParts';
@@ -31,7 +31,12 @@ export function ActionInputs<Request>({ path, action, parts, onChange }: Readonl
           input={input}
           siblings={inputs}
           actionKey={action.key}
-          onChange={(next) => onChange(withArgument(action, next, parts.rewritten))}
+          onChange={(next) => onChange(withArgument(action, next))}
+          onKeyTyped={() => {
+            const placed = withPlacedKeys(action, parts.rewritten);
+            // Leaving a field without a change must not count as one.
+            if (placed !== action) onChange(placed);
+          }}
           onRemove={() => {
             clearIssues();
             onChange(withoutArgument(action, input.uid, parts.rewritten));
