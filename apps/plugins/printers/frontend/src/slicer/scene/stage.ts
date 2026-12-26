@@ -41,7 +41,11 @@ function bedLines(volume: BuildVolume): LineSegments {
     });
   const geometry = new BufferGeometry();
   geometry.setAttribute('position', new BufferAttribute(new Float32Array(points), 3));
-  return new LineSegments(geometry, new LineBasicMaterial({ color: new Color('#8a919c') }));
+  // The grid lies under everything and hides nothing: drawn last and into no depth, the frame of a selection, which
+  // lies just above it, is not nicked where grid lines cross it.
+  const lines = new LineSegments(geometry, new LineBasicMaterial({ color: new Color('#8a919c'), depthWrite: false }));
+  lines.renderOrder = 1;
+  return lines;
 }
 
 export function createStage(host: HTMLElement, volume: BuildVolume): Stage {

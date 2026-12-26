@@ -12,18 +12,21 @@ import {
   WebGLRenderTarget,
   type BufferGeometry,
   type Camera,
+  type InterleavedBufferAttribute,
   type WebGLRenderer,
 } from 'three';
 import { Line2 } from 'three/examples/jsm/lines/Line2.js';
 import { LineGeometry } from 'three/examples/jsm/lines/LineGeometry.js';
-import { LineMaterial } from 'three/examples/jsm/lines/LineMaterial.js';
+import { LineMaterial, type LineMaterialParameters } from 'three/examples/jsm/lines/LineMaterial.js';
 import { FullScreenQuad } from 'three/examples/jsm/postprocessing/Pass.js';
 
 /** Width of the outline outwards from the object, in CSS pixels. */
 const OUTLINE = 6;
 /** Room between the object and its frame on the plate: in mm, and at least this many CSS pixels, outside the outline. */
 const MARGIN = 3;
-const MARGIN_PIXELS = 14;
+const MARGIN_PIXELS = 16;
+/** The dashes of the frame, in CSS pixels at every zoom. */
+const DASHES = { dashed: true, dashSize: 8, gapSize: 5 };
 
 // From the object outwards: dark, cyan, dark, white. One of them stands out against any model colour, light or dark.
 const SHADER = {
@@ -36,9 +39,17 @@ const SHADER = {
   fragmentShader: `
     uniform sampler2D mask;
     uniform vec2 texel;
+    uniform vec2 pixel;
     varying vec2 at;
+    float covered(vec2 offset) {
+      return step(0.5, texture2D(mask, at + offset * pixel).a);
+    }
     void main() {
-      if (texture2D(mask, at).a > 0.5) discard;
+      // Only inside the object nothing is painted. Its outermost pixels are: the view draws them half as page, which
+      // would shine through as light specks.
+      float inside = covered(vec2(0.0)) * covered(vec2(1.0, 0.0)) * covered(vec2(-1.0, 0.0))
+        * covered(vec2(0.0, 1.0)) * covered(vec2(0.0, -1.0));
+      if (inside > 0.5) discard;
       float nearest = 100.0;
       for (int step = 1; step <= ${OUTLINE * 2}; step++) {
         float radius = float(step) * 0.5;
@@ -65,18 +76,30 @@ export function createHighlight() {
   maskScene.add(shape);
   const outline = new ShaderMaterial({
     ...SHADER,
-    uniforms: { mask: { value: target.texture }, texel: { value: new Vector2() } },
+    uniforms: { mask: { value: target.texture }, texel: { value: new Vector2() }, pixel: { value: new Vector2() } },
     depthTest: false,
     depthWrite: false,
   });
   const quad = new FullScreenQuad(outline);
 
   const frameScene = new Scene();
-  const edge = new LineMaterial({ color: 0x0b3b46, linewidth: 5 });
-  const dashes = new LineMaterial({ color: 0x25c3e3, linewidth: 2.5, dashed: true, dashSize: 5, gapSize: 3 });
   const lines = new LineGeometry();
-  const frame = [new Line2(lines, edge), new Line2(lines, dashes)];
-  frameScene.add(...frame);
+  const strokes: LineMaterial[] = [];
+  /** One stroke of the frame; a later one is drawn over an earlier one. */
+  const stroke = (color: number, linewidth: number, look: LineMaterialParameters = {}) => {
+    const material = new LineMaterial({ color, linewidth, transparent: true, depthWrite: false, ...look });
+    const line = new Line2(lines, material);
+    line.renderOrder = strokes.push(material);
+    line.frustumCulled = false;
+    frameScene.add(line);
+  };
+  // What an object hides of the frame shows faintly through it, or the frame would not look like one.
+  stroke(0x0b3b46, 5, { depthTest: false, opacity: 0.25 });
+  stroke(0x25c3e3, 2.5, { depthTest: false, opacity: 0.55, ...DASHES });
+  // A light rim, a dark edge and cyan dashes: the frame shows on a light page and on a dark one.
+  stroke(0xffffff, 7);
+  stroke(0x0b3b46, 5);
+  stroke(0x25c3e3, 2.5, DASHES);
 
   let selected: Mesh<BufferGeometry> | null = null;
   const size = new Vector2();
@@ -84,6 +107,7 @@ export function createHighlight() {
   const corner = new Vector3();
   const beside = new Vector3();
   let framed = 0;
+  let corners: number[][] = [];
 
   /** The part of the view the outline can be in, in CSS pixels; the whole view when a corner is behind the camera. */
   const area = (camera: Camera) => {
@@ -120,12 +144,32 @@ export function createHighlight() {
     framed = margin;
     const [left, right] = [box.min.x - margin, box.max.x + margin];
     const [front, back] = [box.min.y - margin, box.max.y + margin];
-    lines.setPositions(
-      [left, front, right, front, right, back, left, back, left, front].flatMap((value, index, all) =>
-        index % 2 ? [] : [value, all[index + 1], 0.3],
-      ),
-    );
-    frame[1].computeLineDistances();
+    corners = [
+      [left, front, 0.3],
+      [right, front, 0.3],
+      [right, back, 0.3],
+      [left, back, 0.3],
+      [left, front, 0.3],
+    ];
+    lines.setPositions(corners.flat());
+    // Only for the attributes: `dash` fills them with lengths on the screen instead.
+    new Line2(lines).computeLineDistances();
+  };
+
+  /** Measures the frame as it is seen, so its dashes keep their size in pixels at every zoom and angle. */
+  const dash = (camera: Camera) => {
+    const { data } = lines.getAttribute('instanceDistanceStart') as InterleavedBufferAttribute;
+    let length = 0;
+    corners.forEach(([x, y, z], index) => {
+      corner.set(x, y, z).project(camera);
+      if (index > 0) {
+        data.array[(index - 1) * 2] = length;
+        length += Math.hypot((corner.x - beside.x) * size.x, (corner.y - beside.y) * size.y) / 2;
+        data.array[(index - 1) * 2 + 1] = length;
+      }
+      beside.copy(corner);
+    });
+    data.needsUpdate = true;
   };
 
   return {
@@ -135,7 +179,8 @@ export function createHighlight() {
       if (!mesh) return;
       shape.geometry = mesh.geometry;
       shape.position.copy(mesh.position);
-      mesh.geometry.computeBoundingBox();
+      // Kept by the geometry: a move does not go through all its vertices again.
+      if (!mesh.geometry.boundingBox) mesh.geometry.computeBoundingBox();
       box.copy(mesh.geometry.boundingBox as Box3).translate(mesh.position);
       framed = 0;
     },
@@ -144,13 +189,16 @@ export function createHighlight() {
     render(renderer: WebGLRenderer, camera: Camera): void {
       if (!selected) return;
       renderer.getSize(size);
-      // The mask has one pixel per CSS pixel: enough for an outline, and cheap on a phone.
-      const [width, height] = [Math.ceil(size.x), Math.ceil(size.y)];
+      // One mask pixel per pixel of the screen, or the outline is jagged on a phone.
+      const ratio = renderer.getPixelRatio();
+      const [width, height] = [Math.ceil(size.x * ratio), Math.ceil(size.y * ratio)];
       if (target.width !== width || target.height !== height) target.setSize(width, height);
-      outline.uniforms['texel'].value.set(1 / width, 1 / height);
-      edge.resolution.copy(size);
-      dashes.resolution.copy(size);
+      // The radius of the outline is counted in CSS pixels.
+      outline.uniforms['texel'].value.set(1 / size.x, 1 / size.y);
+      outline.uniforms['pixel'].value.set(1 / width, 1 / height);
+      for (const material of strokes) material.resolution.copy(size);
       layFrame(camera);
+      dash(camera);
 
       renderer.setRenderTarget(target);
       renderer.clear();
@@ -173,8 +221,7 @@ export function createHighlight() {
       outline.dispose();
       quad.dispose();
       lines.dispose();
-      edge.dispose();
-      dashes.dispose();
+      for (const material of strokes) material.dispose();
     },
   };
 }
