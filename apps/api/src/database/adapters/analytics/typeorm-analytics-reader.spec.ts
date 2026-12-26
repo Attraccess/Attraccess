@@ -49,6 +49,7 @@ describe('TypeOrmAnalyticsReader export queries', () => {
           startTime: 'DESC',
         },
         relations: { user: true, resource: true, supervisorUser: true },
+        withDeleted: true,
         skip: 0,
         take: 500,
       });
@@ -140,6 +141,7 @@ describe('TypeOrmAnalyticsReader export queries', () => {
         where: { createdAt: Between(dateRange.start, dateRange.end) },
         order: { createdAt: 'DESC', id: 'DESC', userId: 'DESC' },
         relations: { user: true, initiator: true, resourceUsage: { resource: true }, items: true },
+        withDeleted: true,
         skip: 50,
         take: 50,
       });

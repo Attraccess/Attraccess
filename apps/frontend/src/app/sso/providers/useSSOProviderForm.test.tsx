@@ -11,14 +11,18 @@ const state = vi.hoisted(() => ({
   provider: undefined as unknown,
   create: vi.fn(),
   update: vi.fn(),
+  updated: undefined as undefined | ((saved: unknown, variables: unknown) => void),
   navigate: vi.fn(),
   success: vi.fn(),
   error: vi.fn(),
   invalidate: vi.fn(),
+  setQueryData: vi.fn(),
   t: (key: string) => key,
 }));
 vi.mock('react-router-dom', () => ({ useNavigate: () => state.navigate }));
-vi.mock('@tanstack/react-query', () => ({ useQueryClient: () => ({ invalidateQueries: state.invalidate }) }));
+vi.mock('@tanstack/react-query', () => ({
+  useQueryClient: () => ({ invalidateQueries: state.invalidate, setQueryData: state.setQueryData }),
+}));
 vi.mock('../../../components/toastProvider', () => ({
   useToastMessage: () => ({ success: state.success, error: state.error, licenseRefusal: () => false }),
 }));
@@ -29,7 +33,10 @@ vi.mock('@attraccess/plugins-frontend-ui', async (importOriginal) => ({
 vi.mock('@attraccess/react-query-client', async (original) => ({
   ...(await original<typeof import('@attraccess/react-query-client')>()),
   useCreateOneSsoProvider: () => ({ mutateAsync: state.create, isPending: false }),
-  useUpdateOneSsoProvider: () => ({ mutateAsync: state.update, isPending: false }),
+  useUpdateOneSsoProvider: (_key: unknown, options: { onSuccess: (saved: unknown, variables: unknown) => void }) => {
+    state.updated = options.onSuccess;
+    return { mutateAsync: state.update, isPending: false };
+  },
   useGetOneSsoProviderById: () => ({ data: state.provider, isLoading: false }),
   useGetSsoLogoutUrls: ({ path: { providerId } }: { path: { providerId: number } }) => ({
     data: providerId
@@ -526,6 +533,110 @@ it('shows request signing as on and locked while a logout URL is entered, and ke
   expect(signRequest()).toBeEnabled();
 });
 
+describe('SSO provider form while the provider is loaded again', () => {
+  const oidc = (change: object = {}) => ({
+    id: 7,
+    name: 'Organization',
+    type: SsoProviderType.OIDC,
+    oidcConfiguration: {
+      issuer: 'https://idp.example',
+      clientId: 'app',
+      tokenURL: 'https://idp.example/token',
+      scopes: ['openid'],
+      usernameClaimPaths: ['sub'],
+      emailClaimPaths: ['email'],
+      roleClaimPaths: ['roles'],
+      roleMappings: { member: ['reader'] },
+      ...change,
+    },
+  });
+  const saml = (change: object = {}) => ({
+    id: 8,
+    name: 'SAML',
+    type: SsoProviderType.SAML,
+    samlConfiguration: {
+      entryPoint: 'https://idp.example/sso',
+      issuer: 'urn:test',
+      audience: 'members',
+      emailAttributeKeys: ['mail'],
+      roleAttributeKeys: ['roles'],
+      roleMappings: { member: ['reader'] },
+      ...change,
+    },
+  });
+
+  it('keeps OIDC edits, lists and role mappings, and updates what was not edited', () => {
+    state.provider = oidc();
+    const { result, rerender } = renderHook(() => useSSOProviderForm(7));
+    const mappings = [{ roleKey: 'admin', ssoRole: 'boss' }];
+    act(() => {
+      result.current.setOidc('clientId', 'typed');
+      result.current.setOidc('clientSecret', 'typed-secret');
+      result.current.setScopes(['openid', 'typed']);
+      result.current.setUsernameClaimPaths([]);
+      result.current.setOidcRoleMappingEntries(mappings);
+    });
+    state.provider = {
+      ...oidc({
+        clientId: 'other',
+        tokenURL: 'https://new.example/token',
+        scopes: ['profile'],
+        usernameClaimPaths: ['upn'],
+        emailClaimPaths: ['mail'],
+        roleMappings: {},
+      }),
+      name: 'Renamed',
+    };
+    rerender();
+    expect(result.current.formValues).toMatchObject({
+      name: 'Renamed',
+      oidcConfiguration: { clientId: 'typed', clientSecret: 'typed-secret', tokenURL: 'https://new.example/token' },
+    });
+    expect(result.current.scopes).toEqual(['openid', 'typed']);
+    expect(result.current.usernameClaimPaths).toEqual([]);
+    expect(result.current.emailClaimPaths).toEqual(['mail']);
+    expect(result.current.oidcRoleMappingEntries).toEqual(mappings);
+  });
+
+  it('keeps SAML edits, lists and role mappings, and updates what was not edited', () => {
+    state.provider = saml();
+    const { result, rerender } = renderHook(() => useSSOProviderForm(8));
+    const mappings = [{ roleKey: 'member', ssoRole: 'typed' }];
+    act(() => {
+      result.current.setSaml('entryPoint', 'https://typed.example');
+      result.current.handleSamlToggleChange('forceAuthn', true);
+      result.current.setEmailAttributeKeys(['mail', 'typed']);
+      result.current.setSamlRoleMappingEntries(mappings);
+    });
+    state.provider = saml({
+      entryPoint: 'https://other.example',
+      audience: 'staff',
+      emailAttributeKeys: ['other'],
+      roleAttributeKeys: ['groups'],
+      roleMappings: { member: ['other'] },
+    });
+    rerender();
+    expect(result.current.formValues.samlConfiguration).toMatchObject({
+      entryPoint: 'https://typed.example',
+      forceAuthn: true,
+      audience: 'staff',
+      provisioningSecret: '',
+    });
+    expect(result.current.emailAttributeKeys).toEqual(['mail', 'typed']);
+    expect(result.current.roleAttributeKeys).toEqual(['groups']);
+    expect(result.current.samlRoleMappingEntries).toEqual(mappings);
+  });
+
+  it('starts from the stored values of another provider', () => {
+    state.provider = oidc();
+    const { result, rerender } = renderHook(({ id }) => useSSOProviderForm(id), { initialProps: { id: 7 } });
+    act(() => result.current.setOidc('clientId', 'typed'));
+    state.provider = { ...oidc({ clientId: 'second' }), id: 9 };
+    rerender({ id: 9 });
+    expect(result.current.formValues.oidcConfiguration?.clientId).toBe('second');
+  });
+});
+
 function SamlEditor() {
   const form = useSSOProviderForm(8);
   return (
@@ -653,4 +764,11 @@ it('copies setup values and reports unsupported or rejected clipboard operations
     if (descriptor) Object.defineProperty(navigator, 'clipboard', descriptor);
     else Reflect.deleteProperty(navigator, 'clipboard');
   }
+});
+
+it('gives a provider reopened right after a save the saved lists, not the ones from before', () => {
+  renderHook(() => useSSOProviderForm(7));
+  const saved = { id: 7, oidcConfiguration: { scopes: ['openid', 'new'] } };
+  state.updated?.(saved, { path: { id: 7 }, body: {} });
+  expect(state.setQueryData).toHaveBeenCalledWith(['GetOneSsoProviderById', { path: { id: 7 } }], saved);
 });

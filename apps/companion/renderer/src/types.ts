@@ -20,7 +20,8 @@ export interface CompanionBridge {
   savePin: (pin: string) => Promise<void>;
   verifyPin: (pin: string) => Promise<boolean>;
   confirmQuit: () => Promise<void>;
-  disconnect: () => Promise<void>;
+  /** False when the main process wants the PIN first. */
+  disconnect: () => Promise<boolean>;
   getSettings: () => Promise<CompanionSettings>;
   saveSettings: (s: CompanionSettings) => Promise<void>;
   enableAdminOverride: (pin: string) => Promise<boolean>;

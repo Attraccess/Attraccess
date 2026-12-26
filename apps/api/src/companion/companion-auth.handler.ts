@@ -120,19 +120,14 @@ export class CompanionAuthHandler {
     // preventing forced downgrades during rolling deploys.
     if (!manifest || !semver.valid(appVersion) || !semver.gt(manifest.version, appVersion)) return;
 
-    // Match by both platform and arch so x64 and arm64 devices (Linux, macOS) get the right binary.
-    // Fall back to platform-only match for backwards compatibility with older clients.
-    const entry =
-      manifest.platforms.find((p) => p.platform === platform && (!arch || p.arch === arch)) ??
-      manifest.platforms.find((p) => p.platform === platform);
-    const downloadUrl = entry
-      ? `/api/companion/download/${entry.platform}/${entry.arch}`
-      : `/api/companion/download/${platform}/x64`;
+    // A binary for another processor type cannot run. Older clients send no arch and get the platform's first one.
+    const entry = manifest.platforms.find((p) => p.platform === platform && (!arch || p.arch === arch));
+    if (!entry) return;
 
     socket.sendEvent(CompanionEventType.COMPANION_UPDATE_AVAILABLE, {
       version: manifest.version,
-      downloadUrl,
-      ...(entry?.sha256 ? { sha256: entry.sha256 } : {}),
+      downloadUrl: `/api/companion/download/${entry.platform}/${entry.arch}`,
+      ...(entry.sha256 ? { sha256: entry.sha256 } : {}),
     });
   }
 }

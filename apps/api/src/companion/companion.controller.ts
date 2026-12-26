@@ -17,6 +17,7 @@ import {
 import { ApiBody, ApiOperation, ApiParam, ApiResponse, ApiTags } from '@nestjs/swagger';
 import { Auth, AuthenticatedRequest } from '@attraccess/plugins-backend-sdk';
 import { Response } from 'express';
+import { finished } from 'stream';
 import { CompanionService } from './companion.service';
 import { CompanionGateway } from './companion.gateway';
 import { CompanionGatewayService } from './companion-gateway.service';
@@ -85,10 +86,12 @@ export class CompanionDownloadController {
       stream.on('error', (err) => {
         this.logger.error(`Stream error: ${err.message}`, err.stack);
         this.metrics.companionDownloadsTotal.inc({ platform: safePlatform, arch: safeArch, status: 'error' });
-        if (!res.headersSent) {
-          sendPlainText(res, 500, 'Stream error during download');
-        }
+        // After the headers, only a cut connection tells the client that the rest will not come.
+        if (res.headersSent) res.destroy();
+        else sendPlainText(res, 500, 'Stream error during download');
       });
+      // pipe() leaves the file open when the client goes away. finished() also covers one that already left.
+      finished(res, () => stream.destroy());
 
       this.metrics.companionDownloadsTotal.inc({ platform: safePlatform, arch: safeArch, status: 'success' });
       stream.pipe(res);

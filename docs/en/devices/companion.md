@@ -39,6 +39,8 @@ You need **Update Resources** (`resources.update`) for this page. Seeing the dow
 3. Open it. macOS blocks it the first time: go to **System Settings** → **Privacy & Security** and choose **Open Anyway**.
 4. The app asks for the permission **Accessibility**. Press **Grant** and allow it. Without it, the app cannot block mouse and keyboard while the PC is locked.
 
+On a Mac, the app reports the program in front only if Apple's **Command Line Tools** are installed (`xcode-select --install` in the Terminal). Everything else works without them.
+
 ## Unlock a PC for a session
 
 Open the flows of the machine and connect:
@@ -118,13 +120,13 @@ A flow reads them for example as `{{device.data.appName}}`. The filters **Vendor
 
 ## When something does not work
 
-| What you see                                           | Reason and help                                                                                              |
-| ------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------ |
-| The PC is **Not reachable**                            | It is off, asleep or without a network, or the app does not run                                              |
-| The PC is **Unknown**                                  | Attraccess has just started. Wait a minute                                                                   |
-| **No download available**                              | Your server has no app files, or you lack the permission **Manage System Settings**                          |
-| **Update available** next to a PC                      | The app is older than the one on the server and updates itself. If it stays, install the new version by hand |
-| Many PCs, some do not register                         | 20 PCs per network address register within 10 minutes, 60 per hour in total. The rest follow by themselves   |
-| With several API instances, a flow cannot reach the PC | Run a [single instance](devices/overview.md#several-api-instances)                                           |
+| What you see                                           | Reason and help                                                                                                            |
+| ------------------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------- |
+| The PC is **Not reachable**                            | It is off, asleep or without a network, or the app does not run. On a Mac, the permission **Accessibility** may be missing |
+| The PC is **Unknown**                                  | Attraccess has just started. Wait a minute                                                                                 |
+| **No download available**                              | Your server has no app files, or you lack the permission **Manage System Settings**                                        |
+| **Update available** next to a PC                      | The app is older than the one on the server and updates itself. If it stays, install the new version by hand               |
+| Many PCs, some do not register                         | 20 PCs per network address register within 10 minutes, 60 per hour in total. The rest follow by themselves                 |
+| With several API instances, a flow cannot reach the PC | Run a [single instance](devices/overview.md#several-api-instances)                                                         |
 
 **Delete** in the ⋮ menu of a PC ends its connection for good. Flows that use it are named first; their nodes then show an error.

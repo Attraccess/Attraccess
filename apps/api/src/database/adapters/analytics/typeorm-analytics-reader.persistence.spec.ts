@@ -1,7 +1,16 @@
-import { Resource, ResourceOperatingInterval, ResourceUsage, User } from '@attraccess/database-entities';
-import { ResourceType, ResourceUsageAction } from '@attraccess/application-models';
-import type { DataSource } from 'typeorm';
+import {
+  BillingTransaction,
+  Resource,
+  ResourceOperatingInterval,
+  ResourceUsage,
+  User,
+} from '@attraccess/database-entities';
+import { BillingTransactionStatus, ResourceType, ResourceUsageAction } from '@attraccess/application-models';
+import { IsNull, type DataSource } from 'typeorm';
 import { closeTestDataSource, createTestDataSource } from '../../../test-utils/test-database';
+import { unitOfWorkFor } from '../shared-unit-of-work';
+import { TransactionContextResolver } from '../transaction-context';
+import { TypeOrmUserStore } from '../users/typeorm-user.store';
 import { TypeOrmAnalyticsReader } from './typeorm-analytics-reader';
 
 jest.setTimeout(60_000);
@@ -22,7 +31,7 @@ describe('TypeOrmAnalyticsReader on real PostgreSQL', () => {
     source = await createTestDataSource();
     reader = new TypeOrmAnalyticsReader(
       source.getRepository(ResourceUsage),
-      source.getRepository('BillingTransaction'),
+      source.getRepository(BillingTransaction),
       source.getRepository(Resource),
     );
     await source.getRepository(Resource).save([
@@ -98,5 +107,59 @@ describe('TypeOrmAnalyticsReader on real PostgreSQL', () => {
   it('finds the first activity start of a set of resources inside the range', async () => {
     expect(await reader.findFirstActivityStart([2, 3], params.start, params.asOf)).toEqual(at('11T00:00:00'));
     expect(await reader.findFirstActivityStart([1, 4], params.start, params.asOf)).toBeNull();
+  });
+
+  it('exports the rows of deleted accounts and resources with the anonymized user and the resource', async () => {
+    const users = source.getRepository(User);
+    const mentor = await users.save({ username: 'mentor', email: 'mentor@example.test' });
+    const usage = await source.getRepository(ResourceUsage).save({
+      resourceId: 1,
+      userId: 1,
+      supervisorUserId: mentor.id,
+      usageAction: ResourceUsageAction.Usage,
+      isFinalized: true,
+      startTime: at('13T08:00:00'),
+      endTime: at('13T09:00:00'),
+    });
+    await source.getRepository(BillingTransaction).save({
+      userId: 1,
+      initiatorId: mentor.id,
+      resourceUsageId: usage.id,
+      amount: -100,
+      status: BillingTransactionStatus.Completed,
+      createdAt: at('13T09:00:00'),
+    });
+    const store = new TypeOrmUserStore(source, new TransactionContextResolver(source, unitOfWorkFor(source)));
+    const placeholder = (id: number) => ({ username: `deleted-user-${id}`, email: `deleted-user-${id}@deleted.local` });
+    // an account with a running session cannot be deleted
+    await source.getRepository(ResourceUsage).update({ userId: 1, endTime: IsNull() }, { endTime: at('17T00:00:00') });
+    for (const id of [1, mentor.id]) {
+      expect(await store.anonymizeUser(id, placeholder(id))).toMatchObject({ outcome: 'anonymized' });
+    }
+    await source.getRepository(Resource).softDelete(1);
+    const range = { start: params.start, end: params.asOf };
+
+    const billing = await reader.findBillingTransactionsInRange(range, 1, 10, true);
+    const resource = { id: 1, name: 'Idle' };
+
+    expect(billing.total).toBe(1);
+    expect(billing.rows).toHaveLength(1);
+    expect(billing.rows[0]).toMatchObject({
+      user: { id: 1, username: 'deleted-user-1' },
+      userEmail: 'deleted-user-1@deleted.local',
+      initiator: { id: mentor.id, username: `deleted-user-${mentor.id}` },
+      initiatorEmail: `deleted-user-${mentor.id}@deleted.local`,
+      resourceUsage: { resource },
+    });
+
+    const usages = await reader.findUsagesStartedInRange(range, 1, 10);
+
+    expect(usages.rows.find((row) => row.id === usage.id)).toMatchObject({
+      user: { id: 1, username: 'deleted-user-1' },
+      userEmail: 'deleted-user-1@deleted.local',
+      supervisorUser: { id: mentor.id, username: `deleted-user-${mentor.id}` },
+      supervisorEmail: `deleted-user-${mentor.id}@deleted.local`,
+      resource,
+    });
   });
 });
