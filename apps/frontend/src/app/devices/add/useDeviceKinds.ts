@@ -1,5 +1,6 @@
 import type { DeviceKindUi } from '@attraccess/plugins-frontend-sdk';
 import { useMemo } from 'react';
+import { compareProviders } from '../shared/providerOrder';
 import { useDeviceUiAuth } from '../ui/useDeviceUiAuth';
 import { useDeviceUis, type DeviceUiEntry } from '../ui/useDeviceUis';
 
@@ -8,13 +9,16 @@ export interface DeviceKindEntry {
   owner: DeviceUiEntry;
 }
 
-/** Every kind of device the person may add, one per entry, in the order the plugins gave them. */
+const nameOf = ({ ui: { provider, providerName } }: DeviceUiEntry) => ({ provider, name: providerName ?? provider });
+const byProvider = (a: DeviceUiEntry, b: DeviceUiEntry) => compareProviders(nameOf(a), nameOf(b));
+
+/** Every kind of device the person may add, one per entry, in the order of the provider filter. */
 export function useDeviceKinds(): DeviceKindEntry[] {
   const uis = useDeviceUis();
   const auth = useDeviceUiAuth();
   return useMemo(
     () =>
-      uis.flatMap((owner) =>
+      [...uis].sort(byProvider).flatMap((owner) =>
         owner.ui.kinds
           .filter((kind) => {
             try {

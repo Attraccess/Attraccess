@@ -10,9 +10,10 @@ import {
   type DeviceProvider,
   type DeviceProviderRegistration,
 } from '@attraccess/plugins-backend-sdk';
-import { Inject, Injectable, type OnModuleDestroy, type OnModuleInit } from '@nestjs/common';
+import { Inject, Injectable, NotFoundException, type OnModuleDestroy, type OnModuleInit } from '@nestjs/common';
 import { GONE } from '../../devices/errors';
 import { DeviceProviderRegistry } from '../../devices/provider-registry.service';
+import { CompanionDeviceManagementService } from '../companion-device-management.service';
 import { COMPANION_DEVICE_STORE, type CompanionDeviceStore } from '../companion-device.port';
 import { CompanionGatewayService, type CompanionSignal } from '../companion-gateway.service';
 import { COMPANION_PROVIDER, companionDescription } from './companion-description';
@@ -31,6 +32,8 @@ function pcIdOf(deviceId: string): number | null {
 @Injectable()
 export class CompanionDeviceProvider implements DeviceProvider, OnModuleInit, OnModuleDestroy {
   readonly name = 'Companion';
+  /** As at `DELETE /companion-devices/:id`: the device page must not be a way around it. */
+  readonly permissions = { remove: ['resources.delete'] } as const;
   private readonly pcs = new Map<number, CompanionPc>();
   private readonly observations = new Map<number, CompanionObservation>();
   private registration: DeviceProviderRegistration | null = null;
@@ -41,6 +44,7 @@ export class CompanionDeviceProvider implements DeviceProvider, OnModuleInit, On
     @Inject(COMPANION_DEVICE_STORE) private readonly devices: CompanionDeviceStore,
     private readonly gateway: CompanionGatewayService,
     private readonly registry: DeviceProviderRegistry,
+    private readonly management: CompanionDeviceManagementService,
   ) {}
 
   onModuleInit(): void {
@@ -98,6 +102,20 @@ export class CompanionDeviceProvider implements DeviceProvider, OnModuleInit, On
     return { outcome: 'unreachable', reason: 'device_unreachable', data: { delivered } };
   }
 
+  async rename(deviceId: string, name: string): Promise<void> {
+    await this.management.update(this.requireId(deviceId), { name });
+  }
+
+  async remove(deviceId: string): Promise<void> {
+    await this.management.remove(this.requireId(deviceId));
+  }
+
+  private requireId(deviceId: string): number {
+    const id = pcIdOf(deviceId);
+    if (id === null) throw new NotFoundException(GONE.device);
+    return id;
+  }
+
   private async find(deviceId: string) {
     const id = pcIdOf(deviceId);
     return id === null ? null : this.devices.findDevice(id);
@@ -116,6 +134,8 @@ export class CompanionDeviceProvider implements DeviceProvider, OnModuleInit, On
   }
 
   private hear(signal: CompanionSignal): void {
+    // The connection of a deleted PC ends only after the PC is gone.
+    if (signal.kind === 'disconnected' && !this.pcs.has(signal.deviceId)) return;
     const added = signal.kind === 'connected' && !this.pcs.has(signal.deviceId);
     const news = this.pcOf(signal.deviceId).take(signal);
     this.observations.get(signal.deviceId)?.hear(signal, news);

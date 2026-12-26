@@ -1,6 +1,7 @@
-import { ModalBody, ModalHeader, ModalHeading, SearchField } from '@heroui/react';
+import { ModalBody, ModalHeader, ModalHeading, SearchField, Spinner } from '@heroui/react';
 import { StandardModal } from '@attraccess/plugins-frontend-ui';
 import { useState } from 'react';
+import usePluginState from '../../plugins/plugin.state';
 import { DeviceKindRow } from './DeviceKindRow';
 import { matchesDeviceKind, useDeviceKinds } from './useDeviceKinds';
 import { useAddTranslations } from './useAddTranslations';
@@ -15,6 +16,7 @@ export function AddDevicePicker({ isOpen, onClose }: Readonly<AddDevicePickerPro
   const { t } = useAddTranslations();
   const [search, setSearch] = useState('');
   const kinds = useDeviceKinds();
+  const arePluginsInitialized = usePluginState((state) => state.isInitialized);
   const entries = kinds.filter((entry) => matchesDeviceKind(entry, search));
 
   return (
@@ -42,7 +44,13 @@ export function AddDevicePicker({ isOpen, onClose }: Readonly<AddDevicePickerPro
               <DeviceKindRow key={entry.kind.provider} entry={entry} onOpen={onClose} />
             ))}
           </ul>
-          {entries.length === 0 && (
+          {entries.length === 0 && !arePluginsInitialized && (
+            // The kind may belong to a plugin that is still loading.
+            <div className="flex justify-center py-4" data-cy="device-add-picker-loading">
+              <Spinner aria-label={t('picker.loading')} />
+            </div>
+          )}
+          {entries.length === 0 && arePluginsInitialized && (
             <p className="px-3 text-sm text-muted" data-cy="device-add-nothing">
               {t(kinds.length === 0 ? 'picker.none' : 'picker.noMatch')}
             </p>

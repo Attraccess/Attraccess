@@ -5,6 +5,9 @@ import {
   ForbiddenException,
   NotFoundException,
 } from '@nestjs/common';
+import { postgresErrorClassifier } from '../../database/postgres/postgres-errors';
+import { registerPersistenceErrorClassifier } from '../../database/persistence-errors';
+import { INVALID_DATABASE_INPUT_MESSAGE } from '../../exceptions/persistence-error.filter';
 import { CustomDeviceRig, FakeHttpDevice } from '../custom/testing/custom-device-rig.test-fixture';
 import { DeviceWatchService } from '../device-watch.service';
 import { DeviceControlService } from '../flow/device-control.service';
@@ -329,6 +332,17 @@ describe('the device management service', () => {
       };
       await expect(service.rename(device, 'x', actor, none)).rejects.toBeInstanceOf(answered);
       expect(audit.record).not.toHaveBeenCalled();
+    });
+
+    it.each([
+      ['22021', 400, INVALID_DATABASE_INPUT_MESSAGE],
+      ['25006', 502, 'The device could not be changed.'],
+    ])('never tells what the database said (%s)', async (code, status, message) => {
+      registerPersistenceErrorClassifier(postgresErrorClassifier);
+      (provider as unknown as { rename: unknown }).rename = async () => {
+        throw Object.assign(new Error('what the database said'), { code });
+      };
+      await expect(service.rename(device, 'x', actor, none)).rejects.toMatchObject({ status, message });
     });
   });
 });

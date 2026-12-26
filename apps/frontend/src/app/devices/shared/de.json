@@ -37,7 +37,8 @@
     "message": "Das Gerät wird gelöscht. Das lässt sich nicht rückgängig machen.",
     "confirm": "Gerät löschen",
     "success": "Gerät gelöscht",
-    "error": "Das Gerät konnte nicht gelöscht werden"
+    "error": "Das Gerät konnte nicht gelöscht werden",
+    "forbidden": "Sie haben keine Berechtigung, dieses Gerät zu löschen."
   },
   "providers": {
     "http": "HTTP-Gerät",

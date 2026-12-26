@@ -77,7 +77,6 @@ vi.mock('../../routes/index', () => ({
     { path: '/devices/flows', authRequired: 'resources.update' },
     { path: '/forms', authRequired: 'resources.update' },
     { path: '/devices/mqtt/servers', authRequired: 'system.settings.manage' },
-    { path: '/devices/companion', authRequired: 'system.settings.manage' },
   ],
 }));
 
@@ -115,6 +114,18 @@ beforeEach(() => {
 });
 
 afterEach(cleanup);
+
+it('has no entry for Companion PCs, which are among all devices, expanded or collapsed', async () => {
+  state.granted = ['system.settings.manage'];
+  const user = userEvent.setup();
+  for (const isCollapsed of [false, true]) {
+    const view = renderSidebar(isCollapsed);
+    await user.click(screen.getByRole('button', { name: 'Devices' }));
+    expect(screen.getByText('MQTT Servers')).toBeVisible();
+    expect(screen.queryByText(/Companion/)).toBeNull();
+    view.unmount();
+  }
+});
 
 describe('plugin sidebar placement', () => {
   it('places WAGO only inside Devices even when no built-in device entries are visible', async () => {

@@ -1,7 +1,7 @@
-import { useDevicesDeleteOne, type ApiError } from '@attraccess/react-query-client';
+import { useDevicesDeleteOne } from '@attraccess/react-query-client';
 import { FlowsUsingDevice, type ConfirmableConfirmOptions } from '@attraccess/plugins-frontend-ui';
 import { useToastMessage } from '../../../components/toastProvider';
-import { getApiErrorMessage } from '../../../utils/apiError';
+import { deviceErrorText } from './deviceErrorText';
 import { useRefreshDevices } from './useRefreshDevices';
 import { useSharedTranslations } from './useSharedTranslations';
 
@@ -13,7 +13,7 @@ interface DeviceToDelete {
 
 /** Deletes a device of any provider that allows it, and asks for it with the flows that use it. */
 export function useDeleteDevice() {
-  const { t } = useSharedTranslations();
+  const { t, language } = useSharedTranslations();
   const toast = useToastMessage();
   const refresh = useRefreshDevices();
   const { mutateAsync } = useDevicesDeleteOne(undefined, {
@@ -21,8 +21,9 @@ export function useDeleteDevice() {
       toast.success({ title: t('delete.success') });
       void refresh();
     },
+    // Some providers want more to delete a device than to change it, and "Delete" is offered nevertheless.
     onError: (error) =>
-      toast.error({ title: t('delete.error'), description: getApiErrorMessage(error as ApiError | Error) }),
+      toast.error({ title: t('delete.error'), description: deviceErrorText(error, t('delete.forbidden'), language) }),
   });
 
   const confirmFor = ({ provider, id, name }: DeviceToDelete): ConfirmableConfirmOptions => ({

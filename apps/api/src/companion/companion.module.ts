@@ -1,6 +1,7 @@
 import { Module } from '@nestjs/common';
 import { CompanionPersistenceModule } from '../database/adapters/companion/companion-persistence.module';
 import { CompanionService } from './companion.service';
+import { CompanionDeviceManagementService } from './companion-device-management.service';
 import { CompanionGatewayService } from './companion-gateway.service';
 import { CompanionAuthHandler } from './companion-auth.handler';
 import { CompanionConnectionLimits } from './companion-connection-limits';
@@ -15,6 +16,7 @@ import { ResourceListVisibilityModule } from '../resources/visibility/resource-l
   providers: [
     CompanionService,
     CompanionGatewayService,
+    CompanionDeviceManagementService,
     CompanionAuthHandler,
     CompanionConnectionLimits,
     CompanionGateway,

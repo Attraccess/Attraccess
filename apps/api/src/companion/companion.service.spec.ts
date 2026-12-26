@@ -175,13 +175,12 @@ describe('CompanionService', () => {
       expect((await svc.findById(device.id))?.appVersion).toBe('2.0.0');
     });
 
-    it('renames, lists and deletes devices', async () => {
+    it('finds and lists devices', async () => {
       const svc = makeService(false);
       const device = await store.registerDevice({ name: 'abcd', tokenHash: 'h' });
-      expect((await svc.update(device.id, { name: 'Desk PC' })).name).toBe('Desk PC');
       expect(await svc.findAll()).toHaveLength(1);
-      await svc.delete(device.id);
-      expect(await svc.findById(device.id)).toBeNull();
+      expect(await svc.findById(device.id)).toMatchObject({ name: 'abcd' });
+      expect(await svc.findById(99)).toBeNull();
     });
   });
 });

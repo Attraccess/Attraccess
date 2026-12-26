@@ -1,6 +1,6 @@
 import { plainToInstance } from 'class-transformer';
 import { validate } from 'class-validator';
-import { RunDeviceActionDto } from './device-management.dto';
+import { RenameDeviceDto, RunDeviceActionDto } from './device-management.dto';
 
 /** The API converts types implicitly; a guarded action must still only accept the boolean `true`. */
 const check = async (confirmed: unknown) => {
@@ -32,5 +32,20 @@ describe('RunDeviceActionDto', () => {
     );
     expect(await validate(dto)).toHaveLength(0);
     expect(dto.confirmed).toBeUndefined();
+  });
+});
+
+describe('RenameDeviceDto', () => {
+  const rename = async (name: string) => {
+    const dto = plainToInstance(RenameDeviceDto, { name }, { enableImplicitConversion: true });
+    return { name: dto.name, errors: await validate(dto) };
+  };
+
+  it('takes a name without the spaces around it', async () => {
+    expect(await rename('  Laser plug ')).toEqual({ name: 'Laser plug', errors: [] });
+  });
+
+  it('refuses a name of only spaces', async () => {
+    expect((await rename('   ')).errors).toHaveLength(1);
   });
 });
