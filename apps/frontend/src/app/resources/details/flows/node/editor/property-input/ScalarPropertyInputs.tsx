@@ -25,6 +25,8 @@ export interface DeviceChoice {
   providerName: string;
   deviceId: string;
   title: string;
+  /** What the provider calls the device, such as "iPad". */
+  kind?: string;
   picture?: DevicePictureDto;
 }
 

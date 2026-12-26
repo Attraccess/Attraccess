@@ -77,6 +77,8 @@ export type DeviceChoice = {
   providerName: string;
   deviceId: string;
   title: string;
+  /** What the provider calls the device, such as "iPad". */
+  kind?: string;
   picture: DevicePictureDto;
 };
 
@@ -162,6 +164,7 @@ export class DeviceNodeSchemaService {
         providerName: provider.name,
         deviceId: device.id,
         title: device.name,
+        ...(device.kind ? { kind: device.kind } : {}),
         keys: device.picture,
       })),
     );

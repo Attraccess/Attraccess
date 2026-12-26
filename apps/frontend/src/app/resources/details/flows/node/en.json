@@ -54,7 +54,7 @@
         "search": "Search devices",
         "empty": "No device found.",
         "unknown": "Unknown device ({{deviceId}})",
-        "hint": "Devices of Matter, Shelly and other plugins, Companion PCs and your own HTTP/MQTT devices."
+        "hint": "Devices of Matter, Shelly and other plugins, Companion PCs and iPads, and your own HTTP/MQTT devices."
       },
       "template": {
         "use": "Use a value from the flow",
