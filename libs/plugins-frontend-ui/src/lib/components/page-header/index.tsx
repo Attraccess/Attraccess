@@ -89,7 +89,7 @@ export function PageHeader({
             onPress={goBack}
             isIconOnly
             aria-label={t('back')}
-            className={cn('mr-4', isInTitleBar && 'max-md:hidden')}
+            className={cn('mr-4 shrink-0', isInTitleBar && 'max-md:hidden')}
             data-cy="back-button"
           >
             <ArrowLeft className="w-6 h-6" />
