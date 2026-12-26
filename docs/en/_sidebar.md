@@ -87,6 +87,24 @@
   - [Reader Display](attractap/reader-ui.md)
   - [LED Guide (Lite)](attractap/led-guide.md)
 
+- **Hardware**
+  - [Waveshare ESP32-S3-Touch-LCD-4 (Touch V1, V2)](hardware/waveshare-esp32-s3-touch-lcd-4.md)
+  - **Attractap Touch P4 (in development)**
+    - [Overview](hardware/touch-p4/overview.md)
+    - [Specification](hardware/touch-p4/spec.md)
+    - [Case](hardware/touch-p4/case.md)
+    - [Installation Manual](hardware/touch-p4/installation-manual.md)
+    - **Development**
+      - [Working on the Board](hardware/touch-p4/development.md)
+      - [Design](hardware/touch-p4/design-notes.md)
+      - [Known Limitations](hardware/touch-p4/limitations.md)
+      - [Design Standards and Review Criteria](hardware/touch-p4/review.md)
+      - [Parts and Sourcing](hardware/touch-p4/parts.md)
+      - [Pin Map and Firmware Port](hardware/touch-p4/firmware-port.md)
+      - [Simulations](hardware/touch-p4/simulations.md)
+      - [Bring-up Plan](hardware/touch-p4/bring-up.md)
+      - [CE and Market Checklist](hardware/touch-p4/compliance.md)
+
 - **Devices**
   - [All Devices](devices/overview.md)
   - [HTTP Devices](devices/http-devices.md)
