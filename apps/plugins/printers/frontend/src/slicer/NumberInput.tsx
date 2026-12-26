@@ -28,13 +28,19 @@ export function NumberInput({
    * the focus, and the number is not meant for that one.
    */
   const [typed, setTyped] = useState<{ text: string; commit: typeof onCommit } | null>(null);
-  const [refused, setRefused] = useState(false);
+  /** What the field stood for when the number was refused: once that changes, the refusal is about nothing. */
+  const [refusedAt, setRefusedAt] = useState<{ value: number; label: string } | null>(null);
+  if (refusedAt && (refusedAt.value !== value || refusedAt.label !== label)) {
+    setRefusedAt(null);
+    setTyped(null);
+  }
+  const refused = !!refusedAt;
   const commit = () => {
     if (!typed) return;
     const parsed = Number(typed.text.replace(',', '.'));
     const given = typed.text.trim() !== '' && Number.isFinite(parsed);
-    if (given && typed.commit(parsed) === false) return setRefused(true);
-    setRefused(false);
+    if (given && typed.commit(parsed) === false) return setRefusedAt({ value, label });
+    setRefusedAt(null);
     setTyped(null);
   };
   return (
@@ -42,7 +48,7 @@ export function NumberInput({
       // With the decimal sign of the language; no grouping, so what is shown can be entered again.
       value={typed?.text ?? value.toLocaleString(language, { maximumFractionDigits: 4, useGrouping: false })}
       onChange={(next) => {
-        setRefused(false);
+        setRefusedAt(null);
         setTyped({ text: next, commit: onCommit });
       }}
       onBlur={commit}

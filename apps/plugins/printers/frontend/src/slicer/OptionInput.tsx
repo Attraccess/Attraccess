@@ -22,7 +22,9 @@ export function OptionInput({
   const field = useRef<HTMLDivElement>(null);
   const changed = value !== undefined;
   const name = t(`slicer.option.${option.key}`);
-  const label = changed ? `${name} · ${t('slicer.more.changed')}` : name;
+  // The unit belongs to the name, so it stands before what is said about the value.
+  const unit = option.type !== 'enum' && option.unit ? ` (${t(`slicer.unit.${option.unit}`)})` : '';
+  const label = [name + unit, changed && t('slicer.more.changed')].filter(Boolean).join(' · ');
 
   const reset = () => {
     onChange(undefined);
@@ -46,7 +48,7 @@ export function OptionInput({
               min: option.min.toLocaleString(language),
               max: option.max.toLocaleString(language),
             })}
-            label={`${label}${option.unit ? ` (${t(`slicer.unit.${option.unit}`)})` : ''} · ${option.min.toLocaleString(language)}–${option.max.toLocaleString(language)}`}
+            label={`${label} · ${option.min.toLocaleString(language)}–${option.max.toLocaleString(language)}`}
             value={Number(value ?? profileValue ?? option.min)}
             onCommit={(next) => {
               // Outside the printer's limits the value stays as it was.

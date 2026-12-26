@@ -66,3 +66,23 @@ it('leaves the focus in the field whose change was taken back', () => {
   expect(field().value).toBe('2');
   expect(document.activeElement).toBe(field());
 });
+
+it('forgets the refused number when the change is taken back', () => {
+  mount(<Option name="wall_loops" onChange={vi.fn()} />);
+  enter('3');
+  enter('99');
+  expect(screen.getByText(/from 1 to 20/)).toBeTruthy();
+  const reset = screen.getByRole('button', { name: /^Reset/ });
+  // As a press does it: the field loses the focus, then the button acts.
+  fireEvent.blur(field());
+  fireEvent.click(reset);
+  expect(field().value).toBe('2');
+  expect(screen.queryByText(/from 1 to 20/)).toBeNull();
+});
+
+it('names the unit with the setting, before the note that it was changed', () => {
+  const option = SLICE_OPTIONS.find((item) => item.key === 'nozzle_temperature');
+  if (!option) throw new Error('No nozzle temperature');
+  mount(<OptionInput option={option} profileValue="220" value={230} onChange={vi.fn()} />);
+  expect(screen.getByText(/^Nozzle temperature \(°C\) · Changed · \d+–\d+$/)).toBeTruthy();
+});
