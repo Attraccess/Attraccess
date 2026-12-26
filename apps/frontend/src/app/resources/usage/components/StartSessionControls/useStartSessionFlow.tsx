@@ -32,13 +32,23 @@ import { getTranslationKeyForApiError } from '../../../../../utils/apiError';
 import API_ERROR_TRANSLATIONS_DE from '../../../../../global-translations/api-errors.de.json';
 import API_ERROR_TRANSLATIONS_EN from '../../../../../global-translations/api-errors.en.json';
 
+/** The server's refusal of a start that lacks answers to a form; the start is retried after asking for them. */
+function isFormsMissingError(error: unknown) {
+  if (!(error instanceof ApiError) || error.status !== 400) return false;
+
+  return (error.body as { message?: unknown } | undefined)?.message === 'MissingFormSubmissionException';
+}
+
 export interface StartSessionFlowOptions {
   insufficientBalanceDesiredAmount?: number;
   /** As `StartSessionControls`' prop of the same name; SUPERVISION_REQUIRED needs no flag (`needsSupervisor`). */
   requiresSupervision?: boolean;
   /** Runs after a start (or door action) succeeded, besides the cache refresh and the success toast. */
   onStarted?: () => void;
-  /** Runs when the server refused a start or door action (not a plugin confirmation), so a list can show what changed. */
+  /**
+   * Runs when the server refused a start or door action (not a plugin confirmation), or when the forms of a start could
+   * not be loaded, so a list can show what changed.
+   */
   onStartFailed?: () => void;
   /** Ask the start readiness every 15 s. The dashboard turns it off: the server checks every start. Default: on. */
   pollReadiness?: boolean;
@@ -128,10 +138,11 @@ export function useStartSessionFlow(resourceId: number, options: Readonly<StartS
   }, [resourceId, t, queryClient, toast, resource, onStarted]);
 
   const onStartError = useCallback(
-    (error: ApiError) => {
+    (error: ApiError, { isAnsweredByForms = false } = {}) => {
       refreshNetworkRestriction(error);
       onStartFailed?.();
-      if (!resource) {
+      // The forms the server asks for follow; a failure to load them is reported then.
+      if (!resource || isAnsweredByForms) {
         return;
       }
 
@@ -162,7 +173,11 @@ export function useStartSessionFlow(resourceId: number, options: Readonly<StartS
     [describeError, t, toast, resource, tExists, refreshNetworkRestriction, onStartFailed],
   );
 
-  const { requestForms, modal: formsModal, clearFormsDraft } = useResourceFormsSubmission(resourceId);
+  const {
+    requestForms,
+    modal: formsModal,
+    clearFormsDraft,
+  } = useResourceFormsSubmission(resourceId, { onLoadFailed: onStartFailed });
   const { ask: askDuration, dialog: durationDialog } = useSessionDurationEstimate(resourceId);
   const notifyStartSuccess = onStartSuccessBase;
   const onStartSuccess = useCallback(() => {
@@ -171,7 +186,9 @@ export function useStartSessionFlow(resourceId: number, options: Readonly<StartS
   }, [clearFormsDraft, notifyStartSuccess]);
   const startSession = useStartSessionWithConfirmation(resourceId, {
     onSuccess: onStartSuccess,
-    onError: (error) => onStartError(error),
+    // A start with its own error handler retries with the forms the server asks for.
+    onError: (error, _body, hasCallError) =>
+      onStartError(error, { isAnsweredByForms: hasCallError && isFormsMissingError(error) }),
   });
   const {
     start: startSessionWithConfirmation,
@@ -209,23 +226,6 @@ export function useStartSessionFlow(resourceId: number, options: Readonly<StartS
 
   const [selectedProjectId, setSelectedProjectId] = useState<number | undefined>(undefined);
 
-  const isFormsMissingError = useCallback((error: unknown) => {
-    if (!(error instanceof ApiError)) {
-      return false;
-    }
-
-    if (error.status !== 400) {
-      return false;
-    }
-
-    const rawMessage = (error.body as { message?: string | string[] })?.message ?? error.message;
-    const message = Array.isArray(rawMessage) ? rawMessage.join(' ') : rawMessage;
-
-    return (
-      typeof message === 'string' && message.toLowerCase().includes('form') && message.toLowerCase().includes('submit')
-    );
-  }, []);
-
   const gatherFormSubmissions = useCallback(
     async (action: ResourceFormAction): Promise<FormSubmissionRequestDto[] | null> => {
       try {
@@ -255,7 +255,7 @@ export function useStartSessionFlow(resourceId: number, options: Readonly<StartS
         startSessionWithConfirmation({ ...requestBody, formSubmissions: retrySubmissions });
       });
     },
-    [gatherFormSubmissions, isFormsMissingError, startSessionWithConfirmation],
+    [gatherFormSubmissions, startSessionWithConfirmation],
   );
 
   const handleStartSession = useCallback(

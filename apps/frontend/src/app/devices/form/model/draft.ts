@@ -51,6 +51,8 @@ export interface DraftState<Source> extends DraftKeyed {
 }
 
 export interface DraftArgument extends DraftKeyed {
+  /** The key the placeholders of the request use, once somebody changed the key; see withArgument.ts. */
+  placedKey?: string;
   type: CustomDeviceArgument['type'];
   required: boolean;
   multiline: boolean;
