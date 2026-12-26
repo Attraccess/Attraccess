@@ -138,7 +138,17 @@ it('offers to delete the MQTT device once no flow uses it', async () => {
 
 it('offers the replacement on the page of an MQTT device only', () => {
   const device = { id: 'm1', name: 'Old plug', removable: false, missing: null, picture: { images: [] } };
-  const page = (provider: string) => show(<DeviceHeader device={{ ...device, provider } as never} />);
+  const page = (provider: string) =>
+    render(
+      <QueryClientProvider client={new QueryClient()}>
+        <MemoryRouter>
+          <Routes>
+            <Route path="/" element={<DeviceHeader device={{ ...device, provider } as never} />} />
+            <Route path="/devices/mqtt/m1/replace" element={<p>elsewhere</p>} />
+          </Routes>
+        </MemoryRouter>
+      </QueryClientProvider>,
+    );
   page('shelly');
   expect(screen.queryByRole('button', { name: 'Replace with Zigbee device' })).toBeNull();
   cleanup();
