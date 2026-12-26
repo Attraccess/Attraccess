@@ -59,7 +59,11 @@ const shots = [
         .first()
         .click();
       // The kinds of the plugins appear a moment after the built-in ones.
-      await page.getByRole('dialog').getByText('Shelly', { exact: true }).first().waitFor({ timeout: 90000 });
+      for (const provider of ['matter', 'shelly', 'printers', 'wago'])
+        await page
+          .getByRole('dialog')
+          .locator(cy(`device-add-kind-${provider}`))
+          .waitFor({ timeout: 90000 });
     },
     clip: (page) => page.getByRole('dialog').last(),
     padding: 0,

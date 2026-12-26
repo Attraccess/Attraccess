@@ -36,7 +36,7 @@ Each kind has its own page: [Shelly](plugins/shelly/overview.md), [Matter](plugi
 
 ## Add a device
 
-![The window Add device with the kinds HTTP device, MQTT device, Companion PC, Matter device, Shelly and WAGO CC100 controller](../../_media/app/en/devices-kinds.webp)
+![The window Add device with the kinds HTTP device, MQTT device, Companion PC, Matter device, Shelly, 3D printer and WAGO CC100 controller](../../_media/app/en/devices-kinds.webp)
 
 1. Open **Devices** → **All devices** and press **Add device**.
 2. Choose the kind. MQTT devices and Shellys that are found by themselves are offered first.
