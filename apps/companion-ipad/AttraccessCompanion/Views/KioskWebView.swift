@@ -11,6 +11,8 @@ struct KioskWebView: UIViewRepresentable {
     func makeUIView(context: Context) -> WKWebView {
         let configuration = WKWebViewConfiguration()
         configuration.websiteDataStore = .nonPersistent()
+        // The page leaves out what is only true on a locked screen.
+        configuration.applicationNameForUserAgent = "AttraccessCompanionIpad"
         let view = WKWebView(frame: .zero, configuration: configuration)
         view.navigationDelegate = context.coordinator
         view.uiDelegate = context.coordinator
@@ -53,6 +55,8 @@ struct KioskWebView: UIViewRepresentable {
             if response.isForMainFrame, status >= 500 { page.failed() }
             return .allow
         }
+
+        func webView(_: WKWebView, didFinish _: WKNavigation!) { page.loaded() }
 
         func webView(_: WKWebView, didFail _: WKNavigation!, withError error: any Error) { failed(error) }
 

@@ -40,7 +40,8 @@ struct KioskView: View {
         if companion.isForgotten { return .forgotten }
         // Without a connection a stop would fail, so the page waits for it as well.
         if !companion.isSignedIn { return companion.connection.hasFailed ? .offline : .connecting }
-        return companion.page.hasFailed ? .pageFailed : nil
+        if companion.page.hasFailed { return .pageFailed }
+        return companion.page.isLoading ? .connecting : nil
     }
 
     private func retry() {

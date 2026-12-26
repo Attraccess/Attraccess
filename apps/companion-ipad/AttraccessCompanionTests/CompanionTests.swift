@@ -109,6 +109,21 @@ import Testing
         #expect(rig.companion.page.visit == visit)
     }
 
+    @Test func saysThatThePageIsStillLoading() {
+        let page = KioskPage()
+        #expect(!page.isLoading)
+        page.show(URL(string: "http://attraccess.test/kiosk/resources/5"))
+        #expect(page.isLoading)
+        page.loaded()
+        #expect(!page.isLoading)
+        page.startAnew()
+        #expect(page.isLoading)
+        page.failed()
+        #expect(!page.isLoading && page.hasFailed)
+        page.retry()
+        #expect(page.isLoading && !page.hasFailed)
+    }
+
     @Test func startsANewBrowserWithEachLock() async {
         let rig = Rig()
         await rig.signIn(locked: false)
