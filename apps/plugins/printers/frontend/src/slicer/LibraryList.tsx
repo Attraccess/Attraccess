@@ -21,7 +21,7 @@ import { RefreshNotice } from '../shared/RefreshNotice';
 import { LibraryCards } from './LibraryCards';
 import { LibraryNotices } from './LibraryNotices';
 import { libraryFilters, libraryPage } from './libraryPage';
-import { libraryKey } from './projectCache';
+import { libraryKey, slicerOverviewKey } from './projectCache';
 import { SlicedPrintersDialog } from './SlicedPrintersDialog';
 import { StandingChips } from './StandingChips';
 import { deleteModel, deleteSliced, fetchLibrary, fetchOverview, fetchSliced, slicerPath } from './slicerApi';
@@ -40,7 +40,7 @@ export function LibraryList({ printerId, from }: { printerId: number | null; fro
   const { t, language } = usePrinterTranslations();
   const client = useQueryClient();
   const formatDate = useDateTimeFormatter({ showTime: false });
-  const overview = useQuery({ queryKey: ['printers', 'overview'], queryFn: fetchOverview });
+  const overview = useQuery({ queryKey: slicerOverviewKey, queryFn: fetchOverview });
   const manager = !!overview.data?.manager;
   const userId = overview.data?.userId;
   const entries = useQuery({

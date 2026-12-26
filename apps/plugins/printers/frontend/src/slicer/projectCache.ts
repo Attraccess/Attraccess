@@ -5,6 +5,8 @@ import type { ProjectView } from '../../../shared/slicer/types';
 export const projectKey = (fileId: number, printerId: number) => ['printers', 'project', fileId, printerId] as const;
 export const jobKey = (fileId: number, printerId: number) => ['printers', 'slice-job', fileId, printerId] as const;
 export const libraryKey = ['printers', 'library'] as const;
+/** Not `printers/overview`: under that the resource list and the widget keep the running prints, another answer. */
+export const slicerOverviewKey = ['printers', 'slicer-overview'] as const;
 export const standingsKey = (fileId: number) => ['printers', 'standings', fileId] as const;
 
 /** Takes over a newer state while the file is open: an editor mounted again must not start from an older plate. */

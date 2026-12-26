@@ -1,10 +1,12 @@
 // @vitest-environment jsdom
 // The page around the editor: which printer a file opens with, and an open file stays open and never older.
+import { QueryClient } from '@tanstack/react-query';
 import { act, within, cleanup, fireEvent, screen, waitFor } from '@testing-library/react';
 import { Route, Routes } from 'react-router-dom';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import type { ProjectView } from '../../../shared/slicer/types';
 import { PrintersApiError } from '../api';
+import { OVERVIEW_KEY } from '../machine/ListRowStatus';
 import { meshBytes, slicerContext, slicerProject } from '../slicer.test-utils';
 import { mount } from '../test-utils';
 import { projectKey } from './projectCache';
@@ -144,6 +146,16 @@ it('lists the files with where they stand on the printers', async () => {
   expect(table.getByText('Prusa MK4S: slice again')).toBeTruthy();
   const cards = within(document.querySelector<HTMLElement>('[data-cy=printers-slicer-cards]') as HTMLElement);
   expect(cards.getByRole('link', { name: 'phone stand' }).getAttribute('href')).toBe('/printer-slicer/5');
+});
+
+it('keeps what it reads apart from the running prints of the resource list', async () => {
+  const prints = [{ printerId: 3, resourceId: 1 }];
+  const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+  client.setQueryData(OVERVIEW_KEY, prints);
+  mount(<SlicerPage />, '/printer-slicer', client);
+  expect(await screen.findByRole('button', { name: 'Upload file' })).toBeTruthy();
+  await waitFor(() => expect(fetchOverview).toHaveBeenCalled());
+  expect(client.getQueryData(OVERVIEW_KEY)).toBe(prints);
 });
 
 it.each([
