@@ -1,10 +1,13 @@
 // What Attraccess relies on in every device provider. A provider runs these cases with one of its devices; what its
 // devices do is tested where the provider lives.
 import type {
+  DeviceAction,
   DeviceActionRequest,
   DeviceDescription,
   DeviceObserver,
   DeviceProvider,
+  DeviceState,
+  DeviceStateEffect,
   DeviceStateReading,
 } from './plugin-devices';
 
@@ -52,6 +55,19 @@ async function eventually(check: () => void): Promise<void> {
       await new Promise((resolve) => setTimeout(resolve, 10));
     }
   }
+}
+
+function expectEffect(states: readonly DeviceState[], action: DeviceAction, effect: DeviceStateEffect): void {
+  expect(effect.state).toBeTruthy();
+  if (effect.argument !== undefined) {
+    // An argument that may be left empty would set nothing.
+    const required = action.arguments?.find(({ key }) => key === effect.argument)?.required;
+    expect({ action: action.key, argument: effect.argument, required }).toMatchObject({ required: true });
+    return;
+  }
+  const type = states.find(({ key }) => key === effect.state)?.type;
+  if (!type || effect.value === null) return;
+  expect(typeof effect.value).toBe(type === 'boolean' || type === 'number' ? type : 'string');
 }
 
 export function runDeviceProviderContract(
@@ -103,20 +119,7 @@ export function runDeviceProviderContract(
 
     it('names only arguments it has, and values that fit, as what an action sets for good', async () => {
       for (const { states, actions } of (await describeDevice()).parts) {
-        for (const { key: action, arguments: declared = [], sets = [] } of actions) {
-          for (const { state, value, argument } of sets) {
-            expect(state).toBeTruthy();
-            if (argument !== undefined) {
-              const given = declared.find(({ key }) => key === argument);
-              // Left empty it would set nothing.
-              expect({ action, argument, known: given?.required }).toEqual({ action, argument, known: true });
-              continue;
-            }
-            const type = states.find(({ key }) => key === state)?.type;
-            const isPlain = type === 'boolean' || type === 'number';
-            if (type && value !== null) expect(typeof value).toBe(isPlain ? type : 'string');
-          }
-        }
+        for (const action of actions) for (const effect of action.sets ?? []) expectEffect(states, action, effect);
       }
     });
 

@@ -17,7 +17,27 @@ const LAMP: DeviceDescription = {
       name: { en: 'Lamp', de: 'Lampe' },
       states: [{ key: 'on', name: { en: 'On', de: 'An' }, type: 'boolean' }],
       events: [{ key: 'pressed', name: { en: 'Pressed', de: 'Gedrückt' } }],
-      actions: [{ key: 'toggle', name: { en: 'Toggle', de: 'Umschalten' }, timeoutSeconds: 5, confirms: true }],
+      actions: [
+        { key: 'toggle', name: { en: 'Toggle', de: 'Umschalten' }, timeoutSeconds: 5, confirms: true },
+        {
+          key: 'off',
+          name: { en: 'Switch off', de: 'Ausschalten' },
+          timeoutSeconds: 5,
+          confirms: true,
+          sets: [
+            { state: 'on', value: false },
+            { state: 'scene', value: null },
+          ],
+        },
+        {
+          key: 'switch',
+          name: { en: 'Switch', de: 'Schalten' },
+          timeoutSeconds: 5,
+          confirms: true,
+          arguments: [{ key: 'on', name: { en: 'On', de: 'An' }, type: 'boolean', required: true }],
+          sets: [{ state: 'on', argument: 'on' }],
+        },
+      ],
     },
   ],
   health: { state: 'reachable', reason: null, since: null },
@@ -47,16 +67,21 @@ class LampProvider implements DeviceProvider {
     return { release: () => this.observers.delete(observer) };
   }
 
-  async execute({ deviceId, part, action }: DeviceActionRequest) {
-    if (deviceId !== LAMP.id || part !== 'main' || action !== 'toggle') {
+  async execute({ deviceId, part, action, arguments: given }: DeviceActionRequest) {
+    const next = { toggle: !this.on, off: false, switch: given.on === true }[action];
+    if (deviceId !== LAMP.id || part !== 'main' || next === undefined) {
       return { outcome: 'refused' as const, reason: 'unknown_action' };
     }
-    this.toggle();
+    this.set(next);
     return { outcome: 'confirmed' as const };
   }
 
   toggle(): void {
-    this.on = !this.on;
+    this.set(!this.on);
+  }
+
+  private set(on: boolean): void {
+    this.on = on;
     for (const observer of this.observers) observer.readings(this.readings(), { live: true });
   }
 
