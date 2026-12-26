@@ -8,6 +8,7 @@ import { WebSocket } from 'ws';
 import { createWsAdapter } from '../common/text-frame-ws-adapter';
 import { CompanionAuthHandler } from './companion-auth.handler';
 import { CompanionConnectionLimits } from './companion-connection-limits';
+import { CompanionDeviceManagementService } from './companion-device-management.service';
 import { COMPANION_DEVICE_STORE } from './companion-device.port';
 import { CompanionGatewayService } from './companion-gateway.service';
 import { CompanionGateway } from './companion.gateway';
@@ -90,6 +91,7 @@ describe('companion connections through the real gateway', () => {
         CompanionGatewayService,
         CompanionService,
         CompanionConnectionLimits,
+        CompanionDeviceManagementService,
         { provide: COMPANION_DEVICE_STORE, useValue: store },
       ],
     }).compile();
@@ -203,6 +205,41 @@ describe('companion connections through the real gateway', () => {
     await client.next('COMPANION_REGISTER_RESPONSE');
     expect(verify).toHaveBeenCalledTimes(1);
     expect(client.received('COMPANION_AUTHENTICATED')).toHaveLength(0);
+  });
+
+  it('ends the connection of a deleted PC and takes its token no more', async () => {
+    const { device, token } = await service.createDevice();
+    const client = await connected();
+    client.send('COMPANION_AUTHENTICATE', { id: device.id, token });
+    await client.next('COMPANION_AUTHENTICATED');
+
+    await app.get(CompanionDeviceManagementService).remove(device.id);
+    await client.closed;
+    await until(() => !gatewayService.isConnected(device.id));
+
+    const again = await connected();
+    again.send('COMPANION_AUTHENTICATE', { id: device.id, token });
+    await again.next('COMPANION_UNAUTHORIZED');
+    expect(gatewayService.isConnected(device.id)).toBe(false);
+  });
+
+  it('does not let a PC in that is deleted while its token is checked', async () => {
+    const { device, token } = await service.createDevice();
+    let finish = (_valid: boolean) => undefined as void;
+    const verify = jest
+      .spyOn(service, 'verifyToken')
+      .mockReturnValue(new Promise<boolean>((resolve) => (finish = resolve)));
+    const client = await connected();
+    client.send('COMPANION_AUTHENTICATE', { id: device.id, token });
+    await until(() => verify.mock.calls.length === 1);
+
+    await app.get(CompanionDeviceManagementService).remove(device.id);
+    finish(true);
+
+    await client.closed;
+    expect(client.received('COMPANION_AUTHENTICATED')).toHaveLength(0);
+    expect(client.received('COMPANION_UNAUTHORIZED')).toHaveLength(1);
+    await until(() => !gatewayService.isConnected(device.id));
   });
 
   it('does not count a server error as a failed sign-in', async () => {
