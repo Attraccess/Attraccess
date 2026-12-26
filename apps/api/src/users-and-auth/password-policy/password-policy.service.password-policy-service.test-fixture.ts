@@ -27,7 +27,6 @@ const buildOverride = (overrides: Partial<PasswordPolicyOverrideRecord> = {}): P
   checkCommonPasswords: null,
   minZxcvbnScore: null,
   historySize: null,
-  rotationDays: null,
   ...overrides,
 });
 
@@ -43,7 +42,6 @@ const buildRow = (overrides: Partial<PasswordPolicyValues> = {}): PasswordPolicy
   checkCommonPasswords: true,
   minZxcvbnScore: 3,
   historySize: 0,
-  rotationDays: 0,
   ...overrides,
 });
 
@@ -78,6 +76,7 @@ export function registerPasswordPolicyServiceFixture() {
 
   let store: {
     findPolicy: jest.Mock;
+    lockPolicy: jest.Mock;
     seedPolicy: jest.Mock;
     savePolicy: jest.Mock;
     listOverrides: jest.Mock;
@@ -103,6 +102,7 @@ export function registerPasswordPolicyServiceFixture() {
     state = { policy: buildRow(), overrides: [] };
     store = {
       findPolicy: jest.fn(async () => (state.policy ? { ...state.policy } : null)),
+      lockPolicy: jest.fn(async () => (state.policy ? { ...state.policy } : null)),
       seedPolicy: jest.fn(async (values: PasswordPolicyValues) => {
         state.policy = { ...values };
       }),

@@ -183,7 +183,7 @@ test('nightly publishes plugins and the image from one gate and never moves nigh
   // The image is built and pushed as a GHCR-only candidate while the readers run; after the gate containerize copies
   // that very image to the nightly tags of both registries, and only then moves nightly-latest.
   const prebuild = jobs['prebuild-image'];
-  assert.deepEqual(prebuild.needs, ['changes', 'build-companion', 'build-attractap-firmware']);
+  assert.deepEqual(prebuild.needs, ['changes', 'build-companion', 'sign-companion', 'build-attractap-firmware']);
   assert.equal(prebuild.if, "needs.changes.outputs.changed == 'true'");
   const imageBuild = prebuild.steps.find((step) => step.uses === './.github/actions/docker-build-push');
   assert.equal(imageBuild.with.tags, 'ghcr.io/${{ env.GHCR_IMAGE_NAME }}:nightly-candidate-${{ github.sha }}');
@@ -495,6 +495,7 @@ test('release checks the plugins next to the lab tests and publishes only after 
     'lint',
     'plugins',
     'release-author',
+    'sign-companion',
     'test',
     'typecheck',
   ]);
@@ -509,6 +510,7 @@ test('release checks the plugins next to the lab tests and publishes only after 
       "needs.build.result == 'success'",
       "needs.plugins.result == 'success'",
       "needs.build-companion.result == 'success'",
+      "needs.sign-companion.result == 'success'",
       "needs.build-attractap-firmware.result == 'success'",
       "needs.attractap-lab-hil.result != 'cancelled'",
     ].join(' && '),
@@ -614,8 +616,17 @@ test('manual Balena releases wait for every core and plugin shard', () => {
     assert.equal(step['continue-on-error'], undefined);
     assert.ok(jobs.balena.needs.includes(job), `balena needs ${job}`);
   }
-  // Without a condition of its own, GitHub runs balena only when every needed job succeeded.
-  assert.equal(jobs.balena.if, undefined);
+  // Its own condition only lets the signing job be skipped away from main; every other job must have succeeded.
+  assert.equal(
+    jobs.balena.if,
+    [
+      '!cancelled()',
+      ...jobs.balena.needs
+        .filter((need) => need !== 'sign-companion')
+        .map((need) => `needs.${need}.result == 'success'`),
+      "(needs.sign-companion.result == 'success' || (needs.sign-companion.result == 'skipped' && github.ref != 'refs/heads/main'))",
+    ].join(' && '),
+  );
   const { steps, env } = jobs.plugins;
   const browsers = steps.find((s) => s.uses === './.github/actions/setup-browser-tests');
   assert.ok(browsers && browsers.if === undefined, 'every plugin shard gets the browser');
@@ -984,4 +995,13 @@ test('the balena push takes the version, draft flag and note as plain text', () 
   } finally {
     fs.rmSync(directory, { recursive: true, force: true });
   }
+});
+
+test('the asset hash Nx takes as a build input prints nothing that differs between runs', () => {
+  const { inputs } = nodes.api.data.targets.build;
+  const command = inputs.find((input) => input.runtime?.includes('validate-api-assets.mjs')).runtime;
+  const result = spawnSync(command, { shell: true, encoding: 'utf8' });
+  assert.equal(result.status, 0, result.stderr);
+  // Node's warnings carry the process id, which would change the cache key every time.
+  assert.equal(result.stderr, '');
 });

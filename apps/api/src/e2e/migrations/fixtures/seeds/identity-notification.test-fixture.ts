@@ -111,7 +111,6 @@ export async function migrationIdentityNotificationSeeds(dataSource: DataSource,
     checkCommonPasswords: null,
     minZxcvbnScore: null,
     historySize: null,
-    rotationDays: null,
   }));
 
   const conversation = await ensureEntity(conversationRepo, () => ({}));

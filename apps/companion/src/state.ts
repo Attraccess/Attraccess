@@ -19,6 +19,7 @@ export const state = {
   permissionWatch: undefined as ReturnType<typeof setInterval> | undefined,
   allowQuit: false,
   updateInProgress: false,
+  updateRefused: false,
   kioskLocked: false,
   wsConnected: false,
   adminOverride: false,

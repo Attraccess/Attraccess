@@ -69,24 +69,26 @@ Next, [give roles through groups](user-management/sso-overview.md#permission-map
 
 Attraccess knows the usual attribute names. Fill these fields in only if your service uses others.
 
-| Field                                                     | Used when empty                                                              |
-| --------------------------------------------------------- | ---------------------------------------------------------------------------- |
-| **Email attribute keys**                                  | `email`, `mail` and the standard names. They are also checked after your own |
-| **First name attribute key**, **Last name attribute key** | `givenName`, `surname` and the standard names                                |
-| **Role attribute keys**                                   | `roles`, `role`, `groups`, `group`, `memberof` and the Microsoft names       |
-| **Audience (optional)**                                   | Only if your service expects a different audience than the issuer            |
+| Field                                                     | Used when empty                                                                                            |
+| --------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------- |
+| **Email attribute keys**                                  | `email`, `mail` and the standard names. They are also checked after your own                               |
+| **First name attribute key**, **Last name attribute key** | `givenName`, `surname` and the standard names                                                              |
+| **Role attribute keys**                                   | `roles`, `role`, `groups`, `group`, `memberof` and the Microsoft names                                     |
+| **Audience (optional)**                                   | The **Issuer**. Fill it in only if your service expects another audience; empty it to use the issuer again |
 
 > [!WARNING]
 > Your own **Role attribute keys** replace the defaults. Roles that came from a default attribute only are taken away at the next sign-in. Changing this field also needs the permission **Manage User Roles**.
 
 ### Signatures
 
-| Switch                        | Default | Meaning                                                                                     |
-| ----------------------------- | ------- | ------------------------------------------------------------------------------------------- |
-| **Require signed responses**  | On      | The service must sign its whole answer                                                      |
-| **Require signed assertions** | Off     | The service must also sign the part with the personal data                                  |
-| **Sign AuthnRequests**        | Off     | Attraccess signs its requests. Needs a **Service Provider certificate** and **private key** |
-| **Force re-authentication**   | Off     | People must enter their password at the service every time                                  |
+| Switch                        | Default | Meaning                                                                                                                                                         |
+| ----------------------------- | ------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Require signed responses**  | On      | The service must sign its whole answer                                                                                                                          |
+| **Require signed assertions** | Off     | The service must also sign the part with the personal data                                                                                                      |
+| **Sign AuthnRequests**        | Off     | Attraccess signs its sign-in requests. Needs a **Service Provider certificate** and **private key**. Always on while an **Identity Provider logout URL** is set |
+| **Force re-authentication**   | Off     | People must enter their password at the service every time                                                                                                      |
+
+Turn **Sign AuthnRequests** on if your service only accepts signed requests. A stored certificate and key alone do not make Attraccess sign them.
 
 ### Provisioning Secret
 
@@ -99,7 +101,7 @@ Roles are updated at sign-in only. Checking them during a session is possible wi
 For [Logout everywhere](user-management/sso-overview.md#sign-out-everywhere):
 
 1. Fill in **Identity Provider entity ID** and **Identity Provider logout URL**.
-2. Enter a **Service Provider certificate** and **Service Provider private key**. All logout messages must be signed.
+2. Enter a **Service Provider certificate** and **Service Provider private key**. All logout messages must be signed, so Attraccess then also signs its sign-in requests.
 3. Save, and copy the **Single Logout Service URL** from **Setup instructions**.
 4. Register this address at your service for HTTP-Redirect and HTTP-POST, and let the service trust your certificate.
 

@@ -193,6 +193,7 @@ jobs:
         build,
         plugins,
         build-companion,
+        sign-companion,
         build-attractap-firmware,
         attractap-lab-hil,
       ]
@@ -205,6 +206,7 @@ jobs:
       needs.build.result == 'success' &&
       needs.plugins.result == 'success' &&
       needs.build-companion.result == 'success' &&
+      needs.sign-companion.result == 'success' &&
       needs.build-attractap-firmware.result == 'success' &&
       needs.attractap-lab-hil.result != 'cancelled'
     runs-on: ubuntu-latest
@@ -341,12 +343,45 @@ jobs:
           REPLACED: ${{ needs.publish-plugins.outputs.replaced }}
         run: pnpm nx run api:verify-published-plugins --dist-tag=latest ${REPLACED:+"--replaced=$REPLACED"}
 
+  # These binaries get signed, so they are built without the Nx remote cache: no cache token is passed.
   build-companion:
     uses: ./.github/workflows/build-companion-binaries.yml
     secrets:
-      NX_CACHE_TOKEN_RO: ${{ secrets.NX_CACHE_TOKEN_RO }}
       WINDOWS_CERT_BASE64: ${{ secrets.WINDOWS_CERT_BASE64 }}
       WINDOWS_CERT_PASSWORD: ${{ secrets.WINDOWS_CERT_PASSWORD }}
+
+  # Signs the companion installers for the apps' update check (CONTRIBUTING.md, "Companion release signature"). The
+  # job holds the private key, so it runs only the signer from this checkout: no install, no Nx, nothing downloaded.
+  sign-companion:
+    needs: [release-author, build-companion]
+    if: success() && needs.release-author.result == 'success'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    environment: companion-signing
+    permissions:
+      contents: read
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .nvmrc
+          package-manager-cache: false
+      - uses: ./.github/actions/download-companion
+      - name: Sign the companion installers
+        env:
+          COMPANION_SIGNING_PRIVATE_KEY: ${{ secrets.COMPANION_SIGNING_PRIVATE_KEY }}
+        run: node apps/companion/tools/sign-release.mjs
+      - name: Upload the signature
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: companion-signature-${{ github.run_id }}
+          path: apps/companion/dist/companion-release.sig
+          if-no-files-found: error
+          # A re-run signs again under the same name.
+          overwrite: true
 
   attractap-lab-hil:
     # Real reader firmware against the NFC card emulator in the Attractap lab;
@@ -382,6 +417,7 @@ jobs:
         publish-plugins,
         check-npm-plugins,
         build-companion,
+        sign-companion,
         build-attractap-firmware,
         attractap-lab-hil,
       ]
@@ -403,6 +439,8 @@ jobs:
       - uses: ./.github/actions/download-attractap-firmware
 
       - uses: ./.github/actions/download-companion
+        with:
+          signed: 'true'
 
       - name: Get short SHA
         id: vars
@@ -473,6 +511,7 @@ jobs:
         publish-plugins,
         check-npm-plugins,
         build-companion,
+        sign-companion,
         build-attractap-firmware,
         attractap-lab-hil,
       ]
@@ -492,6 +531,8 @@ jobs:
       - uses: ./.github/actions/build-cc100-runtime
 
       - uses: ./.github/actions/download-companion
+        with:
+          signed: 'true'
 
       - uses: ./.github/actions/balena-push
         with:

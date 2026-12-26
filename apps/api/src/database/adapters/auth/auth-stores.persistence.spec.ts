@@ -481,7 +481,6 @@ describe('auth persistence adapters on a real PostgreSQL database', () => {
         checkCommonPasswords: null,
         minZxcvbnScore: null,
         historySize: null,
-        rotationDays: null,
       });
 
       await adminScope(first, (scope) => store.saveOverride(PasswordPolicyRole.ADMIN, { requireDigit: true }, scope));

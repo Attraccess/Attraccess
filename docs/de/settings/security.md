@@ -49,7 +49,6 @@ Diese Regeln gelten, wenn jemand ein neues Passwort festlegt. Bestehende Passwö
 | **Häufige Passwörter ablehnen**   | An        | Lehnt Passwörter wie `password123` ab                                                          |
 | **Minimaler zxcvbn-Score (0–4)**  | 3         | Wie schwer das Passwort zu erraten ist. 4 ist am strengsten.                                   |
 | **Größe der Passwort-Historie**   | 0 (aus)   | Lehnt die letzten Passwörter der Person ab                                                     |
-| **Erzwungene Rotation (Tage)**    | 0 (aus)   | Verlangt nach so vielen Tagen ein neues Passwort                                               |
 
 - Die **Live-Vorschau** neben den Regeln zeigt schon vor dem Speichern, ob ein Passwort angenommen würde.
 - **Rollenspezifische Übersteuerungen** legen für eine Rolle andere Regeln fest, zum Beispiel längere Passwörter für Administratoren.

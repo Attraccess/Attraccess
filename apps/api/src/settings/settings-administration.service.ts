@@ -222,8 +222,10 @@ export class SettingsAdministrationService {
       const oldValue = Object.getOwnPropertyDescriptor(before, field)?.value;
       const newValue = Object.getOwnPropertyDescriptor(after, field)?.value;
       if (oldValue === undefined || newValue === undefined) continue;
-      const oldText = Array.isArray(oldValue) ? oldValue.join(',') : String(oldValue);
-      const newText = Array.isArray(newValue) ? newValue.join(',') : String(newValue);
+      const [oldText, newText] =
+        Array.isArray(oldValue) && Array.isArray(newValue)
+          ? listChange(oldValue, newValue, ',')
+          : [String(oldValue), String(newValue)];
       if (oldText !== newText) await this.recordSetting(actor, key, oldText, newText, previousAuditSettings);
     }
   }

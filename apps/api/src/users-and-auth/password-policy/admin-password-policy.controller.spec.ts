@@ -51,7 +51,6 @@ describe('AdminPasswordPolicyController', () => {
         checkCommonPasswords: null,
         minZxcvbnScore: null,
         historySize: null,
-        rotationDays: null,
         ...body,
       })),
       deleteOverride: jest.fn(async () => undefined),

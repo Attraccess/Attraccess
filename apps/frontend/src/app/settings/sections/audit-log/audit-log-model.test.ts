@@ -229,6 +229,14 @@ describe('audit export and filtering', () => {
     );
     expect(displayValue('{"truncated":')).toBe('{"truncated":');
   });
+  it('shows an empty value, such as an empty list, as a dash', () => {
+    const [change] = changes({ ...entry, details: { before: '', after: 'wago' } });
+    expect([displayValue(change.before), displayValue(change.after)]).toEqual(['—', 'wago']);
+  });
+  it('still shows a rule that no longer exists in an older password policy entry', () => {
+    const details = { before: '{"minLength":12,"rotationDays":0}', after: '{"minLength":12,"rotationDays":90}' };
+    expect(changes({ ...entry, details })).toEqual([{ field: 'rotationDays', before: 0, after: 90 }]);
+  });
   it('shows explicitly recorded changed fields when snapshots are absent or partial', () => {
     expect(changes({ ...entry, details: { changedFields: '["name","enabled"]', 'after.enabled': 0 } })).toEqual([
       { field: 'enabled', before: undefined, after: 0 },
@@ -260,4 +268,16 @@ describe('session end despite a failed device', () => {
     expect(Object.keys(labels).sort()).toEqual(Object.values(EndedDespiteDevice).sort());
     expect(new Set(Object.values(labels).filter(Boolean)).size).toBe(Object.values(EndedDespiteDevice).length);
   });
+});
+
+it('shows a provider setting that is no longer left out without an empty list of omissions', () => {
+  const recorded = (configuration: unknown) => JSON.stringify({ id: 5, configuration });
+  const details = {
+    before: recorded({ issuer: '', omitted: { issuer: { byteLength: 0 } } }),
+    after: recorded({ issuer: 'https://idp.example/', omitted: {} }),
+  };
+  expect(changes({ ...entry, details } as AuditEntryDto).map(({ field }) => field)).toEqual([
+    'configuration.issuer',
+    'configuration.omitted.issuer.byteLength',
+  ]);
 });

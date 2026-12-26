@@ -2,7 +2,7 @@ import { createHash } from 'crypto';
 import { EmailTemplateType, NETWORK_RESTRICTION_HEADER_NAME_PATTERN } from '@attraccess/application-models';
 import { valid, validRange } from 'semver';
 import type { AuthenticationMethod } from '@attraccess/application-models';
-import { isAuthenticationMethod } from './projection';
+import { AUDIT_DOMAIN_NAME, isAuthenticationMethod } from './projection';
 import { PLUGIN_FAILURE_PHASES } from '../../plugin-system/runtime/boot-guard';
 
 /** URLs may carry credentials, query tokens or private paths: record the origin only. */
@@ -543,6 +543,11 @@ const SAFE_SERVER_VALUES: Readonly<Record<string, (value: string) => boolean>> =
   'server.mcpOauthClients': (value) => /^[0-9A-Za-z._~,-]*…?$/.test(value),
 };
 
+/** Plugin domain names, or for a list too long for one value what was removed and what was added. */
+const PLUGIN_DOMAIN_LIST = new RegExp(
+  `^(?:(?:removed|added): )?(?:${AUDIT_DOMAIN_NAME}(?:,${AUDIT_DOMAIN_NAME})*)?(?:,?…)?$`,
+);
+
 function safeSettingValue(key: string, value: unknown): boolean {
   if (typeof value !== 'string') return false;
   if (key === 'app.defaultLanguage') return value === 'en' || value === 'de';
@@ -560,6 +565,7 @@ function safeSettingValue(key: string, value: unknown): boolean {
   if (key === 'smtp.from') return value === 'configured' || value === safeAuditSender(value);
   if (key === 'smtp.service') return ['SMTP', 'Outlook365'].includes(value);
   if (key === 'audit.domains') return /^[a-z]+(?:,[a-z]+)*$/.test(value);
+  if (key === 'audit.plugin_domains_disabled') return PLUGIN_DOMAIN_LIST.test(value);
   if (/Configured$|Changed$|\.enabled$|\.secure$|\.exponentialBackoff$|^metrics\.toggles\./.test(key))
     return ['true', 'false', 'null'].includes(value);
   return /^\d+(?:\.\d+)?$/.test(value) && Number.isFinite(Number(value));
