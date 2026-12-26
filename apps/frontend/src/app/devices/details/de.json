@@ -30,6 +30,34 @@
     "renameForbidden": "Sie dürfen dieses Gerät nicht umbenennen.",
     "fixedName": "Dieses Gerät lässt sich hier nicht umbenennen."
   },
+  "interruption": {
+    "title": "Nach einer Unterbrechung",
+    "intro": "Was Attraccess tut, wenn das Gerät nach einem Stromausfall oder Verbindungsabbruch wieder da ist.",
+    "modes": {
+      "restore": {
+        "title": "Letzten Zustand wiederherstellen",
+        "text": "Was Flows zuletzt eingestellt haben, wird wieder eingestellt, ein wie aus."
+      },
+      "off": {
+        "title": "Nur ausschalten",
+        "text": "Was ein Flow ausgeschaltet hat, wird wieder ausgeschaltet. Eingeschaltet wird nichts."
+      },
+      "none": {
+        "title": "Nichts tun",
+        "text": "Das Gerät bleibt so, wie es zurückkommt."
+      }
+    },
+    "warningTitle": "Keine Sicherheitsfunktion",
+    "startsAlone": "Während einer laufenden Sitzung kann eine Maschine von selbst anlaufen, wenn der Strom zurückkommt.",
+    "noSafety": "Das Wiederherstellen dauert einen Moment und kann fehlschlagen. Schützen Sie Menschen mit den Sicherheitseinrichtungen der Maschine.",
+    "remembered": "Zuletzt von Flows eingestellt",
+    "nothingRemembered": "Noch nichts. Das ändert sich, sobald ein Flow das Gerät das nächste Mal schaltet.",
+    "lastRestore": "Zuletzt wiederhergestellt am {{time}}",
+    "saved": "Einstellung gespeichert",
+    "saveError": "Die Einstellung konnte nicht gespeichert werden",
+    "forbidden": "Sie dürfen dieses Gerät nicht ändern.",
+    "loadError": "Die Einstellung konnte nicht geladen werden"
+  },
   "picture": {
     "title": "Bild",
     "upload": "Bild hochladen",

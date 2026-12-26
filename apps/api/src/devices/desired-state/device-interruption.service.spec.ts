@@ -67,8 +67,27 @@ describe('the setting of a device for the time after an interruption', () => {
     const last = { at: '2026-01-01T00:00:00.000Z', results: [{ part: 'main', action: 'on', outcome: 'confirmed' }] };
     await store.saveLastRestore(plug, last);
     expect(await service.get(plug)).toMatchObject({
-      states: [{ part: 'main', state: 'on', value: true, action: 'on' }],
-      lastRestore: last,
+      states: [{ part: 'main', state: 'on', type: 'boolean', value: true, unit: null }],
+      lastRestore: { at: last.at, results: [{ ...last.results[0], partName: { en: expect.any(String) } }] },
+    });
+  });
+
+  it('names a state the device does not report by its action, and everything by its key while the device is away', async () => {
+    await remember({ effects: [{ state: 'color', value: '#ff0000' }] });
+    const [part] = switchable().parts;
+    const described = switchable();
+    setUp({
+      ...described,
+      parts: [{ ...part, actions: [{ ...part.actions[0], sets: [{ state: 'color', value: '#ff0000' }] }] }],
+    });
+    expect((await service.get(plug)).states).toMatchObject([
+      { partName: part.name, name: part.actions[0].name, type: null, options: [], value: '#ff0000' },
+    ]);
+    provider.disconnect();
+    provider.devices.clear();
+    expect(await service.get(plug)).toMatchObject({
+      isRestorable: true,
+      states: [{ partName: { en: 'main' }, name: { en: 'on' }, type: null, value: '#ff0000' }],
     });
   });
 

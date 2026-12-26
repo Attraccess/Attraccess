@@ -13,6 +13,7 @@ vi.mock('../settings/PictureCard', () => ({
     <div>picture card {picture.images[0]?.source}</div>
   ),
 }));
+vi.mock('../settings/InterruptionCard', () => ({ InterruptionCard: () => <div>interruption card</div> }));
 vi.mock('../../ui/useDeviceUis', () => ({ useDeviceUis: () => state.uis }));
 vi.mock('../../shared/useRefreshDevices', () => ({ useRefreshDevices: () => state.refresh }));
 
