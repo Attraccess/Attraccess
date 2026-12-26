@@ -21,6 +21,8 @@ const api = vi.hoisted(() => ({
   hidden: { converted: 0, conflicts: 0 },
   own: {} as object,
   own404: false,
+  ownFails: false,
+  ownRefetch: vi.fn(),
   previewFails: false,
   /** What the server answers to the change, and what is left afterwards. */
   applied: undefined as { flows: unknown[]; left: unknown[] } | undefined,
@@ -65,14 +67,14 @@ vi.mock('@attraccess/react-query-client', async (original) => ({
   }),
   useDevicesGetOne: ({ path }: { path: { provider: string } }) => ({
     data:
-      path.provider === 'mqtt' && api.own404
+      path.provider === 'mqtt' && (api.own404 || api.ownFails)
         ? undefined
         : path.provider === 'mqtt'
           ? { name: 'Old plug', missing: null, parts: [part], ...api.own }
           : { name: 'New plug', missing: null, parts: [part] },
     isLoading: false,
-    error: path.provider === 'mqtt' && api.own404 ? gone() : null,
-    refetch: vi.fn(),
+    error: path.provider !== 'mqtt' ? null : api.own404 ? gone() : api.ownFails ? new Error('no answer') : null,
+    refetch: path.provider === 'mqtt' ? api.ownRefetch : vi.fn(),
   }),
   useDevicesGetAll: () => ({ data: { devices: api.devices }, isLoading: false, error: null, refetch: vi.fn() }),
   devicesMatchReplacement: async () => ({
@@ -141,6 +143,7 @@ beforeEach(() => {
   api.own = {};
   api.used = [];
   api.own404 = false;
+  api.ownFails = false;
   api.previewFails = false;
   api.applied = undefined;
   api.answer = undefined;
@@ -391,4 +394,10 @@ it('has a way on when the preview fails, and says when the MQTT device is gone',
   api.own = { missing: 'device_missing' };
   show(<ReplaceMqttDevicePage />);
   expect(screen.getByText('This MQTT device does not exist any more.')).toBeTruthy();
+  cleanup();
+  api.own = {};
+  api.ownFails = true;
+  show(<ReplaceMqttDevicePage />);
+  fireEvent.click(screen.getByRole('button', { name: 'Try again' }));
+  expect(api.ownRefetch).toHaveBeenCalledOnce();
 }, 30_000);

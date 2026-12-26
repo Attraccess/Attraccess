@@ -1,14 +1,15 @@
 import { useDevicesGetAll, useDevicesGetOne } from '@attraccess/react-query-client';
-import { Button, TableDataLoadingIndicator, PageHeader, StatusAlert } from '@attraccess/plugins-frontend-ui';
+import { TableDataLoadingIndicator, PageHeader } from '@attraccess/plugins-frontend-ui';
 import { useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { isNotFoundError } from '../../../api/isNotFoundError';
-import { deviceErrorText } from '../shared/deviceErrorText';
-import { devicePath, DEVICES_PATH } from '../shared/devicePaths';
+import { devicePath } from '../shared/devicePaths';
 import { MatchRows } from './MatchRows';
+import { ReplaceFailure } from './ReplaceFailure';
 import { ReplaceOutcome } from './ReplaceOutcome';
 import { isZigbeeTarget, ZIGBEE_PROVIDER } from './replacePaths';
 import { ReplaceTargetPicker } from './ReplaceTargetPicker';
+import { ReplaceUnavailable } from './ReplaceUnavailable';
 import { useMqttDuplicates } from './useMqttDuplicates';
 import { useReplacement } from './useReplacement';
 import { useReplaceTranslations } from './useReplaceTranslations';
@@ -56,24 +57,12 @@ export function ReplaceMqttDevicePage() {
   const isGone = isNotFoundError(own.error) || Boolean(own.data?.missing);
   if (!own.data || isGone) {
     return (
-      <div>
-        <PageHeader title={t('page.fallbackTitle')} backTo={DEVICES_PATH} />
-        {own.isLoading ? (
-          <TableDataLoadingIndicator />
-        ) : (
-          <StatusAlert
-            status={isGone ? 'warning' : 'danger'}
-            role="alert"
-            title={t(isGone ? 'page.notFound' : 'page.loadError')}
-          >
-            {isGone ? undefined : (
-              <Button size="sm" variant="secondary" isPending={own.isFetching} onPress={() => void own.refetch()}>
-                {t('page.retry')}
-              </Button>
-            )}
-          </StatusAlert>
-        )}
-      </div>
+      <ReplaceUnavailable
+        isLoading={own.isLoading}
+        isGone={isGone}
+        isRetrying={own.isFetching}
+        onRetry={() => void own.refetch()}
+      />
     );
   }
 
@@ -97,18 +86,7 @@ export function ReplaceMqttDevicePage() {
             onChoose={replacement.choose}
           />
         )}
-        {failure ? (
-          <StatusAlert status="danger" role="alert">
-            <div className="flex flex-col items-start gap-2">
-              {deviceErrorText(failure, t(apply.error ? 'result.applyError' : 'preview.error'), language)}
-              {!apply.error && (
-                <Button size="sm" variant="secondary" onPress={retry}>
-                  {t('page.retry')}
-                </Button>
-              )}
-            </div>
-          </StatusAlert>
-        ) : null}
+        {failure ? <ReplaceFailure error={failure} isFromChange={Boolean(apply.error)} onRetry={retry} /> : null}
         {!report && !failure && targetId !== null && <TableDataLoadingIndicator />}
         {report && targetId !== null && (
           <ReplaceOutcome
