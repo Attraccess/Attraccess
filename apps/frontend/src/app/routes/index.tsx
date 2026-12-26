@@ -110,8 +110,6 @@ export const EmailLayoutPage = lazy(() => import('../email-layout/EmailLayoutPag
 // GrapesJS is heavy — keep the visual template editor out of the main bundle
 export const EditEmailTemplatePage = lazy(() => import('../email-templates/edit'));
 
-export const CompanionSettingsPage = lazy(() => import('../settings/companion'));
-
 // three.js + the OpenSCAD loader are large; keep them out of the main bundle.
 export const PrintablesPage = lazy(() => import('../printables'));
 
@@ -528,21 +526,6 @@ const coreRoutes: RouteConfig[] = [
       </SettingsLayout>
     ),
     authRequired: 'system.audit.read',
-  },
-  {
-    path: '/devices/companion',
-    element: (
-      <Suspense
-        fallback={
-          <div className="flex items-center justify-center p-8">
-            <Spinner size="sm" />
-          </div>
-        }
-      >
-        <CompanionSettingsPage />
-      </Suspense>
-    ),
-    authRequired: 'system.settings.manage',
   },
   {
     path: '/account',

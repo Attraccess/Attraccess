@@ -37,7 +37,8 @@
     "message": "The device is deleted. This cannot be undone.",
     "confirm": "Delete device",
     "success": "Device deleted",
-    "error": "The device could not be deleted"
+    "error": "The device could not be deleted",
+    "forbidden": "You do not have the permission to delete this device."
   },
   "providers": {
     "http": "HTTP device",

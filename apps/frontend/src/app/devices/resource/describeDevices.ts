@@ -12,7 +12,6 @@ interface DescribeContext {
   t: TFunction;
   tShared: TFunction;
   language: 'en' | 'de';
-  openableLink: (link: string | null) => string | null;
 }
 
 /** Up to this many devices are named on the tile; more are only counted. */
@@ -67,19 +66,16 @@ export function deviceAttention(
   devices: readonly ResourceDeviceDto[],
   context: DescribeContext,
 ): SectionAttentionItem[] {
-  const { t, language, openableLink } = context;
+  const { t, language } = context;
   return devices.flatMap((device) => [
     ...(device.missing ? [missingItem(device, context)] : []),
     ...(isDown(device) ? [downItem(device, context)] : []),
-    ...device.attention.map((item): SectionAttentionItem => {
-      const link = openableLink(item.link ?? null);
-      return {
-        id: `${device.provider}-${device.id}-${item.key}`,
-        severity: item.severity === 'info' ? 'accent' : item.severity,
-        title: t('attentionTitle', { name: device.name, text: item.text[language] }),
-        action: { label: t(link ? 'look' : 'openDevice'), href: link ?? devicePath(device) },
-      };
-    }),
+    ...device.attention.map((item): SectionAttentionItem => ({
+      id: `${device.provider}-${device.id}-${item.key}`,
+      severity: item.severity === 'info' ? 'accent' : item.severity,
+      title: t('attentionTitle', { name: device.name, text: item.text[language] }),
+      action: { label: t(item.link ? 'look' : 'openDevice'), href: item.link ?? devicePath(device) },
+    })),
   ]);
 }
 

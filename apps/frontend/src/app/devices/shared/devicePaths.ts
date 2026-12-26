@@ -1,7 +1,6 @@
 export const DEVICES_PATH = '/devices';
 /** Opens the "Add device" picker on top of the list. */
 export const NEW_DEVICE_PATH = '/devices/new';
-export const COMPANION_SETTINGS_PATH = '/devices/companion';
 /** The plugins' own sections, such as the Matter network, are on the Settings page. */
 export const PLUGIN_SETTINGS_PATH = '/settings#plugins';
 

@@ -77,6 +77,7 @@ beforeEach(() => {
   useMachine();
   vi.mocked(sdk.getAllResources).mockResolvedValue(sdkResult({ data: [{ id: 7, name: 'Saw' }], total: 1 }));
   vi.mocked(sdk.resourceFormsGetRequirements).mockResolvedValue(sdkResult([]));
+  vi.mocked(sdk.resourceUsageCanControl).mockResolvedValue(sdkResult({ canControl: true }));
   vi.mocked(sdk.resourceUsageStartReadiness).mockResolvedValue(sdkResult({ ready: true, reasons: [] }));
   vi.mocked(sdk.resourceUsageStartBlocked).mockResolvedValue(sdkResult({ blocked: false }));
 });

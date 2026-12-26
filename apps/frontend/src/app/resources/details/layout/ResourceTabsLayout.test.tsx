@@ -1,14 +1,16 @@
-import { ComponentProps, ReactNode } from 'react';
+import { ComponentProps, ReactNode, useContext, useState } from 'react';
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
-import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom';
+import { Link, MemoryRouter, Route, Routes, useLocation } from 'react-router-dom';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { ResourceTabsLayout } from './ResourceTabsLayout';
 import { createMockResource } from '../../../../test-utils/fixtures';
 import { ResourceQrCode } from '../qrcode';
+import { LinkStartContext } from '../../usage/hooks/LinkStartContext';
 import { ApiError } from '@attraccess/react-query-client';
 const state = vi.hoisted(() => ({
   update: true,
   canDelete: true,
+  linkStarting: false,
   resource: undefined as unknown,
   loading: false,
   cachedLists: [] as unknown[],
@@ -67,7 +69,13 @@ vi.mock('../overview/components/NeedsAttentionButton', () => ({ NeedsAttentionBu
 vi.mock('./useResourcePinAction', () => ({
   useResourcePinAction: () => ({ key: 'pin', label: 'Pin', onPress: state.pin }),
 }));
-vi.mock('../useQrCodeAction', () => ({ useQrCodeAction: () => ({ confirmationDialog: null }) }));
+vi.mock('../useQrCodeAction', () => ({
+  // The dialog of the link keeps the resource it was opened for, as the real one keeps its pending start.
+  useQrCodeAction: ({ resourceId }: { resourceId: number }) => {
+    const [linked] = useState(resourceId);
+    return { confirmationDialog: <p>Link of {linked}</p>, isStarting: state.linkStarting };
+  },
+}));
 vi.mock('../health-state', () => ({ ResourceHealthWarning: () => null }));
 vi.mock('../qrcode', () => ({
   ResourceQrCode: ({ renderTrigger }: ComponentProps<typeof ResourceQrCode>) => renderTrigger?.(state.qr),
@@ -76,6 +84,7 @@ beforeEach(() => {
   vi.clearAllMocks();
   state.update = true;
   state.canDelete = true;
+  state.linkStarting = false;
   state.resource = createMockResource({ id: 7, name: 'Printer' });
   state.loading = false;
   state.cachedLists = [];
@@ -300,4 +309,37 @@ it('shows a header skeleton when no cached list knows the resource, then fades t
 it('does not fade in a page that was cached and never showed a skeleton', () => {
   mount();
   expect(document.querySelector('.motion-fade-in')).toBeNull();
+});
+
+function LinkStart() {
+  return <p>{useContext(LinkStartContext) ? 'Link is starting' : 'No link start'}</p>;
+}
+it.each([
+  [true, 'Link is starting'],
+  [false, 'No link start'],
+])('tells the page whether its QR link starts the resource: %s', (linkStarting, text) => {
+  state.linkStarting = linkStarting;
+  render(
+    <MemoryRouter initialEntries={['/resources/7']}>
+      <Routes>
+        <Route path="/resources/:id/*" element={<ResourceTabsLayout />}>
+          <Route path="*" element={<LinkStart />} />
+        </Route>
+      </Routes>
+    </MemoryRouter>,
+  );
+  expect(screen.getByText(text)).toBeTruthy();
+});
+it('does not carry the QR start of one resource over to the next one opened', () => {
+  render(
+    <MemoryRouter initialEntries={['/resources/7']}>
+      <Link to="/resources/8">Next resource</Link>
+      <Routes>
+        <Route path="/resources/:id/*" element={<ResourceTabsLayout />} />
+      </Routes>
+    </MemoryRouter>,
+  );
+  expect(screen.getByText('Link of 7')).toBeTruthy();
+  fireEvent.click(screen.getByText('Next resource'));
+  expect(screen.getByText('Link of 8')).toBeTruthy();
 });

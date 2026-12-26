@@ -1,10 +1,12 @@
 import { ApiProperty } from '@nestjs/swagger';
 import { COMPANION_AUTO_LOGOFF_SECONDS } from '@attraccess/application-models';
+import { Transform } from 'class-transformer';
 import { IsInt, IsNotEmpty, IsString, Max, MaxLength, Min, ValidateIf } from 'class-validator';
 
 /** Needs validators: the global ValidationPipe whitelists, so an undecorated field is stripped and the update is empty. */
 export class UpdateCompanionDeviceDto {
   @ApiProperty({ description: 'The new display name of the device', required: false })
+  @Transform(({ value }) => (typeof value === 'string' ? value.trim() : value))
   // Not @IsOptional(): it would let null through.
   @ValidateIf((dto: UpdateCompanionDeviceDto) => dto.name !== undefined)
   @IsString()

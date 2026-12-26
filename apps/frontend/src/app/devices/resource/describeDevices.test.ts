@@ -41,7 +41,6 @@ const describeWith = (devices: ResourceDeviceDto[]) =>
     t: t as never,
     tShared: ((key: string) => key) as never,
     language: 'en',
-    openableLink: (link) => (link === '/secret' ? null : link),
   });
 const down = { health: { state: 'unreachable', reason: 'timeout', since: null } };
 
@@ -85,13 +84,13 @@ describe('the Devices tile', () => {
     ]);
   });
 
-  it('passes on what the device reports, with a link only where the user may go', () => {
+  it('passes on what the device reports, with its link or the page of the device', () => {
     const text = { en: 'Battery low', de: 'Batterie schwach' };
     const state = describeWith([
       device({
         attention: [
           { key: 'a', severity: 'warning', text, link: '/shelly' },
-          { key: 'b', severity: 'info', text, link: '/secret' },
+          { key: 'b', severity: 'info', text, link: null },
         ],
       }),
     ]);

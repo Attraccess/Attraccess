@@ -11,6 +11,7 @@ vi.mock('../ui/useDeviceUis', () => ({
     ui('shelly', 'Shelly'),
     ui('wago', 'WAGO'),
     ui('matter', 'Matter'),
+    ui('companion', 'Companion'),
   ],
 }));
 
@@ -21,7 +22,16 @@ const optionsOf = (devices: object[]) => {
 };
 
 it('offers every installed kind in a fixed order, before any device of it is added', () => {
-  expect(optionsOf([])).toEqual(['All', 'HTTP device', 'MQTT device', 'Matter', 'Shelly', 'WAGO', 'CESentry']);
+  expect(optionsOf([])).toEqual([
+    'All',
+    'HTTP device',
+    'MQTT device',
+    'Companion',
+    'Matter',
+    'Shelly',
+    'WAGO',
+    'CESentry',
+  ]);
 });
 
 it('keeps the provider of a device whose plugin is gone on offer, after the installed ones', () => {

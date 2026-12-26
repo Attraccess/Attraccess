@@ -175,6 +175,8 @@ it('shows the holder and supervisor and sends scoped takeover and stop submissio
     }),
   );
   expect(state.forms).toHaveBeenCalledWith('takeover');
+  // The card runs one flow at a time: the takeover is answered before the stop.
+  await act(async () => state.callbacks.start.onSuccess({ conversationId: 0 }));
   await stopAndConfirm();
   await waitFor(() =>
     expect(state.end).toHaveBeenCalledWith({
@@ -183,7 +185,7 @@ it('shows the holder and supervisor and sends scoped takeover and stop submissio
     }),
   );
   expect(state.forms).toHaveBeenCalledWith('end');
-  for (const action of ['start', 'end']) act(() => state.callbacks[action].onSuccess({ conversationId: 0 }));
+  act(() => state.callbacks.end.onSuccess({ conversationId: 0 }));
   expect(state.invalidate).toHaveBeenCalledWith({ queryKey: ['active', { path: { resourceId: 7 } }] });
   expect(state.success).toHaveBeenCalledWith(expect.objectContaining({ title: 'Takeover Successful' }));
   expect(state.success).toHaveBeenCalledWith(expect.objectContaining({ title: 'Other User Session Stopped' }));
@@ -211,7 +213,7 @@ it('collects optional notes and allows cancelling without a mutation', async () 
       expect.objectContaining({ body: expect.objectContaining({ notes: 'Operator note', forceTakeOver: true }) }),
     ),
   );
-  act(() => state.callbacks.start.onSuccess({ conversationId: 0 }));
+  await act(async () => state.callbacks.start.onSuccess({ conversationId: 0 }));
   expect(screen.queryByRole('region')).toBeNull();
   fireEvent.click(triggers()[1]);
   fireEvent.click(await screen.findByRole('menuitem', { name: 'Stop other user session with Notes' }));
@@ -226,11 +228,14 @@ it('keeps cancelled forms from starting or stopping sessions and reports failed 
   state.forms.mockRejectedValue(new Error('user_cancelled_forms'));
   mount();
   fireEvent.click(screen.getByRole('button', { name: 'Takeover Resource' }));
+  // The card offers the next flow once this one is over.
+  await waitFor(() => expect(screen.getByRole('button', { name: STOP_ALEX })).toBeEnabled());
   await stopAndConfirm();
   await waitFor(() => expect(state.forms).toHaveBeenCalledTimes(2));
   expect(state.start).not.toHaveBeenCalled();
   expect(state.end).not.toHaveBeenCalled();
   state.forms.mockResolvedValue([]);
+  await waitFor(() => expect(screen.getByRole('button', { name: 'Takeover Resource' })).toBeEnabled());
   fireEvent.click(screen.getByRole('button', { name: 'Takeover Resource' }));
   await waitFor(() => expect(state.start).toHaveBeenCalledOnce());
   act(() => state.callbacks.start.onError?.(new Error('Forbidden')));
@@ -320,17 +325,17 @@ it('shows the plugin reason when a takeover is blocked', async () => {
 
 it('closes the takeover notes modal when the plugin confirmation or block notice appears', async () => {
   mount();
-  const openNotes = async () => {
+  const openNotes = async (starts: number) => {
     fireEvent.click(document.querySelectorAll('button[aria-haspopup="true"]')[0]);
     fireEvent.click(await screen.findByRole('menuitem', { name: 'Takeover with Notes' }));
     fireEvent.click(screen.getByText('Confirm notes'));
-    await waitFor(() => expect(state.start).toHaveBeenCalled());
+    await waitFor(() => expect(state.start).toHaveBeenCalledTimes(starts));
   };
-  await openNotes();
+  await openNotes(1);
   const reason = { code: 'RESERVED', title: 'Reserved', body: 'Booked until 14:00' };
-  act(() => state.callbacks.start.onError?.(startError(403, { code: 'START_BLOCKED', reason })));
+  await act(async () => state.callbacks.start.onError?.(startError(403, { code: 'START_BLOCKED', reason })));
   expect(screen.queryByText('Confirm notes')).toBeNull();
-  await openNotes();
+  await openNotes(2);
   const confirmation = { title: 'Reserved from 14:00', body: 'Take over anyway?' };
   act(() =>
     state.callbacks.start.onError?.(startError(409, { code: 'CONFIRMATION_REQUIRED', stepId: 's1', confirmation })),

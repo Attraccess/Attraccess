@@ -1,8 +1,10 @@
 import '@testing-library/jest-dom/vitest';
 import { cleanup, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import { act } from 'react';
 import { createMemoryRouter, RouterProvider } from 'react-router-dom';
-import { afterEach, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, expect, it, vi } from 'vitest';
+import usePluginState from '../../plugins/plugin.state';
 import { AddDevicePage } from './AddDevicePage';
 
 const options = vi.hoisted(() => ({ entries: [] as object[] }));
@@ -35,6 +37,7 @@ const show = (path: string) => {
   render(<RouterProvider router={router} />);
   return router;
 };
+beforeEach(() => usePluginState.setState({ isInitialized: true }));
 afterEach(cleanup);
 
 it('shows the steps of the option, and opens the new device when they finish', async () => {
@@ -52,10 +55,10 @@ it('takes the person back to the choice on cancel', async () => {
   expect(router.state.location.pathname).toBe('/devices/new');
 });
 
-it('goes back to the choice over the named back link', async () => {
+it('goes back to the choice over the back arrow', async () => {
   options.entries = [entry];
   const router = show('/devices/new/shelly');
-  await userEvent.click(screen.getByRole('button', { name: 'Add device' }));
+  await userEvent.click(screen.getByRole('button', { name: 'Go back' }));
   expect(router.state.location.pathname).toBe('/devices/new');
 });
 
@@ -74,12 +77,25 @@ it('keeps the page when the add page of a plugin throws', () => {
   ];
   show('/devices/new/shelly');
   expect(screen.getByRole('heading', { level: 1, name: 'Add a new Shelly' })).toBeInTheDocument();
-  expect(screen.getByRole('button', { name: 'Add device' })).toBeInTheDocument();
+  expect(screen.getByRole('button', { name: 'Go back' })).toBeInTheDocument();
   error.mockRestore();
+});
+
+it('does not say that a kind is unknown while plugins are still loading', () => {
+  usePluginState.setState({ isInitialized: false });
+  options.entries = [];
+  show('/devices/new/shelly');
+  expect(screen.getByLabelText('Loading the kind of device')).toBeInTheDocument();
+  expect(screen.getByRole('button', { name: 'Go back' })).toBeInTheDocument();
+  expect(screen.queryByText('This kind of device does not exist')).toBeNull();
+  act(() => usePluginState.setState({ isInitialized: true }));
+  expect(screen.queryByLabelText('Loading the kind of device')).toBeNull();
+  expect(screen.getByText('This kind of device does not exist')).toBeInTheDocument();
 });
 
 it('says when no plugin offers the kind', () => {
   options.entries = [];
   show('/devices/new/gone');
+  expect(screen.getByRole('heading', { level: 1, name: 'Add device' })).toBeInTheDocument();
   expect(screen.getByText('This kind of device does not exist')).toBeInTheDocument();
 });
