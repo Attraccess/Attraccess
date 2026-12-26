@@ -25,6 +25,26 @@ import { registerFailedSessionEndFixture } from './failed-session-end.test-fixtu
 export type IpadApp = 'works' | 'silent' | 'not-permitted';
 
 export function registerIpadSessionFixture() {
+  /** What the app and the server do without anybody waiting for it. */
+  const running = new Set<Promise<void>>();
+  const inBackground = (work: Promise<void>) => {
+    running.add(work);
+    void work.then(
+      () => running.delete(work),
+      () => undefined,
+    );
+  };
+  // Registered first, so that it runs before the database closes: a query left behind fails a later spec file.
+  afterEach(async () => {
+    provider?.onModuleDestroy();
+    provider = undefined;
+    try {
+      while (running.size) await Promise.all(running);
+    } finally {
+      running.clear();
+    }
+  });
+
   const session = registerFailedSessionEndFixture();
   const { scope } = session;
   let gateway: CompanionGatewayService;
@@ -48,7 +68,7 @@ export function registerIpadSessionFixture() {
     const management = new CompanionDeviceManagementService(store, gateway);
     provider = new CompanionDeviceProvider(store, gateway, registry, management, ipads);
     provider.onModuleInit();
-    scope.events.on(ResourceUsageLifecycleAbortedEvent.EVENT_NAME, () => void ipads.syncAll());
+    scope.events.on(ResourceUsageLifecycleAbortedEvent.EVENT_NAME, () => inBackground(ipads.syncAll()));
     const unitOfWork = unitOfWorkFor(scope.source);
     const untimed = (_name: string, work: () => unknown) => work();
     const flows = new ResourceFlowsExecutorService(
@@ -104,11 +124,6 @@ export function registerIpadSessionFixture() {
     await edge('stopped', 'lock');
   });
 
-  afterEach(() => {
-    provider?.onModuleDestroy();
-    provider = undefined;
-  });
-
   /** Somebody opens the app; `locked` is how the iPad is from then on. */
   async function openApp(behaviour: IpadApp = 'works') {
     const app = { locked: undefined as boolean | undefined, asked: [] as boolean[], close: () => undefined as void };
@@ -118,7 +133,7 @@ export function registerIpadSessionFixture() {
       const refused = locked && behaviour === 'not-permitted';
       if (!refused) app.locked = locked;
       const result = refused ? 'refused' : locked ? 'locked' : 'unlocked';
-      void ipads.answered(deviceId, { commandId, result, ...(refused ? { reason: 'not_permitted' } : {}) });
+      inBackground(ipads.answered(deviceId, { commandId, result, ...(refused ? { reason: 'not_permitted' } : {}) }));
     };
     const socket = {
       id: `socket-${(sockets += 1)}`,
