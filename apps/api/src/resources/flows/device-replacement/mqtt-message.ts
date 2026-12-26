@@ -1,74 +1,95 @@
-// What the message of an MQTT action sets on a device that listens on `<address>/set`, as Zigbee2MQTT devices do.
-import type { MqttDeviceAction } from '@attraccess/application-models';
+// What an MQTT device somebody defined reads and writes, in the terms a device says it with (`mqtt` in the SDK): one
+// field of the JSON on its topic, or one it takes on `<topic>/set`. That is how Zigbee2MQTT devices talk.
+import type { MqttDeviceAction, MqttDeviceDefinition } from '@attraccess/application-models';
+import type { DeviceDescription } from '@attraccess/plugins-backend-sdk';
+import { pathSteps } from '../../../devices/custom/model/value-path';
+import { usesAddress } from './mqtt-address';
 
-export interface Written {
-  /** With the endpoint, as in the device's own messages: `state_l2`. */
-  property: string;
-  value: string;
-  /** The argument the value comes from, when whoever uses the action gives it. */
-  argument?: string;
+/** An MQTT device and where the device that replaces it is heard. */
+export interface MqttOrigin {
+  definition: MqttDeviceDefinition;
+  address: string;
+  /**
+   * It is over topics of that very device, so everything can be compared. Otherwise it is another device, or the same
+   * under an old name: then only what is called the same can be, and the rest is what a person says.
+   */
+  own: boolean;
 }
+
+export function originOf(
+  definition: MqttDeviceDefinition | undefined,
+  { mqttAddress }: Pick<DeviceDescription, 'mqttAddress'>,
+): MqttOrigin | undefined {
+  if (!definition || !mqttAddress) return undefined;
+  return { definition, address: mqttAddress.topic, own: usesAddress(definition, mqttAddress) };
+}
+
+/** One field a message sets: to a fixed value, or to what whoever uses the action gives. */
+export type Written = { property: string } & (
+  { value: string; argument?: undefined } | { argument: string; value?: undefined }
+);
 
 const PLACEHOLDER = /"?\{\{\s*args\.([A-Za-z0-9_-]+)\s*\}\}"?/g;
-const WHOLE = /^\{\{\s*args\.([A-Za-z0-9_-]+)\s*\}\}$/;
 /** Before the name of an argument that stands for a value. */
 const GIVEN = '\u0000';
+/** What Zigbee2MQTT takes on `set` without JSON. */
+const WORDS = /^(on|off|toggle|open|close|stop|lock|unlock)$/i;
 
-/** The first argument in a value of the message, also inside an object such as a color. */
-function argumentIn(value: unknown): string | undefined {
-  if (typeof value === 'string') return value.startsWith(GIVEN) ? value.slice(1) : undefined;
-  if (typeof value !== 'object' || value === null) return undefined;
-  for (const inner of Object.values(value)) {
-    const found = argumentIn(inner);
-    if (found) return found;
-  }
-  return undefined;
+const isObject = (value: unknown): value is Record<string, unknown> =>
+  typeof value === 'object' && value !== null && !Array.isArray(value);
+
+function writtenAt(property: string, value: unknown): Written[] {
+  if (isObject(value)) return Object.entries(value).flatMap(([key, inner]) => writtenAt(`${property}.${key}`, inner));
+  if (typeof value !== 'string') return [{ property, value: JSON.stringify(value) }];
+  return [value.startsWith(GIVEN) ? { property, argument: value.slice(1) } : { property, value: value.trim() }];
 }
 
-function written(property: string, raw: unknown): Written {
-  const argument = argumentIn(raw);
-  if (argument) return { property, value: '', argument };
-  return { property, value: typeof raw === 'string' ? raw.trim() : JSON.stringify(raw) };
-}
-
-function objectIn(payload: string): Record<string, unknown> | null {
+function parsed(payload: string): unknown {
+  // JSON has no zero character as it is, so it stands in as an escape.
+  const text = payload.replace(PLACEHOLDER, (_all, name: string) => `"\\u0000${name}"`);
   try {
-    const parsed: unknown = JSON.parse(payload);
-    return typeof parsed === 'object' && parsed !== null && !Array.isArray(parsed)
-      ? (parsed as Record<string, unknown>)
-      : null;
+    return JSON.parse(text);
   } catch {
-    return null;
+    // An attribute topic takes a plain text. A text around an argument is nothing that can be compared.
+    return payload.includes('{{') ? undefined : payload.trim();
   }
 }
 
-/** Everything the message sets; null when it goes elsewhere or nobody can tell. */
-export function writtenBy({ request }: MqttDeviceAction, address: string | undefined): Written[] | null {
-  if (!address || !request.topic.startsWith(`${address}/`)) return null;
-  const levels = request.topic.slice(address.length + 1).split('/');
-  // `<device>/set`, `<device>/<endpoint>/set` or `<device>/set/<property>`.
+/** The levels after the device: `set`, `<endpoint>/set` or `set/<field>`. */
+function targetOf(topic: string, { address, own }: MqttOrigin): { endpoint: string; field?: string } | null {
+  if (own && !topic.startsWith(`${address}/`)) return null;
+  const levels = own ? topic.slice(address.length + 1).split('/') : topic.split('/').slice(-2);
   const at = levels.indexOf('set');
   if (at < 0 || at > 1 || levels.length > at + 2) return null;
-  const endpoint = at === 1 ? `_${levels[0]}` : '';
-  const own = levels[at + 1];
-  // JSON has no zero character as it is, so it stands in as an escape.
-  const text = request.payload.replace(PLACEHOLDER, (_all, name: string) => `"\\u0000${name}"`);
-  const object = objectIn(text);
-  if (object && !own) {
-    const entries = Object.entries(object);
-    return entries.length ? entries.map(([property, value]) => written(`${property}${endpoint}`, value)) : null;
-  }
-  const value = request.payload.trim().replace(WHOLE, (_all, name: string) => `${GIVEN}${name}`);
-  if (own) return [written(`${own}${endpoint}`, value)];
-  // A bare ON or OFF on `set` switches the device.
-  return /^(on|off|toggle)$/i.test(value.trim()) ? [written(`state${endpoint}`, value)] : null;
+  return { endpoint: own && at === 1 ? `_${levels[0]}` : '', field: levels[at + 1] };
 }
 
-const switchesOn = ({ property, value }: Written) => /^state(_|$)/.test(property) && /^on$/i.test(value);
+/** Everything the message of an action sets; null when it goes elsewhere or nobody can tell. */
+export function writtenBy({ request }: Pick<MqttDeviceAction, 'request'>, origin: MqttOrigin): Written[] | null {
+  const target = targetOf(request.topic, origin);
+  const content = parsed(request.payload);
+  if (!target || content === undefined) return null;
+  const { endpoint, field } = target;
+  if (field) return writtenAt(`${field}${endpoint}`, content);
+  if (isObject(content)) {
+    const all = Object.entries(content).flatMap(([key, value]) => writtenAt(`${key}${endpoint}`, value));
+    return all.length ? all : null;
+  }
+  return typeof content === 'string' && WORDS.test(content) ? [{ property: `state${endpoint}`, value: content }] : null;
+}
 
-/** What the action is about, and what its message sets besides. A light that gets a brightness goes on anyway. */
-export function mainWritten(all: readonly Written[]): { main: Written; others: Written[] } {
-  const main =
-    all.find(({ argument }) => argument) ?? all.find(({ property }) => /^state(_|$)/.test(property)) ?? all[0];
-  return { main, others: all.filter((entry) => entry !== main && !switchesOn(entry)) };
+/** The field a value of the MQTT device is read from; null when it is none of that device. */
+export function fieldAt(topic: string, path: string | null, { address, own }: MqttOrigin): string | null {
+  const steps = path ? pathSteps(path) : [];
+  if (!steps) return null;
+  if (own && topic !== address && !topic.startsWith(`${address}/`)) return null;
+  // With `output: attribute` every field has a topic of its own.
+  const below = own
+    ? topic
+        .slice(address.length + 1)
+        .split('/')
+        .filter(Boolean)
+    : [];
+  const levels = !own && !steps.length ? topic.split('/').slice(-1) : below;
+  return [...levels, ...steps].join('.') || null;
 }

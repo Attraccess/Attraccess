@@ -34,6 +34,33 @@ export interface DeviceOption {
   name: DeviceText;
 }
 
+/**
+ * Where the JSON message of a device with an `mqttAddress` holds a value. Attraccess compares it with what an MQTT
+ * device somebody defined reads, before it replaces that one: names alone do not say that both mean the same.
+ */
+export interface DeviceMqttState {
+  /** The field, with dots for one inside another: `power`, `color.x`. */
+  property: string;
+  /** Of a number: the value is the field times this. 1 without it; null when it is computed in another way. */
+  factor?: number | null;
+  /** Of a `boolean`: the texts that mean true and false, such as `ON` and `OFF`. */
+  onValue?: string;
+  offValue?: string;
+}
+
+/** One field an action sets with its message to `<topic>/set`. */
+export interface DeviceMqttWrite {
+  /** As in `DeviceMqttState`. */
+  property: string;
+  /** What it always sends. Without it, `argument` says where the value comes from. */
+  value?: string;
+  argument?: string;
+  /** Of a number: the field is the argument times this. 1 without it; null when it is computed in another way. */
+  factor?: number | null;
+  /** It happens as well without being sent, such as a light that goes on with its brightness. */
+  implied?: boolean;
+}
+
 export interface DeviceState {
   /** Stable: saved flow nodes refer to it. */
   key: string;
@@ -45,12 +72,8 @@ export interface DeviceState {
   max?: number;
   /** The values of an `enum` state. For a `boolean` state optional names of `'true'` and `'false'`. */
   options?: readonly DeviceOption[];
-  /**
-   * Of a `boolean` state of a device with an `mqttAddress`: the texts in its message that mean true and false, such as
-   * `ON` and `OFF`. Attraccess compares them before it replaces an MQTT device by this one.
-   */
-  onValue?: string;
-  offValue?: string;
+  /** Of a device with an `mqttAddress`: where its message holds the value. */
+  mqtt?: DeviceMqttState;
   /** A counter that only grows, until it is reset. A drop never counts as a change. */
   cumulative?: boolean;
   /** The device itself can be asked for this value now. Without it, reads answer what was last pushed. */
@@ -118,6 +141,8 @@ export interface DeviceAction {
    * confirmed. Flows are not asked.
    */
   guard?: { text: DeviceText };
+  /** Of a device with an `mqttAddress`: everything the action sets. Without it nobody can compare it with a message. */
+  mqtt?: readonly DeviceMqttWrite[];
 }
 
 /** A part of a device with its own states, events and actions: a socket, a channel, a lock behind a bridge. */

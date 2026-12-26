@@ -25,6 +25,7 @@ import { FLOW_GRAPH_STORE, type FlowGraphStore } from '../flow-graph.port';
 import { convertNode, namesDevice, type Replacement } from './convert-node';
 import { CHANGED, DELETED, EDITED, FAILED, IN_USE, PASSING, STOPPED } from './flow-conflicts';
 import { laterStepConflicts, namedBy } from './later-steps';
+import { withLinkedFlows } from './linked-flows';
 import { MatchesSchema, type Matches } from './matches';
 import { suggestion } from './suggest-matches';
 import type {
@@ -144,15 +145,11 @@ export class DeviceReplacementService {
   /** What of this device flows use, and what of the other one each probably is. */
   async matching(from: DeviceRef, body: ReplaceDeviceDto): Promise<ReplacementMatchingDto> {
     const replacement = await this.replacement(from, body);
-    const source = {
-      ...replacement.from,
-      topic: replacement.to.description.mqttAddress?.topic,
-    };
     const used = new Map<string, ReplacementMatchingDto['used'][number]>();
     for (const { type, data } of await this.deviceFlows.findDeviceNodes(from)) {
       const named = namedBy(type, data ?? {});
       if (!named || used.has(`${named.kind} ${named.key}`)) continue;
-      const { entry, match } = suggestion(named.kind, named.key, source, { description: replacement.to.description });
+      const { entry, match } = suggestion(named.kind, named.key, replacement.from, replacement.to.description);
       used.set(`${named.kind} ${named.key}`, {
         ...named,
         name: entry?.name ?? { en: named.key, de: named.key },
@@ -269,14 +266,17 @@ export class DeviceReplacementService {
     );
     const moved = nodes.flatMap(({ node, converted }) =>
       converted
-        ? [{ type: node.type, before: node.data ?? {}, after: 'data' in converted ? converted.data : null }]
+        ? [
+            {
+              id: node.id,
+              type: node.type,
+              before: node.data ?? {},
+              after: 'data' in converted ? converted.data : null,
+            },
+          ]
         : [],
     );
-    const later = laterStepConflicts(
-      moved,
-      canvas.nodes.map(({ data }) => data ?? {}),
-      replacement,
-    );
+    const later = laterStepConflicts(moved, await withLinkedFlows(flowId, canvas, this.graph), replacement);
     if (blocked.length || conflicts.length || later.length) return entryOf(flow, [...blocked, ...later, ...conflicts]);
     if (!write) return entryOf(flow, [], 'convertible');
 

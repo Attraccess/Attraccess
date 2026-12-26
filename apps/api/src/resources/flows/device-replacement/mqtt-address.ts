@@ -16,6 +16,10 @@ function topicsOf({ states, events, actions, availability }: MqttDeviceDefinitio
   ]);
 }
 
+/** Whether the definition listens or writes anywhere at the device of that address. */
+export const usesAddress = (definition: MqttDeviceDefinition, { serverId, topic }: MqttAddress): boolean =>
+  definition.serverId === serverId && [...topicsOf(definition)].some((used) => `${used}/`.startsWith(`${topic}/`));
+
 const keyOf = ({ serverId, topic }: MqttAddress) => `${serverId} ${topic}`;
 
 /**

@@ -4,11 +4,11 @@ import type { DeviceDescription } from '@attraccess/plugins-backend-sdk';
 import { mqttDescriptionOf } from '../../../devices/custom/model/mqtt-description';
 import { convertNode } from './convert-node';
 import { MatchesSchema, type Matches } from './matches';
-import { mainWritten, writtenBy } from './mqtt-message';
+import { fieldAt, writtenBy, type MqttOrigin } from './mqtt-message';
 import { device, name, part } from './replacement.test-fixture';
 
 const at = 'zigbee2mqtt/Saw';
-const state = (key: string, more: object = {}) => ({ key, name: key, source: { topic: at }, ...more });
+const state = (key: string, more: object = {}) => ({ key, name: key, path: key, source: { topic: at }, ...more });
 const move = (
   given: object,
   main: Parameters<typeof part>[1],
@@ -44,24 +44,93 @@ describe('a value that is called the same', () => {
     );
 
   it('needs the same texts for on and off', () => {
-    const lock = { type: 'boolean', onValue: 'LOCK', offValue: 'UNLOCK' };
+    const lock = { type: 'boolean', mqtt: { property: 'x', onValue: 'LOCK', offValue: 'UNLOCK' } };
     expect(read({ type: 'boolean', onValue: 'LOCK', offValue: 'UNLOCK' }, lock)).toHaveProperty('data');
     expect(read({ type: 'boolean', onValue: 'UNLOCK', offValue: 'LOCK' }, lock)).toMatchObject(DIFFERS);
     // Texts the MQTT device does not know say nothing either.
     expect(read({ type: 'boolean' }, lock)).toMatchObject(DIFFERS);
-    expect(read({ type: 'boolean' }, { type: 'boolean', onValue: 'ON', offValue: 'OFF' })).toHaveProperty('data');
+    const plain = { type: 'boolean', mqtt: { property: 'x', onValue: 'ON', offValue: 'OFF' } };
+    expect(read({ type: 'boolean' }, plain)).toHaveProperty('data');
     // Nobody can compare what the other device does not say.
-    expect(read({ type: 'boolean' }, { type: 'boolean' })).toHaveProperty('data');
+    expect(read({ type: 'boolean' }, { type: 'boolean' })).toMatchObject(DIFFERS);
   });
 
   it('needs the same kind of value', () => {
     expect(read({ type: 'number' }, { type: 'boolean' })).toMatchObject(DIFFERS);
   });
 
-  it('is on another scale when the MQTT device multiplies it and no unit says what it is', () => {
-    expect(read({ type: 'number', factor: 0.39 }, { type: 'number' })).toMatchObject(DIFFERS);
-    expect(read({ type: 'number', factor: 1 }, { type: 'number' })).toHaveProperty('data');
-    expect(read({ type: 'number', factor: 0.001, unit: 'kW' }, { type: 'number', unit: 'kW' })).toHaveProperty('data');
+  it('needs the same field on the same scale', () => {
+    const mqtt = { property: 'x' };
+    const number = { type: 'number' };
+    expect(read({ ...number, factor: 1 }, { ...number, mqtt })).toHaveProperty('data');
+    expect(read({ ...number, factor: 0.39 }, { ...number, mqtt })).toMatchObject(DIFFERS);
+    expect(read({ ...number, factor: 0.39 }, { ...number, mqtt: { ...mqtt, factor: 100 / 254 } })).toHaveProperty(
+      'data',
+    );
+    // Computed in another way: no factor is the same.
+    expect(read(number, { ...number, mqtt: { ...mqtt, factor: null } })).toMatchObject(DIFFERS);
+    expect(read({ ...number, path: 'y' }, { ...number, mqtt })).toMatchObject(DIFFERS);
+    expect(read({ ...number, path: null, source: { topic: `${at}/x` } }, { ...number, mqtt })).toHaveProperty('data');
+  });
+
+  it('needs values that stop counting on both', () => {
+    const target = { type: 'number', mqtt: { property: 'x' } };
+    const source = { type: 'number', source: { topic: at, staleAfterMinutes: 5 } };
+    const conflict = { conflict: { code: 'value_expires' } };
+    expect(read(source, target)).toMatchObject(conflict);
+    const states = [state('x', { type: 'number' })];
+    const availability = { topic: `${at}/availability`, online: 'online', offline: 'offline' };
+    const node = (type: string, sleeps: boolean) =>
+      move(
+        { states, availability },
+        { states: [{ key: 'x', name: name('X'), ...target } as never] },
+        type,
+        { part: 'main', state: 'x' },
+        undefined,
+        { sleeps },
+      );
+    expect(node('processing.device.read-state', true)).toMatchObject(conflict);
+    expect(node('processing.device.read-state', false)).toHaveProperty('data');
+    // A step that starts on a change does not look at old values.
+    expect(node('input.device.state-changed', true)).toHaveProperty('data');
+  });
+});
+
+describe('a device under other topics', () => {
+  // Such as the same device before it was renamed: only what is called the same can be compared.
+  const old = 'zigbee2mqtt/Old name';
+  const on = { key: 'on', name: name('On'), timeoutSeconds: 1, confirms: true };
+  const action = (topic: string, payload: string) =>
+    move(
+      { actions: [{ key: 'go', name: 'Go', request: { topic, payload } }] },
+      { actions: [{ ...on, mqtt: [{ property: 'state', value: 'ON' }] }] },
+      'output.device.control',
+      { parts: ['main'], action: 'go' },
+      { actions: { go: { key: 'on' } } },
+    );
+
+  it('switches as a person says, but never to the opposite', () => {
+    expect(action(`${old}/set`, '{"state": "ON"}')).toHaveProperty('data');
+    expect(action('shop/lamp/power', 'something')).toHaveProperty('data');
+    for (const [topic, payload] of [
+      [`${old}/set`, '{"state": "OFF"}'],
+      ['cmnd/lamp/POWER', 'OFF'],
+      ['cmnd/lamp/POWER', 'TOGGLE'],
+    ])
+      expect(action(topic, payload)).toMatchObject({ conflict: { code: 'message_differs' } });
+  });
+
+  it('believes a unit, except where the same field says otherwise', () => {
+    const value = (path: string, factor: number | null) =>
+      move(
+        { states: [{ ...state('x', { type: 'number', unit: 'kW', factor, path }), source: { topic: old } }] },
+        { states: [{ key: 'x', name: name('X'), type: 'number', unit: 'kW', mqtt: { property: 'x' } }] },
+        'input.device.state-changed',
+        { part: 'main', state: 'x' },
+      );
+    expect(value('watts', 0.001)).toHaveProperty('data');
+    expect(value('x', 0.001)).toMatchObject(DIFFERS);
+    expect(value('x', null)).toHaveProperty('data');
   });
 });
 
@@ -125,7 +194,8 @@ describe('a health a step waits for', () => {
 
 describe('what a person matched', () => {
   const states = [state('a', { type: 'number' })];
-  const target = { states: [{ key: 'a', name: name('A'), type: 'number' as const }] };
+  const mqtt = { property: 'a' };
+  const target = { states: [{ key: 'a', name: name('A'), type: 'number' as const, mqtt }] };
   const node = { part: 'main', state: 'a' };
 
   it('can be nothing: then the flow stays although the keys are the same', () => {
@@ -157,24 +227,34 @@ describe('what a person matched', () => {
 });
 
 describe('the message of an action', () => {
-  const written = (topic: string, payload: string) => writtenBy({ request: { topic, payload } } as never, at);
+  const origin: MqttOrigin = { definition: {} as never, address: at, own: true };
+  const written = (topic: string, payload: string) => writtenBy({ request: { topic, payload } } as never, origin);
 
   it.each([
     [`${at}/set`, 'ON', [{ property: 'state', value: 'ON' }]],
+    [`${at}/set`, 'unlock', [{ property: 'state', value: 'unlock' }]],
     [`${at}/l2/set`, '{"state": "OFF"}', [{ property: 'state_l2', value: 'OFF' }]],
     [`${at}/set/state_l1`, 'on', [{ property: 'state_l1', value: 'on' }]],
-    [`${at}/set/brightness`, '{{args.level}}', [{ property: 'brightness', value: '', argument: 'level' }]],
-    [`${at}/set`, '{"mode": "{{ args.mode }}"}', [{ property: 'mode', value: '', argument: 'mode' }]],
-    [`${at}/set`, '{"color": {"hex": "{{args.hex}}"}}', [{ property: 'color', value: '', argument: 'hex' }]],
+    [`${at}/set/brightness`, '{{args.level}}', [{ property: 'brightness', argument: 'level' }]],
+    [`${at}/set`, '{"mode": "{{ args.mode }}"}', [{ property: 'mode', argument: 'mode' }]],
+    [`${at}/set`, '{"color": {"hex": "{{args.hex}}"}}', [{ property: 'color.hex', argument: 'hex' }]],
+    [`${at}/set`, '{"level": {{args.level}}0}', null],
     [`${at}/set`, 'something', null],
+    [`${at}/set`, '{}', null],
     [`${at}/get`, '{"state": ""}', null],
+    [`${at}/a/b/set`, 'ON', null],
     ['zigbee2mqtt/Saw blade/set', 'ON', null],
   ])('%s %s', (topic, payload, expected) => {
     expect(written(topic, payload)).toEqual(expected);
   });
 
-  it('is about the value somebody gives, and a light goes on with its brightness', () => {
-    const all = written(`${at}/set`, '{"state": "ON", "brightness": {{args.level}}, "transition": 2}') ?? [];
-    expect(mainWritten(all)).toMatchObject({ main: { property: 'brightness' }, others: [{ property: 'transition' }] });
+  it('is at the same fields as the values it reads', () => {
+    expect(fieldAt(at, 'color.x', origin)).toBe('color.x');
+    expect(fieldAt(at, '["power"]', origin)).toBe('power');
+    expect(fieldAt(`${at}/color`, 'x', origin)).toBe('color.x');
+    expect(fieldAt(at, null, origin)).toBeNull();
+    expect(fieldAt(at, 'a..b', origin)).toBeNull();
+    expect(fieldAt('elsewhere', 'power', origin)).toBeNull();
+    expect(fieldAt('elsewhere/power', null, { ...origin, own: false })).toBe('power');
   });
 });

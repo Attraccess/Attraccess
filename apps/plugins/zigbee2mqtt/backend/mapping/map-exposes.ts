@@ -1,12 +1,18 @@
 // `definition.exposes` of Zigbee2MQTT as parts, states, actions and events. This is the only source of what a device
 // can do.
-import { MAIN_DEVICE_PART, type DeviceText, type DeviceValue } from '@attraccess/plugins-backend-sdk';
+import {
+  MAIN_DEVICE_PART,
+  type DeviceAction,
+  type DeviceState,
+  type DeviceText,
+  type DeviceValue,
+} from '@attraccess/plugins-backend-sdk';
 import { array, record, text, type Json } from '../z2m/json';
 import { action, addAction, addState, same, type Built, type Leaf } from './build';
 import { coverState, moving } from './covers';
 import { ACCESS, accessOf, choices, compositeArguments, leafArgument, valuesOf } from './leaves';
 import { brightness, color, colorTemperature } from './lights';
-import type { DeviceModel } from './model';
+import type { ActionBinding, DeviceModel, StateBinding } from './model';
 import { humanized, nameOf, text as words } from './names';
 import { holdsSecret } from './secrets';
 import { lockState, switchState } from './switches';
@@ -57,6 +63,10 @@ function composite({ expose, part, key, property, label }: Leaf, built: Built): 
       confirms: false,
       arguments: fields.map(({ argument }) => argument),
     }),
+    // On and off have texts of their own, which a message with the argument would not say.
+    ...(fields.some(({ argument }) => argument.type === 'boolean')
+      ? {}
+      : { sets: fields.map((field) => ({ property: `${property}.${field.property}`, argument: field.argument.key })) }),
     command: (args) => {
       const value = Object.fromEntries(
         fields.flatMap((field) =>
@@ -84,6 +94,8 @@ function plain(leaf: Leaf, built: Built): void {
       // Without a report of the value nobody can tell.
       confirms: (access & ACCESS.published) !== 0,
     }),
+    // On and off have texts of their own, which a message with the argument would not say.
+    ...(written.argument.type === 'boolean' ? {} : { sets: [{ property, argument: key }] }),
     command: (args: Record<string, DeviceValue>) => {
       const value = written.encode(args[key]);
       return {
@@ -147,19 +159,26 @@ export function mapExposes(exposes: readonly Json[]): DeviceModel {
   return assemble({ ...built, actions });
 }
 
+const describedState = ({ state, property, reads }: StateBinding): DeviceState => ({
+  ...state,
+  mqtt: { property, ...reads },
+});
+const describedAction = ({ action: described, sets }: ActionBinding): DeviceAction =>
+  sets ? { ...described, mqtt: sets } : described;
+
 export function assemble({ states, actions, events }: Built): DeviceModel {
   const all = [...states, ...actions, ...events];
   const keys = [...new Set(all.map((entry) => entry.part))].sort(
     (a, b) => Number(b === MAIN_DEVICE_PART) - Number(a === MAIN_DEVICE_PART) || a.localeCompare(b),
   );
   const parts = keys.map((key) => {
-    const own = actions.filter((entry) => entry.part === key).map((entry) => entry.action);
+    const own = actions.filter((entry) => entry.part === key).map(describedAction);
     const occurring = events.filter((entry) => entry.part === key).map((entry) => entry.event);
     return {
       key,
       name: partName(key),
       ...(key === MAIN_DEVICE_PART && keys.length > 1 && !own.length && !occurring.length ? { secondary: true } : {}),
-      states: states.filter((entry) => entry.part === key).map((entry) => entry.state),
+      states: states.filter((entry) => entry.part === key).map(describedState),
       events: occurring,
       actions: own,
     };

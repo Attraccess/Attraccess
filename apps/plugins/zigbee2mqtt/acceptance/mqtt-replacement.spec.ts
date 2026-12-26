@@ -3,7 +3,7 @@
 import { MqttDeviceDefinitionSchema } from '../../../../libs/application-models/src';
 import { mqttDescriptionOf } from '../../../api/src/devices/custom/model/mqtt-description';
 import { convertNode, type Replacement } from '../../../api/src/resources/flows/device-replacement/convert-node';
-import type { Matches } from '../../../api/src/resources/flows/device-replacement/matches';
+import type { KeyMatch, Matches } from '../../../api/src/resources/flows/device-replacement/matches';
 import { suggestion } from '../../../api/src/resources/flows/device-replacement/suggest-matches';
 import { mapExposes } from '../backend/mapping/map-exposes';
 import { EXPOSES } from '../backend/testing/devices.fixture';
@@ -22,11 +22,11 @@ function moved(exposes: Parameters<typeof mapExposes>[0], given: object) {
   const health = { state: 'reachable' as const, reason: null, since: null };
   const mqttAddress = { serverId: 1, topic: at };
   const to = { id: '0x1', name: 'Saw', health, mqttAddress, parts: mapExposes(exposes).parts };
-  const from = { description: mqttDescriptionOf({ id: 'm1', name: 'Saw', definition }), definition, topic: at };
-  const suggest = (kind: keyof Matches, key: string) => suggestion(kind, key, from, { description: to }).match;
+  const from = { description: mqttDescriptionOf({ id: 'm1', name: 'Saw', definition }), definition };
+  const suggest = (kind: keyof Matches, key: string) => suggestion(kind, key, from, to).match;
   const device = { provider: 'mqtt', deviceId: 'm1' };
-  const convert = (type: string, kind: keyof Matches, key: string, data: object) => {
-    const match = suggest(kind, key);
+  const convert = (type: string, kind: keyof Matches, key: string, data: object, chosen?: KeyMatch) => {
+    const match = chosen ?? suggest(kind, key);
     const replacement: Replacement = {
       from: { ...from, device },
       to: { device: { provider: 'zigbee2mqtt', deviceId: '0x1' }, description: to },
@@ -37,13 +37,18 @@ function moved(exposes: Parameters<typeof mapExposes>[0], given: object) {
   };
   return {
     suggest,
-    state: (key: string, more: object = {}) =>
-      convert('input.device.state-changed', 'states', key, { part: 'main', state: key, ...more }),
-    event: (key: string) => convert('input.device.event', 'events', key, { part: 'main', event: key }),
-    action: (key: string, more: object = {}) =>
-      convert('output.device.control', 'actions', key, { parts: ['main'], action: key, ...more }),
+    /** With `chosen`, as a person matched it; without, as suggested. */
+    state: (key: string, more: object = {}, chosen?: KeyMatch) =>
+      convert('input.device.state-changed', 'states', key, { part: 'main', state: key, ...more }, chosen),
+    read: (key: string, more: object = {}) =>
+      convert('processing.device.read-state', 'states', key, { part: 'main', state: key, ...more }),
+    event: (key: string, chosen?: KeyMatch) =>
+      convert('input.device.event', 'events', key, { part: 'main', event: key }, chosen),
+    action: (key: string, more: object = {}, chosen?: KeyMatch) =>
+      convert('output.device.control', 'actions', key, { parts: ['main'], action: key, ...more }, chosen),
   };
 }
+const refused = (code: string) => ({ conflict: { code } });
 
 describe('an MQTT device that becomes a real Zigbee device', () => {
   it('keeps a plug', () => {
@@ -107,7 +112,7 @@ describe('an MQTT device that becomes a real Zigbee device', () => {
     expect(button.suggest('events', 'rare')).toBeUndefined();
   });
 
-  it('finds the brightness of a light, which counts in percent here', () => {
+  it('knows the brightness of a light, which counts in percent here', () => {
     const level = (unit?: string) => ({
       arguments: [{ key: 'value', name: 'Brightness', type: 'number', min: 1, max: 100, ...(unit ? { unit } : {}) }],
     });
@@ -116,7 +121,117 @@ describe('an MQTT device that becomes a real Zigbee device', () => {
       actions: [send('dim', payload, level()), send('percent', payload, level('%'))],
     });
     expect(light.suggest('actions', 'dim')).toMatchObject({ key: 'brightness', arguments: { value: 'brightness' } });
-    expect(light.action('dim', { arg_value: 80 })).toMatchObject({ conflict: { code: 'argument_differs' } });
-    expect(light.action('percent', { arg_value: 80 })).toMatchObject({ data: { arg_brightness: 80 } });
+    // The MQTT device sends 80 of 254, whatever unit it shows; here it would be 80 percent.
+    for (const key of ['dim', 'percent'])
+      expect(light.action(key, { arg_value: 80 })).toMatchObject(refused('argument_differs'));
+  });
+
+  it('reads the brightness only on the same scale', () => {
+    const light = (more: object) =>
+      moved(EXPOSES.colorLight, {
+        states: [read('brightness', { type: 'number', unit: '%', ...more })],
+      }).state('brightness', { startWhen: 'above', limit: 90 });
+    expect(light({})).toMatchObject(refused('state_differs'));
+    expect(light({ factor: 0.39 })).toMatchObject({ data: { state: 'brightness' } });
+  });
+});
+
+describe('a match by hand', () => {
+  const plug = moved(EXPOSES.plug, {
+    states: [
+      read('power', { type: 'number', unit: 'W' }),
+      read('energy', { type: 'number', unit: 'kWh', cumulative: true, factor: 0.001 }),
+      read('voltage', { type: 'number', unit: 'V', source: { topic: 'zigbee2mqtt/Other' } }),
+    ],
+    actions: [
+      send('on', '{"state": "OFF"}'),
+      send('start', 'ON'),
+      send('other', 'ON', { request: { topic: 'zigbee2mqtt/Other/set', payload: 'ON' } }),
+      send('odd', '{"state": {{args.x}}0}'),
+    ],
+  });
+
+  it('never makes an action do something else', () => {
+    expect(plug.action('on', {}, { key: 'on' })).toMatchObject(refused('message_differs'));
+    expect(plug.action('start', {}, { key: 'off' })).toMatchObject(refused('message_differs'));
+    expect(plug.action('start', {}, { key: 'on' })).toMatchObject({ data: { action: 'on' } });
+    // Nobody can say what these do to this device.
+    for (const key of ['other', 'odd'])
+      expect(plug.action(key, {}, { key: 'on' })).toMatchObject(refused('message_unclear'));
+    expect(plug.action('start', {}, { key: 'power' })).toHaveProperty('conflict');
+    const double = moved(EXPOSES.doubleSwitch, { actions: [send('right', '{"state_l2": "ON"}')] });
+    expect(double.action('right', {}, { part: 'l1', key: 'on' })).toMatchObject(refused('message_differs'));
+  });
+
+  it('never reads another value or on another scale', () => {
+    expect(plug.state('power', {}, { key: 'power' })).toMatchObject({ data: { state: 'power' } });
+    expect(plug.state('energy', {}, { key: 'energy' })).toMatchObject(refused('state_differs'));
+    expect(plug.state('voltage', {}, { key: 'voltage' })).toMatchObject(refused('state_differs'));
+  });
+
+  it('never makes one gesture another one or any message', () => {
+    const at2 = { name: 'x', topic: at };
+    const button = moved(EXPOSES.button, {
+      events: [
+        { key: 'twice', ...at2, match: { path: 'action', value: 'double' } },
+        { key: 'low', ...at2, match: { path: 'battery', value: '5' } },
+        { key: 'action', ...at2 },
+        { key: 'any', name: 'x', topic: `${at}/action` },
+      ],
+    });
+    const chosen = (value: string) => ({ key: 'action', filters: { action: value } });
+    expect(button.event('twice', chosen('double'))).toHaveProperty('data');
+    expect(button.event('twice', chosen('single'))).toMatchObject(refused('event_differs'));
+    expect(button.event('low', chosen('single'))).toMatchObject(refused('event_differs'));
+    // Every report of the device, also one about its battery.
+    expect(button.suggest('events', 'action')).toBeUndefined();
+    expect(button.event('action', { key: 'action' })).toMatchObject(refused('event_differs'));
+    expect(button.event('any')).toMatchObject({ data: { event: 'action' } });
+    expect(button.event('any', chosen('single'))).toMatchObject(refused('event_differs'));
+  });
+});
+
+describe('what is suggested', () => {
+  it('sets both channels or stays', () => {
+    const double = moved(EXPOSES.doubleSwitch, { actions: [send('both', '{"state_l1": "ON", "state_l2": "ON"}')] });
+    expect(double.action('both')).toMatchObject(refused('message_more'));
+  });
+
+  it('takes a plain word for what it does', () => {
+    const cover = moved(EXPOSES.cover, { actions: [send('open', 'CLOSE'), send('up', 'OPEN')] });
+    expect(cover.action('open')).toMatchObject({ data: { action: 'close' } });
+    expect(cover.action('up')).toMatchObject({ data: { action: 'open' } });
+    const lock = moved(EXPOSES.lock, { actions: [send('lock', 'UNLOCK')] });
+    expect(lock.action('lock')).toMatchObject({ data: { action: 'unlock' } });
+  });
+
+  it('keeps on with a color only when both say so', () => {
+    const light = moved(EXPOSES.colorLight, {
+      actions: [
+        send('white', '{"color": {"hex": "#ffffff"}}'),
+        send('more', '{"state": "ON", "color_temp": 200}'),
+        send('on', '{"state": "ON"}'),
+      ],
+    });
+    expect(light.suggest('actions', 'white')).toBeUndefined();
+    expect(light.action('more')).toMatchObject(refused('message_more'));
+    expect(light.action('on')).toMatchObject({ data: { action: 'on' } });
+  });
+
+  it('knows a cover that is mounted the other way round', () => {
+    const options = (open: string, close: string) => [
+      { value: 'OPEN', name: 'Open', match: open },
+      { value: 'CLOSE', name: 'Closed', match: close },
+    ];
+    const cover = (open: string, close: string) =>
+      moved(EXPOSES.cover, { states: [read('state', { type: 'enum', options: options(open, close) })] }).state('state');
+    expect(cover('CLOSE', 'OPEN')).toMatchObject(refused('state_differs'));
+    expect(cover('OPEN', 'CLOSE')).toMatchObject({ data: { state: 'state' } });
+  });
+
+  it('reads the last value where the MQTT device did, also of a counter it does not call one', () => {
+    const plug = moved(EXPOSES.plug, { states: [read('energy', { type: 'number', unit: 'kWh' })] });
+    expect(plug.read('energy')).toMatchObject({ data: { state: 'energy', readFrom: 'last' } });
+    expect(plug.state('energy')).toMatchObject(refused('state_differs'));
   });
 });

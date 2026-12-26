@@ -96,7 +96,7 @@ export class DeviceOptionDto implements DeviceOption {
   name!: DeviceText;
 }
 
-export class DeviceStateDto implements DeviceState {
+export class DeviceStateDto implements Omit<DeviceState, 'mqtt'> {
   @ApiProperty()
   key!: string;
 
@@ -117,12 +117,6 @@ export class DeviceStateDto implements DeviceState {
 
   @ApiPropertyOptional({ type: DeviceOptionDto, isArray: true })
   options?: readonly DeviceOption[];
-
-  @ApiPropertyOptional({ description: 'The text that means true, of a device on an MQTT server' })
-  onValue?: string;
-
-  @ApiPropertyOptional({ description: 'The text that means false, of a device on an MQTT server' })
-  offValue?: string;
 
   @ApiPropertyOptional({ description: 'A counter that only grows, until it is reset' })
   cumulative?: boolean;
@@ -209,7 +203,7 @@ export class DeviceActionGuardDto {
   text!: DeviceText;
 }
 
-export class DeviceActionDto implements Omit<DeviceAction, 'arguments'> {
+export class DeviceActionDto implements Omit<DeviceAction, 'arguments' | 'mqtt'> {
   @ApiProperty()
   key!: string;
 

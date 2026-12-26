@@ -32,7 +32,8 @@ import {
 } from '../../../devices/model/node-config';
 
 import type { KeyMatch, Matches, MatchKind } from './matches';
-import { sameFactor, sameHealth, sameMessage, sameOnAndOff, sameRequest } from './mqtt-meaning';
+import { sameHealth, sameLifetime, sameMessage, sameRequest, sameValue } from './mqtt-meaning';
+import { originOf, type MqttOrigin } from './mqtt-message';
 import { conflict, ConflictError, type NodeConflict } from './node-conflict';
 
 const HEALTH_SET_NODE: string = ResourceFlowNodeType.OUTPUT_RESOURCE_HEALTH_SET;
@@ -125,7 +126,13 @@ const values = (options: readonly { value: string }[] | undefined) => (options ?
 const lacks = (offered: readonly string[], wanted: readonly string[]) =>
   wanted.some((value) => !offered.includes(value));
 
-type StateUse = { kind: 'changed' | 'read' | 'wait'; data: Config; defined?: MqttDeviceDefinition['states'][number] };
+type StateUse = {
+  kind: 'changed' | 'read' | 'wait';
+  data: Config;
+  defined?: MqttDeviceDefinition['states'][number];
+  origin?: MqttOrigin;
+  target: DeviceDescription;
+};
 /** Looks at one field of two descriptions; a difference that matters is a conflict. */
 type Compare<T, Use> = (source: T, target: T, use: Use) => void;
 /** Every field has a rule, so a field the SDK gains does not compile until somebody decided what it means here. */
@@ -145,6 +152,13 @@ const stateDiffers = (target: DeviceState, en: string, de: string) =>
     `„${target.name.de}“ des Ersatzgeräts ${de}.`,
   );
 
+const unitDiffers = ({ name }: { name: DeviceText }) =>
+  conflict(
+    'unit_differs',
+    `"${name.en}" of the replacement device has another unit.`,
+    `„${name.de}“ des Ersatzgeräts hat eine andere Einheit.`,
+  );
+
 const STATE_RULES: Rules<DeviceState, StateUse> = {
   // The target was found by it.
   key: irrelevant,
@@ -152,16 +166,14 @@ const STATE_RULES: Rules<DeviceState, StateUse> = {
   type: (source, target) => {
     if (source.type !== target.type) stateDiffers(target, 'has another kind of value', 'hat eine andere Art von Wert');
   },
-  unit: (source, target, { defined }) => {
-    if ((source.unit ?? null) !== (target.unit ?? null))
-      stateDiffers(target, 'has another unit', 'hat eine andere Einheit');
-    if (defined) sameFactor(defined, target);
+  unit: (source, target) => {
+    if ((source.unit ?? null) !== (target.unit ?? null)) unitDiffers(target);
   },
-  onValue: (_source, target, { defined }) => {
-    if (defined) sameOnAndOff(defined, target);
+  mqtt: (_source, target, { kind, defined, origin, target: device }) => {
+    if (!defined || !origin) return;
+    sameValue(defined, target, origin);
+    if (kind !== 'changed') sameLifetime(defined, device, origin.definition);
   },
-  // Compared with `onValue`.
-  offValue: irrelevant,
   // With a unit the values mean the same whatever the range. Without one, the range is the scale.
   min: (source, target) => sameScale(source, target, 'min'),
   max: (source, target) => sameScale(source, target, 'max'),
@@ -169,8 +181,9 @@ const STATE_RULES: Rules<DeviceState, StateUse> = {
     if (source.type === 'enum' && lacks(values(target.options), values(source.options)))
       stateDiffers(target, 'does not know all values', 'kennt nicht alle Werte');
   },
-  cumulative: (source, target) => {
-    if ((source.cumulative ?? false) !== (target.cumulative ?? false))
+  // Only a step that starts on a change leaves out a counter that drops.
+  cumulative: (source, target, { kind }) => {
+    if (kind === 'changed' && (source.cumulative ?? false) !== (target.cumulative ?? false))
       stateDiffers(target, 'does not count the same way', 'zählt nicht auf dieselbe Weise');
   },
   readable: (source, target, { kind, data }) => {
@@ -204,11 +217,16 @@ function sameArgument(source: DeviceArgument, target: DeviceArgument, value: unk
   const differs = () => argumentDiffers(target);
   if (source.type !== target.type) differs();
   if (source.type === 'number' && target.type === 'number' && (source.unit ?? null) !== (target.unit ?? null))
-    differs();
+    unitDiffers(target);
   // A value that a template makes is only known when the flow runs: then everything the old one took must fit.
   if (isTemplate(value)) {
     if (source.type === 'number' || source.type === 'duration') {
-      if (!covers(source, target as { min?: number; max?: number })) differs();
+      if (!covers(source, target as { min?: number; max?: number }))
+        conflict(
+          'argument_differs',
+          `"${target.name.en}" comes from the run, and the replacement device takes fewer values. Set the lowest and highest value on the replaced device, or change this step by hand.`,
+          `„${target.name.de}“ kommt aus dem Lauf, und das Ersatzgerät nimmt weniger Werte. Setzen Sie beim ersetzten Gerät den kleinsten und größten Wert, oder ändern Sie diesen Schritt von Hand.`,
+        );
     }
     if (source.type === 'choice' && target.type === 'choice' && lacks(values(target.options), values(source.options)))
       differs();
@@ -243,11 +261,18 @@ function sameArguments(source: DeviceAction, target: DeviceAction, data: Config)
   }
 }
 
-type ActionUse = { settings: Config; defined?: MqttDeviceDefinition['actions'][number]; address?: string };
+type ActionUse = {
+  settings: Config;
+  defined?: MqttDeviceDefinition['actions'][number];
+  /** What the arguments are called on the other device. */
+  names: Readonly<Record<string, string>>;
+  origin?: MqttOrigin;
+};
 
 const ACTION_RULES: Rules<DeviceAction, ActionUse> = {
-  key: (_source, target, { defined, address }) => {
-    if (defined) sameRequest(defined, target, address);
+  key: irrelevant,
+  mqtt: (_source, target, { defined, names, origin }) => {
+    if (defined && origin) sameRequest(defined, target, names, origin);
   },
   name: irrelevant,
   arguments: (source, target, { settings }) => sameArguments(source, target, settings),
@@ -272,13 +297,14 @@ type EventUse = {
   defined?: MqttDeviceDefinition['events'][number];
   /** What a person says the event is one kind of. */
   chosen?: Record<string, string>;
+  origin?: MqttOrigin;
 };
 
 const EVENT_RULES: Rules<DeviceEvent, EventUse> = {
   key: irrelevant,
   name: irrelevant,
-  filters: (source, target, { data, defined, chosen }) => {
-    if (defined) sameMessage(defined, target, Object.keys(chosen ?? {}).length > 0);
+  filters: (source, target, { data, defined, chosen, origin }) => {
+    if (defined && origin) sameMessage(defined, target, chosen ?? {}, origin);
     for (const filter of source.filters ?? []) {
       const value = data[`${FILTER_PREFIX}${filter.key}`];
       if (value === undefined || value === null || value === '') continue;
@@ -349,8 +375,8 @@ function convertControl(data: Config, next: Record<string, unknown>, replacement
     const twice = before?.find((argument, index) => keys.indexOf(argument.key) !== index);
     if (twice) argumentDiffers(twice);
     const defined = from.definition?.actions.find((one) => one.key === action);
-    const address = to.description.mqttAddress?.topic;
-    compare(ACTION_RULES, { ...source, arguments: before }, target, { settings, defined, address });
+    const origin = originOf(from.definition, to.description);
+    compare(ACTION_RULES, { ...source, arguments: before }, target, { settings, defined, names, origin });
   }
   if (given) settings.action = given.key;
   if (chosen.length) settings.parts = partsOf(replacement, chosen, given);
@@ -374,14 +400,28 @@ type PartNodeKind = 'changed' | 'read' | 'wait' | 'event';
 function matchedEvent(kind: PartNodeKind, data: Config, replacement: Replacement, part: string, key: string) {
   const { source, target, match } = pairOf(replacement, 'events', part, key);
   const defined = replacement.from.definition?.events.find((one) => one.key === key);
-  compare(EVENT_RULES, source, target, { kind: kind as EventUse['kind'], data, defined, chosen: match?.filters });
+  const origin = originOf(replacement.from.definition, replacement.to.description);
+  const use = { kind: kind as EventUse['kind'], data, defined, chosen: match?.filters, origin };
+  compare(EVENT_RULES, source, target, use);
   return match;
 }
 
-function matchedState(kind: PartNodeKind, data: Config, replacement: Replacement, part: string, key: string) {
+function matchedState(
+  kind: PartNodeKind,
+  data: Config,
+  replacement: Replacement,
+  part: string,
+  key: string,
+  next: Record<string, unknown>,
+) {
   const { source, target, match } = pairOf(replacement, 'states', part, key);
   const defined = replacement.from.definition?.states.find((one) => one.key === key);
-  compare(STATE_RULES, source, target, { kind: kind as StateUse['kind'], data, defined });
+  const { definition } = replacement.from;
+  const { description } = replacement.to;
+  const use = { data, defined, origin: originOf(definition, description), target: description };
+  compare(STATE_RULES, source, target, { ...use, kind: kind as StateUse['kind'] });
+  // It read what was last reported, and asking the other device now could fail.
+  if (kind === 'read' && !source.readable && target.readable) next.readFrom = 'last';
   return match;
 }
 
@@ -392,7 +432,7 @@ function convertPart(kind: PartNodeKind, data: Config, next: Record<string, unkn
   const isEvent = kind === 'event' || (kind === 'wait' && waitForOf(data) === 'event');
   const key = isEvent ? eventKeyOf(data) : stateKeyOf(data);
   if (!key) otherPart(replacement, sourcePart(replacement, part));
-  const match = key ? (isEvent ? matchedEvent : matchedState)(kind, data, replacement, part, key) : undefined;
+  const match = key ? (isEvent ? matchedEvent : matchedState)(kind, data, replacement, part, key, next) : undefined;
   next.part = targetPartOf(replacement, part, match);
   if (!match) return next;
   next[isEvent ? 'event' : 'state'] = match.key;

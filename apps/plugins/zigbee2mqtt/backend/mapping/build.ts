@@ -58,7 +58,12 @@ export function addFixed(
   value: unknown,
   expect: readonly Expectation[],
 ): void {
-  addAction(built, { part, action: described, command: () => ({ payload: { [property]: value }, expect }) });
+  addAction(built, {
+    part,
+    action: described,
+    sets: [{ property, value: String(value) }],
+    command: () => ({ payload: { [property]: value }, expect }),
+  });
 }
 
 export const readable = (expose: Json): Pick<DeviceState, 'readable'> =>
@@ -86,6 +91,7 @@ export function addState(
     part,
     property,
     decode: state.decode,
+    reads: state.reads,
     state: {
       key,
       name: nameOf(key, label),

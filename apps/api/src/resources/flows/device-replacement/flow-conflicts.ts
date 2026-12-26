@@ -45,6 +45,13 @@ export const MESSAGE_DATA = flowConflict(
   'Ein späterer Schritt liest die Daten der MQTT-Nachricht oder Antwort. Das Ersatzgerät sendet andere Daten.',
 );
 
+/** `{{json this}}`, or data that goes to flows nobody can name beforehand. */
+export const ALL_READ = flowConflict(
+  'result_read',
+  'A later step uses all data of the run at once, or sends it to other flows by name. The replacement device puts something else there. Change that step, then check again.',
+  'Ein späterer Schritt nutzt alle Daten des Laufs auf einmal oder sendet sie über einen Namen an andere Flows. Beim Ersatzgerät steht dort etwas anderes. Ändern Sie diesen Schritt und prüfen Sie erneut.',
+);
+
 /** `field` as the later step writes it, such as `press.event`. */
 export const resultRead = (field: string) =>
   flowConflict(

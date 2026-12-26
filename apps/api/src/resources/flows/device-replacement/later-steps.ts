@@ -10,11 +10,13 @@ import {
   waitForOf,
   type Config,
 } from '../../../devices/model/node-config';
-import { MESSAGE_DATA, resultRead, type NamedConflict } from './flow-conflicts';
+import { dataReadsOf } from './data-reads';
+import { ALL_READ, MESSAGE_DATA, resultRead, type NamedConflict } from './flow-conflicts';
 import type { Replacement } from './convert-node';
 import type { MatchKind } from './matches';
 
 export interface MovedNode {
+  id: string;
   type: string;
   before: Config;
   /** Null when the node cannot move. */
@@ -58,22 +60,44 @@ function otherFields(node: MovedNode, replacement: Replacement): string[] {
   ];
 }
 
-/** `all`: the settings of every node of the flow, in which another step may read the result of a moved one. */
+export interface Canvas {
+  nodes: readonly { id: string; type: string; data?: unknown }[];
+  edges: readonly { source: string; target: string }[];
+}
+
+/** The nodes that come after one, which its result reaches. In a loop it can reach the node itself. */
+function after(id: string, edges: Canvas['edges']): Set<string> {
+  const found = new Set<string>();
+  const open = [id];
+  for (let at = open.pop(); at !== undefined; at = open.pop())
+    for (const { source, target } of edges)
+      if (source === at && !found.has(target)) {
+        found.add(target);
+        open.push(target);
+      }
+  return found;
+}
+
+/** What stands in the way in the nodes after a moved one, which may read its result. */
 export function laterStepConflicts(
   moved: readonly MovedNode[],
-  all: readonly unknown[],
+  { nodes, edges }: Canvas,
   replacement: Replacement,
 ): NamedConflict[] {
-  const text = JSON.stringify(all);
+  const reads = new Map(nodes.map(({ id, type, data }) => [id, dataReadsOf(type, data)]));
   const found = new Map<string, NamedConflict>();
   for (const node of moved) {
     const label = labelOf(node.before);
     if (!label) continue;
-    for (const field of otherFields(node, replacement)) {
-      // Labels are letters, digits, `-` and `_` only.
-      if (!new RegExp(`(?<![A-Za-z0-9_-])${label}\\.${field}(?![A-Za-z0-9_-])`).test(text)) continue;
-      if (field === 'data') found.set('data', MESSAGE_DATA);
-      else found.set(`${label}.${field}`, resultRead(`${label}.${field}`));
+    const later = [...after(node.id, edges)].flatMap((id) => reads.get(id) ?? []);
+    const others = otherFields(node, replacement);
+    for (const { name, field } of later) {
+      // The whole data holds the result as well, and the whole result every field of it.
+      if (name !== null && name !== label) continue;
+      const read = field === null ? label : `${label}.${field}`;
+      if (name === null) found.set('this', ALL_READ);
+      else if (field === 'data' && others.includes(field)) found.set('data', MESSAGE_DATA);
+      else if (field === null || others.includes(field)) found.set(read, resultRead(read));
     }
   }
   return [...found.values()];

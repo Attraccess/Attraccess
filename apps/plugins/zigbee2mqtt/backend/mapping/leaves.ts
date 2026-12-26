@@ -2,6 +2,7 @@
 import type { DeviceArgument, DeviceState, DeviceText, DeviceValue } from '@attraccess/plugins-backend-sdk';
 import { array, finite, record, text, type Json } from '../z2m/json';
 import { isEnergyCounter } from './energy';
+import type { StateBinding } from './model';
 import { booleanOptions, same, valueName } from './names';
 
 export const ACCESS = { published: 1, settable: 2, readable: 4 } as const;
@@ -17,22 +18,20 @@ export const valuesOf = (expose: Json): string[] =>
 export const choices = (values: readonly string[], key = '') =>
   values.map((value) => ({ value, name: valueName(key, value) }));
 
-type StateShape = Pick<
-  DeviceState,
-  'type' | 'unit' | 'min' | 'max' | 'options' | 'cumulative' | 'onValue' | 'offValue'
->;
+type StateShape = Pick<DeviceState, 'type' | 'unit' | 'min' | 'max' | 'options' | 'cumulative'>;
 
 /** The state of a leaf; null for a type that has none. `key` is what it is called without the endpoint. */
 export function leafState(
   expose: Json,
   key: string,
-): { shape: StateShape; decode(raw: unknown): DeviceValue | null } | null {
+): { shape: StateShape; reads?: StateBinding['reads']; decode(raw: unknown): DeviceValue | null } | null {
   switch (expose['type']) {
     case 'binary': {
       const on = expose['value_on'] ?? true;
       const off = expose['value_off'] ?? false;
       return {
-        shape: { type: 'boolean', options: booleanOptions(key), onValue: String(on), offValue: String(off) },
+        shape: { type: 'boolean', options: booleanOptions(key) },
+        reads: { onValue: String(on), offValue: String(off) },
         decode: (raw) => (raw === on ? true : raw === off ? false : null),
       };
     }

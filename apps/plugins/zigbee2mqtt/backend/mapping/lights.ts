@@ -11,7 +11,13 @@ export function brightness({ expose, part, property }: Leaf, built: Built): void
   const name = nameOf('brightness', 'Brightness');
   const shape = { key: 'brightness', name, type: 'number' as const, unit: '%', min: 0, max: 100 };
   if (accessOf(expose) & ACCESS.published) {
-    pushState(built, { part, property, decode: percent, state: { ...shape, ...readable(expose) } });
+    pushState(built, {
+      part,
+      property,
+      decode: percent,
+      reads: { factor: 100 / full },
+      state: { ...shape, ...readable(expose) },
+    });
   }
   if (!(accessOf(expose) & ACCESS.settable)) return;
   addAction(built, {
@@ -19,6 +25,11 @@ export function brightness({ expose, part, property }: Leaf, built: Built): void
     action: action('brightness', words('Set brightness', 'Helligkeit einstellen'), {
       arguments: [{ ...shape, min: 1, step: 1, required: true, control: 'slider' }],
     }),
+    sets: [
+      { property, argument: 'brightness', factor: full / 100 },
+      // The brightness of `state_l1` is `brightness_l1`.
+      { property: property.replace('brightness', 'state'), value: 'ON', implied: true },
+    ],
     command: (args) => {
       const raw = Math.round((Number(args['brightness']) / 100) * full);
       return { payload: { [property]: raw }, expect: [{ property, matches: same(raw) }] };
@@ -37,7 +48,13 @@ export function colorTemperature({ expose, part, property }: Leaf, built: Built)
   const max = kelvin(expose['value_min']) ?? 6500;
   const shape = { key: 'color_temp', name: nameOf('color_temp', ''), type: 'number' as const, unit: 'K', min, max };
   if (accessOf(expose) & ACCESS.published) {
-    pushState(built, { part, property, decode: kelvin, state: { ...shape, ...readable(expose) } });
+    pushState(built, {
+      part,
+      property,
+      decode: kelvin,
+      reads: { factor: null },
+      state: { ...shape, ...readable(expose) },
+    });
   }
   if (!(accessOf(expose) & ACCESS.settable)) return;
   addAction(built, {
@@ -45,6 +62,7 @@ export function colorTemperature({ expose, part, property }: Leaf, built: Built)
     action: action('color_temp', words('Set color temperature', 'Farbtemperatur einstellen'), {
       arguments: [{ ...shape, required: true, control: 'colorTemperature' }],
     }),
+    sets: [{ property, argument: 'color_temp', factor: null }],
     command: (args) => {
       const value = Number(args['color_temp']);
       if (!(value > 0)) return 'argument_invalid';
@@ -62,6 +80,7 @@ export function color({ expose, part, property }: Leaf, built: Built): void {
     action: action('color', words('Set color', 'Farbe einstellen'), {
       arguments: [{ key: 'color', name: nameOf('color', ''), type: 'color', required: true }],
     }),
+    sets: [{ property: `${property}.hex`, argument: 'color' }],
     command: (args) => {
       const hex = String(args['color']);
       if (!/^#[0-9a-f]{6}$/i.test(hex)) return 'argument_invalid';

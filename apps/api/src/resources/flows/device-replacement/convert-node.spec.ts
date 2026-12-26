@@ -56,10 +56,12 @@ describe('a node that moves to another device', () => {
 
   it('refuses a value that is measured in another unit or counted another way', () => {
     const wh = device('0x1', [part('main', { states: [{ ...energy, unit: 'Wh' }] })]);
-    const node = { type: 'processing.device.read-state', data: { ...ref, part: 'switch:0', state: 'energy' } };
-    expect(convertNode(node, replacement(wh))).toMatchObject({ conflict: { code: 'state_differs' } });
+    const node = { type: 'input.device.state-changed', data: { ...ref, part: 'switch:0', state: 'energy' } };
+    expect(convertNode(node, replacement(wh))).toMatchObject({ conflict: { code: 'unit_differs' } });
     const gauge = device('0x1', [part('main', { states: [{ ...energy, cumulative: false }] })]);
     expect(convertNode(node, replacement(gauge))).toMatchObject({ conflict: { code: 'state_differs' } });
+    // A value that is only looked at is the same either way.
+    expect(convertNode({ ...node, type: 'processing.device.read-state' }, replacement(gauge))).toHaveProperty('data');
     expect(convertNode(node, replacement())).toHaveProperty('data');
   });
 
