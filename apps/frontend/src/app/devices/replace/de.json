@@ -4,7 +4,10 @@
       "one": "{{count}} MQTT-Gerät sieht aus wie ein Zigbee-Gerät, das Sie jetzt haben",
       "many": "{{count}} MQTT-Geräte sehen aus wie Zigbee-Geräte, die Sie jetzt haben"
     },
-    "message": "Ersetzen Sie sie, damit Flows das Zigbee-Gerät nutzen und nichts doppelt aufgeführt ist.",
+    "message": {
+      "one": "Ersetzen Sie es, damit Flows das Zigbee-Gerät nutzen und es nicht doppelt aufgeführt ist.",
+      "many": "Ersetzen Sie sie, damit Flows das Zigbee-Gerät nutzen und nichts doppelt aufgeführt ist."
+    },
     "review": "Ansehen"
   },
   "duplicates": {
@@ -29,7 +32,9 @@
     "with": "Ersetzen durch",
     "suggested": "Vorschlag: gleiches Topic",
     "noTargets": "Es gibt noch kein Zigbee-Gerät.",
-    "loadError": "Die Geräte konnten nicht geladen werden."
+    "loadError": "Die Geräte konnten nicht geladen werden.",
+    "search": "Geräte suchen",
+    "noMatch": "Kein Gerät passt zur Suche."
   },
   "match": {
     "title": "Zuordnen, was Ihre Flows nutzen",
@@ -50,7 +55,8 @@
       "many": "{{count}} Flows ändern"
     },
     "cancel": "Abbrechen",
-    "error": "Die Flows konnten nicht geprüft werden."
+    "error": "Die Flows konnten nicht geprüft werden.",
+    "checkAgain": "Erneut prüfen"
   },
   "result": {
     "changed": {
@@ -65,6 +71,7 @@
     "delete": "MQTT-Gerät löschen",
     "notYet": "Möglich, sobald kein Flow es mehr nutzt.",
     "keep": "Behalten",
-    "applyError": "Die Flows konnten nicht geändert werden."
+    "applyError": "Die Flows konnten nicht geändert werden.",
+    "unusedBefore": "Kein Flow nutzt das MQTT-Gerät."
   }
 }

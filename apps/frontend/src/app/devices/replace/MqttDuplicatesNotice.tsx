@@ -14,7 +14,7 @@ export function MqttDuplicatesNotice() {
     <div className="mb-4">
       <StatusAlert status="warning" title={t('notice.title', { count })} data-cy="mqtt-duplicates-notice">
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <span>{t('notice.message')}</span>
+          <span>{t('notice.message', { count })}</span>
           <Link to={DUPLICATES_PATH} className="text-accent hover:underline">
             {t('notice.review')}
           </Link>

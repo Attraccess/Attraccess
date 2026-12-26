@@ -6,7 +6,7 @@ import {
   type ReplaceDeviceDto,
 } from '@attraccess/react-query-client';
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { useRefreshDevices } from '../shared/useRefreshDevices';
 import { matchesOf } from './matchOptions';
 import type { SupportedLanguage } from './types';
@@ -20,10 +20,14 @@ interface ReplacementInput {
   language: SupportedLanguage;
 }
 
+const NOTHING_CHOSEN = { target: '', rows: {} as Record<string, string>, drops: false };
+
 /** The matching, the preview and the change of replacing one MQTT device, for ReplaceMqttDevicePage. */
 export function useReplacement({ deviceId, target, from, to, language }: ReplacementInput) {
   const refresh = useRefreshDevices();
-  const [choice, setChoice] = useState({ target: '', rows: {} as Record<string, string>, drops: false });
+  const [choice, setChoice] = useState(NOTHING_CHOSEN);
+  // `isPending` only shows after a render: a double click would send the change twice.
+  const isSending = useRef(false);
   // What was chosen for one Zigbee device says nothing about another one.
   const isCurrent = choice.target === target?.deviceId;
   const rows = isCurrent ? choice.rows : {};
@@ -51,7 +55,10 @@ export function useReplacement({ deviceId, target, from, to, language }: Replace
     gcTime: 0,
   });
   const apply = useDevicesApplyReplacement(undefined, {
-    onSuccess: () => Promise.all([refresh(), preview.refetch()]),
+    onSuccess: () => Promise.all([refresh(), matching.refetch(), preview.refetch()]),
+    onSettled: () => {
+      isSending.current = false;
+    },
   });
   const change = (next: Partial<typeof choice>) => {
     apply.reset();
@@ -66,6 +73,15 @@ export function useReplacement({ deviceId, target, from, to, language }: Replace
     drops,
     choose: (row: string, option: string) => change({ rows: { ...rows, [row]: option } }),
     setDrops: (next: boolean) => change({ drops: next }),
-    run: () => apply.mutate({ path, body }),
+    run: () => {
+      if (isSending.current) return;
+      isSending.current = true;
+      apply.mutate({ path, body });
+    },
+    /** For another Zigbee device: what was chosen and what was changed say nothing about it. */
+    restart: () => {
+      apply.reset();
+      setChoice(NOTHING_CHOSEN);
+    },
   };
 }

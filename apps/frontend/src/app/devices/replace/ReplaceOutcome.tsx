@@ -16,6 +16,7 @@ interface ReplaceOutcomeProps {
   isOutdated: boolean;
   onApply: () => void;
   onCancel: () => void;
+  onCheckAgain: () => void;
 }
 
 /** The result once something was changed or nothing is left to change, and the preview while flows use the device. */

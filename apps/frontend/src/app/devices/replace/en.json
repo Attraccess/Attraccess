@@ -4,7 +4,10 @@
       "one": "{{count}} MQTT device looks like a Zigbee device you have now",
       "many": "{{count}} MQTT devices look like Zigbee devices you have now"
     },
-    "message": "Replace them so flows use the Zigbee device, and nothing is listed twice.",
+    "message": {
+      "one": "Replace it so flows use the Zigbee device, and it is not listed twice.",
+      "many": "Replace them so flows use the Zigbee device, and nothing is listed twice."
+    },
     "review": "Review"
   },
   "duplicates": {
@@ -29,7 +32,9 @@
     "with": "Replace it with",
     "suggested": "Suggested: same topic",
     "noTargets": "There is no Zigbee device yet.",
-    "loadError": "The devices could not be loaded."
+    "loadError": "The devices could not be loaded.",
+    "search": "Search devices",
+    "noMatch": "No device matches the search."
   },
   "match": {
     "title": "Match what your flows use",
@@ -50,7 +55,8 @@
       "many": "Change {{count}} flows"
     },
     "cancel": "Cancel",
-    "error": "The flows could not be checked."
+    "error": "The flows could not be checked.",
+    "checkAgain": "Check again"
   },
   "result": {
     "changed": {
@@ -65,6 +71,7 @@
     "delete": "Delete MQTT device",
     "notYet": "Possible once no flow uses it.",
     "keep": "Keep it",
-    "applyError": "The flows could not be changed."
+    "applyError": "The flows could not be changed.",
+    "unusedBefore": "No flow uses the MQTT device."
   }
 }

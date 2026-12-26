@@ -25,7 +25,7 @@ export function ReplaceResult({ device, target, applied, stillUsed }: Readonly<R
     : 0;
   const summary = [
     applied ? t('result.changed', { count: changed }) : '',
-    stillUsed > 0 ? t('result.stillUsed', { count: stillUsed }) : t('result.unused'),
+    stillUsed > 0 ? t('result.stillUsed', { count: stillUsed }) : t(applied ? 'result.unused' : 'result.unusedBefore'),
   ];
   return (
     <StatusAlert

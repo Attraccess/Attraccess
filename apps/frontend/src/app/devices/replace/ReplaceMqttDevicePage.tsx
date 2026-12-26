@@ -11,7 +11,7 @@ import { deviceErrorText } from '../shared/deviceErrorText';
 import { devicePath } from '../shared/devicePaths';
 import { MatchRows } from './MatchRows';
 import { ReplaceOutcome } from './ReplaceOutcome';
-import { ZIGBEE_PROVIDER } from './replacePaths';
+import { isZigbeeTarget, ZIGBEE_PROVIDER } from './replacePaths';
 import { ReplaceTargetPicker } from './ReplaceTargetPicker';
 import { useReplacement } from './useReplacement';
 import { useReplaceTranslations } from './useReplaceTranslations';
@@ -26,7 +26,7 @@ export function ReplaceMqttDevicePage() {
   const duplicates = useDevicesGetMqttReplacements();
   const [picked, setPicked] = useState<string | null>(null);
 
-  const targets: DeviceListItemDto[] = (all.data?.devices ?? []).filter(({ provider }) => provider === ZIGBEE_PROVIDER);
+  const targets: DeviceListItemDto[] = (all.data?.devices ?? []).filter(isZigbeeTarget);
   const suggested = duplicates.data?.find(({ id }) => id === deviceId)?.target.deviceId;
   const targetId = picked ?? suggested ?? null;
   const target = targetId ? { provider: ZIGBEE_PROVIDER, deviceId: targetId } : null;
@@ -47,6 +47,12 @@ export function ReplaceMqttDevicePage() {
   const report = preview.data;
   const failure = apply.error ?? preview.error ?? matching.error ?? other.error;
 
+  const chooseTarget = (id: string | null) => {
+    if (id === targetId) return;
+    replacement.restart();
+    setPicked(id);
+  };
+
   if (own.isLoading || all.isLoading) return <TableDataLoadingIndicator />;
   if (!own.data || !all.data) return <StatusAlert status="danger" role="alert" title={t('page.loadError')} />;
 
@@ -54,7 +60,7 @@ export function ReplaceMqttDevicePage() {
     <div>
       <PageHeader title={t('page.title', { name })} backTo={back} />
       <div className="flex flex-col gap-6">
-        <ReplaceTargetPicker targets={targets} selectedId={targetId} suggestedId={suggested} onSelect={setPicked} />
+        <ReplaceTargetPicker targets={targets} selectedId={targetId} suggestedId={suggested} onSelect={chooseTarget} />
         {matching.data && matching.data.used.length > 0 && other.data && (
           <MatchRows
             used={matching.data.used}
@@ -79,6 +85,7 @@ export function ReplaceMqttDevicePage() {
             isApplying={apply.isPending}
             isOutdated={preview.isPlaceholderData}
             onApply={replacement.run}
+            onCheckAgain={() => void preview.refetch()}
             onCancel={() => navigate(back)}
           />
         )}

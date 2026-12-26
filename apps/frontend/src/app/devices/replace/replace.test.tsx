@@ -14,6 +14,7 @@ const api = vi.hoisted(() => ({
   apply: vi.fn(),
   preview: vi.fn(),
   remove: vi.fn(),
+  devices: [] as unknown[],
 }));
 const text = (en: string) => ({ en, de: en });
 const flow = (flowId: number, name: string, status: string, code?: string) => ({
@@ -44,10 +45,7 @@ vi.mock('@attraccess/react-query-client', async (original) => ({
     isLoading: false,
     error: null,
   }),
-  useDevicesGetAll: () => ({
-    data: { devices: [{ provider: 'zigbee2mqtt', id: '0x1', name: 'New plug', providerName: 'Zigbee2MQTT' }] },
-    isLoading: false,
-  }),
+  useDevicesGetAll: () => ({ data: { devices: api.devices }, isLoading: false }),
   devicesMatchReplacement: async () => ({
     data: { used: [{ kind: 'states', key: 'watts', name: text('Watts'), unit: 'W' }] },
   }),
@@ -83,7 +81,18 @@ const show = (element: React.ReactNode, at = '/devices/mqtt/m1/replace') =>
     </QueryClientProvider>,
   );
 
+const zigbee = (id: string, name: string, more: object = {}) => ({
+  provider: 'zigbee2mqtt',
+  id,
+  name,
+  providerName: 'Zigbee2MQTT',
+  missing: null,
+  health: { state: 'reachable', reason: null, since: null },
+  ...more,
+});
+
 beforeEach(() => {
+  api.devices = [zigbee('0x1', 'New plug')];
   api.duplicates = [entry];
   api.flows = [flow(1, 'Saw', 'convertible'), flow(2, 'Watchdog', 'conflict', 'connection_loss')];
 });
@@ -128,10 +137,55 @@ it('previews the suggested device and drops the ignored loss only when ticked', 
   expect(api.apply).toHaveBeenCalledWith(expect.objectContaining({ path: { provider: 'mqtt', deviceId: 'm1' } }));
 });
 
+it('sends the change once for a double click', async () => {
+  show(<ReplaceMqttDevicePage />);
+  const apply = await screen.findByRole('button', { name: 'Change 1 flow' });
+  fireEvent.click(apply);
+  fireEvent.click(apply);
+  expect(api.apply).toHaveBeenCalledTimes(1);
+});
+
+it('starts over when another device is chosen', async () => {
+  api.devices = [zigbee('0x1', 'New plug'), zigbee('0x2', 'Other plug')];
+  show(<ReplaceMqttDevicePage />);
+  await screen.findByRole('button', { name: 'Change 1 flow' });
+  fireEvent.click(screen.getByRole('checkbox'));
+  fireEvent.click(screen.getByRole('option', { name: /Other plug/ }));
+  fireEvent.click(screen.getByRole('option', { name: /New plug/ }));
+  await screen.findByRole('button', { name: 'Change 1 flow' });
+  expect((screen.getByRole('checkbox') as HTMLInputElement).checked).toBe(false);
+});
+
+it('offers devices that are there, the suggested one first, and searches a long list', async () => {
+  api.devices = [
+    ...Array.from({ length: 11 }, (_, i) => zigbee(`0x1${i}`, `Bulb ${i}`)),
+    zigbee('0x9', 'Gone plug', { missing: 'provider_missing' }),
+    zigbee('0x8', 'Idle plug', { health: { state: 'unknown', reason: 'disabled_in_zigbee2mqtt', since: null } }),
+    zigbee('0x1', 'New plug'),
+  ];
+  show(<ReplaceMqttDevicePage />);
+  await screen.findByRole('button', { name: 'Change 1 flow' });
+  const names = () => screen.getAllByRole('option').map((option) => option.textContent);
+  expect(names()[0]).toContain('New plug');
+  expect(names().join()).not.toContain('Gone plug');
+  expect(screen.getByRole('option', { name: /Idle plug/ }).textContent).toContain('disabled in Zigbee2MQTT');
+  fireEvent.change(screen.getByRole('searchbox'), { target: { value: 'idle' } });
+  expect(names()).toHaveLength(1);
+});
+
+it('asks again while a flow only waits for somebody else', async () => {
+  api.flows = [flow(1, 'Saw', 'conflict', 'session_running')];
+  show(<ReplaceMqttDevicePage />);
+  await screen.findByRole('button', { name: 'Change 0 flows' });
+  api.preview.mockClear();
+  fireEvent.click(screen.getByRole('button', { name: 'Check again' }));
+  await waitFor(() => expect(api.preview).toHaveBeenCalled());
+});
+
 it('offers to delete the MQTT device once no flow uses it', async () => {
   api.flows = [];
   show(<ReplaceMqttDevicePage />);
-  expect(await screen.findByText('No flow uses the MQTT device any more.')).toBeTruthy();
+  expect(await screen.findByText('No flow uses the MQTT device.')).toBeTruthy();
   fireEvent.click(screen.getByRole('button', { name: 'Delete MQTT device' }));
   expect(await screen.findByText('Sure?')).toBeTruthy();
 });

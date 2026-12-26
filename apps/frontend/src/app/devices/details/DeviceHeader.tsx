@@ -2,7 +2,7 @@ import { useDevicesGetAll, type DeviceDetailsDto } from '@attraccess/react-query
 import { PageHeader } from '@attraccess/plugins-frontend-ui';
 import { ArrowRightLeftIcon, Trash2Icon } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
-import { replaceMqttDevicePath, ZIGBEE_PROVIDER } from '../replace/replacePaths';
+import { isZigbeeTarget, replaceMqttDevicePath } from '../replace/replacePaths';
 import { useReplaceTranslations } from '../replace/useReplaceTranslations';
 import { deviceName } from '../shared/deviceName';
 import { DEVICES_PATH } from '../shared/devicePaths';
@@ -21,7 +21,7 @@ export function DeviceHeader({ device }: Readonly<{ device: DeviceDetailsDto }>)
   const { t: tReplace } = useReplaceTranslations();
   const isMqtt = device.provider === 'mqtt';
   const all = useDevicesGetAll({}, undefined, { enabled: isMqtt });
-  const hasZigbee = all.data?.devices.some((entry) => entry.provider === ZIGBEE_PROVIDER) === true;
+  const hasZigbee = all.data?.devices.some(isZigbeeTarget) === true;
 
   return (
     <PageHeader
