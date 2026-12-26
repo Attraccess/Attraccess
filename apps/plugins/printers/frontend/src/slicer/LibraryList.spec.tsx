@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 // The file list when there is less to do with the files: no slicer, no printer, none chosen, or no answer.
-import { cleanup, fireEvent, screen, within } from '@testing-library/react';
+import { cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import type { LibraryEntry, SlicerOverview, SlicerPrinter } from '../../../shared/slicer/types';
 import { PrintersApiError, refusalOf } from '../api';
@@ -99,4 +99,42 @@ it('does not pass on the untranslated words of a fault of the server', async () 
   const fault = await refusalOf(new Response('{"statusCode":500,"message":"Internal server error"}', { status: 500 }));
   expect(fault).toBeInstanceOf(PrintersApiError);
   expect(fault.text?.de).toBe('Die Anfrage ist fehlgeschlagen (HTTP 500).');
+});
+
+it('names the printers that need the person first, so that the number stands for the harmless ones', async () => {
+  const on = (printerId: number, name: string, state: LibraryEntry['printers'][number]['state']) => ({
+    printerId,
+    name,
+    state,
+  });
+  vi.mocked(fetchLibrary).mockResolvedValue([
+    {
+      ...model,
+      printers: [
+        on(1, 'one', 'ready'),
+        on(2, 'two', 'ready'),
+        on(3, 'three', 'ready'),
+        on(4, 'four', 'outdated'),
+        on(5, 'five', 'failed'),
+      ],
+    },
+  ]);
+  open();
+  const grid = await table();
+  const chips = grid.getAllByRole('listitem').map((item) => item.textContent);
+  expect(chips).toEqual(['five: failed', 'four: slice again', 'Ready to print: one', '+2']);
+});
+
+it('sorts the cards of a phone, which have no column to click', async () => {
+  vi.mocked(fetchLibrary).mockResolvedValue([sliced, model]);
+  open();
+  await table();
+  const cards = () =>
+    within(document.querySelector('[data-cy=printers-slicer-cards]') as HTMLElement)
+      .getAllByRole('listitem')
+      .map((item) => item.textContent?.match(/stand|gear\.gcode/)?.[0]);
+  expect(cards()).toEqual(['gear.gcode', 'stand']);
+  fireEvent.click(screen.getByRole('button', { name: /Sort by/ }));
+  fireEvent.click(await screen.findByRole('option', { name: 'Name, Z to A' }));
+  await waitFor(() => expect(cards()).toEqual(['stand', 'gear.gcode']));
 });

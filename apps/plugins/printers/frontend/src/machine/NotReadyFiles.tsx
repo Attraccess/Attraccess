@@ -10,6 +10,7 @@ import { usePrinterTranslations } from '../i18n';
 import { errorText } from '../shared/errorText';
 import { libraryKey } from '../slicer/projectCache';
 import { SlicedPrintersDialog } from '../slicer/SlicedPrintersDialog';
+import { Standing } from '../slicer/StandingChips';
 import { fetchLibrary, fetchSliced, fetchSlicer, slicerPath } from '../slicer/slicerApi';
 
 export function NotReadyFiles({
@@ -42,9 +43,12 @@ export function NotReadyFiles({
   if (shown.length === 0 && !error) return null;
 
   const reason = (entry: LibraryEntry) => {
-    if (entry.kind === 'sliced') return t(entry.unassigned ? 'slicer.standing.unassigned' : 'dialog.otherPrinter');
+    if (entry.kind === 'sliced')
+      return (
+        <Standing state="none">{t(entry.unassigned ? 'slicer.standing.unassigned' : 'dialog.otherPrinter')}</Standing>
+      );
     const state = entry.printers.find((item) => item.printerId === printerId)?.state ?? 'none';
-    return t(`slicer.standing.${state}`);
+    return <Standing state={state}>{t(`slicer.standing.${state}`)}</Standing>;
   };
 
   const act = (entry: LibraryEntry) => {
@@ -69,7 +73,7 @@ export function NotReadyFiles({
             <Card variant="secondary">
               <Card.Content className="pr:flex pr:flex-row pr:flex-wrap pr:items-center pr:justify-between pr:gap-2">
                 <span className="pr:flex pr:min-w-0 pr:flex-col">
-                  <span className="pr:break-all pr:font-medium">{entry.name}</span>
+                  <span className="pr:wrap-anywhere pr:font-medium">{entry.name}</span>
                   <span className="pr:text-sm pr:text-muted">{reason(entry)}</span>
                 </span>
                 <Button

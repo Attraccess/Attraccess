@@ -9,6 +9,7 @@ import { errorText } from '../shared/errorText';
 import { standingsKey } from './projectCache';
 import { placedSize, type DisplayMesh } from './scene/meshData';
 import { fetchStandings } from './slicerApi';
+import { Standing } from './StandingChips';
 import { useMeshes } from './useMeshes';
 
 type Shaped = Pick<PlateObject, 'meshId' | 'rotation' | 'scale'>;
@@ -79,7 +80,9 @@ export function PrinterChooser({
                     .join(' · ')}
                 </span>
                 <span className="pr:text-sm">
-                  {isDisabled ? t('slicer.chooser.tooLarge') : t(`slicer.standing.${printer.state}`)}
+                  <Standing state={isDisabled ? 'failed' : printer.state}>
+                    {isDisabled ? t('slicer.chooser.tooLarge') : t(`slicer.standing.${printer.state}`)}
+                  </Standing>
                 </span>
               </>
             )}
