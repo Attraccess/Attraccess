@@ -2,9 +2,12 @@ import { ResourceType, ResourceUsageAction } from '@attraccess/application-model
 import { NFCCard, NFCCardPendingChange, Resource, ResourceUsage, User } from '@attraccess/database-entities';
 import type { DataSource, EntityManager } from 'typeorm';
 import { CardOwnerDeletedError } from '../../../attractap/card-store.port';
+import { UserNotFoundException } from '../../../exceptions/user.notFound.exception';
 import { publishedState } from '../../../resources/usage/sessions/published-state';
 import { closeTestDataSource, createTestDataSource } from '../../../test-utils/test-database';
 import { TypeOrmAttractapCardStore } from '../attractap/typeorm-card.store';
+import { EntityManagerResolver } from '../entity-manager-resolver';
+import { TypeOrmUsageSessionStore } from '../usage/typeorm-usage-session.store';
 import { legacyEngineTransactionScope } from '../common/legacy-engine-transaction';
 import { unitOfWorkFor } from '../shared-unit-of-work';
 import { TransactionContextResolver } from '../transaction-context';
@@ -158,6 +161,21 @@ describe('records of a deleted account (persistence)', () => {
 
       expect(result).toMatchObject({ value: { outcome: 'active-usage' } });
       expect(await source.getRepository(NFCCard).count()).toBe(1);
+    });
+
+    it('refuses a usage session once the account is being deleted', async () => {
+      const resource = await source.getRepository(Resource).save({ name: 'Laser', type: ResourceType.Machine });
+      const unitOfWork = unitOfWorkFor(source);
+      const sessions = new TypeOrmUsageSessionStore(new EntityManagerResolver(unitOfWork, source));
+      const draft = { resourceId: resource.id, userId: leaver.id, startTime: new Date(), meterRates: [] };
+
+      const result = await overlap(
+        (manager) => remove(leaver.id, manager),
+        () => unitOfWork.run((scope) => sessions.createPendingSession(draft as never, scope)),
+      );
+
+      expect((result as { error: unknown }).error).toBeInstanceOf(UserNotFoundException);
+      expect(await source.getRepository(ResourceUsage).count()).toBe(0);
     });
 
     it.each([true, false])('refuses a card once the account is being deleted (activate: %s)', async (activate) => {

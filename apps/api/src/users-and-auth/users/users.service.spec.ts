@@ -1,3 +1,5 @@
+import { registerPersistenceErrorClassifier } from '../../database/persistence-errors';
+import { postgresErrorClassifier } from '../../database/postgres/postgres-errors';
 import { AuthenticatedUser } from '@attraccess/plugins-backend-sdk';
 jest.mock('crypto', () => {
   const actual = jest.requireActual('crypto');
@@ -599,6 +601,19 @@ describe('UsersService', () => {
       fixture.store.activeUsageUserIds.add(user.id);
 
       await expect(fixture.service.deleteOne(user.id)).rejects.toThrow(UserHasActiveUsageSessionsException);
+    });
+
+    it('repeats a deletion that collided with another change of the account', async () => {
+      registerPersistenceErrorClassifier(postgresErrorClassifier);
+      const [user] = fixture.store.seed({});
+      const anonymize = jest.spyOn(fixture.store, 'anonymizeUser');
+      anonymize.mockRejectedValueOnce(Object.assign(new Error('deadlock detected'), { code: '40P01' }));
+
+      await fixture.service.deleteOne(user.id);
+
+      expect(anonymize).toHaveBeenCalledTimes(2);
+      expect(fixture.store.users[0].deletedAt).not.toBeNull();
+      expect(fixture.mockMetricsService.usersTotal.dec).toHaveBeenCalledTimes(1);
     });
 
     it('reports an unknown user and treats a deleted one as done', async () => {

@@ -22,7 +22,7 @@ import { randomBytes } from 'crypto';
 import { addDays } from 'date-fns';
 
 import type { TransactionContext } from '../../database/transaction-context';
-import { UNIT_OF_WORK, type TransactionScope, type UnitOfWork } from '../../database/unit-of-work';
+import { UNIT_OF_WORK, runWithRetry, type TransactionScope, type UnitOfWork } from '../../database/unit-of-work';
 
 import { UserDirectory } from './directory/user-directory';
 
@@ -448,8 +448,8 @@ export class UsersService {
 
   private async anonymizeAndSoftDelete(id: number): Promise<{ locale: string | null } | null> {
     // ponytail: wrap check-then-delete in a transaction to close the TOCTOU race where two concurrent
-    // deletions of the last two administrators could both pass the isLastAdministrator guard and both proceed
-    return this.uow.run(async (transaction) => {
+    // deletions of the last two administrators could both pass the isLastAdministrator guard and both proceed. Repeated when it collides with someone changing the same account right now.
+    return runWithRetry(this.uow, async (transaction) => {
       if (await this.rbacService.isLastAdministrator(id, transaction)) {
         throw new ForbiddenException('Cannot delete the last administrator');
       }
