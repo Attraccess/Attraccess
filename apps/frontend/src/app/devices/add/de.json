@@ -7,6 +7,7 @@
   },
   "page": {
     "title": "{{title}} hinzufügen",
+    "loading": "Geräteart wird geladen",
     "notFoundTitle": "Gerät hinzufügen",
     "notFound": "Diese Geräteart gibt es nicht",
     "notFoundText": "Das Plugin fehlt oder ist deaktiviert, oder Sie dürfen es nicht nutzen."
