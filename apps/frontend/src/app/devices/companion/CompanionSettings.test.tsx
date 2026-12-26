@@ -7,6 +7,7 @@ import { CompanionSettings } from './CompanionSettings';
 const state = vi.hoisted(() => ({
   pc: {} as object | undefined,
   isError: false,
+  isSaving: false,
   latest: undefined as string | undefined,
   mayManageSettings: true,
   askPc: vi.fn(),
@@ -25,7 +26,7 @@ vi.mock('@attraccess/react-query-client', () => ({
     state.askVersions(enabled);
     return { data: enabled && state.latest ? { version: state.latest } : undefined };
   },
-  useRenameCompanionDevice: () => ({ mutateAsync: state.save, isPending: false }),
+  useRenameCompanionDevice: () => ({ mutateAsync: state.save, isPending: state.isSaving }),
 }));
 vi.mock('../../../hooks/useAuth', () => ({
   useAuth: () => ({ hasPermission: (key: string) => key === 'system.settings.manage' && state.mayManageSettings }),
@@ -50,7 +51,7 @@ beforeEach(() => {
   vi.clearAllMocks();
   state.save.mockResolvedValue({});
   state.refetch.mockResolvedValue({});
-  Object.assign(state, { pc: pc(), isError: false, latest: undefined, mayManageSettings: true });
+  Object.assign(state, { pc: pc(), isError: false, isSaving: false, latest: undefined, mayManageSettings: true });
 });
 afterEach(cleanup);
 
@@ -106,6 +107,13 @@ it('shows the saved time until the server confirms it, and follows the server fr
   state.pc = pc({ autoLogoffSeconds: 120 });
   view.rerender(card());
   expect(seconds()).toHaveValue('120');
+});
+
+it('stays focused and enabled while it saves: a disabled field goes back to the old time in a browser', () => {
+  state.isSaving = true;
+  render(card());
+  expect(seconds()).toBeEnabled();
+  expect(seconds()).toHaveAttribute('readonly');
 });
 
 it('says when the PC was last connected, and keeps that up to date', () => {

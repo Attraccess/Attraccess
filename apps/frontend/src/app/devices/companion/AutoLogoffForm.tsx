@@ -66,7 +66,8 @@ export function AutoLogoffForm({ id, saved, onSaved }: Readonly<AutoLogoffFormPr
         // Say that a time is out of range instead of silently saving the nearest allowed one.
         commitBehavior="validate"
         isInvalid={!isValid}
-        isDisabled={isPending}
+        // Not disabled: that takes the focus away, and the field then goes back to the number from before Enter.
+        isReadOnly={isPending}
         // Fractions can be typed so that they are refused: without them the field drops the separator and 12.5 is 125.
         formatOptions={{ maximumFractionDigits: 10, useGrouping: false }}
         isRequired
