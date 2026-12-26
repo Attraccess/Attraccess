@@ -224,9 +224,12 @@ it('names the device with its icon and provider, and offers Delete only when it 
   expect(screen.queryByRole('button', { name: 'More actions' })).toBeNull();
 });
 
-it('says in the language of the user that they may not delete the device, and stays', async () => {
-  const refusal = { statusCode: 403, message: 'Insufficient permissions' };
-  state.remove.mockRejectedValueOnce(Object.assign(new Error('Forbidden'), { status: 403, body: refusal }));
+it.each([
+  [403, { message: 'Insufficient permissions' }, 'You do not have the permission to delete this device.'],
+  // The answer brings its text in both languages.
+  [404, { message: 'Not for users', text: { en: 'There is no such device.' } }, 'There is no such device.'],
+])('says in the language of the user why the device was not deleted (%s), and stays', async (status, body, reason) => {
+  state.remove.mockRejectedValueOnce(Object.assign(new Error('Refused'), { status, body }));
   state.one = loaded(plug);
   show('/devices/mqtt/d-1');
   await userEvent.click(screen.getByRole('button', { name: 'More actions' }));
@@ -236,7 +239,7 @@ it('says in the language of the user that they may not delete the device, and st
   await waitFor(() =>
     expect(state.toastError).toHaveBeenCalledWith({
       title: 'The device could not be deleted',
-      description: 'You do not have the permission to delete this device.',
+      description: reason,
     }),
   );
   expect(screen.getByTestId('location')).toHaveTextContent('/devices/mqtt/d-1');

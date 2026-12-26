@@ -8,6 +8,7 @@
     "subtitle": "Companion-App für Ihre Plattform herunterladen",
     "noBinaries": "Kein Download verfügbar — Binärdateien sind in diesem Server-Build nicht gebündelt.",
     "loadError": "Die Downloads konnten nicht geladen werden",
+    "retry": "Erneut versuchen",
     "button": "Herunterladen",
     "platforms": {
       "windows-x64": "Windows x64",
@@ -19,7 +20,7 @@
   },
   "setup": {
     "title": "Einrichtungsanleitung",
-    "subtitle": "So verbinden Sie ein neues Gerät",
+    "subtitle": "So verbinden Sie einen neuen PC",
     "steps": {
       "download": {
         "title": "Herunterladen & installieren",
@@ -38,7 +39,7 @@
         "description": "Die Companion-App registriert sich selbst mit einem zufälligen Namen aus vier Zeichen. Danach erscheint der PC auf dieser Seite unter „Neue PCs“."
       },
       "name": {
-        "title": "Gerät benennen",
+        "title": "PC benennen",
         "description": "Wählen Sie den PC unter „Neue PCs“, um seine Seite zu öffnen. Geben Sie ihm dort unter „Einstellungen“ einen erkennbaren Namen."
       },
       "flow": {
@@ -66,6 +67,7 @@
     "lastConnection": "Letzte Verbindung",
     "saved": "Automatische Abmeldung gespeichert",
     "saveError": "Die automatische Abmeldung konnte nicht gespeichert werden",
+    "saveForbidden": "Sie haben keine Berechtigung, diesen PC zu ändern.",
     "autoLogoff": "Automatische Abmeldung (Sekunden)",
     "autoLogoffHint": "Meldet eine Person am Sperrbildschirm dieses PCs ab, wenn ihn so lange niemand bedient. {{min}} bis {{max}} Sekunden; gilt, sobald der Sperrbildschirm das nächste Mal geladen wird.",
     "autoLogoffError": "Geben Sie eine ganze Zahl von {{min}} bis {{max}} ein.",

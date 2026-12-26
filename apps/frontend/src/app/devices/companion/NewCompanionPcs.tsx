@@ -18,7 +18,7 @@ export function NewCompanionPcs({ onOpen }: Readonly<{ onOpen: (deviceId: string
         <Card.Description>{t('newPcs.subtitle')}</Card.Description>
       </Card.Header>
       <Card.Content className="flex flex-col gap-3">
-        {hasError && <StatusAlert status="warning" title={t('newPcs.error')} />}
+        {hasError && <StatusAlert status="warning" role="alert" title={t('newPcs.error')} />}
         <p role="status" className="flex items-center gap-2 text-sm text-muted">
           {pcs.length === 0 && <Spinner size="sm" aria-hidden />}
           {pcs.length === 0
