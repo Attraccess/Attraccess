@@ -1,13 +1,15 @@
 // Uploads a sliced file, or a model when slicing is offered: a model opens in the slicer.
 import { useRef, useState } from 'react';
-import { useQuery } from '@tanstack/react-query';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useNavigate } from 'react-router-dom';
 import { Button, StatusDialog } from '@attraccess/plugins-frontend-ui';
 import { UploadIcon } from 'lucide-react';
 import { PrintersApiError, uploadFile, type PrinterFile } from '../api';
 import { usePrinterTranslations } from '../i18n';
+import { libraryKey } from '../slicer/projectCache';
 import { createFile, fetchSlicer, isModelFile, MODEL_ENDINGS, slicerPath } from '../slicer/slicerApi';
 import { errorText } from './errorText';
+import { useIsMounted } from './useIsMounted';
 
 /** Refusals that say nothing about a `.3mf` that is sliced already: models have limits of their own. */
 const MODEL_LIMITS = ['too_many_files', 'model_too_large'];
@@ -35,6 +37,8 @@ export function UploadButton({
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const navigate = useNavigate();
+  const client = useQueryClient();
+  const isMounted = useIsMounted();
   const slicer = useQuery({
     queryKey: ['printers', 'slicer', printerId],
     queryFn: () => fetchSlicer(printerId),
@@ -44,7 +48,8 @@ export function UploadButton({
 
   const slice = async (file: File) => {
     const { id } = await createFile(file, printerId);
-    navigate(slicerPath(id, printerId, from));
+    void client.invalidateQueries({ queryKey: libraryKey });
+    if (isMounted()) navigate(slicerPath(id, printerId, from));
   };
 
   const keep = async (file: File) => onUploaded(await uploadFile(printerId, file));

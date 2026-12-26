@@ -5,6 +5,7 @@ import { useQueryClient } from '@tanstack/react-query';
 import { useNavigate } from 'react-router-dom';
 import type { SlicedFileView, SlicerPrinter } from '../../../shared/slicer/types';
 import { PrintersApiError } from '../api';
+import { useIsMounted } from '../shared/useIsMounted';
 import { libraryKey } from './projectCache';
 import { ModelButton } from './ModelButton';
 import { SlicedPrintersDialog } from './SlicedPrintersDialog';
@@ -26,6 +27,7 @@ export function UploadModelButton({
   const navigate = useNavigate();
   /** An uploaded file whose printers are still to be named. */
   const [asked, setAsked] = useState<SlicedFileView | null>(null);
+  const isMounted = useIsMounted();
   const extensions = [...new Set(printers.flatMap((printer) => printer.extensions))];
   const slices = printers.some((printer) => printer.slices);
 
@@ -41,12 +43,16 @@ export function UploadModelButton({
     const name = file.name.toLowerCase();
     if (!slices || !isModelFile(name) || name.endsWith('.gcode.3mf')) return keep(file);
     const { id } = await createFile(file, printerId ?? undefined).catch(async (failure: unknown) => {
-      // A `.3mf` may hold G-code already, which only the server can tell.
-      if (!(failure instanceof PrintersApiError) || failure.code !== 'model_sliced') throw failure;
+      // A `.3mf` may hold G-code already, which only the server can tell. That the printer the person came for cannot
+      // print it does not matter here: the file is asked about like any other.
+      const sliced = ['model_sliced', 'model_sliced_unprintable'];
+      if (!(failure instanceof PrintersApiError) || !sliced.includes(failure.code ?? '')) throw failure;
       await keep(file);
       return { id: null };
     });
-    if (id !== null) navigate(slicerPath(id, printerId, from));
+    if (id === null) return;
+    void reload();
+    if (isMounted()) navigate(slicerPath(id, printerId, from));
   };
 
   return (
