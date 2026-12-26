@@ -27,7 +27,7 @@ export function ProjectList({ printerId }: { printerId: number }) {
       sortable: true,
       searchable: true,
       sortValue: (project) => project.name,
-      cell: (project) => <span className="pr:block pr:min-w-40 pr:wrap-anywhere">{project.name}</span>,
+      cell: (project) => <span className="pr:block pr:sm:min-w-40 pr:wrap-anywhere">{project.name}</span>,
     },
     // The API names the owner to managers only, who see everybody's projects.
     ...(projects.data?.some((project) => project.owner)

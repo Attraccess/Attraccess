@@ -257,7 +257,11 @@ export class SlicerController {
   ): Promise<void> {
     const { project } = await this.project(request, id, projectId);
     const job = await this.queue.latest(projectId);
-    response.json(job ? jobView(job, project, request.user.id, await this.slicing.inputOf(project)) : null);
+    if (!job) return void response.json(null);
+    const view = jobView(job, project, request.user.id, await this.slicing.inputOf(project));
+    // A file deleted since is not saved any more.
+    if (view.fileId !== null && !(await this.files.get(id, view.fileId, null).catch(() => null))) view.fileId = null;
+    response.json(view);
   }
 
   @Delete(':id/projects/:projectId/jobs/:jobId')

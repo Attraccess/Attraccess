@@ -205,6 +205,19 @@ it('refuses a size the server would not keep and says the limits', async () => {
   expect(screen.getByText('The size can be 0.1 % to 100,000 %.')).toBeTruthy();
 });
 
+it('keeps the tabs over the plate when a change outdates the result, and clears a size warning', async () => {
+  vi.mocked(fetchJob).mockResolvedValue(done);
+  editor();
+  const layers = await screen.findByRole('tab', { name: 'Layers' });
+  const size = screen.getByRole('textbox', { name: 'Size (%)' });
+  fireEvent.change(size, { target: { value: '1000000' } });
+  fireEvent.blur(size);
+  fireEvent.click(screen.getByRole('button', { name: 'Turn around Z' }));
+  expect(screen.queryByText(/The size can be/)).toBeNull();
+  expect(screen.getByRole('tab', { name: 'Layers' })).toBe(layers);
+  expect(layers.getAttribute('aria-disabled')).toBe('true');
+});
+
 it('drops changed settings the person may no longer use, and says so', async () => {
   editor({ choices: { ...project.choices, advanced: { wall_loops: 5 } } }, { advanced: false });
   expect(screen.getByText(/were removed from this project/)).toBeTruthy();

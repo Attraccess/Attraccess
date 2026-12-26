@@ -189,12 +189,18 @@ export function ProjectEditor({ project: initial, context }: { project: ProjectV
   const current = JSON.stringify(draft) === slicedDraft;
   const result = current && job?.state === 'done' && !job.outdated && job.stats ? { job, stats: job.stats } : null;
   const showLayers = view === 'layers' && !!result;
+  // The tabs stay when a change outdates the result: without them the plate would jump from under a drag.
+  const tabs = job?.state === 'done' && !!job.stats;
 
   return (
     <div className="pr:flex pr:flex-col pr:gap-4 pr:lg:flex-row pr:lg:items-start" data-cy="printers-slicer-editor">
       <div className="pr:flex pr:min-w-0 pr:flex-col pr:gap-2 pr:lg:sticky pr:lg:top-4 pr:lg:flex-1">
-        {result && (
-          <Tabs selectedKey={view} onSelectionChange={(key) => setView(key as 'model' | 'layers')}>
+        {tabs && (
+          <Tabs
+            selectedKey={showLayers ? 'layers' : 'model'}
+            disabledKeys={result ? [] : ['layers']}
+            onSelectionChange={(key) => setView(key as 'model' | 'layers')}
+          >
             <Tabs.ListContainer>
               <Tabs.List aria-label={t('slicer.check.view')}>
                 <Tabs.Tab id="model">
@@ -268,6 +274,10 @@ export function ProjectEditor({ project: initial, context }: { project: ProjectV
               job={result.job}
               stats={result.stats}
               picture={picture}
+              onOutdated={(reason) => {
+                setError(reason);
+                void reload();
+              }}
             />
           )}
         </div>

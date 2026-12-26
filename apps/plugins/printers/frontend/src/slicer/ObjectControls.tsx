@@ -32,14 +32,14 @@ export function ObjectControls({
   onDelete: () => void;
 }) {
   const { t, language } = usePrinterTranslations();
-  /** The object whose size was refused. */
-  const [refused, setRefused] = useState<string | null>(null);
+  /** The object as it was when a size was refused; any change makes it another one. */
+  const [refused, setRefused] = useState<PlateObject | null>(null);
   const turn = (axis: 0 | 1 | 2, degrees: number) =>
     onChange({ ...object, rotation: multiplyQuat(axisRotation(axis, degrees), object.rotation) });
   const scaleBy = (factor: number) => {
     const scale = object.scale.map((value) => Math.round(value * factor * 1e5) / 1e5) as Vec3;
     const fits = scale.every((value) => value >= SCALE.min && value <= SCALE.max);
-    setRefused(fits ? null : object.id);
+    setRefused(fits ? null : object);
     if (fits) onChange({ ...object, scale });
   };
   // All axes are scaled alike, so the smallest and largest of them set how far the size can go.
@@ -80,7 +80,7 @@ export function ObjectControls({
         <NumberInput label={t('slicer.object.turnBy')} value={0} onCommit={(degrees) => turn(2, degrees)} />
       </div>
       <p className="pr:text-xs pr:text-muted">{t('slicer.object.sizeHint')}</p>
-      {refused === object.id && (
+      {refused === object && (
         <StatusAlert
           role="alert"
           status="warning"

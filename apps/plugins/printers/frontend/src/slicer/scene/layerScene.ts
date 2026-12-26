@@ -1,8 +1,14 @@
 // The sliced layers as lines, shown up to the chosen layer.
-import { BufferAttribute, BufferGeometry, Color, LineBasicMaterial, LineSegments } from 'three';
+import { BufferAttribute, BufferGeometry, Color, LineBasicMaterial, LineSegments, SRGBColorSpace } from 'three';
 import type { BuildVolume } from '../../../../shared/slicer/types';
 import type { LayerPath } from './meshData';
 import { createStage } from './stage';
+
+/** A filament colour as a line: white on a light page and black on a dark one would not be seen. */
+function visible(color: string): Color {
+  const hsl = new Color(color).getHSL({ h: 0, s: 0, l: 0 }, SRGBColorSpace);
+  return new Color().setHSL(hsl.h, hsl.s, Math.min(0.72, Math.max(0.3, hsl.l)), SRGBColorSpace);
+}
 
 export function createLayerScene(host: HTMLElement, volume: BuildVolume) {
   const stage = createStage(host, volume);
@@ -25,7 +31,7 @@ export function createLayerScene(host: HTMLElement, volume: BuildVolume) {
       const count = next.feature.length;
       const positions = new Float32Array(count * 6);
       const tints = new Float32Array(count * 6);
-      const palette = colors.map((color) => new Color(color));
+      const palette = colors.map((color) => (by === 'tool' ? visible(color) : new Color(color)));
       const keys = by === 'tool' ? next.tool : next.feature;
       for (const layer of next.layers)
         for (let i = layer.start; i < layer.start + layer.count; i++) {

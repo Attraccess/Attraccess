@@ -35,6 +35,7 @@ export function ResultPanel({
   job,
   stats,
   picture,
+  onOutdated,
 }: {
   printerId: number;
   /** Null for a printer without a resource, which offers no start. */
@@ -43,6 +44,8 @@ export function ResultPanel({
   job: JobView;
   stats: SliceStats;
   picture: RefObject<TakePicture>;
+  /** The printer's settings changed since this result was sliced. */
+  onOutdated: (reason: string) => void;
 }) {
   const { t, language } = usePrinterTranslations();
   const client = useQueryClient();
@@ -87,6 +90,8 @@ export function ResultPanel({
         navigate(`/resources/${resourceId}`, { replace: true });
       }
     } catch (failure) {
+      if (failure instanceof PrintersApiError && failure.code === 'job_outdated')
+        return onOutdated(errorText(failure, language));
       setError(errorText(failure, language));
       if (failure instanceof PrintersApiError && CHOOSE_MATERIALS.includes(failure.code ?? '')) setUnmapped(fileId);
     } finally {

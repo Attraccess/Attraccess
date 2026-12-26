@@ -3,6 +3,7 @@ import { useState } from 'react';
 import { SearchField } from '@heroui/react';
 import { SelectableCardList } from '@attraccess/plugins-frontend-ui';
 import { usePrinterTranslations } from '../../i18n';
+import { MAX_MATERIALS } from './setupDraft';
 
 export function MaterialPicker({
   choices,
@@ -54,6 +55,8 @@ export function MaterialPicker({
           getItemTextValue={(choice) => choice.label}
           renderItem={(choice) => <span className="pr:break-words pr:text-sm">{choice.label}</span>}
           selectedIds={selected}
+          // Escape would drop the whole choice.
+          escapeKeyBehavior="none"
           onSelectionChange={(next) => {
             setOrdered((current) => current ?? selected);
             // What the search hides stays chosen.
@@ -62,6 +65,9 @@ export function MaterialPicker({
           }}
           maxHeight="20rem"
         />
+      )}
+      {selected.size >= MAX_MATERIALS && (
+        <p className="pr:text-sm pr:text-muted">{t('slicer.setup.materialsFull', { max: MAX_MATERIALS })}</p>
       )}
     </div>
   );

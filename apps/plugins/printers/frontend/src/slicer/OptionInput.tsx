@@ -34,11 +34,16 @@ export function OptionInput({
           />
         ) : (
           <NumberInput
+            refusal={t('slicer.more.outOfRange', {
+              min: option.min.toLocaleString(language),
+              max: option.max.toLocaleString(language),
+            })}
             label={`${label}${option.unit ? ` (${t(`slicer.unit.${option.unit}`)})` : ''} · ${option.min.toLocaleString(language)}–${option.max.toLocaleString(language)}`}
             value={Number(value ?? profileValue ?? option.min)}
             onCommit={(next) => {
               // Outside the printer's limits the value stays as it was.
-              if (isAllowedValue(option, next)) onChange(next);
+              if (!isAllowedValue(option, next)) return false;
+              onChange(next);
             }}
           />
         )}

@@ -53,7 +53,7 @@ export function ProfileImport() {
       sortable: true,
       searchable: true,
       sortValue: (profile) => profile.name,
-      cell: (profile) => <span className="pr:block pr:break-words">{profile.name}</span>,
+      cell: (profile) => <span className="pr:block pr:break-all">{profile.name}</span>,
     },
     {
       id: 'kind',

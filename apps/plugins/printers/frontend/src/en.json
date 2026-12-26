@@ -312,6 +312,7 @@
       "dropped": "Some colours of the file could not be taken over."
     },
     "more": {
+      "outOfRange": "Allowed: {{min}} to {{max}}. The value was not changed.",
       "title": "More options",
       "titleChanged": "More options ({{number}} changed)",
       "changed": "Changed",
@@ -483,11 +484,12 @@
       },
       "empty": "No imported profiles.",
       "import": "Import profile",
-      "deleteTitle": "Remove profile",
+      "deleteTitle": "Delete profile",
       "deleteText": "Remove “{{name}}”? Printers that use it cannot slice until another profile is chosen.",
       "tooLarge": "The file is too large. A profile may have at most 256 KB."
     },
     "setup": {
+      "materialsFull": "At most {{max}} materials can be offered.",
       "title": "Slicing",
       "retry": "Try again",
       "membersMaySlice": "Members may slice",

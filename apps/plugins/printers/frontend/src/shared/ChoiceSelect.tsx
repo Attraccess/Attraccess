@@ -29,7 +29,7 @@ export function ChoiceSelect({
     >
       <Label>{label}</Label>
       <Select.Trigger>
-        <Select.Value />
+        <Select.Value className="pr:flex pr:min-w-0 pr:items-center pr:gap-2" />
         <Select.Indicator />
       </Select.Trigger>
       {description && <Description>{description}</Description>}

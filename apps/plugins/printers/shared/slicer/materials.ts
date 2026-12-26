@@ -57,6 +57,9 @@ export function shownDefaults(
   const plate = String(choices.advanced['curr_bed_type'] ?? process['curr_bed_type'] ?? '');
   const bed = (PLATE_TYPES as readonly string[]).includes(plate) ? material?.bed[plate as PlateType] : undefined;
   return {
+    // What the slicer does when a process profile says nothing about these.
+    brim_type: 'auto_brim',
+    fuzzy_skin: 'none',
     ...process,
     ...material?.defaults,
     wall_loops: String(strength.wall_loops),

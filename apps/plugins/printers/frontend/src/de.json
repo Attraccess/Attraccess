@@ -312,6 +312,7 @@
       "dropped": "Einige Farben der Datei konnten nicht übernommen werden."
     },
     "more": {
+      "outOfRange": "Erlaubt: {{min}} bis {{max}}. Der Wert wurde nicht geändert.",
       "title": "Mehr Optionen",
       "titleChanged": "Mehr Optionen ({{number}} geändert)",
       "changed": "Geändert",
@@ -483,11 +484,12 @@
       },
       "empty": "Keine importierten Profile.",
       "import": "Profil importieren",
-      "deleteTitle": "Profil entfernen",
+      "deleteTitle": "Profil löschen",
       "deleteText": "„{{name}}“ entfernen? Drucker, die es verwenden, können erst wieder slicen, wenn ein anderes Profil gewählt ist.",
       "tooLarge": "Die Datei ist zu groß. Ein Profil darf höchstens 256 KB groß sein."
     },
     "setup": {
+      "materialsFull": "Höchstens {{max}} Materialien können angeboten werden.",
       "title": "Slicen",
       "retry": "Erneut versuchen",
       "membersMaySlice": "Mitglieder dürfen slicen",

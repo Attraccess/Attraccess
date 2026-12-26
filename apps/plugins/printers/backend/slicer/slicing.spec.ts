@@ -295,6 +295,8 @@ describe('slicing', () => {
     await expect(rig.files.get(printerId, managers.fileId, 1)).resolves.toMatchObject({ userId: 1 });
     await expect(seen(2)).resolves.toBe(own.fileId);
     await expect(seen(1)).resolves.toBe(managers.fileId);
+    await rig.files.remove(await rig.files.get(printerId, own.fileId, 2));
+    await expect(seen(2)).resolves.toBeNull();
   });
 
   it('removes the projects of deleted people, whatever the retention setting', async () => {
