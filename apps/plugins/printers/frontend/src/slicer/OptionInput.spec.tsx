@@ -3,7 +3,7 @@
 import { useState } from 'react';
 import { cleanup, fireEvent, screen } from '@testing-library/react';
 import { afterEach, expect, it, vi } from 'vitest';
-import { SLICE_OPTIONS } from '../../../shared/slicer/options';
+import { limitsOf, NO_LIMITS, SLICE_OPTIONS, type SliceOption } from '../../../shared/slicer/options';
 import { mount } from '../test-utils';
 import { NumberInput } from './NumberInput';
 import { OptionInput } from './OptionInput';
@@ -78,6 +78,19 @@ it('forgets the refused number when the change is taken back', () => {
   fireEvent.click(reset);
   expect(field().value).toBe('2');
   expect(screen.queryByText(/from 1 to 20/)).toBeNull();
+});
+
+it('shows no default outside the range the printer has', () => {
+  const travel = SLICE_OPTIONS.find((item) => item.key === 'travel_speed') as SliceOption;
+  mount(
+    <OptionInput
+      option={limitsOf(travel, { ...NO_LIMITS, maxSpeed: 500 })}
+      profileValue="700"
+      value={undefined}
+      onChange={vi.fn()}
+    />,
+  );
+  expect(field().value).toBe('500');
 });
 
 it('names the unit with the setting, before the note that it was changed', () => {

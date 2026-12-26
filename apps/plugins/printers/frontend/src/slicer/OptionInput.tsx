@@ -24,6 +24,11 @@ export function OptionInput({
   const name = t(`slicer.option.${option.key}`);
   // The unit belongs to the name, so it stands before what is said about the value.
   const unit = option.type !== 'enum' && option.unit ? ` (${t(`slicer.unit.${option.unit}`)})` : '';
+  // A profile may ask for more than the printer does, as for the travel speed: shown is what the printer then does.
+  const standard =
+    option.type === 'enum' || profileValue === undefined
+      ? undefined
+      : Math.min(Math.max(Number(profileValue), option.min), option.max);
   const label = [name + unit, changed && t('slicer.more.changed')].filter(Boolean).join(' · ');
 
   const reset = () => {
@@ -49,7 +54,7 @@ export function OptionInput({
               max: option.max.toLocaleString(language),
             })}
             label={`${label} · ${option.min.toLocaleString(language)}–${option.max.toLocaleString(language)}`}
-            value={Number(value ?? profileValue ?? option.min)}
+            value={Number(value ?? standard ?? option.min)}
             onCommit={(next) => {
               // Outside the printer's limits the value stays as it was.
               if (!isAllowedValue(option, next)) return false;
