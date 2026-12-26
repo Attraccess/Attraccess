@@ -1,19 +1,18 @@
 // A finished slice: what it takes, what to know, and starting it. The result is kept in "My files" by itself.
 import { useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { Card, Checkbox } from '@heroui/react';
+import { Checkbox } from '@heroui/react';
 import { Button, StatusAlert } from '@attraccess/plugins-frontend-ui';
 import { useNavigate } from 'react-router-dom';
 import type { JobView, SlicerContext, SliceStats } from '../../../shared/slicer/types';
 import { fetchMachineView, PrintersApiError, startPrint, type MachineView } from '../api';
 import { usePrinterTranslations } from '../i18n';
 import { machineViewKey } from '../machine/PrinterPanel';
-import { ColorDot } from '../shared/ColorDot';
 import { errorText } from '../shared/errorText';
-import { formatDuration, formatGrams, isRunning, localized } from '../shared/format';
+import { isRunning, localized } from '../shared/format';
 import { usePrinterLive } from '../shared/usePrinterLive';
-import { filamentName } from './filamentName';
 import { libraryKey } from './projectCache';
+import { ResultStats } from './ResultStats';
 
 /** The print dialog of the resource has a chooser for these. */
 const CHOOSE_MATERIALS = ['mapping_needed', 'mixed_spools'];
@@ -88,37 +87,9 @@ export function ResultPanel({
     }
   };
 
-  const total = [
-    stats.durationSeconds ? formatDuration(stats.durationSeconds) : null,
-    stats.grams === null ? null : formatGrams(stats.grams, language),
-    stats.layers ? t('slicer.check.layers', { number: stats.layers }) : null,
-  ].filter(Boolean);
-
   return (
     <div className="pr:flex pr:flex-col pr:gap-3">
-      <Card>
-        <Card.Content className="pr:flex pr:flex-col pr:gap-2">
-          <p className="pr:text-lg pr:font-semibold">{total.join(' · ')}</p>
-          {stats.filaments.length > 1 && (
-            <ul className="pr:flex pr:flex-col pr:gap-1 pr:text-sm">
-              {stats.filaments.map((filament, index) => (
-                <li key={index} className="pr:flex pr:items-center pr:gap-2">
-                  <ColorDot color={filament.color} />
-                  {filamentName(filament, slots, t)}
-                  <span className="pr:text-muted">
-                    {filament.grams === null ? '' : formatGrams(filament.grams, language)}
-                  </span>
-                </li>
-              ))}
-            </ul>
-          )}
-          {!!stats.wasteGrams && (
-            <p className="pr:text-sm pr:text-muted">
-              {t('slicer.check.waste', { grams: formatGrams(stats.wasteGrams, language) })}
-            </p>
-          )}
-        </Card.Content>
-      </Card>
+      <ResultStats stats={stats} slots={slots} />
       {job.notices.map((notice, index) => (
         <StatusAlert key={index} role="alert" status="warning" title={localized(notice, language)} />
       ))}

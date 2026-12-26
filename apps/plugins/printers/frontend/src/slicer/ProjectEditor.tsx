@@ -12,6 +12,7 @@ import { MoreOptions } from './MoreOptions';
 import { checkPlate, plateColors } from './plateCheck';
 import { PlateObjects } from './PlateObjects';
 import { PrinterChooser } from './PrinterChooser';
+import { ProjectNotes } from './ProjectNotes';
 import { libraryKey, standingsKey } from './projectCache';
 import { PlatePane, type PlateSide } from './PlatePane';
 import type { TakePicture } from './PlateView';
@@ -191,18 +192,12 @@ export function ProjectEditor({
             onClose={() => setChoosing(false)}
           />
         )}
-        {isNewHere && <StatusAlert status="accent" title={t('slicer.printer.newHere')} />}
-        {job?.state === 'done' && !current && !slicing.isChanged && (
-          <StatusAlert status="warning" title={t('slicer.printer.sliceAgain', { name: context.printerName })} />
-        )}
-        {ignored.length > 0 && (
-          <StatusAlert
-            status="warning"
-            title={t('slicer.printer.ignored', {
-              names: ignored.map((key) => t(`slicer.option.${key}`)).join(', '),
-            })}
-          />
-        )}
+        <ProjectNotes
+          printerName={context.printerName}
+          isNewHere={isNewHere}
+          isOutdated={job?.state === 'done' && !current && !slicing.isChanged}
+          ignored={ignored}
+        />
 
         <PlateObjects
           context={context}

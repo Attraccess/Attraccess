@@ -8,12 +8,9 @@ import {
   StatusDialog,
   TableActionsColumnHeader,
   TableRowActions,
-  filterRows,
-  sortRows,
   useDateTimeFormatter,
   useTableUrlState,
   type DataTableColumn,
-  type DataTableFilter,
   type DataTableSort,
   type TableRowAction,
 } from '@attraccess/plugins-frontend-ui';
@@ -24,6 +21,7 @@ import { usePrinterTranslations } from '../i18n';
 import { errorText } from '../shared/errorText';
 import { RefreshNotice } from '../shared/RefreshNotice';
 import { LibraryCards } from './LibraryCards';
+import { libraryFilters, libraryPage } from './libraryPage';
 import { libraryKey } from './projectCache';
 import { SlicedPrintersDialog } from './SlicedPrintersDialog';
 import { StandingChips } from './StandingChips';
@@ -33,8 +31,6 @@ import { UploadModelButton } from './UploadModelButton';
 /** How soon to look again while something is being sliced. */
 const BUSY_MS = 3000;
 
-const ALL = 'all';
-const MINE = 'mine';
 const PAGE_SIZE = 10;
 const NEWEST: DataTableSort = { column: 'used', direction: 'descending' };
 
@@ -65,39 +61,7 @@ export function LibraryList({ printerId, from }: { printerId: number | null; fro
   const change = (entry: LibraryEntry) =>
     void fetchSliced(entry.id).then(setAsked, (failure) => setError(errorText(failure, language)));
 
-  const owners = [...new Map((entries.data ?? []).map((entry) => [entry.userId, entry.owner])).entries()].filter(
-    ([id, name]) => id !== userId && name,
-  );
-  const filters: DataTableFilter<LibraryEntry>[] = [
-    {
-      id: 'printer',
-      label: t('slicer.files.printer'),
-      defaultValue: ALL,
-      options: [
-        { value: ALL, label: t('prints.all') },
-        ...printers.map((printer) => ({ value: String(printer.id), label: printer.name })),
-      ],
-      matches: (entry, value) => entry.printers.some((item) => String(item.printerId) === value),
-    },
-    // Who manages the printers can look at everybody's files, starting with their own.
-    ...(manager
-      ? [
-          {
-            id: 'owner',
-            label: t('slicer.files.owner'),
-            defaultValue: MINE,
-            options: [
-              { value: MINE, label: t('slicer.files.mine') },
-              { value: ALL, label: t('slicer.files.everybody') },
-              ...owners.map(([id, name]) => ({ value: String(id), label: name as string })),
-            ],
-            expandingValues: [ALL, ...owners.map(([id]) => String(id))],
-            matches: (entry: LibraryEntry, value: string) =>
-              value === ALL || entry.userId === (value === MINE ? userId : Number(value)),
-          },
-        ]
-      : []),
-  ];
+  const filters = libraryFilters({ t, printers, entries: entries.data ?? [], manager, userId });
 
   const actionsOf = (entry: LibraryEntry): TableRowAction[] => [
     ...(entry.kind === 'sliced'
@@ -175,19 +139,7 @@ export function LibraryList({ printerId, from }: { printerId: number | null; fro
 
   // Sorted, filtered and paged here rather than by the table: the cards of a phone show the same page of it.
   const state = useTableUrlState({ prefix: 'files', filters, defaultSort: NEWEST });
-  const found = filterRows(entries.data ?? [], columns, state.debouncedQuery).filter((entry) =>
-    filters.every((filter) => {
-      if (filter.kind === 'custom') return true;
-      const value = state.filters[filter.id] ?? filter.defaultValue;
-      // "All printers" hides nothing; "Mine" does.
-      const hidesNothing = value === filter.defaultValue && !filter.expandingValues;
-      return hidesNothing || !!filter.matches?.(entry, value);
-    }),
-  );
-  const shown = sortRows(found, columns, state.sort, language).slice(
-    (state.page - 1) * PAGE_SIZE,
-    state.page * PAGE_SIZE,
-  );
+  const { total, shown } = libraryPage(entries.data ?? [], { columns, filters, state, language, size: PAGE_SIZE });
   const hrefOf = (entry: LibraryEntry) => (entry.kind === 'model' ? slicerPath(entry.id, printerId, from) : undefined);
 
   const data = overview.data;
@@ -217,7 +169,7 @@ export function LibraryList({ printerId, from }: { printerId: number | null; fro
         mode="server"
         state={state}
         rows={entries.data && shown}
-        totalItems={found.length}
+        totalItems={total}
         getRowId={rowId}
         smallScreenContent={
           <LibraryCards
