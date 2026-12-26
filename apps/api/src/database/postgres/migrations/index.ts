@@ -53,6 +53,7 @@ import { FailedSessionEnd1798600000000 } from './1798600000000-failed-session-en
 import { MachineHelpConversations1798600000001 } from './1798600000001-machine-help-conversations';
 import { DevicePictures1798700000000 } from './1798700000000-device-pictures';
 import { SsoAccessRemovedEmailTemplate1798800000000 } from './1798800000000-sso-access-removed-email-template';
+import { PasswordPolicyDropRotation1798900000000 } from './1798900000000-password-policy-drop-rotation';
 import { UniqueResourceIntroductions1798900000000 } from './1798900000000-unique-resource-introductions';
 import { DeletedAccountRecords1798900000001 } from './1798900000001-deleted-account-records';
 
@@ -113,6 +114,7 @@ export const postgresMigrations = [
   MachineHelpConversations1798600000001,
   DevicePictures1798700000000,
   SsoAccessRemovedEmailTemplate1798800000000,
+  PasswordPolicyDropRotation1798900000000,
   UniqueResourceIntroductions1798900000000,
   DeletedAccountRecords1798900000001,
 ];

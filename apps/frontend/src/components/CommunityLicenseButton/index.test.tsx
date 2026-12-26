@@ -51,11 +51,6 @@ vi.mock('@attraccess/plugins-frontend-ui', async (importOriginal) => ({
 }));
 
 describe('CommunityLicenseButton', () => {
-  it('renders the button label', () => {
-    render(<CommunityLicenseButton onAccept={vi.fn()} />, { wrapper: TestWrapper });
-    expect(screen.getByRole('button', { name: /Use community \/ non-profit license/i })).toBeInTheDocument();
-  });
-
   it('opens the modal with PPL link and commercial notice when clicked', async () => {
     const user = userEvent.setup();
     render(<CommunityLicenseButton onAccept={vi.fn()} />, { wrapper: TestWrapper });

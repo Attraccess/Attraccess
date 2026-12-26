@@ -69,24 +69,26 @@ Als Nächstes [geben Sie Rollen über Gruppen](user-management/sso-overview.md#b
 
 Attraccess kennt die üblichen Attributnamen. Füllen Sie diese Felder nur aus, wenn Ihr Dienst andere verwendet.
 
-| Feld                                                          | Gilt, wenn das Feld leer ist                                                      |
-| ------------------------------------------------------------- | --------------------------------------------------------------------------------- |
-| **E-Mail-Attributschlüssel**                                  | `email`, `mail` und die Standardnamen. Sie werden auch nach Ihren eigenen geprüft |
-| **Vorname-Attributschlüssel**, **Nachname-Attributschlüssel** | `givenName`, `surname` und die Standardnamen                                      |
-| **Rollen-Attributschlüssel**                                  | `roles`, `role`, `groups`, `group`, `memberof` und die Microsoft-Namen            |
-| **Audience (optional)**                                       | Nur nötig, wenn Ihr Dienst eine andere Audience als den Aussteller erwartet       |
+| Feld                                                          | Gilt, wenn das Feld leer ist                                                                                                            |
+| ------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------- |
+| **E-Mail-Attributschlüssel**                                  | `email`, `mail` und die Standardnamen. Sie werden auch nach Ihren eigenen geprüft                                                       |
+| **Vorname-Attributschlüssel**, **Nachname-Attributschlüssel** | `givenName`, `surname` und die Standardnamen                                                                                            |
+| **Rollen-Attributschlüssel**                                  | `roles`, `role`, `groups`, `group`, `memberof` und die Microsoft-Namen                                                                  |
+| **Audience (optional)**                                       | Der **Aussteller**. Nur ausfüllen, wenn Ihr Dienst eine andere Audience erwartet; leeren Sie das Feld, damit wieder der Aussteller gilt |
 
 > [!WARNING]
 > Eigene **Rollen-Attributschlüssel** ersetzen die Standardwerte. Rollen, die nur aus einem Standardattribut kamen, werden bei der nächsten Anmeldung entzogen. Für dieses Feld brauchen Sie zusätzlich die Berechtigung **Benutzerrollen verwalten**.
 
 ### Signaturen
 
-| Schalter                              | Standard | Bedeutung                                                                                                            |
-| ------------------------------------- | -------- | -------------------------------------------------------------------------------------------------------------------- |
-| **Signierte Antworten erforderlich**  | An       | Der Dienst muss seine ganze Antwort signieren                                                                        |
-| **Signierte Assertions erforderlich** | Aus      | Der Dienst muss auch den Teil mit den persönlichen Daten signieren                                                   |
-| **AuthnRequests signieren**           | Aus      | Attraccess signiert seine Anfragen. Braucht **Service-Provider-Zertifikat** und **Service-Provider-Privatschlüssel** |
-| **Erneute Anmeldung erzwingen**       | Aus      | Personen müssen beim Dienst jedes Mal ihr Passwort eingeben                                                          |
+| Schalter                              | Standard | Bedeutung                                                                                                                                                                                                   |
+| ------------------------------------- | -------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Signierte Antworten erforderlich**  | An       | Der Dienst muss seine ganze Antwort signieren                                                                                                                                                               |
+| **Signierte Assertions erforderlich** | Aus      | Der Dienst muss auch den Teil mit den persönlichen Daten signieren                                                                                                                                          |
+| **AuthnRequests signieren**           | Aus      | Attraccess signiert seine Anmeldeanfragen. Braucht **Service-Provider-Zertifikat** und **Service-Provider-Privatschlüssel**. Immer an, solange eine **Abmelde-URL des Identitätsanbieters** eingetragen ist |
+| **Erneute Anmeldung erzwingen**       | Aus      | Personen müssen beim Dienst jedes Mal ihr Passwort eingeben                                                                                                                                                 |
+
+Schalten Sie **AuthnRequests signieren** ein, wenn Ihr Dienst nur signierte Anfragen annimmt. Ein hinterlegtes Zertifikat mit Schlüssel allein reicht dafür nicht.
 
 ### Provisioning-Secret
 
@@ -99,7 +101,7 @@ Rollen werden nur bei der Anmeldung aktualisiert. Ein Abgleich während der Sitz
 Für [Überall abmelden](user-management/sso-overview.md#auch-beim-dienst-abmelden):
 
 1. Füllen Sie **Entity-ID des Identitätsanbieters** und **Abmelde-URL des Identitätsanbieters** aus.
-2. Tragen Sie **Service-Provider-Zertifikat** und **Service-Provider-Privatschlüssel** ein. Alle Abmeldenachrichten müssen signiert sein.
+2. Tragen Sie **Service-Provider-Zertifikat** und **Service-Provider-Privatschlüssel** ein. Alle Abmeldenachrichten müssen signiert sein. Attraccess signiert dann auch seine Anmeldeanfragen.
 3. Speichern Sie, und kopieren Sie die **Single-Logout-Service-URL** aus der **Einrichtungsanleitung**.
 4. Tragen Sie diese Adresse bei Ihrem Dienst für HTTP-Redirect und HTTP-POST ein, und lassen Sie den Dienst Ihrem Zertifikat vertrauen.
 

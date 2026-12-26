@@ -110,7 +110,14 @@ export function RoutedTabs({
         </Select>
       </div>
       <div className="hidden sm:block">
-        <Tabs aria-label={ariaLabel} selectedKey={activeKey} onSelectionChange={select} data-cy={dataCy}>
+        {/* Remounted when tabs appear later (plugin tabs load late): the indicator would keep its old size and place. */}
+        <Tabs
+          key={visible.map((item) => item.key).join(' ')}
+          aria-label={ariaLabel}
+          selectedKey={activeKey}
+          onSelectionChange={select}
+          data-cy={dataCy}
+        >
           <TabsListContainer>
             <TabList>
               {visible.map((item) => (

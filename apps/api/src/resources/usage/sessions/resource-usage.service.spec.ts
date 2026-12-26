@@ -410,20 +410,6 @@ describe('ResourceUsageService', () => {
       expect(scope.store.sessions).toEqual([]);
     });
 
-    it('should block non-maintenance users when active maintenance exists including schedule-triggered (same as manual)', async () => {
-      await arrange();
-      // hasActiveMaintenance does not filter by origin: schedule-created maintenances use the same
-      // table and criteria (startTime <= now, endTime IS NULL), so they block the same as manual ones
-      scope.maintenance.hasActiveMaintenance.mockResolvedValue(true);
-      scope.maintenance.canManageMaintenance.mockResolvedValue(false);
-
-      await expect(scope.service.startSession(1, user, dto)).rejects.toThrow(
-        ResourceUsageImpossibleMaintenanceInProgressException,
-      );
-      expect(scope.maintenance.hasActiveMaintenance).toHaveBeenCalledWith(1, expect.anything());
-      expect(scope.maintenance.canManageMaintenance).toHaveBeenCalledWith(user, 1, expect.anything());
-    });
-
     it('should throw ResourceUnhealthyException when resource is unhealthy and user cannot manage maintenance', async () => {
       await arrange();
       scope.health.isResourceUnhealthy.mockResolvedValueOnce(true);

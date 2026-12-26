@@ -148,6 +148,8 @@ export function flatSnapshot(value: Record<string, unknown>, prefix = ''): Recor
   return Object.fromEntries(
     Object.entries(value).flatMap(([key, field]) => {
       const path = prefix ? `${prefix}.${key}` : key;
+      // Says that nothing was left out, which is no recorded value of its own.
+      if (path === 'configuration.omitted' && JSON.stringify(field) === '{}') return [];
       return field !== null && typeof field === 'object' && !Array.isArray(field) && Object.keys(field).length
         ? Object.entries(flatSnapshot(field as Record<string, unknown>, path))
         : [[path, field]];
@@ -184,7 +186,7 @@ export function displayValue(value: unknown): string {
       /* Retain malformed historical values. */
     }
   }
-  return value === undefined || value === null
+  return value === undefined || value === null || value === ''
     ? '—'
     : typeof value === 'object'
       ? JSON.stringify(value, null, 2)

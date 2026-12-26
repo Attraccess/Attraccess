@@ -130,10 +130,6 @@
     "historySize": {
       "label": "Password history size",
       "description": "Block reuse of the last N passwords. 0 disables history."
-    },
-    "rotationDays": {
-      "label": "Forced rotation (days)",
-      "description": "Force password change after this many days. 0 disables rotation."
     }
   },
   "preview": {
@@ -208,6 +204,7 @@
   },
   "errorToast": {
     "title": "Could not save the password policy",
-    "description": "Please review the values and try again."
+    "description": "Please review the values and try again.",
+    "lengthConflict": "The minimum length would be greater than the maximum length, in the global rules or together with a per-role override. Change one of the two values."
   }
 }

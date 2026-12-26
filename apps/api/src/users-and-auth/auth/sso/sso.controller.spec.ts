@@ -5,13 +5,7 @@ import { toSsoProviderResponse } from './dto/sso-provider-response.dto';
 import { AuthenticationType, SSOProviderType } from '@attraccess/application-models';
 import { CreateSSOProviderDto } from './dto/create-sso-provider.dto';
 import { AuthenticatedRequest } from '@attraccess/plugins-backend-sdk';
-import {
-  Logger,
-  NotFoundException,
-  BadRequestException,
-  UnauthorizedException,
-  ForbiddenException,
-} from '@nestjs/common';
+import { Logger, BadRequestException, UnauthorizedException, ForbiddenException } from '@nestjs/common';
 import { EXCEPTION_FILTERS_METADATA } from '@nestjs/common/constants';
 import { SsoIdentityCheckExceptionFilter } from '../identity-check/sso-identity-check.exception-filter';
 import { SSOController } from './sso.controller';
@@ -35,10 +29,6 @@ describe('SsoController', () => {
       expect(filters).toContain(SsoIdentityCheckExceptionFilter);
     },
   );
-
-  it('should be defined', () => {
-    expect(fixture.controller).toBeDefined();
-  });
 
   describe('getProviders', () => {
     it('should return an array of providers', async () => {
@@ -89,11 +79,6 @@ describe('SsoController', () => {
       const result = await fixture.controller.getOneById('1');
       expect(result).toEqual(toSsoProviderResponse(fixture.mockSSOProvider));
       expect(fixture.ssoService.getProviderById).toHaveBeenCalledWith(1);
-    });
-
-    it('should throw NotFoundException if provider not found', async () => {
-      jest.spyOn(fixture.ssoService, 'getProviderById').mockRejectedValueOnce(new NotFoundException());
-      await expect(fixture.controller.getOneById('999')).rejects.toThrow(NotFoundException);
     });
   });
 

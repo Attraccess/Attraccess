@@ -315,23 +315,4 @@ describe('audit recorded by the owning services, without the HTTP layer', () => 
     );
     expect(JSON.stringify(stored)).not.toContain('never-record-this-secret');
   });
-
-  it('plugin domains: the SDK host provider stores the registering plugin as pluginId', async () => {
-    await fixture.store.setPlainSetting('audit', 'plugin_domains_disabled', '[]');
-
-    expect(await fixture.plugins.record(fixture.event())).toEqual({ status: 'recorded' });
-
-    expect(await rows()).toEqual([
-      row({
-        domain: 'demo',
-        pluginId: fixture.fixturePluginId,
-        action: 'demo.publication',
-        actorId: 42,
-        authenticationMethod: 'session',
-        subjectType: 'demo.device',
-        subjectId: 7,
-        details: { revision: 2 },
-      }),
-    ]);
-  });
 });

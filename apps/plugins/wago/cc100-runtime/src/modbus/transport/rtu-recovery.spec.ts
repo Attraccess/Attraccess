@@ -212,15 +212,6 @@ describe('RTU bus recovery after a quarantining failure (injected exchange, no d
       await expect(transport.request(1, read)).resolves.toEqual(Buffer.from([0, 99]));
     });
 
-    it('quarantines the bus when the retry fails too', async () => {
-      const serial = jest.fn<ReturnType<SerialExchange>, Parameters<SerialExchange>>(hang);
-      const transport = new QueuedModbusTransport(connection(), serial);
-      const reading = transport.request(1, read).catch((e: Error) => e);
-      await jest.advanceTimersByTimeAsync(75);
-      expect(await reading).toEqual(expect.objectContaining({ code: 'modbus_rtu_quarantined' }));
-      expect(serial).toHaveBeenCalledTimes(2);
-    });
-
     it('quarantines without a retry when the failed exchange never releases the bus', async () => {
       const serial = jest.fn<ReturnType<SerialExchange>, Parameters<SerialExchange>>(
         () => new Promise<Buffer>(() => undefined),

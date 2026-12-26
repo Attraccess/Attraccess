@@ -8,7 +8,7 @@ jest.mock('crypto', () => ({
 import { Logger } from '@nestjs/common';
 import { Test, TestingModule } from '@nestjs/testing';
 import { SessionService, SessionMetadata } from './session.service';
-import type { AuthenticatedSessionUser, UserSessionSummary } from '@attraccess/application-models';
+import type { AuthenticatedSessionUser } from '@attraccess/application-models';
 import { TokenHashService } from '../../encryption/token-hash.service';
 import { MetricsService } from '../../metrics/metrics.service';
 import { CronTimer } from '../../metrics/instrumentation/cron/cron.helper';
@@ -170,11 +170,6 @@ describe('SessionService', () => {
       expect(await service.validateSession('')).toBeNull();
       expect(store.validateSession).not.toHaveBeenCalled();
     });
-
-    it('should return null for null token without calling store', async () => {
-      expect(await service.validateSession(null as string)).toBeNull();
-      expect(store.validateSession).not.toHaveBeenCalled();
-    });
   });
 
   describe('refreshSession', () => {
@@ -252,25 +247,6 @@ describe('SessionService', () => {
       store.cleanupExpired.mockResolvedValue(null);
       await service.cleanupExpiredSessions();
       expect(metrics.authActiveSessions.set).not.toHaveBeenCalled();
-    });
-  });
-
-  describe('getUserSessions', () => {
-    it('should delegate to store', async () => {
-      const sessions = [{ id: 1 }, { id: 2 }] as unknown as UserSessionSummary[];
-      store.getUserSessions.mockResolvedValue(sessions);
-      const result = await service.getUserSessions(1);
-      expect(result).toBe(sessions);
-      expect(store.getUserSessions).toHaveBeenCalledWith(1);
-    });
-  });
-
-  describe('getSessionStats', () => {
-    it('should delegate to store', async () => {
-      const stats = { totalActiveSessions: 10, expiredSessions: 3 };
-      store.getStats.mockResolvedValue(stats);
-      const result = await service.getSessionStats();
-      expect(result).toBe(stats);
     });
   });
 

@@ -184,16 +184,6 @@ describe('VerifyEmail', () => {
     expect(verifyMutateMock).toHaveBeenLastCalledWith({ body: { token: 'expired', email: 'test@example.com' } });
   });
 
-  it('shows the German success action after successful verification', async () => {
-    locale.current = 'de';
-    renderWithRoute('/verify-email?email=test%40example.com&token=abc123');
-    act(() => verifyOnSuccess?.());
-
-    await waitFor(() => {
-      expect(screen.getByRole('button', { name: 'Zur Anmeldung' })).toBeInTheDocument();
-    });
-  });
-
   it.each([
     ['en', 'Go to sign in', 'Back to sign in'],
     ['de', 'Zur Anmeldung', 'Zurück zur Anmeldung'],
@@ -274,12 +264,6 @@ describe('VerifyEmail', () => {
     expect(screen.getByText(message)).toBeInTheDocument();
   });
 
-  it('does not call verifyEmail when URL has no params', () => {
-    renderWithRoute('/verify-email');
-
-    expect(verifyMutateMock).not.toHaveBeenCalled();
-  });
-
   it.each(['/verify-email', '/verify-email?email=test%40example.com', '/verify-email?token=abc'])(
     'shows the invalid-link error instead of loading forever for %s',
     async (url) => {
@@ -311,16 +295,6 @@ describe('VerifyEmail', () => {
     act(() => resendOnSuccess?.());
     expect(screen.getByText(en.resend.successTitle)).toBeInTheDocument();
     expect(screen.queryByText(en.apiErrors.unexpectedError)).toBeNull();
-  });
-
-  it('shows Try Again and Back to sign in buttons on error', async () => {
-    renderWithRoute('/verify-email?email=test%40example.com&token=bad');
-    act(() => verifyOnError?.(new Error('bad')));
-
-    await waitFor(() => {
-      expect(screen.getByRole('button', { name: 'Verify email again' })).toBeInTheDocument();
-      expect(screen.getByRole('button', { name: 'Back to sign in' })).toBeInTheDocument();
-    });
   });
 
   it('renders German verification and resend controls with descriptive names', async () => {

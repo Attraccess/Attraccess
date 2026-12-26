@@ -127,8 +127,10 @@ describe('extractTarball', () => {
   });
 
   it('rejects more entries than the limit', async () => {
-    const entries = Array.from({ length: MAX_ARCHIVE_ENTRIES + 1 }, () => ({ path: 'package/dist/', type: '5' }));
-    await rejects(tarball(...entries), 'Tarball exceeds extraction limits');
+    // The same entry each time: writing thousands of headers would take most of the test.
+    const entry = tarEntry({ path: 'package/dist/', type: '5' });
+    const entries = Array.from({ length: MAX_ARCHIVE_ENTRIES + 1 }, () => entry);
+    await rejects(gzipSync(Buffer.concat([...entries, Buffer.alloc(1024)])), 'Tarball exceeds extraction limits');
   });
 
   it('rejects a file that would exceed the extracted size limit before writing it', async () => {

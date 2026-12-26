@@ -2,6 +2,7 @@ import { Alert, AlertContent, AlertDescription, AlertTitle } from '@heroui/react
 import { CheckCircleIcon } from 'lucide-react';
 import { ResourceHealthStateDto, useGetResourceHealth, useCanManageMaintenance } from '@attraccess/react-query-client';
 import { Button, useDateTimeFormatter, useTranslations } from '@attraccess/plugins-frontend-ui';
+import { healthEntryPlugin } from '@attraccess/shared';
 import en from './en.json';
 import de from './de.json';
 import { useMarkResourceHealthy } from './useMarkResourceHealthy';
@@ -30,8 +31,10 @@ export function ResourceHealthWarning({ resourceId }: Props) {
   return (
     <div className="flex flex-col gap-3 mb-6">
       {summary.unhealthyEntries.map((entry: ResourceHealthStateDto) => {
-        const identifierLabel =
-          entry.identifier && entry.identifier.length > 0 ? entry.identifier : t('alert.identifier.default');
+        const pluginName = healthEntryPlugin(entry.identifier);
+        const identifierLabel = pluginName
+          ? t('alert.identifier.plugin', { plugin: pluginName })
+          : entry.identifier || t('alert.identifier.default');
 
         return (
           <Alert status="danger" key={entry.id}>

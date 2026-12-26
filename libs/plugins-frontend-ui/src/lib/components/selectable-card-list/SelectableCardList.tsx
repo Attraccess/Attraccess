@@ -59,7 +59,8 @@ export function SelectableCardList<T>(props: Readonly<SelectableCardListProps<T>
       disabledKeys={disabledKeys}
       disallowEmptySelection={props.selectionMode === 'single' && !props.allowEmptySelection}
       layout="grid"
-      className={cn('grid gap-2', maxHeight !== undefined && 'overflow-y-auto', className)}
+      // auto-rows-max: with a limited height, grid rows would otherwise shrink below their cards, which then overlap.
+      className={cn('grid gap-2', maxHeight !== undefined && 'auto-rows-max overflow-y-auto', className)}
       style={{
         gridTemplateColumns: `repeat(auto-fill, minmax(min(100%, ${minCardWidth}), 1fr))`,
         ...(maxHeight === undefined ? {} : { maxHeight }),

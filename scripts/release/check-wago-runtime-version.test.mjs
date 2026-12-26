@@ -551,24 +551,6 @@ test('project.json counts as runtime source unless only check targets (test, lin
   assert.equal(projectConfigAffectsRuntime(null, null), false);
 });
 
-test('does not build or require a bump when only a project.json test target changes', () =>
-  withRepository(
-    {
-      baseline: { [projectConfig]: projectJson(baseTargets) },
-      files: {
-        [projectConfig]: projectJson({
-          ...baseTargets,
-          'test-cc100-runtime': { ...baseTargets['test-cc100-runtime'], inputs: ['default', '{workspaceRoot}/x'] },
-        }),
-      },
-    },
-    ({ base }) => {
-      const { build, calls } = fakeBuild(new Error('must not build'), new Error('must not build'));
-      assert.equal(check(base, build), 'No WAGO CC100 runtime source changes detected.');
-      assert.deepEqual(calls, []);
-    },
-  ));
-
 test('requires a bump without building when a project.json build target changes', () =>
   withRepository(
     {

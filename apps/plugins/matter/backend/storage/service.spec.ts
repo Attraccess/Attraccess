@@ -18,6 +18,7 @@ class FakeStorageSidecar {
     const wss = new WebSocketServer({ noServer: true });
     this.server = createServer();
     this.server.on('upgrade', (req, socket, head) => {
+      socket.on('error', () => undefined);
       this.upgrades += 1;
       if (this.refuse) {
         const body = JSON.stringify({

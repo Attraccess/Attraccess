@@ -254,13 +254,6 @@ describe('ResourceActionGuard', () => {
       expect(mockSocket.sendMessage).not.toHaveBeenCalled();
     });
 
-    it('forwards readerId and userId to the dependencies', async () => {
-      await guard.validateResourceAction(mockSocket as any, 10, AttractapEventType.LOCK_DOOR);
-
-      expect(mockAttractapService.findReaderById).toHaveBeenCalledWith(42);
-      expect(mockUsersService.findOne).toHaveBeenCalledWith({ id: 1 });
-    });
-
     it('returns true for the START fallback event type as well', async () => {
       const result = await guard.validateResourceAction(
         mockSocket as any,

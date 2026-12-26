@@ -77,6 +77,8 @@ module.exports = [
       '**/vite.config.*.timestamp*',
       '**/vitest.config.*.timestamp*',
       '**/managed_components',
+      // Specs create and delete these while the lint may be reading the folder.
+      '**/.wago-*',
     ],
   },
   {

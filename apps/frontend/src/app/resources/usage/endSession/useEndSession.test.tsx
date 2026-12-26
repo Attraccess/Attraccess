@@ -301,11 +301,6 @@ it.each([
   );
 });
 
-it('shows no toast next to the dialog', async () => {
-  await failOnce();
-  expect(state.toast.error).not.toHaveBeenCalled();
-});
-
 const ACTIVE_SESSION = { queryKey: ['active', 7] };
 
 it.each([409, 503])('keeps the dialog when the server refuses another try for now (%s)', async (status) => {

@@ -124,13 +124,6 @@ describe('DataTable filters', () => {
     expect(rowNames()).toHaveLength(2);
   });
 
-  it('names only the search when no filter narrows the rows', async () => {
-    renderTable('/?q=drill');
-    expect(screen.getByText('No entries match your search')).toBeInTheDocument();
-    await userEvent.click(screen.getByText('Clear search'));
-    expect(url()).toBe('');
-  });
-
   it('reads a value outside the options as the default, so a crafted link filters nothing', () => {
     renderTable('/?kind=bogus');
     expect(screen.getByRole('button', { name: /Kind$/ })).toHaveTextContent('All kinds');

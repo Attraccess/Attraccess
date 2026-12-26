@@ -110,13 +110,6 @@ describe('not-found route', () => {
     expect(byCy('not-found')).toBeNull();
   });
 
-  it('renders not-found for an arbitrary unknown path', () => {
-    renderAt('/resourcez');
-
-    expect(byCy('not-found')).toBeInTheDocument();
-    expect(byCy('app-shell-sidebar')).toBeInTheDocument();
-  });
-
   it('renders not-found with a login action to a logged-out visitor on an unknown path', () => {
     vi.mocked(useAuth).mockReturnValue({
       user: null,

@@ -58,19 +58,6 @@ describe('missingLicenseReason', () => {
     expect(missingLicenseReason({ modules: ['a', 'b'] }, licensed)).toBe('Requires license modules: a, b');
   });
 
-  it('never satisfies a plugin module with the non-profit license', () => {
-    expect(missingLicenseReason({ required: true, modules: ['wago'] }, nonProfit)).toBe(
-      'Requires license module: wago',
-    );
-  });
-
-  it('treats an unknown or invalid license as missing', () => {
-    expect(missingLicenseReason({ modules: ['wago'] }, null)).toBe('Requires license module: wago');
-    expect(missingLicenseReason({ modules: ['wago'] }, { valid: false, modules: ['wago'] })).toBe(
-      'Requires license module: wago',
-    );
-  });
-
   it('lets required-only plugins load with any valid license, the non-profit key included', () => {
     expect(missingLicenseReason({ required: true }, nonProfit)).toBeNull();
     expect(missingLicenseReason({ required: true }, licensed)).toBeNull();

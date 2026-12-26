@@ -33,14 +33,6 @@ describe('LabeledSwitch', () => {
     expect(onChange).toHaveBeenCalledWith(true);
   });
 
-  it('toggles when the control is clicked and there is no label', () => {
-    const onChange = vi.fn();
-    const { container } = render(<LabeledSwitch isSelected={false} onChange={onChange} aria-label="No label" />);
-
-    fireEvent.click(container.querySelector('[data-slot="switch-control"]') as HTMLElement);
-    expect(onChange).toHaveBeenCalledWith(true);
-  });
-
   it('toggles when the label text is clicked', () => {
     const onChange = vi.fn();
     const { getByText } = render(

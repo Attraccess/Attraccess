@@ -14,7 +14,7 @@ import {
   TwoFactorUserState,
   User,
 } from '@attraccess/database-entities';
-import { AuthenticationType } from '@attraccess/application-models';
+import { AuthenticationType, PasswordPolicyRole } from '@attraccess/application-models';
 import { DataSource } from 'typeorm';
 import { TypeOrmCredentialStore } from '../../database/adapters/auth/typeorm-credential.store';
 import { TypeOrmPasswordPolicyStore } from '../../database/adapters/auth/typeorm-password-policy.store';
@@ -56,9 +56,9 @@ const SECOND_RESET_PASSWORD = 'Diff3rent-Hummingbird-9!plate';
 const TOO_SHORT_PASSWORD = 'a1!';
 
 /** One application stack (services and stores) on its own connection to the database. */
-function buildStack(db: DataSource) {
+function buildStack(db: DataSource, permissionsOf: (userId: number) => string[] = () => []) {
   const rbac = createMock<RbacService>({
-    getEffectivePermissions: async () => new Set<string>(),
+    getEffectivePermissions: async (userId: number) => new Set<string>(permissionsOf(userId)),
     isLastAdministrator: async () => false,
   });
   const emailService = createMock<EmailService>();
@@ -195,6 +195,48 @@ describe('single-use reset and verification tokens (integration)', () => {
   }
 
   const persisted = (id: number) => source.getRepository(User).findOneByOrFail({ id });
+
+  describe('password history', () => {
+    let administratorId: number;
+    let member: ReturnType<typeof buildStack>;
+
+    beforeAll(async () => {
+      member = buildStack(source, (userId) => (userId === administratorId ? ['system.settings.manage'] : []));
+      await member.passwordPolicy.updatePolicy({ historySize: 0 });
+      await member.passwordPolicy.upsertOverride(PasswordPolicyRole.ADMIN, { historySize: 5 });
+    });
+    afterAll(async () => {
+      await member.passwordPolicy.updatePolicy({ historySize: 3 });
+      await member.passwordPolicy.deleteOverride(PasswordPolicyRole.ADMIN);
+    });
+
+    const reset = async (user: User, password: string) => {
+      const token = await member.auth.generatePasswordResetToken(user.email);
+      await member.passwords.changePasswordViaResetToken(user.id, { token, password });
+    };
+
+    it('applies the history size of the administrator override to an administrator', async () => {
+      const administrator = await createLocalUser();
+      administratorId = administrator.id;
+
+      await reset(administrator, FIRST_RESET_PASSWORD);
+      await expect(reset(administrator, INITIAL_PASSWORD)).rejects.toMatchObject({
+        response: { policyErrors: [{ code: 'PASSWORD_REUSED', params: { historySize: 5 } }] },
+      });
+
+      await reset(administrator, SECOND_RESET_PASSWORD);
+      await expect(reset(administrator, FIRST_RESET_PASSWORD)).rejects.toThrow();
+    });
+
+    it('applies the global history size to everybody else', async () => {
+      const user = await createLocalUser();
+
+      await reset(user, FIRST_RESET_PASSWORD);
+      await reset(user, INITIAL_PASSWORD);
+
+      expect(await historyCount(user.id)).toBe(0);
+    });
+  });
 
   const passwordMatches = (userId: number, password: string) =>
     auth.validateAuthenticationDetails(userId, {

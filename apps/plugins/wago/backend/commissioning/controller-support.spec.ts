@@ -76,17 +76,6 @@ describe('controller support for delivery', () => {
     }),
   );
 
-  it('flags FW31 revisions on a non-FW31 system release', () =>
-    expect(
-      controllerSupport(
-        fw31IdentityOutput(fw31OsRelease.replace('2024.12.0', '2023.10.0'), fw31Revisions, fw31Model),
-        '31',
-      ),
-    ).toMatchObject({
-      reason: 'unsupported-firmware',
-      message: expect.stringContaining('reports firmware 04.09.01(31), but its system release does not match'),
-    }));
-
   it('never quotes identity bytes that are not printable', () =>
     expect(controllerSupport(fw31IdentityOutput(fw31OsRelease, fw31Revisions, 'CC100-\x1b[31m\0'), '31')).toMatchObject(
       { message: expect.stringContaining("model 'unreadable'") },

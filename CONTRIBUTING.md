@@ -223,14 +223,15 @@ This skips the local hook but **CI still validates** all commits in the PR range
 
 Publishing credentials are secrets of GitHub environments (Settings → Environments), not of the repository. An environment limits which branches or tags may use it, and some wait for approval before the job starts.
 
-| Environment       | Branches and tags                          | Approval | Secrets                                                                 | Used by                                                                                                   |
-| ----------------- | ------------------------------------------ | -------- | ----------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------- |
-| `release`         | `main`, `release/*`, `hotfix/*`            | yes      | `RELEASE_APP_ID`, `RELEASE_APP_PRIVATE_KEY`                             | **Create Release**                                                                                        |
-| `release-publish` | `v*` tags                                  | no       | `DOCKERHUB_USERNAME`, `DOCKERHUB_TOKEN`, `BALENA_TOKEN`, `BALENA_FLEET` | **Release**: plugins, image, Balena                                                                       |
-| `nightly-publish` | `main`                                     | yes      | `DOCKERHUB_USERNAME`, `DOCKERHUB_TOKEN`                                 | **Docker Nightly Latest**: plugins, image                                                                 |
-| `balena-manual`   | `main`, `release/*`, `hotfix/*`, `v*` tags | yes      | `BALENA_TOKEN`, `BALENA_FLEET`                                          | **Balena Manual Release**                                                                                 |
-| `nx-cache-write`  | `main`, `gh-readonly-queue/main/*`         | no       | `NX_CACHE_TOKEN_RW`                                                     | **Main Nx Cache**, merge queue runs of **Pull Requests**, companion builds of **Main Deliverables Cache** |
-| `sbom`            | `main`, `v*` tags                          | no       | `DEPENDENCYTRACK_API_KEY`                                               | **DependencyTrack SBOM**                                                                                  |
+| Environment         | Branches and tags                          | Approval | Secrets                                                                 | Used by                                                                                                   |
+| ------------------- | ------------------------------------------ | -------- | ----------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------- |
+| `release`           | `main`, `release/*`, `hotfix/*`            | yes      | `RELEASE_APP_ID`, `RELEASE_APP_PRIVATE_KEY`                             | **Create Release**                                                                                        |
+| `release-publish`   | `v*` tags                                  | no       | `DOCKERHUB_USERNAME`, `DOCKERHUB_TOKEN`, `BALENA_TOKEN`, `BALENA_FLEET` | **Release**: plugins, image, Balena                                                                       |
+| `nightly-publish`   | `main`                                     | yes      | `DOCKERHUB_USERNAME`, `DOCKERHUB_TOKEN`                                 | **Docker Nightly Latest**: plugins, image                                                                 |
+| `balena-manual`     | `main`, `release/*`, `hotfix/*`, `v*` tags | yes      | `BALENA_TOKEN`, `BALENA_FLEET`                                          | **Balena Manual Release**                                                                                 |
+| `nx-cache-write`    | `main`, `gh-readonly-queue/main/*`         | no       | `NX_CACHE_TOKEN_RW`                                                     | **Main Nx Cache**, merge queue runs of **Pull Requests**, companion builds of **Main Deliverables Cache** |
+| `sbom`              | `main`, `v*` tags                          | no       | `DEPENDENCYTRACK_API_KEY`                                               | **DependencyTrack SBOM**                                                                                  |
+| `companion-signing` | `main`, `v*` tags                          | no       | `COMPANION_SIGNING_PRIVATE_KEY`                                         | `sign-companion` in **Release**, **Docker Nightly Latest**, **Balena Manual Release** (on `main`)         |
 
 `NX_CACHE_TOKEN_RO`, the read-only Nx cache token, stays a repository secret: pull request runs use it, and so do merge queue runs that may not write.
 
@@ -270,3 +271,40 @@ The secrets are:
 Without them the Windows binary is built unsigned.
 
 The macOS ZIPs (`companion_mac_x64.zip`, `companion_mac_arm64.zip`) are built on a Linux runner and ad-hoc signed with [`rcodesign`](https://github.com/indygreg/apple-platform-rs) by the electron-builder `afterPack` hook `apps/companion/tools/after-pack-macos-sign.cjs`. They are not notarized, so macOS asks users to allow the first launch. Developer ID signing and notarization would later need an Apple Developer certificate and an App Store Connect API key as repository secrets, used by the same hook, without a macOS runner.
+
+### Companion release signature
+
+The Companion app installs only updates whose release description is signed with one of two Ed25519 keys: the
+**active** key, which CI signs with, and an offline **spare**. The public halves are in
+`apps/companion/src/release-keys.ts`; the check `companion-release-public-keys` stays red until both are there.
+
+The release, nightly and manual Balena (on `main`) workflows sign in the job `sign-companion`. It needs the GitHub
+environment `companion-signing` (branch `main` and tags `v*`, no reviewers, admins cannot bypass) with the secret
+`COMPANION_SIGNING_PRIVATE_KEY`. Protect `v*` with a tag rule before you store the secret. A missing or wrong key fails the job and nothing is published. Pull request and merge
+queue builds are unsigned.
+
+**Creating the keys** (on your own machine with OpenSSL 3, outside every Git checkout, not in a chat or an agent
+session). Each public key must come out 43 characters long:
+
+```bash
+umask 077
+mkdir ~/companion-signing-keys && cd ~/companion-signing-keys &&
+  openssl genpkey -algorithm ed25519 -out companion-active.pem &&
+  openssl genpkey -algorithm ed25519 -out companion-spare.pem
+for name in active spare; do
+  echo "$name PUBLIC key: $(openssl pkey -in companion-$name.pem -pubout -outform DER | tail -c 32 | base64 | tr '+/' '-_' | tr -d '=')"
+done
+gh secret set COMPANION_SIGNING_PRIVATE_KEY -R Attraccess/Attraccess --env companion-signing < companion-active.pem
+```
+
+Put the two public keys into `release-keys.ts`. Keep `companion-spare.pem` offline (password manager or a USB stick in
+a safe), then delete `~/companion-signing-keys`. Private keys never go into the repository, a chat, a ticket or a command line
+argument. Losing both means a manual reinstall on every PC.
+
+**Switching to the spare** (active key lost or exposed): set the secret from `companion-spare.pem`; in
+`release-keys.ts` make the spare's public key `active` and add the public key of a newly created `spare`. Apps already
+installed accept the old spare, so the next release reaches them; raise the Companion version in that change.
+
+**Version rule:** every pull request that changes what the app ships (`apps/companion` without docs, tests and check
+configuration, `libs/companion-ws-client`, `libs/ui`, the app icon, or the Electron or `usb` version) raises `version` in `apps/companion/package.json`.
+The check `companion-version` enforces it.

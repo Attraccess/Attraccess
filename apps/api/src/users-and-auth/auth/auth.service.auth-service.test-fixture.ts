@@ -29,7 +29,7 @@ export function registerAuthServiceFixture() {
 
   let emailService: { sendVerificationEmail: jest.Mock; sendPasswordChangedEmail: jest.Mock };
 
-  let passwordPolicy: { getPolicy: jest.Mock };
+  let passwordPolicy: { resolveRole: jest.Mock; getEffectivePolicy: jest.Mock };
 
   let sessionService: { revokeAllUserSessions: jest.Mock };
 
@@ -46,7 +46,10 @@ export function registerAuthServiceFixture() {
     };
     emailService = { sendVerificationEmail: jest.fn(), sendPasswordChangedEmail: jest.fn() };
     sessionService = { revokeAllUserSessions: jest.fn().mockResolvedValue(0) };
-    passwordPolicy = { getPolicy: jest.fn().mockResolvedValue({ historySize: 0 }) };
+    passwordPolicy = {
+      resolveRole: jest.fn().mockResolvedValue(undefined),
+      getEffectivePolicy: jest.fn().mockResolvedValue({ historySize: 0 }),
+    };
     const module: TestingModule = await Test.createTestingModule({
       imports: [],
       providers: [

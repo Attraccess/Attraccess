@@ -59,10 +59,6 @@ describe('ResourceImageService', () => {
     configService = module.get(ConfigService) as jest.Mocked<ConfigService>;
   });
 
-  it('should be defined', () => {
-    expect(service).toBeDefined();
-  });
-
   it('should throw error if storage config is not found', () => {
     configService.get.mockReturnValueOnce(undefined);
 

@@ -7,13 +7,6 @@ import { AttractapEvent, AttractapEventType } from '../../websocket.types';
 describe('AttractapFormsHandler', () => {
   const fixture = registerAttractapFormsHandlerFixture();
 
-  describe('formDraftKey', () => {
-    it('builds the key from resourceId and action', () => {
-      const key = (fixture.handler as any).formDraftKey(10, ResourceFormAction.START);
-      expect(key).toBe(`10:${ResourceFormAction.START}`);
-    });
-  });
-
   describe('getFormDraft', () => {
     it('returns empty object when no formDrafts present', () => {
       const socket = fixture.createMockSocket();

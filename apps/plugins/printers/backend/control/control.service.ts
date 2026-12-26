@@ -1,0 +1,249 @@
+// Pause, resume, cancel, light and start, checked, sent once and audited. Web and reader call the same methods.
+import { randomUUID } from 'node:crypto';
+import { Inject, Injectable } from '@nestjs/common';
+import type { PluginContext } from '@attraccess/plugins-backend-sdk';
+import { PrinterAudit, type PrinterActor } from '../audit';
+import { PENDING_START_MS, PLUGIN_CONTEXT, PRINTERS_CLOCK, type Clock } from '../constants';
+import { isActive, type PrinterCommand, type PrinterConnection, type PrinterSnapshot } from '../drivers/contract';
+import { isOtherModel } from '../files/model-match';
+import { platesOf, PrinterFiles } from '../files/file.service';
+import { PrinterNotifier } from '../notifications/notifier';
+import { weightMg } from '../prints/material';
+import { pageOf } from '../prints/message';
+import { PrinterConnections } from '../printers/connections.service';
+import { PrinterStore } from '../printers/store';
+import type { FileRow, PendingStart, PrinterRow, PrintRow } from '../storage';
+import { PrinterAccess, type PrinterRights } from './access.service';
+import { failureText, PrinterFailure } from './failure';
+import { checkedMapping, matchMaterials, mixesSpools } from './materials';
+import { isStarting } from './starting';
+
+export type ControlAction = 'pause' | 'resume' | 'cancel' | 'light';
+
+export interface StartRequest {
+  fileId: number;
+  plate?: number;
+  /** Per filament of the file the printer slot. Left out: chosen automatically when the match is clear. */
+  materialMapping?: number[];
+  bedConfirmed: boolean;
+}
+
+/** Proxies in front of Attraccess give up after 30 s or more. */
+const ANSWER_WITHIN_MS = 25_000;
+
+/** A start that was checked and holds the printer. */
+interface Start {
+  actor: PrinterActor;
+  printer: PrinterRow;
+  file: FileRow;
+  plate: number;
+  mapping?: number[];
+  pending: PendingStart;
+  token: string;
+}
+
+@Injectable()
+export class PrinterControl {
+  constructor(
+    @Inject(PLUGIN_CONTEXT) private readonly context: PluginContext,
+    @Inject(PrinterStore) private readonly store: PrinterStore,
+    @Inject(PrinterConnections) private readonly connections: PrinterConnections,
+    @Inject(PrinterAccess) private readonly access: PrinterAccess,
+    @Inject(PrinterFiles) private readonly files: PrinterFiles,
+    @Inject(PrinterAudit) private readonly audit: PrinterAudit,
+    @Inject(PrinterNotifier) private readonly notifier: PrinterNotifier,
+    @Inject(PRINTERS_CLOCK) private readonly clock: Clock,
+  ) {}
+
+  openPrint(printerId: number): Promise<PrintRow | null> {
+    return this.store.tables.prints.findOne({ where: { openKey: String(printerId) } });
+  }
+
+  async rightsOf(actor: PrinterActor, printer: PrinterRow): Promise<PrinterRights> {
+    const rights = await this.access.rights(actor, printer, await this.openPrint(printer.id));
+    // At a reader a manager without a session may only stop things, not resume or switch the light.
+    if (!actor.viaReader || !rights.manager || rights.hasSession) return rights;
+    return { ...rights, control: false };
+  }
+
+  private requireOnline(printerId: number): PrinterSnapshot {
+    const snapshot = this.connections.snapshot(printerId);
+    if (!snapshot.online) throw new PrinterFailure('offline');
+    return snapshot;
+  }
+
+  async command(actor: PrinterActor, printer: PrinterRow, action: ControlAction, on?: boolean): Promise<void> {
+    const rights = await this.rightsOf(actor, printer);
+    // Managers at a reader may pause without a session, but not switch the light or resume.
+    const allowed = action === 'cancel' ? rights.cancel : action === 'pause' ? rights.cancel : rights.control;
+    if (!allowed) throw new PrinterFailure(rights.hasSession || rights.manager ? 'not_allowed' : 'no_session');
+    const snapshot = this.requireOnline(printer.id);
+    if (!snapshot.controllable) throw new PrinterFailure('status_only');
+    const capability = action === 'light' ? 'light' : action === 'cancel' ? 'cancel' : 'pause';
+    if (!snapshot.capabilities.has(capability)) throw new PrinterFailure('not_supported');
+    if (action === 'pause' && snapshot.state !== 'printing') throw new PrinterFailure('not_printing');
+    if (action === 'resume' && snapshot.state !== 'paused') throw new PrinterFailure('not_printing');
+    if (action === 'cancel' && !isActive(snapshot.state)) throw new PrinterFailure('not_printing');
+    const command: PrinterCommand =
+      action === 'light' ? { type: 'light', on: on ?? !snapshot.light } : { type: action };
+    await this.send(printer.id, command);
+    const names = { pause: 'paused', resume: 'resumed', cancel: 'cancelled', light: 'light' } as const;
+    await this.audit.record(names[action], actor, printer.id, {
+      printerName: printer.name,
+      resourceId: printer.resourceId ?? undefined,
+      ...(command.type === 'light' ? { on: command.on } : {}),
+    });
+  }
+
+  private async send(printerId: number, command: PrinterCommand): Promise<void> {
+    const connection = this.connections.connection(printerId);
+    if (!connection) throw new PrinterFailure('offline');
+    const { outcome, reason } = await connection.execute(command);
+    if (outcome === 'confirmed' || outcome === 'sent') return;
+    if (reason === 'developer_mode_required') throw new PrinterFailure('developer_mode_required');
+    if (outcome === 'unreachable') throw new PrinterFailure('offline');
+    throw new PrinterFailure(outcome === 'unconfirmed' ? 'unconfirmed' : 'rejected');
+  }
+
+  /** Holds the printer for one start at a time, across API instances. */
+  private async reserve(printer: PrinterRow, pending: PendingStart): Promise<string> {
+    const startToken = randomUUID();
+    const claim = (from: string | null) =>
+      this.store.tables.printers.update({ id: printer.id, startToken: from }, { startToken, pendingStart: pending });
+    if (!(await claim(null))) {
+      const current = await this.store.get(printer.id);
+      if (!current || isStarting(current, this.clock()) || !(await claim(current.startToken)))
+        throw new PrinterFailure('busy');
+    }
+    this.store.changed(printer.id);
+    return startToken;
+  }
+
+  /** Says that the start is still wanted; false when it is no longer ours. */
+  private async renew(printerId: number, startToken: string, pending: PendingStart): Promise<boolean> {
+    const pendingStart = { ...pending, at: this.clock().toISOString() };
+    return (await this.store.tables.printers.update({ id: printerId, startToken }, { pendingStart })) > 0;
+  }
+
+  private async release(printerId: number, startToken: string): Promise<void> {
+    await this.store.tables.printers.update({ id: printerId, startToken }, { startToken: null, pendingStart: null });
+    this.store.changed(printerId);
+  }
+
+  /** Everything that can be refused before the file travels. */
+  private prepare(printer: PrinterRow, snapshot: PrinterSnapshot, file: FileRow, request: StartRequest) {
+    if (!snapshot.controllable) throw new PrinterFailure('status_only');
+    if (!snapshot.capabilities.has('start') || !snapshot.capabilities.has('upload'))
+      throw new PrinterFailure('not_supported');
+    if (isActive(snapshot.state) || snapshot.state === 'error') throw new PrinterFailure('busy');
+    if (request.bedConfirmed !== true) throw new PrinterFailure('bed_not_confirmed');
+    if (isOtherModel(file.printerModel, printer.model)) throw new PrinterFailure('wrong_model');
+    const plates = platesOf(file);
+    const plate = request.plate === undefined ? plates[0] : plates.find((item) => item.plate === request.plate);
+    if (!plate) throw new PrinterFailure('plate_missing');
+    if (!snapshot.capabilities.has('materials') || snapshot.materials.length === 0) return { plate };
+    const mapping = request.materialMapping
+      ? checkedMapping(plate.filaments, snapshot.materials, request.materialMapping)
+      : matchMaterials(plate.filaments, snapshot.materials);
+    if (!mapping) throw new PrinterFailure('mapping_needed');
+    if (mixesSpools(mapping)) throw new PrinterFailure('mixed_spools');
+    return { plate, mapping };
+  }
+
+  /** Checks the wish and holds the printer for it; the file has not travelled yet. */
+  private async begin(actor: PrinterActor, printer: PrinterRow, request: StartRequest): Promise<Start> {
+    const rights = await this.rightsOf(actor, printer);
+    if (!rights.start) throw new PrinterFailure(rights.hasSession ? 'not_allowed' : 'no_session');
+    const snapshot = this.requireOnline(printer.id);
+    const file = await this.files.get(printer.id, request.fileId, rights.manager ? null : actor.id);
+    const { plate, mapping } = this.prepare(printer, snapshot, file, request);
+    const pending: PendingStart = {
+      userId: actor.id,
+      usageId: await this.sessionOf(actor, printer),
+      fileName: file.name,
+      fileMg: weightMg(plate.grams),
+      at: this.clock().toISOString(),
+    };
+    return { actor, printer, file, plate: plate.plate, mapping, pending, token: await this.reserve(printer, pending) };
+  }
+
+  private async sessionOf(actor: PrinterActor, printer: PrinterRow): Promise<number | null> {
+    const sessions = printer.resourceId ? await this.context.resourceAccess.getActiveSessions(printer.resourceId) : [];
+    return sessions.find((session) => session.userId === actor.id)?.usageId ?? null;
+  }
+
+  /** An upload may take minutes: the session, the settings and the printer may be others by now. */
+  private async stillAllowed(actor: PrinterActor, printerId: number, used: PrinterConnection): Promise<PrinterRow> {
+    const printer = await this.store.get(printerId);
+    if (!printer || this.connections.connection(printerId) !== used) throw new PrinterFailure('offline');
+    const rights = await this.rightsOf(actor, printer);
+    if (!rights.start) throw new PrinterFailure(rights.hasSession ? 'not_allowed' : 'no_session');
+    if (isActive(this.requireOnline(printerId).state)) throw new PrinterFailure('busy');
+    return printer;
+  }
+
+  private async carryOut({ actor, printer, file, plate, mapping, pending, token }: Start): Promise<void> {
+    const renewing = setInterval(() => {
+      this.renew(printer.id, token, pending).catch(() => undefined);
+    }, PENDING_START_MS / 4);
+    renewing.unref();
+    let current: PrinterRow;
+    try {
+      const connection = this.connections.connection(printer.id);
+      if (!connection) throw new PrinterFailure('offline');
+      const path = await connection.uploadFile(this.files.pathOf(file), file.name).catch(() => {
+        throw new PrinterFailure('upload_failed');
+      });
+      clearInterval(renewing);
+      current = await this.stillAllowed(actor, printer.id, connection);
+      const usageId = await this.sessionOf(actor, current);
+      if (!(await this.renew(printer.id, token, { ...pending, usageId, path }))) throw new PrinterFailure('busy');
+      await this.send(printer.id, { type: 'start', path, plate, ...(mapping ? { materialMapping: mapping } : {}) });
+    } catch (error) {
+      // An unconfirmed start may run after all: then the reservation still names who started it.
+      if (!(error instanceof PrinterFailure && error.code === 'unconfirmed')) await this.release(printer.id, token);
+      throw error;
+    } finally {
+      clearInterval(renewing);
+    }
+    await this.audit.record('started', actor, printer.id, {
+      printerName: current.name,
+      resourceId: current.resourceId ?? undefined,
+      fileName: file.name,
+    });
+  }
+
+  /** Sends the file and starts it. Large files take minutes. */
+  async start(actor: PrinterActor, printer: PrinterRow, request: StartRequest): Promise<void> {
+    await this.carryOut(await this.begin(actor, printer, request));
+  }
+
+  /**
+   * As `start`, for somebody who waits for an answer: `sending` when the file is not at the printer after `budgetMs`.
+   * The start goes on, and the person gets a message when it fails.
+   */
+  async startOrHandOver(
+    actor: PrinterActor,
+    printer: PrinterRow,
+    request: StartRequest,
+    budgetMs = ANSWER_WITHIN_MS,
+  ): Promise<'started' | 'sending'> {
+    const start = await this.begin(actor, printer, request);
+    const work = this.carryOut(start).then(() => 'started' as const);
+    let timer: NodeJS.Timeout | undefined;
+    const late = new Promise<'sending'>((resolve) => {
+      timer = setTimeout(() => resolve('sending'), budgetMs);
+    });
+    const answer = await Promise.race([work, late]).finally(() => clearTimeout(timer));
+    if (answer === 'sending') void work.catch((error) => this.tellFailedStart(start, error));
+    return answer;
+  }
+
+  private async tellFailedStart({ actor, printer, file, token }: Start, error: unknown): Promise<void> {
+    if (!(error instanceof PrinterFailure))
+      this.context.logger.warn?.(`A print was not started: ${error instanceof Error ? error.message : error}`);
+    const message = { key: `start-${token}`, printerName: printer.name, fileName: file.name, url: pageOf(printer) };
+    const reason = failureText(error instanceof PrinterFailure ? error.code : 'rejected');
+    await this.notifier.problem(actor.id, message, reason);
+  }
+}

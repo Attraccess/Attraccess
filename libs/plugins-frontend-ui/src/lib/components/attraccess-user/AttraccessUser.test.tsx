@@ -1,6 +1,6 @@
 import '@testing-library/jest-dom/vitest';
 import { fireEvent, render, screen } from '@testing-library/react';
-import { describe, expect, it, vi } from 'vitest';
+import { describe, expect, it } from 'vitest';
 import { AttraccessUser } from './AttraccessUser';
 import { getUserInitials } from './getUserInitials';
 
@@ -20,20 +20,6 @@ describe('AttraccessUser', () => {
 
     expect(screen.getByText('SU')).toBeInTheDocument();
     expect(screen.queryByText('supervisor')).not.toBeInTheDocument();
-  });
-
-  it('renders username and description without a standalone chat icon button', () => {
-    const onStartDirectMessage = vi.fn();
-    const user = { id: 42, username: 'supervisor', firstName: null, lastName: null };
-
-    render(<AttraccessUser user={user} description="Lab manager" onStartDirectMessage={onStartDirectMessage} />);
-
-    expect(screen.getByText('supervisor')).toBeInTheDocument();
-    expect(screen.getByText('Lab manager')).toBeInTheDocument();
-
-    // A single interactive trigger wrapping the user info — no separate standalone chat button
-    expect(screen.getByRole('button', { name: /supervisor/i })).toBeInTheDocument();
-    expect(screen.getAllByRole('button')).toHaveLength(1);
   });
 
   it.each([

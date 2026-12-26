@@ -118,10 +118,6 @@ describe('ResourcesService', () => {
     expect(audit.record).not.toHaveBeenCalled();
   });
 
-  it('should be defined', () => {
-    expect(service).toBeDefined();
-  });
-
   it.each([
     [LicenseRefusalCode.KeyNotConfigured, {}],
     [LicenseRefusalCode.NotValid, {}],

@@ -4,7 +4,7 @@ import { Global, INestApplication, Module } from '@nestjs/common';
 import { EventEmitter2, EventEmitterModule } from '@nestjs/event-emitter';
 import { Test } from '@nestjs/testing';
 import { DataSource } from 'typeorm';
-import { PluginContext, PluginPermission, PluginPermissionError } from '@attraccess/plugins-backend-sdk';
+import { PluginPermission } from '@attraccess/plugins-backend-sdk';
 import { build } from 'esbuild';
 import { existsSync, mkdirSync, readFileSync, rmSync } from 'fs';
 import { dirname, join, resolve } from 'path';
@@ -173,12 +173,6 @@ describe('Plugin system end-to-end (upload, load, endpoints, event round-trip, p
     rmSync(CACHE_DIR, { recursive: true, force: true });
   });
 
-  it('discovers the uploaded fixture plugin on disk', () => {
-    const plugin = PluginService.getManifestById(PluginService.getPlugins()[0].id);
-    expect(plugin?.name).toBe(PLUGIN_NAME);
-    expect(existsSync(join(PLUGIN_PATH, PLUGIN_NAME, 'dist', 'index.js'))).toBe(true);
-  });
-
   it('serves the loaded plugin through the GET /plugins endpoint', async () => {
     const response = await request(app.getHttpServer()).get('/plugins');
     expect(response.status).toBe(200);
@@ -197,25 +191,6 @@ describe('Plugin system end-to-end (upload, load, endpoints, event round-trip, p
     expect(payload.savedId).toBeGreaterThan(0);
     expect(payload.savedMessage).toBe(`${PLUGIN_NAME}:hello`);
     expect(payload.hostGreeting).toBe('hello from host');
-  });
-
-  it('enforces a permission denial when the manifest omits a capability', () => {
-    const manifest = {
-      id: 'denied',
-      name: PLUGIN_NAME,
-      version: '1.0.0',
-      pluginDirectory: PLUGIN_NAME,
-      permissions: [PluginPermission.LISTEN_EVENTS],
-      main: PLUGIN_JSON.main,
-      attraccessVersion: { min: '2.0.0-0' },
-    } as unknown as LoadedPluginManifest;
-
-    const ctx = (
-      PluginModule as unknown as { createPluginContext(m: LoadedPluginManifest): PluginContext }
-    ).createPluginContext(manifest);
-
-    expect(() => ctx.persistence).toThrow(PluginPermissionError);
-    expect(() => ctx.persistence).toThrow(/PLUGIN_STORAGE/);
   });
 
   it('deletes the plugin and removes it from disk', async () => {

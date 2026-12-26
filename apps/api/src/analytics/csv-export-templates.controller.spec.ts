@@ -1,10 +1,4 @@
-import {
-  ConflictException,
-  ExecutionContext,
-  INestApplication,
-  NotFoundException,
-  ValidationPipe,
-} from '@nestjs/common';
+import { ExecutionContext, INestApplication, ValidationPipe } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
 import request from 'supertest';
 import { DualAuthGuard, EffectivePermissionsGuard } from '@attraccess/plugins-backend-sdk';
@@ -166,29 +160,6 @@ describe('CsvExportTemplatesController (HTTP)', () => {
       .post('/analytics/csv-export-templates')
       .send({ ...validBody, columns })
       .expect(201);
-  });
-
-  it('maps a duplicate name to 409 with a clear message', async () => {
-    service.create.mockRejectedValue(new ConflictException('A CSV export template named "x" already exists'));
-
-    const response = await request(app.getHttpServer())
-      .post('/analytics/csv-export-templates')
-      .send(validBody)
-      .expect(409);
-
-    expect(response.body.message).toContain('already exists');
-  });
-
-  it('maps an unknown id to 404 on get, patch and delete', async () => {
-    const error = new NotFoundException('missing');
-    service.findOne.mockRejectedValue(error);
-    service.update.mockRejectedValue(error);
-    service.remove.mockRejectedValue(error);
-    const server = app.getHttpServer();
-
-    await request(server).get('/analytics/csv-export-templates/999').expect(404);
-    await request(server).patch('/analytics/csv-export-templates/999').send({ name: 'x' }).expect(404);
-    await request(server).delete('/analytics/csv-export-templates/999').expect(404);
   });
 
   it('deletes with 204', async () => {

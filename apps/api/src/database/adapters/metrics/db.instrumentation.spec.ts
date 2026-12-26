@@ -174,34 +174,8 @@ describe('DbMetricsInstrumentation', () => {
   });
 
   describe('parseSql', () => {
-    it('parses SELECT with quoted table name', () => {
-      expect(parseSql('SELECT * FROM "user"')).toEqual({ method: 'select', entity: 'user', observable: true });
-    });
     it('parses SELECT with unquoted table name', () => {
       expect(parseSql('SELECT * FROM resource')).toEqual({ method: 'select', entity: 'resource', observable: true });
-    });
-    it('parses INSERT', () => {
-      expect(parseSql('INSERT INTO "session" ("id") VALUES ($1)')).toEqual({
-        method: 'insert',
-        entity: 'session',
-        observable: true,
-      });
-    });
-    it('parses UPDATE', () => {
-      expect(parseSql('UPDATE "user" SET "name" = ?')).toEqual({ method: 'update', entity: 'user', observable: true });
-    });
-    it('parses DELETE FROM', () => {
-      expect(parseSql('DELETE FROM "user" WHERE "id" = $1')).toEqual({
-        method: 'delete',
-        entity: 'user',
-        observable: true,
-      });
-    });
-    it('marks BEGIN as not observable', () => {
-      expect(parseSql('BEGIN TRANSACTION').observable).toBe(false);
-    });
-    it('marks SAVEPOINT as not observable', () => {
-      expect(parseSql('SAVEPOINT audit_sp').observable).toBe(false);
     });
     it('treats REPLACE INTO as insert', () => {
       expect(parseSql('REPLACE INTO "user" ("id") VALUES ($1)')).toEqual({

@@ -1,0 +1,321 @@
+// The plugin's backend (`/api/printers/*`) and the few host reads the pages need.
+import { createPluginApiClient, PluginApiError } from '@attraccess/plugins-frontend-sdk';
+
+/** Open on purpose: the pages know no brand, everything about one comes from `/setup`. */
+export type DriverId = string;
+export type PrinterState = 'idle' | 'preparing' | 'printing' | 'paused' | 'finished' | 'cancelled' | 'failed' | 'error';
+export type Capability = 'pause' | 'cancel' | 'start' | 'upload' | 'files' | 'camera' | 'light' | 'materials';
+export type NoSessionAction = 'none' | 'notify' | 'pause';
+export type TestResultCode = 'ok' | 'status_only' | 'auth_failed' | 'unreachable' | 'wrong_device';
+export type PrintResult = 'finished' | 'cancelled' | 'failed' | 'unknown';
+export type FieldKey = 'host' | 'port' | 'serial' | 'accessCode' | 'apiKey' | 'username' | 'password';
+
+export interface Localized {
+  en: string;
+  de?: string;
+}
+
+export interface SetupField {
+  key: FieldKey;
+  label: Localized;
+  help?: Localized;
+  type: 'text' | 'password' | 'number';
+  required: boolean;
+  secret?: boolean;
+}
+
+export interface DriverSetup {
+  id: DriverId;
+  name: string;
+  /** Which printers this is for, in a few words. */
+  description: Localized;
+  /** What to do before the printer can be added. */
+  steps: Localized[];
+  /** What to do when only the status can be read. */
+  statusOnlyHelp: Localized;
+  setup: SetupField[];
+  fileExtensions: string[];
+  authorize: boolean;
+}
+
+export interface FoundPrinter {
+  driver: DriverId;
+  name: string;
+  host: string;
+  port: number | null;
+  serial: string | null;
+  model: string | null;
+}
+
+export interface TestResult {
+  result: TestResultCode;
+  serial: string | null;
+  name: string | null;
+  model: string | null;
+  certificate?: string | null;
+}
+
+export interface PrinterInput {
+  driver?: DriverId;
+  name?: string;
+  host?: string;
+  port?: number | null;
+  serial?: string;
+  username?: string;
+  accessCode?: string;
+  apiKey?: string;
+  password?: string;
+  certificate?: string | null;
+}
+
+export interface AdminPrinter {
+  id: number;
+  name: string;
+  driver: DriverId;
+  host: string;
+  port: number | null;
+  serial: string | null;
+  username: string | null;
+  model: string | null;
+  storedSecrets: string[];
+  certificate: string | null;
+  certificateChanged: boolean;
+  online: boolean;
+  controllable: boolean;
+  capabilities: Capability[];
+  state: PrinterState | null;
+  resourceId: number | null;
+  membersControl: boolean;
+  membersUpload: boolean;
+  membersCamera: boolean;
+  noSessionAction: NoSessionAction;
+  blockOnError: boolean;
+  blockOnOffline: boolean;
+}
+
+export type PrinterSettingsPatch = Partial<
+  Pick<
+    AdminPrinter,
+    | 'resourceId'
+    | 'membersControl'
+    | 'membersUpload'
+    | 'membersCamera'
+    | 'noSessionAction'
+    | 'blockOnError'
+    | 'blockOnOffline'
+  >
+>;
+
+export interface PrinterListItem {
+  id: number;
+  name: string;
+  driver: DriverId;
+  resourceId: number | null;
+}
+
+export interface Rights {
+  manager: boolean;
+  hasSession: boolean;
+  control: boolean;
+  cancel: boolean;
+  upload: boolean;
+  start: boolean;
+  camera: boolean;
+  details: boolean;
+  /** Whether a session on the machine would be accepted from this person. */
+  mayStartSession: boolean;
+  /** False: the printer settings leave a member nothing more to do with a session. */
+  sessionHelps?: boolean;
+}
+
+export interface MaterialSlot {
+  slot: number;
+  name: string;
+  type: string | null;
+  color: string | null;
+  loaded: boolean;
+}
+
+export interface MachineView {
+  printerId: number;
+  name: string;
+  online: boolean;
+  state: PrinterState | null;
+  /** A start is under way: the file is being sent to the printer. */
+  starting: boolean;
+  progress: number | null;
+  remainingSeconds: number | null;
+  rights: Rights;
+  controllable: boolean;
+  capabilities: Capability[];
+  fileExtensions: string[];
+  fileName: string | null;
+  layer: number | null;
+  totalLayers: number | null;
+  temperatures: {
+    nozzle: number | null;
+    bed: number | null;
+    chamber: number | null;
+  } | null;
+  light: boolean | null;
+  materials: MaterialSlot[];
+  usedGrams: number | null;
+  estimated: boolean;
+  faults: { severity: 'info' | 'warning' | 'serious'; text: string; url?: string }[];
+}
+
+export interface OverviewEntry {
+  printerId: number;
+  resourceId: number;
+  resourceName: string;
+  name: string;
+  online: boolean;
+  state: PrinterState | null;
+  progress: number | null;
+  remainingSeconds: number | null;
+}
+
+export interface Plate {
+  plate: number;
+  grams: number | null;
+  durationSeconds: number | null;
+  filaments: { index: number; type: string | null; color: string | null; grams: number | null }[];
+  hasPreview: boolean;
+  suggestedMapping: number[] | null;
+}
+
+export interface PrinterFile {
+  id: number;
+  name: string;
+  sizeBytes: number;
+  /** Whose file it is; only told to managers. */
+  uploader?: { id: number; username: string } | null;
+  printerModel: string | null;
+  createdAt: string;
+  plates: Plate[];
+}
+
+export interface PrintItem {
+  id: number;
+  fileName: string;
+  userName: string | null;
+  hasUser: boolean;
+  hasSession: boolean;
+  result: PrintResult | null;
+  /** What the printer is doing with a print that has no result yet. */
+  state?: PrinterState | null;
+  progress: number | null;
+  startedAt: string;
+  endedAt: string | null;
+  durationSeconds: number;
+  grams: number | null;
+  measured: boolean;
+}
+
+export interface PluginSettings {
+  retentionDays: number | null;
+  maxUploadMb: number;
+}
+
+/** A refusal of the plugin's API with its stable `code`. */
+export class PrintersApiError extends PluginApiError {
+  constructor(
+    message: string,
+    status: number,
+    readonly code?: string,
+    readonly result?: TestResultCode,
+    readonly text?: Localized,
+  ) {
+    super(message, status);
+    this.name = 'PrintersApiError';
+  }
+}
+
+const client = createPluginApiClient('/api/printers');
+const host = createPluginApiClient('');
+
+async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
+  const response = await client.fetch(path, init);
+  const body = await response.text();
+  if (!response.ok) {
+    let parsed: { message?: string; code?: string; result?: TestResultCode; text?: Localized } = {};
+    try {
+      parsed = JSON.parse(body);
+    } catch {
+      // Not JSON: the status says enough.
+    }
+    throw new PrintersApiError(
+      parsed.message ?? `Request failed (HTTP ${response.status}).`,
+      response.status,
+      parsed.code,
+      parsed.result,
+      parsed.text,
+    );
+  }
+  return (body ? JSON.parse(body) : null) as T;
+}
+
+const json = (method: string, body: unknown): RequestInit => ({
+  method,
+  headers: { 'Content-Type': 'application/json' },
+  body: JSON.stringify(body),
+});
+
+export const fetchSetup = () => request<DriverSetup[]>('/setup');
+export const fetchPrinterList = () => request<PrinterListItem[]>('/list');
+export const discoverPrinters = () => request<FoundPrinter[]>('/discover', { method: 'POST' });
+export const testPrinter = (input: PrinterInput & { printerId?: number }) =>
+  request<TestResult>('/test', json('POST', input));
+export const addPrinter = (input: PrinterInput) => request<AdminPrinter>('', json('POST', input));
+export const fetchPrinter = (id: number) => request<AdminPrinter>(`/${id}/connection`);
+export const updatePrinter = (id: number, input: PrinterInput) =>
+  request<AdminPrinter>(`/${id}/connection`, json('PUT', input));
+export const updatePrinterSettings = (id: number, patch: PrinterSettingsPatch) =>
+  request<AdminPrinter>(`/${id}/settings`, json('PUT', patch));
+export const startAuthorization = (driver: DriverId, address: { host: string; port: number | null }) =>
+  request<{ token: string | null; confirmUrl: string | null }>(
+    '/authorize/start',
+    json('POST', { driver, ...address }),
+  );
+export const pollAuthorization = (driver: DriverId, address: { host: string; port: number | null }, token: string) =>
+  request<{ status: 'pending' | 'granted' | 'denied'; apiKey?: string }>(
+    '/authorize/poll',
+    json('POST', { driver, ...address, token }),
+  );
+export const fetchPluginSettings = () => request<PluginSettings>('/settings');
+export const savePluginSettings = (settings: PluginSettings) =>
+  request<PluginSettings>('/settings', json('PUT', settings));
+
+export const fetchMachineView = (resourceId: number) => request<MachineView | null>(`/resources/${resourceId}`);
+export const fetchOverview = (resourceIds?: number[]) =>
+  request<OverviewEntry[]>(`/overview${resourceIds ? `?resourceIds=${resourceIds.join(',')}` : ''}`);
+export const sendCommand = (id: number, action: 'pause' | 'resume' | 'cancel' | 'light', on?: boolean) =>
+  request<null>(`/${id}/commands`, json('POST', { action, on }));
+export const startPrint = (
+  id: number,
+  body: { fileId: number; plate: number; materialMapping?: number[]; bedConfirmed: boolean },
+) => request<{ result: 'started' | 'sending' }>(`/${id}/start`, json('POST', body));
+export const fetchFiles = (id: number) => request<PrinterFile[]>(`/${id}/files`);
+export const uploadFile = (id: number, file: File) =>
+  request<PrinterFile>(`/${id}/files?name=${encodeURIComponent(file.name)}`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/octet-stream' },
+    body: file,
+  });
+export const deleteFile = (id: number, fileId: number) => request<null>(`/${id}/files/${fileId}`, { method: 'DELETE' });
+export const previewUrl = (id: number, fileId: number, plate: number) =>
+  client.url(`/${id}/files/${fileId}/preview/${plate}`);
+export const cameraUrl = (id: number, tick: number) => client.url(`/${id}/camera`, { t: tick });
+export const fetchPrints = (id: number, query: Record<string, string | number | undefined>) => {
+  const params = new URLSearchParams();
+  for (const [key, value] of Object.entries(query))
+    if (value !== undefined && value !== '') params.set(key, String(value));
+  return request<{ total: number; items: PrintItem[] }>(`/${id}/prints?${params}`);
+};
+export const fetchPrintUsers = (id: number) => request<{ id: number; name: string }[]>(`/${id}/print-users`);
+
+export const fetchResource = (resourceId: number) =>
+  host.request<{ id: number; name: string }>(`/api/resources/${resourceId}`);
+/** The person's own session first. `autoEndAt` includes the maximum of the machine, the estimate and extensions. */
+export const fetchActiveSession = (resourceId: number) =>
+  host.request<{ usage: { autoEndAt: string | null } | null }>(`/api/resources/${resourceId}/usage/active`);

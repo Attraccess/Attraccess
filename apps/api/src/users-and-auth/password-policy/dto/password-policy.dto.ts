@@ -9,6 +9,8 @@ import { IsOptional, IsString, MaxLength, MinLength, IsBoolean, IsInt, Max, Min,
 
 import { Type } from 'class-transformer';
 
+import { IsOptionalButNotNull } from '../../../common/validation/is-optional-but-not-null';
+
 export const MIN_LENGTH_FLOOR = 8;
 
 export const MIN_LENGTH_MAX = 1024;
@@ -18,8 +20,6 @@ export const SCORE_MIN = 0;
 export const SCORE_MAX = 4;
 
 export const HISTORY_MAX = 50;
-
-export const ROTATION_MAX = 3650;
 
 export const PREVIEW_PASSWORD_MAX = 4096;
 
@@ -61,9 +61,6 @@ export class PasswordPolicyOverrideDto {
 
   @ApiProperty({ nullable: true, type: Number })
   historySize!: number | null;
-
-  @ApiProperty({ nullable: true, type: Number })
-  rotationDays!: number | null;
 }
 
 export class UpsertPasswordPolicyOverrideDto {
@@ -144,15 +141,6 @@ export class UpsertPasswordPolicyOverrideDto {
   @Min(0)
   @Max(HISTORY_MAX)
   historySize?: number | null;
-
-  @ApiPropertyOptional({ nullable: true, type: Number, minimum: 0, maximum: ROTATION_MAX })
-  @IsOptional()
-  @ValidateIf((_, v) => v !== null)
-  @Type(() => Number)
-  @IsInt()
-  @Min(0)
-  @Max(ROTATION_MAX)
-  rotationDays?: number | null;
 }
 
 export class PasswordPolicyDto {
@@ -188,14 +176,11 @@ export class PasswordPolicyDto {
 
   @ApiProperty({ example: 0, description: 'Number of recent passwords to remember (0 disables)' })
   historySize!: number;
-
-  @ApiProperty({ example: 0, description: 'Forced rotation interval in days (0 disables)' })
-  rotationDays!: number;
 }
 
 export class UpdatePasswordPolicyDto {
   @ApiPropertyOptional({ example: 12, minimum: MIN_LENGTH_FLOOR, maximum: MIN_LENGTH_MAX })
-  @IsOptional()
+  @IsOptionalButNotNull()
   @Type(() => Number)
   @IsInt()
   @Min(MIN_LENGTH_FLOOR)
@@ -203,7 +188,7 @@ export class UpdatePasswordPolicyDto {
   minLength?: number;
 
   @ApiPropertyOptional({ example: 128, minimum: MIN_LENGTH_FLOOR, maximum: MIN_LENGTH_MAX })
-  @IsOptional()
+  @IsOptionalButNotNull()
   @Type(() => Number)
   @IsInt()
   @Min(MIN_LENGTH_FLOOR)
@@ -211,42 +196,42 @@ export class UpdatePasswordPolicyDto {
   maxLength?: number;
 
   @ApiPropertyOptional({ example: true })
-  @IsOptional()
+  @IsOptionalButNotNull()
   @IsBoolean()
   allowAllUnicode?: boolean;
 
   @ApiPropertyOptional({ example: false })
-  @IsOptional()
+  @IsOptionalButNotNull()
   @IsBoolean()
   requireUppercase?: boolean;
 
   @ApiPropertyOptional({ example: false })
-  @IsOptional()
+  @IsOptionalButNotNull()
   @IsBoolean()
   requireLowercase?: boolean;
 
   @ApiPropertyOptional({ example: false })
-  @IsOptional()
+  @IsOptionalButNotNull()
   @IsBoolean()
   requireDigit?: boolean;
 
   @ApiPropertyOptional({ example: false })
-  @IsOptional()
+  @IsOptionalButNotNull()
   @IsBoolean()
   requireSpecial?: boolean;
 
   @ApiPropertyOptional({ example: true })
-  @IsOptional()
+  @IsOptionalButNotNull()
   @IsBoolean()
   checkHIBP?: boolean;
 
   @ApiPropertyOptional({ example: true })
-  @IsOptional()
+  @IsOptionalButNotNull()
   @IsBoolean()
   checkCommonPasswords?: boolean;
 
   @ApiPropertyOptional({ example: 3, minimum: SCORE_MIN, maximum: SCORE_MAX })
-  @IsOptional()
+  @IsOptionalButNotNull()
   @Type(() => Number)
   @IsInt()
   @Min(SCORE_MIN)
@@ -254,20 +239,12 @@ export class UpdatePasswordPolicyDto {
   minZxcvbnScore?: number;
 
   @ApiPropertyOptional({ example: 0, minimum: 0, maximum: HISTORY_MAX })
-  @IsOptional()
+  @IsOptionalButNotNull()
   @Type(() => Number)
   @IsInt()
   @Min(0)
   @Max(HISTORY_MAX)
   historySize?: number;
-
-  @ApiPropertyOptional({ example: 0, minimum: 0, maximum: ROTATION_MAX })
-  @IsOptional()
-  @Type(() => Number)
-  @IsInt()
-  @Min(0)
-  @Max(ROTATION_MAX)
-  rotationDays?: number;
 }
 
 export class PreviewPasswordDto {

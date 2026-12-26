@@ -53,7 +53,7 @@
         "production",
         "^production",
         {
-          "runtime": "node scripts/checks/validate-api-assets.mjs --hash"
+          "runtime": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/checks/validate-api-assets.mjs --hash"
         },
         {
           "externalDependencies": ["webpack-cli"]

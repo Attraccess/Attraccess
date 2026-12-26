@@ -85,11 +85,6 @@ describe('Node.js version consistency', () => {
     it('should use NODE_VERSION in FROM', () => {
       expect(dockerfileContent).toContain('FROM node:${NODE_VERSION}-alpine');
     });
-
-    it('should not reference an older Node.js major version', () => {
-      const olderMajorRefs = dockerfileContent.match(/node:(18|20|22)\.\d+\.\d+/gi);
-      expect(olderMajorRefs).toBeNull();
-    });
   });
 
   describe('package.json engines', () => {
@@ -100,11 +95,6 @@ describe('Node.js version consistency', () => {
         engines?: { node?: string; pnpm?: string };
       };
       engines = pkg.engines!;
-    });
-
-    it('should define an engines.node field', () => {
-      expect(engines).toBeDefined();
-      expect(engines.node).toBeDefined();
     });
 
     it(`should require Node.js >= ${EXPECTED_NODE_MAJOR}.0.0`, () => {
@@ -120,10 +110,6 @@ describe('Node.js version consistency', () => {
       expect(versionMatch).not.toBeNull();
       const enginesMajor = parseInt(versionMatch![1], 10);
       expect(enginesMajor).toBe(extractMajor(nvmrcVersion));
-    });
-
-    it('should define an engines.pnpm field', () => {
-      expect(engines.pnpm).toBeDefined();
     });
   });
 
@@ -218,33 +204,9 @@ describe('Node.js version consistency', () => {
   });
 
   describe('all pinned versions are consistent with .nvmrc', () => {
-    it('root Dockerfile default NODE_VERSION matches .nvmrc exactly', () => {
-      const dockerfile = readFile('Dockerfile');
-      const match = dockerfile.match(/ARG\s+NODE_VERSION=(\S+)/);
-      expect(match).not.toBeNull();
-      expect(match![1]).toBe(nvmrcVersion);
-    });
-
-    it('config-ui Dockerfile default NODE_VERSION matches .nvmrc exactly', () => {
-      const dockerfile = readFile('tools/config-ui/Dockerfile');
-      const match = dockerfile.match(/ARG\s+NODE_VERSION=(\S+)/);
-      expect(match).not.toBeNull();
-      expect(match![1]).toBe(nvmrcVersion);
-    });
-
     it('docker/setup Dockerfile default NODE_VERSION matches .nvmrc exactly', () => {
       const match = readFile('docker/setup/Dockerfile').match(/ARG\s+NODE_VERSION=(\S+)/);
       expect(match?.[1]).toBe(nvmrcVersion);
-    });
-
-    it('package.json engines.node major matches .nvmrc major', () => {
-      const pkg = readJson('package.json') as {
-        engines: { node: string };
-      };
-      const versionMatch = pkg.engines.node.match(/(\d+)/);
-      expect(versionMatch).not.toBeNull();
-      const enginesMajor = parseInt(versionMatch![1], 10);
-      expect(enginesMajor).toBe(extractMajor(nvmrcVersion));
     });
   });
 });

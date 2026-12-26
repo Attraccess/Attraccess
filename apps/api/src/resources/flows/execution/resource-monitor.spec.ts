@@ -151,13 +151,6 @@ describe('FlowResourceMonitor no-activity schedules', () => {
     await monitor.checkResourceActivity();
     expect(startFlow).toHaveBeenCalledTimes(2);
   });
-
-  it('only loads no-activity nodes of enabled global flows', async () => {
-    const { monitor, repository } = build([], [], [10]);
-    await monitor.checkResourceActivity();
-    // Which flows count as enabled global ones is the store's contract (see the adapter's persistence spec).
-    expect(repository.findInactivityTargets).toHaveBeenCalledTimes(1);
-  });
 });
 
 describe('FlowResourceMonitor heartbeats', () => {

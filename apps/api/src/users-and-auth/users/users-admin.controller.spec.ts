@@ -91,10 +91,6 @@ describe('UsersAdminController', () => {
     usersService = module.get<UsersService>(UsersService);
   });
 
-  it('should be defined', () => {
-    expect(controller).toBeDefined();
-  });
-
   describe('findMany', () => {
     const paginated = (page: number, limit: number, total: number) => ({
       data: [] as User[],
@@ -126,14 +122,6 @@ describe('UsersAdminController', () => {
       jest.spyOn(usersService, 'findMany').mockResolvedValue(paginated(2, 10, 20));
 
       const result = await controller.findMany({ page: 2, limit: 10 }, makeRequest());
-
-      expect(result.nextPage).toBeUndefined();
-    });
-
-    it('should not set nextPage on a partially filled last page', async () => {
-      jest.spyOn(usersService, 'findMany').mockResolvedValue(paginated(3, 10, 25));
-
-      const result = await controller.findMany({ page: 3, limit: 10 }, makeRequest());
 
       expect(result.nextPage).toBeUndefined();
     });

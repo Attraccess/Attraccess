@@ -161,7 +161,6 @@ export class AdminPasswordPolicyController {
       checkCommonPasswords: row.checkCommonPasswords,
       minZxcvbnScore: row.minZxcvbnScore,
       historySize: row.historySize,
-      rotationDays: row.rotationDays,
     };
   }
 

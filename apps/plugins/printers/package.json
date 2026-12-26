@@ -1,0 +1,58 @@
+{
+  "name": "@attraccess/plugin-printers",
+  "version": "0.1.0-alpha.0",
+  "description": "Official Attraccess integration for 3D printers: Bambu Lab, Prusa, OctoPrint and Klipper.",
+  "license": "SEE LICENSE IN LICENSE.md",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Attraccess/Attraccess.git",
+    "directory": "apps/plugins/printers"
+  },
+  "homepage": "https://attraccess.com",
+  "keywords": [
+    "attraccess-plugin",
+    "attraccess",
+    "3d-printer",
+    "bambu",
+    "prusa",
+    "octoprint",
+    "klipper"
+  ],
+  "files": [
+    "dist",
+    "frontend"
+  ],
+  "publishConfig": {
+    "access": "public"
+  },
+  "peerDependencies": {
+    "@attraccess/plugins-backend-sdk": "^2.1.0-beta.0",
+    "@attraccess/plugins-frontend-sdk": "^2.0.0-0",
+    "@attraccess/plugins-frontend-ui": "^2.1.0-beta.0"
+  },
+  "attraccess": {
+    "displayName": "3D Printers",
+    "description": "Connect 3D printers: live progress, control, files, print history and material use.",
+    "host": "^2.1.0-beta.0",
+    "backend": "dist/index.js",
+    "frontend": "frontend/remoteEntry.js",
+    "styles": "frontend/style.css",
+    "dashboardWidgets": [
+      "printers-overview"
+    ],
+    "permissions": [
+      "PLUGIN_STORAGE",
+      "MANAGE_SECRETS",
+      "ACCESS_RESOURCES",
+      "READ_USERS",
+      "LISTEN_EVENTS",
+      "SEND_NOTIFICATIONS",
+      "REPORT_RESOURCE_HEALTH",
+      "READER_UI"
+    ],
+    "sdk": {
+      "backend": "^2.1.0-beta.0",
+      "frontend": "^2.0.0-0"
+    }
+  }
+}

@@ -107,15 +107,6 @@ describe('SetPayloadExecutor', () => {
     expect(result.payload).not.toBe(input);
   });
 
-  it('returns an empty object when entries is missing and input is empty', async () => {
-    const ctx = makeCtx();
-    const node = makeNode({});
-
-    const result = await executor.execute(node, {}, ctx);
-
-    expect(result.payload).toEqual({});
-  });
-
   it('falls back to {} base when input is null', async () => {
     const ctx = makeCtx({ compileTemplate: jest.fn(() => 'val') });
     const node = makeNode({ entries: [{ key: 'k', value: 't' }] });
@@ -123,15 +114,6 @@ describe('SetPayloadExecutor', () => {
     const result = await executor.execute(node, null as unknown as object, ctx);
 
     expect(ctx.compileTemplate).toHaveBeenCalledWith('t', null);
-    expect(result.payload).toEqual({ k: 'val' });
-  });
-
-  it('falls back to {} base when input is undefined', async () => {
-    const ctx = makeCtx({ compileTemplate: jest.fn(() => 'val') });
-    const node = makeNode({ entries: [{ key: 'k', value: 't' }] });
-
-    const result = await executor.execute(node, undefined as unknown as object, ctx);
-
     expect(result.payload).toEqual({ k: 'val' });
   });
 

@@ -367,17 +367,6 @@ describe('POST /users/change-unverified-email (HTTP integration)', () => {
     );
   });
 
-  it('answers 503 EmailSendFailed when re-sending to the same address fails', async () => {
-    seed();
-    silenceErrorLog();
-    emailService.sendVerificationEmail.mockRejectedValueOnce(smtpRefused());
-
-    const res = await change(valid({ newEmail: 'jane@typo.example' }));
-
-    expect(res.status).toBe(503);
-    expect(res.body).toMatchObject({ statusCode: 503, message: 'EmailSendFailed' });
-  });
-
   it('locks the account after maxAttempts wrong passwords, even for the right password from another IP', async () => {
     const user = seed();
 

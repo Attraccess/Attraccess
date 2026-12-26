@@ -25,6 +25,7 @@ import { hasRequiredSamlSigningMaterial } from './signingMaterial';
 import en from './en.json';
 import de from './de.json';
 import { buildOidcPayload, buildSamlPayload } from './form-state/providerFormPayload';
+import { missingRequiredFields } from './form-state/missingRequiredFields';
 import { EMPTY_PROVIDER_FORM, providerForm, type ProviderForm } from './form-state/providerForm';
 
 /**
@@ -70,6 +71,8 @@ export interface SSOProviderFormApi {
   isSamlProvider: boolean;
   isMutationPending: boolean;
   isSaveDisabled: boolean;
+  /** Signing is needed, but the certificate and key entered or stored are no usable pair. */
+  isSigningMaterialMissing: boolean;
   onAutoDiscovery: (config: OpenIDConfiguration) => void;
   setOidc: (field: OidcField, value: string | string[] | number | null) => void;
   setSaml: (field: SamlField, value: string) => void;
@@ -159,7 +162,7 @@ export function useSSOProviderForm(providerId?: number): SSOProviderFormApi {
   const isSamlProvider = formValues.type === SsoProviderType.SAML;
   const isSamlSigningEnabled =
     isSamlProvider &&
-    (!!formValues.samlConfiguration?.logoutURL || (formValues.samlConfiguration?.signRequest ?? false));
+    (!!formValues.samlConfiguration?.logoutURL?.trim() || (formValues.samlConfiguration?.signRequest ?? false));
   const isMutationPending = createSSOProvider.isPending || updateSSOProvider.isPending;
   const samlSigningMaterialsReady = hasRequiredSamlSigningMaterial({
     isSigningEnabled: isSamlSigningEnabled,
@@ -282,6 +285,14 @@ export function useSSOProviderForm(providerId?: number): SSOProviderFormApi {
         showError({
           title: t('errorGeneric'),
           description: t('signingMaterialsMissing'),
+        });
+        return;
+      }
+      const missingFields = missingRequiredFields(formValues, isEditing);
+      if (missingFields.length > 0) {
+        showError({
+          title: t('fillAllFields'),
+          description: missingFields.map((field) => t(field)).join(', '),
         });
         return;
       }
@@ -409,6 +420,7 @@ export function useSSOProviderForm(providerId?: number): SSOProviderFormApi {
     isSamlProvider,
     isMutationPending,
     isSaveDisabled,
+    isSigningMaterialMissing: !samlSigningMaterialsReady,
     onAutoDiscovery,
     setOidc,
     setSaml,

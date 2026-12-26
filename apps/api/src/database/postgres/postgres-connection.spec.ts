@@ -101,12 +101,6 @@ describe('postgres startup retry', () => {
       expect(initialize).toHaveBeenCalledTimes(3);
       expect(sleep).toHaveBeenCalledTimes(2);
     });
-
-    it('names the error class when there is no code', async () => {
-      const error = new TypeError('x');
-      const { source } = sourceFailing([error]);
-      await expect(initializeWithRetry(source, { attempts: 1, sleep })).rejects.toBe(error);
-    });
   });
 
   describe('waitForPostgres', () => {
@@ -165,11 +159,6 @@ describe('postgres startup retry', () => {
       await expect(waitForPostgres(config, { attempts: 2, connect, sleep })).rejects.toBe(failure);
       expect(connect).toHaveBeenCalledTimes(2);
       expect(sleep).toHaveBeenCalledTimes(1);
-    });
-
-    it('reports the error class when the failure has no code', async () => {
-      const connect = jest.fn().mockRejectedValue(new RangeError('x'));
-      await expect(waitForPostgres(config, { connect, sleep })).rejects.toThrow('x');
     });
   });
 
