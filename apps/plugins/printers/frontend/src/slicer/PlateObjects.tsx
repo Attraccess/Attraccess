@@ -62,6 +62,20 @@ export function PlateObjects({
     if (deleted) focusIn(box, box.current?.querySelector('[role=listbox]') ? '[role=listbox]' : 'button');
   }, [deleted]);
 
+  // A copy or a tap on the plate selects an object whose card may be out of sight in the list. Only the list is
+  // scrolled: the page must not move away from the plate.
+  useEffect(() => {
+    const frame = requestAnimationFrame(() => {
+      const list = box.current?.querySelector<HTMLElement>('[role=listbox]');
+      const card = list?.querySelector<HTMLElement>('[role=option][aria-selected=true]');
+      if (!list || !card) return;
+      const [shown, wanted] = [list.getBoundingClientRect(), card.getBoundingClientRect()];
+      if (wanted.top < shown.top) list.scrollTop -= shown.top - wanted.top;
+      else if (wanted.bottom > shown.bottom) list.scrollTop += wanted.bottom - shown.bottom;
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [selected, objects.length]);
+
   const change = (patch: (current: PlateObject) => Partial<PlateObject>, id = object?.id) =>
     onObjects((current) => current.map((item) => (item.id === id ? { ...item, ...patch(item) } : item)));
 
@@ -107,7 +121,7 @@ export function PlateObjects({
           maxHeight="12rem"
           renderItem={(item) => (
             <>
-              <span className="pr:break-all pr:font-medium">{item.name}</span>
+              <span className="pr:wrap-anywhere pr:font-medium">{item.name}</span>
               {check.marked.has(item.id) && (
                 <span className="pr:text-xs pr:text-danger">{t('slicer.prepare.outside')}</span>
               )}
