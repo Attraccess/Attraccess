@@ -184,11 +184,6 @@ void API::onResourceUsageFormFields(JsonObject data)
                 {
                     field.value = valueVariant.as<const char *>();
                 }
-                else if (valueVariant.is<double>())
-                {
-                    // Every digit: going back to a number and on again must not change it.
-                    serializeJson(valueVariant, field.value);
-                }
                 else
                 {
                     field.hasValue = false;

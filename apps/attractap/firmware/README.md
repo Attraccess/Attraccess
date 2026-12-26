@@ -167,6 +167,9 @@ not set is left out. The reader names them in its own language ("Enter a number 
 most 10"). Without `limits` (the answer is no number, or the server is older) it asks for a valid number. Older
 firmware ignores `limits` and does the same.
 
+An optional text, number or choice the person leaves empty is sent as `""`, so that it replaces an answer given before.
+Older firmware leaves the field out, and the server keeps the earlier answer.
+
 ## Card relay protocol (2.0.0)
 
 Firmware 2.0.0 holds no card keys and no card session state (ATT-1145). The server runs all

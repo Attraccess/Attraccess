@@ -517,12 +517,6 @@ void DemoWebsocket::respondFormPageResult(JsonObjectConst data)
             value = v.as<bool>() ? "true" : "false";
         else if (v.is<const char *>())
             value = v.as<const char *>() ? v.as<const char *>() : "";
-        else if (v.is<double>())
-        {
-            char numBuf[32];
-            snprintf(numBuf, sizeof(numBuf), "%.0f", v.as<double>());
-            value = numBuf;
-        }
 
         // Required fields and the number limits, refused like the real server does.
         bool required = false;

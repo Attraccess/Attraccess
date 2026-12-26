@@ -315,6 +315,7 @@ set_property(TEST
     attractap-demo-protocol-tests
     attractap-desktop-display-tests
     attractap-reader-workflow-tests
+    attractap-reader-form-limit-tests
     attractap-reader-clock-journey-tests
     attractap-reader-ui-tests
     attractap-reader-plugin-screen-tests

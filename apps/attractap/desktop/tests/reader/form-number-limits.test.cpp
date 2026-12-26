@@ -19,9 +19,9 @@ namespace
         return R"({"resourceId":1,"action":")" + action + R"(","formId":8,"offset":0,)" + more + "}";
     }
 
-    std::string numberField(const std::string &action, const std::string &value, const std::string &description = "")
+    std::string numberField(const std::string &action, const std::string &value, const std::string &description = "", bool required = true)
     {
-        return page(action, R"("totalFieldCount":2,"fields":[{"id":12,"name":"Betriebsstunden","type":"number","isRequired":true,"description":")" +
+        return page(action, R"("totalFieldCount":2,"fields":[{"id":12,"name":"Betriebsstunden","type":"number","isRequired":)" + std::string(required ? "true" : "false") + R"(,"description":")" +
                                 description + R"(","options":{"min":1,"max":10},"value":)" + value + "}]");
     }
 
@@ -37,19 +37,23 @@ void ReaderWorkflow::testFormNumberLimits()
     supervised = false; active = false;
     login();
     click("Lasercutter");
-    const auto open = [&](const std::string &action, const std::string &value, const std::string &description = "") {
+    const auto open = [&](const std::string &action, const std::string &value, const std::string &description = "", bool required = true) {
         server.push("RESOURCE_USAGE_FORM_REQUEST", R"({"resourceId":1,"action":")" + action + R"(","forms":[{"id":8,"name":"Laufzeit","fieldCount":2}]})"); pump();
-        server.push("RESOURCE_USAGE_FORM_FIELDS", numberField(action, value, description)); pump();
+        server.push("RESOURCE_USAGE_FORM_FIELDS", numberField(action, value, description, required)); pump();
         assert(lv_screen_active() == Display::formsScreen.getScreen());
     };
-    // Types on the reader's own number keypad and sends the page; returns the answer as the server gets it.
-    const auto send = [&](const char *shownBefore, const char *typed) {
+    // Types on the reader's own number keypad.
+    const auto type = [&](const char *shownBefore, const char *typed) {
         lv_obj_send_event(lv_obj_get_parent(requireLabel(lv_screen_active(), shownBefore)), LV_EVENT_CLICKED, nullptr); pump();
         auto *keyboard = shownObject(lv_screen_active(), &lv_keyboard_class);
         assert(keyboard && lv_keyboard_get_mode(keyboard) == LV_KEYBOARD_MODE_NUMBER);
         lv_textarea_set_text(lv_keyboard_get_textarea(keyboard), "");
         lv_textarea_add_text(lv_keyboard_get_textarea(keyboard), typed);
         lv_obj_send_event(keyboard, LV_EVENT_READY, nullptr); pump();
+    };
+    // Types and sends the page; returns the answer as the server gets it.
+    const auto send = [&](const char *shownBefore, const char *typed) {
+        type(shownBefore, typed);
         click("Weiter");
         const auto message = server.last("RESOURCE_USAGE_FORM_SUBMIT_PAGE");
         const auto answer = message["data"]["payload"]["answers"][0];
@@ -102,6 +106,11 @@ void ReaderWorkflow::testFormNumberLimits()
         State::setUserLanguage(true, "de"); pump();
         before = test.typed;
     }
+    // Correcting the number takes the reason away at once, not only when the page is sent.
+    type(before.c_str(), "5");
+    expectTexts({"5"});
+    assert(!label(lv_screen_active(), cases[4].german) && !label(lv_screen_active(), "Bitte Eingabe korrigieren."));
+    display.capture(output, "form-number-corrected");
     click("Abbrechen"); list();
 
     // Below a description that fills the screen, the reader scrolls to the reason.
@@ -113,19 +122,28 @@ void ReaderWorkflow::testFormNumberLimits()
     server.push("RESOURCE_USAGE_FORM_PAGE_RESULT", refusedNumber("start", R"({"min":"1","max":"10"})")); pump();
     expectTexts({"Bitte eine Zahl von 1 bis 10 eingeben"});
     display.capture(output, "form-number-long-description");
+    click("Abbrechen"); list();
+    // The same for a missing answer, which the reader finds itself.
+    click("Ressource verwenden");
+    open("start", "null", description);
+    click("Weiter");
+    expectTexts({"Pflichtfeld"});
+    click("Abbrechen"); list();
 
-    // Going back to a number: a typed draft and one kept from older firmware (a JSON number) go out unchanged.
-    for (const auto &[draft, shown] : {std::pair{"\"1.234\"", "1.234"}, std::pair{"1.234", "1.234"}, std::pair{"7", "7"}})
-    {
-        click("Abbrechen"); list();
-        click("Ressource verwenden");
-        open("start", draft);
-        expectTexts({shown});
-        click("Weiter");
-        assert(server.last("RESOURCE_USAGE_FORM_SUBMIT_PAGE")["data"]["payload"]["answers"][0]["value"].as<std::string>() == shown);
-        server.push("RESOURCE_USAGE_FORM_PAGE_RESULT", refusedNumber("start", "")); pump();
-        expectTexts({"Bitte eine gültige Zahl eingeben"});
-    }
+    // Going back to a number: it goes out unchanged.
+    click("Ressource verwenden");
+    open("start", "\"1.234\"");
+    expectTexts({"1.234"});
+    click("Weiter");
+    assert(server.last("RESOURCE_USAGE_FORM_SUBMIT_PAGE")["data"]["payload"]["answers"][0]["value"].as<std::string>() == "1.234");
+    server.push("RESOURCE_USAGE_FORM_PAGE_RESULT", refusedNumber("start", "")); pump();
+    expectTexts({"Bitte eine gültige Zahl eingeben"});
+    click("Abbrechen"); list();
+
+    // Going back and removing an optional answer: the empty text replaces the one the server holds.
+    click("Ressource verwenden");
+    open("start", "\"7\"", "", false);
+    assert(send("7", "").empty());
     click("Abbrechen"); list();
     click(LV_SYMBOL_LEFT);
     click("Abmelden");
