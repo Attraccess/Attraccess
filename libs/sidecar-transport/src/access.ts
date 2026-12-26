@@ -7,14 +7,30 @@ export const SERVICE_TOKEN_PATTERN = /^[\x21-\x7e]{32,512}$/;
 
 const digest = (value: string) => createHash('sha256').update(value).digest();
 
-/** Whether `Authorization: Bearer <token>` names one of the accepted tokens, compared in constant time. */
-export function bearerTokenMatches(header: string | string[] | undefined, tokens: readonly string[]): boolean {
+/**
+ * A check whether a token is one of the accepted ones. Tokens are compared as SHA-256 digests in constant time, and
+ * every accepted token is always compared, so the time does not reveal which one matched.
+ */
+export function tokenMatcher(tokens: readonly string[]): (token: string) => boolean {
+  const digests = tokens.map(digest);
+  return (token) => {
+    const candidate = digest(token);
+    let matched = false;
+    for (const accepted of digests) matched = timingSafeEqual(accepted, candidate) || matched;
+    return matched;
+  };
+}
+
+/** The token of `Authorization: Bearer <token>`, or undefined when the header is not one well-formed token. */
+export function bearerToken(header: string | string[] | undefined): string | undefined {
   const token = typeof header === 'string' ? /^Bearer ([^\s]+)$/i.exec(header)?.[1] : undefined;
-  if (token === undefined || !SERVICE_TOKEN_PATTERN.test(token)) return false;
-  const candidate = digest(token);
-  let matched = false;
-  for (const accepted of tokens) matched = timingSafeEqual(digest(accepted), candidate) || matched;
-  return matched;
+  return token !== undefined && SERVICE_TOKEN_PATTERN.test(token) ? token : undefined;
+}
+
+/** Whether `Authorization: Bearer <token>` names one of the accepted tokens. */
+export function bearerTokenMatches(header: string | string[] | undefined, tokens: readonly string[]): boolean {
+  const token = bearerToken(header);
+  return token !== undefined && tokenMatcher(tokens)(token);
 }
 
 /** True for the loopback bind addresses and names. Anything else (0.0.0.0, ::, a LAN address) is a remote bind. */

@@ -17,11 +17,17 @@ export class ApiError extends Error {
     readonly code: SliceErrorCode,
     message: string,
     readonly returnCode?: number,
+    /** What the log says instead of the message, when that may name a model. */
+    private readonly logged = message,
   ) {
     super(message);
   }
 
   get status(): number {
     return STATUS[this.code];
+  }
+
+  get logLine(): string {
+    return `${this.code}, ${this.returnCode === undefined ? '' : `return code ${this.returnCode}, `}${this.logged}`;
   }
 }

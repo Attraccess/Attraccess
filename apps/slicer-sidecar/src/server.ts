@@ -1,7 +1,9 @@
 // The sidecar's HTTP(S) interface. Everything but the liveness check needs the service token.
 import { bearerTokenMatches, isLoopbackHost, normaliseAllowedHost } from '@attraccess/sidecar-transport';
 import {
-  MAX_HEADER_BYTES,
+  FRAME_PREFIX_BYTES,
+  frameHeaderBytes,
+  parseFrameHeader,
   SLICER_CONTRACT_VERSION,
   SLICER_PATHS,
   slicerTlsIdentity,
@@ -42,14 +44,19 @@ function json(response: ServerResponse, status: number, body: unknown): void {
   response.end(data);
 }
 
+/** The body up to `maxBytes`. The connection stays open when it is longer, so the refusal reaches the client. */
+async function* bodyOf(request: IncomingMessage, maxBytes: number): AsyncGenerator<Buffer> {
+  let size = 0;
+  for await (const chunk of request.iterator({ destroyOnReturn: false })) {
+    size += (chunk as Buffer).length;
+    if (size > maxBytes) throw new ApiError('too_large', 'The request is too large.');
+    yield chunk as Buffer;
+  }
+}
+
 async function readJson<T>(request: IncomingMessage): Promise<T> {
   const chunks: Buffer[] = [];
-  let size = 0;
-  for await (const chunk of request) {
-    size += (chunk as Buffer).length;
-    if (size > MAX_JSON_BYTES) throw new ApiError('too_large', 'The request is too large.');
-    chunks.push(chunk as Buffer);
-  }
+  for await (const chunk of bodyOf(request, MAX_JSON_BYTES)) chunks.push(chunk);
   try {
     return JSON.parse(Buffer.concat(chunks).toString('utf8')) as T;
   } catch {
@@ -58,45 +65,39 @@ async function readJson<T>(request: IncomingMessage): Promise<T> {
 }
 
 /** Splits the framed body into the header (in memory) and the plate (a file). */
-async function receiveSlice(request: IncomingMessage, dir: string): Promise<{ header: SliceHeader; plate: string }> {
+async function receiveSlice(
+  request: IncomingMessage,
+  dir: string,
+  maxBytes: number,
+): Promise<{ header: SliceHeader; plate: string }> {
   const body = join(dir, 'request');
-  let size = 0;
-  await pipeline(
-    request,
-    async function* limit(source: AsyncIterable<Buffer>) {
-      for await (const chunk of source) {
-        size += chunk.length;
-        if (size > MAX_BODY_BYTES) throw new ApiError('too_large', 'The request is too large.');
-        yield chunk;
-      }
-    },
-    createWriteStream(body),
-  );
+  const received = createWriteStream(body);
+  await pipeline(bodyOf(request, maxBytes), received);
   const invalid = () => new ApiError('bad_request', 'The slice request is not framed correctly.');
   const handle = await open(body, 'r');
   try {
-    const length = Buffer.alloc(4);
-    if ((await handle.read(length, 0, 4, 0)).bytesRead !== 4) throw invalid();
-    const headerBytes = length.readUInt32BE(0);
-    if (headerBytes > MAX_HEADER_BYTES || headerBytes + 4 >= size) throw invalid();
-    const header = Buffer.alloc(headerBytes);
-    await handle.read(header, 0, headerBytes, 4);
+    const prefix = Buffer.alloc(FRAME_PREFIX_BYTES);
+    const { bytesRead } = await handle.read(prefix, 0, FRAME_PREFIX_BYTES, 0);
+    const headerBytes = frameHeaderBytes(prefix.subarray(0, bytesRead), received.bytesWritten);
+    if (headerBytes === null) throw invalid();
+    const json = Buffer.alloc(headerBytes);
+    await handle.read(json, 0, headerBytes, FRAME_PREFIX_BYTES);
+    const header = parseFrameHeader(json);
+    if (!header) throw invalid();
     const plate = join(dir, 'plate.3mf');
-    await pipeline(createReadStream(body, { start: 4 + headerBytes }), createWriteStream(plate));
+    await pipeline(createReadStream(body, { start: FRAME_PREFIX_BYTES + headerBytes }), createWriteStream(plate));
     await rm(body);
-    let parsed: SliceHeader;
-    try {
-      parsed = JSON.parse(header.toString('utf8')) as SliceHeader;
-    } catch {
-      throw invalid();
-    }
-    return { header: checkHeader(parsed), plate };
+    return { header: checkHeader(header), plate };
   } finally {
     await handle.close();
   }
 }
 
-export function createSidecar(config: SidecarConfig, log: Log = () => undefined): Sidecar {
+export function createSidecar(
+  config: SidecarConfig,
+  log: Log = () => undefined,
+  maxBodyBytes = MAX_BODY_BYTES,
+): Sidecar {
   const profiles = new Profiles(config.profilesDir);
   const running = new Set<AbortController>();
 
@@ -109,14 +110,18 @@ export function createSidecar(config: SidecarConfig, log: Log = () => undefined)
     let dir: string | null = null;
     try {
       dir = await mkdtemp(join(config.tempDir, JOB_PREFIX));
-      const { header, plate } = await receiveSlice(request, dir);
-      const result = await slice(header, plate, dir, { config, profiles, signal: controller.signal });
+      const { header, plate } = await receiveSlice(request, dir, maxBodyBytes);
+      const result = await slice(header, plate, dir, { config, profiles, log, signal: controller.signal });
       response.writeHead(200, {
         'Content-Type': 'application/octet-stream',
         'Content-Length': result.size,
         [WARNINGS_HEADER]: encodeURIComponent(JSON.stringify(result.warnings)),
       });
       await pipeline(createReadStream(result.path), response);
+    } catch (error) {
+      // An unexpected error is logged with its stack where the request is answered.
+      if (error instanceof ApiError && !controller.signal.aborted) log(`A slice failed: ${error.logLine}`);
+      throw error;
     } finally {
       running.delete(controller);
       if (dir) await rm(dir, { recursive: true, force: true });

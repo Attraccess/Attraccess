@@ -49,6 +49,7 @@
     "test": {
       "inputs": [
         "default",
+        "^production",
         "{workspaceRoot}/jest.preset.js",
         "{workspaceRoot}/package.json",
         {

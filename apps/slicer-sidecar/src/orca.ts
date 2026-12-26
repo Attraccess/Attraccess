@@ -5,6 +5,8 @@ import { join } from 'node:path';
 
 export interface RunResult {
   exitCode: number | null;
+  /** The signal that ended it, if one did. */
+  killedBy: NodeJS.Signals | null;
   /** Killed for running too long, or because the request was cancelled. */
   stopped: 'timeout' | 'cancelled' | null;
 }
@@ -50,7 +52,7 @@ export async function runOrca(
       done();
       reject(error);
     });
-    child.on('exit', (exitCode) => {
+    child.on('exit', (exitCode, killedBy) => {
       done();
       // Whatever it left running ends with it.
       try {
@@ -58,7 +60,7 @@ export async function runOrca(
       } catch {
         // Nothing left.
       }
-      resolve({ exitCode, stopped });
+      resolve({ exitCode, killedBy, stopped });
     });
   });
 }
