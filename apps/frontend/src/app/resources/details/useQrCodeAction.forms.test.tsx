@@ -73,6 +73,11 @@ const formsFor = () =>
 const apiError = (status: number, message: string) =>
   new ApiError({ method: 'POST', url: '' }, { url: '', ok: false, status, statusText: '', body: { message } }, message);
 const formsMissing = () => apiError(400, 'MissingFormSubmissionException');
+const confirmationRequired = () => {
+  const confirmation = { title: 'Reserved', body: 'Go?', confirmLabel: 'Go on' };
+  const body = { code: 'CONFIRMATION_REQUIRED', stepId: 's1', confirmation };
+  return new ApiError({ method: 'POST', url: '' }, { url: '', ok: false, status: 409, statusText: '', body }, 'x');
+};
 
 async function fillForm(kind: string) {
   await screen.findByText(new RegExp(`${kind} checklist`));
@@ -203,6 +208,43 @@ describe('a QR start', () => {
     await waitFor(() => expect(button).not.toHaveAttribute('data-pending'));
   });
 
+  it('keeps the start button waiting for the start after a plugin confirmation', async () => {
+    vi.mocked(sdk.resourceUsageStartReadiness).mockResolvedValue(sdkResult({ ready: true, reasons: [] }));
+    vi.mocked(sdk.resourceUsageStartBlocked).mockResolvedValue(sdkResult({ blocked: false }));
+    let answer!: () => void;
+    begin()
+      .mockRejectedValueOnce(confirmationRequired())
+      .mockImplementationOnce(
+        () =>
+          new Promise((resolve) => {
+            answer = () => resolve(sdkResult({ id: 41 }) as never);
+          }) as never,
+      );
+    follow('start', <QrPage />);
+    await userEvent.click(await screen.findByRole('button', { name: 'Go on' }));
+    await waitFor(() => expect(begin()).toHaveBeenCalledTimes(2));
+    const button = screen.getByRole('button', { name: 'Start Using Resource', hidden: true });
+    await waitFor(() => expect(button).toHaveAttribute('data-pending', 'true'));
+    await act(async () => answer());
+    await waitFor(() => expect(button).not.toHaveAttribute('data-pending'));
+  });
+
+  it('asks the estimate, then the forms, and sends both again after a plugin confirmation', async () => {
+    useResource({ requireSessionDurationEstimate: true });
+    formsFor();
+    begin().mockRejectedValueOnce(confirmationRequired());
+    follow('start');
+    await screen.findByText('How long will you use this machine?');
+    expect(requirements()).not.toHaveBeenCalled();
+    await userEvent.click(screen.getByRole('button', { name: '4h 0m' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Start' }));
+    await fillForm('start');
+    await userEvent.click(await screen.findByRole('button', { name: 'Go on' }));
+    await waitFor(() => expect(begin()).toHaveBeenCalledTimes(2));
+    expect(sentBody()).toMatchObject({ estimatedDurationMinutes: 240, formSubmissions: answers });
+    expect(sentBody(1)).toEqual({ ...sentBody(), confirmedStepIds: ['s1'] });
+  });
+
   it('sends nothing when the form is cancelled', async () => {
     formsFor();
     follow('start');
@@ -246,6 +288,24 @@ describe('a QR start', () => {
     follow('start');
     await fillForm('start');
     await waitFor(() => expect(begin()).toHaveBeenCalledOnce());
+  });
+
+  it('asks them the takeover forms when the server refused a takeover with the start forms', async () => {
+    formsFor();
+    vi.mocked(sdk.resourceUsageGetActiveSession).mockRejectedValue(apiError(403, 'Forbidden'));
+    begin().mockRejectedValueOnce(formsMissing());
+    follow('startAndTakeover');
+    await fillForm('start');
+    await fillForm('takeover');
+    await waitFor(() => expect(begin()).toHaveBeenCalledTimes(2));
+  });
+
+  it('is sent without the session state when it is refused whatever that is', async () => {
+    vi.mocked(sdk.resourceUsageCanControl).mockResolvedValue(sdkResult({ canControl: false }));
+    vi.mocked(sdk.resourceUsageGetActiveSession).mockRejectedValue(new TypeError('offline'));
+    follow('start');
+    await waitFor(() => expect(begin()).toHaveBeenCalledOnce());
+    expect(toast.error).not.toHaveBeenCalled();
   });
 });
 

@@ -12,7 +12,7 @@ import { useToastMessage } from '../../../components/toastProvider';
 import { isFormsMissingError, useStartSessionWithConfirmation } from '../usage/hooks/useStartSessionWithConfirmation';
 import { useResourceFormsSubmission } from '../forms/hooks/useResourceFormsSubmission';
 import { useAuth } from '../../../hooks/useAuth';
-import { readQrStartKind } from './readQrStartKind';
+import { readQrStartKind, type QrStartKind } from './readQrStartKind';
 import { useDeviceFailureText } from '../usage/deviceFailure/useDeviceFailureText';
 import { useEndSession } from '../usage/endSession/useEndSession';
 import { useSessionDurationEstimate } from '../usage/hooks/useSessionDurationEstimate';
@@ -33,7 +33,7 @@ export function useQrCodeAction(props: Props) {
   const toast = useToastMessage();
   const navigate = useNavigate();
   const actionExecutedRef = useRef<string | null>(null);
-  const [startingResourceId, setStartingResourceId] = useState<number | null>(null);
+  const [isRunning, setIsRunning] = useState(false);
   const { user } = useAuth();
   const { requestForms, modal: formsModal, clearFormsDraft, reportLoadFailed } = useResourceFormsSubmission(resourceId);
 
@@ -51,7 +51,11 @@ export function useQrCodeAction(props: Props) {
   const { describeError } = useDeviceFailureText();
 
   // QR starts follow the same plugin confirmation and block handling as the start button.
-  const { start: startResourceMutate, dialog: confirmationDialog } = useStartSessionWithConfirmation(resourceId, {
+  const {
+    start: startResourceMutate,
+    isPending: isStartPending,
+    dialog: confirmationDialog,
+  } = useStartSessionWithConfirmation(resourceId, {
     onSuccess: (requestBody) => {
       clearFormsDraft();
       queryClient.invalidateQueries({
@@ -117,7 +121,7 @@ export function useQrCodeAction(props: Props) {
   /** The answers to send with the start; null when nothing is to be sent: cancelled, or not loaded. */
   const gatherForms = useCallback(
     async (forceTakeOver: boolean, isRetry: boolean): Promise<FormSubmissionRequestDto[] | null> => {
-      let kind: Awaited<ReturnType<typeof readQrStartKind>>;
+      let kind: QrStartKind | null;
       try {
         kind = await readQrStartKind({ resourceId, userId: user?.id, forceTakeOver, isRetry });
       } catch {
@@ -164,14 +168,14 @@ export function useQrCodeAction(props: Props) {
 
   const startResource = useCallback(
     async (forceTakeOver: boolean) => {
-      setStartingResourceId(resourceId);
+      setIsRunning(true);
       try {
         await runStart(forceTakeOver);
       } finally {
-        setStartingResourceId(null);
+        setIsRunning(false);
       }
     },
-    [resourceId, runStart],
+    [runStart],
   );
 
   const stopResource = useCallback(() => {
@@ -207,8 +211,8 @@ export function useQrCodeAction(props: Props) {
   }, [urlSearchParams, startResource, stopResource, navigate, resourceId]);
 
   return {
-    /** A start by the link is under way: see `LinkStartContext`. */
-    isStarting: startingResourceId === resourceId,
+    /** A start by the link is under way, also after a plugin confirmation: see `LinkStartContext`. */
+    isStarting: isRunning || isStartPending,
     confirmationDialog: (
       <>
         {confirmationDialog}

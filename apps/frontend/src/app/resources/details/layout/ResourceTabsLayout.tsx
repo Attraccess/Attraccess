@@ -60,7 +60,12 @@ function ResourceTabsLayoutComponent({ children }: { children?: ReactNode }) {
     return <Navigate to="/resources" replace />;
   }
 
-  return <ResourceTabsLayoutInner resourceId={resourceId}>{children}</ResourceTabsLayoutInner>;
+  // Keyed: a QR start and its dialogs belong to the resource of the link, not to the next one opened.
+  return (
+    <ResourceTabsLayoutInner key={resourceId} resourceId={resourceId}>
+      {children}
+    </ResourceTabsLayoutInner>
+  );
 }
 
 function ResourceTabsLayoutInner({ resourceId, children }: { resourceId: number; children?: ReactNode }) {

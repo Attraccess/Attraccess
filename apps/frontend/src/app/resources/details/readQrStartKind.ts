@@ -7,6 +7,9 @@ import {
 } from '@attraccess/react-query-client';
 import { isForbiddenError } from '../../../api/isForbiddenError';
 
+/** The kind of start, which decides the forms. */
+export type QrStartKind = 'start' | 'takeover';
+
 interface Query {
   resourceId: number;
   userId?: number;
@@ -26,10 +29,12 @@ export async function readQrStartKind({
   userId,
   forceTakeOver,
   isRetry,
-}: Query): Promise<'start' | 'takeover' | null> {
-  const [{ data: resource }, { data: access }] = await Promise.all([
+}: Query): Promise<QrStartKind | null> {
+  const [{ data: resource }, { data: access }, session] = await Promise.all([
     getOneResourceById({ path: { id: resourceId }, throwOnError: true }),
     resourceUsageCanControl({ path: { resourceId }, throwOnError: true }),
+    // A failure counts only for a start that depends on it.
+    resourceUsageGetActiveSession({ path: { resourceId }, throwOnError: true }).catch((error: unknown) => ({ error })),
   ]);
   if (
     resource.type !== ResourceType.MACHINE ||
@@ -39,15 +44,13 @@ export async function readQrStartKind({
     return null;
   }
 
-  let active;
-  try {
-    ({ data: active } = await resourceUsageGetActiveSession({ path: { resourceId }, throwOnError: true }));
-  } catch (error) {
-    if (!isForbiddenError(error)) throw error;
+  if (!('data' in session)) {
+    if (!isForbiddenError(session.error)) throw session.error;
     // The viewer may not see who uses it: ask as the buttons do, and the other forms if the server refused those.
     return forceTakeOver && isRetry ? 'takeover' : 'start';
   }
 
+  const active = session.data;
   const limit = active.maxParallelSessions ?? resource.maxParallelSessions ?? 1;
   const usages = active.usages ?? (active.usage ? [active.usage] : []);
   const count = active.activeSessionCount ?? usages.length;

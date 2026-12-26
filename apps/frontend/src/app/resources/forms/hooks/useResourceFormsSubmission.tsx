@@ -39,6 +39,7 @@ export function useResourceFormsSubmission(resourceId: number, { onLoadFailed }:
   const { t } = useTranslations({ en, de });
   const toast = useToastMessage();
   const [pendingRequest, setPendingRequest] = useState<PendingRequest | null>(null);
+  const rejectShownRequest = useRef<((reason: Error) => void) | null>(null);
   // Retain answers until the enclosing usage operation succeeds or the user cancels.
   const drafts = useRef<{
     resourceId: number;
@@ -82,6 +83,9 @@ export function useResourceFormsSubmission(resourceId: number, { onLoadFailed }:
       }
 
       return new Promise<FormSubmissionRequestDto[] | null>((resolve, reject) => {
+        // Only one request can be shown: whoever waits for a replaced one must not wait forever.
+        rejectShownRequest.current?.(new Error('user_cancelled_forms'));
+        rejectShownRequest.current = reject;
         setPendingRequest({ action, forms, canSkip, resolve, reject });
       });
     },
