@@ -1,7 +1,8 @@
+import { CustomDeviceKeySchema } from '@attraccess/application-models';
 import type { DraftAction, DraftArgument } from './draft';
+import { without } from './replaced';
 
 const INSERTED = /\{\{\s*args\.([a-zA-Z][a-zA-Z0-9_-]*)\s*\}\}/g;
-const USABLE_KEY = /^[a-zA-Z][a-zA-Z0-9_-]*$/;
 
 /** What is written into an action where the value of the argument belongs. */
 export const placeholderOf = (key: string): string => `{{args.${key}}}`;
@@ -34,7 +35,7 @@ function withPlacedKeys<Request>(
     inputs.filter(
       (input) =>
         input.key !== placedKeyOf(input) &&
-        USABLE_KEY.test(input.key) &&
+        CustomDeviceKeySchema.safeParse(input.key).success &&
         inputs.every((other) => other === input || other.key !== input.key),
     ),
   );
@@ -75,5 +76,5 @@ export function withoutArgument<Request>(
   uid: string,
   rewritten: RequestRewriter<Request>,
 ): DraftAction<Request> {
-  return withPlacedKeys({ ...action, arguments: action.arguments.filter((item) => item.uid !== uid) }, rewritten);
+  return withPlacedKeys({ ...action, arguments: without(action.arguments, uid) }, rewritten);
 }

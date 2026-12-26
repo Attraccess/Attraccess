@@ -221,21 +221,60 @@ describe('a new HTTP device', () => {
     expect(field('actions.0.request.path')).toHaveValue('{{args.brightness}}');
   });
 
-  it('saves a key typed by hand with the placeholders that use it', async () => {
-    await start();
-    type('name', 'Plug');
-    type('connections.0.baseUrl', 'http://192.168.1.20');
-    await press('Add action');
-    type('actions.0.name', 'Set');
-    await press('Add input');
-    type('actions.0.arguments.0.name', 'Level');
-    type('actions.0.request.path', '/set?v={{args.level}}');
-    // Several cards have such settings: open them until the input's key shows.
-    for (const more of screen.getAllByRole('button', { name: /More settings/ })) {
-      if (!field('actions.0.arguments.0.key')) await userEvent.click(more);
-    }
-    for (const key of ['', 'p', 'power']) type('actions.0.arguments.0.key', key);
-    expect(field('actions.0.request.path')).toHaveValue('/set?v={{args.power}}');
+  describe('with an input whose key is typed by hand', () => {
+    const KEY = 'actions.0.arguments.0.key';
+    const PATH = 'actions.0.request.path';
+    const startWithInput = async () => {
+      await start();
+      type('name', 'Plug');
+      type('connections.0.baseUrl', 'http://192.168.1.20');
+      await press('Add action');
+      type('actions.0.name', 'Set');
+      await press('Add input');
+      type('actions.0.arguments.0.name', 'Level');
+      type(PATH, '/set?v={{args.level}}');
+      // Several cards have such settings: open them until the input's key shows.
+      for (const more of screen.getAllByRole('button', { name: /More settings/ })) {
+        if (!field(KEY)) await userEvent.click(more);
+      }
+    };
+
+    it('saves the key with the placeholders that use it', async () => {
+      await startWithInput();
+      for (const key of ['', 'p', 'power']) type(KEY, key);
+      expect(field(PATH)).toHaveValue('/set?v={{args.power}}');
+      await press('Create device');
+      expect(sent(api.create).body.definition.actions[0]).toMatchObject({
+        arguments: [{ key: 'power' }],
+        request: { path: '/set?v={{args.power}}' },
+      });
+      expect(sent(api.create).body.definition.actions[0].arguments[0]).not.toHaveProperty('placedKey');
+    });
+
+    it('sends an emptied key as it is, so that the API reports it at the field', async () => {
+      await startWithInput();
+      type(KEY, '');
+      // Inserted meanwhile under the key the path still uses.
+      await press('Insert input: Path');
+      await userEvent.click(await screen.findByRole('menuitem', { name: 'Level' }));
+      expect(field(PATH)?.value).not.toContain('{{args.}}');
+      expect(field(PATH)?.value.match(/\{\{args\.level\}\}/g)).toHaveLength(2);
+
+      api.create.mockRejectedValue(invalid({ path: KEY, message: 'Use letters' }));
+      await press('Create device');
+      expect(sent(api.create).body.definition.actions[0].arguments[0].key).toBe('');
+      await waitFor(() => expect(field(KEY)).toHaveAttribute('aria-invalid', 'true'));
+    });
+
+    it('takes the key of another input once that one is removed', async () => {
+      await startWithInput();
+      await press('Add input');
+      type('actions.0.arguments.1.name', 'Other');
+      type(KEY, 'other');
+      expect(field(PATH)).toHaveValue('/set?v={{args.level}}');
+      await press('Remove input Other');
+      expect(field(PATH)).toHaveValue('/set?v={{args.other}}');
+    });
   });
 
   it('asks before it is left with changes', async () => {

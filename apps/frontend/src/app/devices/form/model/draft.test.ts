@@ -293,7 +293,7 @@ describe('keys', () => {
 
     it('keep the last usable key while the typed one is invalid, and take a key that becomes free', () => {
       const action = httpOf('/{{args.one}}/{{args.two}}', inputOf('one', 'a'), inputOf('two', 'b'));
-      const invalid = typed(action, rewrittenHttpRequest, 'a', ['1x', 'x y']);
+      const invalid = typed(action, rewrittenHttpRequest, 'a', ['1x', 'x y', 'x'.repeat(81)]);
       expect(invalid.request.path).toBe('/{{args.one}}/{{args.two}}');
 
       const taken = typed(action, rewrittenHttpRequest, 'a', ['two']);
