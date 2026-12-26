@@ -116,11 +116,11 @@ Dauert der Druck länger, als Ihre Sitzung läuft, bevor sie [automatisch endet]
 
 Wer die Ressource starten darf, kann Dateien auch **ohne** Sitzung hochladen und ansehen, unter **Meine Dateien**, zum Beispiel von zu Hause. Zum Starten braucht es eine Sitzung. Mitglieder sehen nur ihre eigenen Dateien.
 
-Eine geslicte Datei ist für ein Druckermodell gemacht und lässt sich nicht für ein anderes umwandeln. Beim Hochladen fragt Attraccess, für welche Drucker sie gesliced wurde, und bietet sie nur dort an. Der in der Datei genannte Drucker ist vorgewählt, Drucker, die sie nicht drucken können, sind mit Begründung ausgegraut. Die Drucker lassen sich später im Menü der Datei ändern. Um auf einem anderen Drucker zu drucken, laden Sie das 3D-Modell hoch und slicen es.
+Eine geslicte Datei ist für ein Druckermodell gemacht und lässt sich nicht für ein anderes umwandeln; angeboten wird sie nur auf den Druckern, für die sie gesliced wurde. Von der Seite einer Ressource aus hochgeladen, gehört sie zu diesem Drucker. Auf der Seite **3D-Druck** hochgeladen, bekommt sie der einzige Drucker, der sie drucken kann; können es mehrere, fragt Attraccess, für welche Drucker sie gesliced wurde. Der in der Datei genannte Drucker ist dort vorgewählt, Drucker, die sie nicht drucken können, sind mit Begründung ausgegraut. Die Drucker lassen sich später auf der Seite **3D-Druck** ändern, mit **Drucker** im Menü der Datei. Um auf einem anderen Drucker zu drucken, laden Sie das 3D-Modell hoch und slicen es.
 
 ### Ein Modell slicen
 
-Wo ein [Slicer eingerichtet](plugins/printers/slicer.md) ist, hat die Seitenleiste die Seite **3D-Druck**. Sie listet Ihre Dateien und zeigt für jeden Drucker, den Sie benutzen dürfen, ob die Datei dort bereit ist, neu gesliced werden muss oder noch nicht gesliced wurde. Eine Datei gehört Ihnen und gilt für alle Drucker, Sie laden sie also einmal hoch.
+Wo ein [Slicer eingerichtet](plugins/printers/slicer.md) ist, hat die Seitenleiste die Seite **3D-Druck**. Sie listet Ihre Dateien und nennt zu jeder die Drucker, für die es etwas gibt: bereit, neu zu slicen, wartend, wird gesliced oder fehlgeschlagen. Drucker, um die Sie sich kümmern müssen, stehen vorn; nach dreien ist der Rest eine Zahl wie **+2**. Eine nie geslicte Datei zeigt **Noch nicht gesliced**. Der Filter **Gesliced für** lässt nur die Dateien übrig, für die es bei einem Drucker etwas gibt. Eine Datei gehört Ihnen und gilt für alle Drucker, Sie laden sie also einmal hoch.
 
 Der Eintrag erscheint, wenn Sie für mindestens einen Drucker slicen dürfen oder eigene Dateien haben. Auf der Seite einer Ressource öffnet **Modell slicen** ihn mit diesem Drucker.
 
@@ -128,7 +128,7 @@ Der Eintrag erscheint, wenn Sie für mindestens einen Drucker slicen dürfen ode
 
 1. **Hochladen:** ein Modell als `.stl`, `.obj` oder `.3mf` mit **Datei hochladen**, oder öffnen Sie eine eigene Datei. Eine Datei, die schon G-Code enthält (`.gcode.3mf`), bleibt als geslicte Datei erhalten.
 2. **Drucker:** Das Feld **Drucker** nennt den Drucker, für den Sie slicen. **Ändern** wählt einen anderen; jede Karte zeigt den Bauraum und ob die Datei dort bereit ist. Ein Drucker, auf den das Modell nicht passt, ist nicht wählbar.
-3. **Vorbereiten:** Die Platte hat die Größe des Druckers. Fügen Sie Modelle hinzu, verschieben, drehen, skalieren, kopieren, ordnen oder löschen Sie sie. Das gewählte Objekt ist umrandet. Am Telefon wählen Sie durch Antippen und verschieben durch Ziehen; jeder Wert lässt sich auch eintippen, auch die Winkel für X, Y und Z.
+3. **Vorbereiten:** Die Platte hat die Größe des Druckers. Fügen Sie Modelle hinzu, verschieben, drehen, skalieren, kopieren, ordnen oder löschen Sie sie. Das gewählte Objekt ist umrandet und auf der Platte eingerahmt; ein Objekt, das nicht passt, ist rot. Am Telefon wählen Sie durch Antippen und verschieben durch Ziehen; jeder Wert lässt sich auch eintippen, auch die Winkel für X, Y und Z.
 4. **Wählen:** Qualität (**Fein**, **Standard**, **Schnell**), Stabilität (**Leicht**, **Normal**, **Stabil**), Stützen und Material. Bei mehreren Materialplätzen sind die Farben nach dem vorgewählt, was eingelegt ist. **Mehr Optionen** enthält Schichthöhe, Wände, Füllung, Temperaturen, Geschwindigkeiten und mehr; ein Verwalter kann es ausschalten.
 5. Klicken Sie auf **Slicen für** den Drucker. Sie können die Seite verlassen; das Slicen läuft weiter.
 6. **Prüfen** Sie die Schichten, die Druckzeit und das Material. Das Ergebnis steht von selbst unter **Meine Dateien** dieses Druckers; **Druck starten** geht von hier aus mit laufender Sitzung und nachdem Sie das Bett geprüft haben.
@@ -147,7 +147,7 @@ Sie sehen nur Ihre eigenen Dateien. Personen mit **3D-Drucker verwalten** könne
 
 ### Dateien und Grenzen
 
-Sie können bis zu 100 Dateien behalten (Modelle und hochgeladene geslicte Dateien; Ergebnisse zählen nicht), zusammen höchstens zehnmal so viel wie die größte erlaubte Datei. Modelle, die eine Weile niemand geöffnet, gesliced oder gedruckt hat, werden mit ihren Ergebnissen gelöscht (90 Tage, wenn der Verwalter nichts anderes eingestellt hat). Hochgeladene geslicte Dateien bleiben, bis Sie sie löschen. Wird eine Person gelöscht, werden auch ihre Dateien gelöscht.
+Sie können bis zu 100 Dateien behalten: Modelle und hochgeladene geslicte Dateien, Ergebnisse zählen bei dieser Zahl nicht mit. Alle Ihre Dateien zusammen, Ergebnisse eingeschlossen, dürfen höchstens zehnmal so groß sein wie die bei den Druckern eingestellte **Größte hochladbare Datei** (200 MB, wenn nichts anderes eingestellt ist, also 2 GB). Modelle, die eine Weile niemand geöffnet, gesliced oder gedruckt hat, werden mit ihren Ergebnissen gelöscht (90 Tage, wenn der Verwalter nichts anderes eingestellt hat). Hochgeladene geslicte Dateien bleiben, bis Sie sie löschen. Wird eine Person gelöscht, werden auch ihre Dateien gelöscht.
 
 ### Am Lesegerät
 

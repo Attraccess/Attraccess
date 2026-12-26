@@ -116,11 +116,11 @@ A warning appears when the print takes longer than your session lasts before it 
 
 People who may start the resource can also upload and look at their files **without** a session, under **My files**, for example at home. Starting them needs a session. Members see only their own files.
 
-A sliced file is made for one printer model and cannot be converted for another. When you upload one, Attraccess asks for which printers it was sliced, and offers it only there. The printer named in the file is preselected, and printers that cannot print it are greyed out with the reason. You can change the printers later in the menu of the file. To print on a different printer, upload the 3D model and slice it.
+A sliced file is made for one printer model and cannot be converted for another, and it is offered only on the printers it was sliced for. Uploaded from the page of a resource, it belongs to that printer. Uploaded on the page **3D printing**, it is given to the only printer that can print it; if several can, Attraccess asks for which printers it was sliced. The printer named in the file is preselected there, and printers that cannot print it are greyed out with the reason. You can change the printers later on the page **3D printing**, with **Printers** in the menu of the file. To print on a different printer, upload the 3D model and slice it.
 
 ### Slice a model
 
-Where a [slicer is set up](plugins/printers/slicer.md), the sidebar has the page **3D printing**. It lists your files and shows for every printer you may use whether the file is ready there, has to be sliced again, or was not sliced yet. A file is yours and works for every printer, so you upload it once.
+Where a [slicer is set up](plugins/printers/slicer.md), the sidebar has the page **3D printing**. It lists your files and names for each the printers it has something for: ready, to be sliced again, waiting, being sliced or failed. Printers that need your attention come first; after three, the rest is a number such as **+2**. A file that was never sliced says **Not sliced yet**. The filter **Sliced for** leaves only the files that have something for one printer. A file is yours and works for every printer, so you upload it once.
 
 The entry appears when you may slice for at least one printer or have files of your own. On the page of a resource, **Slice a model** opens it with that printer chosen.
 
@@ -128,7 +128,7 @@ The entry appears when you may slice for at least one printer or have files of y
 
 1. **Upload** a model as `.stl`, `.obj` or `.3mf` with **Upload file**, or open a file of yours. A file that already contains G-code (`.gcode.3mf`) is kept as a sliced file.
 2. **Printer:** the box **Printer** names the printer you slice for. Press **Change** to pick another one; each card shows the build volume and whether the file is ready there. A printer on which the model does not fit cannot be chosen.
-3. **Prepare:** the plate has the size of the printer. Add more models, move, turn, size, copy, arrange or delete them. The selected object is outlined. On a phone tap to select and drag to move; every value can also be typed, the angles for X, Y and Z too.
+3. **Prepare:** the plate has the size of the printer. Add more models, move, turn, size, copy, arrange or delete them. The selected object is outlined and framed on the plate; an object that does not fit is red. On a phone tap to select and drag to move; every value can also be typed, the angles for X, Y and Z too.
 4. **Choose:** quality (**Fine**, **Standard**, **Fast**), strength (**Light**, **Normal**, **Strong**), supports and material. With several material slots the colours are preselected from what is loaded. **More options** holds layer height, walls, infill, temperatures, speeds and more; a manager can switch it off.
 5. Press **Slice for** the printer. You can leave the page; the slice goes on.
 6. **Check** the layers, the print time and the material. The result is in **My files** of that printer by itself; **Start print** works from here with a running session, after you checked the bed.
@@ -147,7 +147,7 @@ You see only your own files. People with **Manage 3D printers** can also look at
 
 ### Files and limits
 
-You can keep up to 100 files (models and uploaded sliced files; results do not count), together at most ten times the largest file allowed. Models nobody opened, sliced or printed for a while are deleted with their results (90 days, unless the manager changed it). Uploaded sliced files stay until you delete them. When a person is deleted, their files are deleted too.
+You can keep up to 100 files: models and uploaded sliced files, results do not count towards this number. All your files together, results included, can take at most ten times the **Largest file to upload** set for the printers (200 MB unless changed, so 2 GB). Models nobody opened, sliced or printed for a while are deleted with their results (90 days, unless the manager changed it). Uploaded sliced files stay until you delete them. When a person is deleted, their files are deleted too.
 
 ### At the reader
 
