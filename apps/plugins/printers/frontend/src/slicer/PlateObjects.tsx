@@ -11,6 +11,7 @@ import { ModelButton } from './ModelButton';
 import { ObjectControls } from './ObjectControls';
 import type { PickSlot, PlateCheck } from './plateCheck';
 import { placedSize, type DisplayMesh } from './scene/meshData';
+import { randomId } from '../shared/randomId';
 
 const focusIn = (box: RefObject<HTMLElement | null>, selector: string) =>
   box.current?.querySelector<HTMLElement>(selector)?.focus();
@@ -97,7 +98,7 @@ export function PlateObjects({
     // Without a free spot it names one off the plate.
     const spot = { minX: x - width / 2, minY: y - depth / 2, maxX: x + width / 2, maxY: y + depth / 2 };
     if (!onBed(spot, context.volume)) return onRefused(t('slicer.prepare.noCopyRoom'));
-    const next = { ...object, id: crypto.randomUUID(), x, y };
+    const next = { ...object, id: randomId(), x, y };
     onObjects((current) => [...current, next]);
     onSelect(next.id);
   };

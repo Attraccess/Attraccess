@@ -6,7 +6,8 @@ import type { PlateObject, ProjectView, SliceChoices } from '../../../shared/sli
 import { PrintersApiError } from '../api';
 import { usePrinterTranslations } from '../i18n';
 import { errorText } from '../shared/errorText';
-import { isOwnState, mayPass, named, newWriteId } from './ownChanges';
+import { randomId } from '../shared/randomId';
+import { isOwnState, mayPass, named } from './ownChanges';
 import { keepProject, trackSave } from './projectCache';
 import { addModel, fetchFileOn, saveFile } from './slicerApi';
 
@@ -81,7 +82,7 @@ export function useDraft(project: ProjectView) {
     const before = unsure.current;
     // Sent again unchanged, it is the same write.
     const again = before.find((item) => item.content === sent);
-    const writeId = again?.id ?? newWriteId();
+    const writeId = again?.id ?? randomId();
     if (!again) unsure.current = [...before, { id: writeId, content: sent }];
     const unanswered = named(before.map((item) => item.id));
     return { patch: { ...content, revision: base.current.revision, writeId, unanswered }, before };
@@ -224,7 +225,7 @@ export function useDraft(project: ProjectView) {
   /** Sends a model; without an answer the server is asked whether it has it all the same. */
   const deliver = useCallback(
     async (file: File): Promise<PlateObject[]> => {
-      const model: SentModel = { id: newWriteId(), file };
+      const model: SentModel = { id: randomId(), file };
       const forget = () => (lost.current = lost.current.filter((other) => other !== model));
       lost.current = [...lost.current, model];
       let view: ProjectView;

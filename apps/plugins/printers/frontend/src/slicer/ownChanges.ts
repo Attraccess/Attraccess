@@ -8,10 +8,6 @@ import { PrintersApiError } from '../api';
 /** A refusal stays one however often it is asked; no answer or a fault of the server may pass. */
 export const mayPass = (failure: unknown) => !(failure instanceof PrintersApiError) || failure.status >= 500;
 
-/** Not `randomUUID`, which browsers offer only over HTTPS. */
-export const newWriteId = (): string =>
-  Array.from(crypto.getRandomValues(new Uint8Array(16)), (byte) => byte.toString(16).padStart(2, '0')).join('');
-
 /** The first request without an answer is the likeliest to have arrived, then the newest ones. */
 export const named = (ids: readonly string[]): string[] =>
   ids.length > MAX_UNANSWERED_WRITES ? [ids[0], ...ids.slice(1 - MAX_UNANSWERED_WRITES)] : [...ids];

@@ -119,6 +119,18 @@ it('places a copy beside the others and leaves them where they are', async () =>
   expect(second?.x !== 40 || second?.y !== 40).toBe(true);
 });
 
+it('copies on a plain-HTTP instance, where browsers offer no randomUUID', async () => {
+  vi.spyOn(crypto, 'randomUUID').mockImplementation(() => {
+    throw new TypeError('crypto.randomUUID is not a function');
+  });
+  editor();
+  fireEvent.click(await screen.findByRole('button', { name: 'Copy' }));
+  await waitFor(() => expect(saveFile).toHaveBeenCalled());
+  const [first, second] = vi.mocked(saveFile).mock.calls[0][2].objects ?? [];
+  expect(second?.id).toMatch(/^[0-9a-f]{32}$/);
+  expect(second?.id).not.toBe(first?.id);
+});
+
 it('adds no copy without room for it and forgets the message at the next change', async () => {
   vi.mocked(fetchMesh).mockImplementation(async () => meshOf(170, 170));
   editor({ objects: [{ ...object, x: 90, y: 90 }] });
