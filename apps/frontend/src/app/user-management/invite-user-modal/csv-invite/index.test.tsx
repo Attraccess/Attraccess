@@ -107,6 +107,11 @@ describe('CsvInvite', () => {
     keys.forEach((key) => expect(translate(translations, key as string), key).toBeTruthy());
   });
 
+  it('has a warning and a field name for every cleared column choice in both languages', () => {
+    expect(Object.keys(de.clearedColumns.fields)).toEqual(Object.keys(en.clearedColumns.fields));
+    for (const translations of [en, de]) expect(translations.clearedColumns.warning).toContain('{{fields}}');
+  });
+
   it('keeps the English and German CSV row error reasons in parity', () => {
     expect(Object.keys(de.errors.reasons).sort()).toEqual(Object.keys(en.errors.reasons).sort());
   });

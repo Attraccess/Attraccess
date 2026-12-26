@@ -21,6 +21,16 @@
     "invite": "Einladen",
     "inviteIgnore": "Fehlgeschlagene Zeilen überspringen und einladen"
   },
+  "clearedColumns": {
+    "warning": "Einige Spalten gibt es in dieser Datei nicht. Bitte wählen Sie neu: {{fields}}",
+    "fields": {
+      "emailKey": "E-Mail",
+      "usernameKey": "Benutzername",
+      "firstNameKey": "Vorname",
+      "lastNameKey": "Nachname",
+      "roleKeyColumn": "Rollenspalte"
+    }
+  },
   "errors": {
     "title": "Import-Fehler",
     "wholeFile": "Ganze Datei",

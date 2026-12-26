@@ -21,6 +21,16 @@
     "invite": "Invite",
     "inviteIgnore": "Invite skipping failed rows"
   },
+  "clearedColumns": {
+    "warning": "Some columns are not in this file. Choose again: {{fields}}",
+    "fields": {
+      "emailKey": "Email",
+      "usernameKey": "Username",
+      "firstNameKey": "First name",
+      "lastNameKey": "Last name",
+      "roleKeyColumn": "Role column"
+    }
+  },
   "errors": {
     "title": "Import errors",
     "wholeFile": "Whole file",

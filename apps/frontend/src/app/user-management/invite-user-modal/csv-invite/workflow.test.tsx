@@ -226,3 +226,85 @@ it.each(['email,email ,username', 'email,username, ', 'email,username,'])(
     expect(screen.getAllByRole('option').map((option) => option.textContent)).toEqual(['—', 'email', 'username']);
   },
 );
+
+async function pickAllMapped() {
+  await pickAndMap('email,username,first,last,role\r\nada@example.test,Ada,Ada,Lovelace,member\r\n');
+  await map('inputs.fieldMapping.firstName', 'first');
+  await map('inputs.fieldMapping.lastName', 'last');
+  await map('inputs.fieldMapping.roleKeyColumn', 'role');
+}
+
+async function pickNext(content: string, name = 'next.csv', previous = 'people.csv') {
+  state.file = csv(content, name);
+  pick(previous);
+  // The preview shows the new file once its headers are read.
+  await screen.findByText('ben@example.test');
+}
+
+it.each(['next.csv', 'people.csv'])(
+  'keeps only the choices whose column is also in %s and names the others until they are chosen again',
+  async (name) => {
+    await pickAllMapped();
+    await pickNext('email,username,first,group\r\nben@example.test,Ben,Ben,member\r\n', name);
+
+    expect(await screen.findByText('clearedColumns.warning')).toBeTruthy();
+    invite();
+    expect(sentConfig()).toEqual({
+      emailKey: 'email',
+      usernameKey: 'username',
+      firstNameKey: 'first',
+      ignoredRows: [],
+    });
+
+    await map('inputs.fieldMapping.lastName', 'group');
+    expect(screen.getByText('clearedColumns.warning')).toBeTruthy();
+    await map('inputs.fieldMapping.roleKeyColumn', 'group');
+    expect(screen.queryByText('clearedColumns.warning')).toBeNull();
+  },
+);
+
+it('asks for a cleared email column instead of sending it', async () => {
+  await pickAndMap();
+  state.file = csv('mail,username\r\nben@example.test,Ben\r\n', 'next.csv');
+  pick('people.csv');
+  expect(await screen.findByText('clearedColumns.warning')).toBeTruthy();
+  invite();
+  expect(state.invite).not.toHaveBeenCalled();
+  expect(state.error).toHaveBeenCalledWith(expect.objectContaining({ title: 'errors.missingConfig.title' }));
+});
+
+it('shows no warning when every chosen column is in the next file', async () => {
+  await pickAllMapped();
+  await pickNext('role,last,first,username,email\r\nmember,Byron,Ben,Ben,ben@example.test\r\n');
+  expect(screen.queryByText('clearedColumns.warning')).toBeNull();
+  invite();
+  expect(sentConfig()).toEqual({
+    emailKey: 'email',
+    usernameKey: 'username',
+    firstNameKey: 'first',
+    lastNameKey: 'last',
+    roleKeyColumn: 'role',
+    ignoredRows: [],
+  });
+});
+
+it.each([
+  ['malformed', 'email,user\n"unterminated'],
+  ['empty', ''],
+  ['blank-headed', '\r\nben@example.test,Ben\r\n'],
+])('keeps the choices when the next file is %s', async (_case, content) => {
+  await pickAllMapped();
+  state.file = csv(content, 'broken.csv');
+  pick('people.csv');
+  await waitFor(() => expect(screen.queryByText('ada@example.test')).toBeNull());
+  expect(screen.queryByText('clearedColumns.warning')).toBeNull();
+  invite();
+  expect(sentConfig()).toEqual({
+    emailKey: 'email',
+    usernameKey: 'username',
+    firstNameKey: 'first',
+    lastNameKey: 'last',
+    roleKeyColumn: 'role',
+    ignoredRows: [],
+  });
+});

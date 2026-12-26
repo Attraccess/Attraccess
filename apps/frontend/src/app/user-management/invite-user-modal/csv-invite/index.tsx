@@ -1,3 +1,4 @@
+import { Alert, AlertContent, AlertDescription, AlertIndicator } from '@heroui/react';
 import { Button, useTranslations } from '@attraccess/plugins-frontend-ui';
 import en from './en.json';
 import de from './de.json';
@@ -10,6 +11,7 @@ import { useCsvPreview } from './useCsvPreview';
 import { CsvColumnMapping, CsvFieldMapping } from './CsvFieldMapping';
 import { CsvPreviewTable } from './CsvPreviewTable';
 import { CsvRowErrorsTable } from './CsvRowErrorsTable';
+import { clearMissingColumns, CsvColumnChoices } from './csvColumnChoices';
 
 export interface Props {
   onSuccess?: () => void;
@@ -30,8 +32,12 @@ export function CsvInvite({ onSuccess, onError }: Readonly<Props>) {
   const queryClient = useQueryClient();
 
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
-  const { csvHeaders, previewRows } = useCsvPreview(selectedFile);
-  const [mapping, setMapping] = useState<CsvColumnMapping>({});
+  const [{ mapping, cleared }, setChoices] = useState<CsvColumnChoices>({ mapping: {}, cleared: [] });
+  const keepColumnsOf = useCallback(
+    (headers: string[]) => setChoices((choices) => clearMissingColumns(choices.mapping, headers)),
+    [],
+  );
+  const { csvHeaders, previewRows } = useCsvPreview(selectedFile, keepColumnsOf);
   const [rowErrors, setRowErrors] = useState<CsvRowError[]>([]);
   const [ignoredRows, setIgnoredRows] = useState<number[]>([]);
 
@@ -40,6 +46,9 @@ export function CsvInvite({ onSuccess, onError }: Readonly<Props>) {
     setRowErrors([]);
     setIgnoredRows([]);
   }, []);
+
+  // A cleared choice is named until it is made again: without the role column, nobody would get a role.
+  const stillCleared = cleared.filter((key) => !mapping[key]);
 
   // Row 0 is a problem with the whole file, which cannot be skipped (the server rejects it).
   const hasFileError = rowErrors.some((error) => error.row === 0);
@@ -109,12 +118,26 @@ export function CsvInvite({ onSuccess, onError }: Readonly<Props>) {
         onPress={() =>
           pickCsvFile((file) => {
             setSelectedFile(file);
+            setChoices((choices) => ({ ...choices, cleared: [] }));
             forgetRowErrors();
           })
         }
       >
         {selectedFile ? selectedFile.name : t('inputs.file')}
       </Button>
+
+      {stillCleared.length > 0 && (
+        <Alert status="warning">
+          <AlertIndicator />
+          <AlertContent>
+            <AlertDescription>
+              {t('clearedColumns.warning', {
+                fields: stillCleared.map((key) => t(`clearedColumns.fields.${key}`)).join(', '),
+              })}
+            </AlertDescription>
+          </AlertContent>
+        </Alert>
+      )}
 
       <CsvFieldMapping
         csvHeaders={csvHeaders}
@@ -125,7 +148,7 @@ export function CsvInvite({ onSuccess, onError }: Readonly<Props>) {
           if ((Object.keys(change) as (keyof CsvColumnMapping)[]).some((key) => next[key] !== mapping[key])) {
             forgetRowErrors();
           }
-          setMapping(next);
+          setChoices((choices) => ({ ...choices, mapping: next }));
         }}
       />
 

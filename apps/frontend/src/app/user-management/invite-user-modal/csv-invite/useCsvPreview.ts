@@ -3,8 +3,11 @@ import { readPreviewFromFile } from './csv-preview';
 
 export const PREVIEW_ROW_COUNT = 5;
 
-/** Header and first data rows of the selected CSV file; empty while no file is selected or it cannot be parsed. */
-export function useCsvPreview(selectedFile: File | null) {
+/**
+ * Header and first data rows of the selected CSV file; empty while no file is selected or it cannot be parsed.
+ * `onHeadersRead` gets each new file's headers once, and is not called for a file without any.
+ */
+export function useCsvPreview(selectedFile: File | null, onHeadersRead: (headers: string[]) => void) {
   const [csvHeaders, setCsvHeaders] = useState<string[]>([]);
   const [previewRows, setPreviewRows] = useState<string[][]>([]);
 
@@ -25,6 +28,7 @@ export function useCsvPreview(selectedFile: File | null) {
         const [headerRow = [], ...dataRows] = rows;
         setCsvHeaders(headerRow);
         setPreviewRows(dataRows);
+        if (headerRow.some(Boolean)) onHeadersRead(headerRow);
       } catch {
         if (cancelled) return;
         setCsvHeaders([]);
@@ -37,7 +41,7 @@ export function useCsvPreview(selectedFile: File | null) {
     return () => {
       cancelled = true;
     };
-  }, [selectedFile]);
+  }, [selectedFile, onHeadersRead]);
 
   return { csvHeaders, previewRows };
 }
