@@ -82,7 +82,7 @@ describe('CompanionController device endpoints', () => {
     expect(gatewayService.sendDeviceRenamed).not.toHaveBeenCalled();
   });
 
-  it('reports 404 for unknown devices, and disconnects a deleted one', async () => {
+  it('reports 404 for unknown devices and disconnects before deleting', async () => {
     await expect(controller.getOne(7)).rejects.toThrow(NotFoundException);
     await expect(controller.update(7, { name: 'x' })).rejects.toThrow(NotFoundException);
     await expect(controller.remove(7)).rejects.toThrow(NotFoundException);

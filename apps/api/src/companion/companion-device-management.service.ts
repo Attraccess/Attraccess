@@ -26,28 +26,19 @@ export class CompanionDeviceManagementService {
   /** Ends the connection of the PC and forgets its token. */
   async remove(id: number): Promise<void> {
     await this.require(id);
-    await this.devices.deleteDevice(id);
-    // Afterwards, so that a PC that signs in meanwhile either is connected already or finds itself deleted.
     this.gateway.disconnectDevice(id);
+    await this.devices.deleteDevice(id);
     this.gateway.deviceRemoved(id);
   }
 
   private async require(id: number): Promise<CompanionDeviceRecord> {
     const device = await this.devices.findDevice(id);
-    if (!device) throw notFound(id);
+    if (!device) throw new NotFoundException(`Companion device ${id} not found`);
     return device;
   }
 }
 
-// `text`: the device page shows it in the user's language.
-const notFound = (id: number) =>
-  new NotFoundException({
-    statusCode: 404,
-    error: 'Not Found',
-    message: `Companion device ${id} not found`,
-    text: { en: 'This PC no longer exists.', de: 'Diesen PC gibt es nicht mehr.' },
-  });
-
+/** `text`: the device page shows it in the user's language. */
 const nameTaken = () =>
   new ConflictException({
     statusCode: 409,

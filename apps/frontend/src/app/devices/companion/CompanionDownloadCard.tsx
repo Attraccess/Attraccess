@@ -1,7 +1,7 @@
 import { Alert, AlertContent, AlertTitle, Card, Chip, Spinner } from '@heroui/react';
 import { DownloadIcon, MonitorIcon } from 'lucide-react';
 import { buttonVariants } from '@heroui/styles';
-import { Button, StatusAlert } from '@attraccess/plugins-frontend-ui';
+import { StatusAlert } from '@attraccess/plugins-frontend-ui';
 import { useGetCompanionVersions } from '@attraccess/react-query-client';
 import { getBaseUrl } from '../../../api/index';
 import { isNotFoundError } from '../../../api/isNotFoundError';
@@ -21,31 +21,25 @@ const downloadUrl = (platform: string, arch: string) => `${getBaseUrl()}/api/com
 
 export function CompanionDownloadCard() {
   const { t } = useCompanionTranslations();
-  const { data: manifest, isLoading: manifestLoading, isFetching, error, refetch } = useGetCompanionVersions();
+  const { data: manifest, isLoading: manifestLoading, error } = useGetCompanionVersions();
   // The server answers 404 when it has no downloads; anything else says nothing about them.
   const hasFailed = !manifest && !!error && !isNotFoundError(error);
   return (
     <Card>
       <Card.Header className="flex flex-col items-start gap-1">
         <div className="flex items-center gap-2 flex-wrap">
-          <Card.Title className="text-base" render={({ children, ...props }) => <h2 {...props}>{children}</h2>}>
-            {t('download.title')}
-          </Card.Title>
+          <span className="text-base font-semibold">{t('download.title')}</span>
           {manifest && !manifestLoading && (manifest.platforms?.length ?? 0) > 0 && (
             <Chip color="success" size="sm">
               {t('version.label', { version: manifest.version })}
             </Chip>
           )}
         </div>
-        <Card.Description>{t('download.subtitle')}</Card.Description>
+        <span className="text-sm text-muted">{t('download.subtitle')}</span>
       </Card.Header>
       <Card.Content>
         {hasFailed ? (
-          <StatusAlert status="danger" role="alert" title={t('download.loadError')}>
-            <Button size="sm" variant="secondary" isPending={isFetching} onPress={() => void refetch()}>
-              {t('download.retry')}
-            </Button>
-          </StatusAlert>
+          <StatusAlert status="danger" title={t('download.loadError')} />
         ) : (!manifest || (manifest.platforms?.length ?? 0) === 0) && !manifestLoading ? (
           <Alert color="default">
             <AlertContent>

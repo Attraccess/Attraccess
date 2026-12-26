@@ -30,8 +30,8 @@ export function CompanionSettings({ deviceId, onSaved }: Readonly<CompanionSetti
       <Spinner aria-label={t('settings.loading')} />
     );
   }
-  const saved = () => {
-    void refetch();
+  const saved = async () => {
+    await refetch();
     onSaved();
   };
   return (

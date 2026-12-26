@@ -76,12 +76,6 @@ export class CompanionAuthHandler {
     const resources = await this.gatewayService.getResourcesForDevice(device.id);
     this.gatewayService.deviceConnected(socket, device);
     const locked = await this.lockedNow(socket, device);
-    if (locked === null) {
-      this.logger.warn(`Companion device ${id} was deleted while it signed in`);
-      this.refuseSignIn(socket);
-      this.gatewayService.disconnectDevice(id);
-      return;
-    }
     socket.connection.signedIn();
     socket.sendEvent(CompanionEventType.COMPANION_AUTHENTICATED, {
       deviceId: device.id,
@@ -100,17 +94,12 @@ export class CompanionAuthHandler {
     socket.sendEvent(CompanionEventType.COMPANION_UNAUTHORIZED, { message: 'PLEASE_REREGISTER' });
   }
 
-  /**
-   * A command that came before the PC counted as connected was only stored, after `device` was read. Null when the PC
-   * was deleted meanwhile: whoever deleted it could not close this connection before it belonged to the PC.
-   */
+  /** A command that came before the PC counted as connected was only stored, after `device` was read. */
   private async lockedNow(
     socket: CompanionSocket,
     device: Pick<CompanionDeviceRecord, 'id' | 'locked'>,
-  ): Promise<boolean | null> {
-    const current = await this.service.findById(device.id);
-    if (!current) return null;
-    const { locked } = current;
+  ): Promise<boolean> {
+    const locked = (await this.service.findById(device.id))?.locked ?? device.locked;
     // A command sent while that was read is newer.
     if (socket.toldLocked !== undefined) return socket.toldLocked;
     if (locked !== device.locked) this.gatewayService.lockTakenOver(device.id, locked);

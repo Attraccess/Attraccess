@@ -17,10 +17,8 @@ export function CompanionSetupCard() {
   return (
     <Card>
       <Card.Header className="flex flex-col items-start gap-1">
-        <Card.Title className="text-base" render={({ children, ...props }) => <h2 {...props}>{children}</h2>}>
-          {t('setup.title')}
-        </Card.Title>
-        <Card.Description>{t('setup.subtitle')}</Card.Description>
+        <span className="text-base font-semibold">{t('setup.title')}</span>
+        <span className="text-sm text-muted">{t('setup.subtitle')}</span>
       </Card.Header>
       <Card.Content>
         <Accordion>
