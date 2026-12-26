@@ -158,14 +158,14 @@ Außerhalb von Beginn und Ende einer Sitzung merkt sich Attraccess eine Aktion f
 
 ## Wenn etwas nicht funktioniert
 
-| Was Sie sehen                                             | Grund und Hilfe                                                                                                                                  |
-| --------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------ |
-| Das iPad ist **Nicht geöffnet**                           | Die Attraccess-App ist nicht im Vordergrund. Das ist normal, solange jemand das iPad benutzt                                                     |
-| **Die App kann dieses iPad nicht sperren**                | Es ist nicht betreut, oder das Profil fehlt oder nennt eine andere Bundle-ID. Beheben Sie das und wählen Sie in der App **Sperre erneut prüfen** |
-| Die Seite des iPads warnt, dass es sich nicht sperrt      | Dasselbe. Sitzungen können nicht von selbst enden, bis das behoben ist                                                                           |
-| **Dieser Attraccess-Server unterstützt noch keine iPads** | Aktualisieren Sie Attraccess                                                                                                                     |
-| Die App öffnet sich nicht mehr                            | Ihre Signatur ist abgelaufen: Installieren Sie sie neu                                                                                           |
-| **Dieses iPad ist nicht mehr registriert**                | Es wurde in Attraccess gelöscht. Richten Sie es mit der PIN neu ein und wählen Sie in den Flows das neue Gerät                                   |
+| Was Sie sehen                                             | Grund und Hilfe                                                                                                                                                                                                      |
+| --------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Das iPad ist **Nicht geöffnet**                           | Die Attraccess-App ist nicht im Vordergrund. Das ist normal, solange jemand das iPad benutzt                                                                                                                         |
+| **Die App kann dieses iPad nicht sperren**                | Es ist nicht betreut, oder das Profil fehlt oder nennt eine andere Bundle-ID. Beheben Sie das und wählen Sie **Erneut prüfen**. Nach der Einrichtung heißt das **Sperre erneut prüfen** in den Einstellungen der App |
+| Die Seite des iPads warnt, dass es sich nicht sperrt      | Dasselbe. Sitzungen können nicht von selbst enden, bis das behoben ist                                                                                                                                               |
+| **Dieser Attraccess-Server unterstützt noch keine iPads** | Aktualisieren Sie Attraccess                                                                                                                                                                                         |
+| Die App öffnet sich nicht mehr                            | Ihre Signatur ist abgelaufen: Installieren Sie sie neu                                                                                                                                                               |
+| **Dieses iPad ist nicht mehr registriert**                | Es wurde in Attraccess gelöscht. Richten Sie es mit der PIN neu ein und wählen Sie in den Flows das neue Gerät                                                                                                       |
 
 ## Was nicht getestet ist
 
