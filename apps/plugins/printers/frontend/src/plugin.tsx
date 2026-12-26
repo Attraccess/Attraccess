@@ -90,7 +90,7 @@ export default class PrintersPlugin implements AttraccessFrontendPlugin {
 
   getSidebarItems(): PluginSidebarItem[] {
     if (!isSlicerOffered()) return [];
-    return [{ label: labels().sidebar, path: '/printer-slicer', icon: <BoxIcon className="pr:size-5" /> }];
+    return [{ label: labels().sidebar, path: '/printer-slicer', icon: <BoxIcon className="pr:size-4" /> }];
   }
 
   onSidebarItemsChange(listener: () => void): () => void {
