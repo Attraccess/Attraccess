@@ -90,6 +90,18 @@ it('merges pushed values and health into the loaded device', () => {
   expect(hook.result.current.isLive).toBe(true);
 });
 
+it('takes over what needs attention when it is told, and keeps it otherwise', () => {
+  const { client, key } = setup();
+  const attention = [{ key: 'ipad_cannot_lock', severity: 'danger', text: { en: 'Cannot lock', de: '' } }];
+  const shown = () => client.getQueryData<DeviceDetailsDto>(key)?.attention;
+  act(() => live.options.onUpdate({ ...values(2), attention } as DeviceLiveUpdate));
+  expect(shown()).toEqual(attention);
+  act(() => live.options.onUpdate(values(3)));
+  expect(shown()).toEqual(attention);
+  act(() => live.options.onUpdate({ ...values(3), attention: [] } as DeviceLiveUpdate));
+  expect(shown()).toEqual([]);
+});
+
 it('keeps only the latest events, newest first', () => {
   const { hook } = setup();
   for (let index = 0; index < 12; index++) act(() => live.options.onUpdate(event(`e${index}`)));

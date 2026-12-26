@@ -69,6 +69,19 @@ describe('the device live topic', () => {
     expect(provider.observers.has('plug')).toBe(false);
   });
 
+  it('tells what needs attention when the provider describes the device anew, and only then', async () => {
+    const seen: Record<string, unknown>[] = [];
+    const listening = topic.source(subscription).subscribe(({ data }) => seen.push(data as Record<string, unknown>));
+    await eventually(() => expect(seen).toHaveLength(1));
+    const attention = [{ key: 'jammed', severity: 'danger' as const, text: { en: 'Jammed', de: 'Verklemmt' } }];
+    provider.observers.get('plug')?.device({ ...(await provider.describe('plug')), attention } as never);
+    await eventually(() => expect(seen.at(-1)).toMatchObject({ attention }));
+    provider.set('power', 17);
+    await eventually(() => expect(seen).toHaveLength(3));
+    expect(seen.at(-1)).not.toHaveProperty('attention');
+    listening.unsubscribe();
+  });
+
   describe('the health it tells', () => {
     const listen = () => {
       const seen: Record<string, unknown>[] = [];

@@ -18,12 +18,13 @@ export interface SeenEvent {
 /** The events the page keeps. */
 export const SEEN_EVENTS = 10;
 
-/** Values and health pushed by the server, put into the loaded device. */
+/** Values, health and what needs attention, pushed by the server and put into the loaded device. */
 const withValues = (device: DeviceDetailsDto, update: Extract<DeviceLiveUpdate, { eventType: 'values' }>) => {
   const readings = new Map(update.readings.map(({ part, state, reading }) => [`${part}/${state}`, reading]));
   return {
     ...device,
     health: update.health as DeviceDetailsDto['health'],
+    attention: update.attention ?? device.attention,
     parts: device.parts.map((part) => ({
       ...part,
       states: part.states.map((state) => ({

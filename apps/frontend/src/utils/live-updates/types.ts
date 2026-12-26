@@ -1,6 +1,7 @@
 import type { MqttExplorerEvent } from '@attraccess/shared';
 import type {
   BillingTransaction,
+  DeviceAttentionDto,
   MassIntroductionLiveEventDto,
   Message,
   ResourceFlowLog,
@@ -40,6 +41,8 @@ export type DeviceLiveUpdate =
       eventType: 'values';
       health: { state: string; reason: string | null; since: string | null };
       interrupted: string | null;
+      /** Only when the provider described the device anew. */
+      attention?: DeviceAttentionDto[];
       readings: {
         part: string;
         state: string;
