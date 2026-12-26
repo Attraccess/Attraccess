@@ -6,6 +6,7 @@ import { Link } from 'react-router-dom';
 import { SendIcon, BoxIcon, XIcon } from 'lucide-react';
 import {
   MessageReferenceType,
+  UseMessagingListMessagesKeyFn,
   useMessagingListMessages,
   useMessagingSendMessage,
   useGetOneResourceById,
@@ -16,7 +17,7 @@ import { FormEvent, KeyboardEvent, useCallback, useEffect, useLayoutEffect, useM
 import { Button, useDateTimeFormatter, useTranslations } from '@attraccess/plugins-frontend-ui';
 import en from './en.json';
 import de from './de.json';
-import { applyIncomingMessage } from './messageCache';
+import { applyIncomingMessage, withNewerMessages } from './messageCache';
 
 export interface Props {
   conversationId: number;
@@ -57,25 +58,38 @@ export function MessageThread(props: Props) {
     enabled: !!attachedResourceId,
   });
 
-  const { data, isLoading } = useMessagingListMessages({ path: { id: conversationId }, query: { page: 1, limit } });
+  const { data, isLoading } = useMessagingListMessages(
+    { path: { id: conversationId }, query: { page: 1, limit } },
+    undefined,
+    // `older` has just loaded a longer list: showing it is no reason to ask for it again.
+    { staleTime: limit > PAGE_SIZE ? 5_000 : 0 },
+  );
 
   const messages = useMemo(() => (data ? [...data.data].reverse() : []), [data]);
   const hasOlder = data ? data.total > data.data.length : false;
 
   // The longer list loads beside the shown one, which stays until it arrived, also when it fails.
   const isAskingForOlder = wantedLimit > limit;
-  const older = useMessagingListMessages(
-    { path: { id: conversationId }, query: { page: 1, limit: wantedLimit } },
-    undefined,
-    { enabled: isAskingForOlder },
+  const olderRequest = useMemo(
+    () => ({ path: { id: conversationId }, query: { page: 1, limit: wantedLimit } }),
+    [conversationId, wantedLimit],
   );
+  const older = useMessagingListMessages(olderRequest, undefined, {
+    enabled: isAskingForOlder,
+    // Offline the request fails and says so, instead of waiting without a word.
+    networkMode: 'always',
+  });
+  // Not a list kept from an earlier visit: it may lack the newest messages.
+  const olderLoaded = isAskingForOlder && older.isSuccess && !older.isFetching ? older.data : undefined;
 
   useEffect(() => {
-    if (!isAskingForOlder || !older.data) return;
+    if (!olderLoaded) return;
+    const complete = withNewerMessages(olderLoaded, data?.data ?? []);
+    if (complete !== olderLoaded) queryClient.setQueryData(UseMessagingListMessagesKeyFn(olderRequest), complete);
     const element = listRef.current?.firstElementChild;
     anchorRef.current = element ? { element, top: element.getBoundingClientRect().top } : null;
     setLimit(wantedLimit);
-  }, [isAskingForOlder, older.data, wantedLimit]);
+  }, [olderLoaded, data, olderRequest, queryClient, wantedLimit]);
 
   useLayoutEffect(() => {
     const anchor = anchorRef.current;
@@ -96,7 +110,6 @@ export function MessageThread(props: Props) {
       setDraft('');
       setAttachedResourceId(undefined);
       applyIncomingMessage(queryClient, created, currentUserId);
-      onSent?.();
     },
   });
 
@@ -105,13 +118,17 @@ export function MessageThread(props: Props) {
     if (!content || isSending) {
       return;
     }
-    sendMessage({
-      path: { id: conversationId },
-      body: attachedResourceId
-        ? { content, referenceType: MessageReferenceType.RESOURCE, referenceId: attachedResourceId }
-        : { content },
-    });
-  }, [attachedResourceId, conversationId, draft, isSending, sendMessage]);
+    sendMessage(
+      {
+        path: { id: conversationId },
+        body: attachedResourceId
+          ? { content, referenceType: MessageReferenceType.RESOURCE, referenceId: attachedResourceId }
+          : { content },
+      },
+      // Only while the thread is open: it changes the address, which would open a conversation closed meanwhile again.
+      { onSuccess: () => onSent?.() },
+    );
+  }, [attachedResourceId, conversationId, draft, isSending, onSent, sendMessage]);
 
   const handleSubmit = useCallback(
     (event: FormEvent) => {

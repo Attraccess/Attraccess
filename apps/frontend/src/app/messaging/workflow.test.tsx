@@ -202,6 +202,13 @@ it.each([
   expect(screen.getByTestId('location').textContent).toBe('/messages');
   expect(open()).toBeNull();
 });
+it('closes with one Back a conversation that was picked twice', () => {
+  mount('/messages');
+  fireEvent.click(screen.getByRole('button', { name: 'Open Alex' }));
+  fireEvent.click(screen.getByRole('button', { name: 'Open Alex' }));
+  fireEvent.click(screen.getByRole('button', { name: 'Browser back' }));
+  expect(screen.queryByRole('status')).toBeNull();
+});
 it('reopens the conversation with Forward', () => {
   mount('/messages');
   fireEvent.click(screen.getByRole('button', { name: 'Open Alex' }));

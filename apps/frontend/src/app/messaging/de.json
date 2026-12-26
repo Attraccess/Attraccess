@@ -18,7 +18,7 @@
     "loadOlder": "Ältere Nachrichten laden",
     "back": "Posteingang",
     "you": "Sie",
-    "loadOlderFailed": "Ältere Nachrichten konnten nicht geladen werden."
+    "loadOlderFailed": "Ältere Nachrichten konnten nicht geladen werden. Bitte versuchen Sie es erneut."
   },
   "composer": {
     "placeholder": "Nachricht schreiben…",

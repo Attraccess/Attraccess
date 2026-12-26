@@ -123,10 +123,13 @@ it('sends trimmed replies with a resource reference and clears the composer afte
   fireEvent.keyDown(input, { key: 'Enter', shiftKey: true });
   expect(state.send).not.toHaveBeenCalled();
   fireEvent.keyDown(input, { key: 'Enter' });
-  expect(state.send).toHaveBeenCalledWith({
-    path: { id: 8 },
-    body: { content: 'Hello', referenceType: MessageReferenceType.RESOURCE, referenceId: 7 },
-  });
+  expect(state.send).toHaveBeenCalledWith(
+    {
+      path: { id: 8 },
+      body: { content: 'Hello', referenceType: MessageReferenceType.RESOURCE, referenceId: 7 },
+    },
+    expect.any(Object),
+  );
   const created = { id: 3 };
   act(() => state.success?.(created));
   expect(input).toHaveValue('');
@@ -143,7 +146,7 @@ it('removes pending references and submits a plain reply', () => {
   fireEvent.click(screen.getByRole('button', { name: 'composer.removeReference' }));
   fireEvent.change(screen.getByPlaceholderText('composer.placeholder'), { target: { value: 'Plain' } });
   fireEvent.click(screen.getByRole('button', { name: 'composer.send' }));
-  expect(state.send).toHaveBeenCalledWith({ path: { id: 8 }, body: { content: 'Plain' } });
+  expect(state.send).toHaveBeenCalledWith({ path: { id: 8 }, body: { content: 'Plain' } }, expect.any(Object));
 });
 it('shows empty threads and prevents duplicate sends while a request is pending', () => {
   state.sending = true;

@@ -1,6 +1,6 @@
 import { act, cleanup, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { onlineManager, QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { MemoryRouter } from 'react-router-dom';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import * as sdk from '@attraccess/react-query-client/sdk';
@@ -46,16 +46,18 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
-function show() {
-  render(
+function show(onSent?: () => void) {
+  return render(
     <QueryClientProvider client={client}>
       <MemoryRouter>
-        <MessageThread conversationId={8} currentUserId={1} />
+        <MessageThread conversationId={8} currentUserId={1} onSent={onSent} />
       </MemoryRouter>
     </QueryClientProvider>,
   );
 }
+const limits = () => listed().mock.calls.map(([options]) => (options as unknown as Query).query.limit);
 const loadOlder = () => userEvent.click(screen.getByRole('button', { name: 'Load older messages' }));
+const LOAD_FAILED = 'Older messages could not be loaded. Please try again.';
 const scroller = () => document.querySelector('[data-cy="message-thread-scroll"]') as HTMLElement;
 
 it('keeps the loaded messages and the message at the top where it was', async () => {
@@ -88,6 +90,7 @@ it('keeps the loaded messages and the message at the top where it was', async ()
   await act(async () => arrive());
 
   expect(await screen.findByText('Message 6')).toBeTruthy();
+  expect(limits()).toEqual([20, 40]);
   // 20 messages appeared above the former first one.
   expect(scrollTop).toBe(200);
   expect(scrollIntoView).not.toHaveBeenCalled();
@@ -105,7 +108,7 @@ it('says that older messages could not be loaded, keeps the others and tries aga
   listed().mockRejectedValue(new TypeError('offline'));
   await loadOlder();
 
-  expect(await screen.findByRole('alert')).toHaveProperty('textContent', 'Older messages could not be loaded.');
+  expect(await screen.findByRole('alert')).toHaveProperty('textContent', LOAD_FAILED);
   expect(screen.getByText('Message 45')).toBeTruthy();
   expect(screen.queryByText('No messages in this conversation yet.')).toBeNull();
 
@@ -123,8 +126,84 @@ it('asks for older messages at once after a refresh of the shown ones failed', a
   await act(() => client.refetchQueries());
   // Anything that renders the thread again hands the button that failed refresh.
   await userEvent.type(screen.getByRole('textbox'), 'x');
+  expect(screen.queryByRole('alert')).toBeNull();
 
   answer();
   await loadOlder();
   expect(await screen.findByText('Message 6')).toBeTruthy();
+});
+
+it('says so at once when the browser is offline', async () => {
+  show();
+  await screen.findByText('Message 45');
+  listed().mockRejectedValue(new TypeError('offline'));
+  onlineManager.setOnline(false);
+  try {
+    await loadOlder();
+    expect(await screen.findByRole('alert')).toHaveProperty('textContent', LOAD_FAILED);
+  } finally {
+    onlineManager.setOnline(true);
+  }
+});
+
+it('does not show a longer list kept from an earlier visit, which lacks newer messages', async () => {
+  const visit = show();
+  await screen.findByText('Message 45');
+  await loadOlder();
+  await screen.findByText('Message 6');
+  visit.unmount();
+
+  // Message 46 came in while nobody was told about it.
+  const withNewest = (limit: number) => ({ total: 46, data: [message(46), ...page(limit).data].slice(0, limit) });
+  listed().mockImplementation((async ({ query }: Query) => sdkResult(withNewest(query.limit))) as never);
+  show();
+  await screen.findByText('Message 46');
+  scrollIntoView.mockClear();
+  await loadOlder();
+  expect(await screen.findByText('Message 7')).toBeTruthy();
+  expect(screen.getByText('Message 46')).toBeTruthy();
+  expect(scrollIntoView).not.toHaveBeenCalled();
+});
+
+it('keeps a message that comes in while the older ones are loading', async () => {
+  show();
+  await screen.findByText('Message 45');
+  let arrive: () => void = () => undefined;
+  listed().mockImplementation(
+    (({ query }: Query) =>
+      new Promise((resolve) => {
+        arrive = () => resolve(sdkResult(page(query.limit)));
+      })) as never,
+  );
+  await loadOlder();
+  act(() => applyIncomingMessage(client, message(46) as never, 1));
+  await screen.findByText('Message 46');
+  scrollIntoView.mockClear();
+
+  await act(async () => arrive());
+  expect(await screen.findByText('Message 6')).toBeTruthy();
+  expect(screen.getByText('Message 46')).toBeTruthy();
+  expect(scrollIntoView).not.toHaveBeenCalled();
+});
+
+it.each([
+  ['tells the page about a sent message', false, 1],
+  ['leaves the page alone when the thread was closed before the answer', true, 0],
+])('%s', async (_case, isClosed, calls) => {
+  const onSent = vi.fn();
+  let answerSend: () => void = () => undefined;
+  vi.mocked(sdk.messagingSendMessage).mockImplementation(
+    (() =>
+      new Promise((resolve) => {
+        answerSend = () => resolve(sdkResult(message(46)));
+      })) as never,
+  );
+  const view = show(onSent);
+  await screen.findByText('Message 45');
+  await userEvent.type(screen.getByRole('textbox'), 'Hi{Enter}');
+  await waitFor(() => expect(sdk.messagingSendMessage).toHaveBeenCalledOnce());
+  if (isClosed) view.unmount();
+  await act(async () => answerSend());
+  await waitFor(() => expect(client.isMutating()).toBe(0));
+  expect(onSent).toHaveBeenCalledTimes(calls);
 });

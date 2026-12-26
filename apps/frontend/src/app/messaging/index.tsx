@@ -82,19 +82,23 @@ export function MessagesPage() {
 
   const selectConversation = useCallback(
     (conversationId: number | null) => {
-      setSearchParams((current) => {
-        const next = new URLSearchParams(current);
-        if (conversationId) {
-          next.set('conversation', String(conversationId));
-          next.delete('resourceRef');
-        } else {
-          next.delete('conversation');
-          next.delete('resourceRef');
-        }
-        return next;
-      });
+      setSearchParams(
+        (current) => {
+          const next = new URLSearchParams(current);
+          if (conversationId) {
+            next.set('conversation', String(conversationId));
+            next.delete('resourceRef');
+          } else {
+            next.delete('conversation');
+            next.delete('resourceRef');
+          }
+          return next;
+        },
+        // Picking the open conversation again must not make Back seem to do nothing.
+        { replace: conversationId === selectedConversationId },
+      );
     },
-    [setSearchParams],
+    [selectedConversationId, setSearchParams],
   );
 
   // Fills the scroll container exactly rather than guessing viewport math, so the
