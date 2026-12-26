@@ -1,23 +1,24 @@
-// Conversation thread with paginated history and a reply composer
+// Conversation thread with paginated history, above the reply composer
 // FEATURE: Messaging thread view and composer
 
-import { Spinner, TextArea, cn } from '@heroui/react';
+import { Spinner, cn } from '@heroui/react';
 import { Link } from 'react-router-dom';
-import { SendIcon, BoxIcon, XIcon } from 'lucide-react';
-import {
-  MessageReferenceType,
-  UseMessagingListMessagesKeyFn,
-  useMessagingListMessages,
-  useMessagingSendMessage,
-  useGetOneResourceById,
-} from '@attraccess/react-query-client';
+import { BoxIcon } from 'lucide-react';
+import { UseMessagingListMessagesKeyFn, useMessagingListMessages } from '@attraccess/react-query-client';
 import { useQueryClient } from '@tanstack/react-query';
 import { formatUserDisplayName } from '@attraccess/shared';
-import { FormEvent, KeyboardEvent, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
-import { Button, useDateTimeFormatter, useTranslations } from '@attraccess/plugins-frontend-ui';
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import {
+  Button,
+  DataTableLoadError,
+  useDataTableQuery,
+  useDateTimeFormatter,
+  useTranslations,
+} from '@attraccess/plugins-frontend-ui';
 import en from './en.json';
 import de from './de.json';
-import { applyIncomingMessage, withNewerMessages } from './messageCache';
+import { withNewerMessages } from './messageCache';
+import { MessageComposer } from './MessageComposer';
 
 export interface Props {
   conversationId: number;
@@ -42,31 +43,32 @@ export function MessageThread(props: Props) {
 
   const { t } = useTranslations({ en, de });
   const queryClient = useQueryClient();
-  const [draft, setDraft] = useState(pendingDraft ?? '');
   // How many messages are shown, and how many were asked for with "Load older".
   const [limit, setLimit] = useState(PAGE_SIZE);
   const [wantedLimit, setWantedLimit] = useState(PAGE_SIZE);
-  const [attachedResourceId, setAttachedResourceId] = useState<number | undefined>(pendingResourceId);
   const bottomRef = useRef<HTMLDivElement | null>(null);
   const scrollRef = useRef<HTMLDivElement | null>(null);
   const listRef = useRef<HTMLDivElement | null>(null);
+  // Focus on a button that disappears goes to the messages, not to the page. Not to the composer: that opens the
+  // keyboard on phones.
+  const keepFocus = useCallback((node: HTMLDivElement | null) => {
+    if (!node) return;
+    return () => {
+      if (node.contains(document.activeElement)) scrollRef.current?.focus({ preventScroll: true });
+    };
+  }, []);
   /** The message that has to stay where it is while older ones appear above it. */
   const anchorRef = useRef<{ element: Element; top: number } | null>(null);
 
-  useEffect(() => {
-    setAttachedResourceId(pendingResourceId);
-  }, [pendingResourceId, conversationId]);
-
-  const { data: attachedResource } = useGetOneResourceById({ path: { id: attachedResourceId as number } }, undefined, {
-    enabled: !!attachedResourceId,
-  });
-
-  const { data, isLoading } = useMessagingListMessages(
-    { path: { id: conversationId }, query: { page: 1, limit } },
-    undefined,
+  const list = useMessagingListMessages({ path: { id: conversationId }, query: { page: 1, limit } }, undefined, {
     // `older` has just loaded a longer list: showing it is no reason to ask for it again.
-    { staleTime: limit > PAGE_SIZE ? 5_000 : 0 },
-  );
+    staleTime: limit > PAGE_SIZE ? 5_000 : 0,
+    // Offline the first load fails and says so, and is asked for again with the connection.
+    networkMode: 'always',
+    refetchOnReconnect: true,
+  });
+  const { data } = list;
+  const load = useDataTableQuery(list, { resetKey: conversationId, errorMessage: { title: t('thread.loadFailed') } });
 
   const messages = useMemo(() => (data ? [...data.data].reverse() : []), [data]);
   const hasOlder = data ? data.total > data.data.length : false;
@@ -109,48 +111,13 @@ export function MessageThread(props: Props) {
     setWantedLimit(limit + PAGE_SIZE);
   };
 
-  const { mutate: sendMessage, isPending: isSending } = useMessagingSendMessage(undefined, {
-    onSuccess: (created) => {
-      setDraft('');
-      setAttachedResourceId(undefined);
-      applyIncomingMessage(queryClient, created, currentUserId);
-    },
-  });
-
-  const submit = useCallback(() => {
-    const content = draft.trim();
-    if (!content || isSending) {
-      return;
-    }
-    sendMessage(
-      {
-        path: { id: conversationId },
-        body: attachedResourceId
-          ? { content, referenceType: MessageReferenceType.RESOURCE, referenceId: attachedResourceId }
-          : { content },
-      },
-      // Only while the thread is open: it changes the address, which would open a conversation closed meanwhile again.
-      { onSuccess: () => onSent?.() },
-    );
-  }, [attachedResourceId, conversationId, draft, isSending, onSent, sendMessage]);
-
-  const handleSubmit = useCallback(
-    (event: FormEvent) => {
-      event.preventDefault();
-      submit();
-    },
-    [submit],
-  );
-
-  const handleKeyDown = useCallback(
-    (event: KeyboardEvent<HTMLTextAreaElement>) => {
-      if (event.key === 'Enter' && !event.shiftKey) {
-        event.preventDefault();
-        submit();
-      }
-    },
-    [submit],
-  );
+  // A sent message is not added to a list that never loaded, so that one is asked for again.
+  const reloadUnloaded = () => {
+    if (data) return;
+    const filters = { queryKey: listKey(conversationId, PAGE_SIZE), exact: true };
+    // A load already under way may have been answered before the message was stored.
+    void queryClient.cancelQueries(filters).then(() => queryClient.refetchQueries(filters));
+  };
 
   // Only a newer message moves the view to the end; older ones must not.
   const newestMessageId = messages.at(-1)?.id;
@@ -172,19 +139,30 @@ export function MessageThread(props: Props) {
 
   return (
     <div className="flex h-full flex-col">
-      <div ref={scrollRef} className="flex-1 overflow-y-auto p-4" data-cy="message-thread-scroll">
-        {isLoading && (
+      <div
+        ref={scrollRef}
+        role="region"
+        aria-label={t('title')}
+        tabIndex={-1}
+        className="flex-1 overflow-y-auto p-4 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-focus"
+        data-cy="message-thread-scroll"
+      >
+        {load.isLoading && (
           <div className="flex justify-center py-6">
             <Spinner size="sm" />
           </div>
         )}
 
-        {!isLoading && messages.length === 0 && (
-          <p className="py-6 text-center text-small text-muted">{t('thread.empty')}</p>
+        {load.error && (
+          <div ref={keepFocus}>
+            <DataTableLoadError error={load.error} data-cy="message-thread" />
+          </div>
         )}
 
+        {data && messages.length === 0 && <p className="py-6 text-center text-small text-muted">{t('thread.empty')}</p>}
+
         {hasOlder && (
-          <div className="flex flex-col items-center gap-1 pb-4">
+          <div ref={keepFocus} className="flex flex-col items-center gap-1 pb-4">
             {isAskingForOlder && older.isError && !older.isFetching && (
               <p role="alert" className="text-center text-small text-danger">
                 {t('thread.loadOlderFailed')}
@@ -241,56 +219,16 @@ export function MessageThread(props: Props) {
         <div ref={bottomRef} />
       </div>
 
-      {attachedResourceId && (
-        <div className="flex items-center gap-2 border-t border-border px-3 pt-2">
-          <span
-            className="inline-flex items-center gap-1 rounded-lg border border-border bg-surface-secondary px-2 py-1 text-xs text-surface-secondary-foreground"
-            data-cy="composer-resource-reference"
-          >
-            <BoxIcon size={12} className="shrink-0" />
-            <span className="truncate">{attachedResource?.name ?? t('composer.attachedResource')}</span>
-            <button
-              type="button"
-              onClick={() => setAttachedResourceId(undefined)}
-              aria-label={t('composer.removeReference')}
-              data-cy="composer-remove-reference"
-              className="ml-0.5 rounded p-0.5 hover:bg-surface-tertiary"
-            >
-              <XIcon size={12} />
-            </button>
-          </span>
-        </div>
-      )}
-
-      <form
-        onSubmit={handleSubmit}
-        className={cn('flex items-end gap-2 p-3', attachedResourceId ? '' : 'border-t border-border')}
-      >
-        <TextArea
-          value={draft}
-          onChange={(event) => setDraft(event.target.value)}
-          placeholder={t('composer.placeholder')}
-          data-cy="message-composer-input"
-          onKeyDown={handleKeyDown}
-          fullWidth
-          variant="primary"
-          rows={2}
-          className="flex-1 resize-none"
-        />
-        <Button
-          type="submit"
-          variant="primary"
-          isIconOnly
-          size="lg"
-          isPending={isSending}
-          isDisabled={draft.trim().length === 0}
-          aria-label={t('composer.send')}
-          data-cy="message-send-button"
-          className="shrink-0"
-        >
-          <SendIcon size={18} />
-        </Button>
-      </form>
+      <MessageComposer
+        // A draft and its send belong to one conversation.
+        key={conversationId}
+        conversationId={conversationId}
+        currentUserId={currentUserId}
+        pendingResourceId={pendingResourceId}
+        pendingDraft={pendingDraft}
+        onSent={onSent}
+        onStored={reloadUnloaded}
+      />
     </div>
   );
 }
