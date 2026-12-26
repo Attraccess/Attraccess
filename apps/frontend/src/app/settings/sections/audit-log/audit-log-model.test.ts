@@ -229,6 +229,14 @@ describe('audit export and filtering', () => {
     );
     expect(displayValue('{"truncated":')).toBe('{"truncated":');
   });
+  it('shows an empty value, such as an empty list, as a dash', () => {
+    const [change] = changes({ ...entry, details: { before: '', after: 'wago' } });
+    expect([displayValue(change.before), displayValue(change.after)]).toEqual(['—', 'wago']);
+  });
+  it('still shows a rule that no longer exists in an older password policy entry', () => {
+    const details = { before: '{"minLength":12,"rotationDays":0}', after: '{"minLength":12,"rotationDays":90}' };
+    expect(changes({ ...entry, details })).toEqual([{ field: 'rotationDays', before: 0, after: 90 }]);
+  });
   it('shows explicitly recorded changed fields when snapshots are absent or partial', () => {
     expect(changes({ ...entry, details: { changedFields: '["name","enabled"]', 'after.enabled': 0 } })).toEqual([
       { field: 'enabled', before: undefined, after: 0 },

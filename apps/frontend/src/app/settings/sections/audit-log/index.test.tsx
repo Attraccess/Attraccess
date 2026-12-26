@@ -869,8 +869,8 @@ it('labels a provider setting whose value was left out by the setting in both la
     return strings.omittedSetting[measure as 'count'].replace('{{field}}', String(params?.field));
   };
   const length = 'configuration.omitted.endSessionURL.byteLength';
-  expect(auditLabel('fields', length, translate(en))).toBe('Sign-out endpoint: value left out, length in bytes');
-  expect(auditLabel('fields', length, translate(de))).toBe('Abmelde-Endpunkt: Wert weggelassen, Länge in Bytes');
+  expect(auditLabel('fields', length, translate(en))).toBe('End-session endpoint: value left out, length in bytes');
+  expect(auditLabel('fields', length, translate(de))).toBe('End-Session-Endpunkt: Wert weggelassen, Länge in Bytes');
   expect(auditLabel('fields', 'configuration.omitted.scopes.count', translate(en))).toBe(
     'Requested scopes: values left out, number of entries',
   );

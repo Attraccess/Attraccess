@@ -2,7 +2,7 @@ import { createHash } from 'crypto';
 import { EmailTemplateType, NETWORK_RESTRICTION_HEADER_NAME_PATTERN } from '@attraccess/application-models';
 import { valid, validRange } from 'semver';
 import type { AuthenticationMethod } from '@attraccess/application-models';
-import { isAuthenticationMethod } from './projection';
+import { AUDIT_DOMAIN_NAME, isAuthenticationMethod } from './projection';
 import { PLUGIN_FAILURE_PHASES } from '../../plugin-system/runtime/boot-guard';
 
 /** URLs may carry credentials, query tokens or private paths: record the origin only. */
@@ -544,7 +544,9 @@ const SAFE_SERVER_VALUES: Readonly<Record<string, (value: string) => boolean>> =
 };
 
 /** Plugin domain names, or for a list too long for one value what was removed and what was added. */
-const PLUGIN_DOMAIN_LIST = /^(?:(?:removed|added): )?(?:[a-z][a-z_]{0,31}(?:,[a-z][a-z_]{0,31})*)?(?:,?…)?$/;
+const PLUGIN_DOMAIN_LIST = new RegExp(
+  `^(?:(?:removed|added): )?(?:${AUDIT_DOMAIN_NAME}(?:,${AUDIT_DOMAIN_NAME})*)?(?:,?…)?$`,
+);
 
 function safeSettingValue(key: string, value: unknown): boolean {
   if (typeof value !== 'string') return false;

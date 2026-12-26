@@ -186,7 +186,7 @@ export function displayValue(value: unknown): string {
       /* Retain malformed historical values. */
     }
   }
-  return value === undefined || value === null
+  return value === undefined || value === null || value === ''
     ? '—'
     : typeof value === 'object'
       ? JSON.stringify(value, null, 2)
