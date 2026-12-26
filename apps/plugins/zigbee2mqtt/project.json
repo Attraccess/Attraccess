@@ -86,6 +86,7 @@
         "^production",
         "{workspaceRoot}/jest.preset.js",
         "{workspaceRoot}/apps/api/src/devices/**/*",
+        "{workspaceRoot}/apps/api/src/resources/flows/device-replacement/**/*",
         "{workspaceRoot}/libs/plugins-backend-sdk/src/**/*",
         {
           "externalDependencies": ["jest"]

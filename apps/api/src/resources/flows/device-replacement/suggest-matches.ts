@@ -1,6 +1,6 @@
 // Which value, event or action of one device is probably which one of another. Only a suggestion that a person sees and
 // can change: what a match may be used for is decided by `convert-node.ts`.
-import type { MqttDeviceAction, MqttDeviceDefinition } from '@attraccess/application-models';
+import type { MqttDeviceDefinition } from '@attraccess/application-models';
 import type {
   DeviceAction,
   DeviceDescription,
@@ -10,6 +10,7 @@ import type {
   DeviceText,
 } from '@attraccess/plugins-backend-sdk';
 import type { KeyMatch, MatchKind } from './matches';
+import { mainWritten, writtenBy } from './mqtt-message';
 
 export interface Suggestable {
   description: DeviceDescription;
@@ -59,30 +60,6 @@ function suggestState(source: DeviceState, from: Suggestable, to: Suggestable): 
   return found && matchOf(found);
 }
 
-/** What the message of an MQTT action sets, such as `state` to `ON`; null when it says no single thing. */
-function written({ request }: MqttDeviceAction, address: string | undefined) {
-  if (!address || !request.topic.startsWith(`${address}/`)) return null;
-  const levels = request.topic.slice(address.length + 1).split('/');
-  // `<device>/set`, `<device>/<endpoint>/set` or `<device>/set/<property>`.
-  const at = levels.indexOf('set');
-  if (at < 0 || at > 1 || levels.length > at + 2) return null;
-  const endpoint = at === 1 ? levels[0] : undefined;
-  const own = levels[at + 1];
-  const argument = /\{\{\s*args\.([A-Za-z0-9_-]+)/;
-  let property = own ?? null;
-  let value: string = request.payload;
-  const object = /^\s*\{\s*"([A-Za-z0-9_]+)"\s*:\s*"?(.*?)"?\s*\}\s*$/s.exec(request.payload);
-  if (object && !own) [, property, value] = object;
-  // A bare ON or OFF on `set` switches the device.
-  if (!property && /^(on|off|toggle)$/i.test(value.trim())) property = 'state';
-  if (!property) return null;
-  return {
-    property: endpoint ? `${property}_${endpoint}` : property,
-    value: value.trim(),
-    argument: argument.exec(value)?.[1],
-  };
-}
-
 function argumentNames(source: DeviceAction, target: DeviceAction, from?: string): Record<string, string> {
   const [given, taken] = [source.arguments ?? [], target.arguments ?? []];
   const names = given.flatMap(({ key }) => {
@@ -93,20 +70,25 @@ function argumentNames(source: DeviceAction, target: DeviceAction, from?: string
   return Object.fromEntries(names);
 }
 
+/** The message of an MQTT action says more than its key: `on` can send OFF. */
+function atMessage(entries: Entry<DeviceAction>[], sets: ReturnType<typeof mainWritten>['main']) {
+  // Only a value that comes from whoever uses the action can be handed on.
+  if (sets.argument) return atProperty(entries, sets.property);
+  if (!/^state(_|$)/.test(sets.property)) return undefined;
+  const endpoint = sets.property.slice('state_'.length);
+  const wanted = sets.value.toLowerCase();
+  return single(entries, ({ part, entry }) => entry.key === wanted && (!endpoint || part === endpoint));
+}
+
 function suggestAction(source: DeviceAction, from: Suggestable, to: Suggestable): KeyMatch | undefined {
   const entries = entriesOf(to.description.parts, (part) => part.actions);
   const defined = from.definition?.actions.find(({ key }) => key === source.key);
-  const sets = defined ? written(defined, from.topic) : null;
-  const switches = sets && /^state(_|$)/.test(sets.property) && /^(on|off|toggle)$/i.test(sets.value) && !sets.argument;
-  let found = single(entries, ({ entry }) => entry.key === source.key);
-  if (!found && switches) {
-    const endpoint = sets.property.slice('state_'.length);
-    const wanted = sets.value.toLowerCase();
-    found = single(entries, ({ part, entry }) => entry.key === wanted && (!endpoint || part === endpoint));
-  }
-  // Only a value that comes from whoever uses the action can be handed on.
-  if (!found && sets?.argument) found = atProperty(entries, sets.property);
-  found ??= single(entries, ({ entry }) => sameName(entry.name, source.name));
+  const all = defined && writtenBy(defined, from.topic);
+  const sets = all ? mainWritten(all).main : undefined;
+  const found =
+    (sets && atMessage(entries, sets)) ??
+    single(entries, ({ entry }) => entry.key === source.key) ??
+    single(entries, ({ entry }) => sameName(entry.name, source.name));
   if (!found) return undefined;
   const names = argumentNames(source, found.entry, sets?.argument);
   return { ...matchOf(found), ...(Object.keys(names).length ? { arguments: names } : {}) };
@@ -114,18 +96,24 @@ function suggestAction(source: DeviceAction, from: Suggestable, to: Suggestable)
 
 function suggestEvent(source: DeviceEvent, from: Suggestable, to: Suggestable): KeyMatch | undefined {
   const entries = entriesOf(to.description.parts, (part) => part.events);
+  const defined = from.definition?.events.find(({ key }) => key === source.key);
+  if (defined?.match) {
+    // One message is one kind of an event; the event itself would be every kind of it.
+    const { path, value } = defined.match;
+    const isAction = path === 'action' || defined.topic.endsWith('/action');
+    const found = isAction
+      ? single(entries, ({ entry }) =>
+          (entry.filters ?? []).some(
+            ({ key, options }) => key === 'action' && options?.some((one) => one.value === value),
+          ),
+        )
+      : undefined;
+    if (found) return { ...matchOf(found), filters: { action: value } };
+  }
   const same =
     single(entries, ({ entry }) => entry.key === source.key) ??
     single(entries, ({ entry }) => sameName(entry.name, source.name));
-  if (same) return matchOf(same);
-  const defined = from.definition?.events.find(({ key }) => key === source.key);
-  const isAction = defined?.match && (defined.match.path === 'action' || defined.topic.endsWith('/action'));
-  if (!isAction) return undefined;
-  const value = defined.match?.value as string;
-  const found = single(entries, ({ entry }) =>
-    (entry.filters ?? []).some(({ key, options }) => key === 'action' && options?.some((one) => one.value === value)),
-  );
-  return found && { ...matchOf(found), filters: { action: value } };
+  return same && !(defined?.match && same.entry.filters?.length) ? matchOf(same) : undefined;
 }
 
 const LISTS = { states: 'states', actions: 'actions', events: 'events' } as const;

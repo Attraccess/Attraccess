@@ -117,8 +117,9 @@ export class MqttDeviceService implements OnModuleInit {
     return this.devices.keptBeside();
   }
 
-  setKeptBeside(id: string, other: string): Promise<void> {
-    return this.devices.setKeptBeside(id, other);
+  /** Hides a hint for everyone, so the audit log says who did it. */
+  async setKeptBeside(id: string, other: string, actor: AuditActor): Promise<void> {
+    await this.lifecycle.noted(id, () => this.devices.setKeptBeside(id, other), actor);
   }
 
   /** A definition ready to be used and what is wrong with it. Throws when it is none. */

@@ -54,6 +54,7 @@ function rigOf(flows: { flow: ReturnType<typeof flowOf>; nodes: Node[] }[]) {
   });
   const faults = new Map<number, Fault[]>();
   const [edited, inUse] = [new Set<number>(), new Set<number>()];
+  const edges: object[] = [];
   const names = (data: Node['data'], provider?: string, deviceId?: string) =>
     data.provider === provider && data.deviceId === deviceId;
   const rewrite = jest.fn(
@@ -101,7 +102,7 @@ function rigOf(flows: { flow: ReturnType<typeof flowOf>; nodes: Node[] }[]) {
           ),
     } as never,
     {
-      loadCanvas: async (id: number) => ({ nodes: flows.find(({ flow }) => flow.id === id)?.nodes ?? [], edges: [] }),
+      loadCanvas: async (id: number) => ({ nodes: flows.find(({ flow }) => flow.id === id)?.nodes ?? [], edges }),
       loadEnabledResourceCanvases: async (resourceId: number) =>
         flows
           .filter(({ flow }) => flow.resourceId === resourceId && flow.enabled)
@@ -124,6 +125,7 @@ function rigOf(flows: { flow: ReturnType<typeof flowOf>; nodes: Node[] }[]) {
     (faults.get(resourceId) ?? []).map(({ identifier, status, reason }) => ({ identifier, status, reason }));
   return {
     service,
+    edges,
     flows,
     providers,
     registrations,
@@ -197,6 +199,21 @@ describe('replacing a device in flows', () => {
     expect(report.hidden).toEqual({ converted: 0, conflicts: 1 });
     // Changed, edited, in use and hidden; not the one with an unknown part, nor the stopped one.
     expect(report.waiting).toBe(4);
+  });
+
+  it('writes the flow with its connections, positions and other steps, in the name of who asked', async () => {
+    const other = { ...node({}, 'output.log'), id: 'log' };
+    const { service, rewrite, edges } = rigOf([{ flow: flowOf(1, 7), nodes: [node(control), other] }]);
+    edges.push({ id: 'e', source: 'n', target: 'log' });
+    await service.apply(ref, {}, viewer);
+    const [owner, flowId, expected, next, actor] = rewrite.mock.calls[0];
+    expect([owner, flowId]).toEqual([expect.objectContaining({ resourceId: 7 }), 1]);
+    expect(expected).toMatchObject({ nodes: [{ data: control }, other], edges });
+    expect(next).toEqual({
+      nodes: [{ ...node(control), data: expect.objectContaining({ deviceId: '0x1' }) }, other],
+      edges,
+    });
+    expect(actor).toMatchObject({ id: 1 });
   });
 
   it('writes nothing in a preview', async () => {

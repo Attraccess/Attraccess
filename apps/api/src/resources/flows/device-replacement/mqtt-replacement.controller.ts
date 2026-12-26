@@ -1,6 +1,7 @@
-import { Auth } from '@attraccess/plugins-backend-sdk';
-import { Body, Controller, Get, HttpCode, Param, ParseUUIDPipe, Post } from '@nestjs/common';
+import { Auth, type AuthenticatedRequest } from '@attraccess/plugins-backend-sdk';
+import { Body, Controller, Get, HttpCode, Param, ParseUUIDPipe, Post, Req } from '@nestjs/common';
 import { ApiOperation, ApiResponse, ApiTags } from '@nestjs/swagger';
+import { auditActorOf } from '../../../audit/recorder/audit-event';
 import { MqttReplacementDto, ReplacementDeviceDto } from './device-replacement.dto';
 import { MqttReplacementService } from './mqtt-replacement.service';
 
@@ -28,7 +29,11 @@ export class MqttReplacementController {
   })
   @ApiResponse({ status: 204 })
   @ApiResponse({ status: 404, description: 'No such MQTT device' })
-  keepBoth(@Param('id', ParseUUIDPipe) id: string, @Body() other: ReplacementDeviceDto): Promise<void> {
-    return this.replacements.keepBoth(id, other);
+  keepBoth(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body() other: ReplacementDeviceDto,
+    @Req() req: AuthenticatedRequest,
+  ): Promise<void> {
+    return this.replacements.keepBoth(id, other, auditActorOf(req.user));
   }
 }

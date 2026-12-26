@@ -7,33 +7,39 @@ export interface MqttAddress {
   topic: string;
 }
 
-function topicsOf({ states, events, actions, availability }: MqttDeviceDefinition): string[] {
-  return [
+function topicsOf({ states, events, actions, availability }: MqttDeviceDefinition): Set<string> {
+  return new Set([
     ...states.map(({ source }) => source.topic),
     ...events.map(({ topic }) => topic),
     ...actions.map(({ request }) => request.topic),
     ...(availability ? [availability.topic] : []),
-  ];
+  ]);
 }
 
-const isAt = (topic: string, address: string) => topic === address || topic.startsWith(`${address}/`);
+const keyOf = ({ serverId, topic }: MqttAddress) => `${serverId} ${topic}`;
 
 /**
- * The one device whose address the definition uses, with the topic that says so. Null when none does, or when its topics
- * belong to several. A name may contain "/", so of nested addresses the longest one counts for a topic.
+ * Finds the one device whose address a definition uses, with the topic that says so. Null when none does, or when its
+ * topics belong to several. A name may contain "/", so of nested addresses the longest one counts for a topic.
  */
-export function deviceAt<T extends { address: MqttAddress }>(
-  definition: MqttDeviceDefinition,
-  devices: readonly T[],
-): { device: T; topic: string } | null {
-  const near = devices.filter(({ address }) => address.serverId === definition.serverId);
-  const found = new Map<T, string>();
-  for (const topic of topicsOf(definition)) {
-    const [best] = near
-      .filter(({ address }) => isAt(topic, address.topic))
-      .sort((a, b) => b.address.topic.length - a.address.topic.length);
-    if (best) found.set(best, best.address.topic);
-  }
-  const [only, ...others] = [...found];
-  return only && others.length === 0 ? { device: only[0], topic: only[1] } : null;
+export function deviceFinder<T extends { address: MqttAddress }>(devices: readonly T[]) {
+  // Looked up level by level: an installation can have hundreds of both kinds.
+  const byAddress = new Map<string, T>();
+  for (const device of devices) if (!byAddress.has(keyOf(device.address))) byAddress.set(keyOf(device.address), device);
+  const nearest = (serverId: number, topic: string): T | undefined => {
+    for (let at = topic; at; at = at.slice(0, Math.max(0, at.lastIndexOf('/')))) {
+      const device = byAddress.get(keyOf({ serverId, topic: at }));
+      if (device) return device;
+    }
+    return undefined;
+  };
+  return (definition: MqttDeviceDefinition): { device: T; topic: string } | null => {
+    const found = new Set<T>();
+    for (const topic of topicsOf(definition)) {
+      const device = nearest(definition.serverId, topic);
+      if (device) found.add(device);
+    }
+    const [only, ...others] = [...found];
+    return only && others.length === 0 ? { device: only, topic: only.address.topic } : null;
+  };
 }

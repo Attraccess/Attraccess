@@ -2,16 +2,10 @@
 // when everything it does with the device means the same on the other one. Running sessions and open editors are never
 // changed underneath.
 import { flowsOfResource, GLOBAL_FLOWS, NamedFlowsService } from '../named-flows.service';
-import {
-  healthIdentifierOf,
-  isCustomDeviceProvider,
-  MQTT_DEVICE_PROVIDER,
-  ResourceHealthStatus,
-} from '@attraccess/application-models';
+import { healthIdentifierOf, MQTT_DEVICE_PROVIDER, ResourceHealthStatus } from '@attraccess/application-models';
 import type { AuthenticatedUser, DeviceDescription } from '@attraccess/plugins-backend-sdk';
 import { BadRequestException, ConflictException, Inject, Injectable, Logger, NotFoundException } from '@nestjs/common';
 import { MqttDeviceService } from '../../../devices/custom/mqtt-device.service';
-import { deviceNodeKindOf } from '../../../devices/flow/device-node-kind';
 import { auditActorOf } from '../../../audit/recorder/audit-event';
 import {
   DEVICE_FLOW_LOOKUP,
@@ -21,14 +15,7 @@ import {
 import { DeviceLookupService } from '../../../devices/directory/device-lookup.service';
 import type { TransactionScope } from '../../../database/unit-of-work';
 import { deviceKeyOf } from '../../../devices/directory/node-use';
-import {
-  actionKeyOf,
-  eventKeyOf,
-  labelOf,
-  waitForOf,
-  type Config,
-  type DeviceRef,
-} from '../../../devices/model/node-config';
+import type { DeviceRef } from '../../../devices/model/node-config';
 import { replacementOf } from '../../../devices/model/replaced';
 import { ResourceHealthService } from '../../health/resource-health.service';
 import { USAGE_SESSION_STORE, type UsageSessionStore } from '../../usage/usage-session-store.port';
@@ -36,7 +23,9 @@ import { ResourceListVisibilityService } from '../../visibility/resource-list-vi
 import { FLOW_EDIT_LEASE_STORE, type FlowEditLeaseStore } from '../edit-session/flow-edit-lease.port';
 import { FLOW_GRAPH_STORE, type FlowGraphStore } from '../flow-graph.port';
 import { convertNode, namesDevice, type Replacement } from './convert-node';
-import { MatchesSchema, type MatchKind, type Matches } from './matches';
+import { CHANGED, DELETED, EDITED, FAILED, IN_USE, PASSING, STOPPED } from './flow-conflicts';
+import { laterStepConflicts, namedBy } from './later-steps';
+import { MatchesSchema, type Matches } from './matches';
 import { suggestion } from './suggest-matches';
 import type {
   NamedReplacementDeviceDto,
@@ -58,72 +47,6 @@ const entryOf = (
   conflicts: ReplacementConflictDto[],
   status: ReplacementFlowDto['status'] = 'conflict',
 ): ReplacementFlowDto => ({ flowId: id, ...flow, status, conflicts });
-
-const flowConflict = (code: string, en: string, de: string): ReplacementConflictDto => ({
-  nodeId: null,
-  nodeType: null,
-  code,
-  text: { en, de },
-});
-
-const STOPPED = flowConflict(
-  'stopped',
-  'The flow is stopped and waits for its repair.',
-  'Der Flow ist angehalten und wartet auf seine Reparatur.',
-);
-const EDITED = flowConflict(
-  'being_edited',
-  'Somebody is editing the flow. Try again when they are done.',
-  'Jemand bearbeitet den Flow. Versuchen Sie es erneut, wenn die Bearbeitung beendet ist.',
-);
-const IN_USE = flowConflict(
-  'session_running',
-  'The resource is in use. Try again when the session is over.',
-  'Die Ressource wird gerade benutzt. Versuchen Sie es erneut, wenn die Sitzung beendet ist.',
-);
-const CHANGED = flowConflict('changed', 'The flow changed meanwhile.', 'Der Flow wurde inzwischen geändert.');
-const DELETED = flowConflict('deleted', 'The flow was deleted meanwhile.', 'Der Flow wurde inzwischen gelöscht.');
-const FAILED = flowConflict(
-  'failed',
-  'The flow could not be changed. The log of the server says why.',
-  'Der Flow konnte nicht geändert werden. Den Grund nennt das Protokoll des Servers.',
-);
-/** What passes by itself: another try can change the flow without anybody repairing it. */
-const PASSING: readonly string[] = [EDITED, IN_USE, CHANGED].map(({ code }) => code);
-
-const MESSAGE_DATA = flowConflict(
-  'message_data',
-  'A later step reads the data of the MQTT message or reply. The replacement device sends other data.',
-  'Ein späterer Schritt liest die Daten der MQTT-Nachricht oder Antwort. Das Ersatzgerät sendet andere Daten.',
-);
-
-/** Which kind of thing of the device a saved node names, and by which key. */
-function namedBy(type: string, data: Config): { kind: MatchKind; key: string } | null {
-  const kind = deviceNodeKindOf(type);
-  if (!kind || kind === 'health') return null;
-  const isEvent = kind === 'event' || (kind === 'wait' && waitForOf(data) === 'event');
-  const state = typeof data.state === 'string' ? data.state : null;
-  const key = kind === 'control' ? actionKeyOf(data) : isEvent ? eventKeyOf(data) : state;
-  if (!key) return null;
-  return { kind: kind === 'control' ? 'actions' : isEvent ? 'events' : 'states', key };
-}
-
-/**
- * Whether another step reads `data` of what a node of an administrator's device found: the message of an event or the
- * reply to an action. A device of a plugin puts something else there.
- */
-function readsMessage(nodes: readonly { type: string; data: Config }[], { from, to }: Replacement): boolean {
-  if (!isCustomDeviceProvider(from.device.provider) || isCustomDeviceProvider(to.device.provider)) return false;
-  const labels = nodes.flatMap(({ type, data }) => {
-    if (!namesDevice({ type, data }, from.device)) return [];
-    const named = namedBy(type, data);
-    const label = labelOf(data);
-    return named && named.kind !== 'states' && label ? [label] : [];
-  });
-  const text = JSON.stringify(nodes.map(({ data }) => data));
-  // Labels are letters, digits, `-` and `_` only.
-  return labels.some((label) => new RegExp(`(?<![A-Za-z0-9_-])${label}\\.data(?![A-Za-z0-9_-])`).test(text));
-}
 
 /** Something came in the way between the look at the flow and its write. */
 class BlockedError extends Error {
@@ -221,11 +144,8 @@ export class DeviceReplacementService {
   /** What of this device flows use, and what of the other one each probably is. */
   async matching(from: DeviceRef, body: ReplaceDeviceDto): Promise<ReplacementMatchingDto> {
     const replacement = await this.replacement(from, body);
-    const definition =
-      from.provider === MQTT_DEVICE_PROVIDER ? (await this.mqttDevices.record(from.deviceId))?.definition : undefined;
     const source = {
-      description: replacement.from.description,
-      definition,
+      ...replacement.from,
       topic: replacement.to.description.mqttAddress?.topic,
     };
     const used = new Map<string, ReplacementMatchingDto['used'][number]>();
@@ -263,8 +183,10 @@ export class DeviceReplacementService {
       if (!parsed.success) throw new BadRequestException('The matches cannot be read.');
       matches = parsed.data;
     }
+    const definition =
+      from.provider === MQTT_DEVICE_PROVIDER ? (await this.mqttDevices.record(from.deviceId))?.definition : undefined;
     return {
-      from: { device: from, description: source.description },
+      from: { device: from, description: source.description, definition },
       to: { device: { provider: to.provider, deviceId: to.deviceId }, description: target.description },
       parts,
       matches,
@@ -345,10 +267,17 @@ export class DeviceReplacementService {
     const conflicts = nodes.flatMap(({ node, converted }) =>
       converted && 'conflict' in converted ? [{ nodeId: node.id, nodeType: node.type, ...converted.conflict }] : [],
     );
-    const plain = canvas.nodes.map(({ type, data }) => ({ type, data: (data ?? {}) as Config }));
-    const message = readsMessage(plain, replacement) ? [MESSAGE_DATA] : [];
-    if (blocked.length || conflicts.length || message.length)
-      return entryOf(flow, [...blocked, ...message, ...conflicts]);
+    const moved = nodes.flatMap(({ node, converted }) =>
+      converted
+        ? [{ type: node.type, before: node.data ?? {}, after: 'data' in converted ? converted.data : null }]
+        : [],
+    );
+    const later = laterStepConflicts(
+      moved,
+      canvas.nodes.map(({ data }) => data ?? {}),
+      replacement,
+    );
+    if (blocked.length || conflicts.length || later.length) return entryOf(flow, [...blocked, ...later, ...conflicts]);
     if (!write) return entryOf(flow, [], 'convertible');
 
     const next = {

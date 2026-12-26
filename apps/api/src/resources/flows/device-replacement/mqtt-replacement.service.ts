@@ -1,13 +1,14 @@
 // The MQTT devices that are probably the same as a device a plugin offers over MQTT, such as one of Zigbee2MQTT.
 import { isCustomDeviceProvider, MQTT_DEVICE_PROVIDER } from '@attraccess/application-models';
 import { Inject, Injectable } from '@nestjs/common';
+import type { AuditActor } from '../../../audit/recorder/audit-event';
 import { MqttDeviceService } from '../../../devices/custom/mqtt-device.service';
 import { DEVICE_FLOW_LOOKUP, type DeviceFlowLookup } from '../../../devices/directory/device-flow-lookup.port';
 import { DeviceLookupService } from '../../../devices/directory/device-lookup.service';
 import { deviceKeyOf } from '../../../devices/directory/node-use';
 import type { DeviceRef } from '../../../devices/model/node-config';
 import type { MqttReplacementDto } from './device-replacement.dto';
-import { deviceAt } from './mqtt-address';
+import { deviceFinder } from './mqtt-address';
 
 @Injectable()
 export class MqttReplacementService {
@@ -39,20 +40,29 @@ export class MqttReplacementService {
       this.mqttDevices.keptBeside(),
       this.deviceFlows.findDeviceNodes({ provider: MQTT_DEVICE_PROVIDER }),
     ]);
+    const deviceAt = deviceFinder(offered);
+    const flowsOf = new Map<unknown, Set<number>>();
+    for (const { data, flow } of nodes)
+      flowsOf.set(data?.deviceId, (flowsOf.get(data?.deviceId) ?? new Set()).add(flow.id));
     return records.flatMap(({ id, name, definition }) => {
-      const found = deviceAt(definition, offered);
+      const found = deviceAt(definition);
       if (!found) return [];
       const { target } = found.device;
-      const flows = new Set(nodes.filter(({ data }) => data?.deviceId === id).map(({ flow }) => flow.id));
       return [
-        { id, name, target, topic: found.topic, flows: flows.size, keptBoth: kept.get(id) === deviceKeyOf(target) },
+        {
+          id,
+          name,
+          target,
+          topic: found.topic,
+          flows: flowsOf.get(id)?.size ?? 0,
+          keptBoth: kept.get(id) === deviceKeyOf(target),
+        },
       ];
     });
   }
 
   /** Both devices stay: this one is not offered to be replaced by that one any more. */
-  async keepBoth(id: string, other: DeviceRef): Promise<void> {
-    await this.mqttDevices.get(id);
-    await this.mqttDevices.setKeptBeside(id, deviceKeyOf(other));
+  async keepBoth(id: string, other: DeviceRef, actor: AuditActor): Promise<void> {
+    await this.mqttDevices.setKeptBeside(id, deviceKeyOf(other), actor);
   }
 }

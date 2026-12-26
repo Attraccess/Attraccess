@@ -6,7 +6,7 @@ import { mqttDescriptionOf } from '../../../devices/custom/model/mqtt-descriptio
 import { convertNode, type Replacement } from './convert-node';
 import { DeviceReplacementService } from './device-replacement.service';
 import type { KeyMatch, Matches } from './matches';
-import { deviceAt } from './mqtt-address';
+import { deviceFinder } from './mqtt-address';
 import { MqttReplacementService } from './mqtt-replacement.service';
 import { device, name, part } from './replacement.test-fixture';
 import { suggestion } from './suggest-matches';
@@ -29,7 +29,7 @@ const definitionOf = (more: object = {}): MqttDeviceDefinition =>
       {
         key: 'dim',
         name: 'Dim',
-        arguments: [{ key: 'level', name: 'Level', type: 'number', min: 0, max: 254 }],
+        arguments: [{ key: 'level', name: 'Level', type: 'number', min: 1, max: 100, unit: '%' }],
         request: request(`${at}/set`, '{"brightness": {{args.level}}}'),
       },
     ],
@@ -63,7 +63,7 @@ const zigbee = device('0x1', [
       confirmed('on', 'Turn on'),
       confirmed('off', 'Turn off'),
       confirmed('brightness', 'Set: Brightness', {
-        arguments: [{ key: 'brightness', name: name('Brightness'), type: 'number', min: 0, max: 254 }],
+        arguments: [{ key: 'brightness', name: name('Brightness'), type: 'number', min: 1, max: 100, unit: '%' }],
       }),
     ],
   }),
@@ -75,12 +75,25 @@ const from = { description: plug, definition, topic: at };
 const suggest = (kind: keyof Matches, key: string) => suggestion(kind, key, from, { description: zigbee }).match;
 
 describe('which MQTT device is probably which other device', () => {
-  const offered = (topic: string, serverId = 1) => ({ address: { serverId, topic } });
+  type Offered = { address: { serverId: number; topic: string } };
+  const offered = (topic: string, serverId = 1): Offered => ({ address: { serverId, topic } });
+  const deviceAt = (given: MqttDeviceDefinition, devices: Offered[]) => deviceFinder(devices)(given);
 
   it('is the one on the same server whose topic the device uses', () => {
     const near = offered(at);
     expect(deviceAt(definition, [offered('zigbee2mqtt/Saw'), near])).toEqual({ device: near, topic: at });
     expect(deviceAt(definition, [offered(at, 2)])).toBeNull();
+    // The beginning of a name is another name.
+    expect(deviceAt(definition, [offered('zigbee2mqtt/Saw')])).toBeNull();
+  });
+
+  it('is found by values, events or actions alone', () => {
+    const near = offered(at);
+    const none = { states: [], events: [], actions: [] };
+    for (const kind of ['states', 'events', 'actions'] as const) {
+      expect(deviceAt(definitionOf({ ...none, [kind]: definition[kind] }), [near])?.device).toBe(near);
+    }
+    expect(deviceAt(definitionOf(none), [near])).toBeNull();
   });
 
   it('is not guessed when the topics belong to several devices', () => {
@@ -173,6 +186,7 @@ describe('a flow node that moves from an MQTT device', () => {
 });
 
 describe('the MQTT devices that look like another device', () => {
+  const admin = { userId: 1 } as never;
   const rig = () => {
     const registry = new DeviceProviderRegistry();
     const offered = { ...zigbee, name: 'Saw plug', mqttAddress: { serverId: 1, topic: at } };
@@ -185,13 +199,16 @@ describe('the MQTT devices that look like another device', () => {
     const mqttDevices = {
       records: async () => records,
       keptBeside: async () => kept,
-      get: async () => records[0],
-      setKeptBeside: async (id: string, other: string) => void kept.set(id, other),
+      setKeptBeside: async (id: string, other: string, actor: unknown) => {
+        expect(actor).toBe(admin);
+        kept.set(id, other);
+      },
     };
     const flow = { id: 7 };
     const nodes = [
       { data: { deviceId: 'm1' }, flow },
       { data: { deviceId: 'm1' }, flow },
+      { data: { deviceId: 'm9' }, flow: { id: 8 } },
     ];
     return new MqttReplacementService(
       new DeviceLookupService(registry),
@@ -208,10 +225,10 @@ describe('the MQTT devices that look like another device', () => {
     expect(await service.list()).toMatchObject([
       { id: 'm1', name: 'Old plug', target, topic: at, flows: 1, keptBoth: false },
     ]);
-    await service.keepBoth('m1', target);
+    await service.keepBoth('m1', target, admin);
     expect(await service.list()).toMatchObject([{ id: 'm1', keptBoth: true }]);
     // Kept beside another one than it now looks like: that is a new question.
-    await service.keepBoth('m1', { provider: 'zigbee2mqtt', deviceId: '0x2' });
+    await service.keepBoth('m1', { provider: 'zigbee2mqtt', deviceId: '0x2' }, admin);
     expect(await service.list()).toMatchObject([{ keptBoth: false }]);
   });
 });
@@ -234,7 +251,7 @@ describe('replacing an MQTT device in flows', () => {
     position: { x: 0, y: 0 },
     data: { ...ref, part: 'main', event: 'twice', label: 'press' },
   };
-  const rigOf = (other: object[] = []) => {
+  const rigOf = (other: object[] = [], first: object = trigger) => {
     const registry = new DeviceProviderRegistry();
     registry.register('mqtt', new FakeDeviceProvider(plug)).setReady(true);
     registry.register('zigbee2mqtt', new FakeDeviceProvider(zigbee)).setReady(true);
@@ -244,8 +261,8 @@ describe('replacing an MQTT device in flows', () => {
       {} as never,
       {} as never,
       { record: async () => ({ definition }) } as never,
-      { findDeviceNodes: async () => [{ ...trigger, flow }] } as never,
-      { loadCanvas: async () => ({ nodes: [trigger, ...other], edges: [] }) } as never,
+      { findDeviceNodes: async () => [{ ...first, flow }] } as never,
+      { loadCanvas: async () => ({ nodes: [first, ...other], edges: [] }) } as never,
       { read: async () => null } as never,
       {} as never,
     );
@@ -259,20 +276,29 @@ describe('replacing an MQTT device in flows', () => {
     ]);
   });
 
-  it('changes nothing while a later step reads the message of the MQTT device', async () => {
+  it('changes nothing while a later step reads what the other device says differently', async () => {
     const log = (text: string) => ({ id: 'b', type: 'output.log', position: { x: 0, y: 0 }, data: { text } });
     const preview = async (text: string) => (await rigOf([log(text)]).preview(ref, { to, matches }, viewer)).flows;
-    expect(await preview('{{press.event}}')).toMatchObject([{ status: 'convertible' }]);
-    expect(await preview('{{press.data.payload}}')).toMatchObject([
-      { status: 'conflict', conflicts: [{ code: 'message_data' }] },
-    ]);
+    const conflict = (code: string) => [{ status: 'conflict', conflicts: [{ code }] }];
+    expect(await preview('{{press.data.payload}}')).toMatchObject(conflict('message_data'));
+    // "twice" becomes "action": an If that compares it would never be true again.
+    expect(await preview('{{press.event}}')).toMatchObject(conflict('result_read'));
+    expect(await preview('{{press.deviceId}}')).toMatchObject(conflict('result_read'));
+    expect(await preview('{{press.observedAt}} {{press.deviceName}}')).toMatchObject([{ status: 'convertible' }]);
     // Another node's data is none of its business.
-    expect(await preview('{{express.data.payload}}')).toMatchObject([{ status: 'convertible' }]);
+    expect(await preview('{{express.data.payload}} {{press.events}}')).toMatchObject([{ status: 'convertible' }]);
   });
 
   it('refuses matches it cannot read', async () => {
     await expect(rigOf().preview(ref, { to, matches: { states: { a: {} } } as never }, viewer)).rejects.toThrow(
       'cannot be read',
     );
+  });
+
+  it('lets a flow ignore a lost connection no longer only when a person says so', async () => {
+    const health = { ...trigger, type: 'input.device.health-changed', data: { ...ref, ignoreConnectionLoss: true } };
+    const preview = async (more: object) => (await rigOf([], health).preview(ref, { to, ...more }, viewer)).flows;
+    expect(await preview({})).toMatchObject([{ status: 'conflict', conflicts: [{ code: 'connection_loss' }] }]);
+    expect(await preview({ dropIgnoreConnectionLoss: true })).toMatchObject([{ status: 'convertible' }]);
   });
 });

@@ -1,6 +1,11 @@
 // What a saved node that names one device looks like for another one that does the same. Nothing is guessed: whatever
 // could mean something else on the other device is a conflict, and the flow stays as it is.
-import { healthIdentifierOf, isCustomDeviceProvider, ResourceFlowNodeType } from '@attraccess/application-models';
+import {
+  healthIdentifierOf,
+  isCustomDeviceProvider,
+  ResourceFlowNodeType,
+  type MqttDeviceDefinition,
+} from '@attraccess/application-models';
 import type {
   DeviceAction,
   DeviceArgument,
@@ -26,12 +31,15 @@ import {
   type DeviceRef,
 } from '../../../devices/model/node-config';
 
-import type { KeyMatch, Matches } from './matches';
+import type { KeyMatch, Matches, MatchKind } from './matches';
+import { sameFactor, sameHealth, sameMessage, sameOnAndOff, sameRequest } from './mqtt-meaning';
+import { conflict, ConflictError, type NodeConflict } from './node-conflict';
 
 const HEALTH_SET_NODE: string = ResourceFlowNodeType.OUTPUT_RESOURCE_HEALTH_SET;
 
 export interface Replacement {
-  from: { device: DeviceRef; description: DeviceDescription };
+  /** `definition`: of an MQTT device, whose topics and messages say what its description does not. */
+  from: { device: DeviceRef; description: DeviceDescription; definition?: MqttDeviceDefinition };
   to: { device: DeviceRef; description: DeviceDescription };
   /** Part keys of `from` to those of `to`; a part not listed keeps its key. */
   parts: Readonly<Record<string, string>>;
@@ -41,19 +49,7 @@ export interface Replacement {
   dropIgnoreConnectionLoss?: boolean;
 }
 
-export type NodeConflict = { code: string; text: DeviceText };
 export type ConvertedNode = { data: Record<string, unknown> } | { conflict: NodeConflict };
-
-class Conflict {
-  constructor(
-    readonly code: string,
-    readonly text: DeviceText,
-  ) {}
-}
-
-const conflict = (code: string, en: string, de: string): never => {
-  throw new Conflict(code, { en, de });
-};
 
 /** Whether a saved node names the replaced device, as a device node or as the health entry of the simple mode. */
 export function namesDevice(
@@ -64,33 +60,36 @@ export function namesDevice(
   return deviceNodeKindOf(type) !== null && data.provider === provider && data.deviceId === deviceId;
 }
 
-interface Pair {
-  source: DevicePart;
-  target: DevicePart;
-}
-
 const targetPartOf = ({ parts }: Replacement, key: string, match?: KeyMatch): string =>
   match?.part ?? parts[key] ?? key;
 
-function partPair(replacement: Replacement, key: string, match?: KeyMatch): Pair {
-  const source = partOf(replacement.from.description, key);
-  const target = partOf(replacement.to.description, targetPartOf(replacement, key, match));
-  if (!source)
-    return conflict('part_unknown', `The device has no part "${key}".`, `Das Gerät hat keinen Teil „${key}“.`);
-  return target
-    ? { source, target }
-    : conflict(
-        'part_missing',
-        `The replacement device has nothing like "${source.name.en}".`,
-        `Das Ersatzgerät hat nichts wie „${source.name.de}“.`,
-      );
+const sourcePart = ({ from }: Replacement, key: string): DevicePart =>
+  partOf(from.description, key) ??
+  conflict('part_unknown', `The device has no part "${key}".`, `Das Gerät hat keinen Teil „${key}“.`);
+
+function otherPart(replacement: Replacement, source: DevicePart, match?: KeyMatch): DevicePart {
+  return (
+    partOf(replacement.to.description, targetPartOf(replacement, source.key, match)) ??
+    conflict(
+      'part_missing',
+      `The replacement device has nothing like "${source.name.en}".`,
+      `Das Ersatzgerät hat nichts wie „${source.name.de}“.`,
+    )
+  );
+}
+
+/** What a person matched, undefined when nobody was asked. Null says that nothing stands for it. */
+function matchOf(match: KeyMatch | null | undefined, { name }: { name: DeviceText }): KeyMatch | undefined {
+  if (match === null)
+    return conflict('not_matched', `Nothing is matched to "${name.en}".`, `„${name.de}“ ist nichts zugeordnet.`);
+  return match;
 }
 
 /** `wanted` is what the replaced device calls it, when the replacement device is searched: people know it by name. */
 const find = <T extends { key: string; name: DeviceText }>(
   list: readonly T[],
   key: string,
-  what: [en: string, de: string],
+  what: readonly [en: string, de: string],
   wanted?: { name: DeviceText },
 ): T => {
   const found = list.find((entry) => entry.key === key);
@@ -105,11 +104,28 @@ const find = <T extends { key: string; name: DeviceText }>(
     : conflict('missing', `The device has no ${en} "${key}".`, `Das Gerät hat ${de} „${key}“.`);
 };
 
+const WHAT = {
+  states: ['value', 'keinen Wert'],
+  actions: ['action', 'keine Aktion'],
+  events: ['event', 'kein Ereignis'],
+} as const satisfies Record<MatchKind, readonly [string, string]>;
+
+/** What a node names in a part, on both devices, with the match that led to it. */
+function pairOf<Kind extends MatchKind>(replacement: Replacement, kind: Kind, partKey: string, key: string) {
+  type Entry = DevicePart[Kind][number];
+  const part = sourcePart(replacement, partKey);
+  const source = find(part[kind] as readonly Entry[], key, WHAT[kind]);
+  const match = matchOf(replacement.matches?.[kind]?.[key], source);
+  const other = otherPart(replacement, part, match);
+  const target = find(other[kind] as readonly Entry[], match?.key ?? key, WHAT[kind], source);
+  return { source, target, match };
+}
+
 const values = (options: readonly { value: string }[] | undefined) => (options ?? []).map(({ value }) => value);
 const lacks = (offered: readonly string[], wanted: readonly string[]) =>
   wanted.some((value) => !offered.includes(value));
 
-type StateUse = { kind: 'changed' | 'read' | 'wait'; data: Config };
+type StateUse = { kind: 'changed' | 'read' | 'wait'; data: Config; defined?: MqttDeviceDefinition['states'][number] };
 /** Looks at one field of two descriptions; a difference that matters is a conflict. */
 type Compare<T, Use> = (source: T, target: T, use: Use) => void;
 /** Every field has a rule, so a field the SDK gains does not compile until somebody decided what it means here. */
@@ -136,10 +152,16 @@ const STATE_RULES: Rules<DeviceState, StateUse> = {
   type: (source, target) => {
     if (source.type !== target.type) stateDiffers(target, 'has another kind of value', 'hat eine andere Art von Wert');
   },
-  unit: (source, target) => {
+  unit: (source, target, { defined }) => {
     if ((source.unit ?? null) !== (target.unit ?? null))
       stateDiffers(target, 'has another unit', 'hat eine andere Einheit');
+    if (defined) sameFactor(defined, target);
   },
+  onValue: (_source, target, { defined }) => {
+    if (defined) sameOnAndOff(defined, target);
+  },
+  // Compared with `onValue`.
+  offValue: irrelevant,
   // With a unit the values mean the same whatever the range. Without one, the range is the scale.
   min: (source, target) => sameScale(source, target, 'min'),
   max: (source, target) => sameScale(source, target, 'max'),
@@ -221,10 +243,14 @@ function sameArguments(source: DeviceAction, target: DeviceAction, data: Config)
   }
 }
 
-const ACTION_RULES: Rules<DeviceAction, Config> = {
-  key: irrelevant,
+type ActionUse = { settings: Config; defined?: MqttDeviceDefinition['actions'][number]; address?: string };
+
+const ACTION_RULES: Rules<DeviceAction, ActionUse> = {
+  key: (_source, target, { defined, address }) => {
+    if (defined) sameRequest(defined, target, address);
+  },
   name: irrelevant,
-  arguments: sameArguments,
+  arguments: (source, target, { settings }) => sameArguments(source, target, settings),
   // Only the last resort: how long an answer may take belongs to the device.
   timeoutSeconds: irrelevant,
   // Without a confirmation, "sent" counts as done: a failure the flow reacts to now would never happen.
@@ -240,12 +266,19 @@ const ACTION_RULES: Rules<DeviceAction, Config> = {
   guard: irrelevant,
 };
 
-type EventUse = { kind: 'event' | 'wait'; data: Config };
+type EventUse = {
+  kind: 'event' | 'wait';
+  data: Config;
+  defined?: MqttDeviceDefinition['events'][number];
+  /** What a person says the event is one kind of. */
+  chosen?: Record<string, string>;
+};
 
 const EVENT_RULES: Rules<DeviceEvent, EventUse> = {
   key: irrelevant,
   name: irrelevant,
-  filters: (source, target, { data }) => {
+  filters: (source, target, { data, defined, chosen }) => {
+    if (defined) sameMessage(defined, target, Object.keys(chosen ?? {}).length > 0);
     for (const filter of source.filters ?? []) {
       const value = data[`${FILTER_PREFIX}${filter.key}`];
       if (value === undefined || value === null || value === '') continue;
@@ -268,27 +301,12 @@ const EVENT_RULES: Rules<DeviceEvent, EventUse> = {
   },
 };
 
-function checkEvent(pair: Pair, use: EventUse, match?: KeyMatch): void {
-  const key = eventKeyOf(use.data);
-  if (!key) return;
-  const source = find(pair.source.events, key, ['event', 'kein Ereignis']);
-  const target = find(pair.target.events, match?.key ?? key, ['event', 'kein Ereignis'], source);
-  compare(EVENT_RULES, source, target, use);
-}
-
 const stateKeyOf = (data: Config): string => (typeof data.state === 'string' ? data.state : '');
 
-function checkState(pair: Pair, use: StateUse, match?: KeyMatch): void {
-  const key = stateKeyOf(use.data);
-  if (!key) return;
-  const source = find(pair.source.states, key, ['value', 'keinen Wert']);
-  const target = find(pair.target.states, match?.key ?? key, ['value', 'keinen Wert'], source);
-  compare(STATE_RULES, source, target, use);
-}
-
-/** Only devices administrators define tell a lost connection to the MQTT server from a device that is away. */
+/** Only devices administrators define can leave a lost connection to the MQTT server out. */
 function convertHealth(replacement: Replacement, data: Config, next: Record<string, unknown>) {
   const { from, to } = replacement;
+  if (from.definition) sameHealth(from.definition, to.description, data);
   const isLost =
     data.ignoreConnectionLoss === true &&
     isCustomDeviceProvider(from.device.provider) &&
@@ -316,40 +334,66 @@ function renamedArguments(data: Config, names: Readonly<Record<string, string>>)
 }
 
 function convertControl(data: Config, next: Record<string, unknown>, replacement: Replacement) {
+  const { from, to } = replacement;
   const action = actionKeyOf(data);
-  const match = action ? replacement.matches?.actions?.[action] : undefined;
-  const names = match?.arguments ?? {};
-  const settings = renamedArguments(next, names);
   const chosen = partKeysOf(data);
-  for (const key of chosen) {
-    const pair = partPair(replacement, key, match);
-    if (!action) continue;
-    const source = find(pair.source.actions, action, ['action', 'keine Aktion']);
-    const target = find(pair.target.actions, match?.key ?? action, ['action', 'keine Aktion'], source);
+  // A node without an action switches nothing yet, but its parts have to exist.
+  if (!action) for (const key of chosen) otherPart(replacement, sourcePart(replacement, key));
+  const given = action ? (replacement.matches?.actions?.[action] ?? undefined) : undefined;
+  const names = given?.arguments ?? {};
+  const settings = renamedArguments(next, names);
+  for (const key of action ? chosen : []) {
+    const { source, target } = pairOf(replacement, 'actions', key, action as string);
     const before = source.arguments?.map((argument) => ({ ...argument, key: names[argument.key] ?? argument.key }));
-    compare(ACTION_RULES, { ...source, arguments: before }, target, settings);
+    const keys = before?.map((argument) => argument.key) ?? [];
+    const twice = before?.find((argument, index) => keys.indexOf(argument.key) !== index);
+    if (twice) argumentDiffers(twice);
+    const defined = from.definition?.actions.find((one) => one.key === action);
+    const address = to.description.mqttAddress?.topic;
+    compare(ACTION_RULES, { ...source, arguments: before }, target, { settings, defined, address });
   }
-  if (match) settings.action = match.key;
-  if (chosen.length) settings.parts = [...new Set(chosen.map((key) => targetPartOf(replacement, key, match)))];
+  if (given) settings.action = given.key;
+  if (chosen.length) settings.parts = partsOf(replacement, chosen, given);
   return settings;
 }
 
+/** The parts under their keys on the other device. Two that became one would no longer be switched both. */
+function partsOf(replacement: Replacement, chosen: readonly string[], match?: KeyMatch): string[] {
+  const parts = [...new Set(chosen.map((key) => targetPartOf(replacement, key, match)))];
+  if (parts.length < new Set(chosen).size)
+    conflict(
+      'parts_merged',
+      'Several parts of the device would become the same part of the replacement device.',
+      'Mehrere Teile des Geräts würden zum selben Teil des Ersatzgeräts.',
+    );
+  return parts;
+}
+
+type PartNodeKind = 'changed' | 'read' | 'wait' | 'event';
+
+function matchedEvent(kind: PartNodeKind, data: Config, replacement: Replacement, part: string, key: string) {
+  const { source, target, match } = pairOf(replacement, 'events', part, key);
+  const defined = replacement.from.definition?.events.find((one) => one.key === key);
+  compare(EVENT_RULES, source, target, { kind: kind as EventUse['kind'], data, defined, chosen: match?.filters });
+  return match;
+}
+
+function matchedState(kind: PartNodeKind, data: Config, replacement: Replacement, part: string, key: string) {
+  const { source, target, match } = pairOf(replacement, 'states', part, key);
+  const defined = replacement.from.definition?.states.find((one) => one.key === key);
+  compare(STATE_RULES, source, target, { kind: kind as StateUse['kind'], data, defined });
+  return match;
+}
+
 /** A node that names one part: it waits for, reads or starts on a value or an event. */
-function convertPart(
-  kind: 'changed' | 'read' | 'wait' | 'event',
-  data: Config,
-  next: Record<string, unknown>,
-  replacement: Replacement,
-) {
-  const key = partKeyOf(data);
-  if (!key) return next;
+function convertPart(kind: PartNodeKind, data: Config, next: Record<string, unknown>, replacement: Replacement) {
+  const part = partKeyOf(data);
+  if (!part) return next;
   const isEvent = kind === 'event' || (kind === 'wait' && waitForOf(data) === 'event');
-  const named = isEvent ? eventKeyOf(data) : stateKeyOf(data);
-  const match = named ? replacement.matches?.[isEvent ? 'events' : 'states']?.[named] : undefined;
-  const pair = partPair(replacement, key, match);
-  next.part = targetPartOf(replacement, key, match);
-  if (isEvent) checkEvent(pair, { kind: kind as 'event' | 'wait', data }, match);
-  else checkState(pair, { kind: kind as 'changed' | 'read' | 'wait', data }, match);
+  const key = isEvent ? eventKeyOf(data) : stateKeyOf(data);
+  if (!key) otherPart(replacement, sourcePart(replacement, part));
+  const match = key ? (isEvent ? matchedEvent : matchedState)(kind, data, replacement, part, key) : undefined;
+  next.part = targetPartOf(replacement, part, match);
   if (!match) return next;
   next[isEvent ? 'event' : 'state'] = match.key;
   // Such as: the message "double" of an MQTT device is one kind of the event of the other one.
@@ -379,7 +423,7 @@ export function convertNode(node: { type: string; data: Config }, replacement: R
   try {
     return { data: converted(node.type, node.data, replacement) };
   } catch (error) {
-    if (error instanceof Conflict) return { conflict: { code: error.code, text: error.text } };
+    if (error instanceof ConflictError) return { conflict: error.conflict };
     throw error;
   }
 }
