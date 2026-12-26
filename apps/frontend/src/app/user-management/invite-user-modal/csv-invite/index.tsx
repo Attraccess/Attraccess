@@ -102,8 +102,10 @@ export function CsvInvite({ onSuccess, onError }: Readonly<Props>) {
 
   return (
     <div className="flex flex-col gap-4">
+      {/* Locked while an invite runs: its refusal lists rows of this file, read with this mapping. */}
       <Button
         variant="secondary"
+        isDisabled={isPending}
         onPress={() =>
           pickCsvFile((file) => {
             setSelectedFile(file);
@@ -117,6 +119,7 @@ export function CsvInvite({ onSuccess, onError }: Readonly<Props>) {
       <CsvFieldMapping
         csvHeaders={csvHeaders}
         mapping={mapping}
+        isDisabled={isPending}
         onChange={(change) => {
           const next = { ...mapping, ...change };
           if ((Object.keys(change) as (keyof CsvColumnMapping)[]).some((key) => next[key] !== mapping[key])) {

@@ -7,6 +7,7 @@ const state = vi.hoisted(() => ({
   invalidate: vi.fn(),
   success: vi.fn(),
   error: vi.fn(),
+  pending: false,
   options: {} as { onSuccess: () => void; onError: (error: unknown) => void },
 }));
 vi.mock('@attraccess/plugins-frontend-ui', async (importOriginal) => ({
@@ -22,12 +23,13 @@ vi.mock('@attraccess/react-query-client', () => ({
   useFindManyKey: 'users',
   useInviteUsersFromCsv: (_mutationKey: unknown, options: typeof state.options) => {
     state.options = options;
-    return { mutate: state.invite };
+    return { mutate: state.invite, isPending: state.pending };
   },
 }));
 beforeEach(() => {
   vi.clearAllMocks();
   state.file = undefined;
+  state.pending = false;
   vi.spyOn(HTMLInputElement.prototype, 'click').mockImplementation(function (this: HTMLInputElement) {
     if (this.type === 'file') fireEvent.change(this, { target: { files: state.file ? [state.file] : [] } });
   });
@@ -180,6 +182,8 @@ it('does not offer to skip a problem with the whole file, and never sends row 0'
   invite();
   refuse(0, 2);
   expect(screen.getByRole('grid', { name: 'csv-invite-errors' })).toBeTruthy();
+  expect(screen.getByRole('rowheader', { name: 'errors.wholeFile' })).toBeTruthy();
+  expect(screen.getByRole('rowheader', { name: '#2' })).toBeTruthy();
   expect(screen.queryByRole('button', { name: SKIP })).toBeNull();
   invite();
   expect(sentConfig().ignoredRows).toEqual([]);
@@ -200,3 +204,25 @@ it('keeps adding skipped rows for the same file and mapping, and drops them when
   invite();
   expect(sentConfig()).toEqual({ emailKey: 'email', usernameKey: 'nick', ignoredRows: [] });
 });
+
+it('keeps the file and the mapping while an invite runs, whose refusal belongs to them', async () => {
+  await pickAndMap();
+  state.pending = true;
+  invite();
+  // The next render shows the running request.
+  refuse(2);
+  expect(screen.getByRole('button', { name: 'people.csv' })).toHaveProperty('disabled', true);
+  const mapped = screen.getAllByRole('button', { name: /inputs\.fieldMapping\./ });
+  expect(mapped).toHaveLength(5);
+  for (const select of mapped) expect(select).toHaveProperty('disabled', true);
+});
+
+it.each(['email,email ,username', 'email,username, ', 'email,username,'])(
+  'offers each header once and no empty one for "%s"',
+  async (headers) => {
+    await pickAndMap(`${headers}\r\nada@example.test,Ada,x\r\n`);
+    fireEvent.click(screen.getByRole('button', { name: /inputs.fieldMapping.firstName$/ }));
+    await screen.findByRole('option', { name: '—' });
+    expect(screen.getAllByRole('option').map((option) => option.textContent)).toEqual(['—', 'email', 'username']);
+  },
+);
