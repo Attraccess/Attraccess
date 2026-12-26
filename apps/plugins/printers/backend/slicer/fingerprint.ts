@@ -10,7 +10,7 @@ const canonical = (value: unknown): string => {
   return `{${entries.map(([key, item]) => `${JSON.stringify(key)}:${canonical(item)}`).join(',')}}`;
 };
 
-export const fingerprint = (project: Pick<SliceProjectRow, 'objects' | 'choices'>): string =>
+export const fingerprint = (project: Pick<SliceProjectRow, 'objects' | 'choices'>, setup: unknown): string =>
   createHash('sha256')
-    .update(canonical([project.objects, project.choices]))
+    .update(canonical([project.objects, project.choices, setup]))
     .digest('hex');

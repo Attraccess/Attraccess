@@ -7,13 +7,17 @@ import {
   type OnModuleDestroy,
   type OnModuleInit,
 } from '@nestjs/common';
-import { PluginStorageUniqueViolation, type PluginContext } from '@attraccess/plugins-backend-sdk';
+import {
+  PluginStorageConflict,
+  PluginStorageUniqueViolation,
+  type PluginContext,
+  type PluginTransactionScope,
+} from '@attraccess/plugins-backend-sdk';
 import { PLUGIN_CONTEXT, PRINTERS_CLOCK, type Clock } from '../constants';
 import { failureText, PrinterFailure } from '../control/failure';
 import { PrinterStore } from '../printers/store';
 import type { SliceJobRow, SliceProjectRow } from '../storage';
 import { SlicerError } from './client';
-import { fingerprint } from './fingerprint';
 import { MAX_QUEUED_JOBS_PER_USER } from './limits';
 import { SliceProjects } from './projects.service';
 import { SlicerSettings } from './settings.service';
@@ -22,6 +26,7 @@ import { failureOf, Slicing, type JobResult } from './slice.service';
 const TICK_MS = 2000;
 const HEARTBEAT_MS = 5000;
 const SILENT_MS = 60_000;
+const WRITE_TRIES = 3;
 
 @Injectable()
 export class SliceQueue implements OnModuleInit, OnModuleDestroy, OnApplicationShutdown {
@@ -95,18 +100,25 @@ export class SliceQueue implements OnModuleInit, OnModuleDestroy, OnApplicationS
     await this.jobs.update({ id: jobId }, { fileId });
   }
 
+  async savedCopy(job: SliceJobRow, userId: number, fileId: number): Promise<void> {
+    const result = job.result as JobResult;
+    await this.jobs.update({ id: job.id }, { result: { ...result, copies: { ...result.copies, [userId]: fileId } } });
+  }
+
   /** Queues a slice of the project as it is stored. Older results of the project are dropped. */
   async enqueue(project: SliceProjectRow, userId: number): Promise<SliceJobRow> {
-    const queued = await this.jobs.count({ userId, state: { in: ['waiting', 'running'] } });
-    if (queued >= MAX_QUEUED_JOBS_PER_USER) throw new PrinterFailure('too_many_slices');
-    await this.drop(project.id);
     await this.projects.touch(project);
-    const job = await this.jobs.insert({
-      projectId: project.id,
-      printerId: project.printerId,
-      userId,
-      state: 'waiting',
-      input: fingerprint(project),
+    const input = await this.slicing.inputOf(project);
+    const job = await this.atomically(async (scope) => {
+      const queued = await this.jobs.find({ where: { userId, state: { in: ['waiting', 'running'] } } }, { scope });
+      // The slices of this project are replaced, so they do not count.
+      if (queued.filter((item) => item.projectId !== project.id).length >= MAX_QUEUED_JOBS_PER_USER)
+        throw new PrinterFailure('too_many_slices');
+      await this.remove(project.id, scope);
+      return this.jobs.insert(
+        { projectId: project.id, printerId: project.printerId, userId, state: 'waiting', input },
+        { scope },
+      );
     });
     void this.tick().catch(() => undefined);
     return job;
@@ -114,10 +126,27 @@ export class SliceQueue implements OnModuleInit, OnModuleDestroy, OnApplicationS
 
   /** Cancels and removes the jobs of a project with their results. */
   async drop(projectId: number): Promise<void> {
-    for (const job of await this.jobs.find({ where: { projectId } })) {
-      this.running.get(job.id)?.abort();
-      await this.jobs.delete({ id: job.id });
-      await this.slicing.removeArtifacts(job.result as JobResult | null);
+    await this.atomically((scope) => this.remove(projectId, scope));
+  }
+
+  private async remove(projectId: number, scope: PluginTransactionScope): Promise<void> {
+    for (const job of await this.jobs.find({ where: { projectId } }, { scope })) {
+      await this.jobs.delete({ id: job.id }, { scope });
+      scope.afterCommit(async () => {
+        this.running.get(job.id)?.abort();
+        await this.slicing.removeArtifacts(job.result as JobResult | null);
+      });
+    }
+  }
+
+  /** A transaction the database gave up on because another one came first is run again. */
+  private async atomically<T>(work: (scope: PluginTransactionScope) => Promise<T>): Promise<T> {
+    for (let attempt = 1; ; attempt++) {
+      try {
+        return await this.context.persistence.transaction(work);
+      } catch (error) {
+        if (!(error instanceof PluginStorageConflict) || attempt >= WRITE_TRIES) throw error;
+      }
     }
   }
 

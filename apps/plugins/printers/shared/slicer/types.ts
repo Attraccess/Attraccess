@@ -1,4 +1,5 @@
 // What the slicer pages and the API exchange.
+import type { MaterialProfile } from './materials';
 import type { PrinterLimits } from './options';
 
 export type Vec3 = [number, number, number];
@@ -128,9 +129,9 @@ export interface SlicerContext {
   /** Layer height per quality, for the labels. */
   layerHeights: Record<Quality, number | null>;
   limits: PrinterLimits;
-  /** The values of the chosen profiles, shown as defaults of "More options". */
+  /** The values of the process profiles per quality; `shownDefaults` adds what the choices and the material change. */
   defaults: Record<string, Record<string, string>>;
-  materials: { name: string; type: string | null }[];
+  materials: { name: string; type: string | null; profile?: MaterialProfile }[];
   /** Loaded slots of a material changer; empty without one. */
   slots: { slot: number; name: string; type: string | null; color: string | null }[];
   /** The loaded spool of a printer without a changer. */
@@ -150,6 +151,8 @@ export interface SlicingSetup {
   /** The materials people may choose, each with its filament profile. */
   materials: { name: string; profile: ProfileRef }[];
   processes: Record<Quality, ProfileRef>;
+  /** The built-in printer profile whose processes and filaments the settings offer, also beside an imported one. */
+  base?: { vendor: string; machine: string } | null;
 }
 
 export type FilamentSlot = SlicerContext['slots'][number];

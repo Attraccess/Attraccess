@@ -31,6 +31,8 @@ export class SlicerError extends Error {
   constructor(
     readonly problem: SlicerProblem,
     readonly returnCode?: number,
+    /** Unreachable, and no connection was ever made: nothing was started there. */
+    readonly neverReached = false,
   ) {
     super(problem);
     this.name = 'SlicerError';
@@ -39,9 +41,12 @@ export class SlicerError extends Error {
 
 /** How long questions other than slicing may take. */
 const ANSWER_MS = 20_000;
+/** How long the pages wait to learn whether the sidecar is there at all. */
+export const PRESENCE_MS = 3_000;
 const MAX_JSON_BYTES = 8 * 1024 * 1024;
 
 const CERTIFICATE = /CERT|SIGNATURE|ALTNAME|ISSUER/;
+const NOT_CONNECTED = new Set(['ECONNREFUSED', 'ENOTFOUND', 'EAI_AGAIN', 'EHOSTUNREACH', 'ENETUNREACH']);
 
 /**
  * A sidecar with another token presents a certificate from a CA of the same name that this token does not derive: the
@@ -49,7 +54,7 @@ const CERTIFICATE = /CERT|SIGNATURE|ALTNAME|ISSUER/;
  */
 function problemOf(error: NodeJS.ErrnoException, issuer: string | undefined): SlicerError {
   const code = error.code ?? '';
-  if (!CERTIFICATE.test(code)) return new SlicerError('unreachable');
+  if (!CERTIFICATE.test(code)) return new SlicerError('unreachable', undefined, NOT_CONNECTED.has(code));
   const otherToken = issuer === SLICER_TLS.caName && code !== 'ERR_TLS_CERT_ALTNAME_INVALID';
   return new SlicerError(otherToken ? 'unauthorized' : 'certificate');
 }
@@ -125,8 +130,8 @@ export class SlicerClient {
     return connection;
   }
 
-  private async ask<T>(path: string, body?: unknown): Promise<T> {
-    const signal = AbortSignal.timeout(ANSWER_MS);
+  private async ask<T>(path: string, body?: unknown, timeout = ANSWER_MS): Promise<T> {
+    const signal = AbortSignal.timeout(timeout);
     const response = await sendToSidecar(
       await this.connection(),
       path,
@@ -141,8 +146,8 @@ export class SlicerClient {
     }
   }
 
-  async version(): Promise<SlicerVersion> {
-    const version = await this.ask<SlicerVersion>(SLICER_PATHS.version);
+  async version(timeout?: number): Promise<SlicerVersion> {
+    const version = await this.ask<SlicerVersion>(SLICER_PATHS.version, undefined, timeout);
     if (typeof version?.contract !== 'string' || !isCompatibleContract(version.contract))
       throw new SlicerError('incompatible');
     return version;

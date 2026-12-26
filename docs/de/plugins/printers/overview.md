@@ -133,7 +133,7 @@ Wo ein [Slicer eingerichtet](plugins/printers/slicer.md) ist, nimmt **Hochladen*
 
 In Bambu Studio oder OrcaSlicer auf eine 3MF gemalte Farben bleiben erhalten, und jedes Objekt kann einen eigenen Materialplatz bekommen. Ohne Materialwechsler wird ein farbiges Modell einfarbig gedruckt. Lassen sich Farben einer Datei nicht übernehmen, sagt die Seite das.
 
-Ihre Modelle und Einstellungen bleiben erhalten, sodass Sie etwas ändern und neu slicen können. Modelle, die eine Weile niemand benutzt hat, werden gelöscht (90 Tage, wenn der Verwalter nichts anderes eingestellt hat). Sie sehen nur Ihre eigenen, Verwalter alle.
+Ihre Modelle und Einstellungen bleiben erhalten, sodass Sie etwas ändern und neu slicen können. Modelle, die eine Weile niemand benutzt hat, werden gelöscht (90 Tage, wenn der Verwalter nichts anderes eingestellt hat), ebenso die Modelle einer gelöschten Person. Sie sehen nur Ihre eigenen, Verwalter alle.
 
 ### Am Lesegerät
 

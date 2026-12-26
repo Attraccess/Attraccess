@@ -2,10 +2,6 @@
 import type { Localized } from '../../shared/slicer/types';
 
 const KNOWN: Record<string, Localized> = {
-  bed_temperature_too_high_than_filament: {
-    en: 'The plate is warm for this material. In a closed printer, leave the door or lid open.',
-    de: 'Die Platte ist für dieses Material warm. Lassen Sie bei einem geschlossenen Drucker Tür oder Deckel offen.',
-  },
   not_support_traditional_timelapse: {
     en: 'This print cannot record the usual timelapse.',
     de: 'Dieser Druck kann keinen üblichen Zeitraffer aufnehmen.',
@@ -16,8 +12,14 @@ const KNOWN: Record<string, Localized> = {
   },
 };
 
-export const warningText = (warning: string): Localized => {
+/** Says nothing: OrcaSlicer's own profiles warm the plate above where PLA softens, so every PLA slice has it. */
+const IGNORED = new Set(['bed_temperature_too_high_than_filament']);
+
+const warningText = (warning: string): Localized => {
   if (KNOWN[warning]) return KNOWN[warning];
   const words = warning.replaceAll('_', ' ');
   return { en: `The slicer warns: ${words}`, de: `Der Slicer warnt: ${words}` };
 };
+
+export const warningTexts = (warnings: readonly string[]): Localized[] =>
+  warnings.filter((warning) => !IGNORED.has(warning)).map(warningText);

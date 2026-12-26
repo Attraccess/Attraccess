@@ -31,6 +31,16 @@ const ORPHAN_AGE_MS = 24 * 3_600_000;
 const STORED_FILE = /^([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})(?:\.part|\.\d+\.preview)?$/;
 const BATCH = 100;
 
+/**
+ * The owners who no longer exist. No answer or an empty one is a fault of the lookup rather than nobody left: then
+ * nobody counts as gone.
+ */
+export async function deletedUsers(context: PluginContext, owners: ReadonlySet<number>): Promise<number[]> {
+  if (owners.size === 0) return [];
+  const existing = await context.hostData.users.getDisplayNames([...owners]).catch(() => null);
+  return existing?.size ? [...owners].filter((userId) => !existing.has(userId)) : [];
+}
+
 /** The plates of a stored file. */
 export const platesOf = (file: Pick<FileRow, 'plates'>): StoredPlate[] =>
   Array.isArray(file.plates) ? (file.plates as StoredPlate[]) : [];
@@ -230,13 +240,8 @@ export class PrinterFiles {
       });
       for (const file of batch) owners.add(file.userId);
     } while (batch.length === BATCH);
-    if (owners.size === 0) return;
-    const existing = await this.context.hostData.users.getDisplayNames([...owners]).catch(() => null);
-    // No answer or an empty one is a fault of the lookup rather than nobody left: then nothing is deleted.
-    if (!existing?.size) return;
-    for (const userId of owners)
-      if (!existing.has(userId))
-        for (const file of await this.store.tables.files.find({ where: { userId } })) await this.remove(file);
+    for (const userId of await deletedUsers(this.context, owners))
+      for (const file of await this.store.tables.files.find({ where: { userId } })) await this.remove(file);
   }
 
   private async removeData(file: FileRow): Promise<void> {

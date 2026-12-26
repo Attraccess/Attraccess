@@ -22,6 +22,7 @@ import { PrinterConnections } from '../printers/connections.service';
 import { PrinterStore } from '../printers/store';
 import type { PrinterRow, SliceProjectRow } from '../storage';
 import { SlicerClient, SlicerError } from './client';
+import { fingerprint } from './fingerprint';
 import { MAX_TRIANGLES, unpackedLimit } from './limits';
 import type { SourceMesh } from './mesh/types';
 import { planSlice, withOverrides, type Plan } from './plan';
@@ -29,7 +30,7 @@ import { SlicerProfiles, type MachineCache } from './profiles.service';
 import { SliceProjects } from './projects.service';
 import { SlicerSettings } from './settings.service';
 import { readToolpath, reduced, serializeToolpath } from './toolpath';
-import { warningText } from './warnings';
+import { warningTexts } from './warnings';
 
 /** What a finished job keeps; its files are named after `artifact`. */
 export interface JobResult {
@@ -39,6 +40,8 @@ export interface JobResult {
   notices: Localized[];
   /** Printer slot per filament, or null when there is no changer. */
   slotMapping: number[] | null;
+  /** By user id: the files of others who saved this result. The project owner's file is on the job. */
+  copies?: Record<string, number>;
 }
 
 export const ARTIFACTS = ['file', 'path', 'path-low'] as const;
@@ -56,6 +59,10 @@ const NOTICES = {
     en: 'Some colours of the file could not be taken over.',
     de: 'Einige Farben der Datei konnten nicht übernommen werden.',
   },
+  colorsMerged: {
+    en: 'Different colours of the file print in the same colour.',
+    de: 'Verschiedene Farben der Datei werden in derselben Farbe gedruckt.',
+  },
 } satisfies Record<string, Localized>;
 
 /** The loaded slots as the planner needs them: the changer's, and without one the spool. */
@@ -69,10 +76,14 @@ export function slotsOf(materials: readonly MaterialSlot[]): { slots: FilamentSl
 
 /** OrcaSlicer's `return_code`s a person can do something about. */
 const RETURN_CODES: Record<number, FailureCode> = {
+  [-17]: 'profiles_mismatch',
   [-50]: 'outside_plate',
   [-52]: 'outside_plate',
   [-61]: 'plate_material',
   [-62]: 'mixed_materials',
+  [-63]: 'objects_overlap',
+  [-64]: 'objects_overlap',
+  [-101]: 'objects_overlap',
 };
 
 /** Why a slice failed, in words. */
@@ -85,7 +96,7 @@ export function failureOf(error: unknown): Localized {
   if (problem === 'too_large') return failureText('model_too_large');
   if (problem === 'too_complex') return failureText('model_too_complex');
   if (problem === 'slicer_failed') return failureText(RETURN_CODES[returnCode ?? 0] ?? 'slicer_failed');
-  if (problem === 'unreachable') return failureText('slice_interrupted');
+  if (problem === 'unreachable') return failureText(error.neverReached ? 'slicer_unavailable' : 'slice_interrupted');
   return failureText('slicer_unavailable');
 }
 
@@ -107,6 +118,19 @@ export class Slicing {
   async removeArtifacts(result: JobResult | null): Promise<void> {
     if (!result) return;
     await Promise.all(ARTIFACTS.map((kind) => rm(this.path(result.artifact, kind), { force: true })));
+  }
+
+  /** Stands for all a slice of this project is made from: the plate, the choices and the printer's setup. */
+  async inputOf(project: SliceProjectRow): Promise<string> {
+    const row = await this.profiles.of(project.printerId);
+    const imported = new Set((await this.profiles.imported()).map((profile) => profile.id));
+    const setup = (row?.setup ?? null) as SlicingSetup | null;
+    const refs = setup
+      ? [setup.machine, ...setup.materials.map((item) => item.profile), ...Object.values(setup.processes)]
+      : [];
+    // Imported profiles never change; removing one does.
+    const removed = refs.flatMap((ref) => (ref.source === 'imported' && !imported.has(ref.id) ? [ref.id] : []));
+    return fingerprint(project, { setup, machine: row?.machine ?? null, removed });
   }
 
   /** The plate and settings of a project as they would be sliced now; refuses what cannot be sliced. */
@@ -210,7 +234,8 @@ export class Slicing {
         notices: [
           ...(plan.colorsReduced ? [NOTICES.colorsReduced] : []),
           ...(plan.colorsDropped ? [NOTICES.colorsDropped] : []),
-          ...warnings.map(warningText),
+          ...(plan.colorsMerged ? [NOTICES.colorsMerged] : []),
+          ...warningTexts(warnings),
         ],
         slotMapping: plan.filaments.every((filament) => filament.slot !== null)
           ? plan.filaments.map((filament) => filament.slot as number)

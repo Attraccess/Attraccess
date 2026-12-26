@@ -1,7 +1,8 @@
 // Slicing settings of the printers and the imported OrcaSlicer profiles.
 import { Inject, Injectable } from '@nestjs/common';
 import type { MachineProfileInfo, ProfileKind, ProfileSelection, ProfileValues } from '@attraccess/slicer-contract';
-import { NO_LIMITS, PLATE_TYPES, SLICE_OPTIONS, type PrinterLimits } from '../../shared/slicer/options';
+import { BED_TEMPERATURE_KEYS, type MaterialProfile } from '../../shared/slicer/materials';
+import { NO_LIMITS, PLATE_TYPES, SLICE_OPTIONS, type PlateType, type PrinterLimits } from '../../shared/slicer/options';
 import {
   QUALITIES,
   type BuildVolume,
@@ -12,10 +13,13 @@ import {
 import { PrinterFailure } from '../control/failure';
 import { PrinterStore } from '../printers/store';
 import type { PrinterRow, PrinterSlicingRow, SlicerProfileRow } from '../storage';
-import { SlicerClient } from './client';
+import { SlicerClient, SlicerError } from './client';
 
 const MAX_PROFILE_BYTES = 256 * 1024;
 const MAX_MATERIALS = 30;
+/** No printer is larger; in mm. */
+const MAX_BED = 5000;
+const MIN_BED = 10;
 
 /** What a printer's profiles say; kept so the editor works while the slicer is unreachable. */
 export interface MachineCache {
@@ -23,9 +27,11 @@ export interface MachineCache {
   nozzle: number;
   limits: PrinterLimits;
   layerHeights: Record<Quality, number | null>;
-  /** Option values of the profiles, per quality. */
+  /** Option values of the process profiles, per quality. */
   defaults: Record<Quality, Record<string, string>>;
   materialTypes: Record<string, string | null>;
+  /** By material name. */
+  filaments?: Record<string, MaterialProfile>;
   towerWidth: number;
 }
 
@@ -54,21 +60,55 @@ export function points(value: ProfileValues[string] | undefined): [number, numbe
 export function volumeOf(machine: ProfileValues): BuildVolume {
   const bed = points(machine['printable_area']);
   const height = number(machine['printable_height']);
-  if (bed.length < 3 || !height) throw new PrinterFailure('profile_unknown');
+  const span = (values: number[]) => Math.max(...values) - Math.min(...values);
+  if (
+    bed.length < 3 ||
+    !height ||
+    height > MAX_BED ||
+    bed.flat().some((value) => Math.abs(value) > MAX_BED) ||
+    span(bed.map(([x]) => x)) < MIN_BED ||
+    span(bed.map(([, y]) => y)) < MIN_BED
+  )
+    throw new PrinterFailure('profile_bed_invalid');
   const excluded = points(machine['bed_exclude_area']);
   return { bed, height, excluded: excluded.length > 2 ? [excluded] : [] };
 }
 
 /** The values "More options" shows as the profile's own, by option key. */
-export function defaultsOf(process: ProfileValues, filament: ProfileValues): Record<string, string> {
+export function defaultsOf(profile: ProfileValues, target: 'process' | 'filament'): Record<string, string> {
   const result: Record<string, string> = {};
   for (const option of SLICE_OPTIONS) {
-    const source = option.target === 'process' ? process : filament;
-    const key = option.key === 'bed_temperature' ? 'hot_plate_temp' : option.key;
-    const value = first(source[key]);
+    const value = option.target === target ? first(profile[option.key]) : null;
     if (value !== null) result[option.key] = value.replace(/%$/, '');
   }
   return result;
+}
+
+/** What one material's filament profile says about temperatures and the other settings. */
+export function materialProfileOf(filament: ProfileValues): MaterialProfile {
+  const bed: MaterialProfile['bed'] = {};
+  for (const [plate, key] of Object.entries(BED_TEMPERATURE_KEYS)) {
+    // The first layer's temperature is what the printer is told first.
+    const values = [filament[`${key}_initial_layer`], filament[key]]
+      .map((value) => Number.parseFloat(first(value) ?? ''))
+      .filter(Number.isFinite);
+    if (values.length) bed[plate as PlateType] = values.includes(0) ? 0 : values[0];
+  }
+  return {
+    defaults: defaultsOf(filament, 'filament'),
+    bed,
+    maxNozzleTemperature: number(filament['nozzle_temperature_range_high']),
+  };
+}
+
+const list = (value: ProfileValues[string] | undefined): string[] =>
+  Array.isArray(value) ? value : value ? [value] : [];
+
+/** A profile names the printers it is for; without a list it fits any. */
+function requireFits(profile: ProfileValues, printers: readonly string[]): void {
+  const named = list(profile['compatible_printers']);
+  if (named.length > 0 && !printers.some((printer) => named.includes(printer)))
+    throw new PrinterFailure('profile_incompatible', { name: first(profile['name']) ?? '' });
 }
 
 const isRef = (value: unknown): value is ProfileRef => {
@@ -89,10 +129,12 @@ export function checkedSetup(setup: SlicingSetup): SlicingSetup {
     materials.length > MAX_MATERIALS ||
     new Set(names).size !== names.length ||
     materials.some((item) => !isRef(item.profile) || typeof item.name !== 'string' || !item.name.trim()) ||
-    !QUALITIES.every((quality) => isRef(setup.processes?.[quality]))
+    !QUALITIES.every((quality) => isRef(setup.processes?.[quality])) ||
+    (!!setup.base && (typeof setup.base.vendor !== 'string' || typeof setup.base.machine !== 'string'))
   )
     throw invalid();
   return {
+    ...(setup.base ? { base: { vendor: setup.base.vendor, machine: setup.base.machine } } : {}),
     machine: setup.machine,
     plateType: setup.plateType,
     materials: materials.map(({ name, profile }) => ({ name: name.trim().slice(0, 100), profile })),
@@ -151,7 +193,21 @@ export class SlicerProfiles {
     const name = typeof content['name'] === 'string' ? content['name'].trim().slice(0, 200) : '';
     if (!kind || !name) throw invalid();
     delete content['post_process'];
+    await this.requireUsable(kind, name, content);
     return this.store.tables.slicerProfiles.insert({ kind, name, content });
+  }
+
+  /** Refuses what could never be sliced with, as far as the slicer can tell now; `save` checks again. */
+  private async requireUsable(kind: ProfileKind, name: string, content: Record<string, unknown>): Promise<void> {
+    let values: ProfileValues | undefined;
+    try {
+      values = (await this.client.resolve({ [kind]: { content } }))[kind];
+    } catch (error) {
+      if (!(error instanceof SlicerError)) throw error;
+      if (error.problem === 'unknown_profile') throw new PrinterFailure('profile_parent_unknown', { name });
+      return;
+    }
+    if (values && kind === 'machine') volumeOf(values);
   }
 
   async removeImported(id: number): Promise<SlicerProfileRow> {
@@ -170,43 +226,67 @@ export class SlicerProfiles {
   }
 
   private async resolved(kind: ProfileKind, ref: ProfileRef): Promise<ProfileValues> {
-    const values = (await this.client.resolve({ [kind]: await this.selection(kind, ref) }))[kind];
+    const selection = await this.selection(kind, ref);
+    const answer = await this.client.resolve({ [kind]: selection }).catch((error: unknown) => {
+      const orphan = error instanceof SlicerError && error.problem === 'unknown_profile' && selection.content;
+      if (!orphan) throw error;
+      throw new PrinterFailure('profile_parent_unknown', { name: String(selection.content?.['name'] ?? '') });
+    });
+    const values = answer[kind];
     if (!values) throw new PrinterFailure('profile_unknown');
     return values;
   }
 
+  /** The names profiles may list this printer by: the built-in one it is or inherits from, and an own one's. */
+  private async printerNames(ref: ProfileRef, machine: ProfileValues): Promise<{ system: string; own: string }> {
+    if (ref.source === 'builtin') return { system: ref.name, own: ref.name };
+    const own = (await this.store.tables.slicerProfiles.get(ref.id))?.name ?? '';
+    // The sidecar names an own printer profile after the built-in one it inherits from.
+    return { system: first(machine['name']) ?? own, own };
+  }
+
   private async cacheOf(setup: SlicingSetup): Promise<MachineCache> {
     const machine = await this.resolved('machine', setup.machine);
+    const volume = volumeOf(machine);
+    const { system, own } = await this.printerNames(setup.machine, machine);
     const materialTypes: Record<string, string | null> = {};
-    let filament: ProfileValues = {};
-    for (const [index, material] of setup.materials.entries()) {
+    const filaments: Record<string, MaterialProfile> = {};
+    for (const material of setup.materials) {
       const values = await this.resolved('filament', material.profile);
-      if (index === 0) filament = values;
+      requireFits(values, [system, own]);
       materialTypes[material.name] = first(values['filament_type']);
+      filaments[material.name] = materialProfileOf(values);
     }
     const layerHeights = {} as MachineCache['layerHeights'];
     const defaults = {} as MachineCache['defaults'];
     let towerWidth = 35;
     for (const quality of QUALITIES) {
       const values = await this.resolved('process', setup.processes[quality]);
+      // OrcaSlicer checks the process against the printer the own one inherits from.
+      requireFits(values, [system]);
       layerHeights[quality] = number(values['layer_height']);
-      defaults[quality] = { ...defaultsOf(values, filament), curr_bed_type: setup.plateType };
+      defaults[quality] = { ...defaultsOf(values, 'process'), curr_bed_type: setup.plateType };
       towerWidth = Math.max(towerWidth, number(values['prime_tower_width']) ?? 0);
     }
+    const all = Object.values(filaments);
     return {
-      volume: volumeOf(machine),
+      volume,
       nozzle: number(machine['nozzle_diameter']) ?? 0.4,
       limits: {
         ...NO_LIMITS,
         minLayerHeight: number(machine['min_layer_height']),
         maxLayerHeight: number(machine['max_layer_height']),
         maxSpeed: number(machine['machine_max_speed_x']),
-        maxNozzleTemperature: number(filament['nozzle_temperature_range_high']),
+        // Of the hottest material; a slice is held to the materials it uses.
+        maxNozzleTemperature: all.every((item) => item.maxNozzleTemperature !== null)
+          ? Math.max(...all.map((item) => item.maxNozzleTemperature as number))
+          : null,
         maxBedTemperature: 120,
       },
       layerHeights,
       defaults,
       materialTypes,
+      filaments,
       towerWidth,
     };
   }

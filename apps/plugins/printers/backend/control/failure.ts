@@ -94,6 +94,26 @@ const FAILURES = {
     'Ein Slicing-Profil dieses Druckers ist nicht mehr verfügbar. Die Verwaltung muss es neu wählen.',
   ],
   profile_invalid: [400, 'This is not an OrcaSlicer profile.', 'Das ist kein OrcaSlicer-Profil.'],
+  profile_parent_unknown: [
+    400,
+    'The profile "{name}" is based on a profile the slicer does not have. Export it again from a current OrcaSlicer.',
+    'Das Profil „{name}“ baut auf einem Profil auf, das der Slicer nicht hat. Exportieren Sie es erneut aus einem aktuellen OrcaSlicer.',
+  ],
+  profile_bed_invalid: [
+    400,
+    'The printer profile has no usable build volume.',
+    'Das Druckerprofil hat keinen verwendbaren Bauraum.',
+  ],
+  profile_incompatible: [
+    400,
+    'The profile "{name}" is not made for this printer. Choose one that fits the printer profile.',
+    'Das Profil „{name}“ ist nicht für diesen Drucker gemacht. Wählen Sie eines, das zum Druckerprofil passt.',
+  ],
+  profiles_mismatch: [
+    422,
+    'The slicing profiles of this printer do not fit together. A manager has to choose them again.',
+    'Die Slicing-Profile dieses Druckers passen nicht zusammen. Die Verwaltung muss sie neu wählen.',
+  ],
   profile_missing: [404, 'The profile does not exist.', 'Das Profil gibt es nicht.'],
   project_missing: [404, 'The project does not exist.', 'Das Projekt gibt es nicht.'],
   too_many_projects: [400, 'Delete some of your projects first.', 'Löschen Sie zuerst einige Ihrer Projekte.'],
@@ -116,7 +136,12 @@ const FAILURES = {
   model_sliced: [
     400,
     'This file is sliced already. Upload it as a sliced file.',
-    'Diese Datei ist bereits gesliced. Laden Sie sie als gesliced Datei hoch.',
+    'Diese Datei ist bereits gesliced. Laden Sie sie als geslicte Datei hoch.',
+  ],
+  model_sliced_unprintable: [
+    400,
+    'This file is sliced already, and this printer cannot print it. Upload the model before slicing (STL, OBJ or 3MF), or G-code.',
+    'Diese Datei ist bereits gesliced, und dieser Drucker kann sie nicht drucken. Laden Sie das Modell vor dem Slicen (STL, OBJ oder 3MF) oder G-Code hoch.',
   ],
   off_bed: [400, '"{name}" is not completely on the plate.', '„{name}“ liegt nicht vollständig auf der Platte.'],
   too_tall: [400, '"{name}" is too tall for this printer.', '„{name}“ ist zu hoch für diesen Drucker.'],
@@ -134,6 +159,11 @@ const FAILURES = {
     422,
     'The model cannot be sliced with these settings.',
     'Das Modell kann mit diesen Einstellungen nicht gesliced werden.',
+  ],
+  objects_overlap: [
+    422,
+    'Objects overlap each other or the prime tower. Move them apart.',
+    'Objekte überschneiden sich miteinander oder mit dem Spülturm. Rücken Sie sie auseinander.',
   ],
   outside_plate: [422, 'Something is not completely on the plate.', 'Etwas liegt nicht vollständig auf der Platte.'],
   plate_material: [
@@ -153,6 +183,11 @@ const FAILURES = {
   ],
   job_missing: [404, 'The slice does not exist.', 'Den Slicing-Vorgang gibt es nicht.'],
   job_not_ready: [409, 'The slice is not finished.', 'Der Slicing-Vorgang ist nicht fertig.'],
+  job_outdated: [
+    409,
+    'Something changed since this slice. Slice again.',
+    'Seit diesem Slicing-Vorgang hat sich etwas geändert. Slicen Sie neu.',
+  ],
 } as const satisfies Record<string, readonly [number, string, string]>;
 
 export type FailureCode = keyof typeof FAILURES;

@@ -1,7 +1,8 @@
-// Removing what slicing keeps: with a printer, and projects nobody used for too long.
+// Removing what slicing keeps: with a printer, with a deleted person, and projects nobody used for too long.
 import { Inject, Injectable, type OnModuleDestroy, type OnModuleInit } from '@nestjs/common';
 import type { PluginContext } from '@attraccess/plugins-backend-sdk';
 import { PLUGIN_CONTEXT, PRINTERS_CLOCK, type Clock } from '../constants';
+import { deletedUsers } from '../files/file.service';
 import type { SliceProjectRow } from '../storage';
 import { SliceProjects } from './projects.service';
 import { SliceQueue } from './queue.service';
@@ -9,6 +10,7 @@ import { SlicerSettings } from './settings.service';
 
 const SWEEP_MS = 60 * 60 * 1000;
 const DAY_MS = 24 * 60 * 60 * 1000;
+const BATCH = 100;
 
 @Injectable()
 export class SlicingData implements OnModuleInit, OnModuleDestroy {
@@ -46,7 +48,19 @@ export class SlicingData implements OnModuleInit, OnModuleDestroy {
     for (const project of await this.projects.ofPrinter(printerId)) await this.remove(project);
   }
 
+  private async removeOfDeletedUsers(): Promise<void> {
+    const owned: SliceProjectRow[] = [];
+    let batch: SliceProjectRow[] = [];
+    do {
+      batch = await this.projects.batch(batch.at(-1)?.id ?? 0, BATCH);
+      owned.push(...batch);
+    } while (batch.length === BATCH);
+    const gone = new Set(await deletedUsers(this.context, new Set(owned.map((project) => project.userId))));
+    for (const project of owned) if (gone.has(project.userId)) await this.remove(project);
+  }
+
   async sweep(): Promise<void> {
+    await this.removeOfDeletedUsers();
     const { retentionDays } = await this.settings.limits();
     if (retentionDays === null) return;
     const before = new Date(this.clock().getTime() - retentionDays * DAY_MS);

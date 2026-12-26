@@ -15,7 +15,7 @@ import { PrinterStore } from '../printers/store';
 import type { FileRow, PendingStart, PrinterRow, PrintRow } from '../storage';
 import { PrinterAccess, type PrinterRights } from './access.service';
 import { failureText, PrinterFailure } from './failure';
-import { checkedMapping, matchMaterials, mixesSpools, usableMapping } from './materials';
+import { checkedMapping, mixesSpools, suggestedMapping } from './materials';
 import { isStarting } from './starting';
 
 export type ControlAction = 'pause' | 'resume' | 'cancel' | 'light';
@@ -142,11 +142,8 @@ export class PrinterControl {
     const plate = request.plate === undefined ? plates[0] : plates.find((item) => item.plate === request.plate);
     if (!plate) throw new PrinterFailure('plate_missing');
     if (!snapshot.capabilities.has('materials') || snapshot.materials.length === 0) return { plate };
-    const saved = usableMapping(file.slotMapping, snapshot.materials);
-    const chosen = request.materialMapping ?? saved;
-    const mapping =
-      (chosen && checkedMapping(plate.filaments, snapshot.materials, chosen)) ??
-      (request.materialMapping ? null : matchMaterials(plate.filaments, snapshot.materials));
+    const chosen = request.materialMapping ?? suggestedMapping(file.slotMapping, plate.filaments, snapshot.materials);
+    const mapping = chosen && checkedMapping(plate.filaments, snapshot.materials, chosen);
     if (!mapping) throw new PrinterFailure('mapping_needed');
     if (mixesSpools(mapping)) throw new PrinterFailure('mixed_spools');
     return { plate, mapping };

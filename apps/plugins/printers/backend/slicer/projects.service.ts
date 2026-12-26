@@ -8,7 +8,17 @@ import { mkdir, readFile, rm, writeFile } from 'node:fs/promises';
 import { basename, extname, join } from 'node:path';
 import type { Readable } from 'node:stream';
 import { pipeline } from 'node:stream/promises';
-import { arrange, rectOf } from '../../shared/slicer/geometry';
+import {
+  arrange,
+  boundsOf,
+  footprint,
+  freeSpots,
+  onBed,
+  placedPositions,
+  rectOf,
+  type Rect,
+} from '../../shared/slicer/geometry';
+import { invalidOption, type PrinterLimits } from '../../shared/slicer/options';
 import {
   DEFAULT_CHOICES,
   QUALITIES,
@@ -104,21 +114,35 @@ export function checkedChoices(choices: SliceChoices): SliceChoices {
   return { quality, strength, supports, material, advanced: { ...advanced } };
 }
 
-/** Puts the new objects on the bed: all arranged when nothing was there, else the new ones in the middle. */
-export function placeNew(meshes: readonly SourceMesh[], ids: readonly string[], volume: BuildVolume): PlateObject[] {
-  const bed = rectOf(volume.bed);
-  const centre: [number, number] = [(bed.minX + bed.maxX) / 2, (bed.minY + bed.maxY) / 2];
-  const sizes = meshes.map((mesh) => sizeOf(mesh.positions));
-  const places = arrange(
-    sizes.map(([width, depth]) => [width, depth]),
-    volume,
-  );
+/** Puts the new objects on the bed: all arranged when nothing was there, else into free spots beside the others. */
+export function placeNew(
+  meshes: readonly SourceMesh[],
+  ids: readonly string[],
+  volume: BuildVolume,
+  occupied: readonly Rect[] = [],
+): PlateObject[] {
+  const sizes = meshes.map((mesh): [number, number] => {
+    const [width, depth] = sizeOf(mesh.positions);
+    return [width, depth];
+  });
+  const rows = occupied.length === 0 ? arrange(sizes, volume) : null;
+  const fits = rows?.every(([x, y], index) => {
+    const [width, depth] = sizes[index];
+    return onBed(
+      rectOf([
+        [x - width / 2, y - depth / 2],
+        [x + width / 2, y + depth / 2],
+      ]),
+      volume,
+    );
+  });
+  const places = rows && fits ? rows : freeSpots(sizes, volume, occupied);
   return meshes.map((mesh, index) => ({
     id: randomUUID(),
     meshId: ids[index],
     name: mesh.name,
-    x: places?.[index][0] ?? centre[0],
-    y: places?.[index][1] ?? centre[1],
+    x: places[index][0],
+    y: places[index][1],
     rotation: [0, 0, 0, 1],
     scale: [1, 1, 1],
     slot: null,
@@ -235,6 +259,17 @@ export class SliceProjects {
     });
   }
 
+  private async footprints(objects: readonly PlateObject[]): Promise<Rect[]> {
+    const meshes = new Map<string, Promise<SourceMesh>>();
+    return Promise.all(
+      objects.map(async (object) => {
+        const mesh = meshes.get(object.meshId) ?? this.load(object.meshId);
+        meshes.set(object.meshId, mesh);
+        return footprint(boundsOf(placedPositions((await mesh).positions, object)));
+      }),
+    );
+  }
+
   /** Adds another model to the plate. */
   async addModel(
     project: SliceProjectRow,
@@ -242,6 +277,7 @@ export class SliceProjects {
     body: Readable,
     volume: BuildVolume,
   ): Promise<SliceProjectRow> {
+    const standing = await this.footprints(project.objects as PlateObject[]);
     const { meshes, info } = await this.ingest(fileName, body);
     const objects = [
       ...(project.objects as PlateObject[]),
@@ -249,6 +285,7 @@ export class SliceProjects {
         meshes,
         info.map((item) => item.id),
         volume,
+        standing,
       ),
     ];
     const allMeshes = [...(project.meshes as MeshInfo[]), ...info];
@@ -265,12 +302,20 @@ export class SliceProjects {
     return { ...project, objects, meshes: allMeshes };
   }
 
-  async update(project: SliceProjectRow, patch: ProjectPatch): Promise<SliceProjectRow> {
+  async update(project: SliceProjectRow, patch: ProjectPatch, limits: PrinterLimits): Promise<SliceProjectRow> {
     const meshes = project.meshes as MeshInfo[];
+    const choices = patch.choices === undefined ? undefined : checkedChoices(patch.choices);
+    if (choices) {
+      // Only what is new or changed: a value stored before the printer's profiles changed must not block other edits.
+      const stored = (project.choices as SliceChoices).advanced;
+      const changed = Object.entries(choices.advanced).filter(([key, value]) => stored[key] !== value);
+      const refused = invalidOption(Object.fromEntries(changed), limits);
+      if (refused) throw new PrinterFailure('invalid_option', { key: refused });
+    }
     const next = {
       name: patch.name?.trim().slice(0, 200) || project.name,
       objects: patch.objects === undefined ? project.objects : checkedObjects(patch.objects, meshes),
-      choices: patch.choices === undefined ? project.choices : checkedChoices(patch.choices),
+      choices: choices ?? project.choices,
       lastUsedAt: this.clock(),
     };
     await this.store.tables.sliceProjects.update({ id: project.id }, next);
@@ -304,6 +349,11 @@ export class SliceProjects {
 
   async ofPrinter(printerId: number): Promise<SliceProjectRow[]> {
     return this.store.tables.sliceProjects.find({ where: { printerId } });
+  }
+
+  /** In the order of their ids, after `after`. */
+  batch(after: number, limit: number): Promise<SliceProjectRow[]> {
+    return this.store.tables.sliceProjects.find({ where: { id: { gt: after } }, orderBy: [{ field: 'id' }], limit });
   }
 
   /** Projects nobody opened or sliced since `before`. */

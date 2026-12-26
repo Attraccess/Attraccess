@@ -60,7 +60,7 @@ A printer can slice once you have chosen its profiles under **Settings** → **P
 - The profiles behind **Fine**, **Standard** and **Fast**.
 - **Members may slice** and **Members see “More options”**, both on. Slicing also needs the printer setting **Members may upload and start files**.
 
-To use your own settings, export a printer, process or filament profile in OrcaSlicer as JSON and import it under **Settings** → **3D Printers** → **Imported profiles**. Members can never enter G-code or scripts, and none are taken from an uploaded 3MF. A profile a manager imports is used as it is, including its G-code, so import only profiles you trust.
+To use your own settings, export a printer, process or filament profile in OrcaSlicer as JSON and import it under **Settings** → **3D Printers** → **Imported profiles**. Members can never enter G-code or scripts, and none are taken from an uploaded 3MF. A profile a manager imports is used as it is, including its G-code, so import only profiles you trust. The strength a member chooses sets the walls and the infill, replacing the values of an imported process profile.
 
 > [!WARNING]
 > A wrong profile can damage a printer. Choose the profile that matches the printer, nozzle and plate, and watch the first print.

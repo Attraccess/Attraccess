@@ -1,6 +1,8 @@
 import { slicerTlsIdentity } from '@attraccess/slicer-contract';
 import { createServer, type Server } from 'node:https';
-import { sendToSidecar } from './client';
+import { failureText } from '../control/failure';
+import { sendToSidecar, SlicerError } from './client';
+import { failureOf } from './slice.service';
 
 describe('reaching the sidecar over HTTPS', () => {
   const token = 'the-token-the-sidecar-was-given-0123456789';
@@ -21,6 +23,11 @@ describe('reaching the sidecar over HTTPS', () => {
   const send = (connection: { url: string; token: string }) =>
     sendToSidecar(connection, '/version', null, AbortSignal.timeout(5000));
 
+  it('says a sidecar that was never reached is not available, and only a broken slice is interrupted', () => {
+    expect(failureOf(new SlicerError('unreachable', undefined, true))).toEqual(failureText('slicer_unavailable'));
+    expect(failureOf(new SlicerError('unreachable'))).toEqual(failureText('slice_interrupted'));
+  });
+
   it('trusts the certificate derived from the token', async () => {
     const response = await send({ url, token });
     response.resume();
@@ -33,6 +40,9 @@ describe('reaching the sidecar over HTTPS', () => {
     await expect(send({ url: other, token })).rejects.toMatchObject({
       problem: expect.stringMatching(/certificate|unreachable/),
     });
-    await expect(send({ url: 'https://127.0.0.1:1', token })).rejects.toMatchObject({ problem: 'unreachable' });
+    await expect(send({ url: 'https://127.0.0.1:1', token })).rejects.toMatchObject({
+      problem: 'unreachable',
+      neverReached: true,
+    });
   });
 });

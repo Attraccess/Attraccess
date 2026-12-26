@@ -7,7 +7,7 @@ import { PrinterControl } from '../control/control.service';
 import { PrinterFailure } from '../control/failure';
 import { PrinterConnections } from '../printers/connections.service';
 import type { PrinterRow } from '../storage';
-import { SlicerClient } from './client';
+import { PRESENCE_MS, SlicerClient } from './client';
 import { SlicerProfiles, type MachineCache } from './profiles.service';
 import { SlicerSettings } from './settings.service';
 import { slotsOf } from './slice.service';
@@ -49,7 +49,7 @@ export class SlicerAccess {
 
   private async available(): Promise<boolean> {
     if (this.seen && Date.now() - this.seen.at < AVAILABLE_MS) return this.seen.available;
-    const available = await this.client.version().then(
+    const available = await this.client.version(PRESENCE_MS).then(
       () => true,
       () => false,
     );
@@ -76,7 +76,11 @@ export class SlicerAccess {
       layerHeights: machine.layerHeights,
       limits: machine.limits ?? NO_LIMITS,
       defaults: Object.fromEntries(QUALITIES.map((quality: Quality) => [quality, machine.defaults[quality] ?? {}])),
-      materials: setup.materials.map(({ name }) => ({ name, type: machine.materialTypes[name] ?? null })),
+      materials: setup.materials.map(({ name }) => ({
+        name,
+        type: machine.materialTypes[name] ?? null,
+        profile: machine.filaments?.[name],
+      })),
       slots,
       spool,
       advanced,

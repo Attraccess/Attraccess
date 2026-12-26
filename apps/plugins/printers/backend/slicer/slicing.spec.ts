@@ -1,5 +1,6 @@
 import { Readable } from 'node:stream';
 import { readdir } from 'node:fs/promises';
+import { writeZip } from '@attraccess/slicer-contract';
 import type { PlateObject, SlicingSetup } from '../../shared/slicer/types';
 import { actor, PrinterRig } from '../testing/rig.test-utils';
 import type { PrinterRow, SliceJobRow } from '../storage';
@@ -160,10 +161,19 @@ describe('slicing', () => {
     });
 
     for (const advanced of [{ layer_height: 0.5 }, { nozzle_temperature: 300 }, { machine_start_gcode: 'M112' }]) {
-      await controller.update(printerId, project.id, { choices: { ...choices, advanced } as never }, request(2));
+      const patch = { choices: { ...choices, advanced } as never };
+      await expect(controller.update(printerId, project.id, patch, request(2))).rejects.toMatchObject({
+        code: 'invalid_option',
+      });
+      // As if stored before the printer's profiles changed: it is refused when slicing, not in other edits.
+      await rig.store.tables.sliceProjects.update({ id: project.id }, { choices: { ...choices, advanced } });
       await expect(controller.slice(printerId, project.id, request(2))).rejects.toMatchObject({
         code: 'invalid_option',
       });
+      await expect(
+        controller.update(printerId, project.id, { ...patch, name: 'n' }, request(2)),
+      ).resolves.toBeDefined();
+      await expect(controller.update(printerId, project.id, { choices }, request(2))).resolves.toBeDefined();
     }
     await rig.slicerProfiles.save(await printer(), { membersAdvanced: false });
     await expect(controller.update(printerId, project.id, { choices }, request(2))).rejects.toMatchObject({
@@ -200,6 +210,14 @@ describe('slicing', () => {
     await expect(controller.list(printerId, request(2))).rejects.toBeDefined();
   });
 
+  it('tells managers whose each project is, and nobody else', async () => {
+    await createProject();
+    await expect(controller.list(printerId, request(1))).resolves.toEqual([
+      expect.objectContaining({ owner: 'user2' }),
+    ]);
+    await expect(controller.list(printerId, request(2))).resolves.toEqual([expect.objectContaining({ owner: null })]);
+  });
+
   it('fails a slice in words, cancels one and fails one whose instance is gone', async () => {
     const project = await createProject();
     slicer.fail = { code: 'slicer_failed', returnCode: -52 };
@@ -234,6 +252,20 @@ describe('slicing', () => {
     });
   });
 
+  it('takes no more than three waiting slices of a person, also when they are asked for at once', async () => {
+    slicer.fail = 'hang';
+    const projects = [];
+    for (let index = 0; index < 5; index++) projects.push(await createProject());
+    const asked = await Promise.allSettled(
+      projects.map((project) => controller.slice(printerId, project.id, request(2))),
+    );
+    expect(asked.map((answer) => answer.status).filter((status) => status === 'fulfilled')).toHaveLength(3);
+    // Slicing one of them again replaces its job and needs no further place.
+    const queued = projects[asked.findIndex((answer) => answer.status === 'fulfilled')];
+    await expect(controller.slice(printerId, queued.id, request(2))).resolves.toMatchObject({ state: 'waiting' });
+    for (const project of projects) await rig.sliceQueue.drop(project.id);
+  });
+
   it('removes unused projects with their models, and all of them with the printer', async () => {
     const old = await createProject();
     rig.passes(91 * 86_400);
@@ -244,6 +276,105 @@ describe('slicing', () => {
     await expect(readdir(rig.sliceProjects.folder)).resolves.toEqual([`${fresh.meshes[0].id}.mesh`]);
     await rig.admin.remove(actor(1), printerId);
     await expect(readdir(rig.sliceProjects.folder)).resolves.toEqual([]);
+  });
+
+  it('gives each person their own file of a result and keeps the owner’s', async () => {
+    const project = await createProject();
+    await controller.slice(printerId, project.id, request(2));
+    const job = await finish(project.id);
+    const seen = async (userId: number) => {
+      let body: { fileId: number | null } | undefined;
+      await controller.job(printerId, project.id, request(userId), { json: (value) => (body = value as never) });
+      return body?.fileId;
+    };
+    const own = await controller.save(printerId, project.id, job.id, request(2));
+    const managers = await controller.save(printerId, project.id, job.id, request(1));
+    expect(managers.fileId).not.toBe(own.fileId);
+    await expect(controller.save(printerId, project.id, job.id, request(1))).resolves.toEqual(managers);
+    await expect(rig.files.get(printerId, own.fileId, 2)).resolves.toMatchObject({ userId: 2 });
+    await expect(rig.files.get(printerId, managers.fileId, 1)).resolves.toMatchObject({ userId: 1 });
+    await expect(seen(2)).resolves.toBe(own.fileId);
+    await expect(seen(1)).resolves.toBe(managers.fileId);
+  });
+
+  it('removes the projects of deleted people, whatever the retention setting', async () => {
+    await createProject();
+    await rig.slicerSettings.save({ retentionDays: null });
+    const users = rig.context.hostData.users;
+    jest.spyOn(users, 'getDisplayNames').mockResolvedValueOnce(new Map());
+    await rig.slicingData.sweep();
+    await expect(rig.sliceProjects.ofPrinter(printerId)).resolves.toHaveLength(1);
+    jest.spyOn(users, 'getDisplayNames').mockResolvedValueOnce(new Map([[1, 'manager']]));
+    await rig.slicingData.sweep();
+    await expect(rig.sliceProjects.ofPrinter(printerId)).resolves.toEqual([]);
+    await expect(readdir(rig.sliceProjects.folder)).resolves.toEqual([]);
+  });
+
+  it('puts an added model into a free spot', async () => {
+    const project = await createProject();
+    const added = await controller.addModel(printerId, project.id, 'more.stl', request(2, STL));
+    const [a, b] = added.objects;
+    expect(Math.max(Math.abs(a.x - b.x), Math.abs(a.y - b.y))).toBeGreaterThanOrEqual(26);
+  });
+
+  it('does not tell people to upload a sliced file their printer cannot take', async () => {
+    member();
+    const sliced = writeZip([{ name: 'Metadata/plate_1.gcode', data: 'G1' }]);
+    const upload = () => controller.create(printerId, 'part.3mf', request(2, sliced));
+    await expect(upload()).rejects.toMatchObject({ code: 'model_sliced' });
+    jest.replaceProperty(rig.brand.driver, 'fileExtensions', ['.gcode']);
+    await expect(upload()).rejects.toMatchObject({ code: 'model_sliced_unprintable' });
+  });
+
+  it('outdates a slice when the printer’s setup changes', async () => {
+    const project = await createProject();
+    await controller.slice(printerId, project.id, request(2));
+    const job = await finish(project.id);
+    await rig.slicerProfiles.save(await printer(), { setup: { ...SETUP, plateType: 'High Temp Plate' } });
+    await expect(controller.save(printerId, project.id, job.id, request(2))).rejects.toMatchObject({
+      code: 'job_outdated',
+    });
+  });
+
+  it('holds a slice to the materials it uses, and refuses a plate they do not go on', async () => {
+    slicer.named['pla'] = { nozzle_temperature_range_high: ['240'], cool_plate_temp: ['35'] };
+    slicer.named['petg'] = {
+      filament_type: ['PETG'],
+      nozzle_temperature: ['255'],
+      nozzle_temperature_range_high: ['270'],
+      cool_plate_temp: ['0'],
+      cool_plate_temp_initial_layer: ['0'],
+    };
+    const materials = [...SETUP.materials, { name: 'PETG', profile: builtin('petg') }];
+    await rig.slicerProfiles.save(await printer(), { setup: { ...SETUP, materials } });
+    const project = await createProject();
+    const slice = async (material: string, advanced: Record<string, string | number>) => {
+      const choices = { ...project.choices, material, advanced };
+      await controller.update(printerId, project.id, { choices }, request(2));
+      return controller.slice(printerId, project.id, request(2));
+    };
+    await expect(slice('PETG', { nozzle_temperature: 250 })).resolves.toBeDefined();
+    await expect(slice('PLA', { nozzle_temperature: 250 })).rejects.toMatchObject({ code: 'invalid_option' });
+    await expect(slice('PETG', { curr_bed_type: 'Cool Plate' })).rejects.toMatchObject({ code: 'plate_material' });
+    await expect(slice('PLA', { curr_bed_type: 'Cool Plate' })).resolves.toBeDefined();
+  });
+
+  it('refuses profiles that could never be sliced with', async () => {
+    const save = async (setup: SlicingSetup) => rig.slicerProfiles.save(await printer(), { setup });
+    slicer.named['pla'] = { compatible_printers: ['another printer'] };
+    await expect(save(SETUP)).rejects.toMatchObject({ code: 'profile_incompatible', values: { name: 'pla' } });
+    slicer.named['pla'] = { compatible_printers: ['machine'] };
+    await expect(save(SETUP)).resolves.toBeDefined();
+    slicer.named['machine'] = { printable_area: ['0x0', '1000000000x0', '1000000000x200', '0x200'] };
+    await expect(save(SETUP)).rejects.toMatchObject({ code: 'profile_bed_invalid' });
+    const orphan = JSON.stringify({ type: 'process', name: 'Orphan', inherits: 'missing' });
+    await expect(rig.slicerProfiles.import(orphan)).rejects.toMatchObject({ code: 'profile_parent_unknown' });
+  });
+
+  it('keeps the built-in printer the settings were chosen from', async () => {
+    const base = { vendor: 'Test', machine: 'machine' };
+    const row = await rig.slicerProfiles.save(await printer(), { setup: { ...SETUP, base } });
+    expect(row.setup).toMatchObject({ base });
   });
 
   it('keeps the token to itself and only sends it where it was entered', async () => {

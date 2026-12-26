@@ -35,6 +35,8 @@ export class FakeSlicer {
   url = '';
   readonly slices: { header: SliceHeader; plate: Buffer }[] = [];
   gcode = GCODE;
+  /** Values by profile name that replace those of its kind. */
+  readonly named: Record<string, Record<string, unknown>> = {};
   /** When set, slices are refused with this; `hang` never answers. */
   fail: { code: string; returnCode?: number } | 'hang' | null = null;
   private server: Server | null = null;
@@ -53,8 +55,21 @@ export class FakeSlicer {
         if (path === SLICER_PATHS.version) return answer(200, { sidecar: '1', contract: '1.0', orcaslicer: '2.5.4' });
         if (path === SLICER_PATHS.profiles) return answer(200, []);
         if (path === SLICER_PATHS.resolve) {
-          const asked = JSON.parse(Buffer.concat(chunks).toString()) as Record<string, unknown>;
-          return answer(200, Object.fromEntries(Object.keys(asked).map((kind) => [kind, PROFILES[kind as 'machine']])));
+          const asked = JSON.parse(Buffer.concat(chunks).toString()) as Record<
+            string,
+            { name?: string; content?: { inherits?: string } }
+          >;
+          if (Object.values(asked).some((selection) => selection.content?.inherits === 'missing'))
+            return answer(422, { code: 'unknown_profile' });
+          return answer(
+            200,
+            Object.fromEntries(
+              Object.entries(asked).map(([kind, { name }]) => [
+                kind,
+                { ...PROFILES[kind as 'machine'], ...(name ? { name, ...this.named[name] } : {}) },
+              ]),
+            ),
+          );
         }
         const slice = decodeSliceRequest(Buffer.concat(chunks));
         if (!slice) return answer(400, { code: 'bad_request' });

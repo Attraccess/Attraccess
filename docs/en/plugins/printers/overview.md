@@ -133,7 +133,7 @@ Where a [slicer is set up](plugins/printers/slicer.md), **Upload** also takes a 
 
 Colours painted onto a 3MF in Bambu Studio or OrcaSlicer are kept, and every object can get its own slot. Without a material changer a coloured model prints in one colour. When colours of a file cannot be taken over, the page says so.
 
-Your models and settings are kept, so you can change something and slice again. Models nobody used for a while are deleted (90 days, unless the manager changed it). You see only your own, managers see all.
+Your models and settings are kept, so you can change something and slice again. Models nobody used for a while are deleted (90 days, unless the manager changed it), and so are the models of a deleted person. You see only your own, managers see all.
 
 ### At the reader
 

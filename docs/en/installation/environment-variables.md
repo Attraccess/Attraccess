@@ -166,7 +166,7 @@ Only for slicing with the [3D Printers plugin](plugins/printers/overview.md). Ho
 | `SLICER_SIDECAR_AUTH_TOKEN_FILE` | –                                          | A file with the token instead                              |
 | `SLICER_SIDECAR_IMAGE`           | `ghcr.io/attraccess/slicer-sidecar:latest` | Image of the sidecar; `:next` with a nightly Attraccess    |
 
-These are read by the sidecar itself, and the image already sets them: `SLICER_SIDECAR_BIND_HOST` (`0.0.0.0`), `SLICER_SIDECAR_PORT` (`8582`), `SLICER_SIDECAR_ALLOWED_HOSTS` (`slicer-sidecar`; put the host name of the address here if it is another one) and `SLICER_SIDECAR_MAX_CONCURRENT` (`4`).
+These are read by the sidecar itself, and the image already sets the first three: `SLICER_SIDECAR_BIND_HOST` (`0.0.0.0`), `SLICER_SIDECAR_PORT` (`8582`) and `SLICER_SIDECAR_ALLOWED_HOSTS` (`slicer-sidecar`; put the host name of the address here if it is another one). `SLICER_SIDECAR_MAX_CONCURRENT` is `4` unless you set it.
 
 ## Monitoring
 

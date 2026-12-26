@@ -17,7 +17,7 @@ export function OptionInput({
   value: string | number | undefined;
   onChange: (value: string | number | undefined) => void;
 }) {
-  const { t } = usePrinterTranslations();
+  const { t, language } = usePrinterTranslations();
   const changed = value !== undefined;
   const name = t(`slicer.option.${option.key}`);
   const label = changed ? `${name} · ${t('slicer.more.changed')}` : name;
@@ -34,7 +34,7 @@ export function OptionInput({
           />
         ) : (
           <NumberInput
-            label={`${label}${option.unit ? ` (${t(`slicer.unit.${option.unit}`)})` : ''} · ${option.min}–${option.max}`}
+            label={`${label}${option.unit ? ` (${t(`slicer.unit.${option.unit}`)})` : ''} · ${option.min.toLocaleString(language)}–${option.max.toLocaleString(language)}`}
             value={Number(value ?? profileValue ?? option.min)}
             onCommit={(next) => {
               // Outside the printer's limits the value stays as it was.

@@ -1,7 +1,7 @@
 // From a project and a printer's settings to what the sidecar is asked: the plate, the profiles and the changed
 // settings. Everything that can be refused without slicing is refused here.
 import type { ProfileSelection, ProfileValues } from '@attraccess/slicer-contract';
-import { autoSlot } from '../../shared/slicer/colors';
+import { colorUses, printedColor, slotPicker } from '../../shared/slicer/colors';
 import {
   boundsOf,
   footprint,
@@ -10,7 +10,8 @@ import {
   towerPosition,
   type Rect,
 } from '../../shared/slicer/geometry';
-import { invalidOption, SLICE_OPTIONS, type SliceOption } from '../../shared/slicer/options';
+import { HIGH_TEMPERATURE, materialFor, nozzleLimit } from '../../shared/slicer/materials';
+import { invalidOption, SLICE_OPTIONS, type PlateType, type SliceOption } from '../../shared/slicer/options';
 import {
   STRENGTH_SETTINGS,
   type FilamentSlot,
@@ -56,21 +57,8 @@ export interface Plan {
   /** A coloured model on a printer that prints one material. */
   colorsReduced: boolean;
   colorsDropped: boolean;
-}
-
-const HIGH_TEMPERATURE = /^(ABS|ASA|PC|PA|PPS|PPA)/i;
-
-/** The offered material for a slot of this type, else the chosen one, else the first. */
-export function materialFor(
-  type: string | null,
-  chosen: string | null,
-  setup: SlicingSetup,
-  types: Record<string, string | null>,
-): string {
-  const names = setup.materials.map((material) => material.name);
-  const fits = (name: string) => !!type && (types[name] ?? name).toLowerCase() === type.toLowerCase();
-  if (chosen && names.includes(chosen) && (!type || fits(chosen))) return chosen;
-  return names.find(fits) ?? (chosen && names.includes(chosen) ? chosen : names[0]);
+  /** Different colours of the file print in the same colour. */
+  colorsMerged: boolean;
 }
 
 const profileValue = (option: SliceOption, value: string | number): string =>
@@ -94,8 +82,6 @@ export function advancedOverrides(values: Record<string, string | number>, targe
 export function planSlice(input: PlanInput): Plan {
   const { objects, meshes, choices, setup, machine, slots } = input;
   if (objects.length === 0) throw new PrinterFailure('no_objects');
-  const refused = invalidOption(choices.advanced, machine.limits);
-  if (refused) throw new PrinterFailure('invalid_option', { key: refused });
 
   const meshOf = (object: PlateObject): SourceMesh => {
     const mesh = meshes.get(object.meshId);
@@ -115,9 +101,8 @@ export function planSlice(input: PlanInput): Plan {
     const known = chosenSlots.indexOf(slot);
     return known < 0 ? chosenSlots.push(slot) : known + 1;
   };
-  /** The slot the person chose when it is loaded, else the one that looks alike. */
-  const slotFor = (chosen: number | null, color: string | null): number =>
-    chosen !== null && slots.some((slot) => slot.slot === chosen) ? chosen : (autoSlot(color, slots) as number);
+  const pick = slotPicker(objects, (id) => meshes.get(id), slots);
+  const slotFor = (chosen: number | null, color: string | null): number => pick(chosen, color) as number;
 
   let colorsReduced = false;
   const entries: PlateEntry[] = objects.map((object) => {
@@ -135,8 +120,16 @@ export function planSlice(input: PlanInput): Plan {
     if (colours.size > 1) colorsReduced = true;
   }
 
-  const offered = (type: string | null, chosen: string | null) =>
-    materialFor(type, chosen, setup, machine.materialTypes);
+  /** The colours of the file each printed colour stands for. */
+  const printed = new Map<string, Set<string>>();
+  for (const { chosen, color } of changer ? colorUses(objects, (id) => meshes.get(id)) : []) {
+    const slot = slots.find((item) => item.slot === pick(chosen, color));
+    if (!slot || !color) continue;
+    printed.set(printedColor(slot), (printed.get(printedColor(slot)) ?? new Set()).add(color.toLowerCase()));
+  }
+
+  const materials = setup.materials.map(({ name }) => ({ name, type: machine.materialTypes[name] ?? null }));
+  const offered = (type: string | null, chosen: string | null) => materialFor(type, chosen, materials);
   const filaments: PlannedFilament[] = changer
     ? chosenSlots.map((number) => {
         const slot = slots.find((item) => item.slot === number) as FilamentSlot;
@@ -156,6 +149,17 @@ export function planSlice(input: PlanInput): Plan {
       ];
   if (new Set(filaments.map((filament) => HIGH_TEMPERATURE.test(filament.type ?? ''))).size > 1)
     throw new PrinterFailure('mixed_materials');
+
+  const profiles = filaments.map((filament) => machine.filaments?.[filament.material]);
+  // A changed temperature goes into every filament, so it has to suit each of them.
+  const refused = invalidOption(choices.advanced, {
+    ...machine.limits,
+    maxNozzleTemperature: nozzleLimit(profiles) ?? machine.limits.maxNozzleTemperature,
+  });
+  if (refused) throw new PrinterFailure('invalid_option', { key: refused });
+  // A profile says 0 for a plate the material does not go on: the printer would print on a cold bed.
+  const plateType = (choices.advanced['curr_bed_type'] ?? setup.plateType) as PlateType;
+  if (profiles.some((profile) => profile?.bed[plateType] === 0)) throw new PrinterFailure('plate_material');
 
   const strength = STRENGTH_SETTINGS[choices.strength];
   const processOverrides: ProfileValues = {
@@ -185,6 +189,7 @@ export function planSlice(input: PlanInput): Plan {
     footprints,
     colorsReduced,
     colorsDropped: objects.some((object) => meshOf(object).colorsDropped),
+    colorsMerged: [...printed.values()].some((colors) => colors.size > 1),
   };
 }
 

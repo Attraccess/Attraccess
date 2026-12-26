@@ -24,7 +24,7 @@ import { PrinterCamera } from '../camera.service';
 import type { PrinterRights } from '../control/access.service';
 import { PrinterControl } from '../control/control.service';
 import { PrinterFailure } from '../control/failure';
-import { matchMaterials, usableMapping } from '../control/materials';
+import { suggestedMapping } from '../control/materials';
 import type { MaterialSlot } from '../drivers/contract';
 import { PrinterFiles, platesOf, type StoredPlate } from '../files/file.service';
 import { PrinterConnections } from '../printers/connections.service';
@@ -152,7 +152,7 @@ export class PrinterMachineController {
   /** One file with odd content must not cost the person the whole list: then it has no suggestion. */
   private suggestion(plate: StoredPlate, slots: MaterialSlot[], saved: unknown): number[] | null {
     try {
-      return slots.length > 1 ? (usableMapping(saved, slots) ?? matchMaterials(plate.filaments, slots)) : null;
+      return slots.length > 1 ? suggestedMapping(saved, plate.filaments, slots) : null;
     } catch {
       return null;
     }

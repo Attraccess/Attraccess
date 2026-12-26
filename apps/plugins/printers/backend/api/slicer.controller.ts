@@ -24,16 +24,16 @@ import type { Readable } from 'node:stream';
 import type { JobView, Localized, PlateObject, ProjectView, SliceChoices } from '../../shared/slicer/types';
 import { PrinterAudit } from '../audit';
 import { PrinterFailure } from '../control/failure';
+import { driverById } from '../drivers/registry';
 import { PrinterFiles } from '../files/file.service';
 import { SlicerAccess } from '../slicer/access.service';
 import { SlicingData } from '../slicer/data.service';
-import { fingerprint } from '../slicer/fingerprint';
 import { SliceProjectDto } from '../slicer/dto';
 import { MAX_PREVIEW_BYTES } from '../slicer/limits';
 import { SliceProjects } from '../slicer/projects.service';
 import { SliceQueue } from '../slicer/queue.service';
 import { Slicing, type JobResult } from '../slicer/slice.service';
-import type { SliceJobRow, SliceProjectRow } from '../storage';
+import type { PrinterRow, SliceJobRow, SliceProjectRow } from '../storage';
 import { PrinterErrorsInterceptor } from './errors.interceptor';
 import { PrinterQueries } from './queries.service';
 
@@ -51,7 +51,12 @@ const projectView = (project: SliceProjectRow): ProjectView => ({
   lastUsedAt: project.lastUsedAt.toISOString(),
 });
 
-export function jobView(job: SliceJobRow, project: SliceProjectRow): JobView {
+/** The file `userId` saved this result as: the owner's is on the job, everyone else's beside it. */
+const savedFile = (job: SliceJobRow, project: SliceProjectRow, userId: number): number | null =>
+  userId === project.userId ? job.fileId : ((job.result as JobResult | null)?.copies?.[userId] ?? null);
+
+/** `input` is what a slice of the project would be made from now. */
+export function jobView(job: SliceJobRow, project: SliceProjectRow, userId: number, input: string): JobView {
   const result = job.result as JobResult | null;
   return {
     id: job.id,
@@ -60,9 +65,19 @@ export function jobView(job: SliceJobRow, project: SliceProjectRow): JobView {
     error: (job.error as Localized | null) ?? null,
     notices: result?.notices ?? [],
     stats: result?.stats ?? null,
-    fileId: job.fileId,
-    outdated: job.input !== fingerprint(project),
+    fileId: savedFile(job, project, userId),
+    outdated: job.input !== input,
   };
+}
+
+/** A sliced file is no use as a model; say where it can go only when this printer can print it. */
+async function forPrinter<T>(printer: PrinterRow, upload: Promise<T>): Promise<T> {
+  return upload.catch((error: unknown) => {
+    const sliced = error instanceof PrinterFailure && error.code === 'model_sliced';
+    if (sliced && !driverById(printer.driver)?.fileExtensions.includes('.3mf'))
+      throw new PrinterFailure('model_sliced_unprintable');
+    throw error;
+  });
 }
 
 async function readPicture(body: Readable): Promise<Buffer | undefined> {
@@ -119,11 +134,21 @@ export class SlicerController {
   @Get(':id/projects')
   @ApiOperation({ summary: 'The kept slicing projects of the caller (managers: everyone’s)' })
   async list(@Param('id', ParseIntPipe) id: number, @Req() request: AuthenticatedRequest) {
-    const { owner } = await this.scope(request, id);
-    return (await this.projects.list(id, owner)).map(({ id: projectId, name, userId, lastUsedAt }) => ({
+    const { printer, grant, owner } = await this.scope(request, id);
+    const rows = await this.projects.list(id, owner);
+    // Managers see everybody's, so they are told whose, under the same rule as for the files.
+    const names = grant.manager
+      ? await this.queries.namesFor(
+          request.user,
+          printer,
+          rows.map((row) => row.userId),
+        )
+      : new Map<number, string>();
+    return rows.map(({ id: projectId, name, userId, lastUsedAt }) => ({
       id: projectId,
       name,
       userId,
+      owner: names.get(userId) ?? null,
       lastUsedAt: lastUsedAt.toISOString(),
     }));
   }
@@ -136,9 +161,8 @@ export class SlicerController {
     @Req() request: AuthenticatedRequest,
   ) {
     const { printer, grant } = await this.scope(request, id);
-    return projectView(
-      await this.projects.create(printer, request.user.id, String(name ?? ''), request, grant.machine.volume),
-    );
+    const created = this.projects.create(printer, request.user.id, String(name ?? ''), request, grant.machine.volume);
+    return projectView(await forPrinter(printer, created));
   }
 
   @Get(':id/projects/:projectId')
@@ -164,7 +188,7 @@ export class SlicerController {
     const { project, grant } = await this.project(request, id, projectId);
     const changed = body.choices?.advanced;
     if (!grant.advanced && changed && Object.keys(changed).length > 0) throw new PrinterFailure('not_allowed');
-    return projectView(await this.projects.update(project, body));
+    return projectView(await this.projects.update(project, body, grant.machine.limits));
   }
 
   @Delete(':id/projects/:projectId')
@@ -187,8 +211,9 @@ export class SlicerController {
     @Query('name') name: string | undefined,
     @Req() request: AuthenticatedRequest,
   ) {
-    const { project, grant } = await this.project(request, id, projectId);
-    return projectView(await this.projects.addModel(project, String(name ?? ''), request, grant.machine.volume));
+    const { printer, project, grant } = await this.project(request, id, projectId);
+    const added = this.projects.addModel(project, String(name ?? ''), request, grant.machine.volume);
+    return projectView(await forPrinter(printer, added));
   }
 
   @Get(':id/projects/:projectId/meshes/:meshId')
@@ -218,7 +243,8 @@ export class SlicerController {
     if (!grant.advanced && Object.keys(advanced).length > 0) throw new PrinterFailure('not_allowed');
     // Refuses what cannot be sliced before it waits in the queue.
     await this.slicing.plan(printer, project);
-    return jobView(await this.queue.enqueue(project, request.user.id), project);
+    const job = await this.queue.enqueue(project, request.user.id);
+    return jobView(job, project, request.user.id, job.input);
   }
 
   @Get(':id/projects/:projectId/job')
@@ -231,7 +257,7 @@ export class SlicerController {
   ): Promise<void> {
     const { project } = await this.project(request, id, projectId);
     const job = await this.queue.latest(projectId);
-    response.json(job ? jobView(job, project) : null);
+    response.json(job ? jobView(job, project, request.user.id, await this.slicing.inputOf(project)) : null);
   }
 
   @Delete(':id/projects/:projectId/jobs/:jobId')
@@ -280,9 +306,11 @@ export class SlicerController {
   ): Promise<{ fileId: number }> {
     const { printer, project, job, result } = await this.finished(request, id, projectId, jobId);
     const preview = await readPicture(request);
-    // Saved already, and still there: the same file again.
-    if (job.fileId !== null) {
-      const existing = await this.files.get(id, job.fileId, null).catch(() => null);
+    if (job.input !== (await this.slicing.inputOf(project))) throw new PrinterFailure('job_outdated');
+    // Saved already by the caller, and still there: the same file again.
+    const saved = savedFile(job, project, request.user.id);
+    if (saved !== null) {
+      const existing = await this.files.get(id, saved, request.user.id).catch(() => null);
       if (existing) return { fileId: existing.id };
     }
     const file = await this.files.save(
@@ -292,7 +320,8 @@ export class SlicerController {
       createReadStream(this.slicing.path(result.artifact, 'file')),
       { preview, slotMapping: result.slotMapping },
     );
-    await this.queue.saved(job.id, file.id);
+    if (request.user.id === project.userId) await this.queue.saved(job.id, file.id);
+    else await this.queue.savedCopy(job, request.user.id, file.id);
     await this.audit.record('uploaded', request.user, id, {
       printerName: printer.name,
       fileName: file.name,

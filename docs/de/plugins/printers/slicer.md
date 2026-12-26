@@ -60,7 +60,7 @@ Ein Drucker kann slicen, sobald Sie seine Profile gewählt haben, unter **Einste
 - Die Profile hinter **Fein**, **Standard** und **Schnell**.
 - **Mitglieder dürfen slicen** und **Mitglieder sehen „Mehr Optionen“**, beide eingeschaltet. Zum Slicen braucht es außerdem die Druckereinstellung **Mitglieder dürfen Dateien hochladen und starten**.
 
-Für eigene Einstellungen exportieren Sie in OrcaSlicer ein Drucker-, Prozess- oder Filamentprofil als JSON und importieren es unter **Einstellungen** → **3D-Drucker** → **Importierte Profile**. Mitglieder können nie G-Code oder Skripte eingeben, und aus einer hochgeladenen 3MF werden keine übernommen. Ein von einem Verwalter importiertes Profil wird so verwendet, wie es ist, einschließlich seines G-Codes; importieren Sie nur Profile, denen Sie vertrauen.
+Für eigene Einstellungen exportieren Sie in OrcaSlicer ein Drucker-, Prozess- oder Filamentprofil als JSON und importieren es unter **Einstellungen** → **3D-Drucker** → **Importierte Profile**. Mitglieder können nie G-Code oder Skripte eingeben, und aus einer hochgeladenen 3MF werden keine übernommen. Ein von einem Verwalter importiertes Profil wird so verwendet, wie es ist, einschließlich seines G-Codes; importieren Sie nur Profile, denen Sie vertrauen. Die Stabilität, die ein Mitglied wählt, legt Wände und Füllung fest und ersetzt damit die Werte eines importierten Prozessprofils.
 
 > [!WARNING]
 > Ein falsches Profil kann einen Drucker beschädigen. Wählen Sie das Profil, das zu Drucker, Düse und Platte passt, und beobachten Sie den ersten Druck.

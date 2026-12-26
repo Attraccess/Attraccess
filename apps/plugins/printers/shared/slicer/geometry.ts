@@ -177,6 +177,55 @@ export function arrange(sizes: readonly [number, number][], volume: BuildVolume,
 }
 
 /**
+ * A free spot for each footprint beside what stands already, as close to the middle as possible. What fits on the bed
+ * but finds no room goes next to it, where it shows as not on the plate; what is larger than the bed goes to the middle.
+ */
+export function freeSpots(
+  sizes: readonly [number, number][],
+  volume: BuildVolume,
+  occupied: readonly Rect[],
+  gap = 6,
+): [number, number][] {
+  const bed = rectOf(volume.bed);
+  const centre: [number, number] = [(bed.minX + bed.maxX) / 2, (bed.minY + bed.maxY) / 2];
+  const taken = [...occupied];
+  const steps = (from: number, to: number): number[] => {
+    const values = [to];
+    for (let value = from; value < to; value += 3) values.push(value);
+    return values;
+  };
+  const places: [number, number][] = [];
+  const largestFirst = sizes
+    .map((_, index) => index)
+    .sort((a, b) => sizes[b][0] * sizes[b][1] - sizes[a][0] * sizes[a][1]);
+  for (const index of largestFirst) {
+    const [width, depth] = sizes[index];
+    const around = ([x, y]: [number, number]): Rect => ({
+      minX: x - width / 2,
+      minY: y - depth / 2,
+      maxX: x + width / 2,
+      maxY: y + depth / 2,
+    });
+    let best: { at: [number, number]; distance: number } | null = null;
+    // The middle itself first, then the grid.
+    const xs = [centre[0], ...steps(bed.minX, bed.maxX - width).map((x) => x + width / 2)];
+    const ys = [centre[1], ...steps(bed.minY, bed.maxY - depth).map((y) => y + depth / 2)];
+    for (const x of xs)
+      for (const y of ys) {
+        const distance = Math.hypot(x - centre[0], y - centre[1]);
+        if (best && distance >= best.distance) continue;
+        const rect = around([x, y]);
+        if (onBed(rect, volume) && !taken.some((other) => overlaps(other, rect, gap))) best = { at: [x, y], distance };
+      }
+    const tooLarge = width > bed.maxX - bed.minX || depth > bed.maxY - bed.minY;
+    const outside = Math.max(bed.maxX, ...taken.map((rect) => rect.maxX)) + gap + width / 2;
+    places[index] = best?.at ?? (tooLarge ? centre : [outside, centre[1]]);
+    taken.push(around(places[index]));
+  }
+  return places;
+}
+
+/**
  * A place for the prime tower of `size` mm that lies on the bed and keeps clear of the objects: the free spot farthest
  * from the middle. Null when there is none. Returns the lower left corner.
  */

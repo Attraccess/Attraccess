@@ -16,7 +16,7 @@ import {
 import { PLUGIN_CONTEXT, PRINTERS_CLOCK, type Clock } from '../constants';
 import { PrinterControl, type ControlAction } from '../control/control.service';
 import { failureText, PrinterFailure } from '../control/failure';
-import { matchMaterials } from '../control/materials';
+import { suggestedMapping } from '../control/materials';
 import { isStarting } from '../control/starting';
 import { platesOf, PrinterFiles } from '../files/file.service';
 import { isActive } from '../drivers/contract';
@@ -227,7 +227,7 @@ export class PrinterReader implements OnModuleInit, OnModuleDestroy {
       plates.length > 1 ||
       (snapshot.capabilities.has('materials') &&
         snapshot.materials.length > 0 &&
-        matchMaterials(plates[0]?.filaments ?? [], snapshot.materials) === null);
+        suggestedMapping(file.slotMapping, plates[0]?.filaments ?? [], snapshot.materials) === null);
     return { screen: fileScreen(ctx.language, file, needsWeb, bedConfirmed && !needsWeb, page) };
   }
 
