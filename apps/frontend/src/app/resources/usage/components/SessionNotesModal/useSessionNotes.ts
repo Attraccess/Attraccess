@@ -10,7 +10,11 @@ export function useSessionNotes(sessionKey: string) {
     (notes: string) => setDrafts((current) => ({ ...current, [sessionKey]: notes })),
     [sessionKey],
   );
-  const clearNotes = useCallback(() => setDrafts({}), []);
+  /** For the session that is over, by default the current one; what was typed for other sessions stays. */
+  const clearNotes = useCallback(
+    (key = sessionKey) => setDrafts((current) => ({ ...current, [key]: '' })),
+    [sessionKey],
+  );
 
   return { notes: drafts[sessionKey] ?? '', setNotes, clearNotes };
 }

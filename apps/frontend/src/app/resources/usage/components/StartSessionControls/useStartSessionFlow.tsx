@@ -18,7 +18,7 @@ import {
   SupervisionMode,
 } from '@attraccess/react-query-client';
 import { isFormsMissingError, useStartSessionWithConfirmation } from '../../hooks/useStartSessionWithConfirmation';
-import { useSingleFlight } from '../../hooks/useSingleFlight';
+import { useSessionFlow } from '../../hooks/useSessionFlow';
 import { LinkStartContext } from '../../hooks/LinkStartContext';
 import { useSessionNotes } from '../SessionNotesModal/useSessionNotes';
 import { useDeviceFailureText } from '../../deviceFailure/useDeviceFailureText';
@@ -86,7 +86,7 @@ export function useStartSessionFlow(resourceId: number, options: Readonly<StartS
   const [isNotesModalOpen, setIsNotesModalOpen] = useState(false);
   const { notes, setNotes, clearNotes } = useSessionNotes(String(resourceId));
   const isLinkStarting = useContext(LinkStartContext);
-  const { run, running } = useSingleFlight<'start'>(isLinkStarting);
+  const { run, isBusy } = useSessionFlow<'start'>(isLinkStarting);
   const [isInsufficientBalance, setIsInsufficientBalance] = useState(false);
   const [supervisedRequestBody, setSupervisedRequestBody] = useState<StartUsageSessionDto | null>(null);
 
@@ -313,7 +313,7 @@ export function useStartSessionFlow(resourceId: number, options: Readonly<StartS
   );
 
   // From the press on: what the start asks first has to load too.
-  const isStarting = isLinkStarting || running !== null || startUsageSessionIsPending;
+  const isStarting = isBusy || startUsageSessionIsPending;
 
   const dialogs = (
     <>

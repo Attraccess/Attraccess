@@ -25,7 +25,7 @@ import { SessionProjectSection } from './SessionProjectSection';
 import { useResourceFormsSubmission } from '../../../forms/hooks/useResourceFormsSubmission';
 import { useMaintenanceCheck } from '../../hooks/useMaintenanceCheck';
 import { useEndSession } from '../../endSession/useEndSession';
-import { useSingleFlight } from '../../hooks/useSingleFlight';
+import { useSessionFlow } from '../../hooks/useSessionFlow';
 import { useSessionNotes } from '../SessionNotesModal/useSessionNotes';
 import { PluginSlot } from '../../../../plugins/PluginSlot';
 import { RESOURCE_ACTIVE_SESSION_SLOT, ResourceActiveSessionSlotContext } from '@attraccess/plugins-frontend-sdk';
@@ -45,12 +45,11 @@ export function ActiveSessionDisplay({ resourceId, usageId, startTime }: ActiveS
   const [isNotesModalOpen, setIsNotesModalOpen] = useState(false);
   // By start time: a project split continues this session in a new record.
   const { notes, setNotes, clearNotes } = useSessionNotes(`${resourceId}:${startTime}`);
-  const { run, running } = useSingleFlight<'end'>();
+  const { run, isBusy } = useSessionFlow<'end'>();
 
   const { requestEndForms, modal: formsModal, clearFormsDraft } = useResourceFormsSubmission(resourceId);
   const {
     requestMaintenanceCheck,
-    isWaitingForMaintenanceCheck,
     showMaintenanceRequestResult,
     modal: maintenanceCheckModal,
   } = useMaintenanceCheck(resourceId);
@@ -132,7 +131,7 @@ export function ActiveSessionDisplay({ resourceId, usageId, startTime }: ActiveS
     await runEndSession({ notes });
   };
 
-  const isEnding = running !== null || endSession.isPending || isWaitingForMaintenanceCheck;
+  const isEnding = isBusy || endSession.isPending;
 
   const handleOpenEndSessionModal = () => {
     setIsNotesModalOpen(true);
@@ -171,7 +170,7 @@ export function ActiveSessionDisplay({ resourceId, usageId, startTime }: ActiveS
           </Button>
           <Dropdown>
             <DropdownTrigger
-              isDisabled={endRestricted}
+              isDisabled={endRestricted || isEnding}
               aria-label={t('alternativeEndSessionOptionsMenu.label')}
               className={`${buttonVariants({ isIconOnly: true, variant: 'danger' })} inline-flex items-center justify-center`}
             >

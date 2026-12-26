@@ -1,4 +1,4 @@
-import { useCallback, useState } from 'react';
+import { useCallback, useRef, useState } from 'react';
 import { formatUserDisplayName } from '@attraccess/shared';
 import { useNavigate } from 'react-router-dom';
 import { MessageCircle, UserX } from 'lucide-react';
@@ -20,7 +20,7 @@ import { useAuth } from '../../../../../hooks/useAuth';
 import en from './translations/en.json';
 import de from './translations/de.json';
 import { sessionStartOf } from '../../sessionDuration';
-import { useSingleFlight } from '../../hooks/useSingleFlight';
+import { useSessionFlow } from '../../hooks/useSessionFlow';
 import { useSessionNotes } from '../SessionNotesModal/useSessionNotes';
 
 export interface ParallelSessionsDisplayProps {
@@ -47,15 +47,15 @@ export function ParallelSessionsDisplay({
   const invalidateSessionHistory = useInvalidateSessionHistory(resourceId);
   const { requestEndForms, modal: formsModal, clearFormsDraft } = useResourceFormsSubmission(resourceId);
   const [usageToEnd, setUsageToEnd] = useState<ResourceUsage | null>(null);
-  const { notes, setNotes, clearNotes } = useSessionNotes(
-    usageToEnd ? `${usageToEnd.userId ?? usageToEnd.id}:${sessionStartOf(usageToEnd)}` : '',
-  );
-  const { run, running } = useSingleFlight<'end'>();
+  const notesKey = usageToEnd ? `${usageToEnd.userId ?? usageToEnd.id}:${sessionStartOf(usageToEnd)}` : '';
+  const { notes, setNotes, clearNotes } = useSessionNotes(notesKey);
+  const { run, isBusy } = useSessionFlow<'end'>();
+  // The dialog may be closed when the end succeeds: a device failure replaces it with its own dialog, which retries.
+  const endingKey = useRef('');
   const [contactingUserId, setContactingUserId] = useState<number | null>(null);
   const { canEndSession } = useCanEndOtherSessions(resourceId);
   const {
     requestMaintenanceCheck,
-    isWaitingForMaintenanceCheck,
     showMaintenanceRequestResult,
     modal: maintenanceCheckModal,
   } = useMaintenanceCheck(resourceId);
@@ -64,7 +64,7 @@ export function ParallelSessionsDisplay({
     onDeviceFailure: () => setUsageToEnd(null),
     onEnded: (ended) => {
       clearFormsDraft();
-      clearNotes();
+      clearNotes(endingKey.current);
       setUsageToEnd(null);
       invalidateSessionHistory();
       showMaintenanceRequestResult(ended?.maintenanceRequestFiled);
@@ -87,6 +87,7 @@ export function ParallelSessionsDisplay({
     (notes: string) =>
       run('end', async () => {
         if (!usageToEnd) return;
+        endingKey.current = notesKey;
         // Only asked when the session is the viewer's own.
         const checkAnswer = await requestMaintenanceCheck(usageToEnd.userId);
         if (!checkAnswer) return;
@@ -97,7 +98,7 @@ export function ParallelSessionsDisplay({
           () => undefined,
         );
       }),
-    [run, endAsync, requestEndForms, requestMaintenanceCheck, resourceId, usageToEnd, user?.id],
+    [run, endAsync, requestEndForms, requestMaintenanceCheck, resourceId, usageToEnd, notesKey, user?.id],
   );
 
   const isFull = activeSessionCount >= maxParallelSessions;
@@ -184,7 +185,7 @@ export function ParallelSessionsDisplay({
         onClose={() => setUsageToEnd(null)}
         onConfirm={(notes) => void confirmEnd(notes)}
         mode={SessionModalMode.END}
-        isSubmitting={running !== null || endSession.isPending || isWaitingForMaintenanceCheck}
+        isSubmitting={isBusy || endSession.isPending}
         notes={notes}
         onNotesChange={setNotes}
         description={

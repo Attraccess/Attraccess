@@ -139,3 +139,18 @@ it('shows the translated message for a network restriction and keeps it away fro
   expect(invalidate).toHaveBeenCalledWith({ queryKey: ['GetNetworkRestrictionStatus'] });
   expect(invalidate).toHaveBeenCalledWith(activeSession);
 });
+
+it.each([
+  ['a confirmation', 409, { code: 'CONFIRMATION_REQUIRED', stepId: 's', confirmation: { title: 'T', body: 'B' } }],
+  ['a block', 403, { code: 'START_BLOCKED', reason: { code: 'R', title: 'T', body: 'B' } }],
+  ['a network refusal', 403, { message: 'NETWORK_RESTRICTED', code: 'NETWORK_RESTRICTED' }],
+  ['any other refusal', 500, {}],
+])('is over once the server answered with %s, so that the control is free again', async (_case, status, body) => {
+  const { result } = setup();
+  const over = vi.fn();
+  act(() => void result.current.start({}).then(over));
+  await waitFor(() => expect(client.isMutating()).toBe(1));
+  expect(over).not.toHaveBeenCalled();
+  await act(async () => state.settle.reject(startError(status, body)));
+  await waitFor(() => expect(over).toHaveBeenCalledOnce());
+});

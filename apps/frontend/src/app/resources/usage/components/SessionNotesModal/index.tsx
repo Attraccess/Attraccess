@@ -41,7 +41,8 @@ export const SessionNotesModal = ({
     <StandardModal
       isOpen={isOpen}
       onOpenChange={(open) => {
-        if (!open) onClose();
+        // As Cancel: closing would not stop a start or end that is under way.
+        if (!open && !isSubmitting) onClose();
       }}
       size="md"
     >
@@ -64,6 +65,7 @@ export const SessionNotesModal = ({
                 placeholder={t('notesPlaceholder')}
                 value={notes}
                 onChange={(e) => onNotesChange(e.target.value)}
+                readOnly={isSubmitting}
                 className="w-full"
               />
               <p className="text-xs text-gray-500">{t('notesOptional')}</p>

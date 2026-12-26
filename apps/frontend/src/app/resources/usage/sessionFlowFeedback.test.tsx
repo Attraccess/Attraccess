@@ -4,12 +4,19 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import type { ReactElement } from 'react';
 import { MemoryRouter } from 'react-router-dom';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { ApiError, FormFieldType, type ResourceUsage } from '@attraccess/react-query-client';
+import {
+  ApiError,
+  FormFieldType,
+  SupervisionMode,
+  type Resource,
+  type ResourceUsage,
+} from '@attraccess/react-query-client';
 import * as sdk from '@attraccess/react-query-client/sdk';
 import { ActiveSessionDisplay } from './components/ActiveSessionDisplay';
 import { OtherUserSessionDisplay } from './components/OtherUserSessionDisplay';
 import { ParallelSessionsDisplay } from './components/ParallelSessionsDisplay';
 import { StartSessionControls } from './components/StartSessionControls';
+import { LinkStartContext } from './hooks/LinkStartContext';
 import { createMockResource } from '../../../test-utils/fixtures';
 import { sdkResult } from '../../../test-utils/sdk-mock';
 
@@ -23,6 +30,9 @@ vi.mock('../../../hooks/useAuth', () => ({
   useAuth: () => ({ user: { id: 1 }, isAuthenticated: true, hasPermission: () => true }),
 }));
 vi.mock('../../../utils/live-updates', () => ({ useLiveUpdates: () => undefined }));
+vi.mock('../../../components/licenseRefusal/useModuleLicense', () => ({
+  useModuleLicense: () => ({ status: 'licensed', refusal: null }),
+}));
 vi.mock('./components/ActiveSessionDisplay/flowButtons', () => ({ FlowButtons: () => null }));
 vi.mock('./components/ActiveSessionDisplay/SessionProjectSection', () => ({ SessionProjectSection: () => null }));
 vi.mock('../../../components/projectsSelect', () => ({ ProjectsSelect: () => null }));
@@ -64,11 +74,20 @@ const requirements = () => vi.mocked(sdk.resourceFormsGetRequirements);
 const begin = () => vi.mocked(sdk.resourceUsageStartSession);
 const end = () => vi.mocked(sdk.resourceUsageEndSession);
 const form = { id: 3, name: 'Cleaning', fields: [{ id: 1, name: 'Clean?', type: FormFieldType.TEXT }] };
-const refusal = () =>
-  new ApiError(
-    { method: 'POST', url: '' },
-    { url: '', ok: false, status: 400, statusText: '', body: { message: 'ResourceInUseError' } },
-    'Bad Request',
+const apiError = (status: number, body: object) =>
+  new ApiError({ method: 'POST', url: '' }, { url: '', ok: false, status, statusText: '', body }, 'Refused');
+const refusal = () => apiError(400, { message: 'ResourceInUseError' });
+const useResource = (overrides: Partial<Resource> = {}) =>
+  vi.mocked(sdk.getOneResourceById).mockResolvedValue(
+    sdkResult(
+      createMockResource({
+        id: 7,
+        name: 'Saw',
+        allowTakeOver: true,
+        askMaintenanceCheckOnSessionEnd: false,
+        ...overrides,
+      }),
+    ),
   );
 /** A forms request that the test answers when it wants to. */
 function holdForms() {
@@ -86,9 +105,8 @@ const notesBox = () => screen.getByRole<HTMLTextAreaElement>('textbox', { name: 
 beforeEach(() => {
   vi.stubGlobal('fetch', vi.fn().mockRejectedValue(new TypeError('offline')));
   vi.spyOn(console, 'error').mockImplementation(() => undefined);
-  vi.mocked(sdk.getOneResourceById).mockResolvedValue(
-    sdkResult(createMockResource({ id: 7, name: 'Saw', allowTakeOver: true })),
-  );
+  useResource();
+  vi.mocked(sdk.canManageMaintenance).mockResolvedValue(sdkResult({ canManage: false }));
   requirements().mockResolvedValue(sdkResult([]));
   vi.mocked(sdk.resourceUsageStartReadiness).mockResolvedValue(sdkResult({ ready: true, reasons: [] }));
   vi.mocked(sdk.resourceUsageStartBlocked).mockResolvedValue(sdkResult({ blocked: false }));
@@ -160,13 +178,52 @@ describe('while the forms load', () => {
     expect(await screen.findByRole('button', { name: 'Confirm' })).toBeTruthy();
   });
 
-  it('starts no second flow in the same card', async () => {
+  it('offers no second flow in the same card', async () => {
     const fail = holdForms();
     show(other);
-    await run([button(TAKEOVER), button(STOP), button('Stop session')]);
+    await run([button(TAKEOVER), button(STOP)]);
+    expect(screen.getByRole('button', { name: STOP })).toBeDisabled();
+    expect(screen.queryByRole('alertdialog')).toBeNull();
+    for (const [, name] of [takeoverWithNotes[0], stopWithNotes[0]]) {
+      expect(screen.getByRole('button', { name })).toBeDisabled();
+    }
     expect(requirements()).toHaveBeenCalledOnce();
     await fail();
     expect(toast.error).toHaveBeenCalledOnce();
+    expect(screen.getByRole('button', { name: STOP })).toBeEnabled();
+  });
+
+  it.each<[string, ReactElement, string, Step]>([
+    ['Start', start, START_NOW, startWithNotes[0]],
+    ['End', active, END, endWithNotes[0]],
+  ])('offers no notes dialog next to a pending %s', async (_case, element, name, [, menu]) => {
+    const fail = holdForms();
+    show(element, 1);
+    await run([button(name)]);
+    await waitFor(() => expect(screen.getByRole('button', { name: menu })).toBeDisabled());
+    await fail();
+    await waitFor(() => expect(screen.getByRole('button', { name: menu })).toBeEnabled());
+  });
+
+  it('keeps the notes dialog open and its text as it was sent', async () => {
+    const fail = holdForms();
+    show(other);
+    await run(takeoverWithNotes);
+    await userEvent.type(notesBox(), 'Blade');
+    await run([button('Confirm')]);
+    await screen.findByRole('button', { name: 'Processing...' });
+    await userEvent.type(notesBox(), ' is blunt');
+    await userEvent.keyboard('{Escape}');
+    expect(notesBox().value).toBe('Blade');
+    await fail();
+    await userEvent.keyboard('{Escape}');
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+  });
+
+  it('offers neither takeover nor stop while a QR link starts the resource', async () => {
+    show(<LinkStartContext.Provider value={true}>{other}</LinkStartContext.Provider>);
+    expect(isPending(await screen.findByRole('button', { name: TAKEOVER }))).toBe(true);
+    expect(screen.getByRole('button', { name: STOP })).toBeDisabled();
   });
 });
 
@@ -184,6 +241,8 @@ describe('two presses before React renders', () => {
     ['End', active, 1, [], END, end],
     ['End with notes', active, 1, endWithNotes, 'Confirm', end],
     ['Take over', other, 2, [], TAKEOVER, begin],
+    ['Takeover with notes', other, 2, takeoverWithNotes, 'Confirm', begin],
+    ['a force-end', other, 2, [button(STOP)], 'Stop session', end],
     ['a force-end with notes', other, 2, stopWithNotes, 'Confirm', end],
     ['the parallel list', parallel, 1, parallelEnd, 'Confirm', end],
   ];
@@ -266,6 +325,122 @@ describe('session notes', () => {
     expect(notesBox().value).toBe('');
     await run([button('Cancel'), ...parallelEnd]);
     expect(notesBox().value).toBe('For user2');
+  });
+
+  it('of one session of the parallel list stay when another one ends', async () => {
+    show(parallel, 1);
+    await run(parallelEnd);
+    await userEvent.type(notesBox(), 'For user2');
+    await run([button('Cancel'), button('End session of user3'), button('Confirm')]);
+    await waitFor(() => expect(end()).toHaveBeenCalledOnce());
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+    await run(parallelEnd);
+    expect(notesBox().value).toBe('For user2');
+  });
+
+  it('stay through a plugin confirmation, are sent with the confirmed start and are then empty', async () => {
+    const confirmation = { title: 'Reserved', body: 'Go?', confirmLabel: 'Go on', cancelLabel: 'Not now' };
+    const question = () => apiError(409, { code: 'CONFIRMATION_REQUIRED', stepId: 's1', confirmation });
+    begin().mockRejectedValueOnce(question()).mockRejectedValueOnce(question());
+    show(start, 1);
+    await run(startWithNotes);
+    await userEvent.type(notesBox(), 'Keep me');
+    await run([button('Confirm'), button('Not now')]);
+    await waitFor(() => expect(screen.queryByText('Reserved')).toBeNull());
+    if (!screen.queryByRole('dialog')) await run(startWithNotes);
+    expect(notesBox().value).toBe('Keep me');
+    await run([button('Confirm'), button('Go on')]);
+    await waitFor(() => expect(begin()).toHaveBeenCalledTimes(3));
+    expect(begin().mock.calls[2][0].body).toMatchObject({ notes: 'Keep me', confirmedStepIds: ['s1'] });
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+    await run(startWithNotes);
+    expect(notesBox().value).toBe('');
+  });
+
+  it.each<[string, ReactElement, Step[], Partial<Resource>, string, typeof begin | typeof end]>([
+    [
+      'the duration estimate of a start',
+      start,
+      startWithNotes,
+      { requireSessionDurationEstimate: true },
+      'How long will you use this machine?',
+      begin,
+    ],
+    [
+      'the maintenance check of an end',
+      active,
+      endWithNotes,
+      { askMaintenanceCheckOnSessionEnd: true },
+      'Is the machine OK?',
+      end,
+    ],
+  ])('stay when %s is cancelled', async (_case, element, open, settings, question, sent) => {
+    useResource(settings);
+    show(element, 1);
+    await run(open);
+    await userEvent.type(notesBox(), 'Keep me');
+    await run([button('Confirm')]);
+    await screen.findByText(question);
+    const cancels = screen.getAllByRole('button', { name: 'Cancel' });
+    await userEvent.click(cancels[cancels.length - 1]);
+    await screen.findByRole('button', { name: 'Confirm' });
+    expect(notesBox().value).toBe('Keep me');
+    expect(sent()).not.toHaveBeenCalled();
+  });
+
+  it('stay when a supervised start is closed', async () => {
+    useResource({ supervisionMode: SupervisionMode.SUPERVISION_REQUIRED });
+    vi.mocked(sdk.resourceIntroducersGetNames).mockResolvedValue(sdkResult([]));
+    show(start, 1);
+    await run(startWithNotes);
+    await userEvent.type(notesBox(), 'Keep me');
+    await run([button('Confirm')]);
+    await screen.findByText('Supervisor required');
+    await waitFor(() => expect(screen.queryByText('Session Notes')).toBeNull());
+    await userEvent.click(screen.getAllByRole('button', { name: 'Cancel' })[0]);
+    await waitFor(() => expect(screen.queryByText('Supervisor required')).toBeNull());
+    expect(isPending(await screen.findByRole('button', { name: START_NOW }))).toBe(false);
+    await run(startWithNotes);
+    expect(notesBox().value).toBe('Keep me');
+  });
+
+  it.each<[string, ReactElement, Step[]]>([
+    ['an own session', active, endWithNotes],
+    ['a session of the parallel list', parallel, parallelEnd],
+  ])('of %s stay after a device failure and are empty once the retry ended it', async (_case, element, open) => {
+    const failure = { code: 'DEVICE_ACTION_FAILED', failureKind: 'transport-dispatch', deviceName: 'Plug' };
+    const body = { ...failure, usageId: 40, canForceEnd: true };
+    end().mockRejectedValueOnce(apiError(503, body)).mockRejectedValueOnce(apiError(503, body));
+    show(element, 1);
+    await run(open);
+    await userEvent.type(notesBox(), 'Keep me');
+    await run([button('Confirm')]);
+    await screen.findByRole('dialog', { name: 'Session not ended' });
+    await run([button('Close')]);
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+    await run(open);
+    expect(notesBox().value).toBe('Keep me');
+    await run([button('Confirm'), button('Retry')]);
+    await waitFor(() => expect(end()).toHaveBeenCalledTimes(3));
+    expect(end().mock.calls[2][0].body).toMatchObject({ notes: 'Keep me' });
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+    await run(open);
+    expect(notesBox().value).toBe('');
+  });
+
+  it.each<[string, Step[], string]>([
+    ['takeover notes dialog', takeoverWithNotes, 'dialog'],
+    ['stop notes dialog', stopWithNotes, 'dialog'],
+    ['stop confirmation', [button(STOP)], 'alertdialog'],
+  ])("the open %s closes when somebody else's session replaces the shown one", async (_case, open, role) => {
+    const client = show(other);
+    await run(open);
+    await screen.findByRole(role);
+    const usage = sessionOf(4, 44, '2026-12-01T11:00:00.000Z');
+    vi.mocked(sdk.resourceUsageGetActiveSession).mockResolvedValue(sdkResult({ usage, usages: [usage] }));
+    await act(() => client.invalidateQueries());
+    await waitFor(() => expect(screen.queryByRole(role)).toBeNull());
+    expect(screen.getByText('user4')).toBeTruthy();
   });
 
   it.each<[string, Step[]]>([
