@@ -1,94 +1,28 @@
-import { Readable } from 'node:stream';
 import { readdir } from 'node:fs/promises';
 import { writeZip } from '@attraccess/slicer-contract';
 import type { PlateObject, SlicingSetup } from '../../shared/slicer/types';
-import { actor, PrinterRig } from '../testing/rig.test-utils';
-import type { PrinterRow, SliceJobRow } from '../storage';
-import { FakeSlicer, TOKEN } from '../testing/fake-slicer.test-utils';
-import { SlicerController } from '../api/slicer.controller';
-import type { AuthenticatedRequest } from '@attraccess/plugins-backend-sdk';
-
-/** A tetrahedron of 20 mm as ASCII STL. */
-const STL = (() => {
-  const [a, b, c, d] = ['0 0 0', '20 0 0', '0 20 0', '0 0 20'];
-  const facet = (...v: string[]) =>
-    `facet normal 0 0 0\nouter loop\n${v.map((p) => `vertex ${p}\n`).join('')}endloop\nendfacet\n`;
-  return `solid t\n${facet(a, c, b)}${facet(a, b, d)}${facet(a, d, c)}${facet(b, c, d)}endsolid t\n`;
-})();
-
-const builtin = (name: string) => ({ source: 'builtin' as const, vendor: 'Test', name });
-const SETUP: SlicingSetup = {
-  machine: builtin('machine'),
-  plateType: 'Textured PEI Plate',
-  materials: [{ name: 'PLA', profile: builtin('pla') }],
-  processes: { fine: builtin('fine'), standard: builtin('standard'), fast: builtin('fast') },
-};
-
-const until = async (check: () => Promise<boolean>) => {
-  for (let i = 0; i < 200; i++) {
-    if (await check()) return;
-    await new Promise((resolve) => setTimeout(resolve, 20));
-  }
-  throw new Error('did not happen');
-};
+import type { SlicerController } from '../api/slicer.controller';
+import { TOKEN, type FakeSlicer } from '../testing/fake-slicer.test-utils';
+import { actor, type PrinterRig } from '../testing/rig.test-utils';
+import { builtin, request, SETUP, SlicingRig, STL, until } from '../testing/slicing-rig.test-utils';
 
 describe('slicing', () => {
+  let slicing: SlicingRig;
   let rig: PrinterRig;
   let slicer: FakeSlicer;
   let controller: SlicerController;
   let printerId: number;
 
-  const member = () => {
-    rig.host.starters.set(1, new Set([2, 3]));
-    return actor(2);
-  };
-  const request = (id: number, body?: string | Buffer) =>
-    Object.assign(Readable.from(body === undefined ? [] : [Buffer.from(body)]), {
-      user: actor(id),
-    }) as unknown as AuthenticatedRequest;
-  const printer = async () => (await rig.store.get(printerId)) as PrinterRow;
-  const latest = async (projectId: number) => (await rig.sliceQueue.latest(projectId)) as SliceJobRow;
-  const createProject = async (userId = 2) => {
-    member();
-    return controller.create(printerId, 'cube.stl', request(userId, STL));
-  };
-  const finish = async (projectId: number) => {
-    await rig.sliceQueue.tick();
-    await until(async () => !['waiting', 'running'].includes((await latest(projectId)).state));
-    return latest(projectId);
-  };
+  const printer = () => slicing.printer();
+  const latest = (projectId: number) => slicing.latest(projectId);
+  const createProject = () => slicing.createProject();
+  const finish = (projectId: number) => slicing.finish(projectId);
 
   beforeEach(async () => {
-    rig = await new PrinterRig().start();
-    slicer = await new FakeSlicer().start();
-    rig.host.managers.add(1);
-    printerId = (await rig.addPrinter()).id;
-    await rig.slicerSettings.save({ url: slicer.url, token: TOKEN });
-    await rig.slicerProfiles.save(await printer(), { setup: SETUP });
-    const { queries, slicing, files } = rig;
-    const { SlicerAccess } = await import('./access.service');
-    const access = new SlicerAccess(
-      rig.control,
-      rig.connections,
-      rig.slicerSettings,
-      rig.slicerProfiles,
-      (rig.slicerProfiles as unknown as { client: never }).client,
-    );
-    controller = new SlicerController(
-      queries,
-      access,
-      rig.sliceProjects,
-      rig.sliceQueue,
-      slicing,
-      rig.slicingData,
-      files,
-      { record: jest.fn() } as never,
-    );
+    slicing = await new SlicingRig().start();
+    ({ rig, slicer, controller, printerId } = slicing);
   });
-  afterEach(async () => {
-    await rig.stop();
-    await slicer.stop();
-  });
+  afterEach(() => slicing.stop());
 
   it('turns an upload into a sliced file of "My files" that keeps picture, grams and time', async () => {
     const project = await createProject();
@@ -124,11 +58,7 @@ describe('slicing', () => {
     const project = await createProject();
     await controller.slice(printerId, project.id, request(2));
     await finish(project.id);
-    const seen = async () => {
-      let body: unknown;
-      await controller.job(printerId, project.id, request(2), { json: (value) => (body = value) });
-      return body;
-    };
+    const seen = () => slicing.seen(project.id);
     // The order of keys is not a change.
     const reordered = { ...Object.fromEntries(Object.entries(project.choices).reverse()) } as typeof project.choices;
     await controller.update(printerId, project.id, { name: 'Renamed', choices: reordered }, request(2));
@@ -206,8 +136,10 @@ describe('slicing', () => {
     await rig.slicerProfiles.save(await printer(), { membersMaySlice: false });
     await expect(controller.list(printerId, request(2))).rejects.toMatchObject({ code: 'slicing_disabled' });
     await expect(controller.list(printerId, request(1))).resolves.toHaveLength(1);
+    await rig.slicerProfiles.save(await printer(), { membersMaySlice: true });
+    await expect(controller.list(printerId, request(2))).resolves.toBeDefined();
     rig.host.starters.set(1, new Set());
-    await expect(controller.list(printerId, request(2))).rejects.toBeDefined();
+    await expect(controller.list(printerId, request(2))).rejects.toMatchObject({ code: 'slicing_disabled' });
   });
 
   it('tells managers whose each project is, and nobody else', async () => {
@@ -282,11 +214,7 @@ describe('slicing', () => {
     const project = await createProject();
     await controller.slice(printerId, project.id, request(2));
     const job = await finish(project.id);
-    const seen = async (userId: number) => {
-      let body: { fileId: number | null } | undefined;
-      await controller.job(printerId, project.id, request(userId), { json: (value) => (body = value as never) });
-      return body?.fileId;
-    };
+    const seen = async (userId: number) => (await slicing.seen(project.id, userId))?.fileId;
     const own = await controller.save(printerId, project.id, job.id, request(2));
     const managers = await controller.save(printerId, project.id, job.id, request(1));
     expect(managers.fileId).not.toBe(own.fileId);
@@ -320,7 +248,6 @@ describe('slicing', () => {
   });
 
   it('does not tell people to upload a sliced file their printer cannot take', async () => {
-    member();
     const sliced = writeZip([{ name: 'Metadata/plate_1.gcode', data: 'G1' }]);
     const upload = () => controller.create(printerId, 'part.3mf', request(2, sliced));
     await expect(upload()).rejects.toMatchObject({ code: 'model_sliced' });

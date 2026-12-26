@@ -94,6 +94,9 @@ export class FakePrinterDevice {
 
 /** Printers by host name; `test` answers for the host, `ok` unless set otherwise. */
 export class FakeBrand {
+  /** `id`: the real brand the plugin takes its printers for. */
+  constructor(private readonly id: PrinterDriver['id'] = 'moonraker') {}
+
   readonly devices = new Map<string, FakePrinterDevice>();
   readonly tests = new Map<string, Partial<TestResult>>();
   readonly tested: DriverConfig[] = [];
@@ -105,7 +108,7 @@ export class FakeBrand {
   }
 
   readonly driver: PrinterDriver = {
-    id: 'moonraker',
+    id: this.id,
     name: 'Fake',
     setup: [
       { key: 'host', label: { en: 'Address', de: 'Adresse' }, type: 'text', required: true },

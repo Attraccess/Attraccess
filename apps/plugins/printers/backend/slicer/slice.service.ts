@@ -2,9 +2,9 @@
 import { Inject, Injectable } from '@nestjs/common';
 import type { SliceHeader } from '@attraccess/slicer-contract';
 import { randomUUID } from 'node:crypto';
-import { mkdir, readFile, rm, writeFile } from 'node:fs/promises';
+import { mkdir, rm } from 'node:fs/promises';
 import { join } from 'node:path';
-import { onBed, overlaps } from '../../shared/slicer/geometry';
+import { onBed, overlaps, type Rect } from '../../shared/slicer/geometry';
 import {
   type FilamentSlot,
   type Localized,
@@ -15,21 +15,21 @@ import {
   type SlicingSetup,
 } from '../../shared/slicer/types';
 import { failureText, PrinterFailure, type FailureCode } from '../control/failure';
-import { EXTERNAL_SPOOL_SLOT, type MaterialSlot } from '../drivers/contract';
+import { EXTERNAL_SPOOL_SLOT, type MaterialSlot, type PrinterSnapshot } from '../drivers/contract';
 import { readSlicedFile } from '../files/sliced-file';
-import { readZipEntries } from '../files/zip';
+import { ZipLimitError } from '../files/zip';
 import { PrinterConnections } from '../printers/connections.service';
 import { PrinterStore } from '../printers/store';
-import type { PrinterRow, SliceProjectRow } from '../storage';
-import { SlicerClient, SlicerError } from './client';
+import type { PrinterRow, PrinterSlicingRow, SliceProjectRow } from '../storage';
+import { SlicerClient, SlicerError, type SlicerProblem } from './client';
 import { fingerprint } from './fingerprint';
-import { MAX_TRIANGLES, unpackedLimit } from './limits';
-import type { SourceMesh } from './mesh/types';
+import { HeavyLimitError, runHeavy } from './heavy/run';
+import type { ToolpathResult } from './heavy/tasks';
+import { MAX_PLATE_BYTES, MAX_RESULT_BYTES, MAX_TRIANGLES } from './limits';
 import { planSlice, withOverrides, type Plan } from './plan';
 import { SlicerProfiles, type MachineCache } from './profiles.service';
 import { SliceProjects } from './projects.service';
 import { SlicerSettings } from './settings.service';
-import { readToolpath, reduced, serializeToolpath } from './toolpath';
 import { warningTexts } from './warnings';
 
 /** What a finished job keeps; its files are named after `artifact`. */
@@ -51,6 +51,10 @@ const PREVIEW_SEGMENTS = 700_000;
 const PREVIEW_SEGMENTS_LOW = 150_000;
 
 const NOTICES = {
+  colorsUnloaded: {
+    en: 'The printer names no loaded materials: the model prints in one colour. Load them or switch the printer on, then slice again to keep the colours.',
+    de: 'Der Drucker nennt keine geladenen Materialien: Das Modell wird einfarbig gedruckt. Laden Sie sie oder schalten Sie den Drucker ein und slicen Sie erneut, um die Farben zu behalten.',
+  },
   colorsReduced: {
     en: 'This printer prints one material at a time: the model prints in one colour.',
     de: 'Dieser Drucker druckt nur ein Material: Das Modell wird einfarbig gedruckt.',
@@ -74,8 +78,31 @@ export function slotsOf(materials: readonly MaterialSlot[]): { slots: FilamentSl
   return { slots: [], spool: loaded[0] ?? null };
 }
 
+/**
+ * Whether a printer that prints several materials names none: its changer is empty, or it was not heard since the
+ * server started. Only Bambu Lab printers tell what they have loaded.
+ */
+export function namesNoMaterials(printer: Pick<PrinterRow, 'driver'>, snapshot: PrinterSnapshot): boolean {
+  if (printer.driver !== 'bambu' || snapshot.materials.some((item) => item.loaded)) return false;
+  return snapshot.materials.length === 0
+    ? !snapshot.online
+    : snapshot.materials.some((item) => item.slot !== EXTERNAL_SPOOL_SLOT);
+}
+
+/** A slice that was checked and is ready to be sent. */
+export interface PreparedSlice {
+  /** Stands for what it is made from, see `inputOf`. */
+  input: string;
+  project: SliceProjectRow;
+  plan: Plan;
+  machine: MachineCache;
+  header: SliceHeader;
+  noMaterials: boolean;
+}
+
 /** OrcaSlicer's `return_code`s a person can do something about. */
 const RETURN_CODES: Record<number, FailureCode> = {
+  [-14]: 'slicer_memory',
   [-17]: 'profiles_mismatch',
   [-50]: 'outside_plate',
   [-52]: 'outside_plate',
@@ -83,7 +110,16 @@ const RETURN_CODES: Record<number, FailureCode> = {
   [-62]: 'mixed_materials',
   [-63]: 'objects_overlap',
   [-64]: 'objects_overlap',
+  [-100]: 'model_unsliceable',
   [-101]: 'objects_overlap',
+};
+
+const PROBLEMS: Partial<Record<SlicerProblem, FailureCode>> = {
+  timeout: 'slice_timeout',
+  unknown_profile: 'profile_unknown',
+  too_large: 'model_too_large',
+  too_complex: 'model_too_complex',
+  result_too_large: 'result_too_large',
 };
 
 /** Why a slice failed, in words. */
@@ -91,10 +127,8 @@ export function failureOf(error: unknown): Localized {
   if (error instanceof PrinterFailure) return failureText(error.code, error.values);
   if (!(error instanceof SlicerError)) return failureText('slicer_failed');
   const { problem, returnCode } = error;
-  if (problem === 'timeout') return failureText('slice_timeout');
-  if (problem === 'unknown_profile') return failureText('profile_unknown');
-  if (problem === 'too_large') return failureText('model_too_large');
-  if (problem === 'too_complex') return failureText('model_too_complex');
+  const known = PROBLEMS[problem];
+  if (known) return failureText(known);
   if (problem === 'slicer_failed') return failureText(RETURN_CODES[returnCode ?? 0] ?? 'slicer_failed');
   if (problem === 'unreachable') return failureText(error.neverReached ? 'slicer_unavailable' : 'slice_interrupted');
   return failureText('slicer_unavailable');
@@ -122,41 +156,47 @@ export class Slicing {
 
   /** Stands for all a slice of this project is made from: the plate, the choices and the printer's setup. */
   async inputOf(project: SliceProjectRow): Promise<string> {
-    const row = await this.profiles.of(project.printerId);
-    const imported = new Set((await this.profiles.imported()).map((profile) => profile.id));
+    return this.inputWith(project, await this.profiles.of(project.printerId));
+  }
+
+  private async inputWith(project: SliceProjectRow, row: PrinterSlicingRow | null): Promise<string> {
     const setup = (row?.setup ?? null) as SlicingSetup | null;
     const refs = setup
       ? [setup.machine, ...setup.materials.map((item) => item.profile), ...Object.values(setup.processes)]
       : [];
     // Imported profiles never change; removing one does.
-    const removed = refs.flatMap((ref) => (ref.source === 'imported' && !imported.has(ref.id) ? [ref.id] : []));
-    return fingerprint(project, { setup, machine: row?.machine ?? null, removed });
+    const used = refs.flatMap((ref) => (ref.source === 'imported' ? [ref.id] : []));
+    const existing = await this.profiles.existing(used);
+    return fingerprint(project, {
+      setup,
+      machine: row?.machine ?? null,
+      removed: used.filter((id) => !existing.has(id)),
+    });
   }
 
   /** The plate and settings of a project as they would be sliced now; refuses what cannot be sliced. */
-  async plan(
-    printer: PrinterRow,
-    project: SliceProjectRow,
-  ): Promise<{ plan: Plan; setup: SlicingSetup; machine: MachineCache }> {
-    const row = await this.profiles.of(printer.id);
+  async plan(printer: PrinterRow, project: SliceProjectRow): Promise<void> {
+    await this.planWith(printer, project, await this.profiles.of(printer.id));
+  }
+
+  private async planWith(printer: PrinterRow, project: SliceProjectRow, row: PrinterSlicingRow | null) {
     const setup = row?.setup as SlicingSetup | null | undefined;
     const machine = row?.machine as MachineCache | null | undefined;
     if (!setup || !machine) throw new PrinterFailure('no_profile');
+    const meshes = new Map((project.meshes as MeshInfo[]).map((mesh) => [mesh.id, mesh]));
     const objects = project.objects as PlateObject[];
-    const meshes = new Map<string, SourceMesh>();
-    const known = new Set((project.meshes as MeshInfo[]).map((mesh) => mesh.id));
-    for (const object of objects)
-      if (known.has(object.meshId) && !meshes.has(object.meshId))
-        meshes.set(object.meshId, await this.projects.load(object.meshId));
+    if (!objects.every((object) => meshes.has(object.meshId))) throw new PrinterFailure('invalid_project');
+    const snapshot = this.connections.snapshot(printer.id);
     const plan = planSlice({
       objects,
       meshes,
+      extents: await this.projects.extents(objects),
       choices: project.choices as SliceChoices,
       setup,
       machine,
-      ...slotsOf(this.connections.snapshot(printer.id).materials),
+      ...slotsOf(snapshot.materials),
     });
-    return { plan, setup, machine };
+    return { plan, setup, machine, noMaterials: namesNoMaterials(printer, snapshot) };
   }
 
   private async header(
@@ -184,59 +224,53 @@ export class Slicing {
       output: printer.driver === 'bambu' ? '3mf' : 'gcode',
       limits: {
         timeoutSeconds: limits.timeoutMinutes * 60,
-        maxUnpackedBytes: unpackedLimit(limits.maxModelMb),
+        maxUnpackedBytes: MAX_PLATE_BYTES,
         maxTriangles: MAX_TRIANGLES,
       },
     };
   }
 
-  /** Slices and stores the result. Nothing stays behind when it fails or `signal` aborts it. */
-  async run(projectId: number, signal: AbortSignal): Promise<JobResult> {
+  /** The project as it is stored now, checked and ready to be sent. */
+  async prepare(projectId: number): Promise<PreparedSlice> {
     const project = await this.store.tables.sliceProjects.get(projectId);
     const printer = project && (await this.store.get(project.printerId));
     if (!project || !printer) throw new PrinterFailure('project_missing');
-    const planned = await this.plan(printer, project);
-    const header = await this.header(printer, project, planned);
+    const row = await this.profiles.of(printer.id);
+    const { plan, setup, machine, noMaterials } = await this.planWith(printer, project, row);
+    return {
+      input: await this.inputWith(project, row),
+      project,
+      plan,
+      machine,
+      header: await this.header(printer, project, { plan, setup }),
+      noMaterials,
+    };
+  }
+
+  /** Slices and stores the result. Nothing stays behind when it fails or `signal` aborts it. */
+  async run(prepared: PreparedSlice, signal: AbortSignal): Promise<JobResult> {
+    const { plan, machine, header } = prepared;
     await mkdir(this.projects.folder, { recursive: true });
     const artifact = randomUUID();
     const file = this.path(artifact, 'file');
     try {
-      const warnings = await this.client.slice(header, planned.plan.plate, file, signal);
+      const plate = await this.projects.heavy('plate', { folder: this.projects.folder, entries: plan.entries }, signal);
+      const warnings = await this.client.slice(
+        header,
+        Buffer.from(plate.buffer, plate.byteOffset, plate.byteLength),
+        file,
+        signal,
+      );
       const extension = header.output === '3mf' ? '.gcode.3mf' : '.gcode';
-      const gcode = await this.gcodeOf(file, header);
-      const { toolpath, tower, wasteShare } = readToolpath(gcode);
-      const { plan, machine } = planned;
-      if (tower && plan.filaments.length > 1) {
-        // The slicer may move the tower: check where it really is.
-        if (!onBed(tower, machine.volume) || plan.footprints.some((object) => overlaps(object, tower, -0.1)))
-          throw new PrinterFailure('tower_no_room');
-      }
-      const plate = (await readSlicedFile(file, `sliced${extension}`)).plates[0];
-      const grams = plate?.grams ?? null;
-      const stats: SliceStats = {
-        durationSeconds: plate?.durationSeconds ?? null,
-        grams,
-        wasteGrams: plan.filaments.length > 1 && grams !== null ? Math.round(grams * wasteShare * 10) / 10 : null,
-        layers: toolpath.layers.length || null,
-        filaments: plan.filaments.map((filament, index) => ({
-          slot: filament.slot,
-          type: filament.type,
-          color: filament.color,
-          grams: plate?.filaments.find((item) => item.index === index)?.grams ?? null,
-        })),
-      };
-      await writeFile(this.path(artifact, 'path'), serializeToolpath(reduced(toolpath, PREVIEW_SEGMENTS)));
-      await writeFile(this.path(artifact, 'path-low'), serializeToolpath(reduced(toolpath, PREVIEW_SEGMENTS_LOW)));
+      const read = await this.readResult(artifact, header, signal);
+      // The slicer may move the tower: check where it really is.
+      if (read.tower && plan.filaments.length > 1 && !isClear(read.tower, plan, machine))
+        throw new PrinterFailure('tower_no_room');
       return {
         artifact,
         extension,
-        stats,
-        notices: [
-          ...(plan.colorsReduced ? [NOTICES.colorsReduced] : []),
-          ...(plan.colorsDropped ? [NOTICES.colorsDropped] : []),
-          ...(plan.colorsMerged ? [NOTICES.colorsMerged] : []),
-          ...warningTexts(warnings),
-        ],
+        stats: await this.statsOf(file, extension, plan, read),
+        notices: noticesOf(prepared, warnings),
         slotMapping: plan.filaments.every((filament) => filament.slot !== null)
           ? plan.filaments.map((filament) => filament.slot as number)
           : null,
@@ -247,16 +281,51 @@ export class Slicing {
     }
   }
 
-  private async gcodeOf(file: string, header: SliceHeader): Promise<Buffer> {
-    if (header.output === 'gcode') return readFile(file);
-    const name = 'Metadata/plate_1.gcode';
-    const limit = header.limits.maxUnpackedBytes;
-    const entries = await readZipEntries(file, (entry) => entry === name, {
-      maxEntryBytes: limit,
-      maxTotalBytes: limit,
+  private async readResult(artifact: string, header: SliceHeader, signal: AbortSignal): Promise<ToolpathResult> {
+    const input = {
+      file: this.path(artifact, 'file'),
+      zipped: header.output === '3mf',
+      maxBytes: MAX_RESULT_BYTES,
+      previews: [
+        { path: this.path(artifact, 'path'), maxSegments: PREVIEW_SEGMENTS },
+        { path: this.path(artifact, 'path-low'), maxSegments: PREVIEW_SEGMENTS_LOW },
+      ],
+    };
+    return runHeavy('toolpath', input, signal).catch((error: unknown) => {
+      if (error instanceof ZipLimitError || error instanceof HeavyLimitError)
+        throw new PrinterFailure('result_too_large');
+      throw error;
     });
-    const gcode = entries.get(name);
-    if (!gcode) throw new PrinterFailure('slicer_failed');
-    return gcode;
   }
+
+  private async statsOf(file: string, extension: string, plan: Plan, read: ToolpathResult): Promise<SliceStats> {
+    const plate = (await readSlicedFile(file, `sliced${extension}`)).plates[0];
+    const grams = plate?.grams ?? null;
+    return {
+      durationSeconds: plate?.durationSeconds ?? null,
+      grams,
+      wasteGrams: plan.filaments.length > 1 && grams !== null ? Math.round(grams * read.wasteShare * 10) / 10 : null,
+      layers: read.layers || null,
+      filaments: plan.filaments.map(({ slot, type, color, material }, index) => ({
+        slot,
+        type,
+        color,
+        grams: plate?.filaments.find((item) => item.index === index)?.grams ?? null,
+        material,
+      })),
+    };
+  }
+}
+
+const isClear = (tower: Rect, plan: Plan, machine: MachineCache): boolean =>
+  onBed(tower, machine.volume) && !plan.footprints.some((object) => overlaps(object, tower, -0.1));
+
+function noticesOf({ plan, noMaterials }: PreparedSlice, warnings: readonly string[]): Localized[] {
+  const reduced = noMaterials ? NOTICES.colorsUnloaded : NOTICES.colorsReduced;
+  return [
+    ...(plan.colorsReduced ? [reduced] : []),
+    ...(plan.colorsDropped ? [NOTICES.colorsDropped] : []),
+    ...(plan.colorsMerged ? [NOTICES.colorsMerged] : []),
+    ...warningTexts(warnings),
+  ];
 }

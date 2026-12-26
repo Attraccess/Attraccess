@@ -1,6 +1,7 @@
 import { slicerTlsIdentity } from '@attraccess/slicer-contract';
 import { createServer, type Server } from 'node:https';
 import { failureText } from '../control/failure';
+import { SlicingRig } from '../testing/slicing-rig.test-utils';
 import { sendToSidecar, SlicerError } from './client';
 import { failureOf } from './slice.service';
 
@@ -14,7 +15,7 @@ describe('reaching the sidecar over HTTPS', () => {
     server = createServer({ cert: identity.certificateChain, key: identity.privateKey }, (_request, response) =>
       response.end('ok'),
     );
-    await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve));
+    await new Promise<void>((resolve) => server.listen(0, '0.0.0.0', resolve));
     const address = server.address();
     url = `https://127.0.0.1:${typeof address === 'object' && address ? address.port : 0}`;
   });
@@ -37,12 +38,47 @@ describe('reaching the sidecar over HTTPS', () => {
   it('tells a wrong token, a wrong name and nobody there apart', async () => {
     await expect(send({ url, token: `${token}-other` })).rejects.toMatchObject({ problem: 'unauthorized' });
     const other = url.replace('127.0.0.1', '127.0.0.2');
-    await expect(send({ url: other, token })).rejects.toMatchObject({
-      problem: expect.stringMatching(/certificate|unreachable/),
-    });
+    await expect(send({ url: other, token })).rejects.toMatchObject({ problem: 'certificate' });
     await expect(send({ url: 'https://127.0.0.1:1', token })).rejects.toMatchObject({
       problem: 'unreachable',
       neverReached: true,
     });
+  });
+});
+
+describe('what the sidecar answers', () => {
+  let slicing: SlicingRig;
+  beforeEach(async () => {
+    slicing = await new SlicingRig().start();
+  });
+  afterEach(() => slicing.stop());
+
+  it.each([
+    ['1.0', null],
+    ['1.7', null],
+    ['2.0', 'incompatible'],
+    ['', 'incompatible'],
+  ])('reads version %j of the contract: %s', async (contract, problem) => {
+    slicing.slicer.contract = contract;
+    const version = slicing.rig.slicerClient.version();
+    if (problem) await expect(version).rejects.toMatchObject({ problem });
+    else await expect(version).resolves.toMatchObject({ contract });
+  });
+
+  it.each([
+    [{ code: 'slicer_failed', returnCode: -14 }, 'slicer_memory'],
+    [{ code: 'slicer_failed', returnCode: -100 }, 'model_unsliceable'],
+    [{ code: 'slicer_failed', returnCode: -63 }, 'objects_overlap'],
+    [{ code: 'slicer_failed', returnCode: -1 }, 'slicer_failed'],
+    [{ code: 'timeout' }, 'slice_timeout'],
+    [{ code: 'too_complex' }, 'model_too_complex'],
+    [{ code: 'unknown_profile' }, 'profile_unknown'],
+    [{ code: 'unauthorized' }, 'slicer_unavailable'],
+  ] as const)('tells %j in words and keeps the reason of the slicer for the log', async (fail, code) => {
+    const warn = jest.spyOn(slicing.rig.context.logger, 'warn' as never);
+    slicing.slicer.fail = { ...fail, message: 'objects are too close' };
+    const project = await slicing.createProject();
+    await expect(slicing.slice(project.id)).resolves.toMatchObject({ state: 'failed', error: failureText(code) });
+    expect(warn).toHaveBeenCalledWith(expect.stringContaining('objects are too close'));
   });
 });

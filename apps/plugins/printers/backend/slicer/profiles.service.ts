@@ -1,8 +1,16 @@
 // Slicing settings of the printers and the imported OrcaSlicer profiles.
 import { Inject, Injectable } from '@nestjs/common';
 import type { MachineProfileInfo, ProfileKind, ProfileSelection, ProfileValues } from '@attraccess/slicer-contract';
-import { BED_TEMPERATURE_KEYS, type MaterialProfile } from '../../shared/slicer/materials';
-import { NO_LIMITS, PLATE_TYPES, SLICE_OPTIONS, type PlateType, type PrinterLimits } from '../../shared/slicer/options';
+import { MAX_MATERIALS, MAX_PROFILE_BYTES } from '../../shared/slicer/limits';
+import type { MaterialProfile } from '../../shared/slicer/materials';
+import {
+  BED_TEMPERATURE_KEYS,
+  NO_LIMITS,
+  PLATE_TYPES,
+  SLICE_OPTIONS,
+  type PlateType,
+  type PrinterLimits,
+} from '../../shared/slicer/options';
 import {
   QUALITIES,
   type BuildVolume,
@@ -15,8 +23,6 @@ import { PrinterStore } from '../printers/store';
 import type { PrinterRow, PrinterSlicingRow, SlicerProfileRow } from '../storage';
 import { SlicerClient, SlicerError } from './client';
 
-const MAX_PROFILE_BYTES = 256 * 1024;
-const MAX_MATERIALS = 30;
 /** No printer is larger; in mm. */
 const MAX_BED = 5000;
 const MIN_BED = 10;
@@ -104,6 +110,13 @@ export function materialProfileOf(filament: ProfileValues): MaterialProfile {
 const list = (value: ProfileValues[string] | undefined): string[] =>
   Array.isArray(value) ? value : value ? [value] : [];
 
+/** Printers with two nozzles or more need a nozzle per colour, which the slices made here do not choose. */
+function requireOneNozzle(machine: ProfileValues): void {
+  const perExtruder = list(machine['extruder_max_nozzle_count']).map(Number);
+  if (list(machine['nozzle_diameter']).length > 1 || perExtruder.some((count) => count > 1))
+    throw new PrinterFailure('profile_nozzles', { name: first(machine['name']) ?? '' });
+}
+
 /** A profile names the printers it is for; without a list it fits any. */
 function requireFits(profile: ProfileValues, printers: readonly string[]): void {
   const named = list(profile['compatible_printers']);
@@ -173,6 +186,13 @@ export class SlicerProfiles {
     return this.store.tables.printerSlicing.get(printerId);
   }
 
+  /** Which of these imported profiles still exist. */
+  async existing(ids: readonly number[]): Promise<Set<number>> {
+    if (ids.length === 0) return new Set();
+    const rows = await this.store.tables.slicerProfiles.find({ where: { id: { in: [...new Set(ids)] } } });
+    return new Set(rows.map((row) => row.id));
+  }
+
   imported(): Promise<SlicerProfileRow[]> {
     return this.store.tables.slicerProfiles.find({ orderBy: [{ field: 'name' }], limit: 500 });
   }
@@ -207,7 +227,9 @@ export class SlicerProfiles {
       if (error.problem === 'unknown_profile') throw new PrinterFailure('profile_parent_unknown', { name });
       return;
     }
-    if (values && kind === 'machine') volumeOf(values);
+    if (!values || kind !== 'machine') return;
+    volumeOf(values);
+    requireOneNozzle(values);
   }
 
   async removeImported(id: number): Promise<SlicerProfileRow> {
@@ -248,6 +270,7 @@ export class SlicerProfiles {
   private async cacheOf(setup: SlicingSetup): Promise<MachineCache> {
     const machine = await this.resolved('machine', setup.machine);
     const volume = volumeOf(machine);
+    requireOneNozzle(machine);
     const { system, own } = await this.printerNames(setup.machine, machine);
     const materialTypes: Record<string, string | null> = {};
     const filaments: Record<string, MaterialProfile> = {};

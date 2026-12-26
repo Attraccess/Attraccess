@@ -109,6 +109,11 @@ const FAILURES = {
     'The profile "{name}" is not made for this printer. Choose one that fits the printer profile.',
     'Das Profil „{name}“ ist nicht für diesen Drucker gemacht. Wählen Sie eines, das zum Druckerprofil passt.',
   ],
+  profile_nozzles: [
+    400,
+    'Printers with more than one nozzle cannot be sliced for here. Choose a profile with one nozzle.',
+    'Für Drucker mit mehreren Düsen kann hier nicht gesliced werden. Wählen Sie ein Profil mit einer Düse.',
+  ],
   profiles_mismatch: [
     422,
     'The slicing profiles of this printer do not fit together. A manager has to choose them again.',
@@ -150,6 +155,11 @@ const FAILURES = {
     'There is no room for the prime tower. Move the objects together or use one colour.',
     'Es ist kein Platz für den Spülturm. Rücken Sie die Objekte zusammen oder drucken Sie einfarbig.',
   ],
+  material_not_offered: [
+    409,
+    'This printer is not set up for slicing with {material}. Choose another slot, or ask a manager to add the material.',
+    'Dieser Drucker ist nicht für das Slicen mit {material} eingerichtet. Wählen Sie einen anderen Materialplatz oder bitten Sie die Verwaltung, das Material hinzuzufügen.',
+  ],
   mixed_materials: [
     400,
     'These materials cannot be printed together.',
@@ -159,6 +169,21 @@ const FAILURES = {
     422,
     'The model cannot be sliced with these settings.',
     'Das Modell kann mit diesen Einstellungen nicht gesliced werden.',
+  ],
+  slicer_memory: [
+    422,
+    'The slicer ran out of memory. Try a model with fewer triangles or a coarser quality.',
+    'Dem Slicer ist der Speicher ausgegangen. Versuchen Sie ein Modell mit weniger Dreiecken oder eine gröbere Qualität.',
+  ],
+  model_unsliceable: [
+    422,
+    'The slicer cannot make layers of this model. It may be damaged, too thin or too small.',
+    'Der Slicer kann aus diesem Modell keine Schichten machen. Es ist vielleicht beschädigt, zu dünn oder zu klein.',
+  ],
+  result_too_large: [
+    422,
+    'The sliced file is too large. Try a coarser quality, less infill or fewer objects.',
+    'Die geslicte Datei ist zu groß. Versuchen Sie eine gröbere Qualität, weniger Füllung oder weniger Objekte.',
   ],
   objects_overlap: [
     422,

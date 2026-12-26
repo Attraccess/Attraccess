@@ -22,10 +22,17 @@ import { request as httpRequest, type IncomingMessage } from 'node:http';
 import { request as httpsRequest } from 'node:https';
 import { pipeline } from 'node:stream/promises';
 import { rootCertificates, type TLSSocket } from 'node:tls';
+import { MAX_RESULT_BYTES } from './limits';
 import { SlicerSettings, type SlicerConnection } from './settings.service';
 
 export type SlicerProblem =
-  'not_configured' | 'settings_invalid' | 'unreachable' | 'certificate' | 'incompatible' | SliceErrorCode;
+  | 'not_configured'
+  | 'settings_invalid'
+  | 'unreachable'
+  | 'certificate'
+  | 'incompatible'
+  | 'result_too_large'
+  | SliceErrorCode;
 
 export class SlicerError extends Error {
   constructor(
@@ -33,6 +40,8 @@ export class SlicerError extends Error {
     readonly returnCode?: number,
     /** Unreachable, and no connection was ever made: nothing was started there. */
     readonly neverReached = false,
+    /** What the sidecar says about it, in English and for the log. */
+    readonly details?: string,
   ) {
     super(problem);
     this.name = 'SlicerError';
@@ -80,7 +89,7 @@ export function sendToSidecar(
           ...(body ? { 'Content-Length': body.length, 'Content-Type': 'application/octet-stream' } : {}),
         },
         // The certificate the sidecar derives from the token, or one of a public authority (behind a proxy).
-        ...(secure ? { ca: [...rootCertificates, slicerCaCertificate(token)] } : {}),
+        ...(secure ? { ca: [...rootCertificates, certificateOf(token)] } : {}),
       },
       resolve,
     );
@@ -109,13 +118,21 @@ async function readBody(response: IncomingMessage): Promise<Buffer> {
 
 async function refusal(response: IncomingMessage): Promise<SlicerError> {
   try {
-    const { code, returnCode } = JSON.parse((await readBody(response)).toString('utf8')) as SliceErrorBody;
+    const { code, returnCode, message } = JSON.parse((await readBody(response)).toString('utf8')) as SliceErrorBody;
     if (response.statusCode === 401) return new SlicerError('unauthorized');
-    if (typeof code === 'string') return new SlicerError(code, returnCode);
+    if (typeof code === 'string')
+      return new SlicerError(code, returnCode, false, typeof message === 'string' ? message.slice(0, 500) : undefined);
   } catch {
     // Not the sidecar's answer.
   }
   return new SlicerError(response.statusCode === 401 ? 'unauthorized' : 'incompatible');
+}
+
+/** Deriving it takes a tenth of a second of the server's time; the token hardly ever changes. */
+let derived: { token: string; certificate: string } | null = null;
+function certificateOf(token: string): string {
+  if (derived?.token !== token) derived = { token, certificate: slicerCaCertificate(token) };
+  return derived.certificate;
 }
 
 @Injectable()
@@ -174,10 +191,22 @@ export class SlicerClient {
     const limit = AbortSignal.any([signal, AbortSignal.timeout((header.limits.timeoutSeconds + 120) * 1000)]);
     const response = await sendToSidecar(connection, SLICER_PATHS.slice, encodeSliceRequest(header, plate), limit);
     if (response.statusCode !== 200) throw await refusal(response);
+    let size = 0;
     try {
-      await pipeline(response, createWriteStream(target), { signal: limit });
-    } catch {
-      throw new SlicerError('unreachable');
+      await pipeline(
+        response,
+        async function* bounded(source: AsyncIterable<Buffer>) {
+          for await (const chunk of source) {
+            size += chunk.length;
+            if (size > MAX_RESULT_BYTES) throw new SlicerError('result_too_large');
+            yield chunk;
+          }
+        },
+        createWriteStream(target),
+        { signal: limit },
+      );
+    } catch (error) {
+      throw error instanceof SlicerError ? error : new SlicerError('unreachable');
     }
     try {
       const warnings: unknown = JSON.parse(decodeURIComponent(String(response.headers[WARNINGS_HEADER] ?? '[]')));

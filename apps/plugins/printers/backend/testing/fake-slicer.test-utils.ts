@@ -34,11 +34,14 @@ const PROFILES = {
 export class FakeSlicer {
   url = '';
   readonly slices: { header: SliceHeader; plate: Buffer }[] = [];
-  gcode = GCODE;
+  /** What a slice answers: G-code, or a sliced 3MF. */
+  gcode: string | Buffer = GCODE;
+  warnings = ['Thin wall'];
   /** Values by profile name that replace those of its kind. */
   readonly named: Record<string, Record<string, unknown>> = {};
   /** When set, slices are refused with this; `hang` never answers. */
-  fail: { code: string; returnCode?: number } | 'hang' | null = null;
+  fail: { code: string; returnCode?: number; message?: string } | 'hang' | null = null;
+  contract = '1.0';
   private server: Server | null = null;
 
   async start(): Promise<this> {
@@ -52,22 +55,29 @@ export class FakeSlicer {
         };
         if (request.headers.authorization !== `Bearer ${TOKEN}`) return answer(401, { code: 'unauthorized' });
         const path = (request.url ?? '').split('?')[0];
-        if (path === SLICER_PATHS.version) return answer(200, { sidecar: '1', contract: '1.0', orcaslicer: '2.5.4' });
+        if (path === SLICER_PATHS.version)
+          return answer(200, { sidecar: '1', contract: this.contract, orcaslicer: '2.5.4' });
         if (path === SLICER_PATHS.profiles) return answer(200, []);
         if (path === SLICER_PATHS.resolve) {
           const asked = JSON.parse(Buffer.concat(chunks).toString()) as Record<
             string,
-            { name?: string; content?: { inherits?: string } }
+            { name?: string; content?: { name?: string; inherits?: string } }
           >;
           if (Object.values(asked).some((selection) => selection.content?.inherits === 'missing'))
             return answer(422, { code: 'unknown_profile' });
           return answer(
             200,
             Object.fromEntries(
-              Object.entries(asked).map(([kind, { name }]) => [
-                kind,
-                { ...PROFILES[kind as 'machine'], ...(name ? { name, ...this.named[name] } : {}) },
-              ]),
+              Object.entries(asked).map(([kind, { name: builtIn, content }]) => {
+                // An own profile comes back under the name of the built-in one it inherits from.
+                const name = builtIn ?? content?.inherits;
+                const own: Record<string, unknown> = { ...content };
+                delete own.name;
+                return [
+                  kind,
+                  { ...PROFILES[kind as 'machine'], ...(name ? { name, ...this.named[name] } : {}), ...own },
+                ];
+              }),
             ),
           );
         }
@@ -76,7 +86,7 @@ export class FakeSlicer {
         this.slices.push(slice);
         if (this.fail === 'hang') return;
         if (this.fail) return answer(422, this.fail);
-        response.writeHead(200, { 'x-slicer-warnings': encodeURIComponent('["Thin wall"]') });
+        response.writeHead(200, { 'x-slicer-warnings': encodeURIComponent(JSON.stringify(this.warnings)) });
         response.end(this.gcode);
       });
     });

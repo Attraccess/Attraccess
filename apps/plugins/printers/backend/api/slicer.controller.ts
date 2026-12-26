@@ -20,7 +20,9 @@ import {
 } from '@nestjs/common';
 import { ApiOperation, ApiTags } from '@nestjs/swagger';
 import { createReadStream } from 'node:fs';
-import type { Readable } from 'node:stream';
+import { access } from 'node:fs/promises';
+import { Readable } from 'node:stream';
+import { MAX_PREVIEW_BYTES } from '../../shared/slicer/limits';
 import type { JobView, Localized, PlateObject, ProjectView, SliceChoices } from '../../shared/slicer/types';
 import { PrinterAudit } from '../audit';
 import { PrinterFailure } from '../control/failure';
@@ -29,7 +31,6 @@ import { PrinterFiles } from '../files/file.service';
 import { SlicerAccess } from '../slicer/access.service';
 import { SlicingData } from '../slicer/data.service';
 import { SliceProjectDto } from '../slicer/dto';
-import { MAX_PREVIEW_BYTES } from '../slicer/limits';
 import { SliceProjects } from '../slicer/projects.service';
 import { SliceQueue } from '../slicer/queue.service';
 import { Slicing, type JobResult } from '../slicer/slice.service';
@@ -80,17 +81,38 @@ async function forPrinter<T>(printer: PrinterRow, upload: Promise<T>): Promise<T
   });
 }
 
+/** More than any picture of a plate; the rest of the request is not read. */
+const MAX_PICTURE_REQUEST_BYTES = 16 * 1024 * 1024;
+
+/** A PNG picture of the plate. One that is too large or something else is left out: the result counts. */
 async function readPicture(body: Readable): Promise<Buffer | undefined> {
   const chunks: Buffer[] = [];
   let size = 0;
   for await (const chunk of body) {
     size += (chunk as Buffer).length;
-    if (size > MAX_PREVIEW_BYTES) throw new PrinterFailure('file_too_large', { max: MAX_PREVIEW_BYTES / 1024 / 1024 });
-    chunks.push(chunk as Buffer);
+    if (size > MAX_PICTURE_REQUEST_BYTES)
+      throw new PrinterFailure('file_too_large', { max: MAX_PICTURE_REQUEST_BYTES / 1024 / 1024 });
+    if (size <= MAX_PREVIEW_BYTES) chunks.push(chunk as Buffer);
   }
+  if (size > MAX_PREVIEW_BYTES) return undefined;
   const data = Buffer.concat(chunks);
-  // PNG only; anything else is left out.
   return data.length > 8 && data.readUInt32BE(0) === 0x89504e47 ? data : undefined;
+}
+
+/** The file of a result. It goes when the project is sliced again, which may be while somebody asks for it. */
+async function requireResult(path: string): Promise<void> {
+  await access(path).catch(() => {
+    throw new PrinterFailure('job_outdated');
+  });
+}
+
+/** Opened only when it is read: a stream that fails before anybody listens would end the server. */
+async function* readResult(path: string): AsyncGenerator<Buffer> {
+  try {
+    yield* createReadStream(path) as AsyncIterable<Buffer>;
+  } catch (error) {
+    throw (error as NodeJS.ErrnoException).code === 'ENOENT' ? new PrinterFailure('job_outdated') : error;
+  }
 }
 
 @ApiTags('3D Printers')
@@ -212,7 +234,8 @@ export class SlicerController {
     @Req() request: AuthenticatedRequest,
   ) {
     const { printer, project, grant } = await this.project(request, id, projectId);
-    const added = this.projects.addModel(project, String(name ?? ''), request, grant.machine.volume);
+    const { user } = request;
+    const added = this.projects.addModel(project, user.id, String(name ?? ''), request, grant.machine.volume);
     return projectView(await forPrinter(printer, added));
   }
 
@@ -295,8 +318,11 @@ export class SlicerController {
     @Res({ passthrough: true }) response: BinaryResponse,
   ): Promise<StreamableFile> {
     const { result } = await this.finished(request, id, projectId, jobId);
-    response.setHeader('X-Content-Type-Options', 'nosniff');
     const path = this.slicing.path(result.artifact, detail === 'low' ? 'path-low' : 'path');
+    await requireResult(path);
+    response.setHeader('X-Content-Type-Options', 'nosniff');
+    // The layers of a result never change.
+    response.setHeader('Cache-Control', 'private, max-age=86400');
     return new StreamableFile(createReadStream(path), { type: 'application/octet-stream' });
   }
 
@@ -308,8 +334,10 @@ export class SlicerController {
     @Param('jobId', ParseIntPipe) jobId: number,
     @Req() request: AuthenticatedRequest,
   ): Promise<{ fileId: number }> {
-    const { printer, project, job, result } = await this.finished(request, id, projectId, jobId);
+    await this.finished(request, id, projectId, jobId);
     const preview = await readPicture(request);
+    // Read again: the picture may have taken a while to arrive.
+    const { printer, project, job, result } = await this.finished(request, id, projectId, jobId);
     if (job.input !== (await this.slicing.inputOf(project))) throw new PrinterFailure('job_outdated');
     // Saved already by the caller, and still there: the same file again.
     const saved = savedFile(job, project, request.user.id);
@@ -321,7 +349,7 @@ export class SlicerController {
       printer,
       request.user.id,
       `${project.name}${result.extension}`,
-      createReadStream(this.slicing.path(result.artifact, 'file')),
+      Readable.from(readResult(this.slicing.path(result.artifact, 'file'))),
       { preview, slotMapping: result.slotMapping },
     );
     if (request.user.id === project.userId) await this.queue.saved(job.id, file.id);

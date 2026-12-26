@@ -1,0 +1,189 @@
+// What people keep: uploads, changes that meet each other, and what is cleaned up.
+import { readdir, rm, utimes, writeFile } from 'node:fs/promises';
+import { join } from 'node:path';
+import type { ProjectView } from '../../shared/slicer/types';
+import { MAX_PREVIEW_BYTES } from '../../shared/slicer/limits';
+import { request, SlicingRig, STL } from '../testing/slicing-rig.test-utils';
+import { MAX_PROJECTS_PER_USER } from './limits';
+import type { JobResult } from './slice.service';
+
+const PNG = Buffer.from('89504e470d0a1a0a', 'hex');
+
+describe('slicing projects', () => {
+  let slicing: SlicingRig;
+  let printerId: number;
+  beforeEach(async () => {
+    slicing = await new SlicingRig().start();
+    printerId = slicing.printerId;
+  });
+  afterEach(() => slicing.stop());
+
+  const stored = (id: number) => slicing.controller.one(printerId, id, request(2));
+  const files = () => readdir(slicing.rig.sliceProjects.folder);
+  /** An upload that waits in the middle until `go` is called. */
+  const slowly = (body: string) => {
+    let go = () => undefined as void;
+    const waiting = new Promise<void>((resolve) => (go = resolve));
+    async function* chunks() {
+      yield Buffer.from(body.slice(0, 10));
+      await waiting;
+      yield Buffer.from(body.slice(10));
+    }
+    return { body: chunks(), go: () => go() };
+  };
+
+  it('keeps what changed while a model was on its way', async () => {
+    const project = await slicing.createProject();
+    const { body, go } = slowly(STL);
+    const adding = slicing.controller.addModel(printerId, project.id, 'more.stl', request(2, body));
+    const moved = { ...project.objects[0], x: 40, y: 40, rotation: [0, 0, 1, 0] as [number, number, number, number] };
+    const choices = { ...project.choices, supports: true };
+    await slicing.controller.update(printerId, project.id, { name: 'New', objects: [moved], choices }, request(2));
+    go();
+    const added = await adding;
+    expect(added).toMatchObject({ name: 'New', choices: { supports: true }, objects: [{ x: 40, y: 40 }, {}] });
+    await expect(stored(project.id)).resolves.toMatchObject({ objects: added.objects, meshes: added.meshes });
+    // In the free middle, not beside where the first one stood.
+    expect(added.objects[1]).toMatchObject({ x: 100, y: 100 });
+  });
+
+  it('changes only what a request names', async () => {
+    const project = await slicing.createProject();
+    const [named, moved] = await Promise.all([
+      slicing.controller.update(printerId, project.id, { name: 'New' }, request(2)),
+      slicing.controller.update(printerId, project.id, { objects: [{ ...project.objects[0], x: 50 }] }, request(2)),
+    ]);
+    expect([named.id, moved.id]).toEqual([project.id, project.id]);
+    await expect(stored(project.id)).resolves.toMatchObject({ name: 'New', objects: [{ x: 50 }] });
+  });
+
+  it('forgets the models no object uses any more when another one is added', async () => {
+    const project = await slicing.createProject();
+    await slicing.controller.update(printerId, project.id, { objects: [] }, request(2));
+    const added = await slicing.controller.addModel(printerId, project.id, 'more.stl', request(2, STL));
+    expect(added.meshes).toHaveLength(1);
+    expect(added.meshes[0].id).not.toBe(project.meshes[0].id);
+    await expect(files()).resolves.toEqual([`${added.meshes[0].id}.mesh`]);
+  });
+
+  it('leaves no files behind when an upload cannot be kept', async () => {
+    const project = await slicing.createProject();
+    const full = Array.from({ length: 64 }, (_, index) => ({ ...project.objects[0], id: `copy-${index}` }));
+    await slicing.controller.update(printerId, project.id, { objects: full }, request(2));
+    const add = (body: string | AsyncIterable<Buffer>) =>
+      slicing.controller.addModel(printerId, project.id, 'more.stl', request(2, body));
+    await expect(add(STL)).rejects.toMatchObject({ code: 'invalid_project' });
+    await expect(add('solid t\n')).rejects.toMatchObject({ code: 'model_empty' });
+
+    const { body, go } = slowly(STL);
+    const adding = add(body);
+    await slicing.controller.remove(printerId, project.id, request(2));
+    go();
+    await expect(adding).rejects.toMatchObject({ code: 'project_missing' });
+    await expect(files()).resolves.toEqual([]);
+  });
+
+  it('takes one upload of a person at a time, and no more projects than allowed', async () => {
+    const { body, go } = slowly(STL);
+    const first = slicing.controller.create(printerId, 'a.stl', request(2, body));
+    await new Promise((resolve) => setTimeout(resolve, 20));
+    await expect(slicing.createProject()).rejects.toMatchObject({ code: 'upload_running' });
+    await expect(slicing.createProject(3)).resolves.toBeDefined();
+
+    const { sliceProjects } = slicing.rig.store.tables;
+    const row = { printerId, userId: 2, name: 'x', meshes: [], objects: [], choices: {}, lastUsedAt: new Date() };
+    await sliceProjects.insertMany(Array.from({ length: MAX_PROJECTS_PER_USER }, () => row));
+    go();
+    await expect(first).rejects.toMatchObject({ code: 'too_many_projects' });
+    await expect(slicing.createProject()).rejects.toMatchObject({ code: 'too_many_projects' });
+    await expect(files()).resolves.toHaveLength(1);
+  });
+
+  it('stores names without characters a database refuses', async () => {
+    const project = await slicing.createProject(2, 'a\u0000b\ud83d.stl');
+    expect(project.name).toBe('ab');
+    const patch = { name: `${'x'.repeat(199)}\u{1f600}`, objects: [{ ...project.objects[0], name: '\u0000' }] };
+    const changed = await slicing.controller.update(printerId, project.id, patch, request(2));
+    expect(changed.name).toBe('x'.repeat(199));
+    expect(changed.objects[0].name).toBe(project.meshes[0].name);
+  });
+
+  it('removes files that belong to nothing, once they are a day old', async () => {
+    const project = await slicing.createProject();
+    const job = await slicing.slice(project.id);
+    const { folder } = slicing.rig.sliceProjects;
+    const id = '00000000-0000-4000-8000-000000000000';
+    const strays = [`${id}.part`, `${id}.mesh`, `${id}.path-low`];
+    for (const name of [...strays, 'notes.txt', `${id}.new`]) await writeFile(join(folder, name), 'x');
+    const yesterday = new Date(Date.now() - 25 * 3_600_000);
+    const mine = [
+      `${project.meshes[0].id}.mesh`,
+      ...['file', 'path', 'path-low'].map((kind) => `${(job.result as JobResult).artifact}.${kind}`),
+    ];
+    for (const name of await files()) if (name !== strays[2]) await utimes(join(folder, name), yesterday, yesterday);
+    await slicing.rig.slicingData.sweep();
+    expect((await files()).sort()).toEqual([...mine, 'notes.txt', `${id}.new`, strays[2]].sort());
+  });
+
+  it.each([
+    [null, true],
+    [365, true],
+    [30, false],
+  ])('keeps a project that was unused for 200 days with a retention of %s days: %s', async (retentionDays, kept) => {
+    await slicing.rig.slicerSettings.save({ retentionDays });
+    const project = await slicing.createProject();
+    slicing.rig.passes(200 * 86_400);
+    await slicing.rig.slicingData.sweep();
+    const left = (await slicing.controller.list(printerId, request(2))).map((item) => item.id);
+    expect(left).toEqual(kept ? [project.id] : []);
+  });
+
+  describe('a result', () => {
+    let project: ProjectView;
+    let jobId: number;
+    beforeEach(async () => {
+      project = await slicing.createProject();
+      jobId = (await slicing.slice(project.id)).id;
+    });
+    const save = (body?: Buffer | AsyncIterable<Buffer>, id = jobId) =>
+      slicing.controller.save(printerId, project.id, id, request(2, body));
+    const toolpath = (detail?: string) => {
+      const response = {
+        headers: {} as Record<string, string>,
+        setHeader(name: string, value: string) {
+          this.headers[name] = value;
+        },
+      };
+      const answer = slicing.controller.toolpath(printerId, project.id, jobId, detail, request(2), response);
+      return answer.then((file) => ({ file, headers: response.headers }));
+    };
+
+    it('is saved without its picture when that is too large', async () => {
+      const { fileId } = await save(Buffer.concat([PNG, Buffer.alloc(MAX_PREVIEW_BYTES)]));
+      const file = await slicing.rig.files.get(printerId, fileId, 2);
+      await expect(slicing.rig.files.preview(file, 1)).resolves.toBeNull();
+    });
+
+    it('is not saved when the project was sliced again while its picture arrived', async () => {
+      const { body, go } = slowly(`${PNG.toString('latin1')}0123456789`);
+      const saving = save(body);
+      await slicing.slice(project.id);
+      go();
+      await expect(saving).rejects.toMatchObject({ code: 'job_missing' });
+    });
+
+    it('is told as outdated, not as a fault of the server, when its files are gone', async () => {
+      await rm(slicing.rig.sliceProjects.folder, { recursive: true });
+      await expect(save()).rejects.toMatchObject({ code: 'job_outdated' });
+      await expect(toolpath()).rejects.toMatchObject({ code: 'job_outdated' });
+    });
+
+    it('is drawn from a file the browser may keep', async () => {
+      const { file, headers } = await toolpath('low');
+      expect(headers).toMatchObject({ 'Cache-Control': 'private, max-age=86400', 'X-Content-Type-Options': 'nosniff' });
+      const chunks: Buffer[] = [];
+      for await (const chunk of file.getStream()) chunks.push(chunk as Buffer);
+      expect(Buffer.concat(chunks).toString('latin1')).toContain('"segments":');
+    });
+  });
+});

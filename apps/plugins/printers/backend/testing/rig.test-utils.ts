@@ -62,6 +62,8 @@ export class HostState {
 export interface RigOptions {
   /** A second API instance on the storage and printers of another rig. */
   share?: PrinterRig;
+  /** The brand of its printers; Moonraker when left out. */
+  driver?: PrinterDriver['id'];
 }
 
 export class PrinterRig {
@@ -88,6 +90,7 @@ export class PrinterRig {
   readonly camera: PrinterCamera;
   readonly admin: PrinterAdmin;
   readonly slicerSettings: SlicerSettings;
+  readonly slicerClient: SlicerClient;
   readonly slicerProfiles: SlicerProfiles;
   readonly sliceProjects: SliceProjects;
   readonly slicing: Slicing;
@@ -95,14 +98,16 @@ export class PrinterRig {
   readonly slicingData: SlicingData;
   readonly queries: PrinterQueries;
   readonly provider: PrinterDeviceProvider;
+  private readonly share: PrinterRig | undefined;
   private folder: string | null = null;
   private original: PrinterDriver[] = [];
 
   constructor(options: RigOptions = {}) {
     this.memory = options.share?.memory ?? createInMemoryPluginStorage(printersStorage);
-    this.brand = options.share?.brand ?? new FakeBrand();
+    this.brand = options.share?.brand ?? new FakeBrand(options.driver);
     this.host = options.share?.host ?? new HostState();
     this.health = options.share?.health ?? new Map();
+    this.share = options.share;
     this.context = this.createContext();
     const clock = () => this.now;
     this.store = new PrinterStore(this.context);
@@ -129,8 +134,8 @@ export class PrinterRig {
     );
     this.camera = new PrinterCamera(this.connections, clock);
     this.slicerSettings = new SlicerSettings(this.context, this.store);
-    const slicerClient = new SlicerClient(this.slicerSettings);
-    this.slicerProfiles = new SlicerProfiles(this.store, slicerClient);
+    this.slicerClient = new SlicerClient(this.slicerSettings);
+    this.slicerProfiles = new SlicerProfiles(this.store, this.slicerClient);
     this.sliceProjects = new SliceProjects(this.context, this.store, this.slicerSettings, clock);
     this.slicing = new Slicing(
       this.store,
@@ -138,7 +143,7 @@ export class PrinterRig {
       this.sliceProjects,
       this.slicerProfiles,
       this.slicerSettings,
-      slicerClient,
+      this.slicerClient,
     );
     this.sliceQueue = new SliceQueue(
       this.context,
@@ -184,9 +189,10 @@ export class PrinterRig {
       this.original = [...DRIVERS];
       (DRIVERS as PrinterDriver[]).splice(0, DRIVERS.length, this.brand.driver);
     }
-    this.folder = await mkdtemp(join(tmpdir(), 'printers-rig-'));
-    this.files.folder = this.folder;
-    this.sliceProjects.folder = join(this.folder, 'models');
+    // API instances of one Attraccess share their storage.
+    if (this.share) this.files.folder = this.share.files.folder;
+    else this.files.folder = this.folder = await mkdtemp(join(tmpdir(), 'printers-rig-'));
+    this.sliceProjects.folder = join(this.files.folder, 'models');
     this.provider.onModuleInit();
     this.recorder.onModuleInit();
     this.printerHealth.onModuleInit();
@@ -208,7 +214,7 @@ export class PrinterRig {
 
   /** A stored printer with its connection; assigned to `resourceId` when given. */
   async addPrinter(host = 'printer.local', resourceId: number | null = 1) {
-    const printer = await this.admin.add(actor(1), { driver: 'moonraker', host, name: host });
+    const printer = await this.admin.add(actor(1), { driver: this.brand.driver.id, host, name: host });
     if (resourceId !== null) await this.admin.settings(actor(1), printer.id, { resourceId });
     await this.connections.sync(printer.id);
     return { id: printer.id, device: this.brand.device(host) };

@@ -8,7 +8,6 @@ import {
   type OnModuleInit,
 } from '@nestjs/common';
 import {
-  PluginStorageConflict,
   PluginStorageUniqueViolation,
   type PluginContext,
   type PluginTransactionScope,
@@ -17,16 +16,25 @@ import { PLUGIN_CONTEXT, PRINTERS_CLOCK, type Clock } from '../constants';
 import { failureText, PrinterFailure } from '../control/failure';
 import { PrinterStore } from '../printers/store';
 import type { SliceJobRow, SliceProjectRow } from '../storage';
+import { atomically } from './atomically';
 import { SlicerError } from './client';
 import { MAX_QUEUED_JOBS_PER_USER } from './limits';
 import { SliceProjects } from './projects.service';
 import { SlicerSettings } from './settings.service';
 import { failureOf, Slicing, type JobResult } from './slice.service';
 
-const TICK_MS = 2000;
+/** A new slice and a free place start the next one at once; this is for places another instance freed. */
+const TICK_MS = 5000;
 const HEARTBEAT_MS = 5000;
 const SILENT_MS = 60_000;
-const WRITE_TRIES = 3;
+const BATCH = 100;
+
+/** For the log: people are told in words of their own. */
+const reasonOf = (error: unknown): string => {
+  if (error instanceof SlicerError)
+    return [error.problem, error.returnCode, error.details].filter((part) => part !== undefined).join(' ');
+  return error instanceof Error ? error.message : String(error);
+};
 
 @Injectable()
 export class SliceQueue implements OnModuleInit, OnModuleDestroy, OnApplicationShutdown {
@@ -90,6 +98,18 @@ export class SliceQueue implements OnModuleInit, OnModuleDestroy, OnApplicationS
     return this.jobs.findOne({ where: { projectId }, orderBy: [{ field: 'id', direction: 'desc' }] });
   }
 
+  /** The names of the files that belong to results. */
+  async artifacts(): Promise<Set<string>> {
+    const known = new Set<string>();
+    let batch: SliceJobRow[] = [];
+    do {
+      const where = { id: { gt: batch.at(-1)?.id ?? 0 } };
+      batch = await this.jobs.find({ where, orderBy: [{ field: 'id' }], limit: BATCH });
+      for (const job of batch) if (job.result) known.add((job.result as JobResult).artifact);
+    } while (batch.length === BATCH);
+    return known;
+  }
+
   async get(projectId: number, jobId: number): Promise<SliceJobRow> {
     const job = await this.jobs.get(jobId);
     if (!job || job.projectId !== projectId) throw new PrinterFailure('job_missing');
@@ -109,7 +129,7 @@ export class SliceQueue implements OnModuleInit, OnModuleDestroy, OnApplicationS
   async enqueue(project: SliceProjectRow, userId: number): Promise<SliceJobRow> {
     await this.projects.touch(project);
     const input = await this.slicing.inputOf(project);
-    const job = await this.atomically(async (scope) => {
+    const job = await atomically(this.context.persistence, async (scope) => {
       const queued = await this.jobs.find({ where: { userId, state: { in: ['waiting', 'running'] } } }, { scope });
       // The slices of this project are replaced, so they do not count.
       if (queued.filter((item) => item.projectId !== project.id).length >= MAX_QUEUED_JOBS_PER_USER)
@@ -126,7 +146,7 @@ export class SliceQueue implements OnModuleInit, OnModuleDestroy, OnApplicationS
 
   /** Cancels and removes the jobs of a project with their results. */
   async drop(projectId: number): Promise<void> {
-    await this.atomically((scope) => this.remove(projectId, scope));
+    await atomically(this.context.persistence, (scope) => this.remove(projectId, scope));
   }
 
   private async remove(projectId: number, scope: PluginTransactionScope): Promise<void> {
@@ -136,17 +156,6 @@ export class SliceQueue implements OnModuleInit, OnModuleDestroy, OnApplicationS
         this.running.get(job.id)?.abort();
         await this.slicing.removeArtifacts(job.result as JobResult | null);
       });
-    }
-  }
-
-  /** A transaction the database gave up on because another one came first is run again. */
-  private async atomically<T>(work: (scope: PluginTransactionScope) => Promise<T>): Promise<T> {
-    for (let attempt = 1; ; attempt++) {
-      try {
-        return await this.context.persistence.transaction(work);
-      } catch (error) {
-        if (!(error instanceof PluginStorageConflict) || attempt >= WRITE_TRIES) throw error;
-      }
     }
   }
 
@@ -184,7 +193,8 @@ export class SliceQueue implements OnModuleInit, OnModuleDestroy, OnApplicationS
           { id: job.id, state: 'waiting' },
           { state: 'running', slot, heartbeatAt: this.clock() },
         );
-        if (claimed) void this.run(job);
+        if (claimed)
+          void this.run(job).catch((error) => this.context.logger.warn?.(`Slice ${job.id} got lost: ${error}`));
         return true;
       } catch (error) {
         if (!(error instanceof PluginStorageUniqueViolation)) throw error;
@@ -197,7 +207,10 @@ export class SliceQueue implements OnModuleInit, OnModuleDestroy, OnApplicationS
     const controller = new AbortController();
     this.running.set(job.id, controller);
     try {
-      const result = await this.slicing.run(job.projectId, controller.signal);
+      const prepared = await this.slicing.prepare(job.projectId);
+      // The project may have changed while the slice waited: what is sliced now is what the result is held against.
+      if (!(await this.jobs.update({ id: job.id, state: 'running' }, { input: prepared.input }))) return;
+      const result = await this.slicing.run(prepared, controller.signal);
       const stored = await this.jobs.update({ id: job.id, state: 'running' }, { state: 'done', slot: null, result });
       if (!stored) await this.slicing.removeArtifacts(result);
     } catch (error) {
@@ -207,12 +220,12 @@ export class SliceQueue implements OnModuleInit, OnModuleDestroy, OnApplicationS
         await this.jobs.update({ id: job.id, state: 'running' }, { state: 'waiting', slot: null });
         return;
       }
-      if (!(error instanceof PrinterFailure) && !(error instanceof SlicerError))
-        this.context.logger.warn?.(`Slice ${job.id} failed: ${error instanceof Error ? error.message : error}`);
+      if (!(error instanceof PrinterFailure)) this.context.logger.warn?.(`Slice ${job.id} failed: ${reasonOf(error)}`);
       await this.fail(job.id, failureOf(error));
     } finally {
       this.running.delete(job.id);
     }
+    void this.tick().catch(() => undefined);
   }
 
   async heartbeat(): Promise<void> {

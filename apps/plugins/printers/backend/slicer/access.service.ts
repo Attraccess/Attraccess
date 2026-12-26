@@ -10,7 +10,7 @@ import type { PrinterRow } from '../storage';
 import { PRESENCE_MS, SlicerClient } from './client';
 import { SlicerProfiles, type MachineCache } from './profiles.service';
 import { SlicerSettings } from './settings.service';
-import { slotsOf } from './slice.service';
+import { namesNoMaterials, slotsOf } from './slice.service';
 
 /** How long an answer about the sidecar being there is used again. */
 const AVAILABLE_MS = 15_000;
@@ -65,7 +65,8 @@ export class SlicerAccess {
     });
     if (!grant) return null;
     const { setup, machine, advanced } = grant;
-    const { slots, spool } = slotsOf(this.connections.snapshot(printer.id).materials);
+    const snapshot = this.connections.snapshot(printer.id);
+    const { slots, spool } = slotsOf(snapshot.materials);
     const { maxModelMb } = await this.settings.limits();
     return {
       printerId: printer.id,
@@ -83,6 +84,7 @@ export class SlicerAccess {
       })),
       slots,
       spool,
+      noMaterials: namesNoMaterials(printer, snapshot),
       advanced,
       available: await this.available(),
       maxModelMb,

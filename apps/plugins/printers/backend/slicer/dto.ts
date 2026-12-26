@@ -1,8 +1,14 @@
 // The request bodies of the slicer routes. Nested shapes are checked by the services they go to.
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { IsArray, IsBoolean, IsInt, IsObject, IsString, Max, MaxLength, Min, ValidateIf } from 'class-validator';
+import {
+  MAX_CONCURRENCY,
+  MAX_MODEL_MB,
+  MAX_PROFILE_BYTES,
+  MAX_RETENTION_DAYS,
+  MAX_TIMEOUT_MINUTES,
+} from '../../shared/slicer/limits';
 import type { PlateObject, SliceChoices, SlicingSetup } from '../../shared/slicer/types';
-import { MAX_CONCURRENCY, MAX_MODEL_MB, MAX_TIMEOUT_MINUTES } from './limits';
 
 const given = (_: unknown, value: unknown) => value !== undefined;
 /** For values where null means something: removing, or "never". */
@@ -46,7 +52,7 @@ export class SlicerSettingsDto {
   @ValidateIf(set)
   @IsInt()
   @Min(1)
-  @Max(3650)
+  @Max(MAX_RETENTION_DAYS)
   retentionDays?: number | null;
 }
 
@@ -70,7 +76,7 @@ export class SlicingSetupDto {
 export class ImportProfileDto {
   @ApiProperty({ type: String, description: 'The JSON OrcaSlicer exports for one profile' })
   @IsString()
-  @MaxLength(262_144)
+  @MaxLength(MAX_PROFILE_BYTES)
   content!: string;
 }
 
