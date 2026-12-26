@@ -72,6 +72,7 @@ export const newAction = <Request>(
 ): DraftAction<Request> => ({
   ...newKeyed(actions, 'action'),
   arguments: [],
+  sets: [],
   request,
   waitForAnswer: true,
   timeoutSeconds: CUSTOM_DEVICE_DEFAULT_ACTION_SECONDS,

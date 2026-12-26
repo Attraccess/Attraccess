@@ -156,6 +156,23 @@
     "remove": "Eingabe {{name}} entfernen",
     "removeTitle": "Die Eingabe {{name}} entfernen?"
   },
+  "sets": {
+    "title": "Setzt Zustand",
+    "intro": "Für eine Aktion, nach der das Gerät so bleibt, zum Beispiel ein oder aus. Nach einem Stromausfall oder Verbindungsabbruch kann Attraccess sie dann wiederholen. Lassen Sie es leer bei allem, was nie von selbst passieren darf, zum Beispiel einem Impuls, Öffnen oder Entriegeln.",
+    "knownSwitch": "Diese Aktion wird als Ein oder Aus erkannt, Sie müssen nichts eintragen.",
+    "add": "Zustand hinzufügen",
+    "state": "Zustand",
+    "notReported": "Einer, den das Gerät nicht meldet",
+    "ownKey": "Name des Zustands",
+    "ownKeyHint": "Zum Beispiel relais. Verwenden Sie denselben Namen in jeder Aktion, die ihn setzt.",
+    "becomes": "Wird zu",
+    "on": "Ein",
+    "off": "Aus",
+    "fixed": "Immer derselbe Wert",
+    "fixedValue": "Wert",
+    "fromInput": "Wert der Eingabe „{{name}}“",
+    "remove": "{{name}} nicht mehr setzen"
+  },
   "choices": {
     "title": "Auswahlwerte",
     "name": "Angezeigt als",

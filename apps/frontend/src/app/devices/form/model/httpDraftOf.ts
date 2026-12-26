@@ -41,6 +41,13 @@ export function httpDraftOf({
     isPasswordStored: isStored(`${at}.login.password`),
     isTokenStored: isStored(`${at}.login.token`),
   });
+  const states = definition.states.map((item, index) =>
+    draftStateOf(
+      item,
+      { ...request(item.source, `states.${index}.source`), pollSeconds: item.source.pollSeconds },
+      isSaved,
+    ),
+  );
 
   return {
     name,
@@ -48,15 +55,9 @@ export function httpDraftOf({
       const at = `connections.${index}`;
       return { ...item, uid: newUid(), login: loginOf(item.login, at), headers: headers(item.headers, at) };
     }),
-    states: definition.states.map((item, index) =>
-      draftStateOf(
-        item,
-        { ...request(item.source, `states.${index}.source`), pollSeconds: item.source.pollSeconds },
-        isSaved,
-      ),
-    ),
+    states,
     actions: definition.actions.map((item, index) =>
-      draftActionOf(item, request(item.request, `actions.${index}.request`), isSaved),
+      draftActionOf(item, request(item.request, `actions.${index}.request`), states, isSaved),
     ),
   };
 }

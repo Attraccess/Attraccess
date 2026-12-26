@@ -156,6 +156,23 @@
     "remove": "Remove input {{name}}",
     "removeTitle": "Remove the input {{name}}?"
   },
+  "sets": {
+    "title": "Sets state",
+    "intro": "For an action after which the device stays as it is, such as on or off. After a power cut or a lost connection, Attraccess can then do it again. Leave it empty for everything that must never happen by itself, such as a pulse, opening or unlocking.",
+    "knownSwitch": "This action is recognised as on or off, so you do not need to enter anything.",
+    "add": "Add state",
+    "state": "State",
+    "notReported": "One the device does not report",
+    "ownKey": "Name of the state",
+    "ownKeyHint": "For example relay. Use the same name in every action that sets it.",
+    "becomes": "Becomes",
+    "on": "On",
+    "off": "Off",
+    "fixed": "Always the same value",
+    "fixedValue": "Value",
+    "fromInput": "What the input “{{name}}” says",
+    "remove": "Remove {{name}} from what is set"
+  },
   "choices": {
     "title": "Choices",
     "name": "Shown as",

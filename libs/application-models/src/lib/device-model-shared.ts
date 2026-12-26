@@ -127,7 +127,7 @@ export const CustomDeviceSetStateSchema = z
   .strict()
   .refine(({ value, argument }) => (value === null) !== (argument === null), {
     path: ['value'],
-    message: 'Give either a value or an argument',
+    message: 'Choose what the state becomes.',
   });
 
 /** The states an action sets, the main one first. Empty: the action is never repeated. */

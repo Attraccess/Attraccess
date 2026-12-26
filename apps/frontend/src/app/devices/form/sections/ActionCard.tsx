@@ -1,12 +1,13 @@
 import { useDeviceForm } from '../DeviceFormContext';
 import { TextInput } from '../fields/TextInput';
-import type { DraftAction } from '../model/draft';
+import type { DraftAction, DraftState } from '../model/draft';
 import { renamed } from '../model/renamed';
 import { replaced, without } from '../model/replaced';
 import { ActionTrial } from '../trials/ActionTrial';
 import { useFormTranslations } from '../useFormTranslations';
 import { ActionInputs } from './ActionInputs';
 import { ActionMoreFields } from './ActionMoreFields';
+import { ActionSetStates } from './ActionSetStates';
 import type { ActionParts } from './itemParts';
 import { ItemCard } from './ItemCard';
 import { RemoveItem } from './RemoveItem';
@@ -15,11 +16,13 @@ interface ActionCardProps<Request> {
   index: number;
   action: DraftAction<Request>;
   siblings: readonly DraftAction<Request>[];
+  states: readonly DraftState<unknown>[];
   onChange: (change: (actions: DraftAction<Request>[]) => DraftAction<Request>[]) => void;
   parts: ActionParts<Request>;
 }
 
-export function ActionCard<Request>({ index, action, siblings, onChange, parts }: Readonly<ActionCardProps<Request>>) {
+export function ActionCard<Request>(props: Readonly<ActionCardProps<Request>>) {
+  const { index, action, siblings, states, onChange, parts } = props;
   const { t } = useFormTranslations();
   const { clearIssues } = useDeviceForm();
   const { RequestFields } = parts;
@@ -59,6 +62,7 @@ export function ActionCard<Request>({ index, action, siblings, onChange, parts }
         onChange={(request) => set({ request })}
       />
       <ActionInputs path={`${path}.arguments`} action={action} parts={parts} onChange={set} />
+      <ActionSetStates path={`${path}.sets`} action={action} siblings={siblings} states={states} onChange={set} />
       <ActionMoreFields path={path} action={action} parts={parts} onChange={set} />
       <ActionTrial action={action} />
     </ItemCard>
