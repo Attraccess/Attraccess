@@ -2,7 +2,8 @@
   "title": "Manual Transactions",
   "subtitle": "Add or subtract balance manually to a user.",
   "inputs": {
-    "amount": "Amount"
+    "amount": "Amount",
+    "invalidAmount": "Enter an amount such as 12.50 or -12.50, without thousands separators."
   },
   "actions": {
     "createTransaction": "Create Transaction"

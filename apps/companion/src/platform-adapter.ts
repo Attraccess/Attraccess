@@ -15,6 +15,9 @@ export interface OsAdapter {
   /** Add the companion to OS startup so it auto-launches after login. */
   installStartupEntry(app: App): Promise<void>;
 
+  /** Fix a startup entry written earlier that no longer starts the companion. Never creates one. */
+  repairStartupEntry?(app: App): Promise<void>;
+
   /** Snapshot of platform-specific permission state for the renderer wizard. */
   permissionsStatus(): { needed: boolean; accessibility: boolean };
 

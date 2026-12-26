@@ -176,6 +176,9 @@ export interface BillingLedgerStore {
    */
   insertRefund(input: NewRefund): Promise<RefundOutcome>;
 
+  /** The summed magnitudes of the refunds of a transaction, read without a lock: {@link insertRefund} decides. */
+  sumRefundedAmount(transactionId: number): Promise<number>;
+
   /**
    * Completes the charge of a usage: updates the open transaction or inserts a completed one, records its audit
    * event and stores the line items, all in one atomic unit (the caller's transaction, or one of its own).

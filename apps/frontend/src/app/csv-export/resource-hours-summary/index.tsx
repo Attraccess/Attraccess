@@ -95,6 +95,7 @@ export function ResourceHoursSummaryExport({ start, end }: ExportProps) {
       exportType={CsvExportType.RESOURCE_HOURS_SUMMARY}
       fields={columns}
       items={rows}
+      totalCount={data?.pages.at(-1)?.total}
       refetch={refetch}
       filename="resource-hours-summary.csv"
       queryStatus={status === 'success' && isFetchingAllPages ? 'pending' : status}

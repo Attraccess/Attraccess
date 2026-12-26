@@ -18,6 +18,8 @@ export function openWizardWindow(opts: WizardOpts = {}): void {
     }
   }
 
+  // Entering the PIN counts for one window only.
+  state.pinVerified = false;
   const win = new BrowserWindow({
     width: 520,
     height: 460,
@@ -53,6 +55,7 @@ export function openWizardWindow(opts: WizardOpts = {}): void {
   });
   win.on('closed', () => {
     state.mainWindow = null;
+    state.pinVerified = false;
   });
   state.mainWindow = win;
 }

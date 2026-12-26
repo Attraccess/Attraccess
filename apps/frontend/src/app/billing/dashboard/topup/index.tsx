@@ -13,6 +13,7 @@ import {
 } from '@heroui/react';
 import { SumUpIcon } from '../../../../components/icons/sumup.icon';
 import { Select } from '../../../../components/select/index';
+import { ShownAmountReporter } from './ShownAmountReporter';
 import { TransactionProcessingCard } from './transactionProcessingStatus/index';
 import { Button, PageHeader, useNumberFormatter, useTranslations } from '@attraccess/plugins-frontend-ui';
 import en from './en.json';
@@ -26,7 +27,7 @@ import {
   useGetSumUpReaders,
   useTopUpWithSumUpReader,
 } from '@attraccess/react-query-client';
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { useToastMessage } from '../../../../components/toastProvider';
 import { useQueryClient } from '@tanstack/react-query';
 import { useAuth } from '../../../../hooks/useAuth';
@@ -59,6 +60,10 @@ export function BillingDashboardTopupCard(props: Props) {
 
   const [topUpTransaction, setTopUpTransaction] = useState<BillingTransaction | null>(null);
 
+  // isPending is only current after a re-render: a double click or double Enter would start two checkouts.
+  const isSubmitted = useRef(false);
+  const finishedTransactionId = useRef<number | undefined>(undefined);
+
   const { data: configuration } = useGetBillingConfiguration();
   const {
     data: sumUpConfiguration,
@@ -74,6 +79,7 @@ export function BillingDashboardTopupCard(props: Props) {
         queryClient.invalidateQueries({ queryKey: [useGetBillingTransactionsKey] });
       },
       onError: (error: Error) => {
+        isSubmitted.current = false;
         toast.apiError({
           error,
           t,
@@ -85,7 +91,11 @@ export function BillingDashboardTopupCard(props: Props) {
   );
 
   const DEFAULT_DESIRED_AMOUNT = 10;
+  const MIN_AMOUNT = 1;
   const [amount, setAmount] = useState<number>(desiredAmount ?? DEFAULT_DESIRED_AMOUNT);
+  // `amount` changes only when the field is left. Until then what it shows decides whether the button is enabled: a
+  // click on a disabled one would only leave the field, and be lost.
+  const [shownAmount, setShownAmount] = useState<number>(amount);
   const [readerId, setReaderId] = useState<string>('');
 
   useEffect(() => {
@@ -107,8 +117,14 @@ export function BillingDashboardTopupCard(props: Props) {
       }
     }
 
-    setAmount(Math.ceil(actualDesiredAmount));
+    // The field never shows less than the minimum.
+    setAmount(Math.max(MIN_AMOUNT, Math.ceil(actualDesiredAmount)));
   }, [balance, desiredAmount, configuration]);
+
+  // An emptied field is NaN; less than one minor unit cannot be charged.
+  const hasAmount = userCurrencyToDbCurrency(amount, configuration?.minorUnit ?? 2) >= 1;
+  // Leaving the field raises less to the minimum, which nobody has seen yet at that moment.
+  const isShownAmountPayable = shownAmount >= MIN_AMOUNT;
 
   const onSubmit = useCallback(() => {
     if (!readerId) {
@@ -119,13 +135,18 @@ export function BillingDashboardTopupCard(props: Props) {
       return;
     }
 
+    if (!hasAmount || isPendingTopUpWithSumUpReader || isSubmitted.current) {
+      return;
+    }
+    isSubmitted.current = true;
+
     topUpWithSumUpReader({
       body: {
         amount: userCurrencyToDbCurrency(amount, configuration.minorUnit),
         readerId,
       },
     });
-  }, [amount, topUpWithSumUpReader, readerId, configuration]);
+  }, [amount, hasAmount, isPendingTopUpWithSumUpReader, topUpWithSumUpReader, readerId, configuration]);
 
   const formatNumber = useNumberFormatter();
 
@@ -147,8 +168,8 @@ export function BillingDashboardTopupCard(props: Props) {
         <Alert status={isSumUpConfigurationError ? 'danger' : 'warning'}>
           <AlertContent>
             <AlertTitle>{t('unavailable.title')}</AlertTitle>
+            <p className="text-sm">{t('unavailable.description')}</p>
           </AlertContent>
-          <p className="text-sm">{t('unavailable.description')}</p>
         </Alert>
       </div>
     );
@@ -157,8 +178,12 @@ export function BillingDashboardTopupCard(props: Props) {
   if (topUpTransaction) {
     return (
       <TransactionProcessingCard
-        transactionId={topUpTransaction?.id}
+        transactionId={topUpTransaction.id}
         onProcessingComplete={() => {
+          // The card can report one checkout several times, even once the next one has started.
+          if (finishedTransactionId.current === topUpTransaction.id) return;
+          finishedTransactionId.current = topUpTransaction.id;
+          isSubmitted.current = false;
           setTopUpTransaction(null);
           onProcessingComplete?.();
         }}
@@ -171,7 +196,7 @@ export function BillingDashboardTopupCard(props: Props) {
       <PageHeader title={title ?? t('title')} subtitle={subtitle ?? t('subtitle')} icon={<SumUpIcon />} noMargin />
 
       <Form
-        className="gap-4"
+        className="flex flex-col gap-4"
         onSubmit={(e) => {
           e.preventDefault();
           onSubmit();
@@ -190,13 +215,23 @@ export function BillingDashboardTopupCard(props: Props) {
           aria-label={t('inputs.amount.label')}
           value={amount}
           onChange={(value) => setAmount(value)}
-          minValue={1}
+          minValue={MIN_AMOUNT}
+          // The shown amount is the charged one: nothing below a minor unit.
+          formatOptions={{ maximumFractionDigits: configuration?.minorUnit ?? 2 }}
         >
-          <NumberFieldGroup>
-            <NumberFieldDecrementButton>-</NumberFieldDecrementButton>
-            <NumberFieldInput />
-            <NumberFieldIncrementButton>+</NumberFieldIncrementButton>
-          </NumberFieldGroup>
+          {({ state }) => (
+            <NumberFieldGroup>
+              <ShownAmountReporter amount={state.numberValue} onChange={setShownAmount} />
+              <NumberFieldDecrementButton>-</NumberFieldDecrementButton>
+              <NumberFieldInput
+                onKeyDown={(event) => {
+                  // Enter would submit the form with the minimum instead of what is shown.
+                  if (event.key === 'Enter' && !isShownAmountPayable) event.preventDefault();
+                }}
+              />
+              <NumberFieldIncrementButton>+</NumberFieldIncrementButton>
+            </NumberFieldGroup>
+          )}
         </NumberField>
         <input type="submit" hidden />
       </Form>
@@ -204,8 +239,8 @@ export function BillingDashboardTopupCard(props: Props) {
       <Alert status="warning">
         <AlertContent>
           <AlertTitle>{t('topUpInstructions.title')}</AlertTitle>
+          <p className="max-w-[600px] text-sm whitespace-pre-wrap text-wrap">{t('topUpInstructions.description')}</p>
         </AlertContent>
-        <p className="max-w-[600px] text-sm whitespace-pre-wrap text-wrap">{t('topUpInstructions.description')}</p>
       </Alert>
 
       <div className="flex justify-end">
@@ -213,9 +248,11 @@ export function BillingDashboardTopupCard(props: Props) {
           variant="primary"
           onPress={onSubmit}
           isPending={isPendingTopUpWithSumUpReader}
-          isDisabled={!readerId || amount === 0}
+          isDisabled={!readerId || !isShownAmountPayable}
         >
-          {t('actions.topUp', { amount: formatNumber(amount), currency: configuration?.currency })}
+          {hasAmount && isShownAmountPayable
+            ? t('actions.topUp', { amount: formatNumber(amount), currency: configuration?.currency })
+            : t('actions.topUpWithoutAmount')}
         </Button>
       </div>
     </div>

@@ -9,7 +9,7 @@ interface Props {
   connected: boolean;
   onServerUrlChange: (v: string) => void;
   onConnect: () => void;
-  onDisconnect: () => void;
+  onDisconnect?: () => void;
   onChangePin?: () => void;
   onOpenSettings?: () => void;
 }
@@ -52,9 +52,11 @@ export function UrlStep({
             {t('connection.changePin')}
           </Button>
         )}
-        <Button variant="danger" fullWidth onPress={onDisconnect}>
-          {t('connection.disconnect')}
-        </Button>
+        {onDisconnect && (
+          <Button variant="danger" fullWidth onPress={onDisconnect}>
+            {t('connection.disconnect')}
+          </Button>
+        )}
       </>
     );
   }
