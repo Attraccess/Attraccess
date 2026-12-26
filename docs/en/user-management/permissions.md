@@ -73,7 +73,7 @@ The key is the technical name. You need it for the API and find it in the audit 
 | **Read Resources**              | See machines                                                                                                                | `resources.read`               |
 | **Create Resources**            | Add machines                                                                                                                | `resources.create`             |
 | **Update Resources**            | Edit machines and flows, add and use [devices](devices/overview.md#who-can-do-what)                                         | `resources.update`             |
-| **Delete Resources**            | Delete machines and Companion PCs                                                                                           | `resources.delete`             |
+| **Delete Resources**            | Delete machines, Companion PCs and iPads                                                                                    | `resources.delete`             |
 | **Manage Resource Access**      | Manage [introductions](resources/introductions.md) for all machines                                                         | `resources.access.manage`      |
 | **Manage Resource Maintenance** | Plan maintenance and handle problem reports                                                                                 | `resources.maintenance.manage` |
 | **Export Resource Reports**     | Use the [CSV export](resources/csv-export.md). Together with **Read Billing** also transactions, including email addresses. | `resources.reports.export`     |

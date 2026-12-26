@@ -2,7 +2,7 @@
 
 <!-- llms-description: Die Companion-App auf PCs mit Windows, macOS oder Linux installieren, damit Attraccess sie mit einer Sitzung sperrt und entsperrt, und Untätigkeit, Programme und USB-Geräte in Flows nutzen. -->
 
-Die **Companion-App** macht einen PC zu einem [Gerät](devices/overview.md). Der PC neben dem Lasercutter bleibt zum Beispiel gesperrt, bis jemand an der Maschine eine Sitzung startet. So kann niemand ohne Einweisung die Software der Maschine benutzen, und Sie müssen dem PC nicht den Strom abschalten, was seine Dateien beschädigen könnte.
+Die **Companion-App** macht einen PC zu einem [Gerät](devices/overview.md). Der PC neben dem Lasercutter bleibt zum Beispiel gesperrt, bis jemand an der Maschine eine Sitzung startet. So kann niemand ohne Einweisung die Software der Maschine benutzen, und Sie müssen dem PC nicht den Strom abschalten, was seine Dateien beschädigen könnte. Für ein iPad gibt es [eine eigene App](devices/companion-ipad.md).
 
 ```mermaid
 sequenceDiagram
@@ -22,9 +22,9 @@ sequenceDiagram
 
 ![Die Seite zum Hinzufügen eines Companion-PCs mit den Download-Schaltflächen, der Einrichtungsanleitung und zwei PCs, die sich gerade registriert haben](../../_media/app/de/devices-companion.webp)
 
-1. Öffnen Sie am PC Attraccess → **Geräte** → **Alle Geräte**, klicken Sie auf **Gerät hinzufügen** und wählen Sie **Companion-PC**. Laden Sie die App herunter, installieren und starten Sie sie. Für einen Mac siehe [unten](#auf-einem-mac-installieren).
+1. Öffnen Sie am PC Attraccess → **Geräte** → **Alle Geräte**, klicken Sie auf **Gerät hinzufügen** und wählen Sie **Companion-PC oder iPad**. Laden Sie die App herunter, installieren und starten Sie sie. Für einen Mac siehe [unten](#auf-einem-mac-installieren).
 2. Legen Sie eine **PIN** mit mindestens 4 Zeichen fest. Alle, die den PC betreuen, brauchen sie: Die App fragt danach, bevor sie ihre Einstellungen öffnet oder sich beendet. Bewahren Sie die PIN sicher auf.
-3. Tragen Sie die Adresse Ihres Attraccess-Servers ein und klicken Sie auf **Verbinden**. Ist die Seite aus Schritt 1 noch offen, erscheint der PC dort unter **Neue PCs**. Er steht auch in der Liste aller Geräte.
+3. Tragen Sie die Adresse Ihres Attraccess-Servers ein und klicken Sie auf **Verbinden**. Ist die Seite aus Schritt 1 noch offen, erscheint der PC dort unter **Neue PCs und iPads**. Er steht auch in der Liste aller Geräte.
 4. Wählen Sie den PC aus, um seine Seite zu öffnen, und geben Sie ihm im Tab **Einstellungen** einen erkennbaren Namen. Zwei PCs können nicht gleich heißen.
 5. Sagen Sie Attraccess mit einem [Flow](#einen-pc-für-eine-sitzung-entsperren), wann es ihn sperren und entsperren soll.
 

@@ -29,10 +29,11 @@ flowchart LR
   what -->|"a WAGO CC100"| wago[WAGO CC100 controller]
   what -->|"a 3D printer"| printer[3D printer]
   what -->|"a Windows, Mac<br/>or Linux PC"| pc[Companion app]
+  what -->|"an iPad"| ipad[Companion for iPad]
   what -->|"something else<br/>with a web interface"| http[HTTP device]
 ```
 
-Each kind has its own page: [Shelly](plugins/shelly/overview.md), [Matter](plugins/matter/overview.md), [MQTT devices](devices/mqtt-devices.md), [WAGO](plugins/wago/overview.md), [3D printers](plugins/printers/overview.md), [Companion app](devices/companion.md), [HTTP devices](devices/http-devices.md). Other plugins can add more kinds.
+Each kind has its own page: [Shelly](plugins/shelly/overview.md), [Matter](plugins/matter/overview.md), [MQTT devices](devices/mqtt-devices.md), [WAGO](plugins/wago/overview.md), [3D printers](plugins/printers/overview.md), [Companion app](devices/companion.md), [Companion for iPad](devices/companion-ipad.md), [HTTP devices](devices/http-devices.md). Other plugins can add more kinds.
 
 ## Add a device
 
@@ -115,7 +116,7 @@ The devices in the [flows of a resource](flows/overview.md#flows-of-a-resource) 
 
 ## Who can do what
 
-Everything about devices needs the permission **Update Resources** (`resources.update`). Some kinds ask for more: Matter, for example, has its own permission for adding devices. Adding a [Companion PC](devices/companion.md) also needs **Manage System Settings**, and deleting one also needs **Delete Resources**.
+Everything about devices needs the permission **Update Resources** (`resources.update`). Some kinds ask for more: Matter, for example, has its own permission for adding devices. Adding a [Companion PC](devices/companion.md) or iPad also needs **Manage System Settings**, and deleting one also needs **Delete Resources**.
 
 > [!WARNING]
 > Whoever may edit flows can use **every** device in them, door locks included, even without the plugin's own permissions. A flow does not ask again: "Unlock" in a flow unlocks the door. Give **Update Resources** only to people you trust with that, and check who can start a flow that opens something.
@@ -124,4 +125,4 @@ Everything about devices needs the permission **Update Resources** (`resources.u
 
 This matters only when you run several API instances of Attraccess side by side. A change of a device still starts a flow only once. If the instance in charge stops, another one takes over within a few seconds; what changed in between starts nothing.
 
-Run a **single** instance when you use [Companion PCs](devices/companion.md): a PC is connected to one instance only. [MQTT servers](devices/mqtt/server-setup.md) work with several instances, except with **Same ID for all servers** as [client ID](devices/mqtt/server-setup.md#client-id): the instances then throw each other out.
+Run a **single** instance when you use [Companion PCs](devices/companion.md) or iPads: each is connected to one instance only. [MQTT servers](devices/mqtt/server-setup.md) work with several instances, except with **Same ID for all servers** as [client ID](devices/mqtt/server-setup.md#client-id): the instances then throw each other out.
