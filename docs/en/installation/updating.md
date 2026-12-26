@@ -231,6 +231,12 @@ If Attraccess now uses your own certificate:
 3. Switch your Attractap readers to SSL, [as described here](installation/ssl-setup.md#option-3-your-own-certificate).
 4. If you use Prometheus, [set `scheme: https`](monitoring/prometheus-grafana.md#customising-the-bundled-configs).
 
+## SAML sign-in requests are signed only when switched on
+
+Only if you use [SAML](user-management/sso-saml.md) with a stored **Service Provider certificate** and **private key**. Until now these alone made Attraccess sign its sign-in requests. Now the switch **Sign AuthnRequests** decides. While an **Identity Provider logout URL** is set, requests are always signed.
+
+If your service only accepts signed requests, turn **Sign AuthnRequests** on before you update. Otherwise nobody can sign in through it after the update.
+
 ## Flows Now Use Devices
 
 From Attraccess 2.1 on, flows work with [devices](devices/overview.md): a Shelly, a Matter lock, a Companion PC, or a device you define yourself, an [HTTP device](devices/http-devices.md) or an [MQTT device](devices/mqtt-devices.md). Six [device nodes](flows/device-nodes.md) replace the MQTT, HTTP and Companion nodes and the nodes of plugins. The first start of 2.1 converts all flows once. It also converts flows that come from a 1.x installation.

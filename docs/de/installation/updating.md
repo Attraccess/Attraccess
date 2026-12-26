@@ -231,6 +231,12 @@ Wenn Attraccess jetzt Ihr eigenes Zertifikat nutzt:
 3. Stellen Sie Ihre Attractap-Reader auf SSL um, [wie hier beschrieben](installation/ssl-setup.md#option-3-ihr-eigenes-zertifikat).
 4. Falls Sie Prometheus nutzen, [setzen Sie `scheme: https`](monitoring/prometheus-grafana.md#anpassen-der-gebündelten-konfigurationen).
 
+## SAML-Anmeldeanfragen werden nur noch auf Wunsch signiert
+
+Nur wenn Sie [SAML](user-management/sso-saml.md) mit hinterlegtem **Service-Provider-Zertifikat** und **Service-Provider-Privatschlüssel** nutzen. Bisher reichten diese allein, damit Attraccess seine Anmeldeanfragen signiert. Jetzt entscheidet der Schalter **AuthnRequests signieren**. Solange eine **Abmelde-URL des Identitätsanbieters** eingetragen ist, werden Anfragen immer signiert.
+
+Nimmt Ihr Dienst nur signierte Anfragen an, schalten Sie **AuthnRequests signieren** vor dem Update ein. Sonst kann sich danach niemand mehr über diesen Dienst anmelden.
+
 ## Flows arbeiten jetzt mit Geräten
 
 Ab Attraccess 2.1 arbeiten Flows mit [Geräten](devices/overview.md): einem Shelly, einem Matter-Schloss, einem Companion-PC oder einem Gerät, das Sie selbst anlegen, einem [HTTP-Gerät](devices/http-devices.md) oder einem [MQTT-Gerät](devices/mqtt-devices.md). Sechs [Geräteknoten](flows/device-nodes.md) ersetzen die MQTT-, HTTP- und Companion-Knoten und die Knoten von Plugins. Der erste Start von 2.1 wandelt alle Flows einmal um, auch Flows aus einer 1.x-Installation.
