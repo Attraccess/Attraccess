@@ -1,5 +1,5 @@
 import { formatUserDisplayName } from '@attraccess/shared';
-import { AuditLog, Project, Resource, ResourceGroup, User } from '@attraccess/database-entities';
+import { AuditLog, Project, Resource, ResourceGroup, Role, User } from '@attraccess/database-entities';
 import type {
   AuditEntry,
   AuditEntryDraft,
@@ -45,6 +45,7 @@ const NAME_SOURCES = {
   resource: { entity: Resource, field: 'name' },
   'resource-group': { entity: ResourceGroup, field: 'name' },
   project: { entity: Project, field: 'name' },
+  role: { entity: Role, field: 'name' },
 } as const;
 
 const FILTER_COLUMNS = [
