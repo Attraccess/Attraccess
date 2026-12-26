@@ -1,7 +1,7 @@
-import { Button, useTranslations } from '@attraccess/plugins-frontend-ui';
+import { Button, StatusAlert, useTranslations } from '@attraccess/plugins-frontend-ui';
 import en from './en.json';
 import de from './de.json';
-import { useCallback, useState } from 'react';
+import { useCallback, useMemo, useState } from 'react';
 import { CsvInviteUploadDto, useInviteUsersFromCsv, ApiError, useFindManyKey } from '@attraccess/react-query-client';
 import { useToastMessage } from '../../../../components/toastProvider';
 import { useQueryClient } from '@tanstack/react-query';
@@ -10,6 +10,7 @@ import { useCsvPreview } from './useCsvPreview';
 import { CsvColumnMapping, CsvFieldMapping } from './CsvFieldMapping';
 import { CsvPreviewTable } from './CsvPreviewTable';
 import { CsvRowErrorsTable } from './CsvRowErrorsTable';
+import { COLUMN_FIELD_NAME_KEYS, matchChoicesToHeaders } from './csvColumnChoices';
 
 export interface Props {
   onSuccess?: () => void;
@@ -30,8 +31,14 @@ export function CsvInvite({ onSuccess, onError }: Readonly<Props>) {
   const queryClient = useQueryClient();
 
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
-  const { csvHeaders, previewRows } = useCsvPreview(selectedFile);
-  const [mapping, setMapping] = useState<CsvColumnMapping>({});
+  const { csvHeaders, previewRows, isLoading } = useCsvPreview(selectedFile);
+  // Kept as chosen, so that a corrected file brings back a choice the file before it had no column for.
+  const [chosen, setChosen] = useState<CsvColumnMapping>({});
+  // Until a new file's headers are read, all choices count: the server refuses a column the file lacks.
+  const { mapping, missing } = useMemo(
+    () => matchChoicesToHeaders(chosen, isLoading ? [] : csvHeaders),
+    [chosen, csvHeaders, isLoading],
+  );
   const [rowErrors, setRowErrors] = useState<CsvRowError[]>([]);
   const [ignoredRows, setIgnoredRows] = useState<number[]>([]);
 
@@ -116,16 +123,27 @@ export function CsvInvite({ onSuccess, onError }: Readonly<Props>) {
         {selectedFile ? selectedFile.name : t('inputs.file')}
       </Button>
 
+      {/* An empty optional field does not stop the invite, so people would be invited without their role unnoticed. */}
+      {missing.length > 0 && (
+        <StatusAlert
+          status="warning"
+          role="alert"
+          title={t('missingColumns', {
+            fields: missing.map((key) => t(COLUMN_FIELD_NAME_KEYS[key])).join(', '),
+          })}
+        />
+      )}
+
       <CsvFieldMapping
         csvHeaders={csvHeaders}
-        mapping={mapping}
+        // Not `mapping`: a field without its column would read "—", and choosing "—" there would do nothing.
+        mapping={chosen}
         isDisabled={isPending}
         onChange={(change) => {
-          const next = { ...mapping, ...change };
-          if ((Object.keys(change) as (keyof CsvColumnMapping)[]).some((key) => next[key] !== mapping[key])) {
+          if ((Object.keys(change) as (keyof CsvColumnMapping)[]).some((key) => change[key] !== mapping[key])) {
             forgetRowErrors();
           }
-          setMapping(next);
+          setChosen((choices) => ({ ...choices, ...change }));
         }}
       />
 

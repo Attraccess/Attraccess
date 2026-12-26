@@ -107,6 +107,7 @@ describe('MassIntroductionService', () => {
 
   afterEach(() => {
     jest.useRealTimers();
+    jest.restoreAllMocks();
   });
 
   describe('started at the reader', () => {
@@ -366,6 +367,50 @@ describe('MassIntroductionService', () => {
 
     await expect(scan(first, alice)).rejects.toBeInstanceOf(NotFoundException);
     await expect(scan(second, alice)).resolves.toBeDefined();
+  });
+
+  it.each([
+    ['the same time as', 0],
+    ['an older time than', -60_000],
+    ['a newer time than', 60_000],
+  ])('leaves the start visible last when it has %s the other one', async (_time, offsetMs) => {
+    const { store } = service as unknown as { store: { create: (session: object) => Promise<unknown> } };
+    const create = store.create.bind(store);
+    let nowMs = 0;
+    jest.spyOn(Date, 'now').mockImplementation(() => nowMs);
+    // Session ids are random and must not matter, so one lucky pair proves nothing.
+    for (let round = 0; round < 20; round++) {
+      let release!: () => void;
+      let arrived!: () => void;
+      const held = new Promise<void>((resolve) => (release = resolve));
+      const reached = new Promise<void>((resolve) => (arrived = resolve));
+      jest.spyOn(store, 'create').mockImplementationOnce(async (session) => {
+        arrived();
+        await held;
+        return create(session);
+      });
+
+      nowMs = 1_800_000_000_000 + offsetMs;
+      const slow = service.start(introducer, { resourceId: 5 });
+      await reached;
+      nowMs = 1_800_000_000_000;
+      const fast = await service.start(introducer, { resourceId: 5 });
+      release();
+      const last = await slow;
+
+      await expect(service.get(fast.id, introducer.id)).rejects.toBeInstanceOf(NotFoundException);
+      const staying = await service.get(last.id, introducer.id);
+      expect(staying).not.toHaveProperty('sequence'); // Internal to the store.
+      await service.cancel(last.id, introducer.id);
+    }
+  });
+
+  it('leaves one of many concurrent starts', async () => {
+    const started = await Promise.all(Array.from({ length: 5 }, () => service.start(introducer, { resourceId: 5 })));
+
+    const found = await Promise.allSettled(started.map(({ id }) => service.get(id, introducer.id)));
+    expect(found.filter(({ status }) => status === 'fulfilled')).toHaveLength(1);
+    expect(eventsOfType(MassIntroductionLiveEventType.ENDED)).toHaveLength(4);
   });
 
   it('ends the session when the introducer has lost the introducer role', async () => {

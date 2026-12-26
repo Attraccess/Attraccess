@@ -17,6 +17,14 @@ import { ResourceGroup } from './resourceGroup.entity';
 @Index('IDX_resource_introduction_resourceId', ['resourceId'])
 @Index('IDX_resource_introduction_receiverUserId', ['receiverUserId'])
 @Index('IDX_resource_introduction_resourceGroupId', ['resourceGroupId'])
+@Index('UQ_resource_introduction_resource_receiver', ['resourceId', 'receiverUserId'], {
+  unique: true,
+  where: '"resourceId" IS NOT NULL',
+})
+@Index('UQ_resource_introduction_group_receiver', ['resourceGroupId', 'receiverUserId'], {
+  unique: true,
+  where: '"resourceGroupId" IS NOT NULL',
+})
 @Entity()
 export class ResourceIntroduction {
   @PrimaryGeneratedColumn()

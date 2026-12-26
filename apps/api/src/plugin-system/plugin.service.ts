@@ -7,13 +7,14 @@ import { mkdir, mkdtemp, rm, rmdir, rename } from 'fs/promises';
 import { join, basename, isAbsolute, relative, resolve } from 'path';
 
 import { randomBytes } from 'crypto';
-import { folderPluginId, pluginIdOf, withUniqueIds } from './runtime/plugin-identity';
+import { duplicatePluginId, folderPluginId, pluginIdOf, withUniqueIds } from './runtime/plugin-identity';
+import { readPluginManifest } from './runtime/read-plugin-manifest';
 
 import { extractPluginZip, UnsafeZipEntryError } from './extract-plugin-zip';
 
 import { FileUpload } from '../common/types/file-upload.types';
 
-import { PluginManifestSchema, LoadedPluginManifest, PluginManifest } from './plugin.manifest';
+import { PluginManifestSchema, LoadedPluginManifest } from './plugin.manifest';
 
 import { type PluginManifestInfo } from '@attraccess/plugins-backend-sdk';
 
@@ -528,18 +529,19 @@ export class PluginService {
           (npmInstalls === null || !/^npm-[A-Za-z0-9_-]+$/.test(pluginFolder) || npmInstalls.has(pluginFolder)),
       )
       .map((pluginFolder) => {
-        const manifest = getImplementationClass().findPluginManifestInPluginFolder(
-          rootFolder,
-          pluginFolder,
-        ) as LoadedPluginManifest | null;
-        if (!manifest) {
+        const reading = readPluginManifest(rootFolder, pluginFolder);
+        if (!reading) {
+          getImplementationClass().logger.log(`No plugin.json found in ${join(rootFolder, pluginFolder)}`);
           return null;
         }
 
+        const manifest = reading.manifest as LoadedPluginManifest;
         manifest.pluginDirectory = pluginFolder;
         // The id follows the plugin name, not the folder: it stays the same whichever way the plugin is installed,
         // so its secrets, readers and BLE endpoints survive a switch between npm and a ZIP or folder install.
-        manifest.id = typeof manifest.name === 'string' ? pluginIdOf(manifest.name) : folderPluginId(pluginFolder);
+        // The name of a damaged plugin is unknown: it must not pass for the plugin that has its folder's name.
+        if (reading.error) manifest.id = duplicatePluginId(pluginFolder);
+        else manifest.id = typeof manifest.name === 'string' ? pluginIdOf(manifest.name) : folderPluginId(pluginFolder);
 
         const failure = PluginBootGuard.pluginQuarantineError(pluginFolder);
         if (failure !== undefined) {
@@ -547,6 +549,7 @@ export class PluginService {
         }
 
         try {
+          if (reading.error) throw reading.error;
           PluginService.assertManifestCompatible(manifest);
           // The bundle is read, never run: a database import refuses the plugin before any of its code loads.
           if (manifest.main?.backend?.directory) {
@@ -571,28 +574,5 @@ export class PluginService {
   /** The SDK 2.0 contract of a manifest, checked before a plugin is installed, started or migrated. */
   protected static assertManifestCompatible(manifest: Parameters<typeof assertManifestCompatible>[0]): void {
     assertManifestCompatible(manifest);
-  }
-
-  protected static findPluginManifestInPluginFolder(rootFolder: string, pluginFolder: string): PluginManifest | null {
-    const manifestPath = join(rootFolder, pluginFolder, 'plugin.json');
-
-    if (!existsSync(manifestPath)) {
-      getImplementationClass().logger.log(`No manifest found at ${manifestPath}`);
-      return null;
-    }
-
-    const manifest = JSON.parse(readFileSync(manifestPath, 'utf8'));
-
-    if (manifest.main.backend?.directory) {
-      manifest.main.backend.directory = join(pluginFolder, manifest.main.backend.directory);
-    }
-
-    if (manifest.main.frontend?.directory) {
-      manifest.main.frontend.directory = join(pluginFolder, manifest.main.frontend.directory);
-    }
-
-    // A legacy migrations entry is kept as written: it is refused (SDK 2.0 has none), never resolved or run.
-
-    return manifest;
   }
 }

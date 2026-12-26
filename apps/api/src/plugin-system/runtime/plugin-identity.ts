@@ -25,7 +25,8 @@ export function folderPluginId(pluginDirectory: string): string {
 }
 
 /**
- * The id of a second copy of an installed plugin name (a refused 1.x copy next to its 2.0 build). It is distinct from
+ * The id of a folder that must not pass for the plugin of its name: a second copy of an installed plugin name (a
+ * refused 1.x copy next to its 2.0 build), or a plugin whose name cannot be read. It is distinct from
  * every name or folder id, since the copy's folder may carry the plugin's own name.
  */
 export function duplicatePluginId(pluginDirectory: string): string {

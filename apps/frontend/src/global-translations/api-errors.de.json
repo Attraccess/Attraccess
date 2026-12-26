@@ -361,11 +361,11 @@
   },
   "NO_CANDIDATES_IN_CSV": {
     "title": "Keine Benutzer zum Einladen",
-    "description": "Es sind keine Zeilen zum Einladen übrig, weil alle Zeilen übersprungen wurden. Prüfen Sie die Datei und die Spaltenzuordnung."
+    "description": "Es gibt keine Zeilen zum Einladen: Unter den Spaltennamen steht keine Zeile, oder alle Zeilen wurden übersprungen. Prüfen Sie die Datei und die Spaltenzuordnung."
   },
   "MISSING_HEADER_ROW": {
-    "title": "CSV-Datei ohne Daten",
-    "description": "Die CSV-Datei hat keine Kopfzeile oder keine Zeilen darunter. Die erste Zeile muss die Spaltennamen enthalten, danach folgt eine Zeile pro Benutzer."
+    "title": "CSV-Datei ohne Spaltennamen",
+    "description": "Die erste Zeile der CSV-Datei muss die Spaltennamen enthalten, danach folgt eine Zeile pro Benutzer."
   },
   "NETWORK_RESTRICTED": {
     "title": "Nur aus dem lokalen Netzwerk verfügbar",

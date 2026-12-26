@@ -437,12 +437,10 @@ struct FormSubmissionAnswer
         uint32_t fieldId = 0;
         enum class ValueType : uint8_t
         {
-            STRING,
-            NUMBER,
+            STRING, // also numbers, exactly as typed: the server reads and checks them
             BOOLEAN,
         } type = ValueType::STRING;
         std::string stringValue;
-        double numberValue = 0;
         bool boolValue = false;
     };
 
@@ -467,6 +465,9 @@ struct ResourceUsageFormPageResult
             uint32_t fieldId = 0;
             std::string message;
             std::string code;
+            // A number outside its limits: the limits as they can be typed, empty when not set (or not sent).
+            std::string min;
+            std::string max;
         } errors[MAX_FORM_PAGE_ERRORS];
     };
 };

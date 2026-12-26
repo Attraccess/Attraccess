@@ -17,6 +17,12 @@ export interface StoredMassIntroduction {
   reader: MassIntroductionReader | null;
   /** Started at the reader itself: nobody else has the QR code, so the session ends with the reader. */
   startedAtReader?: boolean;
+  /**
+   * Given to the stored copy by {@link MassIntroductionStore.create}: higher than that of every running session of the
+   * introducer that became visible earlier. Internal; sessions stored by older versions have none and count as the
+   * oldest.
+   */
+  sequence?: number;
   createdAt: number;
   expiresAt: number;
 }
@@ -29,10 +35,14 @@ export interface EndedMassIntroduction {
 
 /**
  * Where mass-introduction sessions live: in this process (one API instance) or in Valkey (several, ATT-1163).
- * Operations that decide something (ending, attaching the reader, joining) are atomic in either.
+ * Operations that decide something (creating, ending, attaching the reader, joining) are atomic in either.
  */
 export interface MassIntroductionStore {
-  create(session: StoredMassIntroduction): Promise<void>;
+  /**
+   * Stores a copy of the session and, in the same atomic step that makes it visible to `findForIntroducer`, numbers
+   * it. Returns that number; clocks play no part in it. The session passed in stays as it is, without a number.
+   */
+  create(session: StoredMassIntroduction): Promise<number>;
   get(sessionId: string): Promise<StoredMassIntroduction | null>;
   getByPublicId(publicId: string): Promise<StoredMassIntroduction | null>;
   /** The introducer's running sessions for one target. */
@@ -77,15 +87,18 @@ export class InMemoryMassIntroductionStore implements MassIntroductionStore {
   private readonly participantsBySession = new Map<string, Map<number, MassIntroductionParticipant>>();
   private readonly joining = new Map<string, Promise<{ participant: MassIntroductionParticipant; added: boolean }>>();
   private readonly wrongCodes = new Map<string, { windowStart: number; count: number }>();
+  private lastSequence = 0;
 
   constructor(private readonly maxWrongCodes: number) {}
 
   // Each method changes the maps before its first await, so callers see the change right away.
 
-  async create(session: StoredMassIntroduction): Promise<void> {
-    this.sessions.set(session.id, session);
+  async create(session: StoredMassIntroduction): Promise<number> {
+    const sequence = ++this.lastSequence;
+    this.sessions.set(session.id, { ...session, sequence });
     this.idsByPublicId.set(session.publicId, session.id);
     this.participantsBySession.set(session.id, new Map());
+    return sequence;
   }
 
   async get(sessionId: string): Promise<StoredMassIntroduction | null> {

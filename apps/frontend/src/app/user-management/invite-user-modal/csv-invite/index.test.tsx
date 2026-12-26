@@ -3,6 +3,7 @@ import React from 'react';
 import { act, render, screen, within } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { CsvInvite } from './index';
+import { COLUMN_FIELD_NAME_KEYS } from './csvColumnChoices';
 import { CSV_ROW_ERROR_REASON_KEYS, type CsvRowError, getCsvRowErrorReasonKey } from './csvRowErrors';
 import en from './en.json';
 import de from './de.json';
@@ -93,18 +94,19 @@ describe('CsvInvite', () => {
   it.each([
     ['English', en],
     ['German', de],
-  ])('provides %s translations for every CSV row error reason', (_locale, translations) => {
+  ])('provides %s translations for every CSV row error reason and field name', (_locale, translations) => {
     const missingColumn: CsvRowError = { row: 0, field: 'email', message: 'REQUIRED' };
     const keys = [
       ...Object.keys(CSV_ROW_ERROR_REASON_KEYS).map((message) => getCsvRowErrorReasonKey({ row: 1, message })),
       getCsvRowErrorReasonKey(missingColumn),
-      'inputs.fieldMapping.email',
-      'inputs.fieldMapping.username',
-      'errors.fields.firstName',
-      'errors.fields.lastName',
+      ...Object.values(COLUMN_FIELD_NAME_KEYS),
     ];
 
     keys.forEach((key) => expect(translate(translations, key as string), key).toBeTruthy());
+  });
+
+  it('names the fields in the missing column warning in both languages', () => {
+    for (const translations of [en, de]) expect(translations.missingColumns).toContain('{{fields}}');
   });
 
   it('keeps the English and German CSV row error reasons in parity', () => {

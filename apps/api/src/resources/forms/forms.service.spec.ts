@@ -108,6 +108,32 @@ describe('ResourceFormsService pagination + per-field validation', () => {
     expect(result.errors[0].code).toBe('INVALID_NUMBER');
   });
 
+  it('reports a number outside the limits as an invalid number', async () => {
+    const age = form.fields.find((field) => field.id === 12);
+    age.options = { min: 18, max: 99 };
+    try {
+      const check = (value: unknown) =>
+        service.validatePageAnswers(5, ResourceFormAction.START, 7, [{ fieldId: 12, value }]);
+
+      const tooLow = await check('17');
+      expect(tooLow.errors).toEqual([
+        {
+          fieldId: 12,
+          code: 'INVALID_NUMBER',
+          message: 'Number field values must be at least 18.',
+          limits: { min: '18', max: '99' },
+        },
+      ]);
+      // Not a number at all: no limits, so the reader keeps asking for a valid number.
+      const [notANumber] = (await check('-')).errors;
+      expect(notANumber.code).toBe('INVALID_NUMBER');
+      expect(notANumber).not.toHaveProperty('limits');
+      expect(await check('18')).toEqual({ valid: true, errors: [] });
+    } finally {
+      age.options = null;
+    }
+  });
+
   it('rejects an unchecked required boolean', async () => {
     const result = await service.validatePageAnswers(5, ResourceFormAction.START, 7, [{ fieldId: 13, value: false }]);
     expect(result.valid).toBe(false);

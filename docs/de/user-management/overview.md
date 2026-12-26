@@ -46,12 +46,25 @@ Ab dann gilt:
 ## Benutzer löschen
 
 > [!WARNING]
-> Beim Löschen werden die persönlichen Daten endgültig entfernt. Das lässt sich nicht rückgängig machen. Frühere Sitzungen bleiben ohne den Namen der Person in den Aufzeichnungen.
+> Beim Löschen werden die persönlichen Daten endgültig entfernt. Das lässt sich nicht rückgängig machen.
 
-1. Öffnen Sie den Benutzer.
-2. Klicken Sie auf **Benutzer löschen** und bestätigen Sie.
+1. Hat die Person eine RFID-Karte, [löschen Sie zuerst die Karte an einem Reader](attractap/rfid-cards.md#eine-karte-löschen).
+2. Öffnen Sie den Benutzer.
+3. Klicken Sie auf **Benutzer löschen** und bestätigen Sie.
 
 Das geht nicht, solange die Person eine laufende Sitzung hat.
+
+| Wird entfernt                                                              | Bleibt ohne den Namen der Person                                |
+| -------------------------------------------------------------------------- | --------------------------------------------------------------- |
+| Name, E-Mail-Adresse, Passwort, Passkeys und Zwei-Faktor-Authentifizierung | Frühere Sitzungen, Abrechnungen und Formularantworten mit Fotos |
+| RFID-Karten, API-Tokens und verbundene Programme                           | Einweisungen und ihr Verlauf                                    |
+| Rollen, das Recht einzuweisen, Projektmitgliedschaften und Einladungen     | Nachrichten, Wartungen und eigene Projekte                      |
+| Benachrichtigungen und ihre Einstellungen                                  |                                                                 |
+
+Das [Audit-Protokoll](settings/audit-log.md) behält seine Einträge, zeigt die Person aber nur noch als Nummer, zum Beispiel **#13**. Nur Einträge, in denen ein Name erfasst wurde, behalten ihn.
+
+> [!TIP]
+> Eine Karte, die Sie nicht vorher an einem Reader gelöscht haben, lässt sich trotzdem für jemand anderen registrieren. Der alte Schlüssel bleibt aber darauf und belegt einen ihrer wenigen Plätze für Attraccess. Karten, die nur über ihre Nummer registriert sind (UID-only-Karten), tragen keinen Schlüssel.
 
 ## Benutzer mit mehr Berechtigungen als Sie
 

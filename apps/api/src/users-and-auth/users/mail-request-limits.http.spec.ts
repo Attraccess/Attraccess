@@ -123,7 +123,10 @@ describe('mails that people can trigger (HTTP)', () => {
         // The identity check has its own spec; here only the mail behind it matters.
         { provide: SelfIdentityCheckService, useValue: { assertConfirmed: async () => undefined } },
         { provide: CurrentPasswordCheckService, useValue: {} },
-        { provide: SessionService, useValue: { revokeAllUserSessions: jest.fn() } },
+        {
+          provide: SessionService,
+          useValue: { revokeAllUserSessions: jest.fn(), removeSessionsOfDeletedUser: jest.fn() },
+        },
         { provide: USER_STORE, useValue: store },
         { provide: UNIT_OF_WORK, useValue: new RollingBackUnitOfWork() },
         { provide: RBAC_STORE, useValue: {} },

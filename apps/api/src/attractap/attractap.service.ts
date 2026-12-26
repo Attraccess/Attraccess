@@ -469,7 +469,7 @@ export class AttractapService {
 
   /**
    * Stores the card and notifies its owner. Throws `CardAlreadyEnrolledError` (nothing stored, nobody notified) when
-   * another record holds the UID in any letter case.
+   * another record holds the UID in any letter case, and `CardOwnerDeletedError` when the owner was deleted meanwhile.
    */
   public async createNFCCard(
     user: AttractapCardOwner,
@@ -529,17 +529,6 @@ export class AttractapService {
     const deleted = await this.cardStore.delete(id);
     this.notifyNfcCardChange(card, 'deleted');
     return deleted;
-  }
-
-  public async updateNFCCardLastSeen(uid: string): Promise<null | true> {
-    const card = await this.getNFCCardByUID(uid);
-
-    if (!card) {
-      return null;
-    }
-
-    await this.cardStore.recordSeen(card.id, new Date());
-    return true;
   }
 
   /**

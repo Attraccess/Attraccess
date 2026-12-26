@@ -6,7 +6,8 @@ describe('ResourceMeteringController session visibility', () => {
     id: 1,
     name: 'Power',
     creditsPerUnit: 2,
-    lifetimeValue: '10',
+    // Hidden and shown together with the live counter, but another number.
+    lifetimeValue: counterValue === null ? null : `1${counterValue}`,
     counterValue,
     latestObservedAt: counterValue === null ? null : new Date('2026-10-30T10:00:00Z'),
     session,
@@ -38,15 +39,16 @@ describe('ResourceMeteringController session visibility', () => {
     expect(listMeters).toHaveBeenCalledWith(1, { includeArchived: included, withDeletable: manage });
   });
 
-  it('hides the running session and the live counter from viewers without full access', async () => {
+  it('hides the running session, the live counter and the total from viewers without full access', async () => {
     const controller = controllerWith({ full: false, ownUsageId: null });
     expect(await controller.list(1, req)).toEqual([meter(null, null)]);
     expect(await controller.getLive(1, req)).toEqual({ meters: [meter(null, null)] });
   });
 
-  it('hides the counter even while nothing is running, so its presence does not give the machine away', async () => {
+  it('hides the counter and the total even while nothing is running, so their presence does not give the machine away', async () => {
     const controller = controllerWith({ full: false, ownUsageId: null }, null);
     expect(await controller.list(1, req)).toEqual([meter(null, null)]);
+    expect(await controller.getLive(1, req)).toEqual({ meters: [meter(null, null)] });
   });
 
   it('shows everything to viewers with full access', async () => {
