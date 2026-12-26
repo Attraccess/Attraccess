@@ -114,7 +114,7 @@ Jedes Ereignis hat einen festen Namen. Seinen Anfang können Sie unter **Ereigni
 | `flow_variable.set`, `.deleted`                                                                                                                      | Flow-Variable                                                 |
 | `identity.user_updated`, `identity.user_unlocked`, `identity.identity_check`, `identity.two_factor_policy_updated`, `identity.user_sso_disconnected` | Konten und Zwei-Faktor-Anforderung                            |
 | `custom_device.created`, `.updated`, `.deleted`, `.action_tested`                                                                                    | HTTP- und MQTT-Geräte                                         |
-| `device.renamed`, `.deleted`, `.picture_uploaded`, `.picture_removed`, `.action_tested`                                                              | Geräte aller Herkünfte                                        |
+| `device.renamed`, `.deleted`, `.picture_uploaded`, `.picture_removed`, `.action_tested`, `.interruption_updated`, `.state_restored`                  | Geräte aller Herkünfte                                        |
 | `settings.updated`                                                                                                                                   | Einstellungen, zum Beispiel `app.defaultLanguage`             |
 
 ## Weitere Informationen

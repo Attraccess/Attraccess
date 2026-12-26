@@ -69,7 +69,7 @@ The notice **Not all devices can be shown** means that a plugin is not ready, do
 ![The page of a plug with its status, the current values energy and power, and the test actions Switch on and Switch off](../../_media/app/en/devices-page.webp)
 
 - **Overview** shows the **Current values**, the **Test actions** and the **Events** that arrive while the page is open. **Read now** asks the device for fresh values.
-- **Settings** has the name, everything the kind of device needs and the card [**Picture**](devices/overview.md#pictures-of-devices). A picture is saved as soon as you choose it.
+- **Settings** has the name, everything the kind of device needs and the card [**Picture**](devices/overview.md#pictures-of-devices). A picture is saved as soon as you choose it. Devices that flows can switch or set also have the card [**After an interruption**](devices/overview.md#after-an-interruption).
 - **Flows** lists the flows that use the device.
 - Plugins can add tabs of their own, for example **Firmware · Shelly**.
 
@@ -86,6 +86,29 @@ The notice **Not all devices can be shown** means that a plugin is not ready, do
 | **Part**   | A piece that works on its own, such as one socket of a power strip                                         |
 
 **Not available** means Attraccess has no current value. It is never treated as 0, "off" or "closed", and it never starts a flow.
+
+### After an interruption
+
+A plug or relay may switch itself on again when its power returns, although the session ended in the meantime. That is why Attraccess remembers what flows set last on each device and restores it when the device is back after a power cut or a lost connection. Under **Settings** you choose for each device:
+
+| Choice                               | What happens when the device is back                                          |
+| ------------------------------------ | ----------------------------------------------------------------------------- |
+| **Restore the last state** (default) | Everything flows set last is set again: on, off, brightness, colour           |
+| **Only switch off**                  | What a flow switched off is switched off again. Nothing is switched on or set |
+| **Do nothing**                       | The device stays the way it comes back                                        |
+
+> [!WARNING]
+> With **Restore the last state**, **a machine can start by itself** during a running session when its power returns, even if its relay is set to stay off after a power cut. Restoring is a convenience and **not a safety function**: it takes a moment and can fail. Protect people with the safety devices of the machine.
+
+- **What is remembered:** on and off, brightness, colour, colour temperature and similar values, for each part of the device. Never repeated are toggling, pulses, unlocking and everything else a door lock does, moving covers or gates, messages and print jobs. For HTTP and MQTT devices you say so yourself with [**Sets state**](devices/mqtt-devices.md#sets-state).
+- **Only flows count.** Test actions, switching by hand and other apps change nothing about what is remembered. After an interruption or a restart of Attraccess, the state of the flows therefore replaces what somebody switched by hand.
+- **If several flows switch the same device**, the last one counts.
+- **A failed session start** is not remembered. If a session ends although its device did not answer, the device is switched off when it is back.
+- **Attraccess asks the device first** and sends nothing if it is already as remembered. If the device does not take the action, Attraccess tries once more after about 30 seconds, and then not until the next interruption.
+- **There is a gap** until the device is connected and checked. A cut that is shorter than the time Attraccess needs to notice it goes unnoticed, and so does one of an [MQTT device without **Availability**](devices/mqtt-devices.md#availability).
+- **It is forgotten** when no enabled flow controls the part any more, and when the device is deleted or replaced.
+
+After an update from an older version, nothing is remembered until a flow switches the device the next time. The card shows what is remembered and what was restored last. Every restore is in the [audit log](settings/audit-log.md).
 
 ### When a device is deleted
 
@@ -123,6 +146,6 @@ Everything about devices needs the permission **Update Resources** (`resources.u
 
 ## Several API instances
 
-This matters only when you run several API instances of Attraccess side by side. A change of a device still starts a flow only once. If the instance in charge stops, another one takes over within a few seconds; what changed in between starts nothing.
+This matters only when you run several API instances of Attraccess side by side. A change of a device still starts a flow only once. If the instance in charge stops, another one takes over within a few seconds; what changed in between starts nothing. The new one also checks the devices once and [restores](devices/overview.md#after-an-interruption) what differs.
 
 Run a **single** instance when you use [Companion PCs](devices/companion.md): a PC is connected to one instance only. [MQTT servers](devices/mqtt/server-setup.md) work with several instances, except with **Same ID for all servers** as [client ID](devices/mqtt/server-setup.md#client-id): the instances then throw each other out.

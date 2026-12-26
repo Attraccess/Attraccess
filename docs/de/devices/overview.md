@@ -69,7 +69,7 @@ Der Hinweis **Nicht alle Geräte können angezeigt werden** bedeutet: Ein Plugin
 ![Die Seite einer Steckdose mit Status, den aktuellen Werten Energie und Leistung und den Testaktionen zum Ein- und Ausschalten](../../_media/app/de/devices-page.webp)
 
 - **Übersicht** zeigt **Aktuelle Werte**, **Aktionen testen** und die **Ereignisse**, die bei geöffneter Seite eintreffen. **Jetzt auslesen** fragt das Gerät nach frischen Werten.
-- **Einstellungen** enthält den Namen, alles, was diese Geräteart braucht, und die Karte [**Bild**](devices/overview.md#bilder-der-geräte). Ein Bild wird gespeichert, sobald Sie es auswählen.
+- **Einstellungen** enthält den Namen, alles, was diese Geräteart braucht, und die Karte [**Bild**](devices/overview.md#bilder-der-geräte). Ein Bild wird gespeichert, sobald Sie es auswählen. Geräte, die Flows schalten oder einstellen können, haben außerdem die Karte [**Nach einer Unterbrechung**](devices/overview.md#nach-einer-unterbrechung).
 - **Flows** nennt die Flows, die das Gerät verwenden.
 - Plugins können eigene Tabs hinzufügen, zum Beispiel **Firmware · Shelly**.
 
@@ -86,6 +86,29 @@ Der Hinweis **Nicht alle Geräte können angezeigt werden** bedeutet: Ein Plugin
 | **Teil**     | Etwas im Gerät, das für sich arbeitet, zum Beispiel eine Dose einer Steckdosenleiste                      |
 
 **Nicht verfügbar** heißt: Attraccess hat keinen aktuellen Wert. Er gilt nie als 0, „aus“ oder „geschlossen“ und startet nie einen Flow.
+
+### Nach einer Unterbrechung
+
+Eine Steckdose oder ein Relais schaltet sich vielleicht wieder ein, wenn der Strom zurückkommt, obwohl die Sitzung inzwischen beendet wurde. Deshalb merkt sich Attraccess für jedes Gerät, was Flows zuletzt eingestellt haben, und stellt es wieder her, wenn das Gerät nach einem Stromausfall oder Verbindungsabbruch wieder da ist. Unter **Einstellungen** wählen Sie für jedes Gerät:
+
+| Auswahl                                         | Was geschieht, wenn das Gerät wieder da ist                                                           |
+| ----------------------------------------------- | ----------------------------------------------------------------------------------------------------- |
+| **Letzten Zustand wiederherstellen** (Standard) | Alles, was Flows zuletzt eingestellt haben, wird wieder eingestellt: ein, aus, Helligkeit, Farbe      |
+| **Nur ausschalten**                             | Was ein Flow ausgeschaltet hat, wird wieder ausgeschaltet. Eingeschaltet oder eingestellt wird nichts |
+| **Nichts tun**                                  | Das Gerät bleibt so, wie es zurückkommt                                                               |
+
+> [!WARNING]
+> Mit **Letzten Zustand wiederherstellen** **kann eine Maschine** während einer laufenden Sitzung **von selbst anlaufen**, wenn der Strom zurückkommt, auch wenn ihr Relais nach einem Stromausfall ausgeschaltet bleiben soll. Das Wiederherstellen ist eine Erleichterung und **keine Sicherheitsfunktion**: Es dauert einen Moment und kann fehlschlagen. Schützen Sie Menschen mit den Sicherheitseinrichtungen der Maschine.
+
+- **Was gemerkt wird:** Ein und Aus, Helligkeit, Farbe, Farbtemperatur und ähnliche Werte, für jeden Teil des Geräts. Nie wiederholt werden Umschalten, Impulse, Entriegeln und alles andere an Türschlössern, das Bewegen von Rollläden oder Toren, Nachrichten und Druckaufträge. Bei HTTP- und MQTT-Geräten legen Sie es mit [**Setzt Zustand**](devices/mqtt-devices.md#setzt-zustand) selbst fest.
+- **Nur Flows zählen.** Testaktionen, Schalten von Hand und andere Apps ändern nichts am Gemerkten. Nach einer Unterbrechung oder einem Neustart von Attraccess ersetzt der Zustand der Flows deshalb, was jemand von Hand geschaltet hat.
+- **Schalten mehrere Flows dasselbe Gerät**, zählt der letzte.
+- **Ein fehlgeschlagener Sitzungsbeginn** wird nicht gemerkt. Endet eine Sitzung, obwohl das Gerät nicht geantwortet hat, wird es ausgeschaltet, sobald es wieder da ist.
+- **Attraccess fragt das Gerät zuerst** und sendet nichts, wenn es schon wie gemerkt ist. Nimmt das Gerät die Aktion nicht an, versucht Attraccess es nach etwa 30 Sekunden noch einmal, danach erst wieder nach der nächsten Unterbrechung.
+- **Es bleibt eine Lücke**, bis das Gerät verbunden und geprüft ist. Ein Ausfall, der kürzer ist, als Attraccess zum Erkennen braucht, bleibt unbemerkt, ebenso der eines [MQTT-Geräts ohne **Erreichbarkeit**](devices/mqtt-devices.md#erreichbarkeit).
+- **Vergessen wird es**, wenn kein eingeschalteter Flow den Teil mehr steuert und wenn das Gerät gelöscht oder ersetzt wird.
+
+Nach dem Update von einer älteren Version ist nichts gemerkt, bis ein Flow das Gerät das nächste Mal schaltet. Die Karte zeigt, was gemerkt ist und was zuletzt wiederhergestellt wurde. Jedes Wiederherstellen steht im [Audit-Protokoll](settings/audit-log.md).
 
 ### Wenn ein Gerät gelöscht wird
 
@@ -123,6 +146,6 @@ Alles rund um Geräte braucht die Berechtigung **Ressourcen bearbeiten** (`resou
 
 ## Mehrere API-Instanzen
 
-Das betrifft Sie nur, wenn Sie mehrere API-Instanzen von Attraccess nebeneinander betreiben. Eine Änderung an einem Gerät startet einen Flow trotzdem nur einmal. Fällt die zuständige Instanz aus, übernimmt innerhalb weniger Sekunden eine andere; was sich dazwischen geändert hat, startet nichts.
+Das betrifft Sie nur, wenn Sie mehrere API-Instanzen von Attraccess nebeneinander betreiben. Eine Änderung an einem Gerät startet einen Flow trotzdem nur einmal. Fällt die zuständige Instanz aus, übernimmt innerhalb weniger Sekunden eine andere; was sich dazwischen geändert hat, startet nichts. Die neue prüft außerdem einmal die Geräte und [stellt wieder her](devices/overview.md#nach-einer-unterbrechung), was abweicht.
 
 Betreiben Sie eine **einzige** Instanz, wenn Sie [Companion-PCs](devices/companion.md) nutzen: Ein PC ist nur mit einer Instanz verbunden. [MQTT-Server](mqtt/server-setup.md) funktionieren mit mehreren Instanzen, außer mit **Gleiche ID für alle Server** als [Client-ID](mqtt/server-setup.md#client-id): Dann werfen sich die Instanzen gegenseitig hinaus.

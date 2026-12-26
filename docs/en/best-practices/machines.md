@@ -11,7 +11,7 @@ A machine is created in a minute. Whether people like using it depends on a few 
 
 - Fixed machines and three-phase power are a job for an electrician.
 - Check how much power your smart plug can take. Many workshop machines need more when they start.
-- Make sure that no machine starts by itself when power comes back. If it has no protection against this, have one fitted.
+- Make sure that no machine starts by itself when power comes back. If it has no protection against this, have one fitted. During a running session, Attraccess switches the power on again after a power cut. For a machine that must not start then, choose [**Only switch off**](devices/overview.md#after-an-interruption) for its plug or relay.
 
 ## What to switch off
 

@@ -114,7 +114,7 @@ Each event has a fixed name. You can type its beginning into **Event prefix**, a
 | `flow_variable.set`, `.deleted`                                                                                                                      | Flow variable                                           |
 | `identity.user_updated`, `identity.user_unlocked`, `identity.identity_check`, `identity.two_factor_policy_updated`, `identity.user_sso_disconnected` | Accounts and two-factor requirement                     |
 | `custom_device.created`, `.updated`, `.deleted`, `.action_tested`                                                                                    | HTTP and MQTT devices                                   |
-| `device.renamed`, `.deleted`, `.picture_uploaded`, `.picture_removed`, `.action_tested`                                                              | Devices of all sources                                  |
+| `device.renamed`, `.deleted`, `.picture_uploaded`, `.picture_removed`, `.action_tested`, `.interruption_updated`, `.state_restored`                  | Devices of all sources                                  |
 | `settings.updated`                                                                                                                                   | Settings, for example `app.defaultLanguage`             |
 
 ## Related pages
