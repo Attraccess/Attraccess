@@ -4,6 +4,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { cleanup, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
+import { rangeToBounds } from './diagnosticsRange';
 import { VerificationSection } from './VerificationSection';
 
 const verify = vi.hoisted(() => vi.fn());
@@ -32,7 +33,7 @@ it('says that a run failed, hides the earlier result and clears the message on t
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   render(
     <QueryClientProvider client={client}>
-      <VerificationSection resourceId={1} range={{ from: '2026-01-01', to: '2026-01-02' }} />
+      <VerificationSection resourceId={1} range={rangeToBounds('1')} />
     </QueryClientProvider>,
   );
 
