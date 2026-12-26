@@ -249,4 +249,39 @@ it.each([
   expect(screen.queryByRole('button', { name: 'Load older messages' })).toBeNull();
   expect(document.activeElement).toBe(movesAway ? input() : scroller());
   expect(screen.getByRole('region', { name: 'Messages' })).toBe(scroller());
+
+  // Without a tabindex of its own again once the focus left: the browser can then put it in the tab order.
+  await userEvent.click(input());
+  expect(scroller().hasAttribute('tabindex')).toBe(false);
+});
+
+it.each([
+  ['keeps the end in view when the thread shrinks, e.g. for the send alert', 600, 900],
+  ['leaves an earlier place alone when the thread shrinks', 300, 300],
+])('%s', async (_case, scrollTop, expected) => {
+  let resized = () => undefined as void;
+  vi.stubGlobal(
+    'ResizeObserver',
+    class {
+      constructor(callback: () => void) {
+        resized = callback;
+      }
+      observe = vi.fn();
+      unobserve = vi.fn();
+      disconnect = vi.fn();
+    },
+  );
+  let height = 300;
+  const clientHeight = vi.spyOn(HTMLElement.prototype, 'clientHeight', 'get').mockImplementation(() => height);
+  show();
+  await screen.findByText('Message 3');
+  Object.defineProperty(scroller(), 'scrollHeight', { value: 900 });
+  scroller().scrollTop = scrollTop;
+
+  height = 250;
+  act(() => resized());
+
+  expect(scroller().scrollTop).toBe(expected);
+  clientHeight.mockRestore();
+  vi.unstubAllGlobals();
 });

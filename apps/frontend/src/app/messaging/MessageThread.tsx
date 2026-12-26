@@ -54,7 +54,12 @@ export function MessageThread(props: Props) {
   const keepFocus = useCallback((node: HTMLDivElement | null) => {
     if (!node) return;
     return () => {
-      if (node.contains(document.activeElement)) scrollRef.current?.focus({ preventScroll: true });
+      const area = scrollRef.current;
+      if (!area || !node.contains(document.activeElement)) return;
+      // Only while it holds this focus: a lasting -1 would take the area out of the tab order, where browsers put a
+      // scroll area without links or buttons so that the keyboard can scroll it.
+      area.tabIndex = -1;
+      area.focus({ preventScroll: true });
     };
   }, []);
   /** The message that has to stay where it is while older ones appear above it. */
@@ -125,6 +130,20 @@ export function MessageThread(props: Props) {
     bottomRef.current?.scrollIntoView({ behavior: 'smooth' });
   }, [newestMessageId]);
 
+  // A growing composer, e.g. with the alert of a failed send, must not cover the end the thread was showing.
+  useEffect(() => {
+    const area = scrollRef.current;
+    if (!area) return;
+    let height = area.clientHeight;
+    const observer = new ResizeObserver(() => {
+      const shrunkAtEnd = area.clientHeight < height && area.scrollHeight - area.scrollTop - height <= 2;
+      height = area.clientHeight;
+      if (shrunkAtEnd) area.scrollTop = area.scrollHeight;
+    });
+    observer.observe(area);
+    return () => observer.disconnect();
+  }, []);
+
   // The mobile keyboard shrinks the thread without moving its scroll position,
   // which would strand the newest message off screen.
   useEffect(() => {
@@ -143,7 +162,12 @@ export function MessageThread(props: Props) {
         ref={scrollRef}
         role="region"
         aria-label={t('title')}
-        tabIndex={-1}
+        onBlur={({ target, currentTarget }) => {
+          // Also fired when the window loses the focus, which the area then keeps.
+          if (target === currentTarget && document.activeElement !== currentTarget) {
+            currentTarget.removeAttribute('tabindex');
+          }
+        }}
         className="flex-1 overflow-y-auto p-4 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-focus"
         data-cy="message-thread-scroll"
       >
@@ -164,7 +188,7 @@ export function MessageThread(props: Props) {
         {hasOlder && (
           <div ref={keepFocus} className="flex flex-col items-center gap-1 pb-4">
             {isAskingForOlder && older.isError && !older.isFetching && (
-              <p role="alert" className="text-center text-small text-danger">
+              <p role="alert" className="text-center text-sm text-danger">
                 {t('thread.loadOlderFailed')}
               </p>
             )}

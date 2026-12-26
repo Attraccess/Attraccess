@@ -123,7 +123,7 @@ export function MessageComposer(props: Props) {
   return (
     <div className="border-t border-border">
       {sendError && (
-        <p role="alert" className="px-3 pt-2 text-small text-danger">
+        <p role="alert" className="px-3 pt-2 text-sm text-danger">
           {failureText(sendError, t('composer.sendFailed'))}
         </p>
       )}
@@ -131,7 +131,7 @@ export function MessageComposer(props: Props) {
       {attachedResourceId && (
         <div className="flex items-center gap-2 px-3 pt-2">
           <span
-            className="inline-flex items-center gap-1 rounded-lg border border-border bg-surface-secondary px-2 py-1 text-xs text-surface-secondary-foreground"
+            className="inline-flex min-w-0 max-w-full items-center gap-1 rounded-lg border border-border bg-surface-secondary px-2 py-1 text-xs text-surface-secondary-foreground"
             data-cy="composer-resource-reference"
           >
             <BoxIcon size={12} className="shrink-0" />
@@ -141,7 +141,7 @@ export function MessageComposer(props: Props) {
               onClick={() => setAttachedResourceId(undefined)}
               aria-label={t('composer.removeReference')}
               data-cy="composer-remove-reference"
-              className="ml-0.5 rounded p-0.5 hover:bg-surface-tertiary"
+              className="ml-0.5 shrink-0 rounded p-0.5 hover:bg-surface-tertiary"
             >
               <XIcon size={12} />
             </button>
