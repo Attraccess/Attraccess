@@ -2,6 +2,7 @@
   "picker": {
     "title": "Add device",
     "search": "Search for a kind of device",
+    "loading": "Loading the kinds of device",
     "none": "Nothing can be added: no plugin that offers devices is active, or you may not use it.",
     "noMatch": "Nothing matches your search."
   },
