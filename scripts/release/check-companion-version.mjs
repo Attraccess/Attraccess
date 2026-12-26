@@ -38,9 +38,12 @@ function shippedConfig(text) {
   return JSON.stringify({ ...config, targets: Object.fromEntries(shipped) });
 }
 
-/** The resolved Electron versions: a range in package.json can move with the lockfile alone. */
-function electronVersions(lockfile) {
-  return [...new Set([...(lockfile ?? '').matchAll(/^ {2}'?electron@([^:('\s]+)/gm)].map((match) => match[1]))]
+/**
+ * The resolved versions of the dependencies the packages carry, Electron and `usb`: a range in package.json can move
+ * with the lockfile alone.
+ */
+function shippedDependencies(lockfile) {
+  return [...new Set([...(lockfile ?? '').matchAll(/^ {2}'?((?:electron|usb)@[^:('\s]+)/gm)].map((match) => match[1]))]
     .sort()
     .join();
 }
@@ -54,7 +57,7 @@ export function checkCompanionVersion(base = process.env.NX_AFFECTED_BASE ?? 'or
         return shippedConfig(show(ancestor, path)) !== shippedConfig(show('HEAD', path));
       }
       if (path === 'pnpm-lock.yaml') {
-        return electronVersions(show(ancestor, path)) !== electronVersions(show('HEAD', path));
+        return shippedDependencies(show(ancestor, path)) !== shippedDependencies(show('HEAD', path));
       }
       return isShippedSource(path);
     },

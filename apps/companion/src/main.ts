@@ -182,6 +182,31 @@ export function startWsClient(serverUrl: string, firstRun: boolean): void {
   state.wsClient.connect();
 }
 
+/**
+ * The one rule for connecting a registered PC: at start, after its first PIN and after a permission grant. Never
+ * without a PIN, and never a second client.
+ */
+export function connectIfReady(): boolean {
+  if (!state.creds?.id || !state.pinHash || state.wsClient || !allPermissionsGranted()) return false;
+  startWsClient(state.creds.serverUrl, false);
+  return true;
+}
+
+/** Shorter than the setup window's own check, so that the window usually closes before it shows the next step. */
+const PERMISSION_POLL_MS = 500;
+
+/** The permission is granted in the system settings, with or without a setup window, so the main process asks. */
+function connectOncePermitted(): void {
+  if (state.permissionWatch || allPermissionsGranted()) return;
+  state.permissionWatch = setInterval(() => {
+    if (!allPermissionsGranted()) return;
+    clearInterval(state.permissionWatch);
+    state.permissionWatch = undefined;
+    // Without a PIN nothing connects yet; save-pin does it.
+    if (connectIfReady()) state.mainWindow?.close();
+  }, PERMISSION_POLL_MS);
+}
+
 // ─── Health check ─────────────────────────────────────────────────────────────
 // ─── PIN rate limiting ────────────────────────────────────────────────────────
 // ponytail: simple exponential backoff; resets on success. Doubles up to 30s.
@@ -197,25 +222,32 @@ ipcMain.handle('request-permission', (_evt, name: string) => {
 
 ipcMain.handle('is-pin-set', () => !!state.pinHash);
 
+/**
+ * Checked here and not only in the window: once a registered PC has a PIN, its registration and its PIN change only
+ * after that PIN was entered.
+ */
+function pinEntryMissing(): boolean {
+  return !!state.creds?.id && !!state.pinHash && !state.pinVerified;
+}
+
 ipcMain.handle('save-pin', async (_evt, pin: string) => {
+  if (pinEntryMissing()) throw new Error('pin-required');
   const hash = hashPin(pin);
   await savePin(hash);
   state.pinHash = hash;
   // An already-registered device that just set its first PIN can now connect
   // and close the wizard. First-run devices have no creds yet and instead reach
-  // the connect step via the URL screen; changing a PIN re-uses an already-
-  // running client. Both are covered by the creds.id && !wsClient guard.
-  if (state.creds?.id && !state.wsClient) {
-    startWsClient(state.creds.serverUrl, false);
-    state.mainWindow?.close();
-  }
+  // the connect step via the URL screen.
+  if (connectIfReady()) state.mainWindow?.close();
 });
 
 ipcMain.handle('verify-pin', (_evt, pin: string) => {
   if (!pinAllowed()) return false;
   const ok = verifyPinHash(pin, state.pinHash);
-  if (ok) recordPinSuccess();
-  else recordPinFailure();
+  if (ok) {
+    recordPinSuccess();
+    state.pinVerified = true;
+  } else recordPinFailure();
   return ok;
 });
 
@@ -240,6 +272,7 @@ ipcMain.handle('confirm-quit', () => {
 // otherwise a device keeps the same id forever. Clears creds, stops the client
 // and tears down any session so the wizard returns to a clean first-run state.
 ipcMain.handle('disconnect', async () => {
+  if (pinEntryMissing()) return false;
   state.wsClient?.stop();
   state.wsClient = null;
   state.wsConnected = false;
@@ -251,6 +284,7 @@ ipcMain.handle('disconnect', async () => {
   await clearCredentials();
   state.creds = null;
   setTrayState('disconnected');
+  return true;
 });
 
 ipcMain.handle('check-health', async (_evt, serverUrl: string) => {
@@ -258,6 +292,7 @@ ipcMain.handle('check-health', async (_evt, serverUrl: string) => {
 });
 
 ipcMain.handle('register', async (_evt, serverUrl: string) => {
+  if (pinEntryMissing()) throw new Error('pin-required');
   const { needed, accessibility } = osAdapter.permissionsStatus();
   if (needed && !accessibility) throw new Error('accessibility-permission-required');
   const url = normalizeServerUrl(serverUrl);
@@ -269,13 +304,17 @@ ipcMain.handle('register', async (_evt, serverUrl: string) => {
 ipcMain.handle('get-settings', () => state.settings);
 
 ipcMain.handle('save-settings', (_evt, newSettings: CompanionSettings) => {
+  const { foregroundApp } = state.settings;
   state.settings = { ...SETTINGS_DEFAULTS, ...newSettings };
   saveSettings(state.settings);
-  if (state.wsClient) {
+  // Without a connection nothing is reported, and connecting starts all three with the settings of then.
+  if (state.wsConnected) {
     startIdleDetection();
-    stopForegroundAppMonitoring();
-    startForegroundAppMonitoring();
+    // They share one adapter, which reads this setting when it starts and then reports the open program: it restarts,
+    // with both off before either is back on, only when the setting changed.
+    if (state.settings.foregroundApp !== foregroundApp) stopForegroundAppMonitoring();
     stopUsbDevicesMonitoring();
+    startForegroundAppMonitoring();
     startUsbDevicesMonitoring();
   }
 });
@@ -290,15 +329,18 @@ app.whenReady().then(async () => {
 
   [state.creds, state.pinHash] = await Promise.all([loadCredentials(), loadPin()]);
 
+  // Not tied to the connection: a PC that cannot connect right now must still start after the next login.
+  if (state.creds?.id) {
+    osAdapter.repairStartupEntry?.(app).catch((err) => console.warn('[companion] startup entry repair failed:', err));
+  }
+
   if (!state.creds?.serverUrl || !state.creds?.id) {
     openWizardWindow();
-  } else if (!allPermissionsGranted() || !state.pinHash) {
+  } else if (!connectIfReady()) {
     // Existing device missing permissions or a PIN (e.g. registered before PINs
-    // existed): run the wizard to fix both before connecting. A connection must
-    // never be established without a PIN.
+    // existed): run the wizard to fix both before connecting.
+    connectOncePermitted();
     openWizardWindow();
-  } else {
-    startWsClient(state.creds.serverUrl, false);
   }
 });
 

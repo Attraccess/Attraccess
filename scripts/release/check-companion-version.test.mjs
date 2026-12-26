@@ -54,6 +54,7 @@ test('a change to what ships needs a higher version', () => {
     { 'libs/companion-ws-client/src/index.ts': 'b' },
     { 'libs/ui/src/tokens.css': 'b' },
     { 'pnpm-lock.yaml': lockfile('1.0.1') },
+    { 'pnpm-lock.yaml': `${lockfile('1.0.0')}  usb@3.3.1:\n    resolution: {}\n` },
   ]) {
     const [path] = Object.keys(changes);
     const failed = check(changes);

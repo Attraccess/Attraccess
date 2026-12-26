@@ -304,5 +304,5 @@ argument. Losing both means a manual reinstall on every PC.
 installed accept the old spare, so the next release reaches them; raise the Companion version in that change.
 
 **Version rule:** every pull request that changes what the app ships (`apps/companion` without docs, tests and check
-configuration, `libs/companion-ws-client`, `libs/ui`, the app icon, or the Electron version) raises `version` in `apps/companion/package.json`.
+configuration, `libs/companion-ws-client`, `libs/ui`, the app icon, or the Electron or `usb` version) raises `version` in `apps/companion/package.json`.
 The check `companion-version` enforces it.

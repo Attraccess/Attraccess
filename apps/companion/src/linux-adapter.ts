@@ -3,7 +3,21 @@ import type { App } from 'electron';
 import { app } from 'electron';
 import * as fs from 'fs';
 import type { OsAdapter } from './platform-adapter';
-import { tryLockSession, installDesktopAutostart, tryVtLock, releaseVtLock } from './linux-lock';
+import {
+  tryLockSession,
+  installDesktopAutostart,
+  repairDesktopAutostart,
+  tryVtLock,
+  releaseVtLock,
+} from './linux-lock';
+
+/**
+ * The file to start at login. In an AppImage, app.getPath('exe') is the Electron binary inside the read-only mount,
+ * which is gone after the app quits; APPIMAGE names the .AppImage file itself.
+ */
+function startupTarget(app: App): string {
+  return process.env.APPIMAGE || app.getPath('exe');
+}
 
 /**
  * Starts `exe` with this process's arguments after this process has exited. Not `app.relaunch`: its child runs with
@@ -37,7 +51,11 @@ export class LinuxAdapter implements OsAdapter {
   }
 
   installStartupEntry(app: App): Promise<void> {
-    return installDesktopAutostart(app.getPath('exe'));
+    return installDesktopAutostart(startupTarget(app));
+  }
+
+  repairStartupEntry(app: App): Promise<void> {
+    return repairDesktopAutostart(startupTarget(app), [app.getPath('temp'), '/tmp']);
   }
 
   permissionsStatus() {
@@ -79,9 +97,7 @@ export class LinuxAdapter implements OsAdapter {
   }
 
   async applyUpdate(dest: string, _version: string, allowQuit: () => void): Promise<void> {
-    // process.env.APPIMAGE is the path to the .AppImage file that was executed.
-    // app.getPath('exe') returns the Electron binary inside the read-only FUSE
-    // squashfs mount — writing there fails with EROFS. Always prefer APPIMAGE.
+    // Writing into the mount fails with EROFS, so replace the .AppImage file (see startupTarget).
     const exePath = process.env.APPIMAGE || app.getPath('exe');
     let target = exePath;
     try {

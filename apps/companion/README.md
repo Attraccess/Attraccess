@@ -91,7 +91,8 @@ Wayland protocol level — no extra capability needed.
 on Wayland compositors that surface them to the application layer.
 
 **Autostart:**
-Two entries are installed on first registration:
+Two entries are installed on first registration. They name the `.AppImage` file; on every start a registered PC repairs
+an entry whose program is gone or lay inside an AppImage mount, and leaves deleted entries deleted:
 
 - `~/.config/autostart/attraccess-companion.desktop` (XDG autostart — GNOME, KDE, XFCE, …)
 - `~/.config/systemd/user/attraccess-companion.service` (systemd user session — requires `loginctl --user enable` or `systemctl --user enable attraccess-companion` on the first run)

@@ -45,11 +45,13 @@ interface MockProc {
   kill: jest.Mock;
   _emitData: (s: string) => void;
   _emitExit: () => void;
+  _emitError: (err: Error) => void;
 }
 
 function makeMockProc(): MockProc {
   const dataListeners: DataListener[] = [];
   const exitListeners: ExitListener[] = [];
+  const errorListeners: ((err: Error) => void)[] = [];
   return {
     stdout: {
       on: jest.fn((event: string, listener: DataListener) => {
@@ -59,10 +61,16 @@ function makeMockProc(): MockProc {
     stdin: { end: jest.fn() },
     on: jest.fn((event: string, listener: ExitListener) => {
       if (event === 'exit') exitListeners.push(listener);
+      if (event === 'error') errorListeners.push(listener);
     }),
     kill: jest.fn(),
     _emitData: (s: string) => dataListeners.forEach((l) => l(Buffer.from(s))),
     _emitExit: () => exitListeners.forEach((l) => l()),
+    // An EventEmitter throws an 'error' nobody listens for.
+    _emitError: (err: Error) => {
+      if (!errorListeners.length) throw err;
+      errorListeners.forEach((l) => l(err));
+    },
   };
 }
 
@@ -136,6 +144,15 @@ describe('tryVtLock', () => {
     expect(proc.kill).toHaveBeenCalled();
   });
 
+  it('returns false when python3 cannot be started', async () => {
+    const proc = makeMockProc();
+    mockSpawn.mockReturnValue(proc);
+
+    const prom = tryVtLock();
+    proc._emitError(new Error('spawn python3 ENOENT'));
+    expect(await prom).toBe(false);
+  });
+
   it('returns false when the process exits without output', async () => {
     const proc = makeMockProc();
     mockSpawn.mockReturnValue(proc);
@@ -195,7 +212,7 @@ describe('installDesktopAutostart', () => {
     expect(desktopCall).toBeDefined();
     // eslint-disable-next-line @typescript-eslint/no-non-null-assertion
     const content = desktopCall![1] as string;
-    expect(content).toContain('Exec=/opt/attraccess/companion');
+    expect(content).toContain('Exec="/opt/attraccess/companion"');
     expect(content).toContain('X-GNOME-Autostart-enabled=true');
     expect(content).toContain('[Desktop Entry]');
   });
@@ -206,7 +223,7 @@ describe('installDesktopAutostart', () => {
     expect(serviceCall).toBeDefined();
     // eslint-disable-next-line @typescript-eslint/no-non-null-assertion
     const content = serviceCall![1] as string;
-    expect(content).toContain('ExecStart=/opt/attraccess/companion');
+    expect(content).toContain('ExecStart=:"/opt/attraccess/companion"');
     expect(content).toContain('[Install]');
     expect(content).toContain('WantedBy=default.target');
   });

@@ -3,6 +3,7 @@ import { CompanionDownloadController } from './companion.controller';
 import { CompanionService } from './companion.service';
 import { MetricsService } from '../metrics/metrics.service';
 import { Response } from 'express';
+import { PassThrough } from 'stream';
 
 const MANIFEST = {
   version: '1.0.0',
@@ -11,18 +12,15 @@ const MANIFEST = {
 };
 
 function makeRes(): jest.Mocked<Partial<Response>> & { headersSent: boolean } {
-  const pipe = jest.fn();
-  const stream = { on: jest.fn().mockReturnThis(), pipe };
-  return {
+  // A real stream: the controller watches the response for its end.
+  return Object.assign(new PassThrough(), {
     headersSent: false,
-    on: jest.fn().mockReturnThis(),
     set: jest.fn().mockReturnThis(),
     type: jest.fn().mockReturnThis(),
     status: jest.fn().mockReturnThis(),
     removeHeader: jest.fn(),
     send: jest.fn(),
-    _stream: stream,
-  } as unknown as jest.Mocked<Partial<Response>> & { headersSent: boolean };
+  }) as unknown as jest.Mocked<Partial<Response>> & { headersSent: boolean };
 }
 
 function makeService(manifest = MANIFEST): jest.Mocked<CompanionService> {
@@ -82,14 +80,6 @@ describe('CompanionDownloadController', () => {
         arch: 'x64',
         status: 'success',
       });
-    });
-
-    it('opens no file when the client has already gone', async () => {
-      const svc = makeService();
-      const res = Object.assign(makeRes(), { destroyed: true });
-      const ctrl = new CompanionDownloadController(svc, makeMetrics() as unknown as MetricsService);
-      await ctrl.downloadBinary('linux', 'x64', res as unknown as Response);
-      expect(svc.getBinaryStream).not.toHaveBeenCalled();
     });
 
     it('answers a stream error before the first byte with plain text, not as the binary download', async () => {

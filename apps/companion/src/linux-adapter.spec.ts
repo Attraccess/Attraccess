@@ -6,7 +6,7 @@ jest.mock('electron', () => ({
   app: {
     relaunch: jest.fn(),
     quit: jest.fn(),
-    getPath: jest.fn().mockReturnValue('/opt/attraccess/companion.AppImage'),
+    getPath: jest.fn((name: string) => (name === 'temp' ? '/var/temp' : '/opt/attraccess/companion.AppImage')),
   },
 }));
 
@@ -20,6 +20,7 @@ jest.mock('fs', () => ({
 jest.mock('./linux-lock', () => ({
   tryLockSession: jest.fn(),
   installDesktopAutostart: jest.fn(),
+  repairDesktopAutostart: jest.fn(),
   tryVtLock: jest.fn(),
   releaseVtLock: jest.fn(),
 }));
@@ -29,6 +30,7 @@ import { spawn } from 'child_process';
 import { app } from 'electron';
 import { EventEmitter } from 'events';
 import * as fs from 'fs';
+import { installDesktopAutostart, repairDesktopAutostart } from './linux-lock';
 /* eslint-enable import-x/first */
 
 /** The program the waiting shell starts, followed by its arguments. */
@@ -131,5 +133,19 @@ describe('LinuxAdapter.applyUpdate', () => {
     await expect(new LinuxAdapter().applyUpdate('/tmp/update.AppImage', '2.0.0', allowQuit)).rejects.toThrow('ENOENT');
     expect(allowQuit).not.toHaveBeenCalled();
     expect(app.quit).not.toHaveBeenCalled();
+  });
+});
+
+describe('LinuxAdapter autostart target', () => {
+  it('is the AppImage file, not the binary inside its mount', async () => {
+    process.env.APPIMAGE = '/home/me/Apps/Attraccess.AppImage';
+    await new LinuxAdapter().installStartupEntry(app);
+    expect(installDesktopAutostart).toHaveBeenCalledWith('/home/me/Apps/Attraccess.AppImage');
+  });
+
+  it('is the same for a repair, which must not use the temporary folders', async () => {
+    process.env.APPIMAGE = '/home/me/Apps/Attraccess.AppImage';
+    await new LinuxAdapter().repairStartupEntry(app);
+    expect(repairDesktopAutostart).toHaveBeenCalledWith('/home/me/Apps/Attraccess.AppImage', ['/var/temp', '/tmp']);
   });
 });
