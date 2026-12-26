@@ -52,7 +52,7 @@ test('every selected test task runs on exactly one shard of its group', () => {
 
 test('split tasks pass their runner shard and an unknown shard is refused', () => {
   assert.deepEqual(planShard(nodes, 'core', 'api-test-2'), [
-    ['run', 'api:test', '--shard=2/5', '--outputStyle=stream'],
+    ['run', 'api:test', '--shard=2/3', '--outputStyle=stream'],
   ]);
   assert.deepEqual(planShard(nodes, 'core', 'api-test-alerting'), [
     ['run', 'api:test-alerting', '--outputStyle=stream'],

@@ -11,7 +11,7 @@ const GROUPS = ['core', 'plugins', 'software'];
  * and balena-manual.yml); a test keeps them equal.
  */
 export const SHARDS = {
-  core: { split: { 'api:test': 5, 'frontend:test': 3 }, isolated: ['api:test-alerting'] },
+  core: { split: { 'api:test': 3, 'frontend:test': 2 }, isolated: ['api:test-alerting'] },
   plugins: { split: { 'plugin-wago:test': 4 }, isolated: [] },
   software: { split: {}, isolated: [] },
 };
