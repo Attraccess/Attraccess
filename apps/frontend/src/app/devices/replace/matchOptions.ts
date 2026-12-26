@@ -41,6 +41,9 @@ export function matchOptions(
 
 export const usedId = ({ kind, key }: Pick<UsedByFlowsDto, 'kind' | 'key'>): string => `${kind} ${key}`;
 
+/** Chosen for something that nothing on the Zigbee device stands for: its flows stay. */
+export const NO_MATCH = 'none';
+
 /** What was chosen, or else what the server suggests. */
 export function chosenOption(
   used: UsedByFlowsDto,
@@ -71,6 +74,9 @@ function argumentNames(
   return { [before[0] as string]: after[0] as string };
 }
 
+/** By kind and key; null where nothing is matched. */
+type Matches = Record<string, Record<string, KeyMatch | null>>;
+
 /** The matches of the request, from the rows as they are now. */
 export function matchesOf(
   used: readonly UsedByFlowsDto[],
@@ -78,11 +84,15 @@ export function matchesOf(
   from: readonly DevicePartDto[],
   to: readonly DevicePartDto[],
   language: SupportedLanguage,
-): Record<string, Record<string, KeyMatch>> {
-  const matches: Record<string, Record<string, KeyMatch>> = {};
+): Matches {
+  const matches: Matches = {};
   for (const entry of used) {
     const option = chosenOption(entry, matchOptions(entry.kind, to, language), chosen);
-    if (!option) continue;
+    if (!option) {
+      // Said and not left out: the server would take what has the same key.
+      (matches[entry.kind] ??= {})[entry.key] = null;
+      continue;
+    }
     const suggested = entry.suggestion as unknown as KeyMatch | undefined;
     const names =
       entry.kind !== 'actions'

@@ -9,7 +9,7 @@ export function MqttDuplicates() {
   const { t } = useZigbeeTranslations();
   // Without the permission for it there is nothing to say.
   const list = useQuery({ queryKey: ['zigbee2mqtt', 'duplicates'], queryFn: listMqttReplacements, retry: false });
-  const count = list.data?.filter(({ keptBoth }) => !keptBoth).length ?? 0;
+  const count = list.data?.filter(({ keptBoth, target }) => !keptBoth && target.provider === 'zigbee2mqtt').length ?? 0;
   if (count === 0) return null;
   return (
     <StatusAlert status="warning" title={t('duplicates.title', { count })} data-cy="zigbee-duplicates">

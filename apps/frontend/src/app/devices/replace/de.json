@@ -24,17 +24,23 @@
     "hint": "„Beide behalten“ blendet den Eintrag für alle aus. Die Aktion auf der Seite des MQTT-Geräts bleibt.",
     "empty": "Kein MQTT-Gerät sieht aus wie ein Zigbee-Gerät.",
     "loadError": "Die Liste konnte nicht geladen werden.",
-    "keepError": "Beide konnten nicht behalten werden."
+    "keepError": "Ihre Auswahl konnte nicht gespeichert werden.",
+    "decided": "Es ist nichts mehr zu entscheiden.",
+    "replaceDevice": "{{name}} ersetzen",
+    "keepBothOf": "Beide behalten: {{name}}"
   },
   "page": {
     "action": "Durch Zigbee-Gerät ersetzen",
     "title": "MQTT-Gerät {{name}} ersetzen",
     "with": "Ersetzen durch",
     "suggested": "Vorschlag: gleiches Topic",
-    "noTargets": "Es gibt noch kein Zigbee-Gerät.",
+    "noTargets": "Es gibt kein Zigbee-Gerät zur Auswahl. Prüfen Sie die Verbindung zu Zigbee2MQTT in den Einstellungen.",
     "loadError": "Die Geräte konnten nicht geladen werden.",
     "search": "Geräte suchen",
-    "noMatch": "Kein Gerät passt zur Suche."
+    "noMatch": "Kein Gerät passt zur Suche.",
+    "fallbackTitle": "MQTT-Gerät ersetzen",
+    "notFound": "Dieses MQTT-Gerät gibt es nicht mehr.",
+    "retry": "Erneut versuchen"
   },
   "match": {
     "title": "Zuordnen, was Ihre Flows nutzen",
@@ -44,7 +50,8 @@
     "events": "Ereignis",
     "noUnit": "ohne Einheit",
     "choose": "Auswählen…",
-    "target": "Zigbee-Seite von {{name}}"
+    "target": "Was für {{name}} steht",
+    "none": "Keine Zuordnung"
   },
   "preview": {
     "dropLoss": "Auch Schritte ändern, die einen Verbindungsverlust zum MQTT-Server ignorieren",
@@ -56,7 +63,9 @@
     },
     "cancel": "Abbrechen",
     "error": "Die Flows konnten nicht geprüft werden.",
-    "checkAgain": "Erneut prüfen"
+    "checkAgain": "Erneut prüfen",
+    "matchHint": "Wählen Sie oben aus, was beim Zigbee-Gerät dafür steht. Gibt es nichts, ändern Sie den Flow von Hand.",
+    "done": "Fertig"
   },
   "result": {
     "changed": {
@@ -72,6 +81,7 @@
     "notYet": "Möglich, sobald kein Flow es mehr nutzt.",
     "keep": "Behalten",
     "applyError": "Die Flows konnten nicht geändert werden.",
-    "unusedBefore": "Kein Flow nutzt das MQTT-Gerät."
+    "unusedBefore": "Kein Flow nutzt das MQTT-Gerät.",
+    "failed": "Diese Flows konnten nicht geändert werden"
   }
 }

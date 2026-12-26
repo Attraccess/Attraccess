@@ -1,6 +1,6 @@
 import type { DevicePartDto, UsedByFlowsDto } from '@attraccess/react-query-client';
 import { Select } from '../../../components/select';
-import { chosenOption, matchOptions, usedId } from './matchOptions';
+import { chosenOption, matchOptions, NO_MATCH, usedId } from './matchOptions';
 import { useReplaceTranslations } from './useReplaceTranslations';
 
 interface MatchRowsProps {
@@ -21,7 +21,7 @@ export function MatchRows({ used, parts, chosen, onChoose }: Readonly<MatchRowsP
       <ul className="divide-y divide-separator">
         {used.map((entry) => {
           const options = matchOptions(entry.kind, parts, language);
-          const value = chosenOption(entry, options, chosen)?.id;
+          const value = chosen[usedId(entry)] ?? chosenOption(entry, options, chosen)?.id;
           const name = entry.name[language];
           return (
             <li key={usedId(entry)} className="grid items-center gap-2 py-2 sm:grid-cols-2">
@@ -38,7 +38,10 @@ export function MatchRows({ used, parts, chosen, onChoose }: Readonly<MatchRowsP
                 placeholder={t('match.choose')}
                 // An empty value and not none: the field stays controlled.
                 value={value ?? ''}
-                items={options.map(({ id, label }) => ({ key: id, label }))}
+                items={[
+                  ...options.map(({ id, label }) => ({ key: id, label })),
+                  { key: NO_MATCH, label: t('match.none') },
+                ]}
                 onChange={(option) => onChoose(usedId(entry), option)}
                 className="w-full min-w-0"
               />

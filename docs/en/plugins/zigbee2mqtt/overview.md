@@ -13,7 +13,7 @@ flowchart LR
 ```
 
 > [!NOTE]
-> Only available when the **Zigbee2MQTT** plugin is installed. See [Installing Plugins](plugins/installing-plugins.md). You need the permission **Update Resources** (`resources.update`). The plugin needs no paid licence.
+> Only available when the **Zigbee2MQTT** plugin is installed. See [Installing Plugins](plugins/installing-plugins.md). You need the permission **Update Resources** (`resources.update`). The section in the settings also needs **Manage System Settings** (`system.settings.manage`). The plugin needs no paid licence.
 
 ## What you need
 
@@ -53,7 +53,7 @@ The device page shows the values, **Test actions** and events, like every [devic
 - Attraccess offers what Zigbee2MQTT says the device can do. **Send own message** sends JSON of your own to the device, for everything else.
 - Locks and covers ask for a confirmation before a test.
 - A value that is a password or the access data of a network is never shown.
-- A battery device may report only rarely. It is then **Asleep**. Attraccess can only say that a single device is **Not reachable** if **Availability** is switched on in Zigbee2MQTT.
+- A battery device may report only rarely. It is then **Asleep**. While the MQTT server cannot be reached, all devices are **Not reachable**. Attraccess can only say that a single device is **Not reachable** if **Availability** is switched on in Zigbee2MQTT.
 
 **Rename** and **Delete** work as for other devices. Rename writes the name to Zigbee2MQTT. **Delete takes the device out of the Zigbee network**; to use it again, pair it again.
 
@@ -76,14 +76,21 @@ Attraccess points to MQTT devices that use the same topics as a Zigbee device, o
 
 1. Choose the Zigbee device.
 2. Under **Match what your flows use**, check the values, events and actions that your flows use. Rows are filled in where it is clear. A message of the MQTT device can become one kind of an event, such as a double press.
-3. Look at the flows. The list shows which are changed and which stay as they are, with the reason, and follows every change you make.
+3. Look at the flows. The list shows which are changed and which stay as they are, with the reason, and follows every change you make. Choose **No match** for a row that nothing on the Zigbee device stands for: its flows stay.
 4. Press the button that changes the flows, such as **Change 2 flows**.
 
-A flow is changed as a whole or not at all, and only where the Zigbee device means the same. A match does not change that: a value with another unit or kind, or a counter that counts another way, keeps the flow as it is. Where only the unit is missing, set it on the MQTT device. A flow also stays while somebody edits it, while its resource is in use, and if a later step reads the data of the MQTT message or reply.
+A flow is changed as a whole or not at all, and only where the Zigbee device means the same. A match does not change that. A flow stays as it is:
+
+- if a value has another unit or kind, or a counter counts another way. Where only the unit is missing, set it on the MQTT device.
+- if on and off mean the opposite. A door contact often reports `true` for closed on an MQTT device, while `true` means **Open** for a Zigbee device. Change such a flow by hand and turn its condition around.
+- if the MQTT message sets more than the action of the Zigbee device.
+- if a step starts on a state that the Zigbee device never has. A device with a battery that is silent is **Asleep**, not **Not reachable**.
+- if a later step reads something that the Zigbee device says differently, such as the data of the message or the name of the event.
+- while somebody edits it or its resource is in use.
 
 A step can ignore a lost connection to the MQTT server, which Zigbee devices cannot. Switch the setting off in the flow, or tick **Also change steps that ignore a lost connection to the MQTT server**: these flows then react to a lost connection.
 
-The MQTT device stays. Once no flow uses it, you can **Delete** it.
+The MQTT device stays. Once no flow uses it, you can **Delete** it, or press **Keep it**: Attraccess then no longer lists it as a possible duplicate.
 
 ## Firmware
 

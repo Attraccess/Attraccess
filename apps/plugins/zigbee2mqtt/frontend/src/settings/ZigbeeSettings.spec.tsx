@@ -140,7 +140,10 @@ it('names the connection to disconnect and links to the flows that use its devic
 
 it('points to the MQTT devices that are probably Zigbee devices and still undecided', async () => {
   vi.mocked(listBridges).mockResolvedValue([bridge]);
-  vi.mocked(listMqttReplacements).mockResolvedValue([{ keptBoth: false }, { keptBoth: true }]);
+  vi.mocked(listMqttReplacements).mockResolvedValue([
+    { keptBoth: false, target: { provider: 'zigbee2mqtt' } },
+    { keptBoth: true, target: { provider: 'zigbee2mqtt' } },
+  ]);
   show();
   expect(await screen.findByText('1 MQTT device looks like a Zigbee device you have now')).toBeTruthy();
   expect(screen.getByRole('link', { name: 'Review' }).getAttribute('href')).toBe('/devices/duplicates');

@@ -1,11 +1,13 @@
-import { useDevicesGetMqttReplacements, useDevicesKeepBothDevices } from '@attraccess/react-query-client';
+import { useDevicesKeepBothDevices } from '@attraccess/react-query-client';
 import { Button, TableDataLoadingIndicator, PageHeader, StatusAlert } from '@attraccess/plugins-frontend-ui';
 import { Card, Chip } from '@heroui/react';
+import { useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { deviceErrorText } from '../shared/deviceErrorText';
 import { DEVICES_PATH } from '../shared/devicePaths';
 import { useRefreshDevices } from '../shared/useRefreshDevices';
 import { replaceMqttDevicePath } from './replacePaths';
+import { useMqttDuplicates } from './useMqttDuplicates';
 import { useReplaceTranslations } from './useReplaceTranslations';
 
 /** The MQTT devices that are probably Zigbee devices, to replace them or to keep both. */
@@ -13,14 +15,27 @@ export function DuplicatesPage() {
   const { t, language } = useReplaceTranslations();
   const navigate = useNavigate();
   const refresh = useRefreshDevices();
-  const list = useDevicesGetMqttReplacements();
-  const keep = useDevicesKeepBothDevices(undefined, { onSuccess: () => refresh() });
-  const entries = (list.data ?? []).filter(({ keptBoth }) => !keptBoth);
+  const { entries: found, undecided: entries = [], isLoading, refetch } = useMqttDuplicates();
+  const page = useRef<HTMLDivElement>(null);
+  const keep = useDevicesKeepBothDevices(undefined, {
+    onSuccess: () => {
+      void refresh();
+      // The row goes, and the pressed button with it.
+      page.current?.focus();
+    },
+  });
 
   const body = () => {
-    if (list.isLoading) return <TableDataLoadingIndicator />;
-    if (!list.data) return <StatusAlert status="danger" role="alert" title={t('duplicates.loadError')} />;
-    if (entries.length === 0) return <p>{t('duplicates.empty')}</p>;
+    if (isLoading) return <TableDataLoadingIndicator />;
+    if (!found)
+      return (
+        <StatusAlert status="danger" role="alert" title={t('duplicates.loadError')}>
+          <Button size="sm" variant="secondary" onPress={() => void refetch()}>
+            {t('page.retry')}
+          </Button>
+        </StatusAlert>
+      );
+    if (entries.length === 0) return <p>{t(found.length > 0 ? 'duplicates.decided' : 'duplicates.empty')}</p>;
     return (
       <>
         <Card>
@@ -38,11 +53,16 @@ export function DuplicatesPage() {
                   </p>
                 </div>
                 <div className="flex gap-2">
-                  <Button variant="primary" onPress={() => navigate(replaceMqttDevicePath(id))}>
+                  <Button
+                    variant="primary"
+                    aria-label={t('duplicates.replaceDevice', { name })}
+                    onPress={() => navigate(replaceMqttDevicePath(id))}
+                  >
                     {t('duplicates.replace')}
                   </Button>
                   <Button
                     variant="secondary"
+                    aria-label={t('duplicates.keepBothOf', { name })}
                     isPending={keep.isPending && keep.variables?.path.id === id}
                     onPress={() =>
                       keep.mutate({ path: { id }, body: { provider: target.provider, deviceId: target.deviceId } })
@@ -63,7 +83,13 @@ export function DuplicatesPage() {
   return (
     <div>
       <PageHeader title={t('duplicates.title')} subtitle={t('duplicates.subtitle')} backTo={DEVICES_PATH} />
-      <div className="flex flex-col gap-3">
+      <div
+        className="flex flex-col gap-3 outline-none"
+        ref={page}
+        tabIndex={-1}
+        aria-label={t('duplicates.title')}
+        role="region"
+      >
         {keep.error ? (
           <StatusAlert status="danger" role="alert">
             {deviceErrorText(keep.error, t('duplicates.keepError'), language)}

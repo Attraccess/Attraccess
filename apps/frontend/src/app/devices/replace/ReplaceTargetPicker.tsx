@@ -1,5 +1,5 @@
 import type { DeviceListItemDto } from '@attraccess/react-query-client';
-import { SelectableCardList } from '@attraccess/plugins-frontend-ui';
+import { SelectableCardList, TableDataLoadingIndicator } from '@attraccess/plugins-frontend-ui';
 import { SearchField } from '@heroui/react';
 import { useState } from 'react';
 import { DeviceHealthChip } from '../shared/DeviceHealthChip';
@@ -9,7 +9,8 @@ import { useReplaceTranslations } from './useReplaceTranslations';
 const SEARCH_FROM = 11;
 
 interface ReplaceTargetPickerProps {
-  targets: DeviceListItemDto[];
+  /** Undefined while they are loaded. */
+  targets: DeviceListItemDto[] | undefined;
   selectedId: string | null;
   suggestedId: string | undefined;
   onSelect: (id: string | null) => void;
@@ -24,10 +25,13 @@ export function ReplaceTargetPicker({
 }: Readonly<ReplaceTargetPickerProps>) {
   const { t, language } = useReplaceTranslations();
   const [search, setSearch] = useState('');
+  if (!targets) return <TableDataLoadingIndicator />;
   if (targets.length === 0) return <p>{t('page.noTargets')}</p>;
   const wanted = search.trim().toLocaleLowerCase(language);
+  const found = targets.some(({ id, name }) => id !== selectedId && name.toLocaleLowerCase(language).includes(wanted));
   const items = targets
-    .filter(({ name }) => name.toLocaleLowerCase(language).includes(wanted))
+    // The chosen one stays in sight: everything below is about it.
+    .filter(({ id, name }) => id === selectedId || name.toLocaleLowerCase(language).includes(wanted))
     .sort(
       (a, b) => Number(b.id === suggestedId) - Number(a.id === suggestedId) || a.name.localeCompare(b.name, language),
     );
@@ -43,7 +47,7 @@ export function ReplaceTargetPicker({
           </SearchField.Group>
         </SearchField>
       )}
-      {items.length === 0 && <p className="text-sm text-muted">{t('page.noMatch')}</p>}
+      {wanted && !found && <p className="text-sm text-muted">{t('page.noMatch')}</p>}
       <SelectableCardList
         aria-label={t('page.with')}
         selectionMode="single"

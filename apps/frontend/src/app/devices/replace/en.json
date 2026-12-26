@@ -24,17 +24,23 @@
     "hint": "“Keep both” hides the entry for everyone. The action on the page of the MQTT device stays.",
     "empty": "No MQTT device looks like a Zigbee device.",
     "loadError": "The list could not be loaded.",
-    "keepError": "Both could not be kept."
+    "keepError": "Your choice could not be saved.",
+    "decided": "Nothing is left to decide.",
+    "replaceDevice": "Replace {{name}}",
+    "keepBothOf": "Keep both: {{name}}"
   },
   "page": {
     "action": "Replace with Zigbee device",
     "title": "Replace MQTT device {{name}}",
     "with": "Replace it with",
     "suggested": "Suggested: same topic",
-    "noTargets": "There is no Zigbee device yet.",
+    "noTargets": "There is no Zigbee device to choose. Check the connection to Zigbee2MQTT in the settings.",
     "loadError": "The devices could not be loaded.",
     "search": "Search devices",
-    "noMatch": "No device matches the search."
+    "noMatch": "No device matches the search.",
+    "fallbackTitle": "Replace MQTT device",
+    "notFound": "This MQTT device does not exist any more.",
+    "retry": "Try again"
   },
   "match": {
     "title": "Match what your flows use",
@@ -44,7 +50,8 @@
     "events": "event",
     "noUnit": "no unit",
     "choose": "Choose…",
-    "target": "Zigbee side of {{name}}"
+    "target": "What stands for {{name}}",
+    "none": "No match"
   },
   "preview": {
     "dropLoss": "Also change steps that ignore a lost connection to the MQTT server",
@@ -56,7 +63,9 @@
     },
     "cancel": "Cancel",
     "error": "The flows could not be checked.",
-    "checkAgain": "Check again"
+    "checkAgain": "Check again",
+    "matchHint": "Choose above what stands for it on the Zigbee device. If nothing does, change the flow by hand.",
+    "done": "Done"
   },
   "result": {
     "changed": {
@@ -72,6 +81,7 @@
     "notYet": "Possible once no flow uses it.",
     "keep": "Keep it",
     "applyError": "The flows could not be changed.",
-    "unusedBefore": "No flow uses the MQTT device."
+    "unusedBefore": "No flow uses the MQTT device.",
+    "failed": "These flows could not be changed"
   }
 }

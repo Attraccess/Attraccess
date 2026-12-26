@@ -13,7 +13,7 @@ flowchart LR
 ```
 
 > [!NOTE]
-> Nur verfügbar, wenn das Plugin **Zigbee2MQTT** installiert ist. Siehe [Plugins installieren](plugins/installing-plugins.md). Sie brauchen die Berechtigung **Ressourcen bearbeiten** (`resources.update`). Das Plugin braucht keine kostenpflichtige Lizenz.
+> Nur verfügbar, wenn das Plugin **Zigbee2MQTT** installiert ist. Siehe [Plugins installieren](plugins/installing-plugins.md). Sie brauchen die Berechtigung **Ressourcen bearbeiten** (`resources.update`). Der Abschnitt in den Einstellungen braucht zusätzlich **Systemeinstellungen verwalten** (`system.settings.manage`). Das Plugin braucht keine kostenpflichtige Lizenz.
 
 ## Was Sie brauchen
 
@@ -53,7 +53,7 @@ Die Geräteseite zeigt Werte, **Aktionen testen** und Ereignisse wie bei jedem [
 - Attraccess bietet an, was laut Zigbee2MQTT das Gerät kann. **Eigene Nachricht senden** schickt eigenes JSON an das Gerät, für alles Weitere.
 - Schlösser und Antriebe fragen vor einem Test nach.
 - Ein Wert, der ein Passwort oder die Zugangsdaten eines Netzwerks ist, wird nie angezeigt.
-- Ein Batteriegerät meldet sich oft nur selten. Es ist dann **Im Ruhezustand**. Dass ein einzelnes Gerät **Nicht erreichbar** ist, kann Attraccess nur sagen, wenn in Zigbee2MQTT die **Availability** eingeschaltet ist.
+- Ein Batteriegerät meldet sich oft nur selten. Es ist dann **Im Ruhezustand**. Solange der MQTT-Server nicht erreichbar ist, sind alle Geräte **Nicht erreichbar**. Dass ein einzelnes Gerät **Nicht erreichbar** ist, kann Attraccess nur sagen, wenn in Zigbee2MQTT die **Availability** eingeschaltet ist.
 
 **Umbenennen** und **Löschen** funktionieren wie bei anderen Geräten. Der neue Name wird in Zigbee2MQTT gespeichert. **Löschen nimmt das Gerät aus dem Zigbee-Netzwerk**; um es wieder zu nutzen, koppeln Sie es neu.
 
@@ -76,14 +76,21 @@ Attraccess weist auf MQTT-Geräte hin, die dieselben Topics wie ein Zigbee-Gerä
 
 1. Wählen Sie das Zigbee-Gerät.
 2. Prüfen Sie unter **Zuordnen, was Ihre Flows nutzen** die Werte, Ereignisse und Aktionen, die Ihre Flows nutzen. Zeilen sind ausgefüllt, wo es eindeutig ist. Eine Nachricht des MQTT-Geräts kann zu einer Art eines Ereignisses werden, etwa zu einem Doppelklick.
-3. Sehen Sie sich die Flows an. Die Liste zeigt, welche geändert werden und welche bleiben, wie sie sind, mit dem Grund, und folgt jeder Ihrer Änderungen.
+3. Sehen Sie sich die Flows an. Die Liste zeigt, welche geändert werden und welche bleiben, wie sie sind, mit dem Grund, und folgt jeder Ihrer Änderungen. Wählen Sie **Keine Zuordnung** für eine Zeile, für die beim Zigbee-Gerät nichts steht: Ihre Flows bleiben, wie sie sind.
 4. Klicken Sie auf die Schaltfläche, die die Flows ändert, zum Beispiel **2 Flows ändern**.
 
-Ein Flow wird ganz oder gar nicht geändert, und nur dort, wo das Zigbee-Gerät dasselbe bedeutet. Eine Zuordnung ändert daran nichts: Bei einem Wert mit anderer Einheit oder Art oder einem Zähler, der anders zählt, bleibt der Flow, wie er ist. Wo nur die Einheit fehlt, setzen Sie sie beim MQTT-Gerät. Ein Flow bleibt auch, solange ihn jemand bearbeitet, solange seine Ressource benutzt wird und wenn ein späterer Schritt die Daten der MQTT-Nachricht oder Antwort liest.
+Ein Flow wird ganz oder gar nicht geändert, und nur dort, wo das Zigbee-Gerät dasselbe bedeutet. Eine Zuordnung ändert daran nichts. Ein Flow bleibt, wie er ist:
+
+- wenn ein Wert eine andere Einheit oder Art hat oder ein Zähler anders zählt. Wo nur die Einheit fehlt, setzen Sie sie beim MQTT-Gerät.
+- wenn Ein und Aus das Gegenteil bedeuten. Ein Türkontakt meldet als MQTT-Gerät oft `true` für geschlossen, während `true` bei einem Zigbee-Gerät **Offen** bedeutet. Ändern Sie einen solchen Flow von Hand und kehren Sie seine Bedingung um.
+- wenn die MQTT-Nachricht mehr setzt als die Aktion des Zigbee-Geräts.
+- wenn ein Schritt bei einem Zustand startet, den das Zigbee-Gerät nie hat. Ein Gerät mit Batterie, das schweigt, ist **Im Ruhezustand**, nicht **Nicht erreichbar**.
+- wenn ein späterer Schritt etwas liest, das beim Zigbee-Gerät anders lautet, etwa die Daten der Nachricht oder den Namen des Ereignisses.
+- solange ihn jemand bearbeitet oder seine Ressource benutzt wird.
 
 Ein Schritt kann einen Verbindungsverlust zum MQTT-Server ignorieren, was Zigbee-Geräte nicht können. Schalten Sie die Einstellung im Flow aus, oder setzen Sie den Haken bei **Auch Schritte ändern, die einen Verbindungsverlust zum MQTT-Server ignorieren**: Diese Flows reagieren dann auf einen Verbindungsverlust.
 
-Das MQTT-Gerät bleibt. Sobald kein Flow es mehr nutzt, können Sie es **löschen**.
+Das MQTT-Gerät bleibt. Sobald kein Flow es mehr nutzt, können Sie es **löschen**, oder Sie klicken auf **Behalten**: Attraccess führt es dann nicht mehr als mögliches Duplikat auf.
 
 ## Firmware
 

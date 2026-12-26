@@ -1,6 +1,6 @@
 import type { DevicePartDto, UsedByFlowsDto } from '@attraccess/react-query-client';
 import { describe, expect, it } from 'vitest';
-import { matchesOf, matchOptions } from './matchOptions';
+import { matchesOf, matchOptions, NO_MATCH } from './matchOptions';
 
 const text = (en: string) => ({ en, de: `${en} de` });
 const part = (key: string, more: object = {}) =>
@@ -43,7 +43,18 @@ describe('what can stand for something of an MQTT device', () => {
     expect(matchesOf(rows, chosen, mqtt, [zigbee], 'en')).toEqual({
       events: { twice: { part: 'main', key: 'action', filters: { action: 'double' } } },
       actions: { dim: { part: 'main', key: 'brightness', arguments: { level: 'brightness' } } },
+      // Nothing stands for it: the server must not take what happens to have the same key.
+      states: { watts: null },
     });
+  });
+
+  it('prefers what somebody chose to the suggestion, also when that is nothing', () => {
+    const rows = [used('events', 'twice', { part: 'main', key: 'action', filters: { action: 'double' } })];
+    const any = matchOptions('events', [zigbee], 'en')[0]?.id as string;
+    expect(matchesOf(rows, { 'events twice': any }, mqtt, [zigbee], 'en')).toEqual({
+      events: { twice: { part: 'main', key: 'action' } },
+    });
+    expect(matchesOf(rows, { 'events twice': NO_MATCH }, mqtt, [zigbee], 'en')).toEqual({ events: { twice: null } });
   });
 
   it('keeps the setting names of a suggestion', () => {

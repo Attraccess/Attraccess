@@ -10,6 +10,9 @@ interface ReplacePreviewProps {
   isApplying: boolean;
   /** The report is still the one of the choice before. */
   isOutdated: boolean;
+  isChecking: boolean;
+  /** Flows were changed already: there is nothing to cancel any more. */
+  isDone: boolean;
   onApply: () => void;
   onCancel: () => void;
   /** Looks at the flows again, after something changed elsewhere. */
@@ -17,7 +20,15 @@ interface ReplacePreviewProps {
 }
 
 /** Reasons that end elsewhere, by waiting or in the flow's own page: the preview is then asked for again. */
-const ENDS_ELSEWHERE = ['being_edited', 'session_running', 'changed', 'connection_loss'];
+const ENDS_ELSEWHERE = [
+  'being_edited',
+  'session_running',
+  'changed',
+  'connection_loss',
+  'health_differs',
+  'message_data',
+  'result_read',
+];
 
 /** What replacing does to each flow as things are matched now, and the button that does it. */
 export function ReplacePreview(props: Readonly<ReplacePreviewProps>) {
@@ -27,6 +38,8 @@ export function ReplacePreview(props: Readonly<ReplacePreviewProps>) {
     onDropsIgnoredLossChange,
     isApplying,
     isOutdated,
+    isChecking,
+    isDone,
     onApply,
     onCancel,
     onCheckAgain,
@@ -37,6 +50,7 @@ export function ReplacePreview(props: Readonly<ReplacePreviewProps>) {
   return (
     <section className="flex flex-col items-start gap-3">
       <DeviceReplacementReport flows={report.flows} hidden={report.hidden} />
+      {has('not_matched') && <p className="text-sm text-muted">{t('preview.matchHint')}</p>}
       {(has('state_differs') || has('argument_differs')) && (
         <p className="text-sm text-muted">{t('preview.unitHint')}</p>
       )}
@@ -52,16 +66,18 @@ export function ReplacePreview(props: Readonly<ReplacePreviewProps>) {
         </Checkbox>
       )}
       <div className="flex flex-wrap gap-2">
-        <Button variant="primary" isDisabled={count === 0 || isOutdated} isPending={isApplying} onPress={onApply}>
-          {t('preview.apply', { count })}
-        </Button>
+        {(count > 0 || !isDone) && (
+          <Button variant="primary" isDisabled={count === 0 || isOutdated} isPending={isApplying} onPress={onApply}>
+            {t('preview.apply', { count })}
+          </Button>
+        )}
         {ENDS_ELSEWHERE.some(has) && (
-          <Button variant="secondary" onPress={onCheckAgain}>
+          <Button variant="secondary" isPending={isChecking && !isApplying} onPress={onCheckAgain}>
             {t('preview.checkAgain')}
           </Button>
         )}
         <Button variant="secondary" onPress={onCancel}>
-          {t('preview.cancel')}
+          {t(isDone ? 'preview.done' : 'preview.cancel')}
         </Button>
       </div>
     </section>

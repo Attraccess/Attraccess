@@ -55,7 +55,11 @@ export function useReplacement({ deviceId, target, from, to, language }: Replace
     gcTime: 0,
   });
   const apply = useDevicesApplyReplacement(undefined, {
-    onSuccess: () => Promise.all([refresh(), matching.refetch(), preview.refetch()]),
+    onSuccess: () => {
+      void refresh();
+      // The delete is offered from these two; every other list may follow.
+      return Promise.all([matching.refetch(), preview.refetch()]);
+    },
     onSettled: () => {
       isSending.current = false;
     },
