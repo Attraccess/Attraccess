@@ -292,7 +292,7 @@ it('says that the number of resources is unknown when their list failed to load,
   resourcesFail = true;
   mount('/forms/1');
   await findName('Form 1');
-  expect(await screen.findByText(/It is not known how many resources use this form/)).toBeTruthy();
+  expect(await screen.findByText(/so their number is not known/)).toBeTruthy();
   type('Form 1 revised');
   save();
   await waitFor(() => expect(writes).toHaveLength(1));

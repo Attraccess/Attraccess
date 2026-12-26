@@ -252,3 +252,10 @@ it('keeps the load error while a retry runs, but not for another flow', async ()
   view.rerender(modal(4));
   expect(screen.queryByText('table.loadError')).toBeNull();
 });
+it('does not call the list empty after a failed refresh, and shows its retry as running', async () => {
+  state.list = failedQuery({ data: [], isFetching: true });
+  await open();
+  expect(screen.getByText('table.loadError')).toBeTruthy();
+  expect(screen.queryByText('table.empty')).toBeNull();
+  expect(screen.getByRole('button', { name: /Retry/ }).getAttribute('data-pending')).toBe('true');
+});

@@ -26,7 +26,10 @@ export function ProjectSummaryCards({ projectId }: ProjectSummaryCardsProps) {
   const formatHours = useNumberFormatter(HOURS_FORMAT);
   const statsQuery = useGetProjectUsageStats({ path: { id: projectId } });
   const { data } = statsQuery;
-  const { isLoading, error } = useDataTableQuery(statsQuery, { resetKey: projectId });
+  const { isLoading, error } = useDataTableQuery(statsQuery, {
+    errorMessage: { title: t('summary.loadError') },
+    resetKey: projectId,
+  });
   const summary = data?.summary;
 
   const cards = [

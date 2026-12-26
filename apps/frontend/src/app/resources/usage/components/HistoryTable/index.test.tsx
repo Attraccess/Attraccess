@@ -70,6 +70,7 @@ it('offers a retry when the history cannot be loaded', () => {
   const failure = failedQuery();
   state.history = failure;
   render(table(), { wrapper: MemoryRouter });
+  expect(screen.getAllByRole('alert')).toHaveLength(1);
   expect(screen.getByText('Error loading usage history. Please try again.')).toBeTruthy();
   fireEvent.click(screen.getByRole('button', { name: 'Retry' }));
   expect(failure.refetch).toHaveBeenCalled();

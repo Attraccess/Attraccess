@@ -186,6 +186,7 @@ describe('audit admin workflows', () => {
     await waitFor(() => expect(list).toHaveBeenCalledTimes(2));
     expect(screen.getByRole('button', { name: /Retry/ })).toHaveAttribute('data-pending', 'true');
     expect(screen.getByText(en.loadError)).toBeInTheDocument();
+    expect(screen.queryByText(/events on this page/)).toBeNull();
     fail();
     await waitFor(() => expect(screen.getByRole('button', { name: 'Retry' })).not.toHaveAttribute('data-pending'));
     expect(screen.getByText(en.loadError)).toBeInTheDocument();
@@ -193,6 +194,17 @@ describe('audit admin workflows', () => {
     await userEvent.click(screen.getByRole('columnheader', { name: /Time/ }));
     await waitFor(() => expect(list).toHaveBeenCalledTimes(3));
     expect(screen.queryByText(en.loadError)).toBeNull();
+  });
+
+  it('does not call an empty log empty after a failed refresh', async () => {
+    list.mockResolvedValue({ items: [], nextCursor: null });
+    mount();
+    await screen.findByText(/events on this page/);
+    list.mockRejectedValue(new Error('offline'));
+    await act(() => client.refetchQueries());
+    expect(await screen.findByText(en.loadError)).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Retry' })).toBeInTheDocument();
+    expect(screen.queryByText(/events on this page/)).toBeNull();
   });
 
   it.each(['From', 'To'])(

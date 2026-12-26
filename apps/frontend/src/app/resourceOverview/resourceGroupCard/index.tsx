@@ -107,9 +107,8 @@ export function ResourceGroupCard(props: Readonly<Props & Omit<CardProps, 'child
     }
 
     const trimmed = group?.name?.trim();
-    if (trimmed) return trimmed;
-    return groupError ? t('accessibility.unknownGroup') : '';
-  }, [groupId, group, groupError, t]);
+    return trimmed && trimmed.length > 0 ? trimmed : '';
+  }, [groupId, group, t]);
 
   const subtitle = useMemo(() => {
     if (groupId === 'none') {
@@ -133,7 +132,7 @@ export function ResourceGroupCard(props: Readonly<Props & Omit<CardProps, 'child
       <Card.Header className="flex flex-row items-start justify-between border-b border-separator pb-4">
         {groupIsFetched || groupError ? (
           <div className="min-w-0">
-            <Card.Title className="text-lg font-semibold tracking-tight">{title}</Card.Title>
+            <Card.Title className="text-lg font-semibold tracking-tight">{accessibleTitle}</Card.Title>
             {subtitle && <Card.Description className="mt-1 text-muted">{subtitle}</Card.Description>}
           </div>
         ) : (

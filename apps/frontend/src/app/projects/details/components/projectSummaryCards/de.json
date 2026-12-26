@@ -17,6 +17,7 @@
       "description": "Verbrauchte Credits"
     },
     "loading": "Lade Nutzungsübersicht…",
-    "empty": "Noch keine Nutzungsdaten vorhanden"
+    "empty": "Noch keine Nutzungsdaten vorhanden",
+    "loadError": "Die Nutzungsübersicht konnte nicht geladen werden"
   }
 }

@@ -1,5 +1,10 @@
 import { Dispatch, SetStateAction, useState } from 'react';
-import type { DataTableSort, DataTableState, ServerDataTableColumn } from '@attraccess/plugins-frontend-ui';
+import type {
+  DataTableSort,
+  DataTableState,
+  ServerDataTableColumn,
+  ServerTableProps,
+} from '@attraccess/plugins-frontend-ui';
 import type { AuditControllerListResponse, AuditEntryDto, AuditSortField } from '@attraccess/react-query-client';
 import type { UseQueryResult } from '@tanstack/react-query';
 import { AuditFilters, AuditListQuery, emptyFilters } from './audit-log-model';
@@ -14,6 +19,8 @@ export interface AuditLogFilterState {
   table: DataTableState;
   /** The page of entries the applied filters, sort and cursor ask for. */
   activity: UseQueryResult<AuditControllerListResponse, unknown>;
+  /** Loading and error of that page. The error stays while a retry runs, and also covers a failed refresh. */
+  loadState: Pick<ServerTableProps<AuditEntryDto>, 'isLoading' | 'error'>;
   /** Why the applied filters cannot be listed, as a translation key; retrying does not help. */
   appliedFilterError: string | undefined;
   /**
@@ -73,7 +80,7 @@ export function useAuditLogFilterState(
   const [advanced, setAdvanced] = useState(false);
   const [fromDateValid, setFromDateValid] = useState(true);
   const [toDateValid, setToDateValid] = useState(true);
-  const { table, activity, appliedFilterError, filterQuery } = useAuditLogActivity({
+  const { table, activity, loadState, appliedFilterError, filterQuery } = useAuditLogActivity({
     applied,
     columns,
     beforeId: (sort) => cursorsIn(paging, sortKeyOf(sort)).at(-1),
@@ -107,6 +114,7 @@ export function useAuditLogFilterState(
     setCursors,
     table,
     activity,
+    loadState,
     appliedFilterError,
     filterQuery,
     dateFieldResetCount,

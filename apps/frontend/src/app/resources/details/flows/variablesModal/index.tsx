@@ -65,7 +65,7 @@ export function VariablesModal(props: Props) {
   });
 
   const loadState = useDataTableQuery(query, {
-    errorMessage: { description: t('table.loadError') },
+    errorMessage: { title: t('table.loadError') },
     resetKey: owner,
   });
 
@@ -171,7 +171,9 @@ export function VariablesModal(props: Props) {
                 // The second case is a failed refresh of an empty list, which must not read as "no variables".
                 error={
                   loadState.error ??
-                  (query.isError ? { description: t('table.loadError'), onRetry: () => void query.refetch() } : null)
+                  (query.isError
+                    ? { title: t('table.loadError'), onRetry: () => void query.refetch(), isRetrying: query.isFetching }
+                    : null)
                 }
                 emptyMessage={t('table.empty')}
               />

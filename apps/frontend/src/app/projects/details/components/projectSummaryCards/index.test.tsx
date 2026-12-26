@@ -75,7 +75,7 @@ it('says that the statistics could not be loaded instead of showing no data, als
   const failure = failedQuery();
   state.result = failure;
   const view = render(<ProjectSummaryCards projectId={7} />);
-  expect(screen.getByRole('alert')).toBeTruthy();
+  expect(screen.getByRole('alert').textContent).toContain('summary.loadError');
   expect(screen.queryByText('summary.empty')).toBeNull();
   screen.getByRole('button', { name: 'Retry' }).click();
   expect(failure.refetch).toHaveBeenCalled();
@@ -83,6 +83,9 @@ it('says that the statistics could not be loaded instead of showing no data, als
   state.result = retryingQuery();
   view.rerender(<ProjectSummaryCards projectId={7} />);
   expect(screen.getByRole('alert')).toBeTruthy();
+  // Another project starts without it.
+  view.rerender(<ProjectSummaryCards projectId={8} />);
+  expect(screen.queryByRole('alert')).toBeNull();
 });
 it('keeps the numbers after a failed refresh', () => {
   state.result = failedQuery({ data: { summary: { totalSessions: 4, currency: 'EUR', minorUnit: 2 } } });

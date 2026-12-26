@@ -1,4 +1,4 @@
-// The group card against real queries: loading, a load error with its retry, empty and filled look different
+// The group card against real queries: loading, a load error with its retry, and filled look different
 import '@testing-library/jest-dom/vitest';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { cleanup, render, screen, waitFor } from '@testing-library/react';
@@ -13,8 +13,11 @@ vi.mock('@attraccess/react-query-client', async () => {
   return {
     useResourceGroupsGetOne: (params: object, _key: unknown, options: object) =>
       useQuery({ queryKey: ['group', params], queryFn: () => api.group(), ...options }),
-    useGetAllResources: (params: { query: { search?: string } }) =>
-      useQuery({ queryKey: ['resources', params], queryFn: () => api.resources(params.query.search) }),
+    useGetAllResources: (params: { query: { search?: string; page: number } }) =>
+      useQuery({
+        queryKey: ['resources', params],
+        queryFn: () => api.resources(params.query.search, params.query.page),
+      }),
     useResourceGroupIntroducersIsIntroducer: () => ({ data: undefined }),
   };
 });
@@ -70,7 +73,6 @@ it.each([
   release(Promise.reject(new Error('down')));
   expect(await screen.findByText(FAILED)).toBeInTheDocument();
   expect(screen.getByText(title)).toBeInTheDocument();
-  expect(screen.queryByRole('button', { name: /next/i })).toBeNull();
 
   const retried = held(api.resources);
   await userEvent.click(screen.getByRole('button', { name: 'Retry' }));
@@ -106,4 +108,40 @@ it('names a group that cannot be loaded as unknown, and loads it again on Retry'
   expect(await screen.findByText('Workshop')).toBeInTheDocument();
   expect(screen.queryByText('Could not load the group')).toBeNull();
   expect(api.resources).toHaveBeenCalledTimes(1);
+});
+
+it('shows one error when both the group and its resources fail, and one Retry loads both', async () => {
+  api.group.mockImplementation(down);
+  api.resources.mockImplementation(down);
+  mount(3);
+  expect(await screen.findByText(FAILED)).toBeInTheDocument();
+  expect(await screen.findByText('Resource group')).toBeInTheDocument();
+  expect(screen.getAllByRole('alert')).toHaveLength(1);
+
+  api.group.mockResolvedValue({ name: 'Workshop' });
+  api.resources.mockResolvedValue(page('Laser cutter'));
+  await userEvent.click(screen.getByRole('button', { name: 'Retry' }));
+  expect(await screen.findByText('Workshop')).toBeInTheDocument();
+  expect(await screen.findByText('Laser cutter')).toBeInTheDocument();
+  expect(screen.queryByRole('alert')).toBeNull();
+});
+
+it('does not hide an empty group that could not be loaded', async () => {
+  api.group.mockImplementation(down);
+  api.resources.mockResolvedValue(page());
+  mount(3);
+  expect(await screen.findByText('Could not load the group')).toBeInTheDocument();
+  await waitFor(() => expect(screen.queryByLabelText('Loading resources…')).toBeNull());
+  expect(screen.getByRole('button', { name: 'Retry' })).toBeInTheDocument();
+});
+
+it('shows the error of a page that cannot be loaded instead of the earlier rows', async () => {
+  api.resources.mockImplementation((_search: string, number: number) =>
+    number === 1 ? Promise.resolve({ ...page('Laser cutter'), total: 21 }) : down(),
+  );
+  mount('none');
+  await screen.findByText('Laser cutter');
+  await userEvent.click(screen.getByRole('button', { name: /next/i }));
+  expect(await screen.findByText(FAILED)).toBeInTheDocument();
+  expect(screen.queryByText('Laser cutter')).toBeNull();
 });
