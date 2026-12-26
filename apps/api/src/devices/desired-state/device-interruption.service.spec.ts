@@ -1,0 +1,94 @@
+import type { DeviceDescription } from '@attraccess/plugins-backend-sdk';
+import { NotFoundException } from '@nestjs/common';
+import { DeviceLookupService } from '../directory/device-lookup.service';
+import { DeviceProviderRegistry } from '../provider-registry.service';
+import { InMemoryDesiredStateStore } from '../testing/desired-state-store.test-fixture';
+import { FakeDeviceProvider, plugDescription } from '../testing/fake-device-provider.test-fixture';
+import type { NewDesiredState } from './desired-state-store.port';
+import { DeviceInterruptionService } from './device-interruption.service';
+
+const plug = { provider: 'fake', deviceId: 'plug' };
+const actor = { id: 9, authenticationMethod: 'session' } as never;
+
+/** The plug, whose first action says what it sets. */
+function switchable(): DeviceDescription {
+  const base = plugDescription();
+  const [socket, ...rest] = base.parts;
+  const [on, ...others] = socket.actions;
+  return {
+    ...base,
+    parts: [{ ...socket, actions: [{ ...on, sets: [{ state: 'on', value: true }] }, ...others] }, ...rest],
+  };
+}
+
+describe('the setting of a device for the time after an interruption', () => {
+  let store: InMemoryDesiredStateStore;
+  let audit: { record: jest.Mock };
+  let provider: FakeDeviceProvider;
+  let service: DeviceInterruptionService;
+  const setUp = (description: DeviceDescription) => {
+    const registry = new DeviceProviderRegistry();
+    provider = new FakeDeviceProvider(description);
+    registry.register('fake', provider).setReady(true);
+    service = new DeviceInterruptionService(store, new DeviceLookupService(registry), audit);
+  };
+  const remember = (more: Partial<NewDesiredState> = {}) =>
+    store.add({
+      ...plug,
+      part: 'main',
+      action: 'on',
+      arguments: {},
+      effects: [{ state: 'on', value: true }],
+      onlyOff: false,
+      refused: false,
+      delivered: true,
+      attemptId: null,
+      ...more,
+    });
+
+  beforeEach(() => {
+    store = new InMemoryDesiredStateStore();
+    audit = { record: jest.fn().mockResolvedValue(undefined) };
+    setUp(switchable());
+  });
+
+  it('is "restore" for a device nobody chose anything for, with nothing remembered', async () => {
+    expect(await service.get(plug)).toEqual({ isRestorable: true, mode: 'restore', states: [], lastRestore: null });
+  });
+
+  it('has nothing to choose for a device whose actions do not say what they set', async () => {
+    setUp(plugDescription());
+    expect(await service.get(plug)).toMatchObject({ isRestorable: false, states: [] });
+  });
+
+  it('shows what is remembered and what was sent last', async () => {
+    await remember();
+    await remember({ effects: [{ state: 'on', value: false }], refused: true, attemptId: null });
+    const last = { at: '2026-01-01T00:00:00.000Z', results: [{ part: 'main', action: 'on', outcome: 'confirmed' }] };
+    await store.saveLastRestore(plug, last);
+    expect(await service.get(plug)).toMatchObject({
+      states: [{ part: 'main', state: 'on', value: true, action: 'on' }],
+      lastRestore: last,
+    });
+  });
+
+  it('is saved with who chose it, and only when it changed', async () => {
+    expect(await service.save(plug, 'off', actor)).toMatchObject({ mode: 'off' });
+    await service.save(plug, 'off', actor);
+    expect(audit.record.mock.calls).toEqual([
+      [
+        expect.objectContaining({
+          action: 'device.interruption_updated',
+          actor,
+          details: expect.objectContaining({ provider: 'fake', deviceId: 'plug', afterInterruption: 'off' }),
+        }),
+      ],
+    ]);
+    expect(provider.executed).toEqual([]);
+  });
+
+  it('is not saved for a device that does not exist', async () => {
+    await expect(service.save({ ...plug, deviceId: 'gone' }, 'off', actor)).rejects.toBeInstanceOf(NotFoundException);
+    expect(audit.record).not.toHaveBeenCalled();
+  });
+});

@@ -316,6 +316,27 @@ rules['device.action_tested'] = {
     actionOutcome: enumeration('confirmed', 'sent', 'rejected', 'unconfirmed', 'refused', 'unreachable'),
   },
 };
+// After an interruption Attraccess did the action again that a flow had done last.
+rules['device.state_restored'] = {
+  subject: 'device',
+  fields: {
+    provider: text,
+    deviceId: text,
+    deviceName: text,
+    partKey: text,
+    actionName: text,
+    actionOutcome: enumeration('confirmed', 'sent', 'rejected', 'unconfirmed'),
+  },
+};
+rules['device.interruption_updated'] = {
+  subject: 'device',
+  fields: {
+    provider: text,
+    deviceId: text,
+    deviceName: text,
+    afterInterruption: enumeration('restore', 'off', 'none'),
+  },
+};
 rules['device.renamed'] = {
   subject: 'device',
   fields: { provider: text, deviceId: text, deviceName: text, previousName: text },
@@ -399,7 +420,7 @@ export type AdministrationAuditAction =
   | `mqtt_server.${'created' | 'updated' | 'deleted' | 'message_subscribe' | 'message_publish'}`
   | `mqtt_server.scada_${'updated' | 'secret_regenerated'}`
   | `custom_device.${'created' | 'updated' | 'deleted' | 'action_tested'}`
-  | `device.${'action_tested' | 'renamed' | 'deleted' | 'picture_uploaded' | 'picture_removed'}`
+  | `device.${'action_tested' | 'state_restored' | 'interruption_updated' | 'renamed' | 'deleted' | 'picture_uploaded' | 'picture_removed'}`
   | `plugin.registry_${'added' | 'removed' | 'tested'}`
   | `plugin.${
       | 'installed'

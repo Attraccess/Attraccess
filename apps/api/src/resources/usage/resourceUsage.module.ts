@@ -23,6 +23,7 @@ import { ResourceRetrainingModule } from '../retraining/resourceRetraining.modul
 import { ResourceRetrainingController } from '../retraining/resourceRetraining.controller';
 import { ResourceOperatingIntervalModule } from '../operating-intervals/resource-operating-interval.module';
 import { ResourceTransactionsModule } from '../../database/resource-transactions.module';
+import { DevicesPersistenceModule } from '../../database/adapters/devices/devices-persistence.module';
 import { UsagePersistenceModule } from '../../database/adapters/usage/usage-persistence.module';
 import { ResourceMeteringModule } from '../metering/resource-metering.module';
 import { ReaderUiModule } from '../../plugin-system/reader-ui/reader-ui.module';
@@ -44,6 +45,7 @@ import { RecentlyUsedResourcesService } from './recently-used/recently-used-reso
     ResourcesPersistenceModule,
     ResourceTransactionsModule,
     UsagePersistenceModule,
+    DevicesPersistenceModule,
     HealthPersistenceModule,
     RbacModule,
     SettingsModule,

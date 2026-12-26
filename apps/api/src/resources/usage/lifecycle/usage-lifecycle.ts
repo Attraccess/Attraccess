@@ -36,6 +36,7 @@ import { ResourceOperatingAttributionService } from '../../operating-intervals/r
 import { OperatingShare } from '../../operating-intervals/operating-share';
 
 import { LOCK_TTL_MS, SWEEP_EVERY_MS } from '../sessions/session-change-coordination';
+import { DESIRED_STATE_STORE, type DesiredStateStore } from '../../../devices/desired-state/desired-state-store.port';
 import { SessionChangeTurns } from '../sessions/session-change-turns';
 import { AuditActor } from '../../../audit/recorder/audit-event';
 import type { PreStartOrigin } from '@attraccess/plugins-backend-sdk';
@@ -157,6 +158,9 @@ export class UsageLifecycle {
     private readonly flowExecutorService: ResourceFlowsExecutorService,
     @Optional()
     private readonly metering?: ResourceMeteringService,
+    @Optional()
+    @Inject(DESIRED_STATE_STORE)
+    private readonly deviceStates?: Pick<DesiredStateStore, 'undoAttempt' | 'keepRefused'>,
   ) {}
 
   /**
@@ -275,8 +279,17 @@ export class UsageLifecycle {
       );
   }
 
-  /** Removes the tentative session of an attempt and gives the session it was about to end back to the meter. */
+  /** The session ended although a device refused: what the stop flow told it is what it should be like. */
+  async keepRefusedDeviceStates(scope: TransactionScope, attemptId: string): Promise<void> {
+    await this.deviceStates?.keepRefused(attemptId, scope);
+  }
+
+  /**
+   * Removes the tentative session of an attempt, gives the session it was about to end back to the meter, and forgets
+   * what its flows set on devices, so an earlier state is not replaced by one that never came about.
+   */
   private async discardAttemptState(scope: TransactionScope, attempt: UsageLifecycleAttempt): Promise<void> {
+    await this.deviceStates?.undoAttempt(attempt.id, scope);
     if (attempt.candidateUsageId !== null) {
       await this.metering?.discardCandidate(scope, attempt.candidateUsageId);
       await this.sessions.deletePendingSession(attempt.candidateUsageId, scope);

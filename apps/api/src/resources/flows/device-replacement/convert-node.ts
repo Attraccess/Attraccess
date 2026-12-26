@@ -300,6 +300,8 @@ const ACTION_RULES: Rules<DeviceAction, ActionUse> = {
   },
   // Asked on the device page only, never in a flow.
   guard: irrelevant,
+  // Each device is restored by its own actions, and nothing is remembered of the new one until a flow switches it.
+  sets: irrelevant,
 };
 
 type EventUse = {

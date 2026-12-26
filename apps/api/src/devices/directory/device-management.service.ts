@@ -15,10 +15,12 @@ import {
   Injectable,
   Logger,
   NotFoundException,
+  Optional,
 } from '@nestjs/common';
 import { AUDIT_RECORDER, type AuditActor, type AuditRecorder } from '../../audit/recorder/audit-event';
 import { auditSubjectKeyId } from '../../audit/policies/administration';
 import { auditedLine } from '../audited-line';
+import { DESIRED_STATE_STORE, type DesiredStateStore } from '../desired-state/desired-state-store.port';
 import { HttpDeviceService } from '../custom/http-device.service';
 import { MqttDeviceService } from '../custom/mqtt-device.service';
 import { persistenceErrorCode } from '../../database/persistence-errors';
@@ -83,6 +85,9 @@ export class DeviceManagementService {
     private readonly mqttDevices: MqttDeviceService,
     private readonly pictures: DevicePictureService,
     @Inject(AUDIT_RECORDER) private readonly audit: AuditRecorder,
+    @Optional()
+    @Inject(DESIRED_STATE_STORE)
+    private readonly desiredStates?: Pick<DesiredStateStore, 'forget'>,
   ) {}
 
   private async described(device: DeviceRef): Promise<DeviceDescription> {
@@ -204,6 +209,9 @@ export class DeviceManagementService {
     await this.pictures
       .removeUpload({ provider: device.provider, deviceId: description.id })
       .catch((error) => this.logger.warn(`The picture of a deleted device was not deleted: ${error}`));
+    await this.desiredStates
+      ?.forget({ provider: device.provider, deviceId: description.id })
+      .catch((error) => this.logger.warn(`The remembered states of a deleted device were not deleted: ${error}`));
   }
 
   private async viaProvider(

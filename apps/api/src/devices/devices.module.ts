@@ -21,6 +21,10 @@ import { MqttExchangeService } from './custom/mqtt/mqtt-exchange.service';
 import { MqttTopicsService } from './custom/mqtt/mqtt-topics.service';
 import { HttpDeviceTrialService } from './custom/trial/http-device-trial.service';
 import { MqttDeviceTrialService } from './custom/trial/mqtt-device-trial.service';
+import { DesiredStateLedger } from './desired-state/desired-state-ledger.service';
+import { DeviceInterruptionService } from './desired-state/device-interruption.service';
+import { DeviceRecoveryService } from './desired-state/device-recovery.service';
+import { DeviceTurnsService } from './desired-state/device-turns.service';
 import { DeviceDirectoryController } from './directory/device-directory.controller';
 import { DeviceDirectoryService } from './directory/device-directory.service';
 import { DeviceLiveTopicsProvider } from './directory/device-live-topics.provider';
@@ -44,8 +48,8 @@ import { DeviceWaitService } from './flow/device-wait.service';
 import { DeviceProviderRegistry } from './provider-registry.service';
 
 /**
- * The devices of every provider and what flows do with them. Knows nothing of flows: the flows module starts them
- * (`DeviceTriggerService`) and runs the nodes.
+ * The devices of every provider and what flows do with them. Runs no flows: the flows module starts them
+ * (`DeviceTriggerService`) and runs the nodes. What they set is remembered and restored here.
  */
 @Module({
   imports: [
@@ -70,7 +74,11 @@ import { DeviceProviderRegistry } from './provider-registry.service';
     DeviceEvaluatorService,
     DeviceReadService,
     DeviceWaitService,
+    DeviceTurnsService,
+    DesiredStateLedger,
     DeviceControlService,
+    DeviceRecoveryService,
+    DeviceInterruptionService,
     DeviceNodeSchemaService,
     DeviceNodesService,
     DeviceLookupService,

@@ -1,5 +1,6 @@
-// The control node: does one action on one or several parts of a device, once. Nothing is ever repeated: not after a
-// timeout, not after a restart. The parts are asked side by side and the worst outcome counts.
+// The control node: does one action on one or several parts of a device, once. The run repeats nothing: not after a
+// timeout, not after a restart. What an action sets for good is remembered, and `DeviceRecoveryService` puts it back when
+// the device returns after an interruption. The parts are asked side by side and the worst outcome counts.
 import { deviceReasonText } from '@attraccess/application-models';
 import type {
   DeviceAction,
@@ -8,8 +9,9 @@ import type {
   DeviceDescription,
   DeviceValue,
 } from '@attraccess/plugins-backend-sdk';
-import { Injectable, Logger } from '@nestjs/common';
+import { Injectable, Logger, Optional } from '@nestjs/common';
 import type { FlowFailureKind } from '../../resources/flows/node-executors/node-executor.interface';
+import { DesiredStateLedger, type FlowActionScope } from '../desired-state/desired-state-ledger.service';
 import { DeviceNodeFailure, GONE, NOT_CONFIGURED } from '../errors';
 import { isDone, judgedOutcome, worstOutcome } from '../model/action-outcome';
 import { argumentValues, configuredArguments, InvalidArgumentError } from '../model/arguments';
@@ -43,19 +45,27 @@ export type ControlRun = {
   /** Missing only outside the flow engine. */
   runId: string | undefined;
   compile: (template: string) => string;
+  /** What the run belongs to, for what is remembered of the action. Null for a test run, which leaves no trace. */
+  scope?: FlowActionScope | null;
 };
 
-type Call = Pick<DeviceActionRequest, 'origin' | 'correlationId' | 'flow'>;
+type Call = Pick<DeviceActionRequest, 'origin' | 'correlationId' | 'flow'> & {
+  /** Of a flow whose actions are remembered. */
+  scope?: FlowActionScope | null;
+};
 type LookedUp = { description: DeviceDescription } | { outcome: DeviceActionOutcome; reason: string };
 
 @Injectable()
 export class DeviceControlService {
   private readonly logger = new Logger(DeviceControlService.name);
 
-  constructor(private readonly registry: DeviceProviderRegistry) {}
+  constructor(
+    private readonly registry: DeviceProviderRegistry,
+    @Optional() private readonly ledger?: DesiredStateLedger,
+  ) {}
 
   /** Throws a `DeviceNodeFailure` unless every part did it; a missing configuration throws a plain error. */
-  async control(config: Config, { nodeId, runId, compile }: ControlRun): Promise<ControlResult> {
+  async control(config: Config, { nodeId, runId, compile, scope = null }: ControlRun): Promise<ControlResult> {
     const [device, action, parts, label] = [
       deviceRefOf(config),
       actionKeyOf(config),
@@ -68,6 +78,7 @@ export class DeviceControlService {
       origin: 'flow',
       correlationId: flowCorrelationId(run),
       flow: { runId: run, nodeId },
+      scope,
     });
     if (isDone(result.outcome)) return result;
     const reason = deviceReasonText(result.reason, 'en');
@@ -97,6 +108,9 @@ export class DeviceControlService {
           : { part, ...found, data: null },
       ),
     );
+    if (!('description' in found) && found.outcome === 'unreachable' && call.scope) {
+      await this.ledger?.unresolved(device, parts, action, given, call.scope);
+    }
     const outcome = worstOutcome(results.map((result) => result.outcome));
     const worst = results.find((result) => result.outcome === outcome) as PartResult;
     const name = 'description' in found ? found.description.name : null;
@@ -146,7 +160,7 @@ export class DeviceControlService {
       if (error instanceof InvalidArgumentError) return refused(error.message);
       throw error;
     }
-    return this.send(device, action, {
+    const request: DeviceActionRequest = {
       deviceId: device.deviceId,
       part: partKey,
       action: actionKey,
@@ -156,7 +170,10 @@ export class DeviceControlService {
       executionId: crypto.randomUUID(),
       correlationId: call.correlationId,
       flow: call.flow,
-    });
+    };
+    const send = () => this.send(device, action, request);
+    if (!this.ledger || call.origin !== 'flow') return send();
+    return this.ledger.inTurn(device, part, action, values, call.scope ?? null, send);
   }
 
   private async send(

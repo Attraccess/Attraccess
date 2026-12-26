@@ -1,0 +1,100 @@
+// Writes down what flows set on devices: the action, for each part, in the turn in which the device was told.
+import type { DeviceAction, DeviceActionOutcome, DevicePart, DeviceValue } from '@attraccess/plugins-backend-sdk';
+import { Inject, Injectable, Logger } from '@nestjs/common';
+import type { DeviceRef } from '../model/node-config';
+import { DESIRED_STATE_STORE, type DesiredStateStore, type NewDesiredState } from './desired-state-store.port';
+import { DeviceTurnsService } from './device-turns.service';
+import { effectsOf, isRestorable, onlyOffOf } from './state-effects';
+
+/** After this long a flow no longer waits for others: switching off must not depend on an action that never ends. */
+const FLOW_TURN_MS = 60_000;
+
+export type FlowActionScope = {
+  /** The session start or end the run belongs to, also through "Send to flow". */
+  attemptId: string | null;
+  /** The node fails the flow when the device does. */
+  failsFlow: boolean;
+};
+
+@Injectable()
+export class DesiredStateLedger {
+  private readonly logger = new Logger(DesiredStateLedger.name);
+  private readonly listeners = new Set<() => void>();
+
+  constructor(
+    @Inject(DESIRED_STATE_STORE) private readonly store: DesiredStateStore,
+    private readonly turns: DeviceTurnsService,
+  ) {}
+
+  /** Tells that something was written down on this instance. */
+  onWritten(listener: () => void): () => void {
+    this.listeners.add(listener);
+    return () => this.listeners.delete(listener);
+  }
+
+  /** Tells the device in the turn of this flow action and remembers what came of it. `scope` null: remembers nothing. */
+  async inTurn<T extends { outcome: DeviceActionOutcome }>(
+    device: DeviceRef,
+    part: DevicePart,
+    action: DeviceAction,
+    values: Record<string, DeviceValue>,
+    scope: FlowActionScope | null,
+    send: () => Promise<T>,
+  ): Promise<T> {
+    // Nothing is ever restored on this part: nobody to wait for.
+    if (!part.actions.some(isRestorable)) return send();
+    const release = await this.turns.take(device, part.key, isRestorable(action) ? 'set' : 'other', FLOW_TURN_MS);
+    if (!release) this.logger.warn(`A flow did not wait any longer for its turn on the device ${device.deviceId}`);
+    try {
+      const result = await send();
+      const effects = effectsOf(action, values, part.states);
+      if (scope && effects.length > 0) {
+        await this.write(
+          { ...device, part: part.key, action: action.key, arguments: values, effects },
+          result.outcome,
+          scope,
+        );
+      }
+      return result;
+    } finally {
+      await release?.().catch((error: unknown) =>
+        this.logger.warn(`A turn on the device ${device.deviceId} could not be given back: ${String(error)}`),
+      );
+    }
+  }
+
+  /** The device could not even be looked up, so nobody knows yet what the action sets. */
+  async unresolved(
+    device: DeviceRef,
+    parts: readonly string[],
+    action: string,
+    given: Readonly<Record<string, unknown>>,
+    scope: FlowActionScope,
+  ): Promise<void> {
+    for (const part of parts) {
+      await this.write({ ...device, part, action, arguments: { ...given }, effects: null }, 'unreachable', scope);
+    }
+  }
+
+  private async write(
+    done: Pick<NewDesiredState, 'provider' | 'deviceId' | 'part' | 'action' | 'arguments' | 'effects'>,
+    outcome: DeviceActionOutcome,
+    { attemptId, failsFlow }: FlowActionScope,
+  ): Promise<void> {
+    const refused = outcome === 'rejected' || outcome === 'refused';
+    // Whether the session ends all the same is known only later (`DesiredStateStore.keepRefused`).
+    if (refused && attemptId === null) return;
+    const onlyOff = outcome === 'unreachable' && failsFlow && attemptId === null;
+    const effects = onlyOff && done.effects ? onlyOffOf(done.effects) : done.effects;
+    if (effects?.length === 0) return;
+    const delivered = !refused && outcome !== 'unreachable';
+    try {
+      await this.store.add({ ...done, effects, onlyOff, refused, delivered, attemptId });
+    } catch (error) {
+      // The device did what it was told; the flow goes on.
+      this.logger.error(`What a flow set on the device ${done.deviceId} could not be remembered`, error);
+      return;
+    }
+    for (const listener of [...this.listeners]) listener();
+  }
+}

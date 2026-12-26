@@ -1,4 +1,4 @@
-import type { FlowNodeRecord } from '@attraccess/application-models';
+import { getExternalEffectFailureBehavior, type FlowNodeRecord } from '@attraccess/application-models';
 import type { DeviceControlService } from '../../../devices/flow/device-control.service';
 import { deviceFailureKind, runDeviceNode } from './device-node-failure';
 import type { NodeExecutionContext, NodeExecutor, NodeProcessingResult } from './node-executor.interface';
@@ -13,6 +13,12 @@ export class DeviceControlExecutor implements NodeExecutor {
         nodeId: node.id,
         runId: ctx.flowRunId,
         compile: (template) => ctx.compileTemplate(template, input),
+        scope: ctx.isTestRun
+          ? null
+          : {
+              attemptId: ctx.originAttemptId ?? null,
+              failsFlow: (getExternalEffectFailureBehavior(node.type, node.data) ?? 'fail-flow') === 'fail-flow',
+            },
       });
       return { payload: { ...input, [label]: result }, outputHandle: 'output' };
     });

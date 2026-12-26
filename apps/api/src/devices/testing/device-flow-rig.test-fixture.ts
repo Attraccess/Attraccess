@@ -3,7 +3,12 @@
 import { ResourceFlowNodeType, type FlowNodeRecord } from '@attraccess/application-models';
 import type { DeviceProvider, DeviceProviderRegistration } from '@attraccess/plugins-backend-sdk';
 import { randomUUID } from 'node:crypto';
+import type { AuditRecorder } from '../../audit/recorder/audit-event';
+import type { SavedDeviceNode } from '../directory/device-flow-lookup.port';
 import type { DeviceEvaluationLease, DeviceEvaluationLock } from '../device-evaluation-lock.port';
+import { DesiredStateLedger } from '../desired-state/desired-state-ledger.service';
+import { DeviceRecoveryService } from '../desired-state/device-recovery.service';
+import { DeviceTurnsService } from '../desired-state/device-turns.service';
 import { DeviceEvaluatorService } from '../device-evaluator.service';
 import { DeviceWatchService } from '../device-watch.service';
 import { DeviceControlService } from '../flow/device-control.service';
@@ -14,6 +19,7 @@ import { DeviceWaitService } from '../flow/device-wait.service';
 import { testPictures } from '../pictures/device-picture.test-fixture';
 import type { Config } from '../model/node-config';
 import { DeviceProviderRegistry } from '../provider-registry.service';
+import { InMemoryDesiredStateStore, InMemoryTurnLock } from './desired-state-store.test-fixture';
 
 /** One lock per provider for every rig that shares it, as the database gives it to several API instances. */
 export class InMemoryEvaluationLock implements DeviceEvaluationLock {
@@ -62,15 +68,29 @@ export class DeviceFlowRig {
   readonly evaluator: DeviceEvaluatorService;
   readonly reads = new DeviceReadService(this.registry, this.watch);
   readonly waits = new DeviceWaitService(this.registry, this.watch);
-  readonly controls = new DeviceControlService(this.registry);
+  readonly turns: DeviceTurnsService;
+  readonly ledger: DesiredStateLedger;
+  readonly controls: DeviceControlService;
+  readonly recovery: DeviceRecoveryService;
+  /** What the audit log got. */
+  readonly audited: Parameters<AuditRecorder['record']>[0][] = [];
   readonly schemas = new DeviceNodeSchemaService(this.registry, testPictures(this.registry).service);
   readonly triggers: DeviceTriggerService;
   readonly nodes: FlowNodeRecord[] = [];
   readonly started: StartedFlow[] = [];
+  /** The flows that are switched off, by ID; every node is in flow 1. */
+  readonly switchedOff = new Set<number>();
   /** What a started flow does; nothing by default. */
   run: (start: StartedFlow) => Promise<unknown> = async () => undefined;
 
-  constructor(readonly lock: DeviceEvaluationLock = new InMemoryEvaluationLock()) {
+  constructor(
+    readonly lock: DeviceEvaluationLock = new InMemoryEvaluationLock(),
+    readonly states = new InMemoryDesiredStateStore(),
+    turnLock = new InMemoryTurnLock(),
+  ) {
+    this.turns = new DeviceTurnsService(turnLock);
+    this.ledger = new DesiredStateLedger(states, this.turns);
+    this.controls = new DeviceControlService(this.registry, this.ledger);
     this.evaluator = new DeviceEvaluatorService(this.registry, lock);
     this.triggers = new DeviceTriggerService(
       {
@@ -87,6 +107,42 @@ export class DeviceFlowRig {
       this.watch,
       this.evaluator,
     );
+    this.recovery = new DeviceRecoveryService(
+      states,
+      this.ledger,
+      this.turns,
+      this.registry,
+      this.watch,
+      this.evaluator,
+      this.reads,
+      this.controls,
+      { findDeviceNodes: async (query) => this.savedNodes(query) },
+      {
+        record: async (event) => {
+          this.audited.push(event);
+        },
+      } as AuditRecorder,
+    );
+  }
+
+  private savedNodes({ provider, deviceId }: { provider?: string; deviceId?: string }): SavedDeviceNode[] {
+    return this.nodes
+      .filter(({ data }) => (provider ?? data.provider) === data.provider)
+      .filter(({ data }) => (deviceId ?? data.deviceId) === data.deviceId)
+      .map(({ id, type, data, flowId }) => ({
+        id,
+        type,
+        data,
+        flow: {
+          id: flowId,
+          name: 'Flow',
+          enabled: !this.switchedOff.has(flowId),
+          stopped: false,
+          scope: 'resource',
+          resourceId: 1,
+          resourceName: 'Laser',
+        } as SavedDeviceNode['flow'],
+      }));
   }
 
   /** Registers a provider that is ready at once. */
@@ -126,6 +182,7 @@ export class DeviceFlowRig {
 
   async stop(): Promise<void> {
     this.triggers.onModuleDestroy();
+    this.recovery.onModuleDestroy();
     this.waits.onModuleDestroy();
     await this.evaluator.onModuleDestroy();
     this.watch.onModuleDestroy();
