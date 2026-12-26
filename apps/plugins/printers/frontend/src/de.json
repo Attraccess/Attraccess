@@ -569,7 +569,8 @@
       "newHere": "Qualität und Stabilität bleiben gleich. Position, Temperatur und Geschwindigkeit werden für jeden Drucker gemerkt.",
       "sliceAgain": "Für {{name}} neu slicen: Modell oder Einstellungen wurden seit dem letzten Slicen geändert.",
       "ignored": "Auf diesem Drucker nicht verwendet: {{names}}. Für andere Drucker bleiben die Werte erhalten.",
-      "settingsChanged": "Für {{name}} neu slicen: Die Druckereinstellungen wurden seit dem letzten Slicen geändert."
+      "settingsChanged": "Für {{name}} neu slicen: Die Druckereinstellungen wurden seit dem letzten Slicen geändert.",
+      "withheld": "Für Sie auf diesem Drucker nicht verfügbar: {{names}}. Die Werte bleiben erhalten."
     },
     "files": {
       "title": "Meine Dateien",

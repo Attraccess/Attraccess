@@ -74,8 +74,10 @@ export function ProjectEditor({
   const { job, current, setError } = slicing;
   const outcome = useSliceOutcome(job, current !== null);
 
-  // Settings this printer cannot use stay with the file; they are named and not applied here.
-  const { ignored } = applicableOptions(choices.advanced, context.limits, context.advanced);
+  // Settings this printer cannot use, or the person may not use on it, stay with the file; they are named and not
+  // applied here.
+  const usable = applicableOptions(choices.advanced, context.limits);
+  const withheld = context.advanced ? [] : Object.keys(usable.applied);
 
   const check = checkPlate(objects, meshes, context.volume);
   const { pick, colors, refused } = plateColors(objects, meshInfos, context);
@@ -198,7 +200,8 @@ export function ProjectEditor({
           printerName={context.printerName}
           isNewHere={isNewHere}
           outdated={isOutdated ? (job.outdatedReason ?? 'model') : null}
-          ignored={ignored}
+          ignored={usable.ignored}
+          withheld={withheld}
         />
 
         <PlateObjects

@@ -569,7 +569,8 @@
       "newHere": "Quality and strength stay the same. Position, temperature and speed are kept for each printer.",
       "sliceAgain": "Slice again for {{name}}: the model or the settings changed since the last slice.",
       "ignored": "Not used on this printer: {{names}}. The values are kept for other printers.",
-      "settingsChanged": "Slice again for {{name}}: the printer's settings changed since the last slice."
+      "settingsChanged": "Slice again for {{name}}: the printer's settings changed since the last slice.",
+      "withheld": "Not available to you on this printer: {{names}}. The values are kept."
     },
     "files": {
       "title": "My files",

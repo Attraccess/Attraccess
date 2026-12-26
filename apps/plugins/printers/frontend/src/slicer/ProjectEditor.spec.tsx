@@ -464,6 +464,15 @@ it.each([
   expect(await screen.findByText(text)).toBeTruthy();
 });
 
+it.each([
+  [true, /Not used on this printer: Walls/],
+  [false, /Not available to you on this printer: Walls/],
+])('says why a setting is left out (may set it: %s)', async (advanced, text) => {
+  // Out of the printer's range when the person may set it, merely not theirs to set when not.
+  editor({ choices: { ...slicerProject.choices, advanced: { wall_loops: advanced ? 999 : 3 } } }, { advanced });
+  expect(await screen.findByText(text)).toBeTruthy();
+});
+
 it('shows the result although a save before the last one failed', async () => {
   vi.useFakeTimers({ shouldAdvanceTime: true });
   vi.mocked(sliceFile).mockResolvedValue(waiting);

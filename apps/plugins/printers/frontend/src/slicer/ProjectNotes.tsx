@@ -8,6 +8,7 @@ export function ProjectNotes({
   isNewHere,
   outdated,
   ignored,
+  withheld,
 }: {
   printerName: string;
   /** The file never stood on this printer. */
@@ -16,8 +17,11 @@ export function ProjectNotes({
   outdated: OutdatedReason | null;
   /** Settings of the file this printer cannot use. */
   ignored: string[];
+  /** Settings of the file the person may not use on this printer. */
+  withheld: string[];
 }) {
   const { t } = usePrinterTranslations();
+  const names = (keys: string[]) => keys.map((key) => t(`slicer.option.${key}`)).join(', ');
   return (
     <>
       {isNewHere && <StatusAlert status="accent" title={t('slicer.printer.newHere')} />}
@@ -30,10 +34,10 @@ export function ProjectNotes({
         />
       )}
       {ignored.length > 0 && (
-        <StatusAlert
-          status="warning"
-          title={t('slicer.printer.ignored', { names: ignored.map((key) => t(`slicer.option.${key}`)).join(', ') })}
-        />
+        <StatusAlert status="warning" title={t('slicer.printer.ignored', { names: names(ignored) })} />
+      )}
+      {withheld.length > 0 && (
+        <StatusAlert status="warning" title={t('slicer.printer.withheld', { names: names(withheld) })} />
       )}
     </>
   );
