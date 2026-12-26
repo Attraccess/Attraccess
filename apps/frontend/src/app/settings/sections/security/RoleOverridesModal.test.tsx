@@ -19,10 +19,11 @@ vi.mock('@tanstack/react-query', () => ({
   useQueryClient: () => ({ invalidateQueries: refetchList, setQueryData: setList }),
 }));
 vi.mock('../../../../components/toastProvider', () => ({
-  useToastMessage: () => ({ success: vi.fn(), error: vi.fn() }),
+  useToastMessage: () => ({ success: vi.fn(), error: toastError }),
 }));
 
-const { upsert, remove, setList, refetchList } = vi.hoisted(() => ({
+const { upsert, remove, setList, refetchList, toastError } = vi.hoisted(() => ({
+  toastError: vi.fn(),
   upsert: vi.fn(),
   remove: vi.fn(),
   setList: vi.fn(),
@@ -54,7 +55,7 @@ describe('RoleOverridesModal', () => {
   it('does not discard in-progress toggles when the overrides list refetches', async () => {
     // The query client uses refetchOnWindowFocus with no staleTime, so `existing` gets a fresh
     // object identity on every focus. Seeding the whole draft from it in an effect meant tabbing
-    // away mid-edit and back replaced twelve fields of work with the server row — the exact ATT-868
+    // away mid-edit and back replaced all of that work with the server row — the exact ATT-868
     // clobber the rest of this section removes.
     const existing = { role: 'admin', minLength: null } as never;
 
@@ -160,6 +161,28 @@ describe('RoleOverridesModal', () => {
     );
     expect(listAfter([saved, other])).toEqual([other]);
     expect(refetchList).toHaveBeenCalledTimes(2);
+  });
+
+  it.each([
+    [400, 'errorToast.lengthConflict'],
+    [500, 'errorToast.description'],
+  ])('stays open and says why when the API answers %i', (status, description) => {
+    const onClose = vi.fn();
+    render(
+      <RoleOverridesModal
+        role={'admin' as never}
+        existing={undefined}
+        globalPolicy={GLOBAL_POLICY}
+        onClose={onClose}
+      />,
+    );
+
+    for (const hook of [useUpsertPasswordPolicyOverride, useDeletePasswordPolicyOverride]) {
+      vi.mocked(hook).mock.lastCall?.[1]?.onError?.({ status } as never, {} as never, undefined, {} as never);
+      expect(toastError).toHaveBeenLastCalledWith({ title: 'errorToast.title', description });
+    }
+    expect(toastError).toHaveBeenCalledTimes(2);
+    expect(onClose).not.toHaveBeenCalled();
   });
 
   it('removes the override when every field is turned back to inherit', async () => {

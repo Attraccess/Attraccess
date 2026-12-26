@@ -43,8 +43,8 @@ interface RoleOverridesModalProps {
 /**
  * Per-role password overrides, kept as a modal rather than inlined into the section.
  *
- * An override is a *sparse* delta: twelve fields that are each either inherited or overridden, so
- * inlining it means twenty-four controls that are empty on a default instance, sitting permanently
+ * An override is a *sparse* delta: fields that are each either inherited or overridden, so
+ * inlining it means two controls per field that are empty on a default instance, sitting permanently
  * above the fold of the section they are an exception to. The row in the section carries the state
  * that matters — inherits, or N fields overridden — and the editor opens on demand.
  *
@@ -58,7 +58,7 @@ export function RoleOverridesModal({ role, existing, globalPolicy, onClose }: Ro
   // Derived, like every other draft in this section. Seeding a full copy from `existing` meant the
   // effect re-ran on every refetch of the overrides list — and the query client has
   // `refetchOnWindowFocus: true` with no `staleTime`, so tabbing away and back mid-edit replaced
-  // twelve fields of in-progress work with the server row. That is exactly the ATT-868 clobber the
+  // all in-progress work with the server row. That is exactly the ATT-868 clobber the
   // rest of this section exists to remove.
   const [draft, setDraft] = useState<OverrideDraft>({});
 

@@ -102,8 +102,11 @@ describe('overlapping password policy changes on a real PostgreSQL database', ()
     expect(await serviceOn(observer).getPolicy()).toMatchObject({ minLength: 14, maxLength: 64 });
   });
 
-  it('keeps both rules of two overlapping changes of the same override', async () => {
-    await serviceOn(first).upsertOverride(PasswordPolicyRole.ADMIN, { historySize: 1 });
+  it.each([
+    ['an existing', { historySize: 1 }],
+    ['a new', undefined],
+  ])('keeps both rules of two overlapping changes of %s override', async (_name, existing) => {
+    if (existing) await serviceOn(first).upsertOverride(PasswordPolicyRole.ADMIN, existing);
     const results = await overlap(
       (service) => service.upsertOverride(PasswordPolicyRole.ADMIN, { minLength: 14 }, actor),
       (service) => service.upsertOverride(PasswordPolicyRole.ADMIN, { requireDigit: true }, actor),
@@ -111,9 +114,23 @@ describe('overlapping password policy changes on a real PostgreSQL database', ()
 
     expect(results.map(({ status }) => status)).toEqual(['fulfilled', 'fulfilled']);
     expect(await serviceOn(observer).getOverride(PasswordPolicyRole.ADMIN)).toMatchObject({
-      historySize: 1,
+      ...existing,
       minLength: 14,
       requireDigit: true,
+    });
+  });
+
+  it('stores a change of an override that is being removed at the same time', async () => {
+    await serviceOn(first).upsertOverride(PasswordPolicyRole.ADMIN, { historySize: 1 });
+    const results = await overlap(
+      (service) => service.deleteOverride(PasswordPolicyRole.ADMIN, actor),
+      (service) => service.upsertOverride(PasswordPolicyRole.ADMIN, { minLength: 14 }, actor),
+    );
+
+    expect(results.map(({ status }) => status)).toEqual(['fulfilled', 'fulfilled']);
+    expect(await serviceOn(observer).getOverride(PasswordPolicyRole.ADMIN)).toMatchObject({
+      historySize: null,
+      minLength: 14,
     });
   });
 });

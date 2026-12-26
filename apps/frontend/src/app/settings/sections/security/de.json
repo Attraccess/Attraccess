@@ -208,6 +208,6 @@
   "errorToast": {
     "title": "Passwortrichtlinie konnte nicht gespeichert werden",
     "description": "Bitte Werte prüfen und erneut versuchen.",
-    "lengthConflict": "Die Mindestlänge wäre größer als die Maximallänge, in den globalen Regeln oder zusammen mit einer rollenspezifischen Übersteuerung. Bitte ändern Sie einen der beiden Werte."
+    "lengthConflict": "Die Mindestlänge wäre größer als die maximale Länge, in den globalen Regeln oder zusammen mit einer rollenspezifischen Übersteuerung. Bitte ändern Sie einen der beiden Werte."
   }
 }
