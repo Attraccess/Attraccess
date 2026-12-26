@@ -64,7 +64,7 @@ export interface DeviceTab {
 }
 
 export interface PluginDeviceUi {
-  /** The key of the backend `DeviceProvider` that `sections` and `tabs` belong to: `matter`, `shelly`, `wago`, `cesentry`, `http`, `mqtt`. */
+  /** The key of the backend `DeviceProvider` that `sections` and `tabs` belong to: `matter`, `shelly`, `wago`, `cesentry`, `http`, `mqtt`, `companion`. */
   provider: string;
   /** The provider's name on tabs and in the device list; the key by default. */
   providerName?: string;

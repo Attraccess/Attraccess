@@ -65,4 +65,6 @@ export const companionDescription = (
   name,
   parts: [PART],
   health,
+  removable: true,
+  renamable: true,
 });

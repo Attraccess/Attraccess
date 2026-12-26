@@ -36,7 +36,7 @@ Each kind has its own page: [Shelly](plugins/shelly/overview.md), [Matter](plugi
 
 ## Add a device
 
-![The window Add device with the kinds HTTP device, MQTT device, Matter device, Shelly and WAGO CC100 controller](../../_media/app/en/devices-kinds.webp)
+![The window Add device with the kinds HTTP device, MQTT device, Companion PC, Matter device, Shelly, 3D printer and WAGO CC100 controller](../../_media/app/en/devices-kinds.webp)
 
 1. Open **Devices** → **All devices** and press **Add device**.
 2. Choose the kind. MQTT devices and Shellys that are found by themselves are offered first.
@@ -44,7 +44,7 @@ Each kind has its own page: [Shelly](plugins/shelly/overview.md), [Matter](plugi
 
 Then use it: open the resource, go to its flows and add a [device node](flows/device-nodes.md).
 
-A kind is missing in the list when its plugin does not run or when you lack its permission. PCs are not added here: they appear by themselves once the [Companion app](devices/companion.md) is installed.
+A kind is missing in the list when its plugin does not run or when you lack its permission. For a PC, the page offers the [Companion app](devices/companion.md) for download; the PC appears by itself once the app is connected.
 
 ## The Devices page
 
@@ -115,7 +115,7 @@ The devices in the [flows of a resource](flows/overview.md#flows-of-a-resource) 
 
 ## Who can do what
 
-Everything about devices needs the permission **Update Resources** (`resources.update`). Some plugins ask for more: Matter, for example, has its own permission for adding devices.
+Everything about devices needs the permission **Update Resources** (`resources.update`). Some kinds ask for more: Matter, for example, has its own permission for adding devices. Adding a [Companion PC](devices/companion.md) also needs **Manage System Settings**, and deleting one also needs **Delete Resources**.
 
 > [!WARNING]
 > Whoever may edit flows can use **every** device in them, door locks included, even without the plugin's own permissions. A flow does not ask again: "Unlock" in a flow unlocks the door. Give **Update Resources** only to people you trust with that, and check who can start a flow that opens something.

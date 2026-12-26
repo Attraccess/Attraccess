@@ -205,16 +205,6 @@ export class CompanionGateway implements OnGatewayInit, OnGatewayConnection, OnG
     /* emitted by CompanionGatewayService.sendAutoLogoffChanged */
   }
 
-  public disconnectDevice(deviceId: number): void {
-    for (const s of [...this.gatewayService.sockets.values()].filter((s) => s.deviceId === deviceId)) {
-      try {
-        (s as unknown as { close(): void }).close();
-      } catch {
-        // ignore
-      }
-    }
-  }
-
   @SubscribeMessage('COMPANION_IDLE')
   @CompanionAuthenticated()
   @UsePipes(new ValidationPipe({ transform: true, whitelist: true }))

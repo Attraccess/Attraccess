@@ -69,6 +69,7 @@ export class DeviceStateReadDto {
 
 export class RenameDeviceDto {
   @ApiProperty({ minLength: 1, maxLength: 200 })
+  @Transform(({ value }) => (typeof value === 'string' ? value.trim() : value))
   @IsString()
   @MinLength(1)
   @MaxLength(200)

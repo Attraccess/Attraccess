@@ -62,6 +62,17 @@ export class CompanionGatewayService {
     return [...this.sockets.values()].some((socket) => socket.deviceId === deviceId);
   }
 
+  /** Closes every connection of the PC. */
+  public disconnectDevice(deviceId: number): void {
+    for (const socket of [...this.sockets.values()].filter((candidate) => candidate.deviceId === deviceId)) {
+      try {
+        (socket as unknown as { close(): void }).close();
+      } catch {
+        // ignore
+      }
+    }
+  }
+
   public deviceRemoved(deviceId: number): void {
     this.signal({ kind: 'removed', deviceId });
   }

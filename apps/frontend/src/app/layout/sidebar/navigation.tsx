@@ -263,11 +263,6 @@ export const SIDEBAR_ITEMS: (SidebarItem | SidebarItemGroup)[] = [
         icon: ServerIcon,
       },
       {
-        path: '/devices/companion',
-        translationKey: 'companion',
-        icon: MonitorSmartphoneIcon,
-      },
-      {
         path: '/balena',
         translationKey: 'balena',
         icon: BalenaSidebarIcon,

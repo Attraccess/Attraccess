@@ -19,7 +19,7 @@ const providersOf = () => renderHook(() => useDeviceUis()).result.current.map(({
 beforeEach(() => usePluginState.setState({ plugins: [], isInitialized: true }));
 afterEach(() => act(() => useTranslationState.getState().setLanguage('en')));
 
-it('lists HTTP and MQTT devices first, then each plugin once', () => {
+it('lists the kinds of Attraccess itself first, then each plugin once', () => {
   usePluginState.setState({
     plugins: [
       plugin('matter', () => ({ provider: 'matter', providerName: 'Matter' })),
@@ -29,16 +29,16 @@ it('lists HTTP and MQTT devices first, then each plugin once', () => {
   });
   const entries = renderHook(() => useDeviceUis()).result.current;
 
-  expect(entries.map(({ ui }) => ui.provider)).toEqual(['http', 'mqtt', 'matter']);
+  expect(entries.map(({ ui }) => ui.provider)).toEqual(['http', 'mqtt', 'companion', 'matter']);
   expect(entries[0]).toMatchObject({ pluginName: null, manifestName: null });
-  expect(entries[2]).toMatchObject({ pluginName: 'matter', manifestName: '@attraccess/matter' });
+  expect(entries[3]).toMatchObject({ pluginName: 'matter', manifestName: '@attraccess/matter' });
 });
 
-it('never lets a plugin take the place of HTTP or MQTT devices', () => {
+it('never lets a plugin take the place of a kind of Attraccess itself', () => {
   usePluginState.setState({ plugins: [plugin('impostor', () => ({ provider: 'http', providerName: 'Fake' }))] });
 
   const entries = renderHook(() => useDeviceUis()).result.current;
-  expect(entries.map(({ ui }) => ui.provider)).toEqual(['http', 'mqtt']);
+  expect(entries.map(({ ui }) => ui.provider)).toEqual(['http', 'mqtt', 'companion']);
   expect(entries[0].ui.providerName).toBe(en.http.name);
 });
 
@@ -53,15 +53,26 @@ it('skips a plugin whose getDeviceUi throws and keeps the others', () => {
     ],
   });
 
-  expect(providersOf()).toEqual(['http', 'mqtt', 'shelly']);
+  expect(providersOf()).toEqual(['http', 'mqtt', 'companion', 'shelly']);
   expect(error).toHaveBeenCalledWith(expect.stringContaining('"broken"'), expect.any(Error));
   error.mockRestore();
 });
 
-it('names the HTTP and MQTT kinds in the active language', () => {
+it('names the kinds of Attraccess itself in the active language', () => {
   act(() => useTranslationState.getState().setLanguage('de'));
-  const [http, mqtt] = renderHook(() => useDeviceUis()).result.current.map(({ ui }) => ui);
+  const [http, mqtt, companion] = renderHook(() => useDeviceUis()).result.current.map(({ ui }) => ui);
 
   expect(http.kinds?.[0]).toMatchObject({ name: de.http.name, description: de.http.description });
   expect(mqtt.kinds?.[0]).toMatchObject({ name: de.mqtt.name, description: de.mqtt.description });
+  expect(companion.kinds?.[0]).toMatchObject({ name: de.companion.name, description: de.companion.description });
+});
+
+it('offers Companion PCs only to those who may download the app', () => {
+  const companion = renderHook(() => useDeviceUis()).result.current.find(({ ui }) => ui.provider === 'companion');
+  const isVisible = (...effectivePermissions: string[]) =>
+    companion?.ui.kinds[0].isVisible?.({ authToken: '', user: {}, effectivePermissions } as never);
+
+  expect(isVisible('resources.update', 'system.settings.manage')).toBe(true);
+  expect(isVisible('resources.update')).toBe(false);
+  expect(companion?.ui.kinds[0].isVisible?.(null)).toBe(false);
 });
