@@ -20,6 +20,7 @@ const sessionKey = (id: string) => `${PREFIX}session:${id}`;
 const publicKey = (publicId: string) => `${PREFIX}public:${publicId}`;
 const participantsKey = (id: string) => `${PREFIX}participants:${id}`;
 const introducerKey = (userId: number) => `${PREFIX}introducer:${userId}`;
+const sequenceKey = (userId: number) => `${PREFIX}sequence:${userId}`;
 const joinKey = (id: string, userId: number) => `${PREFIX}join:${id}:${userId}`;
 const wrongKey = (id: string, userId: number) => `${PREFIX}wrong:${id}:${userId}`;
 
@@ -29,6 +30,23 @@ export const KEY_GRACE_MS = 60_000;
 const JOIN_CLAIM_TTL_MS = 30_000;
 const JOIN_WAIT_MS = 20_000;
 const JOIN_POLL_MS = 100;
+
+/**
+ * Stores a session, numbers it and lists it for its introducer in one step, so the numbers follow the order in which
+ * sessions become visible (ATT-1955). The list and the counter live at least as long as every session they cover.
+ * A repeated call for a stored session (a client retry) only returns its number.
+ */
+const CREATE_SESSION_SCRIPT = `local stored = redis.call('get', KEYS[1])
+if stored then return cjson.decode(stored).sequence end
+local s = cjson.decode(ARGV[1])
+s.sequence = redis.call('incr', KEYS[4])
+redis.call('set', KEYS[1], cjson.encode(s), 'PX', ARGV[2])
+redis.call('set', KEYS[2], s.id, 'PX', ARGV[2])
+redis.call('sadd', KEYS[3], s.id)
+for i = 3, 4 do
+  if redis.call('pttl', KEYS[i]) < tonumber(ARGV[2]) then redis.call('pexpire', KEYS[i], ARGV[2]) end
+end
+return s.sequence`;
 
 export const REMOVE_SESSION_SCRIPT = `local v = redis.call('get', KEYS[1])
 if not v then return false end
@@ -74,10 +92,7 @@ return 1`;
 const RENEW_JOIN_SCRIPT = `if redis.call('get', KEYS[1]) == ARGV[1] then return redis.call('pexpire', KEYS[1], ARGV[2]) else return 0 end`;
 const RELEASE_JOIN_SCRIPT = `if redis.call('get', KEYS[1]) == ARGV[1] then return redis.call('del', KEYS[1]) else return 0 end`;
 
-type StoreClient = Pick<
-  Redis,
-  'status' | 'set' | 'get' | 'eval' | 'sadd' | 'smembers' | 'srem' | 'mget' | 'hget' | 'hgetall' | 'pexpire' | 'del'
->;
+type StoreClient = Pick<Redis, 'status' | 'set' | 'get' | 'eval' | 'smembers' | 'mget' | 'hget' | 'hgetall' | 'del'>;
 
 function parseSession(raw: string | null): StoredMassIntroduction | null {
   return raw ? (JSON.parse(raw) as StoredMassIntroduction) : null;
@@ -100,14 +115,21 @@ export class ValkeyMassIntroductionStore implements MassIntroductionStore {
     private readonly maxWrongCodes: number,
   ) {}
 
-  async create(session: StoredMassIntroduction): Promise<void> {
+  async create(session: StoredMassIntroduction): Promise<number> {
     const ttl = Math.max(1, session.expiresAt - Date.now() + KEY_GRACE_MS);
-    await this.call(async () => {
-      await this.client.set(sessionKey(session.id), JSON.stringify(session), 'PX', ttl);
-      await this.client.set(publicKey(session.publicId), session.id, 'PX', ttl);
-      await this.client.sadd(introducerKey(session.introducer.id), session.id);
-      await this.client.pexpire(introducerKey(session.introducer.id), ttl);
-    });
+    const sequence = await this.call(() =>
+      this.client.eval(
+        CREATE_SESSION_SCRIPT,
+        4,
+        sessionKey(session.id),
+        publicKey(session.publicId),
+        introducerKey(session.introducer.id),
+        sequenceKey(session.introducer.id),
+        JSON.stringify(session),
+        ttl,
+      ),
+    );
+    return sequence as number;
   }
 
   async get(sessionId: string): Promise<StoredMassIntroduction | null> {
