@@ -14,7 +14,7 @@ export function MqttDuplicates() {
   return (
     <StatusAlert status="warning" title={t('duplicates.title', { count })} data-cy="zigbee-duplicates">
       <div className="zz:flex zz:flex-wrap zz:items-center zz:justify-between zz:gap-2">
-        <span>{t('duplicates.message')}</span>
+        <span>{t('duplicates.message', { count })}</span>
         <Link to="/devices/duplicates" className="zz:text-accent zz:hover:underline">
           {t('duplicates.review')}
         </Link>

@@ -160,7 +160,10 @@
       "one": "{{count}} MQTT device looks like a Zigbee device you have now",
       "many": "{{count}} MQTT devices look like Zigbee devices you have now"
     },
-    "message": "Replace them so flows use the Zigbee device, and nothing is listed twice.",
+    "message": {
+      "one": "Replace it so flows use the Zigbee device, and it is not listed twice.",
+      "many": "Replace them so flows use the Zigbee device, and nothing is listed twice."
+    },
     "review": "Review"
   }
 }

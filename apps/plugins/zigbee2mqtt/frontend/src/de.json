@@ -160,7 +160,10 @@
       "one": "{{count}} MQTT-Gerät sieht aus wie ein Zigbee-Gerät, das Sie jetzt haben",
       "many": "{{count}} MQTT-Geräte sehen aus wie Zigbee-Geräte, die Sie jetzt haben"
     },
-    "message": "Ersetzen Sie sie, damit Flows das Zigbee-Gerät nutzen und nichts doppelt aufgeführt ist.",
+    "message": {
+      "one": "Ersetzen Sie es, damit Flows das Zigbee-Gerät nutzen und es nicht doppelt aufgeführt ist.",
+      "many": "Ersetzen Sie sie, damit Flows das Zigbee-Gerät nutzen und nichts doppelt aufgeführt ist."
+    },
     "review": "Ansehen"
   }
 }
