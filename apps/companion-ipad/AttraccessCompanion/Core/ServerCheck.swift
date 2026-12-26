@@ -22,13 +22,23 @@ struct ServerCheck: Sendable {
 
     var load: @Sendable (URL) async throws -> Answer = { url in
         let configuration = URLSessionConfiguration.ephemeral
-        // The first request asks the person whether the app may use the local network: wait for the answer.
-        configuration.waitsForConnectivity = true
         configuration.timeoutIntervalForRequest = 10
-        configuration.timeoutIntervalForResource = 30
         let session = URLSession(configuration: configuration)
         defer { session.finishTasksAndInvalidate() }
-        let (data, response) = try await session.data(from: url)
+        // The first request makes iPadOS ask whether the app may use the local network. Until somebody answers, requests
+        // fail as if there were no network at all.
+        let deadline = ContinuousClock.now + .seconds(30)
+        while true {
+            do {
+                return try await answer(of: session.data(from: url), at: url)
+            } catch let error as URLError where error.code == .notConnectedToInternet && ContinuousClock.now < deadline {
+                try await Task.sleep(for: .seconds(1))
+            }
+        }
+    }
+
+    private static func answer(of result: (Data, URLResponse), at url: URL) -> Answer {
+        let (data, response) = result
         return Answer(status: (response as? HTTPURLResponse)?.statusCode ?? 0, body: data, url: response.url ?? url)
     }
 
