@@ -102,14 +102,16 @@ export class SessionService implements OnModuleInit {
 
   /**
    * Removes what the session store still holds of a deleted account (device, IP address). Such a session signs nobody
-   * in any more and expires on its own, so a failure is only logged: the deletion is already done.
+   * in any more and expires on its own, so a failure is only logged: the deletion is already done. False after a failure.
    */
-  async removeSessionsOfDeletedUser(userId: number): Promise<void> {
+  async removeSessionsOfDeletedUser(userId: number): Promise<boolean> {
     try {
       await this.revokeAllUserSessions(userId);
+      return true;
     } catch (error) {
       // Only the message: Valkey AUTH errors carry the password in `error.command.args`.
       this.logger.warn(`Could not remove the sessions of deleted user ${userId}: ${(error as Error).message}`);
+      return false;
     }
   }
 

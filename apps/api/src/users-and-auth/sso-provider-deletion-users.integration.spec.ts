@@ -205,6 +205,24 @@ describe('deleting an SSO provider with users', () => {
       expect(cleared.mock.calls.flat().sort()).toEqual([adaId, bobId].sort());
     });
 
+    it('records every deletion before it clears sessions, and asks a failing session store only once', async () => {
+      for (const name of ['ada', 'bob', 'cem']) await t.createUser(name, { providerId: 5 });
+      const recorded: number[] = [];
+      const cleared = jest.spyOn(t.app.get(SessionService), 'removeSessionsOfDeletedUser');
+      cleared.mockClear();
+      cleared.mockImplementation(async () => {
+        recorded.push((await t.audited('identity.user_deleted')).length);
+        return false;
+      });
+      try {
+        await remove({ userHandling: 'delete' }).expect(200);
+      } finally {
+        cleared.mockRestore();
+      }
+
+      expect(recorded).toEqual([3]);
+    });
+
     it('keeps, frees and emails the own account, users with more permissions and users in a session', async () => {
       await t.link(adminId);
       await t.role('more', ['x.more']);

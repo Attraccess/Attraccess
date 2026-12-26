@@ -1,5 +1,6 @@
 import type { AttractapReader } from '@attraccess/application-models';
 import { ResourceFormAction } from '@attraccess/application-models';
+import type { FormPageError } from '../../resources/forms/forms.validation';
 import type { SessionSecurityState } from '../security/session-security-state';
 import type { CardConversation } from './card-conversation.service';
 import type { BleCapabilityState } from './handlers/ble/ble-wire';
@@ -282,21 +283,13 @@ export interface ResourceUsageFormCancelPayload {
   action: ResourceFormAction;
 }
 
-export interface ResourceUsageFormPageErrorPayload {
-  fieldId: number;
-  message: string;
-  code?: string;
-  /** Only for a number outside its limits (with INVALID_NUMBER): the limits as they can be typed on the keypad. */
-  limits?: { min?: string; max?: string };
-}
-
 export interface ResourceUsageFormPageResultPayload {
   resourceId: number;
   action: ResourceFormAction;
   formId: number;
   offset: number;
   valid: boolean;
-  errors: ResourceUsageFormPageErrorPayload[];
+  errors: FormPageError[];
 }
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any

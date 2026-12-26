@@ -241,16 +241,16 @@ export interface NumberFieldLimits {
   max?: string;
 }
 
-/** Why an answer of a form page was refused. */
+/** Why an answer of a form page was refused. Sent to the reader as it is (RESOURCE_USAGE_FORM_PAGE_RESULT). */
 export interface FormPageError {
   fieldId: number;
   message: string;
   code: string;
-  /** Only for a number outside its limits. */
+  /** Only for a number outside its limits (with INVALID_NUMBER). */
   limits?: NumberFieldLimits;
 }
 
-/** A number outside the limits of its field. Carries the limits, so each client can name them in its own language. */
+/** A number outside the limits of its field. Carries the limits for the page result, so the reader can name them in its language. */
 export class NumberOutOfLimitsException extends BadRequestException {
   constructor(
     message: string,
@@ -261,15 +261,14 @@ export class NumberOutOfLimitsException extends BadRequestException {
 }
 
 /** Every digit, a decimal point, no exponent and no grouping: what the number keypad of a reader can enter. */
-const asTyped = (value: number): string =>
-  value.toLocaleString('en-US', { useGrouping: false, maximumFractionDigits: 20 });
+const TYPED_NUMBER = new Intl.NumberFormat('en-US', { useGrouping: false, maximumFractionDigits: 20 });
 
 /** The limits themselves are allowed; either may be missing. */
 const assertWithinLimits = (value: number, options: FieldOptionsPayload | undefined): void => {
   const { min, max } = (options ?? {}) as { min?: unknown; max?: unknown };
   const limits: NumberFieldLimits = {
-    ...(typeof min === 'number' ? { min: asTyped(min) } : {}),
-    ...(typeof max === 'number' ? { max: asTyped(max) } : {}),
+    ...(typeof min === 'number' ? { min: TYPED_NUMBER.format(min) } : {}),
+    ...(typeof max === 'number' ? { max: TYPED_NUMBER.format(max) } : {}),
   };
   if (typeof min === 'number' && value < min) {
     throw new NumberOutOfLimitsException(`Number field values must be at least ${min}.`, limits);

@@ -213,7 +213,10 @@ export class SsoProviderAdministrationService {
     for (const user of deleted) {
       this.usersService.recordDeletedUser(user);
       await this.audit.record(identityAuditEvent('user_deleted', origin, { id: user.id }));
-      await this.sessionService.removeSessionsOfDeletedUser(user.id);
+    }
+    // Last, and no further after a failure: with an unreachable session store every user would wait for its timeout.
+    for (const user of deleted) {
+      if (!(await this.sessionService.removeSessionsOfDeletedUser(user.id))) break;
     }
 
     return {

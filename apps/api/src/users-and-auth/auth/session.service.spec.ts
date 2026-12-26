@@ -233,11 +233,11 @@ describe('SessionService', () => {
 
   describe('removeSessionsOfDeletedUser', () => {
     it('empties the session store and survives its failure', async () => {
-      await service.removeSessionsOfDeletedUser(4);
+      await expect(service.removeSessionsOfDeletedUser(4)).resolves.toBe(true);
       expect(store.revokeAllUserSessions).toHaveBeenCalledWith(4, undefined);
 
       store.revokeAllUserSessions.mockRejectedValue(new Error('session store unavailable'));
-      await expect(service.removeSessionsOfDeletedUser(4)).resolves.toBeUndefined();
+      await expect(service.removeSessionsOfDeletedUser(4)).resolves.toBe(false);
     });
   });
 
