@@ -1,0 +1,20 @@
+{
+  "release": {
+    "format": "attraccess-companion-release",
+    "v": 1,
+    "version": "2.3.4",
+    "buildId": "abc1234",
+    "files": [
+      {
+        "platform": "linux",
+        "arch": "x64",
+        "filename": "companion_linux_x86_64.AppImage",
+        "size": 3,
+        "sha256": "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad"
+      }
+    ]
+  },
+  "canonical": "{\"buildId\":\"abc1234\",\"files\":[{\"arch\":\"x64\",\"filename\":\"companion_linux_x86_64.AppImage\",\"platform\":\"linux\",\"sha256\":\"ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad\",\"size\":3}],\"format\":\"attraccess-companion-release\",\"v\":1,\"version\":\"2.3.4\"}",
+  "publicKey": "gYeh75CFRaXSU1UsiWKxoWYqYuLoeNtJIGsjA92A_k4",
+  "token": "eyJidWlsZElkIjoiYWJjMTIzNCIsImZpbGVzIjpbeyJhcmNoIjoieDY0IiwiZmlsZW5hbWUiOiJjb21wYW5pb25fbGludXhfeDg2XzY0LkFwcEltYWdlIiwicGxhdGZvcm0iOiJsaW51eCIsInNoYTI1NiI6ImJhNzgxNmJmOGYwMWNmZWE0MTQxNDBkZTVkYWUyMjIzYjAwMzYxYTM5NjE3N2E5Y2I0MTBmZjYxZjIwMDE1YWQiLCJzaXplIjozfV0sImZvcm1hdCI6ImF0dHJhY2Nlc3MtY29tcGFuaW9uLXJlbGVhc2UiLCJ2IjoxLCJ2ZXJzaW9uIjoiMi4zLjQifQ.8oXGypoGBcsrMb9TIRIq2lqRsXS9PYLRmR-00os38wVtyNIVHCH-g-hXH2LZgD3yB4FXIgXmIT_ZEQ4vRhfGDA"
+}

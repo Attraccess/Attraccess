@@ -379,6 +379,30 @@ describe('CompanionAuthHandler', () => {
       expect(updateCall[1]).toMatchObject({ version: '2.0.0', sha256: 'deadbeef1234' });
     });
 
+    it.each(['signed.token', undefined])('passes the signed release of the manifest on: %s', async (signedRelease) => {
+      mockService.findById.mockResolvedValue({ id: 5, name: 'PC', tokenHash: 'h' });
+      mockService.verifyToken.mockResolvedValue(true);
+      mockService.touchLastConnection.mockResolvedValue(undefined);
+      mockGatewayService.getResourcesForDevice.mockResolvedValue([]);
+      mockService.getManifest.mockReturnValue({
+        version: '2.0.0',
+        buildId: 'abc',
+        platforms: [{ platform: 'linux', arch: 'x64', filename: 'companion.AppImage', sha256: 'deadbeef' }],
+        signedRelease,
+      });
+
+      const socket = makeSocket();
+      await handler.handleAuthenticate(socket, { id: 5, token: 'tok', platform: 'linux', appVersion: '1.8.1' });
+
+      // sha256, version and downloadUrl stay for compatibility.
+      expect(socket.sendEvent).toHaveBeenCalledWith(CompanionEventType.COMPANION_UPDATE_AVAILABLE, {
+        version: '2.0.0',
+        downloadUrl: '/api/companion/download/linux/x64',
+        sha256: 'deadbeef',
+        ...(signedRelease ? { signedRelease } : {}),
+      });
+    });
+
     it('serves arch-matched binary when arch is provided', async () => {
       mockService.findById.mockResolvedValue({ id: 5, name: 'PC', tokenHash: 'h' });
       mockService.verifyToken.mockResolvedValue(true);

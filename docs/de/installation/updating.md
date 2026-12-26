@@ -68,6 +68,10 @@ Prüfen Sie danach:
 
 **Mit dem Matter-Plugin:** Aktualisieren Sie den Sidecar vor dem Plugin. Die Befehle oben tun das. Bis beide zusammenpassen, zeigt die Matter-Seite `incompatible`, und Attraccess läuft weiter. Wenn sich [Plugins selbst aktualisieren](plugins/installing-plugins.md#automatische-updates), ist das Plugin vielleicht schneller; laden Sie zuerst den Sidecar oder stellen Sie die **Automatische Update-Regel des Plugins** für das Matter-Plugin auf **Aus** ([Einstellungen für ein einzelnes Plugin](plugins/installing-plugins.md#einstellungen-für-ein-einzelnes-plugin)). Mehr dazu: [Matter: Updates und Versionsunterschiede](plugins/matter/operator.md#updates-und-versionsunterschiede).
 
+## Companion-PCs
+
+Die [Companion-App](devices/companion.md#updates-der-app) auf Ihren PCs installiert die Version, die Ihr Server mitbringt, von selbst, sobald der PC entsperrt ist. Ihre Updates tragen die Signatur des Attraccess-Projekts. Updates von einem Server, den Sie selbst bauen, werden nicht automatisch installiert: Installieren Sie die App auf diesen PCs von Hand. Ein Mac, der mit einer DMG-Datei eingerichtet wurde, braucht einmal eine Installation von Hand. Prüfen Sie unter Linux nach dem Update von 1.8 auf 1.9, ob die App läuft, und starten Sie sie sonst von Hand: Bis dahin kann Attraccess diesen PC nicht sperren.
+
 ## Portainer
 
 1. Öffnen Sie **Stacks** → `attraccess` → **Editor**.
