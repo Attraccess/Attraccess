@@ -50,7 +50,10 @@ export function UploadButton({
       await onUploaded(await uploadFile(printerId, file));
     } catch (failure) {
       if (!model || !(failure instanceof PrintersApiError) || !NOT_SLICED.includes(failure.code ?? '')) throw failure;
-      await slice(file);
+      // A sliced file of a kind this printer does not take is refused by both: then the first refusal says why.
+      await slice(file).catch((refused: unknown) => {
+        throw refused instanceof PrintersApiError && refused.code === 'model_sliced' ? failure : refused;
+      });
     }
   };
 

@@ -112,15 +112,17 @@ export function PrintFileDialog({
         <div className="pr:flex pr:flex-wrap pr:items-center pr:justify-between pr:gap-2">
           <span className="pr:text-sm pr:text-muted">{t('dialog.choose')}</span>
           {view.rights.upload && (
-            <UploadButton
-              printerId={id}
-              accept={view.fileExtensions}
-              onBusy={setUploading}
-              onUploaded={async (uploaded) => {
-                await reload();
-                select(uploaded.id);
-              }}
-            />
+            <div className="pr:flex pr:flex-wrap pr:gap-2">
+              <UploadButton
+                printerId={id}
+                accept={view.fileExtensions}
+                onBusy={setUploading}
+                onUploaded={async (uploaded) => {
+                  await reload();
+                  select(uploaded.id);
+                }}
+              />
+            </div>
           )}
         </div>
         {files.isError && !files.data && (

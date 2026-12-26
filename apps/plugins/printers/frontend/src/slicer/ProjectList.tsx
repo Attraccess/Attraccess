@@ -27,8 +27,21 @@ export function ProjectList({ printerId }: { printerId: number }) {
       sortable: true,
       searchable: true,
       sortValue: (project) => project.name,
-      cell: (project) => <span className="pr:block pr:min-w-40 pr:break-words">{project.name}</span>,
+      cell: (project) => <span className="pr:block pr:min-w-40 pr:wrap-anywhere">{project.name}</span>,
     },
+    // The API names the owner to managers only, who see everybody's projects.
+    ...(projects.data?.some((project) => project.owner)
+      ? [
+          {
+            id: 'owner',
+            header: t('slicer.projects.owner'),
+            sortable: true,
+            searchable: true,
+            sortValue: (project: ProjectSummary) => project.owner,
+            cell: (project: ProjectSummary) => project.owner ?? '–',
+          },
+        ]
+      : []),
     {
       id: 'used',
       header: t('slicer.projects.used'),

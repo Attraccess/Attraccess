@@ -1,0 +1,225 @@
+// @vitest-environment jsdom
+// The slicing settings of a printer and the system settings of the slicer: what is kept, sent and refused.
+import { cleanup, fireEvent, screen, waitFor } from '@testing-library/react';
+import { afterEach, beforeEach, expect, it, vi } from 'vitest';
+import type { SlicingSetup } from '../../../../shared/slicer/types';
+import { mount } from '../../test-utils';
+import {
+  fetchImportedProfiles,
+  fetchMachineOptions,
+  fetchMachineProfiles,
+  fetchSlicerSettings,
+  fetchSlicerStatus,
+  fetchSlicing,
+  importProfile,
+  saveSlicerSettings,
+  saveSlicing,
+  type MachineProfile,
+  type SlicerSettingsView,
+  type SlicingView,
+} from '../slicerApi';
+import { draftOf, setupOf } from './setupDraft';
+import { SlicerAdminSettings } from './SlicerAdminSettings';
+import { SlicingSettings } from './SlicingSettings';
+
+vi.mock('../slicerApi', async (original) => ({
+  ...(await original<typeof import('../slicerApi')>()),
+  fetchImportedProfiles: vi.fn(),
+  fetchMachineOptions: vi.fn(),
+  fetchMachineProfiles: vi.fn(),
+  fetchSlicerSettings: vi.fn(),
+  fetchSlicerStatus: vi.fn(),
+  fetchSlicing: vi.fn(),
+  importProfile: vi.fn(),
+  saveSlicerSettings: vi.fn(),
+  saveSlicing: vi.fn(),
+}));
+
+const machine: MachineProfile = {
+  vendor: 'BBL',
+  name: 'Bambu Lab A1 mini 0.4 nozzle',
+  model: 'Bambu Lab A1 mini',
+  nozzle: 0.4,
+  defaultProcess: 'Standard',
+  defaultFilaments: ['PLA @BBL'],
+};
+const builtin = (name: string) => ({ source: 'builtin' as const, vendor: 'BBL', name });
+const stored: SlicingSetup = {
+  machine: builtin(machine.name),
+  plateType: 'Textured PEI Plate',
+  materials: [{ name: 'PLA', profile: builtin('PLA @BBL') }],
+  processes: { fine: builtin('Standard'), standard: builtin('Standard'), fast: builtin('Standard') },
+};
+const view = (setup: SlicingSetup | null): SlicingView => ({ membersMaySlice: true, membersAdvanced: true, setup });
+const settings: SlicerSettingsView = {
+  url: 'https://slicer:8582',
+  tokenConfigured: true,
+  source: 'settings',
+  deploymentProblem: null,
+  concurrency: 1,
+  timeoutMinutes: 10,
+  maxModelMb: 100,
+  retentionDays: 90,
+};
+
+beforeEach(() => {
+  vi.resetAllMocks();
+  vi.mocked(fetchSlicerStatus).mockResolvedValue({ state: 'connected', orcaslicer: '2.5.4' });
+  vi.mocked(fetchImportedProfiles).mockResolvedValue([]);
+  vi.mocked(fetchMachineProfiles).mockResolvedValue([machine]);
+  vi.mocked(fetchMachineOptions).mockResolvedValue({
+    processes: [{ name: 'Standard', layerHeight: 0.2 }],
+    filaments: ['ABS @BBL', 'PETG @BBL', 'PLA @BBL'].map((name) => ({ name, type: null })),
+  });
+  vi.mocked(fetchSlicing).mockResolvedValue(view(stored));
+  vi.mocked(fetchSlicerSettings).mockResolvedValue(settings);
+});
+afterEach(cleanup);
+
+const cards = () => screen.getAllByRole('option').map((card) => card.textContent);
+const card = (name: string) => screen.getByRole('option', { name });
+const saveButton = () => screen.getByRole('button', { name: 'Save' }) as HTMLButtonElement;
+// By label: the token is a password field, which has no role.
+const type = (label: string, value: string) =>
+  fireEvent.change(screen.getByLabelText(label, { selector: 'input' }), { target: { value } });
+
+it('keeps vendor and model of a setup with an own printer profile', () => {
+  const base = { vendor: 'BBL', machine: machine.name };
+  const own: SlicingSetup = { ...stored, machine: { source: 'imported', id: 4 }, base };
+  const draft = draftOf(own, null);
+  expect(draft).toMatchObject({ ...base, importedMachine: 4 });
+  expect(setupOf(draft)).toEqual(own);
+});
+
+it('leaves a deselected material deselected and stores nothing until one is chosen', async () => {
+  mount(<SlicingSettings printerId={3} />);
+  fireEvent.click(await screen.findByRole('option', { name: 'PLA @BBL' }));
+  expect(await screen.findByText(/Something is missing/)).toBeTruthy();
+  expect(card('PLA @BBL').getAttribute('aria-selected')).toBe('false');
+  expect(saveButton().disabled).toBe(true);
+});
+
+it('lists chosen materials first and keeps those a search hides', async () => {
+  vi.mocked(saveSlicing).mockResolvedValue(view(stored));
+  mount(<SlicingSettings printerId={3} />);
+  await screen.findByRole('option', { name: 'ABS @BBL' });
+  expect(cards()).toEqual(['PLA @BBL', 'ABS @BBL', 'PETG @BBL']);
+
+  fireEvent.change(screen.getByRole('searchbox', { name: 'Search materials' }), { target: { value: 'petg' } });
+  expect(cards()).toEqual(['PETG @BBL']);
+  fireEvent.click(card('PETG @BBL'));
+  fireEvent.click(saveButton());
+  await waitFor(() => expect(saveSlicing).toHaveBeenCalled());
+  expect(vi.mocked(saveSlicing).mock.calls[0][1].setup?.materials.map((item) => item.name)).toEqual(['PLA', 'PETG']);
+
+  // "Saved" goes away with the next change.
+  expect(await screen.findByText('Saved')).toBeTruthy();
+  fireEvent.click(card('PETG @BBL'));
+  expect(screen.queryByText('Saved')).toBeNull();
+});
+
+it('saves a member switch at once, without the profiles', async () => {
+  vi.mocked(saveSlicing).mockResolvedValue({ ...view(stored), membersMaySlice: false });
+  mount(<SlicingSettings printerId={3} />);
+  const control = (await screen.findByRole('switch', { name: 'Members may slice' })) as HTMLInputElement;
+  fireEvent.click(control);
+  await waitFor(() => expect(saveSlicing).toHaveBeenCalledWith(3, { membersMaySlice: false }));
+  await waitFor(() => expect(control.checked).toBe(false));
+});
+
+it('says at once that a chosen imported profile is gone', async () => {
+  vi.mocked(fetchSlicing).mockResolvedValue(
+    view({ ...stored, materials: [{ name: 'Own PLA', profile: { source: 'imported', id: 6 } }] }),
+  );
+  mount(<SlicingSettings printerId={3} />);
+  expect(await screen.findByRole('option', { name: 'Own PLA: not available any more' })).toBeTruthy();
+  expect(screen.getByText(/A chosen imported profile is not available/)).toBeTruthy();
+  expect(saveButton().disabled).toBe(true);
+});
+
+it('imports every file it can and names the others', async () => {
+  vi.mocked(importProfile).mockImplementation(async (content) => {
+    if (content === 'broken') throw new Error('Not a profile.');
+    return { id: 1, kind: 'filament', name: content };
+  });
+  mount(<SlicerAdminSettings />);
+  await screen.findByRole('button', { name: 'Import profile' });
+  const files = [
+    new File(['broken'], 'a.json'),
+    new File(['x'.repeat(256 * 1024 + 1)], 'huge.json'),
+    new File(['good'], 'b.json'),
+  ];
+  fireEvent.change(document.querySelector('input[type=file]') as HTMLInputElement, { target: { files } });
+  expect(await screen.findByText('a.json: Not a profile.')).toBeTruthy();
+  expect(screen.getByText(/^huge\.json: The file is too large/)).toBeTruthy();
+  expect(importProfile).toHaveBeenCalledTimes(2);
+});
+
+it('names the range and sends no limit outside of it', async () => {
+  mount(<SlicerAdminSettings />);
+  await screen.findByRole('textbox', { name: 'Slices at the same time' });
+  expect(await screen.findByText('Connected, OrcaSlicer 2.5.4')).toBeTruthy();
+  expect(document.querySelector('[data-cy="printers-slicer-state"]')).toBeTruthy();
+  for (const value of ['', '0', '-1', '1.5', '1e', '5']) {
+    type('Slices at the same time', value);
+    expect(screen.getByText('Enter a whole number from 1 to 4.')).toBeTruthy();
+  }
+  type('Slices at the same time', '2');
+  type('Delete unused models after (days)', '1e');
+  expect(screen.getByText(/from 1 to 3650, or leave it empty/)).toBeTruthy();
+  fireEvent.click(saveButton());
+  expect(saveSlicerSettings).not.toHaveBeenCalled();
+
+  vi.mocked(saveSlicerSettings).mockResolvedValue({ ...settings, concurrency: 2, retentionDays: null });
+  type('Delete unused models after (days)', '');
+  fireEvent.click(saveButton());
+  await waitFor(() =>
+    expect(saveSlicerSettings).toHaveBeenCalledWith({
+      concurrency: 2,
+      timeoutMinutes: 10,
+      maxModelMb: 100,
+      retentionDays: null,
+    }),
+  );
+});
+
+it('sends the address and the token only when the connection changes', async () => {
+  vi.mocked(saveSlicerSettings).mockResolvedValue({ ...settings, url: 'https://other:8582' });
+  mount(<SlicerAdminSettings />);
+  await screen.findByRole('textbox', { name: 'Address of the slicer' });
+  const sent = () => vi.mocked(saveSlicerSettings).mock.lastCall?.[0];
+
+  type('Address of the slicer', '');
+  expect(screen.getByText(/To disconnect the slicer/)).toBeTruthy();
+  fireEvent.click(saveButton());
+  expect(saveSlicerSettings).not.toHaveBeenCalled();
+
+  // Without the token: the server asks for it again.
+  type('Address of the slicer', 'https://other:8582/');
+  fireEvent.click(saveButton());
+  await waitFor(() => expect(sent()).toMatchObject({ url: 'https://other:8582/' }));
+  expect(sent()).not.toHaveProperty('token');
+  await screen.findByText('Saved');
+
+  type('Token', 'secret');
+  expect(screen.queryByText('Saved')).toBeNull();
+  fireEvent.click(saveButton());
+  await waitFor(() => expect(sent()).toMatchObject({ token: 'secret' }));
+  await waitFor(() =>
+    expect((screen.getByLabelText('Token', { selector: 'input' }) as HTMLInputElement).value).toBe(''),
+  );
+});
+
+it('removes the connection after asking and empties the address', async () => {
+  vi.mocked(saveSlicerSettings).mockResolvedValue({ ...settings, url: null, tokenConfigured: false });
+  mount(<SlicerAdminSettings />);
+  fireEvent.click(await screen.findByRole('button', { name: 'Remove connection' }));
+  expect(saveSlicerSettings).not.toHaveBeenCalled();
+  const dialog = await screen.findByRole('alertdialog').catch(() => screen.getByRole('dialog'));
+  const confirm = [...dialog.querySelectorAll('button')].find((button) => button.textContent === 'Remove connection');
+  fireEvent.click(confirm as HTMLButtonElement);
+  await waitFor(() => expect(saveSlicerSettings).toHaveBeenCalledWith({ url: null }));
+  await waitFor(() =>
+    expect((screen.getByRole('textbox', { name: 'Address of the slicer' }) as HTMLInputElement).value).toBe(''),
+  );
+});

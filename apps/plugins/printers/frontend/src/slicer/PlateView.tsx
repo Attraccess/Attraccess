@@ -17,7 +17,7 @@ export function PlateView({
   volume: BuildVolume;
   state: PlateState;
   events: PlateEvents;
-  /** Set to a function that draws the plate as a PNG while it is shown. */
+  /** Set to a function that draws the plate as a PNG while the plate is mounted, also when it is hidden. */
   picture: RefObject<TakePicture>;
 }) {
   const { t } = usePrinterTranslations();
@@ -43,6 +43,7 @@ export function PlateView({
     });
     return () => {
       disposed = true;
+      picture.current = null;
       setScene(null);
       dispose?.();
     };

@@ -47,6 +47,9 @@ export function createStage(host: HTMLElement, volume: BuildVolume): Stage {
   host.replaceChildren(renderer.domElement);
   renderer.domElement.style.touchAction = 'none';
   renderer.domElement.style.display = 'block';
+  // The canvas follows its box and never dictates the width of the page, or it could not become narrower again.
+  renderer.domElement.style.width = '100%';
+  renderer.domElement.style.height = '100%';
 
   const scene = new Scene();
   const light = new DirectionalLight(0xffffff, 1.6);
@@ -63,7 +66,8 @@ export function createStage(host: HTMLElement, volume: BuildVolume): Stage {
   controls.target.set(centre[0], centre[1], 0);
   controls.update();
 
-  let fitted = false;
+  // How much further away than usual the camera stands, so that the whole plate fits a narrow view.
+  let fit = 1;
   let frame = 0;
   const draw = () => {
     frame ||= requestAnimationFrame(() => {
@@ -75,18 +79,17 @@ export function createStage(host: HTMLElement, volume: BuildVolume): Stage {
   const resize = () => {
     const { clientWidth, clientHeight } = host;
     if (!clientWidth || !clientHeight) return;
-    renderer.setSize(clientWidth, clientHeight);
+    renderer.setSize(clientWidth, clientHeight, false);
     camera.aspect = clientWidth / clientHeight;
     camera.updateProjectionMatrix();
-    // Once: a narrow view starts further away, so that the whole plate is in it.
-    if (!fitted) {
-      fitted = true;
-      camera.position
-        .sub(controls.target)
-        .multiplyScalar(Math.max(1, 1.15 / camera.aspect))
-        .add(controls.target);
-      controls.update();
-    }
+    // By the change only, so the person's own zoom stays.
+    const next = Math.max(1, 1.15 / camera.aspect);
+    camera.position
+      .sub(controls.target)
+      .multiplyScalar(next / fit)
+      .add(controls.target);
+    fit = next;
+    controls.update();
     draw();
   };
   const observer = new ResizeObserver(resize);

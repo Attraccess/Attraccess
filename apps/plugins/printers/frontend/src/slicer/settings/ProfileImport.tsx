@@ -15,33 +15,40 @@ import { errorText } from '../../shared/errorText';
 import { deleteProfile, fetchImportedProfiles, importProfile, type ImportedProfile } from '../slicerApi';
 
 export const PROFILES_KEY = ['printers', 'slicer-profiles'];
+/** What the server takes for one profile. */
+const MAX_PROFILE_BYTES = 256 * 1024;
 
 export function ProfileImport() {
   const { t, language } = usePrinterTranslations();
   const client = useQueryClient();
   const input = useRef<HTMLInputElement>(null);
   const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  /** One message per file of the last import that was not taken. */
+  const [errors, setErrors] = useState<string[]>([]);
   const profiles = useQuery({ queryKey: PROFILES_KEY, queryFn: fetchImportedProfiles });
   const reload = () => client.invalidateQueries({ queryKey: PROFILES_KEY });
 
   const load = async (files: File[]) => {
     setBusy(true);
-    setError(null);
-    try {
-      for (const file of files) await importProfile(await file.text());
-    } catch (failure) {
-      setError(errorText(failure, language));
-    } finally {
-      setBusy(false);
-      await reload();
+    setErrors([]);
+    const failed: string[] = [];
+    for (const file of files) {
+      try {
+        if (file.size > MAX_PROFILE_BYTES) throw new Error(t('slicer.profiles.tooLarge'));
+        await importProfile(await file.text());
+      } catch (failure) {
+        failed.push(`${file.name}: ${errorText(failure, language)}`);
+      }
     }
+    setErrors(failed);
+    setBusy(false);
+    await reload();
   };
 
   const columns: DataTableColumn<ImportedProfile>[] = [
     {
       id: 'name',
-      header: t('files.name'),
+      header: t('fields.name'),
       isRowHeader: true,
       sortable: true,
       searchable: true,
@@ -52,7 +59,8 @@ export function ProfileImport() {
       id: 'kind',
       header: t('slicer.profiles.kind'),
       sortable: true,
-      sortValue: (profile) => profile.kind,
+      // By what is shown, not by the key: the order differs between languages.
+      sortValue: (profile) => t(`slicer.profiles.kinds.${profile.kind}`),
       cell: (profile) => t(`slicer.profiles.kinds.${profile.kind}`),
     },
     {
@@ -99,7 +107,9 @@ export function ProfileImport() {
           event.target.value = '';
         }}
       />
-      {error && <StatusAlert status="danger" title={error} />}
+      {errors.map((error, index) => (
+        <StatusAlert key={index} status="danger" title={error} />
+      ))}
       <DataTable
         aria-label={t('slicer.profiles.title')}
         columns={columns}

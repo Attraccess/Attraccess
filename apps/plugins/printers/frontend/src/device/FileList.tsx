@@ -38,7 +38,7 @@ export function FileList({ deviceId }: { deviceId: string }) {
       sortable: true,
       searchable: true,
       sortValue: (file) => file.name,
-      cell: (file) => <span className="pr:block pr:min-w-40 pr:break-words">{file.name}</span>,
+      cell: (file) => <span className="pr:block pr:min-w-40 pr:wrap-anywhere">{file.name}</span>,
     },
     // The API names the uploader to managers only, who see everybody's files.
     ...(files.data?.some((file) => file.uploader)

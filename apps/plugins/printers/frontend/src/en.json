@@ -190,6 +190,7 @@
     "startNeedsSession": "To start a print, start a session on this resource.",
     "loaded": "Loaded: {{materials}}",
     "unknownMaterial": "unknown material",
+    "externalSpool": "External spool",
     "faultHelp": "What does this mean?",
     "statusOnly": "This printer only reports its status.",
     "unreachable": "The printer does not answer, so its current state is not known.",
@@ -232,10 +233,33 @@
     "docsUrl": "https://docs.attraccess.com/#/en/plugins/printers/overview?id=end-the-session-when-the-print-is-finished"
   },
   "slicer": {
+    "feature": {
+      "innerWall": "Inner wall",
+      "outerWall": "Outer wall",
+      "overhangWall": "Overhang wall",
+      "sparseInfill": "Sparse infill",
+      "solidInfill": "Internal solid infill",
+      "topSurface": "Top surface",
+      "bottomSurface": "Bottom surface",
+      "ironing": "Ironing",
+      "bridge": "Bridge",
+      "internalBridge": "Internal bridge",
+      "gapInfill": "Gap infill",
+      "floatingShell": "Floating vertical shell",
+      "skirt": "Skirt",
+      "brim": "Brim",
+      "support": "Support",
+      "supportInterface": "Support interface",
+      "supportTransition": "Support transition",
+      "primeTower": "Prime tower",
+      "custom": "Printer commands",
+      "multiple": "Multiple"
+    },
     "title": "Slicer",
     "notOffered": "Slicing is not available for you on this printer.",
     "unavailable": "The slicer is not available at the moment. Your project is kept.",
-    "modelFailed": "The model could not be shown.",
+    "modelFailed": "The model was not uploaded",
+    "notFound": "This page does not exist. The printer or the project may have been deleted.",
     "noWebGl": "This browser cannot show 3D. Everything else works, including the numbers of each object.",
     "slice": "Slice",
     "sliceAgain": "Slice again",
@@ -269,11 +293,14 @@
       "size1": "Depth (mm)",
       "size2": "Height (mm)",
       "scale": "Size (%)",
-      "turnBy": "Turn by 90°",
+      "turnBy": "Turn (degrees)",
       "turn0": "Turn around X",
       "turn1": "Turn around Y",
       "turn2": "Turn around Z",
       "layFlat": "Lay flat",
+      "layFlatHint": "Tap the face of the model that shall lie on the plate.",
+      "sizeHint": "Width, depth, height and size change together, so the shape stays.",
+      "sizeLimit": "The size can be {{min}} % to {{max}} %.",
       "copy": "Copy",
       "delete": "Delete"
     },
@@ -281,8 +308,8 @@
       "base": "Own colour",
       "object": "Object",
       "painted": "Painted colour {{number}} ({{color}})",
-      "oneMaterial": "This printer has no material changer: the model prints in one colour.",
-      "dropped": "The colours of this file could not be taken over. It opens in one colour."
+      "oneMaterial": "This printer prints one material at a time: the model prints in one colour.",
+      "dropped": "Some colours of the file could not be taken over."
     },
     "more": {
       "title": "More options",
@@ -371,7 +398,17 @@
       "layer": "Layer {{layer}} of {{total}}",
       "layers": "{{number}} layers",
       "waste": "{{grams}} of it for colour changes",
-      "cannotStart": "Starting needs a running session on this resource. You can save the file to My files.",
+      "cannotStart": {
+        "session": "Starting needs a running session on this resource. You can save the file to My files.",
+        "notAllowed": "You may not start prints on this printer. You can save the file to My files.",
+        "noResource": "This printer belongs to no resource, so it cannot be started here. You can save the file to My files.",
+        "offline": "The printer is not reachable. You can save the file to My files.",
+        "unsupported": "This printer cannot be started from Attraccess. You can save the file to My files.",
+        "busy": "The printer is busy with a print. You can save the file to My files.",
+        "fault": "The printer reports an error. You can save the file to My files."
+      },
+      "chooseMaterials": "Choose materials and start",
+      "ready": "Slicing is done. The result is shown.",
       "saved": "Saved to My files.",
       "save": "Save to My files"
     },
@@ -379,8 +416,12 @@
       "add": "Add model",
       "arrange": "Arrange",
       "objects": "Objects on the plate",
-      "outside": "Some objects are outside the plate or too tall. Move or shrink them.",
+      "outside": "Outside the plate or too tall. Move or shrink it.",
       "noRoom": "There is not enough room for all objects.",
+      "noCopyRoom": "There is no free space on the plate for a copy. Move or shrink objects first.",
+      "advancedRemoved": "You may no longer use “More options” on this printer. The settings changed there were removed from this project.",
+      "notSaved": "Your last change is not saved.",
+      "saveAgain": "Save again",
       "gestures": "Tap to select, drag to move, two fingers to zoom. The same values can be typed below."
     },
     "problem": {
@@ -394,6 +435,7 @@
     "projects": {
       "name": "Project",
       "used": "Last used",
+      "owner": "Person",
       "title": "My models",
       "empty": "No projects yet. Add a model to start.",
       "new": "New from model",
@@ -415,7 +457,11 @@
       "check": "Check connection",
       "remove": "Remove connection",
       "removeTitle": "Remove the slicer connection",
-      "removeText": "Nobody can slice until a slicer is connected again. Projects and settings stay."
+      "removeText": "Nobody can slice until a slicer is connected again. Projects and settings stay.",
+      "range": "{{min}} to {{max}}",
+      "notInRange": "Enter a whole number from {{min}} to {{max}}.",
+      "retentionInvalid": "Enter a whole number from {{min}} to {{max}}, or leave it empty.",
+      "urlMissing": "Enter the address. To disconnect the slicer, use “Remove connection”."
     },
     "state": {
       "connected": "Connected, OrcaSlicer {{version}}",
@@ -438,10 +484,12 @@
       "empty": "No imported profiles.",
       "import": "Import profile",
       "deleteTitle": "Remove profile",
-      "deleteText": "Remove “{{name}}”? Printers that use it cannot slice until another profile is chosen."
+      "deleteText": "Remove “{{name}}”? Printers that use it cannot slice until another profile is chosen.",
+      "tooLarge": "The file is too large. A profile may have at most 256 KB."
     },
     "setup": {
       "title": "Slicing",
+      "retry": "Try again",
       "membersMaySlice": "Members may slice",
       "membersAdvanced": "Members see “More options”",
       "vendor": "Vendor",
@@ -451,6 +499,11 @@
       "ownMachineHelp": "Replaces the built-in printer profile. The lists below still follow the model above.",
       "none": "None",
       "materials": "Offered materials",
+      "searchMaterials": "Search materials",
+      "noMatch": "No material matches the search.",
+      "gone": "Not available any more",
+      "goneNamed": "{{name}}: not available any more",
+      "goneWarning": "A chosen imported profile is not available any more. Choose another one.",
       "process": {
         "fine": "Profile behind “Fine”",
         "standard": "Profile behind “Standard”",

@@ -1,10 +1,19 @@
 // One project: the plate on the left (on phones on top), the choices beside it, and after slicing the check and print.
-import { useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { Card, Spinner, Tabs } from '@heroui/react';
 import { Button, SelectableCardList, StatusAlert } from '@attraccess/plugins-frontend-ui';
 import { LayoutGridIcon, ScissorsIcon } from 'lucide-react';
-import { autoSlot } from '../../../shared/slicer/colors';
-import { arrange, boundsOf, placedPositions, placementIssue, rectOf } from '../../../shared/slicer/geometry';
+import { slotPicker } from '../../../shared/slicer/colors';
+import {
+  arrange,
+  boundsOf,
+  footprint,
+  freeSpots,
+  onBed,
+  placedPositions,
+  placementIssue,
+  type Rect,
+} from '../../../shared/slicer/geometry';
 import type { PlateObject, ProjectView, SlicerContext } from '../../../shared/slicer/types';
 import { usePrinterTranslations } from '../i18n';
 import { errorText } from '../shared/errorText';
@@ -21,6 +30,7 @@ import { SimpleChoices } from './SimpleChoices';
 import { addModel, cancelJob, sliceProject } from './slicerApi';
 import { useDraft } from './useDraft';
 import { useMeshes } from './useMeshes';
+import { useSliceOutcome } from './useSliceOutcome';
 import { isQueued, useSliceJob } from './useSliceJob';
 
 /** A model without a colour of its own, on a printer that names none. */
@@ -40,7 +50,17 @@ export function ProjectEditor({ project: initial, context }: { project: ProjectV
   /** The plate and choices the shown result was made from; a change makes it outdated. */
   const [slicedDraft, setSlicedDraft] = useState(() => JSON.stringify(draft));
   const picture = useRef<TakePicture>(null);
+  const outcome = useSliceOutcome(job);
   const { objects, choices } = draft;
+
+  // Changed settings this person may no longer use would have every save and slice refused, with no way to reset them.
+  const forbidden = !context.advanced && Object.keys(choices.advanced).length > 0;
+  const [advancedRemoved, setAdvancedRemoved] = useState(false);
+  useEffect(() => {
+    if (!forbidden) return;
+    setAdvancedRemoved(true);
+    change((current) => ({ choices: { ...current.choices, advanced: {} } }));
+  }, [forbidden, change]);
 
   const meshInfo = (object: PlateObject) => project.meshes.find((mesh) => mesh.id === object.meshId);
   const object = objects.find((item) => item.id === selected) ?? null;
@@ -49,11 +69,14 @@ export function ProjectEditor({ project: initial, context }: { project: ProjectV
 
   const loaded = objects.filter((item) => meshes.has(item.meshId));
   const marked = new Set<string>();
+  const taken: Rect[] = [];
   let problem: string | null = null;
   for (const item of loaded) {
     const source = meshes.get(item.meshId);
     if (!source) continue;
-    const issue = placementIssue(boundsOf(placedPositions(source.positions, item)), context.volume);
+    const bounds = boundsOf(placedPositions(source.positions, item));
+    taken.push(footprint(bounds));
+    const issue = placementIssue(bounds, context.volume);
     if (issue) {
       marked.add(item.id);
       problem ??= t(`slicer.problem.${issue}`, { name: item.name });
@@ -69,12 +92,12 @@ export function ProjectEditor({ project: initial, context }: { project: ProjectV
     [objects, meshes.size],
   );
 
+  const pick = slotPicker(objects, (id) => project.meshes.find((entry) => entry.id === id), context.slots);
   const colorsOf = (item: PlateObject): string[] => {
     const info = meshInfo(item);
     const slotColor = (slot: number | null, color: string | null) => {
       if (context.slots.length === 0) return context.spool?.color ?? color ?? PLAIN;
-      const number =
-        slot !== null && context.slots.some((entry) => entry.slot === slot) ? slot : autoSlot(color, context.slots);
+      const number = pick(slot, color);
       return context.slots.find((entry) => entry.slot === number)?.color ?? color ?? PLAIN;
     };
     const base = slotColor(item.slot, info?.color ?? null);
@@ -85,8 +108,13 @@ export function ProjectEditor({ project: initial, context }: { project: ProjectV
     return [base, ...painted];
   };
 
+  /** A change by the person: what was wrong before may be fixed by it. */
+  const edit: typeof change = (patch) => {
+    setError(null);
+    change(patch);
+  };
   const setObjects = (next: (current: PlateObject[]) => PlateObject[]) =>
-    change((current) => ({ objects: next(current.objects) }));
+    edit((current) => ({ objects: next(current.objects) }));
   const changeObject = (next: PlateObject) =>
     setObjects((current) => current.map((item) => (item.id === next.id ? next : item)));
 
@@ -101,16 +129,28 @@ export function ProjectEditor({ project: initial, context }: { project: ProjectV
       setError(t('slicer.prepare.noRoom'));
       return list;
     }
-    setError(null);
     return list.map((item, index) => ({ ...item, x: places[index][0], y: places[index][1] }));
   };
 
+  const select = (id: string | null) => {
+    if (id !== selected) setLayFlat(false);
+    setSelected(id);
+  };
+
   const copy = () => {
-    if (!object) return;
-    const bed = rectOf(context.volume.bed);
-    const next = { ...object, id: crypto.randomUUID(), x: (bed.minX + bed.maxX) / 2, y: (bed.minY + bed.maxY) / 2 };
-    setObjects((current) => arrangeAll([...current, next]));
-    setSelected(next.id);
+    if (!object || !mesh) return;
+    const [width, depth] = placedSize(mesh, object);
+    const [[x, y]] = freeSpots([[width, depth]], context.volume, taken);
+    // Without a free spot it names one off the plate.
+    if (
+      !onBed({ minX: x - width / 2, minY: y - depth / 2, maxX: x + width / 2, maxY: y + depth / 2 }, context.volume)
+    ) {
+      setError(t('slicer.prepare.noCopyRoom'));
+      return;
+    }
+    const next = { ...object, id: crypto.randomUUID(), x, y };
+    setObjects((current) => [...current, next]);
+    select(next.id);
   };
 
   const add = async (file: File) => {
@@ -118,7 +158,8 @@ export function ProjectEditor({ project: initial, context }: { project: ProjectV
     const next = await addModel(project.printerId, project.id, file);
     setProject(next);
     replace(next);
-    setSelected(next.objects[next.objects.length - 1]?.id ?? null);
+    setError(null);
+    select(next.objects[next.objects.length - 1]?.id ?? null);
   };
 
   const slice = async () => {
@@ -128,6 +169,7 @@ export function ProjectEditor({ project: initial, context }: { project: ProjectV
       await flush();
       const queued = await sliceProject(project.printerId, project.id);
       setSlicedDraft(JSON.stringify(draft));
+      outcome.expect(queued.id);
       setJob(queued);
       setView('layers');
     } catch (failure) {
@@ -171,7 +213,7 @@ export function ProjectEditor({ project: initial, context }: { project: ProjectV
           <Card.Content>
             {/* The height sits inside: the card's content flexes and ignores one of its own. */}
             <div className="pr:h-[45vh] pr:min-h-64 pr:lg:h-[70vh]">
-              {showLayers ? (
+              {showLayers && (
                 <LayerView
                   printerId={project.printerId}
                   projectId={project.id}
@@ -179,7 +221,9 @@ export function ProjectEditor({ project: initial, context }: { project: ProjectV
                   volume={context.volume}
                   filaments={result.stats.filaments}
                 />
-              ) : (
+              )}
+              {/* Only hidden behind the layers: saving takes the preview picture from it. */}
+              <div className="pr:h-full" hidden={showLayers}>
                 <PlateView
                   volume={context.volume}
                   picture={picture}
@@ -191,9 +235,16 @@ export function ProjectEditor({ project: initial, context }: { project: ProjectV
                     selected,
                     layFlat,
                   }}
-                  events={{ onSelect: setSelected, onChange: changeObject }}
+                  events={{
+                    onSelect: select,
+                    onChange: (next) => {
+                      // Laying flat is meant once; a later tap selects again.
+                      setLayFlat(false);
+                      changeObject(next);
+                    },
+                  }}
                 />
-              )}
+              </div>
             </div>
           </Card.Content>
         </Card>
@@ -204,19 +255,23 @@ export function ProjectEditor({ project: initial, context }: { project: ProjectV
 
       <div className="pr:flex pr:min-w-0 pr:flex-col pr:gap-4 pr:lg:w-96">
         {!context.available && <StatusAlert status="warning" title={t('slicer.unavailable')} />}
-        {result && (
-          <ResultPanel
-            printerId={project.printerId}
-            resourceId={context.resourceId}
-            projectId={project.id}
-            job={result.job}
-            stats={result.stats}
-            picture={picture}
-          />
-        )}
-        {job?.state === 'failed' && current && !job.outdated && (
-          <StatusAlert status="danger" title={localized(job.error ?? undefined, language)} />
-        )}
+        <p className="pr:sr-only" role="status">
+          {outcome.ended?.state === 'done' && t('slicer.check.ready')}
+          {outcome.ended?.state === 'failed' && localized(outcome.ended.error ?? undefined, language)}
+        </p>
+        <div ref={outcome.target} className="pr:flex pr:scroll-mt-4 pr:flex-col pr:gap-4 pr:empty:hidden">
+          {result && (
+            <ResultPanel
+              printerId={project.printerId}
+              resourceId={context.resourceId}
+              projectId={project.id}
+              job={result.job}
+              stats={result.stats}
+              picture={picture}
+            />
+          )}
+        </div>
+        {advancedRemoved && <StatusAlert status="warning" title={t('slicer.prepare.advancedRemoved')} />}
 
         <div className="pr:flex pr:flex-wrap pr:gap-2">
           <ModelButton label={t('slicer.prepare.add')} onFile={add} />
@@ -241,7 +296,7 @@ export function ProjectEditor({ project: initial, context }: { project: ProjectV
                 )}
               </>
             )}
-            onSelectionChange={(next) => setSelected(next === null ? null : String(next))}
+            onSelectionChange={(next) => select(next === null ? null : String(next))}
           />
         )}
         {object && mesh && (
@@ -254,17 +309,18 @@ export function ProjectEditor({ project: initial, context }: { project: ProjectV
             onCopy={copy}
             onDelete={() => {
               setObjects((list) => list.filter((item) => item.id !== object.id));
-              setSelected(null);
+              select(null);
             }}
           />
         )}
         {object && selectedInfo && context.slots.length > 0 && (
-          <ColorChoices slots={context.slots} object={object} mesh={selectedInfo} onChange={changeObject} />
+          <ColorChoices slots={context.slots} pick={pick} object={object} mesh={selectedInfo} onChange={changeObject} />
         )}
-        {context.slots.length === 0 && project.meshes.some((item) => item.paintColors.length > 0) && (
+        {/* A shown result says the same in its notes. */}
+        {!result && context.slots.length === 0 && project.meshes.some((item) => item.paintColors.length > 0) && (
           <StatusAlert status="warning" title={t('slicer.colors.oneMaterial')} />
         )}
-        {project.meshes.some((item) => item.colorsDropped) && (
+        {!result && project.meshes.some((item) => item.colorsDropped) && (
           <StatusAlert status="warning" title={t('slicer.colors.dropped')} />
         )}
 
@@ -272,16 +328,36 @@ export function ProjectEditor({ project: initial, context }: { project: ProjectV
           context={context}
           choices={choices}
           overhangs={overhangs}
-          onChange={(next) => change(() => ({ choices: next }))}
+          onChange={(next) => edit(() => ({ choices: next }))}
         />
         {context.advanced && (
-          <MoreOptions context={context} choices={choices} onChange={(next) => change(() => ({ choices: next }))} />
+          <MoreOptions
+            context={context}
+            objects={objects}
+            meshes={project.meshes}
+            choices={choices}
+            onChange={(next) => edit(() => ({ choices: next }))}
+          />
         )}
 
         {/* Always in reach: stays at the bottom of the screen while scrolling through the choices. */}
-        <div className="pr:sticky pr:bottom-0 pr:z-10 pr:flex pr:flex-col pr:gap-2 pr:bg-background pr:py-3">
+        {/* Below the page's own padding, or the choices show through beneath the button. */}
+        <div className="pr:sticky pr:-bottom-4 pr:z-10 pr:flex pr:flex-col pr:gap-2 pr:bg-background pr:py-3 pr:md:-bottom-6 pr:lg:-bottom-8">
+          {job?.state === 'failed' && current && !job.outdated && (
+            <StatusAlert status="danger" title={localized(job.error ?? undefined, language)} />
+          )}
           {problem && <StatusAlert status="danger" title={problem} />}
-          {(error ?? saveError) && <StatusAlert status="danger" title={error ?? saveError ?? ''} />}
+          {error && <StatusAlert status="danger" title={error} />}
+          {saveError && (
+            <StatusAlert status="danger" title={t('slicer.prepare.notSaved')}>
+              <span className="pr:flex pr:flex-col pr:items-start pr:gap-2">
+                {saveError}
+                <Button size="sm" variant="secondary" onPress={() => void flush().catch(() => undefined)}>
+                  {t('slicer.prepare.saveAgain')}
+                </Button>
+              </span>
+            </StatusAlert>
+          )}
           {queued ? (
             <div className="pr:flex pr:items-center pr:gap-3" role="status">
               <Spinner size="sm" />
@@ -292,6 +368,7 @@ export function ProjectEditor({ project: initial, context }: { project: ProjectV
             </div>
           ) : (
             <Button
+              fullWidth
               variant={result ? 'secondary' : 'primary'}
               onPress={() => void slice()}
               isPending={busy}

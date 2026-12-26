@@ -11,19 +11,56 @@ import { readLayerPath } from './scene/meshData';
 import { hasWebGl, isWeakDevice } from './scene/webgl';
 import { fetchToolpath } from './slicerApi';
 
-/** Colours of the kinds of lines, when only one material is printed. */
+/**
+ * Colours of the kinds of lines, when only one material is printed: as many as OrcaSlicer has kinds, none too light or
+ * too dark for either theme.
+ */
 const FEATURE_COLORS = [
   '#e8793a',
-  '#f2b33d',
   '#3b82c4',
-  '#8e5bd1',
   '#2fa66b',
-  '#c94f7c',
-  '#5cb8b2',
+  '#8e5bd1',
+  '#e3b505',
+  '#d64550',
+  '#22b8cf',
+  '#e064b7',
+  '#8c6239',
   '#9aa3ad',
-  '#b5652d',
+  '#8fbf26',
   '#4a5ed1',
+  '#f59fb8',
+  '#12806f',
+  '#8a8a1f',
+  '#8cc8f5',
+  '#a1286a',
+  '#f7b98b',
+  '#5f7389',
+  '#bda4e8',
 ];
+
+/** The names OrcaSlicer writes into the G-code, with their keys in the translations. */
+const FEATURE_KEYS: Record<string, string> = {
+  'Inner wall': 'innerWall',
+  'Outer wall': 'outerWall',
+  'Overhang wall': 'overhangWall',
+  'Sparse infill': 'sparseInfill',
+  'Internal solid infill': 'solidInfill',
+  'Top surface': 'topSurface',
+  'Bottom surface': 'bottomSurface',
+  Ironing: 'ironing',
+  Bridge: 'bridge',
+  'Internal Bridge': 'internalBridge',
+  'Gap infill': 'gapInfill',
+  'Floating vertical shell': 'floatingShell',
+  Skirt: 'skirt',
+  Brim: 'brim',
+  Support: 'support',
+  'Support interface': 'supportInterface',
+  'Support transition': 'supportTransition',
+  'Prime tower': 'primeTower',
+  Custom: 'custom',
+  Multiple: 'multiple',
+};
 
 export function LayerView({
   printerId,
@@ -82,7 +119,10 @@ export function LayerView({
 
   const legend = byTool
     ? filaments.map((filament, index) => ({ name: filament.type ?? `${index + 1}`, color: colors[index] }))
-    : (path.data?.features ?? []).map((name, index) => ({ name, color: colors[index % colors.length] }));
+    : (path.data?.features ?? []).map((name, index) => ({
+        name: FEATURE_KEYS[name] ? t(`slicer.feature.${FEATURE_KEYS[name]}`) : name,
+        color: colors[index % colors.length],
+      }));
 
   return (
     <div className="pr:flex pr:h-full pr:flex-col pr:gap-2">

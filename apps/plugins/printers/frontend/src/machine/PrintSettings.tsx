@@ -7,6 +7,7 @@ import { usePrinterTranslations } from '../i18n';
 import { ChoiceSelect } from '../shared/ChoiceSelect';
 import { ColorDot } from '../shared/ColorDot';
 import { formatDuration, formatGrams } from '../shared/format';
+import { slotName } from '../shared/slotName';
 import { useClock } from '../shared/useClock';
 
 export function PrintSettings({
@@ -111,7 +112,7 @@ export function PrintSettings({
             value={String(slotOf(filament.index) ?? '')}
             options={slots.map((slot) => ({
               value: String(slot.slot),
-              label: [slot.name, slot.type].filter(Boolean).join(' · '),
+              label: [slotName(slot.name, t), slot.type].filter(Boolean).join(' · '),
               color: slot.color,
             }))}
             onChange={(value) => onMap(filament.index, Number(value))}

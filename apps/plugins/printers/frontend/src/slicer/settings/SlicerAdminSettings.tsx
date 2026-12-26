@@ -12,6 +12,17 @@ import { ProfileImport } from './ProfileImport';
 const SETTINGS_KEY = ['printers', 'slicer-settings'];
 const STATUS_KEY = ['printers', 'slicer-status'];
 
+/** The ranges the server takes (backend/slicer/limits.ts and dto.ts). */
+const RANGES = {
+  concurrency: { min: 1, max: 4 },
+  timeout: { min: 1, max: 60 },
+  maxModel: { min: 1, max: 500 },
+  retention: { min: 1, max: 3650 },
+};
+
+const isWithin = (text: string, { min, max }: { min: number; max: number }) =>
+  /^\d+$/.test(text.trim()) && Number(text) >= min && Number(text) <= max;
+
 export function SlicerAdminSettings() {
   const { t, language } = usePrinterTranslations();
   const settings = useQuery({ queryKey: SETTINGS_KEY, queryFn: fetchSlicerSettings });
@@ -40,11 +51,32 @@ function SettingsForm({ settings }: { settings: SlicerSettingsView }) {
   const status = useQuery({ queryKey: STATUS_KEY, queryFn: fetchSlicerStatus });
   const state = status.data?.state;
 
+  const rangeError = (value: string, range: { min: number; max: number }) =>
+    isWithin(value, range) ? null : t('slicer.admin.notInRange', range);
+  const errors = {
+    // An emptied address would not be stored: removing the connection is its own button.
+    url: !locked && settings.url && !url.trim() ? t('slicer.admin.urlMissing') : null,
+    concurrency: rangeError(concurrency, RANGES.concurrency),
+    timeout: rangeError(timeout, RANGES.timeout),
+    maxModel: rangeError(size, RANGES.maxModel),
+    retention:
+      retention.trim() === '' || isWithin(retention, RANGES.retention)
+        ? null
+        : t('slicer.admin.retentionInvalid', RANGES.retention),
+  };
+  const edit = (set: (value: string) => void) => (value: string) => {
+    setMessage(null);
+    set(value);
+  };
+
   const run = async (action: () => Promise<SlicerSettingsView>) => {
     setBusy(true);
     setMessage(null);
     try {
-      client.setQueryData(SETTINGS_KEY, await action());
+      const saved = await action();
+      client.setQueryData(SETTINGS_KEY, saved);
+      // What is stored now: the address as the server keeps it, none after removing it.
+      setUrl(saved.url ?? '');
       setToken('');
       setMessage({ status: 'success', text: t('common.saved') });
       await client.invalidateQueries({ queryKey: STATUS_KEY });
@@ -73,7 +105,7 @@ function SettingsForm({ settings }: { settings: SlicerSettingsView }) {
       className="pr:flex pr:flex-col pr:gap-4"
       onSubmit={(event) => {
         event.preventDefault();
-        void save();
+        if (Object.values(errors).every((error) => !error)) void save();
       }}
     >
       {locked && <StatusAlert status="accent" title={t('slicer.admin.locked')} />}
@@ -89,14 +121,16 @@ function SettingsForm({ settings }: { settings: SlicerSettingsView }) {
             description={t('slicer.admin.urlHelp')}
             placeholder="https://slicer-sidecar:8582"
             value={url}
-            onChange={setUrl}
+            onChange={edit(setUrl)}
+            error={errors.url}
             dataCy="printers-slicer-url"
           />
           <TextInput
             label={t('slicer.admin.token')}
             description={t(settings.tokenConfigured ? 'fields.kept' : 'slicer.admin.tokenHelp')}
             value={token}
-            onChange={setToken}
+            onChange={edit(setToken)}
+            type="password"
             dataCy="printers-slicer-token"
           />
         </>
@@ -109,15 +143,37 @@ function SettingsForm({ settings }: { settings: SlicerSettingsView }) {
           data-cy="printers-slicer-state"
         />
       )}
-      <TextInput label={t('slicer.admin.concurrency')} value={concurrency} onChange={setConcurrency} type="number" />
-      <TextInput label={t('slicer.admin.timeout')} value={timeout} onChange={setTimeoutMinutes} type="number" />
-      <TextInput label={t('slicer.admin.maxModel')} value={size} onChange={setSize} type="number" />
+      <TextInput
+        label={t('slicer.admin.concurrency')}
+        description={t('slicer.admin.range', RANGES.concurrency)}
+        value={concurrency}
+        onChange={edit(setConcurrency)}
+        error={errors.concurrency}
+        inputMode="numeric"
+      />
+      <TextInput
+        label={t('slicer.admin.timeout')}
+        description={t('slicer.admin.range', RANGES.timeout)}
+        value={timeout}
+        onChange={edit(setTimeoutMinutes)}
+        error={errors.timeout}
+        inputMode="numeric"
+      />
+      <TextInput
+        label={t('slicer.admin.maxModel')}
+        description={t('slicer.admin.range', RANGES.maxModel)}
+        value={size}
+        onChange={edit(setSize)}
+        error={errors.maxModel}
+        inputMode="numeric"
+      />
       <TextInput
         label={t('slicer.admin.retention')}
         description={t('slicer.admin.retentionHelp')}
         value={retention}
-        onChange={setRetention}
-        type="number"
+        onChange={edit(setRetention)}
+        error={errors.retention}
+        inputMode="numeric"
       />
       {message && <StatusAlert status={message.status} title={message.text} />}
       <div className="pr:flex pr:flex-wrap pr:justify-end pr:gap-2">

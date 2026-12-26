@@ -14,6 +14,8 @@ export interface ProjectSummary {
   id: number;
   name: string;
   userId: number;
+  /** Who made it; only told to managers. */
+  owner?: string | null;
   lastUsedAt: string;
 }
 
@@ -39,7 +41,8 @@ export const saveProject = (
   printerId: number,
   projectId: number,
   patch: { name?: string; objects?: PlateObject[]; choices?: SliceChoices },
-) => request<ProjectView>(projectPath(printerId, projectId), json('PATCH', patch));
+  init: RequestInit = {},
+) => request<ProjectView>(projectPath(printerId, projectId), { ...json('PATCH', patch), ...init });
 export const deleteProject = (printerId: number, projectId: number) =>
   request<null>(projectPath(printerId, projectId), { method: 'DELETE' });
 

@@ -190,6 +190,7 @@
     "startNeedsSession": "Zum Starten eines Drucks beginnen Sie eine Sitzung an dieser Ressource.",
     "loaded": "Geladen: {{materials}}",
     "unknownMaterial": "unbekanntes Material",
+    "externalSpool": "Externe Spule",
     "faultHelp": "Was bedeutet das?",
     "statusOnly": "Dieser Drucker meldet nur seinen Status.",
     "unreachable": "Der Drucker antwortet nicht, sein aktueller Zustand ist daher nicht bekannt.",
@@ -232,10 +233,33 @@
     "docsUrl": "https://docs.attraccess.com/#/de/plugins/printers/overview?id=sitzung-beenden-wenn-der-druck-fertig-ist"
   },
   "slicer": {
+    "feature": {
+      "innerWall": "Innenwand",
+      "outerWall": "Außenwand",
+      "overhangWall": "Überhangwand",
+      "sparseInfill": "Füllung",
+      "solidInfill": "Massive Füllung",
+      "topSurface": "Oberseite",
+      "bottomSurface": "Unterseite",
+      "ironing": "Glätten",
+      "bridge": "Brücke",
+      "internalBridge": "Innere Brücke",
+      "gapInfill": "Lückenfüllung",
+      "floatingShell": "Freischwebende Außenschale",
+      "skirt": "Umrandung",
+      "brim": "Brim",
+      "support": "Stützen",
+      "supportInterface": "Stützen-Kontaktschicht",
+      "supportTransition": "Stützen-Übergang",
+      "primeTower": "Spülturm",
+      "custom": "Druckerbefehle",
+      "multiple": "Mehrere"
+    },
     "title": "Slicer",
     "notOffered": "Slicen steht Ihnen an diesem Drucker nicht zur Verfügung.",
     "unavailable": "Der Slicer ist gerade nicht verfügbar. Ihr Projekt bleibt erhalten.",
-    "modelFailed": "Das Modell konnte nicht angezeigt werden.",
+    "modelFailed": "Das Modell wurde nicht hochgeladen",
+    "notFound": "Diese Seite gibt es nicht. Vielleicht wurde der Drucker oder das Projekt gelöscht.",
     "noWebGl": "Dieser Browser kann kein 3D anzeigen. Alles andere funktioniert, auch die Zahlenfelder jedes Objekts.",
     "slice": "Slicen",
     "sliceAgain": "Neu slicen",
@@ -269,11 +293,14 @@
       "size1": "Tiefe (mm)",
       "size2": "Höhe (mm)",
       "scale": "Größe (%)",
-      "turnBy": "Um 90° drehen",
+      "turnBy": "Drehen (Grad)",
       "turn0": "Um X drehen",
       "turn1": "Um Y drehen",
       "turn2": "Um Z drehen",
       "layFlat": "Flach hinlegen",
+      "layFlatHint": "Tippen Sie auf die Fläche des Modells, die auf der Platte liegen soll.",
+      "sizeHint": "Breite, Tiefe, Höhe und Größe ändern sich gemeinsam, damit die Form erhalten bleibt.",
+      "sizeLimit": "Die Größe kann {{min}} % bis {{max}} % betragen.",
       "copy": "Kopieren",
       "delete": "Löschen"
     },
@@ -281,8 +308,8 @@
       "base": "Eigene Farbe",
       "object": "Objekt",
       "painted": "Bemalte Farbe {{number}} ({{color}})",
-      "oneMaterial": "Dieser Drucker hat keinen Materialwechsler: Das Modell wird einfarbig gedruckt.",
-      "dropped": "Die Farben dieser Datei konnten nicht übernommen werden. Sie wird einfarbig geöffnet."
+      "oneMaterial": "Dieser Drucker druckt nur ein Material: Das Modell wird einfarbig gedruckt.",
+      "dropped": "Einige Farben der Datei konnten nicht übernommen werden."
     },
     "more": {
       "title": "Mehr Optionen",
@@ -371,7 +398,17 @@
       "layer": "Schicht {{layer}} von {{total}}",
       "layers": "{{number}} Schichten",
       "waste": "davon {{grams}} für Farbwechsel",
-      "cannotStart": "Zum Starten brauchen Sie eine laufende Nutzung dieser Ressource. Sie können die Datei unter „Meine Dateien“ speichern.",
+      "cannotStart": {
+        "session": "Zum Starten brauchen Sie eine laufende Nutzung dieser Ressource. Sie können die Datei unter „Meine Dateien“ speichern.",
+        "notAllowed": "Sie dürfen auf diesem Drucker keine Drucke starten. Sie können die Datei unter „Meine Dateien“ speichern.",
+        "noResource": "Dieser Drucker gehört zu keiner Ressource und kann deshalb hier nicht gestartet werden. Sie können die Datei unter „Meine Dateien“ speichern.",
+        "offline": "Der Drucker ist nicht erreichbar. Sie können die Datei unter „Meine Dateien“ speichern.",
+        "unsupported": "Dieser Drucker kann nicht aus Attraccess gestartet werden. Sie können die Datei unter „Meine Dateien“ speichern.",
+        "busy": "Der Drucker ist mit einem Druck beschäftigt. Sie können die Datei unter „Meine Dateien“ speichern.",
+        "fault": "Der Drucker meldet einen Fehler. Sie können die Datei unter „Meine Dateien“ speichern."
+      },
+      "chooseMaterials": "Materialien wählen und starten",
+      "ready": "Das Slicen ist fertig. Das Ergebnis wird angezeigt.",
       "saved": "Unter „Meine Dateien“ gespeichert.",
       "save": "In „Meine Dateien“ speichern"
     },
@@ -379,8 +416,12 @@
       "add": "Modell hinzufügen",
       "arrange": "Anordnen",
       "objects": "Objekte auf der Platte",
-      "outside": "Einige Objekte stehen über die Platte hinaus oder sind zu hoch. Verschieben oder verkleinern Sie sie.",
+      "outside": "Steht über die Platte hinaus oder ist zu hoch. Verschieben oder verkleinern Sie es.",
       "noRoom": "Für alle Objekte ist nicht genug Platz.",
+      "noCopyRoom": "Auf der Platte ist kein freier Platz für eine Kopie. Verschieben oder verkleinern Sie zuerst Objekte.",
+      "advancedRemoved": "Sie dürfen „Weitere Optionen“ auf diesem Drucker nicht mehr verwenden. Die dort geänderten Einstellungen wurden aus diesem Projekt entfernt.",
+      "notSaved": "Ihre letzte Änderung ist nicht gespeichert.",
+      "saveAgain": "Erneut speichern",
       "gestures": "Antippen zum Auswählen, ziehen zum Verschieben, zwei Finger zum Zoomen. Dieselben Werte lassen sich unten eingeben."
     },
     "problem": {
@@ -394,6 +435,7 @@
     "projects": {
       "name": "Projekt",
       "used": "Zuletzt verwendet",
+      "owner": "Person",
       "title": "Meine Modelle",
       "empty": "Noch keine Projekte. Fügen Sie zum Start ein Modell hinzu.",
       "new": "Neu aus Modell",
@@ -415,7 +457,11 @@
       "check": "Verbindung prüfen",
       "remove": "Verbindung entfernen",
       "removeTitle": "Slicer-Verbindung entfernen",
-      "removeText": "Bis wieder ein Slicer verbunden ist, kann niemand slicen. Projekte und Einstellungen bleiben erhalten."
+      "removeText": "Bis wieder ein Slicer verbunden ist, kann niemand slicen. Projekte und Einstellungen bleiben erhalten.",
+      "range": "{{min}} bis {{max}}",
+      "notInRange": "Geben Sie eine ganze Zahl von {{min}} bis {{max}} ein.",
+      "retentionInvalid": "Geben Sie eine ganze Zahl von {{min}} bis {{max}} ein oder lassen Sie das Feld leer.",
+      "urlMissing": "Geben Sie die Adresse ein. Zum Trennen des Slicers verwenden Sie „Verbindung entfernen“."
     },
     "state": {
       "connected": "Verbunden, OrcaSlicer {{version}}",
@@ -438,10 +484,12 @@
       "empty": "Keine importierten Profile.",
       "import": "Profil importieren",
       "deleteTitle": "Profil entfernen",
-      "deleteText": "„{{name}}“ entfernen? Drucker, die es verwenden, können erst wieder slicen, wenn ein anderes Profil gewählt ist."
+      "deleteText": "„{{name}}“ entfernen? Drucker, die es verwenden, können erst wieder slicen, wenn ein anderes Profil gewählt ist.",
+      "tooLarge": "Die Datei ist zu groß. Ein Profil darf höchstens 256 KB groß sein."
     },
     "setup": {
       "title": "Slicen",
+      "retry": "Erneut versuchen",
       "membersMaySlice": "Mitglieder dürfen slicen",
       "membersAdvanced": "Mitglieder sehen „Mehr Optionen“",
       "vendor": "Hersteller",
@@ -451,6 +499,11 @@
       "ownMachineHelp": "Ersetzt das mitgelieferte Druckerprofil. Die Listen darunter richten sich weiter nach dem Modell oben.",
       "none": "Keines",
       "materials": "Angebotene Materialien",
+      "searchMaterials": "Materialien suchen",
+      "noMatch": "Kein Material passt zur Suche.",
+      "gone": "Nicht mehr verfügbar",
+      "goneNamed": "{{name}}: nicht mehr verfügbar",
+      "goneWarning": "Ein gewähltes importiertes Profil ist nicht mehr verfügbar. Wählen Sie ein anderes.",
       "process": {
         "fine": "Profil hinter „Fein“",
         "standard": "Profil hinter „Standard“",

@@ -9,7 +9,8 @@ export interface SetupDraft {
   /** An imported printer profile used instead of the built-in one. */
   importedMachine: number | null;
   plateType: string;
-  materials: SlicingSetup['materials'];
+  /** Null until chosen: a model that was just picked proposes its own. An empty list stays empty. */
+  materials: SlicingSetup['materials'] | null;
   processes: Partial<Record<Quality, ProfileRef>>;
 }
 
@@ -22,13 +23,14 @@ export const materialName = (profile: string) => profile.split(' @')[0].trim();
 
 export function draftOf(setup: SlicingSetup | null, suggestion: MachineProfile | null | undefined): SetupDraft {
   const machine = setup?.machine;
-  const builtin = machine?.source === 'builtin' ? machine : null;
+  const stored =
+    machine?.source === 'builtin' ? { vendor: machine.vendor, machine: machine.name } : (setup?.base ?? null);
   return {
-    vendor: builtin?.vendor ?? (setup ? null : (suggestion?.vendor ?? null)),
-    machine: builtin?.name ?? (setup ? null : (suggestion?.name ?? null)),
+    vendor: stored?.vendor ?? (setup ? null : (suggestion?.vendor ?? null)),
+    machine: stored?.machine ?? (setup ? null : (suggestion?.name ?? null)),
     importedMachine: machine?.source === 'imported' ? machine.id : null,
     plateType: setup?.plateType ?? 'Textured PEI Plate',
-    materials: setup?.materials ?? [],
+    materials: setup?.materials ?? null,
     processes: setup?.processes ?? {},
   };
 }
@@ -52,9 +54,9 @@ export function proposed(draft: SetupDraft, profile: MachineProfile, options: Ma
     if (!processes[quality] && match) processes[quality] = builtin(match.name);
   }
   const defaults = profile.defaultFilaments.filter((name) => options.filaments.some((item) => item.name === name));
-  const materials = draft.materials.length
-    ? draft.materials
-    : defaults.slice(0, MAX_MATERIALS).map((name) => ({ name: materialName(name), profile: builtin(name) }));
+  const materials =
+    draft.materials ??
+    defaults.slice(0, MAX_MATERIALS).map((name) => ({ name: materialName(name), profile: builtin(name) }));
   return { ...draft, processes, materials };
 }
 
@@ -67,6 +69,17 @@ export function setupOf(draft: SetupDraft): SlicingSetup | null {
         ? { source: 'builtin', vendor: draft.vendor, name: draft.machine }
         : null;
   const { fine, standard, fast } = draft.processes;
-  if (!machine || !fine || !standard || !fast || draft.materials.length === 0) return null;
-  return { machine, plateType: draft.plateType, materials: draft.materials, processes: { fine, standard, fast } };
+  if (!machine || !fine || !standard || !fast || !draft.materials?.length) return null;
+  // Beside an imported printer profile, the built-in one the lists follow is stored too.
+  const base =
+    machine.source === 'imported' && draft.vendor && draft.machine
+      ? { vendor: draft.vendor, machine: draft.machine }
+      : null;
+  return {
+    machine,
+    plateType: draft.plateType,
+    materials: draft.materials,
+    processes: { fine, standard, fast },
+    ...(base ? { base } : {}),
+  };
 }

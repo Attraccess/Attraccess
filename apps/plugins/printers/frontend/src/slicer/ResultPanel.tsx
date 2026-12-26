@@ -1,18 +1,32 @@
 // A finished slice: what it takes, what to know, and starting or keeping it.
 import { useState, type RefObject } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { Card, Checkbox, Label } from '@heroui/react';
+import { Card, Checkbox } from '@heroui/react';
 import { Button, StatusAlert } from '@attraccess/plugins-frontend-ui';
 import { useNavigate } from 'react-router-dom';
 import type { JobView, SliceStats } from '../../../shared/slicer/types';
-import { fetchMachineView, startPrint } from '../api';
+import { fetchMachineView, PrintersApiError, startPrint, type MachineView } from '../api';
 import { usePrinterTranslations } from '../i18n';
 import { machineViewKey } from '../machine/PrinterPanel';
 import { ColorDot } from '../shared/ColorDot';
 import { errorText } from '../shared/errorText';
 import { formatDuration, formatGrams, isRunning, localized } from '../shared/format';
+import { usePrinterLive } from '../shared/usePrinterLive';
 import type { TakePicture } from './PlateView';
 import { saveResult } from './slicerApi';
+
+/** The print dialog of the resource has a chooser for these. */
+const CHOOSE_MATERIALS = ['mapping_needed', 'mixed_spools'];
+
+/** Why this printer cannot be started now, as a key of the translations; null when it can. */
+function obstacle(view: MachineView): string | null {
+  if (!view.online) return 'offline';
+  if (!view.controllable || !view.capabilities.includes('start')) return 'unsupported';
+  if (!view.rights.hasSession) return 'session';
+  if (!view.rights.start) return 'notAllowed';
+  if (view.starting || isRunning(view.state)) return 'busy';
+  return view.state === 'error' ? 'fault' : null;
+}
 
 export function ResultPanel({
   printerId,
@@ -23,7 +37,7 @@ export function ResultPanel({
   picture,
 }: {
   printerId: number;
-  /** Null for a printer without a machine, which offers no start. */
+  /** Null for a printer without a resource, which offers no start. */
   resourceId: number | null;
   projectId: number;
   job: JobView;
@@ -37,19 +51,20 @@ export function ResultPanel({
   const [busy, setBusy] = useState<'save' | 'start' | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [saved, setSaved] = useState(job.fileId !== null);
+  /** A saved file whose start needs materials to be chosen first. */
+  const [unmapped, setUnmapped] = useState<number | null>(null);
+  const [interval, setInterval] = useState<number | false>(false);
   const view = useQuery({
     queryKey: machineViewKey(resourceId ?? 0),
     queryFn: () => fetchMachineView(resourceId as number),
     enabled: resourceId !== null,
+    refetchInterval: interval,
   });
-  const printer = view.data;
-  const mayStart =
-    !!printer?.rights.start &&
-    printer.online &&
-    printer.controllable &&
-    printer.capabilities.includes('start') &&
-    !isRunning(printer.state) &&
-    printer.state !== 'error';
+  const fallback = usePrinterLive(resourceId === null ? undefined : printerId, machineViewKey(resourceId ?? 0));
+  if (fallback !== interval) setInterval(fallback);
+  const why = resourceId === null ? 'noResource' : view.data ? obstacle(view.data) : null;
+  // The start being sent makes the printer busy: the button must not vanish under it.
+  const mayStart = busy === 'start' || (!!view.data && why === null);
 
   const keep = async (): Promise<number> => {
     const image = (await picture.current?.().catch(() => null)) ?? null;
@@ -62,14 +77,18 @@ export function ResultPanel({
   const run = async (what: 'save' | 'start') => {
     setBusy(what);
     setError(null);
+    setUnmapped(null);
+    let fileId: number | null = null;
     try {
-      const fileId = await keep();
+      fileId = await keep();
       if (what === 'start') {
         await startPrint(printerId, { fileId, plate: 1, bedConfirmed: bed });
-        navigate(-1);
+        // The resource's page shows the print. Replaced, so "back" does not return to a result already started.
+        navigate(`/resources/${resourceId}`, { replace: true });
       }
     } catch (failure) {
       setError(errorText(failure, language));
+      if (failure instanceof PrintersApiError && CHOOSE_MATERIALS.includes(failure.code ?? '')) setUnmapped(fileId);
     } finally {
       setBusy(null);
     }
@@ -109,19 +128,29 @@ export function ResultPanel({
       {job.notices.map((notice, index) => (
         <StatusAlert key={index} status="warning" title={localized(notice, language)} />
       ))}
-      {mayStart ? (
+      {mayStart && (
         <Checkbox isSelected={bed} onChange={setBed} data-cy="printers-slicer-bed">
-          <Checkbox.Control>
-            <Checkbox.Indicator />
-          </Checkbox.Control>
           <Checkbox.Content>
-            <Label>{t('dialog.bed')}</Label>
+            <Checkbox.Control>
+              <Checkbox.Indicator />
+            </Checkbox.Control>
+            {t('dialog.bed')}
           </Checkbox.Content>
         </Checkbox>
-      ) : (
-        <p className="pr:text-sm pr:text-muted">{t('slicer.check.cannotStart')}</p>
       )}
+      {!mayStart && why && <p className="pr:text-sm pr:text-muted">{t(`slicer.check.cannotStart.${why}`)}</p>}
+      {view.isError && !view.data && <StatusAlert status="danger" title={errorText(view.error, language)} />}
       {error && <StatusAlert status="danger" title={error} />}
+      {unmapped !== null && (
+        <Button
+          variant="primary"
+          onPress={() =>
+            navigate(`/resources/${resourceId}?print=${resourceId}&printFile=${unmapped}`, { replace: true })
+          }
+        >
+          {t('slicer.check.chooseMaterials')}
+        </Button>
+      )}
       {saved && <StatusAlert status="success" title={t('slicer.check.saved')} />}
       <div className="pr:flex pr:flex-wrap pr:gap-2">
         {mayStart && (

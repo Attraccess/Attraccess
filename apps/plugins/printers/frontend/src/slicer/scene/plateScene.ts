@@ -43,7 +43,21 @@ export function createPlateScene(host: HTMLElement, volume: BuildVolume, events:
   const ray = new Raycaster();
   const bed = new Plane(new Vector3(0, 0, 1), 0);
   let state: PlateState | null = null;
-  let press: { x: number; y: number; id: string | null; offset: Vector2 | null; moved: boolean } | null = null;
+  let press: {
+    x: number;
+    y: number;
+    id: string | null;
+    offset: Vector2 | null;
+    /** Where the dragged object stood. */
+    from: Vector2 | null;
+    moved: boolean;
+  } | null = null;
+  // Only turning and shifting the view stop while an object is dragged. The controls stay on, so they know of every
+  // finger and a second one can still zoom.
+  const holdView = (held: boolean) => {
+    stage.controls.enableRotate = !held;
+    stage.controls.enablePan = !held;
+  };
 
   const update = (next: PlateState) => {
     state = next;
@@ -102,23 +116,29 @@ export function createPlateScene(host: HTMLElement, volume: BuildVolume, events:
 
   const down = (event: PointerEvent) => {
     if (!event.isPrimary) {
-      // A second finger turns the view instead.
+      // A second finger zooms instead: the object goes back to where the drag began.
+      const object = press?.moved && press.offset ? state?.objects.find((item) => item.id === press?.id) : null;
+      if (object && press?.from) events.onChange({ ...object, x: press.from.x, y: press.from.y });
       press = null;
-      stage.controls.enabled = true;
+      holdView(false);
       return;
     }
     aim(event);
     const hit = ray.intersectObjects([...shown.values()])[0];
     const id = (hit?.object.userData['id'] as string) ?? null;
     let offset: Vector2 | null = null;
+    let from: Vector2 | null = null;
     // Only the selected object is dragged, so the view can still be turned across the others.
-    if (id && id === state?.selected && !state.layFlat) {
+    if (event.button === 0 && id && id === state?.selected && !state.layFlat) {
       const object = state.objects.find((item) => item.id === id);
       const at = ray.ray.intersectPlane(bed, new Vector3());
-      if (object && at) offset = new Vector2(object.x - at.x, object.y - at.y);
-      if (offset) stage.controls.enabled = false;
+      if (object && at) {
+        offset = new Vector2(object.x - at.x, object.y - at.y);
+        from = new Vector2(object.x, object.y);
+      }
     }
-    press = { x: event.clientX, y: event.clientY, id, offset, moved: false };
+    holdView(!!offset);
+    press = { x: event.clientX, y: event.clientY, id, offset, from, moved: false };
   };
 
   const move = (event: PointerEvent) => {
@@ -137,7 +157,7 @@ export function createPlateScene(host: HTMLElement, volume: BuildVolume, events:
   };
 
   const up = (event: PointerEvent) => {
-    stage.controls.enabled = true;
+    holdView(false);
     if (!press || !event.isPrimary) return;
     if (!press.moved && state) {
       aim(event);
@@ -152,7 +172,7 @@ export function createPlateScene(host: HTMLElement, volume: BuildVolume, events:
     press = null;
   };
 
-  // Captured, so the view's own controls are switched off before they see a drag of an object.
+  // Captured, so turning the view is switched off before the controls see a drag of an object.
   stage.canvas.addEventListener('pointerdown', down, true);
   stage.canvas.addEventListener('pointermove', move);
   stage.canvas.addEventListener('pointerup', up);

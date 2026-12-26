@@ -211,9 +211,8 @@ it('saves the slicing settings of a printer', async () => {
   await screen.findByText('Offered materials');
   fireEvent.click(screen.getByRole('button', { name: 'Save' }));
   await waitFor(() =>
+    // The switches save by themselves, so this sends the profiles only.
     expect(saveSlicing).toHaveBeenCalledWith(3, {
-      membersMaySlice: true,
-      membersAdvanced: true,
       setup: expect.objectContaining({ machine: { source: 'builtin', vendor: 'BBL', name: machine.name } }),
     }),
   );
