@@ -1,7 +1,7 @@
 import { Button, StatusAlert, useTranslations } from '@attraccess/plugins-frontend-ui';
 import en from './en.json';
 import de from './de.json';
-import { useCallback, useState } from 'react';
+import { useCallback, useMemo, useState } from 'react';
 import { CsvInviteUploadDto, useInviteUsersFromCsv, ApiError, useFindManyKey } from '@attraccess/react-query-client';
 import { useToastMessage } from '../../../../components/toastProvider';
 import { useQueryClient } from '@tanstack/react-query';
@@ -10,7 +10,7 @@ import { useCsvPreview } from './useCsvPreview';
 import { CsvColumnMapping, CsvFieldMapping } from './CsvFieldMapping';
 import { CsvPreviewTable } from './CsvPreviewTable';
 import { CsvRowErrorsTable } from './CsvRowErrorsTable';
-import { clearMissingColumns, CsvColumnChoices } from './csvColumnChoices';
+import { COLUMN_FIELD_NAME_KEYS, matchChoicesToHeaders } from './csvColumnChoices';
 
 export interface Props {
   onSuccess?: () => void;
@@ -31,12 +31,14 @@ export function CsvInvite({ onSuccess, onError }: Readonly<Props>) {
   const queryClient = useQueryClient();
 
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
-  const [{ mapping, cleared }, setChoices] = useState<CsvColumnChoices>({ mapping: {}, cleared: [] });
-  const keepColumnsOf = useCallback(
-    (headers: string[]) => setChoices((choices) => clearMissingColumns(choices.mapping, headers)),
-    [],
+  const { csvHeaders, previewRows, isLoading } = useCsvPreview(selectedFile);
+  // Kept as chosen, so that a corrected file brings back a choice the file before it had no column for.
+  const [chosen, setChosen] = useState<CsvColumnMapping>({});
+  // Until a new file's headers are read, all choices count: the server refuses a column the file lacks.
+  const { mapping, missing } = useMemo(
+    () => matchChoicesToHeaders(chosen, isLoading ? [] : csvHeaders),
+    [chosen, csvHeaders, isLoading],
   );
-  const { csvHeaders, previewRows } = useCsvPreview(selectedFile, keepColumnsOf);
   const [rowErrors, setRowErrors] = useState<CsvRowError[]>([]);
   const [ignoredRows, setIgnoredRows] = useState<number[]>([]);
 
@@ -45,9 +47,6 @@ export function CsvInvite({ onSuccess, onError }: Readonly<Props>) {
     setRowErrors([]);
     setIgnoredRows([]);
   }, []);
-
-  // A cleared choice is named until it is made again: without the role column, nobody would get a role.
-  const stillCleared = cleared.filter((key) => !mapping[key]);
 
   // Row 0 is a problem with the whole file, which cannot be skipped (the server rejects it).
   const hasFileError = rowErrors.some((error) => error.row === 0);
@@ -117,7 +116,6 @@ export function CsvInvite({ onSuccess, onError }: Readonly<Props>) {
         onPress={() =>
           pickCsvFile((file) => {
             setSelectedFile(file);
-            setChoices((choices) => ({ ...choices, cleared: [] }));
             forgetRowErrors();
           })
         }
@@ -125,12 +123,13 @@ export function CsvInvite({ onSuccess, onError }: Readonly<Props>) {
         {selectedFile ? selectedFile.name : t('inputs.file')}
       </Button>
 
-      {stillCleared.length > 0 && (
+      {/* An empty optional field does not stop the invite, so people would be invited without their role unnoticed. */}
+      {missing.length > 0 && (
         <StatusAlert
           status="warning"
           role="alert"
-          title={t('clearedColumns.warning', {
-            fields: stillCleared.map((key) => t(`clearedColumns.fields.${key}`)).join(', '),
+          title={t('missingColumns', {
+            fields: missing.map((key) => t(COLUMN_FIELD_NAME_KEYS[key])).join(', '),
           })}
         />
       )}
@@ -140,11 +139,10 @@ export function CsvInvite({ onSuccess, onError }: Readonly<Props>) {
         mapping={mapping}
         isDisabled={isPending}
         onChange={(change) => {
-          const next = { ...mapping, ...change };
-          if ((Object.keys(change) as (keyof CsvColumnMapping)[]).some((key) => next[key] !== mapping[key])) {
+          if ((Object.keys(change) as (keyof CsvColumnMapping)[]).some((key) => change[key] !== mapping[key])) {
             forgetRowErrors();
           }
-          setChoices((choices) => ({ ...choices, mapping: next }));
+          setChosen((choices) => ({ ...choices, ...change }));
         }}
       />
 

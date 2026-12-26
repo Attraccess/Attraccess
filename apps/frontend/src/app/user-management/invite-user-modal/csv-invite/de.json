@@ -21,16 +21,7 @@
     "invite": "Einladen",
     "inviteIgnore": "Fehlgeschlagene Zeilen überspringen und einladen"
   },
-  "clearedColumns": {
-    "warning": "Einige Spalten gibt es in dieser Datei nicht. Bitte wählen Sie neu: {{fields}}",
-    "fields": {
-      "emailKey": "E-Mail",
-      "usernameKey": "Benutzername",
-      "firstNameKey": "Vorname",
-      "lastNameKey": "Nachname",
-      "roleKeyColumn": "Rollenspalte"
-    }
-  },
+  "missingColumns": "Einige Spalten gibt es in dieser Datei nicht. Bitte wählen Sie erneut: {{fields}}",
   "errors": {
     "title": "Import-Fehler",
     "wholeFile": "Ganze Datei",
@@ -46,7 +37,8 @@
     },
     "fields": {
       "firstName": "Vorname",
-      "lastName": "Nachname"
+      "lastName": "Nachname",
+      "roleColumn": "Rollenspalte"
     },
     "reasons": {
       "DUPLICATE_IN_DB": "Wird bereits von einem bestehenden Konto verwendet",

@@ -21,16 +21,7 @@
     "invite": "Invite",
     "inviteIgnore": "Invite skipping failed rows"
   },
-  "clearedColumns": {
-    "warning": "Some columns are not in this file. Choose again: {{fields}}",
-    "fields": {
-      "emailKey": "Email",
-      "usernameKey": "Username",
-      "firstNameKey": "First name",
-      "lastNameKey": "Last name",
-      "roleKeyColumn": "Role column"
-    }
-  },
+  "missingColumns": "Some columns are not in this file. Choose again: {{fields}}",
   "errors": {
     "title": "Import errors",
     "wholeFile": "Whole file",
@@ -46,7 +37,8 @@
     },
     "fields": {
       "firstName": "First name",
-      "lastName": "Last name"
+      "lastName": "Last name",
+      "roleColumn": "Role column"
     },
     "reasons": {
       "DUPLICATE_IN_DB": "Already used by an existing account",

@@ -12,7 +12,11 @@ const state = vi.hoisted(() => ({
 }));
 vi.mock('@attraccess/plugins-frontend-ui', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@attraccess/plugins-frontend-ui')>()),
-  ...(await (() => ({ useTranslations: () => ({ t: (key: string) => key }) }))()),
+  ...(await (() => ({
+    useTranslations: () => ({
+      t: (key: string, values?: { fields: string }) => (values ? `${key}: ${values.fields}` : key),
+    }),
+  }))()),
 }));
 vi.mock('@tanstack/react-query', () => ({ useQueryClient: () => ({ invalidateQueries: state.invalidate }) }));
 vi.mock('../../../../components/toastProvider', () => ({
@@ -227,6 +231,16 @@ it.each(['email,email ,username', 'email,username, ', 'email,username,'])(
   },
 );
 
+const warning = () => screen.queryByRole('alert')?.textContent;
+const ALL_COLUMNS = {
+  emailKey: 'email',
+  usernameKey: 'username',
+  firstNameKey: 'first',
+  lastNameKey: 'last',
+  roleKeyColumn: 'role',
+  ignoredRows: [],
+};
+
 async function pickAllMapped() {
   await pickAndMap('email,username,first,last,role\r\nada@example.test,Ada,Ada,Lovelace,member\r\n');
   await map('inputs.fieldMapping.firstName', 'first');
@@ -248,7 +262,7 @@ it.each(['next.csv', 'people.csv'])(
     await pickNext('email,username,first,group\r\nben@example.test,Ben,Ben,member\r\n', name);
 
     // No toast reports the cleared choices, so the warning has to announce itself.
-    expect((await screen.findByRole('alert')).textContent).toContain('clearedColumns.warning');
+    expect(warning()).toBe('missingColumns: errors.fields.lastName, errors.fields.roleColumn');
     invite();
     expect(sentConfig()).toEqual({
       emailKey: 'email',
@@ -258,9 +272,9 @@ it.each(['next.csv', 'people.csv'])(
     });
 
     await map('inputs.fieldMapping.lastName', 'group');
-    expect(screen.getByText('clearedColumns.warning')).toBeTruthy();
+    expect(warning()).toBe('missingColumns: errors.fields.roleColumn');
     await map('inputs.fieldMapping.roleKeyColumn', 'group');
-    expect(screen.queryByText('clearedColumns.warning')).toBeNull();
+    expect(warning()).toBeUndefined();
   },
 );
 
@@ -268,7 +282,7 @@ it('asks for a cleared email column instead of sending it', async () => {
   await pickAndMap();
   state.file = csv('mail,username\r\nben@example.test,Ben\r\n', 'next.csv');
   pick('people.csv');
-  expect(await screen.findByText('clearedColumns.warning')).toBeTruthy();
+  await waitFor(() => expect(warning()).toBe('missingColumns: inputs.fieldMapping.email'));
   invite();
   expect(state.invite).not.toHaveBeenCalled();
   expect(state.error).toHaveBeenCalledWith(expect.objectContaining({ title: 'errors.missingConfig.title' }));
@@ -277,16 +291,9 @@ it('asks for a cleared email column instead of sending it', async () => {
 it('shows no warning when every chosen column is in the next file', async () => {
   await pickAllMapped();
   await pickNext('role,last,first,username,email\r\nmember,Byron,Ben,Ben,ben@example.test\r\n');
-  expect(screen.queryByText('clearedColumns.warning')).toBeNull();
+  expect(warning()).toBeUndefined();
   invite();
-  expect(sentConfig()).toEqual({
-    emailKey: 'email',
-    usernameKey: 'username',
-    firstNameKey: 'first',
-    lastNameKey: 'last',
-    roleKeyColumn: 'role',
-    ignoredRows: [],
-  });
+  expect(sentConfig()).toEqual(ALL_COLUMNS);
 });
 
 it.each([
@@ -298,14 +305,55 @@ it.each([
   state.file = csv(content, 'broken.csv');
   pick('people.csv');
   await waitFor(() => expect(screen.queryByText('ada@example.test')).toBeNull());
-  expect(screen.queryByText('clearedColumns.warning')).toBeNull();
+  expect(warning()).toBeUndefined();
   invite();
-  expect(sentConfig()).toEqual({
-    emailKey: 'email',
-    usernameKey: 'username',
-    firstNameKey: 'first',
-    lastNameKey: 'last',
-    roleKeyColumn: 'role',
-    ignoredRows: [],
-  });
+  expect(sentConfig()).toEqual(ALL_COLUMNS);
+});
+
+it('takes up a choice again when the corrected file has its column, so that nobody loses the role', async () => {
+  await pickAllMapped();
+  await pickNext('email,username,first,last,rolle\r\nben@example.test,Ben,Ben,Byron,member\r\n');
+  expect(warning()).toBe('missingColumns: errors.fields.roleColumn');
+
+  // A file that cannot be read in between says nothing about the columns.
+  state.file = csv('email,user\n"unterminated', 'broken.csv');
+  pick('next.csv');
+  expect(warning()).toBeUndefined();
+  await waitFor(() => expect(screen.queryByText('ben@example.test')).toBeNull());
+  expect(warning()).toBeUndefined();
+
+  state.file = csv('email,username,first,last,role\r\ncy@example.test,Cy,Cy,Young,member\r\n', 'fixed.csv');
+  pick('broken.csv');
+  await screen.findByText('cy@example.test');
+  expect(warning()).toBeUndefined();
+  invite();
+  expect(sentConfig()).toEqual(ALL_COLUMNS);
+});
+
+it('names a missing column again for every further file that lacks it', async () => {
+  await pickAllMapped();
+  await pickNext('email,username,first,last\r\nben@example.test,Ben,Ben,Byron\r\n');
+  state.file = csv('email,username,first,last\r\ncy@example.test,Cy,Cy,Young\r\n', 'third.csv');
+  pick('next.csv');
+  await screen.findByText('cy@example.test');
+  expect(warning()).toBe('missingColumns: errors.fields.roleColumn');
+});
+
+it('judges the choices by the picked file only, never by the one before it', async () => {
+  await pickAllMapped();
+  const slow = csv('email,username\r\nben@example.test,Ben\r\n', 'slow.csv');
+  const content = await slow.text();
+  let finishReading: () => void = vi.fn();
+  slow.text = () => new Promise<string>((resolve) => (finishReading = () => resolve(content)));
+  state.file = slow;
+  pick('people.csv');
+  // Not read yet: all choices are sent, and the server refuses the missing column.
+  invite();
+  expect(sentConfig()).toEqual(ALL_COLUMNS);
+
+  await pickNext('email,username,first,last,role\r\nben@example.test,Ben,Ben,Byron,member\r\n', 'next.csv', 'slow.csv');
+  await act(async () => finishReading());
+  expect(warning()).toBeUndefined();
+  invite();
+  expect(sentConfig()).toEqual(ALL_COLUMNS);
 });

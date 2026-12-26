@@ -5,14 +5,16 @@ export const PREVIEW_ROW_COUNT = 5;
 
 /**
  * Header and first data rows of the selected CSV file; empty while no file is selected or it cannot be parsed.
- * `onHeadersRead` gets each new file's headers once, and is not called for a file without any.
+ * While a newly selected file `isLoading`, they are still those of the previous file.
  */
-export function useCsvPreview(selectedFile: File | null, onHeadersRead: (headers: string[]) => void) {
+export function useCsvPreview(selectedFile: File | null) {
+  const [previewedFile, setPreviewedFile] = useState<File | null>(null);
   const [csvHeaders, setCsvHeaders] = useState<string[]>([]);
   const [previewRows, setPreviewRows] = useState<string[][]>([]);
 
   useEffect(() => {
     if (!selectedFile) {
+      setPreviewedFile(null);
       setCsvHeaders([]);
       setPreviewRows([]);
       return;
@@ -26,11 +28,12 @@ export function useCsvPreview(selectedFile: File | null, onHeadersRead: (headers
         if (cancelled) return;
 
         const [headerRow = [], ...dataRows] = rows;
+        setPreviewedFile(selectedFile);
         setCsvHeaders(headerRow);
         setPreviewRows(dataRows);
-        if (headerRow.some(Boolean)) onHeadersRead(headerRow);
       } catch {
         if (cancelled) return;
+        setPreviewedFile(selectedFile);
         setCsvHeaders([]);
         setPreviewRows([]);
       }
@@ -41,7 +44,7 @@ export function useCsvPreview(selectedFile: File | null, onHeadersRead: (headers
     return () => {
       cancelled = true;
     };
-  }, [selectedFile, onHeadersRead]);
+  }, [selectedFile]);
 
-  return { csvHeaders, previewRows };
+  return { csvHeaders, previewRows, isLoading: previewedFile !== selectedFile };
 }
