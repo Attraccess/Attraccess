@@ -159,6 +159,33 @@ describe('what a device can do, from its exposes', () => {
     });
   });
 
+  it('says what stays after a switch or a light was set, and never for a toggle, a cover, a lock or anything else', () => {
+    const lasting = (kind: keyof typeof EXPOSES) =>
+      Object.fromEntries(
+        mapExposes(EXPOSES[kind]).actions.flatMap(({ action }) => (action.sets ? [[action.key, action.sets]] : [])),
+      );
+    expect(lasting('plug')).toEqual({ on: [{ state: 'on', value: true }], off: [{ state: 'on', value: false }] });
+    expect(lasting('colorLight')).toEqual({
+      on: [{ state: 'on', value: true }],
+      off: [{ state: 'on', value: false }],
+      brightness: [
+        { state: 'brightness', argument: 'brightness' },
+        { state: 'on', value: true },
+      ],
+      color_temp: [
+        { state: 'color_temp', argument: 'color_temp' },
+        { state: 'color', value: null },
+      ],
+      color: [
+        { state: 'color', argument: 'color' },
+        { state: 'color_temp', value: null },
+      ],
+    });
+    expect([lasting('cover'), lasting('lock')]).toEqual([{}, {}]);
+    const all = (Object.keys(EXPOSES) as (keyof typeof EXPOSES)[]).flatMap((kind) => Object.keys(lasting(kind)));
+    expect(all.filter((key) => /toggle|lock|open|close|position|identify/.test(key))).toEqual([]);
+  });
+
   it('warns before moving a cover or a lock', () => {
     const guarded = (kind: 'cover' | 'lock') => mapExposes(EXPOSES[kind]).actions.every(({ action }) => action.guard);
     expect(guarded('cover')).toBe(true);

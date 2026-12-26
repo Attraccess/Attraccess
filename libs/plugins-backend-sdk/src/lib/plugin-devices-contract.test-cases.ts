@@ -101,6 +101,25 @@ export function runDeviceProviderContract(
       }
     });
 
+    it('names only arguments it has, and values that fit, as what an action sets for good', async () => {
+      for (const { states, actions } of (await describeDevice()).parts) {
+        for (const { key: action, arguments: declared = [], sets = [] } of actions) {
+          for (const { state, value, argument } of sets) {
+            expect(state).toBeTruthy();
+            if (argument !== undefined) {
+              const given = declared.find(({ key }) => key === argument);
+              // Left empty it would set nothing.
+              expect({ action, argument, known: given?.required }).toEqual({ action, argument, known: true });
+              continue;
+            }
+            const type = states.find(({ key }) => key === state)?.type;
+            const isPlain = type === 'boolean' || type === 'number';
+            if (type && value !== null) expect(typeof value).toBe(isPlain ? type : 'string');
+          }
+        }
+      }
+    });
+
     it('says that a device does not exist', async () => {
       await expect(harness.provider.describe(harness.unknownDeviceId)).resolves.toBeNull();
       const { said, observer } = listener();

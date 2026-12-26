@@ -36,12 +36,17 @@ export function switchState(leaf: Leaf, built: Built): void {
   const main = plainProperty === 'state';
   const texts = main ? PLAIN : textsOf(nameOf(plainProperty, humanized(plainProperty)));
   const keyOf = (key: string) => (main ? key : `${plainProperty}_${key}`);
-  addState(built, leaf, main ? 'on' : plainProperty, expose, { name: texts.state, options: ON_OFF });
+  const state = main ? 'on' : plainProperty;
+  addState(built, leaf, state, expose, { name: texts.state, options: ON_OFF });
   if (!(accessOf(expose) & ACCESS.settable)) return;
   const on = expose['value_on'] ?? 'ON';
   const off = expose['value_off'] ?? 'OFF';
-  addFixed(built, leaf, action(keyOf('on'), texts.on), on, [{ property, matches: same(on) }]);
-  addFixed(built, leaf, action(keyOf('off'), texts.off), off, [{ property, matches: same(off) }]);
+  addFixed(built, leaf, action(keyOf('on'), texts.on, { sets: [{ state, value: true }] }), on, [
+    { property, matches: same(on) },
+  ]);
+  addFixed(built, leaf, action(keyOf('off'), texts.off, { sets: [{ state, value: false }] }), off, [
+    { property, matches: same(off) },
+  ]);
   // Zigbee2MQTT refuses it for a device that does not name it.
   const toggle = expose['value_toggle'];
   if (typeof toggle !== 'string') return;

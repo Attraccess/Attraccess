@@ -56,6 +56,16 @@ describe('the printer as a device', () => {
     });
   });
 
+  it('says that only its light stays as it was set, never a print', async () => {
+    const { id, device } = await rig.addPrinter();
+    device.report({});
+    const actions = (await rig.provider.describe(String(id)))?.parts.flatMap((part) => part.actions) ?? [];
+    expect(actions.map(({ key }) => key)).toEqual(expect.arrayContaining(['start', 'pause', 'resume', 'cancel']));
+    expect(actions.flatMap(({ key, sets }) => (sets ? [[key, sets]] : []))).toEqual([
+      ['light', [{ state: 'light', argument: 'on' }]],
+    ]);
+  });
+
   // The Devices page and flow errors show a reason as it comes, or "Unknown reason (code)" for a code they do not know.
   it('gives a reason Attraccess can show for whatever a driver answers', async () => {
     const { id, device } = await rig.addPrinter();

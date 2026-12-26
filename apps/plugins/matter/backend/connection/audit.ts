@@ -154,7 +154,7 @@ const HISTORY_ACTIONS = [
       profile: { type: 'string', oneOf: PROFILE_KEYS },
       command: { type: 'string', pattern: '[A-Za-z0-9_,]{1,64}' },
       confirmed: { type: 'boolean' },
-      commandOrigin: { type: 'string', oneOf: ['direct', 'flow'] },
+      commandOrigin: { type: 'string', oneOf: ['direct', 'flow', 'restore'] },
       // The flow run and node that sent a flow's command.
       flowRunId: FLOW_REF,
       flowNodeId: FLOW_REF,
