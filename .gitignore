@@ -82,3 +82,6 @@ reliability-summary*.json
 
 # Local QA screenshots and captures from agent pipelines
 .t3/tmp/
+
+# Scratch files of coding agents
+.t3/tmp/
