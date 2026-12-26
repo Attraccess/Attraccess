@@ -197,9 +197,11 @@ export function freeSpots(
   const bed = rectOf(volume.bed);
   const centre: [number, number] = [(bed.minX + bed.maxX) / 2, (bed.minY + bed.maxY) / 2];
   const taken = [...occupied];
+  // Coarser on a large bed, or the search would take seconds there.
+  const step = Math.max(3, (bed.maxX - bed.minX) / 80);
   const steps = (from: number, to: number): number[] => {
     const values = [to];
-    for (let value = from; value < to; value += 3) values.push(value);
+    for (let value = from; value < to; value += step) values.push(value);
     return values;
   };
   const places: [number, number][] = [];
