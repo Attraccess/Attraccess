@@ -19,6 +19,7 @@ import { MqttClientIds } from './mqtt-client-ids';
 
 import { buildMqttConnectionSettings } from './mqtt-connection-options';
 
+import { acknowledgedWithin } from './acknowledged-within';
 import { connectWithin } from './connect-within';
 import { MqttConnectionEvent } from './mqtt-connection.event';
 import type { MqttConnectionState } from './mqtt-connection-state';
@@ -424,21 +425,7 @@ export class MqttClientService implements OnModuleDestroy {
           return publish;
         }
 
-        let acknowledgementTimeout: ReturnType<typeof setTimeout> | undefined;
-        return Promise.race([
-          publish,
-          new Promise<never>((_resolve, reject) => {
-            acknowledgementTimeout = setTimeout(() => {
-              const error = new Error(`MQTT publish acknowledgement timed out after ${completionTimeout} seconds`);
-              error.name = 'MqttAcknowledgementTimeoutError';
-              reject(error);
-            }, completionTimeout * 1000);
-          }),
-        ]).finally(() => {
-          if (acknowledgementTimeout) {
-            clearTimeout(acknowledgementTimeout);
-          }
-        });
+        return acknowledgedWithin(publish, completionTimeout);
       });
     } catch (error) {
       this.logger.error(`Failed to publish to MQTT server ${serverId}`, error);
