@@ -37,6 +37,14 @@ export interface PlateEvents {
 const MARKED = '#d9363e';
 const TAP_PIXELS = 6;
 
+/** A marked object is red all over: red added to a light colour of its own would only look pale pink. */
+function mark(material: MeshLambertMaterial, marked: boolean) {
+  if (material.vertexColors !== marked) return;
+  material.vertexColors = !marked;
+  material.color.set(marked ? MARKED : '#ffffff');
+  material.needsUpdate = true;
+}
+
 export function createPlateScene(host: HTMLElement, volume: BuildVolume, events: PlateEvents) {
   const stage: Stage = createStage(host, volume);
   const highlight = createHighlight();
@@ -101,8 +109,7 @@ export function createPlateScene(host: HTMLElement, volume: BuildVolume, events:
         mesh.geometry.computeVertexNormals();
       }
       mesh.position.set(object.x, object.y, 0);
-      mesh.material.emissive.set(next.marked.has(object.id) ? MARKED : '#000000');
-      mesh.material.emissiveIntensity = 0.7;
+      mark(mesh.material, next.marked.has(object.id));
     }
     highlight.set((next.selected && shown.get(next.selected)) || null);
     stage.draw();

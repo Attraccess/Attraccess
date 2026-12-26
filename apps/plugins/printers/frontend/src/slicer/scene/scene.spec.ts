@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 // What the 3D views work out: sizes and bounds, taps on the plate, the picture and whether 3D is possible.
-import { PerspectiveCamera, Scene } from 'three';
+import { PerspectiveCamera, Scene, type Mesh, type MeshLambertMaterial } from 'three';
 import { afterEach, expect, it, vi } from 'vitest';
 import * as geometry from '../../../../shared/slicer/geometry';
 import type { Placement } from '../../../../shared/slicer/types';
@@ -105,6 +105,21 @@ it('turns a tapped face onto the plate', () => {
   pointer('pointerup', 50);
   // The face looks up: half a turn brings it down.
   expect(events.onChange.mock.calls[0][0]).toMatchObject({ id: 'o1', rotation: [1, 0, 0, 0] });
+});
+
+it('paints an object that does not fit red all over, and in its own colours again once it does', () => {
+  const { scene, state, stage } = plate(false);
+  const material = (stage.scene.children[0] as Mesh).material as MeshLambertMaterial;
+  expect(material.vertexColors).toBe(true);
+  scene.update({ ...state, marked: new Set(['o1']) });
+  // Not red added to the colour of its own: that leaves a white object pale pink.
+  expect([material.vertexColors, material.color.getHexString(), material.emissive.getHex()]).toEqual([
+    false,
+    'd9363e',
+    0,
+  ]);
+  scene.update(state);
+  expect([material.vertexColors, material.color.getHexString()]).toEqual([true, 'ffffff']);
 });
 
 it('takes objects off the scene that are off the plate', () => {
