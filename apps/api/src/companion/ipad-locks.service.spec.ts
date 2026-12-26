@@ -234,6 +234,21 @@ describe('CompanionIpadLocks', () => {
     expect(await store.findDevice(id)).toMatchObject({ locked: true, canLock: true });
   });
 
+  it('forgets a refused lock also when nobody answered the one before', async () => {
+    const app = await open();
+    await command(true, app);
+    await command(true, app, 'refused', { reason: 'not_permitted' });
+    expect(await store.findDevice(id)).toMatchObject({ locked: false, canLock: false });
+  });
+
+  it('still wants a confirmed lock that the iPad lost later', async () => {
+    const app = await open();
+    await command(true, app, 'locked');
+    await answer(app, 'refused', 'not_permitted');
+    expect(await store.findDevice(id)).toMatchObject({ locked: true, canLock: false });
+    expect((await open()).last?.locked).toBe(true);
+  });
+
   it('does not take an iPad that was opened with the PIN for one that cannot be locked', async () => {
     const app = await open();
     await command(true, app, 'refused', { reason: 'override' });

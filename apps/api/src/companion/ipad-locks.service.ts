@@ -19,7 +19,10 @@ const REMEMBERED_COMMANDS = 10;
 type Command = {
   id: string;
   locked: boolean;
-  /** The stored state to go back to when the iPad refuses; absent when the session change decides that. */
+  /**
+   * The stored state to go back to when the iPad refuses; absent when the session change decides that, and once the
+   * iPad answered.
+   */
   before?: boolean;
   /** Somebody waits for the answer. */
   settle?: (result: DeviceActionResult) => void;
@@ -59,7 +62,10 @@ export class CompanionIpadLocks implements OnModuleInit, OnModuleDestroy {
   async command(deviceId: number, locked: boolean, sessionChangeId?: string): Promise<DeviceActionResult> {
     const deadline = Date.now() + IPAD_ANSWER_MS;
     return this.inTurn(deviceId, async () => {
-      const before = (await this.devices.findDevice(deviceId))?.locked;
+      const last = this.commands.get(deviceId)?.at(-1);
+      const stored = (await this.devices.findDevice(deviceId))?.locked;
+      // The same command that nobody answered stored a state the iPad never had.
+      const before = last?.locked === locked ? (last.before ?? stored) : stored;
       await this.devices.setLocked(deviceId, locked, sessionChangeId);
       const command = this.remember(deviceId, locked, sessionChangeId === undefined ? before : undefined);
       if (!this.gateway.sendIpadLock(deviceId, locked, command.id)) return { answer: notOpen('unreachable') };
@@ -86,6 +92,8 @@ export class CompanionIpadLocks implements OnModuleInit, OnModuleDestroy {
         await this.devices.setLocked(deviceId, command.before);
         this.gateway.ipadTold(deviceId, command.before);
       }
+      // A lock that is lost after it was confirmed stays wanted: the app says so with the same ID.
+      command.before = undefined;
       command.settle?.(
         refused
           ? { outcome: 'rejected', reason: IPAD_LOCK_REASONS[reason ?? 'not_permitted'], data: { delivered: true } }
