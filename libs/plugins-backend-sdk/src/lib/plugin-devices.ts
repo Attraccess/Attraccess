@@ -142,6 +142,8 @@ export interface DeviceDescription {
   /** Stable and unique in the provider: saved flow nodes refer to it. Never an address that can change. */
   id: string;
   name: string;
+  /** What the device is, in a word or two, such as `iPad`. Shown behind the name of the provider. */
+  kind?: string;
   parts: readonly DevicePart[];
   health: DeviceHealth;
   /** `remove` works: the device page offers Delete. */

@@ -3,7 +3,7 @@ import type { DataTableColumn } from '@attraccess/plugins-frontend-ui';
 import { DeviceHealthChip } from '../shared/DeviceHealthChip';
 import { deviceName } from '../shared/deviceName';
 import { DeviceThumbnail } from '../shared/DeviceThumbnail';
-import { useProviderName } from '../shared/useProviderName';
+import { useDeviceKind } from '../shared/useDeviceKind';
 import { useSharedTranslations } from '../shared/useSharedTranslations';
 import { deviceHealthKey } from './deviceHealthKey';
 import { DeviceFlowsCell } from './DeviceFlowsCell';
@@ -14,7 +14,7 @@ import { useListTranslations } from './useListTranslations';
 export function useDeviceColumns(): DataTableColumn<DeviceListItemDto>[] {
   const { t } = useListTranslations();
   const { t: tShared } = useSharedTranslations();
-  const providerName = useProviderName();
+  const deviceKind = useDeviceKind();
   return [
     {
       id: 'name',
@@ -36,8 +36,8 @@ export function useDeviceColumns(): DataTableColumn<DeviceListItemDto>[] {
       header: t('columns.provider'),
       sortable: true,
       searchable: true,
-      sortValue: providerName,
-      cell: providerName,
+      sortValue: deviceKind,
+      cell: deviceKind,
     },
     {
       id: 'health',

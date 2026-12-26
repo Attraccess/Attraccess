@@ -170,6 +170,7 @@ Regeln:
 - Schreiben Sie die Einheit in `unit` und geben Sie den Wert in dieser Einheit an. Ein Zähler, der nur wächst, hat `cumulative: true`: Ein Absinken startet dann nie einen Flow.
 - `readable: true` nur, wenn sich das Gerät selbst nach dem Wert fragen lässt. Ohne die Angabe liefert Lesen den zuletzt gemeldeten Wert.
 - `attention` nennt, worum sich ein Administrator kümmern sollte, zum Beispiel eine leere Batterie, mit Schweregrad und einem `link`. Es erscheint bei der Ressource unter **Handlungsbedarf**. Verlinken Sie eine Seite von Attraccess, auf der es sich lösen lässt: die Geräteseite (`/devices/<Anbieter>/<ID>`), einen ihrer Tabs (`/devices/<Anbieter>/<ID>/<Tab>`) oder die Einstellungen.
+- `kind` sagt in ein, zwei Wörtern, was das Gerät ist, zum Beispiel `iPad`. Es steht hinter dem Namen Ihres Plugins.
 - `removable: true` lässt die Geräteseite **Löschen** anbieten, `renamable: true` ein Namensfeld unter **Einstellungen**. Ohne sie bietet die Seite beides nicht an. Die zugehörigen Methoden des Anbieters werden dann aufgerufen, siehe [Umbenennen und löschen](#umbenennen-und-löschen).
 - Für das Gerät selbst gibt es keinen `link`: Die Seite hat Attraccess.
 - `health` ist `reachable`, `sleeping`, `stale`, `unreachable`, `faulted` oder `unknown`. Verwenden Sie nur, was zutrifft.

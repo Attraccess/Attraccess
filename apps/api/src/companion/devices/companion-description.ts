@@ -102,6 +102,7 @@ export const companionDescription = (
 ): DeviceDescription => ({
   id: String(id),
   name,
+  ...(isIpad(platform) ? { kind: 'iPad' } : {}),
   parts: [isIpad(platform) ? IPAD_PART : PART],
   health,
   removable: true,

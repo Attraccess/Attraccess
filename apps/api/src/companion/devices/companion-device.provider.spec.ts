@@ -168,7 +168,8 @@ describe('CompanionDeviceProvider', () => {
       ipad = (await rig.store.registerDevice({ name: 'Laser iPad', tokenHash: 'hash', platform: 'ipados' })).id;
     });
 
-    it('offers only the lock, which it confirms', async () => {
+    it('is called an iPad and offers only the lock, which it confirms', async () => {
+      expect((await rig.provider.describe(String(ipad)))?.kind).toBe('iPad');
       expect((await rig.provider.describe(String(ipad)))?.parts).toEqual([
         {
           key: 'main',

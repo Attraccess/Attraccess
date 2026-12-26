@@ -170,6 +170,7 @@ Rules:
 - Put the unit in `unit` and give the value in this unit. A counter that only grows has `cumulative: true`: a drop then never starts a flow.
 - `readable: true` only when the device itself can be asked for the value. Without it, a read answers with the last reported value.
 - `attention` lists what an administrator should look at, for example an empty battery, with a severity and a `link`. It appears under **Needs attention** of the resource. Link to a page of Attraccess where it can be solved: the device page (`/devices/<provider>/<id>`), one of its tabs (`/devices/<provider>/<id>/<tab>`) or the Settings page.
+- `kind` says in a word or two what the device is, such as `iPad`. It appears behind the name of your plugin.
 - `removable: true` makes the device page offer **Delete**, and `renamable: true` a name field under **Settings**. Without them the page offers neither. The matching methods of the provider are then called, see [Rename and delete](#rename-and-delete).
 - There is no `link` for the device itself: Attraccess has the page.
 - `health` is `reachable`, `sleeping`, `stale`, `unreachable`, `faulted` or `unknown`. Use only those that apply.
