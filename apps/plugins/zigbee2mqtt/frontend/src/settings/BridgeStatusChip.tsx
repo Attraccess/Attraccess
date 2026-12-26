@@ -15,7 +15,7 @@ export function BridgeStatusChip({ bridge }: { bridge: Bridge }) {
         ]
       : [];
   return (
-    <div className="zz:flex zz:min-w-36 zz:flex-col zz:items-start zz:gap-1" data-cy={`zigbee-status-${bridge.id}`}>
+    <div className="zz:flex zz:flex-col zz:items-start zz:gap-1" data-cy={`zigbee-status-${bridge.id}`}>
       <Chip color={color} size="sm">
         {t(`status.${bridge.status}`)}
       </Chip>
