@@ -92,6 +92,7 @@ const editor = (patch: Partial<ProjectView> = {}, allowed: Partial<SlicerContext
     <ProjectEditor
       project={{ ...project, ...patch }}
       context={{ ...context, ...allowed }}
+      isOwn
       isNewHere={false}
       onPrinter={vi.fn()}
     />,

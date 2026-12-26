@@ -122,6 +122,7 @@ function FilePage({ fileId, named, from }: { fileId: number; named: string | nul
             key={`${fileId}:${view.data.printerId}`}
             project={view.data}
             context={known}
+            isOwn={head.data?.isOwn !== false}
             isNewHere={view.data.isNew && !!head.data?.printerId && head.data.printerId !== view.data.printerId}
             onPrinter={open}
           />

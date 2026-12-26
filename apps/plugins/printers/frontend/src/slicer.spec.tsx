@@ -196,7 +196,7 @@ it('saves the plate before it queues a slice', async () => {
   let saved: () => void = () => undefined;
   vi.mocked(saveFile).mockReturnValue(new Promise((resolve) => (saved = () => resolve(project))));
   vi.mocked(sliceFile).mockReturnValue(new Promise(() => undefined));
-  mount(<ProjectEditor project={project} context={context} isNewHere={false} onPrinter={vi.fn()} />);
+  mount(<ProjectEditor project={project} context={context} isOwn isNewHere={false} onPrinter={vi.fn()} />);
   // The numbers are the way to place an object without the 3D view.
   expect(screen.getByText(/cannot show 3D/)).toBeTruthy();
   const x = await screen.findByRole('textbox', { name: 'Position X (mm)' });
@@ -218,7 +218,7 @@ it('says why the last slice failed', async () => {
     error: { en: 'Try again.', de: 'Bitte erneut.' },
     stats: null,
   });
-  mount(<ProjectEditor project={project} context={context} isNewHere={false} onPrinter={vi.fn()} />);
+  mount(<ProjectEditor project={project} context={context} isOwn isNewHere={false} onPrinter={vi.fn()} />);
   expect(await screen.findByText('Try again.')).toBeTruthy();
 });
 

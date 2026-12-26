@@ -1,7 +1,7 @@
 // The left side of the editor: the plate to work on and, after slicing, its layers.
 import type { RefObject } from 'react';
 import { Card, Spinner, Tabs } from '@heroui/react';
-import { StatusAlert } from '@attraccess/plugins-frontend-ui';
+import { StatusAlert, TabsListContainer } from '@attraccess/plugins-frontend-ui';
 import type { JobView, ProjectView, SlicerContext, SliceStats } from '../../../shared/slicer/types';
 import { usePrinterTranslations } from '../i18n';
 import { errorText } from '../shared/errorText';
@@ -47,14 +47,14 @@ export function PlatePane({
   const tabs = job?.state === 'done' && !!job.stats;
 
   return (
-    <div className="pr:flex pr:min-w-0 pr:flex-col pr:gap-2 pr:lg:sticky pr:lg:top-4 pr:lg:flex-1">
+    <div className="pr:flex pr:min-w-0 pr:flex-col pr:gap-2 pr:xl:sticky pr:xl:top-4 pr:xl:flex-1">
       {tabs && (
         <Tabs
           selectedKey={showLayers ? 'layers' : 'model'}
           disabledKeys={result ? [] : ['layers']}
           onSelectionChange={(key) => onSide(key as PlateSide)}
         >
-          <Tabs.ListContainer>
+          <TabsListContainer>
             <Tabs.List aria-label={t('slicer.check.view')}>
               <Tabs.Tab id="model">
                 {t('slicer.check.model')}
@@ -65,13 +65,13 @@ export function PlatePane({
                 <Tabs.Indicator />
               </Tabs.Tab>
             </Tabs.List>
-          </Tabs.ListContainer>
+          </TabsListContainer>
         </Tabs>
       )}
       <Card>
         <Card.Content>
           {/* The height sits inside: the card's content flexes and ignores one of its own. */}
-          <div className="pr:h-[45vh] pr:min-h-64 pr:lg:h-[70vh]">
+          <div className="pr:h-[45vh] pr:min-h-64 pr:xl:h-[70vh]">
             {showLayers && (
               <LayerView
                 path={path.data}

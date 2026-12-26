@@ -57,7 +57,14 @@ const printer: PrinterStanding = {
   state: 'ready',
 };
 const other: PrinterStanding = { ...printer, id: 4, name: 'Prusa MK4S', state: 'none' };
-const head = { id: 5, name: 'bracket', meshes: slicerProject.meshes, objects: slicerProject.objects, printerId: 3 };
+const head = {
+  id: 5,
+  name: 'bracket',
+  isOwn: true,
+  meshes: slicerProject.meshes,
+  objects: slicerProject.objects,
+  printerId: 3,
+};
 
 beforeEach(() => {
   vi.resetAllMocks();

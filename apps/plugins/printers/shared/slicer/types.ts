@@ -108,6 +108,8 @@ export type AddedModel = ProjectView & { before: string };
 export interface ProjectHead {
   id: number;
   name: string;
+  /** False for another person's file that the caller manages. */
+  isOwn: boolean;
   meshes: MeshInfo[];
   objects: CommonObject[];
   /** The printer to start with; null: the person chooses. */

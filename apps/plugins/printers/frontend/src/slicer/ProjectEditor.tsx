@@ -1,5 +1,5 @@
 // One project: the plate on the left (on phones on top), the choices beside it, and after slicing the check and print.
-import { useRef, useState } from 'react';
+import { useRef, useState, type CSSProperties } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import { StatusAlert } from '@attraccess/plugins-frontend-ui';
 import { applicableOptions } from '../../../shared/slicer/options';
@@ -28,11 +28,14 @@ import { useSlicing } from './useSlicing';
 export function ProjectEditor({
   project,
   context,
+  isOwn,
   isNewHere,
   onPrinter,
 }: {
   project: ProjectView;
   context: SlicerContext;
+  /** The file is the person's own, not another one's that they manage. */
+  isOwn: boolean;
   /** The file was used with another printer and never stood on this one. */
   isNewHere: boolean;
   /** Shows the file as it stands on another printer. */
@@ -41,6 +44,8 @@ export function ProjectEditor({
   const { t, language } = usePrinterTranslations();
   const client = useQueryClient();
   const [choosing, setChoosing] = useState(false);
+  const [switching, setSwitching] = useState(false);
+  const [barHeight, setBarHeight] = useState(0);
   const picture = useRef<TakePicture>(null);
   const {
     draft,
@@ -119,9 +124,14 @@ export function ProjectEditor({
   const changePrinter = async (printerId: number) => {
     setChoosing(false);
     if (printerId === project.printerId) return;
-    await flush();
-    await client.invalidateQueries({ queryKey: standingsKey(project.id) });
-    onPrinter(printerId);
+    setSwitching(true);
+    try {
+      await flush();
+      await client.invalidateQueries({ queryKey: standingsKey(project.id) });
+      onPrinter(printerId);
+    } finally {
+      setSwitching(false);
+    }
   };
 
   const loadAgain = async () => {
@@ -140,7 +150,12 @@ export function ProjectEditor({
   const failed = current?.state === 'failed' ? localized(current.error ?? undefined, language) : null;
 
   return (
-    <div className="pr:flex pr:flex-col pr:gap-4 pr:lg:flex-row pr:lg:items-start" data-cy="printers-slicer-editor">
+    <div
+      // What the keyboard focuses is scrolled clear of the bar that stays at the bottom of the screen.
+      className="pr:flex pr:flex-col pr:gap-4 pr:xl:flex-row pr:xl:items-start pr:[&_:not([data-slice-bar]_*)]:scroll-mb-(--pr-slice-bar)"
+      style={{ '--pr-slice-bar': `${barHeight}px` } as CSSProperties}
+      data-cy="printers-slicer-editor"
+    >
       <SaveGuard isUnsaved={isUnsaved} save={flush} />
       <PlatePane
         project={project}
@@ -163,14 +178,22 @@ export function ProjectEditor({
         error={meshError}
       />
 
-      <div className="pr:flex pr:min-w-0 pr:flex-col pr:gap-4 pr:lg:w-96">
+      <div className="pr:flex pr:min-w-0 pr:flex-col pr:gap-4 pr:xl:w-96">
+        {/* Another printer would not have the model that is on its way. */}
+        <PrinterBox
+          name={context.printerName}
+          onChange={() => setChoosing(true)}
+          isDisabled={isUploading}
+          isPending={switching}
+        />
         {!context.available && <StatusAlert status="warning" title={t('slicer.unavailable')} />}
         {context.profileMissing && <StatusAlert status="warning" title={t('slicer.profileMissing')} />}
         {/* A failure is told by its alert below. */}
         <p className="pr:sr-only" role="status">
           {outcome.ended?.state === 'done' && t('slicer.check.ready')}
         </p>
-        <div ref={outcome.target} className="pr:flex pr:scroll-mt-4 pr:flex-col pr:gap-4 pr:empty:hidden">
+        {/* Scrolled to with room above it for the printer. */}
+        <div ref={outcome.target} className="pr:flex pr:scroll-mt-28 pr:flex-col pr:gap-4 pr:empty:hidden">
           {result && (
             <ResultPanel
               printerId={project.printerId}
@@ -179,6 +202,7 @@ export function ProjectEditor({
               job={result.job}
               stats={result.stats}
               slots={context.slots}
+              isOwn={isOwn}
               onOutdated={(reason) => {
                 setError(reason);
                 void slicing.reload();
@@ -186,8 +210,6 @@ export function ProjectEditor({
             />
           )}
         </div>
-        {/* Another printer would not have the model that is on its way. */}
-        <PrinterBox name={context.printerName} onChange={() => setChoosing(true)} isDisabled={isUploading} />
         {choosing && (
           <PrinterChooser
             fileId={project.id}
@@ -249,10 +271,12 @@ export function ProjectEditor({
             !context.available ||
             !!context.profileMissing ||
             meshes.size === 0 ||
-            isUploading
+            isUploading ||
+            switching
           }
           onSlice={() => void slicing.slice()}
           onCancel={() => void slicing.cancel()}
+          onHeight={setBarHeight}
         />
       </div>
     </div>

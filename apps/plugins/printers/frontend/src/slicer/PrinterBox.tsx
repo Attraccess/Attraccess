@@ -7,10 +7,13 @@ export function PrinterBox({
   name,
   onChange,
   isDisabled,
+  isPending,
 }: {
   name: string;
   onChange: () => void;
   isDisabled: boolean;
+  /** Another printer was chosen: the file is saved before it is shown there. */
+  isPending: boolean;
 }) {
   const { t } = usePrinterTranslations();
   return (
@@ -25,6 +28,7 @@ export function PrinterBox({
           variant="secondary"
           onPress={onChange}
           isDisabled={isDisabled}
+          isPending={isPending}
           data-cy="printers-slicer-change"
         >
           {t('slicer.printer.change')}

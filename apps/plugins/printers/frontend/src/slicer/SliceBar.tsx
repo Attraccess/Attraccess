@@ -24,6 +24,7 @@ export function SliceBar({
   isDisabled,
   onSlice,
   onCancel,
+  onHeight,
 }: {
   job: JobView | null;
   /** The project was changed elsewhere. */
@@ -44,10 +45,20 @@ export function SliceBar({
   isDisabled: boolean;
   onSlice: () => void;
   onCancel: () => void;
+  /** How much of the screen's bottom the bar covers: it grows with what is wrong. */
+  onHeight: (height: number) => void;
 }) {
   const { t } = usePrinterTranslations();
   const queued = isQueued(job);
   const action = useRef<HTMLDivElement>(null);
+  const bar = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const element = bar.current;
+    if (!element || typeof ResizeObserver === 'undefined') return;
+    const observer = new ResizeObserver(() => onHeight(element.offsetHeight));
+    observer.observe(element);
+    return () => observer.disconnect();
+  }, [onHeight]);
   /** Stays true when the focused button goes away: that takes the focus without a blur. */
   const focused = useRef(false);
   useEffect(() => {
@@ -71,7 +82,11 @@ export function SliceBar({
 
   return (
     // Below the page's own padding, or the choices show through beneath the button.
-    <div className="pr:sticky pr:-bottom-4 pr:z-10 pr:flex pr:flex-col pr:gap-2 pr:bg-background pr:py-3 pr:md:-bottom-6 pr:lg:-bottom-8">
+    <div
+      ref={bar}
+      data-slice-bar
+      className="pr:sticky pr:-bottom-4 pr:z-10 pr:flex pr:flex-col pr:gap-2 pr:bg-background pr:py-3 pr:md:-bottom-6 pr:lg:-bottom-8"
+    >
       {isStale && <ChangedElsewhere isUnsavable={isUnsavable} onReload={reload} />}
       {problems.map((problem) => (
         <StatusAlert key={problem} role="alert" status="danger" title={problem} />

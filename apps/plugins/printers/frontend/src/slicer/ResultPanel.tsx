@@ -34,6 +34,7 @@ export function ResultPanel({
   job,
   stats,
   slots,
+  isOwn,
   onOutdated,
 }: {
   printerId: number;
@@ -44,6 +45,8 @@ export function ResultPanel({
   stats: SliceStats;
   /** What is loaded, to name the filaments. */
   slots: SlicerContext['slots'];
+  /** The file, and with it the result, is in the person's own "My files". */
+  isOwn: boolean;
   /** The server has this result no more as it is shown; the reason, unless the panel says it itself. */
   onOutdated: (reason: string | null) => void;
 }) {
@@ -128,7 +131,10 @@ export function ResultPanel({
       {isGone ? (
         <StatusAlert role="alert" status="warning" title={t('slicer.check.gone')} />
       ) : (
-        <StatusAlert status="success" title={t('slicer.check.kept', { name: printerName })} />
+        <StatusAlert
+          status="success"
+          title={t(isOwn ? 'slicer.check.kept' : 'slicer.check.keptForOwner', { name: printerName })}
+        />
       )}
       {mayStart && job.fileId !== null && !isGone && (
         <div>

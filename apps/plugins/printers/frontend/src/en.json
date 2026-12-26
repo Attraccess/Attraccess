@@ -427,6 +427,7 @@
       "chooseMaterials": "Choose materials and start",
       "ready": "Slicing is done. The result is shown.",
       "kept": "In “My files” and ready for {{name}}.",
+      "keptForOwner": "In that person’s files and ready for {{name}}.",
       "gone": "The sliced result was deleted. Slice again."
     },
     "changed": {

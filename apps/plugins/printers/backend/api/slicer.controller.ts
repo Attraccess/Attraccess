@@ -187,6 +187,7 @@ export class SlicerController {
     return {
       id: project.id,
       name: project.name,
+      isOwn: project.userId === request.user.id,
       meshes: project.meshes as ProjectHead['meshes'],
       objects: project.objects as CommonObject[],
       printerId: await this.library.preselect(request.user, project, usable),

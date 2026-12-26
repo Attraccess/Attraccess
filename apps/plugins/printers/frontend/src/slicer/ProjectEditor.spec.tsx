@@ -7,7 +7,16 @@ import { fetchMachineView, PrintersApiError, startPrint } from '../api';
 import { doneJob, meshBytes, plateObject, slicerContext, slicerProject } from '../slicer.test-utils';
 import { machineView, mount } from '../test-utils';
 import { ProjectEditor } from './ProjectEditor';
-import { addModel, cancelJob, fetchJob, fetchMesh, fetchFileOn, saveFile, sliceFile } from './slicerApi';
+import {
+  addModel,
+  cancelJob,
+  fetchJob,
+  fetchMesh,
+  fetchFileOn,
+  fetchStandings,
+  saveFile,
+  sliceFile,
+} from './slicerApi';
 
 vi.mock('../api', async (original) => ({
   ...(await original<typeof import('../api')>()),
@@ -21,6 +30,7 @@ vi.mock('./slicerApi', async (original) => ({
   fetchJob: vi.fn(),
   fetchMesh: vi.fn(),
   fetchFileOn: vi.fn(),
+  fetchStandings: vi.fn(),
   saveFile: vi.fn(),
   sliceFile: vi.fn(),
 }));
@@ -56,6 +66,7 @@ const editor = (patch: Partial<ProjectView> = {}, allowed: Partial<SlicerContext
     <ProjectEditor
       project={{ ...slicerProject, ...patch }}
       context={{ ...slicerContext, ...allowed }}
+      isOwn
       isNewHere={false}
       onPrinter={vi.fn()}
     />,
@@ -364,7 +375,7 @@ describe('a project that is changed elsewhere too', () => {
     cleanup();
     vi.mocked(fetchJob).mockReturnValue(new Promise(() => undefined));
     mount(
-      <ProjectEditor project={elsewhere} context={slicerContext} isNewHere={false} onPrinter={vi.fn()} />,
+      <ProjectEditor project={elsewhere} context={slicerContext} isOwn isNewHere={false} onPrinter={vi.fn()} />,
       '/',
       client,
     );
@@ -640,4 +651,48 @@ it('says that the result was deleted when a tab that still shows it tries to sta
   expect(await screen.findByText('The sliced result was deleted. Slice again.')).toBeTruthy();
   expect(screen.queryByRole('button', { name: 'Start print' })).toBeNull();
   expect(screen.queryByText('The file does not exist.')).toBeNull();
+});
+
+it('says whose files hold the result of another person’s file', async () => {
+  vi.mocked(fetchJob).mockResolvedValue(doneJob);
+  mount(
+    <ProjectEditor
+      project={slicerProject}
+      context={slicerContext}
+      isOwn={false}
+      isNewHere={false}
+      onPrinter={vi.fn()}
+    />,
+  );
+  expect(await screen.findByText(/In that person’s files and ready for/)).toBeTruthy();
+  expect(screen.queryByText(/My files/)).toBeNull();
+});
+
+it('shows that the printer is being changed until the file is saved', async () => {
+  vi.mocked(fetchStandings).mockResolvedValue([
+    {
+      id: 4,
+      name: 'other printer',
+      resourceId: null,
+      online: true,
+      extensions: [],
+      slices: true,
+      volume: null,
+      state: 'none',
+    },
+  ]);
+  let answer = () => undefined as void;
+  vi.mocked(saveFile).mockImplementation(() => new Promise((resolve) => (answer = () => resolve(slicerProject))));
+  const onPrinter = vi.fn();
+  mount(
+    <ProjectEditor project={slicerProject} context={slicerContext} isOwn isNewHere={false} onPrinter={onPrinter} />,
+  );
+  await enter('Position X (mm)', '70');
+  fireEvent.click(button('Change'));
+  fireEvent.click(await screen.findByRole('option', { name: /other printer/ }));
+  const change = document.querySelector('[data-cy=printers-slicer-change]') as HTMLElement;
+  await waitFor(() => expect(change.getAttribute('data-pending')).toBe('true'));
+  expect(onPrinter).not.toHaveBeenCalled();
+  await act(async () => answer());
+  await waitFor(() => expect(onPrinter).toHaveBeenCalledWith(4));
 });
