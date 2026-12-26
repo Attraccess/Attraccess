@@ -6,6 +6,6 @@
  * Also read by scripts with Node's type stripping: keep this file free of imports and non-erasable syntax.
  */
 export const RELEASE_PUBLIC_KEYS: { readonly active: string | null; readonly spare: string | null } = {
-  active: null,
-  spare: null,
+  active: '9X_kNgt9q4fkiFzgrEMhxg7SKZhB2ZXN4tGqyqnPhds',
+  spare: 'Th8CNfngDpRm1BgA20K-O5mJ6Qve2SybpfGTpAMrBRg',
 };
