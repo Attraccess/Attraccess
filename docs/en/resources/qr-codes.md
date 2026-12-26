@@ -24,6 +24,7 @@ You need the **Update Resources** permission.
 
 - People scan the code with the camera of their phone or with the scanner button on the **Resources** page.
 - They must be signed in. The same rules apply as in the app, for example [introductions](resources/introductions.md) and [time estimates](resources/creating-resources.md#max-session-time-and-duration-estimate).
+- Starting by QR code asks the required forms of the resource, as in the app.
 - **Stop** does not ask [“Is the machine OK?”](resources/maintenance.md#is-the-machine-ok-when-a-session-ends).
 
 > [!NOTE]

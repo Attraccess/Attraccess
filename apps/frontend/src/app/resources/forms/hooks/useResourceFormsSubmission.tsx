@@ -51,6 +51,16 @@ export function useResourceFormsSubmission(resourceId: number, { onLoadFailed }:
     drafts.current = { resourceId, values: {} };
   }, [resourceId]);
 
+  /** Says that a session action did not happen because what it has to ask could not be loaded. */
+  const reportLoadFailed = useCallback(
+    (action: (typeof SESSION_ACTIONS)[number]) =>
+      toast.error({
+        title: t(`loadFailed.${action}.title`),
+        description: t(`loadFailed.${action}.description`),
+      }),
+    [t, toast],
+  );
+
   const askForForms = useCallback(
     async (action: ResourceFormAction, canSkip: boolean): Promise<FormSubmissionRequestDto[] | null> => {
       let forms: FormResponseDto[] | undefined;
@@ -63,10 +73,7 @@ export function useResourceFormsSubmission(resourceId: number, { onLoadFailed }:
       } catch (error) {
         const sessionAction = SESSION_ACTIONS.find((candidate) => candidate === action);
         if (!sessionAction) throw error;
-        toast.error({
-          title: t(`loadFailed.${sessionAction}.title`),
-          description: t(`loadFailed.${sessionAction}.description`),
-        });
+        reportLoadFailed(sessionAction);
         onLoadFailed?.();
         throw new Error('user_cancelled_forms', { cause: error });
       }
@@ -78,7 +85,7 @@ export function useResourceFormsSubmission(resourceId: number, { onLoadFailed }:
         setPendingRequest({ action, forms, canSkip, resolve, reject });
       });
     },
-    [resourceId, t, toast, onLoadFailed],
+    [resourceId, reportLoadFailed, onLoadFailed],
   );
 
   const requestForms = useCallback(
@@ -143,5 +150,5 @@ export function useResourceFormsSubmission(resourceId: number, { onLoadFailed }:
     />
   );
 
-  return { requestForms, requestEndForms, modal, clearFormsDraft };
+  return { requestForms, requestEndForms, modal, clearFormsDraft, reportLoadFailed };
 }
