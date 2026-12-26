@@ -68,6 +68,23 @@ An energy counter of a Zigbee device can be the [reading of a billed meter](flow
 > [!WARNING]
 > Zigbee2MQTT sends the last value it knows together with the fresh one. A device that does not answer the question for its counter may report an older reading, and the session is then billed with it. Check with a test session that your device counts as expected.
 
+## Replace MQTT devices
+
+A device of Zigbee2MQTT that you added earlier as an [MQTT device](devices/mqtt-devices.md) is listed twice. Replace it, so your flows use the Zigbee device.
+
+Attraccess points to MQTT devices that use the same topics as a Zigbee device, on **Devices** and under **Settings** → **Zigbee2MQTT**. **Review** lists them. This is a guess from the topics, so check each one. **Replace…** starts the replacement, **Keep both** hides the entry for everyone. You can also open any MQTT device and press **Replace with Zigbee device**.
+
+1. Choose the Zigbee device.
+2. Under **Match what your flows use**, check the values, events and actions that your flows use. Rows are filled in where it is clear. A message of the MQTT device can become one kind of an event, such as a double press.
+3. Look at the flows. The list shows which are changed and which stay as they are, with the reason, and follows every change you make.
+4. Press the button that changes the flows, such as **Change 2 flows**.
+
+A flow is changed as a whole or not at all, and only where the Zigbee device means the same. A match does not change that: a value with another unit or kind, or a counter that counts another way, keeps the flow as it is. Where only the unit is missing, set it on the MQTT device. A flow also stays while somebody edits it, while its resource is in use, and if a later step reads the data of the MQTT message or reply.
+
+A step can ignore a lost connection to the MQTT server, which Zigbee devices cannot. Switch the setting off in the flow, or tick **Also change steps that ignore a lost connection to the MQTT server**: these flows then react to a lost connection.
+
+The MQTT device stays. Once no flow uses it, you can **Delete** it.
+
 ## Firmware
 
 Devices that Zigbee2MQTT can update have the tab **Firmware**. Press **Check for updates**, then **Install update**. The page shows the progress, and **Stop the update** ends it. Attraccess never installs anything by itself.

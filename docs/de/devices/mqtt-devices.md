@@ -59,7 +59,7 @@ Tasmota sendet Messwerte nur alle fünf Minuten. Für Grenzen wie „Leistung ü
 
 ### Zigbee2MQTT
 
-Nutzen Sie das [Zigbee2MQTT-Plugin](plugins/zigbee2mqtt/overview.md): Es bietet die Geräte von Zigbee2MQTT an, ohne dass Sie Topics eintragen. Geräte, die Sie früher als MQTT-Geräte angelegt haben, funktionieren weiter.
+Nutzen Sie das [Zigbee2MQTT-Plugin](plugins/zigbee2mqtt/overview.md): Es bietet die Geräte von Zigbee2MQTT an, ohne dass Sie Topics eintragen. Geräte, die Sie früher als MQTT-Geräte angelegt haben, funktionieren weiter, und Sie können sie [durch ihr Zigbee-Gerät ersetzen](plugins/zigbee2mqtt/overview.md#mqtt-geräte-ersetzen): Ihre Flows nutzen dann das Zigbee-Gerät.
 
 ### ESPHome
 

@@ -8,13 +8,15 @@ interface ReplacePreviewProps {
   dropsIgnoredLoss: boolean;
   onDropsIgnoredLossChange: (drops: boolean) => void;
   isApplying: boolean;
+  /** The report is still the one of the choice before. */
+  isOutdated: boolean;
   onApply: () => void;
   onCancel: () => void;
 }
 
 /** What replacing does to each flow as things are matched now, and the button that does it. */
 export function ReplacePreview(props: Readonly<ReplacePreviewProps>) {
-  const { report, dropsIgnoredLoss, onDropsIgnoredLossChange, isApplying, onApply, onCancel } = props;
+  const { report, dropsIgnoredLoss, onDropsIgnoredLossChange, isApplying, isOutdated, onApply, onCancel } = props;
   const { t } = useReplaceTranslations();
   const has = (code: string) => report.flows.some(({ conflicts }) => conflicts.some((entry) => entry.code === code));
   const count = report.flows.filter(({ status }) => status === 'convertible').length + report.hidden.converted;
@@ -34,7 +36,7 @@ export function ReplacePreview(props: Readonly<ReplacePreviewProps>) {
         </Checkbox>
       )}
       <div className="flex flex-wrap gap-2">
-        <Button variant="primary" isDisabled={count === 0} isPending={isApplying} onPress={onApply}>
+        <Button variant="primary" isDisabled={count === 0 || isOutdated} isPending={isApplying} onPress={onApply}>
           {t('preview.apply', { count })}
         </Button>
         <Button variant="secondary" onPress={onCancel}>

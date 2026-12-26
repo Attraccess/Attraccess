@@ -191,12 +191,13 @@ Rules:
 | Action: `guard`             | See [Test actions and `guard`](#test-actions-and-guard)                                                                                                                                                   |
 | `features`                  | Codes of your own that your pages read, for example to show a settings section only for devices that need it                                                                                              |
 | `replacedBy`                | Another device stands for this one, see [Replaced devices](#replaced-devices)                                                                                                                             |
+| `mqttAddress`               | `{ serverId, topic }` of a device you reach over MQTT. Attraccess offers to replace an MQTT device that uses these topics                                                                                 |
 
 ### Replaced devices
 
 Hardware can move to another provider, for example from Wi-Fi to Zigbee. Say so in the description: `replacedBy: { provider, deviceId, parts }`, where `parts` maps your part keys to those of the other device. While the other device can be described, lists and pickers leave yours out. It stays reachable by its address and usable by the flows that name it.
 
-`POST /api/devices/{provider}/{deviceId}/replacement` (permission `resources.update`) changes those flows to the other device; `.../replacement/preview` only says what would happen. A flow is changed as a whole or not at all, and only where the other device offers the same: kind, type, unit and every argument and filter. The device page lists what stays.
+`POST /api/devices/{provider}/{deviceId}/replacement` (permission `resources.update`) changes those flows to the other device; `.../replacement/preview` only says what would happen. A flow is changed as a whole or not at all, and only where the other device offers the same: kind, type, unit and every argument and filter. The device page lists what stays. Where the other device calls something differently, send `matches` to say what is what; `.../replacement/matching` lists what the flows use, with suggestions.
 
 ### When you cannot answer
 

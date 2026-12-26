@@ -68,6 +68,23 @@ Ein Energiezähler eines Zigbee-Geräts kann der [Messwert eines abgerechneten Z
 > [!WARNING]
 > Zigbee2MQTT sendet zusammen mit einem frischen Wert auch die zuletzt bekannten. Ein Gerät, das die Frage nach seinem Zählerstand nicht beantwortet, meldet unter Umständen einen älteren Stand, mit dem die Sitzung dann abgerechnet wird. Prüfen Sie mit einer Testsitzung, dass Ihr Gerät wie erwartet zählt.
 
+## MQTT-Geräte ersetzen
+
+Ein Gerät von Zigbee2MQTT, das Sie früher als [MQTT-Gerät](devices/mqtt-devices.md) angelegt haben, steht doppelt in der Liste. Ersetzen Sie es, damit Ihre Flows das Zigbee-Gerät nutzen.
+
+Attraccess weist auf MQTT-Geräte hin, die dieselben Topics wie ein Zigbee-Gerät nutzen, unter **Geräte** und unter **Einstellungen** → **Zigbee2MQTT**. **Ansehen** listet sie auf. Das ist eine Vermutung anhand der Topics, prüfen Sie also jeden Eintrag. **Ersetzen…** startet das Ersetzen, **Beide behalten** blendet den Eintrag für alle aus. Sie können auch jedes MQTT-Gerät öffnen und auf **Durch Zigbee-Gerät ersetzen** klicken.
+
+1. Wählen Sie das Zigbee-Gerät.
+2. Prüfen Sie unter **Zuordnen, was Ihre Flows nutzen** die Werte, Ereignisse und Aktionen, die Ihre Flows nutzen. Zeilen sind ausgefüllt, wo es eindeutig ist. Eine Nachricht des MQTT-Geräts kann zu einer Art eines Ereignisses werden, etwa zu einem Doppelklick.
+3. Sehen Sie sich die Flows an. Die Liste zeigt, welche geändert werden und welche bleiben, wie sie sind, mit dem Grund, und folgt jeder Ihrer Änderungen.
+4. Klicken Sie auf die Schaltfläche, die die Flows ändert, zum Beispiel **2 Flows ändern**.
+
+Ein Flow wird ganz oder gar nicht geändert, und nur dort, wo das Zigbee-Gerät dasselbe bedeutet. Eine Zuordnung ändert daran nichts: Bei einem Wert mit anderer Einheit oder Art oder einem Zähler, der anders zählt, bleibt der Flow, wie er ist. Wo nur die Einheit fehlt, setzen Sie sie beim MQTT-Gerät. Ein Flow bleibt auch, solange ihn jemand bearbeitet, solange seine Ressource benutzt wird und wenn ein späterer Schritt die Daten der MQTT-Nachricht oder Antwort liest.
+
+Ein Schritt kann einen Verbindungsverlust zum MQTT-Server ignorieren, was Zigbee-Geräte nicht können. Schalten Sie die Einstellung im Flow aus, oder setzen Sie den Haken bei **Auch Schritte ändern, die einen Verbindungsverlust zum MQTT-Server ignorieren**: Diese Flows reagieren dann auf einen Verbindungsverlust.
+
+Das MQTT-Gerät bleibt. Sobald kein Flow es mehr nutzt, können Sie es **löschen**.
+
 ## Firmware
 
 Geräte, die Zigbee2MQTT aktualisieren kann, haben den Reiter **Firmware**. Klicken Sie auf **Nach Updates suchen**, dann auf **Update installieren**. Die Seite zeigt den Fortschritt, und **Update abbrechen** bricht das Update ab. Attraccess installiert nie etwas von selbst.

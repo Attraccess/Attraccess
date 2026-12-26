@@ -94,7 +94,7 @@ export function ReplaceMqttDevicePage() {
             {deviceErrorText(failure, t(apply.error ? 'result.applyError' : 'preview.error'), language)}
           </StatusAlert>
         ) : null}
-        {report && target && stillUsed !== null && (apply.data || stillUsed === 0) && (
+        {report && target && stillUsed !== null && (apply.data || stillUsed === 0) && !preview.isPlaceholderData && (
           <ReplaceResult
             device={{ id: deviceId, name }}
             target={{ provider: target.provider, id: target.deviceId }}
@@ -108,6 +108,7 @@ export function ReplaceMqttDevicePage() {
             dropsIgnoredLoss={replacement.drops}
             onDropsIgnoredLossChange={replacement.setDrops}
             isApplying={apply.isPending}
+            isOutdated={preview.isPlaceholderData}
             onApply={replacement.run}
             onCancel={() => navigate(back)}
           />

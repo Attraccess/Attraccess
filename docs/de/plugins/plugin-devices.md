@@ -191,12 +191,13 @@ Regeln:
 | Aktion: `guard`               | Siehe [Testaktionen und `guard`](#testaktionen-und-guard)                                                                                                                                                       |
 | `features`                    | Eigene Codes, die Ihre Seiten lesen, etwa um einen Einstellungsabschnitt nur bei Geräten zu zeigen, die ihn brauchen                                                                                            |
 | `replacedBy`                  | Ein anderes Gerät steht für dieses, siehe [Ersetzte Geräte](#ersetzte-geräte)                                                                                                                                   |
+| `mqttAddress`                 | `{ serverId, topic }` eines Geräts, das Sie über MQTT erreichen. Attraccess bietet an, ein MQTT-Gerät mit diesen Topics zu ersetzen                                                                             |
 
 ### Ersetzte Geräte
 
 Hardware kann zu einem anderen Anbieter wechseln, zum Beispiel von WLAN zu Zigbee. Sagen Sie es in der Beschreibung: `replacedBy: { provider, deviceId, parts }`, wobei `parts` Ihre Teil-Schlüssel denen des anderen Geräts zuordnet. Solange sich das andere Gerät beschreiben lässt, lassen Listen und Auswahlfelder Ihres weg. Über seine Adresse und in Flows, die es nennen, bleibt es nutzbar.
 
-`POST /api/devices/{provider}/{deviceId}/replacement` (Berechtigung `resources.update`) stellt diese Flows auf das andere Gerät um; `.../replacement/preview` sagt nur, was geschehen würde. Ein Flow wird ganz oder gar nicht geändert, und nur dort, wo das andere Gerät dasselbe bietet: Art, Typ, Einheit und jedes Argument und jeder Filter. Die Geräteseite listet, was bleibt.
+`POST /api/devices/{provider}/{deviceId}/replacement` (Berechtigung `resources.update`) stellt diese Flows auf das andere Gerät um; `.../replacement/preview` sagt nur, was geschehen würde. Ein Flow wird ganz oder gar nicht geändert, und nur dort, wo das andere Gerät dasselbe bietet: Art, Typ, Einheit und jedes Argument und jeder Filter. Die Geräteseite listet, was bleibt. Nennt das andere Gerät etwas anders, sagen Sie mit `matches`, was was ist; `.../replacement/matching` listet, was die Flows nutzen, mit Vorschlägen.
 
 ### Wenn Sie keine Auskunft geben können
 

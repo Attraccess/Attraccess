@@ -5,7 +5,7 @@ import {
   type DevicePartDto,
   type ReplaceDeviceDto,
 } from '@attraccess/react-query-client';
-import { useQuery } from '@tanstack/react-query';
+import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import { useState } from 'react';
 import { useRefreshDevices } from '../shared/useRefreshDevices';
 import { matchesOf } from './matchOptions';
@@ -46,6 +46,9 @@ export function useReplacement({ deviceId, target, from, to, language }: Replace
     queryKey: ['devices-replacement-preview', deviceId, body],
     queryFn: async () => (await devicesPreviewReplacement({ path, body, throwOnError: true })).data,
     enabled: ready && matching.data !== undefined,
+    placeholderData: keepPreviousData,
+    // Never from an earlier visit: "no flow uses the device" has to be true when the delete is offered.
+    gcTime: 0,
   });
   const apply = useDevicesApplyReplacement(undefined, {
     onSuccess: () => Promise.all([refresh(), preview.refetch()]),

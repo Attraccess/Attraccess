@@ -59,7 +59,7 @@ Tasmota sends measurements only every five minutes. For limits such as "power ab
 
 ### Zigbee2MQTT
 
-Use the [Zigbee2MQTT plugin](plugins/zigbee2mqtt/overview.md): it offers the devices of Zigbee2MQTT without topics to type. Devices that you added as MQTT devices before keep working.
+Use the [Zigbee2MQTT plugin](plugins/zigbee2mqtt/overview.md): it offers the devices of Zigbee2MQTT without topics to type. Devices that you added as MQTT devices before keep working, and you can [replace them by their Zigbee device](plugins/zigbee2mqtt/overview.md#replace-mqtt-devices): your flows then use the Zigbee device.
 
 ### ESPHome
 
