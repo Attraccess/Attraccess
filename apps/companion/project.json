@@ -93,6 +93,15 @@
       }
     },
     "test": {
+      "// inputs": "The defaults of nx.json, and the two files with the version of usb and its binaries, which packaging.spec.ts checks.",
+      "inputs": [
+        "default",
+        "^production",
+        "{workspaceRoot}/jest.preset.js",
+        "{workspaceRoot}/package.json",
+        "{workspaceRoot}/pnpm-lock.yaml",
+        { "externalDependencies": ["jest"] }
+      ],
       "options": {
         "passWithNoTests": true
       }

@@ -15,6 +15,8 @@ import { FLOW_TRIGGER_STORE, type FlowButton, FlowTriggerStore } from '../flow-t
 
 import { EventEmitter2, OnEvent } from '@nestjs/event-emitter';
 
+import { FlowDefinitionsChangedEvent } from '../events/flow-definitions-changed.event';
+
 import { ResourceFlowChangedEvent } from '../events/resource-flow-changed.event';
 
 import { ResourceFlowVariablesService } from '../variables/resource-flow-variables.service';
@@ -323,6 +325,12 @@ export class ResourceFlowsExecutorService {
   @Cron(CronExpression.EVERY_MINUTE)
   public async checkHealthHeartbeats() {
     return this.monitor.checkHealthHeartbeats();
+  }
+
+  /** Someone began or ended editing a flow, among others. */
+  @OnEvent(FlowDefinitionsChangedEvent.EVENT_NAME)
+  public async flowsChanged() {
+    await this.monitor.trackHeartbeatPauses();
   }
 
   public async startFlow(

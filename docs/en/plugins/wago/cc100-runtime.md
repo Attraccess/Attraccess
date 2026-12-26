@@ -484,6 +484,8 @@ measurements resume through their normal publishers. This prevents a missing
 PUBACK from permanently blocking a measurement or heartbeat loop while MQTT
 keepalive still succeeds.
 
+If the broker refuses the login, for example while it restarts, the runtime (`0.4.4` or later) tries again after 5, 10, 20 and 40 seconds, then every minute, until the broker accepts. Credentials the runtime receives by claim or rotation are used at once; changed environment variables need a new container.
+
 ## Enrollment and credentials
 
 The intended enrollment flow is discovery-scoped and one-time:

@@ -49,11 +49,11 @@ https://your-attraccess-instance/api
 
 ## Authentication
 
-| Way in             | For                       | How                                                                                                 |
-| ------------------ | ------------------------- | --------------------------------------------------------------------------------------------------- |
-| **Session cookie** | People in the browser     | `POST /api/auth/session/local` with `username` and `password` (and `twoFactorCode`) sets the cookie |
-| **API token**      | Scripts and other systems | `Authorization: Bearer <token>`                                                                     |
-| **OAuth**          | AI assistants             | Only at `/api/mcp`, see [MCP](developer/mcp.md)                                                     |
+| Way in             | For                       | How                                                                                                                  |
+| ------------------ | ------------------------- | -------------------------------------------------------------------------------------------------------------------- |
+| **Session cookie** | People in the browser     | `POST /api/auth/session/local` with `username` and `password` (and `twoFactorCode`) in the JSON body sets the cookie |
+| **API token**      | Scripts and other systems | `Authorization: Bearer <token>`                                                                                      |
+| **OAuth**          | AI assistants             | Only at `/api/mcp`, see [MCP](developer/mcp.md)                                                                      |
 
 - **What a token may do:** what is on its list **and** what its owner may do at that moment. If the owner loses a permission, the token loses it at once.
 - **Limit:** 1,000 requests per minute for each token. Above that, the answer is `429` with `retryAfterSeconds`. Without Valkey, token requests are answered with `503`.

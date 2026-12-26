@@ -18,7 +18,7 @@ Nach jeder bezahlten Sitzung erhalten Sie außerdem einen Beleg per E-Mail.
 | **Ressourcen-Nutzung**   | Der Preis einer Sitzung                                           |
 | **SumUp-Aufladung**      | Geld, das Sie an einem Lesegerät eingezahlt haben                 |
 | **Manuelle Transaktion** | Ein Administrator hat Geld gutgeschrieben oder abgezogen          |
-| **Erstattung**           | Geld zurück für eine frühere Transaktion                          |
+| **Erstattung**           | Macht eine frühere Transaktion ganz oder teilweise rückgängig     |
 | **Zählerkorrektur**      | Ein Zähler ließ sich am Ende nicht lesen; sein Preis kommt später |
 
 ## Leben einer Transaktion
@@ -29,7 +29,7 @@ flowchart LR
   start[Sitzung startet, Aufladung beginnt] --> pending[Ausstehend]
   pending -- Sitzung beendet, bezahlt --> completed[Erfolgreich]
   pending -- Zahlung fehlgeschlagen oder nicht abgeschlossen --> failed[Fehlgeschlagen]
-  completed -- Geld zurückgegeben --> refund[Erstattung als neue Transaktion]
+  completed -- Erstattet --> refund[Erstattung als neue Transaktion]
 ```
 
 - Die Preise stehen beim Start der Sitzung fest. Ändern sie sich später, bleiben vorhandene Transaktionen, wie sie sind.
@@ -51,10 +51,12 @@ Ließ sich ein Zähler beim Stoppen nicht lesen, steht bei der Position **Ausste
 Sie können nur Transaktionen mit dem Status **Erfolgreich** erstatten.
 
 1. Öffnen Sie das Aktionsmenü der Transaktion und wählen Sie **Transaktion erstatten**.
-2. Prüfen Sie den **Betrag**. Sie können auch nur einen Teil zurückgeben.
-3. Klicken Sie auf **Erstattung**. Das Geld ist sofort auf dem Guthaben der Person.
+2. Prüfen Sie den Betrag. Sie können auch nur einen Teil erstatten.
+3. Klicken Sie auf **Erstattung**. Das Guthaben ändert sich sofort.
 
-Eine Erstattung ändert das Guthaben in Attraccess. Sie schickt kein Geld auf eine Bankkarte zurück.
+Eine Erstattung wirkt umgekehrt wie die ursprüngliche Transaktion. Was eine Sitzung gekostet hat, wird wieder gutgeschrieben. Was eine Aufladung gebracht hat, wird wieder abgezogen. Hat die Person die Aufladung schon ausgegeben, kann das Guthaben unter null fallen.
+
+Eine Erstattung ändert das Guthaben in Attraccess. Sie schickt kein Geld auf eine Bankkarte zurück. Auch eine Rückzahlung bei SumUp ändert das Guthaben nicht: Wenn Sie eine Kartenzahlung dort zurückzahlen, erstatten Sie die Aufladung auch hier, mit demselben Betrag. Bis dahin behält die Person das Guthaben.
 
 ## Alle Zahlungen als Liste
 

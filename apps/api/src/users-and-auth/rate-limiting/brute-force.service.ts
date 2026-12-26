@@ -188,10 +188,8 @@ export class BruteForceProtectionService implements OnModuleInit {
       store.set(key, entry);
       return entry;
     }
-    if (existing.lockoutUntil > now) {
-      existing.count += 1;
-      return existing;
-    }
+    // An attempt that began before the block and failed during it: it must not count toward the next, longer block.
+    if (existing.lockoutUntil > now) return existing;
     if (now - existing.firstAt > windowMs) {
       existing.count = 1;
       existing.firstAt = now;
