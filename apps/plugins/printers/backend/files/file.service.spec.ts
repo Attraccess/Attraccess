@@ -178,4 +178,24 @@ describe('uploaded files', () => {
     await expect(rig.files.get(printer, file.id, 8)).rejects.toThrow(PrinterFailure);
     await expect(rig.files.get({ ...printer, id: id + 1 }, file.id, null)).rejects.toThrow(PrinterFailure);
   });
+
+  it('is gone once it was taken from its last printer, also when two people do so at once', async () => {
+    const other = await rig.addPrinter('second.local', 2);
+    const file = await save(7);
+    await rig.files.setPrinters(file, [id, other.id]);
+    await Promise.all([rig.files.removeFrom(file, id), rig.files.removeFrom(file, other.id)]);
+    await expect(rig.store.tables.files.get(file.id)).resolves.toBeNull();
+    await expect(onDisk()).resolves.toEqual([]);
+    // Deleted meanwhile: nothing left to do.
+    await expect(rig.files.removeFrom(file, id)).resolves.toBeUndefined();
+  });
+
+  it('stays with the printer it is still on', async () => {
+    const other = await rig.addPrinter('second.local', 2);
+    const file = await save(7);
+    await rig.files.setPrinters(file, [id, other.id]);
+    await rig.files.removeFrom(file, id);
+    await expect(rig.store.tables.files.get(file.id)).resolves.toMatchObject({ printerId: other.id });
+    await expect(rig.files.printersOf(file.id)).resolves.toEqual([other.id]);
+  });
 });

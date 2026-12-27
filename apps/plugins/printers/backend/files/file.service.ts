@@ -14,7 +14,7 @@ import { driverById } from '../drivers/registry';
 import { MANAGE_PRINTERS } from '../permissions';
 import { PrinterStore } from '../printers/store';
 import { atomically } from '../slicer/atomically';
-import { FileReadiness, type Offered, type Whose } from '../slicer/readiness.service';
+import { FileReadiness, Lookup, type Offered, type Whose } from '../slicer/readiness.service';
 import type { FileRow, PrinterRow } from '../storage';
 import { platesOf, type StoredPlate } from './plates-of';
 import { requireRoom } from './quota';
@@ -37,6 +37,12 @@ export interface Result {
   slotMapping: number[] | null;
   input: string;
   setup: string;
+}
+
+/** The printers there are, for asking about many files where else they are offered. */
+export interface Others {
+  printers: readonly PrinterRow[];
+  lookup: Lookup;
 }
 
 /** What an upload leaves behind when the process ends in the middle is deleted after this time. */
@@ -268,8 +274,9 @@ export class PrinterFiles {
    */
   async stillFits(printer: PrinterRow, file: FileRow): Promise<boolean> {
     if (file.projectId !== null) return (await this.readiness.setupOf(printer)).hash === file.setup;
-    const isStored = (await this.store.tables.files.get(file.id)) !== null;
-    return !isStored || (await this.printersOf(file.id)).includes(printer.id);
+    // The links first: a file that is deleted in between was still offered here, or is found to be gone.
+    if ((await this.printersOf(file.id)).includes(printer.id)) return true;
+    return (await this.store.tables.files.get(file.id)) === null;
   }
 
   async printersOf(fileId: number, scope?: PluginTransactionScope): Promise<number[]> {
@@ -278,6 +285,20 @@ export class PrinterFiles {
       { scope },
     );
     return links.map((link) => link.printerId);
+  }
+
+  async others(): Promise<Others> {
+    return { printers: await this.store.list(), lookup: new Lookup() };
+  }
+
+  /**
+   * Whether another printer offers the file too: an upload named for it, or a result that counts on an identical one.
+   */
+  async isElsewhere(file: FileRow, printerId: number, { printers, lookup }: Others): Promise<boolean> {
+    if ((await this.printersOf(file.id)).some((id) => id !== printerId)) return true;
+    for (const printer of printers)
+      if (printer.id !== printerId && (await this.readiness.servesAs(file, printer, lookup))) return true;
+    return false;
   }
 
   /** The printers a file is offered on, `printer` first: deleting it there takes it from all of them. */
@@ -324,10 +345,17 @@ export class PrinterFiles {
     scope.afterCommit(() => this.removeData(file));
   }
 
-  /** Takes an uploaded file from one printer; it stays on the others it is on. */
-  async removeFrom(file: FileRow, printerId: number): Promise<void> {
-    const others = (await this.printersOf(file.id)).filter((id) => id !== printerId);
-    await (others.length > 0 ? this.setPrinters(file, others) : this.remove(file));
+  /** Takes a file from one printer; it stays on the others it is on, and goes with the last one. */
+  async removeFrom({ id }: FileRow, printerId: number): Promise<void> {
+    await atomically(this.context.persistence, async (scope) => {
+      const file = await this.store.tables.files.get(id, { scope });
+      if (!file) return;
+      await this.store.tables.filePrinters.delete({ fileId: id, printerId }, { scope });
+      const [other] = await this.printersOf(id, scope);
+      if (other === undefined) await this.removeIn(scope, file);
+      else if (file.printerId === printerId)
+        await this.store.tables.files.update({ id }, { printerId: other }, { scope });
+    });
   }
 
   /** All results of a file of the slicer, on every printer. */

@@ -73,18 +73,9 @@ export class SlicePlates {
     plates: readonly SlicePlateRow[],
     scope?: PluginTransactionScope,
   ): Promise<SlicePlateRow | null> {
-    const where = { projectId: project.id, printerId: { ne: printer.id } };
-    const results = await this.store.tables.files.find(
-      { where, orderBy: [{ field: 'id', direction: 'desc' }] },
-      { scope },
-    );
-    const lookup = new Lookup(scope);
-    for (const file of results) {
-      const plate = plates.find((item) => item.printerId === file.printerId);
-      if (plate && (await this.readiness.servesAs(file, printer, lookup)))
-        return { ...plate, spots: this.withSlotsOf(printer, file, spotsOf(plate)) };
-    }
-    return null;
+    const file = await this.readiness.servedFor(project.id, printer, new Lookup(scope));
+    const plate = file && plates.find((item) => item.printerId === file.printerId);
+    return plate ? { ...plate, spots: this.withSlotsOf(printer, file, spotsOf(plate)) } : null;
   }
 
   /** The places with the slots of this printer that hold what the result is printed with; else they are matched anew. */
@@ -92,7 +83,11 @@ export class SlicePlates {
     const made = (file.slotMapping ?? []) as number[];
     const { materials } = this.connections.snapshot(printer.id);
     const here = suggestedMapping(made, platesOf(file)[0]?.filaments ?? [], materials) ?? [];
-    const slotOf = (slot: number | null) => (slot === null ? null : (here[made.indexOf(slot)] ?? null));
+    const slotOf = (slot: number | null) => {
+      const found = slot === null ? undefined : here[made.indexOf(slot)];
+      // Negative: the result does not print with it.
+      return found === undefined || found < 0 ? null : found;
+    };
     return Object.fromEntries(
       Object.entries(spots).map(([id, spot]) => [
         id,

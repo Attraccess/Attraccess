@@ -152,6 +152,19 @@ export class FileReadiness {
   }
 
   /**
+   * The result of an identical printer that a printer without one of its own offers: the newest that counts, as
+   * `filesOn` picks it. What the pages show of the file there and what they offer to print is this one.
+   */
+  async servedFor(projectId: number, printer: PrinterRow, lookup = new Lookup()): Promise<FileRow | null> {
+    const results = await this.tables.files.find(
+      { where: { projectId, printerId: { ne: printer.id } }, orderBy: [{ field: 'id', direction: 'desc' }] },
+      lookup.options,
+    );
+    for (const file of results) if (await this.servesAs(file, printer, lookup)) return file;
+    return null;
+  }
+
+  /**
    * The files offered on a printer, newest first: the uploaded ones named for it, its own results, and those of an
    * identical printer.
    */

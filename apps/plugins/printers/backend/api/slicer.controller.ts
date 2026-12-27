@@ -26,7 +26,7 @@ import { createReadStream } from 'node:fs';
 import { access } from 'node:fs/promises';
 import type { Readable } from 'node:stream';
 import { MAX_PREVIEW_BYTES } from '../../shared/slicer/limits';
-import { isCurrent, revisionOf, uploadStamp } from '../../shared/slicer/revision';
+import { canonical, isCurrent, revisionOf, splitChoices, uploadStamp } from '../../shared/slicer/revision';
 import type {
   CommonObject,
   JobView,
@@ -34,6 +34,7 @@ import type {
   OutdatedReason,
   ProjectHead,
   ProjectView,
+  SliceChoices,
   SlicerPrinter,
 } from '../../shared/slicer/types';
 import { PrinterAudit } from '../audit';
@@ -62,6 +63,9 @@ interface BinaryResponse {
 }
 
 const revisionOfView = ({ objects, choices, isNew, writes }: PlateView) => revisionOf(objects, choices, isNew, writes);
+
+/** The settings all printers share. */
+const commonOptions = (choices: SliceChoices): string => canonical(splitChoices(choices).common.advanced);
 
 /** The id a client gave its write; one of our own, which it cannot know, when it gave none that can be one. */
 const writeIdOf = (value = ''): string => (/^[\w-]{1,36}$/.test(value) ? value : randomUUID());
@@ -282,8 +286,11 @@ export class SlicerController {
       if ((body.objects || body.choices) && !isCurrent(stored, body.revision ?? '', body.unanswered))
         throw new PrinterFailure('project_changed');
       const advanced = body.choices?.advanced;
-      if (!grant.advanced && advanced && hashOf(advanced) !== hashOf(current.choices.advanced))
-        throw new PrinterFailure('not_allowed');
+      if (!grant.advanced && advanced && hashOf(advanced) !== hashOf(current.choices.advanced)) {
+        const isCommonSame = commonOptions({ ...current.choices, advanced }) === commonOptions(current.choices);
+        // What an identical printer lent may count no longer: the person changed nothing they may not.
+        throw new PrinterFailure(current.isNew && isCommonSame ? 'project_changed' : 'not_allowed');
+      }
       const writeId = writeIdOf(body.writeId);
       const next = await this.projects.apply(
         scope,
@@ -318,7 +325,8 @@ export class SlicerController {
     return asModel(
       printer,
       this.projects.addModel(project, String(name ?? ''), request, {
-        prepare: (added) => this.plates.extents(added),
+        // All of them: where the printer has no places yet, the others are measured too.
+        prepare: (added) => this.plates.extents([...(project.objects as CommonObject[]), ...added]),
         stamp: (before) => uploadStamp(writeId, before, seen || null),
         before: async (row, scope) => {
           const view = await this.plates.view(row, printer, grant.machine.volume, scope);
@@ -414,10 +422,9 @@ export class SlicerController {
   private async lastJob(project: SliceProjectRow, printer: PrinterRow) {
     const own = await this.queue.latest(project.id, printer.id);
     if (own) return { job: own, served: false };
-    for (const job of (await this.queue.of([project.id])).reverse())
-      if (job.fileId !== null && (await this.readiness.fileOn(printer, job.fileId, project.userId)))
-        return { job, served: true };
-    return null;
+    const file = await this.readiness.servedFor(project.id, printer);
+    const job = file && (await this.queue.of([project.id])).find((item) => item.fileId === file.id);
+    return job ? { job, served: true } : null;
   }
 
   @Get('slicer/library/:fileId/job')

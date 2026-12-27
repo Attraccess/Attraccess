@@ -26,7 +26,7 @@ import { PrinterControl } from '../control/control.service';
 import { PrinterFailure } from '../control/failure';
 import { suggestedMapping } from '../control/materials';
 import type { MaterialSlot } from '../drivers/contract';
-import { PrinterFiles } from '../files/file.service';
+import { PrinterFiles, type Others } from '../files/file.service';
 import { platesOf, type StoredPlate } from '../files/plates-of';
 import type { Offered, Whose } from '../slicer/readiness.service';
 import { PrinterConnections } from '../printers/connections.service';
@@ -167,7 +167,25 @@ export class PrinterMachineController {
   private isDeletedForGood = (file: FileRow, whose: Whose): boolean =>
     whose === null || typeof whose === 'number' || whose.maintainer === file.userId;
 
-  private async describeFile(printerId: number, { file, outdated }: Offered, names: Map<number, string>, whose: Whose) {
+  /** What deleting the file here does on the other printers that offer it; null when there are none. */
+  private async deletionElsewhere(
+    file: FileRow,
+    printerId: number,
+    whose: Whose,
+    others: Others,
+  ): Promise<'deleted' | 'kept' | null> {
+    if (!(await this.files.isElsewhere(file, printerId, others))) return null;
+    // A result belongs to the printer it was made for: the identical ones lose it with it, whoever deletes it.
+    return file.projectId !== null || this.isDeletedForGood(file, whose) ? 'deleted' : 'kept';
+  }
+
+  private async describeFile(
+    printerId: number,
+    { file, outdated }: Offered,
+    names: Map<number, string>,
+    whose: Whose,
+    others: Others,
+  ) {
     const username = names.get(file.userId);
     const slots = this.connections.snapshot(printerId).materials;
     return {
@@ -181,12 +199,7 @@ export class PrinterMachineController {
       projectId: file.projectId,
       /** Why it cannot be started here; null when it can. */
       outdated,
-      /** What deleting it here does on the other printers that offer it; null when there are none. */
-      elsewhere: !(await this.files.printersOf(file.id)).some((id) => id !== printerId)
-        ? null
-        : this.isDeletedForGood(file, whose)
-          ? ('deleted' as const)
-          : ('kept' as const),
+      elsewhere: await this.deletionElsewhere(file, printerId, whose, others),
       plates: platesOf(file).map((plate) => ({
         ...plate,
         suggestedMapping: this.suggestion(plate, slots, file.slotMapping),
@@ -212,7 +225,8 @@ export class PrinterMachineController {
       rights,
       offered.map(({ file }) => file),
     );
-    return Promise.all(offered.map((item) => this.describeFile(id, item, names, whose)));
+    const others = await this.files.others();
+    return Promise.all(offered.map((item) => this.describeFile(id, item, names, whose, others)));
   }
 
   @Post(':id/files')
@@ -231,7 +245,7 @@ export class PrinterMachineController {
       resourceId: printer.resourceId ?? undefined,
     });
     const names = await this.uploaders(request, printer, rights, [file]);
-    return this.describeFile(id, { file, outdated: null }, names, request.user.id);
+    return this.describeFile(id, { file, outdated: null }, names, request.user.id, await this.files.others());
   }
 
   @Get(':id/files/:fileId/preview/:plate')

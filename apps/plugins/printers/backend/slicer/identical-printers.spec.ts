@@ -1,7 +1,7 @@
 // A result also counts on a printer that is set up the same: for whom, and how the file stands there.
 import { type PrinterFailure } from '../control/failure';
 import { actor } from '../testing/rig.test-utils';
-import { builtin, request, SETUP, SlicingRig } from '../testing/slicing-rig.test-utils';
+import { builtin, request, SETUP, SlicingRig, STL } from '../testing/slicing-rig.test-utils';
 import type { FileRow, PrinterRow } from '../storage';
 
 const TWO_MATERIALS = { ...SETUP, materials: [...SETUP.materials, { name: 'PETG', profile: builtin('petg') }] };
@@ -80,6 +80,95 @@ describe('identical printers', () => {
     expect(later.choices.material).toBeNull();
   });
 
+  it('show, offer and tell the last slice of one and the same result when there are three', async () => {
+    slicing.rig.host.resources.add(3);
+    const { id } = await slicing.rig.addPrinter('third.local', 3);
+    slicing.rig.host.starters.set(3, new Set([2]));
+    const third = (await slicing.rig.store.get(id)) as PrinterRow;
+    await slicing.rig.slicerProfiles.save(third, { setup: TWO_MATERIALS });
+    const file = await slicing.createProject();
+    const place = async (printerId: number, x: number) => {
+      const { objects } = await slicing.controller.one(printerId, file.id, request(2));
+      await slicing.controller.update(printerId, file.id, { objects: [{ ...objects[0], x }] }, request(2));
+    };
+    await place(first, 60);
+    await place(second.id, 90);
+    await slicing.slice(file.id);
+    const { input } = await slicing.latest(file.id);
+    await slicing.controller.slice(second.id, file.id, {}, request(2));
+    await slicing.finish(file.id, second.id);
+    // A newer slice whose file is the older one: the newest job is not the one of the newest file.
+    await slicing.rig.store.tables.sliceJobs.insert({
+      ...(await slicing.latest(file.id)),
+      id: undefined,
+      input,
+    } as never);
+    const [offered] = await slicing.rig.files.list(third, 2);
+    expect(offered.file.id).toBe((await slicing.result(file.id, second.id)).id);
+    const shown = await slicing.controller.one(third.id, file.id, request(2));
+    expect(shown.objects[0].x).toBe(90);
+    let job: unknown;
+    await slicing.controller.job(third.id, file.id, request(2), { json: (body) => (job = body) });
+    expect(job).toMatchObject({ fileId: offered.file.id, outdated: false });
+  });
+
+  it('ask for the file to be loaded again when the settings one of them lent count no longer', async () => {
+    const file = await slicing.createProject();
+    const view = await slicing.controller.one(first, file.id, request(2));
+    const hot = { ...view.choices, advanced: { nozzle_temperature: 215 } };
+    await slicing.controller.update(first, file.id, { choices: hot }, request(2));
+    await slicing.slice(file.id);
+    await slicing.rig.slicerProfiles.save(second, { membersAdvanced: false });
+    const lent = await slicing.controller.one(second.id, file.id, request(2));
+    expect(lent.choices.advanced).toEqual({ nozzle_temperature: 215 });
+    await slicing.controller.update(first, file.id, { choices: view.choices }, request(2));
+    const save = (advanced: Record<string, number>) =>
+      slicing.controller.update(
+        second.id,
+        file.id,
+        { choices: { ...lent.choices, material: 'PETG', advanced }, revision: lent.revision },
+        request(2),
+      );
+    await expect(codeOf(save({ nozzle_temperature: 215 }))).resolves.toBe('project_changed');
+    // What all printers share is still theirs to leave alone.
+    await expect(codeOf(save({ layer_height: 0.1 }))).resolves.toBe('not_allowed');
+  });
+
+  it('are named when deleting the result of one takes it from the other', async () => {
+    const file = await slicing.createProject();
+    await slicing.slice(file.id);
+    const result = await slicing.result(file.id);
+    const { files } = slicing.rig;
+    await expect(files.isElsewhere(result, first, await files.others())).resolves.toBe(true);
+    await expect(files.isElsewhere(result, second.id, await files.others())).resolves.toBe(true);
+    await slicing.rig.slicerProfiles.save(second, { setup: SETUP });
+    await expect(files.isElsewhere(result, first, await files.others())).resolves.toBe(false);
+  });
+
+  it('measure models before one is added, not while every other write of the plugin waits', async () => {
+    const file = await slicing.createProject();
+    await slicing.slice(file.id);
+    const { sliceProjects, slicePlates, context } = slicing.rig;
+    // As after a restart: nothing is measured yet.
+    (slicePlates as unknown as { measured: Map<string, unknown> }).measured.clear();
+    let isInside = false;
+    const measured: boolean[] = [];
+    const heavy = sliceProjects.heavy.bind(sliceProjects);
+    jest.spyOn(sliceProjects, 'heavy').mockImplementation((task, ...rest) => {
+      if (task === 'extents') measured.push(isInside);
+      return heavy(task, ...rest);
+    });
+    const transaction = context.persistence.transaction.bind(context.persistence);
+    jest.spyOn(context.persistence, 'transaction').mockImplementation((work) =>
+      transaction(async (scope) => {
+        isInside = true;
+        return work(scope).finally(() => (isInside = false));
+      }),
+    );
+    await slicing.controller.addModel(second.id, file.id, 'second.stl', request(2, STL));
+    expect(measured).toEqual([false]);
+  });
+
   it('count a print on either of them as use of the file, so that it is not deleted as unused', async () => {
     const file = await slicing.createProject();
     await slicing.slice(file.id);
@@ -111,7 +200,10 @@ describe('identical printers', () => {
 });
 
 describe('a printer with other spools', () => {
-  it('shows the objects in the slots that hold what the result is printed with', async () => {
+  it.each([
+    ['in the slots that hold what the result is printed with', [1], 3],
+    ['without a slot when the result does not print with theirs', [1, 2], null],
+  ])('shows the objects %s', async (_name, slotMapping, shown) => {
     const slicing = await new SlicingRig({ driver: 'bambu' }).start();
     try {
       const { id, device } = await slicing.rig.addPrinter('second.local', 2);
@@ -141,11 +233,11 @@ describe('a printer with other spools', () => {
         projectId: file.id,
         input: inputOf(project, plate, limits),
         setup,
-        slotMapping: [1],
-        plates: [{ plate: 1, filaments: [{ index: 0, type: 'PLA', color: '#FF0000', grams: 1 }] }],
+        slotMapping,
+        plates: [{ plate: 1, filaments: [{ index: slotMapping.length - 1, type: 'PLA', color: '#FF0000', grams: 1 }] }],
       } as unknown as FileRow);
       const there = await slicing.controller.one(id, file.id, request(2));
-      expect(there.objects[0].slot).toBe(3);
+      expect(there.objects[0].slot).toBe(shown);
     } finally {
       await slicing.stop();
     }
