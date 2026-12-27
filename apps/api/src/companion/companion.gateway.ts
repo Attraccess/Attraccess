@@ -48,6 +48,21 @@ import {
   CompanionUsbDeviceDto,
 } from './companion.types';
 
+import { PinEventsService } from './pin/pin-events.service';
+import { PinPhotoSettingsService } from './pin/pin-photo-settings.service';
+import { PinPhotosService } from './pin/pin-photos.service';
+import {
+  CompanionCameraAccessDto,
+  CompanionPinEventAnswerDto,
+  CompanionPinEventDto,
+  CompanionPinPhotoAnswerDto,
+  CompanionPinPhotoDto,
+  CompanionPinPhotosChoiceDto,
+  CompanionPinPhotoSettingsDto,
+} from './pin/pin.dto';
+import { COMPANION_DEVICE_STORE, type CompanionDeviceStore } from './companion-device.port';
+import { SYSTEM_AUDIT_ACTOR } from '../audit/recorder/audit-event';
+
 import { CompanionAuthenticated } from './companion-authenticated.decorator';
 
 @AsyncApi()
@@ -74,6 +89,18 @@ export class CompanionGateway implements OnGatewayInit, OnGatewayConnection, OnG
 
   @Inject(CompanionConnectionLimits)
   protected readonly limits: CompanionConnectionLimits;
+
+  @Inject(PinEventsService)
+  protected readonly pinEvents: PinEventsService;
+
+  @Inject(PinPhotosService)
+  protected readonly pinPhotos: PinPhotosService;
+
+  @Inject(PinPhotoSettingsService)
+  protected readonly pinPhotoSettings: PinPhotoSettingsService;
+
+  @Inject(COMPANION_DEVICE_STORE)
+  protected readonly devices: CompanionDeviceStore;
 
   // ─── Connection lifecycle ─────────────────────────────────────────────────
 
@@ -229,6 +256,98 @@ export class CompanionGateway implements OnGatewayInit, OnGatewayConnection, OnG
     @ConnectedSocket() socket: CompanionSocket,
   ): Promise<void> {
     await this.ipads.answered(socket.deviceId as number, body);
+  }
+
+  // `unknown`: the service checks the body itself, because every event needs an answer, also one it cannot read.
+  @SubscribeMessage('COMPANION_PIN_EVENT')
+  @CompanionAuthenticated()
+  @AsyncApiReceive({
+    channel: 'COMPANION_PIN_EVENT',
+    message: { name: 'COMPANION_PIN_EVENT', payload: CompanionPinEventDto },
+    summary:
+      'Something somebody did with the PIN, for the audit log. Only to servers that say pinEvents at the sign-in',
+  })
+  async onPinEvent(@MessageBody() body: unknown, @ConnectedSocket() socket: CompanionSocket): Promise<void> {
+    const answer = await this.pinEvents.report(socket.deviceId as number, body);
+    if (answer) this.answer(socket, CompanionEventType.COMPANION_PIN_EVENT_ANSWER, answer);
+  }
+
+  @SubscribeMessage('COMPANION_PIN_PHOTO')
+  @CompanionAuthenticated()
+  @UsePipes(new ValidationPipe({ transform: true, whitelist: true }))
+  @AsyncApiReceive({
+    channel: 'COMPANION_PIN_PHOTO',
+    message: { name: 'COMPANION_PIN_PHOTO', payload: CompanionPinPhotoDto },
+    summary: 'An iPad has a photo of a recorded wrong PIN and asks to upload it, or says why it has none',
+  })
+  async onPinPhoto(
+    @MessageBody() body: CompanionPinPhotoDto,
+    @ConnectedSocket() socket: CompanionSocket,
+  ): Promise<void> {
+    const answer = await this.pinPhotos.offered(socket.deviceId as number, body);
+    this.answer(socket, CompanionEventType.COMPANION_PIN_PHOTO_ANSWER, answer);
+  }
+
+  @SubscribeMessage('COMPANION_PIN_PHOTOS_CHOICE')
+  @CompanionAuthenticated()
+  @UsePipes(new ValidationPipe({ transform: true, whitelist: true }))
+  @AsyncApiReceive({
+    channel: 'COMPANION_PIN_PHOTOS_CHOICE',
+    message: { name: 'COMPANION_PIN_PHOTOS_CHOICE', payload: CompanionPinPhotosChoiceDto },
+    summary: 'Whether an iPad takes photos after a wrong PIN, as answered during its setup',
+  })
+  async onPinPhotosChoice(
+    @MessageBody() { photos }: CompanionPinPhotosChoiceDto,
+    @ConnectedSocket() socket: CompanionSocket,
+  ): Promise<void> {
+    await this.pinPhotoSettings.choose(socket.deviceId as number, photos, SYSTEM_AUDIT_ACTOR, { first: true });
+  }
+
+  @SubscribeMessage('COMPANION_CAMERA_ACCESS')
+  @CompanionAuthenticated()
+  @UsePipes(new ValidationPipe({ transform: true, whitelist: true }))
+  @AsyncApiReceive({
+    channel: 'COMPANION_CAMERA_ACCESS',
+    message: { name: 'COMPANION_CAMERA_ACCESS', payload: CompanionCameraAccessDto },
+    summary: 'An iPad says whether its app may use the camera',
+  })
+  async onCameraAccess(
+    @MessageBody() { access }: CompanionCameraAccessDto,
+    @ConnectedSocket() socket: CompanionSocket,
+  ): Promise<void> {
+    await this.devices.setCameraAccess(socket.deviceId as number, access);
+  }
+
+  @AsyncApiSend({
+    channel: 'COMPANION_PIN_EVENT_ANSWER',
+    message: { name: 'COMPANION_PIN_EVENT_ANSWER', payload: CompanionPinEventAnswerDto },
+    summary: 'What became of a COMPANION_PIN_EVENT',
+  })
+  protected _specPinEventAnswer() {
+    /* emitted by onPinEvent */
+  }
+
+  @AsyncApiSend({
+    channel: 'COMPANION_PIN_PHOTO_ANSWER',
+    message: { name: 'COMPANION_PIN_PHOTO_ANSWER', payload: CompanionPinPhotoAnswerDto },
+    summary: 'What an iPad does with the photo of a COMPANION_PIN_PHOTO',
+  })
+  protected _specPinPhotoAnswer() {
+    /* emitted by onPinPhoto */
+  }
+
+  @AsyncApiSend({
+    channel: 'COMPANION_PIN_PHOTOS_CHANGED',
+    message: { name: 'COMPANION_PIN_PHOTOS_CHANGED', payload: CompanionPinPhotoSettingsDto },
+    summary: 'Tells an iPad what decides about photos after a wrong PIN, whenever it changes',
+  })
+  protected _specPinPhotosChanged() {
+    /* emitted by CompanionGatewayService.sendPinPhotoSettings */
+  }
+
+  /** The app may be gone by now; it then asks again. */
+  private answer(socket: CompanionSocket, type: CompanionEventType, payload: unknown): void {
+    if (this.gatewayService.sockets.has(socket.id)) socket.sendEvent(type, payload);
   }
 
   @SubscribeMessage('COMPANION_IDLE')

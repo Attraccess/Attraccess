@@ -31,6 +31,8 @@ export {
 } from './entities/billing-transaction-item.entity';
 export { BillingTransaction } from './entities/billing-transaction.entity';
 export { CompanionDevice } from './entities/companion-device.entity';
+export { CompanionPinEvent } from './entities/companion-pin-event.entity';
+export { AuditPhoto } from './entities/audit-photo.entity';
 export { ConversationParticipant } from './entities/conversation-participant.entity';
 export { Conversation } from './entities/conversation.entity';
 export { EmailLayout } from './entities/email-layout.entity';
@@ -170,6 +172,8 @@ import { AuthenticationDetail } from './entities/authenticationDetail.entity';
 import { BillingTransactionItem } from './entities/billing-transaction-item.entity';
 import { BillingTransaction } from './entities/billing-transaction.entity';
 import { CompanionDevice } from './entities/companion-device.entity';
+import { CompanionPinEvent } from './entities/companion-pin-event.entity';
+import { AuditPhoto } from './entities/audit-photo.entity';
 import { ConversationParticipant } from './entities/conversation-participant.entity';
 import { Conversation } from './entities/conversation.entity';
 import { EmailTemplateTranslation } from './entities/email-template-translation.entity';
@@ -320,6 +324,8 @@ export const entities = {
   Passkey,
   PasskeyChallenge,
   CompanionDevice,
+  CompanionPinEvent,
+  AuditPhoto,
   Permission,
   Role,
   RolePermission,

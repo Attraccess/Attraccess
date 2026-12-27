@@ -3,11 +3,12 @@ import { InjectRepository } from '@nestjs/typeorm';
 import { CompanionDevice, ResourceFlowNode } from '@attraccess/database-entities';
 import {
   ResourceFlowNodeType,
+  type CameraAccess,
   type CompanionControlledResource,
   type CompanionDeviceChanges,
   type CompanionDeviceRecord,
 } from '@attraccess/application-models';
-import { Repository } from 'typeorm';
+import { IsNull, Repository } from 'typeorm';
 import {
   CompanionNameTakenError,
   SessionChangeOverError,
@@ -31,6 +32,8 @@ function toRecord(entity: CompanionDevice): CompanionDeviceRecord {
     appVersion: entity.appVersion,
     platform: entity.platform ?? null,
     canLock: entity.canLock ?? null,
+    pinPhotos: entity.pinPhotos ?? null,
+    cameraAccess: entity.cameraAccess ?? null,
   };
 }
 
@@ -83,11 +86,26 @@ export class TypeOrmCompanionDeviceStore implements CompanionDeviceStore {
       ...(appVersion !== undefined && { appVersion }),
       ...(about.platform !== undefined && { platform: about.platform }),
       ...(about.canLock !== undefined && { canLock: about.canLock }),
+      ...(about.cameraAccess !== undefined && { cameraAccess: about.cameraAccess }),
     });
   }
 
   async setCanLock(id: number, canLock: boolean): Promise<void> {
     await this.devices.update(id, { canLock });
+  }
+
+  async setCameraAccess(id: number, cameraAccess: CameraAccess): Promise<void> {
+    await this.devices.update(id, { cameraAccess });
+  }
+
+  async setPinPhotos(id: number, photos: boolean, onlyFirst: boolean): Promise<{ before: boolean | null } | null> {
+    const possible = onlyFirst ? [null] : [null, !photos];
+    // One of the statements finds the row as it is, whatever another API node does at the same time.
+    for (const before of possible) {
+      const { affected } = await this.devices.update({ id, pinPhotos: before ?? IsNull() }, { pinPhotos: photos });
+      if (affected) return { before };
+    }
+    return null;
   }
 
   async setLocked(id: number, locked: boolean, sessionChangeId?: string): Promise<void> {

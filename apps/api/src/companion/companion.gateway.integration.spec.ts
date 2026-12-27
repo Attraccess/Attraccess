@@ -14,6 +14,9 @@ import { CompanionGatewayService } from './companion-gateway.service';
 import { CompanionGateway } from './companion.gateway';
 import { CompanionService } from './companion.service';
 import { CompanionIpadLocks } from './ipad-locks.service';
+import { PinEventsService } from './pin/pin-events.service';
+import { PinPhotoSettingsService } from './pin/pin-photo-settings.service';
+import { PinPhotosService } from './pin/pin-photos.service';
 import { FakeCompanionDeviceStore } from './fake-companion-device.store';
 
 // Real hashes, but cheap ones: these tests are about the connections, also on a busy machine.
@@ -70,6 +73,8 @@ async function until(done: () => boolean): Promise<void> {
   }
 }
 
+const PIN_PHOTOS = { allowed: true, recorded: true, chosen: null, notice: true };
+
 describe('companion connections through the real gateway', () => {
   jest.setTimeout(30_000);
   let app: INestApplication;
@@ -95,6 +100,10 @@ describe('companion connections through the real gateway', () => {
         CompanionConnectionLimits,
         CompanionDeviceManagementService,
         { provide: COMPANION_DEVICE_STORE, useValue: store },
+        // What they do is in pin/*.integration.spec.ts.
+        { provide: PinEventsService, useValue: {} },
+        { provide: PinPhotosService, useValue: {} },
+        { provide: PinPhotoSettingsService, useValue: { forApp: async () => PIN_PHOTOS } },
       ],
     }).compile();
     app = module.createNestApplication({ logger: false });
@@ -188,6 +197,7 @@ describe('companion connections through the real gateway', () => {
       resources: [],
       locked: false,
       autoLogoffSeconds: 30,
+      pinEvents: true,
     });
     expect(await gatewayService.sendLockCommand(device.id)).toBe(true);
     expect((await client.next('COMPANION_LOCK_PC')).data).toEqual({});

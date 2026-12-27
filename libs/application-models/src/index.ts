@@ -46,6 +46,7 @@ export * from './lib/resource-maintenance-records';
 export * from './lib/resource-health-records';
 export * from './lib/companion-device';
 export * from './lib/audit-entry';
+export * from './lib/audit-photo';
 export * from './lib/mqtt-server';
 export * from './lib/device-model-shared';
 export * from './lib/http-device';

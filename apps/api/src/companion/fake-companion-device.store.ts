@@ -1,4 +1,5 @@
 import type {
+  CameraAccess,
   CompanionControlledResource,
   CompanionDeviceChanges,
   CompanionDeviceRecord,
@@ -32,6 +33,8 @@ export class FakeCompanionDeviceStore implements CompanionDeviceStore {
       appVersion: null,
       platform: input.platform ?? null,
       canLock: null,
+      pinPhotos: null,
+      cameraAccess: null,
     };
     this.devices.set(device.id, device);
     return { ...device };
@@ -53,11 +56,25 @@ export class FakeCompanionDeviceStore implements CompanionDeviceStore {
     if (appVersion !== undefined) device.appVersion = appVersion;
     if (about.platform !== undefined) device.platform = about.platform;
     if (about.canLock !== undefined) device.canLock = about.canLock;
+    if (about.cameraAccess !== undefined) device.cameraAccess = about.cameraAccess;
   }
 
   async setCanLock(id: number, canLock: boolean): Promise<void> {
     const device = this.devices.get(id);
     if (device) device.canLock = canLock;
+  }
+
+  async setCameraAccess(id: number, access: CameraAccess): Promise<void> {
+    const device = this.devices.get(id);
+    if (device) device.cameraAccess = access;
+  }
+
+  async setPinPhotos(id: number, photos: boolean, onlyFirst: boolean): Promise<{ before: boolean | null } | null> {
+    const device = this.devices.get(id);
+    if (!device || device.pinPhotos === photos || (onlyFirst && device.pinPhotos !== null)) return null;
+    const before = device.pinPhotos;
+    device.pinPhotos = photos;
+    return { before };
   }
 
   async setLocked(id: number, locked: boolean, sessionChangeId?: string): Promise<void> {

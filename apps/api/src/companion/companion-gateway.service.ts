@@ -1,5 +1,5 @@
 import { Inject, Injectable, Logger } from '@nestjs/common';
-import type { CompanionDeviceRecord } from '@attraccess/application-models';
+import type { CompanionDeviceRecord, PinPhotoSettings } from '@attraccess/application-models';
 import { COMPANION_DEVICE_STORE, type CompanionDeviceStore } from './companion-device.port';
 import {
   CompanionEventType,
@@ -171,6 +171,10 @@ export class CompanionGatewayService {
 
   public sendAutoLogoffChanged(deviceId: number, autoLogoffSeconds: number): void {
     this.sendCommandToDevice(deviceId, CompanionEventType.COMPANION_AUTO_LOGOFF_CHANGED, { autoLogoffSeconds });
+  }
+
+  public sendPinPhotoSettings(deviceId: number, settings: PinPhotoSettings): void {
+    this.sendCommandToDevice(deviceId, CompanionEventType.COMPANION_PIN_PHOTOS_CHANGED, settings);
   }
 
   public handleIdleEvent(deviceId: number, payload: CompanionIdleDto): void {

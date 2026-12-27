@@ -6,6 +6,7 @@ import { CompanionAuthHandler } from './companion-auth.handler';
 import { CompanionService } from './companion.service';
 import { CompanionGatewayService } from './companion-gateway.service';
 import { CompanionIpadLocks } from './ipad-locks.service';
+import { PinPhotoSettingsService } from './pin/pin-photo-settings.service';
 import { CompanionConnection } from './companion-connection-limits';
 import { CompanionAuthenticateDto, CompanionEventType, CompanionSocket } from './companion.types';
 
@@ -54,6 +55,7 @@ describe('CompanionAuthHandler', () => {
         { provide: CompanionService, useValue: mockService },
         { provide: CompanionGatewayService, useValue: mockGatewayService },
         { provide: CompanionIpadLocks, useValue: {} },
+        { provide: PinPhotoSettingsService, useValue: {} },
       ],
     }).compile();
 
@@ -261,6 +263,7 @@ describe('CompanionAuthHandler', () => {
         resources: [{ id: 42, name: '3D Printer' }],
         locked: false,
         autoLogoffSeconds: 90,
+        pinEvents: true,
       });
       expect(socket.deviceId).toBe(5);
     });

@@ -1,5 +1,7 @@
 import { ApiProperty } from '@nestjs/swagger';
 import { IsBoolean, IsIn, IsInt, IsNotEmpty, IsNumber, IsOptional, IsString, MaxLength } from 'class-validator';
+import { CAMERA_ACCESS, type CameraAccess } from '@attraccess/application-models';
+import { CompanionPinPhotoSettingsDto } from './pin/pin.dto';
 import type { CompanionConnection } from './companion-connection-limits';
 
 // ─── Client → Server DTOs ────────────────────────────────────────────────────
@@ -56,6 +58,11 @@ export class CompanionAuthenticateDto {
   @IsOptional()
   @IsBoolean()
   canLock?: boolean;
+
+  @ApiProperty({ description: 'iPads: whether the app may use the camera', enum: CAMERA_ACCESS, required: false })
+  @IsOptional()
+  @IsIn(CAMERA_ACCESS)
+  cameraAccess?: CameraAccess;
 }
 
 export class CompanionCommandResultDto {
@@ -98,6 +105,9 @@ export class CompanionRegisterResponseDto {
 
   @ApiProperty({ description: 'Device token — persist in OS keychain' })
   token!: string;
+
+  @ApiProperty({ description: 'iPads only: what decides about photos after a wrong PIN', required: false })
+  pinPhotos?: CompanionPinPhotoSettingsDto;
 }
 
 export class CompanionAuthenticatedDto {
@@ -126,6 +136,15 @@ export class CompanionAuthenticatedDto {
     required: false,
   })
   commandId?: string;
+
+  @ApiProperty({
+    description: 'The server takes COMPANION_PIN_EVENT. Older servers do not send it: keep the events',
+    required: false,
+  })
+  pinEvents?: boolean;
+
+  @ApiProperty({ description: 'iPads only: what decides about photos after a wrong PIN', required: false })
+  pinPhotos?: CompanionPinPhotoSettingsDto;
 }
 
 export class CompanionAutoLogoffChangedDto {
@@ -220,6 +239,9 @@ export enum CompanionEventType {
   COMPANION_UNLOCK_PC = 'COMPANION_UNLOCK_PC',
   COMPANION_COMMAND_RESULT = 'COMPANION_COMMAND_RESULT',
   COMPANION_UPDATE_AVAILABLE = 'COMPANION_UPDATE_AVAILABLE',
+  COMPANION_PIN_EVENT_ANSWER = 'COMPANION_PIN_EVENT_ANSWER',
+  COMPANION_PIN_PHOTO_ANSWER = 'COMPANION_PIN_PHOTO_ANSWER',
+  COMPANION_PIN_PHOTOS_CHANGED = 'COMPANION_PIN_PHOTOS_CHANGED',
   COMPANION_IDLE = 'COMPANION_IDLE',
   COMPANION_ACTIVE = 'COMPANION_ACTIVE',
   COMPANION_DEVICE_RENAMED = 'COMPANION_DEVICE_RENAMED',
@@ -237,6 +259,7 @@ export interface CompanionAuthenticatePayload {
   appVersion?: string;
   updateExtension?: string;
   canLock?: boolean;
+  cameraAccess?: CameraAccess;
 }
 
 export interface CompanionSocket extends Omit<WebSocket, 'send'> {

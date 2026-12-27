@@ -1,4 +1,5 @@
 import type {
+  CameraAccess,
   CompanionControlledResource,
   CompanionDeviceChanges,
   CompanionDeviceRecord,
@@ -15,7 +16,7 @@ export class SessionChangeOverError extends Error {
 }
 
 /** What a device says about itself when it signs in; what is missing stays as it was. */
-export type CompanionSelfReport = { platform?: string; canLock?: boolean };
+export type CompanionSelfReport = { platform?: string; canLock?: boolean; cameraAccess?: CameraAccess };
 
 export interface CompanionDeviceStore {
   /** Registers a new device with its token hash and display name. */
@@ -25,6 +26,12 @@ export interface CompanionDeviceStore {
   /** Stamps the last connection time and stores what the device reported about itself. */
   recordConnection(id: number, appVersion?: string, about?: CompanionSelfReport): Promise<void>;
   setCanLock(id: number, canLock: boolean): Promise<void>;
+  setCameraAccess(id: number, access: CameraAccess): Promise<void>;
+  /**
+   * Stores whether the iPad takes photos after a wrong PIN and returns what it was before; null when nothing changed.
+   * With `onlyFirst` it changes nothing once somebody chose.
+   */
+  setPinPhotos(id: number, photos: boolean, onlyFirst: boolean): Promise<{ before: boolean | null } | null>;
   /**
    * Persists the lock state so a restarted or offline device re-locks on its next authentication. With `sessionChangeId`
    * (iPads only) it counts while that session start or stop runs and afterwards only if the change took place; throws

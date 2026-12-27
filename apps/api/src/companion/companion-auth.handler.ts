@@ -5,6 +5,7 @@ import { CompanionService } from './companion.service';
 import { CompanionGatewayService } from './companion-gateway.service';
 import { isIpad } from './ipad';
 import { CompanionIpadLocks } from './ipad-locks.service';
+import { PinPhotoSettingsService } from './pin/pin-photo-settings.service';
 import {
   CompanionAuthenticatedDto,
   CompanionAuthenticatePayload,
@@ -28,6 +29,9 @@ export class CompanionAuthHandler {
   @Inject(CompanionIpadLocks)
   private readonly ipads: CompanionIpadLocks;
 
+  @Inject(PinPhotoSettingsService)
+  private readonly pinPhotos: PinPhotoSettingsService;
+
   /** Over a limit there is no reply: an unregistered app tries again on its next connection. */
   public async handleRegister(socket: CompanionSocket, platform?: string): Promise<void> {
     if (socket.deviceId !== null) return;
@@ -49,9 +53,16 @@ export class CompanionAuthHandler {
       throw error;
     });
 
+    const pinPhotos = isIpad(platform) ? await this.pinPhotos.forApp(device) : undefined;
     this.gatewayService.deviceConnected(socket, device);
+    // From here on it hears when the server allows or forbids photos: its setup asks about them.
+    socket.platform = platform ?? null;
     socket.connection.signedIn();
-    socket.sendEvent(CompanionEventType.COMPANION_REGISTER_RESPONSE, { id: device.id, token });
+    socket.sendEvent(CompanionEventType.COMPANION_REGISTER_RESPONSE, {
+      id: device.id,
+      token,
+      ...(pinPhotos && { pinPhotos }),
+    });
     this.logger.log(`New companion device registered with id ${device.id}`);
   }
 
@@ -79,14 +90,21 @@ export class CompanionAuthHandler {
       return this.refuseSignIn(socket);
     }
 
-    await this.service.touchLastConnection(device, appVersion, { platform, canLock: payload.canLock });
+    await this.service.touchLastConnection(device, appVersion, {
+      platform,
+      canLock: payload.canLock,
+      cameraAccess: payload.cameraAccess,
+    });
     socket.platform = platform ?? device.platform ?? null;
     socket.arch = arch ?? null;
 
     const resources = await this.gatewayService.getResourcesForDevice(device.id);
     if (isIpad(socket.platform)) {
+      const pinPhotos = await this.pinPhotos.forApp(device);
       await this.ipads.signIn(socket, device.id, (state) =>
-        state ? this.welcome(socket, device, resources, state) : this.deletedMeanwhile(socket, device.id),
+        state
+          ? this.welcome(socket, device, resources, { ...state, pinPhotos })
+          : this.deletedMeanwhile(socket, device.id),
       );
       return;
     }
@@ -101,7 +119,7 @@ export class CompanionAuthHandler {
     socket: CompanionSocket,
     device: CompanionDeviceRecord,
     resources: CompanionAuthenticatedDto['resources'],
-    state: Pick<CompanionAuthenticatedDto, 'locked' | 'commandId'>,
+    state: Pick<CompanionAuthenticatedDto, 'locked' | 'commandId' | 'pinPhotos'>,
   ): void {
     socket.connection.signedIn();
     const answer: CompanionAuthenticatedDto = {
@@ -110,6 +128,7 @@ export class CompanionAuthHandler {
       resources,
       ...state,
       autoLogoffSeconds: device.autoLogoffSeconds,
+      pinEvents: true,
     };
     socket.sendEvent(CompanionEventType.COMPANION_AUTHENTICATED, answer);
     this.logger.log(`Companion device ${device.id} authenticated successfully`);

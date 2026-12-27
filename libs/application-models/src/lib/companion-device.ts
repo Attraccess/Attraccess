@@ -1,3 +1,5 @@
+import type { CameraAccess } from './audit-photo';
+
 /** A resource reference as it is listed on a companion device. Extra resource fields are carried through unchanged. */
 export interface CompanionDeviceResource {
   id: number;
@@ -38,6 +40,10 @@ export interface CompanionDeviceRecord {
   platform: string | null;
   /** iPads: whether the app could lock the iPad when it last tried; null until it said so. */
   canLock: boolean | null;
+  /** iPads: whether they take photos after a wrong PIN; null until somebody chose. */
+  pinPhotos: boolean | null;
+  /** iPads: whether the app may use the camera; null until it said so. */
+  cameraAccess: CameraAccess | null;
 }
 
 /** The limits of `autoLogoffSeconds`: the sign-out cannot be switched off. */
@@ -45,6 +51,21 @@ export const COMPANION_AUTO_LOGOFF_SECONDS = { default: 30, min: 10, max: 3600 }
 
 /** What an administrator may change on a companion device. */
 export type CompanionDeviceChanges = Partial<Pick<CompanionDeviceRecord, 'name' | 'autoLogoffSeconds'>>;
+
+/** Whether an iPad takes photos after a wrong PIN, and what decides that. It does when the first three are true. */
+export interface PinPhotoSettings {
+  /** The server setting that can forbid photos for all iPads. */
+  allowed: boolean;
+  /** The audit log records what happens on devices. Without an entry there is no photo. */
+  recorded: boolean;
+  /** The choice for this iPad; null until somebody chose. */
+  chosen: boolean | null;
+  /** The server setting for the line below the PIN field. */
+  notice: boolean;
+}
+
+export const takesPinPhotos = ({ allowed, recorded, chosen }: PinPhotoSettings): boolean =>
+  allowed && recorded && chosen === true;
 
 /** The resources a companion device controls through a flow node. */
 export interface CompanionControlledResource {

@@ -1,5 +1,11 @@
 import { ApiProperty, ApiSchema } from '@nestjs/swagger';
-import type { CompanionDeviceRecord, CompanionDeviceResource } from '@attraccess/application-models';
+import {
+  CAMERA_ACCESS,
+  type CameraAccess,
+  type CompanionDeviceRecord,
+  type CompanionDeviceResource,
+} from '@attraccess/application-models';
+import { CompanionPinPhotoSettingsDto } from '../pin/pin.dto';
 
 export class CompanionDeviceResourceDto {
   @ApiProperty({ description: 'The ID of the resource' })
@@ -52,12 +58,33 @@ export class CompanionDeviceDto {
     nullable: true,
   })
   canLock!: boolean | null;
+
+  @ApiProperty({
+    description: 'iPads: whether they take photos after a wrong PIN; null until somebody chose',
+    type: Boolean,
+    nullable: true,
+  })
+  pinPhotos!: boolean | null;
+
+  @ApiProperty({
+    description: 'iPads: whether the app may use the camera; null until it said so',
+    enum: CAMERA_ACCESS,
+    nullable: true,
+  })
+  cameraAccess!: CameraAccess | null;
 }
 
 @ApiSchema({ name: 'CompanionDeviceDetailDto' })
 export class CompanionDeviceDetailDto extends CompanionDeviceDto {
   @ApiProperty({ description: 'Whether the device currently has an open connection' })
   connected!: boolean;
+
+  @ApiProperty({
+    description: 'iPads: what decides whether they take photos after a wrong PIN; null for PCs',
+    type: () => CompanionPinPhotoSettingsDto,
+    nullable: true,
+  })
+  pinPhotoSettings!: CompanionPinPhotoSettingsDto | null;
 }
 
 /** Explicit mapping: the token hash never leaves the service. */
@@ -73,5 +100,7 @@ export function toCompanionDeviceDto(device: CompanionDeviceRecord): CompanionDe
     appVersion: device.appVersion,
     platform: device.platform,
     canLock: device.canLock,
+    pinPhotos: device.pinPhotos,
+    cameraAccess: device.cameraAccess,
   };
 }

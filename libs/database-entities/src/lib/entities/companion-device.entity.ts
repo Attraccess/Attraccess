@@ -1,6 +1,7 @@
 import { Column, Entity, JoinTable, ManyToMany, PrimaryGeneratedColumn } from 'typeorm';
 import { ApiProperty } from '@nestjs/swagger';
 import { Exclude } from 'class-transformer';
+import type { CameraAccess } from '@attraccess/application-models';
 import { Resource } from './resource.entity';
 
 @Entity()
@@ -52,6 +53,14 @@ export class CompanionDevice {
   @Column({ type: 'boolean', nullable: true, default: null })
   @ApiProperty({ description: 'iPads: whether the app could lock the iPad when it last tried', nullable: true })
   canLock!: boolean | null;
+
+  @Column({ type: 'boolean', nullable: true, default: null })
+  @ApiProperty({ description: 'iPads: whether they take photos after a wrong PIN; empty until chosen', nullable: true })
+  pinPhotos!: boolean | null;
+
+  @Column({ type: 'text', nullable: true, default: null })
+  @ApiProperty({ description: 'iPads: whether the app may use the camera; empty until reported', nullable: true })
+  cameraAccess!: CameraAccess | null;
 
   /** When `locked` was asked for. An older command that is carried out later does not count any more. */
   @Column({ type: 'timestamptz', nullable: true, default: null })
