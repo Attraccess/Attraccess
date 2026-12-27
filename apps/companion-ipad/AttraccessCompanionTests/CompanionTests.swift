@@ -133,13 +133,22 @@ import Testing
     }
 
     @Test func keepsThePageForAMomentWhileItWaitsForTheAnswerToTheStop() async {
-        let rig = Rig(pageGrace: .milliseconds(300))
+        let rig = Rig(pageGrace: .seconds(3600))
         await rig.signIn(locked: false)
         let visit = rig.companion.page.visit
         await rig.command(true, "a")
         #expect(rig.companion.isLocked)
         #expect(rig.companion.page.visit == visit)
+        #expect(rig.companion.newPage?.isCancelled == false)
+    }
+
+    @Test func startsANewBrowserAfterThatMoment() async {
+        let rig = Rig(pageGrace: .milliseconds(50))
+        await rig.signIn(locked: false)
+        let visit = rig.companion.page.visit
+        await rig.command(true, "a")
         #expect(await rig.eventually { rig.companion.page.visit != visit })
+        #expect(rig.companion.isLocked)
     }
 
     @Test func keepsThePageAWhileWhenTheStopIsTakenBack() async {

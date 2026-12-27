@@ -126,7 +126,7 @@ import Testing
 
     @Test func answersALockCommandWhileManyEventsWait() async {
         let rig = Rig()
-        rig.auditTiming.pause = .milliseconds(250)
+        rig.auditTiming.pause = .seconds(3600)
         rig.restart()
         for _ in 0 ..< PinJournal.maxEvents { rig.companion.audit.record(.entered) }
         await rig.signIn(locked: false)
@@ -134,7 +134,7 @@ import Testing
         await rig.command(true, "a")
         #expect(rig.socket.results.last == "a locked")
         // One after the other, with a pause.
-        #expect(rig.events.count <= 2)
+        #expect(rig.events.count == 1)
     }
 
     @Test func takesBothPhotosAndBringsThem() async {
@@ -218,7 +218,7 @@ import Testing
         rig.camera.results = [:]
         #expect(!rig.companion.accepts(pin: "0000"))
         await rig.settle()
-        #expect(rig.camera.isOn)
+        #expect(rig.camera.starts == 1)
         // The entry does not wait for the photos.
         #expect(rig.events.count == 1)
         #expect(await rig.eventually { !rig.camera.isOn })

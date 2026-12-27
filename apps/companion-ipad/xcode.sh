@@ -16,7 +16,8 @@ case "${1:-}" in
   test)
     simulator="${2:?$usage}"
     if [[ "$simulator" =~ ^[0-9A-F-]{36}$ ]]; then destination="id=$simulator"; else destination="platform=iOS Simulator,name=$simulator"; fi
-    xcode -destination "$destination" test
+    # Nearly every test needs the main thread. Side by side they only wait for each other, on a slow runner for a minute.
+    xcode -destination "$destination" -parallel-testing-enabled NO test
     ;;
   ipa)
     if [[ -e Config/Signing.xcconfig ]]; then
