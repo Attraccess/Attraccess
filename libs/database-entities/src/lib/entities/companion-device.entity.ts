@@ -52,4 +52,9 @@ export class CompanionDevice {
   @Column({ type: 'boolean', nullable: true, default: null })
   @ApiProperty({ description: 'iPads: whether the app could lock the iPad when it last tried', nullable: true })
   canLock!: boolean | null;
+
+  /** When `locked` was asked for. An older command that is carried out later does not count any more. */
+  @Column({ type: 'timestamptz', nullable: true, default: null })
+  @Exclude()
+  lockChangedAt!: Date | null;
 }

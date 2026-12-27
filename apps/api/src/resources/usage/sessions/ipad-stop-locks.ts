@@ -34,8 +34,8 @@ export class IpadStopLocks {
   }
 
   /**
-   * A forced end takes place although its flow was cut off: the iPads that only steps behind the failed ones lock get
-   * the lock with the session change `sessionChangeId`, as if those steps had run.
+   * A forced end takes place although its flow was cut off: the iPads that the failed steps or those behind them lock
+   * get the lock with the session change `sessionChangeId`, as if those steps had worked.
    */
   async lockUnreached(
     resourceId: number,
@@ -53,8 +53,8 @@ export class IpadStopLocks {
     return ipads.filter(({ id }) => locked.has(String(id))).map(({ id, name }) => ({ id, name }));
   }
 
-  /** `behind`: only what follows these steps, instead of everything that follows the triggers. */
-  private async lockedDeviceIds(stoppedResourceId: number, behind?: readonly FailedFlowStep[]): Promise<Set<string>> {
+  /** `failed`: only these steps and what follows when they work, instead of everything that follows the triggers. */
+  private async lockedDeviceIds(stoppedResourceId: number, failed?: readonly FailedFlowStep[]): Promise<Set<string>> {
     const globalFlows = await this.flows.loadEnabledGlobalCanvases();
     const ownFlows = new Map<number, Promise<FlowWithCanvas[]>>();
     const flowsOf = (resourceId: number) => {
@@ -64,12 +64,13 @@ export class IpadStopLocks {
     };
     const locked = new Set<string>();
     const seen = new Set<string>();
+    const failedIds = new Set(failed?.map(({ node }) => node.id));
     const open: Step[] = [];
-    if (behind) {
-      for (const { node, resourceId } of behind) {
+    if (failed) {
+      for (const { node, resourceId } of failed) {
         const flows = node.resourceId === null ? globalFlows : await flowsOf(node.resourceId);
         const canvas = flows.find(({ flow }) => flow.id === node.flowId);
-        if (canvas) open.push(...stepsAfter({ node, canvas, resourceId: resourceId ?? stoppedResourceId }));
+        if (canvas) open.push({ node, canvas, resourceId: resourceId ?? stoppedResourceId });
       }
     } else {
       const isStop = ({ type }: FlowNodeRecord) => type === ResourceFlowNodeType.INPUT_RESOURCE_USAGE_STOPPED;
@@ -84,7 +85,7 @@ export class IpadStopLocks {
       const device = deviceLockedBy(node);
       if (device) locked.add(device);
       if (node.type === ResourceFlowNodeType.LINK_OUT) open.push(...(await this.receivers(step, globalFlows, flowsOf)));
-      open.push(...stepsAfter(step));
+      open.push(...stepsAfter(step, failedIds.has(node.id)));
     }
     return locked;
   }
@@ -120,8 +121,11 @@ export class IpadStopLocks {
 const stepsOf = (canvas: FlowWithCanvas, resourceId: number, matches: (node: FlowNodeRecord) => boolean): Step[] =>
   canvas.canvas.nodes.filter(matches).map((node) => ({ node, canvas, resourceId }));
 
-function stepsAfter({ node, canvas, resourceId }: Step): Step[] {
-  const next = new Set(canvas.canvas.edges.filter(({ source }) => source === node.id).map(({ target }) => target));
+/** `onlyIfItWorks`: leaves out what the flow does when `node` fails. */
+function stepsAfter({ node, canvas, resourceId }: Step, onlyIfItWorks: boolean): Step[] {
+  const isNext = ({ source, sourceHandle }: FlowWithCanvas['canvas']['edges'][number]) =>
+    source === node.id && !(onlyIfItWorks && sourceHandle === 'failure');
+  const next = new Set(canvas.canvas.edges.filter(isNext).map(({ target }) => target));
   return stepsOf(canvas, resourceId, ({ id }) => next.has(id));
 }
 

@@ -129,7 +129,7 @@ Steht ein iPad in dem Flow, der am Ende läuft, beendet Attraccess eine Sitzung 
 
 ### Das Beenden erzwingen
 
-Einweiser, Wartende und Personen mit **Ressourcen bearbeiten** können **Beenden erzwingen** wählen. Die Sitzung endet sofort. Ist die App nicht geöffnet, bleibt das iPad offen, bis jemand sie öffnet; dann sperrt es sich.
+Einweiser, Wartende und Personen mit **Ressourcen bearbeiten** können **Beenden erzwingen** wählen. Die Sitzung endet sofort. Ist die App nicht geöffnet, bleibt das iPad offen, bis jemand sie öffnet; dann sperrt es sich. Ist der Flow schon vorher an einem anderen Gerät hängen geblieben, sperrt sich das iPad ebenfalls, auch hinter einer Bedingung.
 
 ## Was Personen sehen
 

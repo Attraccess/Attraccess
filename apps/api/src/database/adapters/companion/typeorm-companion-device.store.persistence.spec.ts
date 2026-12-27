@@ -9,6 +9,7 @@ import { DataSource } from 'typeorm';
 import { closeTestDataSource, createTestDataSource } from '../../../test-utils/test-database';
 import { seedResourceFlow } from '../../../test-utils/resource-flow.test-fixture';
 import { CompanionNameTakenError, SessionChangeOverError } from '../../../companion/companion-device.port';
+import { applyLocks } from './session-change-locks';
 import { TypeOrmCompanionDeviceStore } from './typeorm-companion-device.store';
 
 describe('TypeOrmCompanionDeviceStore on real PostgreSQL', () => {
@@ -86,6 +87,25 @@ describe('TypeOrmCompanionDeviceStore on real PostgreSQL', () => {
       await source.getRepository(ResourceUsageLifecycleAttempt).delete('a');
       expect([await lockedOf(id), await lockedOf(other)]).toEqual([true, false]);
       await expect(store.setLocked(id, true, 'a')).rejects.toBeInstanceOf(SessionChangeOverError);
+    });
+
+    it('is not changed any more by a session change that asked earlier and takes place later', async () => {
+      await source.getRepository(Resource).save({ name: 'Laser', type: ResourceType.Machine });
+      const { id } = await store.registerDevice({ name: 'iPad', tokenHash: 'hash', platform: 'ipados' });
+      await startChange('stop');
+      await startChange('start');
+      await store.setLocked(id, true, 'stop');
+      await store.setLocked(id, false, 'start');
+      await applyLocks(source.manager, 'start');
+      await source.getRepository(ResourceUsageLifecycleAttempt).delete('start');
+      expect(await lockedOf(id)).toBe(false);
+      await applyLocks(source.manager, 'stop');
+      await source.getRepository(ResourceUsageLifecycleAttempt).delete('stop');
+      expect(await lockedOf(id)).toBe(false);
+      await startChange('next');
+      await store.setLocked(id, true, 'next');
+      await applyLocks(source.manager, 'next');
+      expect(await lockedOf(id)).toBe(true);
     });
   });
 

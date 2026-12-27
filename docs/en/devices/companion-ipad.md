@@ -129,7 +129,7 @@ With an iPad in the flow that runs at the end, Attraccess ends a session only af
 
 ### Force the end
 
-Introducers, maintainers and people with **Update Resources** can use **Force end**. The session ends at once. If the app is not open, the iPad stays open until somebody opens it; it locks then.
+Introducers, maintainers and people with **Update Resources** can use **Force end**. The session ends at once. If the app is not open, the iPad stays open until somebody opens it; it locks then. If the flow stopped at another device before it reached the iPad, the iPad locks too, even behind a condition.
 
 ## What people see
 

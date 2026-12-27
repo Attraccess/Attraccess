@@ -3,7 +3,7 @@ import type { FlowGraphStore, FlowWithCanvas } from '../../flows/flow-graph.port
 import { FakeCompanionDeviceStore } from '../../../companion/fake-companion-device.store';
 import { IpadStopLocks } from './ipad-stop-locks';
 
-type Node = { id: string; type: T; data?: object; after?: string };
+type Node = { id: string; type: T; data?: object; after?: string; on?: string };
 
 const STOP: Node = { id: 'stop', type: T.INPUT_RESOURCE_USAGE_STOPPED };
 const control = (deviceId: number, action = 'lock', provider = 'companion') => ({
@@ -40,8 +40,8 @@ describe('IpadStopLocks', () => {
         nodes: nodes.map(
           ({ id: nodeId, type, data = {} }) => ({ id: nodeId, type, data, flowId: id, resourceId }) as FlowNodeRecord,
         ),
-        edges: nodes.flatMap(({ id: target, after }) =>
-          after ? [{ id: `${after}-${target}`, source: after, target } as never] : [],
+        edges: nodes.flatMap(({ id: target, after, on }) =>
+          after ? [{ id: `${after}-${target}`, source: after, target, sourceHandle: on } as never] : [],
         ),
       },
     });
@@ -158,6 +158,12 @@ describe('IpadStopLocks', () => {
       flow(1, null, STOP, plug('plug', 'stop'), plug('fan', 'plug'), lock('stop'));
       expect(await lockedAfter('plug')).toEqual([]);
       expect(await lockedAfter('stop')).toEqual([[1, true]]);
+    });
+
+    it('also the iPad whose own step failed, but not one that is only locked when a step fails', async () => {
+      flow(1, 3, STOP, plug('plug', 'stop'), { ...lock('plug'), on: 'failure' });
+      expect(await lockedAfter('plug')).toEqual([]);
+      expect(await lockedAfter('control-plug')).toEqual([[1, true]]);
     });
   });
 });

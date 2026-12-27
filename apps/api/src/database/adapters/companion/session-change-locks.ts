@@ -4,6 +4,10 @@
 // tables: the stores of the devices and of the usage sessions call it.
 import type { EntityManager } from 'typeorm';
 
+/** Machines can share an iPad: what one of them asked for before the last change of the iPad is out of date. */
+const IS_NEWER = `("device"."lockChangedAt" IS NULL
+  OR "device"."lockChangedAt" <= to_timestamp(("lock".value ->> 'at')::double precision))`;
+
 /** False when the session change is over already. */
 export async function askForLock(
   manager: EntityManager,
@@ -27,6 +31,7 @@ export async function locksAskedFor(manager: EntityManager): Promise<Map<number,
   const asked: Array<{ deviceId: string; locked: boolean }> = await manager.query(
     `SELECT "lock".key AS "deviceId", ("lock".value ->> 'locked')::boolean AS "locked"
      FROM "resource_usage_lifecycle_attempt" "attempt", jsonb_each("attempt"."companionLocks") "lock"
+     JOIN "companion_device" "device" ON "device"."id" = "lock".key::integer AND ${IS_NEWER}
      ORDER BY ("lock".value ->> 'at')::numeric ASC`,
   );
   return new Map(asked.map(({ deviceId, locked }) => [Number(deviceId), locked]));
@@ -35,9 +40,10 @@ export async function locksAskedFor(manager: EntityManager): Promise<Map<number,
 /** The session change takes place: what it asked for is the state of those iPads from now on. */
 export async function applyLocks(manager: EntityManager, attemptId: string): Promise<void> {
   await manager.query(
-    `UPDATE "companion_device" "device" SET "locked" = ("lock".value ->> 'locked')::boolean
+    `UPDATE "companion_device" "device" SET "locked" = ("lock".value ->> 'locked')::boolean,
+       "lockChangedAt" = to_timestamp(("lock".value ->> 'at')::double precision)
      FROM "resource_usage_lifecycle_attempt" "attempt", jsonb_each("attempt"."companionLocks") "lock"
-     WHERE "attempt"."id" = $1 AND "device"."id" = "lock".key::integer`,
+     WHERE "attempt"."id" = $1 AND "device"."id" = "lock".key::integer AND ${IS_NEWER}`,
     [attemptId],
   );
 }

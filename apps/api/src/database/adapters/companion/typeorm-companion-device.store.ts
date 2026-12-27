@@ -92,7 +92,7 @@ export class TypeOrmCompanionDeviceStore implements CompanionDeviceStore {
 
   async setLocked(id: number, locked: boolean, sessionChangeId?: string): Promise<void> {
     if (sessionChangeId === undefined) {
-      await this.devices.update(id, { locked });
+      await this.devices.update(id, { locked, lockChangedAt: () => 'clock_timestamp()' });
       return;
     }
     if (!(await askForLock(this.devices.manager, sessionChangeId, id, locked))) throw new SessionChangeOverError();
