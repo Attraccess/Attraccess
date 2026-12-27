@@ -358,6 +358,18 @@ describe('a slice whose answer got lost', () => {
     expect((await screen.findByRole('alert')).textContent).toMatch(/server|connection|reach/i);
   });
 
+  it('says that a cancel got no answer only while the slice still waits or runs', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    vi.mocked(fetchJob).mockImplementation(async () => ({ ...queued, revision: revision() }));
+    vi.mocked(cancelJob).mockRejectedValue(noAnswer());
+    editor();
+    fireEvent.click(await screen.findByRole('button', { name: 'Cancel' }));
+    expect((await screen.findByRole('alert')).textContent).toMatch(/server|connection|reach/i);
+    vi.mocked(fetchJob).mockImplementation(async () => ({ ...doneJob, id: 4, revision: revision() }));
+    await pass(3_000);
+    expect(screen.queryByRole('alert')).toBeNull();
+  });
+
   it('says nothing about a cancel that arrived', async () => {
     vi.mocked(fetchJob).mockResolvedValue({ ...queued, revision: revision() });
     vi.mocked(cancelJob).mockImplementation(async () => {

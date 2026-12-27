@@ -33,6 +33,8 @@ export function useSlicing(
   const { job, isOfPlate, isBeyond, isForeign, set, reload } = useSliceJob(project, saved, isAwaiting);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  /** A cancel that got no answer; told only while that slice still waits or runs. */
+  const [uncancelled, setUncancelled] = useState<{ id: number; text: string } | null>(null);
   /** The server refused to slice: the project is another one by now. */
   const [isRefused, setIsRefused] = useState(false);
 
@@ -43,6 +45,7 @@ export function useSlicing(
 
   const clear = () => {
     setError(null);
+    setUncancelled(null);
     setIsRefused(false);
   };
 
@@ -89,13 +92,17 @@ export function useSlicing(
 
   const cancel = async () => {
     if (!job) return;
+    setUncancelled(null);
     const failed = await cancelJob(project.id, job.id).then(
       () => null,
       (failure: unknown) => ({ failure }),
     );
     const { data } = await reload();
+    if (!failed) return;
+    const text = errorText(failed.failure, language);
+    if (!mayPass(failed.failure)) setError(text);
     // Without an answer it may be cancelled all the same.
-    if (failed && (!mayPass(failed.failure) || isQueued(data?.job))) setError(errorText(failed.failure, language));
+    else if (isQueued(data?.job)) setUncancelled({ id: job.id, text });
   };
 
   const isSaved = saved.draft === draft;
@@ -111,7 +118,7 @@ export function useSlicing(
     current: isSaved && !isChanged && isOfPlate ? job : null,
     isChanged,
     busy,
-    error,
+    error: error ?? (uncancelled && uncancelled.id === job?.id && isQueued(job) ? uncancelled.text : null),
     setError,
     /** Forgets what was wrong. */
     clear,
