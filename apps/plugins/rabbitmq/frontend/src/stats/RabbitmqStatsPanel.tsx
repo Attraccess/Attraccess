@@ -15,9 +15,9 @@ export const STATS_POLL_INTERVAL_MS = 15_000;
 
 function Stat({ label, value }: { label: string; value: ReactNode }) {
   return (
-    <div className="rmq:flex rmq:flex-col rmq:rounded-lg rmq:border rmq:border-default-200 rmq:dark:border-default-100 rmq:p-3">
+    <div className="rmq:flex rmq:min-w-0 rmq:flex-col rmq:rounded-lg rmq:border rmq:border-default-200 rmq:dark:border-default-100 rmq:p-3">
       <span className="rmq:text-xs rmq:text-default-500">{label}</span>
-      <span className="rmq:text-lg rmq:font-semibold rmq:text-default-700">{value}</span>
+      <span className="rmq:text-lg rmq:font-semibold rmq:break-words rmq:text-default-700">{value}</span>
     </div>
   );
 }

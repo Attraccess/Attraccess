@@ -220,7 +220,9 @@ jobs:
       id-token: write
       packages: write
     outputs:
+      # No npm scope in here: GitHub drops an output that contains a secret (published-plugins-output.mjs).
       replaced: ${{ steps.publish.outputs.replaced }}
+      published-count: ${{ steps.publish.outputs.published-count }}
     env:
       NX_SELF_HOSTED_REMOTE_CACHE_SERVER: ${{ secrets.NX_CACHE_TOKEN_RO && vars.NX_CACHE_URL || '' }}
       NX_SELF_HOSTED_REMOTE_CACHE_ACCESS_TOKEN: ${{ secrets.NX_CACHE_TOKEN_RO }}
@@ -260,13 +262,13 @@ jobs:
       # Releases own the `latest` dist-tag (what the marketplace shows and installs). The base is the commit
       # recorded on `latest`; a nightly `latest` counts as never released. The published version is the plugin's
       # package.json version without its prerelease suffix.
-      # `replaced` lists each package it published with the version `latest` named before, for check-npm-plugins to
-      # wait past.
+      # The outputs name each package it published with the version `latest` named before, for check-npm-plugins to
+      # wait past, and count them.
       - name: Publish changed official plugin packages
         id: publish
         run: |
           node apps/plugins/scripts/plugin-publish-plan.mjs --channel=latest --out="$RUNNER_TEMP/plugin-publish-plan.json"
-          echo "replaced=$(jq -r '[.plan[] | select(.publish) | "\(.name)@\(.publishedVersion // "")"] | join(",")' "$RUNNER_TEMP/plugin-publish-plan.json")" >> "$GITHUB_OUTPUT"
+          node scripts/ci/published-plugins-output.mjs write "$RUNNER_TEMP/plugin-publish-plan.json"
 
   # Loads what npm now has on `latest` into this release's host, including plugins the plan skipped as unchanged. The
   # image builds need this job, so a release that cannot load its marketplace plugins ships no image. It runs code
@@ -297,9 +299,16 @@ jobs:
         with:
           esp-idf: 'false'
           pnpm-cache: 'false'
-      - name: Load the latest plugin packages from npm in a real host
+      # Fails when the list got lost on the way, which blocks the image builds.
+      - name: Read which packages this run published
+        id: published
         env:
           REPLACED: ${{ needs.publish-plugins.outputs.replaced }}
+          PUBLISHED_COUNT: ${{ needs.publish-plugins.outputs.published-count }}
+        run: node scripts/ci/published-plugins-output.mjs read
+      - name: Load the latest plugin packages from npm in a real host
+        env:
+          REPLACED: ${{ steps.published.outputs.replaced }}
         run: pnpm nx run api:verify-published-plugins --dist-tag=latest ${REPLACED:+"--replaced=$REPLACED"}
 
   # These binaries get signed, so they are built without the Nx remote cache: no cache token is passed.

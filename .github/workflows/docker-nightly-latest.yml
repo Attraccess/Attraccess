@@ -252,7 +252,9 @@ jobs:
     # Dockerfile), which can take several times as long as the amd64 build.
     timeout-minutes: 60
     outputs:
+      # No npm scope in here: GitHub drops an output that contains a secret (published-plugins-output.mjs).
       replaced: ${{ steps.publish.outputs.replaced }}
+      published-count: ${{ steps.publish.outputs.published-count }}
     env:
       NX_SELF_HOSTED_REMOTE_CACHE_SERVER: ${{ secrets.NX_CACHE_TOKEN_RO && vars.NX_CACHE_URL || '' }}
       NX_SELF_HOSTED_REMOTE_CACHE_ACCESS_TOKEN: ${{ secrets.NX_CACHE_TOKEN_RO }}
@@ -286,13 +288,14 @@ jobs:
           dockerhub-username: ${{ secrets.DOCKERHUB_USERNAME }}
           dockerhub-token: ${{ secrets.DOCKERHUB_TOKEN }}
       # Publishes what npm lacks: every plugin whose inputs changed since the commit recorded on its `next`
-      # version, including changes merged in earlier runs that failed. Never moves `next` backwards. `replaced` lists
-      # each package it published with the version `next` named before, for check-npm-plugins to wait past.
+      # version, including changes merged in earlier runs that failed. Never moves `next` backwards. The
+      # outputs name each package it published with the version `next` named before, for check-npm-plugins to wait
+      # past, and count them.
       - name: Publish nightly official plugin packages
         id: publish
         run: |
           node apps/plugins/scripts/plugin-publish-plan.mjs --channel=next --out="$RUNNER_TEMP/plugin-publish-plan.json"
-          echo "replaced=$(jq -r '[.plan[] | select(.publish) | "\(.name)@\(.publishedVersion // "")"] | join(",")' "$RUNNER_TEMP/plugin-publish-plan.json")" >> "$GITHUB_OUTPUT"
+          node scripts/ci/published-plugins-output.mjs write "$RUNNER_TEMP/plugin-publish-plan.json"
 
   # What users get from the marketplace: the plugin builds npm serves, loaded into this commit's host, one job per
   # dist-tag so that each shows its own result. They run after the publish and no job needs them, so they block no
@@ -329,11 +332,18 @@ jobs:
         with:
           esp-idf: 'false'
           pnpm-cache: 'false'
+      # Fails when the list got lost on the way. The nightly publishes on `next` only, so `latest` has no list.
+      - name: Read which packages this run published
+        id: published
+        if: matrix.dist-tag == 'next'
+        env:
+          REPLACED: ${{ needs.publish-plugins.outputs.replaced }}
+          PUBLISHED_COUNT: ${{ needs.publish-plugins.outputs.published-count }}
+        run: node scripts/ci/published-plugins-output.mjs read
       - name: Load the ${{ matrix.dist-tag }} plugin packages from npm in a real host
         env:
           DIST_TAG: ${{ matrix.dist-tag }}
-          # The nightly publishes on `next` only.
-          REPLACED: ${{ matrix.dist-tag == 'next' && needs.publish-plugins.outputs.replaced || '' }}
+          REPLACED: ${{ steps.published.outputs.replaced }}
         run: pnpm nx run api:verify-published-plugins --dist-tag="$DIST_TAG" ${REPLACED:+"--replaced=$REPLACED"}
 
   # These binaries get signed, so they are built without the Nx remote cache: no cache token is passed.
