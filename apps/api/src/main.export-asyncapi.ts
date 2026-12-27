@@ -6,7 +6,11 @@ import { CompanionGateway } from './companion/companion.gateway';
 import { CompanionGatewayService } from './companion/companion-gateway.service';
 import { CompanionAuthHandler } from './companion/companion-auth.handler';
 import { CompanionConnectionLimits } from './companion/companion-connection-limits';
+import { COMPANION_DEVICE_STORE } from './companion/companion-device.port';
 import { CompanionIpadLocks } from './companion/ipad-locks.service';
+import { PinEventsService } from './companion/pin/pin-events.service';
+import { PinPhotoSettingsService } from './companion/pin/pin-photo-settings.service';
+import { PinPhotosService } from './companion/pin/pin-photos.service';
 import { resolveAppVersion } from './config/app.config';
 import { writeFileSync, mkdirSync } from 'fs';
 import { join } from 'path';
@@ -19,6 +23,10 @@ import { join } from 'path';
     { provide: CompanionAuthHandler, useValue: {} },
     { provide: CompanionConnectionLimits, useValue: {} },
     { provide: CompanionIpadLocks, useValue: {} },
+    { provide: COMPANION_DEVICE_STORE, useValue: {} },
+    { provide: PinEventsService, useValue: {} },
+    { provide: PinPhotosService, useValue: {} },
+    { provide: PinPhotoSettingsService, useValue: {} },
   ],
 })
 class AsyncApiExportModule {}

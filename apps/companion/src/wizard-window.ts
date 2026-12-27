@@ -20,6 +20,7 @@ export function openWizardWindow(opts: WizardOpts = {}): void {
 
   // Entering the PIN counts for one window only.
   state.pinVerified = false;
+  state.pinPurpose = opts.requirePin === 'quit' ? 'quit' : 'settings';
   const win = new BrowserWindow({
     width: 520,
     height: 460,

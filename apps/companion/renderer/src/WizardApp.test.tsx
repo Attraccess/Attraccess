@@ -37,7 +37,7 @@ beforeEach(() => {
   bridge.getPermissions.mockResolvedValue({ needed: false, accessibility: true });
   bridge.isPinSet.mockResolvedValue(true);
   bridge.checkHealth.mockResolvedValue(true);
-  bridge.disconnect.mockResolvedValue(true);
+  bridge.disconnect.mockResolvedValue({ status: 'done' });
 });
 afterEach(() => {
   cleanup();
@@ -134,11 +134,27 @@ it('offers Disconnect only after the PIN was entered in this window', async () =
 it('asks for the PIN when the main process refuses to disconnect', async () => {
   await mount({ requirePin: 'settings', serverUrl: 'https://workspace.test', registered: true, connected: true });
   bridge.verifyPin.mockResolvedValue(true);
-  bridge.disconnect.mockResolvedValue(false);
+  bridge.disconnect.mockResolvedValue({ status: 'pin-required' });
   fireEvent.change(screen.getByLabelText('PIN'), { target: { value: '1234' } });
   fireEvent.click(screen.getByRole('button', { name: 'Confirm' }));
   fireEvent.click(await screen.findByRole('button', { name: 'Disconnect' }));
   expect(await screen.findByLabelText('PIN')).toBeTruthy();
   expect(bridge.disconnect).toHaveBeenCalledOnce();
   expect(screen.queryByRole('button', { name: 'Connect' })).toBeNull();
+});
+it('says how many entries would be lost, and disconnects only when the person agrees', async () => {
+  await mount({ requirePin: 'settings', serverUrl: 'https://workspace.test', registered: true, connected: false });
+  bridge.verifyPin.mockResolvedValue(true);
+  bridge.disconnect.mockResolvedValue({ status: 'unsent', count: 3 });
+  fireEvent.change(screen.getByLabelText('PIN'), { target: { value: '1234' } });
+  fireEvent.click(screen.getByRole('button', { name: 'Confirm' }));
+  fireEvent.click(await screen.findByRole('button', { name: 'Disconnect' }));
+  expect(await screen.findByText(/have not reached the server yet: 3\./)).toBeTruthy();
+  fireEvent.click(screen.getByRole('button', { name: 'Back' }));
+  fireEvent.click(await screen.findByRole('button', { name: 'Disconnect' }));
+  expect(bridge.disconnect).toHaveBeenLastCalledWith(false);
+  bridge.disconnect.mockResolvedValue({ status: 'done' });
+  fireEvent.click(await screen.findByRole('button', { name: 'Disconnect and lose them' }));
+  expect(await screen.findByRole('button', { name: 'Connect' })).toBeTruthy();
+  expect(bridge.disconnect).toHaveBeenLastCalledWith(true);
 });

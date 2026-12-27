@@ -7,6 +7,7 @@ import { PinEntryStep } from './steps/PinEntryStep';
 import { PinSetupStep } from './steps/PinSetupStep';
 import { RegisterStep } from './steps/RegisterStep';
 import { SettingsStep } from './steps/SettingsStep';
+import { UnsentStep } from './steps/UnsentStep';
 import { UrlStep } from './steps/UrlStep';
 import { t } from './translate';
 import type { CompanionSettings, Permissions, Step } from './types';
@@ -22,6 +23,10 @@ export function WizardApp() {
   const [pendingAction, setPendingAction] = useState<'settings' | 'quit' | 'admin-override' | null>(null);
   const [registered, setRegistered] = useState(false);
   const [connected, setConnected] = useState(false);
+
+  const [disconnecting, setDisconnecting] = useState(false);
+  /** Entries for the audit log that would be lost. */
+  const [unsent, setUnsent] = useState(0);
 
   const [pinInput, setPinInput] = useState('');
   const [pinConfirm, setPinConfirm] = useState('');
@@ -141,8 +146,13 @@ export function WizardApp() {
     }
   }
 
-  async function handleDisconnect() {
-    if (!(await window.companion.disconnect())) {
+  async function handleDisconnect(isLossConfirmed = false) {
+    setDisconnecting(true);
+    const result = await window.companion.disconnect(isLossConfirmed);
+    setDisconnecting(false);
+    if (result.status === 'unsent') return setUnsent(result.count);
+    setUnsent(0);
+    if (result.status === 'pin-required') {
       setPendingAction('settings');
       setStep('pin-entry');
       return;
@@ -209,16 +219,25 @@ export function WizardApp() {
               onSubmit={handleVerifyPin}
             />
           )}
-          {step === 'url' && (
+          {step === 'url' && unsent > 0 && (
+            <UnsentStep
+              count={unsent}
+              disconnecting={disconnecting}
+              onConfirm={() => handleDisconnect(true)}
+              onBack={() => setUnsent(0)}
+            />
+          )}
+          {step === 'url' && unsent === 0 && (
             <UrlStep
               serverUrl={serverUrl}
               connectError={connectError}
               connecting={connecting}
               registered={registered}
               connected={connected}
+              disconnecting={disconnecting}
               onServerUrlChange={setServerUrl}
               onConnect={handleConnect}
-              onDisconnect={pendingAction === 'settings' ? handleDisconnect : undefined}
+              onDisconnect={pendingAction === 'settings' ? () => handleDisconnect() : undefined}
               onChangePin={pendingAction === 'settings' ? () => setStep('pin-setup') : undefined}
               onOpenSettings={pendingAction === 'settings' ? () => setStep('settings') : undefined}
             />
