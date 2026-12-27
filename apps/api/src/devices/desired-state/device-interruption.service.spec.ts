@@ -1,3 +1,5 @@
+import { plainToInstance } from 'class-transformer';
+import { validate } from 'class-validator';
 import type { DeviceDescription } from '@attraccess/plugins-backend-sdk';
 import { NotFoundException } from '@nestjs/common';
 import { DeviceLookupService } from '../directory/device-lookup.service';
@@ -5,6 +7,7 @@ import { DeviceProviderRegistry } from '../provider-registry.service';
 import { InMemoryDesiredStateStore } from '../testing/desired-state-store.test-fixture';
 import { FakeDeviceProvider, plugDescription } from '../testing/fake-device-provider.test-fixture';
 import type { NewDesiredState } from './desired-state-store.port';
+import { SaveDeviceInterruptionDto } from './device-interruption.dto';
 import { DeviceInterruptionService } from './device-interruption.service';
 
 const plug = { provider: 'fake', deviceId: 'plug' };
@@ -43,6 +46,7 @@ describe('the setting of a device for the time after an interruption', () => {
       refused: false,
       delivered: true,
       attemptId: null,
+      resourceId: null,
       ...more,
     });
 
@@ -54,6 +58,19 @@ describe('the setting of a device for the time after an interruption', () => {
 
   it('is "restore" for a device nobody chose anything for, with nothing remembered', async () => {
     expect(await service.get(plug)).toEqual({ isRestorable: true, mode: 'restore', states: [], lastRestore: null });
+  });
+
+  it('takes over the choice for a device it replaces, unless somebody chose for it already', async () => {
+    const old = { provider: 'fake', deviceId: 'old' };
+    await service.takeOver(old, plug, actor);
+    expect(store.interruptions.size).toBe(0);
+    await store.saveMode(old, 'off');
+    await service.takeOver(old, plug, actor);
+    expect((await service.get(plug)).mode).toBe('off');
+    expect(audit.record).toHaveBeenCalledTimes(1);
+    await store.saveMode(old, 'none');
+    await service.takeOver(old, plug, actor);
+    expect((await service.get(plug)).mode).toBe('off');
   });
 
   it('has nothing to choose for a device whose actions do not say what they set', async () => {
@@ -120,4 +137,10 @@ describe('the setting of a device for the time after an interruption', () => {
     expect(await store.interruption(device)).toEqual({ mode: 'restore', lastRestore: null });
     expect(audit.record).not.toHaveBeenCalled();
   });
+});
+
+it('takes only the three choices there are', async () => {
+  const problems = (mode: unknown) => validate(plainToInstance(SaveDeviceInterruptionDto, { mode }));
+  for (const mode of ['restore', 'off', 'none']) expect(await problems(mode)).toEqual([]);
+  for (const mode of ['on', '', null, undefined]) expect(await problems(mode)).toHaveLength(1);
 });

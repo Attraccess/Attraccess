@@ -23,6 +23,7 @@ import { HttpDeviceTrialService } from './custom/trial/http-device-trial.service
 import { MqttDeviceTrialService } from './custom/trial/mqtt-device-trial.service';
 import { DesiredStateLedger } from './desired-state/desired-state-ledger.service';
 import { DeviceInterruptionService } from './desired-state/device-interruption.service';
+import { DeviceRestoreService } from './desired-state/device-restore.service';
 import { DeviceRecoveryService } from './desired-state/device-recovery.service';
 import { DeviceTurnsService } from './desired-state/device-turns.service';
 import { DeviceDirectoryController } from './directory/device-directory.controller';
@@ -77,6 +78,7 @@ import { DeviceProviderRegistry } from './provider-registry.service';
     DeviceTurnsService,
     DesiredStateLedger,
     DeviceControlService,
+    DeviceRestoreService,
     DeviceRecoveryService,
     DeviceInterruptionService,
     DeviceNodeSchemaService,
@@ -115,6 +117,7 @@ import { DeviceProviderRegistry } from './provider-registry.service';
     DeviceControlService,
     DeviceNodeSchemaService,
     DeviceNodesService,
+    DeviceInterruptionService,
     MqttDeviceService,
   ],
 })

@@ -1,10 +1,11 @@
 // What an administrator sees and chooses on the device page about the time after an interruption.
-import type { DeviceActionOutcome, DeviceDescription, DevicePart, DeviceText } from '@attraccess/plugins-backend-sdk';
+import type { DeviceActionOutcome, DevicePart, DeviceDescription, DeviceText } from '@attraccess/plugins-backend-sdk';
 import { Inject, Injectable, NotFoundException } from '@nestjs/common';
 import { AUDIT_RECORDER, type AuditActor, type AuditRecorder } from '../../audit/recorder/audit-event';
 import { auditSubjectKeyId } from '../../audit/policies/administration';
 import { auditedLine } from '../audited-line';
 import { DeviceLookupService } from '../directory/device-lookup.service';
+import { partOf } from '../model/device-model';
 import type { DeviceRef } from '../model/node-config';
 import { DESIRED_STATE_STORE, type DesiredStateStore, type DeviceInterruptionMode } from './desired-state-store.port';
 import type { DeviceInterruptionDto } from './device-interruption.dto';
@@ -12,9 +13,7 @@ import { isRestorable, outlook } from './state-effects';
 
 /** What stands for a name while the device cannot be described. */
 const asText = (key: string): DeviceText => ({ en: key, de: key });
-const partOf = (description: DeviceDescription | null, key: string) =>
-  description?.parts.find((part) => part.key === key);
-const actionName = (part: DevicePart | undefined, key: string) =>
+const actionName = (part: DevicePart | null, key: string) =>
   part?.actions.find((action) => action.key === key)?.name ?? asText(key);
 
 @Injectable()
@@ -66,6 +65,12 @@ export class DeviceInterruptionService {
         }),
       },
     };
+  }
+
+  /** A device that takes the place of another in flows is treated as that one was, unless somebody chose already. */
+  async takeOver(from: DeviceRef, to: DeviceRef, actor: AuditActor): Promise<void> {
+    const [{ mode }, own] = await Promise.all([this.store.interruption(from), this.store.interruption(to)]);
+    if (mode !== 'restore' && own.mode === 'restore') await this.save(to, mode, actor);
   }
 
   /** Counts from the next interruption on; nothing is sent now. */

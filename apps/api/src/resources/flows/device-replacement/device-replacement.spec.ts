@@ -87,6 +87,7 @@ function rigOf(flows: { flow: ReturnType<typeof flowOf>; nodes: Node[] }[]) {
   const sessions = { countActiveSessions: jest.fn(async (id: number, _scope?: unknown) => (inUse.has(id) ? 1 : 0)) };
   const leases = { read: jest.fn(async (id: number, _now: Date, _scope?: unknown) => (edited.has(id) ? {} : null)) };
   const canSee = jest.fn(async (_viewer: unknown, resourceId: number) => resourceId !== HIDDEN);
+  const interruptions = { takeOver: jest.fn(async () => undefined) };
   const service = new DeviceReplacementService(
     new DeviceLookupService(registry),
     { rewriteCanvas: rewrite } as never,
@@ -110,6 +111,7 @@ function rigOf(flows: { flow: ReturnType<typeof flowOf>; nodes: Node[] }[]) {
     } as never,
     leases as never,
     sessions as never,
+    interruptions as never,
   );
   const fault = (resourceId: number, status = ResourceHealthStatus.UNHEALTHY) =>
     faults.set(resourceId, [
@@ -138,6 +140,7 @@ function rigOf(flows: { flow: ReturnType<typeof flowOf>; nodes: Node[] }[]) {
     canSee,
     fault,
     entries,
+    interruptions,
   };
 }
 
@@ -214,6 +217,18 @@ describe('replacing a device in flows', () => {
       edges,
     });
     expect(actor).toMatchObject({ id: 1 });
+  });
+
+  it('hands the setting for the time after an interruption over with the first flow, not in a preview', async () => {
+    const { service, interruptions, inUse } = rigOf([{ flow: flowOf(1, 7), nodes: [node(control)] }]);
+    await service.preview(ref, {}, viewer);
+    expect(interruptions.takeOver).not.toHaveBeenCalled();
+    const { to } = await service.apply(ref, {}, viewer);
+    expect(interruptions.takeOver).toHaveBeenCalledWith(ref, to, expect.anything());
+    interruptions.takeOver.mockClear();
+    inUse.add(7);
+    await service.apply(ref, {}, viewer);
+    expect(interruptions.takeOver).not.toHaveBeenCalled();
   });
 
   it('writes nothing in a preview', async () => {
