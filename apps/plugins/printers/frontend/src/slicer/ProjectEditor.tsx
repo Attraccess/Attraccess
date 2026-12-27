@@ -1,11 +1,9 @@
 // One project: the plate on the left (on phones on top), the choices beside it, and after slicing the check and print.
 import { useRef, useState, type CSSProperties } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
-import { StatusAlert } from '@attraccess/plugins-frontend-ui';
 import { applicableOptions } from '../../../shared/slicer/options';
 import type { PlateObject, ProjectView, SlicerContext } from '../../../shared/slicer/types';
 import { usePrinterTranslations } from '../i18n';
-import { localized } from '../shared/format';
 import { MoreOptions } from './MoreOptions';
 import { checkPlate, plateColors, plateObstacles } from './plateCheck';
 import { PlateObjects } from './PlateObjects';
@@ -20,6 +18,8 @@ import { ResultPanel } from './ResultPanel';
 import { SaveGuard } from './SaveGuard';
 import { SimpleChoices } from './SimpleChoices';
 import { SliceBar } from './SliceBar';
+import { isSliceBlocked, sliceProblems } from './sliceBlockers';
+import { SlicerWarnings } from './SlicerWarnings';
 import { useDraft } from './useDraft';
 import { useMeshes } from './useMeshes';
 import { useSliceOutcome } from './useSliceOutcome';
@@ -146,7 +146,6 @@ export function ProjectEditor({
   const result = done?.stats ? { job: done, stats: done.stats } : null;
   const isOutdated = job?.state === 'done' && !current && !slicing.isChanged && !isForeign;
   const obstacles = plateObstacles(check, refused, t);
-  const failed = current?.state === 'failed' ? localized(current.error ?? undefined, language) : null;
 
   return (
     <div
@@ -185,8 +184,7 @@ export function ProjectEditor({
           isDisabled={isUploading}
           isPending={switching}
         />
-        {!context.available && <StatusAlert status="warning" title={t('slicer.unavailable')} />}
-        {context.profileMissing && <StatusAlert status="warning" title={t('slicer.profileMissing')} />}
+        <SlicerWarnings context={context} />
         {/* A failure is told by its alert below. */}
         <p className="pr:sr-only" role="status">
           {outcome.ended?.state === 'done' && t('slicer.check.ready')}
@@ -258,22 +256,20 @@ export function ProjectEditor({
           isChanged={slicing.isChanged || isForeign}
           isUnsavable={isUnsavable}
           onReload={loadAgain}
-          problems={[...new Set([failed, ...obstacles, slicing.error].filter((text) => !!text))] as string[]}
+          problems={sliceProblems(current, obstacles, slicing.error, language)}
           saveError={saveError}
           onSaveAgain={() => void flush().catch(() => undefined)}
           isAgain={job?.state === 'done' || !!job?.previous}
           hasResult={!!result}
           printerName={context.printerName}
           isPending={slicing.busy}
-          isDisabled={
-            obstacles.length > 0 ||
-            objects.length === 0 ||
-            !context.available ||
-            !!context.profileMissing ||
-            meshes.size === 0 ||
-            isUploading ||
-            switching
-          }
+          isDisabled={isSliceBlocked({
+            context,
+            obstacles,
+            objectCount: objects.length,
+            meshCount: meshes.size,
+            isBusy: isUploading || switching,
+          })}
           onSlice={() => void slicing.slice()}
           onCancel={() => void slicing.cancel()}
           onHeight={setBarHeight}
