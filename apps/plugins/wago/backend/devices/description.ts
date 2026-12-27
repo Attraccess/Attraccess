@@ -63,6 +63,7 @@ function actionsOf(channel: Channel): DeviceAction[] {
         key: 'set',
         name: text('Turn on / turn off', 'Ein-/ausschalten'),
         arguments: [{ key: 'value', name: text('Output on', 'Ausgang ein'), type: 'boolean', required: true }],
+        sets: [{ state: 'output', argument: 'value' }],
         ...acknowledged,
       },
     ];

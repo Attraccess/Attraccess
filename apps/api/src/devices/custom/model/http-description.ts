@@ -12,7 +12,9 @@ export const httpDescriptionOf = (
     {
       states: definition.states.map((state) => stateOf(state, true)),
       events: [],
-      actions: definition.actions.map((action) => actionOf(action, { confirms: action.waitForAnswer, queued: false })),
+      actions: definition.actions.map((action) =>
+        actionOf(action, definition, { confirms: action.waitForAnswer, queued: false }),
+      ),
     },
     health,
   );

@@ -21,6 +21,7 @@ import { matchInputOf } from '../profiles/endpoint-input';
 import { serverClusters, type ServerClusters } from '../profiles/matching';
 import { describeArguments } from './describe-arguments';
 import type { DeviceModel } from './device-model';
+import { lastingStates } from './lasting-states';
 import { isComputed, ownProfile, partName, valuesOf, type OfferedValue } from './offers';
 import { choicesOf, ofProfile } from './value-text';
 
@@ -107,6 +108,7 @@ function actionOf(
     arguments: describeArguments(command, availability.arguments),
     timeoutSeconds: seconds(profile.commandTimeoutMs),
     confirms: executable.stateKey !== null,
+    ...lastingStates(`${profile.key}.${command.id}`),
     ...(command.confirmation ? { guard: { text: GUARD_TEXTS[command.confirmation] } } : {}),
   };
 }

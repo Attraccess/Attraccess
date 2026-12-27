@@ -14,6 +14,7 @@ import { DeviceControlService } from '../flow/device-control.service';
 import { DeviceReadService } from '../flow/device-read.service';
 import { DeviceProviderRegistry, DeviceProviderUnavailableError } from '../provider-registry.service';
 import { testPictures } from '../pictures/device-picture.test-fixture';
+import { InMemoryDesiredStateStore } from '../testing/desired-state-store.test-fixture';
 import { FakeDeviceProvider, plugDescription } from '../testing/fake-device-provider.test-fixture';
 import { DeviceLookupService } from './device-lookup.service';
 import { auditedArguments, DeviceManagementService } from './device-management.service';
@@ -32,6 +33,7 @@ describe('the device management service', () => {
   let removed: string[];
   let renamed: [string, string][];
   let pictures: ReturnType<typeof testPictures>;
+  let desired: InMemoryDesiredStateStore;
 
   beforeEach(() => {
     const registry = new DeviceProviderRegistry();
@@ -70,20 +72,36 @@ describe('the device management service', () => {
     registry.register('fake', provider).setReady(true);
     audit = { record: jest.fn().mockResolvedValue(undefined) };
     pictures = testPictures(registry);
+    desired = new InMemoryDesiredStateStore();
     service = new DeviceManagementService(
       registry,
       new DeviceLookupService(registry),
-      new DeviceControlService(registry),
+      new DeviceControlService(registry, {} as never),
       new DeviceReadService(registry, watch),
       new DeviceViewService(watch),
       {} as never,
       {} as never,
       pictures.service,
       audit as never,
+      desired,
     );
   });
 
   afterEach(() => watch.onModuleDestroy());
+
+  describe('what flows set last', () => {
+    beforeEach(() => desired.saveMode(device, 'off'));
+
+    it('goes with the device, and its setting too', async () => {
+      await service.remove(device, actor, none);
+      expect(await desired.interruption(device)).toEqual({ mode: 'restore', lastRestore: null });
+    });
+
+    it('does not make a deletion fail that worked', async () => {
+      jest.spyOn(desired, 'forget').mockRejectedValue(new Error('no database'));
+      await expect(service.remove(device, actor, none)).resolves.toBeUndefined();
+    });
+  });
 
   describe('the uploaded picture', () => {
     const upload = () => pictures.store.saveUpload({ ...device, filename: 'own.webp' });
@@ -362,13 +380,14 @@ describe('the device management service with HTTP and MQTT devices', () => {
     service = new DeviceManagementService(
       rig.registry,
       new DeviceLookupService(rig.registry),
-      new DeviceControlService(rig.registry),
+      new DeviceControlService(rig.registry, {} as never),
       new DeviceReadService(rig.registry, watch),
       new DeviceViewService(watch),
       rig.httpDevices,
       rig.mqttDevices,
       rig.pictures.service,
       audit as never,
+      new InMemoryDesiredStateStore(),
     );
   });
 

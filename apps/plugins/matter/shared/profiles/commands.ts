@@ -3,7 +3,8 @@
 import type { CommandDefinition, ProfileKey } from './types';
 
 /** `direct`: a person or API token. `flow`: a flow node, which has no confirmation step. */
-export type CommandOrigin = 'direct' | 'flow';
+/** `restore`: Attraccess puts the device back into the state a flow set last. */
+export type CommandOrigin = 'direct' | 'flow' | 'restore';
 
 /** `requested`: sent or being sent. `accepted`: the device took it (protocol acceptance). `settled`: it has a result. */
 export type CommandPhase = 'requested' | 'accepted' | 'settled';

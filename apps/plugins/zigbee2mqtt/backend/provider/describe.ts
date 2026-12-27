@@ -48,10 +48,11 @@ export function readingOf(binding: StateBinding, connection: BridgeConnection, n
   // What is cached is from before the JSON was switched off.
   if (connection.inventory?.info?.jsonDisabled) return unavailable('json_disabled');
   const raw = connection.states.get(name)?.[binding.property];
+  const at = connection.reported.get(name)?.get(binding.property);
   const value = raw === undefined || raw === null ? null : binding.decode(raw);
   return value === null
     ? unavailable('not_reported')
-    : deviceReading(value, { unit, observedAt: new Date().toISOString() });
+    : deviceReading(value, { unit, observedAt: at ? new Date(at).toISOString() : null });
 }
 
 /** The value as it counts now: of a device that does not answer, only the last known one is left. */

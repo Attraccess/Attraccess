@@ -19,7 +19,7 @@ import { DevicePictureDto } from '../pictures/device-picture.dto';
 
 const VALUE: ApiPropertyOptions = { oneOf: [{ type: 'number' }, { type: 'boolean' }, { type: 'string' }] };
 const ARGUMENT_TYPES = ['text', 'number', 'boolean', 'choice', 'color', 'duration'] as const;
-const STATE_TYPES = ['boolean', 'number', 'enum', 'text', 'datetime'] as const;
+export const STATE_TYPES = ['boolean', 'number', 'enum', 'text', 'datetime'] as const;
 
 export class DeviceTextDto implements DeviceText {
   @ApiProperty()

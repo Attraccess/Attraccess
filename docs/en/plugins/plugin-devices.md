@@ -192,6 +192,7 @@ Rules:
 | Action: `timeoutSeconds`    | How long Attraccess waits for the outcome. `null` waits without a limit. Answer earlier when you know more                                                                                                                                                                                                            |
 | Action: `confirms`          | The device can confirm the action. With `false`, `sent` counts as done                                                                                                                                                                                                                                                |
 | Action: `guard`             | See [Test actions and `guard`](#test-actions-and-guard)                                                                                                                                                                                                                                                               |
+| Action: `sets`              | The lasting states the action sets, see [States that are restored](#states-that-are-restored)                                                                                                                                                                                                                         |
 | Action: `mqtt`              | Of a device with an `mqttAddress`: every field its message to `<topic>/set` sets, each with `property` and `value`, or `argument` and `factor`. `implied` for what happens as well without being sent. Without it, flows that use the action stay with the MQTT device                                                |
 | `features`                  | Codes of your own that your pages read, for example to show a settings section only for devices that need it                                                                                                                                                                                                          |
 | `replacedBy`                | Another device stands for this one, see [Replaced devices](#replaced-devices)                                                                                                                                                                                                                                         |
@@ -360,8 +361,22 @@ Attraccess checks the arguments against your description before it calls `execut
 - `reason` is a short stable code or a sentence, and `data` what the device answered. Both reach the flow and its log, so never put secrets there.
 - A rejected promise means: unknown what happened.
 - `executionId` names this one execution. A node that runs again, as in a loop, gets a new one. Send it along when the device can recognise a message it received twice, and never send an action twice yourself.
-- `origin` is `flow` or `test` (somebody tried the action on the device page). `flow` names the run and the node for your own log.
+- `origin` is `flow`, `test` (somebody tried the action on the device page) or `restore` (see [`sets`](#states-that-are-restored)). `flow` names the run and the node for your own log.
 - Attraccess does not check permissions of your plugin: whoever may edit flows may use every device. Refuse actions that must never run from a flow.
+
+### States that are restored
+
+Attraccess remembers what flows set last and [restores it after an interruption](devices/overview.md#after-an-interruption). For that an action says in `sets` which lasting states it sets, the main one first:
+
+```ts
+{ key: 'off', name: { en: 'Turn off', de: 'Ausschalten' }, ..., sets: [{ state: 'on', value: false }] },
+{ key: 'dim', name: { en: 'Brightness', de: 'Helligkeit' }, ..., arguments: [level], sets: [{ state: 'level', argument: 'level' }] },
+```
+
+- `state` is the key of a state of the same part, or a name of your own if the device does not report it. `value` is fixed; `argument` names a `required` argument. For an on/off state, a number counts as on unless it is 0. `value: null` ends what another action had set, as a colour temperature ends a colour.
+- Only for what may be repeated at any later time. **Never** for a toggle, a pulse, unlocking or opening, a movement, a message or a job.
+- When the `health` of the device becomes `reachable` again, Attraccess compares and calls `execute` with the same action and arguments, `origin: 'restore'` and `flow: null`. A `readable` state is asked for with `read`. Report `health` honestly: without a change there is no restore.
+- The field is optional. Without it, nothing of the action is remembered or restored.
 
 ### Rename and delete
 

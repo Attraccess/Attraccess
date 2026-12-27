@@ -15,6 +15,7 @@ import { UsageSessionRecords } from '../usage-session-records';
 import { UsageSessionStartPreparation } from '../usage-session-start-preparation';
 import { UsageSessionStarts } from '../usage-session-starts';
 import { UsageSessionExtensions } from '../../session-duration/usage-session-extensions';
+import { InMemoryDesiredStateStore } from '../../../../devices/testing/desired-state-store.test-fixture';
 import { usagePersistenceFor } from '../../../../database/adapters/usage/usage-persistence.test-fixture';
 
 /**
@@ -83,6 +84,7 @@ export function composeResourceUsageService(
     turns,
     operatingAttributionService as never,
     flowExecutorService as never,
+    new InMemoryDesiredStateStore(),
     metering as never,
   );
   const records = new UsageSessionRecords(store, projectsService as never, eventEmitter as never);

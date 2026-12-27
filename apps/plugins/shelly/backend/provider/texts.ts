@@ -63,9 +63,9 @@ const STATES: Record<StateKey, Omit<DeviceState, 'key'>> = {
 export const describeState = (key: StateKey): DeviceState => ({ key, ...STATES[key], readable: true });
 
 const PERCENT = { type: 'number', min: 0, max: 100, step: 1, unit: '%', required: true } as const;
-const ACTIONS: Record<ActionKey, Pick<DeviceAction, 'name' | 'arguments'>> = {
-  on: { name: text('Turn on', 'Einschalten') },
-  off: { name: text('Turn off', 'Ausschalten') },
+const ACTIONS: Record<ActionKey, Pick<DeviceAction, 'name' | 'arguments' | 'sets'>> = {
+  on: { name: text('Turn on', 'Einschalten'), sets: [{ state: 'on', value: true }] },
+  off: { name: text('Turn off', 'Ausschalten'), sets: [{ state: 'on', value: false }] },
   toggle: { name: text('Toggle', 'Umschalten') },
   brightness: {
     name: text('Set brightness', 'Helligkeit einstellen'),
@@ -82,6 +82,7 @@ const ACTIONS: Record<ActionKey, Pick<DeviceAction, 'name' | 'arguments'>> = {
         control: 'slider',
       },
     ],
+    sets: [{ state: 'brightness', argument: 'brightness' }],
   },
   open: { name: text('Open', 'Öffnen') },
   close: { name: text('Close', 'Schließen') },

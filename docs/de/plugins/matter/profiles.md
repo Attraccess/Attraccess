@@ -56,7 +56,7 @@ Geräte hinter einer **Bridge** (einem Kasten, der andere Geräte mit Matter ver
 
 ## Befehle
 
-Ein Befehl gilt als ausgeführt, wenn das Gerät den neuen Zustand **meldet**, nicht schon, wenn es ihn annimmt. Attraccess wiederholt einen Befehl nie von selbst.
+Ein Befehl gilt als ausgeführt, wenn das Gerät den neuen Zustand **meldet**, nicht schon, wenn es ihn annimmt. Attraccess wiederholt einen Befehl nie von selbst, mit einer Ausnahme: [Nach einer Unterbrechung](devices/overview.md#nach-einer-unterbrechung) stellt es wieder her, was Flows zuletzt eingestellt haben, zum Beispiel ein, aus oder eine Helligkeit. Es öffnet oder entriegelt dabei nie etwas.
 
 Ein Befehl ist ausgegraut, wenn
 

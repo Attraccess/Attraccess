@@ -46,6 +46,12 @@ export { HttpDevice } from './entities/http-device.entity';
 export { MqttDevice } from './entities/mqtt-device.entity';
 export { DevicePicture, type DevicePictureStatus } from './entities/device-picture.entity';
 export { DevicePictureUpload } from './entities/device-picture-upload.entity';
+export { DeviceDesiredState } from './entities/device-desired-state.entity';
+export {
+  DeviceInterruption,
+  type DeviceInterruptionMode,
+  type DeviceLastRestore,
+} from './entities/device-interruption.entity';
 export { NotificationPreference } from './entities/notification-preference.entity';
 export { UserNotification } from './entities/user-notification.entity';
 export { OperationalAlert } from './entities/operational-alert.entity';
@@ -185,6 +191,8 @@ import { HttpDevice } from './entities/http-device.entity';
 import { MqttDevice } from './entities/mqtt-device.entity';
 import { DevicePicture } from './entities/device-picture.entity';
 import { DevicePictureUpload } from './entities/device-picture-upload.entity';
+import { DeviceDesiredState } from './entities/device-desired-state.entity';
+import { DeviceInterruption } from './entities/device-interruption.entity';
 import { MqttServer } from './entities/mqttServer.entity';
 import { NotificationPreference } from './entities/notification-preference.entity';
 import { UserNotification } from './entities/user-notification.entity';
@@ -262,6 +270,8 @@ export const entities = {
   MqttDevice,
   DevicePicture,
   DevicePictureUpload,
+  DeviceDesiredState,
+  DeviceInterruption,
   SSOProvider,
   SSOProviderOIDCConfiguration,
   SSOProviderSAMLConfiguration,

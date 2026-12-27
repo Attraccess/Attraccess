@@ -347,6 +347,34 @@ describe('MqttDeviceDiscoveryService', () => {
       expect(plain.definition).toMatchObject({ states: [], actions: [{}, {}] });
     });
 
+    it('says what stays after a switch or a light was set, and nothing for a cover, a lock or a button', async () => {
+      const setBy = async (component: string, config: object) => {
+        const { definition } = await found(component, { cmd_t: 'x/set', stat_t: 'x', ...config });
+        // Taken back, so the next one is alone again.
+        rig.broker.send(BROKER, `homeassistant/${component}/thing/config`, '', true);
+        return definition?.actions.map(({ key, sets }) => [key, sets]);
+      };
+      const switched = [
+        ['thing_on', [{ state: 'thing', value: true, argument: null }]],
+        ['thing_off', [{ state: 'thing', value: false, argument: null }]],
+      ];
+      const brightness = { state: 'thing_brightness', value: null, argument: 'value' };
+      expect(await setBy('switch', {})).toEqual(switched);
+      expect(await setBy('light', { bri_cmd_t: 'x/bri/set', bri_stat_t: 'x/bri' })).toEqual([
+        ...switched,
+        ['thing_set_brightness', [brightness]],
+      ]);
+      expect(await setBy('light', { schema: 'json', brightness: true })).toEqual([
+        ...switched,
+        ['thing_set_brightness', [brightness, { state: 'thing', value: true, argument: null }]],
+      ]);
+      for (const component of ['cover', 'lock', 'button']) {
+        const actions = await setBy(component, {});
+        expect(actions?.length).toBeGreaterThan(0);
+        expect(actions?.every(([, sets]) => sets?.length === 0)).toBe(true);
+      }
+    });
+
     it('sensor of every type', async () => {
       const typeOf = async (config: object) =>
         (await found('sensor', { stat_t: 's', ...config })).definition?.states[0];

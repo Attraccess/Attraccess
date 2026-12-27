@@ -319,19 +319,34 @@ rules['device.action_tested'] = {
     actionOutcome: enumeration('confirmed', 'sent', 'rejected', 'unconfirmed', 'refused', 'unreachable'),
   },
 };
+// After an interruption Attraccess did the action again that a flow had done last.
+rules['device.state_restored'] = {
+  subject: 'device',
+  fields: {
+    provider: text,
+    deviceId: text,
+    deviceName: text,
+    partKey: text,
+    actionName: text,
+    actionOutcome: enumeration('confirmed', 'sent', 'rejected', 'unconfirmed'),
+  },
+};
+rules['device.interruption_updated'] = {
+  subject: 'device',
+  fields: {
+    provider: text,
+    deviceId: text,
+    deviceName: text,
+    afterInterruption: enumeration('restore', 'off', 'none'),
+    previousAfterInterruption: enumeration('restore', 'off', 'none'),
+  },
+};
 rules['device.renamed'] = {
   subject: 'device',
   fields: { provider: text, deviceId: text, deviceName: text, previousName: text },
 };
-rules['device.picture_uploaded'] = {
-  subject: 'device',
-  fields: { provider: text, deviceId: text, deviceName: text },
-};
-rules['device.picture_removed'] = {
-  subject: 'device',
-  fields: { provider: text, deviceId: text, deviceName: text },
-};
-rules['device.deleted'] = { subject: 'device', fields: { provider: text, deviceId: text, deviceName: text } };
+for (const action of ['picture_uploaded', 'picture_removed', 'deleted'])
+  rules[`device.${action}`] = { subject: 'device', fields: { provider: text, deviceId: text, deviceName: text } };
 Object.assign(rules, devicePinRules({ text, positive }));
 for (const action of ['added', 'removed', 'tested'])
   rules[`plugin.registry_${action}`] = { subject: 'plugin-registry', fields: registry };
@@ -403,7 +418,7 @@ export type AdministrationAuditAction =
   | `mqtt_server.${'created' | 'updated' | 'deleted' | 'message_subscribe' | 'message_publish'}`
   | `mqtt_server.scada_${'updated' | 'secret_regenerated'}`
   | `custom_device.${'created' | 'updated' | 'deleted' | 'action_tested'}`
-  | `device.${'action_tested' | 'renamed' | 'deleted' | 'picture_uploaded' | 'picture_removed'}`
+  | `device.${'action_tested' | 'state_restored' | 'interruption_updated' | 'renamed' | 'deleted' | 'picture_uploaded' | 'picture_removed'}`
   | DevicePinAuditAction
   | `plugin.registry_${'added' | 'removed' | 'tested'}`
   | `plugin.${
@@ -469,8 +484,8 @@ function administrationDetails(
 
 /**
  * What the host does without a user: installing a plugin update, restarting for it, reporting how it activated,
- * disabling a plugin that failed during startup and applying the license keys the license server sends. And what somebody
- * did with the PIN of a PC or iPad: nobody knows who.
+ * disabling a plugin that failed during startup, applying the license keys the license server sends and restoring a
+ * device after an interruption. And what somebody did with the PIN of a PC or iPad: nobody knows who.
  */
 const SYSTEM_ACTIONS: readonly string[] = [
   'settings.managed_license_key.added',
@@ -480,6 +495,7 @@ const SYSTEM_ACTIONS: readonly string[] = [
   'plugin.activation_completed',
   'plugin.startup_failed',
   ...DEVICE_PIN_SYSTEM_ACTIONS,
+  'device.state_restored',
 ];
 
 function validActor(input: AdministrationAuditInput): boolean {

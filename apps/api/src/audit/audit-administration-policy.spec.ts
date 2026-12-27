@@ -103,6 +103,32 @@ describe('administration audit policy', () => {
       expect(projectAdministrationAuditEvent({ ...failure, details: { ...failure.details, ...details } })).toBeNull();
   });
 
+  it('accepts a restored device from the system, but no change of its setting', () => {
+    const restored: AdministrationAuditEvent = {
+      action: 'device.state_restored',
+      actorId: null,
+      subjectType: 'device',
+      subjectId: 7,
+      outcome: 'succeeded',
+      details: {
+        provider: 'matter',
+        deviceId: '1',
+        deviceName: 'Relay',
+        partKey: 'main',
+        actionName: 'Off',
+        actionOutcome: 'confirmed',
+      },
+    };
+    expect(projectAdministrationAuditEvent(restored)).toEqual(restored);
+    const changed = {
+      ...restored,
+      action: 'device.interruption_updated' as const,
+      details: { afterInterruption: 'off', previousAfterInterruption: 'restore' },
+    };
+    expect(projectAdministrationAuditEvent(changed)).toBeNull();
+    expect(projectAdministrationAuditEvent({ ...changed, actorId: 1 })).not.toBeNull();
+  });
+
   it('rejects incorrect targets and incomplete or inconsistent principals', () => {
     for (const invalid of [
       { actorId: 0 },

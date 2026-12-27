@@ -22,7 +22,12 @@ describe('a controller described as a device', () => {
     const { states, actions, events } = part({ capabilities: ['output'] });
     expect(states).toMatchObject([{ key: 'output', type: 'boolean' }]);
     expect(actions).toMatchObject([
-      { key: 'set', arguments: [{ key: 'value', type: 'boolean', required: true }], confirms: true },
+      {
+        key: 'set',
+        arguments: [{ key: 'value', type: 'boolean', required: true }],
+        confirms: true,
+        sets: [{ state: 'output', argument: 'value' }],
+      },
     ]);
     expect(events).toMatchObject([{ key: 'fault' }]);
   });
@@ -32,6 +37,8 @@ describe('a controller described as a device', () => {
     expect(actions).toMatchObject([
       { key: 'pulse', name: { en: 'Trigger pulse (500 ms)', de: 'Impuls auslösen (500 ms)' } },
     ]);
+    // It is over by itself, so nobody may repeat it after an interruption.
+    expect(actions[0].sets).toBeUndefined();
   });
 
   it.each([

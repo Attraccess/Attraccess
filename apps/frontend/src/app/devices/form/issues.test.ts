@@ -27,6 +27,7 @@ describe('issueText', () => {
     expect(issueText({ message: 'Choose a connection of this device' }, 'de')).toBe(
       'Wählen Sie eine Verbindung dieses Geräts',
     );
+    expect(issueText({ message: 'Choose a state.' }, 'de')).toBe('Wählen Sie einen Zustand.');
     const known = { message: '"Level" is missing.', messageDe: '"Stufe" fehlt.' };
     expect(issueText(known, 'de')).toBe('"Stufe" fehlt.');
     expect(issueText(known, 'en')).toBe('"Level" is missing.');

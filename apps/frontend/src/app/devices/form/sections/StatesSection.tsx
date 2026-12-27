@@ -1,6 +1,6 @@
 import { Button } from '@attraccess/plugins-frontend-ui';
 import { GaugeIcon, PlusIcon } from 'lucide-react';
-import type { DraftState } from '../model/draft';
+import type { DraftAction, DraftState } from '../model/draft';
 import { newState } from '../model/newItems';
 import { useFormTranslations } from '../useFormTranslations';
 import { FormSection } from './FormSection';
@@ -9,18 +9,29 @@ import { StateCard } from './StateCard';
 
 interface StatesSectionProps<Source> {
   states: readonly DraftState<Source>[];
+  /** Of the same device, for which of them set a state. */
+  actions: readonly DraftAction<unknown>[];
   onChange: (change: (states: DraftState<Source>[]) => DraftState<Source>[]) => void;
   /** The fields of the sources of the kind of device. */
   parts: StateParts<Source>;
 }
 
 /** What can be read from the device; each kind reads it its own way. */
-export function StatesSection<Source>({ states, onChange, parts }: Readonly<StatesSectionProps<Source>>) {
+export function StatesSection<Source>(props: Readonly<StatesSectionProps<Source>>) {
+  const { states, actions, onChange, parts } = props;
   const { t } = useFormTranslations();
   return (
     <FormSection icon={<GaugeIcon className="size-4" />} title={t('states.title')} intro={t('states.intro')}>
       {states.map((state, index) => (
-        <StateCard key={state.uid} index={index} state={state} siblings={states} onChange={onChange} parts={parts} />
+        <StateCard
+          key={state.uid}
+          index={index}
+          state={state}
+          siblings={states}
+          actions={actions}
+          onChange={onChange}
+          parts={parts}
+        />
       ))}
       <Button
         size="sm"

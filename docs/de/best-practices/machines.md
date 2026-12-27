@@ -11,7 +11,7 @@ Eine Maschine ist in einer Minute angelegt. Ob sie gern benutzt wird, hängt von
 
 - Fest angeschlossene Maschinen und Drehstrom sind Sache einer Elektrofachkraft.
 - Prüfen Sie, wie viel Leistung Ihre smarte Steckdose verträgt. Viele Werkstattmaschinen brauchen beim Anlaufen mehr.
-- Sorgen Sie dafür, dass keine Maschine von selbst anläuft, wenn der Strom zurückkommt. Fehlt dieser Schutz, lassen Sie ihn nachrüsten.
+- Sorgen Sie dafür, dass keine Maschine von selbst anläuft, wenn der Strom zurückkommt. Fehlt dieser Schutz, lassen Sie ihn nachrüsten. Während einer laufenden Sitzung schaltet Attraccess den Strom nach einem Stromausfall wieder ein. Wählen Sie für die Steckdose oder das Relais einer Maschine, die dann nicht anlaufen darf, [**Nur ausschalten**](devices/overview.md#nach-einer-unterbrechung).
 
 ## Was Sie abschalten sollten
 

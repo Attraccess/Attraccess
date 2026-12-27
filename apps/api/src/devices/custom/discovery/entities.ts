@@ -12,6 +12,8 @@ import { WORDS, type Language } from './words';
 type State = NonNullable<MqttDeviceDefinitionInput['states']>[number];
 type Action = NonNullable<MqttDeviceDefinitionInput['actions']>[number];
 type Argument = NonNullable<Action['arguments']>[number];
+/** What an action sets; `state` is what the key of the state ends with. */
+type Sets = NonNullable<Action['sets']>;
 /** The keys are still short: `''` is the entity itself. */
 export interface Converted {
   states: State[];
@@ -78,7 +80,7 @@ class Builder {
     });
   }
 
-  action(suffix: string, word: string, topic: string, payload: string | null, args: Argument[] = []) {
+  action(suffix: string, word: string, topic: string, payload: string | null, args: Argument[] = [], sets: Sets = []) {
     if (payload === null) throw new UnsupportedError('command_template');
     const retain = this.config.retain === true;
     this.converted.actions.push({
@@ -86,7 +88,19 @@ class Builder {
       name: this.label(word, word),
       arguments: args,
       request: { topic, payload, qos: this.qos(), retain },
+      ...(sets.length > 0 && { sets: sets.map(({ state, ...what }) => ({ state: this.stateKey(state), ...what })) }),
     });
+  }
+
+  /** The key of a state of this entity. One it does not report has the same key, so its actions still belong together. */
+  private stateKey(suffix: string): string {
+    return this.key + suffix;
+  }
+
+  /** Switching on and off lasts, so both can be done again after an interruption. */
+  switches(command: string, on: string | null, off: string | null) {
+    this.action('_on', this.words.switchOn, command, on, [], [{ state: '', value: true }]);
+    this.action('_off', this.words.switchOff, command, off, [], [{ state: '', value: false }]);
   }
 
   private label(word: string | null, alone: string): string {
@@ -114,8 +128,7 @@ function switchEntity(it: Builder): void {
   if (state !== null) {
     it.switched('', words.on, state, config.value_template, it.text('state_on', on), it.text('state_off', off));
   }
-  it.action('_on', words.switchOn, command, commandMessage(config.command_template, on));
-  it.action('_off', words.switchOff, command, commandMessage(config.command_template, off));
+  it.switches(command, commandMessage(config.command_template, on), commandMessage(config.command_template, off));
 }
 
 const COLORS = ['color_temp', 'hs', 'rgb', 'rgbw', 'rgbww', 'white', 'xy', 'effect'].map(
@@ -150,11 +163,11 @@ function lightEntity(it: Builder): void {
   if (bright !== null) {
     it.state('_brightness', words.brightness, bright, config.brightness_value_template, { type: 'number' });
   }
-  it.action('_on', words.switchOn, command, on);
-  it.action('_off', words.switchOff, command, off);
+  it.switches(command, on, off);
   if (setBright !== null) {
     const payload = commandMessage(config.brightness_command_template, PLACE_OF_VALUE);
-    it.action('_set_brightness', words.setBrightness, setBright, payload, [level(it, 'value', scale)]);
+    const sets = [{ state: '_brightness', argument: 'value' }];
+    it.action('_set_brightness', words.setBrightness, setBright, payload, [level(it, 'value', scale)], sets);
   }
   if (COLORS.some((field) => typeof config[field] === 'string')) it.converted.left.push('light_colors');
 }
@@ -169,12 +182,16 @@ function jsonLight(it: Builder): void {
   if (state !== null && dimmable) {
     it.state('_brightness', words.brightness, state, '{{ value_json.brightness }}', { type: 'number' });
   }
-  it.action('_on', words.switchOn, command, '{"state":"ON"}');
-  it.action('_off', words.switchOff, command, '{"state":"OFF"}');
+  it.switches(command, '{"state":"ON"}', '{"state":"OFF"}');
   if (dimmable) {
     const payload = `{"state":"ON","brightness":${PLACE_OF_VALUE}}`;
     const scale = amount(config.brightness_scale, 255);
-    it.action('_set_brightness', words.setBrightness, command, payload, [level(it, 'value', scale)]);
+    // The message switches the light on as well.
+    const sets = [
+      { state: '_brightness', argument: 'value' },
+      { state: '', value: true },
+    ];
+    it.action('_set_brightness', words.setBrightness, command, payload, [level(it, 'value', scale)], sets);
   }
   if (modes.some((mode) => mode !== 'onoff' && mode !== 'brightness') || config.effect === true) {
     it.converted.left.push('light_colors');

@@ -1,6 +1,6 @@
-// Which providers this instance starts flows for. Several API instances can run on one database, and each of them sees
-// the same device change: only the one that holds a provider's lock judges it. An instance competes for it while the
-// provider is ready here and somebody needs it.
+// Which providers this instance starts flows and restores states for. Several API instances can run on one database, and
+// each of them sees the same device change: only the one that holds a provider's lock judges it. An instance competes for it while the
+// provider is ready here and somebody needs it: a trigger node, or a state that is remembered for one of its devices.
 import { Inject, Injectable, Logger, type OnModuleDestroy } from '@nestjs/common';
 import {
   DEVICE_EVALUATION_LOCK,
@@ -23,6 +23,7 @@ export class DeviceEvaluatorService implements OnModuleDestroy {
   private readonly logger = new Logger(DeviceEvaluatorService.name);
   private readonly seats = new Map<string, Seat>();
   private readonly listeners = new Set<EvaluationListener>();
+  private readonly wishes = new Map<string, ReadonlySet<string>>();
   private wanted: ReadonlySet<string> = new Set();
   private readonly timer: NodeJS.Timeout;
   private readonly stop: () => void;
@@ -48,11 +49,12 @@ export class DeviceEvaluatorService implements OnModuleDestroy {
     await Promise.allSettled(leases.map((lease) => lease?.release()));
   }
 
-  /** The providers whose devices start flows. Others need no lock. */
-  want(providers: ReadonlySet<string>): void {
+  /** The providers whose devices `who` has to judge, instead of those it named before. Others need no lock. */
+  want(providers: ReadonlySet<string>, who = 'triggers'): void {
     const before = this.wanted;
-    this.wanted = providers;
-    for (const provider of providers) if (!before.has(provider)) void this.settle(provider, true);
+    this.wishes.set(who, providers);
+    this.wanted = new Set([...this.wishes.values()].flatMap((wished) => [...wished]));
+    for (const provider of this.wanted) if (!before.has(provider)) void this.settle(provider, true);
     this.settleAll();
   }
 
@@ -108,7 +110,9 @@ export class DeviceEvaluatorService implements OnModuleDestroy {
   private lost(provider: string, seat: Seat): void {
     if (seat.lease === null) return;
     seat.lease = null;
-    this.logger.warn(`This instance no longer starts flows from the devices of "${provider}": it lost the lock.`);
+    this.logger.warn(
+      `This instance no longer starts flows from the devices of "${provider}", nor restores them: it lost the lock.`,
+    );
     if (this.seats.get(provider) === seat) this.notify(provider, false);
   }
 

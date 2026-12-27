@@ -4,8 +4,8 @@ import type { MigrationInterface, QueryRunner } from 'typeorm';
  * PIN entries of PCs and iPads in the audit log: which events have their entry already, and the photos of an entry.
  * iPads that exist already have not chosen whether they take photos, so they take none.
  */
-export class CompanionPinAudit1799200000000 implements MigrationInterface {
-  name = 'CompanionPinAudit1799200000000';
+export class CompanionPinAudit1799300000000 implements MigrationInterface {
+  name = 'CompanionPinAudit1799300000000';
 
   async up(queryRunner: QueryRunner): Promise<void> {
     await queryRunner.query(`ALTER TABLE "companion_device" ADD "pinPhotos" boolean`);

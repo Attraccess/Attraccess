@@ -24,6 +24,11 @@ export function brightness({ expose, part, property }: Leaf, built: Built): void
     part,
     action: action('brightness', words('Set brightness', 'Helligkeit einstellen'), {
       arguments: [{ ...shape, min: 1, step: 1, required: true, control: 'slider' }],
+      sets: [
+        { state: 'brightness', argument: 'brightness' },
+        // Zigbee2MQTT switches the light on with it.
+        { state: 'on', value: true },
+      ],
     }),
     sets: [
       { property, argument: 'brightness', factor: full / 100 },
@@ -61,6 +66,11 @@ export function colorTemperature({ expose, part, property }: Leaf, built: Built)
     part,
     action: action('color_temp', words('Set color temperature', 'Farbtemperatur einstellen'), {
       arguments: [{ ...shape, required: true, control: 'colorTemperature' }],
+      // A light shows a white tone or a color, never both.
+      sets: [
+        { state: 'color_temp', argument: 'color_temp' },
+        { state: 'color', value: null },
+      ],
     }),
     sets: [{ property, argument: 'color_temp', factor: null }],
     command: (args) => {
@@ -79,6 +89,11 @@ export function color({ expose, part, property }: Leaf, built: Built): void {
     part,
     action: action('color', words('Set color', 'Farbe einstellen'), {
       arguments: [{ key: 'color', name: nameOf('color', ''), type: 'color', required: true }],
+      // `color` is no state of the light: it reports the nearest color it can show.
+      sets: [
+        { state: 'color', argument: 'color' },
+        { state: 'color_temp', value: null },
+      ],
     }),
     sets: [{ property: `${property}.hex`, argument: 'color' }],
     command: (args) => {

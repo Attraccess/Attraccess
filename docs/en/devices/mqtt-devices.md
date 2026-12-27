@@ -121,13 +121,19 @@ An action is a message that Attraccess sends, for example to switch on.
 | **Give up after (seconds)**                  | 30 for new actions. Everything that started the flow waits that long too. Empty: no limit   |
 
 > [!WARNING]
-> Without an answer topic, "done" only means that the message was sent, **not that the device did something**. An action is never repeated by itself.
+> Without an answer topic, "done" only means that the message was sent, **not that the device did something**. A flow never repeats an action by itself; only [after an interruption](devices/overview.md#after-an-interruption) Attraccess restores what the action set last, if it [sets a state](#sets-state).
 
 **Try it** really runs the action. Make sure nobody is in danger.
 
 #### Inputs
 
 With **Inputs** a flow passes a value to an action, for example a brightness. **Insert input** puts it into the topic or message as `{{args.brightness}}`. It is inserted as it is: in JSON, write the quotes around a text yourself, `{"name": "{{args.name}}"}`. An input that has to be filled in needs a value in the flow or a **Preset value**.
+
+#### Sets state
+
+Under **Sets state** you say which lasting state an action leaves the device in, for example _on_ or the brightness from an input. Attraccess can then [restore it after an interruption](devices/overview.md#after-an-interruption). Do not add a state for anything that must never happen by itself: opening, unlocking, toggling, a pulse, or a relay that switches itself off again, such as one for a door opener.
+
+Templates and **Find devices** fill it in for switches and lights. Two actions with exactly the keys `on` and `off` count as on and off by themselves: Attraccess restores them even if you enter nothing here. You can change this for each device under [**After an interruption**](devices/overview.md#after-an-interruption). For all other actions, nothing is restored until you add a state.
 
 ### Keys
 
@@ -145,6 +151,8 @@ Flows find a state, event, action or input by its **Key** (under **More settings
 | A value does not fit, such as text for a number | Only this value is **Not available**, never 0 |
 
 When the connection is back, the first values start no flow, unless a node is set to [check the current value after an interruption](flows/device-nodes.md#after-an-interruption).
+
+A device without an **Availability** topic does not say that it was away. What flows set is then restored only after the MQTT server or Attraccess was gone, or after its values were **Outdated**.
 
 ## Limits
 

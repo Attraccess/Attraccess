@@ -23,6 +23,7 @@ import { ResourceRetrainingModule } from '../retraining/resourceRetraining.modul
 import { ResourceRetrainingController } from '../retraining/resourceRetraining.controller';
 import { ResourceOperatingIntervalModule } from '../operating-intervals/resource-operating-interval.module';
 import { ResourceTransactionsModule } from '../../database/resource-transactions.module';
+import { DevicesPersistenceModule } from '../../database/adapters/devices/devices-persistence.module';
 import { UsagePersistenceModule } from '../../database/adapters/usage/usage-persistence.module';
 import { FlowPersistenceModule } from '../../database/adapters/flows/flow-persistence.module';
 import { CompanionPersistenceModule } from '../../database/adapters/companion/companion-persistence.module';
@@ -49,6 +50,7 @@ import { RecentlyUsedResourcesService } from './recently-used/recently-used-reso
     UsagePersistenceModule,
     FlowPersistenceModule,
     CompanionPersistenceModule,
+    DevicesPersistenceModule,
     HealthPersistenceModule,
     RbacModule,
     SettingsModule,

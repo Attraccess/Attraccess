@@ -1,7 +1,12 @@
-import type { CustomDeviceArgument, CustomDeviceStateValue } from '@attraccess/application-models';
+import type {
+  CustomDeviceArgument,
+  CustomDeviceSetState,
+  CustomDeviceStateValue,
+} from '@attraccess/application-models';
 import type { DraftAction, DraftArgument, DraftKeyed, DraftState } from './draft';
 import { newUid } from './draft';
 import { newArgument } from './newItems';
+import { draftSetsOf } from './setStates';
 
 // The parts of a stored definition that both kinds of device have, as the form holds them.
 
@@ -10,6 +15,7 @@ interface StoredAction {
   key: string;
   name: string;
   arguments: readonly CustomDeviceArgument[];
+  sets: readonly CustomDeviceSetState[];
   waitForAnswer: boolean;
   timeoutSeconds: number | null;
 }
@@ -45,18 +51,23 @@ export const draftStateOf = <Source>(
   })),
 });
 
-/** A stored action, sending `request` as the form holds it. */
+/** A stored action, sending `request` as the form holds it. `states` are those of its device. */
 export const draftActionOf = <Request>(
-  { key, name, arguments: inputs, waitForAnswer, timeoutSeconds }: StoredAction,
+  { key, name, arguments: stored, sets, waitForAnswer, timeoutSeconds }: StoredAction,
   request: Request,
+  states: readonly DraftState<unknown>[],
   isSaved: boolean,
-): DraftAction<Request> => ({
-  ...keyedOf({ key, name }, isSaved),
-  arguments: inputs.map((argument) => ({ ...draftArgumentOf(argument), ...keyedOf(argument, isSaved) })),
-  request,
-  waitForAnswer,
-  timeoutSeconds,
-});
+): DraftAction<Request> => {
+  const inputs = stored.map((argument) => ({ ...draftArgumentOf(argument), ...keyedOf(argument, isSaved) }));
+  return {
+    ...keyedOf({ key, name }, isSaved),
+    arguments: inputs,
+    sets: draftSetsOf(sets, states, inputs),
+    request,
+    waitForAnswer,
+    timeoutSeconds,
+  };
+};
 
 function draftArgumentOf(argument: CustomDeviceArgument): DraftArgument {
   const base = { ...newArgument([]), required: argument.required, type: argument.type };

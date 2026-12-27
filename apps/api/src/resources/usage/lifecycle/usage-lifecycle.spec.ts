@@ -14,6 +14,7 @@ describe('UsageLifecycle.applyLifecycleDrafts', () => {
       {} as never,
       undefined,
       {} as never,
+      {} as never,
     );
   const scope = {} as TransactionScope;
   const attempt = { id: 'attempt-1' } as UsageLifecycleAttempt;

@@ -70,6 +70,16 @@ describe('the actions of a Matter device', () => {
   });
   afterEach(() => h.close());
 
+  it('say what stays after the relay was switched, and nothing about the toggle or the lock', async () => {
+    const parts = (await h.provider.describe('5'))?.parts ?? [];
+    const actions = parts.flatMap((part) => part.actions);
+    expect(actions.map(({ key }) => key)).toEqual(expect.arrayContaining(['onOff.toggle', 'doorLock.unlock']));
+    expect(actions.flatMap(({ key, sets }) => (sets ? [[key, sets]] : []))).toEqual([
+      ['onOff.on', [{ state: 'onOff.on', value: true }]],
+      ['onOff.off', [{ state: 'onOff.on', value: false }]],
+    ]);
+  });
+
   it('are confirmed by the device, and logged as the flow run that asked for them', async () => {
     expect(await act(h, '5', '1', 'onOff.on', { executionId: ID })).toEqual({ outcome: 'confirmed' });
     const entries = h.entries().filter(({ action }) => action.includes('command'));

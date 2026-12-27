@@ -1,6 +1,6 @@
 // A stored definition as the flow nodes and the Devices page see it: one device with one part. What both kinds describe
 // the same way is here; `http-description.ts` and `mqtt-description.ts` say the rest.
-import type { CustomDeviceArgument } from '@attraccess/application-models';
+import { isSwitchAction, type CustomDeviceArgument, type CustomDeviceSetState } from '@attraccess/application-models';
 import {
   MAIN_DEVICE_PART,
   type DeviceAction,
@@ -9,6 +9,7 @@ import {
   type DeviceEvent,
   type DeviceHealth,
   type DeviceState,
+  type DeviceStateEffect,
   type DeviceText,
 } from '@attraccess/plugins-backend-sdk';
 
@@ -63,10 +64,34 @@ interface DescribedAction {
   name: string;
   arguments: readonly CustomDeviceArgument[];
   timeoutSeconds: number | null;
+  /** Missing in a definition that was saved before it existed. */
+  sets?: readonly CustomDeviceSetState[];
+}
+
+interface DescribedDefinition {
+  states: readonly { key: string; type: string }[];
+  actions: readonly { key: string }[];
+}
+
+/**
+ * The states an action sets. A device with the actions `on` and `off` is a switch: without anything said about them,
+ * they set its state `on`, whether it reports one or not.
+ */
+function setsOf({ key, sets = [] }: DescribedAction, { states, actions }: DescribedDefinition): DeviceStateEffect[] {
+  if (sets.length > 0) {
+    return sets.map(({ state, value, argument }): DeviceStateEffect =>
+      argument === null ? { state, value } : { state, argument },
+    );
+  }
+  if (!isSwitchAction(key, actions)) return [];
+  // Another kind of state that happens to have this key is not compared with it.
+  const isOther = states.some((state) => state.key === 'on' && state.type !== 'boolean');
+  return [{ state: isOther ? 'on-off' : 'on', value: key === 'on' }];
 }
 
 export const actionOf = (
   action: DescribedAction,
+  definition: DescribedDefinition,
   {
     confirms,
     queued,
@@ -82,7 +107,11 @@ export const actionOf = (
   arguments: action.arguments.map(argumentOf),
   timeoutSeconds: queued || action.timeoutSeconds === null ? null : action.timeoutSeconds + LAST_RESORT_SECONDS,
   confirms,
+  ...optional('sets', setsOf(action, definition)),
 });
+
+const optional = <K extends string, T>(key: K, list: readonly T[]) =>
+  (list.length > 0 ? { [key]: list } : {}) as Partial<Record<K, readonly T[]>>;
 
 export const deviceOf = (
   { id, name }: { id: string; name: string },

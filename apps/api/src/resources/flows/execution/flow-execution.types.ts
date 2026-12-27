@@ -14,6 +14,8 @@ export interface FlowExecutionOptions {
   actorUserId?: number;
   lifecycleAttemptId?: string;
   lifecycleCandidateCancellation?: boolean;
+  /** The run started because somebody unlocked or opened a door. */
+  opensDoor?: boolean;
   metering?: MeteringRunContext;
   /**
    * The resource whose event started this run. Nodes of global flows have no resource of their own; they act on

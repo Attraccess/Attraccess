@@ -133,7 +133,9 @@ Führt eine Aktion des Geräts aus, etwa einschalten, entriegeln oder eine Nachr
 
 Weiter geht es bei **Erledigt**, wenn das Gerät bestätigt hat. Manche Geräte können nicht bestätigen, etwa ein PC oder eine einfache MQTT-Nachricht; dann heißt **Erledigt** nur „gesendet“.
 
-Eine Aktion wird **nie von selbst wiederholt**. Könnte ein Gerät bestätigen und tut es nicht, weiß niemand, ob es die Aktion ausgeführt hat, und der Knoten schlägt fehl.
+Ein Flow wiederholt eine Aktion **nie von selbst**. Könnte ein Gerät bestätigen und tut es nicht, weiß niemand, ob es die Aktion ausgeführt hat, und der Knoten schlägt fehl.
+
+Was ein Flow geschaltet oder eingestellt hat, bleibt gemerkt: War das Gerät weg und kommt zurück, [stellt Attraccess es wieder her](devices/overview.md#nach-einer-unterbrechung), ohne den Flow noch einmal auszuführen. Das können Sie für jedes Gerät ändern.
 
 ## Wenn ein Knoten fehlschlägt
 

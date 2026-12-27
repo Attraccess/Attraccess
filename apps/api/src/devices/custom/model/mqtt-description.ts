@@ -14,7 +14,7 @@ export const mqttDescriptionOf = (
       events: definition.events.map(eventOf),
       actions: definition.actions.map((action) => {
         const replied = action.request.reply !== null;
-        return actionOf(action, { confirms: replied, queued: replied });
+        return actionOf(action, definition, { confirms: replied, queued: replied });
       }),
     },
     health,

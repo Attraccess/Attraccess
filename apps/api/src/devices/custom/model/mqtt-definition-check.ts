@@ -46,6 +46,9 @@ export function checkMqttDefinition(
     check.require(isTopicFilter(topic), ['events', index, 'topic'], BAD_FILTER);
     check.valuePath(match?.path ?? null, ['events', index, 'match', 'path']);
   });
-  actions.forEach((action, index) => checkAction(check, action, ['actions', index]));
+  actions.forEach((action, index) => {
+    checkAction(check, action, ['actions', index]);
+    check.setStates(action, states, ['actions', index]);
+  });
   return check.issues;
 }

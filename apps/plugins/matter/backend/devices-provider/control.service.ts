@@ -75,7 +75,7 @@ export class MatterDeviceControlService {
       args: toWireArguments(command, toShown(command, given)),
       // Whoever saved the flow or ran the test was asked there.
       confirmed: true,
-      origin: origin === 'flow' ? 'flow' : 'direct',
+      origin: origin === 'test' ? 'direct' : origin,
       actor: null,
       correlationId,
       ...(flow ? { flow } : {}),

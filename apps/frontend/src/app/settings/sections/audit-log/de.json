@@ -235,6 +235,8 @@
     "custom_device.deleted": "Gerät gelöscht",
     "custom_device.action_tested": "Aktion eines Geräts ausprobiert",
     "device.action_tested": "Aktion eines Geräts ausprobiert",
+    "device.state_restored": "Gerät nach einer Unterbrechung wiederhergestellt",
+    "device.interruption_updated": "Geräteeinstellung „Nach einer Unterbrechung“ geändert",
     "device.renamed": "Gerät umbenannt",
     "device.pin_entered": "PIN eingegeben",
     "device.pin_opened": "Gerät mit der PIN geöffnet",
@@ -486,6 +488,7 @@
     "tappedUserId": "ID der Person, die die Karte aufgelegt hat",
     "deviceId": "Geräte-ID",
     "deviceName": "Gerätename",
+    "partKey": "Teil des Geräts",
     "connections": "Anzahl der Geräteverbindungen",
     "states": "Anzahl der Zustände",
     "events": "Anzahl der Ereignisse",
@@ -493,6 +496,8 @@
     "actionName": "Aktion",
     "target": "Topic oder Adresse",
     "actionOutcome": "Ergebnis der Aktion",
+    "afterInterruption": "Nach einer Unterbrechung",
+    "previousAfterInterruption": "Bisherige Einstellung",
     "cardId": "Karten-ID",
     "subjectLabel": "Name",
     "topic": "Thema",
@@ -588,6 +593,16 @@
       "unconfirmed": "Nicht rechtzeitig bestätigt",
       "refused": "Nicht gesendet",
       "unreachable": "Gerät nicht erreichbar"
+    },
+    "afterInterruption": {
+      "restore": "Letzten Zustand wiederherstellen",
+      "off": "Nur ausschalten",
+      "none": "Nichts tun"
+    },
+    "previousAfterInterruption": {
+      "restore": "Letzten Zustand wiederherstellen",
+      "off": "Nur ausschalten",
+      "none": "Nichts tun"
     },
     "source": {
       "uninstall": "Entfernen des Plugins",

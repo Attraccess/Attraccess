@@ -263,6 +263,23 @@ describe('Zigbee devices', () => {
     });
   });
 
+  it('say when a report was about something else, so that it is no answer of the device', async () => {
+    rig.z2m.report('Saw plug', { state: 'OFF', power: 12 });
+    await pause();
+    rig.z2m.silent = true;
+    const read = () => rig.provider.read({ deviceId: PLUG, part: 'main', state: 'on', timeoutMs: 4_000 });
+    const asked = async (...reports: Record<string, unknown>[]) => {
+      const reading = read();
+      await pause(5);
+      for (const report of reports) rig.z2m.report('Saw plug', report);
+      return reading;
+    };
+    expect(await asked({ power: 30 })).toMatchObject({ available: true, value: false, freshness: 'unknown' });
+    expect(await asked({ state: 'OFF' })).toMatchObject({ value: false, freshness: 'fresh' });
+    expect(await asked({ power: 40 }, { state: 'OFF' })).toMatchObject({ value: false, freshness: 'fresh' });
+    expect(await asked({ state: 'ON', power: 50 })).toMatchObject({ value: true, freshness: 'fresh' });
+  });
+
   it('are unreachable while the server is away, unknown while only Zigbee2MQTT is', async () => {
     const health = async () => (await rig.provider.describe(PLUG))?.health;
     rig.z2m.offline();

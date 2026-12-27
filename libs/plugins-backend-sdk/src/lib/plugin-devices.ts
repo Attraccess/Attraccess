@@ -124,6 +124,15 @@ export type DeviceArgument =
   /** Whole seconds. */
   | (DeviceArgumentBase & { type: 'duration'; min?: number; max?: number; default?: number });
 
+/**
+ * One lasting state an action sets. `state` is the key of a state of the same part, or a name of your own when the
+ * device does not report it. The value is fixed, or what the caller passed as `argument`; for an on/off state a number
+ * counts as on unless it is 0. `value: null`: the action ends what another one had set, as a colour temperature ends a
+ * colour.
+ */
+export type DeviceStateEffect =
+  { state: string; value: DeviceValue | null; argument?: never } | { state: string; argument: string; value?: never };
+
 export interface DeviceAction {
   key: string;
   name: DeviceText;
@@ -141,6 +150,12 @@ export interface DeviceAction {
    * confirmed. Flows are not asked.
    */
   guard?: { text: DeviceText };
+  /**
+   * The lasting states the action sets, the main one first. Attraccess remembers what flows set last and restores it
+   * with the same action after the device was away. Only for what may be repeated at any later time: never for a
+   * toggle, a pulse, opening or unlocking, a movement, a message or a job. Without it the action is never repeated.
+   */
+  sets?: readonly DeviceStateEffect[];
   /** Of a device with an `mqttAddress`: everything the action sets. Without it nobody can compare it with a message. */
   mqtt?: readonly DeviceMqttWrite[];
 }
@@ -384,8 +399,11 @@ export interface DeviceActionRequest {
   action: string;
   /** By argument key, checked against the action's description. */
   arguments: Record<string, DeviceValue>;
-  /** `test`: an administrator tried the action on the Devices page. */
-  origin: 'flow' | 'test';
+  /**
+   * `test`: an administrator tried the action on the Devices page. `restore`: Attraccess puts back what a flow set
+   * last, after the device was away.
+   */
+  origin: 'flow' | 'test' | 'restore';
   /**
    * A UUID that names this one execution; a node that runs again, as in a loop, gets another one. A provider that sends
    * it along lets the device recognise a message it received twice.

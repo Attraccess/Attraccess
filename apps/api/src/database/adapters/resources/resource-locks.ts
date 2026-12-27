@@ -28,6 +28,8 @@ import type { EntityManager } from 'typeorm';
  *   keys, the MQTT server id second)
  * - 584_587: license server connection leader (`adapters/license-server/postgres-license-server-leader-lock.ts`,
  *   session-level, two keys `[584_587, 1]`)
+ * - 584_588, 584_589: turns of flow actions and restores on a part of a device
+ *   (`adapters/devices/postgres-device-turn-lock.ts`, session-level, two keys, a hash of the part second)
  * - hashed keys: `hashtext('resource_usage_single_active')` + resource id in the usage integrity trigger
  *   (`postgres/migrations/baseline/triggers.ts`); `hashtextextended('attraccess:plugin-storage:<versions table>', 0)`
  *   in the plugin storage migrations (`postgres/plugin-storage/postgres-storage-migration-driver.ts`)

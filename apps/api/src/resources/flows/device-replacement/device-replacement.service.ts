@@ -14,6 +14,7 @@ import {
 } from '../../../devices/directory/device-flow-lookup.port';
 import { DeviceLookupService } from '../../../devices/directory/device-lookup.service';
 import type { TransactionScope } from '../../../database/unit-of-work';
+import { DeviceInterruptionService } from '../../../devices/desired-state/device-interruption.service';
 import { deviceKeyOf } from '../../../devices/directory/node-use';
 import type { DeviceRef } from '../../../devices/model/node-config';
 import { replacementOf } from '../../../devices/model/replaced';
@@ -85,6 +86,7 @@ export class DeviceReplacementService {
     @Inject(FLOW_GRAPH_STORE) private readonly graph: FlowGraphStore,
     @Inject(FLOW_EDIT_LEASE_STORE) private readonly leases: FlowEditLeaseStore,
     @Inject(USAGE_SESSION_STORE) private readonly sessions: UsageSessionStore,
+    private readonly interruptions: DeviceInterruptionService,
   ) {}
 
   /** What a device page says about replacements. */
@@ -136,7 +138,16 @@ export class DeviceReplacementService {
 
   async apply(from: DeviceRef, body: ReplaceDeviceDto, viewer: Viewer): Promise<ReplacementReportDto> {
     try {
-      return await this.run(from, body, viewer, true);
+      const report = await this.run(from, body, viewer, true);
+      if (report.hidden.converted > 0 || report.flows.some(({ status }) => status === 'converted')) {
+        // A relay that must not switch on by itself was replaced: neither must the new one.
+        await this.interruptions
+          .takeOver(from, report.to, auditActorOf(viewer))
+          .catch((error: unknown) =>
+            this.logger.error(`The setting of the device ${from.deviceId} was not taken over`, stackOf(error)),
+          );
+      }
+      return report;
     } finally {
       this.lookup.forgetRecent();
     }

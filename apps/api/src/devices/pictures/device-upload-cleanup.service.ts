@@ -1,7 +1,8 @@
-// Deletes the uploaded pictures of devices that were deleted on their provider's own page, such as a WAGO controller or
-// a Matter device: Attraccess is only told that something changed.
+// Deletes the uploaded pictures and the interruption setting of devices that were deleted on their provider's own page,
+// such as a WAGO controller or a Matter device: Attraccess is only told that something changed.
 import { Inject, Injectable, Logger, type OnModuleDestroy, type OnModuleInit } from '@nestjs/common';
 import { DeviceProviderRegistry } from '../provider-registry.service';
+import { DESIRED_STATE_STORE, type DesiredStateStore } from '../desired-state/desired-state-store.port';
 import { DEVICE_PICTURE_STORE, type DevicePictureStore } from './device-picture-store.port';
 import { DevicePictureService } from './device-picture.service';
 
@@ -18,6 +19,8 @@ export class DeviceUploadCleanupService implements OnModuleInit, OnModuleDestroy
     private readonly registry: DeviceProviderRegistry,
     private readonly pictures: DevicePictureService,
     @Inject(DEVICE_PICTURE_STORE) private readonly store: DevicePictureStore,
+    @Inject(DESIRED_STATE_STORE)
+    private readonly desiredStates: Pick<DesiredStateStore, 'devicesWithInterruption' | 'forget'>,
   ) {}
 
   onModuleInit(): void {
@@ -44,7 +47,7 @@ export class DeviceUploadCleanupService implements OnModuleInit, OnModuleDestroy
     const timer = setTimeout(() => {
       this.timers.delete(provider);
       void this.cleanUp(provider).catch((error) =>
-        this.logger.warn(`The uploaded pictures of "${provider}" could not be checked: ${error}`),
+        this.logger.warn(`What is kept for deleted devices of "${provider}" could not be checked: ${error}`),
       );
     }, CLEANUP_DELAY_MS);
     timer.unref();
@@ -52,14 +55,20 @@ export class DeviceUploadCleanupService implements OnModuleInit, OnModuleDestroy
   }
 
   /**
-   * Deletes an upload only when the provider is ready and says that the device no longer exists. One that is missing,
-   * disabled or does not answer throws, and its uploads stay.
+   * Deletes something only when the provider is ready and says that the device no longer exists. One that is missing,
+   * disabled or does not answer throws, and everything stays.
    */
   async cleanUp(provider: string): Promise<void> {
     for (const { deviceId } of await this.store.uploadsOf(provider)) {
-      if (!this.registry.get(provider)?.ready) return;
-      const device = await this.registry.describe(provider, deviceId);
-      if (device === null) await this.pictures.removeUpload({ provider, deviceId });
+      if (await this.isDeleted(provider, deviceId)) await this.pictures.removeUpload({ provider, deviceId });
     }
+    for (const device of await this.desiredStates.devicesWithInterruption(provider)) {
+      if (await this.isDeleted(provider, device.deviceId)) await this.desiredStates.forget(device);
+    }
+  }
+
+  private async isDeleted(provider: string, deviceId: string): Promise<boolean> {
+    if (!this.registry.get(provider)?.ready) return false;
+    return (await this.registry.describe(provider, deviceId)) === null;
   }
 }
