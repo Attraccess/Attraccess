@@ -12,6 +12,7 @@ import type { TransactionScope } from '../../../database/unit-of-work';
 import { createTranslator } from '../../../i18n/translate';
 import { LicenseService } from '../../../license/license.service';
 import type { ExternalEffectFailureError } from '../../flows/errors/external-effect-failure.error';
+import type { FailedFlowStep } from '../../flows/execution/flow-execution.types';
 import { isMaintenanceLicensed } from '../../maintenances/maintenance-license';
 import { MaintenanceRequestService } from '../../maintenances/maintenance-request.service';
 import { ResourceMaintenanceService } from '../../maintenances/maintenance.service';
@@ -66,6 +67,18 @@ export class FailedSessionEnds {
     if (isIpadLockReason(failure.failure.reason?.code)) return null;
     if ((await this.ipadLocks.find(session.resourceId)).length > 0) return null;
     return action;
+  }
+
+  /**
+   * The iPads that the failed flow would still have locked are locked with the forced end `sessionChangeId`. Only for
+   * the last session of the machine: until then its iPads stay open for whoever still uses it.
+   */
+  lockUnreachedIpads(
+    resourceId: number,
+    failedSteps: readonly FailedFlowStep[],
+    sessionChangeId: string,
+  ): Promise<void> {
+    return this.ipadLocks.lockUnreached(resourceId, failedSteps, sessionChangeId);
   }
 
   recordFailedEnd(usageId: number, scope?: TransactionScope): Promise<void> {

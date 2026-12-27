@@ -169,7 +169,7 @@ describe('CompanionDeviceProvider', () => {
     });
 
     it('is called an iPad and offers only the lock, which it confirms', async () => {
-      expect((await rig.provider.describe(String(ipad)))?.kind).toBe('iPad');
+      expect((await rig.provider.describe(String(ipad)))?.kind).toEqual({ en: 'iPad', de: 'iPad' });
       expect((await rig.provider.describe(String(ipad)))?.parts).toEqual([
         {
           key: 'main',
@@ -192,7 +192,7 @@ describe('CompanionDeviceProvider', () => {
       });
       await expect(
         rig.provider.execute({ deviceId: String(ipad), part: 'main', action: 'lock' } as never),
-      ).resolves.toMatchObject({ outcome: 'unreachable', reason: 'ipad_app_not_open' });
+      ).resolves.toMatchObject({ outcome: 'unreachable', reason: 'ipad_does_it_once_opened' });
     });
 
     it('shows it as locked only once it said so, and warns when it cannot be locked', async () => {

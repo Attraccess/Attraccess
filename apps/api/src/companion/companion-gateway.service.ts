@@ -74,11 +74,22 @@ export class CompanionGatewayService {
   /** Closes every connection of the PC. */
   public disconnectDevice(deviceId: number): void {
     for (const socket of [...this.sockets.values()].filter((candidate) => candidate.deviceId === deviceId)) {
-      try {
-        (socket as unknown as { close(): void }).close();
-      } catch {
-        // ignore
-      }
+      this.close(socket);
+    }
+  }
+
+  /** An app that lost its network opens a new connection long before the old one is noticed to be dead. */
+  public closeOlderConnections(current: CompanionSocket): void {
+    for (const socket of this.sockets.values()) {
+      if (socket !== current && socket.deviceId === current.deviceId) this.close(socket);
+    }
+  }
+
+  private close(socket: CompanionSocket): void {
+    try {
+      (socket as unknown as { close(): void }).close();
+    } catch {
+      // ignore
     }
   }
 

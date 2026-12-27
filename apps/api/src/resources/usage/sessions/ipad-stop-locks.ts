@@ -9,6 +9,7 @@ import { COMPANION_DEVICE_STORE, type CompanionDeviceStore } from '../../../comp
 import { isIpad } from '../../../companion/ipad';
 import { COMPANION_PROVIDER } from '../../../devices/core-providers';
 import { actionKeyOf, deviceRefOf } from '../../../devices/model/node-config';
+import type { FailedFlowStep } from '../../flows/execution/flow-execution.types';
 import { FLOW_GRAPH_STORE, type FlowGraphStore, type FlowWithCanvas } from '../../flows/flow-graph.port';
 
 type Step = { node: FlowNodeRecord; canvas: FlowWithCanvas; resourceId: number };
@@ -29,13 +30,31 @@ export class IpadStopLocks {
   ) {}
 
   async find(resourceId: number): Promise<IpadLockedAtStop[]> {
+    return this.ipadsOf(() => this.lockedDeviceIds(resourceId));
+  }
+
+  /**
+   * A forced end takes place although its flow was cut off: the iPads that only steps behind the failed ones lock get
+   * the lock with the session change `sessionChangeId`, as if those steps had run.
+   */
+  async lockUnreached(
+    resourceId: number,
+    failedSteps: readonly FailedFlowStep[],
+    sessionChangeId: string,
+  ): Promise<void> {
+    for (const { id } of await this.ipadsOf(() => this.lockedDeviceIds(resourceId, failedSteps)))
+      await this.devices.setLocked(id, true, sessionChangeId);
+  }
+
+  private async ipadsOf(lockedDeviceIds: () => Promise<Set<string>>): Promise<IpadLockedAtStop[]> {
     const ipads = (await this.devices.listDevices()).filter(({ platform }) => isIpad(platform));
     if (ipads.length === 0) return [];
-    const locked = await this.lockedDeviceIds(resourceId);
+    const locked = await lockedDeviceIds();
     return ipads.filter(({ id }) => locked.has(String(id))).map(({ id, name }) => ({ id, name }));
   }
 
-  private async lockedDeviceIds(stoppedResourceId: number): Promise<Set<string>> {
+  /** `behind`: only what follows these steps, instead of everything that follows the triggers. */
+  private async lockedDeviceIds(stoppedResourceId: number, behind?: readonly FailedFlowStep[]): Promise<Set<string>> {
     const globalFlows = await this.flows.loadEnabledGlobalCanvases();
     const ownFlows = new Map<number, Promise<FlowWithCanvas[]>>();
     const flowsOf = (resourceId: number) => {
@@ -45,19 +64,27 @@ export class IpadStopLocks {
     };
     const locked = new Set<string>();
     const seen = new Set<string>();
-    const open = [...globalFlows, ...(await flowsOf(stoppedResourceId))].flatMap((canvas) =>
-      stepsOf(canvas, stoppedResourceId, ({ type }) => type === ResourceFlowNodeType.INPUT_RESOURCE_USAGE_STOPPED),
-    );
+    const open: Step[] = [];
+    if (behind) {
+      for (const { node, resourceId } of behind) {
+        const flows = node.resourceId === null ? globalFlows : await flowsOf(node.resourceId);
+        const canvas = flows.find(({ flow }) => flow.id === node.flowId);
+        if (canvas) open.push(...stepsAfter({ node, canvas, resourceId: resourceId ?? stoppedResourceId }));
+      }
+    } else {
+      const isStop = ({ type }: FlowNodeRecord) => type === ResourceFlowNodeType.INPUT_RESOURCE_USAGE_STOPPED;
+      const triggering = [...globalFlows, ...(await flowsOf(stoppedResourceId))];
+      open.push(...triggering.flatMap((canvas) => stepsOf(canvas, stoppedResourceId, isStop)));
+    }
     for (let step = open.pop(); step; step = open.pop()) {
-      const { node, canvas, resourceId } = step;
+      const { node, resourceId } = step;
       const key = `${node.id}@${resourceId}`;
       if (seen.has(key)) continue;
       seen.add(key);
       const device = deviceLockedBy(node);
       if (device) locked.add(device);
       if (node.type === ResourceFlowNodeType.LINK_OUT) open.push(...(await this.receivers(step, globalFlows, flowsOf)));
-      const next = new Set(canvas.canvas.edges.filter(({ source }) => source === node.id).map(({ target }) => target));
-      open.push(...stepsOf(canvas, resourceId, ({ id }) => next.has(id)));
+      open.push(...stepsAfter(step));
     }
     return locked;
   }
@@ -92,6 +119,11 @@ export class IpadStopLocks {
 
 const stepsOf = (canvas: FlowWithCanvas, resourceId: number, matches: (node: FlowNodeRecord) => boolean): Step[] =>
   canvas.canvas.nodes.filter(matches).map((node) => ({ node, canvas, resourceId }));
+
+function stepsAfter({ node, canvas, resourceId }: Step): Step[] {
+  const next = new Set(canvas.canvas.edges.filter(({ source }) => source === node.id).map(({ target }) => target));
+  return stepsOf(canvas, resourceId, ({ id }) => next.has(id));
+}
 
 function deviceLockedBy({ type, data }: FlowNodeRecord): string | null {
   if (type !== ResourceFlowNodeType.OUTPUT_DEVICE_CONTROL || !data) return null;

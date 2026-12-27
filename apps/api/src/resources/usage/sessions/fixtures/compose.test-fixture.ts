@@ -22,7 +22,7 @@ import { usagePersistenceFor } from '../../../../database/adapters/usage/usage-p
  * service's constructor took them before it was split into collaborators.
  */
 /** No flow of these machines locks an iPad. */
-export const noIpads = { find: async () => [] };
+export const noIpads = { find: async () => [], lockUnreached: async () => undefined };
 
 export function composeResourceUsageService(
   _resourceRepository: unknown,

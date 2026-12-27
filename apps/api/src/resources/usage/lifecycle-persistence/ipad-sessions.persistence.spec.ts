@@ -33,6 +33,8 @@ describe('Sessions on a machine with an iPad (persistence)', () => {
     endBy,
     openApp,
     addFailingStepAfter,
+    addFailingStepBeforeLock,
+    lockOnTakeover,
     setOnFailure,
     startServer,
     locked,
@@ -103,6 +105,36 @@ describe('Sessions on a machine with an iPad (persistence)', () => {
     expect(await endBy(manager, { force: true })).toMatchObject({ endedDespite: EndedDespiteDevice.FORCED });
     expect(await locked()).toBe(true);
     expect((await openApp()).locked).toBe(true);
+  });
+
+  it.each([true, false])('locks the iPad after a forced end that did not get as far (app open: %s)', async (isOpen) => {
+    await addFailingStepBeforeLock();
+    await scope.seedActiveSession();
+    const app = isOpen ? await openApp() : null;
+    await failureOf(endBy(owner));
+    expect(await locked()).toBe(false);
+    expect(await endBy(manager, { force: true })).toMatchObject({ endedDespite: EndedDespiteDevice.FORCED });
+    expect(await locked()).toBe(true);
+    if (app) await eventually(() => expect(app.locked).toBe(true));
+    else expect((await openApp()).locked).toBe(true);
+  });
+
+  it('keeps the session running when another device of the machine fails, however often', async () => {
+    await addFailingStepAfter('lock');
+    const { id } = await scope.seedActiveSession();
+    await openApp();
+    for (let tries = 0; tries < 3; tries++) await failureOf(endBy(owner));
+    expect(await isRunning(id)).toBe(true);
+    expect(await maintenanceRequests()).toEqual([]);
+  });
+
+  it('keeps the lock that a takeover asked for', async () => {
+    await lockOnTakeover();
+    await scope.seedActiveSession();
+    const app = await openApp();
+    await scope.usage.startSession(1, scope.users[1], { forceTakeOver: true });
+    expect(app.locked).toBe(true);
+    expect(await locked()).toBe(true);
   });
 
   it('locks the iPad on the next opening of the app when the step lets the session end anyway', async () => {

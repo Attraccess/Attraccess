@@ -44,7 +44,8 @@ import {
   findContinuationId,
   inheritDeadline,
 } from './usage-continuations';
-import { applyIpadLocks, attachFormImages } from './attempt-drafts';
+import { applyLocks } from '../companion/session-change-locks';
+import { attachFormImages } from './attempt-drafts';
 import { createPending } from './pending-session-start';
 import * as projectChanges from './project-change-queries';
 import { findRecentlyUsedResourceIds } from './recently-used-queries';
@@ -489,7 +490,7 @@ export class TypeOrmUsageSessionStore implements UsageSessionStore {
 
   async applyAttemptDrafts(attempt: UsageLifecycleAttempt, context?: TransactionContext): Promise<void> {
     const manager = this.managers.resolve(context);
-    await applyIpadLocks(manager, attempt.id);
+    await applyLocks(manager, attempt.id);
     for (const submission of attempt.formSubmissions) {
       const saved = await manager.save(FormSubmission, {
         formId: submission.formId,

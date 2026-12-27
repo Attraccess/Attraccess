@@ -1,7 +1,8 @@
 // One observed PC. Its name comes from the database; events that arrive before it is known follow it.
+import { IPAD_REASONS } from '@attraccess/application-models';
 import type { DeviceEventOccurrence, DeviceObservation, DeviceObserver } from '@attraccess/plugins-backend-sdk';
 import type { CompanionSignal } from '../companion-gateway.service';
-import { companionDescription, type CompanionIdentity, IPAD_APP_CLOSED } from './companion-description';
+import { companionDescription, type CompanionIdentity } from './companion-description';
 import { isIpad } from '../ipad';
 import type { CompanionNews, CompanionPc } from './companion-pc';
 
@@ -81,7 +82,7 @@ export class CompanionObservation implements DeviceObservation {
   private snapshot(device: CompanionIdentity): void {
     this.observer.snapshot(this.describe(device), this.source.pc.readings(device.platform));
     if (this.source.pc.connected) return;
-    this.observer.interrupted(isIpad(device.platform) ? IPAD_APP_CLOSED : 'device_unreachable');
+    this.observer.interrupted(isIpad(device.platform) ? IPAD_REASONS.appClosed : 'device_unreachable');
   }
 
   private async look(): Promise<void> {

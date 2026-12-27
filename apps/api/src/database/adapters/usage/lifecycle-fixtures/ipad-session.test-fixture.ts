@@ -11,7 +11,10 @@ import { DeviceControlService } from '../../../../devices/flow/device-control.se
 import { DeviceProviderRegistry } from '../../../../devices/provider-registry.service';
 import { ResourceFlowsExecutorService } from '../../../../resources/flows/execution/resource-flows-executor.service';
 import { FlowLogRecorderService } from '../../../../resources/flows/logs/flow-log-recorder.service';
-import { ResourceUsageLifecycleAbortedEvent } from '../../../../resources/usage/events/resource-usage.events';
+import {
+  ResourceUsageLifecycleAbortedEvent,
+  ResourceUsageSessionEndedEvent,
+} from '../../../../resources/usage/events/resource-usage.events';
 import { IpadStopLocks } from '../../../../resources/usage/sessions/ipad-stop-locks';
 import { seedResourceFlow } from '../../../../test-utils/resource-flow.test-fixture';
 import { TypeOrmCompanionDeviceStore } from '../../companion/typeorm-companion-device.store';
@@ -20,6 +23,9 @@ import { TypeOrmFlowGraphStore } from '../../flows/typeorm-flow-graph.store';
 import { TypeOrmFlowTriggerStore } from '../../flows/typeorm-flow-trigger.store';
 import { unitOfWorkFor } from '../../shared-unit-of-work';
 import { registerFailedSessionEndFixture } from './failed-session-end.test-fixture';
+
+/** What `CompanionIpadLocks` listens to; `ipad-locks.service.spec.ts` checks that it does. */
+const SYNCED_AFTER = [ResourceUsageLifecycleAbortedEvent.EVENT_NAME, ResourceUsageSessionEndedEvent.EVENT_NAME];
 
 /** `silent`: the connection is open, but nobody answers, as when the app is in the background. */
 export type IpadApp = 'works' | 'silent' | 'not-permitted';
@@ -57,7 +63,7 @@ export function registerIpadSessionFixture() {
   /** What the server makes of its database, also after a restart. */
   const startServer = () => {
     provider?.onModuleDestroy();
-    scope.events.removeAllListeners(ResourceUsageLifecycleAbortedEvent.EVENT_NAME);
+    for (const event of SYNCED_AFTER) scope.events.removeAllListeners(event);
     store = new TypeOrmCompanionDeviceStore(
       scope.source.getRepository(CompanionDevice),
       scope.source.getRepository(ResourceFlowNode),
@@ -68,7 +74,7 @@ export function registerIpadSessionFixture() {
     const management = new CompanionDeviceManagementService(store, gateway);
     provider = new CompanionDeviceProvider(store, gateway, registry, management, ipads);
     provider.onModuleInit();
-    scope.events.on(ResourceUsageLifecycleAbortedEvent.EVENT_NAME, () => inBackground(ipads.syncAll()));
+    for (const event of SYNCED_AFTER) scope.events.on(event, () => inBackground(ipads.syncAll()));
     const unitOfWork = unitOfWorkFor(scope.source);
     const untimed = (_name: string, work: () => unknown) => work();
     const flows = new ResourceFlowsExecutorService(
@@ -88,6 +94,9 @@ export function registerIpadSessionFixture() {
     const graph = new TypeOrmFlowGraphStore(scope.source, unitOfWork, { record: jest.fn() } as never);
     const stopLocks = new IpadStopLocks(graph, store);
     session.ipadLocks.find.mockImplementation((resourceId: number) => stopLocks.find(resourceId));
+    session.ipadLocks.lockUnreached.mockImplementation((...args: Parameters<typeof stopLocks.lockUnreached>) =>
+      stopLocks.lockUnreached(...args),
+    );
   };
 
   const control = (provider: string, id: string, action: string, onFailure?: string) => ({
@@ -149,7 +158,7 @@ export function registerIpadSessionFixture() {
   }
 
   /** Puts another step behind the one that locks or unlocks, one whose device does not exist: it always fails. */
-  async function addFailingStepAfter(source: 'lock' | 'unlock') {
+  async function addFailingStepAfter(source: 'lock' | 'unlock' | 'stopped') {
     const { flowId } = await scope.source.getRepository(ResourceFlowNode).findOneByOrFail({ id: source });
     await scope.source.getRepository(ResourceFlowNode).insert({
       id: 'broken',
@@ -164,6 +173,19 @@ export function registerIpadSessionFixture() {
       .insert({ id: 'to-broken', flowId, resourceId: 1, source, target: 'broken' });
   }
 
+  /** Puts the step that always fails between the trigger and the one that locks the iPad. */
+  async function addFailingStepBeforeLock() {
+    await addFailingStepAfter('stopped');
+    const edges = scope.source.getRepository(ResourceFlowEdge);
+    await edges.update({ id: 'stopped-lock' }, { source: 'broken' });
+  }
+
+  /** A takeover locks the iPad: whoever takes over has to unlock it anew. */
+  const lockOnTakeover = () =>
+    scope.source
+      .getRepository(ResourceFlowNode)
+      .update({ id: 'stopped' }, { type: ResourceFlowNodeType.INPUT_RESOURCE_USAGE_TAKEOVER });
+
   const setOnFailure = (onFailure: string) =>
     scope.source
       .getRepository(ResourceFlowNode)
@@ -173,6 +195,8 @@ export function registerIpadSessionFixture() {
     ...session,
     openApp,
     addFailingStepAfter,
+    addFailingStepBeforeLock,
+    lockOnTakeover,
     setOnFailure,
     startServer,
     locked: async () => (await store.findDevice(deviceId))?.locked,

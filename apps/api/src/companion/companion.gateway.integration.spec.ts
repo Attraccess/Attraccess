@@ -153,6 +153,14 @@ describe('companion connections through the real gateway', () => {
       expect(client.received('COMPANION_UPDATE_AVAILABLE')).toEqual([]);
     });
 
+    it('says when it signs in whether the app can lock it', async () => {
+      const { device, token } = await service.createDevice(undefined, 'ipados');
+      const client = await connected();
+      client.send('COMPANION_AUTHENTICATE', { id: device.id, token, platform: 'ipados', canLock: false });
+      await client.next('COMPANION_AUTHENTICATED');
+      expect((await store.findDevice(device.id))?.canLock).toBe(false);
+    });
+
     it('stays one when it signs in without saying so', async () => {
       const { device, token } = await service.createDevice(undefined, 'ipados');
       const client = await connected();

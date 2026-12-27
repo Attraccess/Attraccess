@@ -1,13 +1,22 @@
 import type { DeviceActionResult } from '@attraccess/plugins-backend-sdk';
 import { Logger } from '@nestjs/common';
+import { EventEmitter2, EventEmitterModule } from '@nestjs/event-emitter';
+import { Test, type TestingModule } from '@nestjs/testing';
+import {
+  ResourceUsageLifecycleAbortedEvent,
+  ResourceUsageSessionEndedEvent,
+} from '../resources/usage/events/resource-usage.events';
+import { COMPANION_DEVICE_STORE } from './companion-device.port';
 import { CompanionGatewayService } from './companion-gateway.service';
 import { CompanionEventType, type CompanionSocket } from './companion.types';
+import { companionDescription } from './devices/companion-description';
 import { FakeCompanionDeviceStore } from './fake-companion-device.store';
 import { IPAD_ANSWER_MS } from './ipad-answer-time';
-import { CompanionIpadLocks } from './ipad-locks.service';
+import { CompanionIpadLocks, IPAD_SYNC_MS } from './ipad-locks.service';
 
 const CHANGE = 'session-change';
 const NOT_OPEN = 'ipad_app_not_open';
+const ONCE_OPENED = 'ipad_does_it_once_opened';
 
 /** The app on the iPad: what it was told, and how it answers. */
 class App {
@@ -104,15 +113,26 @@ describe('CompanionIpadLocks', () => {
       expect(await outcome).toMatchObject({ outcome: 'confirmed' });
     });
 
-    it('asks to open the app at once when it is not open', async () => {
-      const outcome = await ipads.command(id, true);
-      expect(outcome).toMatchObject({ outcome: 'unreachable', reason: NOT_OPEN });
+    it('asks at once to open the app when it is not open', async () => {
+      startChange();
+      expect(await ipads.command(id, true, CHANGE)).toMatchObject({ outcome: 'unreachable', reason: NOT_OPEN });
     });
 
     it('takes a connection that says nothing for an app that is not open, before the action runs out of time', async () => {
       const app = await open();
-      expect(await command(true, app)).toMatchObject({ outcome: 'unconfirmed', reason: NOT_OPEN });
-      expect(IPAD_ANSWER_MS).toBeLessThan(10_000);
+      startChange();
+      const outcome = await command(true, app, undefined, { changeId: CHANGE });
+      expect(outcome).toMatchObject({ outcome: 'unconfirmed', reason: NOT_OPEN });
+      // A second is left for the rest of the action.
+      const { actions } = companionDescription({ id, name: '', platform: 'ipados', canLock: null }, {} as never)
+        .parts[0];
+      for (const { timeoutSeconds } of actions)
+        expect(IPAD_ANSWER_MS).toBeLessThanOrEqual((timeoutSeconds ?? 0) * 1000 - 1000);
+    });
+
+    it('says outside of a session change that the iPad does it later', async () => {
+      expect(await ipads.command(id, true)).toMatchObject({ outcome: 'unreachable', reason: ONCE_OPENED });
+      expect(await command(true, await open())).toMatchObject({ outcome: 'unconfirmed', reason: ONCE_OPENED });
     });
 
     it.each([
@@ -239,6 +259,71 @@ describe('CompanionIpadLocks', () => {
     await command(true, app);
     await command(true, app, 'refused', { reason: 'not_permitted' });
     expect(await store.findDevice(id)).toMatchObject({ locked: false, canLock: false });
+  });
+
+  it('keeps a lock that a newer command got through', async () => {
+    const app = await open();
+    void ipads.command(id, true);
+    await jest.advanceTimersByTimeAsync(10);
+    const first = app.last?.commandId as string;
+    void ipads.command(id, true);
+    await jest.advanceTimersByTimeAsync(10);
+    await ipads.answered(id, { commandId: first, result: 'refused', reason: 'not_permitted' });
+    await answer(app, 'locked');
+    expect((await store.findDevice(id))?.locked).toBe(true);
+  });
+
+  it('still counts as locked when it refuses to open', async () => {
+    await store.setLocked(id, true);
+    const app = await open();
+    await command(false, app, 'refused');
+    expect(await store.findDevice(id)).toMatchObject({ locked: true, canLock: null });
+  });
+
+  it('tells the device page that a refused lock is none', async () => {
+    const signals = jest.fn();
+    gateway.onSignal(signals);
+    await command(true, await open(), 'refused', { reason: 'override' });
+    expect(signals).toHaveBeenLastCalledWith({ kind: 'reported', deviceId: id, locked: false });
+  });
+
+  it('closes the connection that the app lost when it opens a new one', async () => {
+    const lost = await open();
+    const close = jest.fn();
+    Object.assign(lost.socket, { close });
+    const app = await open();
+    expect(close).toHaveBeenCalledTimes(1);
+    expect(gateway.sockets.has(app.socket.id)).toBe(true);
+  });
+
+  describe('in the running server', () => {
+    let module: TestingModule;
+
+    beforeEach(async () => {
+      module = await Test.createTestingModule({
+        imports: [EventEmitterModule.forRoot()],
+        providers: [CompanionIpadLocks, CompanionGatewayService, { provide: COMPANION_DEVICE_STORE, useValue: store }],
+      }).compile();
+      await module.init();
+      gateway = module.get(CompanionGatewayService);
+      ipads = module.get(CompanionIpadLocks);
+    });
+    afterEach(() => module.close());
+
+    it.each([
+      ['a session change is taken back', ResourceUsageLifecycleAbortedEvent.EVENT_NAME],
+      ['a session ends', ResourceUsageSessionEndedEvent.EVENT_NAME],
+      ['another instance crashed during it, a little later', null],
+    ])('tells the iPad its state again when %s', async (_when, event) => {
+      startChange();
+      await store.setLocked(id, true, CHANGE);
+      const app = await open();
+      expect(app.last?.locked).toBe(true);
+      store.endSessionChange(CHANGE, false);
+      if (event) module.get(EventEmitter2).emit(event, {});
+      await jest.advanceTimersByTimeAsync(event ? 10 : IPAD_SYNC_MS);
+      expect(app.last?.locked).toBe(false);
+    });
   });
 
   it('still wants a confirmed lock that the iPad lost later', async () => {

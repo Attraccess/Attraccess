@@ -15,8 +15,6 @@ import { isIpad } from '../ipad';
 
 export { COMPANION_PROVIDER } from '../../devices/core-providers';
 
-export const IPAD_APP_CLOSED = 'ipad_app_closed';
-
 export const COMPANION_STATES = ['locked', 'in_use', 'foreground_app'] as const;
 export type CompanionStateKey = (typeof COMPANION_STATES)[number];
 
@@ -102,7 +100,7 @@ export const companionDescription = (
 ): DeviceDescription => ({
   id: String(id),
   name,
-  ...(isIpad(platform) ? { kind: 'iPad' } : {}),
+  ...(isIpad(platform) ? { kind: { en: 'iPad', de: 'iPad' } } : {}),
   parts: [isIpad(platform) ? IPAD_PART : PART],
   health,
   removable: true,

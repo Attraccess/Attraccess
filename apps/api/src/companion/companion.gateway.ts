@@ -176,8 +176,8 @@ export class CompanionGateway implements OnGatewayInit, OnGatewayConnection, OnG
     message: { name: 'COMPANION_LOCK_PC', payload: Object },
     summary: 'Server instructs the companion to lock the PC. An iPad gets a commandId to answer with',
   })
-  public sendLockPc(deviceId: number): void {
-    void this.gatewayService.sendLockCommand(deviceId);
+  protected _specLockPc() {
+    /* emitted by CompanionGatewayService.sendLockCommand and, for iPads, sendIpadLock */
   }
 
   @AsyncApiSend({
@@ -185,8 +185,8 @@ export class CompanionGateway implements OnGatewayInit, OnGatewayConnection, OnG
     message: { name: 'COMPANION_UNLOCK_PC', payload: Object },
     summary: 'Server instructs the companion to unlock the PC. An iPad gets a commandId to answer with',
   })
-  public sendUnlockPc(deviceId: number): void {
-    void this.gatewayService.sendUnlockCommand(deviceId);
+  protected _specUnlockPc() {
+    /* emitted by CompanionGatewayService.sendUnlockCommand and, for iPads, sendIpadLock */
   }
 
   @AsyncApiSend({

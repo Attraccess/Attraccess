@@ -22,7 +22,7 @@ import { usageInternals } from '../../../../resources/usage/sessions/fixtures/co
 export function registerFailedSessionEndFixture() {
   const scope = createUsageLifecyclePersistenceAroundExternalFlowsFixture();
   const license = { verifyLicense: jest.fn() };
-  const ipadLocks = { find: jest.fn() };
+  const ipadLocks = { find: jest.fn(), lockUnreached: jest.fn() };
   // Filled anew before each test, so that specs can take them apart once.
   const owner = {} as UsageSessionUser & { effectivePermissions: Set<string> };
   const manager = {} as typeof owner;
@@ -77,6 +77,7 @@ export function registerFailedSessionEndFixture() {
     await resetTestFixture(scope);
     license.verifyLicense.mockReset().mockResolvedValue(undefined);
     ipadLocks.find.mockReset().mockResolvedValue([]);
+    ipadLocks.lockUnreached.mockReset().mockResolvedValue(undefined);
     composeFailedEnds();
     const [first, second] = scope.users;
     Object.assign(owner, first, { effectivePermissions: new Set() });

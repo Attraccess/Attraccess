@@ -8,6 +8,18 @@ export interface CompanionDeviceResource {
 /** What an iPad says it runs on; every other platform is a PC. */
 export const COMPANION_IPAD_PLATFORM = 'ipados';
 
+/** Reason codes of iPads. The texts are in `device-reason-text`. */
+export const IPAD_REASONS = {
+  /** Why it did not lock or unlock. */
+  notOpen: 'ipad_app_not_open',
+  /** The same outside of a session change: the iPad does it later. */
+  onceOpened: 'ipad_does_it_once_opened',
+  notPermitted: 'ipad_lock_not_permitted',
+  override: 'ipad_override_active',
+  /** Its health while the app is not in front. */
+  appClosed: 'ipad_app_closed',
+} as const;
+
 /** A registered companion device (an app that locks/unlocks a PC or an iPad for a machine). */
 export interface CompanionDeviceRecord {
   id: number;

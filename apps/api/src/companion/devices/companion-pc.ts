@@ -1,5 +1,6 @@
 // What is known of one PC since this process started. A PC reports only what happens on it, and says nothing about
 // itself when it connects: until its first report a state is unavailable, and that first report is no change.
+import { IPAD_REASONS } from '@attraccess/application-models';
 import {
   deviceReading,
   MAIN_DEVICE_PART,
@@ -12,7 +13,7 @@ import {
 } from '@attraccess/plugins-backend-sdk';
 import type { CompanionSignal } from '../companion-gateway.service';
 import { isIpad } from '../ipad';
-import { IPAD_APP_CLOSED, statesOf, type CompanionStateKey } from './companion-description';
+import { statesOf, type CompanionStateKey } from './companion-description';
 
 type CompanionReport = Extract<CompanionSignal, { payload: object }>;
 /** What a signal means for whoever looks at the PC, in this order. */
@@ -41,7 +42,7 @@ export class CompanionPc {
   health(startedUp: boolean, platform: string | null): DeviceHealth {
     if (this.connectedAt) return { state: 'reachable', reason: null, since: this.connectedAt.toISOString() };
     if (isIpad(platform))
-      return { state: 'sleeping', reason: IPAD_APP_CLOSED, since: this.lostAt?.toISOString() ?? null };
+      return { state: 'sleeping', reason: IPAD_REASONS.appClosed, since: this.lostAt?.toISOString() ?? null };
     if (!this.lostAt && !startedUp) return { state: 'unknown', reason: 'not_connected_yet', since: null };
     return { state: 'unreachable', reason: 'not_connected', since: this.lostAt?.toISOString() ?? null };
   }
@@ -50,7 +51,7 @@ export class CompanionPc {
     return statesOf(platform).map((state) => ({
       part: MAIN_DEVICE_PART,
       state,
-      reading: this.reading(state, isIpad(platform) ? IPAD_APP_CLOSED : UNREACHABLE),
+      reading: this.reading(state, isIpad(platform) ? IPAD_REASONS.appClosed : UNREACHABLE),
     }));
   }
 
