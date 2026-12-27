@@ -85,10 +85,10 @@
     "label": "Nach falscher PIN Fotos machen",
     "hint": "Ein Foto mit der vorderen und eines mit der hinteren Kamera dieses iPads. Sie stehen im Audit-Protokoll.",
     "notChosen": "Noch nicht gewählt: Dieses iPad macht keine Fotos.",
-    "forbidden": "Dieser Server erlaubt keine Fotos auf iPads. Dieses iPad macht keine, bis das unter Einstellungen → Audit-Protokoll → Protokollierung erlaubt wird.",
-    "notRecorded": "Das Audit-Protokoll zeichnet nicht auf, was an Geräten passiert. Deshalb macht dieses iPad keine Fotos. Schalten Sie unter Einstellungen → Audit-Protokoll → Protokollierung die Aufzeichnung und den Bereich „Administration“ ein.",
+    "forbidden": "Dieser Server erlaubt keine Fotos auf iPads. Dieses iPad macht keine, bis das unter Einstellungen → Auditprotokoll → Protokollierung erlaubt wird.",
+    "notRecorded": "Das Audit-Protokoll zeichnet nicht auf, was an Geräten passiert. Deshalb macht dieses iPad keine Fotos. Schalten Sie unter Einstellungen → Auditprotokoll → Protokollierung die Aufzeichnung und den Bereich „Administration“ ein.",
     "camera": {
-      "denied": "Die App darf die Kamera nicht verwenden, deshalb gibt es keine Fotos. Erlauben Sie es in den Einstellungen des iPads bei der App Attraccess Companion.",
+      "denied": "Die App darf die Kamera nicht verwenden, deshalb gibt es keine Fotos. Erlauben Sie es in der App „Einstellungen“ des iPads, solange es nicht gesperrt ist: Datenschutz & Sicherheit → Kamera → Attraccess.",
       "undecided": "Die App hat noch nicht nach der Kamera gefragt, deshalb gibt es keine Fotos. Sie fragt, sobald sie offen und das iPad nicht gesperrt ist.",
       "none": "Dieses iPad hat keine Kamera, die die App verwenden kann."
     },

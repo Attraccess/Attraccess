@@ -88,7 +88,7 @@
     "forbidden": "This server allows no photos on iPads. This iPad takes none until that is allowed under Settings → Audit log → Logging settings.",
     "notRecorded": "The audit log does not record what happens on devices, so this iPad takes no photos. Switch on recording and the domain “Administration” under Settings → Audit log → Logging settings.",
     "camera": {
-      "denied": "The app may not use the camera, so there are no photos. Allow it on the iPad, in the Settings app under Attraccess Companion.",
+      "denied": "The app may not use the camera, so there are no photos. Allow it in the Settings app of the iPad, while it is not locked: Privacy & Security → Camera → Attraccess.",
       "undecided": "The app has not asked for the camera yet, so there are no photos. It asks the next time it is open while the iPad is not locked.",
       "none": "This iPad has no camera the app can use."
     },
