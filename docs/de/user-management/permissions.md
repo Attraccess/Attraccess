@@ -93,14 +93,14 @@ Der Schlüssel ist der technische Name. Sie brauchen ihn für die API und finden
 
 ### System und Abrechnung
 
-| Berechtigung                      | Erlaubt                                                                   | Schlüssel                |
-| --------------------------------- | ------------------------------------------------------------------------- | ------------------------ |
-| **Systemeinstellungen verwalten** | Einstellungen ändern, auch Rollen, E-Mail und die Zwei-Faktor-Anforderung | `system.settings.manage` |
-| **SSO verwalten**                 | [Single Sign-on](user-management/sso-overview.md) einrichten              | `system.sso.manage`      |
-| **Plugins verwalten**             | [Plugins](plugins/overview.md) installieren und einrichten                | `system.plugins.manage`  |
-| **Read audit log**                | Das [Audit-Protokoll](settings/audit-log.md) lesen                        | `system.audit.read`      |
-| **Abrechnung lesen**              | Preise, Guthaben und Transaktionen ansehen                                | `billing.read`           |
-| **Abrechnung verwalten**          | Preise, Guthaben und Abrechnungseinstellungen ändern                      | `billing.manage`         |
+| Berechtigung                      | Erlaubt                                                                                                                                                         | Schlüssel                |
+| --------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------ |
+| **Systemeinstellungen verwalten** | Einstellungen ändern, auch Rollen, E-Mail und die Zwei-Faktor-Anforderung                                                                                       | `system.settings.manage` |
+| **SSO verwalten**                 | [Single Sign-on](user-management/sso-overview.md) einrichten                                                                                                    | `system.sso.manage`      |
+| **Plugins verwalten**             | [Plugins](plugins/overview.md) installieren und einrichten                                                                                                      | `system.plugins.manage`  |
+| **Read audit log**                | Das [Audit-Protokoll](settings/audit-log.md) lesen, mit [Fotos von Menschen](settings/audit-log.md#nutzung-der-pin-an-pcs-und-ipads), falls iPads welche machen | `system.audit.read`      |
+| **Abrechnung lesen**              | Preise, Guthaben und Transaktionen ansehen                                                                                                                      | `billing.read`           |
+| **Abrechnung verwalten**          | Preise, Guthaben und Abrechnungseinstellungen ändern                                                                                                            | `billing.manage`         |
 
 > [!NOTE]
 > Wer eine Berechtigung außerhalb von „Ressourcen“ hat, zählt bei der [Zwei-Faktor-Anforderung](user-management/two-factor-auth.md#wer-2fa-verwenden-muss) als Admin. Das gilt auch für Berechtigungen von Plugins.

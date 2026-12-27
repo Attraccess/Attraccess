@@ -77,18 +77,24 @@ Die neue Zeit gilt, sobald der Sperrbildschirm das nächste Mal geladen wird; ni
 
 Klicken Sie für Wartungsarbeiten mit der rechten Maustaste auf den Sperrbildschirm, wählen Sie **Admin-Übersteuerung…** und geben Sie die PIN ein. Der PC ist entsperrt und hört nicht mehr auf Attraccess, bis Sie im Menü des Symbols **Admin-Übersteuerung beenden** wählen.
 
+### Wer die PIN benutzt hat
+
+Das [Audit-Protokoll](settings/audit-log.md#nutzung-der-pin-an-pcs-und-ipads) hält fest, wenn jemand die PIN eingibt, ob richtig oder falsch, den PC damit öffnet, das wieder beendet, die PIN ändert, den PC vom Server trennt oder die App beendet. Wer es war, kann es nicht sagen. Ohne Verbindung bewahrt der PC bis zu 500 Einträge auf und sendet sie später, und das Beenden der App wartet nicht auf den Server. PCs machen keine Fotos.
+
+Dafür brauchen Sie **Version 1.9.1** der App oder neuer und einen Server, der diese Einträge kennt. Ältere Apps funktionieren weiter, hinterlassen aber keine Einträge.
+
 > [!WARNING]
 > Ein gesperrter PC verhindert, dass ihn jemand aus Versehen benutzt. Er hält keine Maschine an, die schon läuft, und schützt nicht vor jemandem, der weiß, wie man die Sperre umgeht.
 
 ### Einstellungen der App
 
-| Einstellung                                                 | Bedeutung                                                                                                                        |
-| ----------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------- |
-| **Inaktivitätszeit**                                        | Minuten ohne Maus oder Tastatur, bis der PC als nicht mehr in Benutzung gilt. Standard 15, 0 schaltet es ab                      |
-| **App im Vordergrund an Flows melden**                      | Meldet Attraccess, welches Programm vorne ist                                                                                    |
-| **Anschließen und Trennen von USB-Geräten an Flows melden** | Meldet Attraccess, wenn ein USB-Gerät angeschlossen oder getrennt wird                                                           |
-| **PIN ändern**                                              | Legt eine neue PIN fest                                                                                                          |
-| **Verbindung trennen**                                      | Vergisst den Server. Beim nächsten Verbinden registriert sich der PC als **neues** Gerät, das Sie in den Flows neu wählen müssen |
+| Einstellung                                                 | Bedeutung                                                                                                                                                                                               |
+| ----------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Inaktivitätszeit**                                        | Minuten ohne Maus oder Tastatur, bis der PC als nicht mehr in Benutzung gilt. Standard 15, 0 schaltet es ab                                                                                             |
+| **App im Vordergrund an Flows melden**                      | Meldet Attraccess, welches Programm vorne ist                                                                                                                                                           |
+| **Anschließen und Trennen von USB-Geräten an Flows melden** | Meldet Attraccess, wenn ein USB-Gerät angeschlossen oder getrennt wird                                                                                                                                  |
+| **PIN ändern**                                              | Legt eine neue PIN fest                                                                                                                                                                                 |
+| **Verbindung trennen**                                      | Vergisst den Server. Warten noch Einträge für das Audit-Protokoll, sagt die App das vorher. Beim nächsten Verbinden registriert sich der PC als **neues** Gerät, das Sie in den Flows neu wählen müssen |
 
 > [!NOTE]
 > Das Programm im Vordergrund und angeschlossene USB-Geräte können personenbezogene Daten sein. Informieren Sie die Personen, die den PC benutzen, und schalten Sie ab, was Sie nicht brauchen.

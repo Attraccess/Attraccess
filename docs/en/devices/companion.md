@@ -77,18 +77,24 @@ The new time counts from the next time the lock screen loads, so nobody is throw
 
 For maintenance, right-click the lock screen, choose **Admin Override…** and enter the PIN. The PC is unlocked and ignores Attraccess until you choose **Disable Admin Override** in the menu of the icon.
 
+### Who used the PIN
+
+The [audit log](settings/audit-log.md#use-of-the-pin-on-pcs-and-ipads) records when somebody enters the PIN, right or wrong, opens the PC with it, ends that again, changes the PIN, disconnects the PC or quits the app. It cannot say who it was. Without a connection, the PC keeps up to 500 entries and sends them later, and quitting the app does not wait for the server. PCs take no photos.
+
+This needs **version 1.9.1** of the app or newer, and a server that knows these entries. Older apps keep working, but leave no entries.
+
 > [!WARNING]
 > Locking a PC keeps people from using it by accident. It does not stop a machine that is already running, and it is no protection against somebody who knows how to get around it.
 
 ### Settings of the app
 
-| Setting                   | Meaning                                                                                                       |
-| ------------------------- | ------------------------------------------------------------------------------------------------------------- |
-| **Idle timeout**          | Minutes without mouse or keyboard until the PC counts as idle. 15 by default, 0 turns it off                  |
-| **Report foreground app** | Tells Attraccess which program is in front                                                                    |
-| **Report USB devices**    | Tells Attraccess when a USB device is connected or disconnected                                               |
-| **Change PIN**            | Sets a new PIN                                                                                                |
-| **Disconnect**            | Forgets the server. Connecting again registers the PC as a **new** device, which you must choose in the flows |
+| Setting                   | Meaning                                                                                                                                                                              |
+| ------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| **Idle timeout**          | Minutes without mouse or keyboard until the PC counts as idle. 15 by default, 0 turns it off                                                                                         |
+| **Report foreground app** | Tells Attraccess which program is in front                                                                                                                                           |
+| **Report USB devices**    | Tells Attraccess when a USB device is connected or disconnected                                                                                                                      |
+| **Change PIN**            | Sets a new PIN                                                                                                                                                                       |
+| **Disconnect**            | Forgets the server. If entries for the audit log are still waiting, the app says so first. Connecting again registers the PC as a **new** device, which you must choose in the flows |
 
 > [!NOTE]
 > The program in front and connected USB devices can be personal data. Tell the people who use the PC, and turn off what you do not need.

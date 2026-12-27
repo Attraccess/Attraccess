@@ -99,8 +99,9 @@ Die ID in der Liste muss **genau** die Bundle-ID der installierten App sein. Kan
 
 1. Öffnen Sie die App und legen Sie eine **PIN** mit mindestens 4 Zeichen fest. Sie öffnet ein gesperrtes iPad und die Einstellungen der App. Bewahren Sie sie sicher auf.
 2. Tragen Sie die Adresse Ihres Attraccess-Servers ein und tippen Sie auf **Verbinden**. Fragt iPadOS, ob die App Geräte im lokalen Netzwerk suchen darf, erlauben Sie es.
-3. Die App registriert das iPad und sperrt und entsperrt es einmal zur Probe. Lehnt iPadOS das ab, sagt die App, was Sie prüfen sollten.
-4. In Attraccess erscheint das iPad unter **Geräte** → **Alle Geräte**. Haben Sie vor der Einrichtung **Gerät hinzufügen** → **Companion-PC oder iPad** geöffnet, erscheint es auch dort. Öffnen Sie es und geben Sie ihm im Tab **Einstellungen** einen erkennbaren Namen. Dort stellen Sie auch seine [automatische Abmeldung](devices/companion.md#automatische-abmeldung-ändern) ein.
+3. Die App registriert das iPad und fragt: **Nach einer falschen PIN Fotos machen?** Wählen Sie Ja oder Nein, siehe [Fotos nach einer falschen PIN](#fotos-nach-einer-falschen-pin). Bei Ja fragt iPadOS, ob die App die Kamera benutzen darf: Erlauben Sie es. Die Frage erscheint nicht, solange Ihr Server Fotos verbietet.
+4. Die App sperrt und entsperrt das iPad einmal zur Probe. Lehnt iPadOS das ab, sagt die App, was Sie prüfen sollten.
+5. In Attraccess erscheint das iPad unter **Geräte** → **Alle Geräte**. Haben Sie vor der Einrichtung **Gerät hinzufügen** → **Companion-PC oder iPad** geöffnet, erscheint es auch dort. Öffnen Sie es und geben Sie ihm im Tab **Einstellungen** einen erkennbaren Namen. Dort stellen Sie auch seine [automatische Abmeldung](devices/companion.md#automatische-abmeldung-ändern) ein.
 
 Die App ist auf einem iPad mit deutscher Sprache deutsch, auf allen anderen englisch. Sie aktualisiert sich nicht selbst: Installieren Sie neue Versionen auf demselben Weg.
 
@@ -143,6 +144,34 @@ Die Anmeldung mit einem **Passkey** ist in der App nicht möglich: Die Schaltfl�
 
 Tippen Sie unten rechts auf das Schloss, geben Sie die PIN ein und wählen Sie **Dieses iPad öffnen**. Das geht auch ohne Verbindung. Das iPad ignoriert Attraccess dann, bis Sie **An den Server zurückgeben** wählen. Bis dahin lassen sich Sitzungen, die dieses iPad sperren, nicht beenden und kosten möglicherweise weiter Geld. Nach einer falschen PIN müssen Sie warten, bis zu 30 Sekunden.
 
+Das [Audit-Protokoll](settings/audit-log.md#nutzung-der-pin-an-pcs-und-ipads) hält jede Nutzung der PIN fest, ob richtig oder falsch. Ohne Verbindung bewahrt das iPad die Einträge auf und sendet sie später. Es behält bis zu 500; reicht das nicht, fallen zuerst die ältesten falschen PINs weg, und der nächste Eintrag sagt, wie viele fehlen.
+
+Wählen Sie in den Einstellungen der App **Neu einrichten**, sendet sie zuerst, was noch da ist. Klappt das nicht, sagt sie Ihnen, was verloren ginge.
+
+## Fotos nach einer falschen PIN
+
+Nach einer falschen PIN kann das iPad ein Foto mit der vorderen und eines mit der hinteren Kamera machen. Sie hängen am Eintrag im Audit-Protokoll, wo alle mit der Berechtigung **Read audit log** (Audit-Protokoll lesen) sie sehen. Video und Ton werden nicht aufgenommen, und sonst ist die Kamera immer aus.
+
+> [!WARNING]
+> **Die Fotos zeigen Menschen**, möglicherweise auch solche, die nur in der Nähe stehen. Dafür sind Sie verantwortlich: Prüfen Sie, ob Sie solche Fotos machen dürfen, informieren Sie die Menschen und wählen Sie eine passende Aufbewahrungsfrist. Die Fotos bleiben genau so lange wie ihr Eintrag im Audit-Protokoll, am Anfang 90 Tage.
+
+| Wo                                                                                                 | Was Sie wählen                                                                                                            |
+| -------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------- |
+| Bei der Einrichtung des iPads                                                                      | Ja oder Nein für dieses iPad. Solange niemand gewählt hat, macht es keine Fotos                                           |
+| Seite des iPads → **Einstellungen** → **Nach falscher PIN Fotos machen**                           | Ändert diese Auswahl später                                                                                               |
+| **Einstellungen → Auditprotokoll → Protokollierung** → **Fotos nach falscher PIN erlauben**        | Aus: Kein iPad macht Fotos, egal was für das iPad gewählt wurde                                                           |
+| **Einstellungen → Auditprotokoll → Protokollierung** → **Hinweis auf dem PIN-Bildschirm anzeigen** | An: Die App sagt unter dem PIN-Feld, dass sie Fotos macht. Aus: Sie sagt nichts; informieren Sie die Menschen dann anders |
+
+Eine Änderung erreicht eine geöffnete App sofort und eine geschlossene, sobald sie geöffnet wird. Ohne Verbindung richtet sich das iPad nach dem, was es zuletzt wusste.
+
+- **Berechtigung:** Die App fragt nur nach der Kamera, solange das iPad nicht gesperrt ist. Fehlt die Berechtigung, sagen das die Seite des iPads und die Einstellungen der App. Erlauben Sie es, solange das iPad nicht gesperrt ist: in Apples **Einstellungen** → **Datenschutz & Sicherheit** → **Kamera** → **Attraccess**.
+- **Grenzen:** bis zu 20 Versuche mit Fotos pro Stunde. Ohne Verbindung bewahrt das iPad die Fotos von bis zu 20 Versuchen auf, höchstens 7 Tage lang.
+- **Fehlt ein Foto**, nennt der Eintrag den Grund, zum Beispiel, dass die Kamera gerade verwendet wurde. Ein fehlendes Foto hält weder den PIN-Bildschirm noch den Eintrag auf.
+- **Schalten Sie Fotos aus**, löscht das iPad die, die es noch nicht gesendet hat. Bereits eingetroffene Fotos bleiben so lange wie ihr Eintrag.
+
+> [!NOTE]
+> Verlassen Sie sich nicht auf die Fotos als Beweis: Jemand kann die Kameras verdecken oder das iPad ausschalten. Je nach iPad und Region ist möglicherweise ein Auslösegeräusch zu hören.
+
 ## Was Flows nutzen können
 
 | Zustand      | Wert                                             |
@@ -166,6 +195,7 @@ Außerhalb von Beginn und Ende einer Sitzung merkt sich Attraccess eine Aktion f
 | **Dieser Attraccess-Server unterstützt noch keine iPads**                          | Aktualisieren Sie Attraccess                                                                                                                                                                                  |
 | **Das iPad wurde mit der PIN geöffnet**, und eine Sitzung lässt sich nicht beenden | Öffnen Sie mit der PIN die Einstellungen der App und wählen Sie **An den Server zurückgeben**. Beenden Sie die Sitzung dann erneut                                                                            |
 | Die App öffnet sich nicht mehr                                                     | Ihre Signatur ist abgelaufen: Installieren Sie sie neu                                                                                                                                                        |
+| Bei Einträgen zu falschen PINs fehlen Fotos                                        | Öffnen Sie den Eintrag: Er nennt den Grund. Nennt er keinen, waren Fotos für dieses iPad aus, siehe [oben](#fotos-nach-einer-falschen-pin)                                                                    |
 | **Dieses iPad ist nicht mehr registriert**                                         | Es wurde in Attraccess gelöscht. Richten Sie es mit der PIN neu ein und wählen Sie in den Flows das neue Gerät                                                                                                |
 
 ## Was nicht getestet ist
@@ -176,3 +206,6 @@ Wir hatten kein betreutes iPad. Diese Punkte sind offen, und wir freuen uns übe
 - Sperren, Entsperren und die Ablehnung auf einem echten iPad
 - was nach einem Neustart, einem Absturz oder einem Update der App aus der Sperre wird. Entsperren Sie das iPad, bevor Sie eine neue Version installieren
 - was die Ein-/Aus-Taste und Meldungen von iPadOS tun, während das iPad gesperrt ist
+- Fotos mit den echten Kameras, während die App das iPad gesperrt hat, mit beiden Kameras zugleich und nacheinander
+- Fotos, während die Seite in der App selbst die Kamera benutzt, etwa für einen QR-Code, und ob diese Kamera danach wieder funktioniert
+- die Frage nach der Kamera-Berechtigung auf einem betreuten iPad

@@ -99,8 +99,9 @@ The ID in the list has to be **exactly** the bundle ID of the app you installed.
 
 1. Open the app and set a **PIN** with at least 4 characters. It opens a locked iPad and the settings of the app. Keep it safe.
 2. Enter the address of your Attraccess server and tap **Connect**. If iPadOS asks whether the app may find devices in the local network, allow it.
-3. The app registers the iPad, then locks and unlocks it once as a check. If iPadOS refuses, the app says what to look at.
-4. In Attraccess, the iPad appears under **Devices** → **All devices**. If you opened **Add device** → **Companion PC or iPad** before the setup, it also appears there. Open it and give it a name you recognize in the tab **Settings**. There you also set its [automatic sign-out](devices/companion.md#change-the-automatic-sign-out).
+3. The app registers the iPad and asks: **Take photos after a wrong PIN?** Choose yes or no, see [Photos after a wrong PIN](#photos-after-a-wrong-pin). With yes, iPadOS asks whether the app may use the camera: allow it. The question does not appear while your server forbids photos.
+4. The app locks and unlocks the iPad once as a check. If iPadOS refuses, the app says what to look at.
+5. In Attraccess, the iPad appears under **Devices** → **All devices**. If you opened **Add device** → **Companion PC or iPad** before the setup, it also appears there. Open it and give it a name you recognize in the tab **Settings**. There you also set its [automatic sign-out](devices/companion.md#change-the-automatic-sign-out).
 
 The app speaks German on an iPad set to German, and English on every other one. The app does not update itself: install new versions the same way.
 
@@ -143,6 +144,34 @@ Signing in with a **passkey** is not possible inside the app: the button does no
 
 Tap the lock at the bottom right, enter the PIN and choose **Open this iPad**. This works without a connection, too. The iPad then ignores Attraccess until you choose **Hand back to the server**. Until then, sessions that lock this iPad cannot be stopped and may keep costing money. After a wrong PIN, the app makes you wait, up to 30 seconds.
 
+The [audit log](settings/audit-log.md#use-of-the-pin-on-pcs-and-ipads) records every use of the PIN, right or wrong. Without a connection, the iPad keeps the entries and sends them later. It keeps up to 500; when that is not enough, the oldest wrong PINs go first, and the next entry says how many are missing.
+
+If you choose **Set up again** in the settings of the app, it first sends what is left. If that does not work, it tells you what would be lost.
+
+## Photos after a wrong PIN
+
+After a wrong PIN, the iPad can take one photo with its front and one with its back camera. They are attached to the entry in the audit log, where everyone with the permission **Read audit log** sees them. No video and no sound are recorded, and the camera is off at all other times.
+
+> [!WARNING]
+> **The photos show people**, possibly also people who only stand nearby. You are responsible for that: check whether you may take such photos, inform the people, and choose a fitting retention period. The photos stay exactly as long as their entry in the audit log, 90 days at the start.
+
+| Where                                                                             | What you choose                                                                                                   |
+| --------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------- |
+| During the setup of the iPad                                                      | Yes or no for this iPad. Until somebody has chosen, it takes no photos                                            |
+| Page of the iPad → **Settings** → **Take photos after a wrong PIN**               | Changes that choice later                                                                                         |
+| **Settings → Audit log → Logging settings** → **Allow photos after a wrong PIN**  | Off: no iPad takes photos, whatever was chosen for it                                                             |
+| **Settings → Audit log → Logging settings** → **Show a notice on the PIN screen** | On: below the PIN field, the app says that it takes photos. Off: it says nothing, so inform people in another way |
+
+A change reaches an open app at once, and a closed one when it opens. Without a connection, the iPad goes by what it knew last.
+
+- **Permission:** the app asks for the camera only while the iPad is not locked. If the permission is missing, the page of the iPad and the settings of the app say so. Allow it while the iPad is not locked: in Apple's **Settings** → **Privacy & Security** → **Camera** → **Attraccess**.
+- **Limits:** up to 20 tries with photos per hour. Without a connection, the iPad keeps the photos of up to 20 tries, for 7 days at most.
+- **If a photo is missing**, the entry says why, for example because the camera was in use. A missing photo never holds up the PIN screen or the entry.
+- **If you switch photos off**, the iPad deletes those it has not sent yet. Photos that already arrived stay as long as their entry.
+
+> [!NOTE]
+> Do not rely on the photos as proof: somebody can cover the cameras or switch the iPad off. Depending on the iPad and the region, a shutter sound may be heard.
+
 ## What flows can use
 
 | State      | Value                                       |
@@ -166,6 +195,7 @@ Outside the start and end of a session, Attraccess remembers an action for an iP
 | **This Attraccess server does not support iPads**                     | Update Attraccess                                                                                                                                                                           |
 | **The iPad was opened with the PIN**, and a session cannot be stopped | Open the settings of the app with the PIN and choose **Hand back to the server**. Then stop the session again                                                                               |
 | The app does not open any more                                        | Its signature has expired: install it again                                                                                                                                                 |
+| Entries for wrong PINs have no photos                                 | Open the entry: it names the reason. If it names none, photos were off for this iPad, see [above](#photos-after-a-wrong-pin)                                                                |
 | **This iPad is no longer registered**                                 | It was deleted in Attraccess. Set it up again with the PIN, and choose the new device in the flows                                                                                          |
 
 ## What is not tested
@@ -176,3 +206,6 @@ We had no supervised iPad. These points are open, and we are glad about reports:
 - locking, unlocking and the refusal on a real iPad
 - what happens to the lock after a restart, a crash or an update of the app. Unlock the iPad before you install a new version
 - what the power button and messages of iPadOS do while the iPad is locked
+- photos with the real cameras while the app has locked the iPad, with both cameras at once and one after the other
+- photos while the page in the app uses the camera itself, for example to scan a QR code, and whether that camera works again afterwards
+- the question for the camera permission on a supervised iPad
