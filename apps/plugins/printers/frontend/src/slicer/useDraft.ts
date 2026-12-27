@@ -217,7 +217,8 @@ export function useDraft(project: ProjectView) {
             // The next save is on its way already, with all there is.
             if (inFlight.current > 0) throw reason;
             const after = RETRY_AFTER_MS[Math.min(failures.current, RETRY_AFTER_MS.length - 1)];
-            failures.current += 1;
+            // A refusal is an answer: the next one without any starts the waiting from the front.
+            failures.current = mayPass(reason) ? failures.current + 1 : 0;
             setRetry(mayPass(reason) ? { after } : null);
             if (isDue) {
               dirty.current = true;
@@ -243,6 +244,7 @@ export function useDraft(project: ProjectView) {
         const view = await fetchFileOn(id, printerId);
         loads.current += 1;
         dirty.current = false;
+        failures.current = 0;
         unsure.current = [];
         lost.current = [];
         mustLook.current = false;

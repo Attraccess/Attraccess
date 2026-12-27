@@ -588,6 +588,45 @@ describe('loading the file again', () => {
     expect(await shown()).toBe('70');
     expect(elsewhere()).toBeTruthy();
   });
+
+  /** Saves that all fail with `failure`, then the server answers again. */
+  const failSaves = async (failure: () => Error) => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    editor();
+    await field('Position X (mm)');
+    const save = vi.mocked(saveFile).getMockImplementation() as typeof saveFile;
+    vi.mocked(saveFile).mockImplementation(async () => {
+      throw failure();
+    });
+    for (let x = 50; x < 54; x++) {
+      await move(x);
+      await pass(800);
+    }
+    vi.mocked(saveFile).mockImplementation(save);
+  };
+  /** The next save gets no answer, and is tried again after the first wait. */
+  const retriedShortly = async () => {
+    vi.mocked(saveFile).mockRejectedValueOnce(noAnswer());
+    await move(70);
+    await pass(800);
+    await pass(3_000);
+    expect(server.objects[0].x).toBe(70);
+  };
+
+  it('starts the waits for an answer from the front', async () => {
+    await failSaves(noAnswer);
+    moveElsewhere(33);
+    await move(60);
+    await pass(800);
+    loadAgain();
+    await pass(800);
+    await retriedShortly();
+  });
+
+  it('waits shortly after refused saves, which were answered', async () => {
+    await failSaves(() => new PrintersApiError('No.', 400, 'invalid_option'));
+    await retriedShortly();
+  });
 });
 
 describe('a model that never arrived, and one added elsewhere', () => {
