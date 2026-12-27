@@ -45,12 +45,12 @@ The sidecar speaks HTTPS with a certificate made from the token, so there is not
 
 Open **Settings** and go to the card **3D Printers**, part **Slicer**. Enter the address, for example `https://slicer.lan:8582`, and the token, then press **Save**. The state shows **Connected** and the version of OrcaSlicer, or why it does not connect. An address and token from [environment variables](installation/environment-variables.md#slicer-sidecar) are shown locked. The stored token is encrypted and never shown again.
 
-| Setting                        | Default | Meaning                                                |
-| ------------------------------ | ------- | ------------------------------------------------------ |
-| **Slices at the same time**    | 1       | Further slices wait in a queue                         |
-| **Time limit (minutes)**       | 10      | A slice that takes longer is stopped                   |
-| **Largest model (MB)**         | 100     | Largest upload                                         |
-| **Delete unused models after** | 90 days | Models nobody opened, sliced or printed; empty = never |
+| Setting                               | Default | Meaning                                                |
+| ------------------------------------- | ------- | ------------------------------------------------------ |
+| **Slices at the same time**           | 1       | Further slices wait in a queue                         |
+| **Time limit (minutes)**              | 10      | A slice that takes longer is stopped                   |
+| **Largest model (MB)**                | 100     | Largest upload                                         |
+| **Delete unused models after (days)** | 90      | Models nobody opened, sliced or printed; empty = never |
 
 Fixed limits: a person keeps up to 100 files, over all printers, and has at most 3 slices at a time, including the running one.
 

@@ -114,7 +114,7 @@ Eine große Datei braucht Minuten bis zum Drucker. Sie können die Seite inzwisc
 
 Dauert der Druck länger, als Ihre Sitzung läuft, bevor sie [automatisch endet](resources/creating-resources.md), erscheint eine Warnung.
 
-Wer die Ressource starten darf, kann Dateien auch **ohne** Sitzung hochladen und ansehen, unter **Meine Dateien**, zum Beispiel von zu Hause. Zum Starten braucht es eine Sitzung. Mitglieder sehen nur ihre eigenen Dateien.
+Wer die Ressource starten darf, kann Dateien auch **ohne** Sitzung hochladen und ansehen, unter **Meine Dateien**, zum Beispiel von zu Hause. Zum Starten braucht es eine Sitzung. Mitglieder sehen nur ihre eigenen Dateien. Wer die Ressource betreut, sieht auch, was andere für ihren Drucker behalten; dort gelöscht, bleibt eine solche Datei auf den anderen Druckern.
 
 Eine geslicte Datei ist für ein Druckermodell gemacht und lässt sich nicht für ein anderes umwandeln; angeboten wird sie nur auf den Druckern, für die sie geslict wurde. Von der Seite einer Ressource aus hochgeladen, gehört sie zu diesem Drucker. Auf der Seite **3D-Druck** hochgeladen, bekommt sie der einzige Drucker, der sie drucken kann; können es mehrere, fragt Attraccess, für welche Drucker sie geslict wurde. Der in der Datei genannte Drucker ist dort vorgewählt, Drucker, die sie nicht drucken können, sind mit Begründung ausgegraut. Die Drucker lassen sich später auf der Seite **3D-Druck** ändern, mit **Drucker** im Menü der Datei. Um auf einem anderen Drucker zu drucken, laden Sie das 3D-Modell hoch und slicen es.
 
@@ -122,15 +122,15 @@ Eine geslicte Datei ist für ein Druckermodell gemacht und lässt sich nicht fü
 
 Wo ein [Slicer eingerichtet](plugins/printers/slicer.md) ist, hat die Seitenleiste die Seite **3D-Druck**. Sie listet Ihre Dateien und nennt zu jeder die Drucker, für die es etwas gibt: bereit, neu zu slicen, wartend, wird geslict oder fehlgeschlagen. Drucker, um die Sie sich kümmern müssen, stehen vorn; nach dreien ist der Rest eine Zahl wie **+2**. Eine nie geslicte Datei zeigt **Noch nicht geslict**. Der Filter **Geslict für** lässt nur die Dateien übrig, für die es bei einem Drucker etwas gibt. Eine Datei gehört Ihnen und gilt für alle Drucker, Sie laden sie also einmal hoch.
 
-Der Eintrag erscheint, wenn Sie für mindestens einen Drucker slicen dürfen oder eigene Dateien haben. Auf der Seite einer Ressource öffnet **Modell slicen** ihn mit diesem Drucker.
+Der Eintrag erscheint, wenn Sie für mindestens einen Drucker slicen dürfen oder eigene Dateien haben; Personen mit **3D-Drucker verwalten** sehen ihn auch, solange noch kein Drucker zum Slicen eingerichtet ist. Auf der Seite einer Ressource öffnet **Modell slicen** ihn mit diesem Drucker.
 
 ![Die Seite „3D-Druck“ mit Modellen und geslicten Dateien](../../../_media/app/de/printers-slicer-page.webp)
 
 1. **Hochladen:** ein Modell als `.stl`, `.obj` oder `.3mf` mit **Datei hochladen**, oder öffnen Sie eine eigene Datei. Eine Datei, die schon G-Code enthält (`.gcode.3mf`), bleibt als geslicte Datei erhalten.
-2. **Drucker:** Das Feld **Drucker** nennt den Drucker, für den Sie slicen. **Ändern** wählt einen anderen; jede Karte zeigt den Bauraum und ob die Datei dort bereit ist. Ein Drucker, auf den das Modell nicht passt, ist nicht wählbar.
+2. **Drucker:** Das Feld **Drucker** nennt den Drucker, für den Sie slicen. **Ändern** wählt einen anderen; jede Karte zeigt den Bauraum und ob die Datei dort bereit ist. Ein Drucker, auf den das Modell nicht passt, ist nicht wählbar, außer es passt auf keinen: Dann öffnen Sie die Datei auf einem beliebigen und verkleinern es.
 3. **Vorbereiten:** Die Platte hat die Größe des Druckers. Fügen Sie Modelle hinzu, verschieben, drehen, skalieren, kopieren, ordnen oder löschen Sie sie. Das gewählte Objekt ist umrandet und auf der Platte eingerahmt; ein Objekt, das nicht passt, ist rot. Am Telefon wählen Sie durch Antippen und verschieben durch Ziehen; jeder Wert lässt sich auch eintippen, auch die Winkel für X, Y und Z.
 4. **Wählen:** Qualität (**Fein**, **Standard**, **Schnell**), Stabilität (**Leicht**, **Normal**, **Stabil**), Stützen und Material. Bei mehreren Materialplätzen sind die Farben nach dem vorgewählt, was eingelegt ist. **Mehr Optionen** enthält Schichthöhe, Wände, Füllung, Temperaturen, Geschwindigkeiten und mehr; ein Verwalter kann es ausschalten.
-5. Klicken Sie auf **Slicen für** den Drucker. Sie können die Seite verlassen; das Slicen läuft weiter.
+5. Klicken Sie auf **Für … slicen** mit dem Namen des Druckers. Sie können die Seite verlassen; das Slicen läuft weiter.
 6. **Prüfen** Sie die Schichten, die Druckzeit und das Material. Das Ergebnis steht von selbst unter **Meine Dateien** dieses Druckers; **Druck starten** geht von hier aus mit laufender Sitzung und nachdem Sie das Bett geprüft haben.
 
 ![Den Drucker zum Slicen wählen](../../../_media/app/de/printers-slicer-chooser.webp)
@@ -139,7 +139,7 @@ Der Eintrag erscheint, wenn Sie für mindestens einen Drucker slicen dürfen ode
 
 ![Die geslicten Schichten mit Druckzeit, Material und dem Startknopf](../../../_media/app/de/printers-slicer-check.webp)
 
-Was das Modell beschreibt (Objekte, ihre Größe und Drehung, Qualität, Stabilität, Stützen und die weiteren Formeinstellungen), gilt für alle Drucker gleich. Was zu einem Drucker gehört (wo die Objekte stehen, Materialplätze, Platte, Einstellungen zu Material und Geschwindigkeit), wird für jeden Drucker für sich gespeichert. Ändert sich das Modell, muss für jeden Drucker neu geslict werden; eine Änderung für einen Drucker betrifft nur diesen. Zwei Drucker mit derselben Einrichtung teilen sich ein Slice-Ergebnis. Kann ein Drucker eine Einstellung der Datei nicht nutzen, nennt die Seite sie, und sie wird dort nicht angewendet.
+Was das Modell beschreibt (Objekte, ihre Größe und Drehung, Qualität, Stabilität, Stützen und die weiteren Formeinstellungen), gilt für alle Drucker gleich. Was zu einem Drucker gehört (wo die Objekte stehen, Materialplätze, Platte, Einstellungen zu Material und Geschwindigkeit), wird für jeden Drucker für sich gespeichert. Ändert sich das Modell, muss für jeden Drucker neu geslict werden; eine Änderung für einen Drucker betrifft nur diesen. Zwei Drucker mit derselben Einrichtung teilen sich ein Slice-Ergebnis, solange an der Datei für den zweiten nichts geändert wurde. Kann ein Drucker eine Einstellung der Datei nicht nutzen, nennt die Seite sie, und sie wird dort nicht angewendet.
 
 In Bambu Studio oder OrcaSlicer auf eine 3MF gemalte Farben bleiben erhalten, und jedes Objekt kann einen eigenen Materialplatz bekommen. Ohne Materialwechsler wird ein farbiges Modell einfarbig gedruckt. Lassen sich Farben einer Datei nicht übernehmen, sagt die Seite das.
 

@@ -114,7 +114,7 @@ A large file takes minutes to reach the printer. You can leave the page meanwhil
 
 A warning appears when the print takes longer than your session lasts before it [ends automatically](resources/creating-resources.md).
 
-People who may start the resource can also upload and look at their files **without** a session, under **My files**, for example at home. Starting them needs a session. Members see only their own files.
+People who may start the resource can also upload and look at their files **without** a session, under **My files**, for example at home. Starting them needs a session. Members see only their own files. Whoever maintains the resource also sees what others keep for its printer; deleting such a file there leaves it on the other printers.
 
 A sliced file is made for one printer model and cannot be converted for another, and it is offered only on the printers it was sliced for. Uploaded from the page of a resource, it belongs to that printer. Uploaded on the page **3D printing**, it is given to the only printer that can print it; if several can, Attraccess asks for which printers it was sliced. The printer named in the file is preselected there, and printers that cannot print it are greyed out with the reason. You can change the printers later on the page **3D printing**, with **Printers** in the menu of the file. To print on a different printer, upload the 3D model and slice it.
 
@@ -122,12 +122,12 @@ A sliced file is made for one printer model and cannot be converted for another,
 
 Where a [slicer is set up](plugins/printers/slicer.md), the sidebar has the page **3D printing**. It lists your files and names for each the printers it has something for: ready, to be sliced again, waiting, being sliced or failed. Printers that need your attention come first; after three, the rest is a number such as **+2**. A file that was never sliced says **Not sliced yet**. The filter **Sliced for** leaves only the files that have something for one printer. A file is yours and works for every printer, so you upload it once.
 
-The entry appears when you may slice for at least one printer or have files of your own. On the page of a resource, **Slice a model** opens it with that printer chosen.
+The entry appears when you may slice for at least one printer or have files of your own; people with **Manage 3D printers** also see it while no printer is set up for slicing. On the page of a resource, **Slice a model** opens it with that printer chosen.
 
 ![The page 3D printing with models and sliced files](../../../_media/app/en/printers-slicer-page.webp)
 
 1. **Upload** a model as `.stl`, `.obj` or `.3mf` with **Upload file**, or open a file of yours. A file that already contains G-code (`.gcode.3mf`) is kept as a sliced file.
-2. **Printer:** the box **Printer** names the printer you slice for. Press **Change** to pick another one; each card shows the build volume and whether the file is ready there. A printer on which the model does not fit cannot be chosen.
+2. **Printer:** the box **Printer** names the printer you slice for. Press **Change** to pick another one; each card shows the build volume and whether the file is ready there. A printer on which the model does not fit cannot be chosen, unless it fits none: then open the file on any of them and make it smaller.
 3. **Prepare:** the plate has the size of the printer. Add more models, move, turn, size, copy, arrange or delete them. The selected object is outlined and framed on the plate; an object that does not fit is red. On a phone tap to select and drag to move; every value can also be typed, the angles for X, Y and Z too.
 4. **Choose:** quality (**Fine**, **Standard**, **Fast**), strength (**Light**, **Normal**, **Strong**), supports and material. With several material slots the colours are preselected from what is loaded. **More options** holds layer height, walls, infill, temperatures, speeds and more; a manager can switch it off.
 5. Press **Slice for** the printer. You can leave the page; the slice goes on.
@@ -139,7 +139,7 @@ The entry appears when you may slice for at least one printer or have files of y
 
 ![The sliced layers with print time, material and the start button](../../../_media/app/en/printers-slicer-check.webp)
 
-What describes the model (objects, their size and rotation, quality, strength, supports and the other shape settings) is the same on every printer. What belongs to a printer (where the objects stand, material slots, plate, material and speed settings) is kept for each printer by itself. A change to the model means that every printer has to slice again; a change for one printer only affects that one. Two printers with the same setup share one slice. If a printer cannot use a setting of the file, the page names it, and it is not used there.
+What describes the model (objects, their size and rotation, quality, strength, supports and the other shape settings) is the same on every printer. What belongs to a printer (where the objects stand, material slots, plate, material and speed settings) is kept for each printer by itself. A change to the model means that every printer has to slice again; a change for one printer only affects that one. Two printers with the same setup share one slice, as long as nothing of the file was changed for the second one. If a printer cannot use a setting of the file, the page names it, and it is not used there.
 
 Colours painted onto a 3MF in Bambu Studio or OrcaSlicer are kept, and every object can get its own slot. Without a material changer a coloured model prints in one colour. When colours of a file cannot be taken over, the page says so.
 
