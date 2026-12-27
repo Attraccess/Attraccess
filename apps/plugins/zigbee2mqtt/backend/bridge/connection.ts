@@ -41,7 +41,7 @@ export class BridgeConnection {
   /** By friendly name, as last heard since Zigbee2MQTT was last reachable. */
   readonly states = new Map<string, Json>();
   /**
-   * Since when each of their values is as it is; null when nobody knows. Every report repeats all values Zigbee2MQTT
+   * Since when each of their values is as it is; null when nobody knows, as for the first one that is heard. Every report repeats all values Zigbee2MQTT
    * has cached, so one that is the same again may still be from before the device was away.
    */
   readonly reported = new Map<string, Map<string, number | null>>();
@@ -220,11 +220,14 @@ export class BridgeConnection {
     for (const key of Object.keys(kept).slice(MAX_PROPERTIES)) delete kept[key];
     this.states.set(topic, kept);
     const since = this.reported.get(topic);
-    const isSame = (key: string) => before && JSON.stringify(before[key]) === JSON.stringify(kept[key]);
+    const isSame = (key: string) => JSON.stringify(before?.[key]) === JSON.stringify(kept[key]);
+    const isFirst = (key: string) => before?.[key] === undefined;
     const now = isNews ? Date.now() : null;
     this.reported.set(
       topic,
-      new Map(Object.keys(kept).map((key) => [key, isSame(key) ? (since?.get(key) ?? null) : now])),
+      new Map(
+        Object.keys(kept).map((key) => [key, isFirst(key) ? null : isSame(key) ? (since?.get(key) ?? null) : now]),
+      ),
     );
     this.emit({ kind: 'state', name: topic, values, retained });
   }

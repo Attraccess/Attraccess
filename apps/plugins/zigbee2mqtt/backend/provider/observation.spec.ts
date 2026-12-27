@@ -79,7 +79,10 @@ describe('an observed Zigbee device', () => {
   });
 
   it('says since when a value is as it is: one that is only repeated may be from before the device was away', async () => {
-    rig.z2m.report('Saw plug', { state: 'OFF', power: 40 });
+    rig.z2m.report('Saw plug', { state: 'ON', power: 40 });
+    // The first value may be cached from long ago; one that changed is new.
+    expect((await rig.provider.describe(PLUG)) && rig.connection.reported.get('Saw plug')?.get('state')).toBeNull();
+    rig.z2m.report('Saw plug', { state: 'OFF' });
     const { observer, heard } = watched();
     rig.provider.observe(PLUG, observer);
     await pause();
