@@ -481,6 +481,7 @@
     "tappedUserId": "ID der Person, die die Karte aufgelegt hat",
     "deviceId": "Geräte-ID",
     "deviceName": "Gerätename",
+    "partKey": "Teil des Geräts",
     "connections": "Anzahl der Geräteverbindungen",
     "states": "Anzahl der Zustände",
     "events": "Anzahl der Ereignisse",

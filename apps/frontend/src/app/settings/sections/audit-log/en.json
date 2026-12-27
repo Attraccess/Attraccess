@@ -481,6 +481,7 @@
     "tappedUserId": "ID of the user who tapped",
     "deviceId": "Device ID",
     "deviceName": "Device name",
+    "partKey": "Part of the device",
     "connections": "Number of device connections",
     "states": "Number of states",
     "events": "Number of events",
