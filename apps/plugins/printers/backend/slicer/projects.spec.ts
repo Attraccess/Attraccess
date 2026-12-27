@@ -222,6 +222,22 @@ describe('slicing projects', () => {
     await expect(stored(project.id)).resolves.toMatchObject({ objects: [{ x: 55 }] });
   });
 
+  it('queues a slice for what is stored, also what another printer changed while it was asked for', async () => {
+    const project = await slicing.createProject();
+    const other = await second();
+    const there = await slicing.controller.one(other, project.id, request(2));
+    const plan = slicing.rig.slicing.plan.bind(slicing.rig.slicing);
+    jest.spyOn(slicing.rig.slicing, 'plan').mockImplementationOnce(async (...args) => {
+      const choices = { ...there.choices, supports: true };
+      await save(other, project.id, { choices, revision: there.revision });
+      return plan(...args);
+    });
+    const enqueue = jest.spyOn(slicing.rig.sliceQueue, 'enqueue');
+    await slicing.controller.slice(printerId, project.id, project, request(2));
+    const sliced = await slicing.rig.slicing.prepare({ projectId: project.id, printerId, advanced: true });
+    expect(enqueue.mock.calls[0][0].input).toBe(sliced.input);
+  });
+
   it('leaves the objects where a printer without a stored plate shows them', async () => {
     const project = await slicing.createProject();
     const added = await slicing.controller.addModel(printerId, project.id, 'more.stl', request(2, STL));

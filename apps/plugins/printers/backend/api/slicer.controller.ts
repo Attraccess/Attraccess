@@ -350,21 +350,22 @@ export class SlicerController {
     if (revision !== undefined && revision !== revisionOfView(shown)) throw new PrinterFailure('project_changed');
     // Refuses what cannot be sliced before it waits in the queue.
     await this.slicing.plan(printer, project, shown, grant.advanced);
+    const { hash, limits } = await this.readiness.setupOf(printer);
     // The printer is set up from here on: its places and settings stay as they are. Read again where they are written:
-    // what was stored meanwhile is not replaced by what was shown before.
-    await atomically(this.plugin.persistence, async (scope) => {
+    // what was stored meanwhile is not replaced by what was shown before, and the job waits for what is stored.
+    const input = await atomically(this.plugin.persistence, async (scope) => {
       const row = await this.store.tables.sliceProjects.get(project.id, { scope });
       if (!row) throw new PrinterFailure('project_missing');
       const current = await this.plates.view(row, printer.id, grant.machine.volume, scope);
       await this.plates.save(scope, row.id, printer.id, current, null, null);
+      const plate = (await this.plates.of(row.id, scope)).find((item) => item.printerId === printer.id);
+      return inputOf(row, plate, limits);
     });
-    const { hash, limits } = await this.readiness.setupOf(printer);
-    const plate = (await this.plates.of(project.id)).find((item) => item.printerId === printer.id);
     const job = await this.queue.enqueue({
       projectId: project.id,
       printerId: printer.id,
       userId: request.user.id,
-      input: inputOf(project, plate, limits),
+      input,
       setup: hash as string,
       advanced: grant.advanced,
       picture,
