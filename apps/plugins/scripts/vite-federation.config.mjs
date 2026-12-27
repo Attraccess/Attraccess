@@ -69,6 +69,8 @@ export function createPluginFederationConfig({ name, dir }) {
       target: 'esnext',
       minify: false,
       cssCodeSplit: false,
+      // The preload hints of lazy chunks name the host's root, not the plugin's folder: they only ever miss.
+      modulePreload: false,
       // Emit remoteEntry.js at the output root, not under assets/.
       assetsDir: '',
       rolldownOptions: {

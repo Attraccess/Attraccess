@@ -109,6 +109,10 @@ Flags:
 - `pnpm serve` — both (default)
 - `pnpm serve --with-matter` — also run the Matter sidecar (port in the banner and in `.dev-serve-ports.json` as
   `matterSidecar`) and install the Matter plugin
+- `pnpm serve --with-slicer` — also run the slicer sidecar (`slicerSidecar` in `.dev-serve-ports.json`) and install the
+  3D Printers plugin. It runs in Docker; the first start builds the image (about 2 GB). To run it from source instead,
+  set `SLICER_ORCA_PATH` (the `AppRun` of an extracted OrcaSlicer AppImage) and `SLICER_PROFILES_DIR`
+  (`resources/profiles` of OrcaSlicer's source, same version) in the environment
 - `pnpm serve --with-plugin=<name>[,<name>]` — build and install plugins from `apps/plugins` before the API starts
 - `pnpm serve --tui` asks interactively what to include; agents should pass flags (the picker needs a terminal)
 

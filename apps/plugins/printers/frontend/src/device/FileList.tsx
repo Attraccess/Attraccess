@@ -12,6 +12,7 @@ import {
 import { Trash2Icon } from 'lucide-react';
 import { deleteFile, fetchFiles, fetchPrinter, fetchSetup, type PrinterFile } from '../api';
 import { usePrinterTranslations } from '../i18n';
+import { deleteText } from '../shared/deleteText';
 import { errorText } from '../shared/errorText';
 import { formatDuration, formatGrams } from '../shared/format';
 import { RefreshNotice } from '../shared/RefreshNotice';
@@ -38,7 +39,16 @@ export function FileList({ deviceId }: { deviceId: string }) {
       sortable: true,
       searchable: true,
       sortValue: (file) => file.name,
-      cell: (file) => <span className="pr:block pr:min-w-40 pr:break-words">{file.name}</span>,
+      cell: (file) => (
+        <span className="pr:flex pr:min-w-40 pr:flex-col">
+          <span className="pr:wrap-anywhere">{file.name}</span>
+          {file.outdated && (
+            <span className="pr:text-xs pr:text-warning">
+              {t(file.outdated === 'printer' ? 'files.outdatedPrinter' : 'files.outdated')}
+            </span>
+          )}
+        </span>
+      ),
     },
     // The API names the uploader to managers only, who see everybody's files.
     ...(files.data?.some((file) => file.uploader)
@@ -97,7 +107,7 @@ export function FileList({ deviceId }: { deviceId: string }) {
               label: t('files.delete'),
               icon: Trash2Icon,
               tone: 'danger',
-              confirm: { title: t('files.deleteTitle'), message: t('files.deleteText', { name: file.name }) },
+              confirm: { title: t('files.deleteTitle'), message: t(deleteText(file), { name: file.name }) },
               onPress: async () => {
                 await deleteFile(id, file.id).catch((failure: unknown) => setDeleteError(errorText(failure, language)));
                 await reload();

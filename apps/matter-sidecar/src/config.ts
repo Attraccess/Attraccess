@@ -7,33 +7,15 @@ import {
   MAX_MESSAGE_BYTES,
 } from '@attraccess/matter-contract';
 import { deriveSidecarTlsIdentity } from '@attraccess/matter-contract/tls-identity';
+import { isLoopbackHost, normaliseAllowedHost } from '@attraccess/sidecar-transport';
 import { readFileSync } from 'node:fs';
-import { isIPv6 } from 'node:net';
 import { z } from 'zod';
 
 export const LOOPBACK_HOST = '127.0.0.1';
 
 const TOKEN_HINT = '32-512 printable ASCII characters, for example `openssl rand -base64 48`';
 
-/** True for the loopback bind addresses and names. Anything else (0.0.0.0, ::, a LAN address) is a remote bind. */
-export function isLoopbackHost(host: string): boolean {
-  const bare = host.replace(/^\[|\]$/g, '').toLowerCase();
-  return bare === 'localhost' || bare === '::1' || /^127(\.\d{1,3}){3}$/.test(bare);
-}
-
-const HOST_NAME = /^[a-z0-9_-]+(\.[a-z0-9_-]+)*$/;
-
-/**
- * One `MATTER_SIDECAR_ALLOWED_HOSTS` entry in the form a `Host` header carries it: lowercase, without a trailing dot, and
- * an IPv6 literal in brackets. Null when the entry is not a bare host name or address, such as one with a port, a scheme
- * or a path.
- */
-export function normaliseAllowedHost(entry: string): string | null {
-  const host = entry.trim().toLowerCase().replace(/\.$/, '');
-  const literal = host.startsWith('[') && host.endsWith(']') ? host.slice(1, -1) : host;
-  if (isIPv6(literal)) return `[${literal}]`;
-  return HOST_NAME.test(host) ? host : null;
-}
+export { isLoopbackHost, normaliseAllowedHost };
 
 function readAllowedHosts(value: string | undefined, problems: string[]): string[] {
   const allowed: string[] = [];

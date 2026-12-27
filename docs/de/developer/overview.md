@@ -86,12 +86,20 @@ jq -r '.frontend.url' .dev-serve-ports.json
 | `--only=api`, `--only=frontend` | Startet nur eine Hälfte                                                   |
 | `--with-plugin=<Name>[,<Name>]` | Baut und installiert vorher Plugins aus `apps/plugins`                    |
 | `--with-matter`                 | Startet auch den Matter-Sidecar und installiert das Matter-Plugin         |
+| `--with-slicer`                 | Startet auch den Slicer-Sidecar und installiert das 3D-Drucker-Plugin     |
 | `--with-kiosk`                  | Baut vorher die Installationsprogramme des Companion                      |
 | `--with-attractap`              | Baut vorher die Reader-Firmware (braucht ESP-IDF, siehe unten)            |
 | `--license=…`                   | Verwendet eine [Testlizenz](#testlizenzen)                                |
 | `--tui`                         | Fragt, was mitstarten soll, und zeigt dann die Terminal-Oberfläche von Nx |
 | `PORT=3010 pnpm serve`          | Legt den API-Port fest; bricht ab, wenn er belegt ist                     |
 | `VITE_PORT=4250 pnpm serve`     | Legt den Frontend-Port fest; bricht ab, wenn er belegt ist                |
+
+`--with-slicer` startet den Sidecar in Docker. Beim ersten Start wird sein Image gebaut, etwa 2 GB. Damit er stattdessen aus dem Quelltext läuft, setzen Sie beide Variablen in Ihrer Shell:
+
+| Variable              | Wert                                                                              |
+| --------------------- | --------------------------------------------------------------------------------- |
+| `SLICER_ORCA_PATH`    | Die Datei `AppRun` eines entpackten OrcaSlicer-AppImages                          |
+| `SLICER_PROFILES_DIR` | Der Ordner `resources/profiles` aus dem Quelltext von OrcaSlicer, gleiche Version |
 
 Für die Arbeit an der Firmware installieren Sie die Werkzeuge von ESP-IDF mit `INSTALL_ESP_IDF=true ./scripts/setup-dev-dependencies.sh --workspace-only` in das Projekt.
 

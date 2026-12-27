@@ -15,6 +15,8 @@ describe('starting a file', () => {
   let file: FileRow;
   /** Lets the file arrive at the printer; until then it travels. */
   let arrive: (error?: Error) => void;
+  /** Uploads that have begun with `slowUpload`. */
+  let sends = 0;
 
   beforeEach(async () => {
     rig = await new PrinterRig().start();
@@ -36,18 +38,24 @@ describe('starting a file', () => {
     return jest.spyOn(connection, 'uploadFile').mockImplementation(
       () =>
         new Promise((resolve, reject) => {
+          sends += 1;
           arrive = (error) => (error ? reject(error) : resolve('/files/Wurfel.gcode'));
         }),
     );
   };
-  const start = async (budgetMs = 5, request: { materialMapping?: number[] } = {}) =>
-    rig.control.startOrHandOver(
+  const start = async (budgetMs = 5, request: { materialMapping?: number[] } = {}) => {
+    const before = device.uploads.length + sends;
+    const answer = await rig.control.startOrHandOver(
       actor(USER),
       await printer(),
       { fileId: file.id, bedConfirmed: true, ...request },
       budgetMs,
     );
-  const soon = () => new Promise((resolve) => setTimeout(resolve, 30));
+    // The file may still be on its way to the upload: `arrive` belongs to this start only once it got there.
+    while (answer === 'sending' && device.uploads.length + sends === before) await soon();
+    return answer;
+  };
+  const soon = () => new Promise((resolve) => setTimeout(resolve, 100));
   const code = async (work: Promise<unknown>) =>
     work.then(
       () => null,
@@ -92,10 +100,42 @@ describe('starting a file', () => {
     expect(await pending()).toBeNull();
   });
 
+  it('does not send a result that is outdated', async () => {
+    // A result of the slicer whose file is gone is not what would be shown.
+    await rig.store.tables.files.update({ id: file.id }, { projectId: 999 });
+    expect(await code(start())).toBe('file_outdated');
+    expect(device.uploads).toEqual([]);
+    expect(device.commands).toEqual([]);
+    expect(await pending()).toBeNull();
+  });
+
+  it('does not start a file that was taken from the printer while it travelled, but one that was deleted', async () => {
+    const other = await rig.addPrinter('second.local', 2);
+    slowUpload();
+    const taken = start(60_000);
+    while (sends === 0) await soon();
+    await rig.files.setPrinters(file, [other.id]);
+    arrive();
+    expect(await code(taken)).toBe('file_missing');
+    expect(device.commands).toEqual([]);
+
+    await rig.files.setPrinters(file, [id]);
+    const before = sends;
+    const deleted = start(60_000);
+    while (sends === before) await soon();
+    await rig.files.remove(file);
+    arrive();
+    expect(await code(deleted)).toBeNull();
+    expect(device.commands).toHaveLength(1);
+  });
+
   it('holds the printer for as long as the file travels', async () => {
     jest.useFakeTimers({ doNotFake: ['setImmediate', 'nextTick'] });
     slowUpload();
+    const before = sends;
     const first = rig.control.start(actor(USER), await printer(), { fileId: file.id, bedConfirmed: true });
+    // Time must not pass before the file is on its way.
+    while (sends === before) await new Promise((resolve) => setImmediate(resolve));
     for (let step = 0; step < 8; step++) {
       rig.passes(PENDING_START_MS / 4000);
       await jest.advanceTimersByTimeAsync(PENDING_START_MS / 4);

@@ -1,7 +1,7 @@
 import { cpuSeconds } from '../testing/cpu-time.test-utils';
 import { isOtherModel } from './model-match';
 import { safeFileName } from './safe-name';
-import { matchMaterials } from '../control/materials';
+import { matchMaterials, suggestedMapping } from '../control/materials';
 import type { MaterialSlot } from '../drivers/contract';
 
 describe('file names', () => {
@@ -64,6 +64,18 @@ describe('material matching', () => {
     expect(
       matchMaterials([filament(1, 'PLA', '#ff0000')], [slot(0, 'PLA', '#000000'), slot(3, 'PLA', '#f80808')]),
     ).toEqual([-1, 3]);
+  });
+
+  it('keeps the slots of a slice only while they hold what it was sliced for', () => {
+    const sliced = [filament(0, 'PLA', '#ff0000'), filament(1, 'PLA', '#00ff00')];
+    const red = slot(0, 'PLA', '#ff0000');
+    const green = slot(1, 'PLA', '#00ff00');
+    expect(suggestedMapping([0, 1], sliced, [red, green])).toEqual([0, 1]);
+    // Swapped trays: the slice follows the colours.
+    expect(suggestedMapping([0, 1], sliced, [slot(0, 'PLA', '#00ff00'), slot(1, 'PLA', '#ff0000')])).toEqual([1, 0]);
+    // Another material where the slice expects PLA.
+    expect(suggestedMapping([0, 1], sliced, [slot(0, 'ABS', '#ff0000'), green])).toBeNull();
+    expect(suggestedMapping([0], [sliced[0]], [slot(0, null as never, null), green])).toEqual([0]);
   });
 
   it('leaves it to the person when in doubt', () => {

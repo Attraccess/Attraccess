@@ -81,7 +81,7 @@ describe('the routes for members', () => {
     await expect(call(route, MEMBER, fileId)).resolves.toBe('no_printer');
     expect(device.commands).toEqual([]);
     expect(device.uploads).toEqual([]);
-    await expect(rig.files.list(id, null)).resolves.toHaveLength(1);
+    await expect(rig.files.list(await rig.admin.require(id), null)).resolves.toHaveLength(1);
   });
 
   it.each(ROUTES)('%s: there is no printer for members while it has no machine', async (route) => {
@@ -134,7 +134,7 @@ describe('the routes for members', () => {
     rig.startSession(MEMBER);
     await expect(call(route, MEMBER, fileId)).resolves.toBe('file_missing');
     expect(device.uploads).toEqual([]);
-    await expect(rig.files.list(id, OTHER)).resolves.toHaveLength(1);
+    await expect(rig.files.list(await rig.admin.require(id), OTHER)).resolves.toHaveLength(1);
   });
 
   it('lists only the own files, without saying whose they are', async () => {
@@ -218,6 +218,42 @@ describe('the routes for members', () => {
     ]);
   });
 
+  it('records the deletion for every printer the file goes from', async () => {
+    const other = await rig.addPrinter('second.local', 2);
+    const fileId = await store(MANAGER);
+    const file = await rig.store.tables.files.get(fileId);
+    await rig.files.setPrinters(file as NonNullable<typeof file>, [id, other.id]);
+    await expect(controller.listFiles(other.id, request(MANAGER))).resolves.toEqual([
+      expect.objectContaining({ elsewhere: 'deleted' }),
+    ]);
+    rig.audit.record.mockClear();
+    await controller.removeFile(other.id, fileId, request(MANAGER));
+    const recorded = (printerName: string, resourceId: number) => [
+      expect.objectContaining({
+        action: 'printers.file_deleted',
+        details: { printerName, fileName: 'cube.gcode', resourceId },
+      }),
+    ];
+    expect(rig.audit.record.mock.calls).toEqual([recorded('second.local', 2), recorded('printer.local', 1)]);
+  });
+
+  it('takes a file of another person only from the printer whose resource the caller looks after', async () => {
+    const other = await rig.addPrinter('second.local', 2);
+    const caretaker = 9;
+    rig.host.maintainers.set(caretaker, new Set([2]));
+    const fileId = await store(MEMBER);
+    const file = await rig.store.tables.files.get(fileId);
+    await rig.files.setPrinters(file as NonNullable<typeof file>, [id, other.id]);
+    await expect(controller.listFiles(other.id, request(caretaker))).resolves.toEqual([
+      expect.objectContaining({ id: fileId, elsewhere: 'kept' }),
+    ]);
+    rig.audit.record.mockClear();
+    await controller.removeFile(other.id, fileId, request(caretaker));
+    await expect(rig.files.printersOf(fileId)).resolves.toEqual([id]);
+    expect(rig.audit.record).toHaveBeenCalledTimes(1);
+    await expect(controller.listFiles(other.id, request(caretaker))).resolves.toEqual([]);
+  });
+
   it('lists the other files when one holds what no parser gives today', async () => {
     device.report({
       materials: [0, 1].map((slot) => ({ slot, name: `Slot ${slot}`, type: 'PLA', color: null, loaded: slot === 0 })),
@@ -226,8 +262,8 @@ describe('the routes for members', () => {
       { plate: 1, grams: null, durationSeconds: null, hasPreview: false, filaments },
     ];
     const odd = [{}, plate(null), plate([null]), plate([{ index: 4_294_967_296 }]), plate([{ index: 0, type: 5 }])];
-    for (const plates of odd)
-      await rig.store.tables.files.insert({
+    for (const plates of odd) {
+      const file = await rig.store.tables.files.insert({
         printerId: id,
         userId: MEMBER,
         name: 'odd.gcode',
@@ -235,6 +271,8 @@ describe('the routes for members', () => {
         sizeBytes: 1,
         plates: plates as never,
       });
+      await rig.store.tables.filePrinters.insert({ fileId: file.id, printerId: id });
+    }
     await store(MEMBER);
     const files = await routes.files(MEMBER);
     expect(files).toHaveLength(odd.length + 1);

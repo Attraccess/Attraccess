@@ -23,12 +23,18 @@ vi.mock('node:child_process', () => ({
   spawnSync: state.spawnSync,
   execFileSync: state.execFileSync,
 }));
-vi.mock('node:fs', () => ({ writeFileSync: state.write, rmSync: state.remove }));
+vi.mock('node:fs', () => ({
+  writeFileSync: state.write,
+  rmSync: state.remove,
+  existsSync: () => false,
+  readFileSync: vi.fn(),
+}));
 vi.mock('../lib/find-free-port.mts', () => ({ findFreePort: state.free, isPortFree: state.available }));
 vi.mock('../lib/dev-serve-features.mts', async (original) => ({
   ...(await original<typeof import('../lib/dev-serve-features.mts')>()),
   discoverPlugins: state.plugins,
   ensureMatterToken: state.token,
+  ensureSlicerToken: () => undefined,
   loadChoices: state.load,
   saveChoices: state.save,
   licenseServerOffByDefault: state.licenseOff,
@@ -38,7 +44,7 @@ vi.mock('./dev-license.mts', async (original) => ({
   ...(await original<typeof import('./dev-license.mts')>()),
   applyDevelopmentLicense: state.applyLicense,
 }));
-const NONE = { kiosk: false, attractap: false, matter: false, plugins: [] };
+const NONE = { kiosk: false, attractap: false, matter: false, slicer: false, plugins: [] };
 let stdinIsTTY: boolean | undefined;
 let child: EventEmitter & {
   killed: boolean;
@@ -78,6 +84,7 @@ describe('development server launcher', () => {
       kiosk: false,
       attractap: false,
       matter: false,
+      slicer: false,
       plugins: [],
       picker: true,
       passthroughArgs: [],
@@ -89,6 +96,7 @@ describe('development server launcher', () => {
         kiosk: false,
         attractap: false,
         matter: false,
+        slicer: false,
         plugins: [],
         picker: true,
         passthroughArgs: ['--verbose', '--only=unchanged'],
@@ -152,7 +160,7 @@ describe('development server launcher', () => {
   it('collects plugins from repeated and comma-separated flags and turns the picker off', () => {
     expect(
       parseArgs(['node', 'script', '--with-plugin=wago,shelly', '--with-plugins=wago', '--with-matter', '--no-picker']),
-    ).toMatchObject({ matter: true, plugins: ['shelly', 'wago'], picker: false });
+    ).toMatchObject({ matter: true, slicer: false, plugins: ['shelly', 'wago'], picker: false });
     expect(() => parseArgs(['node', 'script', '--with-plugin='])).toThrow('needs plugin names');
     expect(() => parseArgs(['node', 'script', '--with-plugin=a,,b'])).toThrow('needs plugin names');
   });
@@ -452,5 +460,22 @@ describe('development server launcher', () => {
     await main();
     expect(state.spawn.mock.calls[0][1]).toContain('--tui');
     expect(state.spawn.mock.calls[0][2].env.NX_TUI).toBe('true');
+  });
+
+  it('runs the slicer in a container on loopback and hands the API its address', async () => {
+    vi.stubEnv('SLICER_SIDECAR_AUTH_TOKEN', 'x'.repeat(48));
+    vi.stubEnv('SLICER_SIDECAR_PORT', '');
+    vi.stubEnv('SLICER_ORCA_PATH', '');
+    state.plugins.mockReturnValue(['printers']);
+    vi.spyOn(process, 'argv', 'get').mockReturnValue(['node', 'script', '--only=api', '--with-slicer']);
+    child.exitCode = 0;
+    const launched = main();
+    await vi.waitFor(() => expect(state.spawn).toHaveBeenCalledTimes(1));
+    child.emit('exit', 0, null);
+    await vi.waitFor(() => expect(state.spawn).toHaveBeenCalledTimes(2));
+    await launched;
+    const run = state.spawnSync.mock.calls.find((call) => call[1][0] === 'run');
+    expect(run?.[1]).toContain('127.0.0.1:8584:8582');
+    expect(state.spawn.mock.calls[1][2].env.SLICER_SIDECAR_URL).toBe('https://127.0.0.1:8584');
   });
 });

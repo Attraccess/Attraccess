@@ -7,6 +7,7 @@ import { fetchPluginSettings, savePluginSettings, type PluginSettings } from '..
 import { usePrinterTranslations } from '../i18n';
 import { errorText } from '../shared/errorText';
 import { RefreshNotice } from '../shared/RefreshNotice';
+import { SlicerAdminSettings } from '../slicer/settings/SlicerAdminSettings';
 import { TextInput } from '../shared/TextInput';
 
 export function PrinterPluginSettings() {
@@ -15,9 +16,10 @@ export function PrinterPluginSettings() {
   if (!settings.data)
     return settings.isError ? <StatusAlert status="danger" title={errorText(settings.error, language)} /> : <Spinner />;
   return (
-    <div className="pr:flex pr:flex-col pr:gap-4">
+    <div className="pr:flex pr:flex-col pr:gap-8">
       <RefreshNotice error={settings.error} />
       <SettingsForm settings={settings.data} />
+      <SlicerAdminSettings />
     </div>
   );
 }

@@ -135,7 +135,9 @@
     - [Geräte hinzufügen, teilen und entfernen](plugins/matter/commissioning.md)
     - [Backup und Wiederherstellung](plugins/matter/backup-restore.md)
     - [Berechtigungen](plugins/matter/permissions.md)
-  - [3D-Drucker](plugins/printers/overview.md)
+  - 3D-Drucker
+    - [Überblick](plugins/printers/overview.md)
+    - [Den Slicer einrichten](plugins/printers/slicer.md)
   - [RabbitMQ](plugins/rabbitmq/overview.md)
   - [Shelly](plugins/shelly/overview.md)
   - [Status Wall](plugins/status-wall/overview.md)
