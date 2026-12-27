@@ -111,6 +111,21 @@ it('caches /cdn requests only when they load an image', () => {
   expect(cdnMatch(request('/cdn/projects/1/x.html', ''))).toBe(false);
   expect(cdnMatch(request('/api/projects', 'image'))).toBe(false);
 });
+it('sends a request that outlives its page itself, and leaves every other one to the browser', () => {
+  const answer = Promise.resolve();
+  const send = vi.fn(() => answer);
+  vi.stubGlobal('fetch', send);
+  const ask = (method: string, keepalive: boolean) => {
+    const event = { request: { method, keepalive }, respondWith: vi.fn() };
+    fire('fetch', event);
+    return event;
+  };
+  const leaving = ask('PATCH', true);
+  expect(leaving.respondWith).toHaveBeenCalledWith(answer);
+  expect(send).toHaveBeenCalledWith(leaving.request);
+  expect(ask('PATCH', false).respondWith).not.toHaveBeenCalled();
+  expect(ask('GET', true).respondWith).not.toHaveBeenCalled();
+});
 it('does not report cache writes outside its own install', async () => {
   const postMessage = vi.fn();
   state.matchAll.mockResolvedValue([{ postMessage }]);

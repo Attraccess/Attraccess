@@ -1,0 +1,14 @@
+// Limits the server enforces and the pages say beforehand.
+export const MAX_OBJECTS = 64;
+export const MAX_CONCURRENCY = 4;
+export const MAX_TIMEOUT_MINUTES = 60;
+export const MAX_MODEL_MB = 500;
+export const MAX_RETENTION_DAYS = 3650;
+/** Of one imported OrcaSlicer profile. */
+export const MAX_PROFILE_BYTES = 256 * 1024;
+/** Materials offered on one printer. */
+export const MAX_MATERIALS = 30;
+/** Of the picture of the plate that is kept with a saved file. */
+export const MAX_PREVIEW_BYTES = 512 * 1024;
+/** As many changes without an answer as a save can name. */
+export const MAX_UNANSWERED_WRITES = 100;

@@ -124,6 +124,7 @@
       "inputs": [
         "{workspaceRoot}/scripts/checks/check-matter-compose.mjs",
         "{workspaceRoot}/scripts/checks/matter-sidecar-manifests.mjs",
+        "{workspaceRoot}/scripts/checks/slicer-sidecar-manifests.mjs",
         "{workspaceRoot}/coolify.docker-compose.yml",
         "{workspaceRoot}/docs/en/installation/docker-compose.md",
         "{workspaceRoot}/docs/de/installation/docker-compose.md"

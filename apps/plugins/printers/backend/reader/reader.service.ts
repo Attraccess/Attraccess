@@ -16,9 +16,10 @@ import {
 import { PLUGIN_CONTEXT, PRINTERS_CLOCK, type Clock } from '../constants';
 import { PrinterControl, type ControlAction } from '../control/control.service';
 import { failureText, PrinterFailure } from '../control/failure';
-import { matchMaterials } from '../control/materials';
+import { suggestedMapping } from '../control/materials';
 import { isStarting } from '../control/starting';
-import { platesOf, PrinterFiles } from '../files/file.service';
+import { PrinterFiles } from '../files/file.service';
+import { platesOf } from '../files/plates-of';
 import { isActive } from '../drivers/contract';
 import { PrinterConnections } from '../printers/connections.service';
 import { PrinterStore } from '../printers/store';
@@ -209,7 +210,8 @@ export class PrinterReader implements OnModuleInit, OnModuleDestroy {
   private async ownFiles(actor: { id: number }, printer: PrinterRow) {
     const rights = await this.control.rightsOf({ ...actor, viaReader: true }, printer);
     if (!rights.start) throw new PrinterFailure(rights.hasSession ? 'not_allowed' : 'no_session');
-    return this.files.list(printer.id, actor.id);
+    const offered = await this.files.list(printer, actor.id);
+    return offered.flatMap(({ file, outdated }) => (outdated ? [] : [file]));
   }
 
   private async file(
@@ -220,14 +222,15 @@ export class PrinterReader implements OnModuleInit, OnModuleDestroy {
     page: number,
   ): Promise<ReaderUiActionResult> {
     await this.ownFiles({ id: ctx.userId }, printer);
-    const file = await this.files.get(printer.id, fileId, ctx.userId);
+    const { file, outdated } = await this.files.toStart(printer, fileId, ctx.userId);
+    if (outdated) throw new PrinterFailure('file_outdated');
     const snapshot = this.connections.snapshot(printer.id);
     const plates = platesOf(file);
     const needsWeb =
       plates.length > 1 ||
       (snapshot.capabilities.has('materials') &&
         snapshot.materials.length > 0 &&
-        matchMaterials(plates[0]?.filaments ?? [], snapshot.materials) === null);
+        suggestedMapping(file.slotMapping, plates[0]?.filaments ?? [], snapshot.materials) === null);
     return { screen: fileScreen(ctx.language, file, needsWeb, bedConfirmed && !needsWeb, page) };
   }
 

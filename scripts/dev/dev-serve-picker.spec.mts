@@ -24,7 +24,7 @@ vi.mock('ink', async () => {
   };
 });
 
-const NONE = { kiosk: false, attractap: false, matter: false, plugins: [] };
+const NONE = { kiosk: false, attractap: false, matter: false, slicer: false, plugins: [] };
 let confirm: ReturnType<typeof vi.fn>;
 let cancel: ReturnType<typeof vi.fn>;
 beforeEach(() => {
@@ -49,7 +49,7 @@ function show(initial: string[]) {
 
 describe('dev-serve feature picker', () => {
   it('converts between features and choice ids', () => {
-    const features = { kiosk: true, attractap: true, matter: true, plugins: ['wago', 'shelly'] };
+    const features = { kiosk: true, attractap: true, matter: true, slicer: false, plugins: ['wago', 'shelly'] };
     expect(featuresToIds(features)).toEqual(['kiosk', 'attractap', 'matter', 'plugin:wago', 'plugin:shelly']);
     expect(idsToFeatures(featuresToIds(features))).toEqual({ ...features, plugins: ['shelly', 'wago'] });
     expect(featuresToIds(NONE)).toEqual([]);
@@ -78,7 +78,7 @@ describe('dev-serve feature picker', () => {
     show([]);
     await key('a');
     await key('', { return: true });
-    expect(confirm).toHaveBeenLastCalledWith(['kiosk', 'attractap', 'matter', 'plugin:wago']);
+    expect(confirm).toHaveBeenLastCalledWith(['kiosk', 'attractap', 'matter', 'slicer', 'plugin:wago']);
     await key('a');
     await key('', { return: true });
     expect(confirm).toHaveBeenLastCalledWith([]);
@@ -94,7 +94,7 @@ describe('dev-serve feature picker', () => {
     const element = state.render.mock.calls[0][0];
     expect(element.props.initial).toEqual(['plugin:wago']);
     element.props.onConfirm(['matter']);
-    expect(await picked).toEqual({ ...NONE, matter: true });
+    expect(await picked).toEqual({ ...NONE, matter: true, slicer: false });
     expect(instance.unmount).toHaveBeenCalled();
 
     const cancelled = pickFeatures([], NONE);

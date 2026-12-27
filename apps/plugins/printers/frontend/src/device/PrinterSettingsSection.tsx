@@ -5,6 +5,7 @@ import { fetchPrinter } from '../api';
 import { usePrinterTranslations } from '../i18n';
 import { errorText } from '../shared/errorText';
 import { RefreshNotice } from '../shared/RefreshNotice';
+import { SlicingSettings } from '../slicer/settings/SlicingSettings';
 import { PrinterSettingsForm } from './PrinterSettingsForm';
 
 export function PrinterSettingsSection({ deviceId }: { deviceId: string }) {
@@ -14,9 +15,10 @@ export function PrinterSettingsSection({ deviceId }: { deviceId: string }) {
   if (!printer.data)
     return printer.isError ? <StatusAlert status="danger" title={errorText(printer.error, language)} /> : <Spinner />;
   return (
-    <div className="pr:flex pr:flex-col pr:gap-4">
+    <div className="pr:flex pr:flex-col pr:gap-8">
       <RefreshNotice error={printer.error} />
       <PrinterSettingsForm printer={printer.data} />
+      <SlicingSettings printerId={id} />
     </div>
   );
 }

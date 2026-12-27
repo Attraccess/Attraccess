@@ -1,10 +1,11 @@
+import { METHOD_METADATA, PATH_METADATA } from '@nestjs/common/constants';
 import { resolve } from 'node:path';
 import request from 'supertest';
 import { bodyClasses, bootBuiltPlugin, type BuiltPluginApp } from '../../scripts/built-plugin.test-utils';
 
 let plugin: BuiltPluginApp;
 beforeAll(async () => {
-  plugin = await bootBuiltPlugin(resolve(__dirname, 'plugin.ts'));
+  plugin = await bootBuiltPlugin(resolve(__dirname, 'plugin.ts'), resolve(__dirname, '../tsconfig.spec.json'));
 }, 180_000);
 afterAll(() => plugin?.app.close());
 beforeEach(() => plugin.service.mockReset());
@@ -20,7 +21,45 @@ it('gives every body its DTO class', () => {
     'PrintersController.saveSettings': 'PluginSettingsDto',
     'PrintersController.test': 'TestPrinterDto',
     'PrintersController.update': 'PrinterInputDto',
+    'SlicerAdminController.import': 'ImportProfileDto',
+    'SlicerAdminController.save': 'SlicerSettingsDto',
+    'SlicerAdminController.saveSlicing': 'SlicingSetupDto',
+    'SlicerController.setPrinters': 'SlicedPrintersDto',
+    'SlicerController.update': 'SliceProjectDto',
   });
+});
+
+it('has no route that an earlier route with a parameter would take', () => {
+  const routes = plugin.controllers.flatMap((controller) =>
+    Object.getOwnPropertyNames(controller.prototype)
+      .map((name) => ({ name, handler: Reflect.get(controller.prototype, name) as object }))
+      .filter(({ handler }) => Reflect.hasMetadata(METHOD_METADATA, handler))
+      .map(({ name, handler }) => ({
+        route: `${controller.name}.${name}`,
+        method: Reflect.getMetadata(METHOD_METADATA, handler) as number,
+        path: [controller, handler]
+          .flatMap((target) => String(Reflect.getMetadata(PATH_METADATA, target)).split('/'))
+          .filter(Boolean),
+      })),
+  );
+  const takes = (first: (typeof routes)[number], later: (typeof routes)[number]) =>
+    first.method === later.method &&
+    first.path.length === later.path.length &&
+    first.path.every((part, index) => part.startsWith(':') || part === later.path[index]);
+  expect(
+    routes.flatMap((later, index) =>
+      routes
+        .slice(0, index)
+        .filter((first) => takes(first, later))
+        .map((first) => `${first.route} takes ${later.route}`),
+    ),
+  ).toEqual([]);
+});
+
+it('saves the slicer settings, not the settings of a printer called "slicer"', async () => {
+  plugin.service.mockResolvedValue({});
+  await request(plugin.app.getHttpServer()).put('/printers/slicer/settings').send({ concurrency: 2 }).expect(200);
+  expect(plugin.service).toHaveBeenCalledWith('save', expect.objectContaining({ concurrency: 2 }));
 });
 
 it.each([

@@ -81,17 +81,25 @@ While it runs, the addresses are also in `.dev-serve-ports.json`, handy for scri
 jq -r '.frontend.url' .dev-serve-ports.json
 ```
 
-| Option                          | What it does                                                |
-| ------------------------------- | ----------------------------------------------------------- |
-| `--only=api`, `--only=frontend` | Starts one half only                                        |
-| `--with-plugin=<name>[,<name>]` | Builds and installs plugins from `apps/plugins` first       |
-| `--with-matter`                 | Also runs the Matter sidecar and installs the Matter plugin |
-| `--with-kiosk`                  | Builds the Companion installers first                       |
-| `--with-attractap`              | Builds the reader firmware first (needs ESP-IDF, see below) |
-| `--license=…`                   | Uses a [test license](#test-licenses)                       |
-| `--tui`                         | Asks what to include, then shows the Nx terminal interface  |
-| `PORT=3010 pnpm serve`          | Fixes the API port; stops if it is taken                    |
-| `VITE_PORT=4250 pnpm serve`     | Fixes the frontend port; stops if it is taken               |
+| Option                          | What it does                                                     |
+| ------------------------------- | ---------------------------------------------------------------- |
+| `--only=api`, `--only=frontend` | Starts one half only                                             |
+| `--with-plugin=<name>[,<name>]` | Builds and installs plugins from `apps/plugins` first            |
+| `--with-matter`                 | Also runs the Matter sidecar and installs the Matter plugin      |
+| `--with-slicer`                 | Also runs the slicer sidecar and installs the 3D Printers plugin |
+| `--with-kiosk`                  | Builds the Companion installers first                            |
+| `--with-attractap`              | Builds the reader firmware first (needs ESP-IDF, see below)      |
+| `--license=…`                   | Uses a [test license](#test-licenses)                            |
+| `--tui`                         | Asks what to include, then shows the Nx terminal interface       |
+| `PORT=3010 pnpm serve`          | Fixes the API port; stops if it is taken                         |
+| `VITE_PORT=4250 pnpm serve`     | Fixes the frontend port; stops if it is taken                    |
+
+`--with-slicer` runs the sidecar in Docker. The first start builds its image, about 2 GB. To run it from source instead, set both variables in your shell:
+
+| Variable              | Value                                                                  |
+| --------------------- | ---------------------------------------------------------------------- |
+| `SLICER_ORCA_PATH`    | The file `AppRun` of an extracted OrcaSlicer AppImage                  |
+| `SLICER_PROFILES_DIR` | The folder `resources/profiles` from OrcaSlicer's source, same version |
 
 For firmware work, install the ESP-IDF toolchain into the project with `INSTALL_ESP_IDF=true ./scripts/setup-dev-dependencies.sh --workspace-only`.
 

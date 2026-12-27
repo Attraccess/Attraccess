@@ -6,16 +6,19 @@ import { PrinterAudit, type PrinterActor } from '../audit';
 import { PENDING_START_MS, PLUGIN_CONTEXT, PRINTERS_CLOCK, type Clock } from '../constants';
 import { isActive, type PrinterCommand, type PrinterConnection, type PrinterSnapshot } from '../drivers/contract';
 import { isOtherModel } from '../files/model-match';
-import { platesOf, PrinterFiles } from '../files/file.service';
+import { PrinterFiles } from '../files/file.service';
+import { platesOf } from '../files/plates-of';
 import { PrinterNotifier } from '../notifications/notifier';
+import { MANAGE_PRINTERS } from '../permissions';
 import { weightMg } from '../prints/material';
 import { pageOf } from '../prints/message';
 import { PrinterConnections } from '../printers/connections.service';
 import { PrinterStore } from '../printers/store';
+import type { Whose } from '../slicer/readiness.service';
 import type { FileRow, PendingStart, PrinterRow, PrintRow } from '../storage';
 import { PrinterAccess, type PrinterRights } from './access.service';
 import { failureText, PrinterFailure } from './failure';
-import { checkedMapping, matchMaterials, mixesSpools } from './materials';
+import { checkedMapping, mixesSpools, suggestedMapping } from './materials';
 import { isStarting } from './starting';
 
 export type ControlAction = 'pause' | 'resume' | 'cancel' | 'light';
@@ -64,6 +67,12 @@ export class PrinterControl {
     // At a reader a manager without a session may only stop things, not resume or switch the light.
     if (!actor.viaReader || !rights.manager || rights.hasSession) return rights;
     return { ...rights, control: false };
+  }
+
+  /** Whose files the person sees on this printer. */
+  async whose(actor: PrinterActor, rights: PrinterRights): Promise<Whose> {
+    if (!rights.manager) return actor.id;
+    return (await this.context.resourceAccess.hasPermission(actor, MANAGE_PRINTERS)) ? null : { maintainer: actor.id };
   }
 
   private requireOnline(printerId: number): PrinterSnapshot {
@@ -142,9 +151,8 @@ export class PrinterControl {
     const plate = request.plate === undefined ? plates[0] : plates.find((item) => item.plate === request.plate);
     if (!plate) throw new PrinterFailure('plate_missing');
     if (!snapshot.capabilities.has('materials') || snapshot.materials.length === 0) return { plate };
-    const mapping = request.materialMapping
-      ? checkedMapping(plate.filaments, snapshot.materials, request.materialMapping)
-      : matchMaterials(plate.filaments, snapshot.materials);
+    const chosen = request.materialMapping ?? suggestedMapping(file.slotMapping, plate.filaments, snapshot.materials);
+    const mapping = chosen && checkedMapping(plate.filaments, snapshot.materials, chosen);
     if (!mapping) throw new PrinterFailure('mapping_needed');
     if (mixesSpools(mapping)) throw new PrinterFailure('mixed_spools');
     return { plate, mapping };
@@ -155,7 +163,14 @@ export class PrinterControl {
     const rights = await this.rightsOf(actor, printer);
     if (!rights.start) throw new PrinterFailure(rights.hasSession ? 'not_allowed' : 'no_session');
     const snapshot = this.requireOnline(printer.id);
-    const file = await this.files.get(printer.id, request.fileId, rights.manager ? null : actor.id);
+    const { file, outdated } = await this.files.toStart(
+      printer,
+      request.fileId,
+      // At a reader only one's own files are started, also by managers.
+      actor.viaReader ? actor.id : await this.whose(actor, rights),
+    );
+    // A result the file or the printer's setup moved away from would print something else than what is shown.
+    if (outdated) throw new PrinterFailure('file_outdated');
     const { plate, mapping } = this.prepare(printer, snapshot, file, request);
     const pending: PendingStart = {
       userId: actor.id,
@@ -191,11 +206,17 @@ export class PrinterControl {
     try {
       const connection = this.connections.connection(printer.id);
       if (!connection) throw new PrinterFailure('offline');
-      const path = await connection.uploadFile(this.files.pathOf(file), file.name).catch(() => {
-        throw new PrinterFailure('upload_failed');
-      });
+      const copy = await this.files.copyToSend(file);
+      const path = await connection
+        .uploadFile(copy.path, file.name)
+        .catch(() => {
+          throw new PrinterFailure('upload_failed');
+        })
+        .finally(copy.remove);
       clearInterval(renewing);
       current = await this.stillAllowed(actor, printer.id, connection);
+      if (!(await this.files.stillFits(current, file)))
+        throw new PrinterFailure(file.projectId === null ? 'file_missing' : 'file_outdated');
       const usageId = await this.sessionOf(actor, current);
       if (!(await this.renew(printer.id, token, { ...pending, usageId, path }))) throw new PrinterFailure('busy');
       await this.send(printer.id, { type: 'start', path, plate, ...(mapping ? { materialMapping: mapping } : {}) });
@@ -206,6 +227,9 @@ export class PrinterControl {
     } finally {
       clearInterval(renewing);
     }
+    // Printing is using the file: it is not removed as unused.
+    if (file.projectId !== null)
+      await this.store.tables.sliceProjects.update({ id: file.projectId }, { lastUsedAt: this.clock() });
     await this.audit.record('started', actor, printer.id, {
       printerName: current.name,
       resourceId: current.resourceId ?? undefined,

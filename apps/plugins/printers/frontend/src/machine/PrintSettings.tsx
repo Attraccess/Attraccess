@@ -6,7 +6,9 @@ import { previewUrl, type MachineView, type MaterialSlot, type Plate, type Print
 import { usePrinterTranslations } from '../i18n';
 import { ChoiceSelect } from '../shared/ChoiceSelect';
 import { ColorDot } from '../shared/ColorDot';
+import { deleteText } from '../shared/deleteText';
 import { formatDuration, formatGrams } from '../shared/format';
+import { slotName } from '../shared/slotName';
 import { useClock } from '../shared/useClock';
 
 export function PrintSettings({
@@ -74,7 +76,7 @@ export function PrintSettings({
           label={t('files.delete')}
           icon={<Trash2Icon className="pr:size-4" />}
           status="error"
-          confirm={{ title: t('files.deleteTitle'), message: t('files.deleteText', { name: file.name }) }}
+          confirm={{ title: t('files.deleteTitle'), message: t(deleteText(file), { name: file.name }) }}
           onConfirm={onDelete}
           isDisabled={isDisabled}
           buttonProps={{ size: 'sm', variant: 'danger-soft' }}
@@ -111,7 +113,7 @@ export function PrintSettings({
             value={String(slotOf(filament.index) ?? '')}
             options={slots.map((slot) => ({
               value: String(slot.slot),
-              label: [slot.name, slot.type].filter(Boolean).join(' · '),
+              label: [slotName(slot.name, t), slot.type].filter(Boolean).join(' · '),
               color: slot.color,
             }))}
             onChange={(value) => onMap(filament.index, Number(value))}

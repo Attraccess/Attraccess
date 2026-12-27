@@ -18,7 +18,8 @@ interface StatusAlertProps {
 
 export function StatusAlert({ status, title, children, role, 'data-cy': dataCy }: Readonly<StatusAlertProps>) {
   return (
-    <Alert status={status} role={role}>
+    // Without children there is no description to carry `data-cy`: the alert itself does.
+    <Alert status={status} role={role} data-cy={children === undefined ? dataCy : undefined}>
       <AlertStatusIcon status={status} />
       <AlertContent>
         {title !== undefined && <AlertTitle>{title}</AlertTitle>}

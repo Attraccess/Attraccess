@@ -41,8 +41,12 @@ describe('dev-serve features', () => {
 
   it('installs the Matter plugin with the sidecar and prepares assets before plugins', () => {
     expect(preparationSteps(NO_FEATURES)).toEqual([]);
-    expect(pluginsToInstall({ ...NO_FEATURES, matter: true, plugins: ['wago', 'matter'] })).toEqual(['matter', 'wago']);
-    expect(preparationSteps({ kiosk: true, attractap: true, matter: true, plugins: ['wago'] })).toEqual([
+    expect(pluginsToInstall({ ...NO_FEATURES, matter: true, slicer: false, plugins: ['wago', 'matter'] })).toEqual([
+      'matter',
+      'wago',
+    ]);
+    expect(pluginsToInstall({ ...NO_FEATURES, slicer: true })).toEqual(['printers']);
+    expect(preparationSteps({ kiosk: true, attractap: true, matter: true, slicer: false, plugins: ['wago'] })).toEqual([
       ['run-many', '-t', 'prepare-all-assets', '--projects=api'],
       ['run-many', '-t', 'install-dev', '--projects=plugin-matter,plugin-wago'],
     ]);
@@ -94,8 +98,14 @@ describe('dev-serve features', () => {
   it('remembers choices, dropping unknown plugins and tolerating missing or broken files', () => {
     const file = join(dir, 'choices.json');
     expect(loadChoices(file, [])).toBeUndefined();
-    saveChoices(file, { kiosk: true, attractap: false, matter: true, plugins: ['wago', 'gone'] });
-    expect(loadChoices(file, ['wago'])).toEqual({ kiosk: true, attractap: false, matter: true, plugins: ['wago'] });
+    saveChoices(file, { kiosk: true, attractap: false, matter: true, slicer: false, plugins: ['wago', 'gone'] });
+    expect(loadChoices(file, ['wago'])).toEqual({
+      kiosk: true,
+      attractap: false,
+      matter: true,
+      slicer: false,
+      plugins: ['wago'],
+    });
     writeFileSync(file, '{"plugins": "wago", "kiosk": "yes"}');
     expect(loadChoices(file, ['wago'])).toEqual(NO_FEATURES);
     writeFileSync(file, 'not json');

@@ -155,6 +155,19 @@ Nur für das [Matter-Plugin](plugins/matter/overview.md). So richten Sie ihn ein
 | `MATTER_SIDECAR_CA_FILE`         | –                                          | CA-Datei (PEM), nur wenn der Sidecar ein eigenes Zertifikat von Ihnen hat                                                 |
 | `MATTER_SIDECAR_IMAGE`           | `ghcr.io/attraccess/matter-sidecar:latest` | Image des Sidecars; `:next` mit einem Nightly-Attraccess                                                                  |
 
+## Slicer-Sidecar
+
+Nur für das Slicen mit dem [3D-Drucker-Plugin](plugins/printers/overview.md). Einrichtung: [Den Slicer einrichten](plugins/printers/slicer.md). Ohne diese Variablen tragen Sie Adresse und Token im Browser ein.
+
+| Variable                         | Vorgabe                                    | Beschreibung                                              |
+| -------------------------------- | ------------------------------------------ | --------------------------------------------------------- |
+| `SLICER_SIDECAR_URL`             | –                                          | Adresse des Sidecars, z. B. `https://slicer-sidecar:8582` |
+| `SLICER_SIDECAR_AUTH_TOKEN`      | –                                          | Das gemeinsame Token, aus `openssl rand -base64 48`       |
+| `SLICER_SIDECAR_AUTH_TOKEN_FILE` | –                                          | Stattdessen eine Datei mit dem Token                      |
+| `SLICER_SIDECAR_IMAGE`           | `ghcr.io/attraccess/slicer-sidecar:latest` | Image des Sidecars; `:next` bei einem Nightly-Attraccess  |
+
+Diese liest der Sidecar selbst, und das Image setzt die ersten drei bereits: `SLICER_SIDECAR_BIND_HOST` (`0.0.0.0`), `SLICER_SIDECAR_PORT` (`8582`) und `SLICER_SIDECAR_ALLOWED_HOSTS` (`slicer-sidecar`; tragen Sie hier den Hostnamen der Adresse ein, falls er abweicht). `SLICER_SIDECAR_MAX_CONCURRENT` ist `4`, wenn Sie nichts anderes setzen.
+
 ## Monitoring
 
 Für [Prometheus und Grafana](monitoring/prometheus-grafana.md).

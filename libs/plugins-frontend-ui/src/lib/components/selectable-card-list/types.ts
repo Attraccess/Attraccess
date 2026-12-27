@@ -43,6 +43,8 @@ export interface MultipleSelectableCardListProps<T> extends SelectableCardListBa
   selectionMode: 'multiple';
   /** The ids of the selected items. */
   selectedIds: ReadonlySet<string>;
+  /** What Escape does in the grid; by default it clears the selection, as in react-aria. */
+  escapeKeyBehavior?: 'clearSelection' | 'none';
   /** Clicking a card toggles it; receives the new selection. */
   onSelectionChange: (ids: Set<string>) => void;
 }

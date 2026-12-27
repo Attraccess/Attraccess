@@ -44,6 +44,7 @@
         "{workspaceRoot}/tsconfig.base.json",
         "{workspaceRoot}/libs/plugins-backend-sdk/src/**/*",
         "{workspaceRoot}/libs/matter-contract/src/**/*",
+        "{workspaceRoot}/libs/sidecar-transport/src/**/*",
         {
           "externalDependencies": ["typescript", "@typescript/native"]
         }
@@ -59,6 +60,7 @@
         "{projectRoot}/frontend/**/*",
         "{projectRoot}/shared/**/*",
         "{workspaceRoot}/libs/matter-contract/src/**/*",
+        "{workspaceRoot}/libs/sidecar-transport/src/**/*",
         "{workspaceRoot}/libs/plugins-frontend-sdk/src/**/*",
         "{workspaceRoot}/libs/plugins-frontend-ui/src/**/*"
       ],
@@ -74,6 +76,7 @@
         "^production",
         "{workspaceRoot}/jest.preset.js",
         "{workspaceRoot}/libs/matter-contract/src/**/*",
+        "{workspaceRoot}/libs/sidecar-transport/src/**/*",
         {
           "externalDependencies": ["jest"]
         }
@@ -90,6 +93,7 @@
         "{workspaceRoot}/apps/api/src/plugin-system/**/*",
         "{workspaceRoot}/apps/api/src/devices/**/*",
         "{workspaceRoot}/libs/matter-contract/src/**/*",
+        "{workspaceRoot}/libs/sidecar-transport/src/**/*",
         {
           "externalDependencies": ["jest"]
         },
@@ -120,6 +124,7 @@
         "{workspaceRoot}/apps/plugins/scripts/esbuild-backend.mjs",
         "{workspaceRoot}/apps/plugins/scripts/dto-metadata.mjs",
         "{workspaceRoot}/libs/matter-contract/src/**/!(*.spec).ts",
+        "{workspaceRoot}/libs/sidecar-transport/src/**/!(*.spec).ts",
         "{workspaceRoot}/tsconfig.base.json"
       ],
       "outputs": ["{projectRoot}/package/dist"],

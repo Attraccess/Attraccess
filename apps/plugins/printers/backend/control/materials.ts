@@ -62,3 +62,30 @@ export function matchMaterials(filaments: SlicedFilament[], slots: MaterialSlot[
   }
   return mergesColors(filaments, mapping) || mixesSpools(mapping) ? null : mapping;
 }
+
+/** Whether a slot holds what a filament of the file is: the same type and a close colour, as far as both are known. */
+function holds(slot: MaterialSlot, filament: SlicedFilament): boolean {
+  const wanted = rgb(filament.color);
+  const there = rgb(slot.color);
+  return sameType(filament, slot) && (!wanted || !there || distance(wanted, there) <= CLOSE);
+}
+
+/**
+ * The slots chosen when the file was sliced, as long as each still holds the material it was sliced for; otherwise
+ * null and the slots are matched again.
+ */
+function usableMapping(saved: unknown, filaments: SlicedFilament[], slots: MaterialSlot[]): number[] | null {
+  if (!Array.isArray(saved) || saved.length === 0) return null;
+  const mapping = saved.map(Number);
+  const loaded = new Map(slots.filter((slot) => slot.loaded).map((slot) => [slot.slot, slot]));
+  if (!mapping.every((slot) => slot === -1 || loaded.has(slot))) return null;
+  const changed = filaments.some((filament) => {
+    const slot = loaded.get(mapping[filament?.index]);
+    return !!slot && !holds(slot, filament);
+  });
+  return changed ? null : mapping;
+}
+
+/** What a start without a choice of its own takes: the slots of the slice while they still fit, else a clear match. */
+export const suggestedMapping = (saved: unknown, filaments: SlicedFilament[], slots: MaterialSlot[]): number[] | null =>
+  usableMapping(saved, filaments, slots) ?? matchMaterials(filaments, slots);

@@ -1,22 +1,18 @@
-import { HEADER_AUTHORIZATION, SERVICE_TOKEN_PATTERN } from '@attraccess/matter-contract';
-import { createHash, timingSafeEqual } from 'node:crypto';
+import { HEADER_AUTHORIZATION } from '@attraccess/matter-contract';
+import { bearerToken, tokenMatcher } from '@attraccess/sidecar-transport';
 import type { IncomingHttpHeaders } from 'node:http';
 import type { Logger } from './logger';
 
-const BEARER = /^Bearer ([^\s]+)$/i;
 const LOG_INTERVAL_MS = 10_000;
-
-const digest = (value: string) => createHash('sha256').update(value).digest();
 
 export type AuthFailure = 'missing' | 'malformed' | 'invalid';
 
 /**
- * Checks `Authorization: Bearer <token>` against the current and, while rotating, the previous token. Tokens are
- * compared as SHA-256 digests in constant time, and every accepted token is always compared so the time does not
- * reveal which one matched.
+ * Checks `Authorization: Bearer <token>` against the current and, while rotating, the previous token. The
+ * comparison takes the same time whichever token matches.
  */
 export class TokenAuthenticator {
-  private readonly digests: Buffer[];
+  private readonly matches: (token: string) => boolean;
   private lastLoggedAt = Number.NEGATIVE_INFINITY;
   private suppressed = 0;
 
@@ -25,7 +21,7 @@ export class TokenAuthenticator {
     private readonly logger: Logger,
     private readonly now: () => number = Date.now,
   ) {
-    this.digests = tokens.map(digest);
+    this.matches = tokenMatcher(tokens);
   }
 
   /** Why the request is refused, or null when it is authenticated. Logs the refusal (rate-limited, never the value). */
@@ -38,12 +34,9 @@ export class TokenAuthenticator {
   private evaluate(headers: IncomingHttpHeaders): AuthFailure | null {
     const header = headers[HEADER_AUTHORIZATION];
     if (header === undefined) return 'missing';
-    const token = typeof header === 'string' ? BEARER.exec(header)?.[1] : undefined;
-    if (token === undefined || !SERVICE_TOKEN_PATTERN.test(token)) return 'malformed';
-    const candidate = digest(token);
-    let matched = false;
-    for (const accepted of this.digests) matched = timingSafeEqual(accepted, candidate) || matched;
-    return matched ? null : 'invalid';
+    const token = bearerToken(header);
+    if (token === undefined) return 'malformed';
+    return this.matches(token) ? null : 'invalid';
   }
 
   private logFailure(reason: AuthFailure, remoteAddress?: string): void {

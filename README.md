@@ -130,21 +130,30 @@ pnpm serve --with-kiosk --with-attractap # Both
 ```
 
 `--with-companion` is an alias for `--with-kiosk`. These flags also work with
-`--only=api`; frontend-only startup cannot prepare API assets or plugins, or run the Matter sidecar.
+`--only=api`; frontend-only startup cannot prepare API assets or plugins, or run a sidecar.
 
-Build and install plugins before the API starts, and run the Matter sidecar next to it:
+Build and install plugins before the API starts, and run a sidecar next to it:
 
 ```bash
 pnpm serve --with-plugin=wago,shelly     # plugins from apps/plugins (repeatable)
 pnpm serve --with-matter                 # Matter sidecar, also installs the Matter plugin
+pnpm serve --with-slicer                 # slicer sidecar, also installs the 3D Printers plugin
 ```
 
 `--with-matter` runs the sidecar natively (Docker on macOS does not pass Matter's
 mDNS and multicast traffic through) on a free port from 8581 (pin it with
 `MATTER_SIDECAR_PORT`). On first use it appends a service token as
 `MATTER_SIDECAR_AUTH_TOKEN` to `.env` and reuses it afterwards. Enter the URL
-from the banner and that token under **Devices → Matter → Infrastructure**. Requested builds
-must succeed before the servers launch. Firmware builds require ESP-IDF:
+from the banner and that token under **Devices → Matter → Infrastructure**.
+
+`--with-slicer` runs the slicer sidecar in Docker on a free port from 8582 (pin
+it with `SLICER_SIDECAR_PORT`); the first start builds its image, about 2 GB. It
+keeps its token in `.env` as `SLICER_SIDECAR_AUTH_TOKEN`, and the plugin connects
+by itself. To run the sidecar from source instead, set `SLICER_ORCA_PATH` to the
+`AppRun` of an extracted OrcaSlicer AppImage and `SLICER_PROFILES_DIR` to the
+folder `resources/profiles` of OrcaSlicer's source in the same version.
+
+Requested builds must succeed before the servers launch. Firmware builds require ESP-IDF:
 `INSTALL_ESP_IDF=true ./scripts/setup-dev-dependencies.sh`.
 
 CI always tests the deliverables and builds all Companion platforms and active

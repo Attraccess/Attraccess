@@ -5,6 +5,8 @@
   "sourceRoot": "apps/plugins/printers",
   "// lint": "lint runs from the workspace root on purpose: @nx/enforce-module-boundaries no-ops when eslint runs from inside a project directory. See eslint.config.cjs for the plugin isolation rules.",
   "tags": ["type:plugin", "scope:plugin"],
+  "// implicitDependencies": "A change of the slicer sidecar publishes the plugin, and with it the sidecar image.",
+  "implicitDependencies": ["slicer-sidecar"],
   "targets": {
     "install-dev": {
       "executor": "nx:run-commands",
@@ -19,6 +21,7 @@
       "cache": true,
       "inputs": [
         "{projectRoot}/backend/**/*",
+        "{projectRoot}/shared/**/*",
         "{projectRoot}/frontend/src/**/*",
         "{projectRoot}/acceptance/**/*",
         "{workspaceRoot}/eslint.config.cjs",
@@ -26,7 +29,7 @@
       ],
       "outputs": [],
       "options": {
-        "command": "eslint apps/plugins/printers/backend apps/plugins/printers/frontend/src apps/plugins/printers/acceptance --max-warnings=0 && prettier --check apps/plugins/printers/backend apps/plugins/printers/frontend/src apps/plugins/printers/acceptance"
+        "command": "eslint apps/plugins/printers/backend apps/plugins/printers/shared apps/plugins/printers/frontend/src apps/plugins/printers/acceptance --max-warnings=0 && prettier --check apps/plugins/printers/backend apps/plugins/printers/shared apps/plugins/printers/frontend/src apps/plugins/printers/acceptance"
       }
     },
     "typecheck": {
@@ -39,7 +42,10 @@
         "{projectRoot}/*.ts",
         "{projectRoot}/backend/**/*",
         "{projectRoot}/frontend/**/*",
+        "{projectRoot}/shared/**/*",
         "{projectRoot}/acceptance/**/*",
+        "{workspaceRoot}/libs/slicer-contract/src/**/*",
+        "{workspaceRoot}/libs/sidecar-transport/src/**/*",
         "{projectRoot}/tsconfig.spec.json",
         "{workspaceRoot}/tsconfig.base.json",
         "{workspaceRoot}/libs/plugins-backend-sdk/src/**/*",
@@ -60,8 +66,12 @@
       "cache": true,
       "inputs": [
         "{projectRoot}/frontend/**/*",
+        "{projectRoot}/shared/**/*",
+        "{projectRoot}/backend/**/*",
+        "{workspaceRoot}/tools/vite/**/*",
         "{workspaceRoot}/apps/plugins/scripts/*.test-*.ts",
         "{workspaceRoot}/libs/shared/src/**/*",
+        "{workspaceRoot}/libs/slicer-contract/src/**/*",
         "{workspaceRoot}/libs/plugins-frontend-sdk/src/**/*",
         "{workspaceRoot}/libs/plugins-frontend-ui/src/**/*"
       ],
@@ -112,13 +122,18 @@
       "cache": true,
       "inputs": [
         "{projectRoot}/backend/**/*",
+        "{projectRoot}/shared/**/*",
+        "{projectRoot}/tsconfig.spec.json",
+        "{workspaceRoot}/tsconfig.base.json",
+        "{workspaceRoot}/libs/slicer-contract/src/**/*",
+        "{workspaceRoot}/libs/sidecar-transport/src/**/*",
         "{workspaceRoot}/apps/plugins/scripts/esbuild-backend.mjs",
         "{workspaceRoot}/apps/plugins/scripts/dto-metadata.mjs"
       ],
       "outputs": ["{projectRoot}/package/dist"],
       "options": {
         "cwd": "apps/plugins/printers",
-        "command": "node ../scripts/esbuild-backend.mjs --entry backend/plugin.ts --outfile package/dist/index.js"
+        "command": "node ../scripts/esbuild-backend.mjs --tsconfig tsconfig.spec.json --entry backend/plugin.ts --outfile package/dist/index.js --entry backend/slicer/heavy/worker.ts --outfile package/dist/slicer-worker.js"
       }
     },
     "build-frontend": {
@@ -126,6 +141,7 @@
       "cache": true,
       "inputs": [
         "{projectRoot}/frontend/**/*",
+        "{projectRoot}/shared/**/*",
         "{workspaceRoot}/libs/plugins-frontend-sdk/src/**/*",
         "{workspaceRoot}/apps/plugins/scripts/vite-federation.config.mjs",
         "{workspaceRoot}/apps/plugins/scripts/host-shared-placeholder.mjs"
@@ -184,7 +200,7 @@
       ],
       "options": {
         "cwd": "apps/plugins/printers",
-        "command": "node ../scripts/verify-packed-plugin.mjs package package.json dist/index.js frontend/remoteEntry.js frontend/style.css",
+        "command": "node ../scripts/verify-packed-plugin.mjs package package.json dist/index.js dist/slicer-worker.js frontend/remoteEntry.js frontend/style.css",
         "env": {
           "ATTRACCESS_PLUGIN_TEST_HOST_VERSION": "2.1.0"
         }

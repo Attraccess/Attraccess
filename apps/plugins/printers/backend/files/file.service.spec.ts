@@ -70,15 +70,15 @@ describe('uploaded files', () => {
     await expect(save(7)).resolves.toMatchObject({ userId: 7 });
   });
 
-  it('keeps at most 50 files per person and printer', async () => {
-    for (let count = 0; count < 49; count += 1) await row({});
+  it('keeps at most 100 files per person over all printers', async () => {
+    for (let count = 0; count < 99; count += 1) await row({});
     await save(7);
     await expect(save(7)).rejects.toEqual(refused('too_many_files'));
     await expect(save(8)).resolves.toBeDefined();
   });
 
   it('counts again when the upload has arrived', async () => {
-    for (let count = 0; count < 49; count += 1) await row({});
+    for (let count = 0; count < 99; count += 1) await row({});
     const slow = new Readable({ read: () => undefined });
     slow.push(GCODE);
     const upload = save(7, slow);
@@ -89,7 +89,7 @@ describe('uploaded files', () => {
     await expect(onDisk()).resolves.toEqual([]);
   });
 
-  it('keeps at most ten times the upload limit per person and printer', async () => {
+  it('keeps at most ten times the upload limit per person', async () => {
     await rig.store.saveSettings({ retentionDays: null, maxUploadMb: 1 });
     await row({ sizeBytes: 10 * MB - GCODE.length });
     await row({ sizeBytes: 5 * MB, userId: 8 });
@@ -148,7 +148,19 @@ describe('uploaded files', () => {
       await rig.files.removeOrphans();
       names.mockResolvedValueOnce(new Map());
       await rig.files.removeOrphans();
-      await expect(rig.files.list(id, 7)).resolves.toHaveLength(1);
+      await expect(rig.files.list(await rig.admin.require(id), 7)).resolves.toHaveLength(1);
+    });
+
+    it('removes them also when not one of the people with files is left', async () => {
+      await save(7);
+      rig.host.managers.add(1);
+      jest
+        .spyOn(rig.context.hostData.users, 'getDisplayNames')
+        .mockImplementation(
+          async (ids) => new Map(ids.filter((userId) => userId === 1).map((userId) => [userId, 'boss'])),
+        );
+      await rig.files.removeOrphans();
+      await expect(rig.files.list(await rig.admin.require(id), 7)).resolves.toEqual([]);
     });
   });
 
@@ -160,9 +172,30 @@ describe('uploaded files', () => {
 
   it('gives a file only to its owner and to managers', async () => {
     const file = await save(7);
-    await expect(rig.files.get(id, file.id, 7)).resolves.toMatchObject({ id: file.id });
-    await expect(rig.files.get(id, file.id, null)).resolves.toMatchObject({ id: file.id });
-    await expect(rig.files.get(id, file.id, 8)).rejects.toThrow(PrinterFailure);
-    await expect(rig.files.get(id + 1, file.id, null)).rejects.toThrow(PrinterFailure);
+    const printer = await rig.admin.require(id);
+    await expect(rig.files.get(printer, file.id, 7)).resolves.toMatchObject({ file: { id: file.id } });
+    await expect(rig.files.get(printer, file.id, null)).resolves.toMatchObject({ file: { id: file.id } });
+    await expect(rig.files.get(printer, file.id, 8)).rejects.toThrow(PrinterFailure);
+    await expect(rig.files.get({ ...printer, id: id + 1 }, file.id, null)).rejects.toThrow(PrinterFailure);
+  });
+
+  it('is gone once it was taken from its last printer, also when two people do so at once', async () => {
+    const other = await rig.addPrinter('second.local', 2);
+    const file = await save(7);
+    await rig.files.setPrinters(file, [id, other.id]);
+    await Promise.all([rig.files.removeFrom(file, id), rig.files.removeFrom(file, other.id)]);
+    await expect(rig.store.tables.files.get(file.id)).resolves.toBeNull();
+    await expect(onDisk()).resolves.toEqual([]);
+    // Deleted meanwhile: nothing left to do.
+    await expect(rig.files.removeFrom(file, id)).resolves.toBeUndefined();
+  });
+
+  it('stays with the printer it is still on', async () => {
+    const other = await rig.addPrinter('second.local', 2);
+    const file = await save(7);
+    await rig.files.setPrinters(file, [id, other.id]);
+    await rig.files.removeFrom(file, id);
+    await expect(rig.store.tables.files.get(file.id)).resolves.toMatchObject({ printerId: other.id });
+    await expect(rig.files.printersOf(file.id)).resolves.toEqual([other.id]);
   });
 });

@@ -15,6 +15,8 @@ import {
   type PrinterFile,
 } from './api';
 import { PrinterPanel } from './machine/PrinterPanel';
+import { slicerContext } from './slicer.test-utils';
+import { fetchLibrary, fetchSlicer } from './slicer/slicerApi';
 import { machineView, mount, printerFile as file } from './test-utils';
 
 vi.mock('./api', async (original) => ({
@@ -25,6 +27,11 @@ vi.mock('./api', async (original) => ({
   fetchMachineView: vi.fn(),
   startPrint: vi.fn(),
   uploadFile: vi.fn(),
+}));
+vi.mock('./slicer/slicerApi', async (original) => ({
+  ...(await original<typeof import('./slicer/slicerApi')>()),
+  fetchLibrary: vi.fn(),
+  fetchSlicer: vi.fn(),
 }));
 vi.mock('@attraccess/plugins-frontend-sdk', async (original) => ({
   ...(await original<typeof import('@attraccess/plugins-frontend-sdk')>()),
@@ -50,6 +57,7 @@ beforeEach(() => {
   vi.resetAllMocks();
   vi.mocked(fetchMachineView).mockResolvedValue(idle);
   vi.mocked(fetchFiles).mockResolvedValue([file]);
+  vi.mocked(fetchSlicer).mockResolvedValue(null);
   vi.mocked(startPrint).mockResolvedValue({ result: 'started' });
   vi.mocked(fetchActiveSession).mockResolvedValue({ usage: { autoEndAt: null } });
 });
@@ -293,4 +301,19 @@ it('keeps the files on screen when reading them again fails', async () => {
   fireEvent.click(within(await screen.findByRole('alertdialog')).getByRole('button', { name: 'Delete' }));
   expect(await screen.findByText('This may be out of date')).toBeTruthy();
   expect(screen.getAllByText('cube.gcode').length).toBeGreaterThan(0);
+});
+
+it('chooses an uploaded file without waiting for the list of models beside it', async () => {
+  vi.mocked(fetchSlicer).mockResolvedValue(slicerContext);
+  vi.mocked(fetchLibrary).mockReturnValue(new Promise(() => undefined));
+  mount(<PrinterPanel resourceId={1} />);
+  fireEvent.click(await screen.findByRole('button', { name: 'Print a file' }));
+  await screen.findByText('cube.gcode');
+  await waitFor(() => expect(fetchLibrary).toHaveBeenCalled());
+  const uploaded = { ...file, id: 9, name: 'new.gcode' };
+  vi.mocked(uploadFile).mockResolvedValue(uploaded);
+  vi.mocked(fetchFiles).mockResolvedValue([uploaded, file]);
+  fireEvent.change(input(), { target: { files: [new File(['x'], 'new.gcode')] } });
+  await waitFor(() => expect(screen.getByRole('option', { name: /new\.gcode/ }).ariaSelected).toBe('true'));
+  expect(screen.queryByText('Uploading …')).toBeNull();
 });

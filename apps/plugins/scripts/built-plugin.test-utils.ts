@@ -10,11 +10,13 @@ import { mkdtemp, readFile, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 
-export async function loadBuiltPlugin(entry: string): Promise<PluginBackendModule> {
+/** `tsconfig` as the plugin's `build-backend` passes it, when the backend bundles workspace libraries. */
+export async function loadBuiltPlugin(entry: string, tsconfig?: string): Promise<PluginBackendModule> {
   const directory = await mkdtemp(join(tmpdir(), 'built-plugin-'));
   try {
     const bundle = join(directory, 'dist', 'index.js');
-    execFileSync(process.execPath, [resolve(__dirname, 'esbuild-backend.mjs'), '--entry', entry, '--outfile', bundle]);
+    const options = ['--entry', entry, '--outfile', bundle, ...(tsconfig ? ['--tsconfig', tsconfig] : [])];
+    execFileSync(process.execPath, [resolve(__dirname, 'esbuild-backend.mjs'), ...options]);
     const module = { exports: {} as { default: PluginBackendModule } };
     // `new Function`, not `vm`: the bundle needs Jest's `Reflect`, which carries the host's metadata API.
     const load = new Function(
@@ -58,8 +60,8 @@ export interface BuiltPluginApp {
 }
 
 /** The routes of a built plugin behind the validation of the host, without its access checks and with mocked services. */
-export async function bootBuiltPlugin(entry: string): Promise<BuiltPluginApp> {
-  const plugin = await loadBuiltPlugin(entry);
+export async function bootBuiltPlugin(entry: string, tsconfig?: string): Promise<BuiltPluginApp> {
+  const plugin = await loadBuiltPlugin(entry, tsconfig);
   const controllers = plugin.register({} as PluginContext).controllers as Type<object>[];
   for (const controller of controllers) {
     const routes = handlersOf(controller).map((name) => Reflect.get(controller.prototype, name) as unknown);

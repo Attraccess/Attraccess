@@ -1,6 +1,7 @@
 import { Readable } from 'node:stream';
 import type { ReaderUiActionContext, ReaderUiContext } from '@attraccess/plugins-backend-sdk';
 import { actor, PrinterRig } from '../testing/rig.test-utils';
+import { failureText } from '../control/failure';
 import { PrinterReader } from './reader.service';
 
 const CAPABILITIES = { protocol: 2, pluginUi: 2, screens: true, details: false } as never;
@@ -87,6 +88,42 @@ describe('the printer at a reader', () => {
     expect(device.commands).toEqual([expect.objectContaining({ type: 'start' })]);
   });
 
+  const save = async (userId: number) =>
+    rig.files.save(
+      await rig.admin.require(id),
+      userId,
+      `${userId}.gcode`,
+      Readable.from([Buffer.from('; filament used [g] = 2\n')]),
+    );
+  /** What the reader shows for the file and for "start" with its id, and what reached the printer. */
+  const tryToStart = async (fileId: number) => [
+    flat(await press('file', { value: fileId })),
+    flat(await press('start', { screen: { key: 'file', state: { fileId, bed: true } } })),
+  ];
+
+  it('neither lists nor starts a result that is outdated, also not by its id', async () => {
+    rig.startSession(7);
+    const mine = await save(7);
+    // A result of the slicer whose file is gone is outdated.
+    await rig.store.tables.files.update({ id: mine.id }, { projectId: 999 });
+    expect(flat(await press('files'))).not.toContain('7.gcode');
+    for (const shown of await tryToStart(mine.id)) expect(shown).toContain(failureText('file_outdated').de);
+    expect(device.uploads).toEqual([]);
+    expect(device.commands).toEqual([]);
+  });
+
+  it.each([
+    ['a member', false],
+    ['a manager', true],
+  ])('does not start somebody else’s file by its id for %s', async (_who, manages) => {
+    if (manages) rig.host.managers.add(7);
+    rig.startSession(7);
+    const theirs = await save(8);
+    for (const shown of await tryToStart(theirs.id)) expect(shown).toContain(failureText('file_missing').de);
+    expect(device.uploads).toEqual([]);
+    expect(device.commands).toEqual([]);
+  });
+
   it('answers in time when the printer is slow and reports the outcome later', async () => {
     rig.startSession(7);
     device.printing('a.gcode');
@@ -155,7 +192,7 @@ describe('the printer at a reader', () => {
     const content = () => Readable.from([Buffer.from('; filament used [g] = 2\n')]);
     for (let i = 0; i < 6; i++) await rig.files.save(printer, 7, `file${i}.gcode`, content());
     expect(flat(await press('page', { value: 1 }))).toContain('file0.gcode');
-    const [first] = await rig.files.list(id, 7);
+    const [{ file: first }] = await rig.files.list(printer, 7);
     const details = await press('file', { value: first.id, screen: { key: 'files', state: { page: 1 } } });
     expect(flat(details)).toContain('"page":1');
     const confirmed = await press('bed', { screen: { key: 'file', state: { fileId: first.id, page: 1 } } });
