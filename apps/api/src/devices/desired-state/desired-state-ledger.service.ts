@@ -2,14 +2,9 @@
 import type { DeviceAction, DeviceActionOutcome, DevicePart, DeviceValue } from '@attraccess/plugins-backend-sdk';
 import { Inject, Injectable, Logger } from '@nestjs/common';
 import type { DeviceRef } from '../model/node-config';
-import {
-  DESIRED_STATE_STORE,
-  type DesiredStateStore,
-  type NewDesiredState,
-  type StateEffect,
-} from './desired-state-store.port';
+import { DESIRED_STATE_STORE, type DesiredStateStore, type NewDesiredState } from './desired-state-store.port';
 import { DeviceTurnsService } from './device-turns.service';
-import { effectsOf, isRestorable, onlyOffOf } from './state-effects';
+import { effectsOf, isRestorable, offOf } from './state-effects';
 
 /** After this long a flow no longer waits for others: switching off must not depend on an action that never ends. */
 const FLOW_TURN_MS = 60_000;
@@ -89,13 +84,13 @@ export class DesiredStateLedger {
   }
 
   /**
-   * The step does not fit the device any more, so the device was told nothing. It only matters when something older is
-   * remembered, which must not count once the session ended (`DesiredStateStore.settleEnd`).
+   * The step does not fit the device any more, so the device was told nothing and nobody knows what it would have set. It
+   * only matters when something older is remembered, which must not count once the session ended.
    */
   async unfit(
     device: DeviceRef,
     part: string,
-    action: { key: string; effects: StateEffect[] | null },
+    action: string,
     given: Readonly<Record<string, unknown>>,
     scope: FlowActionScope,
   ): Promise<void> {
@@ -106,11 +101,7 @@ export class DesiredStateLedger {
       this.logger.error(`What is remembered of the device ${device.deviceId} could not be read`, error);
       return;
     }
-    await this.write(
-      { ...device, part, action: action.key, arguments: { ...given }, effects: action.effects },
-      'refused',
-      scope,
-    );
+    await this.write({ ...device, part, action, arguments: { ...given }, effects: null }, 'refused', scope);
   }
 
   private async write(
@@ -119,13 +110,13 @@ export class DesiredStateLedger {
     { attemptId, failsFlow, resourceId, opensDoor }: FlowActionScope,
   ): Promise<void> {
     const refused = outcome === 'rejected' || outcome === 'refused';
-    // Whether the session ends is known only later (`DesiredStateStore.settleEnd` and `settleFailedEnd`).
+    // Whether the session ends is known only later (`DesiredStateStore.settleEnd`).
     if (refused && attemptId === null) return;
     const delivered = !refused && outcome !== 'unreachable';
     // A door that was not opened is as it was.
     if (opensDoor && !delivered) return;
     const onlyOff = outcome === 'unreachable' && failsFlow && attemptId === null;
-    const set = onlyOff && done.effects ? onlyOffOf(done.effects) : done.effects;
+    const set = onlyOff && done.effects ? offOf(done.effects) : done.effects;
     if (set?.length === 0) return;
     const effects = opensDoor && set ? set.map(({ state }) => ({ state, value: null })) : set;
     try {

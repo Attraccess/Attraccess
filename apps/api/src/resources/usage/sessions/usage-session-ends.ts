@@ -310,8 +310,8 @@ export class UsageSessionEnds {
           'Usage session changed while ending',
         );
         chargeTransactionId = settled.chargeTransactionId;
-        const idleId = activeSessionCounts?.after === 0 ? resourceId : null;
-        await this.lifecycle.settleDevicesOfEnd(scope, attemptId, despitePlan !== null, idleId);
+        const idleResourceId = activeSessionCounts?.after === 0 ? resourceId : null;
+        await this.lifecycle.settleDevicesOfEnd(scope, attemptId, { despiteFailure: !!despitePlan, idleResourceId });
         await this.lifecycle.sessions.deleteAttempt(attemptId, resourceId, scope);
         endedDespite =
           despitePlan === null

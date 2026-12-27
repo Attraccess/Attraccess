@@ -494,7 +494,7 @@ describe('a session start or end', () => {
       const it = await bench();
       await it.flow('on');
       await during(it, 'off', outcome);
-      await it.store.settleFailedEnd('attempt', null);
+      await it.store.settleEnd('attempt', { despiteFailure: true, idleResourceId: null });
       it.store.finishAttempt('attempt');
       await it.powerCut({ on: true });
       expect(it.actions).toEqual(['off']);
@@ -564,7 +564,7 @@ describe('a session start or end', () => {
     it.lamp.set('on', true);
     await quiet(40);
     expect(it.actions).toEqual([]);
-    await it.store.settleFailedEnd('attempt', null);
+    await it.store.settleEnd('attempt', { despiteFailure: true, idleResourceId: null });
     it.store.finishAttempt('attempt');
     await eventually(() => expect(it.actions).toEqual(['off']));
   });
@@ -641,7 +641,7 @@ describe('a session start or end', () => {
     await it.flow('on', { resourceId: 1 });
     await it.flow('dim', { parts: ['second'], args: { level: 0 }, resourceId: 1 });
     it.store.attempts.add('attempt');
-    await it.store.settleFailedEnd('attempt', 1);
+    await it.store.settleEnd('attempt', { despiteFailure: true, idleResourceId: 1 });
     it.lamp.set('on', true, { part: 'second' });
     await it.powerCut({ on: false });
     expect(it.actions).toEqual(['second/dim']);
@@ -653,7 +653,7 @@ describe('a session start or end', () => {
     await it.flow('off');
     await it.flow('on', { resourceId: 1 });
     it.store.attempts.add('attempt');
-    await it.store.settleFailedEnd('attempt', 1);
+    await it.store.settleEnd('attempt', { despiteFailure: true, idleResourceId: 1 });
     await it.powerCut({ on: false, level: 10 });
     expect(it.actions).toEqual([]);
   });

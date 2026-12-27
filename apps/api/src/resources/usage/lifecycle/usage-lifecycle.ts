@@ -36,7 +36,11 @@ import { ResourceOperatingAttributionService } from '../../operating-intervals/r
 import { OperatingShare } from '../../operating-intervals/operating-share';
 
 import { LOCK_TTL_MS, SWEEP_EVERY_MS } from '../sessions/session-change-coordination';
-import { DESIRED_STATE_STORE, type DesiredStateStore } from '../../../devices/desired-state/desired-state-store.port';
+import {
+  DESIRED_STATE_STORE,
+  type DesiredStateStore,
+  type DeviceSessionEnd,
+} from '../../../devices/desired-state/desired-state-store.port';
 import { SessionChangeTurns } from '../sessions/session-change-turns';
 import { AuditActor } from '../../../audit/recorder/audit-event';
 import type { PreStartOrigin } from '@attraccess/plugins-backend-sdk';
@@ -157,7 +161,7 @@ export class UsageLifecycle {
     @Optional() private readonly operatingAttributionService: ResourceOperatingAttributionService | undefined,
     private readonly flowExecutorService: ResourceFlowsExecutorService,
     @Inject(DESIRED_STATE_STORE)
-    private readonly deviceStates: Pick<DesiredStateStore, 'undoAttempt' | 'settleEnd' | 'settleFailedEnd'>,
+    private readonly deviceStates: Pick<DesiredStateStore, 'undoAttempt' | 'settleEnd'>,
     @Optional()
     private readonly metering?: ResourceMeteringService,
   ) {}
@@ -278,18 +282,9 @@ export class UsageLifecycle {
       );
   }
 
-  /**
-   * The session ended, with `despiteFailure` although a device failed. `idleResourceId`: null while other sessions run
-   * on the resource.
-   */
-  async settleDevicesOfEnd(
-    scope: TransactionScope,
-    attemptId: string,
-    despiteFailure: boolean,
-    idleResourceId: number | null,
-  ): Promise<void> {
-    if (despiteFailure) await this.deviceStates.settleFailedEnd(attemptId, idleResourceId, scope);
-    else await this.deviceStates.settleEnd(attemptId, scope);
+  /** The session ended: settles what still counts of what flows set on devices. */
+  async settleDevicesOfEnd(scope: TransactionScope, attemptId: string, end: DeviceSessionEnd): Promise<void> {
+    await this.deviceStates.settleEnd(attemptId, end, scope);
   }
 
   /**

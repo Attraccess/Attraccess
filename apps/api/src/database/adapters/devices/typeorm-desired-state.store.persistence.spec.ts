@@ -83,7 +83,7 @@ describe('TypeOrmDesiredStateStore on real PostgreSQL', () => {
   it('makes what a device refused count once the session ended all the same', async () => {
     await attempt('end');
     await store.add(entry('off', 'on', false, { attemptId: 'end', refused: true }));
-    await store.settleFailedEnd('end', null);
+    await store.settleEnd('end', { despiteFailure: true, idleResourceId: null });
     expect(await store.entries(plug)).toEqual([expect.objectContaining({ refused: false, delivered: false })]);
   });
 
@@ -102,13 +102,22 @@ describe('TypeOrmDesiredStateStore on real PostgreSQL', () => {
     });
     await store.add(entry('off', 'on', false, { attemptId: 'end', part: 'fourth' }));
     await store.add({ ...entry('lost', 'on', false, { ...refused, part: 'fifth' }), effects: null });
-    await store.settleEnd('end');
+    await store.settleEnd('end', { despiteFailure: false, idleResourceId: 1 });
     expect(
       (await store.entries(plug)).map((row) => [row.part, row.refused, row.delivered, row.onlyOff, row.effects]),
     ).toEqual([
       ['main', true, true, false, [{ state: 'on', value: false }]],
       ['second', true, true, false, [{ state: 'level', value: 40 }]],
-      ['third', false, false, true, [{ state: 'on', value: false }]],
+      [
+        'third',
+        false,
+        false,
+        true,
+        [
+          { state: 'on', value: false },
+          { state: 'level', value: null },
+        ],
+      ],
       ['fourth', false, true, false, [{ state: 'on', value: false }]],
       ['fifth', false, false, true, null],
     ]);
@@ -125,14 +134,15 @@ describe('TypeOrmDesiredStateStore on real PostgreSQL', () => {
     await store.add(entry('fan', 'fan', true, { attemptId: 'end' }));
     // The resource of the attempt counts, not the one the flow acted on.
     expect((await store.entries(plug)).map(({ resourceId }) => resourceId)).toEqual([1, 1, 1, 1]);
-    await store.settleFailedEnd('end', 1);
+    await store.settleEnd('end', { despiteFailure: true, idleResourceId: 1 });
     // What was switched on is ended, not deleted: an older entry would count again.
     expect((await store.entries()).map(({ part, onlyOff, effects }) => [part, onlyOff, effects])).toEqual([
       ['main', true, [{ state: 'on', value: null }]],
       ['second', true, [{ state: 'relay', value: false }]],
       ['unknown', true, null],
       ['main', false, [{ state: 'on', value: true }]],
-      ['main', false, [{ state: 'fan', value: true }]],
+      // Its flow may have stopped before the step that switches this off again.
+      ['main', true, [{ state: 'fan', value: null }]],
     ]);
   });
 

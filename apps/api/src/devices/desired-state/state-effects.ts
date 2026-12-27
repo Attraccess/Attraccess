@@ -34,17 +34,6 @@ export function effectsOf(
   });
 }
 
-/**
- * What an action would have set that cannot be called with what the flow gives it. Null when nobody can tell whether it
- * would have switched something off.
- */
-export function effectsUnfit(action: DeviceAction, states: readonly DeviceState[]): StateEffect[] | null {
-  const mayBeOff = declared(action).some(
-    ({ state, argument }) => typeof argument === 'string' && states.find(({ key }) => key === state)?.type !== 'number',
-  );
-  return mayBeOff ? null : effectsOf(action, {}, states);
-}
-
 /** Whether a value of an on/off state means off. A brightness of 0 is no such value. */
 const isOff = (value: DeviceValue | null): boolean =>
   value === false || (typeof value === 'string' && value.trim().toLowerCase() === 'off');
@@ -56,8 +45,9 @@ const isOn = (value: DeviceValue | null): boolean =>
 export const endedButOff = (effects: readonly StateEffect[]): StateEffect[] =>
   effects.map((effect) => (isOff(effect.value) ? effect : { ...effect, value: null }));
 
-export const onlyOffOf = (effects: readonly StateEffect[]): StateEffect[] =>
-  effects.filter(({ value }) => isOff(value));
+/** What counts of an action when only switching off does. Nothing when it switches nothing off. */
+export const offOf = (effects: readonly StateEffect[]): StateEffect[] =>
+  effects.some(({ value }) => isOff(value)) ? endedButOff(effects) : [];
 
 /** Whether nothing an entry says counts any more once the others are there. Undone attempts must find the older ones. */
 function supersededBy(newer: Pick<DesiredStateEntry, 'part' | 'action' | 'effects' | 'onlyOff'>) {
@@ -97,8 +87,8 @@ type Outlook = {
   remembered: Remembered[];
   ended: Ended[];
   /**
-   * Entries whose part, action or state the device does not have now. It may only be missing for a moment. Nothing older
-   * counts instead of them: the flow wanted something else since.
+   * Entries whose part, action or state the device does not have now. It may only be missing for a moment. An older entry
+   * that says otherwise does not count instead: the flow wanted something else since.
    */
   gone: DesiredStateEntry[];
   /** Entries that a newer one turned out to replace. */
@@ -113,7 +103,7 @@ export function outlook(entries: readonly DesiredStateEntry[], description: Devi
     const effects = description ? effectsNow(entry, description) : (entry.effects ?? []);
     if (effects === null || effects.length === 0) {
       gone.push(entry);
-      if (effects === null) endOlder(current, entry);
+      endOlder(current, entry);
       continue;
     }
     for (const effect of effects) current.set(JSON.stringify([entry.part, effect.state]), { entry, ...effect });
@@ -131,16 +121,15 @@ export function outlook(entries: readonly DesiredStateEntry[], description: Devi
   };
 }
 
-/** Ends what older entries set and this one, which cannot be done any more, would have changed. */
+/** Ends what older entries set and this one, which cannot be done now, set to something else. */
 function endOlder(
   current: Map<string, { entry: DesiredStateEntry; state: string; value: DeviceValue | null }>,
   entry: DesiredStateEntry,
 ): void {
-  for (const [key, older] of current) {
-    if (older.entry.part !== entry.part) continue;
-    // What it would have set is not known: what was switched off may stay so, the rest may be what it was to end.
-    const isEnded = entry.effects ? entry.effects.some(({ state }) => state === older.state) : !isOff(older.value);
-    if (isEnded) current.set(key, { entry, state: older.state, value: null });
+  for (const { state, value } of entry.effects ?? []) {
+    const key = JSON.stringify([entry.part, state]);
+    const older = current.get(key);
+    if (older && older.value !== value) current.set(key, { entry, state, value: null });
   }
 }
 
@@ -167,14 +156,13 @@ function effectsNow(entry: DesiredStateEntry, description: DeviceDescription): S
   if (!part || !action) return null;
   const effects = valuesSetBy(action, entry.arguments, part.states);
   if (!effects) return null;
-  const known = entry.effects && new Map(entry.effects.map(({ state, value }) => [state, value]));
-  return (
-    effects
-      .filter(({ state }) => !known || known.has(state))
-      // Written down as ended, such as an opened door: that is never done again, and nothing older counts instead.
-      .map((effect) => (known?.get(effect.state) === null ? { ...effect, value: null } : effect))
-      .filter(({ value }) => !entry.onlyOff || value === null || isOff(value))
-  );
+  if (!entry.effects) return entry.onlyOff ? offOf(effects) : effects;
+  const known = new Map(entry.effects.map(({ state, value }) => [state, value]));
+  const kept = effects
+    .filter(({ state }) => known.has(state))
+    // Written down as ended, such as an opened door: that is never done again, and nothing older counts instead.
+    .map((effect) => (known.get(effect.state) === null ? { ...effect, value: null } : effect));
+  return entry.onlyOff ? endedButOff(kept) : kept;
 }
 
 /** What Attraccess would do for one entry: an action, for the states the entry still stands for. */

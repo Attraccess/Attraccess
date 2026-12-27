@@ -8,8 +8,10 @@ import type {
   DeviceInterruptionRecord,
   LastRestore,
   NewDesiredState,
+  DeviceSessionEnd,
 } from '../../../devices/desired-state/desired-state-store.port';
-import { endedButOff, onlyOffOf, outdated } from '../../../devices/desired-state/state-effects';
+import { changesAtEnd } from '../../../devices/desired-state/session-end';
+import { outdated } from '../../../devices/desired-state/state-effects';
 import type { DeviceRef } from '../../../devices/model/node-config';
 import type { TransactionContext } from '../../transaction-context';
 import { UNIT_OF_WORK, type UnitOfWork } from '../../unit-of-work';
@@ -76,23 +78,14 @@ export class TypeOrmDesiredStateStore implements DesiredStateStore {
     await this.states(context).delete({ attemptId });
   }
 
-  async settleEnd(attemptId: string, context?: TransactionContext): Promise<void> {
+  async settleEnd(attemptId: string, end: DeviceSessionEnd, context?: TransactionContext): Promise<void> {
     const states = this.states(context);
-    for (const { id, effects } of await states.find({ where: { attemptId, refused: true } })) {
-      const off = effects && onlyOffOf(effects);
-      if (off?.length === 0) continue;
-      const left = { refused: false, delivered: false, onlyOff: true, ...(off && { effects: off }) };
-      await states.update({ id }, left);
-    }
-  }
-
-  async settleFailedEnd(attemptId: string, idleResourceId: number | null, context?: TransactionContext): Promise<void> {
-    const states = this.states(context);
-    await states.update({ attemptId, refused: true }, { refused: false, delivered: false });
-    if (idleResourceId === null) return;
-    for (const { id, effects } of await states.find({ where: { resourceId: idleResourceId, attemptId: IsNull() } })) {
-      const left = { onlyOff: true, effects: effects && endedButOff(effects) };
-      await states.update({ id }, left as Parameters<typeof states.update>[1]);
+    const { idleResourceId } = end;
+    const entries = await states.find({
+      where: [{ attemptId }, ...(idleResourceId === null ? [] : [{ resourceId: idleResourceId, attemptId: IsNull() }])],
+    });
+    for (const { id, ...change } of changesAtEnd(entries, attemptId, end)) {
+      await states.update({ id }, change as Parameters<typeof states.update>[1]);
     }
   }
 

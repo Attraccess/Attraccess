@@ -94,7 +94,10 @@ export class Bench {
   }
 
   /** What a control node of a flow does; resolves whether it failed. */
-  async flow(action: string, { parts = ['main'], args = {}, behaviour, attemptId, ...about }: Run = {}) {
+  async flow(
+    action: string,
+    { parts = ['main'], args = {}, behaviour, attemptId, resourceId = 1, ...about }: Run = {},
+  ) {
     const data = {
       provider: 'fake',
       deviceId: 'plug',
@@ -107,6 +110,7 @@ export class Bench {
     const context = {
       flowRunId: 'run-1',
       originAttemptId: attemptId,
+      resourceId,
       ...about,
       compileTemplate: (template: string) => template,
     };
@@ -176,7 +180,9 @@ export const during = async (
   await it.flow(action, { attemptId: 'attempt', behaviour, args });
   it.answer('confirmed');
 };
-export const endsAsUsual = async (it: Bench) => {
-  await it.store.settleEnd('attempt');
+
+/** `idleResourceId` null: others still use the resource. */
+export const endsAsUsual = async (it: Bench, idleResourceId: number | null = 1) => {
+  await it.store.settleEnd('attempt', { despiteFailure: false, idleResourceId });
   it.store.finishAttempt('attempt');
 };

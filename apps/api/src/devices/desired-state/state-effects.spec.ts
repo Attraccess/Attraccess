@@ -1,6 +1,6 @@
 import type { DeviceAction, DeviceDescription, DeviceStateEffect } from '@attraccess/plugins-backend-sdk';
 import type { DesiredStateEntry } from './desired-state-store.port';
-import { effectsOf, effectsUnfit, isSame, outlook, restoreSteps } from './state-effects';
+import { effectsOf, isSame, outlook, restoreSteps } from './state-effects';
 
 const name = { en: 'x', de: 'x' };
 const act = (key: string, sets: DeviceStateEffect[], more: Partial<DeviceAction> = {}): DeviceAction => ({
@@ -104,30 +104,46 @@ describe('what is done again for a device that returned', () => {
   });
 });
 
-describe('an action that cannot be done any more', () => {
-  const level = { key: 'level', name, type: 'number' as const };
-  const dim = [{ key: 'level', name, type: 'number' as const, required: true }];
+describe('an action that the device does not have now', () => {
+  const on = act('on', [{ state: 'on', value: true }]);
 
-  it('ends the states it set, and all that is not off when nobody knows which', () => {
-    const [oneOn, twoOn] = ['one', 'two'].map((state) => act(`${state}-on`, [{ state, value: true }]));
-    const off = act('three-off', [{ state: 'three', value: false }]);
-    const older = [done('one-on', { one: true }), done('two-on', { two: true }), done('three-off', { three: false })];
-    const device = described(oneOn, twoOn, off);
-    expect(told(device, [...older, done('lost', { one: false })]).map(([key]) => key)).toEqual(['two-on', 'three-off']);
-    expect(told(device, [...older, done('lost', {}, { effects: null })])).toEqual([['three-off', {}]]);
-    // It is there after all, but switches nothing off, which is all that counts of it.
-    const beep = done('one-on', {}, { effects: null, onlyOff: true });
-    expect(told(device, [...older, beep])).toHaveLength(3);
+  it('holds back what is older and says otherwise, but not what says the same or is about something else', () => {
+    const other = act('other', [{ state: 'two', value: true }]);
+    const older = [done('on', { on: true }), done('other', { two: true })];
+    expect(told(described(on, other), [...older, done('lost', { on: false })])).toEqual([['other', {}]]);
+    expect(told(described(on, other), [...older, done('lost', { on: true })])).toHaveLength(2);
   });
 
-  it('would have set what it always sets; a number is no switching off, anything else may be', () => {
-    expect(effectsUnfit(act('off', [{ state: 'on', value: false }], { arguments: dim }), [])).toEqual([
-      { state: 'on', value: false },
-    ]);
-    const bright = act('dim', [{ state: 'level', argument: 'level' }], { arguments: dim });
-    expect(effectsUnfit(bright, [level])).toEqual([]);
-    expect(effectsUnfit(bright, [])).toBeNull();
-    expect(effectsUnfit(act('set', [{ state: 'on', argument: 'value' }], { arguments: value }), [])).toBeNull();
+  it('holds nothing back when nobody knows what it set: that is settled when the session ends', () => {
+    const entries = [done('on', { on: true }), done('lost', {}, { effects: null })];
+    expect(told(described(on), entries)).toEqual([['on', {}]]);
+    expect(outlook(entries, described(on)).outrun).toEqual([]);
+  });
+});
+
+describe('an action of which only switching off counts', () => {
+  const set = act(
+    'set',
+    [
+      { state: 'on', argument: 'on' },
+      { state: 'level', argument: 'level' },
+    ],
+    {
+      arguments: [
+        { key: 'on', name, type: 'boolean' },
+        { key: 'level', name, type: 'number' },
+      ],
+    },
+  );
+
+  it('ends the rest it would have set when it switches off, and counts for nothing when it does not', () => {
+    const late = (values: Record<string, boolean | number>) =>
+      outlook([done('set', {}, { effects: null, onlyOff: true, arguments: values })], described(set));
+    expect(late({ on: false, level: 0 })).toMatchObject({
+      remembered: [{ state: 'on', value: false }],
+      ended: [{ state: 'level' }],
+    });
+    expect(late({ on: true, level: 5 })).toMatchObject({ remembered: [], ended: [], gone: [{ action: 'set' }] });
   });
 });
 

@@ -28,6 +28,16 @@ export interface DesiredStateEntry extends DeviceRef {
 
 export type NewDesiredState = Omit<DesiredStateEntry, 'id'>;
 
+export interface DeviceSessionEnd {
+  /**
+   * A device failed the flow, which may have stopped before it came to other devices: of all that flows of the idle
+   * resource set, only what they switched off still counts.
+   */
+  despiteFailure: boolean;
+  /** The resource of the session. Null while other sessions run there: what was set for them still counts. */
+  idleResourceId: number | null;
+}
+
 export const DEVICE_INTERRUPTION_MODES = ['restore', 'off', 'none'] as const;
 /** `restore`: every remembered state. `off`: only what was switched off. `none`: nothing. */
 export type DeviceInterruptionMode = (typeof DEVICE_INTERRUPTION_MODES)[number];
@@ -55,17 +65,11 @@ export interface DesiredStateStore {
   /** The session did not start or end: what its flows set counts no longer. */
   undoAttempt(attemptId: string, context?: TransactionContext): Promise<void>;
   /**
-   * The session ended as usual, also after its flow went on although a device refused something; before the attempt is
-   * deleted. What a device refused to switch off counts: nothing may start without a session. So does a refused step of
-   * which nobody knows what it sets. The rest that was refused is as it was before.
+   * The session ended; before the attempt is deleted. Nothing may start without a session, so what a device refused to
+   * switch off counts, and what flows had set is ended where a step of the end may have been to switch it off. Anything
+   * else that was refused is as it was before.
    */
-  settleEnd(attemptId: string, context?: TransactionContext): Promise<void>;
-  /**
-   * The session ended although a device failed; before the attempt is deleted. What a device refused counts. The flow
-   * may have stopped before it came to other devices, so of what flows of `idleResourceId` set, which is null while
-   * other sessions run there, only what they switched off still counts: nothing may start without a session.
-   */
-  settleFailedEnd(attemptId: string, idleResourceId: number | null, context?: TransactionContext): Promise<void>;
+  settleEnd(attemptId: string, end: DeviceSessionEnd, context?: TransactionContext): Promise<void>;
   /** The devices of a provider with a setting or a last restore. */
   devicesWithInterruption(provider: string): Promise<DeviceRef[]>;
   interruption(device: DeviceRef): Promise<DeviceInterruptionRecord>;
