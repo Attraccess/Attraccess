@@ -19,7 +19,8 @@ export interface AttractapCardStore {
   /**
    * Stores the card for the owner; with `activate` the owner's other cards are switched off in the same
    * transaction. The returned card carries the owner as passed in, projected to the card owner fields.
-   * Throws `CardAlreadyEnrolledError` when another record holds the UID (in any letter case); nothing is changed then.
+   * Throws `CardAlreadyEnrolledError` when another record holds the UID (in any letter case), and
+   * `CardOwnerDeletedError` when the owner was deleted meanwhile; nothing is changed then.
    */
   create(owner: AttractapCardOwner, card: NewAttractapNfcCard, activate: boolean): Promise<AttractapNfcCard>;
   /**

@@ -154,8 +154,9 @@ export interface UserStore {
    */
   findForDeletionConfirmation(email: string, tokenHash: string): Promise<UserRecord | null>;
   /**
-   * Retires the account: drops its credentials and database sessions, renames it to `identity`, clears tokens and
-   * soft-deletes it. Refuses while the user has a running usage session.
+   * Retires the account: removes its personal records (credentials, database sessions, cards, roles, API tokens and
+   * more, see `removePersonalRecords`), renames it to `identity`, clears tokens and soft-deletes it. Billing, usage and
+   * other history stay. Refuses while the user has a running usage session.
    */
   anonymizeUser(userId: number, identity: UserIdentity, context?: TransactionContext): Promise<AnonymizeUserOutcome>;
   /**

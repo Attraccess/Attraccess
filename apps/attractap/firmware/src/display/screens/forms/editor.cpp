@@ -113,6 +113,8 @@ void FormsScreen::closeFormsEditor(bool commit)
          if (editedText != this->formsEditorInitialText)
          {
             widget.textValue = editedText;
+            // The errors are about the old text; the web form drops them on an edit too.
+            this->clearFormFieldErrors();
          }
          this->updateFieldPreview(widget);
       }

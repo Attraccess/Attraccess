@@ -6,10 +6,11 @@ interface KeyInputProps {
   path: string;
   item: DraftKeyed;
   onChange: (change: Pick<DraftKeyed, 'key' | 'hasOwnKey'>) => void;
+  onBlur?: () => void;
 }
 
 /** The key comes from the name. Once flows may use it, it can only be looked at. */
-export function KeyInput({ path, item, onChange }: Readonly<KeyInputProps>) {
+export function KeyInput({ path, item, onChange, onBlur }: Readonly<KeyInputProps>) {
   const { t } = useFormTranslations();
   return (
     <TextInput
@@ -19,6 +20,7 @@ export function KeyInput({ path, item, onChange }: Readonly<KeyInputProps>) {
       value={item.key}
       isReadOnly={item.isSaved}
       onChange={(key) => onChange({ key, hasOwnKey: true })}
+      onBlur={onBlur}
     />
   );
 }

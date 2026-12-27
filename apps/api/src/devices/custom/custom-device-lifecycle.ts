@@ -141,6 +141,14 @@ export class CustomDeviceLifecycle<Definition, Dto> {
     await this.saved('updated', record, actor);
   }
 
+  /** Changes something about a device that is not in its definition: nobody who watches it has to look again. */
+  async noted(id: string, change: () => Promise<void>, actor: AuditActor): Promise<void> {
+    const record = await this.kind.store.find(id);
+    if (!record) throw notFound();
+    await change();
+    await this.saved('updated', record, actor);
+  }
+
   /** Through the device pages (`DELETE /devices/:provider/:deviceId`), which found the device under its own kind. */
   async remove(id: string, actor: AuditActor): Promise<void> {
     const record = await this.kind.store.find(id);

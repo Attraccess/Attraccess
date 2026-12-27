@@ -26,17 +26,17 @@ const loaded = (page) =>
 const tall = (page, height) => page.setViewportSize({ width: 1280, height });
 
 const lastSeen = new Date(Date.now() - 60_000).toISOString();
-const companion = (id, name, connected) => ({
+const companion = (id, name) => ({
   id,
   name,
   resources: [],
   locked: true,
-  connected,
+  connected: true,
   lastConnection: lastSeen,
   firstConnection: lastSeen,
   appVersion: '2.0.0',
 });
-const COMPANIONS = [companion(1, 'LASER-PC', true), companion(2, 'CNC-PC', true)];
+const COMPANIONS = [companion(1, 'K7PM'), companion(2, 'X4RD')];
 const shelly = (deviceId, name, model, isNew) => ({
   deviceId,
   name,
@@ -59,7 +59,11 @@ const shots = [
         .first()
         .click();
       // The kinds of the plugins appear a moment after the built-in ones.
-      await page.getByRole('dialog').getByText('Shelly', { exact: true }).first().waitFor({ timeout: 90000 });
+      for (const provider of ['matter', 'shelly', 'printers', 'wago'])
+        await page
+          .getByRole('dialog')
+          .locator(cy(`device-add-kind-${provider}`))
+          .waitFor({ timeout: 90000 });
     },
     clip: (page) => page.getByRole('dialog').last(),
     padding: 0,
@@ -128,14 +132,15 @@ const shots = [
         { platform: 'linux', arch: 'x64' },
       ];
       await pretend(page, '**/api/companion/versions', { version: '2.0.0', buildId: 'manual', platforms });
-      await pretend(page, '**/api/companion-devices', COMPANIONS);
-      for (const entry of COMPANIONS) await pretend(page, `**/api/companion-devices/${entry.id}`, entry);
-      return '/devices/companion';
+      await pretend(page, '**/api/companion-devices', []);
+      return `${ADD}/companion`;
     },
-    run: async (page) => {
+    run: async (page, { t }) => {
       await tall(page, 1100);
-      await page.getByText('CNC-PC').first().waitFor({ timeout: 90000 });
-      await loaded(page);
+      await page.getByText(t('Warten auf einen neuen PC', 'Waiting for a new PC')).waitFor({ timeout: 90000 });
+      // Only PCs that register while the page is open are shown.
+      await pretend(page, '**/api/companion-devices', COMPANIONS);
+      await page.getByText('X4RD').waitFor({ timeout: 90000 });
     },
     clip: 'main',
     padding: 0,

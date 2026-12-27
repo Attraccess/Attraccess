@@ -1,5 +1,5 @@
 import '@testing-library/jest-dom/vitest';
-import { cleanup, render, screen, waitFor, within } from '@testing-library/react';
+import { act, cleanup, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { MemoryRouter } from 'react-router-dom';
@@ -66,8 +66,10 @@ const apiError = (body: object) => Object.assign(new Error('request failed'), { 
 let stored: LicenseKeyDto[];
 let invalidate: ReturnType<typeof vi.spyOn>;
 
+let refetch: () => Promise<void>;
 function renderKeys() {
   const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+  refetch = () => queryClient.refetchQueries();
   invalidate = vi.spyOn(queryClient, 'invalidateQueries');
   return render(
     <MemoryRouter>
@@ -94,6 +96,32 @@ describe('LicenseKeys', () => {
   afterEach(() => {
     cleanup();
     useTranslationState.getState().setLanguage('en');
+  });
+
+  it('keeps the load error while a retry runs, also when it fails again', async () => {
+    let fail: () => void = () => undefined;
+    vi.mocked(listLicenseKeys).mockImplementation(
+      () => new Promise<never>((_resolve, reject) => (fail = () => reject(new Error('offline')))) as never,
+    );
+    renderKeys();
+    fail();
+    await userEvent.click(await screen.findByRole('button', { name: 'Retry' }));
+    await waitFor(() => expect(listLicenseKeys).toHaveBeenCalledTimes(2));
+    expect(screen.getByRole('button', { name: /Retry/ })).toHaveAttribute('data-pending', 'true');
+    expect(screen.getByRole('alert')).toBeInTheDocument();
+    fail();
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Retry' })).not.toHaveAttribute('data-pending'));
+    expect(screen.getByRole('alert')).toBeInTheDocument();
+  });
+
+  it('does not say that there are no keys after a failed refresh of an empty list', async () => {
+    stored = [];
+    renderKeys();
+    await screen.findByText(en.empty);
+    vi.mocked(listLicenseKeys).mockRejectedValueOnce(new Error('offline'));
+    await act(() => refetch());
+    expect(await screen.findByRole('alert')).toHaveTextContent(en.loadFailed);
+    expect(screen.queryByText(en.empty)).not.toBeInTheDocument();
   });
 
   it('shows each key with its kind, modules, limits and state', async () => {

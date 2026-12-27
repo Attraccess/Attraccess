@@ -100,6 +100,38 @@ describe('shared mass-introduction and supervision stores against Valkey', () =>
     expect(await a.attachReader('gone', { id: 3, name: 'x', state: MassIntroductionReaderState.ACTIVE })).toBe(false);
   });
 
+  it('numbers the sessions of an introducer in the order they become visible, whatever their clocks say', async () => {
+    expect(await a.create(session('n1', { createdAt: 3_000 }))).toBe(1);
+    expect(await b.create(session('n2', { createdAt: 2_000 }))).toBe(2);
+    // A client that lost the answer sends the script again: same session, same number.
+    expect(await a.create(session('n1', { createdAt: 3_000 }))).toBe(1);
+    expect(await b.create(session('n3', { createdAt: 1_000 }))).toBe(3);
+
+    await b.attachReader('n1', { id: 3, name: 'Entrance', state: MassIntroductionReaderState.ACTIVE });
+    // Sending it again also leaves what happened to the session since, and the rest of it, alone.
+    expect(await a.create(session('n1', { createdAt: 3_000 }))).toBe(1);
+    expect(await b.get('n1')).toMatchObject({ createdAt: 3_000, reader: { id: 3 } });
+    await b.detachReader('n1', 3);
+    const found = await a.findForIntroducer(1, { type: MassIntroductionTargetType.RESOURCE, id: 5 });
+    expect(Object.fromEntries(found.map(({ id, sequence }) => [id, sequence]))).toEqual({ n1: 1, n2: 2, n3: 3 });
+  });
+
+  it('keeps numbering and the session list at least as long as every session they cover', async () => {
+    await a.create(session('long', { expiresAt: Date.now() + 600_000 }));
+    await b.create(session('short', { expiresAt: Date.now() + 1_000 }));
+
+    const expectAllToOutlive = async (ms: number, ...keys: string[]) => {
+      for (const key of keys) expect(await clientA.pttl(`attraccess:mass-introduction:${key}`)).toBeGreaterThan(ms);
+    };
+    // A shorter session does not shorten them, a longer one extends them.
+    await expectAllToOutlive(600_000, 'session:long', 'public:public-long', 'sequence:1', 'introducer:1');
+    await a.create(session('longer', { expiresAt: Date.now() + 1_200_000 }));
+    await expectAllToOutlive(1_200_000, 'session:longer', 'public:public-longer', 'sequence:1', 'introducer:1');
+
+    for (const id of ['long', 'short', 'longer']) await a.remove(id);
+    expect(await b.create(session('next'))).toBe(4);
+  });
+
   it('grants a user at most once per session under concurrent joins on two instances', async () => {
     await a.create(session('s3'));
     let grants = 0;

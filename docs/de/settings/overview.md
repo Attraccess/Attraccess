@@ -141,7 +141,7 @@ Unter **Allgemein** legt **Wer die Ressourcennutzung sehen darf** fest, wer sieh
 | **Alle mit „Ressourcen lesen“** (Standard)     | Alle mit der Berechtigung **Ressourcen lesen**                                                                                                                            |
 | **Nur in die Ressource eingewiesene Personen** | Eingewiesene Personen (direkt oder über eine Gruppe), Einweiser und Wartende der Ressource sowie alle mit **Ressourcen bearbeiten** oder **Ressourcen-Zugriff verwalten** |
 
-Bei der zweiten Option finden alle anderen die Maschine weiter in der Liste, sehen aber nicht, ob sie benutzt wird. Erlaubt die Maschine [beaufsichtigte Nutzung](resources/introductions.md#beaufsichtigungsmodus), sehen sie **Verfügbar** oder **In Benutzung**, ohne Namen.
+Bei der zweiten Option finden alle anderen die Maschine weiter in der Liste, sehen aber nicht, ob sie benutzt wird. Auch der Gesamtwert ihrer [Zähler](flows/energy-metering.md) bleibt ihnen verborgen, denn eine steigende Zahl würde es verraten. Erlaubt die Maschine [beaufsichtigte Nutzung](resources/introductions.md#beaufsichtigungsmodus), sehen sie **Verfügbar** oder **In Benutzung**, ohne Namen.
 
 Die eigene Sitzung sehen Sie immer. Die Namen der Einweiser und Wartenden bleiben sichtbar, damit man weiß, wen man fragen kann. E-Mail-Adressen werden nie angezeigt.
 

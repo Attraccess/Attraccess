@@ -19,6 +19,11 @@
         "description": "End the current session and start your own with notes"
       }
     },
+    "notesDialog": {
+      "title": "Take over resource",
+      "description": "Confirming ends {{name}}'s session right away and starts your own.",
+      "descriptionUnknownUser": "Confirming ends the current session right away and starts your own."
+    },
     "successful": "Takeover Successful",
     "successfulDescription": "You have successfully taken over the resource and started a new session.",
     "error": "Takeover Failed",

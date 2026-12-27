@@ -341,6 +341,28 @@ void ReaderWorkflow::testProjectSwitch()
     runningList({});
     clearStatus();
 
+    // A number outside its limits, for both kinds of change: the form stays open and says what is allowed (ATT-1905).
+    for (const auto &[scope, action] : {std::pair{"Ab jetzt", "project-switch"}, std::pair{"Ganze Sitzung", "project-reassign"}}) {
+        openPicker();
+        pick("Zweitprojekt", scope);
+        const auto ofForm = R"("resourceId":1,"action":")" + std::string(action) + "\"";
+        server.push("RESOURCE_USAGE_FORM_REQUEST",
+                    "{\"requestId\":" + std::to_string(requestIdOf("SWITCH_SESSION_PROJECT")) + "," + ofForm +
+                        R"(,"forms":[{"id":8,"name":"Wechselprotokoll","fieldCount":1}]})");
+        pump();
+        server.push("RESOURCE_USAGE_FORM_FIELDS", "{" + ofForm + R"(,"formId":8,"offset":0,"totalFieldCount":1,"fields":[{"id":9,"name":"Stunden","type":"number","isRequired":true,"value":"11"}]})");
+        pump();
+        click("Absenden");
+        assert(server.last("RESOURCE_USAGE_FORM_SUBMIT_PAGE")["data"]["payload"]["action"].as<std::string>() == action);
+        server.push("RESOURCE_USAGE_FORM_PAGE_RESULT", "{" + ofForm + R"(,"formId":8,"offset":0,"valid":false,"errors":[{"fieldId":9,"code":"INVALID_NUMBER","limits":{"max":"10"}}]})");
+        pump();
+        assert(lv_screen_active() == Display::formsScreen.getScreen());
+        expectTexts({"Bitte eine Zahl bis 10 eingeben"});
+        click("Abbrechen");
+        runningList({});
+        clearStatus();
+    }
+
     // A refused switch says why on the button; the session keeps its project.
     openPicker();
     pick("Zweitprojekt");

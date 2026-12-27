@@ -320,6 +320,28 @@ describe('credential rotation with in-memory storage and fixture broker transpor
     expect((await row())?.phase).toBe('pending');
   });
 
+  it('keeps the credential when the broker did not answer the handoff in time, and a retry sends the same', async () => {
+    const answer = publish.getMockImplementation() as (...args: unknown[]) => Promise<void>;
+    publish.mockRejectedValueOnce(Object.assign(new Error('no answer'), { name: 'MqttAcknowledgementTimeoutError' }));
+    await expect(service.rotate(1, 'attraccess/wago', principal, guard())).rejects.toBeInstanceOf(
+      WagoCredentialRotationUncertainError,
+    );
+    const pending = await row();
+    expect(pending).toMatchObject({ phase: 'pending', encryptedCredentials: expect.any(String) });
+    // The controller may have it by now: another rotation would lock it out.
+    await expect(service.rotate(1, 'attraccess/wago', principal, guard())).rejects.toThrow('Retry the pending');
+
+    publish.mockImplementation(answer);
+    await expect(service.rotate(1, 'attraccess/wago', principal, guard(), true)).resolves.toEqual({
+      state: 'completed',
+      revision: 1,
+    });
+    const [first, second] = publish.mock.calls.map(([, , payload]) => JSON.parse(payload));
+    expect({ ...second, expiresAt: first.expiresAt }).toEqual(first);
+    expect(second.password).toBe(credential.password);
+    expect(rotate).toHaveBeenCalledTimes(1);
+  });
+
   it('does not call manual instructions a completed rotation', async () => {
     rotate.mockResolvedValue({ username: identity, instructions: ['synthetic-manual-instruction'] });
     await expect(service.rotate(1, 'attraccess/wago', principal, guard())).rejects.toThrow('incomplete');

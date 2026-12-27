@@ -1,0 +1,19 @@
+{
+  "name": "zigbee2mqtt",
+  "version": "0.1.0",
+  "main": {
+    "backend": {
+      "directory": "dist",
+      "entryPoint": "index.js"
+    },
+    "frontend": {
+      "directory": "frontend",
+      "entryPoint": "remoteEntry.js",
+      "styles": "style.css"
+    }
+  },
+  "attraccessVersion": {
+    "min": "2.1.0-beta.0"
+  },
+  "permissions": ["PLUGIN_STORAGE", "ACCESS_MQTT_SERVERS"]
+}

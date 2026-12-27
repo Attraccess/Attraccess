@@ -18,18 +18,24 @@
     "loadOlder": "Ältere Nachrichten laden",
     "back": "Posteingang",
     "you": "Sie",
-    "loadOlderFailed": "Ältere Nachrichten konnten nicht geladen werden. Bitte versuchen Sie es erneut."
+    "loadOlderFailed": "Ältere Nachrichten konnten nicht geladen werden. Bitte versuchen Sie es erneut.",
+    "loadFailed": "Die Nachrichten konnten nicht geladen werden."
   },
   "composer": {
     "placeholder": "Nachricht schreiben…",
     "send": "Senden",
     "attachedResource": "Ressource",
-    "removeReference": "Angehängte Ressource entfernen"
+    "removeReference": "Angehängte Ressource entfernen",
+    "sendFailed": "Die Nachricht wurde nicht gesendet. Bitte versuchen Sie es erneut.",
+    "sendRateLimited": "Sie senden zu viele Nachrichten in kurzer Zeit. Bitte versuchen Sie es in {{seconds}} Sekunden erneut."
   },
   "toast": {
     "newMessageTitle": "Neue Nachricht von {{sender}}",
     "newMessageFallbackSender": "Jemand",
-    "openMessage": "Öffnen"
+    "openMessage": "Öffnen",
+    "sendFailedTitle": "Nachricht nicht gesendet",
+    "sendFailedDescription": "Eine Ihrer Nachrichten wurde nicht gesendet. Bitte öffnen Sie die Unterhaltung und schreiben Sie sie erneut.",
+    "sendRateLimitedDescription": "Sie senden zu viele Nachrichten in kurzer Zeit. Bitte warten Sie {{seconds}} Sekunden, öffnen Sie dann die Unterhaltung und schreiben Sie Ihre Nachricht erneut."
   },
   "settingsButton": "Einstellungen"
 }

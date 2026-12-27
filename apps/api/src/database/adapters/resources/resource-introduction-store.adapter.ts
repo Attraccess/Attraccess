@@ -77,14 +77,24 @@ export class TypeOrmResourceIntroductionStore implements ResourceIntroductionSto
   }
 
   async createForGroup(groupId: number, userId: number, tutorUserId?: number): Promise<IntroductionRecord> {
-    const saved = await this.introductions.save(
-      this.introductions.create({
-        resourceGroup: { id: groupId },
-        receiverUser: { id: userId },
-        ...(tutorUserId != null ? { tutorUser: { id: tutorUserId } } : {}),
-      }),
-    );
-    return toIntroductionRecord(saved);
+    return this.insertOrFind({ resourceGroupId: groupId, receiverUserId: userId }, tutorUserId);
+  }
+
+  /**
+   * The unique indexes allow one introduction per user and resource or group. When a concurrent request inserted it
+   * first, its row is returned, so both attach their history to the same introduction.
+   */
+  private async insertOrFind(
+    owner: { receiverUserId: number } & ({ resourceId: number } | { resourceGroupId: number }),
+    tutorUserId: number | undefined,
+  ): Promise<IntroductionRecord> {
+    await this.introductions
+      .createQueryBuilder()
+      .insert()
+      .values({ ...owner, ...(tutorUserId != null ? { tutorUserId } : {}) })
+      .orIgnore()
+      .execute();
+    return toIntroductionRecord(await this.introductions.findOneByOrFail(owner));
   }
 
   async findById(introductionId: number): Promise<IntroductionRecord | null> {
@@ -137,14 +147,7 @@ export class TypeOrmResourceIntroductionStore implements ResourceIntroductionSto
   }
 
   async create(resourceId: number, userId: number, tutorUserId?: number): Promise<IntroductionRecord> {
-    const saved = await this.introductions.save(
-      this.introductions.create({
-        resource: { id: resourceId },
-        receiverUser: { id: userId },
-        ...(tutorUserId != null ? { tutorUser: { id: tutorUserId } } : {}),
-      }),
-    );
-    return toIntroductionRecord(saved);
+    return this.insertOrFind({ resourceId, receiverUserId: userId }, tutorUserId);
   }
 
   async setTutor(introductionId: number, tutorUserId: number): Promise<void> {

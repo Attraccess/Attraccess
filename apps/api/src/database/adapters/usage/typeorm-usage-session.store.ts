@@ -15,8 +15,12 @@ import {
   parseFormImageIds,
   UsageSessionEndReason,
 } from '@attraccess/application-models';
-import type { SupervisionMode, UsageSessionResource } from '@attraccess/application-models';
-import type { ListSort, UsageHistorySortField } from '@attraccess/application-models';
+import type {
+  ListSort,
+  SupervisionMode,
+  UsageHistorySortField,
+  UsageSessionResource,
+} from '@attraccess/application-models';
 import type {
   UsageBillingItemDraft,
   UsageLifecycleAttempt,
@@ -47,6 +51,7 @@ import {
   findContinuationId,
   inheritDeadline,
 } from './usage-continuations';
+import { createPending } from './pending-session-start';
 import * as projectChanges from './project-change-queries';
 import { findRecentlyUsedResourceIds } from './recently-used-queries';
 import { toUsageLifecycleAttempt, toUsageSession } from './usage-session-mapping';
@@ -423,44 +428,7 @@ export class TypeOrmUsageSessionStore implements UsageSessionStore {
     draft: PendingSessionDraft,
     context?: TransactionContext,
   ): Promise<UsageSessionWithParties> {
-    const manager = this.managers.resolve(context);
-    const { resourceId, userId } = draft;
-    const usageData: Partial<ResourceUsage> = {
-      resourceId,
-      usageAction: ResourceUsageAction.Usage,
-      userId,
-      startTime: draft.startTime,
-      startNotes: draft.startNotes,
-      endTime: null,
-      endNotes: null,
-      isFinalized: false,
-      lifecyclePending: true,
-      sessionDurationCreditsPerMinute: draft.sessionDurationCreditsPerMinute,
-      operatingDurationCreditsPerMinute: draft.operatingDurationCreditsPerMinute,
-      creditsPerUsage: draft.creditsPerUsage,
-      meterRates: draft.meterRates,
-    };
-    if (draft.supervisorUserId !== undefined) usageData.supervisorUserId = draft.supervisorUserId;
-    if (draft.projectId !== undefined) usageData.projectId = draft.projectId;
-    if (draft.autoEndAt) {
-      usageData.autoEndAt = draft.autoEndAt;
-      usageData.maxAutoEndAt = draft.maxAutoEndAt ?? null;
-      usageData.estimatedDurationMinutes = draft.estimatedDurationMinutes ?? null;
-      usageData.autoEndWarnedOffsetMinutes = draft.autoEndWarnedOffsetMinutes ?? null;
-    }
-
-    const { identifiers } = await manager.createQueryBuilder().insert().into(ResourceUsage).values(usageData).execute();
-
-    const createdSession = await manager.findOne(ResourceUsage, {
-      where: { id: identifiers[0].id as number },
-      relations: { resource: true, user: true, project: true },
-    });
-    if (!createdSession) throw new Error('Failed to retrieve the newly created session.');
-
-    // Use the user read inside this transaction, not the potentially stale authentication object.
-    createdSession.billingFactor = createdSession.user.billingFactor;
-    await manager.update(ResourceUsage, createdSession.id, { billingFactor: createdSession.billingFactor });
-    return toSessionWithParties(createdSession);
+    return toSessionWithParties(await createPending(this.managers.resolve(context), draft));
   }
 
   createContinuationSession(draft: ContinuationDraft, context: TransactionContext): Promise<UsageSessionWithParties> {

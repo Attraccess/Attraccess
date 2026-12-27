@@ -24,8 +24,11 @@ function freeToMove(inputs: DraftArgument[], wanting: DraftArgument[]): DraftArg
   return free.length === wanting.length ? free : freeToMove(inputs, free);
 }
 
-/** Writes each key that can be used by now where the request still has the input's earlier one. */
-function withPlacedKeys<Request>(
+/**
+ * Writes each key that can be used by now where the request still has the input's earlier one. Call it once a name or
+ * key has been typed, not per keystroke: a key that is only passed through would take over its placeholders.
+ */
+export function withPlacedKeys<Request>(
   action: DraftAction<Request>,
   rewritten: RequestRewriter<Request>,
 ): DraftAction<Request> {
@@ -55,19 +58,15 @@ function withPlacedKeys<Request>(
   };
 }
 
-/** The action with one argument changed. A new key is also written where the request uses the old one. */
-export function withArgument<Request>(
-  action: DraftAction<Request>,
-  argument: DraftArgument,
-  rewritten: RequestRewriter<Request>,
-): DraftAction<Request> {
+/** The action with one argument changed. The request keeps the old key until `withPlacedKeys`. */
+export function withArgument<Request>(action: DraftAction<Request>, argument: DraftArgument): DraftAction<Request> {
   const changed = action.arguments.map((item) =>
     item.uid !== argument.uid
       ? item
       : // Remember what the request has before the key moves away from it.
         { ...argument, ...(argument.key === item.key ? {} : { placedKey: placedKeyOf(item) }) },
   );
-  return withPlacedKeys({ ...action, arguments: changed }, rewritten);
+  return { ...action, arguments: changed };
 }
 
 /** The action without one argument, which may free the key a sibling waits for. */

@@ -15,6 +15,8 @@ export interface PluginDeviceDetails {
   /** The provider lets the page offer Delete / a name field. */
   removable: boolean;
   renamable: boolean;
+  /** `DeviceDescription.features` of the provider. Missing on hosts older than this. */
+  features?: readonly string[];
   health: { state: string; reason: string | null; since: string | null };
 }
 
@@ -64,12 +66,17 @@ export interface DeviceTab {
 }
 
 export interface PluginDeviceUi {
-  /** The key of the backend `DeviceProvider` that `sections` and `tabs` belong to: `matter`, `shelly`, `wago`, `cesentry`, `http`, `mqtt`. */
+  /** The key of the backend `DeviceProvider` that `sections` and `tabs` belong to: `matter`, `shelly`, `wago`, `cesentry`, `http`, `mqtt`, `companion`. */
   provider: string;
   /** The provider's name on tabs and in the device list; the key by default. */
   providerName?: string;
   /** What is offered in the "Add device" picker: one entry per kind, usually exactly one. */
   kinds: DeviceKindUi[];
+  /**
+   * One sentence for the Delete confirmation of the provider's devices: what else deleting does, e.g. that the device
+   * also leaves its network. In the user's language. Hosts older than this ignore it.
+   */
+  deleteNotice?: string;
   sections?: DeviceSection[];
   tabs?: DeviceTab[];
 }

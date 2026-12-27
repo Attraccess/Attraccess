@@ -121,6 +121,9 @@ export class UsageSessionNotifications {
       );
     }
 
+    if (prepared.existingActiveSession) {
+      this.recordSessionEnd(prepared.existingActiveSession.startTime, prepared.attempt.transitionTime);
+    }
     this.metricsService.resourceUsageSessionsTotal.inc({ action: 'start' });
     this.metricsService.resourceUsageSessionsActive.inc();
 
@@ -186,12 +189,7 @@ export class UsageSessionNotifications {
       );
     }
 
-    this.metricsService.resourceUsageSessionsTotal.inc({ action: 'end' });
-    this.metricsService.resourceUsageSessionsActive.dec();
-    if (updatedUsage?.startTime && updatedUsage?.endTime) {
-      const durationSeconds = (updatedUsage.endTime.getTime() - updatedUsage.startTime.getTime()) / 1000;
-      this.metricsService.resourceUsageDurationSeconds.observe(durationSeconds);
-    }
+    this.recordSessionEnd(updatedUsage?.startTime, updatedUsage?.endTime);
 
     if (!skipNoteNotification && dto.notes?.trim()) {
       this.eventEmitter.emit(
@@ -203,6 +201,14 @@ export class UsageSessionNotifications {
           lastName: user.lastName,
         }),
       );
+    }
+  }
+
+  private recordSessionEnd(startTime: Date | null | undefined, endTime: Date | null | undefined): void {
+    this.metricsService.resourceUsageSessionsTotal.inc({ action: 'end' });
+    this.metricsService.resourceUsageSessionsActive.dec();
+    if (startTime && endTime) {
+      this.metricsService.resourceUsageDurationSeconds.observe((endTime.getTime() - startTime.getTime()) / 1000);
     }
   }
 

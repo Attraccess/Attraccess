@@ -38,6 +38,7 @@ export type {
 export type DeviceLiveUpdate =
   | {
       eventType: 'values';
+      name?: string;
       health: { state: string; reason: string | null; since: string | null };
       interrupted: string | null;
       readings: {

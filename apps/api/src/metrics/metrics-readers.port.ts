@@ -36,3 +36,10 @@ export interface ResetReportCountReader {
   /** Counts stored reset reports of the given reasons per reader and reason. */
   countByReaderAndReason(window: ResetReportWindow, reasons: readonly string[]): Promise<ResetReportCount[]>;
 }
+
+export const OVERDUE_MAINTENANCE_COUNT_READER = Symbol.for('attraccess.metrics.overdue-maintenance-count-reader');
+
+export interface OverdueMaintenanceCountReader {
+  /** Existing resources with a started maintenance whose planned end has passed at `now` and that is not completed. */
+  countResourcesWithOverdueMaintenance(now: Date): Promise<number>;
+}

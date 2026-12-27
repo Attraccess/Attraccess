@@ -17,7 +17,7 @@ flowchart LR
   stopped([Nutzung beendet]) --> off[Gerät steuern<br/>Strom Laser: Ausschalten]
 ```
 
-1. [Fügen Sie die Steckdose oder das Relais hinzu](devices/mqtt-devices.md). Bei Tasmota, Zigbee2MQTT und ESPHome tippen Sie fast nichts ein. Für jedes andere Relais legen Sie zwei Aktionen fest:
+1. [Fügen Sie die Steckdose oder das Relais hinzu](devices/mqtt-devices.md). Bei Tasmota und ESPHome tippen Sie fast nichts ein. Für jedes andere Relais legen Sie zwei Aktionen fest:
 
    | Aktion          | Topic                   | Nachricht |
    | --------------- | ----------------------- | --------- |

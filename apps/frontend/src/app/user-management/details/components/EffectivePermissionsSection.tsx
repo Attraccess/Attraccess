@@ -3,6 +3,7 @@ import { DataTableLoadError, useDataTableQuery, useTranslations } from '@attracc
 import { useMemo, type ReactNode } from 'react';
 import { PermissionChipGroups } from '../../../../components/permissionList';
 import { useAuth } from '../../../../hooks/useAuth';
+import { combinedQuery } from './combinedQuery';
 import en from '../en.json';
 import de from '../de.json';
 
@@ -22,19 +23,10 @@ export function EffectivePermissionsSection({ userId }: EffectivePermissionsSect
   const { data: allPermissions } = permissionsQuery;
   const { data: userRoles } = userRolesQuery;
 
-  const queries = [rolesQuery, permissionsQuery, userRolesQuery];
-  const missing = queries.filter((query) => query.data === undefined);
-  const { isLoading, error } = useDataTableQuery(
-    {
-      data: missing.length ? undefined : true,
-      error: missing.find((query) => query.error)?.error,
-      isError: missing.some((query) => query.isError),
-      isLoading: missing.some((query) => query.isLoading),
-      isPaused: missing.some((query) => query.isPaused),
-      refetch: () => missing.filter((query) => query.isError).forEach((query) => void query.refetch()),
-    },
-    { errorMessage: { title: t('effectivePermissions.loadError') }, resetKey: userId },
-  );
+  const { isLoading, error } = useDataTableQuery(combinedQuery([rolesQuery, permissionsQuery, userRolesQuery]), {
+    errorMessage: { title: t('effectivePermissions.loadError') },
+    resetKey: userId,
+  });
 
   const effectivePermKeys = useMemo(() => {
     if (!allRoles || !userRoles) return new Set<string>();

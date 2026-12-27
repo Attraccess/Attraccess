@@ -22,7 +22,7 @@ import { randomBytes } from 'crypto';
 import { addDays } from 'date-fns';
 
 import type { TransactionContext } from '../../database/transaction-context';
-import { UNIT_OF_WORK, type TransactionScope, type UnitOfWork } from '../../database/unit-of-work';
+import { UNIT_OF_WORK, runWithRetry, type TransactionScope, type UnitOfWork } from '../../database/unit-of-work';
 
 import { UserDirectory } from './directory/user-directory';
 
@@ -418,7 +418,8 @@ export class UsersService {
     await this.emailService.sendDeleteAccountConfirmationEmail(user, token);
   }
 
-  async confirmSelfDeletion(email: string, token: string): Promise<void> {
+  /** The id of the account deleted now, or null when the confirmation was already used. */
+  async confirmSelfDeletion(email: string, token: string): Promise<number | null> {
     const expected = this.tokenHashService.hashToken(token);
     const user = await this.store.findForDeletionConfirmation(normalizeEmail(email), expected);
 
@@ -431,10 +432,12 @@ export class UsersService {
     }
 
     if (user.deletedAt) {
-      return;
+      return null;
     }
 
-    this.recordDeletedLocale(await this.anonymizeAndSoftDelete(user.id));
+    const deleted = await this.anonymizeAndSoftDelete(user.id);
+    this.recordDeletedLocale(deleted);
+    return deleted ? user.id : null;
   }
 
   /** The name and address that replace those of a deleted account; both stay unique. */
@@ -445,8 +448,8 @@ export class UsersService {
 
   private async anonymizeAndSoftDelete(id: number): Promise<{ locale: string | null } | null> {
     // ponytail: wrap check-then-delete in a transaction to close the TOCTOU race where two concurrent
-    // deletions of the last two administrators could both pass the isLastAdministrator guard and both proceed
-    return this.uow.run(async (transaction) => {
+    // deletions of the last two administrators could both pass the isLastAdministrator guard and both proceed. Repeated when it collides with someone changing the same account right now.
+    return runWithRetry(this.uow, async (transaction) => {
       if (await this.rbacService.isLastAdministrator(id, transaction)) {
         throw new ForbiddenException('Cannot delete the last administrator');
       }

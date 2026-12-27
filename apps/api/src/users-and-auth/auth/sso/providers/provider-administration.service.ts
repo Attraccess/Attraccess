@@ -4,7 +4,7 @@ import type { SsoProviderRecord, SsoRoleHandling, SsoUserHandling } from '@attra
 
 import { AuthenticatedUser } from '@attraccess/plugins-backend-sdk';
 
-import { ForbiddenException, Inject, Injectable, Optional } from '@nestjs/common';
+import { ForbiddenException, Inject, Injectable, Logger, Optional } from '@nestjs/common';
 
 import { EventEmitter2 } from '@nestjs/event-emitter';
 
@@ -15,6 +15,7 @@ import {
   type AuditOrigin,
   type AuditRecorder,
 } from '../../../../audit/recorder/audit-event';
+import { SessionService } from '../../session.service';
 import { SsoProviderUsersService, type KeptSsoUsers } from '../../../users/sso-provider-users.service';
 import { UserPasswordService } from '../../../users/user-password.service';
 import { UsersService } from '../../../users/users.service';
@@ -70,6 +71,8 @@ export interface SsoProviderDeletionResult {
  */
 @Injectable()
 export class SsoProviderAdministrationService {
+  private readonly logger = new Logger(SsoProviderAdministrationService.name);
+
   constructor(
     private readonly ssoService: SSOService,
     private readonly rbacService: RbacService,
@@ -77,6 +80,7 @@ export class SsoProviderAdministrationService {
     private readonly providerUsers: SsoProviderUsersService,
     private readonly usersService: UsersService,
     private readonly passwordService: UserPasswordService,
+    private readonly sessionService: SessionService,
     @Inject(AUDIT_RECORDER) private readonly audit: AuditRecorder,
     // optional: only the system alerts listen; a missing emitter (unit tests) just means nobody is told
     @Optional() private readonly events?: EventEmitter2,
@@ -211,6 +215,13 @@ export class SsoProviderAdministrationService {
     for (const user of deleted) {
       this.usersService.recordDeletedUser(user);
       await this.audit.record(identityAuditEvent('user_deleted', origin, { id: user.id }));
+    }
+    // Last, and no further after a failure: with an unreachable session store every user would wait for its timeout.
+    for (const [index, user] of deleted.entries()) {
+      if (await this.sessionService.removeSessionsOfDeletedUser(user.id)) continue;
+      const skipped = deleted.length - index - 1;
+      if (skipped) this.logger.warn(`Left the stored sessions of ${skipped} more deleted users to expire on their own`);
+      break;
     }
 
     return {

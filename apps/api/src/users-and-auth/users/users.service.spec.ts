@@ -1,3 +1,5 @@
+import { registerPersistenceErrorClassifier } from '../../database/persistence-errors';
+import { postgresErrorClassifier } from '../../database/postgres/postgres-errors';
 import { AuthenticatedUser } from '@attraccess/plugins-backend-sdk';
 jest.mock('crypto', () => {
   const actual = jest.requireActual('crypto');
@@ -504,7 +506,7 @@ describe('UsersService', () => {
         },
       );
 
-      await expect(fixture.service.confirmSelfDeletion('deleted@example.com', 'tok')).resolves.toBeUndefined();
+      await expect(fixture.service.confirmSelfDeletion('deleted@example.com', 'tok')).resolves.toBeNull();
 
       expect(fixture.store.users.find((user) => user.id === 2)?.deletedAt).toBeNull();
     });
@@ -548,6 +550,11 @@ describe('UsersService', () => {
         'DeleteAccountTokenInvalidException',
       );
       expect(fixture.store.users[0].deletedAt).toBeNull();
+
+      const deletedId = await fixture.service.confirmSelfDeletion('a@example.com', 'tok');
+
+      expect(deletedId).toBe(fixture.store.users[0].id);
+      expect(fixture.store.users[0].deletedAt).toBeInstanceOf(Date);
     });
 
     it('retains confirmation token evidence while confirming an account deletion', async () => {
@@ -590,6 +597,19 @@ describe('UsersService', () => {
       fixture.store.activeUsageUserIds.add(user.id);
 
       await expect(fixture.service.deleteOne(user.id)).rejects.toThrow(UserHasActiveUsageSessionsException);
+    });
+
+    it('repeats a deletion that collided with another change of the account', async () => {
+      registerPersistenceErrorClassifier(postgresErrorClassifier);
+      const [user] = fixture.store.seed({});
+      const anonymize = jest.spyOn(fixture.store, 'anonymizeUser');
+      anonymize.mockRejectedValueOnce(Object.assign(new Error('deadlock detected'), { code: '40P01' }));
+
+      await fixture.service.deleteOne(user.id);
+
+      expect(anonymize).toHaveBeenCalledTimes(2);
+      expect(fixture.store.users[0].deletedAt).not.toBeNull();
+      expect(fixture.mockMetricsService.usersTotal.dec).toHaveBeenCalledTimes(1);
     });
 
     it('reports an unknown user and treats a deleted one as done', async () => {

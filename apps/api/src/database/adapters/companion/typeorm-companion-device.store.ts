@@ -8,8 +8,9 @@ import {
   type CompanionDeviceRecord,
 } from '@attraccess/application-models';
 import { Repository } from 'typeorm';
-import type { CompanionDeviceStore } from '../../../companion/companion-device.port';
+import { CompanionNameTakenError, type CompanionDeviceStore } from '../../../companion/companion-device.port';
 import { COMPANION_PROVIDER } from '../../../companion/devices/companion-description';
+import { isUniqueViolation } from '../../persistence-errors';
 
 function toRecord(entity: CompanionDevice): CompanionDeviceRecord {
   return {
@@ -55,10 +56,15 @@ export class TypeOrmCompanionDeviceStore implements CompanionDeviceStore {
     await this.devices.update(id, { locked });
   }
 
-  async updateDevice(id: number, changes: CompanionDeviceChanges): Promise<CompanionDeviceRecord> {
+  async updateDevice(id: number, changes: CompanionDeviceChanges): Promise<CompanionDeviceRecord | null> {
     // Without a field to set, TypeORM refuses the update.
-    if (Object.values(changes).some((value) => value !== undefined)) await this.devices.update(id, changes);
-    return toRecord(await this.devices.findOneOrFail({ where: { id } }));
+    if (Object.values(changes).some((value) => value !== undefined)) {
+      await this.devices.update(id, changes).catch((error: unknown) => {
+        // The name is the only unique column.
+        throw isUniqueViolation(error) ? new CompanionNameTakenError() : error;
+      });
+    }
+    return this.findDevice(id);
   }
 
   async deleteDevice(id: number): Promise<void> {

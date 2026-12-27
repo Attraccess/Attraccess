@@ -52,6 +52,7 @@ export function useAuditLogActivity({
     state: table,
     params,
     result: activity,
+    tableProps,
   } = useServerTableQuery(useAuditControllerList<AuditControllerListResponse>, {
     columns,
     defaultSort: { column: 'at', direction: 'descending' },
@@ -78,5 +79,5 @@ export function useAuditLogActivity({
    * rows in the list's order (it sets its own cursor and length); undefined while the filters are invalid.
    */
   const filterQuery = parsed.request && params;
-  return { table, activity, appliedFilterError, filterQuery };
+  return { table, activity, loadState: tableProps, appliedFilterError, filterQuery };
 }

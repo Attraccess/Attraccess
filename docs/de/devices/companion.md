@@ -20,17 +20,17 @@ sequenceDiagram
 
 ## Einen PC einrichten
 
-![Die Companion-Seite mit zwei registrierten PCs, den Download-Schaltflächen und der Einrichtungsanleitung](../../_media/app/de/devices-companion.webp)
+![Die Seite zum Hinzufügen eines Companion-PCs mit den Download-Schaltflächen, der Einrichtungsanleitung und zwei PCs, die sich gerade registriert haben](../../_media/app/de/devices-companion.webp)
 
-1. Öffnen Sie am PC Attraccess → **Geräte** → **Companion** und laden Sie die App herunter. Installieren und starten Sie sie. Für einen Mac siehe [unten](#auf-einem-mac-installieren).
+1. Öffnen Sie am PC Attraccess → **Geräte** → **Alle Geräte**, klicken Sie auf **Gerät hinzufügen** und wählen Sie **Companion-PC**. Laden Sie die App herunter, installieren und starten Sie sie. Für einen Mac siehe [unten](#auf-einem-mac-installieren).
 2. Legen Sie eine **PIN** mit mindestens 4 Zeichen fest. Alle, die den PC betreuen, brauchen sie: Die App fragt danach, bevor sie ihre Einstellungen öffnet oder sich beendet. Bewahren Sie die PIN sicher auf.
-3. Tragen Sie die Adresse Ihres Attraccess-Servers ein und klicken Sie auf **Verbinden**. Der PC erscheint unter **Registrierte Geräte**.
-4. Öffnen Sie in Attraccess das ⋮-Menü des PCs, wählen Sie **Bearbeiten** und geben Sie ihm einen erkennbaren Namen.
+3. Tragen Sie die Adresse Ihres Attraccess-Servers ein und klicken Sie auf **Verbinden**. Ist die Seite aus Schritt 1 noch offen, erscheint der PC dort unter **Neue PCs**. Er steht auch in der Liste aller Geräte.
+4. Wählen Sie den PC aus, um seine Seite zu öffnen, und geben Sie ihm im Tab **Einstellungen** einen erkennbaren Namen. Zwei PCs können nicht gleich heißen.
 5. Sagen Sie Attraccess mit einem [Flow](#einen-pc-für-eine-sitzung-entsperren), wann es ihn sperren und entsperren soll.
 
 Die App ist auf einem PC mit deutscher Sprache deutsch, auf allen anderen englisch. Sie startet, wenn sich jemand am PC anmeldet, und installiert [Updates](#updates-der-app) von selbst von Ihrem Attraccess-Server.
 
-Für diese Seite brauchen Sie **Ressourcen bearbeiten** (`resources.update`). Um die Downloads zu sehen, brauchen Sie außerdem **Systemeinstellungen verwalten** (`system.settings.manage`), um einen PC zu löschen **Ressourcen löschen** (`resources.delete`).
+Um die PCs zu sehen, umzubenennen und ihre automatische Abmeldung zu ändern, brauchen Sie **Ressourcen bearbeiten** (`resources.update`). Um einen PC mit den Downloads hinzuzufügen und den Hinweis **Update verfügbar** zu sehen, brauchen Sie außerdem **Systemeinstellungen verwalten** (`system.settings.manage`), um einen PC zu löschen **Ressourcen löschen** (`resources.delete`).
 
 ### Auf einem Mac installieren
 
@@ -68,8 +68,8 @@ Sein Menü hat **Ressourcenansicht öffnen** (die Seite der Maschine), **Einstel
 
 ### Automatische Abmeldung ändern
 
-1. Öffnen Sie in Attraccess **Geräte** → **Companion** und wählen Sie im ⋮-Menü des PCs **Bearbeiten**.
-2. Tragen Sie bei **Automatische Abmeldung (Sekunden)** 10 bis 3600 ein und speichern Sie.
+1. Öffnen Sie in Attraccess **Geräte** → **Alle Geräte** und wählen Sie im ⋮-Menü des PCs **Bearbeiten**. Um nur PCs zu sehen, stellen Sie **Herkunft** auf **Companion**.
+2. Tragen Sie unter **Companion** bei **Automatische Abmeldung (Sekunden)** 10 bis 3600 ein und speichern Sie.
 
 Die neue Zeit gilt, sobald der Sperrbildschirm das nächste Mal geladen wird; niemand wird deshalb hinausgeworfen. Ausschalten lässt sich die Abmeldung nicht: Sonst würde die nächste Person unter dem Namen der vorigen arbeiten.
 
@@ -135,9 +135,9 @@ Ein Flow liest sie zum Beispiel als `{{device.data.appName}}`. Die Filter **Hers
 | --------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------- |
 | Der PC ist **Nicht erreichbar**                           | Er ist aus, im Ruhezustand oder ohne Netz, oder die App läuft nicht. Auf einem Mac fehlt vielleicht die Berechtigung **Bedienungshilfen** |
 | Der PC ist **Unbekannt**                                  | Attraccess wurde gerade gestartet. Warten Sie eine Minute                                                                                 |
-| **Kein Download verfügbar**                               | Ihr Server enthält keine App-Dateien, oder Ihnen fehlt die Berechtigung **Systemeinstellungen verwalten**                                 |
-| **Update verfügbar** neben einem PC                       | Die App ist älter als die auf dem Server und aktualisiert sich, sobald der PC entsperrt ist. Sonst: [Updates](#updates-der-app)           |
+| **Kein Download verfügbar**                               | Ihr Server enthält keine App-Dateien                                                                                                      |
+| **Update verfügbar** in den Einstellungen eines PCs       | Die App ist älter als die auf dem Server und aktualisiert sich, sobald der PC entsperrt ist. Sonst: [Updates](#updates-der-app)           |
 | Viele PCs, einige registrieren sich nicht                 | Je Netzwerkadresse registrieren sich 20 PCs in 10 Minuten, insgesamt 60 pro Stunde. Die übrigen folgen von selbst                         |
 | Bei mehreren API-Instanzen erreicht ein Flow den PC nicht | Betreiben Sie [eine einzige Instanz](devices/overview.md#mehrere-api-instanzen)                                                           |
 
-**Löschen** im ⋮-Menü eines PCs beendet seine Verbindung endgültig. Attraccess nennt vorher die Flows, die ihn verwenden; deren Knoten zeigen danach einen Fehler.
+**Löschen** im ⋮-Menü eines PCs, in der Liste oder auf seiner Seite, beendet seine Verbindung endgültig. Attraccess nennt vorher die Flows, die ihn verwenden; deren Knoten zeigen danach einen Fehler.

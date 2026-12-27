@@ -344,11 +344,93 @@
     "sections": {
       "connection": "Shelly connection",
       "adminPassword": "Shelly admin password",
-      "mqtt": "Shelly MQTT"
+      "mqtt": "Shelly MQTT",
+      "zigbee": "Zigbee"
     },
     "tabs": {
       "firmware": "Firmware",
       "diagnostics": "Diagnostics"
     }
+  },
+  "zigbee": {
+    "notInstalled": "This needs the Zigbee2MQTT plugin.",
+    "plugins": "Install plugins",
+    "noConnection": "This needs a connection to Zigbee2MQTT, and none is set up yet.",
+    "settings": "Set up Zigbee2MQTT",
+    "noRadio": "This device has no Zigbee radio.",
+    "intro": "The Shelly can be controlled through Zigbee2MQTT instead of Wi-Fi. Before you start:",
+    "warnRestart": "The Shelly restarts and its outputs may switch.",
+    "warnMatter": "Matter stops working on the device.",
+    "warnReset": "The change may reset settings of the Shelly.",
+    "flows": "These flows use it. They are changed to the Zigbee device where that is possible:",
+    "noFlows": "No flow uses it.",
+    "which": "Which Zigbee2MQTT?",
+    "start": "Switch to Zigbee",
+    "confirmTitle": "Switch to Zigbee?",
+    "confirmText": "The Shelly restarts and its outputs may switch. Make sure that nothing runs on it.",
+    "switching": "Switching \"{{name}}\" to Zigbee",
+    "steps": {
+      "pairing": "Open pairing",
+      "enabling": "Switch Zigbee on and restart the Shelly",
+      "joining": "Wait until it joins",
+      "linking": "Connect both entries",
+      "converting": "Change the flows"
+    },
+    "candidates": "Devices joined that cannot be recognized for certain. Choose the one that is this Shelly:",
+    "errors": {
+      "not_back": "The Shelly did not answer after the restart. Check that it is on, then continue.",
+      "not_joined": "The Shelly did not join. Keep it close to the Zigbee adapter or a mains-powered Zigbee device, then continue.",
+      "interview_failed": "Zigbee2MQTT could not read the Shelly. Go back to Wi-Fi and switch again.",
+      "unreachable": "The Shelly does not answer over Wi-Fi. Check that it has power and is in the network.",
+      "password": "This device is protected and Attraccess has no working admin password for it. Store it under Settings, card “Shelly admin password”.",
+      "other_device": "Another device answers at the address of this Shelly. Search for devices to find its new address.",
+      "refused": "The Shelly refused this. Try again."
+    },
+    "halfway": "Zigbee is switched on, but the Shelly is not connected yet.",
+    "continue": "Continue",
+    "done": "The Shelly now works over Zigbee.",
+    "open": "Open the Zigbee device",
+    "noWifi": "The Shelly no longer answers over Wi-Fi, so flows that stay as they are do not work until they are changed.",
+    "linked": "This Shelly works over Zigbee.",
+    "back": "Back to Wi-Fi",
+    "backIntro": "First check what happens to the flows. \"Back to Wi-Fi\" then changes the flows back, takes the Shelly out of the Zigbee network and switches Zigbee off on it.",
+    "check": "Check the flows",
+    "backConfirmTitle": "Switch back to Wi-Fi?",
+    "backConfirmText": "Flows that stay as they are stop working, because the Zigbee device is removed. The Shelly restarts and its outputs may switch.",
+    "backDone": "The Shelly works over Wi-Fi again.",
+    "openFor": "Pairing is open · {{time}} left",
+    "stop": "Stop",
+    "leftovers": "These devices joined during pairing and are still in Zigbee2MQTT. If one of them is this Shelly, delete it there:",
+    "lost": {
+      "plugin": "This Shelly was moved to Zigbee, but the Zigbee2MQTT plugin is missing or disabled.",
+      "device": "This Shelly was moved to Zigbee, but Attraccess no longer knows the Zigbee device. It was deleted, or its connection was removed.",
+      "unreadable": "This Shelly was moved to Zigbee, but the Zigbee device cannot be read at the moment.",
+      "intro": "\"Back to Wi-Fi\" switches Zigbee off on the Shelly and removes the link. Flows cannot be changed back automatically.",
+      "flows": "These flows use the Zigbee device. Change them by hand:",
+      "forget": "Only remove the link",
+      "forgetTitle": "Remove the link?",
+      "forgetText": "The Shelly is listed for itself again. Zigbee stays switched on on the Shelly until you go back to Wi-Fi.",
+      "forgotten": "The link is removed."
+    },
+    "offline": "Zigbee2MQTT is connected but offline. Start it, then try again.",
+    "flowsLoading": "Looking for flows that use it…",
+    "flowsError": "The flows that use it could not be loaded.",
+    "retry": "Try again",
+    "current": "Current step: {{step}}",
+    "state": {
+      "done": "done",
+      "running": "in progress",
+      "waiting": "not started"
+    },
+    "keepOpen": "This can take a few minutes. Keep this page open, otherwise the switch stops.",
+    "thisOne": "This is the Shelly",
+    "thisOneTitle": "Is this the Shelly?",
+    "thisOneText": "The device gets the name of the Shelly and takes over its flows.",
+    "beingRead": "Zigbee2MQTT is still reading the device. The switch goes on by itself after that.",
+    "notRenamed": "The name could not be carried over. Rename the Zigbee device on its page.",
+    "checked": "What happens to the flows",
+    "waiting": "The Shelly stays on Zigbee for now, because a flow cannot be changed: its resource is in use or somebody is editing it. Try again when that is over.",
+    "stillListed": "Zigbee2MQTT still lists this device. Delete it in Zigbee2MQTT: {{device}}",
+    "connection": "Connection"
   }
 }

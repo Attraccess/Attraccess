@@ -1,5 +1,6 @@
 import { CUSTOM_DEVICE_DEFAULT_REPLY_SECONDS } from '@attraccess/application-models';
 import { commonDefinitionOf, orNull, type Json } from './definitionItems';
+import { rewrittenMqttRequest } from './mqttItems';
 import type { DraftAvailability, DraftEvent, DraftMqttRequest, DraftMqttSource, MqttDeviceDraft } from './mqttDraft';
 
 const sourceOf = ({ topic, qos, staleAfterMinutes }: DraftMqttSource): Json => ({
@@ -37,7 +38,7 @@ const eventOf = ({ key, name, topic, qos, includeRetained, match }: DraftEvent):
 
 /** The `MqttDeviceDefinition` sent to the API: the server it is on, its availability, states, events and actions. */
 export const mqttDefinitionOf = (draft: MqttDeviceDraft): Json => ({
-  ...commonDefinitionOf(draft, sourceOf, requestOf),
+  ...commonDefinitionOf(draft, sourceOf, requestOf, rewrittenMqttRequest),
   discoveryId: draft.discoveryId,
   ...(draft.picture && { picture: draft.picture }),
   serverId: draft.serverId,

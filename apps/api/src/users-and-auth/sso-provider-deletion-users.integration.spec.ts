@@ -1,6 +1,7 @@
 import { Resource, ResourceUsage, User } from '@attraccess/database-entities';
 import { SSOProviderType } from '@attraccess/application-models';
 import { SsoAccountResolver } from './auth/sso/account-resolution/sso-account-resolver.service';
+import { SessionService } from './auth/session.service';
 import { SSOLinkTokenService } from './auth/sso/link-token.service';
 import { MetricsService } from '../metrics/metrics.service';
 import { USER_STORE, type UserStore } from './users/user-store.port';
@@ -182,6 +183,7 @@ describe('deleting an SSO provider with users', () => {
     it('deletes the users and records each of them', async () => {
       const adaId = await t.createUser('ada', { providerId: 5 });
       const bobId = await t.createUser('bob', { providerId: 5 });
+      const cleared = jest.spyOn(t.app.get(SessionService), 'removeSessionsOfDeletedUser');
 
       const response = await remove({ userHandling: 'delete' }).expect(200);
       await t.mails();
@@ -200,6 +202,25 @@ describe('deleting an SSO provider with users', () => {
       expect((await t.audited('identity.user_deleted')).map((event) => event.subjectId).sort()).toEqual(
         [adaId, bobId].sort(),
       );
+      expect(cleared.mock.calls.flat().sort()).toEqual([adaId, bobId].sort());
+    });
+
+    it('records every deletion before it clears sessions, and asks a failing session store only once', async () => {
+      for (const name of ['ada', 'bob', 'cem']) await t.createUser(name, { providerId: 5 });
+      const recorded: number[] = [];
+      const cleared = jest.spyOn(t.app.get(SessionService), 'removeSessionsOfDeletedUser');
+      cleared.mockClear();
+      cleared.mockImplementation(async () => {
+        recorded.push((await t.audited('identity.user_deleted')).length);
+        return false;
+      });
+      try {
+        await remove({ userHandling: 'delete' }).expect(200);
+      } finally {
+        cleared.mockRestore();
+      }
+
+      expect(recorded).toEqual([3]);
     });
 
     it('keeps, frees and emails the own account, users with more permissions and users in a session', async () => {

@@ -6,7 +6,7 @@ import {
   type PluginDataStore,
   type PluginOwnedRowCounts,
 } from './persistence/plugin-data-store.port';
-import { currentIdentityContext, pluginLegacyIds } from './plugin-identity-migration';
+import { currentIdentityContext, packageNamesOf, pluginLegacyIds } from './plugin-identity-migration';
 import { PluginMigrationService } from './plugin-migration.service';
 import type { LoadedPluginManifest } from './plugin.manifest';
 import { PluginService } from './plugin.service';
@@ -181,9 +181,19 @@ export class PluginDataService {
     );
   }
 
-  /** The names of the installed plugins, with those installed in this process that discovery finds after the restart. */
+  /**
+   * The names of the installed plugins, with those installed in this process that discovery finds after the restart. A
+   * plugin whose manifest cannot be read is listed under its folder; its package names say which plugin it is.
+   */
   private installedNames(installed: readonly LoadedPluginManifest[]): Set<string> {
-    return new Set([...installed.map((manifest) => manifest.name), ...pluginsInstalledInThisProcess()]);
+    const packageNames = installed
+      .filter((manifest) => manifest.id !== pluginIdOf(manifest.name))
+      .flatMap((manifest) => packageNamesOf(manifest));
+    return new Set([
+      ...installed.map((manifest) => manifest.name),
+      ...packageNames,
+      ...pluginsInstalledInThisProcess(),
+    ]);
   }
 
   /** The storage namespaces of the installed plugins: from their names, and as their records keep them. */

@@ -85,7 +85,7 @@ describe('the device live topic', () => {
       expect(told()).toEqual([]);
       provider.reconnect();
       await eventually(() => expect(told()).toHaveLength(1));
-      expect(told()[0]).toMatchObject({ health: { state: 'reachable' }, interrupted: null });
+      expect(told()[0]).toMatchObject({ name: expect.any(String), health: { state: 'reachable' }, interrupted: null });
       listening.unsubscribe();
     });
 

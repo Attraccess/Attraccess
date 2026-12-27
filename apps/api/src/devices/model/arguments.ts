@@ -28,7 +28,7 @@ const BOOLEANS: Readonly<Record<string, boolean>> = {
   '0': false,
 };
 
-const isMissing = (argument: DeviceArgument, value: unknown): boolean =>
+export const isMissing = (argument: DeviceArgument, value: unknown): boolean =>
   value === undefined || value === null || (value === '' && argument.type !== 'text');
 
 /** A flow template: anything with an expression in it. */
@@ -110,6 +110,10 @@ export function argumentValue(argument: DeviceArgument, value: unknown): DeviceV
   }
 }
 
+/** What the provider gets when the argument is left empty; undefined when that is nothing. */
+export const valueWhenEmpty = ({ required, default: value }: DeviceArgument): DeviceValue | undefined =>
+  required ? value : undefined;
+
 /** Every argument of an action from `given`, by argument key. Throws an `InvalidArgumentError`. */
 export function argumentValues(
   action: DeviceAction,
@@ -118,8 +122,8 @@ export function argumentValues(
   const values: Record<string, DeviceValue> = {};
   for (const argument of action.arguments ?? []) {
     const own = given[argument.key];
-    if (!isMissing(argument, own)) values[argument.key] = argumentValue(argument, own);
-    else if (argument.required && argument.default !== undefined) values[argument.key] = argument.default;
+    const value = isMissing(argument, own) ? valueWhenEmpty(argument) : argumentValue(argument, own);
+    if (value !== undefined) values[argument.key] = value;
     else if (argument.required) throw refused(argument, 'is missing.', 'fehlt.');
   }
   return values;

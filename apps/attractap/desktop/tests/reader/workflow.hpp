@@ -255,6 +255,7 @@ struct ReaderWorkflow
     void testNetworkStatus();
     void testButtonErrors();
     void testFormErrors();
+    void testFormNumberLimits();
     void testFormImageField();
     void testTransientRouting();
     void testRefusedCardSuppression();

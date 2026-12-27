@@ -86,7 +86,16 @@ struct Text {
         return result;
     }
 };
-inline Text formError(const std::string &code) {
+// `min` and `max` are the limits of a number field, empty when not set. Without them (not a number at all, or a
+// server that does not send them) the number is only called invalid.
+inline Text formError(const std::string &code, const std::string &min = "", const std::string &max = "") {
+    if (code == "INVALID_NUMBER" && !(min.empty() && max.empty())) {
+        const Text lowest = Text::literal(min) /* i18n-data: Limit of a number field, as it can be typed. */;
+        const Text highest = Text::literal(max) /* i18n-data: Limit of a number field, as it can be typed. */;
+        if (max.empty()) return Text::format(Message::NumberTooSmall, {lowest});
+        if (min.empty()) return Text::format(Message::NumberTooLarge, {highest});
+        return Text::format(Message::NumberOutOfRange, {lowest, highest});
+    }
     if (code == "REQUIRED_FIELD") return Message::RequiredField;
     if (code == "INVALID_NUMBER") return Message::InvalidNumber;
     if (code == "INVALID_SELECTION") return Message::InvalidSelection;

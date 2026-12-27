@@ -32,6 +32,10 @@ inline constexpr Entry catalog[] = {
     {Message::PleaseCompleteTheHighlightedFields, "Bitte markierte Felder ausfüllen.", "Please complete the highlighted fields."},
     {Message::RequiredField, "Pflichtfeld", "Required field"},
     {Message::InvalidNumber, "Bitte eine gültige Zahl eingeben", "Please enter a valid number"},
+    // The limits of a number field ({0}, {1}: the numbers as they can be typed), worded as in the web app.
+    {Message::NumberTooSmall, "Bitte eine Zahl ab {0} eingeben", "Enter a number of at least {0}"},
+    {Message::NumberTooLarge, "Bitte eine Zahl bis {0} eingeben", "Enter a number of at most {0}"},
+    {Message::NumberOutOfRange, "Bitte eine Zahl von {0} bis {1} eingeben", "Enter a number from {0} to {1}"},
     {Message::TapToEnter, "Antippen zum Eingeben", "Tap to enter"},
     {Message::User, "Nutzer", "User"},
     {Message::Duration, "Dauer", "Duration"},

@@ -29,7 +29,7 @@ describe('shelly storage baseline', () => {
   });
 
   it('starts the neutral migrations with the baseline at version 1', () => {
-    expect(shellyStorage.migrations.map((migration) => migration.version)).toEqual([1, 2, 3, 4]);
+    expect(shellyStorage.migrations.map((migration) => migration.version)).toEqual([1, 2, 3, 4, 5]);
   });
 });
 
@@ -56,6 +56,7 @@ describe('shelly storage version 2 (admin password)', () => {
     expect(shellyStorage.tables.devices.indexes).toEqual([
       ...shellyBaselineTables.devices.indexes,
       { fields: ['hardwareId'], unique: true },
+      { fields: ['zigbeeDeviceId'], unique: true },
     ]);
     expect(shellyStorage.tables.devices.physicalName).toBe('plugin_shelly_devices');
   });

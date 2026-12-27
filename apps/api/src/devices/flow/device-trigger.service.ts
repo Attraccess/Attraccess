@@ -234,6 +234,9 @@ export class DeviceTriggerService implements OnApplicationBootstrap, OnModuleDes
       const signature = signatureOf(node);
       const known = this.triggers.get(node.id);
       const trigger = known?.signature === signature ? known : triggerOf(node, signature, startup);
+      // Nobody judged the device a health node moved to for it: the first health counts as after an interruption, so a
+      // resource that is out of order because of the device comes back, and a device that is away is reported.
+      if (trigger?.kind === 'health' && known && deviceKey(known) !== deviceKey(trigger)) trigger.startup = true;
       if (trigger) next.set(node.id, trigger);
     }
     const added = [...next.values()].filter((trigger) => this.triggers.get(trigger.id) !== trigger);

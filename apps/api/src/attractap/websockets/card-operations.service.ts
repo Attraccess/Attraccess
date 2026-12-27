@@ -23,7 +23,12 @@ import {
 import { isRandomUid, normalizeCardUid } from '../card-uid';
 import { CardWriterPolicyService } from './card-writer-policy.service';
 import { AttractapService } from '../attractap.service';
-import { ATTRACTAP_CARD_STORE, type AttractapCardStore, CardAlreadyEnrolledError } from '../card-store.port';
+import {
+  ATTRACTAP_CARD_STORE,
+  type AttractapCardStore,
+  CardAlreadyEnrolledError,
+  CardOwnerDeletedError,
+} from '../card-store.port';
 import { CardConversationFailure, CardConversationService, PluginCardExchange } from './card-conversation.service';
 import { AuthenticatedWebSocket, CardDetection } from './websocket.types';
 import type { AuditAuthenticationMethod as AuthenticationMethod } from '@attraccess/application-models';
@@ -61,6 +66,9 @@ const pluginCardReason = (error: string | undefined): PluginCardFailureReason =>
   error === 'UID_ONLY_CARDS_DISABLED'
     ? 'CARD_NOT_SUPPORTED'
     : (PLUGIN_CARD_REASONS.find((reason) => reason === error) ?? 'CARD_NOT_FOUND');
+
+/** Why a new card was not recorded, as the error code the reader shows. */
+type CardNotRecorded = 'CARD_ALREADY_ENROLLED' | 'USER_NOT_FOUND';
 
 /** Error codes the reader shows; conversation failures keep their own name. */
 const conversationError = (reason: CardConversationFailure): string =>
@@ -137,7 +145,7 @@ export class CardOperationsService {
   ): Promise<CardOutcome<{ card: AttractapNfcCard }>> {
     const verification = await this.prepareVerification(detection.uid, { readerId: socket.readerId }, detection.sak);
     // A UID-only card is decided without a conversation; it must still pass the owner check.
-    if (typeof verification !== 'function') return refuseUnusableOwner(verification);
+    if (typeof verification !== 'function') return this.noteSeen(refuseUnusableOwner(verification));
 
     const result = await this.conversations.run<CardOutcome<{ card: AttractapNfcCard }>>(
       socket,
@@ -146,7 +154,21 @@ export class CardOperationsService {
       verification,
     );
     if (!result.ok) return { ok: false, error: conversationError(result.reason) };
-    return refuseUnusableOwner(result.value);
+    return this.noteSeen(refuseUnusableOwner(result.value));
+  }
+
+  /**
+   * Records when an accepted card was last seen. A refused card does not count: anyone can copy a UID. The check
+   * does not wait for the write, and a failed one is only logged.
+   */
+  private noteSeen(outcome: CardOutcome<{ card: AttractapNfcCard }>): CardOutcome<{ card: AttractapNfcCard }> {
+    if (outcome.ok && outcome.card) {
+      const { id } = outcome.card;
+      this.cardStore.recordSeen(id, new Date()).catch((error: Error) => {
+        this.logger.warn(`Could not record when card ${id} was last seen: ${error.message}`);
+      });
+    }
+    return outcome;
   }
 
   /**
@@ -197,7 +219,7 @@ export class CardOperationsService {
       },
     );
     if (!result.ok) return { ok: false, reason: result.reason };
-    const { ok, error, card } = refuseUnusableOwner(result.value);
+    const { ok, error, card } = this.noteSeen(refuseUnusableOwner(result.value));
     const userId = card?.user?.id;
     if (!ok || userId == null) return { ok: false, reason: pluginCardReason(error) };
     // Copied field by field: the entity carries the card key.
@@ -289,7 +311,7 @@ export class CardOperationsService {
     if (!user) return null;
     // The user may have enrolled another card since: record this one, but don't switch that one off.
     const activate = !(await this.attractapService.userHasActiveNFCCard(user.id));
-    return this.recordEnrollment(
+    const recorded = await this.recordEnrollment(
       user,
       channel.uid,
       pending,
@@ -299,12 +321,13 @@ export class CardOperationsService {
       activate,
       'pluginId' in origin ? { pluginId: origin.pluginId } : undefined,
     );
+    return typeof recorded === 'string' ? null : recorded;
   }
 
   /**
-   * Records the card the enrollment `pending` wrote its key to. Null when another record got the UID first (the
-   * unique index decides a race the lookup before cannot): nothing is audited and `pending` is deleted, as the UID
-   * belongs to that record now (removing it removes the UID's pending enrollments too). Its key stays in the card slot.
+   * Records the card the enrollment `pending` wrote its key to, or says why not: another record got the UID first (the
+   * unique index decides a race the lookup before cannot), or the user was deleted meanwhile. Then nothing is audited
+   * and `pending` is deleted, as nobody can finish it any more. Its key stays in the card slot.
    */
   private async recordEnrollment(
     user: AttractapCardOwner,
@@ -315,10 +338,10 @@ export class CardOperationsService {
     auditPrincipal?: AuditPrincipal,
     activate = true,
     origin?: { pluginId: string },
-  ): Promise<AttractapNfcCard | null> {
+  ): Promise<AttractapNfcCard | CardNotRecorded> {
     const card = await this.createCard(user, { key: keyHex, keyNo: pending.keyNo, uid }, activate);
     await this.cardStore.deletePendingById(pending.id);
-    if (!card) return null;
+    if (typeof card === 'string') return card;
     // This UID now belongs to this card record: no other enrollment may be recovered onto it later (e.g. after a
     // reset). Records for other UIDs stay; their key may be on another card.
     await this.cardStore.deletePendingByUid(uid, 'enroll');
@@ -375,7 +398,7 @@ export class CardOperationsService {
             'reader-enrollment',
             enrollment.auditPrincipal,
           );
-          return recorded ? { ok: true } : { ok: false, error: 'CARD_ALREADY_ENROLLED' };
+          return typeof recorded === 'string' ? { ok: false, error: recorded } : { ok: true };
         }
       }
       // This user's records were not for this card. Other users' records stay: their key may be on
@@ -423,7 +446,7 @@ export class CardOperationsService {
         'reader-enrollment',
         enrollment.auditPrincipal,
       );
-      return recorded ? { ok: true } : { ok: false, error: 'CARD_ALREADY_ENROLLED' };
+      return typeof recorded === 'string' ? { ok: false, error: recorded } : { ok: true };
     });
     if (!result.ok) return { ok: false, error: conversationError(result.reason) };
     return result.value;
@@ -445,7 +468,7 @@ export class CardOperationsService {
     if ((await this.cardStore.listPendingEnrolls(uid)).length) return { ok: false, error: 'CARD_ALREADY_ENROLLED' };
     const { auditPrincipal } = enrollment;
     const card = await this.createCard(user, { uid, type: 'uid-only', keyNo: null, key: null }, true);
-    if (!card) return { ok: false, error: 'CARD_ALREADY_ENROLLED' };
+    if (typeof card === 'string') return { ok: false, error: card };
     await this.audit.record({
       domain: 'attractap',
       action: 'attractap.card.linked',
@@ -460,16 +483,17 @@ export class CardOperationsService {
     return { ok: true };
   }
 
-  /** Stores a new card record; null when another record holds the UID already (in any letter case). */
+  /** Stores a new card record, or says why not: the UID is taken (in any letter case) or the user was deleted. */
   private async createCard(
     user: AttractapCardOwner,
     data: NewAttractapNfcCard,
     activate: boolean,
-  ): Promise<AttractapNfcCard | null> {
+  ): Promise<AttractapNfcCard | CardNotRecorded> {
     try {
       return await this.attractapService.createNFCCard(user, data, { activate });
     } catch (error) {
-      if (error instanceof CardAlreadyEnrolledError) return null;
+      if (error instanceof CardAlreadyEnrolledError) return 'CARD_ALREADY_ENROLLED';
+      if (error instanceof CardOwnerDeletedError) return 'USER_NOT_FOUND';
       throw error;
     }
   }

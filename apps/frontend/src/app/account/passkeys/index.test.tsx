@@ -184,3 +184,10 @@ it('keeps the error and the add form while a retry runs', () => {
   expect(screen.getByRole('button', { name: 'Retry' }).getAttribute('data-pending')).toBe('true');
   expect(screen.getByRole('button', { name: 'actions.add' })).toBeTruthy();
 });
+
+it('keeps the list after a failed refresh, and says that it may be out of date', () => {
+  state.failure = failedQuery({ data: [{ id: 1, name: 'Laptop' }] });
+  render(<PasskeysCard />, { wrapper: MemoryRouter });
+  expect(screen.getByRole('alert').textContent).toContain('refreshError');
+  expect(screen.getByText('Laptop')).toBeTruthy();
+});

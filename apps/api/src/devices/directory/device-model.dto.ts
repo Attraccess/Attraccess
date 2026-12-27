@@ -96,7 +96,7 @@ export class DeviceOptionDto implements DeviceOption {
   name!: DeviceText;
 }
 
-export class DeviceStateDto implements DeviceState {
+export class DeviceStateDto implements Omit<DeviceState, 'mqtt'> {
   @ApiProperty()
   key!: string;
 
@@ -203,7 +203,7 @@ export class DeviceActionGuardDto {
   text!: DeviceText;
 }
 
-export class DeviceActionDto implements Omit<DeviceAction, 'arguments'> {
+export class DeviceActionDto implements Omit<DeviceAction, 'arguments' | 'mqtt'> {
   @ApiProperty()
   key!: string;
 
@@ -298,6 +298,9 @@ export class DeviceSummaryDto {
 
   @ApiProperty({ type: DeviceAttentionDto, isArray: true })
   attention!: readonly DeviceAttention[];
+
+  @ApiProperty({ type: String, isArray: true, description: 'Codes of the provider, for its own parts of the page' })
+  features!: readonly string[];
 
   @ApiProperty({ type: DevicePictureDto })
   picture!: DevicePictureDto;

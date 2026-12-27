@@ -32,6 +32,8 @@ Every field has a **Label** (your question), a **Type** and, if you like, a **De
 | **Single choice** | **Add option** for every entry in the list                                            |
 | **Image**         | **Max. images**, from 1 to 10                                                         |
 
+A number below the **Minimum value** or above the **Maximum value** is not accepted, neither in the web app nor on a reader. The web app and readers with firmware 2.32.0 or newer tell the person which numbers are allowed, for example "Enter a number from 1 to 10". The two values themselves are allowed. The **Step size** is only a help for typing.
+
 > [!TIP]
 > Do people have to confirm something? Use a **Yes / No** field and make it **Required**. They can only continue when they answer **Yes**.
 

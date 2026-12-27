@@ -353,9 +353,10 @@ export class WagoService extends WagoSubscriptions implements OnApplicationBoots
     await this.withConfigurationLock(controllerId, async () => {
       const revision = await this.revisions.findOne({ where: { controllerId, revision: report.revision } });
       if (!revision || revision.contentHash !== report.contentHash) return;
-      if (revision.state !== 'published') return;
+      // Still pending when the broker did not answer the publish in time, though the controller got it.
+      if (revision.state !== 'published' && revision.state !== 'pending') return;
       await this.revisions.update(
-        { id: revision.id, state: 'published' },
+        { id: revision.id, state: revision.state },
         {
           state: report.errors.length ? 'rejected' : 'applied',
           rejectionErrors: report.errors.length ? JSON.stringify(report.errors) : null,

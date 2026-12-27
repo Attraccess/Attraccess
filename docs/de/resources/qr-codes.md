@@ -24,6 +24,7 @@ Sie benötigen die Berechtigung **Ressourcen bearbeiten**.
 
 - Personen scannen den Code mit der Kamera ihres Smartphones oder mit dem Scanner auf der Seite **Ressourcen**.
 - Sie müssen angemeldet sein. Es gelten dieselben Regeln wie in der App, zum Beispiel [Einweisungen](resources/introductions.md) und [Dauerschätzungen](resources/creating-resources.md#maximale-sitzungsdauer-und-dauerschätzung).
+- Beim Start per QR-Code werden die Pflichtformulare der Ressource abgefragt, wie in der App.
 - **Stop** fragt nicht: [„Ist die Maschine in Ordnung?“](resources/maintenance.md#ist-die-maschine-in-ordnung-beim-sitzungsende).
 
 > [!NOTE]

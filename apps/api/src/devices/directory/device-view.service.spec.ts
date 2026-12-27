@@ -1,7 +1,7 @@
 import { deviceReading } from '@attraccess/plugins-backend-sdk';
 import { DeviceWatchService } from '../device-watch.service';
 import { DeviceProviderRegistry } from '../provider-registry.service';
-import { FakeDeviceProvider } from '../testing/fake-device-provider.test-fixture';
+import { FakeDeviceProvider, plugDescription } from '../testing/fake-device-provider.test-fixture';
 import { DeviceViewService, VIEW_LEASE_MS } from './device-view.service';
 
 describe('DeviceViewService', () => {
@@ -66,6 +66,20 @@ describe('DeviceViewService', () => {
     expect(over).toBe(false);
     await jest.advanceTimersByTimeAsync(1);
     await look;
+  });
+
+  it('looks once at each of many devices that answer one after another', async () => {
+    const many = Array.from({ length: 40 }, (_, index) => ({ ...view, deviceId: `plug-${index}` }));
+    for (const { deviceId } of many) provider.devices.set(deviceId, { ...plugDescription(deviceId), parts: [] });
+    const snapshot = jest.spyOn(provider, 'snapshot').mockImplementation(() => undefined);
+    const look = views.look(many);
+    await Promise.resolve();
+    snapshot.mockRestore();
+    const model = jest.spyOn(devices, 'model');
+    for (const { deviceId } of many) provider.snapshot(deviceId);
+    await look;
+    // Twice per device and wait at most, not every device for every answer.
+    expect(model.mock.calls.length).toBeLessThanOrEqual(4 * many.length);
   });
 
   it('waits for what a device says at first, and not for one that stays silent', async () => {
