@@ -158,9 +158,9 @@ import Testing
     @Test func signsOutAlsoWhenTheIpadIsUnlockedInThePause() async {
         let rig = Rig(pageGrace: .milliseconds(50))
         await rig.signIn(locked: false)
+        let visit = rig.companion.page.visit
         await rig.command(true, "a")
         await rig.command(false, "b")
-        let visit = rig.companion.page.visit
         #expect(await rig.eventually { rig.companion.page.visit != visit })
     }
 
