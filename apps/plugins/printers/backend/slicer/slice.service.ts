@@ -219,7 +219,7 @@ export class Slicing {
     const setup: PrinterSetup = await this.readiness.setupOf(printer);
     if (!setup.hash || !setup.machine) throw new PrinterFailure(setup.setup ? 'profile_unknown' : 'no_profile');
     const plates = await this.plates.of(project.id);
-    const view = await this.plates.view(project, printer.id, setup.machine.volume, undefined, plates);
+    const view = await this.plates.view(project, printer, setup.machine.volume, undefined, plates);
     const planned = await this.plan(printer, project, view, job.advanced);
     return {
       input: inputOf(

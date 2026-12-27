@@ -197,8 +197,8 @@ export interface PrinterFile {
   projectId: number | null;
   /** Set when the file or the printer's settings changed since it was sliced. */
   outdated: 'model' | 'printer' | null;
-  /** The printers an uploaded file was sliced for. */
-  printerIds: number[];
+  /** What deleting it from this printer does on the others that offer it; null when there are none. */
+  elsewhere: 'deleted' | 'kept' | null;
 }
 
 export interface PrintItem {

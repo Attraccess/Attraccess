@@ -224,7 +224,7 @@ describe('the routes for members', () => {
     const file = await rig.store.tables.files.get(fileId);
     await rig.files.setPrinters(file as NonNullable<typeof file>, [id, other.id]);
     await expect(controller.listFiles(other.id, request(MANAGER))).resolves.toEqual([
-      expect.objectContaining({ printerIds: [id, other.id] }),
+      expect.objectContaining({ elsewhere: 'deleted' }),
     ]);
     rig.audit.record.mockClear();
     await controller.removeFile(other.id, fileId, request(MANAGER));
@@ -235,6 +235,23 @@ describe('the routes for members', () => {
       }),
     ];
     expect(rig.audit.record.mock.calls).toEqual([recorded('second.local', 2), recorded('printer.local', 1)]);
+  });
+
+  it('takes a file of another person only from the printer whose resource the caller looks after', async () => {
+    const other = await rig.addPrinter('second.local', 2);
+    const caretaker = 9;
+    rig.host.maintainers.set(caretaker, new Set([2]));
+    const fileId = await store(MEMBER);
+    const file = await rig.store.tables.files.get(fileId);
+    await rig.files.setPrinters(file as NonNullable<typeof file>, [id, other.id]);
+    await expect(controller.listFiles(other.id, request(caretaker))).resolves.toEqual([
+      expect.objectContaining({ id: fileId, elsewhere: 'kept' }),
+    ]);
+    rig.audit.record.mockClear();
+    await controller.removeFile(other.id, fileId, request(caretaker));
+    await expect(rig.files.printersOf(fileId)).resolves.toEqual([id]);
+    expect(rig.audit.record).toHaveBeenCalledTimes(1);
+    await expect(controller.listFiles(other.id, request(caretaker))).resolves.toEqual([]);
   });
 
   it('lists the other files when one holds what no parser gives today', async () => {

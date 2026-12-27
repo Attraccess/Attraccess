@@ -149,8 +149,15 @@ export class SlicerController {
     return { project, ...(await this.printer(request, numberOf(printer))) };
   }
 
+  /** Whoever manages the printers uses the file too, but it opens for its owner on the printer they chose. */
+  private async use(request: AuthenticatedRequest, project: SliceProjectRow, printer: PrinterRow): Promise<void> {
+    if (project.userId !== request.user.id) return this.projects.touch(project);
+    await this.projects.touch(project, printer.id);
+    await this.plates.touch(project.id, printer.id);
+  }
+
   private viewOn(project: SliceProjectRow, grant: SlicingGrant, printer: PrinterRow): Promise<PlateView> {
-    return this.plates.view(project, printer.id, grant.machine.volume);
+    return this.plates.view(project, printer, grant.machine.volume);
   }
 
   /* ----- the page ----- */
@@ -223,7 +230,10 @@ export class SlicerController {
   @HttpCode(204)
   @ApiOperation({ summary: 'Deletes a file with its models and results' })
   async remove(@Param('fileId', ParseIntPipe) fileId: number, @Req() request: AuthenticatedRequest): Promise<void> {
-    await this.data.remove(await this.file(request, fileId));
+    const project = await this.file(request, fileId);
+    const results = await this.store.tables.files.find({ where: { projectId: project.id } });
+    await this.data.remove(project);
+    for (const result of results) await this.recordFor('file_deleted', request, [result.printerId], result.name);
   }
 
   @Get(':id/slicer')
@@ -247,8 +257,9 @@ export class SlicerController {
     @Req() request: AuthenticatedRequest,
   ) {
     const { project, printer, grant } = await this.onPrinter(request, fileId, printerId);
-    await this.projects.touch(project, printer.id);
-    return projectView(project, printer.id, await this.viewOn(project, grant, printer));
+    const view = await this.viewOn(project, grant, printer);
+    await this.use(request, project, printer);
+    return projectView(project, printer.id, view);
   }
 
   @Patch('slicer/library/:fileId')
@@ -265,7 +276,7 @@ export class SlicerController {
     return atomically(this.plugin.persistence, async (scope) => {
       const row = await this.store.tables.sliceProjects.get(project.id, { scope });
       if (!row) throw new PrinterFailure('project_missing');
-      const current = await this.plates.view(row, printer.id, grant.machine.volume, scope);
+      const current = await this.plates.view(row, printer, grant.machine.volume, scope);
       const stored = { revision: revisionOfView(current), writes: current.writes, isNew: current.isNew };
       // Another tab or device was here meanwhile: what it stored is not replaced unseen.
       if ((body.objects || body.choices) && !isCurrent(stored, body.revision ?? '', body.unanswered))
@@ -285,7 +296,7 @@ export class SlicerController {
             differs: body.differs?.includes('printer'),
           }),
       );
-      return projectView(next, printer.id, await this.plates.view(next, printer.id, grant.machine.volume, scope));
+      return projectView(next, printer.id, await this.plates.view(next, printer, grant.machine.volume, scope));
     });
   }
 
@@ -310,12 +321,12 @@ export class SlicerController {
         prepare: (added) => this.plates.extents(added),
         stamp: (before) => uploadStamp(writeId, before, seen || null),
         before: async (row, scope) => {
-          const view = await this.plates.view(row, printer.id, grant.machine.volume, scope);
+          const view = await this.plates.view(row, printer, grant.machine.volume, scope);
           // The person sees the objects where this printer shows them: keep that, so only the new one looks for a place.
           if (view.isNew) await this.plates.save(scope, row.id, printer.id, view, null, null, { id: writeId });
         },
         after: async (row, scope) =>
-          projectView(row, printer.id, await this.plates.view(row, printer.id, grant.machine.volume, scope)),
+          projectView(row, printer.id, await this.plates.view(row, printer, grant.machine.volume, scope)),
       }),
     );
   }
@@ -356,7 +367,7 @@ export class SlicerController {
     const input = await atomically(this.plugin.persistence, async (scope) => {
       const row = await this.store.tables.sliceProjects.get(project.id, { scope });
       if (!row) throw new PrinterFailure('project_missing');
-      const current = await this.plates.view(row, printer.id, grant.machine.volume, scope);
+      const current = await this.plates.view(row, printer, grant.machine.volume, scope);
       await this.plates.save(scope, row.id, printer.id, current, null, null);
       const plate = (await this.plates.of(row.id, scope)).find((item) => item.printerId === printer.id);
       return inputOf(row, plate, limits);
@@ -370,7 +381,7 @@ export class SlicerController {
       advanced: grant.advanced,
       picture,
     });
-    await this.projects.touch(project, printer.id);
+    await this.use(request, project, printer);
     const meant = revisionOfView(shown);
     return this.jobView(job, project, printer, { revision: meant });
   }

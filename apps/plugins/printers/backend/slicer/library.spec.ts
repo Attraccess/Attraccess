@@ -2,7 +2,7 @@
 import type { AuthenticatedUser } from '@attraccess/plugins-backend-sdk';
 import type { SlicerContext } from '../../shared/slicer/types';
 import { actor } from '../testing/rig.test-utils';
-import { request, SETUP, SlicingRig } from '../testing/slicing-rig.test-utils';
+import { builtin, request, SETUP, SlicingRig, STL } from '../testing/slicing-rig.test-utils';
 
 const user = (id: number) => actor(id) as AuthenticatedUser;
 
@@ -182,10 +182,17 @@ describe('the slicer page', () => {
     await expect(slicing.result(file.id, first)).resolves.toBeNull();
   });
 
-  it('deletes a file with everything sliced from it', async () => {
+  it('deletes a file with everything sliced from it, and records it for each printer it was ready on', async () => {
+    const other = await second({ ...SETUP, plateType: 'High Temp Plate' });
     const file = await slicing.createProject();
     await slice(file.id, first);
+    await slice(file.id, other);
     await slicing.controller.api.remove(file.id, request(2));
+    const recorded = slicing.audit.record.mock.calls.map(([action, who, printerId]) => [action, who.id, printerId]);
+    expect(recorded).toEqual([
+      ['file_deleted', 2, first],
+      ['file_deleted', 2, other],
+    ]);
     await expect(slicing.rig.store.tables.files.count({})).resolves.toBe(0);
     await expect(slicing.library.entries(user(2), false)).resolves.toEqual([]);
   });
@@ -204,6 +211,78 @@ describe('the slicer page', () => {
     const job = await slice(file.id, first);
     expect(job).toMatchObject({ state: 'failed', error: { en: expect.any(String) } });
     await expect(slicing.result(file.id, first)).resolves.toBeNull();
+  });
+
+  it('opens a file on the printer it was last used on, else on the one the person used last, else on the only one', async () => {
+    const chosen = async (fileId: number) => (await slicing.controller.api.head(fileId, request(2))).printerId;
+    const { id } = await slicing.controller.api.create('a.stl', undefined, request(2, STL));
+    await expect(chosen(id)).resolves.toBe(first);
+    const other = await second({ ...SETUP, plateType: 'High Temp Plate' });
+    await expect(chosen(id)).resolves.toBeNull();
+    slicing.rig.passes(1);
+    const used = await slicing.controller.create(other, 'b.stl', request(2, STL));
+    await expect(chosen(id)).resolves.toBe(other);
+    slicing.rig.passes(1);
+    await slicing.controller.one(first, id, request(2));
+    await expect(chosen(used.id)).resolves.toBe(other);
+    // Whoever manages the printers looks at it on another one: it still opens where its owner left it.
+    await slicing.controller.one(first, used.id, request(1));
+    await expect(chosen(used.id)).resolves.toBe(other);
+  });
+
+  it('puts the objects on a new printer where they stood on the one used last, not changed last', async () => {
+    const file = await slicing.createProject();
+    const other = await second({ ...SETUP, plateType: 'High Temp Plate' });
+    slicing.rig.host.resources.add(3);
+    slicing.rig.host.starters.set(3, new Set([2]));
+    const third = (await slicing.rig.addPrinter('third.local', 3)).id;
+    await slicing.rig.slicerProfiles.save((await slicing.rig.store.get(third)) as never, {
+      setup: { ...SETUP, plateType: 'Cool Plate' },
+    });
+    const place = async (printerId: number, x: number) => {
+      slicing.rig.passes(1);
+      const view = await slicing.controller.one(printerId, file.id, request(2));
+      await slicing.controller.update(printerId, file.id, { objects: [{ ...view.objects[0], x }] }, request(2));
+    };
+    await place(first, 60);
+    await place(other, 90);
+    slicing.rig.passes(1);
+    await slicing.controller.one(first, file.id, request(2));
+    const { objects } = await slicing.controller.one(third, file.id, request(2));
+    expect(objects[0].x).toBe(60);
+  });
+
+  it('names the printers of a sliced file by their profile, and refuses none over it', async () => {
+    const other = await second({ ...SETUP, machine: builtin('Prusa MK4S') });
+    const view = await slicing.controller.api.upload('gear.gcode', request(2, GCODE));
+    expect(view.candidates).toEqual([
+      expect.objectContaining({ printerId: first, refusal: null, named: false }),
+      expect.objectContaining({ printerId: other, refusal: null, named: true }),
+    ]);
+  });
+
+  it('keeps a sliced file on printers the person may no longer use, and tells only that there are some', async () => {
+    const other = await second();
+    const { id } = await slicing.controller.api.upload('gear.gcode', request(2, GCODE));
+    await slicing.controller.api.setPrinters(id, { printerIds: [first, other] }, request(2));
+    slicing.rig.host.starters.set(2, new Set([3]));
+    await expect(slicing.controller.api.sliced(id, request(2))).resolves.toMatchObject({
+      printerIds: [first],
+      isElsewhere: true,
+    });
+    await slicing.controller.api.setPrinters(id, { printerIds: [first] }, request(2));
+    await expect(slicing.rig.files.printersOf(id)).resolves.toEqual([first, other]);
+  });
+
+  it('keeps an uploaded file nobody chose a printer for when the printer it came with is deleted', async () => {
+    const other = await second();
+    const { id } = await slicing.controller.api.upload('gear.gcode', request(2, GCODE));
+    const file = await slicing.rig.store.tables.files.get(id);
+    await slicing.rig.admin.remove(actor(1), file?.printerId as number);
+    await expect(slicing.library.entries(user(2), false)).resolves.toEqual([
+      expect.objectContaining({ id, unassigned: true }),
+    ]);
+    expect([first, other]).toContain((await slicing.rig.store.tables.files.get(id))?.printerId);
   });
 
   it('names the printer in what the editor is told', async () => {

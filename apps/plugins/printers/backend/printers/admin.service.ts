@@ -7,6 +7,7 @@ import { PLUGIN_CONTEXT } from '../constants';
 import type { DriverConfig, FoundPrinter, PrinterDriver, TestResult } from '../drivers/contract';
 import { DRIVERS, driverById } from '../drivers/registry';
 import { PrinterFiles } from '../files/file.service';
+import { atomically } from '../slicer/atomically';
 import { SlicingData } from '../slicer/data.service';
 import { NO_SESSION_ACTIONS, type NoSessionAction, type PrinterRow } from '../storage';
 import { PrinterConnections } from './connections.service';
@@ -246,10 +247,13 @@ export class PrinterAdmin {
 
   async remove(actor: PrinterActor | null, id: number): Promise<void> {
     const stored = await this.require(id);
-    // Slices first: one that finishes now must not leave a file behind.
-    await this.slicing.removePrinter(id);
-    await this.files.removeAll(id);
-    await this.store.tables.printers.delete({ id });
+    // All or nothing: a printer that stays keeps its files.
+    await atomically(this.context.persistence, async (scope) => {
+      // Slices first: one that finishes now must not leave a file behind.
+      await this.slicing.removePrinter(id, scope);
+      await this.files.removeAll(id, scope);
+      await this.store.tables.printers.delete({ id }, { scope });
+    });
     if (stored.resourceId !== null) await this.health.release(id, stored.resourceId);
     this.store.changed(id);
     if (actor) await this.audit.record('deleted', actor, id, { printerName: stored.name });

@@ -6,12 +6,15 @@ import { PrinterAudit, type PrinterActor } from '../audit';
 import { PENDING_START_MS, PLUGIN_CONTEXT, PRINTERS_CLOCK, type Clock } from '../constants';
 import { isActive, type PrinterCommand, type PrinterConnection, type PrinterSnapshot } from '../drivers/contract';
 import { isOtherModel } from '../files/model-match';
-import { platesOf, PrinterFiles } from '../files/file.service';
+import { PrinterFiles } from '../files/file.service';
+import { platesOf } from '../files/plates-of';
 import { PrinterNotifier } from '../notifications/notifier';
+import { MANAGE_PRINTERS } from '../permissions';
 import { weightMg } from '../prints/material';
 import { pageOf } from '../prints/message';
 import { PrinterConnections } from '../printers/connections.service';
 import { PrinterStore } from '../printers/store';
+import type { Whose } from '../slicer/readiness.service';
 import type { FileRow, PendingStart, PrinterRow, PrintRow } from '../storage';
 import { PrinterAccess, type PrinterRights } from './access.service';
 import { failureText, PrinterFailure } from './failure';
@@ -64,6 +67,12 @@ export class PrinterControl {
     // At a reader a manager without a session may only stop things, not resume or switch the light.
     if (!actor.viaReader || !rights.manager || rights.hasSession) return rights;
     return { ...rights, control: false };
+  }
+
+  /** Whose files the person sees on this printer. */
+  async whose(actor: PrinterActor, rights: PrinterRights): Promise<Whose> {
+    if (!rights.manager) return actor.id;
+    return (await this.context.resourceAccess.hasPermission(actor, MANAGE_PRINTERS)) ? null : { maintainer: actor.id };
   }
 
   private requireOnline(printerId: number): PrinterSnapshot {
@@ -158,7 +167,7 @@ export class PrinterControl {
       printer,
       request.fileId,
       // At a reader only one's own files are started, also by managers.
-      rights.manager && !actor.viaReader ? null : actor.id,
+      actor.viaReader ? actor.id : await this.whose(actor, rights),
     );
     // A result the file or the printer's setup moved away from would print something else than what is shown.
     if (outdated) throw new PrinterFailure('file_outdated');
@@ -206,6 +215,8 @@ export class PrinterControl {
         .finally(copy.remove);
       clearInterval(renewing);
       current = await this.stillAllowed(actor, printer.id, connection);
+      if (!(await this.files.stillFits(current, file)))
+        throw new PrinterFailure(file.projectId === null ? 'file_missing' : 'file_outdated');
       const usageId = await this.sessionOf(actor, current);
       if (!(await this.renew(printer.id, token, { ...pending, usageId, path }))) throw new PrinterFailure('busy');
       await this.send(printer.id, { type: 'start', path, plate, ...(mapping ? { materialMapping: mapping } : {}) });

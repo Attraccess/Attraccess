@@ -2,7 +2,7 @@
 import type { ReaderUiButtonNode, ReaderUiNode, ReaderUiScreen } from '@attraccess/plugins-backend-sdk';
 import type { PrinterRights } from '../control/access.service';
 import { isActive, type PrinterSnapshot } from '../drivers/contract';
-import { platesOf } from '../files/file.service';
+import { platesOf } from '../files/plates-of';
 import type { FileRow, PrinterRow } from '../storage';
 import { duration, stateText, text, type Lang } from './texts';
 

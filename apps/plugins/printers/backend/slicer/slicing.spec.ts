@@ -211,7 +211,7 @@ describe('slicing', () => {
     // Slicing one of them again replaces its job and needs no further place.
     const queued = projects[asked.findIndex((answer) => answer.status === 'fulfilled')];
     await expect(controller.slice(printerId, queued.id, {}, request(2))).resolves.toMatchObject({ state: 'waiting' });
-    for (const project of projects) await rig.sliceQueue.drop({ projectId: project.id });
+    for (const project of projects) await rig.slicingData.remove(project);
   });
 
   it('removes unused files with their models, and keeps the others when a printer goes', async () => {

@@ -38,4 +38,16 @@ describe('printers storage migrations', () => {
       ]);
     }
   });
+
+  it('offer every file of before on the printer it was uploaded to, however many there are', async () => {
+    const files = Array.from({ length: 401 }, (_, index) => ({ id: index + 1, printerId: (index % 3) + 1 }));
+    const links: unknown[] = [];
+    const find = async ({ where, limit }: { where: { id: { gt: number } }; limit: number }) =>
+      files.filter((file) => file.id > where.id.gt).slice(0, limit);
+    const migration = printersStorage.migrations.find(({ version }) => version === 2);
+    await migration?.data?.({
+      tables: { files: { find }, filePrinters: { insert: async (row: unknown) => links.push(row) } },
+    } as never);
+    expect(links).toEqual(files.map(({ id, printerId }) => ({ fileId: id, printerId })));
+  });
 });

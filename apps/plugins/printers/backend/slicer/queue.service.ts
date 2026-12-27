@@ -138,9 +138,9 @@ export class SliceQueue implements OnModuleInit, OnModuleDestroy, OnApplicationS
   }
 
   /** All jobs of these files. */
-  async of(projectIds: number[]): Promise<SliceJobRow[]> {
+  async of(projectIds: number[], scope?: PluginTransactionScope): Promise<SliceJobRow[]> {
     if (projectIds.length === 0) return [];
-    return this.jobs.find({ where: { projectId: { in: projectIds } }, orderBy: [{ field: 'id' }] });
+    return this.jobs.find({ where: { projectId: { in: projectIds } }, orderBy: [{ field: 'id' }] }, { scope });
   }
 
   /** The names of the files that belong to jobs. */
@@ -182,10 +182,7 @@ export class SliceQueue implements OnModuleInit, OnModuleDestroy, OnApplicationS
         // The slice of this file for this printer is replaced, so it does not count.
         const others = queued.filter((item) => item.projectId !== projectId || item.printerId !== printerId);
         if (others.length >= MAX_QUEUED_JOBS_PER_USER) throw new PrinterFailure('too_many_slices');
-        await this.remove(
-          { projectId, printerId, state: { in: ['waiting', 'running', 'failed', 'cancelled'] } },
-          scope,
-        );
+        await this.drop({ projectId, printerId, state: { in: ['waiting', 'running', 'failed', 'cancelled'] } }, scope);
         return this.jobs.insert({ ...request, state: 'waiting', picture }, { scope });
       });
       void this.tick().catch(() => undefined);
@@ -197,11 +194,7 @@ export class SliceQueue implements OnModuleInit, OnModuleDestroy, OnApplicationS
   }
 
   /** Cancels and removes jobs with what they made; a kept result stays. */
-  async drop(where: PluginStorageWhere<SliceJobRow>): Promise<void> {
-    await atomically(this.context.persistence, (scope) => this.remove(where, scope));
-  }
-
-  private async remove(where: PluginStorageWhere<SliceJobRow>, scope: PluginTransactionScope): Promise<void> {
+  async drop(where: PluginStorageWhere<SliceJobRow>, scope: PluginTransactionScope): Promise<void> {
     for (const job of await this.jobs.find({ where }, { scope })) {
       await this.jobs.delete({ id: job.id }, { scope });
       scope.afterCommit(async () => {
@@ -213,9 +206,8 @@ export class SliceQueue implements OnModuleInit, OnModuleDestroy, OnApplicationS
   }
 
   async cancel(job: SliceJobRow): Promise<void> {
-    const patch = { state: 'cancelled', slot: null };
-    if (!(await this.jobs.update({ id: job.id, state: 'waiting' }, patch)))
-      await this.jobs.update({ id: job.id, state: 'running' }, patch);
+    // In one step: a running one goes back to waiting while the sidecar is busy.
+    await this.jobs.update({ id: job.id, state: { in: ['waiting', 'running'] } }, { state: 'cancelled', slot: null });
     // Another instance notices at its next heartbeat.
     this.running.get(job.id)?.abort();
   }
@@ -304,7 +296,7 @@ export class SliceQueue implements OnModuleInit, OnModuleDestroy, OnApplicationS
         async (scope, file) => {
           await this.jobs.update({ id: job.id }, { state: 'done', slot: null, result, fileId: file.id }, { scope });
           // The one before it has no use any more.
-          await this.remove({ projectId: project.id, printerId: printer.id, id: { lt: job.id } }, scope);
+          await this.drop({ projectId: project.id, printerId: printer.id, id: { lt: job.id } }, scope);
         },
       );
     } catch (error) {

@@ -90,6 +90,8 @@ export class SlicingRig {
   readonly rig: PrinterRig;
   readonly controller: ReturnType<typeof onPrinter>;
   readonly library: SlicerLibrary;
+  /** What the slicer's routes recorded: action, person, printer. */
+  readonly audit = { record: jest.fn() };
   printerId = 0;
   private readonly share: SlicingRig | undefined;
 
@@ -130,7 +132,7 @@ export class SlicingRig {
         this.rig.sliceQueue,
         this.rig.slicing,
         this.rig.slicingData,
-        { record: jest.fn() } as never,
+        this.audit as never,
       ),
     );
   }

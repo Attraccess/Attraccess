@@ -112,7 +112,7 @@ export const printerFile: PrinterFile = {
   createdAt: '2026-01-02T10:00:00.000Z',
   projectId: null,
   outdated: null,
-  printerIds: [],
+  elsewhere: null,
   plates: [
     {
       plate: 1,

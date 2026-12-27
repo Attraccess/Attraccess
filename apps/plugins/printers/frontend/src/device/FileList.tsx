@@ -107,7 +107,7 @@ export function FileList({ deviceId }: { deviceId: string }) {
               label: t('files.delete'),
               icon: Trash2Icon,
               tone: 'danger',
-              confirm: { title: t('files.deleteTitle'), message: t(deleteText(file, id), { name: file.name }) },
+              confirm: { title: t('files.deleteTitle'), message: t(deleteText(file), { name: file.name }) },
               onPress: async () => {
                 await deleteFile(id, file.id).catch((failure: unknown) => setDeleteError(errorText(failure, language)));
                 await reload();

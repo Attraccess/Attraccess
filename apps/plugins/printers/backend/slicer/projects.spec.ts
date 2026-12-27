@@ -261,6 +261,39 @@ describe('slicing projects', () => {
     await expect(files()).resolves.toEqual([`${added.meshes[0].id}.mesh`]);
   });
 
+  it('lets a person without room replace a model by one that is no larger', async () => {
+    const project = await slicing.createProject();
+    const bytes = project.meshes[0].bytes ?? 0;
+    expect(bytes).toBeGreaterThan(0);
+    await slicing.rig.store.saveSettings({ retentionDays: 90, maxUploadMb: 1 });
+    await slicing.rig.store.tables.files.insert({
+      printerId,
+      userId: 2,
+      name: 'big.gcode',
+      storedName: crypto.randomUUID(),
+      sizeBytes: 10 * 1024 * 1024 - bytes,
+      plates: [],
+    });
+    const add = () => slicing.controller.addModel(printerId, project.id, 'more.stl', request(2, STL));
+    await expect(add()).rejects.toMatchObject({ code: 'too_many_files' });
+    await slicing.controller.update(printerId, project.id, { objects: [] }, request(2));
+    await expect(add()).resolves.toMatchObject({ meshes: [expect.anything()] });
+  });
+
+  it('keeps a file that is opened while the unused ones are deleted', async () => {
+    const project = await slicing.createProject();
+    slicing.rig.passes(91 * 86_400);
+    const { sliceProjects, slicingData } = slicing.rig;
+    const stale = sliceProjects.stale.bind(sliceProjects);
+    jest.spyOn(sliceProjects, 'stale').mockImplementation(async (before) => {
+      const found = await stale(before);
+      await slicing.controller.one(printerId, project.id, request(2));
+      return found;
+    });
+    await slicingData.sweep();
+    await expect(slicing.controller.one(printerId, project.id, request(2))).resolves.toMatchObject({ id: project.id });
+  });
+
   it('lets a slice that has started finish when its model is replaced', async () => {
     const project = await slicing.createProject();
     const { folder } = slicing.rig.sliceProjects;

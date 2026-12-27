@@ -14,14 +14,13 @@ import { driverById } from '../drivers/registry';
 import { MANAGE_PRINTERS } from '../permissions';
 import { PrinterStore } from '../printers/store';
 import { atomically } from '../slicer/atomically';
-import { FileReadiness, type Offered } from '../slicer/readiness.service';
+import { FileReadiness, type Offered, type Whose } from '../slicer/readiness.service';
 import type { FileRow, PrinterRow } from '../storage';
+import { platesOf, type StoredPlate } from './plates-of';
 import { requireRoom } from './quota';
 import { safeFileName } from './safe-name';
-import { readSlicedFile, type SlicedPlate } from './sliced-file';
+import { readSlicedFile } from './sliced-file';
 import { filesFolder } from './storage-folder';
-
-export type StoredPlate = Omit<SlicedPlate, 'preview'> & { hasPreview: boolean };
 
 /** A result of the slicer to be kept. */
 export interface Result {
@@ -60,10 +59,6 @@ export async function deletedUsers(context: PluginContext, owners: ReadonlySet<n
     .catch(() => null);
   return existing?.size ? [...owners].filter((userId) => !existing.has(userId)) : [];
 }
-
-/** The plates of a stored file. */
-export const platesOf = (file: Pick<FileRow, 'plates'>): StoredPlate[] =>
-  Array.isArray(file.plates) ? (file.plates as StoredPlate[]) : [];
 
 @Injectable()
 export class PrinterFiles {
@@ -238,14 +233,14 @@ export class PrinterFiles {
     return size;
   }
 
-  /** The files offered on a printer: the person's own; managers pass no user and see all. */
-  list(printer: PrinterRow, userId: number | null): Promise<Offered[]> {
-    return this.readiness.filesOn(printer, userId);
+  /** The files offered on a printer. */
+  list(printer: PrinterRow, whose: Whose): Promise<Offered[]> {
+    return this.readiness.filesOn(printer, whose);
   }
 
-  /** The file, when this printer offers it and `userId` (null: a manager) may see it. */
-  async get(printer: PrinterRow, fileId: number, userId: number | null): Promise<Offered> {
-    const offered = await this.readiness.fileOn(printer, fileId, userId);
+  /** The file, when this printer offers it and it is one of `whose`. */
+  async get(printer: PrinterRow, fileId: number, whose: Whose): Promise<Offered> {
+    const offered = await this.readiness.fileOn(printer, fileId, whose);
     if (!offered) throw new PrinterFailure('file_missing');
     return offered;
   }
@@ -253,21 +248,35 @@ export class PrinterFiles {
   /**
    * `get` for a start: a result of an identical printer that no longer counts for this one is outdated, not gone.
    */
-  async toStart(printer: PrinterRow, fileId: number, userId: number | null): Promise<Offered> {
-    const offered = await this.readiness.fileOn(printer, fileId, userId);
+  async toStart(printer: PrinterRow, fileId: number, whose: Whose): Promise<Offered> {
+    const offered = await this.readiness.fileOn(printer, fileId, whose);
     if (offered) return offered;
     const file = await this.store.tables.files.get(fileId);
     const lapsed =
       !!file &&
       file.projectId !== null &&
       file.printerId !== printer.id &&
-      (userId === null || file.userId === userId) &&
+      (whose === null || file.userId === (typeof whose === 'number' ? whose : whose.maintainer)) &&
       (await this.readiness.setupOf(printer)).hash === file.setup;
     throw new PrinterFailure(lapsed ? 'file_outdated' : 'file_missing');
   }
 
-  async printersOf(fileId: number): Promise<number[]> {
-    const links = await this.store.tables.filePrinters.find({ where: { fileId }, orderBy: [{ field: 'printerId' }] });
+  /**
+   * Whether a file that has travelled to the printer may be started there. It was confirmed as it was sent, so changing,
+   * replacing or deleting it meanwhile stops nothing. A printer that was set up anew or that the file was taken from is
+   * another matter: there it may be the wrong one.
+   */
+  async stillFits(printer: PrinterRow, file: FileRow): Promise<boolean> {
+    if (file.projectId !== null) return (await this.readiness.setupOf(printer)).hash === file.setup;
+    const isStored = (await this.store.tables.files.get(file.id)) !== null;
+    return !isStored || (await this.printersOf(file.id)).includes(printer.id);
+  }
+
+  async printersOf(fileId: number, scope?: PluginTransactionScope): Promise<number[]> {
+    const links = await this.store.tables.filePrinters.find(
+      { where: { fileId }, orderBy: [{ field: 'printerId' }] },
+      { scope },
+    );
     return links.map((link) => link.printerId);
   }
 
@@ -281,6 +290,8 @@ export class PrinterFiles {
   /** Offers an uploaded file on these printers instead of the ones it was on. */
   async setPrinters(file: FileRow, printerIds: readonly number[]): Promise<void> {
     await atomically(this.context.persistence, async (scope) => {
+      // Deleted meanwhile.
+      if (!(await this.store.tables.files.get(file.id, { scope }))) throw new PrinterFailure('file_missing');
       await this.store.tables.filePrinters.delete({ fileId: file.id }, { scope });
       for (const printerId of printerIds)
         await this.store.tables.filePrinters.insert({ fileId: file.id, printerId }, { scope });
@@ -303,27 +314,42 @@ export class PrinterFiles {
   }
 
   async remove(file: FileRow): Promise<void> {
-    await this.store.tables.filePrinters.delete({ fileId: file.id });
-    await this.store.tables.files.delete({ id: file.id });
-    await this.removeData(file);
+    await atomically(this.context.persistence, (scope) => this.removeIn(scope, file));
+  }
+
+  /** The rows, and the data on disk once they are gone for good. */
+  private async removeIn(scope: PluginTransactionScope, file: FileRow): Promise<void> {
+    await this.store.tables.filePrinters.delete({ fileId: file.id }, { scope });
+    await this.store.tables.files.delete({ id: file.id }, { scope });
+    scope.afterCommit(() => this.removeData(file));
+  }
+
+  /** Takes an uploaded file from one printer; it stays on the others it is on. */
+  async removeFrom(file: FileRow, printerId: number): Promise<void> {
+    const others = (await this.printersOf(file.id)).filter((id) => id !== printerId);
+    await (others.length > 0 ? this.setPrinters(file, others) : this.remove(file));
   }
 
   /** All results of a file of the slicer, on every printer. */
-  async removeResults(projectId: number): Promise<void> {
-    for (const file of await this.store.tables.files.find({ where: { projectId } })) await this.remove(file);
+  async removeResults(projectId: number, scope: PluginTransactionScope): Promise<void> {
+    const results = await this.store.tables.files.find({ where: { projectId } }, { scope });
+    for (const file of results) await this.removeIn(scope, file);
   }
 
   /**
-   * Before a printer is deleted: what is only on it goes, a file that is also on another printer stays there. The
-   * rows of the printer go with it.
+   * With a printer that is deleted goes what is only on it. A file that is also on another printer stays there, and so
+   * does an uploaded one nobody has named a printer for yet.
    */
-  async removeAll(printerId: number): Promise<void> {
-    for (const file of await this.store.tables.files.find({ where: { printerId } })) {
-      const other = (await this.printersOf(file.id)).find((id) => id !== printerId);
-      if (other === undefined) await this.remove(file);
-      else await this.store.tables.files.update({ id: file.id }, { printerId: other });
+  async removeAll(printerId: number, scope: PluginTransactionScope): Promise<void> {
+    const spare = await this.store.tables.printers.findOne({ where: { id: { ne: printerId } } }, { scope });
+    for (const file of await this.store.tables.files.find({ where: { printerId } }, { scope })) {
+      const named = await this.printersOf(file.id, scope);
+      const isUnnamed = named.length === 0 && file.projectId === null;
+      const other = named.find((id) => id !== printerId) ?? (isUnnamed ? spare?.id : undefined);
+      if (other === undefined) await this.removeIn(scope, file);
+      else await this.store.tables.files.update({ id: file.id }, { printerId: other }, { scope });
     }
-    await this.store.tables.filePrinters.delete({ printerId });
+    await this.store.tables.filePrinters.delete({ printerId }, { scope });
   }
 
   /**

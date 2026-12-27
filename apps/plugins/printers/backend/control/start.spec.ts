@@ -109,6 +109,26 @@ describe('starting a file', () => {
     expect(await pending()).toBeNull();
   });
 
+  it('does not start a file that was taken from the printer while it travelled, but one that was deleted', async () => {
+    const other = await rig.addPrinter('second.local', 2);
+    slowUpload();
+    const taken = start(60_000);
+    while (sends === 0) await soon();
+    await rig.files.setPrinters(file, [other.id]);
+    arrive();
+    expect(await code(taken)).toBe('file_missing');
+    expect(device.commands).toEqual([]);
+
+    await rig.files.setPrinters(file, [id]);
+    const before = sends;
+    const deleted = start(60_000);
+    while (sends === before) await soon();
+    await rig.files.remove(file);
+    arrive();
+    expect(await code(deleted)).toBeNull();
+    expect(device.commands).toHaveLength(1);
+  });
+
   it('holds the printer for as long as the file travels', async () => {
     jest.useFakeTimers({ doNotFake: ['setImmediate', 'nextTick'] });
     slowUpload();

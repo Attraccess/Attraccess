@@ -263,16 +263,20 @@ export class SliceProjects {
     }
   }
 
-  private room(userId: number, meshes: readonly MeshInfo[], items: number, scope?: PluginTransactionScope) {
-    return requireRoom(this.store, userId, { bytes: modelBytes(meshes), items }, { scope });
+  private room(
+    userId: number,
+    { added = [], items = 0, dropped = [] }: { added?: readonly MeshInfo[]; items?: number; dropped?: MeshInfo[] },
+    scope?: PluginTransactionScope,
+  ) {
+    return requireRoom(this.store, userId, { bytes: modelBytes(added), items, freed: modelBytes(dropped) }, { scope });
   }
 
   async create(userId: number, fileName: string, body: Readable, printerId?: number): Promise<SliceProjectRow> {
-    await this.room(userId, [], 1);
+    await this.room(userId, { items: 1 });
     return this.receive(userId, fileName, body, (meshes) =>
       atomically(this.context.persistence, async (scope) => {
         // Again: other uploads may have finished meanwhile.
-        await this.room(userId, meshes, 1, scope);
+        await this.room(userId, { added: meshes, items: 1 }, scope);
         const { common } = splitChoices(DEFAULT_CHOICES);
         return this.projects.insert(
           {
@@ -303,6 +307,7 @@ export class SliceProjects {
         const standing = row.objects as CommonObject[];
         const stored = row.meshes as MeshInfo[];
         const kept = stored.filter((mesh) => standing.some((object) => object.meshId === mesh.id));
+        const dropped = stored.filter((mesh) => !kept.includes(mesh));
         const meshes = [...kept, ...added];
         const objects = [...standing, ...fresh];
         if (objects.length > MAX_OBJECTS) throw new PrinterFailure('invalid_project');
@@ -311,10 +316,10 @@ export class SliceProjects {
           0,
         );
         if (triangles > MAX_TRIANGLES) throw new PrinterFailure('model_too_complex');
-        await this.room(row.userId, added, 0, scope);
+        await this.room(row.userId, { added, dropped }, scope);
         const next = { objects, meshes, writeId: joining.stamp(row.writeId ?? null), lastUsedAt: this.clock() };
         await this.projects.update({ id: row.id }, next, { scope });
-        scope.afterCommit(() => this.release(stored.filter((mesh) => !kept.includes(mesh))));
+        scope.afterCommit(() => this.release(dropped));
         return joining.after({ ...row, ...next }, scope);
       });
     });
@@ -391,10 +396,14 @@ export class SliceProjects {
     return old;
   }
 
-  /** The row (its plates and jobs go with it) and the models. */
-  async remove(project: SliceProjectRow): Promise<void> {
-    await this.projects.delete({ id: project.id });
-    await this.removeMeshes(project.meshes as MeshInfo[]);
+  stored(id: number, scope: PluginTransactionScope): Promise<SliceProjectRow | null> {
+    return this.projects.get(id, { scope });
+  }
+
+  /** The row, its plates with it, and the models once it is gone for good. */
+  async remove(project: SliceProjectRow, scope: PluginTransactionScope): Promise<void> {
+    await this.projects.delete({ id: project.id }, { scope });
+    scope.afterCommit(() => this.removeMeshes(project.meshes as MeshInfo[]));
   }
 
   /** In the order of their ids, after `after`. */

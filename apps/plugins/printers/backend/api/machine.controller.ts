@@ -26,8 +26,9 @@ import { PrinterControl } from '../control/control.service';
 import { PrinterFailure } from '../control/failure';
 import { suggestedMapping } from '../control/materials';
 import type { MaterialSlot } from '../drivers/contract';
-import { PrinterFiles, platesOf, type StoredPlate } from '../files/file.service';
-import type { Offered } from '../slicer/readiness.service';
+import { PrinterFiles } from '../files/file.service';
+import { platesOf, type StoredPlate } from '../files/plates-of';
+import type { Offered, Whose } from '../slicer/readiness.service';
 import { PrinterConnections } from '../printers/connections.service';
 import type { FileRow, PrinterRow } from '../storage';
 import { PrinterCommandDto, StartPrintDto } from './dto';
@@ -159,7 +160,14 @@ export class PrinterMachineController {
     }
   }
 
-  private async describeFile(printerId: number, { file, outdated }: Offered, names: Map<number, string>) {
+  /**
+   * Whether deleting the file on this printer deletes it for good. Who only looks after this printer's resource takes
+   * another person's file from here alone.
+   */
+  private isDeletedForGood = (file: FileRow, whose: Whose): boolean =>
+    whose === null || typeof whose === 'number' || whose.maintainer === file.userId;
+
+  private async describeFile(printerId: number, { file, outdated }: Offered, names: Map<number, string>, whose: Whose) {
     const username = names.get(file.userId);
     const slots = this.connections.snapshot(printerId).materials;
     return {
@@ -173,8 +181,12 @@ export class PrinterMachineController {
       projectId: file.projectId,
       /** Why it cannot be started here; null when it can. */
       outdated,
-      /** The printers the file is offered on: a result also counts on a printer identical to its own. */
-      printerIds: await this.files.printersOf(file.id),
+      /** What deleting it here does on the other printers that offer it; null when there are none. */
+      elsewhere: !(await this.files.printersOf(file.id)).some((id) => id !== printerId)
+        ? null
+        : this.isDeletedForGood(file, whose)
+          ? ('deleted' as const)
+          : ('kept' as const),
       plates: platesOf(file).map((plate) => ({
         ...plate,
         suggestedMapping: this.suggestion(plate, slots, file.slotMapping),
@@ -182,25 +194,25 @@ export class PrinterMachineController {
     };
   }
 
-  /** Files are one's own; managers see all. */
+  /** Whose files the caller sees here. */
   private async fileScope(request: AuthenticatedRequest, id: number) {
     const printer = await this.queries.visible(request.user, id);
     const rights = await this.control.rightsOf(request.user, printer);
-    return { printer, rights, owner: rights.manager ? null : request.user.id };
+    return { printer, rights, whose: await this.control.whose(request.user, rights) };
   }
 
   @Get(':id/files')
   @ApiOperation({ summary: 'The uploaded files of the caller (managers: everyone’s)' })
   async listFiles(@Param('id', ParseIntPipe) id: number, @Req() request: AuthenticatedRequest) {
-    const { printer, rights, owner } = await this.fileScope(request, id);
-    const offered = await this.files.list(printer, owner);
+    const { printer, rights, whose } = await this.fileScope(request, id);
+    const offered = await this.files.list(printer, whose);
     const names = await this.uploaders(
       request,
       printer,
       rights,
       offered.map(({ file }) => file),
     );
-    return Promise.all(offered.map((item) => this.describeFile(id, item, names)));
+    return Promise.all(offered.map((item) => this.describeFile(id, item, names, whose)));
   }
 
   @Post(':id/files')
@@ -218,7 +230,8 @@ export class PrinterMachineController {
       fileName: file.name,
       resourceId: printer.resourceId ?? undefined,
     });
-    return this.describeFile(id, { file, outdated: null }, await this.uploaders(request, printer, rights, [file]));
+    const names = await this.uploaders(request, printer, rights, [file]);
+    return this.describeFile(id, { file, outdated: null }, names, request.user.id);
   }
 
   @Get(':id/files/:fileId/preview/:plate')
@@ -230,8 +243,8 @@ export class PrinterMachineController {
     @Req() request: AuthenticatedRequest,
     @Res({ passthrough: true }) response: ImageResponse,
   ): Promise<StreamableFile> {
-    const { printer, owner } = await this.fileScope(request, id);
-    const image = await this.files.preview((await this.files.get(printer, fileId, owner)).file, plate);
+    const { printer, whose } = await this.fileScope(request, id);
+    const image = await this.files.preview((await this.files.get(printer, fileId, whose)).file, plate);
     if (!image) throw new NotFoundException('No preview.');
     response.setHeader('X-Content-Type-Options', 'nosniff');
     return new StreamableFile(image, { type: image[0] === 0x89 ? 'image/png' : 'image/jpeg' });
@@ -245,10 +258,11 @@ export class PrinterMachineController {
     @Param('fileId', ParseIntPipe) fileId: number,
     @Req() request: AuthenticatedRequest,
   ): Promise<void> {
-    const { printer, owner } = await this.fileScope(request, id);
-    const { file } = await this.files.get(printer, fileId, owner);
-    const printers = await this.files.offeredOn(file, printer);
-    await this.files.remove(file);
+    const { printer, whose } = await this.fileScope(request, id);
+    const { file } = await this.files.get(printer, fileId, whose);
+    const isForGood = this.isDeletedForGood(file, whose);
+    const printers = isForGood ? await this.files.offeredOn(file, printer) : [printer];
+    await (isForGood ? this.files.remove(file) : this.files.removeFrom(file, printer.id));
     for (const from of printers)
       await this.audit.record('file_deleted', request.user, from.id, {
         printerName: from.name,

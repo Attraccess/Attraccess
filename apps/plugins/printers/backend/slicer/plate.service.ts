@@ -15,10 +15,14 @@ import type {
   WriteIds,
 } from '../../shared/slicer/types';
 import { PRINTERS_CLOCK, type Clock } from '../constants';
+import { suggestedMapping } from '../control/materials';
+import { platesOf } from '../files/plates-of';
+import { PrinterConnections } from '../printers/connections.service';
 import { PrinterStore } from '../printers/store';
-import type { SlicePlateRow, SliceProjectRow } from '../storage';
+import type { FileRow, PrinterRow, SlicePlateRow, SliceProjectRow } from '../storage';
 import { joinChoices, placed, spotsOf, type Spots } from './plates';
 import { SliceProjects } from './projects.service';
+import { FileReadiness, Lookup } from './readiness.service';
 
 /** Extents kept to be used again; one is three numbers. */
 const MAX_MEASURED = 2000;
@@ -41,6 +45,8 @@ export class SlicePlates {
   constructor(
     @Inject(PrinterStore) private readonly store: PrinterStore,
     @Inject(SliceProjects) private readonly projects: SliceProjects,
+    @Inject(FileReadiness) private readonly readiness: FileReadiness,
+    @Inject(PrinterConnections) private readonly connections: PrinterConnections,
     @Inject(PRINTERS_CLOCK) private readonly clock: Clock,
   ) {}
 
@@ -50,6 +56,49 @@ export class SlicePlates {
 
   of(projectId: number, scope?: PluginTransactionScope): Promise<SlicePlateRow[]> {
     return this.plates.find({ where: { projectId }, orderBy: [{ field: 'usedAt', direction: 'desc' }] }, { scope });
+  }
+
+  /** The person has the file open on this printer: its places are the ones another printer takes over. */
+  async touch(projectId: number, printerId: number): Promise<void> {
+    await this.plates.update({ projectId, printerId }, { usedAt: this.clock() });
+  }
+
+  /**
+   * What an identical printer keeps of the file, while its result counts for this one: the file then stands here as that
+   * result was made, or the page would offer to print something else than it shows.
+   */
+  private async borrowed(
+    project: SliceProjectRow,
+    printer: PrinterRow,
+    plates: readonly SlicePlateRow[],
+    scope?: PluginTransactionScope,
+  ): Promise<SlicePlateRow | null> {
+    const where = { projectId: project.id, printerId: { ne: printer.id } };
+    const results = await this.store.tables.files.find(
+      { where, orderBy: [{ field: 'id', direction: 'desc' }] },
+      { scope },
+    );
+    const lookup = new Lookup(scope);
+    for (const file of results) {
+      const plate = plates.find((item) => item.printerId === file.printerId);
+      if (plate && (await this.readiness.servesAs(file, printer, lookup)))
+        return { ...plate, spots: this.withSlotsOf(printer, file, spotsOf(plate)) };
+    }
+    return null;
+  }
+
+  /** The places with the slots of this printer that hold what the result is printed with; else they are matched anew. */
+  private withSlotsOf(printer: PrinterRow, file: FileRow, spots: Spots): Spots {
+    const made = (file.slotMapping ?? []) as number[];
+    const { materials } = this.connections.snapshot(printer.id);
+    const here = suggestedMapping(made, platesOf(file)[0]?.filaments ?? [], materials) ?? [];
+    const slotOf = (slot: number | null) => (slot === null ? null : (here[made.indexOf(slot)] ?? null));
+    return Object.fromEntries(
+      Object.entries(spots).map(([id, spot]) => [
+        id,
+        { ...spot, slot: slotOf(spot.slot), paintSlots: spot.paintSlots.map(slotOf) },
+      ]),
+    );
   }
 
   /** The extents of objects along x, y and z as they stand. */
@@ -125,14 +174,15 @@ export class SlicePlates {
 
   async view(
     project: SliceProjectRow,
-    printerId: number,
+    printer: PrinterRow,
     volume: BuildVolume,
     scope?: PluginTransactionScope,
     known?: readonly SlicePlateRow[],
   ): Promise<PlateView> {
     const plates = known ?? (await this.of(project.id, scope));
-    const own = plates.find((plate) => plate.printerId === printerId);
-    const spots = await this.spots(project, printerId, plates, volume);
+    const own = plates.find((plate) => plate.printerId === printer.id);
+    const source = own ?? (await this.borrowed(project, printer, plates, scope));
+    const spots = source && !own ? spotsOf(source) : await this.spots(project, printer.id, plates, volume);
     const objects = placed(
       project.objects as CommonObject[],
       spots,
@@ -140,7 +190,7 @@ export class SlicePlates {
       () => 0,
     );
     const writes = { common: project.writeId ?? null, printer: own?.writeId ?? null };
-    return { objects, choices: joinChoices(project, own), isNew: !own, writes };
+    return { objects, choices: joinChoices(project, source), isNew: !own, writes };
   }
 
   /**

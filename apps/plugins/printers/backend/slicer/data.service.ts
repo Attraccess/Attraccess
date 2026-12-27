@@ -1,11 +1,12 @@
 // Removing what slicing keeps: with a printer, with a deleted person, and files nobody used for too long.
 import { Inject, Injectable, type OnModuleDestroy, type OnModuleInit } from '@nestjs/common';
-import type { PluginContext } from '@attraccess/plugins-backend-sdk';
+import type { PluginContext, PluginTransactionScope } from '@attraccess/plugins-backend-sdk';
 import { rm } from 'node:fs/promises';
 import type { MeshInfo } from '../../shared/slicer/types';
 import { PLUGIN_CONTEXT, PRINTERS_CLOCK, type Clock } from '../constants';
 import { deletedUsers, PrinterFiles } from '../files/file.service';
 import type { SliceProjectRow } from '../storage';
+import { atomically } from './atomically';
 import { SliceProjects } from './projects.service';
 import { SliceQueue } from './queue.service';
 import { SlicerSettings } from './settings.service';
@@ -42,16 +43,25 @@ export class SlicingData implements OnModuleInit, OnModuleDestroy {
     this.timer = null;
   }
 
-  /** A file with its plates, jobs, results and models. */
-  async remove(project: SliceProjectRow): Promise<void> {
-    await this.queue.drop({ projectId: project.id });
-    await this.files.removeResults(project.id);
-    await this.projects.remove(project);
+  /** A file with its plates, jobs, results and models; with `unusedSince` only when nobody used it since. */
+  async remove({ id }: Pick<SliceProjectRow, 'id'>, unusedSince?: Date): Promise<void> {
+    await atomically(this.context.persistence, async (scope) => {
+      const project = await this.projects.stored(id, scope);
+      if (!project) return;
+      if (unusedSince) {
+        const jobs = await this.queue.of([id], scope);
+        const isQueued = jobs.some((job) => job.state === 'waiting' || job.state === 'running');
+        if (isQueued || project.lastUsedAt >= unusedSince) return;
+      }
+      await this.queue.drop({ projectId: id }, scope);
+      await this.files.removeResults(id, scope);
+      await this.projects.remove(project, scope);
+    });
   }
 
   /** Before the printer's rows go: its slices. Files and models stay; its plates go with its row. */
-  async removePrinter(printerId: number): Promise<void> {
-    await this.queue.drop({ printerId });
+  async removePrinter(printerId: number, scope: PluginTransactionScope): Promise<void> {
+    await this.queue.drop({ printerId }, scope);
   }
 
   private async *all(): AsyncGenerator<SliceProjectRow> {
@@ -89,9 +99,6 @@ export class SlicingData implements OnModuleInit, OnModuleDestroy {
     const { retentionDays } = await this.settings.limits();
     if (retentionDays === null) return;
     const before = new Date(this.clock().getTime() - retentionDays * DAY_MS);
-    for (const project of await this.projects.stale(before)) {
-      const jobs = await this.queue.of([project.id]);
-      if (!jobs.some((job) => job.state === 'waiting' || job.state === 'running')) await this.remove(project);
-    }
+    for (const project of await this.projects.stale(before)) await this.remove(project, before);
   }
 }

@@ -145,6 +145,7 @@
     "allowed": "Allowed: {{types}}",
     "deleteFailed": "The file was not deleted",
     "outdated": "Slice again: something changed",
+    "deleteTextHere": "“{{name}}” is taken off this printer. It stays on the other printers it is offered on.",
     "deleteTextShared": "“{{name}}” is deleted from Attraccess. It disappears from the other printers it is offered on too.",
     "outdatedPrinter": "Slice again: the printer's settings changed"
   },

@@ -65,9 +65,8 @@ export class SlicerLibrary {
     return rights.upload ? rights : null;
   }
 
-  async usable(user: AuthenticatedUser): Promise<UsablePrinter[]> {
+  async usable(user: AuthenticatedUser, lookup = new Lookup()): Promise<UsablePrinter[]> {
     const configured = await this.settings.configured();
-    const lookup = new Lookup();
     const usable: UsablePrinter[] = [];
     for (const printer of await this.store.list()) {
       const rights = await this.mayKeepFilesFor(user, printer);
@@ -146,8 +145,7 @@ export class SlicerLibrary {
       }
       // The result of an identical printer counts while this one was never set up.
       let served = false;
-      for (const other of results)
-        if (!served) served = !!(await this.readiness.fileOn(printer, other.id, project.userId));
+      for (const other of results) if (!served) served = await this.readiness.servesAs(other, printer, lookup);
       at(served ? 'ready' : 'none');
     }
     return states;
@@ -167,7 +165,8 @@ export class SlicerLibrary {
   /** The files of the person, the last used first; `everybody` needs a manager. */
   async entries(user: AuthenticatedUser, everybody: boolean): Promise<LibraryEntry[]> {
     const all = everybody && (await this.isManager(user));
-    const usable = await this.usable(user);
+    const lookup = new Lookup();
+    const usable = await this.usable(user, lookup);
     const projects = await this.store.tables.sliceProjects.find({
       where: all ? {} : { userId: user.id },
       orderBy: [{ field: 'lastUsedAt', direction: 'desc' }],
@@ -188,7 +187,7 @@ export class SlicerLibrary {
     const ids = projects.map((project) => project.id);
     const jobs = await this.queue.of(ids);
     const results = ids.length ? await this.store.tables.files.find({ where: { projectId: { in: ids } } }) : [];
-    const lookup = new Lookup();
+    await this.readiness.preload(lookup, projects);
     const entries: LibraryEntry[] = [];
     for (const project of projects) {
       const own = results.filter((file) => file.projectId === project.id);
@@ -211,8 +210,12 @@ export class SlicerLibrary {
         printers: states.filter((state) => state.state !== 'none'),
       });
     }
+    const uploadIds = uploads.map((file) => file.id);
+    const links = uploadIds.length
+      ? await this.store.tables.filePrinters.find({ where: { fileId: { in: uploadIds } } })
+      : [];
     for (const file of uploads) {
-      const printerIds = await this.files.printersOf(file.id);
+      const printerIds = links.filter((link) => link.fileId === file.id).map((link) => link.printerId);
       entries.push({
         kind: 'sliced',
         id: file.id,
@@ -262,11 +265,14 @@ export class SlicerLibrary {
   }
 
   private async slicedView(file: FileRow, usable: readonly UsablePrinter[]): Promise<SlicedFileView> {
+    const printerIds = await this.files.printersOf(file.id);
+    const seen = printerIds.filter((id) => usable.some((item) => item.printer.id === id));
     return {
       id: file.id,
       name: file.name,
       printerModel: file.printerModel,
-      printerIds: await this.files.printersOf(file.id),
+      printerIds: seen,
+      isElsewhere: seen.length < printerIds.length,
       candidates: this.candidates(file, usable),
     };
   }

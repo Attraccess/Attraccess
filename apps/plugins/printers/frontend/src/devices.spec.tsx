@@ -174,7 +174,7 @@ it('lists the files and the prints of a printer', async () => {
       printerModel: null,
       projectId: null,
       outdated: null,
-      printerIds: [],
+      elsewhere: null,
       createdAt: '2026-01-02T10:00:00.000Z',
       plates: [
         { plate: 1, grams: 34, durationSeconds: 3900, filaments: [], hasPreview: false, suggestedMapping: null },
@@ -235,7 +235,7 @@ it('tells a manager whose file it is', async () => {
     printerModel: null,
     projectId: null,
     outdated: null,
-    printerIds: [],
+    elsewhere: null,
     createdAt: '2026-01-02T10:00:00.000Z',
     plates: [],
   };

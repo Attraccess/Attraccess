@@ -76,7 +76,7 @@ export function PrintSettings({
           label={t('files.delete')}
           icon={<Trash2Icon className="pr:size-4" />}
           status="error"
-          confirm={{ title: t('files.deleteTitle'), message: t(deleteText(file, view.printerId), { name: file.name }) }}
+          confirm={{ title: t('files.deleteTitle'), message: t(deleteText(file), { name: file.name }) }}
           onConfirm={onDelete}
           isDisabled={isDisabled}
           buttonProps={{ size: 'sm', variant: 'danger-soft' }}

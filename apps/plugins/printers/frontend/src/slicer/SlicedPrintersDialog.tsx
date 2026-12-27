@@ -23,7 +23,7 @@ export function SlicedPrintersDialog({
   const [selected, setSelected] = useState<Set<string>>(
     () =>
       new Set(
-        (file.printerIds.length
+        (file.printerIds.length || file.isElsewhere
           ? file.printerIds
           : file.candidates.filter((item) => item.named && !item.refusal).map((item) => item.printerId)
         ).map(String),

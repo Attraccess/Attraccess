@@ -187,8 +187,10 @@ export interface SlicedFileView {
   id: number;
   name: string;
   printerModel: string | null;
-  /** The printers it is offered on. */
+  /** The printers it is offered on, of those the person may use. */
   printerIds: number[];
+  /** It is also offered on printers the person may not use. */
+  isElsewhere: boolean;
   candidates: {
     printerId: number;
     name: string;

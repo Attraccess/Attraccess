@@ -145,6 +145,7 @@
     "allowed": "Erlaubt sind: {{types}}",
     "deleteFailed": "Die Datei wurde nicht gelöscht",
     "outdated": "Neu slicen: etwas wurde geändert",
+    "deleteTextHere": "„{{name}}“ wird von diesem Drucker entfernt. Auf den anderen Druckern, für die sie angeboten wird, bleibt die Datei.",
     "deleteTextShared": "„{{name}}“ wird aus Attraccess gelöscht. Die Datei verschwindet damit auch bei den anderen Druckern, für die sie angeboten wird.",
     "outdatedPrinter": "Neu slicen: Die Druckereinstellungen wurden geändert"
   },
@@ -343,7 +344,7 @@
     "option": {
       "layer_height": "Schichthöhe",
       "wall_loops": "Wände",
-      "sparse_infill_density": "Füllung",
+      "sparse_infill_density": "Fülldichte",
       "sparse_infill_pattern": "Füllmuster",
       "top_shell_layers": "Deckschichten",
       "bottom_shell_layers": "Bodenschichten",
@@ -358,7 +359,7 @@
       "fan_max_speed": "Lüfter, höchstens",
       "outer_wall_speed": "Außenwände",
       "inner_wall_speed": "Innenwände",
-      "sparse_infill_speed": "Füllung",
+      "sparse_infill_speed": "Füllgeschwindigkeit",
       "travel_speed": "Leerfahrten",
       "initial_layer_speed": "Erste Schicht",
       "seam_position": "Position der Naht",
