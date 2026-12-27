@@ -26,6 +26,20 @@ export type AuditFilters = {
   to: string;
 };
 
+/** An event of a device arrives later than it happened when the device was offline. */
+const LATE_AFTER_MS = 60_000;
+
+/** When it happened, for an entry that arrived only later. */
+export function lateHappenedAt({ at, details }: AuditEntryDto): string | undefined {
+  const { happenedAt } = details;
+  if (typeof happenedAt !== 'string') return undefined;
+  return Date.parse(at) - Date.parse(happenedAt) > LATE_AFTER_MS ? happenedAt : undefined;
+}
+
+/** Whether there is a photo to look at, now or soon. */
+export const hasPhotos = ({ photos }: AuditEntryDto): boolean =>
+  photos?.some(({ state }) => state !== 'missing') ?? false;
+
 export function humanize(value: string): string {
   return value
     .replace(/([a-z])([A-Z])/g, '$1 $2')
@@ -115,6 +129,7 @@ export function auditCsv(entries: AuditEntryDto[]): string {
       'Target',
       'Target name source',
       'Operation ID',
+      'Photos',
       'Details',
     ],
   ];
@@ -139,6 +154,7 @@ export function auditCsv(entries: AuditEntryDto[]): string {
       row.subjectLabel,
       row.subjectLabelSource,
       row.operationId,
+      row.photos?.filter(({ state }) => state === 'stored').length ?? 0,
       row.details,
     ]);
   return '\uFEFF' + rows.map((row) => row.map(csvCell).join(',')).join('\r\n');

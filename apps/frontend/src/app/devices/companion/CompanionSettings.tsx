@@ -4,6 +4,7 @@ import { Spinner } from '@heroui/react';
 import { AutoLogoffForm } from './AutoLogoffForm';
 import { CompanionVersion } from './CompanionVersion';
 import { isIpad } from './isIpad';
+import { PinPhotosSwitch } from './PinPhotosSwitch';
 import { useCompanionTranslations } from './useCompanionTranslations';
 
 const REFRESH_MS = 30_000;
@@ -50,6 +51,9 @@ export function CompanionSettings({ deviceId, onSaved }: Readonly<CompanionSetti
         <dd>{formatDateTime(pc.lastConnection)}</dd>
       </dl>
       <AutoLogoffForm id={id} saved={pc.autoLogoffSeconds} onSaved={saved} />
+      {pc.pinPhotoSettings && (
+        <PinPhotosSwitch id={id} settings={pc.pinPhotoSettings} cameraAccess={pc.cameraAccess} onSaved={saved} />
+      )}
     </div>
   );
 }
