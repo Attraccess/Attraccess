@@ -223,6 +223,7 @@ test('nightly publishes plugins and the image from one gate and never moves nigh
 /** The checks that run code downloaded from npm: read-only, and nothing they touch is saved for later jobs. */
 function assertReadOnlyNpmCheck(job, name) {
   assert.deepEqual(job.permissions, { contents: 'read' }, name);
+  assert.equal(job.environment, undefined, name);
   assert.equal(job.env.NX_SELF_HOSTED_REMOTE_CACHE_ACCESS_TOKEN, '${{ secrets.NX_CACHE_TOKEN_RO }}', name);
   assert.equal(job.steps.find((step) => step.uses?.startsWith('actions/checkout')).with['persist-credentials'], false);
   assert.equal(job.steps.find((step) => step.uses === './.github/actions/setup').with['pnpm-cache'], 'false', name);
@@ -234,6 +235,9 @@ function assertReadOnlyNpmCheck(job, name) {
   // It fails red.
   assert.equal(job['continue-on-error'], undefined, name);
   const check = job.steps.find((step) => /api:verify-published-plugins/.test(step.run ?? ''));
+  // It always runs, except after a failed step.
+  assert.equal(check.if, undefined, name);
+  assert.equal(check['continue-on-error'], undefined, name);
   assert.equal(
     check.run,
     `pnpm nx run api:verify-published-plugins --dist-tag=${check.env.DIST_TAG ? '"$DIST_TAG"' : 'latest'} ` +

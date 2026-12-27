@@ -20,7 +20,7 @@ const SCOPE = '@attraccess/';
 const ENTRY = /^(plugin-[a-z0-9-]+)@(\d+\.\d+\.\d+(?:[-+][0-9A-Za-z.+-]+)?)?$/;
 
 /** @param {{ plan: { name: string, publish: boolean, publishedVersion?: string | null }[] }} plan the publish plan */
-export function publishedOutputs({ plan }) {
+function publishedOutputs({ plan }) {
   const published = plan.filter((entry) => entry.publish);
   return {
     replaced: published
@@ -31,14 +31,14 @@ export function publishedOutputs({ plan }) {
 }
 
 /** The list with full package names; throws when the list or the count did not arrive complete. */
-export function readPublished({ replaced = '', count = '' }) {
+function readPublished({ replaced = '', count = '' }) {
   const lost = (what) =>
     new Error(
       `The list of published plugins was lost or is incomplete: ${what}. GitHub drops job outputs that contain a ` +
         'secret; look for "Skip output" on the publish-plugins job. Without the list this check could pass on the ' +
         'previous builds.',
     );
-  if (!/^\d+$/.test(count)) throw lost(`the number of published packages is "${count}"`);
+  if (!/^\d+$/.test(count)) throw lost(`the number of published packages is ${count ? `"${count}"` : 'missing'}`);
   const entries = replaced === '' ? [] : replaced.split(',');
   const invalid = entries.filter((entry) => !ENTRY.test(entry));
   if (invalid.length > 0) throw lost(`"${invalid.join('", "')}" is not <plugin>@<version>`);

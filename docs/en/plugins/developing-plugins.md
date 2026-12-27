@@ -2903,8 +2903,8 @@ so they share the workspace toolchain, caching and CI.
     the check. The release checks `latest` in its own job, "Check published plugin packages", after the
     `publish-plugins` job, with read-only permissions; the image builds wait for it. After a publish, the check waits (up to 10 minutes)
     until npm no longer serves the version the publish replaced, because npm's cache can lag a few minutes. It
-    fails if the list of plugins the run published is lost or incomplete on the way from `publish-plugins`, because it
-    could then pass on the previous builds.
+    fails if the list of plugins the run published gets lost or arrives incomplete from `publish-plugins`, because the
+    check could then pass on the previous builds.
   - Preview the plan locally against the real registry with
     `node apps/plugins/scripts/plugin-publish-plan.mjs --channel=next --dry-run` (or `--channel=latest`); add
     `--out=plan.json` for the machine-readable plan, and `--check` to also fail on a plugin npm has never seen, as
