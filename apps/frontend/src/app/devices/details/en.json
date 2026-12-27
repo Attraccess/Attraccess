@@ -30,6 +30,37 @@
     "renameForbidden": "You are not allowed to rename this device.",
     "fixedName": "This device cannot be renamed here."
   },
+  "interruption": {
+    "title": "After an interruption",
+    "intro": "What Attraccess does when the device is back after a power cut or a lost connection.",
+    "modes": {
+      "restore": {
+        "title": "Restore the last state",
+        "text": "What flows set last is set again, whether on or off."
+      },
+      "off": {
+        "title": "Only switch off",
+        "text": "What a flow switched off is switched off again. Nothing is switched on or set."
+      },
+      "none": {
+        "title": "Do nothing",
+        "text": "The device stays the way it comes back."
+      }
+    },
+    "warningTitle": "Not a safety function",
+    "warnings": {
+      "restore": "During a running session, a machine can start by itself when its power returns. Restoring takes a moment and can fail. Protect people with the safety devices of the machine.",
+      "off": "The device itself may switch on again when its power returns. Attraccess can switch it off only once it is connected again. This takes a moment and can fail. Protect people with the safety devices of the machine.",
+      "none": "The device itself may switch on again when its power returns, and Attraccess does not switch it off. Protect people with the safety devices of the machine."
+    },
+    "remembered": "Set last by flows",
+    "nothingRemembered": "Nothing yet. This changes when a flow next switches the device.",
+    "lastRestore": "Last attempt to restore: {{time}}",
+    "saved": "Setting saved",
+    "saveError": "The setting could not be saved",
+    "forbidden": "You are not allowed to change this device.",
+    "loadError": "The setting could not be loaded"
+  },
   "picture": {
     "title": "Picture",
     "upload": "Upload picture",

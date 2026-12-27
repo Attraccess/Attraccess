@@ -43,6 +43,21 @@ describe('ResourceFlowsExecutorService.runFlow', () => {
   });
 
   it.each([
+    [ResourceFlowNodeType.INPUT_RESOURCE_DOOR_UNLOCKED, true],
+    [ResourceFlowNodeType.INPUT_RESOURCE_DOOR_UNLATCHED, true],
+    [ResourceFlowNodeType.INPUT_RESOURCE_DOOR_LOCKED, false],
+    [ResourceFlowNodeType.INPUT_RESOURCE_USAGE_STARTED, false],
+  ])('knows whether %s opens a door, which is never restored', async (type, opensDoor) => {
+    const service = scope.service as never as {
+      runFlow: (...args: unknown[]) => Promise<object[]>;
+      triggerResourceUsageNode: (resourceId: number, type: ResourceFlowNodeType, data: object) => Promise<void>;
+    };
+    const run = jest.spyOn(service, 'runFlow').mockResolvedValue([]);
+    await service.triggerResourceUsageNode(1, type, {});
+    expect(run).toHaveBeenCalledWith(1, type, {}, undefined, { opensDoor });
+  });
+
+  it.each([
     [new Error(''), 'Error'],
     ['failure text', 'failure text'],
     ['', 'Unknown error'],

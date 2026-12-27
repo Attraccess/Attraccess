@@ -109,8 +109,18 @@ const switchHttp = template(
     return {
       states: text('statePath') ? states : [],
       actions: [
-        { key: 'on', name: t(NAMES.switchOn), request: request(text('method'), text('onPath')) },
-        { key: 'off', name: t(NAMES.switchOff), request: request(text('method'), text('offPath')) },
+        {
+          key: 'on',
+          name: t(NAMES.switchOn),
+          request: request(text('method'), text('onPath')),
+          sets: [{ state: 'on', value: true }],
+        },
+        {
+          key: 'off',
+          name: t(NAMES.switchOff),
+          request: request(text('method'), text('offPath')),
+          sets: [{ state: 'on', value: false }],
+        },
       ],
     };
   },

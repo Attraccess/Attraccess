@@ -88,6 +88,8 @@ const ACTIONS: readonly (DeviceAction & { needs: Capability })[] = [
     key: 'light',
     name: t('Light', 'Licht'),
     arguments: [{ key: 'on', name: t('On', 'Ein'), type: 'boolean', required: true, default: true }],
+    // The only thing that stays: a print is never started, paused or cancelled again.
+    sets: [{ state: 'light', argument: 'on' }],
     timeoutSeconds: 20,
     confirms: true,
     needs: 'light',

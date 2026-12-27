@@ -57,6 +57,7 @@ import { PasswordPolicyDropRotation1798900000000 } from './1798900000000-passwor
 import { UniqueResourceIntroductions1798900000000 } from './1798900000000-unique-resource-introductions';
 import { DeletedAccountRecords1798900000001 } from './1798900000001-deleted-account-records';
 import { MqttDeviceKeptBeside1799100000000 } from './1799100000000-mqtt-device-kept-beside';
+import { DeviceDesiredStates1799200000000 } from './1799200000000-device-desired-states';
 
 /** The released PostgreSQL migration track, in order. Later schema changes are appended here as new migrations. */
 export const postgresMigrations = [
@@ -119,4 +120,5 @@ export const postgresMigrations = [
   UniqueResourceIntroductions1798900000000,
   DeletedAccountRecords1798900000001,
   MqttDeviceKeptBeside1799100000000,
+  DeviceDesiredStates1799200000000,
 ];

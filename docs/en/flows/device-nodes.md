@@ -133,7 +133,9 @@ Runs an action of the device, such as switch on, unlock or send a message.
 
 It continues at **Done** when the device has confirmed. Some devices cannot confirm, such as a PC or a plain MQTT message; then **Done** only means "sent".
 
-An action is **never repeated** by itself. If a device could confirm but does not, nobody knows whether it did it, and the node fails.
+A flow **never repeats** an action by itself. If a device could confirm but does not, nobody knows whether it did it, and the node fails.
+
+What a flow switched or set stays remembered: when the device was away and comes back, Attraccess [restores it](devices/overview.md#after-an-interruption), without running the flow again. You can change that for each device.
 
 ## When a node fails
 

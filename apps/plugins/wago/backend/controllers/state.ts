@@ -1,4 +1,4 @@
-import { ConflictException, Inject } from '@nestjs/common';
+import { Inject } from '@nestjs/common';
 
 import { PluginContext, PluginMqttSubscription, type PluginAuditPrincipal } from '@attraccess/plugins-backend-sdk';
 import type { WagoStorage } from '../storage';
@@ -13,7 +13,7 @@ import { WagoConfigurationDraft } from '../configuration/draft.entity';
 
 import { WagoConfigurationRevision } from '../configuration/revision.entity';
 
-import { WagoCommandHandler } from '../commands/handler';
+import { WagoCommandError, WagoCommandHandler } from '../commands/handler';
 
 import { WagoDiagnosticsStore } from '../diagnostics/store';
 
@@ -110,8 +110,9 @@ export abstract class WagoServiceState {
     claimedController: async (id) => {
       const controller = await this.claimedController(id);
       if (this.isRuntimeUpdateRequired(id))
-        throw new ConflictException(
+        throw new WagoCommandError(
           'The controller runtime is being checked or replaced; try again when the controller is online again.',
+          'transport-dispatch',
         );
       return controller;
     },

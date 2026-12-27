@@ -1,3 +1,4 @@
+import { CustomDeviceSetStateSchema, isSwitchAction } from './device-model-shared';
 import { HttpDeviceDefinitionSchema } from './http-device';
 import { MqttDeviceDefinitionSchema } from './mqtt-device';
 
@@ -54,5 +55,21 @@ describe('the keys and IDs of a device definition', () => {
     const event = { key: 'pressed', name: 'Pressed', topic: 'e/pressed' };
     const parsed = MqttDeviceDefinitionSchema.safeParse({ serverId: 1, events: [event, event] });
     expect(issuesOf(parsed)).toEqual([['events.1.key', 'This key is used twice']]);
+  });
+});
+
+describe('what an action sets', () => {
+  it('asks for a state that is missing, and checks one that is not', () => {
+    const message = (state: unknown) => issuesOf(CustomDeviceSetStateSchema.safeParse({ state, value: true }));
+    expect(message(null)).toEqual([['state', 'Choose a state.']]);
+    expect(message('1 relay')).toEqual([['state', 'Use letters, digits, - and _, starting with a letter']]);
+    expect(message('relay')).toEqual([]);
+  });
+
+  it('is known without saying it for `on` and `off` together only', () => {
+    const [on, off, other] = ['on', 'off', 'other'].map((key) => ({ key }));
+    const known = ({ key }: { key: string }) => isSwitchAction(key, [on, off, other]);
+    expect([on, off, other].map(known)).toEqual([true, true, false]);
+    expect(isSwitchAction('on', [on, other])).toBe(false);
   });
 });

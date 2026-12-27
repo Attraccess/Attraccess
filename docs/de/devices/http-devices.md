@@ -97,7 +97,7 @@ Eine Aktion ist eine Anfrage, auf die hin das Gerät etwas tut.
 | **Warten, bis das Gerät oder der Server geantwortet hat** | Standardmäßig an. Aus: Der Flow läuft sofort weiter, und ein Fehler steht nur im Log              |
 | **Aufgeben nach (Sekunden)**                              | Bei neuen Aktionen 30. Alles, was den Flow gestartet hat, wartet ebenso lange. Leer: keine Grenze |
 
-Eine Aktion ist **erledigt**, wenn das Gerät mit einem Status von 200 bis 299 antwortet. Jeder andere Status oder keine Antwort in der Zeit ist ein **Fehler**; ohne Antwort kann das Gerät trotzdem gehandelt haben. Eine Aktion wird nie von selbst wiederholt.
+Eine Aktion ist **erledigt**, wenn das Gerät mit einem Status von 200 bis 299 antwortet. Jeder andere Status oder keine Antwort in der Zeit ist ein **Fehler**; ohne Antwort kann das Gerät trotzdem gehandelt haben. Ein Flow wiederholt eine Aktion nie von selbst; nur [nach einer Unterbrechung](devices/overview.md#nach-einer-unterbrechung) stellt Attraccess wieder her, was die Aktion zuletzt eingestellt hat, wenn sie [einen Zustand setzt](#setzt-zustand).
 
 > [!WARNING]
 > **Ausprobieren** führt die Aktion wirklich aus. Stellen Sie sicher, dass niemand gefährdet ist.
@@ -105,6 +105,12 @@ Eine Aktion ist **erledigt**, wenn das Gerät mit einem Status von 200 bis 299 a
 #### Eingaben
 
 Mit **Eingaben** gibt ein Flow einer Aktion einen Wert mit, zum Beispiel eine Helligkeit. **Eingabe einfügen** setzt sie als `{{args.helligkeit}}` in den Pfad oder den Inhalt. Der Wert wird so eingesetzt, wie er ist: Schreiben Sie in JSON die Anführungszeichen um einen Text selbst, `{"name": "{{args.name}}"}`; in einem Pfad werden Leerzeichen nicht umgewandelt. Eine Eingabe, die ausgefüllt werden muss, braucht im Flow einen Wert oder eine **Vorgabe**.
+
+#### Setzt Zustand
+
+Unter **Setzt Zustand** legen Sie fest, in welchem dauerhaften Zustand eine Aktion das Gerät zurücklässt, zum Beispiel _ein_ oder die Helligkeit aus einer Eingabe. Attraccess kann ihn dann [nach einer Unterbrechung wiederherstellen](devices/overview.md#nach-einer-unterbrechung). Fügen Sie keinen Zustand hinzu, wenn etwas nie von selbst passieren darf: Öffnen, Entriegeln, Umschalten, ein Impuls oder ein Relais, das sich selbst wieder ausschaltet, zum Beispiel für einen Türöffner.
+
+Vorlagen füllen es für Schalter und Lampen aus. Zwei Aktionen mit genau den Schlüsseln `on` und `off` gelten von selbst als Ein und Aus: Attraccess stellt sie wieder her, auch wenn Sie hier nichts eintragen. Ändern können Sie das für jedes Gerät unter [**Nach einer Unterbrechung**](devices/overview.md#nach-einer-unterbrechung). Bei allen anderen Aktionen wird nichts wiederhergestellt, bis Sie einen Zustand hinzufügen.
 
 ### Schlüssel
 
@@ -120,6 +126,8 @@ Flows finden Zustände, Aktionen und Eingaben über ihren **Schlüssel** (unter 
 | Ein Wert passt nicht, zum Beispiel Text statt einer Zahl | Nur dieser Wert ist **Nicht verfügbar**, nie 0 |
 
 Ist die Verbindung wieder da, starten die ersten Werte keinen Flow, außer ein Knoten soll [den aktuellen Wert nach einer Unterbrechung prüfen](flows/device-nodes.md#nach-einer-unterbrechung).
+
+Ein Gerät, dessen Zustand [nach einer Unterbrechung wiederhergestellt](devices/overview.md#nach-einer-unterbrechung) werden soll, fragt Attraccess weiter ab, auch wenn kein Flow auf seine Werte wartet. Dafür braucht es mindestens einen Zustand: Ein Gerät **ohne Zustand** wird nie gefragt, Attraccess bemerkt also nicht, dass es weg war. Was Flows daran eingestellt haben, wird dann nur nach einem Neustart von Attraccess wiederhergestellt. Fügen Sie einen Zustand hinzu, zum Beispiel ob es eingeschaltet ist.
 
 ## Grenzen
 

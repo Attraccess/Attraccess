@@ -235,6 +235,8 @@
     "custom_device.deleted": "Device deleted",
     "custom_device.action_tested": "Device action tried out",
     "device.action_tested": "Device action tried out",
+    "device.state_restored": "Device restored after an interruption",
+    "device.interruption_updated": "Device setting “After an interruption” changed",
     "device.renamed": "Device renamed",
     "device.picture_removed": "Device picture removed",
     "device.picture_uploaded": "Device picture uploaded",
@@ -479,6 +481,7 @@
     "tappedUserId": "ID of the user who tapped",
     "deviceId": "Device ID",
     "deviceName": "Device name",
+    "partKey": "Part of the device",
     "connections": "Number of device connections",
     "states": "Number of states",
     "events": "Number of events",
@@ -486,6 +489,8 @@
     "actionName": "Action",
     "target": "Topic or address",
     "actionOutcome": "Result of the action",
+    "afterInterruption": "After an interruption",
+    "previousAfterInterruption": "Previous setting",
     "cardId": "Card ID",
     "subjectLabel": "Name",
     "topic": "Topic",
@@ -573,6 +578,16 @@
       "unconfirmed": "Not confirmed in time",
       "refused": "Not sent",
       "unreachable": "Device not reachable"
+    },
+    "afterInterruption": {
+      "restore": "Restore the last state",
+      "off": "Only switch off",
+      "none": "Do nothing"
+    },
+    "previousAfterInterruption": {
+      "restore": "Restore the last state",
+      "off": "Only switch off",
+      "none": "Do nothing"
     },
     "source": {
       "uninstall": "Plugin removal",

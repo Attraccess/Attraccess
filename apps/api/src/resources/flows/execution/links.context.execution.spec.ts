@@ -121,6 +121,8 @@ describe('the context of a run after a link hop', () => {
 
     const byId = received();
     expect(byId.get('other')?.ctx.lifecycleAttemptId).toBeUndefined();
+    // What a device is told counts only when the session change that began it does, wherever the links lead.
+    for (const id of ['other', 'g2-in', 'back']) expect(byId.get(id)?.ctx.originAttemptId).toBe('attempt-of-3');
     // The second global flow acts on resource 4, where the run is at that point.
     expect(byId.get('g2-in')?.ctx).toEqual(expect.objectContaining({ resourceId: 4, lifecycleAttemptId: undefined }));
     expect(byId.get('back')?.ctx).toEqual(

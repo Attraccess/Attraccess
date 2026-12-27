@@ -4,6 +4,7 @@ import type { DeviceDetailsDto } from '@attraccess/react-query-client';
 import { Card } from '@heroui/react';
 import { memo, useCallback, useMemo } from 'react';
 import { GeneralCard } from '../settings/GeneralCard';
+import { InterruptionCard } from '../settings/InterruptionCard';
 import { PictureCard } from '../settings/PictureCard';
 import { useDeviceUis } from '../../ui/useDeviceUis';
 import { useRefreshDevices } from '../../shared/useRefreshDevices';
@@ -17,7 +18,7 @@ interface SettingsTabProps {
   picture: DeviceDetailsDto['picture'];
 }
 
-/** "General" first (not for HTTP and MQTT devices, their form has the name), "Picture", then the cards the provider's plugin plugs in, each with its own form and Save. */
+/** "General" first (not for HTTP and MQTT devices, their form has the name), "Picture", "After an interruption", then the cards the provider's plugin plugs in, each with its own form and Save. */
 export const SettingsTab = memo(function SettingsTab({ device, picture }: Readonly<SettingsTabProps>) {
   const owner = useDeviceUis().find(({ ui }) => ui.provider === device.provider);
   const refresh = useRefreshDevices();
@@ -36,6 +37,7 @@ export const SettingsTab = memo(function SettingsTab({ device, picture }: Readon
       {/* The form of an HTTP or MQTT device has the name in its General card: two fields would say the same. */}
       {!isCustomDeviceProvider(device.provider) && <GeneralCard key={device.name} device={device} />}
       <PictureCard device={device} picture={picture} />
+      <InterruptionCard key={`${device.provider}/${device.id}`} device={device} />
       {owner &&
         sections.map((section) => (
           <PluginPart key={section.key} owner={owner} slot="device.section" partKey={section.key}>

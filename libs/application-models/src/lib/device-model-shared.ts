@@ -23,10 +23,13 @@ export const isCustomDeviceProvider = (provider: string): provider is CustomDevi
 
 export const CUSTOM_DEVICE_DEFAULT_ACTION_SECONDS = 30;
 
-export const CustomDeviceKeySchema = z
-  .string()
-  .max(80)
-  .regex(/^[a-zA-Z][a-zA-Z0-9_-]*$/, 'Use letters, digits, - and _, starting with a letter');
+/** `missing` is what to say when there is no key at all. */
+const keySchema = (missing?: string) =>
+  z
+    .string(missing)
+    .max(80)
+    .regex(/^[a-zA-Z][a-zA-Z0-9_-]*$/, 'Use letters, digits, - and _, starting with a letter');
+export const CustomDeviceKeySchema = keySchema();
 export const CustomDeviceNameSchema = z.string().trim().min(1).max(200);
 /** A place in a JSON text, such as `ENERGY.Power` or `sensors[0].value`. Empty or null: the whole text. */
 export const CustomDeviceValuePathSchema = z.string().max(500).nullable().default(null);
@@ -110,6 +113,36 @@ export const CustomDeviceArgumentSchema = z.discriminatedUnion('type', [
     .strict(),
 ]);
 
+/**
+ * A lasting state an action sets: a fixed `value`, or what the caller gives as `argument`. Attraccess remembers it when
+ * a flow does the action, and does the action again after the device was away. `state` is the key of a state, or a name
+ * of its own when the device does not report it.
+ */
+export const CustomDeviceSetStateSchema = z
+  .object({
+    state: keySchema('Choose a state.'),
+    value: z
+      .union([z.boolean(), z.number(), z.string().min(1).max(1000)])
+      .nullable()
+      .default(null),
+    argument: CustomDeviceKeySchema.nullable().default(null),
+  })
+  .strict()
+  .refine(({ value, argument }) => (value === null) !== (argument === null), {
+    path: ['value'],
+    message: 'Choose what the state becomes.',
+  });
+
+/** The states an action sets, the main one first. Empty: the action is never repeated. */
+export const customDeviceSetsField = z.array(CustomDeviceSetStateSchema).max(10).default([]);
+
+/**
+ * Whether an action switches on or off without saying so in `sets`: a device with the actions `on` and `off` is a
+ * switch. `actions` are all of its device.
+ */
+export const isSwitchAction = (key: string, actions: readonly { key: string }[]): key is 'on' | 'off' =>
+  (key === 'on' || key === 'off') && ['on', 'off'].every((one) => actions.some((action) => action.key === one));
+
 /** The index of the first value that is already there before it, or -1. */
 function findDuplicate(values: readonly string[]): number {
   return values.findIndex((value, index) => values.indexOf(value) !== index);
@@ -144,4 +177,5 @@ export function checkUniqueKeys(
 
 /** A state as far as both kinds are alike: what its value is, not where it comes from. */
 export type CustomDeviceStateValue = z.output<z.ZodObject<typeof customDeviceStateFields>>;
+export type CustomDeviceSetState = z.output<typeof CustomDeviceSetStateSchema>;
 export type CustomDeviceArgument = z.output<typeof CustomDeviceArgumentSchema>;

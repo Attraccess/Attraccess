@@ -16,6 +16,7 @@ import { mqttDraftOf } from './mqttDraftOf';
 import { emptyMqttDraft, newMqttRequest, newMqttSource, rewrittenMqttRequest } from './mqttItems';
 import { newAction, newArgument, newState, newStateOption } from './newItems';
 import { renamed } from './renamed';
+import { canBeEmpty, newSetState } from './setStates';
 import { type RequestRewriter, withArgument, withoutArgument, withPlacedKeys } from './withArgument';
 
 const mqttDefinition = MqttDeviceDefinitionSchema.parse({
@@ -41,6 +42,11 @@ const mqttDefinition = MqttDeviceDefinitionSchema.parse({
         payload: '{{args.level}}',
         reply: { topic: 'plug/done' },
       },
+      sets: [
+        { state: 'on', argument: 'flag' },
+        { state: 'level', argument: 'level' },
+        { state: 'relay', value: 3 },
+      ],
     },
   ],
 });
@@ -64,7 +70,17 @@ const httpDefinition = HttpDeviceDefinitionSchema.parse({
       options: [{ value: 'eco', name: 'Eco', match: 'E' }],
     },
   ],
-  actions: [{ key: 'off', name: 'Off', request: { connectionId: null, path: 'http://x/off' } }],
+  actions: [
+    {
+      key: 'off',
+      name: 'Off',
+      request: { connectionId: null, path: 'http://x/off' },
+      sets: [
+        { state: 'mode', value: 'eco' },
+        { state: 'on', value: false },
+      ],
+    },
+  ],
 });
 
 /** An answer to every question of a template. */
@@ -345,5 +361,57 @@ describe('keys', () => {
         reply: { topic: 'b/{{args.on}}' },
       });
     });
+  });
+});
+
+describe('what an action sets', () => {
+  const state = { ...newState([], newMqttSource()), type: 'boolean' as const };
+  const definitionOf = (
+    states: ReturnType<typeof emptyMqttDraft>['states'],
+    action: Partial<DraftAction<ReturnType<typeof newMqttRequest>>>,
+  ) => {
+    const draft = { ...emptyMqttDraft(null), states, actions: [{ ...newAction([], newMqttRequest()), ...action }] };
+    return (mqttDefinitionOf(draft) as { actions: { sets: object[] }[] }).actions[0].sets;
+  };
+
+  it('is about the on/off state first, then about one that is not taken, then about one the device does not report', () => {
+    const level = { ...newState([state], newMqttSource()), type: 'number' as const };
+    const states = [level, state];
+    const first = newSetState(states, []);
+    const second = newSetState(states, [first]);
+    expect([first, second, newSetState(states, [first, second])].map(({ stateUid }) => stateUid)).toEqual([
+      state.uid,
+      level.uid,
+      null,
+    ]);
+  });
+
+  it('follows a state, an input and a choice whose keys still change', () => {
+    const input = newArgument([]);
+    const option = newStateOption();
+    const mode = { ...state, type: 'enum' as const, options: [{ ...option, match: 'E' }] };
+    const base = newSetState([mode], []);
+    const sets = [{ ...base, inputUid: input.uid }];
+    const later = [renamed(mode, 'Spindle', [], 'state')];
+    expect(definitionOf(later, { arguments: [renamed(input, 'Speed', [], 'value')], sets })).toEqual([
+      { state: 'spindle', value: null, argument: 'speed' },
+    ]);
+    expect(definitionOf(later, { sets: [{ ...base, choiceUid: option.uid }] })).toEqual([
+      { state: 'spindle', value: 'E', argument: null },
+    ]);
+  });
+
+  it('is missing once its state or input was removed, so the API asks for it', () => {
+    const base = { ...newSetState([state], []), inputUid: 'gone' };
+    expect(definitionOf([], { sets: [base] })).toEqual([{ state: null, value: null, argument: null }]);
+  });
+
+  it('may get no value from an input that is optional and has no preset', () => {
+    const optional = { ...newArgument([]), required: false };
+    expect(canBeEmpty(optional)).toBe(true);
+    expect(canBeEmpty(newArgument([]))).toBe(false);
+    for (const preset of [{ textDefault: 'a' }, { numberDefault: 0 }, { booleanDefault: false }]) {
+      expect(canBeEmpty({ ...optional, ...preset })).toBe(false);
+    }
   });
 });

@@ -94,6 +94,8 @@ Ein Zigbee-Gerät bestätigt, was es getan hat. Ein Schritt, der etwas schaltet,
 
 Ein Schritt kann einen Verbindungsverlust zum MQTT-Server ignorieren, was Zigbee-Geräte nicht können. Schalten Sie die Einstellung im Flow aus, oder setzen Sie den Haken bei **Auch Schritte ändern, die einen Verbindungsverlust zum MQTT-Server ignorieren**: Diese Flows reagieren dann auf einen Verbindungsverlust.
 
+Haben Sie für das MQTT-Gerät unter [**Nach einer Unterbrechung**](devices/overview.md#nach-einer-unterbrechung) etwas anderes als **Letzten Zustand wiederherstellen** gewählt, übernimmt das Zigbee-Gerät diese Auswahl, sobald ein Flow geändert wurde, außer Sie haben dort schon etwas anderes gewählt. Was sich Attraccess zum MQTT-Gerät gemerkt hat, wird nicht übernommen: Beim Zigbee-Gerät beginnt das Merken, sobald ein Flow es das nächste Mal schaltet.
+
 Das MQTT-Gerät bleibt. Sobald kein Flow es mehr nutzt, können Sie es **löschen**, oder Sie klicken auf **Behalten**: Attraccess führt es dann nicht mehr als mögliches Duplikat auf.
 
 ## Firmware
@@ -117,7 +119,7 @@ Attraccess öffnet die Kopplung, schaltet Zigbee ein, wartet, bis der Shelly bei
 
 Bleibt die Umstellung auf halbem Weg stehen, klicken Sie auf **Fortfahren** oder auf **Zurück zu WLAN**. Letzteres startet den Shelly neu und fragt deshalb vorher nach. Ein Gerät, das beigetreten ist und nicht als der Shelly erkannt wurde, bleibt in Zigbee2MQTT; löschen Sie es dort, wenn es der Shelly ist. Danach zeigt die Liste nur das Zigbee-Gerät. Die Seiten beider verlinken aufeinander; die Shelly-Seite hat weiterhin Firmware, Admin-Passwort und Verbindung.
 
-**Ihre Flows werden auf das Zigbee-Gerät umgestellt**, wo es dasselbe kann. Ein Flow wird ganz oder gar nicht geändert. Er bleibt, wie er ist, wenn dem Zigbee-Gerät ein Wert, ein Ereignis oder eine Aktion fehlt (etwa die Temperatur des Shelly) oder es in einer anderen Einheit misst, wenn ihn jemand bearbeitet, wenn er auf eine Reparatur wartet oder die Ressource benutzt wird. Solche Flows stehen mit dem Grund auf den Seiten beider Geräte; beheben Sie ihn und klicken Sie auf **Erneut versuchen**. Auch Flows, die den Energiezähler lesen, werden umgestellt; das Zigbee-Gerät zählt selbst, sein Zählerstand kann also von dem abweichen, den der Shelly angezeigt hat.
+**Ihre Flows werden auf das Zigbee-Gerät umgestellt**, wo es dasselbe kann. Ein Flow wird ganz oder gar nicht geändert. Er bleibt, wie er ist, wenn dem Zigbee-Gerät ein Wert, ein Ereignis oder eine Aktion fehlt (etwa die Temperatur des Shelly) oder es in einer anderen Einheit misst, wenn ihn jemand bearbeitet, wenn er auf eine Reparatur wartet oder die Ressource benutzt wird. Solche Flows stehen mit dem Grund auf den Seiten beider Geräte; beheben Sie ihn und klicken Sie auf **Erneut versuchen**. Auch Flows, die den Energiezähler lesen, werden umgestellt; das Zigbee-Gerät zählt selbst, sein Zählerstand kann also von dem abweichen, den der Shelly angezeigt hat. Auch Ihre Auswahl unter **Nach einer Unterbrechung** wird übernommen, wie [beim Ersetzen eines MQTT-Geräts](#mqtt-geräte-ersetzen).
 
 > [!WARNING]
 > Manche Shellys antworten im Zigbee-Modus möglicherweise nicht mehr über WLAN. Flows, die nicht umgestellt werden konnten, funktionieren dann erst, wenn sie umgestellt sind. Prüfen Sie die Liste nach der Umstellung.

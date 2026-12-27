@@ -288,7 +288,7 @@ Jeder Kanal hat außerdem das Ereignis **Störung gemeldet**. `device.data` enth
 > [!WARNING]
 > Nur betriebliche Steuerung. Nicht sicherheitsbewertet, kein Not-Halt, kein Personenschutz. Siehe [Sicherheitsgrenze](plugins/wago/safety-boundary.md).
 
-- Eine Aktion gilt als erledigt, wenn die Steuerung sie bestätigt hat. Attraccess wartet bis zu 30 Sekunden und sendet einen Befehl nie zweimal. Die Bestätigung sagt, dass die Steuerung den Befehl ausgeführt hat, nicht, dass eine Maschine angelaufen ist oder steht.
+- Eine Aktion gilt als erledigt, wenn die Steuerung sie bestätigt hat. Attraccess wartet bis zu 30 Sekunden und sendet einen Befehl nie zweimal; nur [nach einer Unterbrechung](devices/overview.md#nach-einer-unterbrechung) stellt es wieder her, was Flows zuletzt eingestellt haben. Die Bestätigung sagt, dass die Steuerung den Befehl ausgeführt hat, nicht, dass eine Maschine angelaufen ist oder steht.
 - Ein Flow folgt dem **Kanal**, nicht einer Konfigurationsrevision. Nach dem Umbenennen eines Kanals, nach Änderungen an anderen Kanälen oder nach einer neuen Revision funktioniert er weiter. Er folgt auch einer geänderten physischen Zuordnung; prüfen Sie das bei den Auswirkungen.
 - Die Aktion schlägt fehl, bevor etwas gesendet wird, wenn der Kanal entfernt oder deaktiviert wurde, kein Ausgang mehr ist oder das gewählte Verhalten nicht mehr hat. Die Prüfung vor **Auf Controller anwenden** nennt die betroffenen Flows.
 - Schalten mehrere Flows denselben Ausgang, gilt der letzte Befehl. Attraccess erlaubt das und zeigt einen Hinweis.

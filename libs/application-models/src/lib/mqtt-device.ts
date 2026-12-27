@@ -6,6 +6,7 @@ import {
   CustomDeviceKeySchema,
   CustomDeviceNameSchema,
   CustomDeviceValuePathSchema,
+  customDeviceSetsField,
   customDeviceStateFields,
 } from './device-model-shared';
 
@@ -85,6 +86,7 @@ export const MqttDeviceActionSchema = z
     waitForAnswer: z.boolean().default(true),
     /** Null: no limit. */
     timeoutSeconds: z.number().int().positive().nullable().default(CUSTOM_DEVICE_DEFAULT_ACTION_SECONDS),
+    sets: customDeviceSetsField,
   })
   .strict();
 

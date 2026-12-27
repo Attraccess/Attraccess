@@ -55,6 +55,18 @@ describe('the list', () => {
     expect(energy).toMatchObject({ unit: 'kWh', cumulative: true, readable: true });
   });
 
+  it('says what stays after an output or a light was set, never for a toggle or a cover', async () => {
+    fake.status = { 'light:0': { output: true, brightness: 40 }, 'cover:0': { state: 'open', pos_control: true } };
+    await rig.add(fake);
+    const actions = (await rig.provider.list())[0].parts.flatMap((part) => part.actions);
+    expect(actions.map(({ key }) => key)).toEqual(expect.arrayContaining(['toggle', 'open', 'close', 'position']));
+    expect(actions.flatMap(({ key, sets }) => (sets ? [[key, sets]] : []))).toEqual([
+      ['on', [{ state: 'on', value: true }]],
+      ['off', [{ state: 'on', value: false }]],
+      ['brightness', [{ state: 'brightness', argument: 'brightness' }]],
+    ]);
+  });
+
   it('asks devices whose last answer is old in the background, and tells when that changed something', async () => {
     rig.provider.onModuleInit();
     await rig.add(fake, { contact: false });

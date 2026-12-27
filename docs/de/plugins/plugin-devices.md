@@ -191,6 +191,7 @@ Regeln:
 | Aktion: `timeoutSeconds`      | Wie lange Attraccess auf das Ergebnis wartet. `null` wartet ohne Grenze. Antworten Sie früher, wenn Sie mehr wissen                                                                                                                                                                                                |
 | Aktion: `confirms`            | Das Gerät kann die Aktion bestätigen. Bei `false` gilt `sent` als erledigt                                                                                                                                                                                                                                         |
 | Aktion: `guard`               | Siehe [Testaktionen und `guard`](#testaktionen-und-guard)                                                                                                                                                                                                                                                          |
+| Aktion: `sets`                | Die dauerhaften Zustände, die die Aktion setzt, siehe [Zustände, die wiederhergestellt werden](#zustände-die-wiederhergestellt-werden)                                                                                                                                                                             |
 | Aktion: `mqtt`                | Bei einem Gerät mit `mqttAddress`: jedes Feld, das seine Nachricht an `<topic>/set` setzt, je mit `property` und `value` oder mit `argument` und `factor`. `implied` für das, was auch ohne Senden geschieht. Ohne die Angabe bleiben Flows mit dieser Aktion beim MQTT-Gerät                                      |
 | `features`                    | Eigene Codes, die Ihre Seiten lesen, etwa um einen Einstellungsabschnitt nur bei Geräten zu zeigen, die ihn brauchen                                                                                                                                                                                               |
 | `replacedBy`                  | Ein anderes Gerät steht für dieses, siehe [Ersetzte Geräte](#ersetzte-geräte)                                                                                                                                                                                                                                      |
@@ -359,8 +360,22 @@ Attraccess prüft die Angaben gegen Ihre Beschreibung, bevor es `execute` aufruf
 - `reason` ist ein kurzer, gleichbleibender Code oder ein Satz, `data` die Antwort des Geräts. Beides landet im Flow und in seinem Protokoll. Schreiben Sie dort nie Geheimnisse hinein.
 - Ein abgelehntes Promise heißt: unbekannt, was passiert ist.
 - `executionId` benennt genau diese eine Ausführung. Läuft ein Knoten noch einmal, etwa in einer Schleife, bekommt er eine neue. Senden Sie sie mit, wenn das Gerät eine doppelt empfangene Nachricht erkennen kann, und senden Sie selbst eine Aktion nie zweimal.
-- `origin` ist `flow` oder `test` (jemand hat die Aktion auf der Geräteseite ausprobiert). `flow` nennt Durchlauf und Knoten für Ihr eigenes Protokoll.
+- `origin` ist `flow`, `test` (jemand hat die Aktion auf der Geräteseite ausprobiert) oder `restore` (siehe [`sets`](#zustände-die-wiederhergestellt-werden)). `flow` nennt Durchlauf und Knoten für Ihr eigenes Protokoll.
 - Attraccess prüft keine Berechtigungen Ihres Plugins: Wer Flows bearbeiten darf, darf jedes Gerät verwenden. Lehnen Sie Aktionen ab, die nie aus einem Flow laufen dürfen.
+
+### Zustände, die wiederhergestellt werden
+
+Attraccess merkt sich, was Flows zuletzt eingestellt haben, und [stellt es nach einer Unterbrechung wieder her](devices/overview.md#nach-einer-unterbrechung). Dafür sagt eine Aktion in `sets`, welche dauerhaften Zustände sie setzt, den wichtigsten zuerst:
+
+```ts
+{ key: 'off', name: { en: 'Turn off', de: 'Ausschalten' }, ..., sets: [{ state: 'on', value: false }] },
+{ key: 'dim', name: { en: 'Brightness', de: 'Helligkeit' }, ..., arguments: [level], sets: [{ state: 'level', argument: 'level' }] },
+```
+
+- `state` ist der Schlüssel eines Zustands desselben Teils oder ein eigener Name, wenn das Gerät ihn nicht meldet. `value` ist fest, `argument` nennt ein Argument mit `required`. Bei einem Ein/Aus-Zustand gilt eine Zahl als ein, außer sie ist 0. `value: null` beendet, was eine andere Aktion gesetzt hatte, so wie eine Farbtemperatur eine Farbe beendet.
+- Nur für das, was sich jederzeit später wiederholen darf. **Nie** für Umschalten, einen Impuls, Entriegeln oder Öffnen, eine Bewegung, eine Nachricht oder einen Auftrag.
+- Wird die `health` des Geräts wieder `reachable`, vergleicht Attraccess und ruft `execute` mit derselben Aktion und denselben Argumenten auf, mit `origin: 'restore'` und `flow: null`. Einen Zustand mit `readable` fragt es mit `read` ab. Melden Sie `health` ehrlich: Ohne Wechsel wird nichts wiederhergestellt.
+- Das Feld ist freiwillig. Ohne es wird von der Aktion nichts gemerkt oder wiederhergestellt.
 
 ### Umbenennen und löschen
 

@@ -94,6 +94,8 @@ A Zigbee device confirms what it did. A step that switches something fails when 
 
 A step can ignore a lost connection to the MQTT server, which Zigbee devices cannot. Switch the setting off in the flow, or tick **Also change steps that ignore a lost connection to the MQTT server**: these flows then react to a lost connection.
 
+If you chose something other than **Restore the last state** for the MQTT device under [**After an interruption**](devices/overview.md#after-an-interruption), the Zigbee device takes that over as soon as a flow was changed, unless you already chose something for it. What Attraccess remembers of the MQTT device does not move: it remembers the Zigbee device from the next time a flow switches it.
+
 The MQTT device stays. Once no flow uses it, you can **Delete** it, or press **Keep it**: Attraccess then no longer lists it as a possible duplicate.
 
 ## Firmware
@@ -117,7 +119,7 @@ Attraccess opens pairing, switches Zigbee on, waits until the Shelly has joined 
 
 If the switch stops halfway, press **Continue**, or **Back to Wi-Fi**, which restarts the Shelly and therefore asks first. A device that joined and was not recognised as the Shelly stays in Zigbee2MQTT; delete it there if it is the Shelly. Afterwards the list shows only the Zigbee device. The pages of both link to each other; the Shelly page still has firmware, admin password and connection.
 
-**Your flows are changed to the Zigbee device** where it can do the same. A flow is changed as a whole or not at all. It stays as it is if the Zigbee device lacks a value, event or action (the Shelly's temperature, for example) or measures in another unit, if somebody is editing it, if it waits for a repair or if the resource is in use. Such flows are listed with the reason on the page of both devices; solve it and press **Try again**. Flows that read the energy counter are changed as well; the Zigbee device counts for itself, so its counter can differ from the one the Shelly showed.
+**Your flows are changed to the Zigbee device** where it can do the same. A flow is changed as a whole or not at all. It stays as it is if the Zigbee device lacks a value, event or action (the Shelly's temperature, for example) or measures in another unit, if somebody is editing it, if it waits for a repair or if the resource is in use. Such flows are listed with the reason on the page of both devices; solve it and press **Try again**. Flows that read the energy counter are changed as well; the Zigbee device counts for itself, so its counter can differ from the one the Shelly showed. Your choice under **After an interruption** moves too, as [when you replace an MQTT device](#replace-mqtt-devices).
 
 > [!WARNING]
 > Some Shellys may stop answering over Wi-Fi in Zigbee mode. Flows that could not be changed then do not work until they are changed. Check the list after the switch.
