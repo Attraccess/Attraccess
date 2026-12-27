@@ -31,10 +31,15 @@ export function DeviceHealthChip({ health, missing, hasSince, isAtEnd }: Readonl
   const reason = missing ? t(`missing.${missing}`) : deviceReasonText(health.reason, language);
   return (
     <span className={`inline-flex max-w-72 flex-col gap-0.5 ${isAtEnd ? 'items-end text-end' : 'items-start'}`}>
-      <Chip size="sm" variant="soft" color={healthKey === 'missing' ? 'warning' : COLORS[health.state]}>
+      <Chip
+        size="sm"
+        variant="soft"
+        color={healthKey === 'missing' ? 'warning' : COLORS[health.state]}
+        className="whitespace-nowrap"
+      >
         {t(`health.${healthKey}`)}
       </Chip>
-      {reason && <span className="text-xs text-muted wrap-anywhere">{reason}</span>}
+      {reason && <span className="min-w-40 text-xs text-muted wrap-anywhere">{reason}</span>}
       {hasSince && health.since && (
         <span className="text-xs text-muted">{t('since', { time: formatTime(health.since) })}</span>
       )}
