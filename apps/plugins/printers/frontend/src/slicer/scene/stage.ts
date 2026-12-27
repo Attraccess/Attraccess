@@ -50,7 +50,6 @@ function bedLines(volume: BuildVolume): LineSegments {
 
 export function createStage(host: HTMLElement, volume: BuildVolume): Stage {
   const renderer = new WebGLRenderer({ antialias: true, alpha: true });
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
   host.replaceChildren(renderer.domElement);
   renderer.domElement.style.touchAction = 'none';
   renderer.domElement.style.display = 'block';
@@ -88,6 +87,8 @@ export function createStage(host: HTMLElement, volume: BuildVolume): Stage {
   const resize = () => {
     const { clientWidth, clientHeight } = host;
     if (!clientWidth || !clientHeight) return;
+    // The window may have moved to another screen since.
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
     renderer.setSize(clientWidth, clientHeight, false);
     camera.aspect = clientWidth / clientHeight;
     camera.updateProjectionMatrix();
@@ -103,6 +104,10 @@ export function createStage(host: HTMLElement, volume: BuildVolume): Stage {
   };
   const observer = new ResizeObserver(resize);
   observer.observe(host);
+  // Zooming the page or another screen changes the pixels but not always the size of the box.
+  window.addEventListener('resize', resize);
+  // After three.js has built everything anew: it does not draw by itself then.
+  renderer.domElement.addEventListener('webglcontextrestored', draw);
   resize();
 
   return {
@@ -116,13 +121,20 @@ export function createStage(host: HTMLElement, volume: BuildVolume): Stage {
       draw();
     },
     picture() {
+      // Without its context it would be an empty picture.
+      if (renderer.getContext().isContextLost()) return Promise.resolve(null);
       // Rendered again right before reading: the buffer is cleared after every frame.
       renderer.render(scene, camera);
-      return pictureOf(renderer.domElement);
+      const taken = pictureOf(renderer.domElement);
+      // With what lies on top again.
+      draw();
+      return taken;
     },
     dispose() {
       cancelAnimationFrame(frame);
       observer.disconnect();
+      window.removeEventListener('resize', resize);
+      renderer.domElement.removeEventListener('webglcontextrestored', draw);
       controls.dispose();
       renderer.dispose();
       renderer.forceContextLoss();

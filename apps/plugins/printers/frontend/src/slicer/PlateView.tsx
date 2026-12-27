@@ -23,7 +23,7 @@ export function PlateView({
   const { t } = usePrinterTranslations();
   const host = useRef<HTMLDivElement>(null);
   const [scene, setScene] = useState<{ update(state: PlateState): void } | null>(null);
-  const [supported] = useState(hasWebGl);
+  const [supported, setSupported] = useState(hasWebGl);
   const handlers = useRef(events);
   handlers.current = events;
 
@@ -31,7 +31,8 @@ export function PlateView({
     if (!supported || !host.current) return;
     let disposed = false;
     let dispose: (() => void) | undefined;
-    void import('./scene/plateScene').then(({ createPlateScene }) => {
+    const start = async () => {
+      const { createPlateScene } = await import('./scene/plateScene');
       if (disposed || !host.current) return;
       const created = createPlateScene(host.current, volume, {
         onSelect: (id) => handlers.current.onSelect(id),
@@ -40,7 +41,8 @@ export function PlateView({
       dispose = created.dispose;
       picture.current = created.picture;
       setScene(created);
-    });
+    };
+    void start().catch(() => !disposed && setSupported(false));
     return () => {
       disposed = true;
       picture.current = null;
