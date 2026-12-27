@@ -56,17 +56,19 @@ export function StandingChips({ printers, empty }: { printers: FilePrinterState[
       {sorted.slice(0, SHOWN).map((printer) => {
         const [color, Icon] = LOOK[printer.state];
         return (
-          <li key={printer.printerId}>
-            <Chip variant="soft" color={color}>
+          <li key={printer.printerId} className="pr:min-w-0">
+            <Chip variant="soft" color={color} className="pr:max-w-full">
               <Icon className="pr:size-3 pr:shrink-0" aria-hidden />
-              {printer.state === 'ready' ? (
-                <>
-                  <span className="pr:sr-only">{t('slicer.standing.ready')}: </span>
-                  {printer.name}
-                </>
-              ) : (
-                t(`slicer.chip.${printer.state}`, { name: printer.name })
-              )}
+              <span className="pr:min-w-0 pr:whitespace-normal pr:wrap-anywhere">
+                {printer.state === 'ready' ? (
+                  <>
+                    <span className="pr:sr-only">{t('slicer.standing.ready')}: </span>
+                    {printer.name}
+                  </>
+                ) : (
+                  t(`slicer.chip.${printer.state}`, { name: printer.name })
+                )}
+              </span>
             </Chip>
           </li>
         );

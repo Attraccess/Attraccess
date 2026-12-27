@@ -1,7 +1,8 @@
 // @vitest-environment jsdom
 // Finding the slicer: the sidebar entry, the printers of a sliced file and the files not ready for a printer.
-import { cleanup, fireEvent, screen, waitFor } from '@testing-library/react';
+import { act, cleanup, fireEvent, screen, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
+import { PrintersApiError } from './api';
 import { NotReadyFiles } from './machine/NotReadyFiles';
 import { slicerContext } from './slicer.test-utils';
 import PrintersPlugin from './plugin';
@@ -19,7 +20,10 @@ vi.mock('./slicer/slicerApi', async (original) => ({
 }));
 
 beforeEach(() => vi.resetAllMocks());
-afterEach(cleanup);
+afterEach(() => {
+  cleanup();
+  vi.useRealTimers();
+});
 
 const overview = (offered: boolean) => ({
   userId: 7,
@@ -58,6 +62,7 @@ it('keeps a sliced file for the printers named in it, and refuses those that can
         name: 'gear.gcode',
         printerModel: 'MK4S',
         printerIds: [],
+        isElsewhere: false,
         candidates: [
           { printerId: 1, name: 'Prusa', refusal: null, named: true },
           { printerId: 2, name: 'Bambu', refusal: 'type', named: false },
@@ -83,8 +88,9 @@ it('saves only a choice among the printers offered, not the links the person can
         id: 4,
         name: 'gear.gcode',
         printerModel: null,
-        printerIds: [9],
-        candidates: [{ printerId: 1, name: 'Prusa', refusal: null, named: false }],
+        printerIds: [],
+        isElsewhere: true,
+        candidates: [{ printerId: 1, name: 'Prusa', refusal: null, named: true }],
       }}
       onSaved={vi.fn()}
       onClose={vi.fn()}
@@ -115,4 +121,49 @@ it('offers to slice the models that are not ready for the printer of a resource'
   expect(screen.queryByText('stand')).toBeNull();
   await waitFor(() => expect(router.state.location.pathname).toBe('/printer-slicer/5'));
   expect(router.state.location.search).toBe('?printer=3&from=2');
+});
+
+it('keeps its sidebar entry while the server does not answer, and asks again', async () => {
+  vi.useFakeTimers({ shouldAdvanceTime: true });
+  const plugin = new PrintersPlugin();
+  vi.mocked(fetchOverview).mockResolvedValueOnce(overview(true));
+  await refreshSlicerOffered();
+  vi.mocked(fetchOverview).mockRejectedValueOnce(new TypeError('Failed to fetch')).mockResolvedValue(overview(false));
+  await refreshSlicerOffered();
+  expect(plugin.getSidebarItems()).toHaveLength(1);
+  await vi.advanceTimersByTimeAsync(2_100);
+  expect(plugin.getSidebarItems()).toEqual([]);
+  vi.mocked(fetchOverview).mockResolvedValueOnce(overview(true));
+  await refreshSlicerOffered();
+  vi.mocked(fetchOverview).mockRejectedValue(new PrintersApiError('No.', 403));
+  await refreshSlicerOffered();
+  expect(plugin.getSidebarItems()).toEqual([]);
+});
+
+it('tells the dialog when a slice for its printer has ended', async () => {
+  vi.useFakeTimers({ shouldAdvanceTime: true });
+  vi.mocked(fetchSlicer).mockResolvedValue(slicerContext);
+  const rocket = (state: 'running' | 'ready') => [
+    {
+      kind: 'model' as const,
+      id: 5,
+      name: 'rocket',
+      userId: 7,
+      owner: null,
+      lastUsedAt: '2026-01-02T10:00:00.000Z',
+      colors: 1,
+      printers: [{ printerId: 3, name: 'A1', state }],
+    },
+  ];
+  vi.mocked(fetchLibrary).mockResolvedValueOnce(rocket('running')).mockResolvedValue(rocket('ready'));
+  const changed = vi.fn();
+  mount(<NotReadyFiles printerId={3} printerName="A1" resourceId={2} onChanged={changed} />);
+  expect(await screen.findByText('rocket')).toBeTruthy();
+  expect(changed).not.toHaveBeenCalled();
+  await act(() => vi.advanceTimersByTimeAsync(3_100));
+  await waitFor(() => expect(changed).toHaveBeenCalledTimes(1));
+  expect(screen.queryByText('rocket')).toBeNull();
+  await act(() => vi.advanceTimersByTimeAsync(10_000));
+  expect(fetchLibrary).toHaveBeenCalledTimes(2);
+  expect(changed).toHaveBeenCalledTimes(1);
 });

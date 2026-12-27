@@ -45,6 +45,7 @@ it('asks for the printers of a sliced file the printer the person came for canno
     name: 'gear.3mf',
     printerModel: null,
     printerIds: [],
+    isElsewhere: false,
     candidates: [{ printerId: 4, name: 'Prusa', refusal: null, named: false }],
   });
   mount(<UploadModelButton label="Upload file" printers={[printer]} printerId={3} from={null} />, '/printer-slicer');

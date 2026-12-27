@@ -1,15 +1,16 @@
 // @vitest-environment jsdom
 // The file list when there is less to do with the files: no slicer, no printer, none chosen, or no answer.
-import { cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react';
+import { act, cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import type { LibraryEntry, SlicerOverview, SlicerPrinter } from '../../../shared/slicer/types';
 import { PrintersApiError, refusalOf } from '../api';
 import { mount } from '../test-utils';
 import { LibraryList } from './LibraryList';
-import { fetchLibrary, fetchOverview } from './slicerApi';
+import { deleteModel, fetchLibrary, fetchOverview } from './slicerApi';
 
 vi.mock('./slicerApi', async (original) => ({
   ...(await original<typeof import('./slicerApi')>()),
+  deleteModel: vi.fn(),
   fetchLibrary: vi.fn(),
   fetchOverview: vi.fn(),
 }));
@@ -40,7 +41,10 @@ beforeEach(() => {
   vi.mocked(fetchOverview).mockResolvedValue(overview);
   vi.mocked(fetchLibrary).mockResolvedValue([model, sliced]);
 });
-afterEach(cleanup);
+afterEach(() => {
+  cleanup();
+  vi.useRealTimers();
+});
 
 const open = () => mount(<LibraryList printerId={null} from={null} />, '/printer-slicer');
 const table = async () => {
@@ -137,4 +141,57 @@ it('sorts the cards of a phone, which have no column to click', async () => {
   fireEvent.click(screen.getByRole('button', { name: /Sort by/ }));
   fireEvent.click(await screen.findByRole('option', { name: 'Name, Z to A' }));
   await waitFor(() => expect(cards()).toEqual(['stand', 'gear.gcode']));
+});
+
+/** Deletes the model through the menu of its row. */
+const remove = async () => {
+  fireEvent.click((await table()).getByRole('button', { name: /stand/ }));
+  fireEvent.click(await screen.findByRole('menuitem', { name: 'Delete' }));
+  fireEvent.click(within(await screen.findByRole('alertdialog')).getByRole('button', { name: 'Delete' }));
+};
+
+it('says why a file was not deleted, and takes a deleted one off the list', async () => {
+  vi.mocked(fetchLibrary).mockResolvedValue([model]);
+  vi.mocked(deleteModel).mockRejectedValueOnce(new PrintersApiError('Not now.', 409));
+  open();
+  await table();
+  await remove();
+  expect(await screen.findByText('Not now.')).toBeTruthy();
+  fireEvent.click(screen.getByRole('button', { name: 'Close' }));
+  await waitFor(() => expect(screen.queryByRole('alertdialog')).toBeNull());
+  expect(screen.getAllByText('stand').length).toBeGreaterThan(0);
+  vi.mocked(deleteModel).mockImplementation(async () => {
+    vi.mocked(fetchLibrary).mockResolvedValue([]);
+    return undefined as never;
+  });
+  await remove();
+  await waitFor(() => expect(screen.queryByText('stand')).toBeNull());
+  expect(deleteModel).toHaveBeenLastCalledWith(5);
+});
+
+it('keeps the list through a failed refresh', async () => {
+  const { client } = open();
+  await table();
+  vi.mocked(fetchLibrary).mockRejectedValue(new TypeError('Failed to fetch'));
+  vi.mocked(fetchOverview).mockRejectedValue(new TypeError('Failed to fetch'));
+  await act(() => client.refetchQueries());
+  expect(await screen.findByText('This may be out of date')).toBeTruthy();
+  expect(await table()).toBeTruthy();
+});
+
+it('looks again for a slicer that is away', async () => {
+  vi.useFakeTimers({ shouldAdvanceTime: true });
+  vi.mocked(fetchOverview).mockResolvedValueOnce({ ...overview, available: false });
+  open();
+  expect(await screen.findByText(/not available right now/)).toBeTruthy();
+  await act(() => vi.advanceTimersByTimeAsync(15_100));
+  await waitFor(() => expect(screen.queryByText(/not available right now/)).toBeNull());
+});
+
+it('asks for no 3D model where only sliced files can be kept', async () => {
+  vi.mocked(fetchLibrary).mockResolvedValue([]);
+  vi.mocked(fetchOverview).mockResolvedValue({ ...overview, printers: [{ ...printer, slices: false }] });
+  open();
+  expect((await screen.findAllByText('No files yet.')).length).toBeGreaterThan(0);
+  expect(screen.queryByText(/Upload a 3D model/)).toBeNull();
 });

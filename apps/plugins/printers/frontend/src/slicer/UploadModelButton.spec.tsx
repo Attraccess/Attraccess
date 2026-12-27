@@ -26,10 +26,17 @@ const printer = {
   slices: true,
   volume: null,
 };
-const sliced = { id: 9, name: 'a.gcode', printerModel: null, printerIds: [] as number[], candidates: [] };
+const sliced = {
+  id: 9,
+  name: 'a.gcode',
+  printerModel: null,
+  printerIds: [] as number[],
+  isElsewhere: false,
+  candidates: [],
+};
 
-const upload = (name: string) => {
-  mount(<UploadModelButton label="Upload" printers={[printer]} printerId={3} from={null} />);
+const upload = (name: string, extensions = printer.extensions) => {
+  mount(<UploadModelButton label="Upload" printers={[{ ...printer, extensions }]} printerId={3} from={null} />);
   const input = document.querySelector<HTMLInputElement>('input[type=file]') as HTMLInputElement;
   fireEvent.change(input, { target: { files: [new File(['x'], name)] } });
 };
@@ -56,4 +63,16 @@ it('keeps a .3mf that turns out to hold G-code as a sliced file', async () => {
   upload('a.3mf');
   await waitFor(() => expect(uploadSliced).toHaveBeenCalled());
   expect(screen.queryByRole('dialog')).toBeNull();
+});
+
+it.each([
+  ['is sliced', () => Promise.resolve({ ...sliced, printerIds: [3] }), null],
+  ['is none', () => Promise.reject(new PrintersApiError('Not sliced.', 400, 'file_not_sliced')), 'Too large.'],
+])('takes a .3mf that is too large for a model as a sliced file when it %s', async (_what, answer, told) => {
+  vi.mocked(createFile).mockRejectedValue(new PrintersApiError('Too large.', 413, 'model_too_large'));
+  vi.mocked(uploadSliced).mockImplementation(answer);
+  upload('a.3mf', ['.gcode', '.3mf']);
+  await waitFor(() => expect(uploadSliced).toHaveBeenCalled());
+  if (told) expect(await screen.findByText(told)).toBeTruthy();
+  else expect(screen.queryByRole('alertdialog')).toBeNull();
 });

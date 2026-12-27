@@ -4,12 +4,12 @@ import { useState } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import { useNavigate } from 'react-router-dom';
 import type { SlicedFileView, SlicerPrinter } from '../../../shared/slicer/types';
-import { PrintersApiError } from '../api';
+import { sendModel } from '../shared/sendModel';
 import { useIsMounted } from '../shared/useIsMounted';
 import { libraryKey } from './projectCache';
 import { ModelButton } from './ModelButton';
 import { SlicedPrintersDialog } from './SlicedPrintersDialog';
-import { createFile, deleteSliced, isModelFile, MODEL_ENDINGS, slicerPath, uploadSliced } from './slicerApi';
+import { createFile, deleteSliced, MODEL_ENDINGS, slicerPath, uploadSliced } from './slicerApi';
 
 export function UploadModelButton({
   label,
@@ -39,24 +39,24 @@ export function UploadModelButton({
     await reload();
   };
 
-  const take = async (file: File) => {
-    const name = file.name.toLowerCase();
-    if (!slices || !isModelFile(name) || name.endsWith('.gcode.3mf')) return keep(file);
-    const { id } = await createFile(file, printerId ?? undefined).catch(async (failure: unknown) => {
-      // A `.3mf` may hold G-code already, which only the server can tell. That the printer the person came for cannot
-      // print it does not matter here: the file is asked about like any other.
-      const sliced = ['model_sliced', 'model_sliced_unprintable'];
-      if (!(failure instanceof PrintersApiError) || !sliced.includes(failure.code ?? '')) {
-        // Without an answer the file may be there all the same.
-        void reload();
-        throw failure;
-      }
-      await keep(file);
-      return { id: null };
-    });
-    if (id === null) return;
+  const slice = async (file: File) => {
+    const { id } = await createFile(file, printerId ?? undefined);
     void reload();
     if (isMounted()) navigate(slicerPath(id, printerId, from));
+  };
+
+  const take = async (file: File) => {
+    if (!slices) return keep(file);
+    // That the printer the person came for cannot print a sliced file does not matter here: it is asked about like any
+    // other.
+    const sliced = ['model_sliced', 'model_sliced_unprintable'];
+    try {
+      await sendModel(file, { slice, keep, sliced, takes3mf: extensions.includes('.3mf') });
+    } catch (failure) {
+      // Without an answer the file may be there all the same.
+      void reload();
+      throw failure;
+    }
   };
 
   return (

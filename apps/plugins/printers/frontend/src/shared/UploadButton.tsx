@@ -4,17 +4,13 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useNavigate } from 'react-router-dom';
 import { Button, StatusDialog } from '@attraccess/plugins-frontend-ui';
 import { UploadIcon } from 'lucide-react';
-import { PrintersApiError, uploadFile, type PrinterFile } from '../api';
+import { uploadFile, type PrinterFile } from '../api';
 import { usePrinterTranslations } from '../i18n';
 import { libraryKey } from '../slicer/projectCache';
-import { canSlice, createFile, fetchSlicer, isModelFile, MODEL_ENDINGS, slicerPath } from '../slicer/slicerApi';
+import { canSlice, createFile, fetchSlicer, MODEL_ENDINGS, slicerPath } from '../slicer/slicerApi';
 import { errorText } from './errorText';
+import { codeOf, sendModel } from './sendModel';
 import { useIsMounted } from './useIsMounted';
-
-/** Refusals that say nothing about a `.3mf` that is sliced already: models have limits of their own. */
-const MODEL_LIMITS = ['too_many_files', 'model_too_large'];
-
-const codeOf = (failure: unknown) => (failure instanceof PrintersApiError ? failure.code : undefined);
 
 export function UploadButton({
   printerId,
@@ -54,21 +50,10 @@ export function UploadButton({
 
   const keep = async (file: File) => onUploaded(await uploadFile(printerId, file));
 
-  const take = async (file: File) => {
-    const name = file.name.toLowerCase();
-    if (!slicing || !isModelFile(name) || name.endsWith('.gcode.3mf')) return keep(file);
-    try {
-      await slice(file);
-    } catch (failure) {
-      // A `.3mf` may hold G-code already, which only the server can tell.
-      if (codeOf(failure) === 'model_sliced') return keep(file);
-      const mayBeSliced = name.endsWith('.3mf') && accept?.includes('.3mf');
-      if (!mayBeSliced || !MODEL_LIMITS.includes(codeOf(failure) ?? '')) throw failure;
-      await keep(file).catch((other) => {
-        throw codeOf(other) === 'file_not_sliced' ? failure : other;
-      });
-    }
-  };
+  const take = (file: File) =>
+    slicing
+      ? sendModel(file, { slice, keep, sliced: ['model_sliced'], takes3mf: !!accept?.includes('.3mf') })
+      : keep(file);
 
   const report = (next: boolean) => {
     setBusy(next);

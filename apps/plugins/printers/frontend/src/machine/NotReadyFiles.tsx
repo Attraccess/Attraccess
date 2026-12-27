@@ -1,7 +1,7 @@
 // The files that cannot be printed on this printer as they are: models to slice for it, and sliced files of other
 // printers. Used by the print dialog.
-import { useState } from 'react';
-import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { useEffect, useRef, useState } from 'react';
+import { useQuery } from '@tanstack/react-query';
 import { useNavigate } from 'react-router-dom';
 import { Card } from '@heroui/react';
 import { Button, StatusAlert } from '@attraccess/plugins-frontend-ui';
@@ -12,6 +12,9 @@ import { libraryKey } from '../slicer/projectCache';
 import { SlicedPrintersDialog } from '../slicer/SlicedPrintersDialog';
 import { Standing } from '../slicer/StandingChips';
 import { canSlice, fetchLibrary, fetchSliced, fetchSlicer, slicerPath } from '../slicer/slicerApi';
+
+/** How soon to look again while something is being sliced for this printer. */
+const BUSY_MS = 3000;
 
 export function NotReadyFiles({
   printerId,
@@ -26,22 +29,37 @@ export function NotReadyFiles({
   onChanged: () => unknown;
 }) {
   const { t, language } = usePrinterTranslations();
-  const client = useQueryClient();
   const navigate = useNavigate();
   const slicer = useQuery({
     queryKey: ['printers', 'slicer', printerId],
     queryFn: () => fetchSlicer(printerId),
     retry: false,
   });
-  const entries = useQuery({ queryKey: [...libraryKey, false], queryFn: () => fetchLibrary(false) });
+  const stateOf = (entry: LibraryEntry) => entry.printers.find((item) => item.printerId === printerId)?.state;
+  const entries = useQuery({
+    queryKey: [...libraryKey, false],
+    queryFn: () => fetchLibrary(false),
+    refetchInterval: ({ state: { data } }) =>
+      data?.some((entry) => ['waiting', 'running'].includes(stateOf(entry) ?? '')) ? BUSY_MS : false,
+  });
   const [asked, setAsked] = useState<SlicedFileView | null>(null);
   const [error, setError] = useState<string | null>(null);
 
-  const ready = (entry: LibraryEntry) =>
-    entry.printers.some((item) => item.printerId === printerId && item.state === 'ready');
+  const ready = (entry: LibraryEntry) => stateOf(entry) === 'ready';
   const shown = (entries.data ?? []).filter(
     (entry) => !ready(entry) && (entry.kind === 'sliced' || canSlice(slicer.data)),
   );
+  // A slice that ended while the dialog is open moves its file to the ready ones.
+  const readyIds = entries.data
+    ?.filter(ready)
+    .map((entry) => `${entry.kind}-${entry.id}`)
+    .join();
+  const known = useRef(readyIds);
+  useEffect(() => {
+    const before = known.current;
+    known.current = readyIds;
+    if (before !== undefined && before !== readyIds) void onChanged();
+  }, [readyIds, onChanged]);
   if (shown.length === 0 && !error) return null;
 
   const reason = (entry: LibraryEntry) => {
@@ -49,7 +67,7 @@ export function NotReadyFiles({
       return (
         <Standing state="none">{t(entry.unassigned ? 'slicer.standing.unassigned' : 'dialog.otherPrinter')}</Standing>
       );
-    const state = entry.printers.find((item) => item.printerId === printerId)?.state ?? 'none';
+    const state = stateOf(entry) ?? 'none';
     return <Standing state={state}>{t(`slicer.standing.${state}`)}</Standing>;
   };
 
@@ -61,8 +79,7 @@ export function NotReadyFiles({
 
   const label = (entry: LibraryEntry) => {
     if (entry.kind === 'sliced') return t('slicer.files.change');
-    const state = entry.printers.find((item) => item.printerId === printerId)?.state;
-    return t(state === 'outdated' ? 'slicer.sliceAgain' : 'slicer.slice');
+    return t(stateOf(entry) === 'outdated' ? 'slicer.sliceAgain' : 'slicer.slice');
   };
 
   return (
@@ -96,7 +113,6 @@ export function NotReadyFiles({
           file={asked}
           onSaved={async () => {
             setAsked(null);
-            await client.invalidateQueries({ queryKey: libraryKey });
             await onChanged();
           }}
           onClose={() => setAsked(null)}

@@ -22,7 +22,7 @@ import { LibraryCards } from './LibraryCards';
 import { LibraryNotices } from './LibraryNotices';
 import { LibrarySort } from './LibrarySort';
 import { libraryFilters, libraryPage } from './libraryPage';
-import { libraryKey, slicerOverviewKey } from './projectCache';
+import { AWAY_MS, libraryKey, slicerOverviewKey } from './projectCache';
 import { SlicedPrintersDialog } from './SlicedPrintersDialog';
 import { StandingChips } from './StandingChips';
 import { deleteModel, deleteSliced, fetchLibrary, fetchOverview, fetchSliced, slicerPath } from './slicerApi';
@@ -43,13 +43,17 @@ export function LibraryList({ printerId, from }: { printerId: number | null; fro
   const { t, language } = usePrinterTranslations();
   const client = useQueryClient();
   const formatDate = useDateTimeFormatter({ showTime: false });
-  const overview = useQuery({ queryKey: slicerOverviewKey, queryFn: fetchOverview });
+  const overview = useQuery({
+    queryKey: slicerOverviewKey,
+    queryFn: fetchOverview,
+    refetchInterval: ({ state: { data } }) => (data?.offered && !data.available ? AWAY_MS : false),
+  });
   const manager = !!overview.data?.manager;
   const userId = overview.data?.userId;
   const entries = useQuery({
     queryKey: [...libraryKey, manager],
     queryFn: () => fetchLibrary(manager),
-    enabled: overview.isSuccess,
+    enabled: !!overview.data,
     refetchInterval: ({ state: { data } }) =>
       data?.some((entry) => entry.printers.some((item) => item.state === 'waiting' || item.state === 'running'))
         ? BUSY_MS
@@ -64,9 +68,10 @@ export function LibraryList({ printerId, from }: { printerId: number | null; fro
     void fetchSliced(entry.id).then(setAsked, (failure) => setError(errorText(failure, language)));
   // Without a printer of one's own there is none to choose, and nothing that would take an upload.
   const hasPrinter = printers.length > 0;
+  const slices = printers.some((printer) => printer.slices);
   const emptyOf = (entry: LibraryEntry) => {
     if (entry.kind === 'sliced') return hasPrinter && entry.unassigned ? 'unassigned' : 'noPrinter';
-    return printers.some((printer) => printer.slices) ? 'none' : 'noPrinter';
+    return slices ? 'none' : 'noPrinter';
   };
   const uploads = hasPrinter && !!overview.data?.configured;
 
@@ -204,10 +209,10 @@ export function LibraryList({ printerId, from }: { printerId: number | null; fro
         filters={filters}
         pageSize={PAGE_SIZE}
         getRowHref={hrefOf}
-        rowProps={hasPrinter ? (entry) => ({ onAction: () => change(entry) }) : undefined}
+        rowProps={(entry) => (hasPrinter && entry.kind === 'sliced' ? { onAction: () => change(entry) } : {})}
         dependencies={[printerId, from]}
         error={failed && { title: errorText(failed.error, language), onRetry: () => void failed.refetch() }}
-        emptyMessage={t(uploads ? 'slicer.files.empty' : 'files.empty')}
+        emptyMessage={t(uploads && slices ? 'slicer.files.empty' : 'files.empty')}
         toolbar={
           <>
             <LibrarySort columns={columns} sort={state.sort} onSort={state.setSort} />

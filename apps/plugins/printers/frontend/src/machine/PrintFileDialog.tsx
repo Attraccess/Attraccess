@@ -13,6 +13,7 @@ import {
 import { deleteFile, fetchFiles, startPrint, type MachineView, type PrinterFile } from '../api';
 import { usePrinterTranslations } from '../i18n';
 import { errorText } from '../shared/errorText';
+import { libraryKey } from '../slicer/projectCache';
 import { formatDuration, formatGrams } from '../shared/format';
 import { RefreshNotice } from '../shared/RefreshNotice';
 import { UploadButton } from '../shared/UploadButton';
@@ -76,7 +77,12 @@ export function PrintFileDialog({
     setError(null);
   };
 
-  const reload = () => client.invalidateQueries({ queryKey: ['printers', 'files', id] });
+  /** Both halves: what is deleted among the ready files may be a model to slice again. */
+  const reload = () =>
+    Promise.all([
+      client.invalidateQueries({ queryKey: ['printers', 'files', id] }),
+      client.invalidateQueries({ queryKey: libraryKey }),
+    ]);
 
   const remove = async (item: PrinterFile) => {
     setError(null);

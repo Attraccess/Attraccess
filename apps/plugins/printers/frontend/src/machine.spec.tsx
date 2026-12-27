@@ -7,6 +7,8 @@ import { CameraPicture } from './machine/CameraPicture';
 import { ListRowStatus } from './machine/ListRowStatus';
 import { SessionPrinterCard } from './machine/SessionPrinterCard';
 import { PrinterPanel } from './machine/PrinterPanel';
+import { slicerContext } from './slicer.test-utils';
+import { fetchSlicer } from './slicer/slicerApi';
 import { machineView, mount } from './test-utils';
 import { PrintersWidget } from './widget/PrintersWidget';
 
@@ -16,6 +18,10 @@ vi.mock('./api', async (original) => ({
   fetchOverview: vi.fn(),
   sendCommand: vi.fn(),
 }));
+vi.mock('./slicer/slicerApi', async (original) => ({
+  ...(await original<typeof import('./slicer/slicerApi')>()),
+  fetchSlicer: vi.fn(),
+}));
 vi.mock('@attraccess/plugins-frontend-sdk', async (original) => ({
   ...(await original<typeof import('@attraccess/plugins-frontend-sdk')>()),
   usePluginLiveUpdates: vi.fn(),
@@ -24,6 +30,7 @@ vi.mock('@attraccess/plugins-frontend-sdk', async (original) => ({
 beforeEach(() => {
   vi.resetAllMocks();
   vi.mocked(fetchMachineView).mockResolvedValue(machineView);
+  vi.mocked(fetchSlicer).mockResolvedValue(null);
 });
 afterEach(cleanup);
 
@@ -39,6 +46,14 @@ it('shows the running print and pauses it', async () => {
   await waitFor(() => expect(sendCommand).toHaveBeenCalledWith(3, 'pause', undefined));
   fireEvent.click(screen.getByRole('button', { name: 'Light on' }));
   await waitFor(() => expect(sendCommand).toHaveBeenCalledWith(3, 'light', true));
+});
+
+it('leads from the resource to the 3D printing page with its printer chosen, where that can slice', async () => {
+  vi.mocked(fetchSlicer).mockResolvedValue(slicerContext);
+  const { router } = mount(<PrinterPanel resourceId={1} />);
+  fireEvent.click(await screen.findByRole('button', { name: 'Slice a model' }));
+  await waitFor(() => expect(router.state.location.pathname).toBe('/printer-slicer'));
+  expect(router.state.location.search).toBe('?printer=3&from=1');
 });
 
 it('says why a command failed', async () => {
