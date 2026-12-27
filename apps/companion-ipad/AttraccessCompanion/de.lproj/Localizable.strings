@@ -85,4 +85,4 @@
 "photos.notRecorded" = "Aus, weil das Audit-Protokoll dies nicht aufzeichnet";
 "photos.unknown" = "Noch nicht bekannt";
 "pin.photos" = "Nach einer falschen PIN macht dieses iPad Fotos mit beiden Kameras.";
-"admin.forget.unsent %lld %lld" = "Die App vergisst ihre Registrierung und das iPad wird geöffnet. Noch nicht an den Server gesendet und verloren, wenn Sie fortfahren: %1$lld Einträge für das Audit-Protokoll und %2$lld Fotos. Um sie zu behalten, verbinden Sie das iPad zuerst mit dem Server. Löschen Sie danach das alte Gerät in Attraccess.";
+"admin.forget.unsent %lld %lld" = "Die App vergisst ihre Registrierung und das iPad wird geöffnet. Noch nicht an den Server gesendet und verloren, wenn Sie fortfahren: Einträge für das Audit-Protokoll (%1$lld) und Fotos (%2$lld). Um sie zu behalten, verbinden Sie das iPad zuerst mit dem Server. Löschen Sie danach das alte Gerät in Attraccess.";

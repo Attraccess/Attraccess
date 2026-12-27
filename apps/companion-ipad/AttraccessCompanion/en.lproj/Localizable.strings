@@ -85,4 +85,4 @@
 "photos.notRecorded" = "Off, because the audit log does not record this";
 "photos.unknown" = "Not known yet";
 "pin.photos" = "After a wrong PIN, this iPad takes photos with both cameras.";
-"admin.forget.unsent %lld %lld" = "The app forgets its registration and the iPad opens. Not sent to the server yet, and lost if you go on: %1$lld entries for the audit log and %2$lld photos. To keep them, connect the iPad to the server first. Delete the old device in Attraccess afterwards.";
+"admin.forget.unsent %lld %lld" = "The app forgets its registration and the iPad opens. Not sent to the server yet, and lost if you go on: entries for the audit log (%1$lld) and photos (%2$lld). To keep them, connect the iPad to the server first. Delete the old device in Attraccess afterwards.";
