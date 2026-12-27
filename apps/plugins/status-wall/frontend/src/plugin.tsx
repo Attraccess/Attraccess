@@ -59,6 +59,6 @@ export default class StatusWallPlugin implements AttraccessFrontendPlugin {
   }
 
   getSidebarItems(): PluginSidebarItem[] {
-    return [{ label: labels().sidebar, path: '/status-walls', icon: <MonitorIcon className="sw:h-4 sw:w-4" /> }];
+    return [{ label: labels().sidebar, path: '/status-walls', icon: <MonitorIcon size={16} aria-hidden /> }];
   }
 }
