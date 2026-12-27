@@ -4,6 +4,7 @@ import {
   ArrayMaxSize,
   IsArray,
   IsBoolean,
+  IsIn,
   IsInt,
   IsObject,
   IsString,
@@ -20,7 +21,7 @@ import {
   MAX_TIMEOUT_MINUTES,
   MAX_UNANSWERED_WRITES,
 } from '../../shared/slicer/limits';
-import type { PlateObject, SliceChoices, SlicingSetup } from '../../shared/slicer/types';
+import type { PlateObject, SliceChoices, SlicingSetup, WriteIds } from '../../shared/slicer/types';
 
 const given = (_: unknown, value: unknown) => value !== undefined;
 /** For values where null means something: removing, or "never". */
@@ -132,6 +133,17 @@ export class SliceProjectDto {
   @IsString({ each: true })
   @MaxLength(36, { each: true })
   unanswered?: string[];
+
+  @ApiPropertyOptional({
+    type: [String],
+    enum: ['common', 'printer'],
+    description: 'The parts in which one of those holds something else than this change',
+  })
+  @ValidateIf(given)
+  @IsArray()
+  @ArrayMaxSize(2)
+  @IsIn(['common', 'printer'], { each: true })
+  differs?: (keyof WriteIds)[];
 }
 
 export class SlicedPrintersDto {

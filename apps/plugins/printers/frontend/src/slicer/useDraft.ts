@@ -7,7 +7,7 @@ import { PrintersApiError } from '../api';
 import { usePrinterTranslations } from '../i18n';
 import { errorText } from '../shared/errorText';
 import { randomId } from '../shared/randomId';
-import { isOwnState, mayPass, named } from './ownChanges';
+import { differingParts, isOwnState, mayPass, named } from './ownChanges';
 import { keepProject, trackSave } from './projectCache';
 import { addModel, fetchFileOn, saveFile } from './slicerApi';
 
@@ -55,7 +55,7 @@ export function useDraft(project: ProjectView) {
   /** What the server has as far as this editor knows: every save starts from its revision. */
   const base = useRef<Pick<ProjectView, 'revision' | 'writes'>>(project);
   /** The saves sent without an answer since the last one that got one: the server may have any of them. */
-  const unsure = useRef<{ id: string; content: string }[]>([]);
+  const unsure = useRef<{ id: string; content: string; draft: Draft }[]>([]);
   const lost = useRef<SentModel[]>([]);
   /** A model was sent without an answer and the file could not be read since. */
   const mustLook = useRef(false);
@@ -80,12 +80,16 @@ export function useDraft(project: ProjectView) {
   const patchOf = useCallback((content: Draft) => {
     const sent = canonical([content.objects, content.choices]);
     const before = unsure.current;
-    // Sent again unchanged, it is the same write.
-    const again = before.find((item) => item.content === sent);
+    // Sent again unchanged, it is the same write; not after another one, which names it and would replace it.
+    const again = before.at(-1)?.content === sent ? before.at(-1) : undefined;
     const writeId = again?.id ?? randomId();
-    if (!again) unsure.current = [...before, { id: writeId, content: sent }];
+    if (!again) unsure.current = [...before, { id: writeId, content: sent, draft: content }];
     const unanswered = named(before.map((item) => item.id));
-    return { patch: { ...content, revision: base.current.revision, writeId, unanswered }, before };
+    const differs = differingParts(
+      before.map((item) => item.draft),
+      content,
+    );
+    return { patch: { ...content, revision: base.current.revision, writeId, unanswered, differs }, before };
   }, []);
 
   const keep = useCallback(

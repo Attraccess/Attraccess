@@ -144,8 +144,9 @@ export class SlicePlates {
   }
 
   /**
-   * Stores what the printer keeps of its own; what is not given stays as it is in `current`. `writeId`: the client's
-   * write, which is remembered when it changes something here.
+   * Stores what the printer keeps of its own; what is not given stays as it is in `current`. `write`: the client's
+   * write, which is remembered when it changes something here, or with `differs` when another one of the client's on
+   * its way would.
    */
   async save(
     scope: PluginTransactionScope,
@@ -154,10 +155,11 @@ export class SlicePlates {
     current: PlateView,
     objects: PlateObject[] | null,
     choices: SliceChoices | null,
-    writeId?: string,
+    write?: { id: string; differs?: boolean },
   ): Promise<void> {
     const { material, printer } = splitChoices(choices ?? current.choices);
-    const isChanged =
+    const isMarked =
+      !!write?.differs ||
       current.isNew ||
       printerContent(objects ?? current.objects, choices ?? current.choices) !==
         printerContent(current.objects, current.choices);
@@ -168,7 +170,7 @@ export class SlicePlates {
         spots: Object.fromEntries((objects ?? current.objects).map((object) => [object.id, spotOf(object)])),
         material,
         advanced: printer,
-        writeId: writeId && isChanged ? writeId : current.writes.printer,
+        writeId: write && isMarked ? write.id : current.writes.printer,
         usedAt: this.clock(),
       },
       { conflictOn: ['projectId', 'printerId'], scope },

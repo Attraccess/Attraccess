@@ -13,6 +13,7 @@ import type {
   SlicerPrinter,
   SlicingSetup,
   FilePrinterState,
+  WriteIds,
 } from '../../../shared/slicer/types';
 import { client, json, refusalOf, request } from '../api';
 
@@ -72,6 +73,8 @@ export interface FileChange {
   /** An id for this change, and those of the changes before it that got no answer. */
   writeId?: string;
   unanswered?: string[];
+  /** The parts in which one of those holds something else than this change. */
+  differs?: (keyof WriteIds)[];
 }
 
 export const saveFile = (fileId: number, printerId: number, patch: FileChange, init: RequestInit = {}) =>

@@ -20,6 +20,7 @@ import {
   type MeshInfo,
   type PlateObject,
   type SliceChoices,
+  type WriteIds,
 } from '../../shared/slicer/types';
 import { PLUGIN_CONTEXT, PRINTERS_CLOCK, type Clock } from '../constants';
 import { PrinterFailure } from '../control/failure';
@@ -121,6 +122,11 @@ export interface ProjectChange {
   /** As they stand on the printer. */
   objects?: PlateObject[];
   choices?: SliceChoices;
+  /**
+   * The parts in which a change of the same client without an answer holds something else: they are marked with this
+   * write even when nothing changes by it, so that one arriving late replaces nothing.
+   */
+  differs?: readonly (keyof WriteIds)[];
 }
 
 /** What a change is made against and stored for. */
@@ -334,8 +340,11 @@ export class SliceProjects {
     }
     const objects = change.objects === undefined ? null : checkedObjects(change.objects, project.meshes as MeshInfo[]);
     const name = cleanName(change.name);
-    // The write is remembered only when it changes what all printers share: else it would refuse their editors.
-    const isShared = commonContent(objects ?? shown, choices ?? stored) !== commonContent(shown, stored);
+    // The write is remembered only when it changes what all printers share, or another one of the client's on its way
+    // would: else it would refuse their editors.
+    const isShared =
+      !!change.differs?.includes('common') ||
+      commonContent(objects ?? shown, choices ?? stored) !== commonContent(shown, stored);
     const next = {
       ...(isShared ? { writeId } : {}),
       ...(name ? { name } : {}),

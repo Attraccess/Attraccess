@@ -1,7 +1,7 @@
 // Requests without an answer: the server may have done them all the same. The editor gives each an id and finds it
 // again in what the server has. Used by useDraft and useSlicing.
 import { MAX_UNANSWERED_WRITES } from '../../../shared/slicer/limits';
-import { isOwnWrite } from '../../../shared/slicer/revision';
+import { commonContent, isOwnWrite, printerContent } from '../../../shared/slicer/revision';
 import type { ProjectView } from '../../../shared/slicer/types';
 import { PrintersApiError } from '../api';
 
@@ -24,4 +24,18 @@ export function isOwnState(
 ): boolean {
   const isOwn = (part: keyof ProjectView['writes']) => isOwnWrite(view.writes[part], seen.writes[part], saves, uploads);
   return isOwn('common') && (view.isNew || isOwn('printer'));
+}
+
+/**
+ * The parts in which one of `others` holds something else than `content`. The server marks those parts with the write of
+ * `content` even where nothing changes by it, so that one of `others` arriving after it replaces nothing.
+ */
+export function differingParts(
+  others: readonly Pick<ProjectView, 'objects' | 'choices'>[],
+  content: Pick<ProjectView, 'objects' | 'choices'>,
+): (keyof ProjectView['writes'])[] {
+  const parts = { common: commonContent, printer: printerContent };
+  return (['common', 'printer'] as const).filter((part) =>
+    others.some((other) => parts[part](other.objects, other.choices) !== parts[part](content.objects, content.choices)),
+  );
 }

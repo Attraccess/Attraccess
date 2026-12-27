@@ -128,6 +128,31 @@ describe('slicing projects', () => {
     await expect(save(printerId, project.id, late)).rejects.toMatchObject({ code: 'project_changed' });
   });
 
+  it('marks what a change on its way would replace, so that it replaces nothing when it arrives late', async () => {
+    const project = await slicing.createProject();
+    const other = await second();
+    const at = (x: number) => [{ ...project.objects[0], x }];
+    const stored = await save(printerId, project.id, { objects: at(60), revision: project.revision });
+    const there = await slicing.controller.one(other, project.id, request(2));
+    const from = { objects: stored.objects, choices: stored.choices, revision: stored.revision };
+    const supports = { ...stored.choices, supports: true };
+    // The undoing of each arrives first and changes nothing.
+    await save(printerId, project.id, { ...from, writeId: 'back', unanswered: ['moved'], differs: ['printer'] });
+    const moved = save(printerId, project.id, { ...from, objects: at(70), writeId: 'moved' });
+    await expect(moved).rejects.toMatchObject({ code: 'project_changed' });
+    // What only this printer keeps refuses nothing that all printers share.
+    const choices = { ...there.choices, strength: 'strong' as const };
+    const theirs = await save(other, project.id, { choices, revision: there.revision });
+    const now = await slicing.controller.one(printerId, project.id, request(2));
+    const base = { objects: now.objects, choices: now.choices, revision: now.revision };
+    await save(printerId, project.id, { ...base, writeId: 'off', unanswered: ['on'], differs: ['common'] });
+    const on = save(printerId, project.id, { ...base, choices: { ...supports, strength: 'strong' }, writeId: 'on' });
+    await expect(on).rejects.toMatchObject({ code: 'project_changed' });
+    await expect(save(other, project.id, { choices, revision: theirs.revision })).rejects.toMatchObject({
+      code: 'project_changed',
+    });
+  });
+
   it('brings no revision back when a change is undone', async () => {
     const project = await slicing.createProject();
     const other = await second();

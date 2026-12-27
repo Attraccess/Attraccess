@@ -20,6 +20,7 @@ import {
   fetchStandings,
   saveFile,
   sliceFile,
+  type FileChange,
 } from './slicerApi';
 
 vi.mock('../api', async (original) => ({
@@ -55,13 +56,14 @@ const answer = <T,>(value: T): T => {
   }
   return value;
 };
-/** Stores as the server does: a write is remembered on the part it changes. */
-const store = (next: { objects?: PlateObject[]; choices?: SliceChoices }, writeId: string) => {
+/** Stores as the server does: a write is remembered on the part it changes, and on the parts it says differ. */
+const store = (next: Pick<FileChange, 'objects' | 'choices' | 'differs'>, writeId: string) => {
   const { objects = server.objects, choices = server.choices } = next;
   const same = (content: typeof commonContent) => content(objects, choices) === content(server.objects, server.choices);
   const writes = {
-    common: same(commonContent) ? server.writes.common : writeId,
-    printer: !server.isNew && same(printerContent) ? server.writes.printer : writeId,
+    common: same(commonContent) && !next.differs?.includes('common') ? server.writes.common : writeId,
+    printer:
+      !server.isNew && same(printerContent) && !next.differs?.includes('printer') ? server.writes.printer : writeId,
   };
   server = { ...server, objects, choices, isNew: false, writes };
 };
@@ -482,6 +484,60 @@ describe('a change elsewhere that leaves the file as it was before', () => {
     await pass(60_000);
     expect(server.choices.strength).toBe('strong');
     expect(elsewhere()).toBeTruthy();
+  });
+});
+
+describe('a save the server only gets to after a later one', () => {
+  /** The next save is answered with a 504 while the server has not got to it; returns how to let it arrive. */
+  const delayNext = () => {
+    const take = vi.mocked(saveFile).getMockImplementation() as typeof saveFile;
+    let arriveNow = async (): Promise<unknown> => undefined;
+    vi.mocked(saveFile).mockImplementationOnce(async (...args) => {
+      arriveNow = () => take(...args);
+      throw new PrintersApiError('Request failed (HTTP 504).', 504);
+    });
+    return () => arriveNow();
+  };
+  const start = async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    editor();
+    await field('Position X (mm)');
+  };
+  const goOn = async () => {
+    await move(90);
+    await pass(800);
+    expect(elsewhere()).toBeNull();
+    expect(server.objects[0].x).toBe(90);
+  };
+
+  it.each([
+    ['a choice for all printers', () => strength('Strong'), () => strength('Normal')],
+    ['a place on this printer', () => move(70), () => move(40)],
+  ])('does not undo the undoing of %s', async (_what, change, undo) => {
+    await start();
+    const late = delayNext();
+    await change();
+    await pass(800);
+    await undo();
+    await pass(800);
+    await expect(late()).rejects.toMatchObject({ code: 'project_changed' });
+    expect([server.choices.strength, server.objects[0].x]).toEqual(['normal', 40]);
+    await goOn();
+  });
+
+  it('does not come back when what was chosen before it is chosen once more', async () => {
+    await start();
+    delayNext();
+    await strength('Strong');
+    await pass(800);
+    const late = delayNext();
+    await strength('Normal');
+    await pass(800);
+    await strength('Strong');
+    await pass(800);
+    await expect(late()).rejects.toMatchObject({ code: 'project_changed' });
+    expect(server.choices.strength).toBe('strong');
+    await goOn();
   });
 });
 

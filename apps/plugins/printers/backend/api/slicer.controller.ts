@@ -279,7 +279,11 @@ export class SlicerController {
         row,
         body,
         { limits: grant.machine.limits, objects: current.objects, choices: current.choices, writeId },
-        (objects, choices) => this.plates.save(scope, row.id, printer.id, current, objects, choices, writeId),
+        (objects, choices) =>
+          this.plates.save(scope, row.id, printer.id, current, objects, choices, {
+            id: writeId,
+            differs: body.differs?.includes('printer'),
+          }),
       );
       return projectView(next, printer.id, await this.plates.view(next, printer.id, grant.machine.volume, scope));
     });
@@ -308,7 +312,7 @@ export class SlicerController {
         before: async (row, scope) => {
           const view = await this.plates.view(row, printer.id, grant.machine.volume, scope);
           // The person sees the objects where this printer shows them: keep that, so only the new one looks for a place.
-          if (view.isNew) await this.plates.save(scope, row.id, printer.id, view, null, null, writeId);
+          if (view.isNew) await this.plates.save(scope, row.id, printer.id, view, null, null, { id: writeId });
         },
         after: async (row, scope) =>
           projectView(row, printer.id, await this.plates.view(row, printer.id, grant.machine.volume, scope)),
