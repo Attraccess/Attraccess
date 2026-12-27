@@ -9,7 +9,7 @@ import type {
   LastRestore,
   NewDesiredState,
 } from '../../../devices/desired-state/desired-state-store.port';
-import { endedButOff, outdated } from '../../../devices/desired-state/state-effects';
+import { endedButOff, onlyOffOf, outdated } from '../../../devices/desired-state/state-effects';
 import type { DeviceRef } from '../../../devices/model/node-config';
 import type { TransactionContext } from '../../transaction-context';
 import { UNIT_OF_WORK, type UnitOfWork } from '../../unit-of-work';
@@ -74,6 +74,15 @@ export class TypeOrmDesiredStateStore implements DesiredStateStore {
 
   async undoAttempt(attemptId: string, context?: TransactionContext): Promise<void> {
     await this.states(context).delete({ attemptId });
+  }
+
+  async settleEnd(attemptId: string, context?: TransactionContext): Promise<void> {
+    const states = this.states(context);
+    for (const { id, effects } of await states.find({ where: { attemptId, refused: true } })) {
+      const off = onlyOffOf(effects ?? []);
+      if (off.length === 0) continue;
+      await states.update({ id }, { refused: false, delivered: false, onlyOff: true, effects: off });
+    }
   }
 
   async settleFailedEnd(attemptId: string, idleResourceId: number | null, context?: TransactionContext): Promise<void> {

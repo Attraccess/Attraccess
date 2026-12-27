@@ -7,7 +7,7 @@ import type {
   NewDesiredState,
 } from '../desired-state/desired-state-store.port';
 import type { DeviceTurnKind, DeviceTurnLock } from '../desired-state/device-turn-lock.port';
-import { endedButOff, outdated } from '../desired-state/state-effects';
+import { endedButOff, onlyOffOf, outdated } from '../desired-state/state-effects';
 import type { DeviceRef } from '../model/node-config';
 
 const keyOf = ({ provider, deviceId }: DeviceRef) => `${provider}/${deviceId}`;
@@ -47,6 +47,14 @@ export class InMemoryDesiredStateStore implements DesiredStateStore {
   async undoAttempt(attemptId: string): Promise<void> {
     this.rows = this.rows.filter((row) => row.attemptId !== attemptId);
     this.attempts.delete(attemptId);
+  }
+
+  async settleEnd(attemptId: string): Promise<void> {
+    for (const row of this.rows) {
+      const off = onlyOffOf(row.effects ?? []);
+      if (row.attemptId !== attemptId || !row.refused || off.length === 0) continue;
+      Object.assign(row, { refused: false, delivered: false, onlyOff: true, effects: off });
+    }
   }
 
   async settleFailedEnd(attemptId: string, idleResourceId: number | null): Promise<void> {

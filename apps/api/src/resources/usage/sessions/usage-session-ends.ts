@@ -311,7 +311,7 @@ export class UsageSessionEnds {
         );
         chargeTransactionId = settled.chargeTransactionId;
         const idleId = activeSessionCounts?.after === 0 ? resourceId : null;
-        if (despitePlan) await this.lifecycle.settleDevicesOfFailedEnd(scope, attemptId, idleId);
+        await this.lifecycle.settleDevicesOfEnd(scope, attemptId, despitePlan !== null, idleId);
         await this.lifecycle.sessions.deleteAttempt(attemptId, resourceId, scope);
         endedDespite =
           despitePlan === null

@@ -89,7 +89,7 @@ export class DesiredStateLedger {
     { attemptId, failsFlow, resourceId, opensDoor }: FlowActionScope,
   ): Promise<void> {
     const refused = outcome === 'rejected' || outcome === 'refused';
-    // Whether the session ends all the same is known only later (`DesiredStateStore.keepRefused`).
+    // Whether the session ends is known only later (`DesiredStateStore.settleEnd` and `settleFailedEnd`).
     if (refused && attemptId === null) return;
     const delivered = !refused && outcome !== 'unreachable';
     // A door that was not opened is as it was.

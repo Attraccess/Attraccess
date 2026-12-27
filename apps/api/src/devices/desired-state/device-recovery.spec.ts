@@ -603,11 +603,21 @@ describe('what a flow action leaves behind', () => {
 });
 
 describe('a session start or end', () => {
-  const during = async (it: Bench, action: string, outcome: DeviceActionOutcome) => {
+  const during = async (
+    it: Bench,
+    action: string,
+    outcome: DeviceActionOutcome,
+    behaviour: Behaviour = 'fail-flow',
+    args: Run['args'] = {},
+  ) => {
     it.store.attempts.add('attempt');
     it.answer(outcome);
-    await it.flow(action, { attemptId: 'attempt', behaviour: 'fail-flow' });
+    await it.flow(action, { attemptId: 'attempt', behaviour, args });
     it.answer('confirmed');
+  };
+  const endsAsUsual = async (it: Bench) => {
+    await it.store.settleEnd('attempt');
+    it.store.finishAttempt('attempt');
   };
 
   it.each(['confirmed', 'unconfirmed', 'unreachable', 'rejected'] as const)(
@@ -654,6 +664,60 @@ describe('a session start or end', () => {
       expect(it.actions).toEqual(['off']);
     },
   );
+
+  it.each([
+    ['rejected', 'log-and-continue'],
+    ['refused', 'log-and-continue'],
+    ['rejected', 'failure-output'],
+  ] as const)('that ends as usual after the device said no (%s, "%s") switches it off', async (outcome, behaviour) => {
+    const it = await bench();
+    await it.flow('on');
+    await during(it, 'off', outcome, behaviour);
+    await endsAsUsual(it);
+    expect(await it.remembered()).toContainEqual({ part: 'main', action: 'off', delivered: false });
+    await it.powerCut({ on: true });
+    expect(it.actions).toEqual(['off']);
+  });
+
+  it('that ends as usual after the device said no tells it once more, not again and again', async () => {
+    const it = await bench();
+    await it.flow('on');
+    it.lamp.set('on', true);
+    await during(it, 'off', 'rejected', 'log-and-continue');
+    await endsAsUsual(it);
+    it.answer('rejected');
+    await it.rig.recovery.refresh();
+    await eventually(() => expect(it.actions).toEqual(['off']));
+    await quiet(120);
+    await it.rig.recovery.refresh();
+    await quiet(60);
+    expect(it.actions).toEqual(['off']);
+    // It still counts at the next interruption.
+    await it.powerCut({ on: true });
+    expect(it.actions).toEqual(['off', 'off']);
+  });
+
+  it.each([
+    ['on', {}],
+    ['dim', { level: 50 }],
+  ])('that ends as usual leaves what was before when the device refused "%s"', async (action, args) => {
+    const it = await bench();
+    await it.flow('off');
+    await during(it, action, 'rejected', 'log-and-continue', args);
+    await endsAsUsual(it);
+    expect(await it.remembered()).toEqual([{ part: 'main', action: 'off', delivered: true }]);
+    await it.powerCut({ on: true });
+    expect(it.actions).toEqual(['off']);
+  });
+
+  it('that ends as usual counts what a later step switched, not what was refused before it', async () => {
+    const it = await bench();
+    await during(it, 'off', 'rejected', 'log-and-continue');
+    await it.flow('on', { attemptId: 'attempt' });
+    await endsAsUsual(it);
+    await it.powerCut({ on: false });
+    expect(it.actions).toEqual(['on']);
+  });
 
   it('that the device refused holds back what was before, and switches it off once the session ended', async () => {
     const it = await bench();

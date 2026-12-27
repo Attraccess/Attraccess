@@ -16,7 +16,7 @@ export interface DesiredStateEntry extends DeviceRef {
   effects: StateEffect[] | null;
   /** Only what the action switches off counts. */
   onlyOff: boolean;
-  /** The device said no. Counts for nothing until the session ended all the same. */
+  /** The device said no. Counts for nothing until the session ended. */
   refused: boolean;
   /** The device was told. */
   delivered: boolean;
@@ -54,6 +54,12 @@ export interface DesiredStateStore {
   forget(device: DeviceRef): Promise<void>;
   /** The session did not start or end: what its flows set counts no longer. */
   undoAttempt(attemptId: string, context?: TransactionContext): Promise<void>;
+  /**
+   * The session ended as usual, also after its flow went on although a device refused something; before the attempt is
+   * deleted. What a device refused to switch off counts: nothing may start without a session. The rest it refused is
+   * as it was before.
+   */
+  settleEnd(attemptId: string, context?: TransactionContext): Promise<void>;
   /**
    * The session ended although a device failed; before the attempt is deleted. What a device refused counts. The flow
    * may have stopped before it came to other devices, so of what flows of `idleResourceId` set, which is null while

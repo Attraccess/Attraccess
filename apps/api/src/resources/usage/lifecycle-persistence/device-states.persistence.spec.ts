@@ -126,11 +126,31 @@ describe('What sessions leave behind for the restore of a device (persistence)',
     expect(await remembered()).toEqual({ action: 'off', attemptId: null, delivered: false });
   });
 
-  it('keeps "on" when the device refused, the flow went on and the session ended as usual', async () => {
+  it('remembers "off" when the device refused, the flow went on and the session ended as usual', async () => {
     await scope.seedActiveSession();
     await write(true);
     flowSays(false, 'rejected');
     await endBy(owner);
+    expect(await remembered()).toEqual({ action: 'off', attemptId: null, delivered: false });
+    expect(await scope.source.getRepository(ResourceUsageLifecycleAttempt).count()).toBe(0);
+  });
+
+  it('keeps "off" when the device refused "on" and the session ended as usual', async () => {
+    await scope.seedActiveSession();
+    await write(false);
+    flowSays(true, 'rejected');
+    await endBy(owner);
+    expect(await remembered()).toEqual({ action: 'off', attemptId: null, delivered: true });
+  });
+
+  it.each([
+    ['start', false],
+    ['takeover', true],
+  ])('keeps what was before when the device refused in a %s that went on', async (_, forceTakeOver) => {
+    if (forceTakeOver) await scope.seedActiveSession();
+    await write(true);
+    flowSays(false, 'rejected');
+    await scope.usage.startSession(1, manager, { forceTakeOver });
     expect(await remembered()).toEqual({ action: 'on', attemptId: null, delivered: true });
   });
 

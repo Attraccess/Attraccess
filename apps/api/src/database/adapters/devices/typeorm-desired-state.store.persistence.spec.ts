@@ -87,6 +87,31 @@ describe('TypeOrmDesiredStateStore on real PostgreSQL', () => {
     expect(await store.entries(plug)).toEqual([expect.objectContaining({ refused: false, delivered: false })]);
   });
 
+  it('makes only "off" count of what a device refused once the session ended as usual', async () => {
+    await attempt('other');
+    await attempt('end');
+    const refused = { attemptId: 'end', refused: true };
+    await store.add(entry('off', 'on', false, { attemptId: 'other', refused: true }));
+    await store.add(entry('dim', 'level', 40, { ...refused, part: 'second' }));
+    await store.add({
+      ...entry('set', 'on', false, { ...refused, part: 'third' }),
+      effects: [
+        { state: 'on', value: false },
+        { state: 'level', value: 40 },
+      ],
+    });
+    await store.add(entry('off', 'on', false, { attemptId: 'end', part: 'fourth' }));
+    await store.settleEnd('end');
+    expect(
+      (await store.entries(plug)).map((row) => [row.part, row.refused, row.delivered, row.onlyOff, row.effects]),
+    ).toEqual([
+      ['main', true, true, false, [{ state: 'on', value: false }]],
+      ['second', true, true, false, [{ state: 'level', value: 40 }]],
+      ['third', false, false, true, [{ state: 'on', value: false }]],
+      ['fourth', false, true, false, [{ state: 'on', value: false }]],
+    ]);
+  });
+
   it('keeps only what was switched off by flows of a resource whose session ended although a device failed', async () => {
     await attempt('start');
     await store.add(entry('on', 'on', true, { attemptId: 'start', resourceId: 99 }));

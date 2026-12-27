@@ -157,7 +157,7 @@ export class UsageLifecycle {
     @Optional() private readonly operatingAttributionService: ResourceOperatingAttributionService | undefined,
     private readonly flowExecutorService: ResourceFlowsExecutorService,
     @Inject(DESIRED_STATE_STORE)
-    private readonly deviceStates: Pick<DesiredStateStore, 'undoAttempt' | 'settleFailedEnd'>,
+    private readonly deviceStates: Pick<DesiredStateStore, 'undoAttempt' | 'settleEnd' | 'settleFailedEnd'>,
     @Optional()
     private readonly metering?: ResourceMeteringService,
   ) {}
@@ -278,13 +278,18 @@ export class UsageLifecycle {
       );
   }
 
-  /** The session ended although a device failed. `idleResourceId`: null while other sessions run on the resource. */
-  async settleDevicesOfFailedEnd(
+  /**
+   * The session ended, with `despiteFailure` although a device failed. `idleResourceId`: null while other sessions run
+   * on the resource.
+   */
+  async settleDevicesOfEnd(
     scope: TransactionScope,
     attemptId: string,
+    despiteFailure: boolean,
     idleResourceId: number | null,
   ): Promise<void> {
-    await this.deviceStates.settleFailedEnd(attemptId, idleResourceId, scope);
+    if (despiteFailure) await this.deviceStates.settleFailedEnd(attemptId, idleResourceId, scope);
+    else await this.deviceStates.settleEnd(attemptId, scope);
   }
 
   /**
