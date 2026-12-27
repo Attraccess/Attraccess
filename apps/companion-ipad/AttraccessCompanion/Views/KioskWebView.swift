@@ -19,6 +19,11 @@ struct KioskWebView: UIViewRepresentable {
         view.allowsLinkPreview = false
         view.isOpaque = false
         view.backgroundColor = .systemBackground
+        page.switchCamera = { [weak view] on in
+            guard let view, view.cameraCaptureState == (on ? .muted : .active) else { return false }
+            await view.setCameraCaptureState(on ? .active : .muted)
+            return true
+        }
         #if DEBUG
         view.isInspectable = true
         #endif

@@ -325,7 +325,7 @@ import Testing
         #expect(rig.companion.isForgotten)
         #expect(rig.companion.isLocked)
         #expect(rig.socket.isClosed)
-        #expect(throws: Never.self) { try rig.companion.forgetRegistration() }
+        await #expect(throws: Never.self) { try await rig.companion.forgetRegistration() }
         await rig.settle()
         #expect(!rig.companion.isLocked)
         #expect(rig.companion.phase == .setup(.server(nil)))

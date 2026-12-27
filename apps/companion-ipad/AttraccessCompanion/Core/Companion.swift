@@ -9,6 +9,10 @@ final class Companion {
         case pin
         case server(ServerProblem?)
         case registering
+        /// Whether this iPad takes photos after a wrong PIN.
+        case photos
+        /// iPadOS does not let the app use the camera.
+        case cameraRefused
         case checkingLock
         case lockRefused
     }
@@ -38,6 +42,7 @@ final class Companion {
     let page = KioskPage()
     let connection: CompanionConnection
     let pinGate: PinGate
+    let audit: PinAudit
 
     @ObservationIgnored private let secrets: SecretStore
     @ObservationIgnored private let preferences: Preferences
@@ -68,6 +73,11 @@ final class Companion {
         preferences: Preferences,
         mode: SingleAppMode,
         connection: CompanionConnection,
+        journal: PinJournal = PinJournal(),
+        camera: PinCamera,
+        auditTiming: PinAudit.Timing = PinAudit.Timing(),
+        wallClock: @escaping () -> Date = { .now },
+        upload: @escaping PinAudit.Upload = PinAudit.post,
         checkServer: ServerCheck = ServerCheck(),
         appVersion: String,
         lockPatience: Duration = IpadLock.patience,
@@ -83,12 +93,19 @@ final class Companion {
         self.registrationTimeout = registrationTimeout
         self.pageGrace = pageGrace
         self.now = now
-        pinGate = PinGate(preferences: preferences)
+        pinGate = PinGate(preferences: preferences, now: now)
+        audit = PinAudit(
+            journal: journal, camera: camera, preferences: preferences, connection: connection, page: page,
+            timing: auditTiming, wallClock: wallClock, upload: upload
+        )
         lock = IpadLock(mode: mode, preferences: preferences, patience: lockPatience)
         isOverridden = preferences.isOverridden
         canLock = preferences.canLock
         connection.onEvent = { [weak self] in self?.handle($0) }
-        connection.onClosed = { [weak self] in self?.isSignedIn = false }
+        connection.onClosed = { [weak self] in
+            self?.isSignedIn = false
+            self?.audit.disconnected()
+        }
         lock.onLost = { [weak self] in self?.lockWasLost() }
         lock.onLocked = { [weak self] in self?.noteLock() }
         load()
@@ -117,8 +134,10 @@ final class Companion {
             phase = .unreadable
             return
         }
-        phase = pin == nil ? .setup(.pin) : registration == nil ? .setup(.server(nil)) : .running
-        guard phase == .running else { return }
+        if let registration { audit.open(for: registration) }
+        phase = pin == nil ? .setup(.pin) : registration == nil ? .setup(.server(nil))
+            : preferences.isPhotoQuestionOpen ? .setup(.photos) : .running
+        guard phase == .running || phase == .setup(.photos) else { return }
         // What the server last said applies before there is a connection.
         if isOpen { applyLastKnownState() }
         if isOpen { connect() }
@@ -136,6 +155,7 @@ final class Companion {
         guard registration != nil else { return }
         applyLastKnownState()
         connect()
+        askForCameraIfNeeded()
     }
 
     /// iPadOS stops a closed app soon, so it says goodbye itself.
@@ -144,6 +164,7 @@ final class Companion {
         isOpen = false
         closedAt = now()
         isSignedIn = false
+        audit.closed()
         connection.stop()
         if case .setup(.registering) = phase { registrationFailed(.noAnswer) }
     }
@@ -162,6 +183,7 @@ final class Companion {
         guard let registration, let url = ServerAddress.webSocket(of: registration.server) else { return }
         isSignedIn = false
         isForgotten = false
+        audit.disconnected()
         connection.start(url)
     }
 
@@ -172,12 +194,22 @@ final class Companion {
         guard text.count >= PinHash.minimumLength else { throw PinTooShort() }
         let hash = PinHash(text)
         try secrets.write(hash, for: .pin)
+        if pin != nil, registration != nil { audit.record(.changed) }
         pin = hash
         if phase == .setup(.pin) { load() }
     }
 
     func accepts(pin text: String) -> Bool {
-        pinGate.accepts(text, for: pin)
+        switch pinGate.check(text, for: pin) {
+        case .right:
+            audit.record(.entered)
+            return true
+        case let .wrong(tries):
+            audit.recordWrongPin(tries: tries)
+            return false
+        case .notChecked:
+            return false
+        }
     }
 
     func register(at address: String) async {
@@ -215,7 +247,7 @@ final class Companion {
         candidate = nil
     }
 
-    private func registered(id: Int, token: String) {
+    private func registered(id: Int, token: String, photos: PinPhotoSettings?) {
         guard let candidate else { return }
         let registration = Registration(server: candidate, deviceID: id, token: token)
         do {
@@ -225,7 +257,35 @@ final class Companion {
         }
         endRegistration()
         self.registration = registration
-        checkLock()
+        audit.open(for: registration)
+        audit.learn(photos)
+        // The server may forbid photos on every iPad; then there is nothing to ask.
+        guard photos?.allowed != false, photos?.chosen == nil else { return checkLock() }
+        preferences.isPhotoQuestionOpen = true
+        phase = .setup(.photos)
+        // Signed in, the app hears when that changes meanwhile.
+        inTurn { if self.isOpen { self.connect() } }
+    }
+
+    /// The answer to the question of the setup. The iPad is not locked then, so iPadOS may ask for the camera.
+    func choose(photos: Bool) async {
+        guard phase == .setup(.photos) else { return }
+        preferences.isPhotoQuestionOpen = false
+        audit.choose(photos: photos)
+        if photos { await audit.askForCamera() }
+        guard phase == .setup(.photos) else { return }
+        if photos, audit.access == .denied { phase = .setup(.cameraRefused) } else { checkLock() }
+    }
+
+    /// Photos may be switched on in Attraccess at any time, but iPadOS never asks for the camera on a locked iPad.
+    func askForCameraIfNeeded() {
+        guard isOpen, phase == .running, audit.takesPhotos, audit.access == .undecided else { return }
+        Task { [turn] in
+            // Not in turn: nobody may be there to answer iPadOS, and a lock command must not wait for that.
+            await turn?.value
+            guard isOpen, phase == .running, !isLocked, !lock.isLocked, !isCheckingLock else { return }
+            await audit.askForCamera()
+        }
     }
 
     /// Locks and unlocks the iPad once, to see whether iPadOS allows it, and tells the server.
@@ -265,6 +325,8 @@ final class Companion {
         inTurn {
             let wasLocked = self.lock.isLocked
             _ = await self.lock.set(false)
+            self.audit.record(.opened, succeeded: !self.lock.isLocked)
+            self.askForCameraIfNeeded()
             // The server believes that the iPad is locked until it hears this.
             guard wasLocked, !self.lock.isLocked, let id = self.lockCommandID else { return }
             self.connection.send(.commandResult(commandID: id, .overridden))
@@ -274,6 +336,7 @@ final class Companion {
     func endOverride() {
         preferences.isOverridden = false
         isOverridden = false
+        audit.record(.handedBack)
         let locked = preferences.serverLocked
         inTurn {
             _ = await self.apply(locked: locked)
@@ -282,9 +345,15 @@ final class Companion {
         }
     }
 
+    /// How long what is left for the audit log gets before the app forgets where it belongs.
+    static let lastWords: Duration = .seconds(5)
+
     /// Back to the setup. The device stays on the server until somebody deletes it there.
-    func forgetRegistration() throws {
+    func forgetRegistration() async throws {
         try secrets.remove(.registration)
+        audit.record(.setUpAgain)
+        await audit.flush(for: Self.lastWords)
+        audit.forget()
         connection.stop()
         preferences.forgetRegistration()
         lockCommandID = nil
@@ -309,13 +378,16 @@ final class Companion {
                 return
             }
             connection.send(.authenticate(
-                id: registration.deviceID, token: registration.token, appVersion: appVersion, canLock: canLock
+                id: registration.deviceID, token: registration.token, appVersion: appVersion, canLock: canLock,
+                camera: audit.access
             ))
-        case let .registered(id, token):
-            registered(id: id, token: token)
+        case let .registered(id, token, photos):
+            registered(id: id, token: token, photos: photos)
         case let .authenticated(welcome):
             self.welcome = welcome
             isSignedIn = true
+            hear(welcome.pinPhotos)
+            audit.signedIn(understands: welcome.pinEvents == true)
             showPage()
             obey(locked: welcome.locked, commandID: welcome.commandId, isSignIn: true)
         case let .lock(commandID):
@@ -328,10 +400,26 @@ final class Companion {
             // For the next page: nobody who is signed in right now is thrown out.
             welcome?.autoLogoffSeconds = seconds
             showPage()
+        case let .pinPhotosChanged(settings):
+            hear(settings)
+        case .pinEventAnswer, .pinPhotoAnswer:
+            audit.handle(event)
         case .unauthorized:
             isForgotten = true
+            audit.unknownToServer()
+            audit.disconnected()
             connection.stop()
         }
+    }
+
+    private func hear(_ photos: PinPhotoSettings?) {
+        audit.learn(photos)
+        // Forbidden, or answered in Attraccess, while the setup still asks.
+        if preferences.isPhotoQuestionOpen, let photos, !photos.allowed || photos.chosen != nil {
+            preferences.isPhotoQuestionOpen = false
+            checkLock()
+        }
+        askForCameraIfNeeded()
     }
 
     private func obey(locked: Bool, commandID: String?, isSignIn: Bool) {
@@ -369,9 +457,16 @@ final class Companion {
         isLocked = lock.isLocked
         // Unlocked again before the page was replaced: the stop was taken back, and the page now says why, or somebody
         // else started. Either way whoever stopped is signed out, only later.
-        guard isLocked else { return isNewPageDue ? replacePage(after: pageGrace) : () }
-        // Set up meanwhile, and locked by the server: the page is what people need now.
-        if phase == .setup(.lockRefused) { phase = .running }
+        guard isLocked else {
+            askForCameraIfNeeded()
+            return isNewPageDue ? replacePage(after: pageGrace) : ()
+        }
+        // Set up meanwhile, and locked by the server: the page is what people need now. Whoever stands there next must
+        // not answer the questions of the setup.
+        if [.setup(.lockRefused), .setup(.photos), .setup(.cameraRefused)].contains(phase) {
+            preferences.isPhotoQuestionOpen = false
+            phase = .running
+        }
         // Whoever used the page before is signed out. Not when the lock failed: the page says why the stop did.
         replacePage(after: grace)
     }

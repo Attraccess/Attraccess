@@ -35,6 +35,21 @@ final class KioskPage {
         startAnew()
     }
 
+    /// The browser on the screen: turns the camera of the page off, or on again if it was on.
+    @ObservationIgnored var switchCamera: (@MainActor (_ on: Bool) async -> Bool)?
+    @ObservationIgnored private var lentIn: UUID?
+
+    /// Only one can use the cameras. A page that uses one, for example to scan a code, waits meanwhile.
+    func lendCamera() async {
+        if await switchCamera?(false) == true { lentIn = visit }
+    }
+
+    func returnCamera() {
+        guard lentIn == visit, let switchCamera else { return lentIn = nil }
+        lentIn = nil
+        Task { _ = await switchCamera(true) }
+    }
+
     func startAnew() {
         foreignWatch?.cancel()
         url = nextURL

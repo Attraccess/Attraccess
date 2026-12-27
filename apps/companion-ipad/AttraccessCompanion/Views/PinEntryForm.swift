@@ -21,11 +21,14 @@ struct PinEntryForm: View {
                         .onSubmit(check)
                         .accessibilityIdentifier("pin-enter")
                 } footer: {
-                    if let pause {
-                        Text(isWrong ? "pin.wrongWait \(seconds(pause))" : "pin.wait \(seconds(pause))")
-                            .foregroundStyle(.red)
-                    } else if isWrong {
-                        Text("pin.wrong").foregroundStyle(.red)
+                    VStack(alignment: .leading, spacing: 8) {
+                        if let pause {
+                            Text(isWrong ? "pin.wrongWait \(seconds(pause))" : "pin.wait \(seconds(pause))")
+                                .foregroundStyle(.red)
+                        } else if isWrong {
+                            Text("pin.wrong").foregroundStyle(.red)
+                        }
+                        if companion.audit.showsNotice { Text("pin.photos").accessibilityIdentifier("pin-photos") }
                     }
                 }
                 Button("pin.confirm", action: check).disabled(pin.isEmpty || pause != nil)

@@ -14,13 +14,15 @@ import Testing
         return rig
     }
 
-    private func register(_ rig: Rig) async {
+    private func register(_ rig: Rig, photos: [String: Any]? = Rig.photos(allowed: false, chosen: nil)) async {
         await rig.companion.register(at: "attraccess.test:3000/")
         await rig.settle()
         rig.socket.serverSends("COMPANION_REQUEST_AUTHENTICATION")
         await rig.settle()
         #expect(rig.socket.data(of: "COMPANION_REGISTER").first?["platform"] as? String == "ipados")
-        rig.socket.serverSends("COMPANION_REGISTER_RESPONSE", ["id": 7, "token": "secret"])
+        var answer: [String: Any] = ["id": 7, "token": "secret"]
+        answer["pinPhotos"] = photos
+        rig.socket.serverSends("COMPANION_REGISTER_RESPONSE", answer)
         await rig.settle()
     }
 
@@ -36,6 +38,76 @@ import Testing
         // Only the Keychain has it.
         let settings = rig.defaults.dictionaryRepresentation().description
         #expect(!settings.contains("secret"))
+    }
+
+    private static let open = Rig.photos(chosen: nil)
+
+    @Test(arguments: [true, false])
+    func asksAboutPhotosBeforeItChecksTheLock(answer: Bool) async throws {
+        let rig = try withPin()
+        rig.camera.access = .undecided
+        await register(rig, photos: Self.open)
+        #expect(rig.companion.phase == .setup(.photos))
+        #expect(rig.mode.requests.isEmpty)
+        await rig.answerSignIn(locked: false, photos: Self.open)
+        // Nothing is decided and nothing asked before the person answers.
+        #expect(rig.camera.questions == 0)
+        #expect(rig.socket.data(of: "COMPANION_PIN_PHOTOS_CHOICE").isEmpty)
+
+        await rig.companion.choose(photos: answer)
+        await rig.settle()
+        #expect(rig.companion.phase == .running)
+        #expect(rig.mode.requests == [true, false])
+        #expect(rig.camera.questions == (answer ? 1 : 0))
+        #expect(rig.sockets.flatMap { $0.data(of: "COMPANION_PIN_PHOTOS_CHOICE") }.map { $0["photos"] as? Bool } == [answer])
+    }
+
+    @Test func asksAgainWhenTheAppWasClosedAtTheQuestion() async throws {
+        let rig = try withPin()
+        await register(rig, photos: Self.open)
+        rig.restart()
+        #expect(rig.companion.phase == .setup(.photos))
+        rig.companion.opened()
+        await rig.companion.choose(photos: true)
+        await rig.settle()
+        #expect(rig.companion.phase == .running)
+        // It was offline then, and says it with the next connection.
+        await rig.answerSignIn(locked: false, photos: Self.open)
+        #expect(rig.socket.data(of: "COMPANION_PIN_PHOTOS_CHOICE").first?["photos"] as? Bool == true)
+        rig.restart()
+        #expect(rig.companion.phase == .running)
+    }
+
+    @Test func goesOnWhenTheCameraIsRefused() async throws {
+        let rig = try withPin()
+        rig.camera.access = .undecided
+        rig.camera.answer = .denied
+        await register(rig, photos: Self.open)
+        await rig.companion.choose(photos: true)
+        #expect(rig.companion.phase == .setup(.cameraRefused))
+        rig.companion.checkLock()
+        await rig.settle()
+        #expect(rig.companion.phase == .running)
+    }
+
+    @Test func dropsTheQuestionWhenAttraccessForbidsPhotosMeanwhile() async throws {
+        let rig = try withPin()
+        await register(rig, photos: Self.open)
+        await rig.answerSignIn(locked: false, photos: Self.open)
+        rig.socket.serverSends("COMPANION_PIN_PHOTOS_CHANGED", Rig.photos(allowed: false, chosen: nil))
+        await rig.settle()
+        #expect(rig.companion.phase == .running)
+        #expect(rig.socket.data(of: "COMPANION_PIN_PHOTOS_CHOICE").isEmpty)
+    }
+
+    @Test func dropsTheQuestionWhenTheServerLocksTheIpad() async throws {
+        let rig = try withPin()
+        rig.camera.access = .undecided
+        await register(rig, photos: Self.open)
+        await rig.answerSignIn(locked: true, photos: Self.open)
+        #expect(rig.companion.phase == .running)
+        #expect(rig.companion.isLocked)
+        #expect(rig.camera.questions == 0)
     }
 
     @Test func saysWhenIpadOSRefusesTheLockAndTriesAgain() async throws {

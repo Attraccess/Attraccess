@@ -43,6 +43,24 @@ final class Preferences {
         set { defaults.set(newValue, forKey: "wrongPins") }
     }
 
+    /// What the server last said about photos after a wrong PIN: applies until it says something else.
+    var photoSettings: PinPhotoSettings? {
+        get { defaults.data(forKey: "photoSettings").flatMap { try? JSONDecoder().decode(PinPhotoSettings.self, from: $0) } }
+        set { defaults.set(newValue.flatMap { try? JSONEncoder().encode($0) }, forKey: "photoSettings") }
+    }
+
+    /// The setup still has to ask whether this iPad takes photos.
+    var isPhotoQuestionOpen: Bool {
+        get { defaults.bool(forKey: "isPhotoQuestionOpen") }
+        set { defaults.set(newValue, forKey: "isPhotoQuestionOpen") }
+    }
+
+    /// The answer, until the server has one.
+    var photoChoice: Bool? {
+        get { defaults.object(forKey: "photoChoice") as? Bool }
+        set { defaults.set(newValue, forKey: "photoChoice") }
+    }
+
     /// The Keychain outlives a deleted app, this file does not: without it the app was just installed. No setting, because
     /// settings look empty until somebody unlocks the iPad for the first time after a restart.
     var hasBeenOpened: Bool { FileManager.default.fileExists(atPath: openedMark.path) }
@@ -55,6 +73,8 @@ final class Preferences {
     }
 
     func forgetRegistration() {
-        for key in ["serverLocked", "isOverridden", "canLock"] { defaults.removeObject(forKey: key) }
+        for key in ["serverLocked", "isOverridden", "canLock", "photoSettings", "isPhotoQuestionOpen", "photoChoice"] {
+            defaults.removeObject(forKey: key)
+        }
     }
 }

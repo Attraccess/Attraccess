@@ -63,20 +63,20 @@ import Testing
         let hash = PinHash("1234")
         var now = ContinuousClock.now
         let gate = PinGate(preferences: preferences, now: { now })
-        for pause in [1, 2, 4, 8, 16, 30, 30] {
-            #expect(!gate.accepts("0000", for: hash))
+        for (index, pause) in [1, 2, 4, 8, 16, 30, 30].enumerated() {
+            #expect(gate.check("0000", for: hash) == .wrong(index + 1))
             #expect(gate.pause == .seconds(pause))
             // Even the right one does not count during the pause.
-            #expect(!gate.accepts("1234", for: hash))
+            #expect(gate.check("1234", for: hash) == .notChecked)
             now += .seconds(pause)
             #expect(gate.pause == nil)
         }
         #expect(PinGate(preferences: preferences, now: { now }).pause == .seconds(30))
-        #expect(gate.accepts("1234", for: hash))
-        #expect(!gate.accepts("0000", for: hash))
+        #expect(gate.check("1234", for: hash) == .right)
+        #expect(gate.check("0000", for: hash) == .wrong(1))
         #expect(gate.pause == .seconds(1))
         now += .seconds(1)
-        #expect(!gate.accepts("1234", for: nil))
+        #expect(gate.check("1234", for: nil) == .notChecked)
     }
 
     @Test func storesThePinOnlyAsASaltedHash() throws {

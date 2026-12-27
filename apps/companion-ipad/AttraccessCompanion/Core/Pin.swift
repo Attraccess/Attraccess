@@ -60,16 +60,24 @@ final class PinGate {
         return blockedUntil - now()
     }
 
-    func accepts(_ pin: String, for hash: PinHash?) -> Bool {
-        guard pause == nil, let hash else { return false }
+    enum Answer: Equatable {
+        case right
+        /// So many in a row.
+        case wrong(Int)
+        /// Nobody looked at it: there is a pause, or no PIN.
+        case notChecked
+    }
+
+    func check(_ pin: String, for hash: PinHash?) -> Answer {
+        guard pause == nil, let hash else { return .notChecked }
         guard hash.matches(pin) else {
             preferences.wrongPins += 1
             block()
-            return false
+            return .wrong(preferences.wrongPins)
         }
         preferences.wrongPins = 0
         blockedUntil = nil
-        return true
+        return .right
     }
 
     private func block() {

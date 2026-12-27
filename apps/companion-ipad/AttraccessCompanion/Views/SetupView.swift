@@ -16,6 +16,10 @@ struct SetupView: View {
                     serverForm(problem)
                 case .registering:
                     progress("setup.registering")
+                case .photos:
+                    PhotoQuestionView(answer: companion.choose)
+                case .cameraRefused:
+                    CameraRefusedView(proceed: companion.checkLock)
                 case .checkingLock:
                     progress("setup.checkingLock")
                 case .lockRefused:

@@ -99,6 +99,34 @@ final class FakeSingleAppMode: SingleAppMode {
 }
 
 @MainActor
+final class FakePinCamera: PinCamera {
+    var access = CameraAccess.allowed
+    var answer = CameraAccess.allowed
+    /// A camera without a result does not answer.
+    var results: [CameraPosition: Result<Data, PhotoProblem>] = [
+        .front: .success(Data("front".utf8)), .back: .success(Data("back".utf8)),
+    ]
+    private(set) var starts = 0
+    private(set) var questions = 0
+    private(set) var isOn = false
+    private(set) var done: (@MainActor (CameraPosition, Result<Data, PhotoProblem>) -> Void)?
+
+    func requestAccess() async {
+        questions += 1
+        access = answer
+    }
+
+    func start(_ done: @escaping @MainActor (CameraPosition, Result<Data, PhotoProblem>) -> Void) {
+        starts += 1
+        isOn = true
+        self.done = done
+        for position in CameraPosition.allCases { if let result = results[position] { done(position, result) } }
+    }
+
+    func stop() { isOn = false }
+}
+
+@MainActor
 final class MemorySecrets: SecretStore {
     var stored: [SecretKey: Data] = [:]
     var isBroken = false
@@ -129,6 +157,15 @@ final class Rig {
     let openedMark = URL.temporaryDirectory.appending(path: "opened-\(UUID())/mark")
     let preferences: Preferences
     let mode = FakeSingleAppMode()
+    let camera = FakePinCamera()
+    let journalFolder = URL.temporaryDirectory.appending(path: "journal-\(UUID())")
+    var auditTiming = PinAudit.Timing(
+        pause: .zero, answer: .seconds(3600), later: .seconds(3600), capture: .seconds(3600)
+    )
+    var date = Date(timeIntervalSince1970: 1_800_000_000)
+    /// What the server answers to photos, and what it got.
+    var uploadStatus = 204
+    private(set) var uploads: [(request: URLRequest, data: Data)] = []
     private let lockPatience: Duration
     private let registrationTimeout: Duration
     private let pageGrace: Duration
@@ -182,6 +219,12 @@ final class Rig {
                 self.sockets.append(socket)
                 return socket
             },
+            journal: PinJournal(folder: journalFolder), camera: camera, auditTiming: auditTiming,
+            wallClock: { self.date },
+            upload: {
+                self.uploads.append(($0, $1))
+                return self.uploadStatus
+            },
             checkServer: ServerCheck { _ in
                 await self.beforeInfo()
                 return try await info()
@@ -207,24 +250,62 @@ final class Rig {
     }
 
     /// Opens the app; the server answers the sign-in with this state.
-    func signIn(locked: Bool, resources: [Int] = [5], autoLogoff: Int = 60, command: String = "sign-in") async {
+    func signIn(
+        locked: Bool, resources: [Int] = [5], autoLogoff: Int = 60, command: String = "sign-in", photos: [String: Any]? = nil
+    ) async {
         companion.opened()
-        await answerSignIn(locked: locked, resources: resources, autoLogoff: autoLogoff, command: command)
+        await answerSignIn(locked: locked, resources: resources, autoLogoff: autoLogoff, command: command, photos: photos)
     }
 
-    func answerSignIn(locked: Bool, resources: [Int] = [5], autoLogoff: Int = 60, command: String = "sign-in") async {
+    func answerSignIn(
+        locked: Bool, resources: [Int] = [5], autoLogoff: Int = 60, command: String = "sign-in", photos: [String: Any]? = nil,
+        understands: Bool = true
+    ) async {
         await settle()
         socket.serverSends("COMPANION_REQUEST_AUTHENTICATION")
         await settle()
-        socket.serverSends("COMPANION_AUTHENTICATED", [
+        var welcome: [String: Any] = [
             "deviceId": 7, "name": "Laser iPad", "resources": resources.map { ["id": $0, "name": "Laser"] },
             "locked": locked, "commandId": command, "autoLogoffSeconds": autoLogoff,
-        ])
+        ]
+        if understands { welcome["pinEvents"] = true }
+        welcome["pinPhotos"] = photos
+        socket.serverSends("COMPANION_AUTHENTICATED", welcome)
         await settle()
     }
 
     func command(_ locked: Bool, _ id: String) async {
         socket.serverSends(locked ? "COMPANION_LOCK_PC" : "COMPANION_UNLOCK_PC", ["commandId": id])
         await settle()
+    }
+
+    /// What the server says about photos.
+    static func photos(allowed: Bool = true, recorded: Bool = true, chosen: Bool? = true, notice: Bool = true) -> [String: Any] {
+        ["allowed": allowed, "recorded": recorded, "chosen": chosen ?? NSNull(), "notice": notice]
+    }
+
+    var events: [[String: Any]] { sockets.flatMap { $0.data(of: "COMPANION_PIN_EVENT") } }
+    var kinds: [String] { events.compactMap { $0["kind"] as? String } }
+
+    /// The server answers the event it got last.
+    func answerEvent(_ status: String = "recorded", photos: Bool = false) async {
+        guard let id = socket.data(of: "COMPANION_PIN_EVENT").last?["id"] else { return }
+        socket.serverSends("COMPANION_PIN_EVENT_ANSWER", ["id": id, "status": status, "photos": photos])
+        await settle()
+    }
+
+    func answerPhoto(_ status: String = "upload") async {
+        guard let offer = socket.data(of: "COMPANION_PIN_PHOTO").last else { return }
+        socket.serverSends("COMPANION_PIN_PHOTO_ANSWER", [
+            "eventId": offer["eventId"]!, "camera": offer["camera"]!, "status": status, "token": "one-photo",
+        ])
+        await settle()
+    }
+
+    /// Everything the app stored outside the Keychain.
+    var stored: String {
+        let files = (try? FileManager.default.contentsOfDirectory(at: journalFolder, includingPropertiesForKeys: nil)) ?? []
+        return files.map { (try? String(contentsOf: $0, encoding: .utf8)) ?? "" }.joined()
+            + defaults.dictionaryRepresentation().description
     }
 }

@@ -7,6 +7,7 @@ struct AttraccessCompanionApp: App {
         preferences: Preferences(),
         mode: makeSingleAppMode(),
         connection: CompanionConnection { URLSessionCompanionSocket(url: $0) },
+        camera: makePinCamera(),
         appVersion: Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? ""
     )
     @Environment(\.scenePhase) private var scenePhase

@@ -31,7 +31,7 @@
 		<true/>
 	</dict>
 	<key>NSCameraUsageDescription</key>
-	<string>For photos that a form of a resource asks for, and to scan codes.</string>
+	<string>For photos that a form of a resource asks for, to scan codes, and for photos after a wrong PIN if an administrator chose them.</string>
 	<key>NSLocalNetworkUsageDescription</key>
 	<string>The app connects to your Attraccess server, which may be in your local network.</string>
 	<key>UIApplicationSceneManifest</key>
