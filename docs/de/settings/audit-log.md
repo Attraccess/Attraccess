@@ -89,13 +89,15 @@ Im Bereich **Identität und Zugang**:
 
 Im Bereich **Administration** sehen Sie, was jemand auf einer [Geräteseite](devices/overview.md#die-seite-eines-geräts) getan hat, egal ob das Gerät Ihr eigenes ist oder aus einem Plugin stammt:
 
-| Ereignis                            | Details                                                                                                      |
-| ----------------------------------- | ------------------------------------------------------------------------------------------------------------ |
-| **Gerät umbenannt**                 | Alter und neuer Name                                                                                         |
-| **Gerät gelöscht**                  | Name des Geräts                                                                                              |
-| **Gerätebild hochgeladen**          | Name des Geräts, dessen [eigenes Bild](devices/overview.md#bilder-der-geräte) hinzugefügt oder ersetzt wurde |
-| **Gerätebild entfernt**             | Name des Geräts                                                                                              |
-| **Aktion eines Geräts ausprobiert** | Die Aktion und ob sie geklappt hat. Eingetippter Text, etwa ein Türcode, wird nie festgehalten.              |
+| Ereignis                                                  | Details                                                                                                                                                                     |
+| --------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Gerät umbenannt**                                       | Alter und neuer Name                                                                                                                                                        |
+| **Gerät gelöscht**                                        | Name des Geräts                                                                                                                                                             |
+| **Gerätebild hochgeladen**                                | Name des Geräts, dessen [eigenes Bild](devices/overview.md#bilder-der-geräte) hinzugefügt oder ersetzt wurde                                                                |
+| **Gerätebild entfernt**                                   | Name des Geräts                                                                                                                                                             |
+| **Aktion eines Geräts ausprobiert**                       | Die Aktion und ob sie geklappt hat. Eingetippter Text, etwa ein Türcode, wird nie festgehalten.                                                                             |
+| **Geräteeinstellung „Nach einer Unterbrechung“ geändert** | Die neue und die bisherige Auswahl                                                                                                                                          |
+| **Gerät nach einer Unterbrechung wiederhergestellt**      | Der Teil, die Aktion und was daraus wurde. Der Eintrag nennt das System. Festgehalten wird nur, was Attraccess gesendet hat, kein Versuch, der das Gerät nicht erreicht hat |
 
 Bei [HTTP-](devices/http-devices.md) und [MQTT-Geräten](devices/mqtt-devices.md) wird auch das Anlegen und Ändern festgehalten, ohne Zugangsdaten. Was Flows mit Geräten tun, steht im [Protokoll des Flows](flows/flow-editor.md#ausführungsprotokolle).
 

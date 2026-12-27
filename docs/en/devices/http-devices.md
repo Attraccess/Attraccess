@@ -108,9 +108,9 @@ With **Inputs** a flow passes a value to an action, for example a brightness. **
 
 #### Sets state
 
-Under **Sets state** you say which lasting state an action leaves the device in, for example _on_ or the brightness from an input. Attraccess can then [restore it after an interruption](devices/overview.md#after-an-interruption). Leave it empty for everything that must never happen by itself: a pulse, toggling, opening or unlocking.
+Under **Sets state** you say which lasting state an action leaves the device in, for example _on_ or the brightness from an input. Attraccess can then [restore it after an interruption](devices/overview.md#after-an-interruption). Do not add a state for anything that must never happen by itself: opening, unlocking, toggling, a pulse, or a relay that switches itself off again, such as one for a door opener.
 
-Templates fill it in for switches and lights. Two actions with exactly the keys `on` and `off` count as on and off by themselves, so existing devices like that need no change. For all other actions, nothing is restored until you fill it in.
+Templates fill it in for switches and lights. Two actions with exactly the keys `on` and `off` count as on and off by themselves: Attraccess restores them even if you enter nothing here. You can change this for each device under [**After an interruption**](devices/overview.md#after-an-interruption). For all other actions, nothing is restored until you add a state.
 
 ### Keys
 
@@ -127,7 +127,7 @@ Flows find a state, action or input by its **Key** (under **More settings**). It
 
 When the connection is back, the first values start no flow, unless a node is set to [check the current value after an interruption](flows/device-nodes.md#after-an-interruption).
 
-Attraccess keeps asking a device whose state it should [restore after an interruption](devices/overview.md#after-an-interruption), even if no flow waits for its values.
+Attraccess keeps asking a device whose state it should [restore after an interruption](devices/overview.md#after-an-interruption), even if no flow waits for its values. This needs at least one state: a device **without any state** is never asked, so Attraccess does not notice when it was away. What flows set on it is then restored only after a restart of Attraccess. Add a state, for example whether it is on.
 
 ## Limits
 

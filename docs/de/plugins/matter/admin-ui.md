@@ -61,7 +61,7 @@ Ein Wert, den das Gerät nicht meldet, heißt **unbekannt**, nie 0.
 3. Benutzen Sie die Bedienung. Darunter sehen Sie, ob das Gerät den Befehl bestätigt hat.
 4. Wählen Sie **Testbedienung sperren**, oder verlassen Sie einfach die Seite.
 
-Ein Türschloss fragt vor jedem Öffnen noch einmal nach. Kommt nicht rechtzeitig eine Antwort, hat das Gerät vielleicht geschaltet, vielleicht auch nicht. Attraccess wiederholt einen Befehl nie von selbst. Sie brauchen die Berechtigung **Direkte Matter-Befehle senden**.
+Ein Türschloss fragt vor jedem Öffnen noch einmal nach. Kommt nicht rechtzeitig eine Antwort, hat das Gerät vielleicht geschaltet, vielleicht auch nicht. Attraccess wiederholt einen Befehl aus dieser Bedienung nie von selbst. Nur was Flows zuletzt eingestellt haben, wird [nach einer Unterbrechung wiederhergestellt](devices/overview.md#nach-einer-unterbrechung), und nie ein Befehl an ein Schloss. Sie brauchen die Berechtigung **Direkte Matter-Befehle senden**.
 
 ### Ein Gerät umbenennen
 

@@ -89,7 +89,7 @@ Der Hinweis **Nicht alle Geräte können angezeigt werden** bedeutet: Ein Plugin
 
 ### Nach einer Unterbrechung
 
-Eine Steckdose oder ein Relais schaltet sich vielleicht wieder ein, wenn der Strom zurückkommt, obwohl die Sitzung inzwischen beendet wurde. Deshalb merkt sich Attraccess für jedes Gerät, was Flows zuletzt eingestellt haben, und stellt es wieder her, wenn das Gerät nach einem Stromausfall oder Verbindungsabbruch wieder da ist. Unter **Einstellungen** wählen Sie für jedes Gerät:
+Eine Steckdose oder ein Relais schaltet sich vielleicht wieder ein, wenn der Strom zurückkommt, obwohl die Sitzung inzwischen beendet wurde. Deshalb merkt sich Attraccess für jedes Gerät, was Flows zuletzt eingestellt haben, und stellt es wieder her, wenn das Gerät nach einem Stromausfall oder Verbindungsabbruch wieder da ist. Unter **Einstellungen** wählen Sie für jedes Gerät und klicken auf **Speichern**:
 
 | Auswahl                                         | Was geschieht, wenn das Gerät wieder da ist                                                           |
 | ----------------------------------------------- | ----------------------------------------------------------------------------------------------------- |
@@ -103,12 +103,17 @@ Eine Steckdose oder ein Relais schaltet sich vielleicht wieder ein, wenn der Str
 - **Was gemerkt wird:** Ein und Aus, Helligkeit, Farbe, Farbtemperatur und ähnliche Werte, für jeden Teil des Geräts. Nie wiederholt werden Umschalten, Impulse, Entriegeln und alles andere an Türschlössern, das Bewegen von Rollläden oder Toren, Nachrichten und Druckaufträge. Bei HTTP- und MQTT-Geräten legen Sie es mit [**Setzt Zustand**](devices/mqtt-devices.md#setzt-zustand) selbst fest.
 - **Nur Flows zählen.** Testaktionen, Schalten von Hand und andere Apps ändern nichts am Gemerkten. Nach einer Unterbrechung oder einem Neustart von Attraccess ersetzt der Zustand der Flows deshalb, was jemand von Hand geschaltet hat.
 - **Schalten mehrere Flows dasselbe Gerät**, zählt der letzte.
-- **Ein fehlgeschlagener Sitzungsbeginn** wird nicht gemerkt. Endet eine Sitzung, obwohl das Gerät nicht geantwortet hat, wird es ausgeschaltet, sobald es wieder da ist.
-- **Attraccess fragt das Gerät zuerst** und sendet nichts, wenn es schon wie gemerkt ist. Nimmt das Gerät die Aktion nicht an, versucht Attraccess es nach etwa 30 Sekunden noch einmal, danach erst wieder nach der nächsten Unterbrechung.
-- **Es bleibt eine Lücke**, bis das Gerät verbunden und geprüft ist. Meist sind das Sekunden, bei manchen Geräten nach einem längeren Ausfall etwa eine Minute. Ein Ausfall, der kürzer ist, als Attraccess zum Erkennen braucht, bleibt unbemerkt, ebenso der eines [MQTT-Geräts ohne **Erreichbarkeit**](devices/mqtt-devices.md#erreichbarkeit).
-- **Vergessen wird es**, wenn kein eingeschalteter Flow den Teil mehr steuert und wenn das Gerät gelöscht oder ersetzt wird.
+- **Entriegeln und Öffnen von Türen wird nie wiederhergestellt.** Was ein Flow bei **Tür entriegelt** oder **Tür-Falle geöffnet** einstellt, wird nicht wiederholt, und was für diesen Zustand vorher gemerkt war, wird vergessen. Was ein Flow bei **Tür verriegelt** einstellt, wird wie üblich wiederhergestellt.
+- **Ein fehlgeschlagener Sitzungsbeginn** wird nicht gemerkt.
+- **Endet eine Sitzung, obwohl ein Gerät einen Fehler hatte**, wird dieses Gerät ausgeschaltet, sobald es wieder da ist. Die Schritte nach dem fehlgeschlagenen wurden nicht ausgeführt, andere Geräte können also noch eingeschaltet sein. Was die Flows der Sitzung eingeschaltet hatten, wird nicht mehr wiederhergestellt; so läuft nichts ohne Sitzung an.
+- **Attraccess fragt das Gerät zuerst** und sendet nichts, wenn es schon wie gemerkt ist. Ist das Gerät nicht erreichbar oder bestätigt es nicht, versucht Attraccess es nach etwa 30 Sekunden noch einmal, danach erst wieder nach der nächsten Unterbrechung. Lehnt es die Aktion ab, gibt es keinen zweiten Versuch. Antwortet ein Gerät nicht auf die Aktion eines Flows, obwohl es als erreichbar gilt, versucht Attraccess es kurz darauf noch einmal.
+- **Es bleibt eine Lücke**, bis das Gerät verbunden und geprüft ist. Meist sind das Sekunden, bei manchen Geräten nach einem längeren Ausfall etwa eine Minute. Ein Ausfall, der kürzer ist, als Attraccess zum Erkennen braucht, bleibt unbemerkt, ebenso der eines [MQTT-Geräts ohne **Erreichbarkeit**](devices/mqtt-devices.md#erreichbarkeit) oder eines [HTTP-Geräts ohne Zustand](devices/http-devices.md#wann-ein-gerät-als-nicht-erreichbar-gilt).
+- **Vergessen wird es**, wenn kein eingeschalteter Flow den Teil mehr steuert und wenn das Gerät gelöscht oder ersetzt wird. [Ersetzen Sie ein Gerät](plugins/zigbee2mqtt/overview.md#mqtt-geräte-ersetzen), wird eine andere Auswahl als **Letzten Zustand wiederherstellen** vom neuen Gerät übernommen, wenn dort noch die Standardauswahl gilt. Was gemerkt ist, wird nicht übernommen.
 
-Nach dem Update von einer älteren Version ist nichts gemerkt, bis ein Flow das Gerät das nächste Mal schaltet. Die Karte zeigt, was gemerkt ist und was zuletzt wiederhergestellt wurde. Jedes Wiederherstellen steht im [Audit-Protokoll](settings/audit-log.md).
+> [!WARNING]
+> Manche Relais schalten sich nach einer festen Zeit selbst wieder aus, zum Beispiel eines, das auf Knopfdruck eine Tür öffnet. Ist diese Zeit im Gerät eingestellt (automatisches Ausschalten oder Impulsdauer), weiß Attraccess nichts davon und würde das Relais nach einer Unterbrechung wieder einschalten. Wählen Sie für ein solches Gerät **Nur ausschalten** oder **Nichts tun**.
+
+Nach dem Update von einer älteren Version ist nichts gemerkt, bis ein Flow das Gerät das nächste Mal schaltet. Die Karte zeigt, was gemerkt ist und was zuletzt wiederhergestellt wurde. Hat Attraccess zum Wiederherstellen etwas an ein Gerät gesendet, steht das im [Audit-Protokoll](settings/audit-log.md#geräte-aller-herkünfte). Ein Versuch, der das Gerät nicht erreicht hat, steht dort nicht.
 
 ### Wenn ein Gerät gelöscht wird
 

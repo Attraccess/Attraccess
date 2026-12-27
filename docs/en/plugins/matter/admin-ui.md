@@ -61,7 +61,7 @@ A value the device does not report reads **unknown**, never 0.
 3. Use the controls. Below them you see whether the device confirmed the command.
 4. Select **Lock test controls**, or just leave the page.
 
-A door lock asks again every time before it opens. If no answer comes in time, the device may have switched or not. Attraccess never repeats a command by itself. You need the permission **Send direct Matter commands**.
+A door lock asks again every time before it opens. If no answer comes in time, the device may have switched or not. Attraccess never repeats a command from these controls by itself. Only what flows set last is [restored after an interruption](devices/overview.md#after-an-interruption), and never a command to a lock. You need the permission **Send direct Matter commands**.
 
 ### Renaming a device
 

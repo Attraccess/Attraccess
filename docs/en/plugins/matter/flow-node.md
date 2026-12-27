@@ -29,7 +29,7 @@ A device with several sockets has one **part** for each. **Whole device** holds 
 
 - The node is **Done** when the device reports that it has switched. A door lock can take up to 30 seconds.
 - Without a clear answer the node has **Failed**, although the device **may have switched**. Connect **Failed**, for example to a notification.
-- Attraccess never sends a command twice by itself.
+- Attraccess never sends a command twice by itself. Only [after an interruption](devices/overview.md#after-an-interruption) it restores what flows set last.
 
 > [!WARNING]
 > **On failure** is set to **Fail flow** at first. If the device can't be reached, no session begins, and a running session **is not ended**. See [When a node fails](flows/device-nodes.md#when-a-node-fails).

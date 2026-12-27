@@ -556,7 +556,7 @@ Every channel also has the event **Fault reported**. `device.data` then contains
 > [!WARNING]
 > Operational control only. Not safety rated, not an emergency stop, not personnel protection. See the [safety boundary](plugins/wago/safety-boundary.md).
 
-- An action counts as done when the controller acknowledged it. Attraccess waits up to 30 seconds and never sends a command twice. An acknowledgement says that the controller carried out the command, not that a machine started or stopped.
+- An action counts as done when the controller acknowledged it. Attraccess waits up to 30 seconds and never sends a command twice; only [after an interruption](devices/overview.md#after-an-interruption) it restores what flows set last. An acknowledgement says that the controller carried out the command, not that a machine started or stopped.
 - A flow follows the **channel**, not a configuration revision. After you rename a channel, change other channels or apply a new revision, it keeps working. It also follows a changed physical assignment, so check that in the impact review.
 - The action fails before anything is sent when the channel was removed or disabled, is no longer an output, or no longer has the selected behavior. The review before **Apply to controller** lists the affected flows.
 - If several flows switch the same output, the last command wins. Attraccess allows this and shows a note.

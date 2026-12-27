@@ -29,7 +29,7 @@ Ein Gerät mit mehreren Dosen hat für jede ein **Teil**. **Gesamtes Gerät** en
 
 - Der Knoten ist **Erledigt**, wenn das Gerät meldet, dass es geschaltet hat. Ein Türschloss kann bis zu 30 Sekunden brauchen.
 - Ohne klare Antwort ist der Knoten **Fehlgeschlagen**, obwohl das Gerät **vielleicht geschaltet hat**. Verbinden Sie **Fehlgeschlagen**, zum Beispiel mit einer Benachrichtigung.
-- Attraccess sendet einen Befehl nie von selbst ein zweites Mal.
+- Attraccess sendet einen Befehl nie von selbst ein zweites Mal. Nur [nach einer Unterbrechung](devices/overview.md#nach-einer-unterbrechung) stellt es wieder her, was Flows zuletzt eingestellt haben.
 
 > [!WARNING]
 > **Bei Fehler** steht zu Beginn auf **Flow abbrechen**. Ist das Gerät nicht erreichbar, beginnt keine Sitzung, und eine laufende Sitzung **wird nicht beendet**. Siehe [Wenn ein Knoten fehlschlägt](flows/device-nodes.md#wenn-ein-knoten-fehlschlägt).

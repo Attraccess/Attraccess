@@ -89,13 +89,15 @@ In the domain **Identity and access**:
 
 In the domain **Administration** you see what somebody did on a [device page](devices/overview.md#the-device-page), whether the device is your own or comes from a plugin:
 
-| Event                       | Details                                                                                               |
-| --------------------------- | ----------------------------------------------------------------------------------------------------- |
-| **Device renamed**          | Old and new name                                                                                      |
-| **Device deleted**          | Name of the device                                                                                    |
-| **Device picture uploaded** | Name of the device whose [own picture](devices/overview.md#pictures-of-devices) was added or replaced |
-| **Device picture removed**  | Name of the device                                                                                    |
-| **Device action tried out** | The action and whether it worked. Typed text, such as a door code, is never recorded.                 |
+| Event                                              | Details                                                                                                                                                     |
+| -------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Device renamed**                                 | Old and new name                                                                                                                                            |
+| **Device deleted**                                 | Name of the device                                                                                                                                          |
+| **Device picture uploaded**                        | Name of the device whose [own picture](devices/overview.md#pictures-of-devices) was added or replaced                                                       |
+| **Device picture removed**                         | Name of the device                                                                                                                                          |
+| **Device action tried out**                        | The action and whether it worked. Typed text, such as a door code, is never recorded.                                                                       |
+| **Device setting “After an interruption” changed** | The new and the previous choice                                                                                                                             |
+| **Device restored after an interruption**          | The part, the action and what became of it. The entry names the system. Only what Attraccess sent is recorded, not an attempt that did not reach the device |
 
 For [HTTP](devices/http-devices.md) and [MQTT devices](devices/mqtt-devices.md), creating and changing them is recorded too, without login data. What flows do with devices is in the [log of the flow](flows/flow-editor.md#execution-logs).
 

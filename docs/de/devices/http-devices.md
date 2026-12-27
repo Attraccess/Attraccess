@@ -108,9 +108,9 @@ Mit **Eingaben** gibt ein Flow einer Aktion einen Wert mit, zum Beispiel eine He
 
 #### Setzt Zustand
 
-Unter **Setzt Zustand** legen Sie fest, in welchem dauerhaften Zustand eine Aktion das Gerät zurücklässt, zum Beispiel _ein_ oder die Helligkeit aus einer Eingabe. Attraccess kann ihn dann [nach einer Unterbrechung wiederherstellen](devices/overview.md#nach-einer-unterbrechung). Lassen Sie es leer bei allem, was nie von selbst passieren darf: einem Impuls, Umschalten, Öffnen oder Entriegeln.
+Unter **Setzt Zustand** legen Sie fest, in welchem dauerhaften Zustand eine Aktion das Gerät zurücklässt, zum Beispiel _ein_ oder die Helligkeit aus einer Eingabe. Attraccess kann ihn dann [nach einer Unterbrechung wiederherstellen](devices/overview.md#nach-einer-unterbrechung). Fügen Sie keinen Zustand hinzu, wenn etwas nie von selbst passieren darf: Öffnen, Entriegeln, Umschalten, ein Impuls oder ein Relais, das sich selbst wieder ausschaltet, zum Beispiel für einen Türöffner.
 
-Vorlagen füllen es für Schalter und Lampen aus. Zwei Aktionen mit genau den Schlüsseln `on` und `off` gelten von selbst als Ein und Aus; solche vorhandenen Geräte müssen Sie nicht ändern. Bei allen anderen Aktionen wird nichts wiederhergestellt, bis Sie es ausfüllen.
+Vorlagen füllen es für Schalter und Lampen aus. Zwei Aktionen mit genau den Schlüsseln `on` und `off` gelten von selbst als Ein und Aus: Attraccess stellt sie wieder her, auch wenn Sie hier nichts eintragen. Ändern können Sie das für jedes Gerät unter [**Nach einer Unterbrechung**](devices/overview.md#nach-einer-unterbrechung). Bei allen anderen Aktionen wird nichts wiederhergestellt, bis Sie einen Zustand hinzufügen.
 
 ### Schlüssel
 
@@ -127,7 +127,7 @@ Flows finden Zustände, Aktionen und Eingaben über ihren **Schlüssel** (unter 
 
 Ist die Verbindung wieder da, starten die ersten Werte keinen Flow, außer ein Knoten soll [den aktuellen Wert nach einer Unterbrechung prüfen](flows/device-nodes.md#nach-einer-unterbrechung).
 
-Ein Gerät, dessen Zustand [nach einer Unterbrechung wiederhergestellt](devices/overview.md#nach-einer-unterbrechung) werden soll, fragt Attraccess weiter ab, auch wenn kein Flow auf seine Werte wartet.
+Ein Gerät, dessen Zustand [nach einer Unterbrechung wiederhergestellt](devices/overview.md#nach-einer-unterbrechung) werden soll, fragt Attraccess weiter ab, auch wenn kein Flow auf seine Werte wartet. Dafür braucht es mindestens einen Zustand: Ein Gerät **ohne Zustand** wird nie gefragt, Attraccess bemerkt also nicht, dass es weg war. Was Flows daran eingestellt haben, wird dann nur nach einem Neustart von Attraccess wiederhergestellt. Fügen Sie einen Zustand hinzu, zum Beispiel ob es eingeschaltet ist.
 
 ## Grenzen
 
