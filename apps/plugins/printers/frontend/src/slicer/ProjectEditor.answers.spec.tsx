@@ -588,6 +588,21 @@ describe('a model that arrived, with neither the answer nor the file to be read'
     ]);
   });
 
+  it('is not sent twice when it is chosen again after it has shown up', async () => {
+    vi.mocked(addModel).mockImplementation(uploaded());
+    await lostUpload();
+    await pass(5_000);
+    expect(await screen.findByRole('option', { name: 'lid' })).toBeTruthy();
+    upload('lid.stl');
+    await pass(800);
+    expect(addModel).toHaveBeenCalledTimes(1);
+    expect(screen.getAllByRole('option', { name: 'lid' })).toHaveLength(1);
+    // Chosen once more, it is a second one on purpose.
+    upload('lid.stl');
+    await pass(800);
+    expect(addModel).toHaveBeenCalledTimes(2);
+  });
+
   it('is part of the slice that is asked for next', async () => {
     vi.mocked(sliceFile).mockImplementation(async (_file, _printer, from) => {
       if (from !== revision()) throw new PrintersApiError('', 409, 'project_changed');

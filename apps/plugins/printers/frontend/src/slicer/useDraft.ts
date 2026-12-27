@@ -27,13 +27,15 @@ const SAVE_AFTER_MS = 700;
 /** A save that failed for want of an answer is tried again after these, the last one for good. */
 const RETRY_AFTER_MS = [3_000, 10_000, 30_000];
 
-/** A model sent without an answer and not found on the server yet. */
+/** A model sent without an answer. */
 interface SentModel {
   id: string;
   file: File;
-  /** The objects it brought, once found. */
+  /** The objects it brought, once found. It is kept then until its file is chosen again. */
   brought?: PlateObject[];
 }
+
+const isMissing = (model: SentModel) => !model.brought;
 
 const isSameFile = (a: File, b: File) => a.name === b.name && a.size === b.size && a.lastModified === b.lastModified;
 const isChangedElsewhere = (failure: unknown) =>
@@ -131,11 +133,11 @@ export function useDraft(project: ProjectView) {
    * changed elsewhere, or there is nothing to ask about.
    */
   const rebase = useCallback(async (): Promise<PlateObject[] | null> => {
-    if (unsure.current.length === 0 && lost.current.length === 0) return null;
+    const sent = lost.current.filter(isMissing);
+    if (unsure.current.length === 0 && sent.length === 0) return null;
     const view = await fetchFileOn(id, printerId);
     mustLook.current = false;
     const saves = unsure.current.map((item) => item.id);
-    const sent = lost.current;
     if (
       !isOwnState(
         view,
@@ -148,7 +150,6 @@ export function useDraft(project: ProjectView) {
     const added = view.objects.filter((object) => !meshIds.current.has(object.meshId));
     const found = view.writes.common?.split(':') ?? [];
     for (const model of sent) if (found.includes(model.id)) model.brought = added;
-    lost.current = sent.filter((model) => !model.brought);
     base.current = view;
     if (added.length > 0) adopt(view, added);
     return added;
@@ -174,7 +175,7 @@ export function useDraft(project: ProjectView) {
   const flush = useCallback(
     ({ store = false, look = false } = {}): Promise<string> => {
       const isDue = dirty.current || (store && isUnstored(base.current.revision));
-      const isLooking = mustLook.current || (look && lost.current.length > 0 && uploads.current === 0);
+      const isLooking = mustLook.current || (look && lost.current.some(isMissing) && uploads.current === 0);
       if (!isDue && !isLooking) return saving.current;
       dirty.current = false;
       inFlight.current += 1;
@@ -242,7 +243,11 @@ export function useDraft(project: ProjectView) {
         }
         mustLook.current = true;
         const arrived = await rebase().catch(() => null);
-        if (arrived?.length) return arrived;
+        if (arrived?.length) {
+          // Nobody was told that it failed, so choosing the file again means another one.
+          if (model.brought) forget();
+          return arrived;
+        }
         // The file could not be read either: ask again in a while.
         if (mustLook.current) setRetry({ after: RETRY_AFTER_MS[0] });
         throw reason;
@@ -273,10 +278,14 @@ export function useDraft(project: ProjectView) {
    */
   const upload = useCallback(
     async (file: File): Promise<PlateObject[]> => {
-      // Chosen again after an upload without an answer: that one may have arrived, and then is not sent twice.
+      // Chosen again after an upload that was told to have failed: it may have arrived, and then is not sent twice.
       const before = lost.current.find((model) => isSameFile(model.file, file));
       await flush({ store: true, look: true });
-      if (before?.brought?.length) return before.brought;
+      if (before?.brought) {
+        lost.current = lost.current.filter((model) => model !== before);
+        const there = before.brought.filter((object) => latest.current.objects.some(({ id }) => id === object.id));
+        if (there.length > 0) return there;
+      }
       uploads.current += 1;
       setUploading(true);
       settle();
