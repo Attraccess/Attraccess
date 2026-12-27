@@ -645,6 +645,29 @@ describe('saving', () => {
   });
 });
 
+it('slices nothing before every model is loaded, and takes no picture without one that cannot be', async () => {
+  let load: (bytes: ArrayBuffer) => void = () => undefined;
+  let refuse: (reason: Error) => void = () => undefined;
+  vi.mocked(fetchMesh).mockImplementation((_file, id) =>
+    id === 'm1'
+      ? new Promise((resolve) => (load = resolve))
+      : new Promise((_, reject) => (refuse = () => reject(new PrintersApiError('Gone.', 404)))),
+  );
+  editor({
+    meshes: [mesh({}), mesh({ id: 'm2' })],
+    objects: [plateObject, { ...plateObject, id: 'o2', meshId: 'm2' }],
+  });
+  await waitFor(() => expect(fetchMesh).toHaveBeenCalledTimes(2));
+  await act(async () => load(meshBytes(20, 20)));
+  expect(button(/^Slice for/).disabled).toBe(true);
+  await act(async () => refuse(new Error()));
+  await waitFor(() => expect(button(/^Slice for/).disabled).toBe(false));
+  vi.mocked(sliceFile).mockResolvedValue(doneJob);
+  fireEvent.click(button(/^Slice for/));
+  await waitFor(() => expect(sliceFile).toHaveBeenCalled());
+  expect(vi.mocked(sliceFile).mock.calls[0][3]).toBeNull();
+});
+
 it('says that the result was deleted when a tab that still shows it tries to start it', async () => {
   vi.mocked(fetchJob).mockResolvedValue(doneJob);
   vi.mocked(fetchMachineView).mockResolvedValue({ ...machineView, state: 'idle' });
@@ -672,31 +695,36 @@ it('says whose files hold the result of another person’s file', async () => {
   expect(screen.queryByText(/My files/)).toBeNull();
 });
 
-it('shows that the printer is being changed until the file is saved', async () => {
-  vi.mocked(fetchStandings).mockResolvedValue([
-    {
-      id: 4,
-      name: 'other printer',
-      resourceId: null,
-      online: true,
-      extensions: [],
-      slices: true,
-      volume: null,
-      state: 'none',
-    },
-  ]);
-  let answer = () => undefined as void;
-  vi.mocked(saveFile).mockImplementation(() => new Promise((resolve) => (answer = () => resolve(slicerProject))));
-  const onPrinter = vi.fn();
-  mount(
-    <ProjectEditor project={slicerProject} context={slicerContext} isOwn isNewHere={false} onPrinter={onPrinter} />,
-  );
-  await enter('Position X (mm)', '70');
-  fireEvent.click(button('Change'));
-  fireEvent.click(await screen.findByRole('option', { name: /other printer/ }));
-  const change = document.querySelector('[data-cy=printers-slicer-change]') as HTMLElement;
-  await waitFor(() => expect(change.getAttribute('data-pending')).toBe('true'));
-  expect(onPrinter).not.toHaveBeenCalled();
-  await act(async () => answer());
-  await waitFor(() => expect(onPrinter).toHaveBeenCalledWith(4));
-});
+it.each([true, false])(
+  'changes the printer once the file is saved, unless the person left (stays: %s)',
+  async (stays) => {
+    vi.mocked(fetchStandings).mockResolvedValue([
+      {
+        id: 4,
+        name: 'other printer',
+        resourceId: null,
+        online: true,
+        extensions: [],
+        slices: true,
+        volume: null,
+        state: 'none',
+      },
+    ]);
+    let answer = () => undefined as void;
+    vi.mocked(saveFile).mockImplementation(() => new Promise((resolve) => (answer = () => resolve(slicerProject))));
+    const onPrinter = vi.fn();
+    const { unmount } = mount(
+      <ProjectEditor project={slicerProject} context={slicerContext} isOwn isNewHere={false} onPrinter={onPrinter} />,
+    );
+    await enter('Position X (mm)', '70');
+    fireEvent.click(button('Change'));
+    fireEvent.click(await screen.findByRole('option', { name: /other printer/ }));
+    const change = document.querySelector('[data-cy=printers-slicer-change]') as HTMLElement;
+    await waitFor(() => expect(change.getAttribute('data-pending')).toBe('true'));
+    expect(onPrinter).not.toHaveBeenCalled();
+    if (!stays) unmount();
+    await act(async () => answer());
+    if (stays) await waitFor(() => expect(onPrinter).toHaveBeenCalledWith(4));
+    else expect(onPrinter).not.toHaveBeenCalled();
+  },
+);

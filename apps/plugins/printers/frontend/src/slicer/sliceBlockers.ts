@@ -18,7 +18,7 @@ export function isSliceBlocked(plate: {
   obstacles: string[];
   objectCount: number;
   meshCount: number;
-  /** A model is on its way, or the printer is being changed. */
+  /** A model is on its way or still loading, or the printer is being changed. */
   isBusy: boolean;
 }): boolean {
   const { context, obstacles, objectCount, meshCount, isBusy } = plate;

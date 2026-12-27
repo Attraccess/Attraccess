@@ -48,6 +48,9 @@ export function PrinterChooser({
   const { t, language } = usePrinterTranslations();
   const standings = useQuery({ queryKey: standingsKey(fileId), queryFn: () => fetchStandings(fileId) });
   const { meshes } = useMeshes({ id: fileId }, objects);
+  const isTooSmall = ({ volume }: { volume: BuildVolume | null }) => !!volume && isTooLarge(volume, objects, meshes);
+  // The file must be open to be made smaller: when it fits no printer and none is shown, each can be chosen.
+  const isOpenable = selected === null && !!standings.data?.every(isTooSmall);
   return (
     <StandardModal isOpen onOpenChange={(open) => !open && onClose()} size="lg" data-cy="printers-slicer-chooser">
       <ModalCloseTrigger aria-label={t('common.close')} />
@@ -70,8 +73,8 @@ export function PrinterChooser({
             items={standings.data}
             getItemId={(printer) => String(printer.id)}
             getItemTextValue={(printer) => printer.name}
-            isItemDisabled={(printer) => !!printer.volume && isTooLarge(printer.volume, objects, meshes)}
-            renderItem={(printer, { isDisabled }) => (
+            isItemDisabled={(printer) => !isOpenable && isTooSmall(printer)}
+            renderItem={(printer) => (
               <>
                 <span className="pr:font-medium pr:wrap-anywhere">{printer.name}</span>
                 <span className="pr:text-xs pr:text-muted">
@@ -80,8 +83,8 @@ export function PrinterChooser({
                     .join(' · ')}
                 </span>
                 <span className="pr:text-sm">
-                  <Standing state={isDisabled ? 'failed' : printer.state}>
-                    {isDisabled ? t('slicer.chooser.tooLarge') : t(`slicer.standing.${printer.state}`)}
+                  <Standing state={isTooSmall(printer) ? 'failed' : printer.state}>
+                    {isTooSmall(printer) ? t('slicer.chooser.tooLarge') : t(`slicer.standing.${printer.state}`)}
                   </Standing>
                 </span>
               </>

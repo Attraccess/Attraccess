@@ -183,6 +183,7 @@ export function useDraft(project: ProjectView) {
       inFlight.current += 1;
       settle();
       const load = loads.current;
+      let isSending = isDue;
       // One after the other, so an older change never overwrites a newer one.
       saving.current = saving.current
         .catch(() => undefined)
@@ -190,7 +191,10 @@ export function useDraft(project: ProjectView) {
           // Loaded anew since: what was asked for is given up.
           if (load !== loads.current) return null;
           if (isLooking) await rebase();
-          if (!isDue) return null;
+          // The save before this one may have failed since: this one takes its change along then.
+          isSending ||= dirty.current;
+          if (!isSending) return null;
+          dirty.current = false;
           try {
             return await send();
           } catch (reason) {
@@ -214,16 +218,14 @@ export function useDraft(project: ProjectView) {
           (reason) => {
             inFlight.current -= 1;
             settle();
+            if (isSending) dirty.current = true;
             // The next save is on its way already, with all there is.
             if (inFlight.current > 0) throw reason;
             const after = RETRY_AFTER_MS[Math.min(failures.current, RETRY_AFTER_MS.length - 1)];
             // A refusal is an answer: the next one without any starts the waiting from the front.
             failures.current = mayPass(reason) ? failures.current + 1 : 0;
             setRetry(mayPass(reason) ? { after } : null);
-            if (isDue) {
-              dirty.current = true;
-              setFailure(reason);
-            }
+            if (isSending) setFailure(reason);
             throw reason;
           },
         );

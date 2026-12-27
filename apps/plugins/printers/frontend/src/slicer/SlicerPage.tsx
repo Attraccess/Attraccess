@@ -13,12 +13,9 @@ import { RefreshNotice } from '../shared/RefreshNotice';
 import { LibraryList } from './LibraryList';
 import { LibraryNotices } from './LibraryNotices';
 import { PrinterChooser } from './PrinterChooser';
-import { projectKey, savesDone, slicerOverviewKey, standingsKey } from './projectCache';
+import { AWAY_MS, projectKey, savesDone, slicerOverviewKey, standingsKey } from './projectCache';
 import { ProjectEditor } from './ProjectEditor';
 import { fetchFileOn, fetchHead, fetchOverview, fetchSlicer, fetchStandings, slicerPath } from './slicerApi';
-
-/** How soon to look again for a slicer or a printer that is away. */
-const AWAY_MS = 15_000;
 
 /** The id in the address, or null for anything that is none. */
 const idOf = (value: string | null | undefined): number | null =>
@@ -77,11 +74,16 @@ function FilePage({ fileId, named, from }: { fileId: number; named: string | nul
   });
   const standings = useQuery({ queryKey: standingsKey(fileId), queryFn: () => fetchStandings(fileId), retry });
   const offered = (id: number | null | undefined) => standings.data?.find((item) => item.id === id)?.id;
-  // From the address, else the one last used, else the only one.
-  const printerId =
+  /** The printer the editor is open for, and the one the file was shown on before that. */
+  const [shown, setShown] = useState<{ on: number | null; before: number | null }>({ on: null, before: null });
+  // What is open stays open when its printer is no longer offered. Else from the address, else the one last used, else
+  // the only one.
+  const isKept = shown.on !== null && (asked === null || asked === shown.on);
+  const found =
     head.data && standings.data
       ? (offered(asked) ?? offered(head.data.printerId) ?? (standings.data.length === 1 ? standings.data[0].id : null))
       : null;
+  const printerId = isKept ? shown.on : found;
   // An address that names another printer than the one shown is put right.
   const isMisnamed = named !== null && printerId !== null && named !== String(printerId) && !standings.isFetching;
   useEffect(() => {
@@ -100,6 +102,8 @@ function FilePage({ fileId, named, from }: { fileId: number; named: string | nul
     staleTime: Infinity,
     gcTime: 0,
   });
+  if (view.data && view.data.printerId !== shown.on) setShown({ on: view.data.printerId, before: shown.on });
+  const before = shown.before ?? head.data?.printerId ?? null;
   // Who has no printer to open the file with is told why, so the overview is asked only then.
   const overview = useQuery({
     queryKey: slicerOverviewKey,
@@ -123,7 +127,8 @@ function FilePage({ fileId, named, from }: { fileId: number; named: string | nul
             project={view.data}
             context={known}
             isOwn={head.data?.isOwn !== false}
-            isNewHere={view.data.isNew && !!head.data?.printerId && head.data.printerId !== view.data.printerId}
+            isNewHere={view.data.isNew && before !== null && before !== view.data.printerId}
+            isChanged={shown.before !== null}
             onPrinter={open}
           />
         </>

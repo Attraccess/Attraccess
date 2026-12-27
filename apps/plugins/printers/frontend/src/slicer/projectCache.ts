@@ -9,6 +9,9 @@ export const libraryKey = ['printers', 'library'] as const;
 export const slicerOverviewKey = ['printers', 'slicer-overview'] as const;
 export const standingsKey = (fileId: number) => ['printers', 'standings', fileId] as const;
 
+/** How soon to look again for a slicer or a printer that is away. */
+export const AWAY_MS = 15_000;
+
 /** Takes over a newer state while the file is open: an editor mounted again must not start from an older plate. */
 export function keepProject(
   client: QueryClient,

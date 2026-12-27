@@ -124,6 +124,8 @@ export function SliceBar({
         ) : (
           <Button
             fullWidth
+            // A long printer name takes a second line.
+            className="pr:h-auto pr:min-h-10 pr:py-2 pr:whitespace-normal pr:wrap-anywhere"
             variant={hasResult ? 'secondary' : 'primary'}
             onPress={onSlice}
             isPending={isPending}

@@ -20,6 +20,7 @@ import { SimpleChoices } from './SimpleChoices';
 import { SliceBar } from './SliceBar';
 import { isSliceBlocked, sliceProblems } from './sliceBlockers';
 import { SlicerWarnings } from './SlicerWarnings';
+import { useIsMounted } from '../shared/useIsMounted';
 import { useDraft } from './useDraft';
 import { useMeshes } from './useMeshes';
 import { useSliceOutcome } from './useSliceOutcome';
@@ -30,6 +31,7 @@ export function ProjectEditor({
   context,
   isOwn,
   isNewHere,
+  isChanged = false,
   onPrinter,
 }: {
   project: ProjectView;
@@ -38,11 +40,14 @@ export function ProjectEditor({
   isOwn: boolean;
   /** The file was used with another printer and never stood on this one. */
   isNewHere: boolean;
+  /** The person just changed to this printer. */
+  isChanged?: boolean;
   /** Shows the file as it stands on another printer. */
   onPrinter: (printerId: number) => void;
 }) {
   const { t, language } = usePrinterTranslations();
   const client = useQueryClient();
+  const isMounted = useIsMounted();
   const [choosing, setChoosing] = useState(false);
   const [switching, setSwitching] = useState(false);
   /** Why the printer chosen last was not changed to. */
@@ -73,7 +78,9 @@ export function ProjectEditor({
     saved,
     flush,
     isAwaiting,
-    takePicture: async () => picture.current?.() ?? null,
+    // Without a model that could not be loaded the picture would show another plate than the one that is sliced.
+    takePicture: async () =>
+      objects.every((object) => meshes.has(object.meshId)) ? (picture.current?.() ?? null) : null,
     onQueued: (queued) => {
       void client.invalidateQueries({ queryKey: libraryKey });
       outcome.expect(queued.id);
@@ -126,8 +133,9 @@ export function ProjectEditor({
     setSwitching(true);
     try {
       await flush();
-      await client.invalidateQueries({ queryKey: standingsKey(project.id) });
-      onPrinter(printerId);
+      void client.invalidateQueries({ queryKey: standingsKey(project.id) });
+      // Who left the page while it was saved is not taken back to it.
+      if (isMounted()) onPrinter(printerId);
     } catch (reason) {
       setStayed(reason);
     } finally {
@@ -183,6 +191,7 @@ export function ProjectEditor({
           onChange={() => setChoosing(true)}
           isDisabled={isUploading}
           isPending={switching}
+          isFocused={isChanged}
         />
         <SlicerWarnings context={context} />
         {/* A failure is told by its alert below. */}
@@ -268,7 +277,8 @@ export function ProjectEditor({
             obstacles,
             objectCount: objects.length,
             meshCount: meshes.size,
-            isBusy: isUploading || switching,
+            // Before a model is loaded nobody knows whether it fits.
+            isBusy: isUploading || switching || isLoading,
           })}
           onSlice={() => void slicing.slice()}
           onCancel={() => void slicing.cancel()}

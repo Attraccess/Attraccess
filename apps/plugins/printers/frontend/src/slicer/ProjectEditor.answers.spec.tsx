@@ -415,6 +415,30 @@ describe('a printer nothing is stored for yet', () => {
   });
 });
 
+describe('an edit whose save fails while another request waits behind it', () => {
+  it('is saved by the one that waits', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    vi.mocked(addModel).mockRejectedValue(noAnswer());
+    editor();
+    await field('Position X (mm)');
+    // The model got no answer and the file cannot be read either, so every request looks for the model first.
+    offline = true;
+    upload('lid.stl');
+    await dismiss();
+    let fail: () => void = () => undefined;
+    vi.mocked(fetchFileOn).mockImplementationOnce(() => new Promise((_, reject) => (fail = () => reject(noAnswer()))));
+    await move(70);
+    await pass(800);
+    // Asked to close the tab, the person stays; this looks for the model once more.
+    window.dispatchEvent(new Event('beforeunload', { cancelable: true }));
+    offline = false;
+    await act(async () => fail());
+    await pass(100);
+    expect(positions()).toEqual([['bracket', 70]]);
+    expect(notSaved()).toBeNull();
+  });
+});
+
 describe('another printer chosen in a tab that is behind', () => {
   const choose = async () => {
     vi.mocked(fetchStandings).mockResolvedValue([

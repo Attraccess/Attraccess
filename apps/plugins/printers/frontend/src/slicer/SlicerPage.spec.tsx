@@ -9,7 +9,7 @@ import { PrintersApiError } from '../api';
 import { OVERVIEW_KEY } from '../machine/ListRowStatus';
 import { meshBytes, slicerContext, slicerProject } from '../slicer.test-utils';
 import { mount } from '../test-utils';
-import { projectKey } from './projectCache';
+import { projectKey, standingsKey } from './projectCache';
 import {
   fetchFileOn,
   fetchHead,
@@ -258,4 +258,45 @@ it('looks again for a slicer that is away', async () => {
   await waitFor(() => expect(screen.queryByText(/not available right now/)).toBeNull());
   await act(() => vi.advanceTimersByTimeAsync(40_000));
   expect(fetchSlicer).toHaveBeenCalledTimes(2);
+});
+
+it('keeps the open editor when its printer is no longer offered, until another one is chosen', async () => {
+  const { client, router } = open();
+  await moveTo('70');
+  const editor = () => document.querySelector('[data-cy=printers-slicer-editor]');
+  const before = editor();
+  vi.mocked(fetchStandings).mockResolvedValue([other]);
+  await act(() => client.refetchQueries({ queryKey: standingsKey(5) }));
+  expect(editor()).toBe(before);
+  expect((await position()).value).toBe('70');
+  expect(fetchFileOn).toHaveBeenCalledTimes(1);
+  vi.mocked(fetchFileOn).mockResolvedValue({ ...slicerProject, printerId: 4 });
+  fireEvent.click(screen.getByRole('button', { name: 'Change' }));
+  fireEvent.click(await screen.findByRole('option', { name: /Prusa MK4S/ }));
+  await waitFor(() => expect(router.state.location.search).toBe('?printer=4'));
+  await waitFor(() => expect(fetchFileOn).toHaveBeenLastCalledWith(5, 4));
+});
+
+it('says that the file is new on the printer changed to, and puts the focus where that was done', async () => {
+  // Nothing was kept of a printer yet: the first one is chosen here, too.
+  vi.mocked(fetchHead).mockResolvedValue({ ...head, printerId: null });
+  vi.mocked(fetchFileOn).mockImplementation(async (_file, printerId) => ({ ...slicerProject, printerId, isNew: true }));
+  open();
+  fireEvent.click(await screen.findByRole('option', { name: /A1 mini/ }));
+  await position();
+  const note = /Quality and strength stay the same/;
+  expect(screen.queryByText(note)).toBeNull();
+  fireEvent.click(screen.getByRole('button', { name: 'Change' }));
+  fireEvent.click(await screen.findByRole('option', { name: /Prusa MK4S/ }));
+  expect(await screen.findByText(note)).toBeTruthy();
+  await waitFor(() => expect(document.activeElement?.textContent).toBe('Change'));
+});
+
+it('opens a file that fits no printer, so that it can be made smaller', async () => {
+  vi.mocked(fetchHead).mockResolvedValue({ ...head, printerId: null });
+  vi.mocked(fetchMesh).mockImplementation(async () => meshBytes(500, 20));
+  open();
+  await waitFor(() => expect(screen.getAllByText('Model is too large')).toHaveLength(2));
+  fireEvent.click(screen.getByRole('option', { name: /A1 mini/ }));
+  await waitFor(() => expect(fetchFileOn).toHaveBeenCalledWith(5, 3));
 });
