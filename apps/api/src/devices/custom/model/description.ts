@@ -1,6 +1,6 @@
 // A stored definition as the flow nodes and the Devices page see it: one device with one part. What both kinds describe
 // the same way is here; `http-description.ts` and `mqtt-description.ts` say the rest.
-import type { CustomDeviceArgument, CustomDeviceSetState } from '@attraccess/application-models';
+import { isSwitchAction, type CustomDeviceArgument, type CustomDeviceSetState } from '@attraccess/application-models';
 import {
   MAIN_DEVICE_PART,
   type DeviceAction,
@@ -83,8 +83,7 @@ function setsOf({ key, sets = [] }: DescribedAction, { states, actions }: Descri
       argument === null ? { state, value } : { state, argument },
     );
   }
-  const isPair = ['on', 'off'].every((one) => actions.some((action) => action.key === one));
-  if (!isPair || (key !== 'on' && key !== 'off')) return [];
+  if (!isSwitchAction(key, actions)) return [];
   // Another kind of state that happens to have this key is not compared with it.
   const isOther = states.some((state) => state.key === 'on' && state.type !== 'boolean');
   return [{ state: isOther ? 'on-off' : 'on', value: key === 'on' }];

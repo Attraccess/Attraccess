@@ -36,11 +36,11 @@
     "modes": {
       "restore": {
         "title": "Restore the last state",
-        "text": "Whatever flows set last is set again, on as well as off."
+        "text": "What flows set last is set again, whether on or off."
       },
       "off": {
         "title": "Only switch off",
-        "text": "What a flow switched off is switched off again. Nothing is switched on."
+        "text": "What a flow switched off is switched off again. Nothing is switched on or set."
       },
       "none": {
         "title": "Do nothing",
@@ -48,11 +48,14 @@
       }
     },
     "warningTitle": "Not a safety function",
-    "startsAlone": "During a running session, a machine can start by itself when its power returns.",
-    "noSafety": "Restoring takes a moment and can fail. Protect people with the safety devices of the machine.",
+    "warnings": {
+      "restore": "During a running session, a machine can start by itself when its power returns. Restoring takes a moment and can fail. Protect people with the safety devices of the machine.",
+      "off": "The device itself may switch on again when its power returns. Attraccess can switch it off only once it is connected again. This takes a moment and can fail. Protect people with the safety devices of the machine.",
+      "none": "The device itself may switch on again when its power returns, and Attraccess does not switch it off. Protect people with the safety devices of the machine."
+    },
     "remembered": "Set last by flows",
     "nothingRemembered": "Nothing yet. This changes when a flow next switches the device.",
-    "lastRestore": "Last restored on {{time}}",
+    "lastRestore": "Last attempt to restore: {{time}}",
     "saved": "Setting saved",
     "saveError": "The setting could not be saved",
     "forbidden": "You are not allowed to change this device.",

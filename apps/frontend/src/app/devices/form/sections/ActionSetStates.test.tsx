@@ -6,7 +6,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { DeviceFormContext } from '../DeviceFormContext';
 import type { DraftAction, DraftState } from '../model/draft';
 import { newAction, newArgument, newState, newStateOption } from '../model/newItems';
-import { setsDefinitionOf } from '../model/setStates';
+import { newSetState, setsDefinitionOf } from '../model/setStates';
 import { ActionSetStates } from './ActionSetStates';
 
 const PATH = 'actions.0.sets';
@@ -25,7 +25,7 @@ const STATES = [
 ];
 
 /** The fields as the form shows them; returns what they would send. */
-function show(given: Partial<DraftAction<unknown>> = {}, states = STATES) {
+function show(given: Partial<DraftAction<unknown>> = {}, states = STATES, wrong: Record<string, string> = {}) {
   let current: DraftAction<unknown> = { ...newAction([], {}), key: 'set', ...given };
   function Form() {
     const [action, setAction] = useState(current);
@@ -41,11 +41,16 @@ function show(given: Partial<DraftAction<unknown>> = {}, states = STATES) {
       />
     );
   }
-  render(
-    <DeviceFormContext value={{ issueAt: () => undefined, clearIssue: vi.fn(), clearIssues: vi.fn() } as never}>
-      <Form />
-    </DeviceFormContext>,
-  );
+  function Page() {
+    const [issues, setIssues] = useState(wrong);
+    const clearIssue = (path: string) => setIssues(({ [path]: _, ...others }) => others);
+    return (
+      <DeviceFormContext value={{ issueAt: (path: string) => issues[path], clearIssue, clearIssues: vi.fn() } as never}>
+        <Form />
+      </DeviceFormContext>
+    );
+  }
+  render(<Page />);
   return () => setsDefinitionOf(current, states);
 }
 const field = (place: string) => document.querySelector(`[data-cy="device-field-${PATH}.${place}"]`) as HTMLElement;
@@ -92,11 +97,47 @@ describe('"Sets state" of an action', () => {
     expect(sent()).toEqual([{ state: 'relay', value: true, argument: null }]);
   });
 
-  it('says that on and off need nothing', () => {
+  it('says that on and off are restored without an entry', () => {
     show({ key: 'on' });
-    expect(screen.getByText(/recognised as on or off/)).toBeInTheDocument();
+    expect(screen.getByText(/recognises this action as on or off and restores that/)).toBeInTheDocument();
     cleanup();
     show();
-    expect(screen.queryByText(/recognised as on or off/)).toBeNull();
+    expect(screen.queryByText(/recognises this action/)).toBeNull();
+  });
+
+  it('takes back what was wrong with an entry once either choice changes', async () => {
+    const entry = newSetState(STATES, []);
+    const wrong = {
+      [`${PATH}.0.state`]: 'Choose a state.',
+      [`${PATH}.0.value`]: 'Choose what the state becomes.',
+    };
+    show({ sets: [{ ...entry, stateUid: 'gone' }] }, STATES, wrong);
+    expect(screen.getByText('Choose a state.')).toBeInTheDocument();
+    expect(screen.getByText('Choose what the state becomes.')).toBeInTheDocument();
+    // The place of the message is no field any more while "Level" has a fixed value, and is one again for "On".
+    await choose('0.state', 'Level');
+    await choose('0.state', 'On');
+    expect(screen.queryByText(/^Choose /)).toBeNull();
+    cleanup();
+    show({ sets: [{ ...entry, stateUid: 'gone' }] }, STATES, wrong);
+    await choose('0.value', 'Off');
+    expect(screen.queryByText(/^Choose /)).toBeNull();
+  });
+
+  it('says on or off for a value the state cannot have', () => {
+    const mode = STATES[2];
+    show({ sets: [{ ...newSetState([mode], []), value: true }] });
+    expect(field('0.value')).toHaveTextContent('On');
+    expect(field('0.value')).not.toHaveTextContent('true');
+  });
+
+  it('says that nothing is remembered from an input a flow may leave empty', async () => {
+    const speed = { ...newArgument([]), key: 'speed', name: 'Speed', required: false };
+    show({ arguments: [speed, { ...speed, uid: 'preset', name: 'Preset', textDefault: '5' }] });
+    await add();
+    await choose('0.value', 'What the input “Speed” says');
+    expect(screen.getByText(/nothing is remembered/)).toBeInTheDocument();
+    await choose('0.value', 'What the input “Preset” says');
+    expect(screen.queryByText(/nothing is remembered/)).toBeNull();
   });
 });

@@ -22,7 +22,12 @@ export function MqttDeviceSections({ draft, change }: Readonly<DraftSectionsProp
       <DeviceSection draft={draft} onChange={patch} />
       <MqttServerSection serverId={draft.serverId} onChange={(serverId) => patch({ serverId })} />
       <AvailabilitySection availability={draft.availability} onChange={changeOf('availability')} />
-      <StatesSection states={draft.states} onChange={changeOf('states')} parts={MQTT_STATE_PARTS} />
+      <StatesSection
+        states={draft.states}
+        actions={draft.actions}
+        onChange={changeOf('states')}
+        parts={MQTT_STATE_PARTS}
+      />
       <EventsSection events={draft.events} onChange={changeOf('events')} />
       <ActionsSection
         actions={draft.actions}

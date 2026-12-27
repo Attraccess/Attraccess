@@ -15,7 +15,12 @@ export function HttpDeviceSections({ draft, change }: Readonly<DraftSectionsProp
     <HttpConnectionsContext value={draft.connections}>
       <DeviceSection draft={draft} onChange={(patch) => change((all) => ({ ...all, ...patch }))} />
       <HttpConnectionSection draft={draft} onChange={changeOf('connections')} />
-      <StatesSection states={draft.states} onChange={changeOf('states')} parts={httpStateParts(draft.connections)} />
+      <StatesSection
+        states={draft.states}
+        actions={draft.actions}
+        onChange={changeOf('states')}
+        parts={httpStateParts(draft.connections)}
+      />
       <ActionsSection
         actions={draft.actions}
         states={draft.states}

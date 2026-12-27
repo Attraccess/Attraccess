@@ -84,7 +84,8 @@
     "staleAfterMinutes": "Veraltet nach (Minuten ohne Nachricht)",
     "staleAfterMinutesHint": "Leer: Der letzte Wert gilt, egal wie lange das Gerät schweigt.",
     "remove": "Zustand {{name}} entfernen",
-    "removeTitle": "Den Zustand {{name}} entfernen?"
+    "removeTitle": "Den Zustand {{name}} entfernen?",
+    "setBy": "Aktionen, die diesen Zustand setzen: {{actions}}. Wählen Sie dort vor dem Speichern einen anderen Zustand, oder entfernen Sie ihn auch dort."
   },
   "events": {
     "title": "Ereignisse",
@@ -158,11 +159,11 @@
   },
   "sets": {
     "title": "Setzt Zustand",
-    "intro": "Für eine Aktion, nach der das Gerät so bleibt, zum Beispiel ein oder aus. Nach einem Stromausfall oder Verbindungsabbruch kann Attraccess sie dann wiederholen. Lassen Sie es leer bei allem, was nie von selbst passieren darf, zum Beispiel einem Impuls, Öffnen oder Entriegeln.",
-    "knownSwitch": "Diese Aktion wird als Ein oder Aus erkannt, Sie müssen nichts eintragen.",
+    "intro": "Für eine Aktion, die das Gerät dauerhaft in einen Zustand bringt, zum Beispiel ein oder aus. Nach einem Stromausfall oder Verbindungsabbruch kann Attraccess diesen Zustand dann wiederherstellen. Fügen Sie keinen Zustand hinzu, wenn etwas nie von selbst passieren darf: Öffnen, Entriegeln, ein Impuls oder ein Relais, das sich selbst wieder ausschaltet, zum Beispiel für einen Türöffner.",
+    "knownSwitch": "Attraccess erkennt diese Aktion als Ein oder Aus und stellt das nach einer Unterbrechung wieder her, auch wenn Sie hier nichts eintragen. Ändern können Sie das auf der Seite des Geräts unter „Nach einer Unterbrechung“. Schaltet sich das Gerät selbst wieder aus, zum Beispiel ein Türöffner, wählen Sie dort „Nur ausschalten“ oder „Nichts tun“.",
     "add": "Zustand hinzufügen",
     "state": "Zustand",
-    "notReported": "Einer, den das Gerät nicht meldet",
+    "notReported": "Ein Zustand, den das Gerät nicht meldet",
     "ownKey": "Name des Zustands",
     "ownKeyHint": "Zum Beispiel relais. Verwenden Sie denselben Namen in jeder Aktion, die ihn setzt.",
     "becomes": "Wird zu",
@@ -171,6 +172,7 @@
     "fixed": "Immer derselbe Wert",
     "fixedValue": "Wert",
     "fromInput": "Wert der Eingabe „{{name}}“",
+    "inputMayBeEmpty": "Diese Eingabe muss nicht ausgefüllt werden. Lässt ein Flow sie leer, wird nichts gemerkt.",
     "remove": "{{name}} nicht mehr setzen"
   },
   "choices": {

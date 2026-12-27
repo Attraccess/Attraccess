@@ -21,12 +21,7 @@ export function RememberedStates({ states }: Readonly<RememberedStatesProps>) {
           {states.map((entry) => (
             <li key={`${entry.part}/${entry.state}`} className="flex flex-wrap justify-between gap-x-4 py-1.5">
               <span className="wrap-anywhere">{deviceValueName(entry, language)}</span>
-              {/* Without a state of the device the action names it, and "Switch on" says it all. */}
-              {(entry.type !== null || typeof entry.value !== 'boolean') && (
-                <span className="wrap-anywhere">
-                  {valueText({ ...entry, type: entry.type ?? 'text' }, entry.value)}
-                </span>
-              )}
+              <span className="wrap-anywhere">{valueText({ ...entry, type: entry.type ?? 'text' }, entry.value)}</span>
             </li>
           ))}
         </ul>

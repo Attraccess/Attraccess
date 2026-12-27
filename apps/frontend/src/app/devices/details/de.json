@@ -36,11 +36,11 @@
     "modes": {
       "restore": {
         "title": "Letzten Zustand wiederherstellen",
-        "text": "Was Flows zuletzt eingestellt haben, wird wieder eingestellt, ein wie aus."
+        "text": "Was Flows zuletzt eingestellt haben, wird wieder eingestellt, egal ob ein oder aus."
       },
       "off": {
         "title": "Nur ausschalten",
-        "text": "Was ein Flow ausgeschaltet hat, wird wieder ausgeschaltet. Eingeschaltet wird nichts."
+        "text": "Was ein Flow ausgeschaltet hat, wird wieder ausgeschaltet. Eingeschaltet oder eingestellt wird nichts."
       },
       "none": {
         "title": "Nichts tun",
@@ -48,11 +48,14 @@
       }
     },
     "warningTitle": "Keine Sicherheitsfunktion",
-    "startsAlone": "Während einer laufenden Sitzung kann eine Maschine von selbst anlaufen, wenn der Strom zurückkommt.",
-    "noSafety": "Das Wiederherstellen dauert einen Moment und kann fehlschlagen. Schützen Sie Menschen mit den Sicherheitseinrichtungen der Maschine.",
+    "warnings": {
+      "restore": "Während einer laufenden Sitzung kann eine Maschine von selbst anlaufen, wenn der Strom zurückkommt. Das Wiederherstellen dauert einen Moment und kann fehlschlagen. Schützen Sie Menschen mit den Sicherheitseinrichtungen der Maschine.",
+      "off": "Das Gerät selbst schaltet sich vielleicht wieder ein, wenn der Strom zurückkommt. Attraccess kann es erst ausschalten, wenn es wieder verbunden ist. Das dauert einen Moment und kann fehlschlagen. Schützen Sie Menschen mit den Sicherheitseinrichtungen der Maschine.",
+      "none": "Das Gerät selbst schaltet sich vielleicht wieder ein, wenn der Strom zurückkommt, und Attraccess schaltet es dann nicht aus. Schützen Sie Menschen mit den Sicherheitseinrichtungen der Maschine."
+    },
     "remembered": "Zuletzt von Flows eingestellt",
     "nothingRemembered": "Noch nichts. Das ändert sich, sobald ein Flow das Gerät das nächste Mal schaltet.",
-    "lastRestore": "Zuletzt wiederhergestellt am {{time}}",
+    "lastRestore": "Letzter Versuch, den Zustand wiederherzustellen: {{time}}",
     "saved": "Einstellung gespeichert",
     "saveError": "Die Einstellung konnte nicht gespeichert werden",
     "forbidden": "Sie dürfen dieses Gerät nicht ändern.",

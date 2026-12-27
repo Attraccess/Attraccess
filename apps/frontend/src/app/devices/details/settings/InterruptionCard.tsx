@@ -4,6 +4,7 @@ import {
   DeviceInterruptionMode,
   useDevicesGetInterruption,
   useDevicesGetInterruptionKey,
+  UseDevicesGetInterruptionKeyFn,
   useDevicesSaveInterruption,
 } from '@attraccess/react-query-client';
 import { Card } from '@heroui/react';
@@ -23,7 +24,7 @@ interface InterruptionCardProps {
 }
 
 /**
- * "After an interruption": whether Attraccess puts back what flows set last. A device without such an action has nothing
+ * "After an interruption": whether Attraccess restores what flows set last. A device without such an action has nothing
  * to choose, so the card is not there.
  */
 export function InterruptionCard({ device }: Readonly<InterruptionCardProps>) {
@@ -41,8 +42,10 @@ export function InterruptionCard({ device }: Readonly<InterruptionCardProps>) {
   const save = async () => {
     if (!mode) return;
     try {
-      await mutateAsync({ path, body: { mode } });
-      await queryClient.invalidateQueries({ queryKey: [useDevicesGetInterruptionKey] });
+      const saved = await mutateAsync({ path, body: { mode } });
+      // A look that is still under way may have read the earlier choice.
+      await queryClient.cancelQueries({ queryKey: [useDevicesGetInterruptionKey] });
+      queryClient.setQueryData(UseDevicesGetInterruptionKeyFn({ path }), saved);
       setPicked(null);
       toast.success({ title: t('interruption.saved') });
     } catch (failure) {
@@ -82,16 +85,14 @@ export function InterruptionCard({ device }: Readonly<InterruptionCardProps>) {
                   <span className="text-sm text-muted">{t(`interruption.modes.${item}.text`)}</span>
                 </>
               )}
+              isItemDisabled={() => isPending}
               selectionMode="single"
               selectedId={mode ?? null}
               onSelectionChange={(id) => setPicked(MODES.find((item) => item === id) ?? null)}
             />
             <StatusAlert status="warning" title={t('interruption.warningTitle')}>
-              {mode === DeviceInterruptionMode.RESTORE && `${t('interruption.startsAlone')} `}
-              {t('interruption.noSafety')}
+              {t(`interruption.warnings.${mode ?? data.mode}`)}
             </StatusAlert>
-            <RememberedStates states={data.states} />
-            {data.lastRestore && <LastRestore restore={data.lastRestore} />}
             <Button
               variant="primary"
               className="self-end"
@@ -102,12 +103,17 @@ export function InterruptionCard({ device }: Readonly<InterruptionCardProps>) {
             >
               {t('settings.save')}
             </Button>
+            <RememberedStates states={data.states} />
+            {data.lastRestore && <LastRestore restore={data.lastRestore} />}
           </>
         ) : (
           <StatusAlert status="danger" title={t('interruption.loadError')}>
-            <Button size="sm" variant="secondary" onPress={() => void refetch()}>
-              {t('retry')}
-            </Button>
+            <div className="flex flex-col items-start gap-2">
+              <span>{deviceErrorText(error, t('interruption.forbidden'), language)}</span>
+              <Button size="sm" variant="secondary" onPress={() => void refetch()}>
+                {t('retry')}
+              </Button>
+            </div>
           </StatusAlert>
         )}
       </Card.Content>

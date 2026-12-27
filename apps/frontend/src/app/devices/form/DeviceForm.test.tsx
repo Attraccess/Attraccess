@@ -555,6 +555,7 @@ describe('a saved MQTT device', () => {
               name: 'Dim',
               request: { ...mqtt, payload: '{{args.level}}' },
               arguments: [{ key: 'level', name: 'Level', type: 'number', default: 50, unit: '%' }],
+              sets: [{ state: 'on', value: true }],
             },
           ],
         },
@@ -589,6 +590,16 @@ describe('a saved MQTT device', () => {
     expect(within(dialog).getByRole('link', { name: 'Start (Laser)' })).toBeInTheDocument();
     await userEvent.click(within(dialog).getByRole('button', { name: 'Remove' }));
     await waitFor(() => expect(screen.queryByRole('button', { name: 'Dim' })).toBeNull());
+  });
+
+  it('names the actions that set a state before it is removed, and saves none in its place', async () => {
+    await press('Remove state Is on');
+    const dialog = await screen.findByRole('alertdialog', { name: 'Remove the state Is on?' });
+    expect(within(dialog).getByText(/Actions that set this state: Dim\./)).toBeInTheDocument();
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Remove' }));
+    await press('Save');
+    await waitFor(() => expect(api.update).toHaveBeenCalled());
+    expect(sent(api.update).body.definition.actions[0].sets).toEqual([{ state: null, value: true, argument: null }]);
   });
 
   it('tests the connection', async () => {

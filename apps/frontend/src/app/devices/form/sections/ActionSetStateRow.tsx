@@ -1,5 +1,6 @@
 import { Button } from '@heroui/react';
 import { Trash2Icon } from 'lucide-react';
+import { useDeviceForm } from '../DeviceFormContext';
 import { SelectInput } from '../fields/SelectInput';
 import { TextInput } from '../fields/TextInput';
 import type { DraftArgument, DraftSetState, DraftState } from '../model/draft';
@@ -27,6 +28,12 @@ export function ActionSetStateRow({
   onRemove,
 }: Readonly<ActionSetStateRowProps>) {
   const { t } = useFormTranslations();
+  const { clearIssue } = useDeviceForm();
+  /** Which field shows a problem depends on both choices, so either of them takes back what was wrong before. */
+  const choose = (next: DraftSetState) => {
+    for (const field of ['state', 'value', 'argument']) clearIssue(`${path}.${field}`);
+    onChange(next);
+  };
   const state = states.find(({ uid }) => uid === entry.stateUid);
   const isOwn = entry.stateUid === null;
   return (
@@ -41,7 +48,7 @@ export function ActionSetStateRow({
             { key: NOT_REPORTED, label: t('sets.notReported') },
           ]}
           onChange={(key) =>
-            onChange({ ...entry, stateUid: key === NOT_REPORTED ? null : key, choiceUid: null, value: null })
+            choose({ ...entry, stateUid: key === NOT_REPORTED ? null : key, choiceUid: null, value: null })
           }
         />
         {isOwn && (
@@ -53,7 +60,14 @@ export function ActionSetStateRow({
             onChange={(ownKey) => onChange({ ...entry, ownKey })}
           />
         )}
-        <ActionSetStateValue path={`${path}.value`} entry={entry} state={state} inputs={inputs} onChange={onChange} />
+        <ActionSetStateValue
+          path={`${path}.value`}
+          entry={entry}
+          state={state}
+          inputs={inputs}
+          onChoose={choose}
+          onChange={onChange}
+        />
       </div>
       <Button
         isIconOnly

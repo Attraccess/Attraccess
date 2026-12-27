@@ -1,5 +1,12 @@
 import type { CustomDeviceSetState } from '@attraccess/application-models';
-import { newUid, type DraftAction, type DraftSetState, type DraftState, type DraftStateOption } from './draft';
+import {
+  newUid,
+  type DraftAction,
+  type DraftArgument,
+  type DraftSetState,
+  type DraftState,
+  type DraftStateOption,
+} from './draft';
 
 // What an action sets, between the form and the definition. The form points at states, inputs and choices by their
 // `uid`, so a key that still follows its name, or a text that is still typed, stays connected.
@@ -28,14 +35,14 @@ export function draftSetsOf(
   });
 }
 
-/** What was removed meanwhile is empty, and the API says that it is missing. */
+/** What was removed meanwhile is null, and the API says that it is missing. */
 export function setsDefinitionOf({ sets, arguments: inputs }: DraftAction<unknown>, states: States) {
   return sets.map(({ stateUid, ownKey, inputUid, choiceUid, value }) => {
     const state = states.find(({ uid }) => uid === stateUid);
     const choice = state?.options.find(({ uid }) => uid === choiceUid);
     const argument = inputs.find(({ uid }) => uid === inputUid)?.key ?? null;
     return {
-      state: stateUid === null ? ownKey.trim() : (state?.key ?? ''),
+      state: stateUid === null ? ownKey.trim() : (state?.key ?? null),
       value: argument === null ? ((choice && choiceValueOf(choice)) ?? value) : null,
       argument,
     };
@@ -55,7 +62,12 @@ export const newSetState = (states: States, taken: readonly DraftSetState[]): Dr
   };
 };
 
-/** The API takes a device with the actions `on` and `off` for a switch, without anything said about them. */
-export const isKnownSwitch = (action: DraftAction<unknown>, siblings: readonly DraftAction<unknown>[]): boolean =>
-  (action.key === 'on' || action.key === 'off') &&
-  ['on', 'off'].every((key) => siblings.some((sibling) => sibling.key === key));
+/** The actions that set a state. */
+export const actionsSetting = (
+  stateUid: string,
+  actions: readonly DraftAction<unknown>[],
+): readonly DraftAction<unknown>[] => actions.filter(({ sets }) => sets.some((entry) => entry.stateUid === stateUid));
+
+/** Whether a flow may run the action without a value for this input. */
+export const canBeEmpty = ({ required, textDefault, numberDefault, booleanDefault }: DraftArgument): boolean =>
+  !required && textDefault === '' && numberDefault === null && booleanDefault === null;

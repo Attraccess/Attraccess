@@ -10,7 +10,7 @@ interface LastRestoreProps {
   restore: DeviceLastRestoreDto;
 }
 
-/** When Attraccess put something back the last time, and what became of it. */
+/** When Attraccess last tried to restore something, and what became of it. */
 export function LastRestore({ restore }: Readonly<LastRestoreProps>) {
   const { t, language } = useDetailsTranslations();
   const { t: tOverview } = useOverviewTranslations();

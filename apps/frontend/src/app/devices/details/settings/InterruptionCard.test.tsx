@@ -1,5 +1,6 @@
 import '@testing-library/jest-dom/vitest';
 import { useTranslationState } from '@attraccess/plugins-frontend-ui';
+import { UseDevicesGetInterruptionKeyFn } from '@attraccess/react-query-client';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { cleanup, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
@@ -9,6 +10,7 @@ import { InterruptionCard } from './InterruptionCard';
 const state = vi.hoisted(() => ({
   query: {} as object,
   save: vi.fn(),
+  isSaving: false,
   refetch: vi.fn(),
   success: vi.fn(),
   error: vi.fn(),
@@ -16,7 +18,7 @@ const state = vi.hoisted(() => ({
 vi.mock('@attraccess/react-query-client', async (original) => ({
   ...(await original<typeof import('@attraccess/react-query-client')>()),
   useDevicesGetInterruption: () => ({ ...state.query, refetch: state.refetch }),
-  useDevicesSaveInterruption: () => ({ mutateAsync: state.save, isPending: false }),
+  useDevicesSaveInterruption: () => ({ mutateAsync: state.save, isPending: state.isSaving }),
 }));
 vi.mock('../../../../components/toastProvider', () => ({
   useToastMessage: () => ({ success: state.success, error: state.error }),
@@ -26,10 +28,12 @@ const text = (en: string, de: string) => ({ en, de });
 const main = { part: 'main', partName: text('Main', 'Haupt') };
 const second = { part: 'l2', partName: text('Socket 2', 'Steckdose 2') };
 const nothing = { isRestorable: true, mode: 'restore', states: [], lastRestore: null };
+let queryClient: QueryClient;
 const show = (data: object | null = nothing, error: Error | null = null) => {
   state.query = { data: data ?? undefined, error };
+  queryClient = new QueryClient();
   return render(
-    <QueryClientProvider client={new QueryClient()}>
+    <QueryClientProvider client={queryClient}>
       <InterruptionCard device={{ provider: 'shelly', id: 's-1' }} />
     </QueryClientProvider>,
   );
@@ -38,29 +42,47 @@ const card = (name: RegExp) => screen.getByRole('option', { name });
 
 beforeEach(() => {
   for (const mock of [state.save, state.refetch, state.success, state.error]) mock.mockReset();
-  state.save.mockResolvedValue(undefined);
+  state.save.mockResolvedValue({ ...nothing, mode: 'off' });
+  state.isSaving = false;
 });
 afterEach(() => {
   cleanup();
   useTranslationState.setState({ language: 'en' });
 });
 
-it('saves another choice, and warns that a machine can start only while it can', async () => {
+it('saves another choice and keeps the answer, so nothing has to be loaded again to show it', async () => {
   show();
   expect(screen.getByRole('heading', { level: 2, name: 'After an interruption' })).toBeInTheDocument();
   expect(card(/Restore the last state/)).toHaveAttribute('aria-selected', 'true');
-  expect(screen.getByText(/a machine can start by itself/)).toBeInTheDocument();
   const save = screen.getByRole('button', { name: 'Save' });
   expect(save).toBeDisabled();
   await userEvent.click(card(/Only switch off/));
-  expect(screen.queryByText(/a machine can start by itself/)).toBeNull();
-  expect(screen.getByText(/Protect people with the safety devices/)).toBeInTheDocument();
   await userEvent.click(save);
   expect(state.save).toHaveBeenCalledWith({
     path: { provider: 'shelly', deviceId: 's-1' },
     body: { mode: 'off' },
   });
   await waitFor(() => expect(state.success).toHaveBeenCalledWith({ title: 'Setting saved' }));
+  const key = UseDevicesGetInterruptionKeyFn({ path: { provider: 'shelly', deviceId: 's-1' } });
+  expect(queryClient.getQueryData(key)).toEqual({ ...nothing, mode: 'off' });
+});
+
+it.each([
+  [/Restore the last state/, /a machine can start by itself.*Restoring takes a moment/],
+  [/Only switch off/, /itself may switch on again.*only once it is connected again/],
+  [/Do nothing/, /itself may switch on again.*does not switch it off/],
+])('warns of what can happen with %s', async (choice, warning) => {
+  show();
+  await userEvent.click(card(choice));
+  expect(screen.getByText('Not a safety function')).toBeInTheDocument();
+  const text = screen.getByText(/Protect people with the safety devices/);
+  expect(text).toHaveTextContent(warning);
+});
+
+it('takes no other choice while it saves', () => {
+  state.isSaving = true;
+  show();
+  for (const option of screen.getAllByRole('option')) expect(option).toHaveAttribute('aria-disabled', 'true');
 });
 
 it('keeps the choice when it could not be saved', async () => {
@@ -73,7 +95,7 @@ it('keeps the choice when it could not be saved', async () => {
   expect(screen.getByRole('button', { name: 'Save' })).toBeEnabled();
 });
 
-it('shows what is remembered of each part and what came of the last restore, in German', () => {
+it('shows below the choice what is remembered of each part and what came of the last restore, in German', () => {
   useTranslationState.setState({ language: 'de' });
   const kind = { type: null, unit: null, options: [] };
   show({
@@ -99,17 +121,19 @@ it('shows what is remembered of each part and what came of the last restore, in 
     'EingeschaltetAus',
     'Steckdose 2, Helligkeit40 %',
     'Steckdose 2, Farbe einstellen#ff0000',
-    'Steckdose 2, Einschalten',
+    'Steckdose 2, EinschaltenEin',
   ]);
-  const last = screen.getByRole('heading', { name: /^Zuletzt wiederhergestellt am .*2026/ })
+  const last = screen.getByRole('heading', { name: /^Letzter Versuch, den Zustand wiederherzustellen: .*2026/ })
     .parentElement as HTMLElement;
   expect(within(last).getByRole('listitem')).toHaveTextContent('Steckdose 2, AusschaltenNicht bestätigt');
+  const save = screen.getByRole('button', { name: 'Speichern' });
+  expect(save.compareDocumentPosition(remembered)).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
 });
 
 it('says when nothing is remembered yet', () => {
   show();
   expect(screen.getByText(/Nothing yet/)).toBeInTheDocument();
-  expect(screen.queryByText(/Last restored/)).toBeNull();
+  expect(screen.queryByText(/Last attempt/)).toBeNull();
 });
 
 it('is not there for a device with nothing to restore, or before that is known', () => {
@@ -118,8 +142,9 @@ it('is not there for a device with nothing to restore, or before that is known',
   expect(show(null).container).toBeEmptyDOMElement();
 });
 
-it('offers to try again when it cannot be loaded', async () => {
+it('says why it cannot be loaded, and offers to try again', async () => {
   show(null, new Error('offline'));
+  expect(screen.getByText('offline')).toBeInTheDocument();
   await userEvent.click(screen.getByRole('button', { name: 'Try again' }));
   expect(state.refetch).toHaveBeenCalled();
 });

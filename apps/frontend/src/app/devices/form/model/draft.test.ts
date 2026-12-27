@@ -16,7 +16,7 @@ import { mqttDraftOf } from './mqttDraftOf';
 import { emptyMqttDraft, newMqttRequest, newMqttSource, rewrittenMqttRequest } from './mqttItems';
 import { newAction, newArgument, newState, newStateOption } from './newItems';
 import { renamed } from './renamed';
-import { isKnownSwitch, newSetState } from './setStates';
+import { canBeEmpty, newSetState } from './setStates';
 import { type RequestRewriter, withArgument, withoutArgument, withPlacedKeys } from './withArgument';
 
 const mqttDefinition = MqttDeviceDefinitionSchema.parse({
@@ -403,12 +403,15 @@ describe('what an action sets', () => {
 
   it('is missing once its state or input was removed, so the API asks for it', () => {
     const base = { ...newSetState([state], []), inputUid: 'gone' };
-    expect(definitionOf([], { sets: [base] })).toEqual([{ state: '', value: null, argument: null }]);
+    expect(definitionOf([], { sets: [base] })).toEqual([{ state: null, value: null, argument: null }]);
   });
 
-  it('is known without saying it for `on` and `off` together only', () => {
-    const [on, off, other] = ['on', 'off', 'other'].map((key) => ({ ...newAction([], newMqttRequest()), key }));
-    expect([on, off, other].map((action) => isKnownSwitch(action, [on, off, other]))).toEqual([true, true, false]);
-    expect(isKnownSwitch(on, [on, other])).toBe(false);
+  it('may get no value from an input that is optional and has no preset', () => {
+    const optional = { ...newArgument([]), required: false };
+    expect(canBeEmpty(optional)).toBe(true);
+    expect(canBeEmpty(newArgument([]))).toBe(false);
+    for (const preset of [{ textDefault: 'a' }, { numberDefault: 0 }, { booleanDefault: false }]) {
+      expect(canBeEmpty({ ...optional, ...preset })).toBe(false);
+    }
   });
 });

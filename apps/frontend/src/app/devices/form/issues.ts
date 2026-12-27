@@ -36,6 +36,7 @@ const MESSAGES: Readonly<Record<string, string>> = {
   'This is none of the choices.': 'Das ist keiner der Auswahlwerte.',
   'This is set twice.': 'Das wird zweimal gesetzt.',
   'This is no value of the state.': 'Diesen Wert hat der Zustand nicht.',
+  'Choose a state.': 'Wählen Sie einen Zustand.',
   'Choose what the state becomes.': 'Wählen Sie, was der Zustand wird.',
   'Enter this secret.': 'Geben Sie diesen geheimen Wert ein.',
   'The address changed. Enter this secret again, so it is not sent to another server unnoticed.':
