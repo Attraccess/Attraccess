@@ -244,8 +244,8 @@ describe('DevicePictureService', () => {
       await jest.advanceTimersByTimeAsync(1_000);
       expect(await left()).toBe(0);
       expect(await pictures.store.uploadsOf('other')).toHaveLength(1);
-      // With the setting for the time after an interruption.
-      await jest.advanceTimersByTimeAsync(1);
+      // With the setting for the time after an interruption, once the picture is deleted from the disk: no timer.
+      for (let turns = 0; turns < 10_000 && desired.interruptions.size > 1; turns++) await new Promise(setImmediate);
       expect([...desired.interruptions.keys()]).toEqual(['other/2']);
     });
 
