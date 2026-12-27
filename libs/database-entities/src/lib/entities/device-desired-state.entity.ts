@@ -1,4 +1,5 @@
 import { Column, CreateDateColumn, Entity, Index, JoinColumn, ManyToOne, PrimaryGeneratedColumn } from 'typeorm';
+import { Resource } from './resource.entity';
 import { ResourceUsageLifecycleAttempt } from './resource-usage-lifecycle-attempt.entity';
 
 type StateValue = string | number | boolean;
@@ -53,6 +54,14 @@ export class DeviceDesiredState {
   @ManyToOne(() => ResourceUsageLifecycleAttempt, { onDelete: 'SET NULL', nullable: true })
   @JoinColumn({ name: 'attemptId', foreignKeyConstraintName: 'FK_device_desired_state_attempt' })
   attempt?: ResourceUsageLifecycleAttempt | null;
+
+  /** The resource whose session or flow it was. */
+  @Column({ type: 'integer', nullable: true })
+  resourceId!: number | null;
+
+  @ManyToOne(() => Resource, { onDelete: 'SET NULL', nullable: true })
+  @JoinColumn({ name: 'resourceId', foreignKeyConstraintName: 'FK_device_desired_state_resource' })
+  resource?: Resource | null;
 
   @CreateDateColumn({ type: 'timestamptz' })
   createdAt!: Date;

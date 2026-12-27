@@ -7,7 +7,7 @@ import type {
   NewDesiredState,
 } from '../desired-state/desired-state-store.port';
 import type { DeviceTurnKind, DeviceTurnLock } from '../desired-state/device-turn-lock.port';
-import { outdated } from '../desired-state/state-effects';
+import { onlyOffOf, outdated } from '../desired-state/state-effects';
 import type { DeviceRef } from '../model/node-config';
 
 const keyOf = ({ provider, deviceId }: DeviceRef) => `${provider}/${deviceId}`;
@@ -26,7 +26,7 @@ export class InMemoryDesiredStateStore implements DesiredStateStore {
 
   async add(entry: NewDesiredState): Promise<void> {
     if (entry.attemptId !== null && !this.attempts.has(entry.attemptId)) return;
-    this.rows.push({ ...entry, id: this.next++, createdAt: new Date() });
+    this.rows.push({ ...entry, id: this.next++ });
     const old = outdated(this.rows.filter((row) => keyOf(row) === keyOf(entry) && row.part === entry.part));
     await this.remove(old.map(({ id }) => id));
   }
@@ -49,10 +49,19 @@ export class InMemoryDesiredStateStore implements DesiredStateStore {
     this.attempts.delete(attemptId);
   }
 
-  async keepRefused(attemptId: string): Promise<void> {
-    for (const row of this.rows) {
+  async settleFailedEnd(attemptId: string, idleResourceId: number | null): Promise<void> {
+    for (const row of [...this.rows]) {
       if (row.attemptId === attemptId && row.refused) Object.assign(row, { refused: false, delivered: false });
+      if (idleResourceId === null || row.attemptId !== null || row.resourceId !== idleResourceId) continue;
+      Object.assign(row, { onlyOff: true, effects: row.effects && onlyOffOf(row.effects) });
+      if (row.effects?.length === 0) await this.remove([row.id]);
     }
+  }
+
+  async devicesWithInterruption(provider: string): Promise<DeviceRef[]> {
+    return [...this.interruptions.keys()]
+      .map((key) => ({ provider: key.split('/')[0], deviceId: key.split('/').slice(1).join('/') }))
+      .filter((device) => device.provider === provider);
   }
 
   /** The session started or ended: the attempt is deleted. */

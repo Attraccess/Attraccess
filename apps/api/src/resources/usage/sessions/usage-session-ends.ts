@@ -310,8 +310,8 @@ export class UsageSessionEnds {
           'Usage session changed while ending',
         );
         chargeTransactionId = settled.chargeTransactionId;
-        const endedSession = settled.ended;
-        if (despitePlan !== null) await this.lifecycle.keepRefusedDeviceStates(scope, attemptId);
+        const idleId = activeSessionCounts?.after === 0 ? resourceId : null;
+        if (despitePlan) await this.lifecycle.settleDevicesOfFailedEnd(scope, attemptId, idleId);
         await this.lifecycle.sessions.deleteAttempt(attemptId, resourceId, scope);
         endedDespite =
           despitePlan === null
@@ -324,8 +324,8 @@ export class UsageSessionEnds {
             actor: auditOrigin,
             subject: { type: 'resource', id: resourceId },
             details: {
-              usageId: endedSession.id,
-              usageUserId: endedSession.userId,
+              usageId: settled.ended.id,
+              usageUserId: settled.ended.userId,
               ...(options.triggeredByUserId === undefined ? {} : { triggeredByUserId: options.triggeredByUserId }),
               ...(options.autoEndReason ? { endReason: `auto_${options.autoEndReason}` } : {}),
               ...(endedDespite ? { endedDespite } : {}),
@@ -335,7 +335,7 @@ export class UsageSessionEnds {
           },
           scope,
         );
-        return endedSession;
+        return settled.ended;
       };
       updatedUsage = await this.failedEnds.writeEnd(resourceId, plan, (despitePlan) =>
         this.lifecycle.transaction((scope) => writeEnd(scope, despitePlan)),

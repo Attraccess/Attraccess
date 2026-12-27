@@ -1,5 +1,5 @@
-// Which providers this instance starts flows and restores states for. Several API instances can run on one database, and each of them sees
-// the same device change: only the one that holds a provider's lock judges it. An instance competes for it while the
+// Which providers this instance starts flows and restores states for. Several API instances can run on one database, and
+// each of them sees the same device change: only the one that holds a provider's lock judges it. An instance competes for it while the
 // provider is ready here and somebody needs it: a trigger node, or a state that is remembered for one of its devices.
 import { Inject, Injectable, Logger, type OnModuleDestroy } from '@nestjs/common';
 import {
@@ -110,7 +110,9 @@ export class DeviceEvaluatorService implements OnModuleDestroy {
   private lost(provider: string, seat: Seat): void {
     if (seat.lease === null) return;
     seat.lease = null;
-    this.logger.warn(`This instance no longer starts flows from the devices of "${provider}": it lost the lock.`);
+    this.logger.warn(
+      `This instance no longer starts flows from the devices of "${provider}", nor restores them: it lost the lock.`,
+    );
     if (this.seats.get(provider) === seat) this.notify(provider, false);
   }
 

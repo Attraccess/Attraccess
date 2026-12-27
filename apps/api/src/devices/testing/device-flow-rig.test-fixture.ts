@@ -8,6 +8,7 @@ import type { AuditRecorder } from '../../audit/recorder/audit-event';
 import type { SavedDeviceNode } from '../directory/device-flow-lookup.port';
 import type { DeviceEvaluationLease, DeviceEvaluationLock } from '../device-evaluation-lock.port';
 import { DesiredStateLedger } from '../desired-state/desired-state-ledger.service';
+import { DeviceRestoreService } from '../desired-state/device-restore.service';
 import { DeviceRecoveryService } from '../desired-state/device-recovery.service';
 import { DeviceTurnsService } from '../desired-state/device-turns.service';
 import { DeviceEvaluatorService } from '../device-evaluator.service';
@@ -81,6 +82,8 @@ export class DeviceFlowRig {
   readonly started: StartedFlow[] = [];
   /** The flows that are switched off, by ID; every node is in flow 1. */
   readonly switchedOff = new Set<number>();
+  /** The flows that are paused while somebody edits them. */
+  readonly paused = new Set<number>();
   /** What a started flow does; nothing by default. */
   run: (start: StartedFlow) => Promise<unknown> = async () => undefined;
 
@@ -108,9 +111,8 @@ export class DeviceFlowRig {
       this.watch,
       this.evaluator,
     );
-    this.recovery = new DeviceRecoveryService(
+    const restores = new DeviceRestoreService(
       states,
-      this.ledger,
       this.turns,
       this.registry,
       this.watch,
@@ -134,6 +136,7 @@ export class DeviceFlowRig {
         },
       } as unknown as AuditRecorder,
     );
+    this.recovery = new DeviceRecoveryService(states, this.ledger, this.watch, this.evaluator, restores);
   }
 
   private savedNodes({ provider, deviceId }: { provider?: string; deviceId?: string }): SavedDeviceNode[] {
@@ -148,7 +151,7 @@ export class DeviceFlowRig {
           id: flowId,
           name: 'Flow',
           enabled: !this.switchedOff.has(flowId),
-          stopped: false,
+          stopped: this.paused.has(flowId),
           scope: 'resource',
           resourceId: 1,
           resourceName: 'Laser',

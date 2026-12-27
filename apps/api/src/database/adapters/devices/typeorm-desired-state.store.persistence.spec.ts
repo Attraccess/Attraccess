@@ -18,6 +18,7 @@ const entry = (action: string, state: string, value: boolean | number, more: Par
   refused: false,
   delivered: true,
   attemptId: null,
+  resourceId: null,
   ...more,
 });
 
@@ -82,8 +83,28 @@ describe('TypeOrmDesiredStateStore on real PostgreSQL', () => {
   it('makes what a device refused count once the session ended all the same', async () => {
     await attempt('end');
     await store.add(entry('off', 'on', false, { attemptId: 'end', refused: true }));
-    await store.keepRefused('end');
+    await store.settleFailedEnd('end', null);
     expect(await store.entries(plug)).toEqual([expect.objectContaining({ refused: false, delivered: false })]);
+  });
+
+  it('keeps only what was switched off by flows of a resource whose session ended although a device failed', async () => {
+    await attempt('start');
+    await store.add(entry('on', 'on', true, { attemptId: 'start', resourceId: 99 }));
+    await finish('start');
+    await store.add(entry('set', 'relay', false, { part: 'second', resourceId: 1 }));
+    await store.add({ ...entry('on', 'on', true, { part: 'unknown', resourceId: 1 }), effects: null });
+    await store.add(entry('on', 'on', true, { ...lamp }));
+    await attempt('end');
+    await store.add(entry('fan', 'fan', true, { attemptId: 'end' }));
+    // The resource of the attempt counts, not the one the flow acted on.
+    expect((await store.entries(plug)).map(({ resourceId }) => resourceId)).toEqual([1, 1, 1, 1]);
+    await store.settleFailedEnd('end', 1);
+    expect((await store.entries()).map(({ part, action, onlyOff }) => [part, action, onlyOff])).toEqual([
+      ['second', 'set', true],
+      ['unknown', 'on', true],
+      ['main', 'on', false],
+      ['main', 'fan', false],
+    ]);
   });
 
   it('keeps the setting and the last restore of a device apart from each other', async () => {
@@ -101,6 +122,8 @@ describe('TypeOrmDesiredStateStore on real PostgreSQL', () => {
     await store.add(entry('on', 'on', true, lamp));
     await store.saveMode(plug, 'none');
     await store.saveMode(lamp, 'none');
+    expect(await store.devicesWithInterruption('acme')).toHaveLength(2);
+    expect(await store.devicesWithInterruption('other')).toEqual([]);
     const [{ id }] = await store.entries(plug);
     await store.markDelivered([]);
     await store.markDelivered([id]);

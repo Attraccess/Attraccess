@@ -17,7 +17,9 @@ export class DeviceControlExecutor implements NodeExecutor {
           ? null
           : {
               attemptId: ctx.originAttemptId ?? null,
-              failsFlow: (getExternalEffectFailureBehavior(node.type, node.data) ?? 'fail-flow') === 'fail-flow',
+              failsFlow: getExternalEffectFailureBehavior(node.type, node.data) === 'fail-flow',
+              resourceId: ctx.resourceId ?? null,
+              opensDoor: ctx.opensDoor === true,
             },
       });
       return { payload: { ...input, [label]: result }, outputHandle: 'output' };

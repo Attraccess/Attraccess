@@ -49,6 +49,8 @@ export interface NodeExecutionContext {
   originAttemptId?: string;
   /** Somebody tries the flow in the editor. */
   isTestRun?: boolean;
+  /** Somebody unlocked or opened a door. */
+  opensDoor?: boolean;
   lifecycleCandidateCancellation?: boolean;
   metering?: MeteringRunContext;
   /** The resource the run acts on: the node's own resource, or the triggering resource in a global flow. */

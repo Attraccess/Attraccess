@@ -76,7 +76,7 @@ describe('the device management service', () => {
     service = new DeviceManagementService(
       registry,
       new DeviceLookupService(registry),
-      new DeviceControlService(registry),
+      new DeviceControlService(registry, {} as never),
       new DeviceReadService(registry, watch),
       new DeviceViewService(watch),
       {} as never,
@@ -380,13 +380,14 @@ describe('the device management service with HTTP and MQTT devices', () => {
     service = new DeviceManagementService(
       rig.registry,
       new DeviceLookupService(rig.registry),
-      new DeviceControlService(rig.registry),
+      new DeviceControlService(rig.registry, {} as never),
       new DeviceReadService(rig.registry, watch),
       new DeviceViewService(watch),
       rig.httpDevices,
       rig.mqttDevices,
       rig.pictures.service,
       audit as never,
+      new InMemoryDesiredStateStore(),
     );
   });
 

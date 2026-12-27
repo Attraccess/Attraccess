@@ -11,7 +11,7 @@ import type { NodeExecutionContext } from '../../resources/flows/node-executors/
 import { DeviceFlowRig, eventually, InMemoryEvaluationLock, quiet } from '../testing/device-flow-rig.test-fixture';
 import { InMemoryDesiredStateStore, InMemoryTurnLock } from '../testing/desired-state-store.test-fixture';
 import { FakeDeviceProvider } from '../testing/fake-device-provider.test-fixture';
-import { RECOVERY_TIMING } from './device-recovery.service';
+import { RECOVERY_TIMING } from './device-restore.service';
 
 const text = (value: string) => ({ en: value, de: value });
 const quick = { timeoutSeconds: 1, confirms: true };
@@ -63,6 +63,8 @@ type Run = {
   behaviour?: Behaviour;
   attemptId?: string;
   isTestRun?: boolean;
+  opensDoor?: boolean;
+  resourceId?: number;
 };
 
 const rigs: DeviceFlowRig[] = [];
@@ -98,7 +100,7 @@ class Bench {
   }
 
   /** What a control node of a flow does; resolves whether it failed. */
-  async flow(action: string, { parts = ['main'], args = {}, behaviour, attemptId, isTestRun }: Run = {}) {
+  async flow(action: string, { parts = ['main'], args = {}, behaviour, attemptId, ...about }: Run = {}) {
     const data = {
       provider: 'fake',
       deviceId: 'plug',
@@ -111,7 +113,7 @@ class Bench {
     const context = {
       flowRunId: 'run-1',
       originAttemptId: attemptId,
-      isTestRun,
+      ...about,
       compileTemplate: (template: string) => template,
     };
     const failed = await new DeviceControlExecutor(this.rig.controls)
@@ -119,7 +121,9 @@ class Bench {
       .then(() => false)
       .catch(() => true);
     await quiet();
-    this.lamp.executed.length = 0;
+    // What a restore sent meanwhile stays: it would be wrong, or is what a test waits for.
+    const { executed } = this.lamp;
+    executed.splice(0, executed.length, ...executed.filter(({ origin }) => origin !== 'flow'));
     return failed;
   }
 
@@ -345,7 +349,109 @@ describe('a device that returns', () => {
   });
 });
 
+describe('a door', () => {
+  it('that a flow unlocked or opened is never opened again, nor locked behind somebody', async () => {
+    const it = await bench();
+    await it.flow('off');
+    await it.flow('on', { opensDoor: true });
+    await it.powerCut({ on: false });
+    expect(it.actions).toEqual([]);
+    await it.flow('off');
+    await it.powerCut({ on: true });
+    expect(it.actions).toEqual(['off']);
+  });
+
+  it('that could not be opened is as it was before', async () => {
+    const it = await bench();
+    await it.flow('off');
+    it.answer('unreachable');
+    await it.flow('on', { opensDoor: true, behaviour: 'log-and-continue' });
+    it.answer('confirmed');
+    await it.powerCut({ on: true });
+    expect(it.actions).toEqual(['off']);
+  });
+});
+
 describe('a restore that fails', () => {
+  it('at the database is tried again', async () => {
+    const it = await bench();
+    await it.flow('off');
+    const entries = it.store.entries.bind(it.store);
+    it.store.entries = async () => {
+      throw new Error('the database is starting');
+    };
+    await it.powerCut({ on: true });
+    expect(it.actions).toEqual([]);
+    it.store.entries = entries;
+    await quiet(100);
+    expect(it.actions).toEqual(['off']);
+  });
+
+  it('at noting what came of it goes on with the other parts', async () => {
+    const it = await bench();
+    await it.flow('off', { parts: ['main', 'second'] });
+    it.lamp.set('on', true, { part: 'second' });
+    it.store.saveLastRestore = async () => {
+      throw new Error('no database');
+    };
+    await it.powerCut({ on: true });
+    expect(it.actions).toEqual(['off', 'second/off']);
+  });
+
+  it('at one part is repeated for that part only', async () => {
+    const it = await bench();
+    await it.flow('off', { parts: ['main', 'second'] });
+    it.lamp.set('on', true, { part: 'second' });
+    it.lamp.answer = async ({ part }) => ({ outcome: part === 'main' ? 'unreachable' : 'confirmed' });
+    await it.powerCut({ on: true });
+    expect(it.actions).toEqual(['off', 'second/off']);
+    // What was never sent is no entry.
+    expect(it.rig.audited.map(({ details }) => details?.partKey)).toEqual(['second']);
+    await quiet(100);
+    expect(it.actions).toEqual(['off', 'second/off', 'off']);
+  });
+
+  it('only in saying so is not repeated, and is shown as done', async () => {
+    const it = await bench();
+    await it.flow('off');
+    it.answer('unconfirmed');
+    await it.powerCut({ on: true });
+    expect(it.rig.audited).toEqual([expect.objectContaining({ outcome: 'failed' })]);
+    it.lamp.set('on', false);
+    await quiet(100);
+    expect(it.actions).toEqual(['off']);
+    const { lastRestore } = await it.store.interruption({ provider: 'fake', deviceId: 'plug' });
+    expect(lastRestore?.results).toEqual([{ part: 'main', action: 'off', outcome: 'confirmed' }]);
+  });
+
+  it('is not repeated once somebody chose "do nothing"', async () => {
+    const it = await bench();
+    await it.flow('off');
+    it.answer('unreachable');
+    await it.powerCut({ on: true });
+    await it.store.saveMode({ provider: 'fake', deviceId: 'plug' }, 'none');
+    await quiet(120);
+    expect(it.actions).toEqual(['off']);
+  });
+
+  it('to end keeps flows from the device only for a while', async () => {
+    Object.assign(RECOVERY_TIMING, { actionWithinMs: 40 });
+    const it = await bench();
+    await it.flow('off');
+    it.lamp.devices.set('plug', {
+      ...lamp(),
+      parts: lamp().parts.map((part) => ({
+        ...part,
+        actions: part.actions.map((action) => ({ ...action, timeoutSeconds: null })),
+      })),
+    });
+    it.lamp.answer = () => new Promise(() => undefined);
+    await it.powerCut({ on: true });
+    it.answer('confirmed');
+    expect(await it.flow('on')).toBe(false);
+    expect((await it.remembered()).at(-1)).toMatchObject({ action: 'on' });
+  });
+
   it.each(['unreachable', 'unconfirmed'] as const)(
     'with %s is tried once more, then not until it returns again',
     async (outcome) => {
@@ -443,7 +549,9 @@ describe('what a flow action leaves behind', () => {
     await it.flow('off', { behaviour: 'log-and-continue' });
     it.answer('confirmed');
     await eventually(() => expect(it.actions).toEqual(['off']));
-    expect(await it.remembered()).toEqual([{ part: 'main', action: 'off', delivered: true }]);
+    await eventually(async () =>
+      expect(await it.remembered()).toEqual([{ part: 'main', action: 'off', delivered: true }]),
+    );
   });
 
   it('is not repeated right away when it reached the device', async () => {
@@ -540,7 +648,7 @@ describe('a session start or end', () => {
       const it = await bench();
       await it.flow('on');
       await during(it, 'off', outcome);
-      await it.store.keepRefused('attempt');
+      await it.store.settleFailedEnd('attempt', null);
       it.store.finishAttempt('attempt');
       await it.powerCut({ on: true });
       expect(it.actions).toEqual(['off']);
@@ -558,20 +666,61 @@ describe('a session start or end', () => {
     expect(it.actions).toEqual(['on']);
   });
 
+  /** The power returns while a flow is telling the lamp something, and the lamp takes its time to answer. */
+  const returnsDuring = async (it: Bench, action: string, run: Run = {}) => {
+    const log: string[] = [];
+    let finish: () => void = () => undefined;
+    it.lamp.answer = ({ origin, action: told }) => {
+      log.push(`${origin}:${told}`);
+      return new Promise((resolve) => {
+        finish = () => resolve({ outcome: 'confirmed' });
+        if (origin === 'restore') finish();
+      });
+    };
+    const running = it.flow(action, run);
+    await quiet(10);
+    await it.powerCut({ on: true });
+    expect(log).toEqual([`flow:${action}`]);
+    finish();
+    await running;
+    return log;
+  };
+
   it('that switches while a restore waits for its turn is not undone by it', async () => {
     const it = await bench();
     await it.flow('off');
-    let finish: () => void = () => undefined;
-    it.lamp.answer = () => new Promise((resolve) => (finish = () => resolve({ outcome: 'confirmed' })));
-    const running = it.flow('on');
-    await quiet(10);
-    await it.powerCut({ on: false });
-    // The restore waits behind the flow, which now succeeds.
-    it.lamp.set('on', true);
-    finish();
-    await running;
+    const log = await returnsDuring(it, 'on');
     await quiet(80);
-    expect(it.actions).toEqual([]);
+    expect(log).toEqual(['flow:on']);
+  });
+
+  it('is waited for also when it sets nothing, and then the restore is done', async () => {
+    const it = await bench();
+    await it.flow('off');
+    const log = await returnsDuring(it, 'unlock');
+    await eventually(() => expect(log).toEqual(['flow:unlock', 'restore:off']));
+  });
+
+  it('that overtakes a restore and comes to nothing leaves the restore to be done', async () => {
+    const it = await bench();
+    await it.flow('off');
+    it.store.attempts.add('attempt');
+    const log = await returnsDuring(it, 'on', { attemptId: 'attempt' });
+    await quiet(60);
+    expect(log).toEqual(['flow:on']);
+    await it.store.undoAttempt('attempt');
+    await eventually(() => expect(log).toEqual(['flow:on', 'restore:off']));
+  });
+
+  it('that ended although a device failed switches nothing on that its flow did not come to', async () => {
+    const it = await bench();
+    await it.flow('on', { resourceId: 1 });
+    await it.flow('dim', { parts: ['second'], args: { level: 0 }, resourceId: 1 });
+    it.store.attempts.add('attempt');
+    await it.store.settleFailedEnd('attempt', 1);
+    it.lamp.set('on', true, { part: 'second' });
+    await it.powerCut({ on: false });
+    expect(it.actions).toEqual(['second/dim']);
   });
 
   it('does not wait for a restore that is waiting for the device to say how it is', async () => {
@@ -608,6 +757,48 @@ describe('a device whose first state a flow just set', () => {
 });
 
 describe('two instances', () => {
+  const pair = async () => {
+    const lock = new InMemoryEvaluationLock();
+    const [store, turns] = [new InMemoryDesiredStateStore(), new InMemoryTurnLock()];
+    const [first, second] = [await bench(store, lock, turns), await bench(store, lock, turns)];
+    await first.flow('off');
+    await second.rig.recovery.refresh();
+    return { lock, first, second };
+  };
+
+  it('restore nothing on the one that lost the lock while it asked the device', async () => {
+    const { lock, first } = await pair();
+    first.lamp.readAnswer = async () => {
+      await quiet(20);
+      lock.lose('fake');
+      return deviceReading(true, { observedAt: new Date().toISOString() });
+    };
+    await first.powerCut({ on: true });
+    expect(first.actions).toEqual([]);
+  });
+
+  it('restore a device that is there but wrong when the other one takes over', async () => {
+    const { first, second } = await pair();
+    second.lamp.set('on', true);
+    await first.rig.stop();
+    second.rig.evaluator.want(new Set(['fake']), 'recovery');
+    await eventually(() => expect(second.actions).toEqual(['off']));
+  });
+
+  it('wait for a flow that the other one runs', async () => {
+    const { first, second } = await pair();
+    let finish: () => void = () => undefined;
+    second.lamp.answer = () => new Promise((resolve) => (finish = () => resolve({ outcome: 'confirmed' })));
+    const running = second.flow('on');
+    await quiet(10);
+    await first.powerCut({ on: true });
+    expect(first.actions).toEqual([]);
+    finish();
+    await running;
+    await quiet(150);
+    expect(first.actions).toEqual([]);
+  });
+
   it('restore once, also after the lock changed hands', async () => {
     const [store, lock, turns] = [
       new InMemoryDesiredStateStore(),
@@ -634,6 +825,15 @@ describe('two instances', () => {
     await quiet();
     await other.powerCut({ on: true });
     expect([...first.actions, ...second.actions]).toEqual(['off']);
+  });
+});
+
+describe('what is watched', () => {
+  it('includes how the device is, without any trigger', async () => {
+    const it = await bench();
+    await it.flow('off');
+    expect([...it.lamp.healthFocus]).toEqual(['plug']);
+    expect(it.rig.started).toEqual([]);
   });
 });
 
@@ -672,11 +872,25 @@ describe('what is remembered is forgotten', () => {
     await it.flow('off');
     it.lamp.devices.set('plug', without(lamp()));
     await it.powerCut();
+    // It may only be missing for a moment.
+    expect(it.store.rows).toHaveLength(1);
+    await quiet(100);
     expect(it.actions).toEqual([]);
     expect(it.store.rows).toEqual([]);
   });
 
+  it('but not when its action is only missing for a moment after the return', async () => {
+    const it = await bench();
+    await it.flow('off');
+    it.lamp.devices.set('plug', { ...lamp(), parts: [] });
+    await it.powerCut({ on: true });
+    expect(it.actions).toEqual([]);
+    it.lamp.devices.set('plug', lamp());
+    await quiet(100);
+    expect(it.actions).toEqual(['off']);
+  });
+
   it('but not while its flow is only being edited', async () => {
-    expect(await forgotten(() => undefined)).toBe(false);
+    expect(await forgotten((it) => void it.rig.paused.add(1))).toBe(false);
   });
 });

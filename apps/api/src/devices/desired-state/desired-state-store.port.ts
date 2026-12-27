@@ -22,10 +22,11 @@ export interface DesiredStateEntry extends DeviceRef {
   delivered: boolean;
   /** The session start or end that is still running and may be undone. */
   attemptId: string | null;
-  createdAt: Date;
+  /** The resource whose session or flow it was; of a session start or end always the one it is about. */
+  resourceId: number | null;
 }
 
-export type NewDesiredState = Omit<DesiredStateEntry, 'id' | 'createdAt'>;
+export type NewDesiredState = Omit<DesiredStateEntry, 'id'>;
 
 export const DEVICE_INTERRUPTION_MODES = ['restore', 'off', 'none'] as const;
 /** `restore`: every remembered state. `off`: only what was switched off. `none`: nothing. */
@@ -53,8 +54,14 @@ export interface DesiredStateStore {
   forget(device: DeviceRef): Promise<void>;
   /** The session did not start or end: what its flows set counts no longer. */
   undoAttempt(attemptId: string, context?: TransactionContext): Promise<void>;
-  /** The session ended although a device said no: what it was told counts. Before the attempt is deleted. */
-  keepRefused(attemptId: string, context?: TransactionContext): Promise<void>;
+  /**
+   * The session ended although a device failed; before the attempt is deleted. What a device refused counts. The flow
+   * may have stopped before it came to other devices, so of what flows of `idleResourceId` set, which is null while
+   * other sessions run there, only what they switched off still counts: nothing may start without a session.
+   */
+  settleFailedEnd(attemptId: string, idleResourceId: number | null, context?: TransactionContext): Promise<void>;
+  /** The devices of a provider with a setting or a last restore. */
+  devicesWithInterruption(provider: string): Promise<DeviceRef[]>;
   interruption(device: DeviceRef): Promise<DeviceInterruptionRecord>;
   saveMode(device: DeviceRef, mode: DeviceInterruptionMode): Promise<void>;
   saveLastRestore(device: DeviceRef, lastRestore: LastRestore): Promise<void>;

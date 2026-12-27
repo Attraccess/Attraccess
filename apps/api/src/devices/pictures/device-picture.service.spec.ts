@@ -1,3 +1,4 @@
+import { InMemoryDesiredStateStore } from '../testing/desired-state-store.test-fixture';
 import type { DevicePictureRequest, DeviceProvider } from '@attraccess/plugins-backend-sdk';
 import { readdirSync, rmSync } from 'node:fs';
 import { join } from 'node:path';
@@ -217,13 +218,17 @@ describe('DevicePictureService', () => {
     let describeDevice: () => Promise<unknown>;
     let registration: ReturnType<DeviceProviderRegistry['register']>;
     let cleanup: DeviceUploadCleanupService;
+    let desired: InMemoryDesiredStateStore;
     const left = async () => (await pictures.store.uploadsOf('shop')).length;
 
     beforeEach(async () => {
       jest.useFakeTimers({ doNotFake: ['setImmediate', 'nextTick'] });
       registration = registry.register('shop', { describe: () => describeDevice() } as unknown as DeviceProvider);
       registration.setReady(true);
-      cleanup = new DeviceUploadCleanupService(registry, pictures.service, pictures.store);
+      desired = new InMemoryDesiredStateStore();
+      await desired.saveMode({ provider: 'shop', deviceId: '2' }, 'none');
+      await desired.saveMode({ provider: 'other', deviceId: '2' }, 'none');
+      cleanup = new DeviceUploadCleanupService(registry, pictures.service, pictures.store, desired);
       cleanup.onModuleInit();
       await pictures.store.saveUpload({ provider: 'shop', deviceId: '1', filename: 'own.webp' });
       await pictures.store.saveUpload({ provider: 'other', deviceId: '1', filename: 'other.webp' });
@@ -239,6 +244,9 @@ describe('DevicePictureService', () => {
       await jest.advanceTimersByTimeAsync(1_000);
       expect(await left()).toBe(0);
       expect(await pictures.store.uploadsOf('other')).toHaveLength(1);
+      // With the setting for the time after an interruption.
+      await jest.advanceTimersByTimeAsync(1);
+      expect([...desired.interruptions.keys()]).toEqual(['other/2']);
     });
 
     it('stay for the whole time again after the provider came back', async () => {
@@ -268,6 +276,7 @@ describe('DevicePictureService', () => {
       before();
       await jest.advanceTimersByTimeAsync(120_000);
       expect(await left()).toBe(1);
+      expect(desired.interruptions.size).toBe(2);
     });
   });
 

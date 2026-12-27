@@ -65,6 +65,11 @@ import { FLOW_EDIT_LEASE_STORE, type FlowEditLeaseStore } from '../edit-session/
 
 import { FlowTestRuns } from '../edit-session/flow-test-runs';
 
+const OPENS_DOOR: ReadonlySet<ResourceFlowNodeType> = new Set([
+  ResourceFlowNodeType.INPUT_RESOURCE_DOOR_UNLOCKED,
+  ResourceFlowNodeType.INPUT_RESOURCE_DOOR_UNLATCHED,
+]);
+
 @Injectable()
 export class ResourceFlowsExecutorService {
   public constructor(
@@ -240,7 +245,7 @@ export class ResourceFlowsExecutorService {
     eventData: UsageEventData,
   ) {
     this.logger.debug(`Looking for flow nodes of type '${eventType}' for resource ID: ${resourceId}`);
-    await this.runFlow(resourceId, eventType, eventData);
+    await this.runFlow(resourceId, eventType, eventData, undefined, { opensDoor: OPENS_DOOR.has(eventType) });
   }
 
   protected async handleResourceUsage(usage: UsageSession, inputType: ResourceFlowNodeType) {

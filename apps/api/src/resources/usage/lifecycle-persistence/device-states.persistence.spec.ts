@@ -27,6 +27,7 @@ describe('What sessions leave behind for the restore of a device (persistence)',
       refused: answer === 'rejected',
       delivered: answer === 'confirmed',
       attemptId,
+      resourceId: 1,
     });
   const remembered = async () => {
     const counting = (await store().entries(relay)).filter(({ refused }) => !refused);
@@ -99,6 +100,36 @@ describe('What sessions leave behind for the restore of a device (persistence)',
     await endBy(manager, { usageId: id, force: true });
     expect(await remembered()).toEqual({ action: 'off', attemptId: null, delivered: false });
     expect(await scope.source.getRepository(ResourceUsageLifecycleAttempt).count()).toBe(0);
+  });
+
+  it('forgets what the session switched on where the stop flow did not come to, only once the session ended', async () => {
+    const lamp = { ...relay, deviceId: 'lamp' };
+    const lampOn = { part: 'main', action: 'on', arguments: {}, effects: [{ state: 'on', value: true }] };
+    await scope.seedActiveSession();
+    await write(true);
+    await store().add({
+      ...lamp,
+      ...lampOn,
+      onlyOff: false,
+      refused: false,
+      delivered: true,
+      attemptId: null,
+      resourceId: 1,
+    });
+    flowSays(false, 'unreachable', unreachable);
+    await expect(endBy(owner)).rejects.toBeInstanceOf(SessionEndFailedError);
+    expect(await store().entries(lamp)).toHaveLength(1);
+    await endBy(owner);
+    expect(await store().entries(lamp)).toEqual([]);
+    expect(await remembered()).toEqual({ action: 'off', attemptId: null, delivered: false });
+  });
+
+  it('keeps "on" when the device refused, the flow went on and the session ended as usual', async () => {
+    await scope.seedActiveSession();
+    await write(true);
+    flowSays(false, 'rejected');
+    await endBy(owner);
+    expect(await remembered()).toEqual({ action: 'on', attemptId: null, delivered: true });
   });
 
   it('keeps what another flow set while a start failed', async () => {

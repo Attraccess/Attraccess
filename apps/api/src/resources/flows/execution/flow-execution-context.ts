@@ -116,6 +116,7 @@ export class FlowExecutionContext {
       lifecycleAttemptId: options.lifecycleAttemptId,
       originAttemptId: options.lifecycleAttemptId ?? options.linkOrigin?.lifecycleAttemptId,
       isTestRun: options.testRun !== undefined,
+      opensDoor: options.opensDoor === true,
       lifecycleCandidateCancellation: options.lifecycleCandidateCancellation,
       metering: options.metering,
       transactionManager,

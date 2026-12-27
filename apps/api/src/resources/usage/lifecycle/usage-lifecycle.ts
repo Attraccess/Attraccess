@@ -156,11 +156,10 @@ export class UsageLifecycle {
     private readonly turns: SessionChangeTurns,
     @Optional() private readonly operatingAttributionService: ResourceOperatingAttributionService | undefined,
     private readonly flowExecutorService: ResourceFlowsExecutorService,
+    @Inject(DESIRED_STATE_STORE)
+    private readonly deviceStates: Pick<DesiredStateStore, 'undoAttempt' | 'settleFailedEnd'>,
     @Optional()
     private readonly metering?: ResourceMeteringService,
-    @Optional()
-    @Inject(DESIRED_STATE_STORE)
-    private readonly deviceStates?: Pick<DesiredStateStore, 'undoAttempt' | 'keepRefused'>,
   ) {}
 
   /**
@@ -279,9 +278,13 @@ export class UsageLifecycle {
       );
   }
 
-  /** The session ended although a device refused: what the stop flow told it is what it should be like. */
-  async keepRefusedDeviceStates(scope: TransactionScope, attemptId: string): Promise<void> {
-    await this.deviceStates?.keepRefused(attemptId, scope);
+  /** The session ended although a device failed. `idleResourceId`: null while other sessions run on the resource. */
+  async settleDevicesOfFailedEnd(
+    scope: TransactionScope,
+    attemptId: string,
+    idleResourceId: number | null,
+  ): Promise<void> {
+    await this.deviceStates.settleFailedEnd(attemptId, idleResourceId, scope);
   }
 
   /**
@@ -289,7 +292,7 @@ export class UsageLifecycle {
    * what its flows set on devices, so an earlier state is not replaced by one that never came about.
    */
   private async discardAttemptState(scope: TransactionScope, attempt: UsageLifecycleAttempt): Promise<void> {
-    await this.deviceStates?.undoAttempt(attempt.id, scope);
+    await this.deviceStates.undoAttempt(attempt.id, scope);
     if (attempt.candidateUsageId !== null) {
       await this.metering?.discardCandidate(scope, attempt.candidateUsageId);
       await this.sessions.deletePendingSession(attempt.candidateUsageId, scope);

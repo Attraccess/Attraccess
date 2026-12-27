@@ -16,6 +16,8 @@ import { ResourceGroupsIntroducersService } from '../../../groups/introducers/re
 import { ResourceGroupsIntroductionsService } from '../../../groups/introductions/resourceGroups.introductions.service';
 import { ResourceGroupsService } from '../../../groups/resourceGroups.service';
 import { ResourceHealthService } from '../../../health/resource-health.service';
+import { DESIRED_STATE_STORE } from '../../../../devices/desired-state/desired-state-store.port';
+import { InMemoryDesiredStateStore } from '../../../../devices/testing/desired-state-store.test-fixture';
 import { ResourceIntroducersService } from '../../../introducers/resourceIntroducers.service';
 import { ResourceIntroductionsService } from '../../../introductions/resouceIntroductions.service';
 import { MaintenanceRequestService } from '../../../maintenances/maintenance-request.service';
@@ -138,6 +140,7 @@ async function buildUsageScope<S extends UsageSessionStore>(store: S, unitOfWork
           claimWarning: jest.fn(),
         },
       },
+      { provide: DESIRED_STATE_STORE, useValue: new InMemoryDesiredStateStore() },
       { provide: SESSION_END_FAILURE_STORE, useValue: mocks.endFailures },
       { provide: LicenseService, useValue: mocks.license },
       { provide: MaintenanceRequestService, useValue: mocks.maintenanceRequests },

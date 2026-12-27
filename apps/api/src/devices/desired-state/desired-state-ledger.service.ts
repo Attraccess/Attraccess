@@ -14,12 +14,19 @@ export type FlowActionScope = {
   attemptId: string | null;
   /** The node fails the flow when the device does. */
   failsFlow: boolean;
+  /** The resource the run acts on: what its flows switched on counts no longer once its session ended without them. */
+  resourceId: number | null;
+  /** Somebody unlocked or opened a door. That is never done again, but it ends what was remembered. */
+  opensDoor: boolean;
 };
+
+/** `isDone`: the device was told, so there is nothing to make up for. */
+type WrittenListener = (device: DeviceRef, isDone: boolean) => void;
 
 @Injectable()
 export class DesiredStateLedger {
   private readonly logger = new Logger(DesiredStateLedger.name);
-  private readonly listeners = new Set<() => void>();
+  private readonly listeners = new Set<WrittenListener>();
 
   constructor(
     @Inject(DESIRED_STATE_STORE) private readonly store: DesiredStateStore,
@@ -27,7 +34,7 @@ export class DesiredStateLedger {
   ) {}
 
   /** Tells that something was written down on this instance. */
-  onWritten(listener: () => void): () => void {
+  onWritten(listener: WrittenListener): () => void {
     this.listeners.add(listener);
     return () => this.listeners.delete(listener);
   }
@@ -79,22 +86,26 @@ export class DesiredStateLedger {
   private async write(
     done: Pick<NewDesiredState, 'provider' | 'deviceId' | 'part' | 'action' | 'arguments' | 'effects'>,
     outcome: DeviceActionOutcome,
-    { attemptId, failsFlow }: FlowActionScope,
+    { attemptId, failsFlow, resourceId, opensDoor }: FlowActionScope,
   ): Promise<void> {
     const refused = outcome === 'rejected' || outcome === 'refused';
     // Whether the session ends all the same is known only later (`DesiredStateStore.keepRefused`).
     if (refused && attemptId === null) return;
-    const onlyOff = outcome === 'unreachable' && failsFlow && attemptId === null;
-    const effects = onlyOff && done.effects ? onlyOffOf(done.effects) : done.effects;
-    if (effects?.length === 0) return;
     const delivered = !refused && outcome !== 'unreachable';
+    // A door that was not opened is as it was.
+    if (opensDoor && !delivered) return;
+    const onlyOff = outcome === 'unreachable' && failsFlow && attemptId === null;
+    const set = onlyOff && done.effects ? onlyOffOf(done.effects) : done.effects;
+    if (set?.length === 0) return;
+    const effects = opensDoor && set ? set.map(({ state }) => ({ state, value: null })) : set;
     try {
-      await this.store.add({ ...done, effects, onlyOff, refused, delivered, attemptId });
+      await this.store.add({ ...done, effects, onlyOff, refused, delivered, attemptId, resourceId });
     } catch (error) {
       // The device did what it was told; the flow goes on.
       this.logger.error(`What a flow set on the device ${done.deviceId} could not be remembered`, error);
       return;
     }
-    for (const listener of [...this.listeners]) listener();
+    const device = { provider: done.provider, deviceId: done.deviceId };
+    for (const listener of [...this.listeners]) listener(device, delivered && attemptId === null);
   }
 }

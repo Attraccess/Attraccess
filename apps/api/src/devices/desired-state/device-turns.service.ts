@@ -84,13 +84,12 @@ export class DeviceTurnsService {
     });
   }
 
-  /** In the order they came, but a flow never waits behind a restore that has not started. */
+  /** In the order they came, but flows first: a restore that has not started waits for all of them. */
   private startNext(turns: Turn[]): void {
-    for (const [index, turn] of turns.entries()) {
+    const flowsFirst = [...turns].sort((a, b) => Number(a.kind === 'restore') - Number(b.kind === 'restore'));
+    for (const [index, turn] of flowsFirst.entries()) {
       if (turn.started) continue;
-      const before = turns.filter(
-        (other, at) => other !== turn && (other.started || (at < index && other.kind !== 'restore')),
-      );
+      const before = flowsFirst.filter((other, at) => other !== turn && (other.started || at < index));
       if (before.every((other) => canRunBeside(turn.kind, other.kind))) turn.start();
     }
   }

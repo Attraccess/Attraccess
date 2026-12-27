@@ -1,6 +1,6 @@
 import { DeviceDesiredState, DeviceInterruption } from '@attraccess/database-entities';
 import { Inject, Injectable } from '@nestjs/common';
-import { In } from 'typeorm';
+import { In, IsNull } from 'typeorm';
 import type {
   DesiredStateEntry,
   DesiredStateStore,
@@ -9,7 +9,7 @@ import type {
   LastRestore,
   NewDesiredState,
 } from '../../../devices/desired-state/desired-state-store.port';
-import { outdated } from '../../../devices/desired-state/state-effects';
+import { onlyOffOf, outdated } from '../../../devices/desired-state/state-effects';
 import type { DeviceRef } from '../../../devices/model/node-config';
 import type { TransactionContext } from '../../transaction-context';
 import { UNIT_OF_WORK, type UnitOfWork } from '../../unit-of-work';
@@ -37,17 +37,19 @@ export class TypeOrmDesiredStateStore implements DesiredStateStore {
 
   async add(entry: NewDesiredState): Promise<void> {
     await this.unitOfWork.run(async (scope) => {
+      let { resourceId } = entry;
       const states = this.states(scope);
       if (entry.attemptId !== null) {
         // The attempt cannot be undone or finished before this is written; one that is gone was undone.
-        const held: unknown[] = await states.query(
-          `SELECT 1 FROM "resource_usage_lifecycle_attempt" WHERE "id" = $1 FOR KEY SHARE`,
+        const held: { resourceId: number }[] = await states.query(
+          `SELECT "resourceId" FROM "resource_usage_lifecycle_attempt" WHERE "id" = $1 FOR KEY SHARE`,
           [entry.attemptId],
         );
         if (held.length === 0) return;
+        ({ resourceId } = held[0]);
       }
       const { provider, deviceId, part } = entry;
-      await states.insert(entry as Parameters<typeof states.insert>[0]);
+      await states.insert({ ...entry, resourceId } as Parameters<typeof states.insert>[0]);
       const known: DesiredStateEntry[] = await states.find({
         where: { provider, deviceId, part },
         order: { id: 'ASC' },
@@ -74,8 +76,20 @@ export class TypeOrmDesiredStateStore implements DesiredStateStore {
     await this.states(context).delete({ attemptId });
   }
 
-  async keepRefused(attemptId: string, context?: TransactionContext): Promise<void> {
-    await this.states(context).update({ attemptId, refused: true }, { refused: false, delivered: false });
+  async settleFailedEnd(attemptId: string, idleResourceId: number | null, context?: TransactionContext): Promise<void> {
+    const states = this.states(context);
+    await states.update({ attemptId, refused: true }, { refused: false, delivered: false });
+    if (idleResourceId === null) return;
+    for (const { id, effects } of await states.find({ where: { resourceId: idleResourceId, attemptId: IsNull() } })) {
+      const off = effects && onlyOffOf(effects);
+      if (off?.length === 0) await states.delete({ id });
+      else await states.update({ id }, { onlyOff: true, effects: off } as Parameters<typeof states.update>[1]);
+    }
+  }
+
+  async devicesWithInterruption(provider: string): Promise<DeviceRef[]> {
+    const rows = await this.interruptions().find({ where: { provider } });
+    return rows.map(({ deviceId }) => ({ provider, deviceId }));
   }
 
   async interruption({ provider, deviceId }: DeviceRef): Promise<DeviceInterruptionRecord> {

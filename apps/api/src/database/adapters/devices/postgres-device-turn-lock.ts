@@ -5,9 +5,9 @@ import type { DeviceTurnKind, DeviceTurnLock } from '../../../devices/desired-st
 import { parsePostgresConfig, sslOption } from '../../postgres/postgres-config';
 
 /** Restores alone, every flow action beside other flow actions. The second key is made from the device's part. */
-export const DEVICE_TURN_GATE_NAMESPACE = 584_588;
+const DEVICE_TURN_GATE_NAMESPACE = 584_588;
 /** The flow actions that set a state, among each other. */
-export const DEVICE_TURN_SET_NAMESPACE = 584_589;
+const DEVICE_TURN_SET_NAMESPACE = 584_589;
 
 const ANSWER_WITHIN_MS = 5_000;
 
@@ -80,6 +80,8 @@ export class PostgresDeviceTurnLock implements DeviceTurnLock, OnModuleDestroy {
       ssl: sslOption(ssl),
       application_name: 'attraccess-device-turns',
       keepAlive: true,
+      // It is idle for hours: without this a firewall drops it unnoticed, and the next flow waits for an answer.
+      keepAliveInitialDelayMillis: 30_000,
       connectionTimeoutMillis: ANSWER_WITHIN_MS,
       query_timeout: ANSWER_WITHIN_MS,
     });

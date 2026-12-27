@@ -9,7 +9,7 @@ import type {
   DeviceDescription,
   DeviceValue,
 } from '@attraccess/plugins-backend-sdk';
-import { Injectable, Logger, Optional } from '@nestjs/common';
+import { Injectable, Logger } from '@nestjs/common';
 import type { FlowFailureKind } from '../../resources/flows/node-executors/node-executor.interface';
 import { DesiredStateLedger, type FlowActionScope } from '../desired-state/desired-state-ledger.service';
 import { DeviceNodeFailure, GONE, NOT_CONFIGURED } from '../errors';
@@ -46,7 +46,7 @@ export type ControlRun = {
   runId: string | undefined;
   compile: (template: string) => string;
   /** What the run belongs to, for what is remembered of the action. Null for a test run, which leaves no trace. */
-  scope?: FlowActionScope | null;
+  scope: FlowActionScope | null;
 };
 
 type Call = Pick<DeviceActionRequest, 'origin' | 'correlationId' | 'flow'> & {
@@ -61,11 +61,11 @@ export class DeviceControlService {
 
   constructor(
     private readonly registry: DeviceProviderRegistry,
-    @Optional() private readonly ledger?: DesiredStateLedger,
+    private readonly ledger: DesiredStateLedger,
   ) {}
 
   /** Throws a `DeviceNodeFailure` unless every part did it; a missing configuration throws a plain error. */
-  async control(config: Config, { nodeId, runId, compile, scope = null }: ControlRun): Promise<ControlResult> {
+  async control(config: Config, { nodeId, runId, compile, scope }: ControlRun): Promise<ControlResult> {
     const [device, action, parts, label] = [
       deviceRefOf(config),
       actionKeyOf(config),
@@ -109,7 +109,7 @@ export class DeviceControlService {
       ),
     );
     if (!('description' in found) && found.outcome === 'unreachable' && call.scope) {
-      await this.ledger?.unresolved(device, parts, action, given, call.scope);
+      await this.ledger.unresolved(device, parts, action, given, call.scope);
     }
     const outcome = worstOutcome(results.map((result) => result.outcome));
     const worst = results.find((result) => result.outcome === outcome) as PartResult;
@@ -172,7 +172,7 @@ export class DeviceControlService {
       flow: call.flow,
     };
     const send = () => this.send(device, action, request);
-    if (!this.ledger || call.origin !== 'flow') return send();
+    if (call.origin !== 'flow') return send();
     return this.ledger.inTurn(device, part, action, values, call.scope ?? null, send);
   }
 
