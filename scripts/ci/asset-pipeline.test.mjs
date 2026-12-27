@@ -6,6 +6,7 @@ import { test } from 'node:test';
 import os from 'node:os';
 import { spawnSync } from 'node:child_process';
 import { selectTests, shardNames } from './ci-test-projects.mjs';
+import { assertPublishedListHandover, runStep } from './published-plugins-handover.test-utils.mjs';
 
 const require = createRequire(import.meta.url);
 const nxRoot = path.dirname(require.resolve('nx/package.json'));
@@ -219,45 +220,10 @@ test('nightly publishes plugins and the image from one gate and never moves nigh
   assert.equal(containerize[promoteIndex].env.IMAGE_DIGEST, '${{ steps.image.outputs.digest }}');
 });
 
-/** Runs a workflow `run` script with bash -e (GitHub's default shell) and fake commands from `bin` first on PATH. */
-function runStep(step, bin, env = {}) {
-  const output = path.join(bin, 'output');
-  fs.writeFileSync(output, '');
-  const result = spawnSync('bash', ['-e', '-c', step.run], {
-    encoding: 'utf8',
-    env: { ...process.env, ...step.env, PATH: `${bin}:${process.env.PATH}`, GITHUB_OUTPUT: output, ...env },
-  });
-  return { ...result, output: fs.readFileSync(output, 'utf8').trim() };
-}
-
-/** The publish step's `replaced` output, with a fake publish plan that "publishes" `plan` (and writes it to --out). */
-function publishedOutput(step, plan) {
-  const bin = fs.mkdtempSync(path.join(os.tmpdir(), 'publish-plan-'));
-  try {
-    fs.writeFileSync(path.join(bin, 'plan.json'), JSON.stringify({ channel: 'x', head: 'h', plan }));
-    fs.writeFileSync(
-      path.join(bin, 'node'),
-      '#!/bin/sh\nfor a in "$@"; do case "$a" in --out=*) cp "$FAKE/plan.json" "${a#--out=}";; esac; done\n',
-      { mode: 0o755 },
-    );
-    const result = runStep(step, bin, { FAKE: bin, RUNNER_TEMP: bin });
-    assert.equal(result.status, 0, result.stderr);
-    return result.output;
-  } finally {
-    fs.rmSync(bin, { recursive: true, force: true });
-  }
-}
-
-/** A plan where wago (replacing 0.2.0) and shelly (new on the dist-tag) were published and matter was skipped. */
-const examplePlan = [
-  { name: '@attraccess/plugin-wago', publish: true, version: '0.2.2', publishedVersion: '0.2.0' },
-  { name: '@attraccess/plugin-matter', publish: false, publishedVersion: '0.5.0' },
-  { name: '@attraccess/plugin-shelly', publish: true, version: '0.3.0', publishedVersion: null },
-];
-
 /** The checks that run code downloaded from npm: read-only, and nothing they touch is saved for later jobs. */
 function assertReadOnlyNpmCheck(job, name) {
   assert.deepEqual(job.permissions, { contents: 'read' }, name);
+  assert.equal(job.environment, undefined, name);
   assert.equal(job.env.NX_SELF_HOSTED_REMOTE_CACHE_ACCESS_TOKEN, '${{ secrets.NX_CACHE_TOKEN_RO }}', name);
   assert.equal(job.steps.find((step) => step.uses?.startsWith('actions/checkout')).with['persist-credentials'], false);
   assert.equal(job.steps.find((step) => step.uses === './.github/actions/setup').with['pnpm-cache'], 'false', name);
@@ -269,6 +235,9 @@ function assertReadOnlyNpmCheck(job, name) {
   // It fails red.
   assert.equal(job['continue-on-error'], undefined, name);
   const check = job.steps.find((step) => /api:verify-published-plugins/.test(step.run ?? ''));
+  // It always runs, except after a failed step.
+  assert.equal(check.if, undefined, name);
+  assert.equal(check['continue-on-error'], undefined, name);
   assert.equal(
     check.run,
     `pnpm nx run api:verify-published-plugins --dist-tag=${check.env.DIST_TAG ? '"$DIST_TAG"' : 'latest'} ` +
@@ -307,17 +276,8 @@ test('nightly checks each published dist-tag after publishing, without gating an
   assert.equal(check.name, 'Check published plugin packages (${{ matrix.dist-tag }})');
   const step = assertReadOnlyNpmCheck(check, 'nightly');
   assert.equal(step.env.DIST_TAG, '${{ matrix.dist-tag }}');
-  // The nightly publishes `next` only; that check waits past the versions its publish replaced.
-  assert.equal(step.env.REPLACED, "${{ matrix.dist-tag == 'next' && needs.publish-plugins.outputs.replaced || '' }}");
-  const publish = jobs['publish-plugins'];
-  assert.equal(publish.outputs.replaced, '${{ steps.publish.outputs.replaced }}');
-  assert.equal(
-    publishedOutput(
-      publish.steps.find((s) => s.id === 'publish'),
-      examplePlan,
-    ),
-    'replaced=@attraccess/plugin-wago@0.2.0,@attraccess/plugin-shelly@',
-  );
+  // The nightly publishes `next` only: that check needs the list, `latest` runs without one.
+  assertPublishedListHandover(jobs['publish-plugins'], check, "matrix.dist-tag == 'next'");
 });
 
 test('a nightly where only the npm package checks failed counts as published', () => {
@@ -426,12 +386,9 @@ test('release publishes plugins on latest; no workflow publishes from the pushed
   const checkJob = release.jobs['check-npm-plugins'];
   assert.deepEqual(checkJob.needs, ['publish-plugins']);
   assert.equal(checkJob.if, "${{ !cancelled() && needs.publish-plugins.result == 'success' }}");
-  const check = assertReadOnlyNpmCheck(checkJob, 'release');
-  assert.equal(check.env.REPLACED, '${{ needs.publish-plugins.outputs.replaced }}');
-  assert.equal(publisher.outputs.replaced, '${{ steps.publish.outputs.replaced }}');
+  assertReadOnlyNpmCheck(checkJob, 'release');
   assert.equal(step.id, 'publish');
-  assert.equal(publishedOutput(step, examplePlan), 'replaced=@attraccess/plugin-wago@0.2.0,@attraccess/plugin-shelly@');
-  assert.equal(publishedOutput(step, [examplePlan[1]]), 'replaced=');
+  assertPublishedListHandover(publisher, checkJob, undefined);
   for (const job of ['plugins', 'publish-plugins']) {
     const { steps } = release.jobs[job];
     assert.ok(!steps.some((s) => /verify-published-plugins/.test(s.run ?? '')), `no npm code in ${job}`);
