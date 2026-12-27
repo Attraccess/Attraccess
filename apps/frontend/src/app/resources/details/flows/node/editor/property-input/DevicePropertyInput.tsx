@@ -136,11 +136,11 @@ export function DevicePropertyInput(props: Readonly<Props>) {
                   <ListBox.Item
                     key={keyOf(device)}
                     id={keyOf(device)}
-                    textValue={[device.title, nameOf(device), device.kind].filter(Boolean).join(' ')}
+                    textValue={[device.title, nameOf(device), device.kind?.[language]].filter(Boolean).join(' ')}
                   >
                     <AwaitedDeviceThumbnail picture={device.picture} size="xs" />
                     <Label>{device.title}</Label>
-                    {device.kind && <Description>{device.kind}</Description>}
+                    {device.kind && <Description>{device.kind[language]}</Description>}
                     <ListBox.ItemIndicator />
                   </ListBox.Item>
                 ))}

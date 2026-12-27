@@ -79,7 +79,7 @@ export type DeviceChoice = {
   deviceId: string;
   title: string;
   /** What the provider calls the device, such as "iPad". */
-  kind?: string;
+  kind?: DeviceText;
   picture: DevicePictureDto;
 };
 

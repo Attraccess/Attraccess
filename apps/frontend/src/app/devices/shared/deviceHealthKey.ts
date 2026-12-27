@@ -1,3 +1,4 @@
+import { IPAD_REASONS } from '@attraccess/application-models';
 import type { DeviceListItemDto, DeviceMissingReason } from '@attraccess/react-query-client';
 
 export const DEVICE_HEALTH_KEYS = [
@@ -22,5 +23,5 @@ export const deviceHealthKey = ({
   missing,
 }: Pick<DeviceListItemDto, 'health'> & { missing: `${DeviceMissingReason}` | null }): DeviceHealthKey => {
   if (missing === 'device_missing' || missing === 'provider_missing') return 'missing';
-  return health.reason === 'ipad_app_closed' ? 'appClosed' : health.state;
+  return health.reason === IPAD_REASONS.appClosed ? 'appClosed' : health.state;
 };

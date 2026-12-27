@@ -54,14 +54,15 @@ Eine Art fehlt in der Liste, wenn ihr Plugin nicht läuft oder Ihnen die Berecht
 
 **Geräte** → **Alle Geräte** zeigt jedes Gerät, egal welcher Art, mit Status, aktuellen Werten und den Flows, die es verwenden. Ein Klick auf eine Zeile öffnet das Gerät. Das ⋮-Menü hat **Bearbeiten** und **Löschen**.
 
-| Status               | Bedeutung                                                                   |
-| -------------------- | --------------------------------------------------------------------------- |
-| **Erreichbar**       | Alles in Ordnung                                                            |
-| **Im Ruhezustand**   | Es spart Strom und meldet sich selten. Das ist in Ordnung                   |
-| **Veraltet**         | Attraccess hat zu lange nichts von ihm gehört                               |
-| **Nicht erreichbar** | Es antwortet nicht. Prüfen Sie Strom und Netzwerk                           |
-| **Störung**          | Es antwortet, aber etwas stimmt nicht, zum Beispiel ist das Passwort falsch |
-| **Unbekannt**        | Attraccess kann es noch nicht sagen                                         |
+| Status                 | Bedeutung                                                                                               |
+| ---------------------- | ------------------------------------------------------------------------------------------------------- |
+| **Erreichbar**         | Alles in Ordnung                                                                                        |
+| **Im Ruhezustand**     | Es spart Strom und meldet sich selten. Das ist in Ordnung                                               |
+| **App nicht geöffnet** | Nur iPads: Die Attraccess-App ist nicht im Vordergrund. Das ist normal, solange jemand das iPad benutzt |
+| **Veraltet**           | Attraccess hat zu lange nichts von ihm gehört                                                           |
+| **Nicht erreichbar**   | Es antwortet nicht. Prüfen Sie Strom und Netzwerk                                                       |
+| **Störung**            | Es antwortet, aber etwas stimmt nicht, zum Beispiel ist das Passwort falsch                             |
+| **Unbekannt**          | Attraccess kann es noch nicht sagen                                                                     |
 
 Der Hinweis **Nicht alle Geräte können angezeigt werden** bedeutet: Ein Plugin ist nicht bereit, antwortet nicht, fehlt, ist deaktiviert oder nicht lizenziert. **Einstellungen öffnen** führt Sie dorthin. Bis es wieder läuft, können Flows seine Geräte nicht verwenden.
 

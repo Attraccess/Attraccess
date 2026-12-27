@@ -54,14 +54,15 @@ A kind is missing in the list when its plugin does not run or when you lack its 
 
 **Devices** → **All devices** lists every device, whatever kind it is, with its status, current values and the flows that use it. Click a row to open the device. The ⋮ menu has **Edit** and **Delete**.
 
-| Status            | Meaning                                                      |
-| ----------------- | ------------------------------------------------------------ |
-| **Reachable**     | All is well                                                  |
-| **Asleep**        | It saves power and reports rarely. This is fine              |
-| **Outdated**      | Attraccess has not heard from it for too long                |
-| **Not reachable** | It does not answer. Check power and network                  |
-| **Fault**         | It answers, but something is wrong, such as a wrong password |
-| **Unknown**       | Attraccess cannot tell yet                                   |
+| Status            | Meaning                                                                                     |
+| ----------------- | ------------------------------------------------------------------------------------------- |
+| **Reachable**     | All is well                                                                                 |
+| **Asleep**        | It saves power and reports rarely. This is fine                                             |
+| **App not open**  | Only iPads: the Attraccess app is not in front. This is normal while somebody uses the iPad |
+| **Outdated**      | Attraccess has not heard from it for too long                                               |
+| **Not reachable** | It does not answer. Check power and network                                                 |
+| **Fault**         | It answers, but something is wrong, such as a wrong password                                |
+| **Unknown**       | Attraccess cannot tell yet                                                                  |
 
 The notice **Not all devices can be shown** means that a plugin is not ready, does not answer, or is missing, disabled or not licensed. **Open the settings** takes you there. Until it works again, flows cannot use its devices.
 

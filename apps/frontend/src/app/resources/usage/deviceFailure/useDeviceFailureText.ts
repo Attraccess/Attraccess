@@ -1,4 +1,5 @@
 import { useCallback } from 'react';
+import { IPAD_REASONS } from '@attraccess/application-models';
 import { useTranslations } from '@attraccess/plugins-frontend-ui';
 import { DeviceFailure, getDeviceFailure } from './getDeviceFailure';
 import en from './en.json';
@@ -13,7 +14,7 @@ export interface DeviceFailureText {
 }
 
 /** Reasons that say what to do, not why: "Reason:" before them would read wrong. */
-const INSTRUCTIONS: ReadonlySet<string | undefined> = new Set(['ipad_app_not_open']);
+const INSTRUCTIONS: ReadonlySet<string | undefined> = new Set([IPAD_REASONS.notOpen]);
 
 /** The server's reasons come with and without one. */
 const withFullStop = (text: string) => (/[.!?…]$/.test(text) ? text : `${text}.`);

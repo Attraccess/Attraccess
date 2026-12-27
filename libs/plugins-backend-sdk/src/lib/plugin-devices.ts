@@ -174,7 +174,7 @@ export interface DeviceDescription {
   id: string;
   name: string;
   /** What the device is, in a word or two, such as `iPad`. Shown behind the name of the provider. */
-  kind?: string;
+  kind?: DeviceText;
   parts: readonly DevicePart[];
   health: DeviceHealth;
   /** Without news the device counts as `sleeping`, not as `unreachable`, as devices with a battery do. */
@@ -395,9 +395,10 @@ export interface DeviceActionRequest {
   correlationId: string | null;
   /**
    * The flow run and node, for the provider's own log; null outside a flow. `sessionChangeId` is there while the run is
-   * part of a session start or stop, which has not taken place yet and does not when the action fails.
+   * part of a session start or stop, which has not taken place yet and does not when the action fails. It is for the
+   * devices of Attraccess itself: nothing tells a plugin how that change went.
    */
-  flow: { runId: string; nodeId: string; sessionChangeId?: string } | null;
+  flow: { runId: string; nodeId: string; /** @internal */ sessionChangeId?: string } | null;
 }
 
 export interface DeviceActionResult {

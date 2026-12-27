@@ -15,7 +15,7 @@ vi.mock('../ui/useDeviceUis', () => ({
   ],
 }));
 
-it('finds an iPad whose app is closed as "Not open", not as asleep', () => {
+it('finds an iPad whose app is closed as "App not open", not as asleep', () => {
   const { result } = renderHook(() => useDeviceFilters([]));
   const health = result.current.find(({ id }) => id === 'health') as unknown as {
     matches: (device: object, value: string) => boolean;

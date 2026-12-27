@@ -2,7 +2,7 @@
   "allReachable": "Alle erreichbar",
   "someUnknown": "Status unbekannt",
   "notReachable": "{{count}} von {{total}} nicht erreichbar",
-  "appClosed": "{{count}} von {{total}} nicht geöffnet",
+  "appClosed": "App auf {{count}} von {{total}} nicht geöffnet",
   "problems": { "one": "{{count}} Problem", "many": "{{count}} Probleme" },
   "count": { "one": "{{count}} Gerät", "many": "{{count}} Geräte" },
   "link": "Alle Geräte",

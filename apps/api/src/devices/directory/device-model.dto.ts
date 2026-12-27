@@ -287,8 +287,11 @@ export class DeviceSummaryDto {
   @ApiProperty({ description: 'The ID while the device is missing' })
   name!: string;
 
-  @ApiPropertyOptional({ description: 'What the device is, if its provider says so', example: 'iPad' })
-  kind?: string;
+  @ApiPropertyOptional({
+    type: DeviceTextDto,
+    description: 'What the device is, such as "iPad", if its provider says so',
+  })
+  kind?: DeviceText;
 
   @ApiProperty({ type: DeviceHealthDto })
   health!: DeviceHealth;

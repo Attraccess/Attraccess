@@ -7,7 +7,7 @@
     "faulted": "Störung",
     "unknown": "Unbekannt",
     "missing": "Fehlt",
-    "appClosed": "Nicht geöffnet"
+    "appClosed": "App nicht geöffnet"
   },
   "missing": {
     "provider_missing": "Das Plugin dieses Geräts fehlt, ist deaktiviert oder nicht lizenziert",

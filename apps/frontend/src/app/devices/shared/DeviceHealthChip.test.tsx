@@ -8,9 +8,9 @@ afterEach(cleanup);
 
 const health = (reason: string | null) => ({ state: 'sleeping', since: null, reason }) as DeviceHealthDto;
 
-it('calls an iPad whose app is closed "not open", not asleep, and says that this is normal', () => {
+it('calls an iPad whose app is closed "app not open", not asleep, and says that this is normal', () => {
   render(<DeviceHealthChip health={health('ipad_app_closed')} missing={null} />);
-  expect(screen.getByText('Not open')).toBeInTheDocument();
+  expect(screen.getByText('App not open')).toBeInTheDocument();
   expect(screen.getByText(/The app is not open. This is normal/)).toBeInTheDocument();
   cleanup();
   render(<DeviceHealthChip health={health(null)} missing={null} />);

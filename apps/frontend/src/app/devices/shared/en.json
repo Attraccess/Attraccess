@@ -7,7 +7,7 @@
     "faulted": "Fault",
     "unknown": "Unknown",
     "missing": "Missing",
-    "appClosed": "Not open"
+    "appClosed": "App not open"
   },
   "missing": {
     "provider_missing": "The plugin of this device is missing, disabled or not licensed",

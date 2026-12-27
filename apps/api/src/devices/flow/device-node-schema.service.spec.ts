@@ -44,6 +44,14 @@ describe('settings of the device nodes', () => {
     });
   });
 
+  it('names the kind of a device whose provider says it', async () => {
+    const kind = { en: 'Socket', de: 'Steckdose' };
+    fake.devices.set('plug', { ...plugDescription(), kind });
+    const { properties } = await schema('changed', {});
+    expect(properties.deviceId.devices).toMatchObject([{ title: 'Air' }, { title: 'Laser plug', kind }]);
+    expect((properties.deviceId.devices as object[])[0]).not.toHaveProperty('kind');
+  });
+
   describe('the list of devices', () => {
     const titles = async () => {
       const { properties } = await schema('changed', {});
