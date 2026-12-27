@@ -26,8 +26,8 @@ export type AuditFilters = {
   to: string;
 };
 
-/** An event of a device arrives later than it happened when the device was offline. */
-const LATE_AFTER_MS = 60_000;
+/** An event of a device arrives later than it happened when the device was offline. Its clock may be a little behind. */
+const LATE_AFTER_MS = 2 * 60_000;
 
 /** When it happened, for an entry that arrived only later. */
 export function lateHappenedAt({ at, details }: AuditEntryDto): string | undefined {

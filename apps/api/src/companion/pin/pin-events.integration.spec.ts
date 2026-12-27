@@ -174,6 +174,11 @@ describe('PIN events', () => {
         { happenedAt: now + minutes(1440 - 5), sentAt: now + minutes(1440) },
         '2027-01-10T11:55:00.000Z',
       ],
+      [
+        'a message that was on its way for a minute',
+        { happenedAt: now - minutes(31), sentAt: now - minutes(1) },
+        '2027-01-10T11:29:00.000Z',
+      ],
       ['a clock that was set back since', { happenedAt: now + minutes(90), sentAt: now }, '2027-01-10T12:00:00.000Z'],
       ['a clock that started in 1970', { happenedAt: 1_000, sentAt: now }, undefined],
     ])('is right with %s', async (_, event, expected) => {

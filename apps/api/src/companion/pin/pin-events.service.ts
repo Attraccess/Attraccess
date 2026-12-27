@@ -32,13 +32,18 @@ const OLDEST_EVENT_MS = 366 * DAY_MS;
 /** An app that was switched off for longer than this may send an event a second time. */
 const REMEMBER_MS = 400 * DAY_MS;
 
+/** A message may have been on its way for so long. A clock that is behind by less than this counts as right. */
+const LONGEST_WAY_MS = 2 * 60 * 1000;
+
 /** By the clock of the server. Undefined when nobody can tell. Never in the future. */
 export function happenedAt(
   event: Pick<CompanionPinEventDto, 'happenedAt' | 'sentAt'>,
   now: number,
 ): string | undefined {
   const age = Math.max(0, event.sentAt - event.happenedAt);
-  return age > OLDEST_EVENT_MS ? undefined : new Date(now - age).toISOString();
+  const way = now - event.sentAt;
+  const sentAt = way >= 0 && way <= LONGEST_WAY_MS ? event.sentAt : now;
+  return age > OLDEST_EVENT_MS ? undefined : new Date(sentAt - age).toISOString();
 }
 
 @Injectable()
