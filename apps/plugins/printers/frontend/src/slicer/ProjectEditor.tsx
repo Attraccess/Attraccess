@@ -20,7 +20,6 @@ import { ResultPanel } from './ResultPanel';
 import { SaveGuard } from './SaveGuard';
 import { SimpleChoices } from './SimpleChoices';
 import { SliceBar } from './SliceBar';
-import { fetchFileOn } from './slicerApi';
 import { useDraft } from './useDraft';
 import { useMeshes } from './useMeshes';
 import { useSliceOutcome } from './useSliceOutcome';
@@ -55,7 +54,7 @@ export function ProjectEditor({
     meshInfos,
     change,
     saved,
-    take,
+    reload,
     flush,
     upload,
     isUploading,
@@ -137,8 +136,7 @@ export function ProjectEditor({
   };
 
   const loadAgain = async () => {
-    const view = await fetchFileOn(project.id, project.printerId);
-    if (!take(view, draft)) return;
+    const view = await reload();
     slicing.clear();
     select(view.objects[0]?.id ?? null);
     await slicing.reload();

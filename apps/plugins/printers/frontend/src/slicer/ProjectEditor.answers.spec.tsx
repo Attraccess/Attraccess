@@ -541,6 +541,55 @@ describe('a save the server only gets to after a later one', () => {
   });
 });
 
+describe('loading the file again', () => {
+  const changedElsewhere = async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    editor();
+    await field('Position X (mm)');
+    moveElsewhere(33);
+    await move(70);
+    await pass(800);
+    expect(elsewhere()).toBeTruthy();
+  };
+  const loadAgain = () => fireEvent.click(screen.getByRole('button', { name: 'Load again' }));
+  const shown = async () => (await field('Position X (mm)')).value;
+
+  it.each([
+    ['not sent yet', 0],
+    ['due to be saved', 800],
+  ])('wins over a change made while it is on its way and %s', async (_what, waited) => {
+    await changedElsewhere();
+    let arrive = () => undefined as void;
+    vi.mocked(fetchFileOn).mockImplementationOnce(async () => {
+      await new Promise<void>((resolve) => (arrive = resolve));
+      return view();
+    });
+    loadAgain();
+    await move(80);
+    await pass(waited);
+    await act(async () => arrive());
+    await pass(800);
+    expect(await shown()).toBe('33');
+    expect(server.objects[0].x).toBe(33);
+    expect(elsewhere()).toBeNull();
+    expect(notSaved()).toBeNull();
+    // And it saves again from there.
+    await move(90);
+    await pass(800);
+    expect(server.objects[0].x).toBe(90);
+    expect(elsewhere()).toBeNull();
+  });
+
+  it('keeps the change when the file cannot be read', async () => {
+    await changedElsewhere();
+    vi.mocked(fetchFileOn).mockRejectedValueOnce(noAnswer());
+    loadAgain();
+    await pass(800);
+    expect(await shown()).toBe('70');
+    expect(elsewhere()).toBeTruthy();
+  });
+});
+
 describe('a model that never arrived, and one added elsewhere', () => {
   it('takes the other one in only with a notice', async () => {
     vi.useFakeTimers({ shouldAdvanceTime: true });

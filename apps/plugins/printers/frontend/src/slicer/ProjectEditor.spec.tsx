@@ -401,17 +401,16 @@ describe('a project that is changed elsewhere too', () => {
     expect(window.dispatchEvent(new Event('beforeunload', { cancelable: true }))).toBe(true);
   });
 
-  it('is not loaded over a change made and saved meanwhile', async () => {
+  it('is loaded over a change made meanwhile, which is not sent', async () => {
     await seenElsewhere();
     let answer: () => void = () => undefined;
     vi.mocked(fetchFileOn).mockReturnValue(new Promise((resolve) => (answer = () => resolve(elsewhere))));
     fireEvent.click(button('Load again'));
-    savesAs('r3');
-    vi.mocked(fetchJob).mockResolvedValue({ ...doneJob, revision: 'r3', outdated: true });
     await enter('Position X (mm)', '70');
-    await waitFor(() => expect(saveFile).toHaveBeenCalled());
     await act(async () => answer());
-    expect((await field('Position X (mm)')).value).toBe('70');
+    await waitFor(async () => expect((await field('Position X (mm)')).value).toBe('90'));
+    expect(changed()).toBeNull();
+    expect(saveFile).not.toHaveBeenCalled();
   });
 
   it('is not meant when an own change overtakes the request to slice', async () => {

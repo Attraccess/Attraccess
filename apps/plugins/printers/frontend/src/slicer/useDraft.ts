@@ -64,6 +64,8 @@ export function useDraft(project: ProjectView) {
   /** The last save or upload, with the revision the project has since. */
   const saving = useRef(Promise.resolve(project.revision));
   const inFlight = useRef(0);
+  /** How often the file was loaded anew: a save asked for before that is not sent after it. */
+  const loads = useRef(0);
   const uploads = useRef(0);
   const [isUploading, setUploading] = useState(false);
   /** Set while the server may hold something of this editor's that it has not heard of. */
@@ -180,10 +182,13 @@ export function useDraft(project: ProjectView) {
       dirty.current = false;
       inFlight.current += 1;
       settle();
+      const load = loads.current;
       // One after the other, so an older change never overwrites a newer one.
       saving.current = saving.current
         .catch(() => undefined)
         .then(async () => {
+          // Loaded anew since: what was asked for is given up.
+          if (load !== loads.current) return null;
           if (isLooking) await rebase();
           if (!isDue) return null;
           try {
@@ -226,6 +231,37 @@ export function useDraft(project: ProjectView) {
     },
     [send, rebase, keep, settle, id],
   );
+
+  /**
+   * Takes over the file as the server has it, in place of everything here, also of what is changed while it is read. One
+   * link in the chain of saves, so nothing is on its way by then and what is asked for later follows it.
+   */
+  const reload = useCallback((): Promise<ProjectView> => {
+    const loaded = saving.current
+      .catch(() => undefined)
+      .then(async () => {
+        const view = await fetchFileOn(id, printerId);
+        loads.current += 1;
+        dirty.current = false;
+        unsure.current = [];
+        lost.current = [];
+        mustLook.current = false;
+        setRetry(null);
+        setFailure(null);
+        learn(view.meshes);
+        latest.current = { objects: view.objects, choices: view.choices };
+        setDraft(latest.current);
+        keep(latest.current, view);
+        settle();
+        return view;
+      });
+    saving.current = loaded.then(
+      () => base.current.revision,
+      () => base.current.revision,
+    );
+    trackSave(id, saving.current);
+    return loaded;
+  }, [learn, keep, settle, id, printerId]);
 
   /** Sends a model; without an answer the server is asked whether it has it all the same. */
   const deliver = useCallback(
@@ -307,24 +343,6 @@ export function useDraft(project: ProjectView) {
     [flush, deliver, settle, id],
   );
 
-  /** Takes over the project as it was changed elsewhere in place of `shown`; false when that was edited meanwhile. */
-  const take = (view: ProjectView, shown: Draft): boolean => {
-    if (latest.current !== shown || inFlight.current > 0 || uploads.current > 0) return false;
-    dirty.current = false;
-    setRetry(null);
-    setFailure(null);
-    learn(view.meshes);
-    unsure.current = [];
-    lost.current = [];
-    mustLook.current = false;
-    latest.current = { objects: view.objects, choices: view.choices };
-    saving.current = Promise.resolve(view.revision);
-    setDraft(latest.current);
-    keep(latest.current, view);
-    settle();
-    return true;
-  };
-
   useEffect(() => {
     if (!dirty.current) return;
     const timer = setTimeout(() => void flush().catch(() => undefined), SAVE_AFTER_MS);
@@ -374,7 +392,7 @@ export function useDraft(project: ProjectView) {
     meshInfos,
     change,
     saved,
-    take,
+    reload,
     flush,
     upload,
     isUploading,
