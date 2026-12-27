@@ -12,6 +12,8 @@ import type {
 import { Injectable, Logger } from '@nestjs/common';
 import type { FlowFailureKind } from '../../resources/flows/node-executors/node-executor.interface';
 import { DesiredStateLedger, type FlowActionScope } from '../desired-state/desired-state-ledger.service';
+import type { StateEffect } from '../desired-state/desired-state-store.port';
+import { effectsUnfit } from '../desired-state/state-effects';
 import { DeviceNodeFailure, GONE, NOT_CONFIGURED } from '../errors';
 import { isDone, judgedOutcome, worstOutcome } from '../model/action-outcome';
 import { argumentValues, configuredArguments, InvalidArgumentError } from '../model/arguments';
@@ -108,8 +110,9 @@ export class DeviceControlService {
           : { part, ...found, data: null },
       ),
     );
-    if (!('description' in found) && found.outcome === 'unreachable' && call.scope) {
-      await this.ledger.unresolved(device, parts, action, given, call.scope);
+    if (!('description' in found) && call.scope) {
+      if (found.outcome === 'unreachable') await this.ledger.unresolved(device, parts, action, given, call.scope);
+      else for (const part of parts) await this.unfit(device, part, action, given, call);
     }
     const outcome = worstOutcome(results.map((result) => result.outcome));
     const worst = results.find((result) => result.outcome === outcome) as PartResult;
@@ -122,6 +125,18 @@ export class DeviceControlService {
       data: worst.data,
       ...(results.length > 1 ? { parts: results } : {}),
     };
+  }
+
+  /** Nothing is sent, but what flows set before must not count for ever. `effects` null: nobody knows what it sets. */
+  private async unfit(
+    device: DeviceRef,
+    part: string,
+    key: string,
+    given: Readonly<Record<string, unknown>>,
+    { origin, scope }: Call,
+    effects: StateEffect[] | null = null,
+  ): Promise<void> {
+    if (origin === 'flow' && scope) await this.ledger.unfit(device, part, { key, effects }, given, scope);
   }
 
   private async lookUp({ provider, deviceId }: DeviceRef): Promise<LookedUp> {
@@ -148,7 +163,10 @@ export class DeviceControlService {
     given: Readonly<Record<string, unknown>>,
     call: Call,
   ): Promise<Omit<PartResult, 'part'>> {
-    const refused = (reason: string) => ({ outcome: 'refused' as const, reason, data: null });
+    const refused = async (reason: string, effects: StateEffect[] | null = null) => {
+      await this.unfit(device, partKey, actionKey, given, call, effects);
+      return { outcome: 'refused' as const, reason, data: null };
+    };
     const part = partOf(description, partKey);
     if (!part) return refused(GONE.part);
     const action = part.actions.find(({ key }) => key === actionKey);
@@ -157,7 +175,7 @@ export class DeviceControlService {
     try {
       values = argumentValues(action, given);
     } catch (error) {
-      if (error instanceof InvalidArgumentError) return refused(error.message);
+      if (error instanceof InvalidArgumentError) return refused(error.message, effectsUnfit(action, part.states));
       throw error;
     }
     const request: DeviceActionRequest = {

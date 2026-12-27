@@ -12,7 +12,7 @@ export interface DesiredStateEntry extends DeviceRef {
   part: string;
   action: string;
   arguments: Record<string, unknown>;
-  /** Null while the device could not be looked up: what the action sets is found out when it is back. */
+  /** Null when nobody knew what the action sets, as when the device could not be looked up: found out when it is back. */
   effects: StateEffect[] | null;
   /** Only what the action switches off counts. */
   onlyOff: boolean;
@@ -56,8 +56,8 @@ export interface DesiredStateStore {
   undoAttempt(attemptId: string, context?: TransactionContext): Promise<void>;
   /**
    * The session ended as usual, also after its flow went on although a device refused something; before the attempt is
-   * deleted. What a device refused to switch off counts: nothing may start without a session. The rest it refused is
-   * as it was before.
+   * deleted. What a device refused to switch off counts: nothing may start without a session. So does a refused step of
+   * which nobody knows what it sets. The rest that was refused is as it was before.
    */
   settleEnd(attemptId: string, context?: TransactionContext): Promise<void>;
   /**

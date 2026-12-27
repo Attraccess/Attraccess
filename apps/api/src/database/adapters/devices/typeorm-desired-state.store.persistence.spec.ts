@@ -101,6 +101,7 @@ describe('TypeOrmDesiredStateStore on real PostgreSQL', () => {
       ],
     });
     await store.add(entry('off', 'on', false, { attemptId: 'end', part: 'fourth' }));
+    await store.add({ ...entry('lost', 'on', false, { ...refused, part: 'fifth' }), effects: null });
     await store.settleEnd('end');
     expect(
       (await store.entries(plug)).map((row) => [row.part, row.refused, row.delivered, row.onlyOff, row.effects]),
@@ -109,6 +110,7 @@ describe('TypeOrmDesiredStateStore on real PostgreSQL', () => {
       ['second', true, true, false, [{ state: 'level', value: 40 }]],
       ['third', false, false, true, [{ state: 'on', value: false }]],
       ['fourth', false, true, false, [{ state: 'on', value: false }]],
+      ['fifth', false, false, true, null],
     ]);
   });
 

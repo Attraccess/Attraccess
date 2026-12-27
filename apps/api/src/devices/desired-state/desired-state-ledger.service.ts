@@ -2,7 +2,12 @@
 import type { DeviceAction, DeviceActionOutcome, DevicePart, DeviceValue } from '@attraccess/plugins-backend-sdk';
 import { Inject, Injectable, Logger } from '@nestjs/common';
 import type { DeviceRef } from '../model/node-config';
-import { DESIRED_STATE_STORE, type DesiredStateStore, type NewDesiredState } from './desired-state-store.port';
+import {
+  DESIRED_STATE_STORE,
+  type DesiredStateStore,
+  type NewDesiredState,
+  type StateEffect,
+} from './desired-state-store.port';
 import { DeviceTurnsService } from './device-turns.service';
 import { effectsOf, isRestorable, onlyOffOf } from './state-effects';
 
@@ -81,6 +86,31 @@ export class DesiredStateLedger {
     for (const part of parts) {
       await this.write({ ...device, part, action, arguments: { ...given }, effects: null }, 'unreachable', scope);
     }
+  }
+
+  /**
+   * The step does not fit the device any more, so the device was told nothing. It only matters when something older is
+   * remembered, which must not count once the session ended (`DesiredStateStore.settleEnd`).
+   */
+  async unfit(
+    device: DeviceRef,
+    part: string,
+    action: { key: string; effects: StateEffect[] | null },
+    given: Readonly<Record<string, unknown>>,
+    scope: FlowActionScope,
+  ): Promise<void> {
+    if (scope.attemptId === null) return;
+    try {
+      if (!(await this.store.entries(device)).some((entry) => entry.part === part)) return;
+    } catch (error) {
+      this.logger.error(`What is remembered of the device ${device.deviceId} could not be read`, error);
+      return;
+    }
+    await this.write(
+      { ...device, part, action: action.key, arguments: { ...given }, effects: action.effects },
+      'refused',
+      scope,
+    );
   }
 
   private async write(

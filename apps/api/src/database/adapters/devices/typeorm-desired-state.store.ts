@@ -79,9 +79,10 @@ export class TypeOrmDesiredStateStore implements DesiredStateStore {
   async settleEnd(attemptId: string, context?: TransactionContext): Promise<void> {
     const states = this.states(context);
     for (const { id, effects } of await states.find({ where: { attemptId, refused: true } })) {
-      const off = onlyOffOf(effects ?? []);
-      if (off.length === 0) continue;
-      await states.update({ id }, { refused: false, delivered: false, onlyOff: true, effects: off });
+      const off = effects && onlyOffOf(effects);
+      if (off?.length === 0) continue;
+      const left = { refused: false, delivered: false, onlyOff: true, ...(off && { effects: off }) };
+      await states.update({ id }, left);
     }
   }
 

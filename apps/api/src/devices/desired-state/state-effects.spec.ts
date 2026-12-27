@@ -1,6 +1,6 @@
 import type { DeviceAction, DeviceDescription, DeviceStateEffect } from '@attraccess/plugins-backend-sdk';
 import type { DesiredStateEntry } from './desired-state-store.port';
-import { effectsOf, isSame, outlook, restoreSteps } from './state-effects';
+import { effectsOf, effectsUnfit, isSame, outlook, restoreSteps } from './state-effects';
 
 const name = { en: 'x', de: 'x' };
 const act = (key: string, sets: DeviceStateEffect[], more: Partial<DeviceAction> = {}): DeviceAction => ({
@@ -101,6 +101,33 @@ describe('what is done again for a device that returned', () => {
     const unknown = done('two-on', {}, { effects: null });
     const newer = done('two-on', { two: true });
     expect(outlook([unknown, newer], described(twoOn))).toMatchObject({ gone: [], outrun: [unknown] });
+  });
+});
+
+describe('an action that cannot be done any more', () => {
+  const level = { key: 'level', name, type: 'number' as const };
+  const dim = [{ key: 'level', name, type: 'number' as const, required: true }];
+
+  it('ends the states it set, and all that is not off when nobody knows which', () => {
+    const [oneOn, twoOn] = ['one', 'two'].map((state) => act(`${state}-on`, [{ state, value: true }]));
+    const off = act('three-off', [{ state: 'three', value: false }]);
+    const older = [done('one-on', { one: true }), done('two-on', { two: true }), done('three-off', { three: false })];
+    const device = described(oneOn, twoOn, off);
+    expect(told(device, [...older, done('lost', { one: false })]).map(([key]) => key)).toEqual(['two-on', 'three-off']);
+    expect(told(device, [...older, done('lost', {}, { effects: null })])).toEqual([['three-off', {}]]);
+    // It is there after all, but switches nothing off, which is all that counts of it.
+    const beep = done('one-on', {}, { effects: null, onlyOff: true });
+    expect(told(device, [...older, beep])).toHaveLength(3);
+  });
+
+  it('would have set what it always sets; a number is no switching off, anything else may be', () => {
+    expect(effectsUnfit(act('off', [{ state: 'on', value: false }], { arguments: dim }), [])).toEqual([
+      { state: 'on', value: false },
+    ]);
+    const bright = act('dim', [{ state: 'level', argument: 'level' }], { arguments: dim });
+    expect(effectsUnfit(bright, [level])).toEqual([]);
+    expect(effectsUnfit(bright, [])).toBeNull();
+    expect(effectsUnfit(act('set', [{ state: 'on', argument: 'value' }], { arguments: value }), [])).toBeNull();
   });
 });
 

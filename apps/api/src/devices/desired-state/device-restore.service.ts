@@ -58,6 +58,8 @@ export type Returned = DeviceRef & {
 type Plan = {
   steps: RestoreStep[];
   gone: DesiredStateEntry[];
+  /** Those of them that are needed no longer: without the others, something older would count again. */
+  over: DesiredStateEntry[];
   outrun: DesiredStateEntry[];
   /** Parts that refused something in a session start or end that is still under way. */
   undecided: ReadonlySet<string>;
@@ -166,12 +168,12 @@ export class DeviceRestoreService {
     const pass: Pass = { unknown: false, pending: false };
     const description = await this.described(device);
     if (!description) return { unknown: true, pending: false };
-    const { steps, gone, outrun, undecided } = await this.plan(device, description);
+    const { steps, gone, over, outrun, undecided } = await this.plan(device, description);
     // What the device refused may still count: until that is known, what was before it does not.
     if (undecided.size > 0) pass.pending = true;
     // A device that just returned may not list everything yet: only what is still missing at the second look is over.
     if (gone.length > 0 && !isLast) pass.unknown = true;
-    await this.store.remove([...outrun, ...(isLast ? gone : [])].map(({ id }) => id));
+    await this.store.remove([...outrun, ...(isLast ? over : [])].map(({ id }) => id));
     for (const planned of steps) {
       const { entry } = planned;
       const key = stepKeyOf(planned);
@@ -243,6 +245,7 @@ export class DeviceRestoreService {
     return {
       steps: mode === 'none' ? [] : restoreSteps(found, description, mode),
       gone: found.gone,
+      over: found.gone.filter((entry) => !entries.some(({ part, id }) => part === entry.part && id < entry.id)),
       outrun: found.outrun,
       undecided: new Set(undecided.map(({ part }) => part)),
     };

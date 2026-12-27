@@ -51,8 +51,8 @@ export class InMemoryDesiredStateStore implements DesiredStateStore {
 
   async settleEnd(attemptId: string): Promise<void> {
     for (const row of this.rows) {
-      const off = onlyOffOf(row.effects ?? []);
-      if (row.attemptId !== attemptId || !row.refused || off.length === 0) continue;
+      const off = row.effects && onlyOffOf(row.effects);
+      if (row.attemptId !== attemptId || !row.refused || off?.length === 0) continue;
       Object.assign(row, { refused: false, delivered: false, onlyOff: true, effects: off });
     }
   }
