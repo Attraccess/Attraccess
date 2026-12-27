@@ -99,11 +99,13 @@ describe('TypeOrmDesiredStateStore on real PostgreSQL', () => {
     // The resource of the attempt counts, not the one the flow acted on.
     expect((await store.entries(plug)).map(({ resourceId }) => resourceId)).toEqual([1, 1, 1, 1]);
     await store.settleFailedEnd('end', 1);
-    expect((await store.entries()).map(({ part, action, onlyOff }) => [part, action, onlyOff])).toEqual([
-      ['second', 'set', true],
-      ['unknown', 'on', true],
-      ['main', 'on', false],
-      ['main', 'fan', false],
+    // What was switched on is ended, not deleted: an older entry would count again.
+    expect((await store.entries()).map(({ part, onlyOff, effects }) => [part, onlyOff, effects])).toEqual([
+      ['main', true, [{ state: 'on', value: null }]],
+      ['second', true, [{ state: 'relay', value: false }]],
+      ['unknown', true, null],
+      ['main', false, [{ state: 'on', value: true }]],
+      ['main', false, [{ state: 'fan', value: true }]],
     ]);
   });
 

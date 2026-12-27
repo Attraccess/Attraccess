@@ -55,6 +55,14 @@ export type Returned = DeviceRef & {
   tried: Set<number>;
 };
 
+type Plan = {
+  steps: RestoreStep[];
+  gone: DesiredStateEntry[];
+  outrun: DesiredStateEntry[];
+  /** Parts that refused something in a session start or end that is still under way. */
+  undecided: ReadonlySet<string>;
+};
+
 /** `unknown`: something could not be looked up. `pending`: something has to be waited for. */
 type Pass = { unknown: boolean; pending: boolean };
 type Done = { part: string; action: string; outcome: DeviceActionOutcome };
@@ -135,7 +143,8 @@ export class DeviceRestoreService {
         if (signal.aborted) return { unknown: false, pending: false };
         if (course.newest === null) {
           const entries = await this.prune(device);
-          for (const { id } of entries) device.tried.add(id);
+          // What the device refused was not tried: it counts, and is told, once the session ended all the same.
+          for (const { id, refused } of entries) if (!refused) device.tried.add(id);
           course.newest = Math.max(0, ...entries.map(({ id }) => id));
         }
         return await this.pass(device, course, course.newest, isLast, signal);
@@ -157,7 +166,9 @@ export class DeviceRestoreService {
     const pass: Pass = { unknown: false, pending: false };
     const description = await this.described(device);
     if (!description) return { unknown: true, pending: false };
-    const { steps, gone, outrun } = await this.plan(device, description);
+    const { steps, gone, outrun, undecided } = await this.plan(device, description);
+    // What the device refused may still count: until that is known, what was before it does not.
+    if (undecided.size > 0) pass.pending = true;
     // A device that just returned may not list everything yet: only what is still missing at the second look is over.
     if (gone.length > 0 && !isLast) pass.unknown = true;
     await this.store.remove([...outrun, ...(isLast ? gone : [])].map(({ id }) => id));
@@ -167,7 +178,7 @@ export class DeviceRestoreService {
       if (signal.aborted) return pass;
       if (settled.has(key)) continue;
       // A session start or end is under way; whether it counts is known when it is over.
-      if (entry.attemptId !== null) {
+      if (entry.attemptId !== null || undecided.has(entry.part)) {
         pass.pending = true;
         continue;
       }
@@ -190,8 +201,9 @@ export class DeviceRestoreService {
       }
       try {
         // A flow may have told the device something, or somebody may have changed the setting, while this waited.
-        const step = (await this.plan(device, description)).steps.find((one) => stepKeyOf(one) === key);
-        if (!step || step.entry.attemptId !== null) {
+        const now = await this.plan(device, description);
+        const step = now.steps.find((one) => stepKeyOf(one) === key);
+        if (!step || step.entry.attemptId !== null || now.undecided.has(entry.part)) {
           // What took its place may still be undone: then this one counts again.
           pass.pending = true;
           continue;
@@ -224,13 +236,16 @@ export class DeviceRestoreService {
     }
   }
 
-  private async plan(
-    device: DeviceRef,
-    description: DeviceDescription,
-  ): Promise<{ steps: RestoreStep[]; gone: DesiredStateEntry[]; outrun: DesiredStateEntry[] }> {
+  private async plan(device: DeviceRef, description: DeviceDescription): Promise<Plan> {
     const [{ mode }, entries] = await Promise.all([this.store.interruption(device), this.store.entries(device)]);
-    const { remembered, gone, outrun } = outlook(entries, description);
-    return { steps: mode === 'none' ? [] : restoreSteps(remembered, description, mode), gone, outrun };
+    const found = outlook(entries, description);
+    const undecided = entries.filter(({ refused, attemptId }) => refused && attemptId !== null);
+    return {
+      steps: mode === 'none' ? [] : restoreSteps(found, description, mode),
+      gone: found.gone,
+      outrun: found.outrun,
+      undecided: new Set(undecided.map(({ part }) => part)),
+    };
   }
 
   private async described({ provider, deviceId }: DeviceRef): Promise<DeviceDescription | null> {
@@ -260,7 +275,8 @@ export class DeviceRestoreService {
     if (!definition) return false;
     if (definition.readable) {
       const reading = await this.reads.readDescribed({ provider, deviceId }, { part, state }, description);
-      return reading.available && isSame(value, reading.value, definition);
+      // A provider that cannot tell an answer from an old value says so: better told once too often than left as it is.
+      return reading.available && reading.freshness !== 'unknown' && isSame(value, reading.value, definition);
     }
     const reading = await this.devices.until(
       provider,

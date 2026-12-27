@@ -41,6 +41,10 @@ const isOff = (value: DeviceValue | null): boolean =>
 const isOn = (value: DeviceValue | null): boolean =>
   value === true || (typeof value === 'string' && value.trim().toLowerCase() === 'on');
 
+/** What is left when nothing may be switched on or set: the rest is ended, so that nothing older counts instead. */
+export const endedButOff = (effects: readonly StateEffect[]): StateEffect[] =>
+  effects.map((effect) => (isOff(effect.value) ? effect : { ...effect, value: null }));
+
 export const onlyOffOf = (effects: readonly StateEffect[]): StateEffect[] =>
   effects.filter(({ value }) => isOff(value));
 
@@ -71,12 +75,16 @@ export function outdated(entries: readonly DesiredStateEntry[]): DesiredStateEnt
   );
 }
 
+/** A state that a newer entry ended, such as an opened door: nothing older may set it again. */
+export type Ended = { entry: DesiredStateEntry; part: string; state: string };
+
 export type Remembered = { entry: DesiredStateEntry; part: string; state: string; value: DeviceValue };
 
 /** Where each entry stands with the device as it is described now. */
 type Outlook = {
   /** The states that are remembered, by the entry that set them last. */
   remembered: Remembered[];
+  ended: Ended[];
   /** Entries whose part, action or state the device does not have now. It may only be missing for a moment. */
   gone: DesiredStateEntry[];
   /** Entries that a newer one turned out to replace. */
@@ -100,6 +108,9 @@ export function outlook(entries: readonly DesiredStateEntry[], description: Devi
   );
   return {
     remembered: remembered.sort((a, b) => a.entry.id - b.entry.id),
+    ended: [...current.values()].flatMap(({ entry, state, value }) =>
+      value === null ? [{ entry, part: entry.part, state }] : [],
+    ),
     gone,
     outrun: description ? outrunOf(entries, current).filter((entry) => !gone.includes(entry)) : [],
   };
@@ -129,10 +140,11 @@ function effectsNow(entry: DesiredStateEntry, description: DeviceDescription): S
   const effects = valuesSetBy(action, entry.arguments, part.states);
   if (!effects) return null;
   const known = entry.effects && new Map(entry.effects.map(({ state, value }) => [state, value]));
-  const kept = (entry.onlyOff ? onlyOffOf(effects) : effects)
+  const kept = effects
     .filter(({ state }) => !known || known.has(state))
-    // Written down as ended: the action opened a door, and that is never done again.
-    .map((effect) => (known?.get(effect.state) === null ? { ...effect, value: null } : effect));
+    // Written down as ended, such as an opened door: that is never done again, and nothing older counts instead.
+    .map((effect) => (known?.get(effect.state) === null ? { ...effect, value: null } : effect))
+    .filter(({ value }) => !entry.onlyOff || value === null || isOff(value));
   return kept.length > 0 ? kept : null;
 }
 
@@ -149,7 +161,7 @@ export const stepKeyOf = ({ entry, action }: RestoreStep): string => JSON.string
 
 /** The actions that put the remembered states back, in the order the flows did them. */
 export function restoreSteps(
-  remembered: readonly Remembered[],
+  { remembered, ended }: Pick<Outlook, 'remembered' | 'ended'>,
   description: DeviceDescription,
   mode: 'restore' | 'off',
 ): RestoreStep[] {
@@ -171,9 +183,10 @@ export function restoreSteps(
         ({ state, value }) =>
           !((mode === 'off' || entry.onlyOff) && isOn(value)) &&
           (value === null ||
-            remembered.every(
+            (remembered.every(
               (other) => other.part !== entry.part || other.state !== state || isSame(other.value, value),
-            )),
+            ) &&
+              ended.every((other) => other.entry === entry || other.part !== entry.part || other.state !== state))),
       );
     if (isAllowed(valuesSetBy(own, entry.arguments, part.states) ?? [])) {
       return [{ entry, states, action: entry.action, arguments: entry.arguments }];

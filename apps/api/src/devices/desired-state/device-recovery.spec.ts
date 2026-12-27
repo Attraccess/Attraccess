@@ -655,6 +655,30 @@ describe('a session start or end', () => {
     },
   );
 
+  it('that the device refused holds back what was before, and switches it off once the session ended', async () => {
+    const it = await bench();
+    await it.flow('on');
+    await during(it, 'off', 'rejected');
+    // It is back before the end is written down: the meter is still being read.
+    await it.powerCut({ on: false });
+    it.lamp.set('on', true);
+    await quiet(40);
+    expect(it.actions).toEqual([]);
+    await it.store.settleFailedEnd('attempt', null);
+    it.store.finishAttempt('attempt');
+    await eventually(() => expect(it.actions).toEqual(['off']));
+  });
+
+  it('that the device refused at the start leaves what was before, once the start failed', async () => {
+    const it = await bench();
+    await it.flow('off');
+    await during(it, 'on', 'rejected');
+    await it.powerCut({ on: true });
+    expect(it.actions).toEqual([]);
+    await it.store.undoAttempt('attempt');
+    await eventually(() => expect(it.actions).toEqual(['off']));
+  });
+
   it('wins over a restore: nothing is sent until it is over', async () => {
     const it = await bench();
     await it.flow('off');
@@ -721,6 +745,17 @@ describe('a session start or end', () => {
     it.lamp.set('on', true, { part: 'second' });
     await it.powerCut({ on: false });
     expect(it.actions).toEqual(['second/dim']);
+  });
+
+  it('that ended although a device failed does not bring back what another flow set before it', async () => {
+    const it = await bench();
+    await it.flow('dim', { args: { level: 50 } });
+    await it.flow('off');
+    await it.flow('on', { resourceId: 1 });
+    it.store.attempts.add('attempt');
+    await it.store.settleFailedEnd('attempt', 1);
+    await it.powerCut({ on: false, level: 10 });
+    expect(it.actions).toEqual([]);
   });
 
   it('does not wait for a restore that is waiting for the device to say how it is', async () => {

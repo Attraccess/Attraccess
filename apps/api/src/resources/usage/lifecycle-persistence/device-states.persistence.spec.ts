@@ -120,7 +120,9 @@ describe('What sessions leave behind for the restore of a device (persistence)',
     await expect(endBy(owner)).rejects.toBeInstanceOf(SessionEndFailedError);
     expect(await store().entries(lamp)).toHaveLength(1);
     await endBy(owner);
-    expect(await store().entries(lamp)).toEqual([]);
+    expect(await store().entries(lamp)).toEqual([
+      expect.objectContaining({ onlyOff: true, effects: [{ state: 'on', value: null }] }),
+    ]);
     expect(await remembered()).toEqual({ action: 'off', attemptId: null, delivered: false });
   });
 

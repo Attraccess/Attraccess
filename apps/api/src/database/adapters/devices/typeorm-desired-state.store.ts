@@ -9,7 +9,7 @@ import type {
   LastRestore,
   NewDesiredState,
 } from '../../../devices/desired-state/desired-state-store.port';
-import { onlyOffOf, outdated } from '../../../devices/desired-state/state-effects';
+import { endedButOff, outdated } from '../../../devices/desired-state/state-effects';
 import type { DeviceRef } from '../../../devices/model/node-config';
 import type { TransactionContext } from '../../transaction-context';
 import { UNIT_OF_WORK, type UnitOfWork } from '../../unit-of-work';
@@ -81,9 +81,8 @@ export class TypeOrmDesiredStateStore implements DesiredStateStore {
     await states.update({ attemptId, refused: true }, { refused: false, delivered: false });
     if (idleResourceId === null) return;
     for (const { id, effects } of await states.find({ where: { resourceId: idleResourceId, attemptId: IsNull() } })) {
-      const off = effects && onlyOffOf(effects);
-      if (off?.length === 0) await states.delete({ id });
-      else await states.update({ id }, { onlyOff: true, effects: off } as Parameters<typeof states.update>[1]);
+      const left = { onlyOff: true, effects: effects && endedButOff(effects) };
+      await states.update({ id }, left as Parameters<typeof states.update>[1]);
     }
   }
 

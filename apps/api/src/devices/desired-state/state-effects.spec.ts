@@ -35,7 +35,7 @@ const done = (action: string, set: Record<string, boolean | string | number | nu
   ...more,
 });
 const told = (device: DeviceDescription, entries: DesiredStateEntry[], mode: 'restore' | 'off' = 'restore') =>
-  restoreSteps(outlook(entries, device).remembered, device, mode).map((step) => [step.action, step.arguments]);
+  restoreSteps(outlook(entries, device), device, mode).map((step) => [step.action, step.arguments]);
 
 describe('what is done again for a device that returned', () => {
   const allOff = act('all-off', [
@@ -55,6 +55,22 @@ describe('what is done again for a device that returned', () => {
     expect(told(described(allOff, twoOn, set), entries, 'off')).toEqual([['set', { value: false }]]);
     // Nothing else does it: the later one still counts.
     expect(told(described(allOff, twoOn), entries)).toEqual([['two-on', {}]]);
+  });
+
+  it('never sets a state again that something newer ended', () => {
+    const scene = act('scene', [
+      { state: 'one', value: true },
+      { state: 'two', value: true },
+    ]);
+    const twoOff = act('two-off', [{ state: 'two', value: false }]);
+    const entries = [done('scene', { one: true, two: true }), done('two-off', { two: null })];
+    expect(told(described(scene, twoOff), entries)).toEqual([]);
+    const oneOn = act('one-on', [{ state: 'one', value: true }]);
+    expect(told(described(scene, twoOff, oneOn), entries)).toEqual([['one-on', {}]]);
+    // The same when only what was switched off still counts.
+    const left = [done('scene', { one: true, two: true }), done('two-on', { two: null }, { onlyOff: true })];
+    expect(told(described(scene, twoOn), left)).toEqual([]);
+    expect(outlook(left, described(scene, twoOn)).gone).toEqual([]);
   });
 
   it('switches nothing on when only off counts, whatever else the action does', () => {
@@ -81,7 +97,7 @@ describe('what is done again for a device that returned', () => {
   it('is nothing for an action that cannot be called any more, which is told apart from a replaced one', () => {
     const set = act('set', [{ state: 'one', argument: 'value' }], { arguments: value });
     const wrong = done('set', { one: true }, { arguments: { value: 'maybe' } });
-    expect(outlook([wrong], described(set))).toEqual({ remembered: [], gone: [wrong], outrun: [] });
+    expect(outlook([wrong], described(set))).toEqual({ remembered: [], ended: [], gone: [wrong], outrun: [] });
     const unknown = done('two-on', {}, { effects: null });
     const newer = done('two-on', { two: true });
     expect(outlook([unknown, newer], described(twoOn))).toMatchObject({ gone: [], outrun: [unknown] });
