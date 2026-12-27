@@ -9,6 +9,10 @@ beforeAll(async () => {
 afterAll(() => plugin?.app.close());
 beforeEach(() => plugin.service.mockReset());
 
+it('boots without Nest warning about missing decorator metadata', () => {
+  expect(plugin.warnings).toEqual([]);
+});
+
 it('gives every body its DTO class', () => {
   expect(bodyClasses(plugin.controllers)).toEqual({
     'PrinterMachineController.command': 'PrinterCommandDto',

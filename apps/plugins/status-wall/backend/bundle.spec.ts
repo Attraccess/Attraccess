@@ -9,6 +9,10 @@ beforeAll(async () => {
 afterAll(() => plugin?.app.close());
 beforeEach(() => plugin.service.mockReset());
 
+it('boots without Nest warning about missing decorator metadata', () => {
+  expect(plugin.warnings).toEqual([]);
+});
+
 const selection = { all: false, resourceIds: [1], groupIds: [] };
 const post = (body: object) => request(plugin.app.getHttpServer()).post('/status-wall/walls').send(body);
 

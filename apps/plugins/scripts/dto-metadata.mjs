@@ -2,8 +2,9 @@
 // ignores `emitDecoratorMetadata`). Without them the host's global ValidationPipe sees no class for `@Body() body: Dto`
 // and passes the request on unvalidated.
 //
-// Only that is added: `design:paramtypes` for handlers with a `@Body()`, `@Query()` or `@Param()` parameter whose type
-// is a class. Deliberately nothing else:
+// Only that is added: `design:paramtypes` for handlers with a `@Body()`, `@Query()` or `@Param()` parameter, holding the
+// class of each parameter whose type is one and a hole for every other (without any entry, Nest warns at boot that the
+// handler has no decorator metadata). Deliberately nothing else:
 //   - no `design:type` on DTO properties: the host validates with `enableImplicitConversion`, which would use it to
 //     turn "false" into true or 123 into "123" instead of refusing them;
 //   - no primitive parameter types: the host would convert path and query values before the route's own pipe;
@@ -179,20 +180,25 @@ function classReference(checker, typeNode, hasOwnPipe) {
   return null;
 }
 
-/** Source with a `design:paramtypes` decorator in front of each handler that takes a DTO class; same line numbers. */
+/** Source with a `design:paramtypes` decorator in front of each handler with route parameters; same line numbers. */
 function addDtoMetadata(checker, sourceFile) {
   const insertions = [];
   const visit = (node) => {
     if (ts.isMethodDeclaration(node) && ts.isClassLike(node.parent)) {
+      let takesRouteParameter = false;
       const properties = node.parameters.flatMap((parameter, index) => {
-        const decorator = parameter.type && routeDecorator(checker, parameter);
+        const decorator = routeDecorator(checker, parameter);
         if (!decorator) return [];
+        takesRouteParameter = true;
+        if (!parameter.type) return [];
         const hasOwnPipe = decorator.arguments.some((argument) => !ts.isStringLiteralLike(argument));
         const reference = classReference(checker, parameter.type, hasOwnPipe);
         // A getter, because the class may be declared further down or be part of an import cycle.
         return reference ? [`${index}: { enumerable: true, get: () => ${reference} }`] : [];
       });
-      if (properties.length > 0) {
+      // Also without a class: Nest warns about every handler with a @Body(), @Query() or @Param() parameter that has no
+      // `design:paramtypes` at all, so primitives get an array with holes, which converts and validates nothing.
+      if (takesRouteParameter) {
         const types = `Object.defineProperties(new Array(${node.parameters.length}), { ${properties.join(', ')} })`;
         insertions.push({
           position: node.getStart(sourceFile),
