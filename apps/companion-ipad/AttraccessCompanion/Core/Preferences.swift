@@ -4,9 +4,14 @@ import Foundation
 @MainActor
 final class Preferences {
     private let defaults: UserDefaults
+    private let openedMark: URL
 
-    init(_ defaults: UserDefaults = .standard) {
+    init(
+        _ defaults: UserDefaults = .standard,
+        openedMark: URL = .applicationSupportDirectory.appending(path: "opened")
+    ) {
         self.defaults = defaults
+        self.openedMark = openedMark
     }
 
     /// What the server last wanted: applies after a start, before there is a connection.
@@ -38,10 +43,15 @@ final class Preferences {
         set { defaults.set(newValue, forKey: "wrongPins") }
     }
 
-    /// The Keychain outlives a deleted app, these settings do not: without this mark the app was just installed.
-    var hasBeenOpened: Bool {
-        get { defaults.bool(forKey: "hasBeenOpened") }
-        set { defaults.set(newValue, forKey: "hasBeenOpened") }
+    /// The Keychain outlives a deleted app, this file does not: without it the app was just installed. No setting, because
+    /// settings look empty until somebody unlocks the iPad for the first time after a restart.
+    var hasBeenOpened: Bool { FileManager.default.fileExists(atPath: openedMark.path) }
+
+    func markOpened() throws {
+        try FileManager.default.createDirectory(
+            at: openedMark.deletingLastPathComponent(), withIntermediateDirectories: true
+        )
+        try Data().write(to: openedMark, options: .noFileProtection)
     }
 
     func forgetRegistration() {

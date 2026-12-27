@@ -4,6 +4,7 @@ import SwiftUI
 struct KioskView: View {
     let companion: Companion
     @State private var isAdminOpen = false
+    @Environment(\.scenePhase) private var scenePhase
 
     var body: some View {
         VStack(spacing: 0) {
@@ -20,14 +21,20 @@ struct KioskView: View {
         }
         .background(Color(.systemBackground))
         .overlay(alignment: .bottomTrailing) {
-            Button("admin.open", systemImage: companion.isLocked ? "lock.fill" : "lock.open") { isAdminOpen = true }
-                .labelStyle(.iconOnly)
-                .buttonStyle(.bordered)
-                .buttonBorderShape(.circle)
-                .padding()
-                .accessibilityIdentifier("admin-open")
+            Button { isAdminOpen = true } label: {
+                Image(systemName: companion.isLocked ? "lock.fill" : "lock.open").frame(width: 32, height: 32)
+            }
+            .buttonStyle(.bordered)
+            .buttonBorderShape(.circle)
+            .padding()
+            .accessibilityLabel("admin.open")
+            .accessibilityValue(companion.isLocked ? "admin.lock.locked" : "admin.lock.open")
+            .accessibilityIdentifier("admin-open")
         }
         .sheet(isPresented: $isAdminOpen) { AdminView(companion: companion) }
+        // Behind the PIN: nobody who comes next may find it open.
+        .onChange(of: companion.isLocked) { _, isLocked in if isLocked { isAdminOpen = false } }
+        .onChange(of: scenePhase) { _, phase in if phase == .background { isAdminOpen = false } }
         .task(id: companion.page.hasFailed) {
             // Nobody may be there to press the button.
             guard companion.page.hasFailed else { return }

@@ -56,17 +56,7 @@ struct AdminView: View {
                         dismiss()
                     }
                 }
-                if companion.canLock == false {
-                    NavigationLink("admin.checkLock") {
-                        LockProblemView(
-                            retry: {
-                                companion.checkLock()
-                                dismiss()
-                            },
-                            proceed: { dismiss() }
-                        )
-                    }
-                }
+                NavigationLink("admin.checkLock") { LockCheckView(companion: companion) }
                 Button("admin.forget", role: .destructive) { isForgetting = true }
                 if hasFailed { Text("problem.notSaved").foregroundStyle(.red) }
             }

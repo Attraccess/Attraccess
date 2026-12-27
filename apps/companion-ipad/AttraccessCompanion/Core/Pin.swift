@@ -36,6 +36,8 @@ struct PinHash: Codable, Equatable {
     }
 }
 
+struct PinTooShort: Error {}
+
 /// Lets a PIN be tried, with a growing pause after wrong ones: 1, 2, 4 … up to 30 seconds, as on a PC.
 @MainActor
 @Observable

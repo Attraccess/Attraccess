@@ -20,7 +20,9 @@
 "problem.notSaved" = "This could not be saved in the Keychain. Try again.";
 "lockProblem.title" = "The app cannot lock this iPad";
 "lockProblem.text" = "iPadOS refused the lock. The iPad is registered, but sessions cannot lock it yet.";
-"lockProblem.causes" = "What to check";
+"lockProblem.still" = "iPadOS still refuses the lock.";
+"lockProblem.works" = "The app can lock this iPad.";
+"lockProblem.causes" = "Possible causes";
 "lockProblem.supervision" = "The iPad is not supervised.";
 "lockProblem.profile" = "The profile that allows the app to lock the iPad is missing, or it names another bundle ID.";
 "lockProblem.bundleID" = "Bundle ID of this app";
@@ -48,7 +50,7 @@
 "override.active" = "Opened with the PIN. The app ignores what the server says.";
 "override.start" = "Open this iPad";
 "override.end" = "Hand back to the server";
-"override.text" = "An iPad opened with the PIN stays open until you hand it back, whatever the server says.";
+"override.text" = "The iPad then stays open until you hand it back to the server. Until then, sessions that lock it cannot be stopped.";
 "admin.open" = "Settings of the app";
 "admin.title" = "Settings";
 "admin.about" = "This iPad";
@@ -61,7 +63,7 @@
 "admin.lock.locked" = "Locked";
 "admin.lock.open" = "Not locked";
 "admin.changePin" = "Change PIN";
-"admin.checkLock" = "Check the lock again";
+"admin.checkLock" = "Check the lock";
 "admin.forget" = "Set up again";
 "admin.forget.title" = "Set up this iPad again?";
 "admin.forget.text" = "The app forgets its registration and the iPad opens. Delete the old device in Attraccess afterwards.";

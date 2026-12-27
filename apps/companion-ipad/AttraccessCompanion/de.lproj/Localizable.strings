@@ -20,7 +20,9 @@
 "problem.notSaved" = "Das konnte nicht im Schlüsselbund gespeichert werden. Versuchen Sie es erneut.";
 "lockProblem.title" = "Die App kann dieses iPad nicht sperren";
 "lockProblem.text" = "iPadOS hat die Sperre abgelehnt. Das iPad ist registriert, aber Sitzungen können es noch nicht sperren.";
-"lockProblem.causes" = "Bitte prüfen";
+"lockProblem.still" = "iPadOS lehnt die Sperre weiterhin ab.";
+"lockProblem.works" = "Die App kann dieses iPad sperren.";
+"lockProblem.causes" = "Mögliche Ursachen";
 "lockProblem.supervision" = "Das iPad ist nicht betreut.";
 "lockProblem.profile" = "Das Profil, das der App das Sperren erlaubt, fehlt oder nennt eine andere Bundle-ID.";
 "lockProblem.bundleID" = "Bundle-ID dieser App";
@@ -48,7 +50,7 @@
 "override.active" = "Mit der PIN geöffnet. Die App ignoriert, was der Server vorgibt.";
 "override.start" = "Dieses iPad öffnen";
 "override.end" = "An den Server zurückgeben";
-"override.text" = "Ein mit der PIN geöffnetes iPad bleibt offen, bis Sie es zurückgeben, was auch immer der Server vorgibt.";
+"override.text" = "Das iPad bleibt dann offen, bis Sie es an den Server zurückgeben. Bis dahin lassen sich Sitzungen, die es sperren, nicht beenden.";
 "admin.open" = "Einstellungen der App";
 "admin.title" = "Einstellungen";
 "admin.about" = "Dieses iPad";
@@ -61,7 +63,7 @@
 "admin.lock.locked" = "Gesperrt";
 "admin.lock.open" = "Nicht gesperrt";
 "admin.changePin" = "PIN ändern";
-"admin.checkLock" = "Sperre erneut prüfen";
+"admin.checkLock" = "Sperre prüfen";
 "admin.forget" = "Neu einrichten";
 "admin.forget.title" = "Dieses iPad neu einrichten?";
 "admin.forget.text" = "Die App vergisst ihre Registrierung und das iPad wird geöffnet. Löschen Sie danach das alte Gerät in Attraccess.";

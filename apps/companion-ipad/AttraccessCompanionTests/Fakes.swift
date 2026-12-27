@@ -58,7 +58,8 @@ final class FakeSocket: CompanionSocket {
 
 @MainActor
 final class FakeSingleAppMode: SingleAppMode {
-    enum Answer { case allow, refuse, silent }
+    /// `early`: iPadOS confirms before the lock itself changes.
+    enum Answer { case allow, refuse, silent, early }
 
     var onChange: () -> Void = {}
     var isActive = false
@@ -73,6 +74,9 @@ final class FakeSingleAppMode: SingleAppMode {
         case .allow: finish(enabled, done)
         case .refuse: done(false)
         case .silent: open.append((enabled, done))
+        case .early:
+            done(true)
+            Task { change(to: enabled) }
         }
     }
 
@@ -98,9 +102,11 @@ final class FakeSingleAppMode: SingleAppMode {
 final class MemorySecrets: SecretStore {
     var stored: [SecretKey: Data] = [:]
     var isBroken = false
+    /// Before the first unlock, what is stored can be removed but not read.
+    var isUnreadable = false
 
     func read<T: Decodable>(_ type: T.Type, for key: SecretKey) throws -> T? {
-        if isBroken { throw KeychainError(status: errSecInteractionNotAllowed) }
+        if isBroken || isUnreadable { throw KeychainError(status: errSecInteractionNotAllowed) }
         return try stored[key].map { try JSONDecoder().decode(type, from: $0) }
     }
 
@@ -120,13 +126,16 @@ final class MemorySecrets: SecretStore {
 final class Rig {
     let secrets = MemorySecrets()
     let defaults: UserDefaults
+    let openedMark = URL.temporaryDirectory.appending(path: "opened-\(UUID())/mark")
     let preferences: Preferences
     let mode = FakeSingleAppMode()
     private let lockPatience: Duration
     private let registrationTimeout: Duration
+    private let pageGrace: Duration
     private(set) var sockets: [FakeSocket] = []
     private(set) var companion: Companion!
     var now = ContinuousClock.now
+    var beforeInfo: @MainActor () async -> Void = {}
     var info: Result<ServerCheck.Answer, any Error> = .success(Rig.info(platforms: ["linux", "ipados"]))
 
     var socket: FakeSocket { sockets.last! }
@@ -144,14 +153,16 @@ final class Rig {
     /// `registered` is an iPad after its setup, with the PIN 1234. A busy computer can stop a test for many seconds, so
     /// time runs out only in the tests that ask for it.
     init(
-        registered: Bool = true, lockPatience: Duration = .seconds(3600), registrationTimeout: Duration = .seconds(3600)
+        registered: Bool = true, lockPatience: Duration = .seconds(3600), registrationTimeout: Duration = .seconds(3600),
+        pageGrace: Duration = .zero
     ) {
         self.lockPatience = lockPatience
         self.registrationTimeout = registrationTimeout
+        self.pageGrace = pageGrace
         defaults = UserDefaults(suiteName: "test-\(UUID())")!
-        preferences = Preferences(defaults)
+        preferences = Preferences(defaults, openedMark: openedMark)
         if registered {
-            preferences.hasBeenOpened = true
+            try! preferences.markOpened()
             try! secrets.write(PinHash("1234"), for: .pin)
             try! secrets.write(Registration(server: Rig.server, deviceID: 7, token: "secret"), for: .registration)
         }
@@ -171,9 +182,12 @@ final class Rig {
                 self.sockets.append(socket)
                 return socket
             },
-            checkServer: ServerCheck { _ in try await info() },
+            checkServer: ServerCheck { _ in
+                await self.beforeInfo()
+                return try await info()
+            },
             appVersion: "1.2.3", lockPatience: lockPatience, registrationTimeout: registrationTimeout,
-            now: { self.now }
+            pageGrace: pageGrace, now: { self.now }
         )
     }
 

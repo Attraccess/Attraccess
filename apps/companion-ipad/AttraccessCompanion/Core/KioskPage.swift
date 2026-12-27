@@ -14,6 +14,14 @@ final class KioskPage {
     /// Counts up when the page should be loaded again in the same browser.
     private(set) var attempt = 0
 
+    @ObservationIgnored private let foreignPatience: Duration
+    @ObservationIgnored private var foreignWatch: Task<Void, Never>?
+
+    /// `foreignPatience`: how long the page of a sign-in provider may stay.
+    init(foreignPatience: Duration = .seconds(300)) {
+        self.foreignPatience = foreignPatience
+    }
+
     /// Another page, or the first one. The same page again leaves alone whoever uses it.
     func show(_ url: URL?) {
         let isSamePage = url?.withoutQueryItem("autoLogoff") == self.url?.withoutQueryItem("autoLogoff")
@@ -28,6 +36,7 @@ final class KioskPage {
     }
 
     func startAnew() {
+        foreignWatch?.cancel()
         url = nextURL
         hasFailed = false
         isLoading = url != nil
@@ -38,6 +47,17 @@ final class KioskPage {
         hasFailed = false
         isLoading = true
         attempt += 1
+    }
+
+    /// The browser shows `shown`. The kiosk signs out by itself whoever leaves, a page of somebody else does not: without
+    /// this, a locked iPad would stay there.
+    func moved(to shown: URL?) {
+        foreignWatch?.cancel()
+        guard let shown, shown.host() != nil, shown.host() != url?.host() || shown.port != url?.port else { return }
+        foreignWatch = Task { [foreignPatience] in
+            try? await Task.sleep(for: foreignPatience)
+            if !Task.isCancelled { startAnew() }
+        }
     }
 
     func loaded() {

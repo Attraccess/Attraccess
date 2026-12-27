@@ -158,15 +158,15 @@ Outside the start and end of a session, Attraccess remembers an action for an iP
 
 ## When something does not work
 
-| What you see                                                          | Reason and help                                                                                                                                                                                   |
-| --------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| The iPad is **App not open**                                          | The Attraccess app is not in front. This is normal while somebody uses the iPad                                                                                                                   |
-| **The app cannot lock this iPad**                                     | It is not supervised, or the profile is missing or names another bundle ID. Correct it, then choose **Check again**. After the setup, this is **Check the lock again** in the settings of the app |
-| The page of the iPad warns that it cannot lock                        | The same. Sessions cannot end by themselves until this is solved                                                                                                                                  |
-| **This Attraccess server does not support iPads**                     | Update Attraccess                                                                                                                                                                                 |
-| **The iPad was opened with the PIN**, and a session cannot be stopped | Open the settings of the app with the PIN and choose **Hand back to the server**. Then stop the session again                                                                                     |
-| The app does not open any more                                        | Its signature has expired: install it again                                                                                                                                                       |
-| **This iPad is no longer registered**                                 | It was deleted in Attraccess. Set it up again with the PIN, and choose the new device in the flows                                                                                                |
+| What you see                                                          | Reason and help                                                                                                                                                                             |
+| --------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| The iPad is **App not open**                                          | The Attraccess app is not in front. This is normal while somebody uses the iPad                                                                                                             |
+| **The app cannot lock this iPad**                                     | It is not supervised, or the profile is missing or names another bundle ID. Correct it, then choose **Check again**. After the setup, this is **Check the lock** in the settings of the app |
+| The page of the iPad warns that it cannot lock                        | The same. Sessions cannot end by themselves until this is solved                                                                                                                            |
+| **This Attraccess server does not support iPads**                     | Update Attraccess                                                                                                                                                                           |
+| **The iPad was opened with the PIN**, and a session cannot be stopped | Open the settings of the app with the PIN and choose **Hand back to the server**. Then stop the session again                                                                               |
+| The app does not open any more                                        | Its signature has expired: install it again                                                                                                                                                 |
+| **This iPad is no longer registered**                                 | It was deleted in Attraccess. Set it up again with the PIN, and choose the new device in the flows                                                                                          |
 
 ## What is not tested
 

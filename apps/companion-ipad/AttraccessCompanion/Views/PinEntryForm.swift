@@ -38,6 +38,7 @@ struct PinEntryForm: View {
         guard companion.pinGate.pause == nil else { return }
         if companion.accepts(pin: pin) { return accepted() }
         isWrong = true
+        AccessibilityNotification.Announcement(String(localized: "pin.wrong")).post()
         pin = ""
         isFocused = true
     }

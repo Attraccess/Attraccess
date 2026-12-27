@@ -44,7 +44,7 @@ struct SetupView: View {
                 Text("setup.server.text")
             }
             if let problem {
-                Section { Label(problem.text, systemImage: "exclamationmark.triangle").foregroundStyle(.red) }
+                Section { ProblemLabel(key: problem.key) }
             }
             Button("setup.server.connect", action: connect)
                 .disabled(address.trimmingCharacters(in: .whitespaces).isEmpty)
@@ -61,7 +61,7 @@ struct SetupView: View {
 }
 
 private extension ServerProblem {
-    var text: LocalizedStringKey {
+    var key: String {
         switch self {
         case .invalidAddress: "problem.invalidAddress"
         case .unreachable: "problem.unreachable"

@@ -14,6 +14,8 @@ final class IpadLock {
 
     /// The iPad is no longer locked although it should be.
     var onLost: () -> Void = {}
+    /// iPadOS locked it. That may come after it confirmed the lock.
+    var onLocked: () -> Void = {}
 
     init(mode: SingleAppMode, preferences: Preferences, patience: Duration = IpadLock.patience) {
         self.mode = mode
@@ -32,7 +34,9 @@ final class IpadLock {
     /// Whether the iPad is now as asked. One call after the other: `Companion` queues them.
     func set(_ locked: Bool) async -> Bool {
         isWanted = locked
-        if locked ? isLocked : !mode.isActive { return true }
+        // Confirmed but not locked yet: that lock is still to come, so opening the iPad has to end it.
+        let isComing = preferences.ownsLock && !mode.isActive
+        if locked ? isLocked : !mode.isActive && !isComing { return true }
         let isDone = await request(locked)
         if isDone { preferences.ownsLock = locked } else { isWanted = isLocked }
         return isDone
@@ -72,7 +76,7 @@ final class IpadLock {
     }
 
     private func modeChanged() {
-        if !mode.isActive { noteEnd() }
+        if !mode.isActive { noteEnd() } else if isLocked { onLocked() }
     }
 
     private func noteEnd() {

@@ -2,8 +2,10 @@ import SwiftUI
 
 /// iPadOS does not let the app lock the iPad: what to check, with the ID the profile has to name.
 struct LockProblemView: View {
+    var problem = "lockProblem.text"
     let retry: () -> Void
-    let proceed: () -> Void
+    /// Only in the setup: going on without the lock.
+    var proceed: (() -> Void)?
 
     var body: some View {
         Form {
@@ -11,7 +13,7 @@ struct LockProblemView: View {
                 Label("lockProblem.title", systemImage: "lock.trianglebadge.exclamationmark")
                     .font(.headline)
                     .foregroundStyle(.red)
-                Text("lockProblem.text")
+                ProblemText(key: problem)
             }
             Section("lockProblem.causes") {
                 Label("lockProblem.supervision", systemImage: "1.circle")
@@ -24,9 +26,9 @@ struct LockProblemView: View {
             }
             Section {
                 Button("lockProblem.retry", action: retry)
-                Button("lockProblem.proceed", action: proceed)
+                if let proceed { Button("lockProblem.proceed", action: proceed) }
             } footer: {
-                Text("lockProblem.proceedText")
+                if proceed != nil { Text("lockProblem.proceedText") }
             }
         }
     }

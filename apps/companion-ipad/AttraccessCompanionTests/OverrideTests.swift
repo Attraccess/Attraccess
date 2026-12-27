@@ -28,6 +28,9 @@ import Testing
         let rig = Rig()
         await rig.signIn(locked: true)
         rig.companion.override()
+        await rig.settle()
+        // The server believed until now that it is locked.
+        #expect(rig.socket.results == ["sign-in locked", "sign-in refused override"])
         await rig.command(true, "a")
         #expect(rig.socket.results.last == "a refused override")
         await rig.command(false, "b")

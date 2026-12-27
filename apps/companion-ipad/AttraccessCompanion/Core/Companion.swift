@@ -31,6 +31,8 @@ final class Companion {
     /// iPadOS confirmed the lock.
     private(set) var isLocked = false
     private(set) var canLock: Bool?
+    /// The iPad is being locked and unlocked once, only to see whether that works.
+    private(set) var isCheckingLock = false
     private(set) var isOverridden: Bool
 
     let page = KioskPage()
@@ -43,16 +45,22 @@ final class Companion {
     @ObservationIgnored private let checkServer: ServerCheck
     @ObservationIgnored private let appVersion: String
     @ObservationIgnored private let registrationTimeout: Duration
+    @ObservationIgnored private let pageGrace: Duration
     @ObservationIgnored private let now: () -> ContinuousClock.Instant
 
     @ObservationIgnored private var pin: PinHash?
     @ObservationIgnored private var candidate: URL?
     @ObservationIgnored private var registrationWatch: Task<Void, Never>?
+    /// Counts up with every try to register, and with its end.
+    @ObservationIgnored private var registrationAttempt = 0
     @ObservationIgnored private var isOpen = false
     @ObservationIgnored private var closedAt: ContinuousClock.Instant?
     @ObservationIgnored private var turn: Task<Void, Never>?
     /// The last lock command: the server hears under its ID when the lock is lost later on.
     @ObservationIgnored private var lockCommandID: String?
+    /// How long the page stays when the iPad gets locked, and the task that then replaces it.
+    @ObservationIgnored private var grace: Duration = .zero
+    @ObservationIgnored private(set) var newPage: Task<Void, Never>?
 
     init(
         secrets: SecretStore,
@@ -63,6 +71,7 @@ final class Companion {
         appVersion: String,
         lockPatience: Duration = IpadLock.patience,
         registrationTimeout: Duration = .seconds(20),
+        pageGrace: Duration = .seconds(12),
         now: @escaping () -> ContinuousClock.Instant = { .now }
     ) {
         self.secrets = secrets
@@ -71,6 +80,7 @@ final class Companion {
         self.checkServer = checkServer
         self.appVersion = appVersion
         self.registrationTimeout = registrationTimeout
+        self.pageGrace = pageGrace
         self.now = now
         pinGate = PinGate(preferences: preferences)
         lock = IpadLock(mode: mode, preferences: preferences, patience: lockPatience)
@@ -79,19 +89,25 @@ final class Companion {
         connection.onEvent = { [weak self] in self?.handle($0) }
         connection.onClosed = { [weak self] in self?.isSignedIn = false }
         lock.onLost = { [weak self] in self?.lockWasLost() }
+        lock.onLocked = { [weak self] in self?.noteLock() }
         load()
     }
 
     /// Reads what is stored; also to try again after it could not be read.
     func load() {
+        isOverridden = preferences.isOverridden
+        canLock = preferences.canLock
         do {
+            // Reading comes first: it fails before the first unlock after a restart, when nothing may be removed.
+            pin = try secrets.read(PinHash.self, for: .pin)
+            registration = try secrets.read(Registration.self, for: .registration)
             if !preferences.hasBeenOpened {
                 // Left over from an app that was deleted: whoever installs it again starts anew, also without the old PIN.
                 for key in SecretKey.allCases { try secrets.remove(key) }
-                preferences.hasBeenOpened = true
+                pin = nil
+                registration = nil
+                try preferences.markOpened()
             }
-            pin = try secrets.read(PinHash.self, for: .pin)
-            registration = try secrets.read(Registration.self, for: .registration)
         } catch {
             phase = .unreadable
             return
@@ -110,7 +126,9 @@ final class Companion {
         isOpen = true
         if let closedAt, let welcome, now() - closedAt >= .seconds(autoLogoffSeconds(welcome)) { page.startAnew() }
         closedAt = nil
-        guard registration != nil, phase != .unreadable else { return }
+        // iPadOS may have started the app before the iPad was unlocked for the first time.
+        if phase == .unreadable { return load() }
+        guard registration != nil else { return }
         applyLastKnownState()
         connect()
     }
@@ -146,6 +164,7 @@ final class Companion {
 
     /// Only during the setup, or from the settings after the PIN was entered.
     func choosePin(_ text: String) throws {
+        guard text.count >= PinHash.minimumLength else { throw PinTooShort() }
         let hash = PinHash(text)
         try secrets.write(hash, for: .pin)
         pin = hash
@@ -158,14 +177,18 @@ final class Companion {
 
     func register(at address: String) async {
         guard let typed = ServerAddress.normalize(address) else { return phase = .setup(.server(.invalidAddress)) }
+        endRegistration()
+        let attempt = registrationAttempt
         phase = .setup(.registering)
         let server: URL
         do {
             server = try await checkServer(typed)
         } catch {
-            return phase = .setup(.server(error))
+            // The app was closed meanwhile, and maybe somebody tries again already.
+            if attempt == registrationAttempt { phase = .setup(.server(error)) }
+            return
         }
-        guard phase == .setup(.registering), let url = ServerAddress.webSocket(of: server) else { return }
+        guard attempt == registrationAttempt, let url = ServerAddress.webSocket(of: server) else { return }
         candidate = server
         connection.start(url)
         registrationWatch = Task { [registrationTimeout] in
@@ -181,6 +204,7 @@ final class Companion {
     }
 
     private func endRegistration() {
+        registrationAttempt += 1
         registrationWatch?.cancel()
         registrationWatch = nil
         candidate = nil
@@ -203,8 +227,10 @@ final class Companion {
     func checkLock() {
         let isSetup = phase != .running
         if isSetup { phase = .setup(.checkingLock) }
+        isCheckingLock = true
         inTurn {
             let works = await self.tryLock()
+            self.isCheckingLock = false
             self.note(canLock: works)
             if isSetup { self.phase = works ? .running : .setup(.lockRefused) }
             // The server asks for the state again with the next sign-in, and hears then what was found out.
@@ -231,7 +257,13 @@ final class Companion {
     func override() {
         preferences.isOverridden = true
         isOverridden = true
-        inTurn { _ = await self.lock.set(false) }
+        inTurn {
+            let wasLocked = self.lock.isLocked
+            _ = await self.lock.set(false)
+            // The server believes that the iPad is locked until it hears this.
+            guard wasLocked, let id = self.lockCommandID else { return }
+            self.connection.send(.commandResult(commandID: id, .overridden))
+        }
     }
 
     func endOverride() {
@@ -250,6 +282,7 @@ final class Companion {
         try secrets.remove(.registration)
         connection.stop()
         preferences.forgetRegistration()
+        lockCommandID = nil
         registration = nil
         welcome = nil
         isSignedIn = false
@@ -303,7 +336,7 @@ final class Companion {
             let result: CommandResult
             if self.isOverridden {
                 result = locked ? .overridden : .unlocked
-            } else if await self.apply(locked: locked) {
+            } else if await self.apply(locked: locked, pageStaysFor: isSignIn ? .zero : self.pageGrace) {
                 result = locked ? .locked : .unlocked
             } else {
                 result = .notPermitted
@@ -316,20 +349,33 @@ final class Companion {
         }
     }
 
-    private func apply(locked: Bool) async -> Bool {
-        let wasLocked = isLocked
+    /// `pageStaysFor`: the page still waits for the answer to the stop that locks the iPad, and then shows it.
+    private func apply(locked: Bool, pageStaysFor grace: Duration = .zero) async -> Bool {
+        self.grace = grace
         let isDone = await lock.set(locked)
-        isLocked = lock.isLocked
+        noteLock()
         if locked { note(canLock: isDone) }
-        // Set up meanwhile, and locked by the server: the page is what people need now.
-        if isLocked, phase == .setup(.lockRefused) { phase = .running }
-        // Whoever used the page before is signed out. Not when the lock failed: the page says why the stop did.
-        if isLocked, !wasLocked { page.startAnew() }
         return isDone
     }
 
-    private func lockWasLost() {
+    /// The only place that sets `isLocked`, with all that belongs to it. iPadOS may lock the iPad after it confirmed that.
+    private func noteLock() {
+        guard !isCheckingLock, isLocked != lock.isLocked else { return }
         isLocked = lock.isLocked
+        newPage?.cancel()
+        guard isLocked else { return }
+        // Set up meanwhile, and locked by the server: the page is what people need now.
+        if phase == .setup(.lockRefused) { phase = .running }
+        // Whoever used the page before is signed out. Not when the lock failed: the page says why the stop did.
+        if grace == .zero { return page.startAnew() }
+        newPage = Task { [grace] in
+            try? await Task.sleep(for: grace)
+            if !Task.isCancelled { page.startAnew() }
+        }
+    }
+
+    private func lockWasLost() {
+        noteLock()
         inTurn {
             guard !self.isOverridden, self.preferences.serverLocked, !(await self.apply(locked: true)),
                   let id = self.lockCommandID
@@ -341,7 +387,6 @@ final class Companion {
     private func note(canLock works: Bool) {
         canLock = works
         preferences.canLock = works
-        isLocked = lock.isLocked
     }
 
     private func showPage() {
@@ -363,7 +408,7 @@ final class Companion {
         turn = Task { [turn] in
             await turn?.value
             await work()
-            self.isLocked = self.lock.isLocked
+            self.noteLock()
         }
     }
 

@@ -132,6 +132,79 @@ import Testing
         #expect(rig.companion.page.visit != visit)
     }
 
+    @Test func keepsThePageForAMomentWhileItWaitsForTheAnswerToTheStop() async {
+        let rig = Rig(pageGrace: .milliseconds(300))
+        await rig.signIn(locked: false)
+        let visit = rig.companion.page.visit
+        await rig.command(true, "a")
+        #expect(rig.companion.isLocked)
+        #expect(rig.companion.page.visit == visit)
+        #expect(await rig.eventually { rig.companion.page.visit != visit })
+    }
+
+    @Test func keepsThePageWhenTheStopIsTakenBack() async {
+        let rig = Rig(pageGrace: .seconds(3600))
+        await rig.signIn(locked: false)
+        let visit = rig.companion.page.visit
+        await rig.command(true, "a")
+        #expect(rig.companion.newPage?.isCancelled == false)
+        await rig.command(false, "b")
+        #expect(rig.companion.newPage?.isCancelled == true)
+        #expect(rig.companion.page.visit == visit)
+    }
+
+    @Test func noticesALockThatFollowsItsConfirmation() async {
+        let rig = Rig()
+        await rig.signIn(locked: false)
+        let visit = rig.companion.page.visit
+        rig.mode.answer = .early
+        await rig.command(true, "a")
+        #expect(rig.socket.results.last == "a locked")
+        #expect(rig.companion.isLocked)
+        #expect(rig.companion.page.visit != visit)
+    }
+
+    @Test func saysThatItCouldNotUnlock() async {
+        let rig = Rig()
+        await rig.signIn(locked: true)
+        rig.mode.answer = .refuse
+        await rig.command(false, "a")
+        #expect(rig.socket.results.last == "a refused not_permitted")
+        #expect(rig.companion.isLocked)
+        #expect(rig.preferences.serverLocked)
+    }
+
+    @Test func checksTheLockWithoutDisturbingThePage() async {
+        let rig = Rig()
+        await rig.signIn(locked: false)
+        let visit = rig.companion.page.visit
+        rig.mode.answer = .early
+        rig.companion.checkLock()
+        #expect(rig.companion.isCheckingLock)
+        await rig.settle()
+        #expect(!rig.companion.isCheckingLock)
+        #expect(rig.mode.requests == [true, false])
+        #expect(rig.companion.canLock == true)
+        #expect(!rig.companion.isLocked)
+        #expect(rig.companion.page.visit == visit)
+    }
+
+    @Test func leavesThePageOfASignInProviderBehind() async {
+        let page = KioskPage(foreignPatience: .milliseconds(100))
+        page.show(URL(string: "http://attraccess.test:3000/kiosk/resources/5"))
+        let visit = page.visit
+        page.moved(to: URL(string: "https://login.example/"))
+        page.moved(to: URL(string: "http://attraccess.test:3000/kiosk/resources/5"))
+        try? await Task.sleep(for: .milliseconds(300))
+        #expect(page.visit == visit)
+        page.moved(to: URL(string: "https://login.example/"))
+        for _ in 0 ..< 3000 where page.visit == visit { try? await Task.sleep(for: .milliseconds(10)) }
+        #expect(page.visit != visit)
+    }
+
+    /// `IPAD_ANSWER_MS` in `ipad-locks.service.ts`.
+    @Test func answersBeforeTheServerGivesUp() { #expect(IpadLock.patience < .seconds(8)) }
+
     @Test func appliesTheLastKnownStateWithoutAConnection() async {
         let rig = Rig()
         await rig.signIn(locked: true)

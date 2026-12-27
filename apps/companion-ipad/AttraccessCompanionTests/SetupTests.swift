@@ -106,8 +106,79 @@ import Testing
 
     @Test func startsAnewAfterTheAppWasDeleted() {
         let rig = Rig()
-        rig.preferences.hasBeenOpened = false
+        try? FileManager.default.removeItem(at: rig.openedMark)
         rig.restart()
+        #expect(rig.companion.phase == .setup(.pin))
+        #expect(rig.secrets.stored.isEmpty)
+        #expect(rig.preferences.hasBeenOpened)
+    }
+
+    /// iPadOS may start the app after a restart before anybody entered the code of the iPad.
+    @Test(arguments: [true, false])
+    func removesNothingBeforeTheIpadWasUnlocked(isMarkThere: Bool) async {
+        let rig = Rig()
+        rig.preferences.serverLocked = true
+        rig.preferences.isOverridden = true
+        if !isMarkThere { try? FileManager.default.removeItem(at: rig.openedMark) }
+        rig.secrets.isUnreadable = true
+        rig.restart()
+        #expect(rig.companion.phase == .unreadable)
+        #expect(rig.secrets.stored.count == 2)
+
+        // Opening the app is enough, nobody has to press "Try again".
+        rig.secrets.isUnreadable = false
+        rig.preferences.isOverridden = false
+        rig.companion.opened()
+        await rig.settle()
+        #expect(rig.companion.phase == (isMarkThere ? .running : .setup(.pin)))
+        #expect(!rig.companion.isOverridden)
+        #expect(rig.companion.isLocked == isMarkThere)
+    }
+
+    @Test func forgetsAnAttemptWhoseAppWasClosed() async throws {
+        let rig = try withPin()
+        var isFirst = true
+        rig.beforeInfo = {
+            guard isFirst else { return }
+            isFirst = false
+            // Closed and opened again while the server was asked, and connected once more.
+            rig.companion.closed()
+            #expect(rig.companion.phase == .setup(.server(.noAnswer)))
+            rig.companion.opened()
+            await rig.companion.register(at: "attraccess.test")
+        }
+        await rig.companion.register(at: "attraccess.test")
+        await rig.settle()
+        // Two connections would register the iPad twice.
+        #expect(rig.sockets.count == 1)
+        #expect(!rig.socket.isClosed)
+        #expect(rig.companion.phase == .setup(.registering))
+    }
+
+    @Test func goesOnWithoutTheLockUntilTheServerLocksIt() async throws {
+        let rig = try withPin()
+        rig.mode.answer = .refuse
+        await register(rig)
+        await rig.answerSignIn(locked: false)
+        rig.mode.answer = .allow
+        await rig.command(true, "a")
+        // Set up meanwhile: the page is there without anybody pressing anything.
+        #expect(rig.companion.phase == .running)
+        #expect(rig.companion.isLocked)
+    }
+
+    @Test func goesOnWithoutTheLockWhenThePersonWantsTo() async throws {
+        let rig = try withPin()
+        rig.mode.answer = .refuse
+        await register(rig)
+        rig.companion.continueWithoutLock()
+        #expect(rig.companion.phase == .running)
+        #expect(rig.companion.canLock == false)
+    }
+
+    @Test func refusesAPinThatIsTooShort() throws {
+        let rig = Rig(registered: false)
+        #expect(throws: PinTooShort.self) { try rig.companion.choosePin("123") }
         #expect(rig.companion.phase == .setup(.pin))
         #expect(rig.secrets.stored.isEmpty)
     }

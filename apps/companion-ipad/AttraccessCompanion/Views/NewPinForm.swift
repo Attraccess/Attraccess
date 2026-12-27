@@ -8,20 +8,30 @@ struct NewPinForm: View {
 
     @State private var pin = ""
     @State private var repeated = ""
-    @State private var problem: LocalizedStringKey?
+    @State private var problem: String?
+    @FocusState private var focus: Field?
+
+    private enum Field { case pin, repeated }
 
     var body: some View {
         Form {
             Section {
-                SecureField("pin.new", text: $pin).accessibilityIdentifier("pin-new")
-                SecureField("pin.repeat", text: $repeated).onSubmit(save).accessibilityIdentifier("pin-repeat")
+                SecureField("pin.new", text: $pin)
+                    .focused($focus, equals: .pin)
+                    .submitLabel(.next)
+                    .onSubmit { focus = .repeated }
+                    .accessibilityIdentifier("pin-new")
+                SecureField("pin.repeat", text: $repeated)
+                    .focused($focus, equals: .repeated)
+                    .onSubmit(save)
+                    .accessibilityIdentifier("pin-repeat")
             } header: {
                 Text(title)
             } footer: {
                 Text(text)
             }
             if let problem {
-                Section { Label(problem, systemImage: "exclamationmark.triangle").foregroundStyle(.red) }
+                Section { ProblemLabel(key: problem) }
             }
             Button("pin.save", action: save).disabled(pin.isEmpty || repeated.isEmpty)
         }
@@ -29,6 +39,7 @@ struct NewPinForm: View {
         .textContentType(.oneTimeCode)
         .textInputAutocapitalization(.never)
         .autocorrectionDisabled()
+        .onAppear { focus = .pin }
     }
 
     private func save() {
