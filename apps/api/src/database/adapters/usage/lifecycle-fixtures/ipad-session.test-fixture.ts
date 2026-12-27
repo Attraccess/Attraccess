@@ -7,8 +7,14 @@ import { CompanionGatewayService } from '../../../../companion/companion-gateway
 import { CompanionEventType, type CompanionSocket } from '../../../../companion/companion.types';
 import { CompanionDeviceProvider } from '../../../../companion/devices/companion-device.provider';
 import { CompanionIpadLocks } from '../../../../companion/ipad-locks.service';
+import { DesiredStateLedger } from '../../../../devices/desired-state/desired-state-ledger.service';
+import { DeviceTurnsService } from '../../../../devices/desired-state/device-turns.service';
 import { DeviceControlService } from '../../../../devices/flow/device-control.service';
 import { DeviceProviderRegistry } from '../../../../devices/provider-registry.service';
+import {
+  InMemoryDesiredStateStore,
+  InMemoryTurnLock,
+} from '../../../../devices/testing/desired-state-store.test-fixture';
 import { ResourceFlowsExecutorService } from '../../../../resources/flows/execution/resource-flows-executor.service';
 import { FlowLogRecorderService } from '../../../../resources/flows/logs/flow-log-recorder.service';
 import {
@@ -71,6 +77,10 @@ export function registerIpadSessionFixture() {
     gateway = new CompanionGatewayService(store);
     ipads = new CompanionIpadLocks(store, gateway);
     const registry = new DeviceProviderRegistry();
+    const ledger = new DesiredStateLedger(
+      new InMemoryDesiredStateStore(),
+      new DeviceTurnsService(new InMemoryTurnLock()),
+    );
     const management = new CompanionDeviceManagementService(store, gateway);
     provider = new CompanionDeviceProvider(store, gateway, registry, management, ipads);
     provider.onModuleInit();
@@ -87,7 +97,7 @@ export function registerIpadSessionFixture() {
       { time: untimed } as never,
       { timeFlow: untimed, timeNode: untimed } as never,
       {} as never,
-      { controls: new DeviceControlService(registry) } as never,
+      { controls: new DeviceControlService(registry, ledger) } as never,
       new TypeOrmFlowEditLeaseStore(scope.source),
     );
     scope.flow.runFlow.mockImplementation((...args: Parameters<typeof flows.runFlow>) => flows.runFlow(...args));

@@ -3,7 +3,12 @@
 import { Logger } from '@nestjs/common';
 import * as bcrypt from 'bcrypt';
 import { randomUUID } from 'node:crypto';
-import { BOTH_CAMERAS, PinAuditRig, pinEvent, wrongPin } from './pin-audit-rig.test-fixture';
+import {
+  BOTH_CAMERAS,
+  PinAuditRig,
+  pinEvent,
+  wrongPin,
+} from '../../database/adapters/companion/pin-audit-rig.test-fixture';
 import { happenedAt, PIN_EVENTS_PER_HOUR } from './pin-events.service';
 
 jest.mock('bcrypt', () => {

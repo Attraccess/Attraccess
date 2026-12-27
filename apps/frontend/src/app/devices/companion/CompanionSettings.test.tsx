@@ -206,7 +206,7 @@ it('switches photos after a wrong PIN on and off for an iPad, and says when nobo
 it.each([
   [{ allowed: false, chosen: true }, 'denied', /allows no photos on iPads/],
   [{ recorded: false, chosen: true }, 'denied', /does not record what happens on devices/],
-  [{ chosen: true }, 'denied', /Allow it on the iPad/],
+  [{ chosen: true }, 'denied', /Allow it in the Settings app of the iPad/],
   [{ chosen: true }, 'undecided', /has not asked for the camera yet/],
   [{ chosen: true }, 'none', /no camera the app can use/],
   [{ chosen: true }, 'allowed', null],

@@ -13,7 +13,7 @@ import {
   type PinClient,
   pinEvent,
   wrongPin,
-} from './pin-audit-rig.test-fixture';
+} from '../../database/adapters/companion/pin-audit-rig.test-fixture';
 import { PIN_TRIES_WITH_PHOTOS_PER_HOUR } from './pin-events.service';
 
 jest.setTimeout(120_000);

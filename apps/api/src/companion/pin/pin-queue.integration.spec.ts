@@ -1,6 +1,6 @@
 // A device that was offline for long sends its whole queue. On its own, because the message limit makes it slow.
 import { CompanionGatewayService } from '../companion-gateway.service';
-import { PinAuditRig, until, wrongPin } from './pin-audit-rig.test-fixture';
+import { PinAuditRig, until, wrongPin } from '../../database/adapters/companion/pin-audit-rig.test-fixture';
 
 jest.setTimeout(120_000);
 

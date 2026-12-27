@@ -8,10 +8,18 @@ import * as fs from 'node:fs';
  * about the PIN itself belongs in here.
  */
 
-export type PinEventDetails = Pick<CompanionPinEventDto, 'succeeded' | 'wrongTries' | 'purpose'> & {
+/** Written out, because the tests run without the generated types. */
+export interface PinEventDetails {
   kind: 'pin_entered' | 'pin_opened' | 'pin_handed_back' | 'pin_changed' | 'set_up_again' | 'pin_quit';
-};
-type StoredEvent = PinEventDetails & Pick<CompanionPinEventDto, 'id' | 'happenedAt' | 'lost'>;
+  succeeded: boolean;
+  wrongTries?: number;
+  purpose?: 'settings' | 'override' | 'quit';
+}
+interface StoredEvent extends PinEventDetails {
+  id: string;
+  happenedAt: number;
+  lost?: number;
+}
 
 interface Queue {
   /** The registration the events belong to. They never go to another server or device. */
