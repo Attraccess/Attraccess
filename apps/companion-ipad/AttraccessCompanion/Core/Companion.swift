@@ -61,6 +61,7 @@ final class Companion {
     /// How long the page stays when the iPad gets locked, and the task that then replaces it.
     @ObservationIgnored private var grace: Duration = .zero
     @ObservationIgnored private(set) var newPage: Task<Void, Never>?
+    @ObservationIgnored private var isNewPageDue = false
 
     init(
         secrets: SecretStore,
@@ -99,8 +100,12 @@ final class Companion {
         canLock = preferences.canLock
         do {
             // Reading comes first: it fails before the first unlock after a restart, when nothing may be removed.
-            pin = try secrets.read(PinHash.self, for: .pin)
-            registration = try secrets.read(Registration.self, for: .registration)
+            do {
+                pin = try secrets.read(PinHash.self, for: .pin)
+                registration = try secrets.read(Registration.self, for: .registration)
+            } catch is DecodingError where !preferences.hasBeenOpened {
+                // Left over from another version of the app, and removed below.
+            }
             if !preferences.hasBeenOpened {
                 // Left over from an app that was deleted: whoever installs it again starts anew, also without the old PIN.
                 for key in SecretKey.allCases { try secrets.remove(key) }
@@ -261,7 +266,7 @@ final class Companion {
             let wasLocked = self.lock.isLocked
             _ = await self.lock.set(false)
             // The server believes that the iPad is locked until it hears this.
-            guard wasLocked, let id = self.lockCommandID else { return }
+            guard wasLocked, !self.lock.isLocked, let id = self.lockCommandID else { return }
             self.connection.send(.commandResult(commandID: id, .overridden))
         }
     }
@@ -362,15 +367,24 @@ final class Companion {
     private func noteLock() {
         guard !isCheckingLock, isLocked != lock.isLocked else { return }
         isLocked = lock.isLocked
-        newPage?.cancel()
-        guard isLocked else { return }
+        // Unlocked again before the page was replaced: the stop was taken back, and the page now says why, or somebody
+        // else started. Either way whoever stopped is signed out, only later.
+        guard isLocked else { return isNewPageDue ? replacePage(after: pageGrace) : () }
         // Set up meanwhile, and locked by the server: the page is what people need now.
         if phase == .setup(.lockRefused) { phase = .running }
         // Whoever used the page before is signed out. Not when the lock failed: the page says why the stop did.
-        if grace == .zero { return page.startAnew() }
-        newPage = Task { [grace] in
-            try? await Task.sleep(for: grace)
-            if !Task.isCancelled { page.startAnew() }
+        replacePage(after: grace)
+    }
+
+    private func replacePage(after pause: Duration) {
+        newPage?.cancel()
+        isNewPageDue = pause > .zero
+        if !isNewPageDue { return page.startAnew() }
+        newPage = Task {
+            try? await Task.sleep(for: pause)
+            guard !Task.isCancelled else { return }
+            isNewPageDue = false
+            page.startAnew()
         }
     }
 

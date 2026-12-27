@@ -24,6 +24,16 @@ import Testing
         #expect(!rig.companion.isLocked)
     }
 
+    @Test func doesNotSayThatItIsOpenWhenIpadOSRefuses() async {
+        let rig = Rig()
+        await rig.signIn(locked: true)
+        rig.mode.answer = .refuse
+        rig.companion.override()
+        await rig.settle()
+        #expect(rig.companion.isLocked)
+        #expect(rig.socket.results == ["sign-in locked"])
+    }
+
     @Test func doesNotReportALockWhileItIsOpen() async {
         let rig = Rig()
         await rig.signIn(locked: true)

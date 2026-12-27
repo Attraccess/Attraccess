@@ -11,6 +11,7 @@ final class IpadLock {
     private let patience: Duration
     /// What the last command asked for, as long as it did not fail.
     private var isWanted: Bool
+    private var isAsking = false
 
     /// The iPad is no longer locked although it should be.
     var onLost: () -> Void = {}
@@ -37,7 +38,11 @@ final class IpadLock {
         // Confirmed but not locked yet: that lock is still to come, so opening the iPad has to end it.
         let isComing = preferences.ownsLock && !mode.isActive
         if locked ? isLocked : !mode.isActive && !isComing { return true }
+        isAsking = true
         let isDone = await request(locked)
+        isAsking = false
+        // iPadOS had nothing to end. `ownsLock` stays: should that lock still come, `modeChanged` ends it.
+        if isComing, !isDone, !mode.isActive { return true }
         if isDone { preferences.ownsLock = locked } else { isWanted = isLocked }
         return isDone
     }
@@ -67,16 +72,23 @@ final class IpadLock {
         if enabled {
             preferences.ownsLock = true
             guard !isWanted else { return }
-            mode.request(false) { [weak self] isDone in
-                if isDone { self?.preferences.ownsLock = false }
-            }
+            end()
         } else {
             noteEnd()
         }
     }
 
     private func modeChanged() {
-        if !mode.isActive { noteEnd() } else if isLocked { onLocked() }
+        if !mode.isActive { return noteEnd() }
+        guard isLocked else { return }
+        if isWanted { return onLocked() }
+        if !isAsking { end() }
+    }
+
+    private func end() {
+        mode.request(false) { [weak self] isDone in
+            if isDone { self?.preferences.ownsLock = false }
+        }
     }
 
     private func noteEnd() {

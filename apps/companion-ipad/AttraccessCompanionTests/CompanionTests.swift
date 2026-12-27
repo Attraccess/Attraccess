@@ -142,15 +142,39 @@ import Testing
         #expect(await rig.eventually { rig.companion.page.visit != visit })
     }
 
-    @Test func keepsThePageWhenTheStopIsTakenBack() async {
+    @Test func keepsThePageAWhileWhenTheStopIsTakenBack() async {
         let rig = Rig(pageGrace: .seconds(3600))
         await rig.signIn(locked: false)
         let visit = rig.companion.page.visit
         await rig.command(true, "a")
-        #expect(rig.companion.newPage?.isCancelled == false)
+        let first = rig.companion.newPage
         await rig.command(false, "b")
-        #expect(rig.companion.newPage?.isCancelled == true)
+        #expect(first?.isCancelled == true)
+        #expect(rig.companion.newPage?.isCancelled == false)
         #expect(rig.companion.page.visit == visit)
+    }
+
+    /// Somebody else may have started: nobody goes on under the name of whoever stopped.
+    @Test func signsOutAlsoWhenTheIpadIsUnlockedInThePause() async {
+        let rig = Rig(pageGrace: .milliseconds(50))
+        await rig.signIn(locked: false)
+        await rig.command(true, "a")
+        await rig.command(false, "b")
+        let visit = rig.companion.page.visit
+        #expect(await rig.eventually { rig.companion.page.visit != visit })
+    }
+
+    @Test func opensWhenAConfirmedLockNeverCame() async {
+        let rig = Rig()
+        await rig.signIn(locked: false)
+        rig.preferences.ownsLock = true
+        rig.mode.answer = .refuse
+        await rig.command(false, "a")
+        #expect(rig.socket.results.last == "a unlocked")
+        rig.mode.answer = .allow
+        rig.mode.change(to: true)
+        #expect(!rig.mode.isActive)
+        #expect(!rig.companion.isLocked)
     }
 
     @Test func noticesALockThatFollowsItsConfirmation() async {
@@ -200,6 +224,16 @@ import Testing
         page.moved(to: URL(string: "https://login.example/"))
         for _ in 0 ..< 3000 where page.visit == visit { try? await Task.sleep(for: .milliseconds(10)) }
         #expect(page.visit != visit)
+    }
+
+    /// The browser says "https://attraccess.test/" for this address.
+    @Test func knowsItsOwnPageWithoutTheUsualPort() async {
+        let page = KioskPage(foreignPatience: .milliseconds(50))
+        page.show(URL(string: "https://attraccess.test:443/kiosk/resources/5"))
+        let visit = page.visit
+        page.moved(to: URL(string: "https://attraccess.test/kiosk/resources/5"))
+        try? await Task.sleep(for: .milliseconds(300))
+        #expect(page.visit == visit)
     }
 
     /// `IPAD_ANSWER_MS` in `ipad-locks.service.ts`.

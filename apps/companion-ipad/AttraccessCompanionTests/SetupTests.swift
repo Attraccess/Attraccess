@@ -113,6 +113,17 @@ import Testing
         #expect(rig.preferences.hasBeenOpened)
     }
 
+    @Test func removesWhatAnInstalledAppCannotRead() {
+        let rig = Rig()
+        rig.secrets.stored[.registration] = Data("old".utf8)
+        rig.restart()
+        #expect(rig.companion.phase == .unreadable)
+        try? FileManager.default.removeItem(at: rig.openedMark)
+        rig.restart()
+        #expect(rig.companion.phase == .setup(.pin))
+        #expect(rig.secrets.stored.isEmpty)
+    }
+
     /// iPadOS may start the app after a restart before anybody entered the code of the iPad.
     @Test(arguments: [true, false])
     func removesNothingBeforeTheIpadWasUnlocked(isMarkThere: Bool) async {

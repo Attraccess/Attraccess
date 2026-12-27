@@ -53,7 +53,7 @@ final class KioskPage {
     /// this, a locked iPad would stay there.
     func moved(to shown: URL?) {
         foreignWatch?.cancel()
-        guard let shown, shown.host() != nil, shown.host() != url?.host() || shown.port != url?.port else { return }
+        guard let shown, shown.host() != nil, shown.host() != url?.host() || shown.effectivePort != url?.effectivePort else { return }
         foreignWatch = Task { [foreignPatience] in
             try? await Task.sleep(for: foreignPatience)
             if !Task.isCancelled { startAnew() }
@@ -74,6 +74,9 @@ final class KioskPage {
 }
 
 private extension URL {
+    /// The browser leaves out a port that belongs to the scheme.
+    var effectivePort: Int { port ?? (scheme?.lowercased() == "https" ? 443 : 80) }
+
     func withoutQueryItem(_ name: String) -> URL {
         guard var parts = URLComponents(url: self, resolvingAgainstBaseURL: false) else { return self }
         parts.queryItems = parts.queryItems?.filter { $0.name != name }
