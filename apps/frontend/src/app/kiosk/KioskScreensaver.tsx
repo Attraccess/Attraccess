@@ -6,6 +6,7 @@ const en = { lockedBy: 'Locked by' };
 const de = { lockedBy: 'Gesperrt durch' };
 
 /** The Companion on an iPad shows the kiosk while the iPad is open, too, and says itself whether it is locked. */
+/** The name is set in `KioskWebView.swift` of apps/companion-ipad. */
 const isIpadApp = () => navigator.userAgent.includes('AttraccessCompanionIpad');
 
 const IDLE_MS = 30_000;

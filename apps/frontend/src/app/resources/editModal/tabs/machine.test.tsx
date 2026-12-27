@@ -22,6 +22,7 @@ const state = vi.hoisted(() => ({
   modules: [] as string[],
   valid: true,
   licenseFailed: false,
+  hasIpad: false,
 }));
 
 vi.mock('@attraccess/react-query-client', () => ({
@@ -42,7 +43,10 @@ vi.mock('@attraccess/react-query-client', () => ({
     if (!options.enabled) return { data: undefined, isError: false };
     return state.warningsFailed ? { data: undefined, isError: true } : { data: state.warnings, isError: false };
   },
-  useResourceFailedSessionEndRule: () => ({ data: { ipads: [] } }),
+  // An iPad belongs to the flows of machine 5 only.
+  useResourceFailedSessionEndRule: ({ path }: { path: { resourceId: number } }) => ({
+    data: { ipads: state.hasIpad && path.resourceId === 5 ? [{ id: 1, name: 'Laser iPad' }] : [] },
+  }),
   useGetNodeSchemas: () => ({
     data: [{ type: 'plugin.lights.switch', label: 'Switch lights' }],
   }),
@@ -129,6 +133,14 @@ describe('MachineTab setting for a failed session end', () => {
   });
   const choice = (action: string) =>
     screen.queryByRole('radio', { name: new RegExp(`failedEnd.options.${action}.label`) });
+
+  it('is fixed by an iPad of this machine', () => {
+    state.hasIpad = true;
+    mount(1);
+    state.hasIpad = false;
+    expect(choice('keep-running')).toBeChecked();
+    expect(choice('start-maintenance')).toBeDisabled();
+  });
 
   it('is semi-automatic by default and saves what the admin chooses', () => {
     const setField = mount(1);

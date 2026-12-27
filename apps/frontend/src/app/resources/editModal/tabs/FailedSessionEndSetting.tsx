@@ -1,4 +1,4 @@
-import { Description, Label, Radio, RadioGroup } from '@heroui/react';
+import { Button, Description, Label, Radio, RadioGroup } from '@heroui/react';
 import { FailedSessionEndAction, useResourceFailedSessionEndRule } from '@attraccess/react-query-client';
 import { StatusAlert, useTranslations } from '@attraccess/plugins-frontend-ui';
 import type { EditorTabProps } from './props';
@@ -21,7 +21,13 @@ export function FailedSessionEndSetting({
   resource,
 }: Readonly<Pick<EditorTabProps, 'formData' | 'setField' | 'resource'>>) {
   const { t, language } = useTranslations({ en, de });
-  const { data: rule } = useResourceFailedSessionEndRule({ path: { resourceId: resource?.id as number } }, undefined, {
+  const {
+    data: rule,
+    isLoading,
+    isError,
+    isFetching,
+    refetch,
+  } = useResourceFailedSessionEndRule({ path: { resourceId: resource?.id as number } }, undefined, {
     enabled: !!resource?.id,
   });
   const ipads = rule?.ipads ?? [];
@@ -31,12 +37,24 @@ export function FailedSessionEndSetting({
   return (
     <RadioGroup
       value={isFixed ? FailedSessionEndAction.KEEP_RUNNING : chosen}
-      isDisabled={isFixed}
+      isDisabled={isFixed || isLoading}
       onChange={(value) => setField('failedSessionEndAction', value as FailedSessionEndAction)}
       data-cy="resource-edit-modal-failed-session-end"
     >
       <Label>{t('inputs.machine.failedEnd.label')}</Label>
-      <Description>{t('inputs.machine.failedEnd.description')}</Description>
+      <Description>
+        {t('inputs.machine.failedEnd.description')}
+        {!isFixed && ` ${t('inputs.machine.failedEnd.choose')}`}
+      </Description>
+      {isError && (
+        <div className="mt-2">
+          <StatusAlert status="warning" title={t('inputs.machine.failedEnd.checkFailed')}>
+            <Button size="sm" variant="secondary" isPending={isFetching} onPress={() => void refetch()}>
+              {t('inputs.machine.failedEnd.retry')}
+            </Button>
+          </StatusAlert>
+        </div>
+      )}
       {isFixed && (
         <div className="mt-2">
           <StatusAlert

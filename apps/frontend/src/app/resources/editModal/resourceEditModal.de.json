@@ -51,7 +51,10 @@
       },
       "failedEnd": {
         "label": "Wenn ein Gerät das Beenden einer Sitzung verhindert",
-        "description": "Nach dem ersten Fehlversuch läuft die Sitzung weiter und kann erneut beendet werden. Wählen Sie, was nach dem zweiten geschieht.",
+        "description": "Nach dem ersten Fehlversuch läuft die Sitzung weiter und kann erneut beendet werden.",
+        "choose": "Wählen Sie, was nach dem zweiten geschieht.",
+        "checkFailed": "Es konnte nicht geprüft werden, ob ein iPad diese Einstellung festlegt. Ihre Auswahl gilt möglicherweise nicht.",
+        "retry": "Erneut versuchen",
         "ipad": {
           "one": "Fest eingestellt, solange ein Flow beim Beenden einer Sitzung {{names}} sperrt: Die Sitzung darf erst enden, wenn dieses iPad gesperrt ist. Ihre bisherige Auswahl gilt wieder, sobald der Flow kein iPad mehr sperrt.",
           "many": "Fest eingestellt, solange Flows beim Beenden einer Sitzung {{names}} sperren: Die Sitzung darf erst enden, wenn diese iPads gesperrt sind. Ihre bisherige Auswahl gilt wieder, sobald kein Flow mehr ein iPad sperrt."
