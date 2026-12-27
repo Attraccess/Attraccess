@@ -1,7 +1,8 @@
 function probe(): boolean {
   try {
     const canvas = document.createElement('canvas');
-    const context = canvas.getContext('webgl2') ?? canvas.getContext('webgl');
+    // three.js draws with WebGL 2 only.
+    const context = canvas.getContext('webgl2');
     // A browser keeps few contexts at a time: this one is given back at once.
     context?.getExtension('WEBGL_lose_context')?.loseContext();
     return !!context;

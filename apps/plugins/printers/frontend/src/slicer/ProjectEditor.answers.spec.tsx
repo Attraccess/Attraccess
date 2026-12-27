@@ -439,6 +439,45 @@ describe('an edit whose save fails while another request waits behind it', () =>
   });
 });
 
+describe('a file that cannot be read when a model is looked for', () => {
+  it('says that the last change is not saved when both requests are refused', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    vi.mocked(addModel).mockRejectedValue(noAnswer());
+    editor();
+    await field('Position X (mm)');
+    offline = true;
+    upload('lid.stl');
+    await dismiss();
+    const signedOut = new PrintersApiError('Signed out.', 401);
+    let fail: () => void = () => undefined;
+    vi.mocked(fetchFileOn)
+      .mockImplementationOnce(() => new Promise((_, reject) => (fail = () => reject(signedOut))))
+      .mockRejectedValue(signedOut);
+    await move(70);
+    await pass(800);
+    window.dispatchEvent(new Event('beforeunload', { cancelable: true }));
+    await act(async () => fail());
+    await pass(100);
+    expect(notSaved()).toBeTruthy();
+  });
+
+  it('is read again later, so that the file can be sliced', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    vi.mocked(addModel).mockRejectedValue(noAnswer());
+    vi.mocked(sliceFile).mockResolvedValue({ ...doneJob, state: 'waiting', stats: null, revision: revision() });
+    editor();
+    await field('Position X (mm)');
+    upload('lid.stl');
+    await dismiss();
+    offline = true;
+    upload('lid.stl');
+    await dismiss();
+    offline = false;
+    fireEvent.click(await screen.findByRole('button', { name: /^Slice for/ }));
+    expect(await screen.findByText('Waiting to be sliced')).toBeTruthy();
+  });
+});
+
 describe('another printer chosen in a tab that is behind', () => {
   const choose = async () => {
     vi.mocked(fetchStandings).mockResolvedValue([

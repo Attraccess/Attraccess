@@ -54,6 +54,7 @@ export function ProjectEditor({
   const [stayed, setStayed] = useState<unknown>(null);
   const [barHeight, setBarHeight] = useState(0);
   const picture = useRef<TakePicture>(null);
+  const isLeaving = useRef(false);
   const {
     draft,
     meshInfos,
@@ -134,8 +135,8 @@ export function ProjectEditor({
     try {
       await flush();
       void client.invalidateQueries({ queryKey: standingsKey(project.id) });
-      // Who left the page while it was saved is not taken back to it.
-      if (isMounted()) onPrinter(printerId);
+      // Who left the page while it was saved, or is about to, is not taken back to it.
+      if (isMounted() && !isLeaving.current) onPrinter(printerId);
     } catch (reason) {
       setStayed(reason);
     } finally {
@@ -162,7 +163,7 @@ export function ProjectEditor({
       style={{ '--pr-slice-bar': `${barHeight}px` } as CSSProperties}
       data-cy="printers-slicer-editor"
     >
-      <SaveGuard isUnsaved={isUnsaved} save={flush} />
+      <SaveGuard isUnsaved={isUnsaved} save={flush} isLeaving={isLeaving} />
       <PlatePane
         project={project}
         context={context}

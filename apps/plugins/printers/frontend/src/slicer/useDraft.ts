@@ -59,7 +59,7 @@ export function useDraft(project: ProjectView) {
   /** The saves sent without an answer since the last one that got one: the server may have any of them. */
   const unsure = useRef<{ id: string; content: string; draft: Draft }[]>([]);
   const lost = useRef<SentModel[]>([]);
-  /** A model was sent without an answer and the file could not be read since. */
+  /** The server may have something of this editor's, and the file could not be read since. */
   const mustLook = useRef(false);
   /** The last save or upload, with the revision the project has since. */
   const saving = useRef(Promise.resolve(project.revision));
@@ -136,7 +136,9 @@ export function useDraft(project: ProjectView) {
    */
   const rebase = useCallback(async (): Promise<PlateObject[] | null> => {
     const sent = lost.current.filter(isMissing);
-    if (unsure.current.length === 0 && sent.length === 0) return null;
+    // Until the file was read: asked again then, also when nothing else is to be saved.
+    mustLook.current = unsure.current.length > 0 || sent.length > 0;
+    if (!mustLook.current) return null;
     const view = await fetchFileOn(id, printerId);
     mustLook.current = false;
     const saves = unsure.current.map((item) => item.id);
@@ -190,8 +192,10 @@ export function useDraft(project: ProjectView) {
         .then(async () => {
           // Loaded anew since: what was asked for is given up.
           if (load !== loads.current) return null;
-          if (isLooking) await rebase();
           // The save before this one may have failed since: this one takes its change along then.
+          isSending ||= dirty.current;
+          if (isLooking) await rebase();
+          // A model found by looking is on the plate now.
           isSending ||= dirty.current;
           if (!isSending) return null;
           dirty.current = false;

@@ -1,6 +1,6 @@
 // Holds the person back from leaving the project inside the app while its last change is not saved. A save that
 // succeeds lets them go on without a question. Reloading and closing the tab are asked about by `useDraft`.
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState, type RefObject } from 'react';
 import { StatusDialog } from '@attraccess/plugins-frontend-ui';
 import { useBlocker, type BlockerFunction, type Location } from 'react-router-dom';
 import { usePrinterTranslations } from '../i18n';
@@ -10,17 +10,34 @@ const ASK_AFTER_MS = 1000;
 
 const at = ({ pathname, search }: Location) => `${pathname}${search}`;
 
-export function SaveGuard({ isUnsaved, save }: { isUnsaved: () => boolean; save: () => Promise<unknown> }) {
+export function SaveGuard({
+  isUnsaved,
+  save,
+  isLeaving,
+}: {
+  isUnsaved: () => boolean;
+  save: () => Promise<unknown>;
+  /** Set while the person is on their way to another page and is held back. */
+  isLeaving: RefObject<boolean>;
+}) {
   const { t } = usePrinterTranslations();
   const shouldBlock = useCallback<BlockerFunction>(
-    ({ currentLocation, nextLocation }) => isUnsaved() && at(currentLocation) !== at(nextLocation),
-    [isUnsaved],
+    ({ currentLocation, nextLocation }) => {
+      const isHeld = isUnsaved() && at(currentLocation) !== at(nextLocation);
+      if (isHeld) isLeaving.current = true;
+      return isHeld;
+    },
+    [isUnsaved, isLeaving],
   );
   const blocker = useBlocker(shouldBlock);
   const held = useRef(blocker);
   held.current = blocker;
   const isBlocked = blocker.state === 'blocked';
   const [isAsking, setAsking] = useState(false);
+
+  useEffect(() => {
+    if (blocker.state === 'unblocked') isLeaving.current = false;
+  }, [blocker.state, isLeaving]);
 
   useEffect(() => {
     if (!isBlocked) return setAsking(false);

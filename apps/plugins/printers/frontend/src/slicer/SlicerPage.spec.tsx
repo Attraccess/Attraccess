@@ -300,3 +300,39 @@ it('opens a file that fits no printer, so that it can be made smaller', async ()
   fireEvent.click(screen.getByRole('option', { name: /A1 mini/ }));
   await waitFor(() => expect(fetchFileOn).toHaveBeenCalledWith(5, 3));
 });
+
+it.each([0, 1_500])(
+  'goes where the person is going, not to the printer chosen before (saved after %i ms)',
+  async (ms) => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    let saved: () => void = () => undefined;
+    vi.mocked(saveFile).mockReturnValue(new Promise((resolve) => (saved = () => resolve(slicerProject))));
+    const { router } = open();
+    await moveTo('70');
+    fireEvent.click(screen.getByRole('button', { name: 'Change' }));
+    fireEvent.click(await screen.findByRole('option', { name: /Prusa MK4S/ }));
+    await waitFor(() => expect(saveFile).toHaveBeenCalled());
+    await act(() => router.navigate('/printer-slicer'));
+    await act(() => vi.advanceTimersByTimeAsync(ms));
+    await act(async () => saved());
+    await waitFor(() => expect(router.state.location.pathname).toBe('/printer-slicer'));
+    expect(fetchFileOn).not.toHaveBeenCalledWith(5, 4);
+  },
+);
+
+it('waits for the new list when the kept one does not know the printer of the address yet', async () => {
+  const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+  client.setQueryData(standingsKey(5), [printer]);
+  const answer = new Promise<void>((resolve) => setTimeout(resolve, 100));
+  vi.mocked(fetchStandings).mockImplementation(() => answer.then(() => [printer, other]));
+  vi.mocked(fetchFileOn).mockResolvedValue({ ...slicerProject, printerId: 4 });
+  mount(
+    <Routes>
+      <Route path="/printer-slicer/:fileId" element={<SlicerPage />} />
+    </Routes>,
+    '/printer-slicer/5?printer=4',
+    client,
+  );
+  await position();
+  expect(vi.mocked(fetchFileOn).mock.calls).toEqual([[5, 4]]);
+});

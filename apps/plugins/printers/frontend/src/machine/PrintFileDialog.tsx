@@ -77,12 +77,11 @@ export function PrintFileDialog({
     setError(null);
   };
 
-  /** Both halves: what is deleted among the ready files may be a model to slice again. */
-  const reload = () =>
-    Promise.all([
-      client.invalidateQueries({ queryKey: ['printers', 'files', id] }),
-      client.invalidateQueries({ queryKey: libraryKey }),
-    ]);
+  /** Both halves: what is deleted among the ready files may be a model to slice again. Nobody waits for that one. */
+  const reload = () => {
+    void client.invalidateQueries({ queryKey: libraryKey });
+    return client.invalidateQueries({ queryKey: ['printers', 'files', id] });
+  };
 
   const remove = async (item: PrinterFile) => {
     setError(null);

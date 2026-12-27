@@ -79,8 +79,10 @@ function FilePage({ fileId, named, from }: { fileId: number; named: string | nul
   // What is open stays open when its printer is no longer offered. Else from the address, else the one last used, else
   // the only one.
   const isKept = shown.on !== null && (asked === null || asked === shown.on);
+  // A printer that is offered since the list was kept: the new list knows it.
+  const isLearning = asked !== null && !offered(asked) && standings.isFetching;
   const found =
-    head.data && standings.data
+    head.data && standings.data && !isLearning
       ? (offered(asked) ?? offered(head.data.printerId) ?? (standings.data.length === 1 ? standings.data[0].id : null))
       : null;
   const printerId = isKept ? shown.on : found;
@@ -141,7 +143,7 @@ function FilePage({ fileId, named, from }: { fileId: number; named: string | nul
       return <StatusAlert status="warning" title={t('slicer.noPrinter')} />;
     }
     if (context.data === null) return <StatusAlert status="warning" title={t('slicer.notOffered')} />;
-    if (head.data && standings.data && printerId === null)
+    if (head.data && standings.data && printerId === null && !isLearning)
       return (
         <PrinterChooser
           fileId={fileId}
