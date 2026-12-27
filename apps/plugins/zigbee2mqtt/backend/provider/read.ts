@@ -35,7 +35,8 @@ export async function readState(
     const off = connection.on((change) => {
       if (change.kind !== 'state' || change.retained || change.name !== name) return;
       if (!Object.hasOwn(change.values, binding.property)) return;
-      answer = readingOf(binding, connection, name);
+      // It was just asked for.
+      answer = { ...readingOf(binding, connection, name), observedAt: new Date().toISOString() };
       quiet ??= setTimeout(() => finish(), bridges.timings.readQuietMs);
     });
     finish = () => {

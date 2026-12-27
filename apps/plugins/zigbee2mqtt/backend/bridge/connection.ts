@@ -40,6 +40,11 @@ export class BridgeConnection {
   inventory: Inventory | null;
   /** By friendly name, as last heard since Zigbee2MQTT was last reachable. */
   readonly states = new Map<string, Json>();
+  /**
+   * Since when each of their values is as it is; null when nobody knows. Every report repeats all values Zigbee2MQTT
+   * has cached, so one that is the same again may still be from before the device was away.
+   */
+  readonly reported = new Map<string, Map<string, number | null>>();
   readonly availability = new Map<string, boolean>();
   readonly joins = new Joins();
   /** When a name last said something by itself, in milliseconds since 1970. */
@@ -167,6 +172,7 @@ export class BridgeConnection {
 
   private forget(): void {
     this.states.clear();
+    this.reported.clear();
     this.availability.clear();
   }
 
@@ -196,17 +202,30 @@ export class BridgeConnection {
     if (topic.endsWith('/availability'))
       return this.receiveAvailability(topic.slice(0, -'/availability'.length), message);
     // An empty message removes what the broker kept, such as under a former name.
-    if (message.payload.length === 0) return void this.states.delete(topic);
+    if (message.payload.length === 0) {
+      this.states.delete(topic);
+      this.reported.delete(topic);
+      return;
+    }
     const values = record(parseJson(message.payload));
     if (!values || !this.hasRoom(this.states, topic)) return;
     const retained = message.retained === true;
-    if (!retained && Date.now() >= this.settlingUntil && this.hasRoom(this.heard, topic)) {
+    const isNews = !retained && Date.now() >= this.settlingUntil;
+    if (isNews && this.hasRoom(this.heard, topic)) {
       this.heard.set(topic, Date.now());
     }
-    const kept: Json = { ...this.states.get(topic), ...values };
+    const before = this.states.get(topic);
+    const kept: Json = { ...before, ...values };
     delete kept['action'];
     for (const key of Object.keys(kept).slice(MAX_PROPERTIES)) delete kept[key];
     this.states.set(topic, kept);
+    const since = this.reported.get(topic);
+    const isSame = (key: string) => before && JSON.stringify(before[key]) === JSON.stringify(kept[key]);
+    const now = isNews ? Date.now() : null;
+    this.reported.set(
+      topic,
+      new Map(Object.keys(kept).map((key) => [key, isSame(key) ? (since?.get(key) ?? null) : now])),
+    );
     this.emit({ kind: 'state', name: topic, values, retained });
   }
 
@@ -293,7 +312,7 @@ export class BridgeConnection {
     for (const { ieee, name } of after.devices) {
       const former = names.get(ieee);
       if (!former || former === name) continue;
-      for (const map of [this.states, this.availability, this.heard] as Map<string, unknown>[]) {
+      for (const map of [this.states, this.reported, this.availability, this.heard] as Map<string, unknown>[]) {
         if (map.has(former) && !map.has(name)) map.set(name, map.get(former));
         map.delete(former);
       }

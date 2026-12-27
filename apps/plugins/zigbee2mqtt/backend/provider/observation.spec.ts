@@ -78,6 +78,31 @@ describe('an observed Zigbee device', () => {
     expect(heard.at(-1)).toMatchObject(['health', { state: 'reachable' }]);
   });
 
+  it('says since when a value is as it is: one that is only repeated may be from before the device was away', async () => {
+    rig.z2m.report('Saw plug', { state: 'OFF', power: 40 });
+    const { observer, heard } = watched();
+    rig.provider.observe(PLUG, observer);
+    await pause();
+    rig.z2m.send('Saw plug/availability', { state: 'offline' }, true);
+    await pause(5);
+    const back = Date.now();
+    rig.z2m.send('Saw plug/availability', { state: 'online' }, true);
+    // Zigbee2MQTT repeats what it has cached with every report.
+    rig.z2m.report('Saw plug', { power: 50 });
+    await pause();
+    const last = (state: string) =>
+      heard
+        .flatMap(([kind, changes]) =>
+          kind === 'readings' ? (changes as { state: string; reading: { observedAt: string } }[]) : [],
+        )
+        .filter((change) => change.state === state)
+        .at(-1)?.reading.observedAt as string;
+    expect(Date.parse(last('on'))).toBeLessThan(back);
+    expect(Date.parse(last('power'))).toBeGreaterThanOrEqual(back);
+    const asked = await rig.provider.read({ deviceId: PLUG, part: 'main', state: 'on', timeoutMs: 1_000 });
+    expect(Date.parse(asked.observedAt as string)).toBeGreaterThanOrEqual(back);
+  });
+
   it('is told nothing that was kept, and nothing when the server is back', async () => {
     rig.z2m.send('Button', { action: 'hold', battery: 80 }, true);
     const { observer, heard, kinds } = watched();
