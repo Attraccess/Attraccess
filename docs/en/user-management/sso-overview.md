@@ -87,7 +87,18 @@ Afterwards the person signs in with SSO only; the old password is removed.
 - **No password yet?** Set one first with **Forgot password?** on the sign-in page.
 - **Three wrong passwords or ten minutes over?** Sign in with SSO again to get a new window.
 - An account can be linked to one service only. If it already is, an administrator has to [disconnect it](user-management/sso-overview.md#disconnect-a-person) first.
-- Attraccess never links an account to a new service by email address alone.
+- By default, Attraccess never links an account to a new service by email address alone. For OIDC services you can [allow it](user-management/sso-overview.md#link-by-verified-email).
+
+### Link by Verified Email
+
+For an OIDC provider, you can turn on **Link existing accounts by verified email** (edit the provider, section **Linking existing accounts**). An account is then linked at the first SSO login without a password if the provider sends `email_verified=true` for the account's email address. This also covers people you invited or imported who never accepted the invitation, so you can prepare their access before their first login. From then on, the account is recognized by the provider's user ID; a later change of the email address does not matter.
+
+- Turn it on only if the provider sends `email_verified=true` just for addresses the person has proven to own. Whoever controls the address at the provider gets the account.
+- Not linked this way are disabled accounts, accounts with two-factor authentication, accounts that hold a permission to manage users or the system, and accounts that have a password but never confirmed their email address. They still need the password.
+- The local password is removed, pending invitation and reset links stop working, and open sessions end.
+- The audit log records each link.
+
+**Changing the identity provider:** also turn on **Also move accounts linked to another SSO identity**. Accounts of the previous provider then move at their first login with the new one. They lose the roles the previous provider granted, so set up the role mappings of the new provider first. Its issuer must be reachable from the server over HTTPS; otherwise sign-in works, but groups in the ID token are ignored. Keep an administrator account with a password: administrators are not moved. To move one, let another administrator take away the administrative roles, sign in with the new provider, and give the roles back. Turn the option off again when everyone has moved; otherwise a person who gets a former member's email address could take over that account.
 
 ## Delete a Service
 

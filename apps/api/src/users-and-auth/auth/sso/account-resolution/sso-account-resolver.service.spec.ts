@@ -1,8 +1,9 @@
 import { UnauthorizedException } from '@nestjs/common';
 import type { UserRecord } from '@attraccess/application-models';
-import { AuthenticationType, SSOProviderType } from '@attraccess/application-models';
+import { AuthenticationType, SsoEmailLinking, SSOProviderType } from '@attraccess/application-models';
 import { AuthService } from '../../auth.service';
 import { AccountLinkingRequiredException } from '../oidc/exceptions/account-linking-required.exception';
+import { SsoEmailLinker } from './sso-email-linker.service';
 import { SsoAccountResolver, SsoProvisioningHook } from './sso-account-resolver.service';
 
 describe('SsoAccountResolver', () => {
@@ -21,11 +22,13 @@ describe('SsoAccountResolver', () => {
     byEmail = null,
     hook,
     boundNames = {},
+    linkedByEmail = null,
   }: {
     bound?: number | null;
     byEmail?: Partial<UserRecord> | null;
     hook?: SsoProvisioningHook;
     boundNames?: Partial<UserRecord>;
+    linkedByEmail?: Partial<UserRecord> | null;
   } = {}) {
     const users = {
       findOne: jest.fn(async (query: Record<string, unknown>) =>
@@ -41,17 +44,19 @@ describe('SsoAccountResolver', () => {
       findUserIdBySSO: jest.fn().mockResolvedValue(bound),
       addAuthenticationDetails: jest.fn().mockResolvedValue({}),
     };
+    const linker = { tryLink: jest.fn().mockResolvedValue(linkedByEmail) };
     const resolver = new SsoAccountResolver(
       users as unknown as UserRecordsService,
       auth as unknown as AuthService,
+      linker as unknown as SsoEmailLinker,
       hook,
     );
-    return { users, auth, resolver };
+    return { users, auth, linker, resolver };
   }
 
   it('returns the user bound to (type, provider, subject) without touching email or creation', async () => {
     const { resolver, users, auth } = setup({ bound: 5 });
-    await expect(resolver.resolveSsoUser(input)).resolves.toEqual({ user: { id: 5 }, created: false });
+    await expect(resolver.resolveSsoUser(input)).resolves.toEqual({ user: { id: 5 }, created: false, linked: false });
     expect(auth.findUserIdBySSO).toHaveBeenCalledWith(SSOProviderType.SAML, 3, 'name-id');
     expect(users.findOne).not.toHaveBeenCalledWith({ email: 'user@example.com' });
     expect(users.createOne).not.toHaveBeenCalled();
@@ -77,7 +82,7 @@ describe('SsoAccountResolver', () => {
 
   it('creates the user and its binding in one transaction when nothing matches', async () => {
     const { resolver, users, auth } = setup();
-    await expect(resolver.resolveSsoUser(input)).resolves.toEqual({ user: { id: 77 }, created: true });
+    await expect(resolver.resolveSsoUser(input)).resolves.toEqual({ user: { id: 77 }, created: true, linked: false });
     expect(users.withTransaction).toHaveBeenCalledTimes(1);
     expect(users.buildUsernameFromSSOClaim).toHaveBeenCalledWith('Some Name', 'user@example.com');
     expect(users.createOne).toHaveBeenCalledWith(
@@ -169,6 +174,42 @@ describe('SsoAccountResolver', () => {
     users.findOne.mockRejectedValue(new Error('db down'));
     await expect(resolver.resolveSsoUser(input)).rejects.toThrow('db down');
     expect(users.createOne).not.toHaveBeenCalled();
+  });
+
+  it('signs in the account the email linker linked, handing it what the provider said', async () => {
+    const { resolver, users, linker } = setup({ byEmail: { id: 9 }, linkedByEmail: { id: 9, isEmailVerified: true } });
+    const linking = { ...input, emailVerified: true, emailLinking: SsoEmailLinking.UNLINKED };
+    await expect(resolver.resolveSsoUser(linking)).resolves.toEqual({
+      user: { id: 9, isEmailVerified: true },
+      created: false,
+      linked: true,
+    });
+    expect(linker.tryLink).toHaveBeenCalledWith(linking, 9);
+    expect(users.createOne).not.toHaveBeenCalled();
+  });
+
+  describe('confirmation of the email address of a linked account', () => {
+    const unverified = { email: 'user@example.com', isEmailVerified: false };
+
+    it('is taken over, so that passkey sign-in works', async () => {
+      const { resolver, users } = setup({ bound: 5, boundNames: unverified });
+      await resolver.resolveSsoUser({ ...input, email: 'User@Example.com', emailVerified: true });
+      expect(users.updateOne).toHaveBeenCalledWith(5, {
+        isEmailVerified: true,
+        emailVerificationToken: null,
+        emailVerificationTokenExpiresAt: null,
+      });
+    });
+
+    it.each([
+      ['the provider does not say', { emailVerified: undefined }],
+      ['the provider denies it', { emailVerified: false }],
+      ['it is for another address', { emailVerified: true, email: 'other@example.com' }],
+    ])('is not assumed when %s', async (_case, claims) => {
+      const { resolver, users } = setup({ bound: 5, boundNames: unverified });
+      await resolver.resolveSsoUser({ ...input, ...claims });
+      expect(users.updateOne).not.toHaveBeenCalled();
+    });
   });
 
   describe('names from the identity provider', () => {

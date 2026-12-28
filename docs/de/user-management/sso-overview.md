@@ -87,7 +87,18 @@ Danach meldet sich die Person nur noch per SSO an; das alte Passwort wird entfer
 - **Noch kein Passwort?** Legen Sie zuerst auf der Anmeldeseite über **Passwort vergessen?** eines fest.
 - **Dreimal falsch oder zehn Minuten vorbei?** Melden Sie sich erneut per SSO an, dann öffnet sich ein neues Fenster.
 - Ein Konto lässt sich nur mit einem Dienst verknüpfen. Ist es schon verknüpft, muss es eine Administratorin oder ein Administrator zuerst [von SSO trennen](user-management/sso-overview.md#eine-person-trennen).
-- Attraccess verknüpft ein Konto nie allein über die E-Mail-Adresse mit einem neuen Dienst.
+- Standardmäßig verknüpft Attraccess ein Konto nie allein über die E-Mail-Adresse mit einem neuen Dienst. Für OIDC-Dienste können Sie es [erlauben](user-management/sso-overview.md#über-bestätigte-e-mail-verknüpfen).
+
+### Über bestätigte E-Mail verknüpfen
+
+Für einen OIDC-Anbieter können Sie **Bestehende Konten über bestätigte E-Mail verknüpfen** einschalten (Anbieter bearbeiten, Abschnitt **Bestehende Konten verknüpfen**). Ein Konto wird dann bei der ersten SSO-Anmeldung ohne Passwort verknüpft, wenn der Anbieter für dessen E-Mail-Adresse `email_verified=true` sendet. Das gilt auch für eingeladene oder importierte Personen, die ihre Einladung nie angenommen haben. Sie können deren Zugänge also schon vor der ersten Anmeldung vorbereiten. Danach wird das Konto an der Benutzer-ID des Anbieters erkannt; eine spätere Änderung der E-Mail-Adresse spielt keine Rolle.
+
+- Schalten Sie es nur ein, wenn der Anbieter `email_verified=true` ausschließlich für Adressen sendet, die der Person nachweislich gehören. Wer die Adresse beim Anbieter kontrolliert, erhält das Konto.
+- Nicht so verknüpft werden deaktivierte Konten, Konten mit Zwei-Faktor-Authentifizierung, Konten mit einer Berechtigung zum Verwalten von Benutzern oder System und Konten mit Passwort, deren E-Mail-Adresse nie bestätigt wurde. Sie brauchen weiterhin das Passwort.
+- Das lokale Passwort wird entfernt, offene Einladungs- und Rücksetzlinks werden ungültig, und offene Sitzungen enden.
+- Das Audit-Protokoll hält jede Verknüpfung fest.
+
+**Identitätsanbieter wechseln:** Schalten Sie zusätzlich **Auch Konten übernehmen, die mit einer anderen SSO-Identität verknüpft sind** ein. Konten des bisherigen Anbieters ziehen dann bei der ersten Anmeldung mit dem neuen um. Sie verlieren die Rollen, die der bisherige Anbieter vergeben hat; richten Sie deshalb zuerst die Rollenzuordnungen des neuen Anbieters ein. Dessen Issuer muss vom Server aus über HTTPS erreichbar sein; sonst klappt die Anmeldung zwar, aber Gruppen im ID-Token werden ignoriert. Behalten Sie ein Administratorkonto mit Passwort: Administratoren werden nicht übernommen. Um eines umzuziehen, lassen Sie einen anderen Administrator die Verwaltungsrollen entziehen, melden Sie sich mit dem neuen Anbieter an und lassen Sie sich die Rollen wieder geben. Schalten Sie die Option aus, wenn alle umgezogen sind; sonst könnte jemand, der die E-Mail-Adresse eines früheren Mitglieds erhält, dessen Konto übernehmen.
 
 ## Einen Dienst löschen
 

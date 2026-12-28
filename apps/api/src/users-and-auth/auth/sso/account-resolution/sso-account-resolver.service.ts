@@ -1,9 +1,12 @@
 import { Inject, Injectable, Logger, Optional, UnauthorizedException } from '@nestjs/common';
-import { AuthenticationType, SSOProviderType, type UserAccount } from '@attraccess/application-models';
+import { AuthenticationType, SsoEmailLinking, SSOProviderType, type UserAccount } from '@attraccess/application-models';
 import type { TransactionContext } from '../../../../database/transaction-context';
 import { UsersService } from '../../../users/users.service';
 import { AuthService } from '../../auth.service';
 import { AccountLinkingRequiredException } from '../oidc/exceptions/account-linking-required.exception';
+import { SsoEmailLinker } from './sso-email-linker.service';
+import type { UpdateUserData } from '../../../users/accounts/user-accounts';
+import { normalizeEmail } from '../../../users/accounts/normalize-email';
 import { toStorableUserName } from '../../../users/accounts/normalize-name';
 
 /** Error message of the rejection raised when an IdP-unverified email collides with an existing account. */
@@ -22,6 +25,8 @@ export interface SsoAccountResolutionInput {
   /** Names the IdP released; an absent or blank claim is undefined and never clears a stored name. */
   firstName?: string;
   lastName?: string;
+  /** Whether the provider may link accounts by verified email; undefined = off. */
+  emailLinking?: SsoEmailLinking;
 }
 
 /**
@@ -60,8 +65,9 @@ export const defaultSsoProvisioningHook: SsoProvisioningHook = async () => 'crea
  * The single find-or-link implementation for OIDC and SAML logins.
  *
  * 1. A binding on (providerType, providerId, subject) returns the bound user.
- * 2. An email match without such a binding ALWAYS throws `AccountLinkingRequiredException`
- *    (never a silent link), unless the IdP marked the email as unverified.
+ * 2. An email match without such a binding throws `AccountLinkingRequiredException`, unless the IdP marked the email
+ *    as unverified. Only when an administrator turned on email linking for the provider may {@link SsoEmailLinker}
+ *    link the account instead.
  * 3. No match: the provisioning hook decides; the default creates the user and binds it in one transaction.
  */
 @Injectable()
@@ -71,6 +77,7 @@ export class SsoAccountResolver {
   constructor(
     private readonly usersService: UsersService,
     private readonly authService: AuthService,
+    private readonly emailLinker: SsoEmailLinker,
     // optional: extension point; without a hook, defaultSsoProvisioningHook keeps the standard create-on-first-login rule
     @Optional()
     @Inject(SSO_PROVISIONING_HOOK)
@@ -83,7 +90,7 @@ export class SsoAccountResolver {
 
     const boundUserId = await this.authService.findUserIdBySSO(providerType, providerId, subject);
     const boundUser = boundUserId ? await this.usersService.findOne({ id: boundUserId }) : null;
-    if (boundUser) return { user: await this.syncNames(boundUser, input), created: false };
+    if (boundUser) return { user: await this.syncProfile(boundUser, input), created: false, linked: false };
 
     const emailTrusted = input.emailVerified !== false;
     const emailOwner = await this.usersService.findOne({ email });
@@ -92,6 +99,8 @@ export class SsoAccountResolver {
         this.logger.warn(`Rejecting ${providerType} login: unverified email belongs to existing user ${emailOwner.id}`);
         throw new UnauthorizedException(SSO_EMAIL_NOT_VERIFIED);
       }
+      const linkedUser = await this.emailLinker.tryLink(input, emailOwner.id);
+      if (linkedUser) return { user: await this.syncProfile(linkedUser, input), created: false, linked: true };
       throw new AccountLinkingRequiredException({ email, externalId: subject, providerId, providerType });
     }
 
@@ -102,18 +111,27 @@ export class SsoAccountResolver {
     // createOne skips metrics when it runs inside a caller-owned transaction; record them once it has committed.
     this.usersService.recordCreatedUser(user);
     this.logger.log(`Created user ${user.id} for ${providerType} provider ${providerId}`);
-    return { user, created: true };
+    return { user, created: true, linked: false };
   }
 
-  /** Applies the names the IdP released at this login. Writes only when one changed; a missing claim changes nothing. */
-  private async syncNames(
+  /**
+   * Applies the names the IdP released at this login, and its confirmation of the email address when that is the
+   * account's address: without it, passkey sign-in stays refused, and nobody sends SSO users a confirmation email.
+   * Writes only when something changed; a missing claim changes nothing.
+   */
+  private async syncProfile(
     user: UserAccount,
-    claims: Pick<SsoAccountResolutionInput, 'firstName' | 'lastName'>,
+    claims: Pick<SsoAccountResolutionInput, 'firstName' | 'lastName' | 'email' | 'emailVerified'>,
   ): Promise<UserAccount> {
-    const changes: { firstName?: string; lastName?: string } = {};
+    const changes: UpdateUserData = {};
     const [firstName, lastName] = [storableName(claims.firstName), storableName(claims.lastName)];
     if (firstName && firstName !== user.firstName) changes.firstName = firstName;
     if (lastName && lastName !== user.lastName) changes.lastName = lastName;
+    if (claims.emailVerified === true && !user.isEmailVerified && normalizeEmail(claims.email) === user.email) {
+      changes.isEmailVerified = true;
+      changes.emailVerificationToken = null;
+      changes.emailVerificationTokenExpiresAt = null;
+    }
     if (Object.keys(changes).length === 0) return user;
     return this.usersService.updateOne(user.id, changes);
   }

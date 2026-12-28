@@ -30,7 +30,8 @@
     "samlAttributes": "Attribute mapping",
     "samlProvisioning": "Provisioning",
     "samlSigning": "Service provider signing",
-    "oidcPermissionSync": "Permission re-sync during sessions"
+    "oidcPermissionSync": "Permission re-sync during sessions",
+    "oidcEmailLinking": "Linking existing accounts"
   },
   "issuer": "Issuer",
   "entryPoint": "Entry Point",
@@ -87,6 +88,18 @@
   "emailClaimPaths": "Email claim paths",
   "permissionSyncTtlMinutes": "Permission re-sync interval (minutes)",
   "permissionSyncTtlMinutesHint": "Roles are re-checked once this many minutes have passed since the last check, and when the session is refreshed (at most once per minute). Maximum 525600 (365 days).",
+  "emailLinking": {
+    "description": "By default, people whose email address already belongs to an account must enter that account's password at their first SSO sign-in. Turn this on to link the account without a password when the provider confirms the email address. After that, the account is recognized by the provider's user ID, not by the email address.",
+    "enable": "Link existing accounts by verified email",
+    "relink": "Also move accounts linked to another SSO identity",
+    "relinkHint": "For changing the identity provider. Turn it off again once everyone has signed in.",
+    "requirements": {
+      "title": "Check before turning this on",
+      "trust": "The provider must send email_verified=true, and only for addresses the person has proven to own.",
+      "passwordStillNeeded": "Accounts that manage users or the system, use two-factor authentication or have an unconfirmed email address are not linked this way. Keep one administrator account with a password.",
+      "roles": "An account that moves loses the roles it got from the previous provider. Set up the role mappings here first."
+    }
+  },
   "permissionSync": {
     "description": "By default, roles from this provider are only updated when a user signs in. Turn this on to re-check each signed-in user's roles at the identity provider with their refresh token every few minutes, so role changes take effect without a new sign-in. How many minutes pass between two checks is set by the re-sync interval.",
     "enable": "Re-sync permissions during sessions",

@@ -1,5 +1,5 @@
 import { ApiProperty, ApiSchema } from '@nestjs/swagger';
-import { SSOProviderType } from '@attraccess/application-models';
+import { SsoEmailLinking, SSOProviderType } from '@attraccess/application-models';
 import type {
   SsoOidcConfigurationRecord,
   SsoProviderRecord,
@@ -143,6 +143,15 @@ export class SsoOidcConfigurationResponseDto {
     example: 60,
   })
   permissionSyncTtlMinutes?: number | null;
+
+  @ApiProperty({
+    description:
+      'Whether existing accounts are linked by an email address the provider confirmed; not part of the public list',
+    required: false,
+    enum: SsoEmailLinking,
+    enumName: 'SsoEmailLinking',
+  })
+  emailLinking?: SsoEmailLinking;
 
   @ApiProperty({
     description: 'When the user was created',
@@ -390,6 +399,7 @@ function toOidcResponse(config: SsoOidcConfigurationRecord): SsoOidcConfiguratio
     jwksURL: config.jwksURL,
     signingAlgorithms: config.signingAlgorithms,
     permissionSyncTtlMinutes: config.permissionSyncTtlMinutes,
+    emailLinking: config.emailLinking ?? SsoEmailLinking.OFF,
     createdAt: config.createdAt,
     updatedAt: config.updatedAt,
   } as SsoOidcConfigurationResponseDto;
@@ -420,6 +430,13 @@ function toSamlResponse(config: SsoSamlConfigurationRecord): SsoSamlConfiguratio
     createdAt: config.createdAt,
     updatedAt: config.updatedAt,
   } as SsoSamlConfigurationResponseDto;
+}
+
+/** For the list anybody can read without signing in: does not tell how accounts can be linked. */
+export function toPublicSsoProvider(provider: SsoProviderRecord): SsoProviderResponseDto {
+  const response = toSsoProviderResponse(provider);
+  delete response.oidcConfiguration?.emailLinking;
+  return response;
 }
 
 export function toSsoProviderResponse(provider: SsoProviderRecord): SsoProviderResponseDto {

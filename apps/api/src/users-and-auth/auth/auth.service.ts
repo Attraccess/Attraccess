@@ -24,7 +24,7 @@ import { SessionService } from './session.service';
 
 import { PasswordPolicyService } from '../password-policy/password-policy.service';
 
-import { CREDENTIAL_STORE, CredentialStore } from './credentials/credential-store.port';
+import { CREDENTIAL_STORE, CredentialStore, type SsoIdentity } from './credentials/credential-store.port';
 
 import { randomBytes } from 'crypto';
 
@@ -111,6 +111,11 @@ export class AuthService {
 
   async updateSSOSubject(detailId: number, ssoSubject: string): Promise<void> {
     await this.credentials.updateSsoSubject(detailId, ssoSubject);
+  }
+
+  /** Makes the SSO identity the account's only way to sign in, besides passkeys. */
+  async replaceCredentialsWithSso(userId: number, link: SsoIdentity, context: TransactionContext): Promise<void> {
+    await this.credentials.replaceWithSso(userId, link, context);
   }
 
   async generatePasswordResetToken(email: string): Promise<string | null> {

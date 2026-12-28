@@ -178,6 +178,7 @@
     "sso.provider.updated": "SSO-Anbieter geändert",
     "sso.provider.deleted": "SSO-Anbieter gelöscht",
     "sso.provisioning.sessions_revoked": "SSO-Sitzungen widerrufen",
+    "sso.provisioning.user_linked": "Konto über bestätigte E-Mail mit SSO verknüpft",
     "sso.provisioning.user_deleted": "Bereitgestellter Benutzer gelöscht",
     "sso.provisioning.permissions_synced": "SSO-Berechtigungen synchronisiert",
     "attractap.reader.registered": "Attractap registriert",

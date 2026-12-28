@@ -293,6 +293,32 @@ describe('auth persistence adapters on a real PostgreSQL database', () => {
       expect(await store.findSso(1)).toBeNull();
     });
 
+    it('makes an SSO identity the only sign-in, all or nothing, also when two sign-ins race', async () => {
+      const link = { providerType: SSOProviderType.OIDC, providerId: 5, subject: 'new-sub' };
+      const store = credentialStoreOn(first);
+      await store.add(1, { type: AuthenticationType.LOCAL_PASSWORD, passwordHash: 'old-hash' });
+      await store.add(1, { type: AuthenticationType.SSO, ...link, providerId: 4, subject: 'old-sub' });
+
+      await expect(
+        unitOfWorkFor(first).run(async (context) => {
+          await store.replaceWithSso(1, link, context);
+          throw new Error('later step failed');
+        }),
+      ).rejects.toThrow('later step failed');
+      expect(await store.findUserIdBySso(SSOProviderType.OIDC, 4, 'old-sub')).toBe(1);
+      expect(await store.findLocalPasswordHash(1)).toBe('old-hash');
+
+      await Promise.all(
+        [first, second].map((source) =>
+          unitOfWorkFor(source).run((context) => credentialStoreOn(source).replaceWithSso(1, link, context)),
+        ),
+      );
+      expect(await store.findUserIdBySso(SSOProviderType.OIDC, 4, 'old-sub')).toBeNull();
+      expect(await store.findSso(1)).toMatchObject({ providerId: 5, ssoSubject: 'new-sub' });
+      expect(await store.findLocalPasswordHash(1)).toBeNull();
+      await store.remove((await store.findSso(1)).id);
+    });
+
     it('adds a credential in the caller transaction and discards it with that transaction', async () => {
       const store = credentialStoreOn(first);
       const unitOfWork = unitOfWorkFor(first);

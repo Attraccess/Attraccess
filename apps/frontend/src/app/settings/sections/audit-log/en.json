@@ -178,6 +178,7 @@
     "sso.provider.updated": "SSO provider updated",
     "sso.provider.deleted": "SSO provider deleted",
     "sso.provisioning.sessions_revoked": "SSO sessions revoked",
+    "sso.provisioning.user_linked": "Account linked to SSO by verified email",
     "sso.provisioning.user_deleted": "Provisioned user deleted",
     "sso.provisioning.permissions_synced": "SSO permissions synchronized",
     "attractap.reader.registered": "Attractap registered",

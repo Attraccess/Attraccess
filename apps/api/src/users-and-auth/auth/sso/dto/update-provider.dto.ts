@@ -1,12 +1,14 @@
-import { MAX_PERMISSION_SYNC_TTL_MINUTES } from '@attraccess/application-models';
+import { MAX_PERMISSION_SYNC_TTL_MINUTES, SsoEmailLinking } from '@attraccess/application-models';
 import { ApiProperty } from '@nestjs/swagger';
 import { Type } from 'class-transformer';
 import {
   IsObject,
   IsOptional,
   IsString,
+  ValidateIf,
   ValidateNested,
   IsBoolean,
+  IsEnum,
   IsNotEmpty,
   IsInt,
   Max,
@@ -65,6 +67,18 @@ export class UpdateOIDCConfigurationDto {
   @Min(0)
   @Max(MAX_PERMISSION_SYNC_TTL_MINUTES)
   permissionSyncTtlMinutes?: number | null;
+
+  @ApiProperty({
+    description:
+      'Links existing accounts without their password when the provider confirms the email address (email_verified): ' +
+      'off, only accounts without SSO link, or also accounts linked to another SSO identity',
+    required: false,
+    enum: SsoEmailLinking,
+    enumName: 'SsoEmailLinking',
+  })
+  @ValidateIf((_, value) => value !== undefined)
+  @IsEnum(SsoEmailLinking)
+  emailLinking?: SsoEmailLinking;
 
   @ApiProperty({
     description: 'The issuer of the provider',

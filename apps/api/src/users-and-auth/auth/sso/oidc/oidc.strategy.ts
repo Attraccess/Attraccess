@@ -238,7 +238,7 @@ export class SSOOIDCStrategy extends PassportStrategy(Strategy, 'sso-oidc', 10) 
     const resolvedUsername = this.firstNonEmptyStringFromPaths(usernamePaths, claimSources);
 
     const resolver = this.moduleRef.get(SsoAccountResolver, { strict: false });
-    const { user, created } = await resolver
+    const { user, created, linked } = await resolver
       .resolveSsoUser({
         providerType: SSOProviderType.OIDC,
         providerId: this.config.ssoProviderId,
@@ -251,13 +251,15 @@ export class SSOOIDCStrategy extends PassportStrategy(Strategy, 'sso-oidc', 10) 
         ),
         usernameClaim: resolvedUsername || profile.username || email,
         ...resolveOidcNameClaims(claimSources, this.config),
+        emailLinking: this.config.emailLinking,
       })
       .catch((error: unknown) => {
         if (error instanceof UnauthorizedException) this.recordFailure(error);
         throw error;
       });
 
-    if (created) await this.recordProvisioningAudit(user.id, true);
+    if (created) await this.recordProvisioningAudit(user.id, 'user_created');
+    if (linked) await this.recordProvisioningAudit(user.id, 'user_linked');
     return await this.syncPermissionsFromClaims(user, claimSources);
   }
 
@@ -277,7 +279,6 @@ export class SSOOIDCStrategy extends PassportStrategy(Strategy, 'sso-oidc', 10) 
   protected async syncPermissionsFromClaims(
     user: AuthenticatedSessionUser,
     claimSources: unknown[],
-    userCreated = false,
   ): Promise<AuthenticatedSessionUser> {
     const rbacService = this.moduleRef.get(RbacService, { strict: false });
     let changes: { added: string[]; removed: string[]; updated: string[] } | undefined;
@@ -286,13 +287,13 @@ export class SSOOIDCStrategy extends PassportStrategy(Strategy, 'sso-oidc', 10) 
     } else {
       changes = await syncOidcRolesFromClaims(rbacService, user.id, this.config, claimSources);
     }
-    await this.recordProvisioningAudit(user.id, userCreated, changes);
+    await this.recordProvisioningAudit(user.id, undefined, changes);
     return user;
   }
 
   protected async recordProvisioningAudit(
     userId: number,
-    userCreated: boolean,
+    account: 'user_created' | 'user_linked' | undefined,
     changes?: { added: string[]; removed: string[]; updated: string[] },
   ): Promise<void> {
     try {
@@ -300,8 +301,10 @@ export class SSOOIDCStrategy extends PassportStrategy(Strategy, 'sso-oidc', 10) 
       if (!ssoService) return;
       const { OIDC } = SSOProviderType;
       const providerId = this.config.ssoProviderId;
-      if (userCreated)
-        await ssoService.recordSignInProvisioning(OIDC, providerId, userId, 'user_created', { userCreated: true });
+      if (account) {
+        const change = account === 'user_created' ? { userCreated: true } : { userLinked: true };
+        await ssoService.recordSignInProvisioning(OIDC, providerId, userId, account, change);
+      }
       if (changes) await ssoService.recordSignInProvisioning(OIDC, providerId, userId, 'permissions_synced', changes);
     } catch (error) {
       this.logger.warn(

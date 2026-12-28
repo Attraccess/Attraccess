@@ -1,4 +1,5 @@
 import type { SsoSessionRequest } from '../../../users-and-auth/auth/sso/sso-session-request';
+import { SsoEmailLinking } from '@attraccess/application-models';
 import type { SSOProviderOIDCConfiguration } from '@attraccess/database-entities';
 import { User } from '@attraccess/database-entities';
 import type { ModuleRef } from '@nestjs/core';
@@ -106,6 +107,7 @@ export function registerSsoOidcIntegrationE2eWithTestcontainersFixture() {
       emailClaimPaths: ['email', 'sub'],
       usernameClaimPaths: ['preferred_username', 'email', 'sub'],
       roleMappings: null,
+      emailLinking: SsoEmailLinking.OFF,
       createdAt: new Date(),
       updatedAt: new Date(),
       ssoProvider: null as unknown as SSOProviderOIDCConfiguration['ssoProvider'],

@@ -17,6 +17,7 @@ import { Eye, EyeOff, MoreVertical } from 'lucide-react';
 import { AuthentikDiscoveryDialog } from '../discovery/authentik/index';
 import { KeycloakDiscoveryDialog } from '../discovery/keycloak/index';
 import { RoleMappingsSection } from './RoleMappingsSection';
+import { EmailLinkingSection } from './EmailLinkingSection';
 import { PermissionSyncSection } from './PermissionSyncSection';
 import { SSOProviderFormApi } from '../useSSOProviderForm';
 import { Button, StringListField, useTranslations } from '@attraccess/plugins-frontend-ui';
@@ -273,6 +274,11 @@ export function OIDCConfigForm({ form }: OIDCConfigFormProps) {
         isLoadingRoles={isLoadingRoles}
         entries={oidcRoleMappingEntries}
         onChange={setOidcRoleMappingEntries}
+      />
+
+      <EmailLinkingSection
+        value={formValues.oidcConfiguration?.emailLinking}
+        onChange={(value) => setOidc('emailLinking', value)}
       />
 
       <PermissionSyncSection

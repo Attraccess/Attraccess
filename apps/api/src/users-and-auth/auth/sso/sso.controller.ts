@@ -30,7 +30,7 @@ import { LicenseModuleType, LicenseService } from '../../../license/license.serv
 import { isModuleAvailable } from '../../../license/module-available';
 import { RequiresLicense, SkipLicenseCheck } from '../../../license/require-license.decorator';
 import { MetricsService } from '../../../metrics/metrics.service';
-import { SsoProviderResponseDto, toSsoProviderResponse } from './dto/sso-provider-response.dto';
+import { SsoProviderResponseDto, toPublicSsoProvider, toSsoProviderResponse } from './dto/sso-provider-response.dto';
 import { SSOProviderType } from '@attraccess/application-models';
 import { Auth, AuthenticatedRequest, AuthenticatedUser, NotAnMcpTool } from '@attraccess/plugins-backend-sdk';
 import { Request, Response } from 'express';
@@ -102,7 +102,7 @@ export class SSOController {
   async getAll(): Promise<SsoProviderResponseDto[]> {
     // Public, for the sign-in page: without the SSO module there is nothing to sign in with.
     if (!(await isModuleAvailable(this.licenseService, LicenseModuleType.SSO))) return [];
-    return (await this.providers.getAll()).map(toSsoProviderResponse);
+    return (await this.providers.getAll()).map(toPublicSsoProvider);
   }
 
   @Post('/link-account')

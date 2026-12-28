@@ -47,6 +47,8 @@ Für Authentik können Sie stattdessen den **Authentik Redirect-URI Regex** kopi
 2. Klicken Sie auf der Anmeldeseite auf **Anmelden mit ...**.
 3. Melden Sie sich bei Ihrem Dienst an. Sie kommen angemeldet zu Attraccess zurück.
 
+Bestätigt der Dienst die Adresse eines verknüpften Kontos mit `email_verified=true`, markiert Attraccess sie bei der nächsten Anmeldung als bestätigt; die Anmeldung mit Passkey setzt das voraus.
+
 Als Nächstes [geben Sie Rollen über Gruppen](user-management/sso-overview.md#berechtigungszuordnung).
 
 ## Wenn etwas nicht klappt

@@ -47,6 +47,8 @@ For Authentik you can copy the **Authentik redirect URI regex** instead and turn
 2. Click **Sign in with ...** on the sign-in page.
 3. Sign in at your service. You come back to Attraccess signed in.
 
+If the service confirms the address of a linked account with `email_verified=true`, Attraccess marks it as verified at the next sign-in; signing in with a passkey needs this.
+
 Next, [give roles through groups](user-management/sso-overview.md#permission-mapping).
 
 ## If Something Does Not Work

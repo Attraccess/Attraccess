@@ -7,6 +7,9 @@ import type {
 } from '@attraccess/application-models';
 import type { TransactionContext } from '../../../database/transaction-context';
 
+/** An identity at an SSO provider. */
+export type SsoIdentity = { providerType: SSOProviderType; providerId: number; subject: string };
+
 /** DI token for the {@link CredentialStore}. */
 export const CREDENTIAL_STORE = Symbol.for('attraccess.auth.credential-store');
 
@@ -26,6 +29,8 @@ export interface CredentialStore {
   /** Queues with role syncs and disconnects of the user's SSO link until the transaction ends. */
   lockSsoLink(userId: number, context: TransactionContext): Promise<void>;
   updateSsoSubject(credentialId: number, subject: string): Promise<void>;
+  /** Makes the SSO identity the only way to sign in: replaces an existing SSO link and removes the local password. */
+  replaceWithSso(userId: number, link: SsoIdentity, context: TransactionContext): Promise<void>;
   /**
    * The bcrypt hash of the user's local password, for verification only. Null when the user has no local password
    * credential; an empty string when the credential exists without a hash.

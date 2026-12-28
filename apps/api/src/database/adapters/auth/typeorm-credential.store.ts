@@ -8,10 +8,10 @@ import {
   type SSOProviderType,
 } from '@attraccess/application-models';
 import { AuthenticationDetail } from '@attraccess/database-entities';
-import { Repository } from 'typeorm';
+import { In, Repository } from 'typeorm';
 import type { TransactionContext } from '../../transaction-context';
 import { TransactionContextResolver } from '../transaction-context';
-import type { CredentialStore } from '../../../users-and-auth/auth/credentials/credential-store.port';
+import type { CredentialStore, SsoIdentity } from '../../../users-and-auth/auth/credentials/credential-store.port';
 import { appendPasswordHistory } from './password-history';
 import { lockSsoProviderAgainstDeletion, lockUserSsoLink } from './sso-link-lock';
 import { SSOProviderNotFoundException } from '../../../users-and-auth/auth/sso/errors';
@@ -104,6 +104,16 @@ export class TypeOrmCredentialStore implements CredentialStore {
 
   async updateSsoSubject(credentialId: number, subject: string): Promise<void> {
     await this.details.update(credentialId, { ssoSubject: subject });
+  }
+
+  async replaceWithSso(userId: number, link: SsoIdentity, context: TransactionContext): Promise<void> {
+    const manager = this.transactions.manager(context);
+    // Queues with password changes and with a second sign-in of the same person.
+    await manager.query('SELECT pg_advisory_xact_lock($1, $2)', [LOCAL_PASSWORD_LOCK, userId]);
+    await manager
+      .getRepository(AuthenticationDetail)
+      .delete({ userId, type: In([AuthenticationType.SSO, AuthenticationType.LOCAL_PASSWORD]) });
+    await this.add(userId, { type: AuthenticationType.SSO, ...link }, context);
   }
 
   async findLocalPasswordHash(userId: number): Promise<string | null> {

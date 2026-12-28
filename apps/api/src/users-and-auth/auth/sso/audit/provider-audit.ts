@@ -1,5 +1,5 @@
 import type { SsoProviderRecord, SsoRoleRelease, SsoUserRelease } from '@attraccess/application-models';
-import { SSOProviderType } from '@attraccess/application-models';
+import { SsoEmailLinking, SSOProviderType } from '@attraccess/application-models';
 import { randomUUID } from 'node:crypto';
 import { isDeepStrictEqual } from 'node:util';
 import { AuditActor, AuditEvent, AuditRecorder } from '../../../../audit/recorder/audit-event';
@@ -114,6 +114,7 @@ export function ssoAuditSnapshot(provider: SsoProviderRecord): string {
           lastNameClaimPath:
             boundedString(provider.oidcConfiguration?.lastNameClaimPath, 'lastNameClaimPath', omitted) || null,
           roleMappings: auditRoleMappings(provider.oidcConfiguration?.roleMappings),
+          emailLinking: provider.oidcConfiguration?.emailLinking ?? SsoEmailLinking.OFF,
           omitted,
         }
       : {
@@ -159,6 +160,7 @@ export function ssoAuditSnapshot(provider: SsoProviderRecord): string {
     // Keep the event and explicit omission evidence even when many individually safe fields
     // together exceed the envelope. Change detection uses the authoritative configuration.
     for (const [field, value] of Object.entries(configuration)) {
+      if (field === 'emailLinking') continue; // one of three short words, never worth leaving out
       if ((typeof value === 'string' && value.length > 0) || Array.isArray(value)) {
         omitted[field] = {
           byteLength: Buffer.byteLength(typeof value === 'string' ? value : JSON.stringify(value), 'utf8'),
@@ -174,7 +176,7 @@ export function ssoAuditSnapshot(provider: SsoProviderRecord): string {
 /** Records a committed `sso.provisioning.*` change for a user; callers decide how to handle failures. */
 export async function recordSsoProvisioningAudit(
   audit: AuditRecorder,
-  action: 'user_created' | 'user_deleted' | 'permissions_synced' | 'sessions_revoked',
+  action: 'user_created' | 'user_linked' | 'user_deleted' | 'permissions_synced' | 'sessions_revoked',
   userId: number,
   provider: SsoProviderRecord,
   changes: unknown,
@@ -216,6 +218,7 @@ export function ssoProviderChanges(before: SsoProviderRecord, after: SsoProvider
           'lastNameClaimPath',
           'roleMappings',
           'permissionSyncTtlMinutes',
+          'emailLinking',
         ]
       : [
           'entryPoint',

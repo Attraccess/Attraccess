@@ -9,6 +9,7 @@ import {
 } from 'typeorm';
 import { ApiProperty } from '@nestjs/swagger';
 import { Exclude } from 'class-transformer';
+import { SsoEmailLinking } from '@attraccess/application-models';
 import { SSOProvider } from './ssoProvider.entity';
 
 @Entity()
@@ -165,6 +166,14 @@ export class SSOProviderOIDCConfiguration {
     example: 60,
   })
   permissionSyncTtlMinutes?: number | null;
+
+  @Column({ type: 'text', default: SsoEmailLinking.OFF })
+  @ApiProperty({
+    description: 'Whether existing accounts are linked by an email address the provider confirmed',
+    enum: SsoEmailLinking,
+    enumName: 'SsoEmailLinking',
+  })
+  emailLinking!: SsoEmailLinking;
 
   @CreateDateColumn({ type: 'timestamptz' })
   @ApiProperty({

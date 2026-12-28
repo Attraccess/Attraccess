@@ -42,6 +42,7 @@ export function registerAuthServiceFixture() {
       add: jest.fn(async (userId, credential) => ({ id: 1, userId, type: credential.type })),
       replaceLocalPassword: jest.fn(),
       removeLocalPassword: jest.fn(),
+      replaceWithSso: jest.fn(),
       remove: jest.fn(),
     };
     emailService = { sendVerificationEmail: jest.fn(), sendPasswordChangedEmail: jest.fn() };

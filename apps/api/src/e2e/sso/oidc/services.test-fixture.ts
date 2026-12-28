@@ -20,7 +20,9 @@ import { TypeOrmRbacStore } from '../../../database/adapters/users/typeorm-rbac.
 import { unitOfWorkFor } from '../../../database/adapters/shared-unit-of-work';
 import { TransactionContextResolver } from '../../../database/adapters/transaction-context';
 import { TypeOrmCredentialStore } from '../../../database/adapters/auth/typeorm-credential.store';
+import { SsoEmailLinker } from '../../../users-and-auth/auth/sso/account-resolution/sso-email-linker.service';
 import { SsoAccountResolver } from '../../../users-and-auth/auth/sso/account-resolution/sso-account-resolver.service';
+import type { SessionService } from '../../../users-and-auth/auth/session.service';
 import { RbacService } from '../../../users-and-auth/rbac/rbac.service';
 import { UsersService } from '../../../users-and-auth/users/users.service';
 import { composeUsersService } from '../../../users-and-auth/users/fixtures/compose.test-fixture';
@@ -98,7 +100,9 @@ export function createOidcTestServices(dataSource: DataSource) {
 
   const verifier = new OidcTokenVerifier();
   const encryption = new EncryptionService(mockConfigService);
-  const resolver = new SsoAccountResolver(usersService, authService);
+  const sessionService = { revokeAllUserSessions: async () => undefined } as unknown as SessionService;
+  const emailLinker = new SsoEmailLinker(usersService, authService, rbacService, sessionService);
+  const resolver = new SsoAccountResolver(usersService, authService, emailLinker);
   const mockModuleRef = {
     get: (token: unknown): unknown => {
       if (token === SsoAccountResolver) return resolver;

@@ -83,7 +83,7 @@ export class SSOService {
     type: SSOProviderType,
     providerId: number,
     userId: number,
-    action: 'user_created' | 'permissions_synced',
+    action: 'user_created' | 'user_linked' | 'permissions_synced',
     changes: unknown,
   ): Promise<void> {
     const provider = await this.getProviderByTypeAndIdWithConfiguration(type, providerId);
@@ -444,6 +444,9 @@ export class SSOService {
     if (typeof updateConfig.permissionSyncTtlMinutes !== 'undefined') {
       // explicit null falls back to the global default
       payload.permissionSyncTtlMinutes = updateConfig.permissionSyncTtlMinutes;
+    }
+    if (typeof updateConfig.emailLinking !== 'undefined') {
+      payload.emailLinking = updateConfig.emailLinking;
     }
 
     return payload;

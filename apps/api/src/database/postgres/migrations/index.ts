@@ -28,6 +28,7 @@ import { ScadaFeedPublishValuesAfterBirth1796700000002 } from './1796700000002-s
 import { PluginDataRecords1796750000000 } from './1796750000000-plugin-data-records';
 import { ResourceFlows1796800000000 } from './1796800000000-resource-flows';
 import { FlowVariables1796900000000 } from './1796900000000-flow-variables';
+import { SsoEmailLinking1796950000000 } from './1796950000000-sso-email-linking';
 import { IntroductionConversations1797000000000 } from './1797000000000-introduction-conversations';
 import { TwoFactorRecovery1797100000000 } from './1797100000000-two-factor-recovery';
 import { SecurityNoticeEmailTemplate1797100000001 } from './1797100000001-security-notice-email-template';
@@ -94,6 +95,7 @@ export const postgresMigrations = [
   PluginDataRecords1796750000000,
   ResourceFlows1796800000000,
   FlowVariables1796900000000,
+  SsoEmailLinking1796950000000,
   IntroductionConversations1797000000000,
   TwoFactorRecovery1797100000000,
   SecurityNoticeEmailTemplate1797100000001,
