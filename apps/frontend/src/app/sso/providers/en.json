@@ -96,7 +96,7 @@
     "requirements": {
       "title": "Check before turning this on",
       "trust": "The provider must send email_verified=true, and only for addresses the person has proven to own.",
-      "passwordStillNeeded": "Accounts that manage users or the system, use two-factor authentication or have an unconfirmed email address are not linked this way. Keep one administrator account with a password.",
+      "passwordStillNeeded": "Accounts that manage users or the system, use two-factor authentication or have a password but an unconfirmed email address are not linked this way. Keep one administrator account with a password.",
       "roles": "An account that moves loses the roles it got from the previous provider. Set up the role mappings here first."
     }
   },

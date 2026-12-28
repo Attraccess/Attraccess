@@ -96,7 +96,7 @@
     "requirements": {
       "title": "Vor dem Einschalten prüfen",
       "trust": "Der Anbieter muss email_verified=true senden, und zwar nur für Adressen, die der Person nachweislich gehören.",
-      "passwordStillNeeded": "Konten, die Benutzer oder das System verwalten, Zwei-Faktor-Authentifizierung nutzen oder eine unbestätigte E-Mail-Adresse haben, werden so nicht verknüpft. Behalten Sie ein Administratorkonto mit Passwort.",
+      "passwordStillNeeded": "Konten, die Benutzer oder das System verwalten, Zwei-Faktor-Authentifizierung nutzen oder ein Passwort, aber eine unbestätigte E-Mail-Adresse haben, werden so nicht verknüpft. Behalten Sie ein Administratorkonto mit Passwort.",
       "roles": "Ein übernommenes Konto verliert die Rollen des bisherigen Anbieters. Richten Sie zuerst hier die Rollenzuordnungen ein."
     }
   },
