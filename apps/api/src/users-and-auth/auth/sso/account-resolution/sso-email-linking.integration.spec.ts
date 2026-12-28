@@ -34,6 +34,10 @@ describe('linking accounts by verified email, on a real database', () => {
 
   beforeEach(async () => {
     source = await createTestDataSource();
+    await source.query(
+      `INSERT INTO "sso_provider" ("id", "name", "type") VALUES ($1, 'Old', 'OIDC'), ($2, 'New', 'OIDC')`,
+      [OLD_PROVIDER, NEW_PROVIDER],
+    );
     services = createOidcTestServices(source);
     // the first account of an installation becomes its administrator
     await services.usersService.createOne({ username: 'first', email: 'first@example.com', externalIdentifier: null });

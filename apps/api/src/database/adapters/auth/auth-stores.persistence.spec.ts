@@ -296,6 +296,9 @@ describe('auth persistence adapters on a real PostgreSQL database', () => {
     it('makes an SSO identity the only sign-in, all or nothing, also when two sign-ins race', async () => {
       const link = { providerType: SSOProviderType.OIDC, providerId: 5, subject: 'new-sub' };
       const store = credentialStoreOn(first);
+      await first.query(
+        `INSERT INTO "sso_provider" ("id", "name", "type") VALUES (4, 'Four', 'OIDC'), (5, 'Five', 'OIDC') ON CONFLICT DO NOTHING`,
+      );
       await store.add(1, { type: AuthenticationType.LOCAL_PASSWORD, passwordHash: 'old-hash' });
       await store.add(1, { type: AuthenticationType.SSO, ...link, providerId: 4, subject: 'old-sub' });
 

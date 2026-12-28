@@ -108,6 +108,9 @@ export class TypeOrmCredentialStore implements CredentialStore {
 
   async replaceWithSso(userId: number, link: SsoIdentity, context: TransactionContext): Promise<void> {
     const manager = this.transactions.manager(context);
+    // The provider first, then the link: the order everybody takes who changes SSO links (sso-link-lock.ts).
+    if (!(await lockSsoProviderAgainstDeletion(manager, link.providerId))) throw new SSOProviderNotFoundException();
+    await lockUserSsoLink(manager, userId);
     // Queues with password changes and with a second sign-in of the same person.
     await manager.query('SELECT pg_advisory_xact_lock($1, $2)', [LOCAL_PASSWORD_LOCK, userId]);
     await manager
