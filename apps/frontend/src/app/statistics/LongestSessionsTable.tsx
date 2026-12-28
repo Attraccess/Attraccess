@@ -1,0 +1,36 @@
+import { DataTable, DataTableColumn, useDateTimeFormatter, useTranslations } from '@attraccess/plugins-frontend-ui';
+import { LongestSessionDto, UserSummaryDto } from '@attraccess/react-query-client';
+import { useHours } from './useHours';
+import de from './de.json';
+import en from './en.json';
+
+interface LongestSessionsTableProps {
+  sessions: LongestSessionDto[];
+  nameOf: (user: UserSummaryDto) => string;
+}
+
+/** Not sortable: the order is the ranking. */
+export function LongestSessionsTable({ sessions, nameOf }: Readonly<LongestSessionsTableProps>) {
+  const { t } = useTranslations({ de, en });
+  const formatDate = useDateTimeFormatter({ showTime: false });
+  const formatHours = useHours();
+
+  const columns: DataTableColumn<LongestSessionDto>[] = [
+    { id: 'duration', header: t('columns.duration'), cell: (row) => formatHours(row.minutes) },
+    { id: 'resource', header: t('columns.resource'), isRowHeader: true, cell: (row) => row.resourceName },
+    { id: 'member', header: t('columns.member'), cell: (row) => nameOf(row.user) },
+    { id: 'date', header: t('columns.date'), cell: (row) => formatDate(row.startTime) },
+  ];
+
+  return (
+    <DataTable<LongestSessionDto>
+      aria-label={t('longest.title')}
+      columns={columns}
+      rows={sessions}
+      getRowId={(row) => `${row.resourceId}-${row.user.id}-${row.startTime}`}
+      emptyMessage={t('empty')}
+      dependencies={[nameOf]}
+      data-cy="statistics-longest"
+    />
+  );
+}
