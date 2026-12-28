@@ -49,6 +49,48 @@ describe('UsageStatisticsService', () => {
     reader.findResourceNames.mockImplementation(async (ids: number[]) => new Map(ids.map((id) => [id, `R${id}`])));
   });
 
+  describe('getOverview', () => {
+    // Already 1 July in Berlin, still 30 June in UTC
+    beforeEach(() => jest.useFakeTimers({ now: new Date('2026-06-30T22:30:00Z') }));
+    afterEach(() => jest.useRealTimers());
+
+    it('adds up today and this year by the local calendar', async () => {
+      reader.findRecords.mockResolvedValueOnce([
+        record(1, '2025-12-31T22:59:00Z', 500),
+        record(1, '2025-12-31T23:00:00Z', 60),
+        record(2, '2026-06-30T21:59:00Z', 20, { resourceId: 2 }),
+        record(2, '2026-06-30T22:00:00Z', 10, { resourceId: 2 }),
+        record(3, '2026-06-30T22:10:00Z', 0, { endTime: null }),
+      ]);
+
+      expect(await service.getOverview(BERLIN)).toEqual({
+        today: { sessions: 1, minutes: 10, activeMembers: 1 },
+        year: { sessions: 3, minutes: 90, activeMembers: 2 },
+        topResources: [
+          { resourceId: 1, resourceName: 'R1', sessions: 1, minutes: 60 },
+          { resourceId: 2, resourceName: 'R2', sessions: 2, minutes: 30 },
+        ],
+      });
+    });
+
+    it('reads only the records of the person it is for', async () => {
+      await service.getOverview(BERLIN, 7);
+      expect(reader.findRecords).toHaveBeenCalledWith({
+        start: new Date('2025-12-31T00:00:00Z'),
+        end: new Date('2026-06-30T22:30:00Z'),
+        userId: 7,
+      });
+    });
+
+    it('names the five machines with the most hours', async () => {
+      reader.findRecords.mockResolvedValueOnce(
+        [1, 2, 3, 4, 5, 6].map((id) => record(1, '2026-03-02T10:00:00Z', id * 10, { resourceId: id })),
+      );
+      const { topResources } = await service.getOverview(BERLIN);
+      expect(topResources.map(({ resourceId }) => resourceId)).toEqual([6, 5, 4, 3, 2]);
+    });
+  });
+
   describe('getStatistics', () => {
     const query = { ...YEAR, timeZone: BERLIN };
 

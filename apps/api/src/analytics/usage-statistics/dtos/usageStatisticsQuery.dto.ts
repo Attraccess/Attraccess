@@ -28,7 +28,17 @@ class StatisticsDateRangeConstraint implements ValidatorConstraintInterface {
   }
 }
 
-export class MyUsageStatisticsQueryDto {
+export class UsageOverviewQueryDto {
+  @IsTimeZone()
+  @ApiProperty({
+    type: String,
+    description: 'IANA time zone that decides on which day and at which hour a session started',
+    example: 'Europe/Berlin',
+  })
+  timeZone!: string;
+}
+
+export class MyUsageStatisticsQueryDto extends UsageOverviewQueryDto {
   @Type(() => Date)
   @IsDate()
   @ApiProperty({ type: Date, description: 'The start of the range', example: '2026-01-01T00:00:00.000Z' })
@@ -39,14 +49,6 @@ export class MyUsageStatisticsQueryDto {
   @Validate(StatisticsDateRangeConstraint)
   @ApiProperty({ type: Date, description: 'The end of the range', example: '2026-12-31T23:59:59.999Z' })
   end!: Date;
-
-  @IsTimeZone()
-  @ApiProperty({
-    type: String,
-    description: 'IANA time zone that decides on which day and at which hour a session started',
-    example: 'Europe/Berlin',
-  })
-  timeZone!: string;
 }
 
 export class UsageStatisticsQueryDto extends MyUsageStatisticsQueryDto {

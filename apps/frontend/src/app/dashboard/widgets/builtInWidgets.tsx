@@ -2,6 +2,8 @@ import { ComponentType } from 'react';
 import type { DashboardWidgetRenderProps } from '@attraccess/plugins-frontend-sdk';
 import {
   ActivityIcon,
+  ChartColumnIcon,
+  ChartNoAxesCombinedIcon,
   CreditCardIcon,
   DatabaseIcon,
   HistoryIcon,
@@ -17,10 +19,12 @@ import { BuiltInGalleryGroupId } from './groups';
 import { BuiltInWidgetId } from './ids';
 import { MessagesUnreadChip, MessagesWidget } from './MessagesWidget';
 import { MySessionsWidget } from './MySessionsWidget';
+import { MyUsageWidget } from './MyUsageWidget';
 import { ReadersWidget } from './ReadersWidget';
 import { RecentlyUsedWidget } from './RecentlyUsedWidget';
 import { ResourcesInUseWidget } from './ResourcesInUseWidget';
 import { ResourcesWidget } from './ResourcesWidget';
+import { TotalUsageWidget } from './TotalUsageWidget';
 import { UnverifiedUsersChip, UsersWidget } from './UsersWidget';
 import type { HeaderExtraProps } from './widgetsContext';
 
@@ -90,6 +94,24 @@ export const BUILT_IN_WIDGETS: readonly BuiltInWidget[] = [
     defaultSize: 'medium',
     hasFields: true,
     Body: ResourcesWidget,
+  },
+  {
+    id: 'my-usage',
+    icon: ChartColumnIcon,
+    page: '/statistics',
+    group: 'resources',
+    sizes: ALL_SIZES,
+    defaultSize: 'medium',
+    Body: MyUsageWidget,
+  },
+  {
+    id: 'total-usage',
+    icon: ChartNoAxesCombinedIcon,
+    page: '/statistics/workshop',
+    group: 'resources',
+    sizes: ALL_SIZES,
+    defaultSize: 'medium',
+    Body: TotalUsageWidget,
   },
   {
     id: 'users',

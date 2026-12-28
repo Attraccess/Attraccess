@@ -90,6 +90,8 @@ describe('DashboardWidgetsProvider', () => {
     ['/users', 'users'],
     ['/billing', 'billing-balance'],
     ['/attractap/readers', 'readers'],
+    ['/statistics', 'my-usage'],
+    ['/statistics/workshop', 'total-usage'],
   ])('offers the widget of %s only to users who may open it', async (path, id) => {
     state.openable.add(path);
     renderProvider();

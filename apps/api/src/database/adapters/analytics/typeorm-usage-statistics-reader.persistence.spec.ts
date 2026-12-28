@@ -84,6 +84,7 @@ describe('TypeOrmUsageStatisticsReader on real PostgreSQL', () => {
     ]);
     expect((await reader.findRecords({ ...scope, resourceGroupId: 1 })).map(({ id }) => id)).toEqual([2]);
     expect(await reader.findRecords({ ...scope, resourceGroupId: 99 })).toEqual([]);
+    expect((await reader.findRecords({ ...scope, userId: BOB })).map(({ id }) => id)).toEqual([1]);
   });
 
   it('keeps the parts of a session together at both ends of the scope', async () => {

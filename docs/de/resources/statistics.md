@@ -29,6 +29,13 @@ Für die längsten 3D-Drucke wählen Sie unter **Ressourcengruppe** die Gruppe I
 > [!WARNING]
 > Die Ranglisten sind personenbezogene Daten. Schalten Sie **Namen ausblenden** ein, bevor Sie die Seite auf einer Versammlung zeigen, oder fragen Sie die genannten Mitglieder vorher.
 
+## Auf dem Dashboard
+
+Zwei Widgets zeigen die Stunden und Sitzungen von heute und diesem Jahr. In der großen Größe nennen sie auch die meistgenutzten Maschinen. Sie fügen sie auf dem Dashboard unter **Ressourcen** hinzu.
+
+- **Meine Nutzung**: die eigenen Zahlen, für jedes Mitglied.
+- **Gesamtnutzung**: die Zahlen aller Mitglieder ohne Namen, nur mit der Berechtigung **Ressourcen-Berichte exportieren**.
+
 ## Was die Zahlen bedeuten
 
 - Gezählt werden beendete Sitzungen, die im Zeitraum **beginnen**, mit ihrer vollen Länge. Laufende Sitzungen fehlen.
