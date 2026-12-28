@@ -13,6 +13,7 @@ export const SERVER_KEYS = {
   imageCacheMaxAgeDays: 'image_cache_max_age_days',
   /** JSON array of { client_id, client_name?, redirect_uris }. */
   mcpOauthClients: 'mcp_oauth_clients',
+  hideBilling: 'hide_billing',
 } as const;
 
 export interface ServerSettings {
@@ -24,6 +25,8 @@ export interface ServerSettings {
   maxFileSizeBytes: number;
   imageCacheMaxAgeDays: number;
   mcpOauthClients: string;
+  /** Shows nothing about prices, balances and payments; charges are still made in the background. */
+  hideBilling: boolean;
 }
 
 /** Uploads are held in memory while they are processed. */
@@ -37,6 +40,7 @@ export const SERVER_SETTINGS_DEFAULTS: ServerSettings = Object.freeze({
   maxFileSizeBytes: 10 * 1024 * 1024,
   imageCacheMaxAgeDays: 7,
   mcpOauthClients: '',
+  hideBilling: false,
 });
 
 export type StoredServerSettings = { [K in keyof ServerSettings]: string | null };
@@ -66,6 +70,7 @@ export function parseServerSettings(stored: StoredServerSettings): ServerSetting
     maxFileSizeBytes: numberOr(stored.maxFileSizeBytes, defaults.maxFileSizeBytes),
     imageCacheMaxAgeDays: numberOr(stored.imageCacheMaxAgeDays, defaults.imageCacheMaxAgeDays),
     mcpOauthClients: stored.mcpOauthClients ?? '',
+    hideBilling: stored.hideBilling === 'true',
   };
 }
 

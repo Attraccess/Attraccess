@@ -11,6 +11,10 @@ const state = vi.hoisted(() => ({
   details: undefined as { resourceUsage: { resource: { name: string } } } | undefined,
   detailsEnabled: false,
 }));
+const hidden = vi.hoisted(() => ({ value: false }));
+vi.mock('../../../components/licenseRefusal/useIsBillingHidden', () => ({
+  useIsBillingHidden: () => hidden.value,
+}));
 vi.mock('../../../hooks/useAuth', () => ({ useAuth: () => ({ user: { id: 7 } }) }));
 vi.mock('../dashboard/summary/live-updates', () => ({
   useLiveTransactionUpdates: ({ onUpdate }: { onUpdate: typeof state.update }) => {
@@ -39,6 +43,7 @@ vi.mock('@attraccess/plugins-frontend-ui', async (importOriginal) => ({
 }));
 afterEach(cleanup);
 beforeEach(() => {
+  hidden.value = false;
   state.configuration = { currency: 'EUR', minorUnit: 2 };
   state.isError = false;
   state.details = { resourceUsage: { resource: { name: 'Laser cutter' } } };
@@ -66,6 +71,13 @@ it('shows the finalized charge with the resource and configured minor units', ()
   expect(screen.getByRole('dialog')).toBeTruthy();
   expect(screen.getByText('Laser cutter')).toBeTruthy();
   expect(screen.getByText('1.234 KWD')).toBeTruthy();
+});
+
+it('announces no charge while billing is hidden', () => {
+  hidden.value = true;
+  render(<SessionBillingSummary />);
+  emit();
+  expect(screen.queryByRole('dialog')).toBeNull();
 });
 
 it('ignores unrelated transactions and uncompleted charges', () => {

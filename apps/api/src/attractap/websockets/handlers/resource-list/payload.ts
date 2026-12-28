@@ -7,7 +7,7 @@ import {
 import { formatUserDisplayName } from '@attraccess/shared';
 import { AttractapEvent, AttractapEventType, AuthenticatedWebSocket } from '../../websocket.types';
 import { getSessionCapacity } from '../../../../resources/usage/sessions/active-usage';
-import { isBillingLicensed } from '../../../../billing/billing-license';
+import { isBillingShown } from '../../../../billing/billing-license';
 import { isMaintenanceLicensed } from '../../../../resources/maintenances/maintenance-license';
 import { deriveResourceStatus } from '../../../../resources/status/resource-status';
 import { readerListPrice } from '../billing/reader-prices.service';
@@ -80,12 +80,12 @@ async function projectSwitchOffer(
   };
 }
 
-/** The prices of the listed machines, or null when billing is not licensed. */
+/** The prices of the listed machines, or null when billing is not licensed or hidden. */
 async function loadBilling(
   context: Pick<ResourceListServiceResourceListPayloadContext, 'licenseService' | 'prices'>,
   resources: { id: number; type: ResourceType }[],
 ) {
-  if (!(await isBillingLicensed(context.licenseService))) return null;
+  if (!(await isBillingShown(context.licenseService))) return null;
   const [currency, prices] = await Promise.all([context.prices.currency(), context.prices.pricesOf(resources)]);
   return { currency, prices };
 }

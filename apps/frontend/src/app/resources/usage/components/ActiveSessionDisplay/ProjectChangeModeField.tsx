@@ -6,6 +6,7 @@ import {
   ResourceUsage,
   useGetResourceBillingConfiguration,
 } from '@attraccess/react-query-client';
+import { useIsBillingHidden } from '../../../../../components/licenseRefusal/useIsBillingHidden';
 import en from './switchProject/en.json';
 import de from './switchProject/de.json';
 
@@ -40,8 +41,10 @@ export function ProjectChangeModeField({
   const { t } = useTranslations({ en, de }, { escapeValues: false });
   const formatDate = useDateTimeFormatter({ showTime: false });
   const formatTime = useDateTimeFormatter({ showDate: false });
+  const isBillingHidden = useIsBillingHidden();
   const { data: billing } = useGetResourceBillingConfiguration({ path: { resourceId } });
-  const chargesNewSession = billing?.configuration.projectSwitchCharging === ProjectSwitchCharging.NEW_SESSION;
+  const chargesNewSession =
+    !isBillingHidden && billing?.configuration.projectSwitchCharging === ProjectSwitchCharging.NEW_SESSION;
 
   // "No project" has a sentence of its own; before a choice the texts speak of "the new project".
   const toProject = targetProjectName === null ? 'noProject' : 'project';

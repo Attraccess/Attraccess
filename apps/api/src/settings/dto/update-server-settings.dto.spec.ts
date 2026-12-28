@@ -27,6 +27,8 @@ describe('UpdateServerSettingsDto', () => {
     { maxFileSizeBytes: 50 * 1024 * 1024 },
     { imageCacheMaxAgeDays: 0 },
     { mcpOauthClients: '' },
+    { hideBilling: true },
+    { hideBilling: false },
     { mcpOauthClients: '[{"client_id":"a","redirect_uris":["https://app.example.com/callback"]}]' },
   ])('accepts %j', async (body) => {
     expect(await problems(body)).toEqual([]);
@@ -47,6 +49,7 @@ describe('UpdateServerSettingsDto', () => {
     { imageCacheMaxAgeDays: -1 },
     { mcpOauthClients: '{' },
     { mcpOauthClients: '[{"client_id":"a","redirect_uris":["javascript:alert(1)"]}]' },
+    { hideBilling: null },
     { somethingElse: true },
   ])('refuses %j', async (body) => {
     expect(await problems(body)).toEqual([Object.keys(body)[0]]);

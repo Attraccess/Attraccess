@@ -39,6 +39,10 @@ vi.mock('@attraccess/plugins-frontend-ui', async (importOriginal) => ({
     useDateTimeFormatter: () => (date: Date) => date.toISOString().slice(0, 10),
   }))()),
 }));
+const hidden = vi.hoisted(() => ({ value: false }));
+vi.mock('../../../../../components/licenseRefusal/useIsBillingHidden', () => ({
+  useIsBillingHidden: () => hidden.value,
+}));
 vi.mock('@attraccess/react-query-client', () => ({
   useGetProjectUsageStats: () => state.failure ?? { data: state.data, isLoading: state.loading },
 }));
@@ -83,6 +87,7 @@ vi.mock('recharts', () => ({
   Rectangle: () => null,
 }));
 beforeEach(() => {
+  hidden.value = false;
   state.failure = undefined;
   state.data = undefined;
   state.loading = false;
@@ -193,4 +198,19 @@ it('shows the load error with a retry in both cards instead of the empty states'
   expect(screen.queryByText('charts.topResources.empty')).toBeNull();
   screen.getAllByRole('button', { name: 'Retry' }).forEach((button) => button.click());
   expect(failure.refetch).toHaveBeenCalledTimes(2);
+});
+
+it('leaves the spend out of the chart and the table while billing is hidden', () => {
+  hidden.value = true;
+  state.data = {
+    summary: { currency: 'EUR', minorUnit: 2 },
+    timeSeries: [{ date: '2026-01-02', minutes: 60, machineMinutes: 60, sessions: 1, spend: 100 }],
+    topResources: [{ resourceId: 1, resourceName: 'Saw', minutes: 60, machineMinutes: 60, sessions: 1, spend: 100 }],
+  };
+  render(<ProjectUsageCharts projectId={7} />);
+  expect(Object.keys(state.lines).sort()).toEqual(['machineHours', 'personHours']);
+  expect(state.yAxes).not.toHaveProperty('spend');
+  expect(screen.getByText('charts.timeSeries.titleWithoutSpend')).toBeTruthy();
+  expect(screen.getByText('charts.topResources.columns.sessions')).toBeTruthy();
+  expect(screen.queryByText('charts.topResources.columns.spend')).toBeNull();
 });

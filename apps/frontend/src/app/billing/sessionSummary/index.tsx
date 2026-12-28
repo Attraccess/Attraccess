@@ -8,6 +8,7 @@ import {
 } from '@attraccess/react-query-client';
 import { StandardModal, useNumberFormatter, useTranslations } from '@attraccess/plugins-frontend-ui';
 import { dbCurrencyToUserCurrency } from '@attraccess/shared';
+import { useIsBillingHidden } from '../../../components/licenseRefusal/useIsBillingHidden';
 import { useAuth } from '../../../hooks/useAuth';
 import { useLiveTransactionUpdates } from '../dashboard/summary/live-updates';
 import en from './en.json';
@@ -20,6 +21,7 @@ const chargedAmount = (transaction: BillingTransaction) =>
 /** Stays mounted when the active session card disappears or the user navigates away. */
 export function SessionBillingSummary() {
   const { user } = useAuth();
+  const isBillingHidden = useIsBillingHidden();
   const { t } = useTranslations({ en, de });
   const [transactions, setTransactions] = useState<BillingTransaction[]>([]);
   const seen = useRef(new Set<number>());
@@ -54,6 +56,7 @@ export function SessionBillingSummary() {
 
   useLiveTransactionUpdates({
     onUpdate: (incoming) => {
+      if (isBillingHidden) return;
       // A part charged at a split is no session end: its receipt is the e-mail, the popup waits for the real end.
       if (incoming.switchedSession?.continues === true) return;
       // When a switched session ends, its cost is that of all parts, even if the last one is free.

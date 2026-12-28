@@ -127,6 +127,7 @@ export const SETTING_KEYS = [
   'server.maxFileSizeBytes',
   'server.imageCacheMaxAgeDays',
   'server.mcpOauthClients',
+  'server.hideBilling',
   'audit.enabled',
   'audit.domains',
   'audit.plugin_domains_disabled',
@@ -565,6 +566,7 @@ const SAFE_SERVER_VALUES: Readonly<Record<string, (value: string) => boolean>> =
   'server.trustedOrigins': (value) => /^(?:(?:removed|added): )?(?:(?![<>?#@|^%\\])[!-~])*…?$/.test(value),
   'server.trustProxy': (value) => /^(?:(?:removed|added): )?[0-9A-Za-z:/., ]*…?$/.test(value),
   'server.mcpOauthClients': (value) => /^[0-9A-Za-z._~,-]*…?$/.test(value),
+  'server.hideBilling': (value) => value === 'true' || value === 'false',
 };
 
 /** Plugin domain names, or for a list too long for one value what was removed and what was added. */

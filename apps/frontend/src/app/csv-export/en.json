@@ -1,6 +1,6 @@
 {
   "title": "CSV Export",
-  "subtitle": "Export usage and billing data as CSV.",
+  "subtitle": "Export data as CSV.",
   "steps": {
     "range": {
       "title": "Pick a date range",

@@ -1,3 +1,4 @@
+import { SERVER_SETTINGS_DEFAULTS, useServerSettings } from '../../settings/server-settings';
 import { BillingTransactionStatus } from '@attraccess/application-models';
 import { BadRequestException } from '@nestjs/common';
 import { billingTransactionAuditEvent } from '../../audit/policies/billing';
@@ -355,6 +356,15 @@ describe('BillingService configuration and usage start', () => {
         billingFactor: null,
         resource: { id: 1, name: 'CNC' },
       },
+    });
+
+    it('mails no receipt while billing is hidden', async () => {
+      useServerSettings({ ...SERVER_SETTINGS_DEFAULTS, hideBilling: true });
+      f.ledgerStore.receipts.set(123, receipt(-105));
+
+      await f.service.notifyResourceUsageCharge(123).finally(() => useServerSettings(SERVER_SETTINGS_DEFAULTS));
+
+      expect(f.email.sendResourceUsageBillingSummaryEmail).not.toHaveBeenCalled();
     });
 
     it('announces the charge and mails the receipt', async () => {

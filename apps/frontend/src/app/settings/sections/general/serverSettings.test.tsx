@@ -67,6 +67,7 @@ describe('GeneralSection: server settings', () => {
       maxFileSizeBytes: 10 * MB,
       imageCacheMaxAgeDays: 7,
       mcpOauthClients: '',
+      hideBilling: false,
     };
   });
 
@@ -85,6 +86,13 @@ describe('GeneralSection: server settings', () => {
     expect(state.toast.success).toHaveBeenCalled();
     expect(state.setQueryData).toHaveBeenCalledWith(['settings'], expect.anything());
     expect(screen.queryByRole('button', { name: 'Save' })).toBeNull();
+  });
+
+  it('hides billing with a switch', async () => {
+    render(<GeneralSection />);
+    await userEvent.click(screen.getByRole('switch', { name: 'Hide payments and billing' }));
+    await save();
+    expect(state.save).toHaveBeenCalledExactlyOnceWith({ body: { server: { hideBilling: true } } });
   });
 
   it('clears the frontend address with null and refuses one without a scheme', async () => {

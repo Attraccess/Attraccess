@@ -40,4 +40,12 @@ export class ServerSettingsDto {
     example: '',
   })
   mcpOauthClients!: string;
+
+  @ApiProperty({
+    description:
+      'Whether prices, balances and payments are hidden from everyone, in the web interface, on the readers and in ' +
+      'emails. Configured prices are still charged in the background.',
+    example: false,
+  })
+  hideBilling!: boolean;
 }

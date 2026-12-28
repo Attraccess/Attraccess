@@ -29,7 +29,7 @@ import {
   StopResourceUsageSessionPayload,
 } from '../../websocket.types';
 
-import { isBillingLicensed } from '../../../../billing/billing-license';
+import { isBillingShown } from '../../../../billing/billing-license';
 import { LicenseService } from '../../../../license/license.service';
 import { ReaderCostService } from '../billing/reader-cost.service';
 import { AttractapFormsHandler } from '../forms/forms.handler';
@@ -143,7 +143,7 @@ export class AttractapSessionHandler {
         this.operatingAttributionService.getForResource(resourceId, asOf, usage.startTime),
         this.billingService.getConfiguration(),
       ]);
-      const showsCost = socket.state.billing === true && (await isBillingLicensed(this.licenseService));
+      const showsCost = socket.state.billing === true && (await isBillingShown(this.licenseService));
       const cost = showsCost ? await this.costs.costOf(usage, meter.meters, billingConfiguration) : undefined;
       if (socket.state.verifiedUserId !== userId) return;
       await this.reply(socket, data, AttractapEventType.RESOURCE_USAGE_STATS, {

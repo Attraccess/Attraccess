@@ -1,4 +1,5 @@
 import { registerResourceListServiceFixture } from './service.test-fixture';
+import { SERVER_SETTINGS_DEFAULTS, useServerSettings } from '../../../../settings/server-settings';
 import type { MachinePrices } from '../billing/reader-prices.service';
 
 /** ATT-1570: who gets prices in the resource list, and how much they add to the message. */
@@ -13,6 +14,8 @@ describe('resource list payload: billing', () => {
     prices.pricesOf.mockReset().mockResolvedValue(new Map([[10, machine]]));
     Object.assign(fixture.service as object, { prices });
   });
+
+  afterEach(() => useServerSettings(SERVER_SETTINGS_DEFAULTS));
 
   async function send(state: Record<string, unknown>) {
     fixture.attractapService.findReaderById.mockResolvedValue(fixture.createReaderFixture());
@@ -46,6 +49,16 @@ describe('resource list payload: billing', () => {
 
     expect(payload).not.toHaveProperty('billing');
     expect(payload.resources[0]).not.toHaveProperty('price');
+  });
+
+  it('sends nothing about billing while it is hidden', async () => {
+    useServerSettings({ ...SERVER_SETTINGS_DEFAULTS, hideBilling: true });
+
+    const payload = await send(capable);
+
+    expect(payload).not.toHaveProperty('billing');
+    expect(payload.resources[0]).not.toHaveProperty('price');
+    expect(prices.pricesOf).not.toHaveBeenCalled();
   });
 
   it('keeps maintenance requests off when only billing is licensed', async () => {

@@ -34,6 +34,13 @@ describe('useLicensedModules', () => {
     expect(result.current.isModuleLicensed('billing')).toBe(false);
   });
 
+  it('leaves billing out while it is hidden', () => {
+    answer({ data: { valid: true, modules: ['billing', 'sso'], billingHidden: true } });
+    const { result } = renderHook(() => useLicensedModules());
+    expect(result.current.isModuleLicensed('billing')).toBe(false);
+    expect(result.current.isModuleLicensed('sso')).toBe(true);
+  });
+
   it('licenses only listed modules of a valid key', () => {
     answer({ data: { valid: true, modules: ['billing'] } });
     const { result } = renderHook(() => useLicensedModules());

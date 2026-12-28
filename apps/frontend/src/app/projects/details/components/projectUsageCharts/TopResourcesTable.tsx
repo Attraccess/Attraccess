@@ -2,6 +2,7 @@
 // FEATURE: project usage statistics show which resources the project used most
 import { DataTable, DataTableColumn, useNumberFormatter, useTranslations } from '@attraccess/plugins-frontend-ui';
 import { dbCurrencyToUserCurrency } from '@attraccess/shared';
+import { useIsBillingHidden } from '../../../../../components/licenseRefusal/useIsBillingHidden';
 import { HOURS_FORMAT } from '../hours';
 import en from './en.json';
 import de from './de.json';
@@ -24,6 +25,7 @@ interface TopResourcesTableProps {
 /** Not sortable: the rows follow the chart's ranking above it. */
 export function TopResourcesTable({ resources, currency }: Readonly<TopResourcesTableProps>) {
   const { t } = useTranslations({ en, de });
+  const isBillingHidden = useIsBillingHidden();
   const formatNumber = useNumberFormatter();
   const formatHours = useNumberFormatter(HOURS_FORMAT);
 
@@ -62,7 +64,7 @@ export function TopResourcesTable({ resources, currency }: Readonly<TopResources
   return (
     <DataTable<TopResourceRow>
       aria-label={t('charts.topResources.table.ariaLabel')}
-      columns={columns}
+      columns={isBillingHidden ? columns.filter((column) => column.id !== 'spend') : columns}
       rows={resources}
       getRowId={(resource) => resource.resourceId}
       getRowHref={(resource) => `/resources/${resource.resourceId}`}

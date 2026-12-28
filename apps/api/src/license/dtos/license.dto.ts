@@ -27,4 +27,10 @@ export class LicenseDataDto {
     type: 'boolean',
   })
   isNonProfit!: boolean;
+
+  @ApiPropertyOptional({
+    description: 'Whether an administrator hid prices, balances and payments. Independent of the licensed modules.',
+    type: 'boolean',
+  })
+  billingHidden?: boolean;
 }

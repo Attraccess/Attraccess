@@ -1,4 +1,4 @@
-import { Card, Skeleton } from '@heroui/react';
+import { Card, cn, Skeleton } from '@heroui/react';
 import {
   DataTableLoadError,
   useDataTableQuery,
@@ -8,6 +8,7 @@ import {
 import { ActivityIcon, CircleDollarSignIcon, Clock3Icon, UsersIcon } from 'lucide-react';
 import { useGetProjectUsageStats } from '@attraccess/react-query-client';
 import { dbCurrencyToUserCurrency } from '@attraccess/shared';
+import { useIsBillingHidden } from '../../../../../components/licenseRefusal/useIsBillingHidden';
 import en from './en.json';
 import de from './de.json';
 import { HOURS_FORMAT, MINUTES_PER_HOUR } from '../hours';
@@ -22,6 +23,7 @@ const IconWrapper = ({ children }: { children: React.ReactNode }) => (
 
 export function ProjectSummaryCards({ projectId }: ProjectSummaryCardsProps) {
   const { t } = useTranslations({ en, de });
+  const isBillingHidden = useIsBillingHidden();
   const formatNumber = useNumberFormatter();
   const formatHours = useNumberFormatter(HOURS_FORMAT);
   const statsQuery = useGetProjectUsageStats({ path: { id: projectId } });
@@ -63,7 +65,7 @@ export function ProjectSummaryCards({ projectId }: ProjectSummaryCardsProps) {
         : undefined,
       icon: <CircleDollarSignIcon className="size-5" />,
     },
-  ];
+  ].filter((card) => !isBillingHidden || card.key !== 'spend');
 
   if (error) {
     return (
@@ -76,7 +78,7 @@ export function ProjectSummaryCards({ projectId }: ProjectSummaryCardsProps) {
   }
 
   return (
-    <div className="grid gap-4 grid-cols-1 sm:grid-cols-2 xl:grid-cols-4">
+    <div className={cn('grid gap-4 grid-cols-1 sm:grid-cols-2', isBillingHidden ? 'xl:grid-cols-3' : 'xl:grid-cols-4')}>
       {cards.map((card) => (
         <Card key={card.key}>
           <Card.Header className="flex items-center gap-4">
