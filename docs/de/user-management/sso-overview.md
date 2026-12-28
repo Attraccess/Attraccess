@@ -87,7 +87,7 @@ Danach meldet sich die Person nur noch per SSO an; das alte Passwort wird entfer
 - **Noch kein Passwort?** Legen Sie zuerst auf der Anmeldeseite über **Passwort vergessen?** eines fest.
 - **Dreimal falsch oder zehn Minuten vorbei?** Melden Sie sich erneut per SSO an, dann öffnet sich ein neues Fenster.
 - Ein Konto lässt sich nur mit einem Dienst verknüpfen. Ist es schon verknüpft, muss es eine Administratorin oder ein Administrator zuerst [von SSO trennen](user-management/sso-overview.md#eine-person-trennen).
-- Standardmäßig verknüpft Attraccess ein Konto nie allein über die E-Mail-Adresse mit einem neuen Dienst. Für OIDC-Dienste können Sie es [erlauben](user-management/sso-overview.md#über-bestätigte-e-mail-verknüpfen).
+- Standardmäßig verknüpft Attraccess ein Konto nie allein über die E-Mail-Adresse mit einem neuen Dienst. Für OIDC-Dienste können Sie es [erlauben](user-management/sso-overview.md#Über-bestätigte-e-mail-verknüpfen).
 
 ### Über bestätigte E-Mail verknüpfen
 
