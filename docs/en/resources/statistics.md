@@ -29,6 +29,13 @@ For the longest 3D prints, choose the group of your printers under **Resource gr
 > [!WARNING]
 > The rankings are personal data. Turn on **Hide names** before you show the page at a meeting, or ask the members it names first.
 
+## On the dashboard
+
+Two widgets show the hours and sessions of today and this year. At the large size they also list the most used machines. Add them on the dashboard under **Resources**.
+
+- **My usage**: your own figures, for every member.
+- **Total usage**: the figures of all members without names, only with the permission **Export Resource Reports**.
+
 ## What the figures mean
 
 - Finished sessions that **start** in the range count, with their full length. Running sessions are missing.

@@ -93,5 +93,29 @@
     "offlineLabel": "offline",
     "allConnected": "Alle Attractaps verbunden",
     "noPaired": "Noch keine gekoppelten Attractaps"
+  },
+  "usage": {
+    "today": "Heute",
+    "year": "Dieses Jahr",
+    "todayHours": "Heute: {{hours}}",
+    "sessions": {
+      "one": "{{count}} Sitzung",
+      "many": "{{count}} Sitzungen"
+    },
+    "members": {
+      "one": "{{count}} aktives Mitglied",
+      "many": "{{count}} aktive Mitglieder"
+    },
+    "topResources": "Dieses Jahr am meisten genutzt"
+  },
+  "my-usage": {
+    "title": "Meine Nutzung",
+    "description": "Ihre Stunden und Sitzungen heute und in diesem Jahr",
+    "keywords": "Statistik, Stunden, Sitzungen, heute, Jahr"
+  },
+  "total-usage": {
+    "title": "Gesamtnutzung",
+    "description": "Stunden und Sitzungen aller Mitglieder heute und in diesem Jahr, ohne Namen",
+    "keywords": "Statistik, Stunden, Sitzungen, Mitglieder, Werkstatt, heute, Jahr"
   }
 }

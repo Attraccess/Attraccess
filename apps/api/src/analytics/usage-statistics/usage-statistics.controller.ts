@@ -1,8 +1,12 @@
 import { Controller, Get, Query, Req } from '@nestjs/common';
 import { ApiOperation, ApiResponse, ApiTags } from '@nestjs/swagger';
 import { Auth, AuthenticatedRequest } from '@attraccess/plugins-backend-sdk';
-import { MyUsageStatisticsDto, UsageStatisticsDto } from './dtos/usageStatistics.dto';
-import { MyUsageStatisticsQueryDto, UsageStatisticsQueryDto } from './dtos/usageStatisticsQuery.dto';
+import { MyUsageStatisticsDto, UsageOverviewDto, UsageStatisticsDto } from './dtos/usageStatistics.dto';
+import {
+  MyUsageStatisticsQueryDto,
+  UsageOverviewQueryDto,
+  UsageStatisticsQueryDto,
+} from './dtos/usageStatisticsQuery.dto';
 import { UsageStatisticsService } from './usage-statistics.service';
 
 @ApiTags('Analytics')
@@ -33,5 +37,24 @@ export class UsageStatisticsController {
     @Query() query: MyUsageStatisticsQueryDto,
   ): Promise<MyUsageStatisticsDto> {
     return this.usageStatisticsService.getMyStatistics(request.user.id, query);
+  }
+
+  @Get('overview')
+  @Auth('resources.reports.export')
+  @ApiOperation({ summary: 'Get the usage of all members today and this year', operationId: 'getUsageOverview' })
+  @ApiResponse({ status: 200, description: 'Totals of today and this year', type: UsageOverviewDto })
+  public async getUsageOverview(@Query() { timeZone }: UsageOverviewQueryDto): Promise<UsageOverviewDto> {
+    return this.usageStatisticsService.getOverview(timeZone);
+  }
+
+  @Get('me/overview')
+  @Auth()
+  @ApiOperation({ summary: 'Get your own usage today and this year', operationId: 'getMyUsageOverview' })
+  @ApiResponse({ status: 200, description: 'Your totals of today and this year', type: UsageOverviewDto })
+  public async getMyUsageOverview(
+    @Req() request: AuthenticatedRequest,
+    @Query() { timeZone }: UsageOverviewQueryDto,
+  ): Promise<UsageOverviewDto> {
+    return this.usageStatisticsService.getOverview(timeZone, request.user.id);
   }
 }

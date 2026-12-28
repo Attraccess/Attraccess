@@ -15,6 +15,7 @@ import {
   User,
 } from '@attraccess/database-entities';
 import {
+  UsageRecordsScope,
   UsageStatisticsReader,
   UsageStatisticsRecord,
   UsageStatisticsScope,
@@ -35,9 +36,9 @@ export class TypeOrmUsageStatisticsReader implements UsageStatisticsReader {
     @InjectRepository(Resource) private readonly resources: Repository<Resource>,
   ) {}
 
-  async findRecords(scope: UsageStatisticsScope): Promise<UsageStatisticsRecord[]> {
+  async findRecords(scope: UsageRecordsScope): Promise<UsageStatisticsRecord[]> {
     // Raw rows: a year of a busy workshop is many records, and only these columns are needed.
-    return this.sessionQuery(scope)
+    const query = this.sessionQuery(scope)
       .select('usage.id', 'id')
       .addSelect('usage.previousUsageId', 'previousUsageId')
       .addSelect('usage.userId', 'userId')
@@ -50,8 +51,9 @@ export class TypeOrmUsageStatisticsReader implements UsageStatisticsReader {
         end: scope.end,
       })
       .orderBy('usage.startTime', 'ASC')
-      .addOrderBy('usage.id', 'ASC')
-      .getRawMany<UsageStatisticsRecord>();
+      .addOrderBy('usage.id', 'ASC');
+    if (scope.userId !== undefined) query.andWhere('usage.userId = :userId', { userId: scope.userId });
+    return query.getRawMany<UsageStatisticsRecord>();
   }
 
   async countNewcomers(scope: UsageStatisticsScope): Promise<number> {

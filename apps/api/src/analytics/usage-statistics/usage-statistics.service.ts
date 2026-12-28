@@ -4,7 +4,9 @@ import {
   CommunityComparisonDto,
   HelperStatisticsDto,
   MonthlyUsageStatisticsDto,
+  MyResourceStatisticsDto,
   MyUsageStatisticsDto,
+  UsageOverviewDto,
   UsageStatisticsDto,
   UsageStatisticsPeriodDto,
   WeekdayHourStatisticsDto,
@@ -28,6 +30,10 @@ import {
 type LocalStartReader = (date: Date) => LocalStart;
 
 export const LONGEST_SESSIONS_LIMIT = 10;
+
+export const TOP_RESOURCES_LIMIT = 5;
+
+const MS_PER_DAY = 24 * 60 * 60_000;
 
 /** With fewer active people, a member could work out what one other person did. */
 export const MIN_MEMBERS_FOR_COMPARISON = 5;
@@ -124,23 +130,47 @@ export class UsageStatisticsService {
     const sessions = toSessions(await this.reader.findRecords({ start, end }));
     const own = sessions.filter((session) => session.userId === userId);
     const localStart = createLocalStartReader(query.timeZone);
-    const byResource = groupBy(own, (session) => session.resourceId);
-    const resourceNames = await this.reader.findResourceNames([...byResource.keys()]);
 
     return {
       ...totalsOf(own, localStart),
-      resources: [...byResource]
-        .map(([resourceId, ofResource]) => ({
-          resourceId,
-          resourceName: resourceNames.get(resourceId) ?? '',
-          sessions: ofResource.length,
-          minutes: sumMinutes(ofResource),
-        }))
-        .sort((a, b) => b.minutes - a.minutes),
+      resources: await this.resourcesByHours(own),
       months: monthsOf(own, start, end, localStart),
       community:
         end.getTime() - start.getTime() < MIN_COMPARISON_DURATION_MS ? null : communityComparison(sessions, own),
     };
+  }
+
+  /** Today and this calendar year in the time zone: of one person, or of everybody without `userId`. */
+  public async getOverview(timeZone: string, userId?: number): Promise<UsageOverviewDto> {
+    const localStart = createLocalStartReader(timeZone);
+    const now = new Date();
+    const today = localStart(now).day;
+    const year = today.slice(0, 4);
+    // No time zone is more than a day from UTC, so this covers the local year; the filter below cuts it exactly.
+    const start = new Date(Date.parse(`${year}-01-01T00:00:00Z`) - MS_PER_DAY);
+    const sessions = toSessions(await this.reader.findRecords({ start, end: now, userId }))
+      .map((session) => ({ session, day: localStart(session.startTime).day }))
+      .filter(({ day }) => day.startsWith(year));
+    const ofYear = sessions.map(({ session }) => session);
+
+    return {
+      today: periodOf(sessions.filter(({ day }) => day === today).map(({ session }) => session)),
+      year: periodOf(ofYear),
+      topResources: await this.resourcesByHours(ofYear, TOP_RESOURCES_LIMIT),
+    };
+  }
+
+  private async resourcesByHours(sessions: StatisticsSession[], limit?: number): Promise<MyResourceStatisticsDto[]> {
+    const resources = [...groupBy(sessions, (session) => session.resourceId)]
+      .map(([resourceId, ofResource]) => ({
+        resourceId,
+        sessions: ofResource.length,
+        minutes: sumMinutes(ofResource),
+      }))
+      .sort((a, b) => b.minutes - a.minutes)
+      .slice(0, limit);
+    const names = await this.reader.findResourceNames(resources.map(({ resourceId }) => resourceId));
+    return resources.map((resource) => ({ ...resource, resourceName: names.get(resource.resourceId) ?? '' }));
   }
 }
 

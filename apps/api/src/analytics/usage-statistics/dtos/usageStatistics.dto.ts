@@ -206,3 +206,14 @@ export class MyUsageStatisticsDto {
   })
   community!: CommunityComparisonDto | null;
 }
+
+export class UsageOverviewDto {
+  @ApiProperty({ type: UsageStatisticsPeriodDto, description: 'Finished sessions that started today' })
+  today!: UsageStatisticsPeriodDto;
+
+  @ApiProperty({ type: UsageStatisticsPeriodDto, description: 'Finished sessions that started this calendar year' })
+  year!: UsageStatisticsPeriodDto;
+
+  @ApiProperty({ type: [MyResourceStatisticsDto], description: 'The machines with the most hours this year' })
+  topResources!: MyResourceStatisticsDto[];
+}
