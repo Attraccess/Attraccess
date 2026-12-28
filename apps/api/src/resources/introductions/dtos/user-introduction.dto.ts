@@ -39,6 +39,13 @@ export class UserIntroductionDto {
   isGranted!: boolean;
 
   @ApiProperty({
+    description:
+      'Whether retraining is due for this introduction. The user may then be blocked, if the resource or group says so.',
+    example: false,
+  })
+  isRetrainingDue!: boolean;
+
+  @ApiProperty({
     description: 'When the introduction was last granted or revoked',
     example: '2021-01-01T00:00:00.000Z',
   })
@@ -53,12 +60,15 @@ export class UserIntroductionDto {
   comment!: string | null;
 }
 
-export function toUserIntroductionDto(record: UserIntroductionRecord): UserIntroductionDto {
+export function toUserIntroductionDto(
+  record: UserIntroductionRecord & { isRetrainingDue: boolean },
+): UserIntroductionDto {
   return {
     id: record.id,
     resource: record.resource,
     resourceGroup: record.resourceGroup,
     isGranted: record.latest?.action === IntroductionHistoryAction.GRANT,
+    isRetrainingDue: record.isRetrainingDue,
     changedAt: record.latest?.createdAt ?? record.createdAt,
     comment: record.latest?.comment ?? null,
   };

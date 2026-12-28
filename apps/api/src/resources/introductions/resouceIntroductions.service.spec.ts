@@ -40,6 +40,7 @@ describe('ResourceIntroductionsService notifications', () => {
       lastHistoryItem: jest.fn().mockResolvedValue(null),
       latestGrant: jest.fn(),
       listForResource: jest.fn().mockResolvedValue([]),
+      listForUser: jest.fn(),
       historyOfUser: jest.fn().mockResolvedValue([]),
       create: jest
         .fn()
@@ -85,6 +86,33 @@ describe('ResourceIntroductionsService notifications', () => {
     const request = notifications.dispatchToUser.mock.calls[0][1];
     return { title: request.title({ locale }), body: request.body({ locale }) };
   };
+
+  it('says for which granted introductions of a user retraining is due', async () => {
+    const createdAt = new Date('2030-01-01T00:00:00Z');
+    const item = (id: number, action: IntroductionHistoryAction, hasRetrainingRule: boolean) => ({
+      id,
+      resource: { id, name: 'Laser' },
+      resourceGroup: null,
+      latest: { action, comment: null, createdAt },
+      hasRetrainingRule,
+      createdAt,
+    });
+    store.listForUser.mockResolvedValue([
+      item(1, IntroductionHistoryAction.GRANT, true),
+      item(2, IntroductionHistoryAction.GRANT, false),
+      item(3, IntroductionHistoryAction.REVOKE, true),
+    ]);
+    retraining.getIntroductionRetrainingStatus.mockResolvedValue({ isDue: true });
+
+    const listed = await service.getManyOfUser(3);
+
+    expect(listed.map(({ id, isRetrainingDue }) => [id, isRetrainingDue])).toEqual([
+      [1, true],
+      [2, false],
+      [3, false],
+    ]);
+    expect(retraining.getIntroductionRetrainingStatus.mock.calls).toEqual([[1]]);
+  });
 
   it('notifies the user with the resource name when a resource introduction is granted', async () => {
     await service.grant(7, 3);

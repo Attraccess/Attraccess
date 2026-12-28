@@ -3,7 +3,6 @@ import { useResourceGroupsGetMany } from '@attraccess/react-query-client';
 import {
   Button,
   DataTableLoadError,
-  ResourceSelector,
   SelectableCardList,
   StandardDrawer,
   TableDataLoadingIndicator,
@@ -12,25 +11,28 @@ import {
 } from '@attraccess/plugins-frontend-ui';
 import { DrawerBody, DrawerFooter, DrawerHeader, DrawerHeading, Label, TextArea, TextField } from '@heroui/react';
 import type { PeopleTarget } from '../../../../resources/PeopleManagement/types';
+import { type PickedResource, ResourcePicker } from './ResourcePicker';
 import en from './en.json';
 import de from './de.json';
 
 interface GrantIntroductionsDrawerProps {
-  /** Groups the user is introduced to now; they cannot be chosen again. */
+  /** Groups the user is introduced to, with no retraining due; they cannot be chosen again. */
   introducedGroupIds: ReadonlySet<number>;
+  /** Likewise for single resources. */
+  introducedResourceIds: ReadonlySet<number>;
   onGrant: (target: PeopleTarget, comment: string) => Promise<void>;
   onClose: () => void;
 }
 
 /** Introduces the user to any number of groups and single resources at once. Mount only while it is open. */
 export function GrantIntroductionsDrawer(props: Readonly<GrantIntroductionsDrawerProps>) {
-  const { introducedGroupIds, onGrant, onClose } = props;
+  const { introducedGroupIds, introducedResourceIds, onGrant, onClose } = props;
   const { t } = useTranslations({ en, de });
   const groupsQuery = useResourceGroupsGetMany();
   const { error, isLoading } = useDataTableQuery(groupsQuery);
   const groups = groupsQuery.data ?? [];
   const [groupIds, setGroupIds] = useState<ReadonlySet<string>>(new Set());
-  const [resourceIds, setResourceIds] = useState<number[]>([]);
+  const [resources, setResources] = useState<PickedResource[]>([]);
   const [comment, setComment] = useState('');
   const [isGranting, setIsGranting] = useState(false);
 
@@ -42,9 +44,9 @@ export function GrantIntroductionsDrawer(props: Readonly<GrantIntroductionsDrawe
         await onGrant({ type: 'group', id: Number(id) }, comment);
         setGroupIds((current) => new Set([...current].filter((other) => other !== id)));
       }
-      for (const id of resourceIds) {
+      for (const { id } of resources) {
         await onGrant({ type: 'resource', id }, comment);
-        setResourceIds((current) => current.filter((other) => other !== id));
+        setResources((current) => current.filter((other) => other.id !== id));
       }
       onClose();
     } catch {
@@ -89,7 +91,7 @@ export function GrantIntroductionsDrawer(props: Readonly<GrantIntroductionsDrawe
         <section className="flex flex-col gap-2">
           <h3 className="font-medium">{t('drawer.resources')}</h3>
           <p className="text-sm text-muted">{t('drawer.exceptionHint')}</p>
-          <ResourceSelector selection={resourceIds} onSelectionChange={setResourceIds} />
+          <ResourcePicker introducedIds={introducedResourceIds} selected={resources} onSelectionChange={setResources} />
         </section>
         <TextField value={comment} onChange={setComment}>
           <Label>{t('drawer.comment')}</Label>
@@ -103,7 +105,7 @@ export function GrantIntroductionsDrawer(props: Readonly<GrantIntroductionsDrawe
         <Button
           variant="primary"
           onPress={submit}
-          isDisabled={groupIds.size + resourceIds.length === 0}
+          isDisabled={groupIds.size + resources.length === 0}
           isPending={isGranting}
           data-cy="grant-introductions-submit"
         >

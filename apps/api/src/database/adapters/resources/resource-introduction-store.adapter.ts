@@ -147,8 +147,14 @@ export class TypeOrmResourceIntroductionStore implements ResourceIntroductionSto
       select: {
         id: true,
         createdAt: true,
-        resource: { id: true, name: true },
-        resourceGroup: { id: true, name: true, resources: { id: true, name: true } },
+        resource: { id: true, name: true, retrainingMaxAgeDays: true, retrainingMaxInactivityDays: true },
+        resourceGroup: {
+          id: true,
+          name: true,
+          retrainingMaxAgeDays: true,
+          retrainingMaxInactivityDays: true,
+          resources: { id: true, name: true },
+        },
         history: { id: true, action: true, comment: true, createdAt: true },
       },
       // One query per relation: joined, every history item would be repeated for every resource of the group.

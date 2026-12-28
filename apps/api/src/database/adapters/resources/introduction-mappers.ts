@@ -63,6 +63,7 @@ const byName = (a: { name: string }, b: { name: string }) => a.name.localeCompar
 
 /** Expects `resource`, `resourceGroup.resources` and `history` to be loaded. */
 export const toUserIntroductionRecord = (entity: ResourceIntroduction): UserIntroductionRecord => {
+  const policy = entity.resourceGroup ?? entity.resource;
   // The same order as the access checks: newest first, and the higher id for items of the same moment.
   const [latest] = [...entity.history].sort((a, b) => b.createdAt.getTime() - a.createdAt.getTime() || b.id - a.id);
   return {
@@ -75,6 +76,7 @@ export const toUserIntroductionRecord = (entity: ResourceIntroduction): UserIntr
         }
       : null,
     latest: latest ? { action: latest.action, comment: latest.comment ?? null, createdAt: latest.createdAt } : null,
+    hasRetrainingRule: policy.retrainingMaxAgeDays != null || policy.retrainingMaxInactivityDays != null,
     createdAt: entity.createdAt,
   };
 };

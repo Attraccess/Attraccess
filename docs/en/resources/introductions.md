@@ -87,7 +87,7 @@ Once the person has caught up, introduce them to the group. You do all of this i
 Under **Users**, open a person. The section **Introductions** lists every resource and group they are or were introduced to. For a group it also names the resources it covers. Search for a machine to find the groups that cover it.
 
 - **Grant introductions** introduces the person to several groups and resources at once.
-- The **⋮** menu of a row shows the history and revokes or re-grants the introduction.
+- The **⋮** menu of a row shows the history and revokes or re-grants the introduction. When retraining is due, the row says so; re-grant the introduction after the retraining.
 
 You need **Read Users** to open the page, **Update Resources** or **Manage Resource Access** to see the section, and **Manage Resource Access** to change something.
 

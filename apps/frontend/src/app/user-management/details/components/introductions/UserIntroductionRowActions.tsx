@@ -43,7 +43,7 @@ export function UserIntroductionRowActions(props: Readonly<UserIntroductionRowAc
           key: 'grant',
           label: t('actions.grant'),
           icon: ShieldCheckIcon,
-          isHidden: !canManage || introduction.isGranted,
+          isHidden: !canManage || (introduction.isGranted && !introduction.isRetrainingDue),
           onPress: () => onGrant(target, commentRef.current),
           confirm: {
             title: t('confirm.grant.title'),

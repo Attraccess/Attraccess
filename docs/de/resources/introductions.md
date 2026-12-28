@@ -87,7 +87,7 @@ Hat die Person die Einweisung nachgeholt, weisen Sie sie in die Gruppe ein. All 
 Öffnen Sie unter **Benutzer** eine Person. Der Bereich **Einweisungen** zeigt alle Ressourcen und Gruppen, in die sie eingewiesen ist oder war. Bei einer Gruppe stehen auch die Ressourcen dabei, für die sie gilt. Suchen Sie nach einer Maschine, um die Gruppen zu finden, die sie abdecken.
 
 - **Einweisungen gewähren** weist die Person in mehrere Gruppen und Ressourcen auf einmal ein.
-- Das Menü **⋮** einer Zeile zeigt den Verlauf und widerruft die Einweisung oder gewährt sie erneut.
+- Das Menü **⋮** einer Zeile zeigt den Verlauf und widerruft die Einweisung oder gewährt sie erneut. Ist eine Nachschulung fällig, steht das in der Zeile; gewähren Sie die Einweisung nach der Nachschulung erneut.
 
 Zum Öffnen der Seite brauchen Sie **Benutzer lesen**, für den Bereich **Ressourcen bearbeiten** oder **Ressourcen-Zugriff verwalten** und für Änderungen **Ressourcen-Zugriff verwalten**.
 

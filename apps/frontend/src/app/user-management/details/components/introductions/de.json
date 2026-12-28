@@ -18,11 +18,13 @@
   },
   "covers": "Gilt für: {{{resources}}}",
   "coversNothing": "Die Gruppe enthält keine Ressourcen.",
+  "retrainingDue": "Nachschulung fällig",
   "filter": {
     "label": "Status",
     "all": "Alle",
     "granted": "Erlaubt",
-    "revoked": "Verboten"
+    "revoked": "Verboten",
+    "retraining": "Nachschulung fällig"
   },
   "actions": {
     "history": "Verlauf anzeigen",
@@ -46,6 +48,8 @@
     "noGroups": "Es gibt keine Ressourcengruppen.",
     "alreadyIntroduced": "Bereits eingewiesen",
     "resources": "Einzelne Ressourcen",
+    "searchResources": "Ressourcen suchen",
+    "noResources": "Keine Ressource gefunden.",
     "exceptionHint": "Hat der Benutzer die Einweisung in eine Maschine einer Gruppe verpasst? Dann wählen Sie hier die anderen Maschinen statt der Gruppe.",
     "comment": "Kommentar (optional)",
     "cancel": "Abbrechen",

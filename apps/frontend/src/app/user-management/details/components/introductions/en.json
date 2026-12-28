@@ -18,11 +18,13 @@
   },
   "covers": "Covers: {{{resources}}}",
   "coversNothing": "The group has no resources.",
+  "retrainingDue": "Retraining due",
   "filter": {
     "label": "Status",
     "all": "All",
     "granted": "Allowed",
-    "revoked": "Denied"
+    "revoked": "Denied",
+    "retraining": "Retraining due"
   },
   "actions": {
     "history": "View history",
@@ -46,6 +48,8 @@
     "noGroups": "There are no resource groups.",
     "alreadyIntroduced": "Already introduced",
     "resources": "Single resources",
+    "searchResources": "Search resources",
+    "noResources": "No resource found.",
     "exceptionHint": "Did the user miss the introduction to one machine of a group? Then choose the other machines here instead of the group.",
     "comment": "Comment (optional)",
     "cancel": "Cancel",

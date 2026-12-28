@@ -19,6 +19,7 @@ const introductions = [
     resource: { id: 11, name: 'Laser' },
     resourceGroup: null,
     isGranted: false,
+    isRetrainingDue: false,
     changedAt: '2030-01-01T00:00:00Z',
     comment: 'Missed the safety part',
   },
@@ -34,7 +35,26 @@ const introductions = [
       ],
     },
     isGranted: true,
+    isRetrainingDue: false,
     changedAt: '2030-01-02T00:00:00Z',
+    comment: null,
+  },
+  {
+    id: 3,
+    resource: { id: 14, name: 'Lathe' },
+    resourceGroup: null,
+    isGranted: true,
+    isRetrainingDue: true,
+    changedAt: '2029-01-02T00:00:00Z',
+    comment: null,
+  },
+  {
+    id: 4,
+    resource: { id: 15, name: 'Mill' },
+    resourceGroup: null,
+    isGranted: true,
+    isRetrainingDue: false,
+    changedAt: '2029-01-02T00:00:00Z',
     comment: null,
   },
 ];
@@ -51,16 +71,20 @@ vi.mock('@attraccess/react-query-client', async (importOriginal) => ({
       { id: 22, name: 'Metal' },
     ],
   }),
+  useGetAllResources: () => ({
+    data: {
+      data: [
+        { id: 12, name: 'Drill' },
+        { id: 13, name: 'Saw' },
+        { id: 14, name: 'Lathe' },
+        { id: 15, name: 'Mill' },
+      ],
+    },
+  }),
   useResourceIntroductionsGrant: () => ({ mutateAsync: state.grantResource }),
   useResourceGroupIntroductionsGrant: () => ({ mutateAsync: state.grantGroup }),
   useResourceIntroductionsRevoke: () => ({ mutateAsync: state.revokeResource }),
   useResourceGroupIntroductionsRevoke: () => ({ mutateAsync: state.revokeGroup }),
-}));
-vi.mock('@attraccess/plugins-frontend-ui', async (importOriginal) => ({
-  ...(await importOriginal<typeof import('@attraccess/plugins-frontend-ui')>()),
-  ResourceSelector: ({ onSelectionChange }: { onSelectionChange: (ids: number[]) => void }) => (
-    <button onClick={() => onSelectionChange([12, 13])}>Choose drill and saw</button>
-  ),
 }));
 vi.mock('../../../../../hooks/useAuth', () => ({
   useAuth: () => ({ hasPermission: (permission: string) => state.permissions.includes(permission) }),
@@ -111,6 +135,14 @@ it('only shows the history to someone who may not manage access', async () => {
   expect(screen.getAllByRole('menuitem')).toHaveLength(1);
 });
 
+it('marks due retraining and offers to grant again', async () => {
+  show();
+  expect(within(screen.getByRole('row', { name: /Lathe/ })).getByText('Retraining due')).toBeTruthy();
+  expect(within(screen.getByRole('row', { name: /Mill/ })).queryByText('Retraining due')).toBeNull();
+  await openMenu('Lathe', 'Re-grant introduction');
+  expect(screen.getByRole('menuitem', { name: 'Revoke introduction' })).toBeTruthy();
+});
+
 it('revokes a group introduction with the comment', async () => {
   show();
   fireEvent.click(await openMenu('Wood', 'Revoke introduction'));
@@ -133,7 +165,11 @@ it('grants groups and single resources together, and keeps only what failed for 
   const introduced = await screen.findByRole('option', { name: /Wood/ });
   expect(introduced.getAttribute('aria-disabled')).toBe('true');
   fireEvent.click(screen.getByRole('option', { name: /Metal/ }));
-  fireEvent.click(screen.getByText('Choose drill and saw'));
+  // Granting a current introduction again would only restart its retraining period. Where it is due, that is the point.
+  expect(screen.getByRole('option', { name: /Mill/ }).getAttribute('aria-disabled')).toBe('true');
+  expect(screen.getByRole('option', { name: /Lathe/ }).getAttribute('aria-disabled')).not.toBe('true');
+  fireEvent.click(screen.getByRole('option', { name: /Drill/ }));
+  fireEvent.click(screen.getByRole('option', { name: /Saw/ }));
   const submit = () => fireEvent.click(document.querySelector('[data-cy="grant-introductions-submit"]') as Element);
   submit();
 

@@ -119,9 +119,17 @@ export class ResourceIntroductionsService {
     return introductions;
   }
 
-  /** What the user is or was introduced to, resources and groups alike. */
-  public async getManyOfUser(userId: number): Promise<UserIntroductionRecord[]> {
-    return await this.store.listForUser(userId);
+  /** What the user is or was introduced to, resources and groups alike, and whether retraining is due for it. */
+  public async getManyOfUser(userId: number): Promise<(UserIntroductionRecord & { isRetrainingDue: boolean })[]> {
+    const result: (UserIntroductionRecord & { isRetrainingDue: boolean })[] = [];
+    // One after the other, so a long list does not take every pooled connection.
+    for (const introduction of await this.store.listForUser(userId)) {
+      const canBeDue =
+        introduction.hasRetrainingRule && introduction.latest?.action === IntroductionHistoryAction.GRANT;
+      const status = canBeDue ? await this.retraining.getIntroductionRetrainingStatus(introduction.id) : null;
+      result.push({ ...introduction, isRetrainingDue: status?.isDue === true });
+    }
+    return result;
   }
 
   public async getHistoryByResourceIdAndUserId(

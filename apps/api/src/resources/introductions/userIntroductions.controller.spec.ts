@@ -17,6 +17,8 @@ describe('UserIntroductionsController', () => {
         resource,
         resourceGroup: null,
         latest: { action: IntroductionHistoryAction.GRANT, comment: null, createdAt: changedAt },
+        hasRetrainingRule: true,
+        isRetrainingDue: true,
         createdAt,
       },
       {
@@ -24,15 +26,41 @@ describe('UserIntroductionsController', () => {
         resource: null,
         resourceGroup,
         latest: { action: IntroductionHistoryAction.REVOKE, comment: 'Missed it', createdAt: changedAt },
+        hasRetrainingRule: true,
+        isRetrainingDue: false,
         createdAt,
       },
-      { id: 12, resource, resourceGroup: null, latest: null, createdAt },
+      {
+        id: 12,
+        resource,
+        resourceGroup: null,
+        latest: null,
+        hasRetrainingRule: false,
+        isRetrainingDue: false,
+        createdAt,
+      },
     ]);
 
     await expect(new UserIntroductionsController(service).getMany(7)).resolves.toEqual([
-      { id: 10, resource, resourceGroup: null, isGranted: true, changedAt, comment: null },
-      { id: 11, resource: null, resourceGroup, isGranted: false, changedAt, comment: 'Missed it' },
-      { id: 12, resource, resourceGroup: null, isGranted: false, changedAt: createdAt, comment: null },
+      { id: 10, resource, resourceGroup: null, isGranted: true, isRetrainingDue: true, changedAt, comment: null },
+      {
+        id: 11,
+        resource: null,
+        resourceGroup,
+        isGranted: false,
+        isRetrainingDue: false,
+        changedAt,
+        comment: 'Missed it',
+      },
+      {
+        id: 12,
+        resource,
+        resourceGroup: null,
+        isGranted: false,
+        isRetrainingDue: false,
+        changedAt: createdAt,
+        comment: null,
+      },
     ]);
     expect(service.getManyOfUser).toHaveBeenCalledWith(7);
   });

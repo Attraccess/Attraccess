@@ -40,6 +40,8 @@ export interface UserIntroductionRecord {
   resourceGroup: (IntroductionTargetName & { resources: IntroductionTargetName[] }) | null;
   /** The latest history item, or null for an introduction without history (which gives no access). */
   latest: Pick<IntroductionHistoryRecord, 'action' | 'comment' | 'createdAt'> | null;
+  /** Whether the resource or group demands retraining after some time. */
+  hasRetrainingRule: boolean;
   createdAt: Date;
 }
 

@@ -9,6 +9,7 @@ import {
   useDataTableQuery,
   useTranslations,
 } from '@attraccess/plugins-frontend-ui';
+import { Chip } from '@heroui/react';
 import { GraduationCapIcon, PlusIcon } from 'lucide-react';
 import { FlatSection } from '../../../../../components/flatSection';
 import { IntroductionStatusChip } from '../../../../../components/IntroductionStatusChip';
@@ -46,11 +47,10 @@ export function UserIntroductionsSection({ userId, className }: Readonly<UserInt
 
   if (!canSee) return null;
 
-  const introducedGroupIds = new Set(
-    (query.data ?? []).flatMap(({ isGranted, resourceGroup }) =>
-      isGranted && resourceGroup ? [resourceGroup.id] : [],
-    ),
-  );
+  // Granting these again would only restart their retraining period. Where retraining is due, that is the point.
+  const current = (query.data ?? []).filter(({ isGranted, isRetrainingDue }) => isGranted && !isRetrainingDue);
+  const introducedGroupIds = new Set(current.flatMap(({ resourceGroup }) => resourceGroup?.id ?? []));
+  const introducedResourceIds = new Set(current.flatMap(({ resource }) => resource?.id ?? []));
 
   const columns: DataTableColumn<UserIntroductionDto>[] = [
     {
@@ -87,8 +87,13 @@ export function UserIntroductionsSection({ userId, className }: Readonly<UserInt
       id: 'status',
       header: t('columns.status'),
       sortable: true,
-      sortValue: (row) => row.isGranted,
-      cell: (row) => <IntroductionStatusChip isValid={row.isGranted} />,
+      sortValue: (row) => Number(row.isGranted) * 2 - Number(row.isRetrainingDue),
+      cell: (row) => (
+        <div className="flex flex-wrap gap-1">
+          <IntroductionStatusChip isValid={row.isGranted} />
+          {row.isRetrainingDue ? <Chip color="warning">{t('retrainingDue')}</Chip> : null}
+        </div>
+      ),
     },
     {
       id: 'changedAt',
@@ -124,8 +129,8 @@ export function UserIntroductionsSection({ userId, className }: Readonly<UserInt
       id: 'status',
       label: t('filter.label'),
       defaultValue: 'all',
-      options: ['all', 'granted', 'revoked'].map((value) => ({ value, label: t(`filter.${value}`) })),
-      matches: (row, value) => row.isGranted === (value === 'granted'),
+      options: ['all', 'granted', 'retraining', 'revoked'].map((value) => ({ value, label: t(`filter.${value}`) })),
+      matches: (row, value) => (value === 'retraining' ? row.isRetrainingDue : row.isGranted === (value === 'granted')),
       'data-cy': 'user-introductions-status-filter',
     },
   ];
@@ -165,6 +170,7 @@ export function UserIntroductionsSection({ userId, className }: Readonly<UserInt
       {isGrantOpen ? (
         <GrantIntroductionsDrawer
           introducedGroupIds={introducedGroupIds}
+          introducedResourceIds={introducedResourceIds}
           onGrant={grant}
           onClose={() => setIsGrantOpen(false)}
         />
