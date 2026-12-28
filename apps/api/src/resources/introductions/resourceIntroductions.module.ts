@@ -1,6 +1,7 @@
 import { Module } from '@nestjs/common';
 import { ResourceIntroductionsService } from './resouceIntroductions.service';
 import { ResourceIntroductionsController } from './resourceIntroductions.controller';
+import { UserIntroductionsController } from './userIntroductions.controller';
 import { ResourceIntroducersModule } from '../introducers/resourceIntroducers.module';
 import { NotificationsModule } from '../../notifications/notifications.module';
 import { ResourceRetrainingModule } from '../retraining/resourceRetraining.module';
@@ -15,7 +16,7 @@ import { ResourceListVisibilityModule } from '../visibility/resource-list-visibi
     NotificationsModule,
     ResourceRetrainingModule,
   ],
-  controllers: [ResourceIntroductionsController],
+  controllers: [ResourceIntroductionsController, UserIntroductionsController],
   providers: [ResourceIntroductionsService],
   exports: [ResourceIntroductionsService],
 })

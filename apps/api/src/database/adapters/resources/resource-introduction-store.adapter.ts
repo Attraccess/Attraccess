@@ -11,12 +11,13 @@ import {
   IntroductionHistoryAction,
   type IntroductionHistoryRecord,
   type IntroductionRecord,
+  type UserIntroductionRecord,
 } from '@attraccess/application-models';
 import type { ResourcePersistenceContext } from '../../../resources/resource-persistence-context';
 import type { ResourceIntroductionStore } from '../../../resources/introductions/resource-introduction-store.port';
 import { ScopedUnitOfWork, UNIT_OF_WORK } from '../../unit-of-work';
 import { managerFor } from './persistence-context';
-import { toHistoryRecord, toIntroductionRecord } from './introduction-mappers';
+import { toHistoryRecord, toIntroductionRecord, toUserIntroductionRecord } from './introduction-mappers';
 import { findRelations } from '../find-options';
 
 @Injectable()
@@ -137,6 +138,24 @@ export class TypeOrmResourceIntroductionStore implements ResourceIntroductionSto
       cache: false,
     });
     return rows.map(toIntroductionRecord);
+  }
+
+  async listForUser(userId: number): Promise<UserIntroductionRecord[]> {
+    const rows = await this.introductions.find({
+      where: { receiverUserId: userId },
+      relations: { resource: true, resourceGroup: { resources: true }, history: true },
+      select: {
+        id: true,
+        createdAt: true,
+        resource: { id: true, name: true },
+        resourceGroup: { id: true, name: true, resources: { id: true, name: true } },
+        history: { id: true, action: true, comment: true, createdAt: true },
+      },
+      // One query per relation: joined, every history item would be repeated for every resource of the group.
+      relationLoadStrategy: 'query',
+    });
+    // A deleted resource stays in the database but is not loaded, so its introduction has no target.
+    return rows.filter((row) => row.resource || row.resourceGroup).map(toUserIntroductionRecord);
   }
 
   async historyOfUser(resourceId: number, userId: number): Promise<IntroductionHistoryRecord[]> {

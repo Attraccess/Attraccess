@@ -2,6 +2,7 @@ import type {
   IntroductionHistoryRecord,
   IntroductionRecord,
   ResourceGroupRecord,
+  UserIntroductionRecord,
 } from '@attraccess/application-models';
 import type {
   ResourceGroup,
@@ -54,4 +55,26 @@ export const toIntroductionRecord = (entity: ResourceIntroduction): Introduction
     record.resourceGroup = entity.resourceGroup ? toGroupRecord(entity.resourceGroup) : null;
   }
   return record;
+};
+
+const toTargetName = ({ id, name }: { id: number; name: string }) => ({ id, name });
+
+const byName = (a: { name: string }, b: { name: string }) => a.name.localeCompare(b.name);
+
+/** Expects `resource`, `resourceGroup.resources` and `history` to be loaded. */
+export const toUserIntroductionRecord = (entity: ResourceIntroduction): UserIntroductionRecord => {
+  // The same order as the access checks: newest first, and the higher id for items of the same moment.
+  const [latest] = [...entity.history].sort((a, b) => b.createdAt.getTime() - a.createdAt.getTime() || b.id - a.id);
+  return {
+    id: entity.id,
+    resource: entity.resource ? toTargetName(entity.resource) : null,
+    resourceGroup: entity.resourceGroup
+      ? {
+          ...toTargetName(entity.resourceGroup),
+          resources: entity.resourceGroup.resources.map(toTargetName).sort(byName),
+        }
+      : null,
+    latest: latest ? { action: latest.action, comment: latest.comment ?? null, createdAt: latest.createdAt } : null,
+    createdAt: entity.createdAt,
+  };
 };

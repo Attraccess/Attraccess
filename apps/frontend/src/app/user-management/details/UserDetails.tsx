@@ -26,6 +26,7 @@ import { useLastQueryError } from '../../../api/useLastQueryError';
 import { UserNotFound } from './UserNotFound';
 import { UserLoadError } from './UserLoadError';
 import { AccountLockoutNotice } from './components/AccountLockoutNotice';
+import { UserIntroductionsSection } from './components/introductions/UserIntroductionsSection';
 import { UserAccessSection } from './components/UserAccessSection';
 import { TwoFactorRecoverySection } from './components/twoFactorRecovery';
 import { UserSsoSection } from './components/ssoSection/UserSsoSection';
@@ -131,6 +132,8 @@ export function UserDetails({ id, roleIdToAssign }: { id: number; roleIdToAssign
       />
 
       <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-4 items-start" data-cy="user-details-sections">
+        <UserIntroductionsSection userId={user.id} className="col-span-full" />
+
         <FlatSection icon={<UserIcon size={16} />} title={t('profile.title')} data-cy="user-details-profile-section">
           <div className="flex flex-col gap-6">
             <ChangeNameForm userId={user.id} />

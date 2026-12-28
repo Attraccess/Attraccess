@@ -73,6 +73,24 @@ Sie können Personen für eine ganze [Ressourcengruppe](resources/resource-group
 > [!NOTE]
 > Wenn Sie eine Ressource aus der Gruppe nehmen, können Personen, die nur über die Gruppe eingewiesen sind, sie nicht mehr nutzen.
 
+### Wenn jemand eine Maschine verpasst hat
+
+Eine Einweisung für eine Gruppe gilt immer für die ganze Gruppe: Sie können nicht eine Maschine für eine Person ausnehmen. Auch das Widerrufen der direkten Einweisung in diese Maschine hilft nicht, weil die Gruppen-Einweisung weiter zählt. Gehen Sie stattdessen so vor:
+
+- **Es betrifft eine Person:** Weisen Sie sie einzeln in die anderen Maschinen ein, nicht in die Gruppe. Hat sie die Gruppe schon? Dann gewähren Sie zuerst die einzelnen Maschinen und widerrufen danach die Gruppen-Einweisung. Maschinen, die später in die Gruppe kommen, sind nicht dabei.
+- **Es passiert oft bei derselben Maschine:** Nehmen Sie diese Maschine aus der Gruppe und weisen Sie getrennt in sie ein. Für gefährliche Maschinen ist das ohnehin besser.
+
+Hat die Person die Einweisung nachgeholt, weisen Sie sie in die Gruppe ein. All das geht an einer Stelle auf der [Seite der Person](#einweisungen-einer-person).
+
+## Einweisungen einer Person
+
+Öffnen Sie unter **Benutzer** eine Person. Der Bereich **Einweisungen** zeigt alle Ressourcen und Gruppen, in die sie eingewiesen ist oder war. Bei einer Gruppe stehen auch die Ressourcen dabei, für die sie gilt. Suchen Sie nach einer Maschine, um die Gruppen zu finden, die sie abdecken.
+
+- **Einweisungen gewähren** weist die Person in mehrere Gruppen und Ressourcen auf einmal ein.
+- Das Menü **⋮** einer Zeile zeigt den Verlauf und widerruft die Einweisung oder gewährt sie erneut.
+
+Zum Öffnen der Seite brauchen Sie **Benutzer lesen**, für den Bereich **Ressourcen bearbeiten** oder **Ressourcen-Zugriff verwalten** und für Änderungen **Ressourcen-Zugriff verwalten**.
+
 ## Einweisung entziehen
 
 1. Öffnen Sie auf dem Tab **Personen** das Menü **⋮** in der Zeile der Person.

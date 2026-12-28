@@ -73,6 +73,24 @@ You can introduce people to a whole [resource group](resources/resource-groups.m
 > [!NOTE]
 > If you take a resource out of the group, people who were introduced only through the group can no longer use it.
 
+### When Somebody Missed One Machine
+
+An introduction to a group always covers the whole group: you cannot take out one machine for one person. Revoking a direct introduction to that machine does not help either, because the group introduction still counts. Do one of these instead:
+
+- **It is one person:** introduce them to the other machines one by one, not to the group. Did they already get the group? Then first grant the single machines and revoke the group introduction afterwards. Machines you add to the group later are not included.
+- **It happens often with the same machine:** take that machine out of the group and introduce people to it separately. A dangerous machine is better off this way.
+
+Once the person has caught up, introduce them to the group. You do all of this in one place on the [page of the person](#introductions-of-one-person).
+
+## Introductions of One Person
+
+Under **Users**, open a person. The section **Introductions** lists every resource and group they are or were introduced to. For a group it also names the resources it covers. Search for a machine to find the groups that cover it.
+
+- **Grant introductions** introduces the person to several groups and resources at once.
+- The **⋮** menu of a row shows the history and revokes or re-grants the introduction.
+
+You need **Read Users** to open the page, **Update Resources** or **Manage Resource Access** to see the section, and **Manage Resource Access** to change something.
+
 ## Revoking an Introduction
 
 1. On the **People** tab, open the **⋮** menu in the person's row.

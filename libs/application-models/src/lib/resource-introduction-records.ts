@@ -25,6 +25,24 @@ export interface IntroductionHistoryRecord {
   performedByUser?: ResourceActorUser | null;
 }
 
+/** A resource or resource group, reduced to what a list of introductions shows. */
+export interface IntroductionTargetName {
+  id: number;
+  name: string;
+}
+
+/** One introduction of a user, seen from the user: what it is for, and its latest grant or revocation. */
+export interface UserIntroductionRecord {
+  id: number;
+  /** Exactly one of `resource` and `resourceGroup` is set. */
+  resource: IntroductionTargetName | null;
+  /** With the resources that are in the group now, which are the ones the introduction covers. */
+  resourceGroup: (IntroductionTargetName & { resources: IntroductionTargetName[] }) | null;
+  /** The latest history item, or null for an introduction without history (which gives no access). */
+  latest: Pick<IntroductionHistoryRecord, 'action' | 'comment' | 'createdAt'> | null;
+  createdAt: Date;
+}
+
 /** The introduction of one user to a resource or to a resource group. */
 export interface IntroductionRecord {
   id: number;

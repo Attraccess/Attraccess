@@ -1,0 +1,60 @@
+{
+  "title": "Introductions",
+  "caption": "What this user was introduced to. A group introduction covers every resource in the group, including those added later.",
+  "tableLabel": "Introductions of this user",
+  "loadError": "Could not load the introductions",
+  "empty": "No introductions yet.",
+  "grant": "Grant introductions",
+  "columns": {
+    "name": "Resource or group",
+    "type": "Type",
+    "status": "Status",
+    "changedAt": "Last change",
+    "comment": "Comment"
+  },
+  "type": {
+    "resource": "Resource",
+    "group": "Group"
+  },
+  "covers": "Covers: {{{resources}}}",
+  "coversNothing": "The group has no resources.",
+  "filter": {
+    "label": "Status",
+    "all": "All",
+    "granted": "Allowed",
+    "revoked": "Denied"
+  },
+  "actions": {
+    "history": "View history",
+    "revoke": "Revoke introduction",
+    "grant": "Re-grant introduction"
+  },
+  "confirm": {
+    "revoke": {
+      "title": "Revoke introduction?",
+      "resource": "The introduction to {{{name}}} will be revoked. If the user is also introduced through a group, they can still use the resource. You can add a comment for the history.",
+      "group": "The introduction to the group {{{name}}} will be revoked. The user can then only use resources of the group they are introduced to in another way. You can add a comment for the history."
+    },
+    "grant": {
+      "title": "Re-grant introduction?",
+      "message": "The introduction to {{{name}}} will be granted again. You can add a comment for the history."
+    }
+  },
+  "drawer": {
+    "title": "Grant introductions",
+    "groups": "Resource groups",
+    "noGroups": "There are no resource groups.",
+    "alreadyIntroduced": "Already introduced",
+    "resources": "Single resources",
+    "exceptionHint": "Did the user miss the introduction to one machine of a group? Then choose the other machines here instead of the group.",
+    "comment": "Comment (optional)",
+    "cancel": "Cancel",
+    "submit": "Grant"
+  },
+  "toasts": {
+    "granted": "Introduction granted",
+    "revoked": "Introduction revoked",
+    "grantFailed": "Failed to grant introduction",
+    "revokeFailed": "Failed to revoke introduction"
+  }
+}

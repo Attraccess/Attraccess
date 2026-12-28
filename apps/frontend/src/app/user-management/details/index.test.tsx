@@ -101,6 +101,9 @@ vi.mock('./components/setPasswordForm', () => ({ SetPasswordForm: () => <div>Pas
 vi.mock('./components/changeUsername', () => ({ ChangeUsernameForm: () => <div>Username editor</div> }));
 vi.mock('./components/changeName', () => ({ ChangeNameForm: () => <div>Name editor</div> }));
 vi.mock('./components/changeEmail', () => ({ ChangeEmailForm: () => <div>Email editor</div> }));
+vi.mock('./components/introductions/UserIntroductionsSection', () => ({
+  UserIntroductionsSection: ({ userId }: { userId: number }) => <div>Introductions {userId}</div>,
+}));
 vi.mock('./components/UserAccessSection', () => ({ UserAccessSection: () => <div>Access editor</div> }));
 vi.mock('./components/twoFactorRecovery', () => ({
   TwoFactorRecoverySection: ({ userId }: { userId: number }) => <div>Two-factor recovery {userId}</div>,

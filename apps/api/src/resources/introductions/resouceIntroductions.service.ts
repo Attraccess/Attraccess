@@ -2,6 +2,7 @@ import {
   IntroductionHistoryAction,
   type IntroductionHistoryRecord,
   type IntroductionRecord,
+  type UserIntroductionRecord,
 } from '@attraccess/application-models';
 
 import { Inject, Injectable, Logger } from '@nestjs/common';
@@ -116,6 +117,11 @@ export class ResourceIntroductionsService {
     const introductions = await this.store.listForResource(resourceId, includeGroups);
     this.logger.debug(`Found ${introductions.length} introductions for resource ${resourceId}`);
     return introductions;
+  }
+
+  /** What the user is or was introduced to, resources and groups alike. */
+  public async getManyOfUser(userId: number): Promise<UserIntroductionRecord[]> {
+    return await this.store.listForUser(userId);
   }
 
   public async getHistoryByResourceIdAndUserId(

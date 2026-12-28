@@ -1,0 +1,60 @@
+{
+  "title": "Einweisungen",
+  "caption": "Worin dieser Benutzer eingewiesen wurde. Eine Gruppen-Einweisung gilt für alle Ressourcen der Gruppe, auch für später hinzugefügte.",
+  "tableLabel": "Einweisungen dieses Benutzers",
+  "loadError": "Einweisungen konnten nicht geladen werden",
+  "empty": "Noch keine Einweisungen.",
+  "grant": "Einweisungen gewähren",
+  "columns": {
+    "name": "Ressource oder Gruppe",
+    "type": "Art",
+    "status": "Status",
+    "changedAt": "Letzte Änderung",
+    "comment": "Kommentar"
+  },
+  "type": {
+    "resource": "Ressource",
+    "group": "Gruppe"
+  },
+  "covers": "Gilt für: {{{resources}}}",
+  "coversNothing": "Die Gruppe enthält keine Ressourcen.",
+  "filter": {
+    "label": "Status",
+    "all": "Alle",
+    "granted": "Erlaubt",
+    "revoked": "Verboten"
+  },
+  "actions": {
+    "history": "Verlauf anzeigen",
+    "revoke": "Einweisung widerrufen",
+    "grant": "Einweisung erneut gewähren"
+  },
+  "confirm": {
+    "revoke": {
+      "title": "Einweisung widerrufen?",
+      "resource": "Die Einweisung in {{{name}}} wird widerrufen. Ist der Benutzer auch über eine Gruppe eingewiesen, kann er die Ressource weiterhin nutzen. Sie können einen Kommentar für den Verlauf hinzufügen.",
+      "group": "Die Einweisung in die Gruppe {{{name}}} wird widerrufen. Der Benutzer kann dann nur noch Ressourcen der Gruppe nutzen, in die er auf anderem Weg eingewiesen ist. Sie können einen Kommentar für den Verlauf hinzufügen."
+    },
+    "grant": {
+      "title": "Einweisung erneut gewähren?",
+      "message": "Die Einweisung in {{{name}}} wird erneut gewährt. Sie können einen Kommentar für den Verlauf hinzufügen."
+    }
+  },
+  "drawer": {
+    "title": "Einweisungen gewähren",
+    "groups": "Ressourcengruppen",
+    "noGroups": "Es gibt keine Ressourcengruppen.",
+    "alreadyIntroduced": "Bereits eingewiesen",
+    "resources": "Einzelne Ressourcen",
+    "exceptionHint": "Hat der Benutzer die Einweisung in eine Maschine einer Gruppe verpasst? Dann wählen Sie hier die anderen Maschinen statt der Gruppe.",
+    "comment": "Kommentar (optional)",
+    "cancel": "Abbrechen",
+    "submit": "Gewähren"
+  },
+  "toasts": {
+    "granted": "Einweisung gewährt",
+    "revoked": "Einweisung widerrufen",
+    "grantFailed": "Fehler beim Gewähren der Einweisung",
+    "revokeFailed": "Fehler beim Widerrufen der Einweisung"
+  }
+}
