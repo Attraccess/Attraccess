@@ -2,6 +2,7 @@ import { useMessagingGetUnreadCount } from '@attraccess/react-query-client';
 import { useMemo } from 'react';
 import { useLicensedModules } from '../../../components/licenseRefusal/useLicensedModules';
 import {
+  ChartColumnIcon,
   CreditCardIcon,
   DatabaseIcon,
   FileSpreadsheetIcon,
@@ -211,6 +212,12 @@ export const SIDEBAR_ITEMS: (SidebarItem | SidebarItemGroup)[] = [
     translationKey: 'billing',
     icon: CreditCardIcon,
     licenseModule: 'billing',
+  },
+  {
+    // Everybody sees their own figures; the figures of all members are a tab inside, for resources.reports.export.
+    path: '/statistics',
+    translationKey: 'statistics',
+    icon: ChartColumnIcon,
   },
   {
     // Sits next to Billing rather than in a group: it is resources.reports.export while every other

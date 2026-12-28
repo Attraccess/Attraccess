@@ -13,6 +13,7 @@ export const BUILT_IN_DASHBOARD_PAGE_PATHS: readonly string[] = [
   '/messages',
   '/attractap/nfc-cards',
   '/billing',
+  '/statistics',
   '/csv-export',
   '/users',
   '/attractap/readers',
