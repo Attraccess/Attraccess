@@ -1,4 +1,8 @@
 {
   "title": "Nicht genügend Guthaben",
-  "description": "Sie haben nicht genügend Guthaben, um die Sitzung zu starten. Bitte laden Sie Ihr Guthaben nach."
+  "description": "Sie haben nicht genügend Guthaben, um die Sitzung zu starten. Bitte laden Sie Ihr Guthaben nach.",
+  "hidden": {
+    "title": "Die Sitzung konnte nicht gestartet werden",
+    "description": "Ihr Konto ist für diese Ressource nicht eingerichtet. Bitte wenden Sie sich an einen Administrator."
+  }
 }

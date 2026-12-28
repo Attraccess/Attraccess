@@ -37,6 +37,7 @@ import { AttractapFormsHandler } from '../forms/forms.handler';
 import { ReaderStartGate } from './reader-start-gate.service';
 
 import { sessionEndSummary } from './session-end-summary';
+import { mayTopUpAtReader } from '../billing/may-top-up-at-reader';
 import { sessionMeterReadings } from './session-meter-readings';
 
 import { CardSessionService } from '../ui/card-session.service';
@@ -429,7 +430,7 @@ export class AttractapSessionHandler {
         return;
       }
       if (error instanceof InsufficientBalanceError || error?.message === 'INSUFFICIENT_BALANCE') {
-        const sumUpEnabled = await this.sumUpService.getIsEnabled();
+        const sumUpEnabled = await mayTopUpAtReader(this.sumUpService);
         await this.reply(socket, data, AttractapEventType.START_RESOURCE_USAGE_SESSION, {
           error: 'INSUFFICIENT_BALANCE',
           sumUpEnabled,

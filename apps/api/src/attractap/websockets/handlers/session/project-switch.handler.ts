@@ -1,5 +1,6 @@
 import { PROJECT_CHANGE_FORM_ACTION, ProjectChangeMode } from '@attraccess/application-models';
 import { Inject, Injectable, Logger } from '@nestjs/common';
+import { mayTopUpAtReader } from '../billing/may-top-up-at-reader';
 import { InsufficientBalanceError } from '../../../../billing/errors/insufficient-balance.error';
 import { LifecycleInProgressError } from '../../../../resources/usage/errors/lifecycle-in-progress.error';
 import { MachineBusyError } from '../../../../resources/usage/errors/machine-busy.error';
@@ -172,7 +173,7 @@ export class AttractapProjectSwitchHandler {
     error: unknown,
   ): Promise<void> {
     if (error instanceof InsufficientBalanceError) {
-      await reply({ error: 'INSUFFICIENT_BALANCE', sumUpEnabled: await this.sumUpService.getIsEnabled() });
+      await reply({ error: 'INSUFFICIENT_BALANCE', sumUpEnabled: await mayTopUpAtReader(this.sumUpService) });
       return;
     }
     const message = error instanceof Error ? error.message : String(error);

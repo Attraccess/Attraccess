@@ -1,10 +1,15 @@
 import type { LicenseService } from '../../../../license/license.service';
+import { SERVER_SETTINGS_DEFAULTS, useServerSettings } from '../../../../settings/server-settings';
 import { AttractapEventType } from '../../websocket.types';
 import { AttractapSessionHandler } from './session.handler';
 
 /** ATT-1570: who is told the running cost of a session with the live usage stats. */
 describe('live usage stats: running cost', () => {
   const cost = { state: 'amount', total: '7,09 EUR', rows: [] };
+
+  const meter = { id: 1, session: { usageId: 99, meterName: 'Strom', creditsPerUnit: 40, latestValue: '2' } };
+
+  afterEach(() => useServerSettings(SERVER_SETTINGS_DEFAULTS));
 
   const ask = async (options: { billing?: boolean; licensed?: boolean; signOutMeanwhile?: boolean } = {}) => {
     const state: { verifiedUserId?: number; billing: boolean } = {
@@ -24,7 +29,7 @@ describe('live usage stats: running cost', () => {
       resourceUsageService: {
         getActiveSession: jest.fn().mockResolvedValue({ id: 99, userId: 1, startTime: new Date() }),
       },
-      meteringService: { getLive: jest.fn().mockResolvedValue({ meters: [] }) },
+      meteringService: { getLive: jest.fn().mockResolvedValue({ meters: [meter] }) },
       operatingAttributionService: { getForResource: jest.fn().mockResolvedValue({ attributions: [] }) },
       billingService: { getConfiguration: jest.fn().mockResolvedValue({ currency: 'EUR', minorUnit: 2 }) },
       costs: { costOf },
@@ -51,6 +56,14 @@ describe('live usage stats: running cost', () => {
   ])('neither calculates nor sends it for %s', async (_name, options) => {
     const { costOf, stats } = await ask(options);
     expect(stats.payload.usage).not.toHaveProperty('cost');
+    expect(costOf).not.toHaveBeenCalled();
+  });
+
+  it('sends the meter values without cost and rates while billing is hidden', async () => {
+    useServerSettings({ ...SERVER_SETTINGS_DEFAULTS, hideBilling: true });
+    const { costOf, stats } = await ask();
+    expect(stats.payload.usage).not.toHaveProperty('cost');
+    expect(stats.payload.usage.meters).toEqual([{ id: 1, name: 'Strom', value: '2' }]);
     expect(costOf).not.toHaveBeenCalled();
   });
 
