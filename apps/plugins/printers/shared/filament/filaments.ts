@@ -59,4 +59,17 @@ export const COMMON_COLORS = [
   { key: 'brown', color: '#9d432c' },
 ] as const;
 
+export type CommonColor = (typeof COMMON_COLORS)[number]['key'];
+
+const channels = (color: string): number[] => [1, 3, 5].map((at) => Number.parseInt(color.slice(at, at + 2), 16));
+
+/** The common colour that comes closest, to say a colour in words; null for anything but `#rrggbb`. */
+export function nearestColor(color: string | null): CommonColor | null {
+  // Sliced files write them in capitals.
+  if (!color || !COLOR_PATTERN.test(color.toLowerCase())) return null;
+  const wanted = channels(color);
+  const distance = (other: string) => channels(other).reduce((sum, value, at) => sum + (value - wanted[at]) ** 2, 0);
+  return COMMON_COLORS.reduce((best, item) => (distance(item.color) < distance(best.color) ? item : best)).key;
+}
+
 export const COLOR_PATTERN = /^#[0-9a-f]{6}$/;

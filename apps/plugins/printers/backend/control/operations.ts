@@ -18,7 +18,8 @@ import {
   type PrinterSnapshot,
   type PrinterState,
 } from '../drivers/contract';
-import { PrinterFailure } from './failure';
+import type { DeviceText } from '@attraccess/plugins-backend-sdk';
+import { failureText, PrinterFailure } from './failure';
 
 export type Operation = HandlingCommand;
 
@@ -43,6 +44,10 @@ const capabilityOf = (operation: Operation): Capability =>
 const FREE: readonly (PrinterState | null)[] = ['idle', 'finished', 'cancelled', 'failed'];
 /** The print stands on the bed: the head must not move across it. */
 const NOT_WHILE_PAUSED: readonly Operation['type'][] = ['home', 'move', 'dry'];
+
+/** Whether filament, movement and heat may be offered at all in this state. */
+export const mayHandle = ({ state }: Pick<PrinterSnapshot, 'state'>): boolean =>
+  state === 'paused' || FREE.includes(state);
 
 function checkState(state: PrinterState | null, operation: Operation): void {
   if (FREE.includes(state)) return;
@@ -167,6 +172,20 @@ export function checkOperation(snapshot: PrinterSnapshot, operation: Operation):
   checkBusy(snapshot, operation);
   checkDetails(snapshot, operation);
 }
+
+/** Why the printer must not do this now; null when it may. */
+export function refusalOf(snapshot: PrinterSnapshot, operation: Operation): DeviceText | null {
+  try {
+    checkOperation(snapshot, operation);
+    return null;
+  } catch (error) {
+    if (error instanceof PrinterFailure) return failureText(error.code, error.values);
+    throw error;
+  }
+}
+
+export const isPossible = (snapshot: PrinterSnapshot, operation: Operation): boolean =>
+  refusalOf(snapshot, operation) === null;
 
 /** What the audit log says about it. */
 export function auditOf(operation: Operation) {
