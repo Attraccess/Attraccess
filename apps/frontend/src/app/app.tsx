@@ -46,6 +46,7 @@ import { AccessDenied } from './unauthorized/accessDenied';
 import usePluginState from './plugins/plugin.state';
 import { useFocusPageHeading } from '../utils/page-transitions/useFocusPageHeading';
 import { DevelopmentLicenseBanner } from '../components/DevelopmentLicenseBanner';
+import { useForgetHiddenSystemAlertsOnSignOut } from '../components/SystemAlertBanner/useForgetHiddenSystemAlertsOnSignOut';
 
 export function useIsTouchDevice() {
   const [isTouch, setIsTouch] = useState(() =>
@@ -312,6 +313,7 @@ export function App() {
     useAuth();
   useLocaleSync();
   useDateTimePreferencesSync();
+  useForgetHiddenSystemAlertsOnSignOut();
 
   configureApiClient();
 

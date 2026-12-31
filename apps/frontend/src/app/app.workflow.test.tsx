@@ -1,8 +1,9 @@
 import type { PropsWithChildren } from 'react';
-import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, renderHook, screen } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { App } from './app';
+import { hideSystemAlerts, useHiddenSystemAlerts } from '../components/SystemAlertBanner/useHiddenSystemAlerts';
 const state = vi.hoisted(() => ({
   authenticated: false,
   setup: false,
@@ -339,4 +340,22 @@ it('shows no development-license banner while the API reports none', () => {
   renderApp();
   expect(screen.getByText('Home route')).toBeInTheDocument();
   expect(screen.queryByText(/Development license/)).toBeNull();
+});
+it('forgets hidden system alerts when the user signs out', () => {
+  state.initialized = true;
+  state.authenticated = true;
+  const page = () => (
+    <MemoryRouter>
+      <App />
+    </MemoryRouter>
+  );
+  const view = render(page());
+  const hidden = renderHook(() => useHiddenSystemAlerts());
+  act(() => hideSystemAlerts([{ key: 'mqtt', openedAt: '2026-12-19T08:12:00Z' }]));
+  expect(hidden.result.current.hasHidden).toBe(true);
+
+  state.authenticated = false;
+  view.rerender(page());
+
+  expect(hidden.result.current.hasHidden).toBe(false);
 });

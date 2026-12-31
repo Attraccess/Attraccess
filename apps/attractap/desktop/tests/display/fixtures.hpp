@@ -154,6 +154,7 @@ void testFormScreens(SdlDisplay &display, const std::filesystem::path &screensho
 void testTopUpScreen(SdlDisplay &display, const std::filesystem::path &screenshots);
 void testScreenLayouts(SdlDisplay &display, const std::filesystem::path &screenshots);
 void testGallery(SdlDisplay &display, const std::filesystem::path &screenshots);
+void testConnectionSettingsKeyboard(SdlDisplay &display, const std::filesystem::path &screenshots);
 void testBillingScreens(SdlDisplay &display, const std::filesystem::path &screenshots);
 void testResourceDetails(SdlDisplay &display, const std::filesystem::path &screenshots);
 void testSessionScreens(SdlDisplay &display, const std::filesystem::path &screenshots);
