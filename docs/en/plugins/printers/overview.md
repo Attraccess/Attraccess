@@ -39,12 +39,14 @@ Nothing is found when Attraccess runs in a container or the printer is in anothe
 
 The same printer cannot be added twice. A new IP address is entered under **Settings** → **Connection** of the printer; it stays the same device.
 
-### Bambu Lab (X1, P1, A1 and H2 series)
+### Bambu Lab (X1, P1, P2, A1 and H2 series)
 
 1. On the printer, switch on **LAN Only** and **Developer Mode**. Without them the printer may only report its status.
 2. Enter the IP address, the serial number (on the printer under **Device**) and the access code.
 
 Attraccess remembers the certificate of the printer. If it changes, for example after a firmware update, Attraccess does not connect until a manager presses **Show the new certificate** in the settings of the printer, compares the two fingerprints and accepts the new one.
+
+A Bambu printer reports errors as numbers. To show what they mean, Attraccess downloads Bambu's public list of error texts in English and German from `e.bambulab.com` once a week, as soon as a Bambu printer is added. The request names no printer, serial number or error. Without internet access Attraccess shows the number and a link to Bambu's help instead.
 
 ### Prusa (PrusaLink)
 
@@ -107,8 +109,10 @@ A printer prints sliced files: from your own slicer, or made in Attraccess from 
 1. Press **Print a file**. **Ready for** the printer lists your files that fit it, with print time and material as far as the file says.
 2. Choose one, or press **Upload file**.
 3. With several material slots, choose the slot for each colour of the file.
-4. Check the print bed and tick **The print bed is empty and clean**.
+4. Check the print bed and tick **The print bed is empty and clean**. For a file sliced in Attraccess the text also names the build plate that has to be on it. If the printer says that it has another nozzle than the file was sliced for, a warning appears.
 5. Press **Start print**.
+
+If the printer refuses, the dialog says why, with the error number of the printer where there is one.
 
 A large file takes minutes to reach the printer. You can leave the page meanwhile: the print starts by itself, unless your session has ended by then. You get a message if it could not be started.
 
@@ -128,18 +132,25 @@ The entry appears when you may slice for at least one printer or have files of y
 
 1. **Upload** a model as `.stl`, `.obj` or `.3mf` with **Upload file**, or open a file of yours. A file that already contains G-code (`.gcode.3mf`) is kept as a sliced file.
 2. **Printer:** the box **Printer** names the printer you slice for. Press **Change** to pick another one; each card shows the build volume and whether the file is ready there. A printer on which the model does not fit cannot be chosen, unless it fits none: then open the file on any of them and make it smaller.
-3. **Prepare:** the plate has the size of the printer. Add more models, move, turn, size, copy, arrange or delete them. The selected object is outlined and framed on the plate; an object that does not fit is red. On a phone tap to select and drag to move; every value can also be typed, the angles for X, Y and Z too.
-4. **Choose:** quality (**Fine**, **Standard**, **Fast**), strength (**Light**, **Normal**, **Strong**), supports and material. With several material slots the colours are preselected from what is loaded. **More options** holds layer height, walls, infill, temperatures, speeds and more; a manager can switch it off.
-5. Press **Slice for** the printer. You can leave the page; the slice goes on.
-6. **Check** the layers, the print time and the material. The result is in **My files** of that printer by itself; **Start print** works from here with a running session, after you checked the bed.
+3. **Prepare:** the plate has the size of the printer. The tools beside it add a model and **Move**, **Rotate**, **Size**, **Lay flat**, arrange, copy or delete the selected one. Drag the handles on the part, or type exact values. An object that does not fit is red. **Undo** and **Redo** (Ctrl+Z and Shift+Ctrl+Z, on a Mac with Cmd) take back every change since you opened the file.
+4. **Choose** in the settings: build plate, nozzle, quality (**Fine**, **Standard**, **Fast**), strength (**Light**, **Normal**, **Strong**), supports and filament. With several material slots the colours, and the filament profile of each slot, are preselected from what is loaded. **Printing profile** and **All settings** hold every profile that fits and layer height, walls, infill, temperatures, speeds and more, with a search; a manager can switch these two off.
+5. Press **Slice**. You can leave the page; the slice goes on.
+6. **Check** the result under **Preview**: drag the slider to look into the layers, colour the lines by type or by filament, and hide kinds of line with the eye. Print time and material are beside it.
+7. Press **Print**. Without a session of your own, the dialog starts one first, with the same questions as on the page of the resource. Then check slots and bed and press **Start print**. If you stop after the session has started, the session keeps running. The result also stays in **My files** of that printer.
+
+On a phone the settings are a sheet at the bottom: tap a part to select it, drag to move it, and open the sheet for the settings.
 
 ![Choosing the printer to slice for](../../../_media/app/en/printers-slicer-chooser.webp)
 
-![The editor with the selected object outlined on the plate](../../../_media/app/en/printers-slicer-prepare.webp)
+![The slicer with the tools on the plate and the settings beside it](../../../_media/app/en/printers-slicer-prepare.webp)
 
-![The sliced layers with print time, material and the start button](../../../_media/app/en/printers-slicer-check.webp)
+![The preview of the sliced layers, with print time, material and Print](../../../_media/app/en/printers-slicer-check.webp)
 
-What describes the model (objects, their size and rotation, quality, strength, supports and the other shape settings) is the same on every printer. What belongs to a printer (where the objects stand, material slots, plate, material and speed settings) is kept for each printer by itself. A change to the model means that every printer has to slice again; a change for one printer only affects that one. Two printers with the same setup share one slice, as long as nothing of the file was changed for the second one. If a printer cannot use a setting of the file, the page names it, and it is not used there.
+![Checking slots and print bed right before the start](../../../_media/app/en/printers-slicer-print.webp)
+
+If the nozzle you choose is not the one the printer reports, the page warns you: change the nozzle at the printer before you print. Changing the nozzle resets only what does not fit the new one, and the page says so.
+
+What describes the model (objects, their size and rotation, quality, strength, supports and the other shape settings) is the same on every printer. What belongs to a printer (where the objects stand, material slots, nozzle, plate, filament and printing profile, material and speed settings) is kept for each printer by itself. A change to the model means that every printer has to slice again; a change for one printer only affects that one. Two printers with the same setup share one slice, as long as nothing of the file was changed for the second one. If a printer cannot use a setting of the file, the page names it, and it is not used there.
 
 Colours painted onto a 3MF in Bambu Studio or OrcaSlicer are kept, and every object can get its own slot. Without a material changer a coloured model prints in one colour. When colours of a file cannot be taken over, the page says so.
 

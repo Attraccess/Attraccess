@@ -43,6 +43,7 @@ Die Backend-Hälfte erreicht Attraccess nur über den **PluginContext**. Er prü
 | etwas auf Kartenlesern anzeigen                             | [Reader-UI und Start-Hooks](#reader-ui-und-start-hooks)                                               |
 | eine Seite oder einen Seitenleisten-Eintrag ergänzen        | [Frontend-Plugins](#frontend-plugins), [Routen](#routen)                                              |
 | eine bestehende Seite ergänzen                              | [Slots](#slots-eingebettete-erweiterungspunkte)                                                       |
+| auf meiner eigenen Seite eine Sitzung starten lassen        | [Sitzung auf Ihrer Seite starten](#sitzung-auf-ihrer-seite-starten)                                   |
 | ein Dashboard-Widget anbieten                               | [Dashboard-Widgets](#dashboard-widgets)                                                               |
 | Tabellen, Dialoge und Schaltflächen wie in Attraccess bauen | [Gemeinsame UI-Komponenten](#gemeinsame-ui-komponenten)                                               |
 | mein Plugin übersetzen                                      | [Übersetzungen](#Übersetzungen-und-sprachwechsel)                                                     |

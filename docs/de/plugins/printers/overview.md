@@ -39,12 +39,14 @@ Wenn Attraccess in einem Container läuft oder der Drucker in einem anderen Netz
 
 Derselbe Drucker lässt sich nicht zweimal hinzufügen. Eine neue IP-Adresse tragen Sie unter **Einstellungen** → **Verbindung** des Druckers ein; er bleibt dasselbe Gerät.
 
-### Bambu Lab (Serien X1, P1, A1 und H2)
+### Bambu Lab (Serien X1, P1, P2, A1 und H2)
 
 1. Schalten Sie am Drucker **LAN Only** und den **Developer Mode** ein. Ohne sie meldet der Drucker eventuell nur seinen Status.
 2. Geben Sie IP-Adresse, Seriennummer (am Drucker unter **Device**) und Zugangscode ein.
 
 Attraccess merkt sich das Zertifikat des Druckers. Ändert es sich, zum Beispiel nach einem Firmware-Update, verbindet Attraccess erst wieder, wenn ein Verwalter in den Einstellungen des Druckers auf **Neues Zertifikat anzeigen** klickt, die beiden Fingerabdrücke vergleicht und das neue annimmt.
+
+Ein Bambu-Drucker meldet Fehler als Nummern. Um zu zeigen, was sie bedeuten, lädt Attraccess einmal pro Woche Bambus öffentliche Liste der Fehlertexte auf Englisch und Deutsch von `e.bambulab.com`, sobald ein Bambu-Drucker hinzugefügt ist. Die Anfrage nennt weder Drucker noch Seriennummer noch Fehler. Ohne Internetzugang zeigt Attraccess stattdessen die Nummer und einen Link zu Bambus Hilfe.
 
 ### Prusa (PrusaLink)
 
@@ -107,8 +109,10 @@ Ein Drucker druckt geslicte Dateien: aus Ihrem eigenen Slicer oder in Attraccess
 1. Klicken Sie auf **Datei drucken**. Unter **Bereit für** den Drucker stehen Ihre Dateien, die zu ihm passen, mit Druckzeit und Material, soweit die Datei sie nennt.
 2. Wählen Sie eine aus oder klicken Sie auf **Datei hochladen**.
 3. Bei mehreren Materialplätzen wählen Sie den Platz für jede Farbe der Datei.
-4. Prüfen Sie das Druckbett und setzen Sie den Haken bei **Das Druckbett ist leer und sauber**.
+4. Prüfen Sie das Druckbett und setzen Sie den Haken bei **Das Druckbett ist leer und sauber**. Bei einer in Attraccess geslicten Datei nennt der Text auch die Druckplatte, die darauf liegen muss. Meldet der Drucker eine andere Düse als die, für die die Datei geslict wurde, erscheint eine Warnung.
 5. Klicken Sie auf **Druck starten**.
+
+Lehnt der Drucker ab, sagt der Dialog warum, mit der Fehlernummer des Druckers, wenn es eine gibt.
 
 Eine große Datei braucht Minuten bis zum Drucker. Sie können die Seite inzwischen verlassen: Der Druck startet von selbst, außer Ihre Sitzung ist bis dahin zu Ende. Sie bekommen eine Meldung, wenn er nicht gestartet werden konnte.
 
@@ -128,18 +132,25 @@ Der Eintrag erscheint, wenn Sie für mindestens einen Drucker slicen dürfen ode
 
 1. **Hochladen:** ein Modell als `.stl`, `.obj` oder `.3mf` mit **Datei hochladen**, oder öffnen Sie eine eigene Datei. Eine Datei, die schon G-Code enthält (`.gcode.3mf`), bleibt als geslicte Datei erhalten.
 2. **Drucker:** Das Feld **Drucker** nennt den Drucker, für den Sie slicen. **Ändern** wählt einen anderen; jede Karte zeigt den Bauraum und ob die Datei dort bereit ist. Ein Drucker, auf den das Modell nicht passt, ist nicht wählbar, außer es passt auf keinen: Dann öffnen Sie die Datei auf einem beliebigen und verkleinern es.
-3. **Vorbereiten:** Die Platte hat die Größe des Druckers. Fügen Sie Modelle hinzu, verschieben, drehen, skalieren, kopieren, ordnen oder löschen Sie sie. Das gewählte Objekt ist umrandet und auf der Platte eingerahmt; ein Objekt, das nicht passt, ist rot. Am Telefon wählen Sie durch Antippen und verschieben durch Ziehen; jeder Wert lässt sich auch eintippen, auch die Winkel für X, Y und Z.
-4. **Wählen:** Qualität (**Fein**, **Standard**, **Schnell**), Stabilität (**Leicht**, **Normal**, **Stabil**), Stützen und Material. Bei mehreren Materialplätzen sind die Farben nach dem vorgewählt, was eingelegt ist. **Mehr Optionen** enthält Schichthöhe, Wände, Füllung, Temperaturen, Geschwindigkeiten und mehr; ein Verwalter kann es ausschalten.
-5. Klicken Sie auf **Für … slicen** mit dem Namen des Druckers. Sie können die Seite verlassen; das Slicen läuft weiter.
-6. **Prüfen** Sie die Schichten, die Druckzeit und das Material. Das Ergebnis steht von selbst unter **Meine Dateien** dieses Druckers; **Druck starten** geht von hier aus mit laufender Sitzung und nachdem Sie das Bett geprüft haben.
+3. **Vorbereiten:** Die Platte hat die Größe des Druckers. Die Werkzeuge daneben fügen ein Modell hinzu und können das gewählte **Verschieben**, **Drehen**, in der **Größe** ändern, **Flach hinlegen**, anordnen, kopieren oder löschen. Ziehen Sie die Griffe am Teil oder tippen Sie genaue Werte ein. Ein Objekt, das nicht passt, ist rot. **Rückgängig** und **Wiederholen** (Strg+Z und Umschalt+Strg+Z, am Mac mit Cmd) nehmen jede Änderung zurück, seit Sie die Datei geöffnet haben.
+4. **Wählen** Sie in den Einstellungen: Druckplatte, Düse, Qualität (**Fein**, **Standard**, **Schnell**), Stabilität (**Leicht**, **Normal**, **Stabil**), Stützen und Filament. Bei mehreren Materialplätzen sind die Farben und das Filamentprofil jedes Platzes nach dem vorgewählt, was eingelegt ist. **Druckprofil** und **Alle Einstellungen** enthalten jedes passende Profil sowie Schichthöhe, Wände, Füllung, Temperaturen, Geschwindigkeiten und mehr, mit einer Suche; ein Verwalter kann diese beiden ausschalten.
+5. Klicken Sie auf **Slicen**. Sie können die Seite verlassen; das Slicen läuft weiter.
+6. **Prüfen** Sie das Ergebnis unter **Vorschau**: Mit dem Schieber sehen Sie in die Schichten hinein, färben die Linien nach Art oder nach Filament und blenden Linienarten mit dem Auge aus. Druckzeit und Material stehen daneben.
+7. Klicken Sie auf **Drucken**. Haben Sie keine eigene Sitzung, startet der Dialog zuerst eine, mit denselben Fragen wie auf der Seite der Ressource. Prüfen Sie dann Materialplätze und Bett und klicken Sie auf **Druck starten**. Hören Sie nach dem Start der Sitzung auf, läuft die Sitzung weiter. Das Ergebnis steht außerdem unter **Meine Dateien** dieses Druckers.
+
+Am Telefon sind die Einstellungen ein Blatt am unteren Rand: Tippen Sie ein Teil an, um es zu wählen, ziehen Sie es, um es zu verschieben, und öffnen Sie das Blatt für die Einstellungen.
 
 ![Den Drucker zum Slicen wählen](../../../_media/app/de/printers-slicer-chooser.webp)
 
-![Der Editor mit dem umrandeten ausgewählten Objekt auf der Platte](../../../_media/app/de/printers-slicer-prepare.webp)
+![Der Slicer mit den Werkzeugen auf der Platte und den Einstellungen daneben](../../../_media/app/de/printers-slicer-prepare.webp)
 
-![Die geslicten Schichten mit Druckzeit, Material und dem Startknopf](../../../_media/app/de/printers-slicer-check.webp)
+![Die Vorschau der geslicten Schichten mit Druckzeit, Material und „Drucken“](../../../_media/app/de/printers-slicer-check.webp)
 
-Was das Modell beschreibt (Objekte, ihre Größe und Drehung, Qualität, Stabilität, Stützen und die weiteren Formeinstellungen), gilt für alle Drucker gleich. Was zu einem Drucker gehört (wo die Objekte stehen, Materialplätze, Platte, Einstellungen zu Material und Geschwindigkeit), wird für jeden Drucker für sich gespeichert. Ändert sich das Modell, muss für jeden Drucker neu geslict werden; eine Änderung für einen Drucker betrifft nur diesen. Zwei Drucker mit derselben Einrichtung teilen sich ein Slice-Ergebnis, solange an der Datei für den zweiten nichts geändert wurde. Kann ein Drucker eine Einstellung der Datei nicht nutzen, nennt die Seite sie, und sie wird dort nicht angewendet.
+![Materialplätze und Druckbett direkt vor dem Start prüfen](../../../_media/app/de/printers-slicer-print.webp)
+
+Ist die gewählte Düse nicht die, die der Drucker meldet, warnt die Seite: Wechseln Sie vor dem Drucken die Düse am Drucker. Ein Düsenwechsel setzt nur zurück, was nicht mehr passt, und die Seite sagt es.
+
+Was das Modell beschreibt (Objekte, ihre Größe und Drehung, Qualität, Stabilität, Stützen und die weiteren Formeinstellungen), gilt für alle Drucker gleich. Was zu einem Drucker gehört (wo die Objekte stehen, Materialplätze, Düse, Platte, Filament- und Druckprofil, Einstellungen zu Material und Geschwindigkeit), wird für jeden Drucker für sich gespeichert. Ändert sich das Modell, muss für jeden Drucker neu geslict werden; eine Änderung für einen Drucker betrifft nur diesen. Zwei Drucker mit derselben Einrichtung teilen sich ein Slice-Ergebnis, solange an der Datei für den zweiten nichts geändert wurde. Kann ein Drucker eine Einstellung der Datei nicht nutzen, nennt die Seite sie, und sie wird dort nicht angewendet.
 
 In Bambu Studio oder OrcaSlicer auf eine 3MF gemalte Farben bleiben erhalten, und jedes Objekt kann einen eigenen Materialplatz bekommen. Ohne Materialwechsler wird ein farbiges Modell einfarbig gedruckt. Lassen sich Farben einer Datei nicht übernehmen, sagt die Seite das.
 

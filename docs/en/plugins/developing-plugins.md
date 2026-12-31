@@ -43,6 +43,7 @@ The backend half reaches Attraccess only through the **PluginContext**, which ch
 | show something on card readers                    | [Reader UI and start hooks](#reader-ui-and-start-hooks)                                            |
 | add a page or a sidebar entry                     | [Frontend plugins](#frontend-plugins), [Routes](#routes)                                           |
 | add something to an existing page                 | [Slots](#slots-embedded-extension-points)                                                          |
+| let people start a session on my own page         | [Start a session from your page](#start-a-session-from-your-page)                                  |
 | offer a dashboard widget                          | [Dashboard widgets](#dashboard-widgets)                                                            |
 | build tables, dialogs and buttons like Attraccess | [Shared UI components](#shared-ui-components)                                                      |
 | translate my plugin                               | [Translations](#translations-and-language-switching)                                               |
