@@ -54,8 +54,12 @@ void ConnectionConfigurationScreen::showKeyboardFor(lv_obj_t *targetTextArea)
    if (!targetTextArea)
       return;
 
-   // Retarget keyboard
+   // Retarget keyboard. The cursor and highlight follow it: LVGL moves them for touches only, not when a rejected
+   // save opens the keyboard.
+   if (lv_obj_t *previous = lv_keyboard_get_textarea(this->keyboard))
+      lv_obj_remove_state(previous, LV_STATE_FOCUSED);
    lv_keyboard_set_textarea(this->keyboard, targetTextArea);
+   lv_obj_add_state(targetTextArea, LV_STATE_FOCUSED);
 
    // Choose mode based on field
    if (targetTextArea == this->wifiSSID)
@@ -86,6 +90,8 @@ void ConnectionConfigurationScreen::showKeyboardFor(lv_obj_t *targetTextArea)
 void ConnectionConfigurationScreen::hideKeyboardIfNoFocus()
 {
    lv_obj_add_flag(this->keyboard, LV_OBJ_FLAG_HIDDEN);
+   if (lv_obj_t *field = lv_keyboard_get_textarea(this->keyboard))
+      lv_obj_remove_state(field, LV_STATE_FOCUSED);
 }
 
 // Closes the keyboard once its field is no longer on the active tab.

@@ -111,6 +111,8 @@ void testConnectionSettingsKeyboard(SdlDisplay &display, const std::filesystem::
             // The whole field is visible, between the tab bar and the keyboard.
             const lv_area_t page = coordsOf(lv_obj_get_parent(input));
             assert(LayoutCheck::inside(box, page) && box.y2 <= area.y2);
+            // The cursor and highlight are on this field and on no other.
+            for (const Field &other : fields) assert(lv_obj_has_state(fieldOf(other), LV_STATE_FOCUSED) == (fieldOf(other) == input));
         };
 
         for (const Field &field : fields)
@@ -145,6 +147,42 @@ void testConnectionSettingsKeyboard(SdlDisplay &display, const std::filesystem::
         lv_obj_send_event(fieldOf(fields[1]), LV_EVENT_CLICKED, nullptr);
         expectOpenFor(fields[1]);
 
+        // A rejected save jumps to the field to correct and opens the keyboard there, also from another field's keyboard.
+        const auto save = [&](uint32_t tab) {
+            auto *page = lv_obj_get_child(lv_tabview_get_content(tabs), tab);
+            lv_obj_send_event(findWidget(lv_obj_get_child(page, -1), &lv_button_class), LV_EVENT_CLICKED, nullptr);
+        };
+        const std::string url = lv_textarea_get_text(fieldOf(fields[2])), pin = lv_textarea_get_text(fieldOf(fields[3]));
+        lv_textarea_set_text(fieldOf(fields[2]), "");
+        save(0);
+        expectOpenFor(fields[2]);
+        assert(lv_tabview_get_tab_active(tabs) == 1);
+        capture("settings-keyboard-rejected-url");
+        lv_textarea_set_text(fieldOf(fields[2]), "reader.test");
+        lv_textarea_set_text(fieldOf(fields[3]), "12");
+        save(1);
+        expectOpenFor(fields[3]);
+        assert(lv_tabview_get_tab_active(tabs) == 2);
+        capture("settings-keyboard-rejected-pin");
+        lv_textarea_set_text(fieldOf(fields[2]), url.c_str());
+        lv_textarea_set_text(fieldOf(fields[3]), pin.c_str());
+        tapTab(0);
+        settle(22);
+        expectClosed();
+
+        // The chosen network in the opened list is readable: dark text on the brand color.
+        auto *networks = findWidget(lv_obj_get_child(lv_tabview_get_content(tabs), 0), &lv_dropdown_class);
+        lv_dropdown_open(networks);
+        settle();
+        auto *list = lv_dropdown_get_list(networks);
+        lv_obj_add_state(list, LV_STATE_CHECKED);
+        assert(lv_color_eq(lv_obj_get_style_bg_color(list, LV_PART_SELECTED), DisplayTheme::primary()));
+        assert(lv_color_eq(lv_obj_get_style_text_color(list, LV_PART_SELECTED), DisplayTheme::onPrimary()));
+        lv_obj_remove_state(list, LV_STATE_CHECKED);
+        lv_dropdown_close(networks);
+
+        tap(display, fieldOf(fields[1]));
+        expectOpenFor(fields[1]);
         // Another tab, by its button: closed, full height, text kept.
         lv_textarea_add_text(fieldOf(fields[1]), "kept");
         const std::string kept = lv_textarea_get_text(fieldOf(fields[1]));
