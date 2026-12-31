@@ -141,11 +141,3 @@ export const valueToJson = (value: unknown): unknown => {
     return value;
   }
 };
-
-/** A repeated query parameter: one value arrives as a string, several as an array. */
-export const toNumberArray = (value: unknown): number[] | undefined => {
-  if (Array.isArray(value)) {
-    return value.map(Number);
-  }
-  return value ? [Number(value)] : undefined;
-};

@@ -1,8 +1,6 @@
 import { ApiProperty } from '@nestjs/swagger';
 import { Transform, Type } from 'class-transformer';
 import {
-  ArrayMaxSize,
-  IsArray,
   IsDate,
   IsInt,
   IsOptional,
@@ -15,15 +13,13 @@ import {
   ValidatorConstraint,
   ValidatorConstraintInterface,
 } from 'class-validator';
-import { toNumberArray } from '../../../common/request-transformers';
+import { IdListFilter, MAX_DATABASE_ID } from '../../../common/validation/id-list-filter.decorator';
 
-export const MAX_STATISTICS_DURATION_MS = 3660 * 24 * 60 * 60_000;
+const MAX_STATISTICS_DURATION_HOURS = 3660 * 24;
 
-/** How many people or resources one request may name. */
-export const MAX_STATISTICS_SELECTION = 100;
-
-/** PostgreSQL's integer; a larger id would fail the query instead of matching nothing. */
-const MAX_ID = 2_147_483_647;
+/** Dates outside these years are typing errors, and the furthest ones are beyond what PostgreSQL can store. */
+const EARLIEST = Date.UTC(1970, 0, 1);
+const LATEST = Date.UTC(2200, 0, 1);
 
 @ValidatorConstraint({ name: 'statisticsDateRange', async: false })
 class StatisticsDateRangeConstraint implements ValidatorConstraintInterface {
@@ -31,31 +27,29 @@ class StatisticsDateRangeConstraint implements ValidatorConstraintInterface {
     const { start } = object as MyUsageStatisticsQueryDto;
     if (!(start instanceof Date) || !(end instanceof Date)) return false;
     const duration = end.getTime() - start.getTime();
-    return duration > 0 && duration <= MAX_STATISTICS_DURATION_MS;
+    return (
+      start.getTime() >= EARLIEST &&
+      end.getTime() <= LATEST &&
+      duration > 0 &&
+      duration <= MAX_STATISTICS_DURATION_HOURS * 3_600_000
+    );
   }
 
   defaultMessage(): string {
-    return 'The date range must be positive and no longer than 10 years';
+    return 'The date range must be positive, no longer than 10 years and between 1970 and 2200';
   }
 }
 
-/** A filter on several ids, given as a repeated query parameter. */
-const IdListFilter =
-  (description: string): PropertyDecorator =>
-  (target, key) => {
-    [
-      Transform(({ value }) => toNumberArray(value)),
-      IsOptional(),
-      IsArray(),
-      ArrayMaxSize(MAX_STATISTICS_SELECTION),
-      IsInt({ each: true }),
-      IsPositive({ each: true }),
-      Max(MAX_ID, { each: true }),
-      ApiProperty({ type: [Number], required: false, description }),
-    ].forEach((decorate) => decorate(target, key as string));
-  };
+/** PostgreSQL reads these names as offsets without a summer time; a region with the same clock keeps it. */
+const REGION_OF_TIME_ZONE: Record<string, string> = {
+  CET: 'Europe/Brussels',
+  MET: 'Europe/Brussels',
+  EET: 'Europe/Athens',
+  WET: 'Europe/Lisbon',
+};
 
 export class UsageOverviewQueryDto {
+  @Transform(({ value }) => REGION_OF_TIME_ZONE[value] ?? value)
   @IsTimeZone()
   // PostgreSQL reads an offset such as "+01:00" with the opposite sign.
   @Matches(/^[A-Za-z]/, { message: 'timeZone must be the name of a time zone' })
@@ -83,7 +77,7 @@ export class MyUsageStatisticsQueryDto extends UsageOverviewQueryDto {
   @Type(() => Number)
   @IsInt()
   @IsPositive()
-  @Max(MAX_ID)
+  @Max(MAX_DATABASE_ID)
   @ApiProperty({ type: Number, required: false, description: 'Only count resources of this group', example: 1 })
   resourceGroupId?: number;
 
@@ -94,6 +88,7 @@ export class MyUsageStatisticsQueryDto extends UsageOverviewQueryDto {
   @Type(() => Number)
   @IsInt()
   @IsPositive()
+  @Max(MAX_STATISTICS_DURATION_HOURS)
   @ApiProperty({
     type: Number,
     required: false,

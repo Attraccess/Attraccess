@@ -1,5 +1,9 @@
 import { ValidationPipe } from '@nestjs/common';
-import { MyUsageStatisticsQueryDto, UsageStatisticsQueryDto } from './dtos/usageStatisticsQuery.dto';
+import {
+  MyUsageStatisticsQueryDto,
+  UsageOverviewQueryDto,
+  UsageStatisticsQueryDto,
+} from './dtos/usageStatisticsQuery.dto';
 import type { UsageBreakdown, UsageStatisticsReader } from './usage-statistics-reader.port';
 import { UsageStatisticsService } from './usage-statistics.service';
 
@@ -133,6 +137,18 @@ describe('UsageStatisticsService', () => {
       if (userIds?.[0] !== 9) expect(reader.findUserFigures).not.toHaveBeenCalled();
     });
 
+    it('is left out when most of the range is still to come', async () => {
+      const hours = (count: number) => new Date(Date.now() + count * 3_600_000);
+
+      const future = await service.getStatistics({ start: hours(-2), end: hours(28 * 24), timeZone: 'UTC' }, [1]);
+      expect(future.community).toBeNull();
+      expect(reader.findUserFigures).not.toHaveBeenCalled();
+
+      // 28 days that end tonight, asked for shortly after midnight
+      const today = await service.getStatistics({ start: hours(-27 * 24), end: hours(24), timeZone: 'UTC' }, [1]);
+      expect(today.community).not.toBeNull();
+    });
+
     it('appears from 28 days', async () => {
       const month = { start: new Date('2026-02-01Z'), end: new Date('2026-02-28T23:59:59.999Z'), timeZone: 'UTC' };
 
@@ -221,12 +237,12 @@ describe('UsageStatisticsService', () => {
       reader.findOverview.mockResolvedValue({
         today: none,
         year: none,
-        topResources: [{ resourceId: 4, sessions: 1, minutes: 60 }],
+        topResources: [{ resourceId: 4, minutes: 60 }],
       });
 
       const { topResources } = await service.getOverview(BERLIN, 7);
 
-      expect(topResources).toEqual([{ resourceId: 4, resourceName: 'R4', sessions: 1, minutes: 60 }]);
+      expect(topResources).toEqual([{ resourceId: 4, resourceName: 'R4', minutes: 60 }]);
       expect(reader.findOverview).toHaveBeenCalledWith({
         start: new Date('2026-12-31T00:00:00Z'),
         now: new Date('2026-12-31T23:30:00Z'),
@@ -258,6 +274,11 @@ describe('statistics query validation', () => {
     });
   });
 
+  it('reads a time zone PostgreSQL knows only without a summer time as a region', async () => {
+    expect(await parse({ ...valid, timeZone: 'CET' })).toMatchObject({ timeZone: 'Europe/Brussels' });
+    expect(await parse({ timeZone: 'EET' }, UsageOverviewQueryDto)).toMatchObject({ timeZone: 'Europe/Athens' });
+  });
+
   it('drops the selection of people from the query of the own statistics', async () => {
     const parsed = await parse({ ...valid, userIds: '7', resourceIds: '3' }, MyUsageStatisticsQueryDto);
 
@@ -268,6 +289,10 @@ describe('statistics query validation', () => {
   it.each([
     ['a reversed range', { ...valid, end: '2025-01-01T00:00:00Z' }],
     ['more than ten years', { ...valid, start: '2000-01-01T00:00:00Z' }],
+    ['a year far in the future', { ...valid, start: '9998-01-01T00:00:00Z', end: '9999-12-31T00:00:00Z' }],
+    ['a year before 1970', { ...valid, start: '0998-01-01T00:00:00Z', end: '0999-12-31T00:00:00Z' }],
+    ['a session length beyond the longest range', { ...valid, maxSessionHours: '10000000000000' }],
+    ['an empty selection of people', { ...valid, userIds: '' }],
     ['an unknown time zone', { ...valid, timeZone: 'Mars/Olympus' }],
     ['an offset instead of a time zone', { ...valid, timeZone: '+01:00' }],
     ['a missing time zone', { start: valid.start, end: valid.end }],

@@ -68,7 +68,7 @@ export interface UsageOverviewFigures {
   today: UsageFigures;
   year: UsageFigures;
   /** Most minutes this year first. */
-  topResources: { resourceId: number; sessions: number; minutes: number }[];
+  topResources: { resourceId: number; minutes: number }[];
 }
 
 export const USAGE_STATISTICS_READER = Symbol.for('attraccess.analytics.usage-statistics-reader');
@@ -90,8 +90,8 @@ export interface UsageStatisticsReader {
     userId?: number;
     resourceLimit: number;
   }): Promise<UsageOverviewFigures>;
-  /** Members whose first ever session started in the scope. */
-  countNewcomers(scope: UsageStatisticsScope): Promise<number>;
+  /** Members whose first ever session on the resources of the scope started in it. */
+  countNewcomers(scope: Omit<UsageStatisticsScope, 'userIds'>): Promise<number>;
   /** Introductions given in the scope, per person who gave them; an automatic one counts for its tutor. */
   countIntroductionsGiven(scope: UsageStatisticsScope): Promise<Map<number, number>>;
   /** Maintenances finished in the scope, per person who finished them; null when nobody was recorded. */

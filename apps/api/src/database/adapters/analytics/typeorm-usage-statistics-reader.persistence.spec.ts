@@ -141,6 +141,42 @@ describe('usage statistics on real PostgreSQL', () => {
     expect(longestSessions.map((session) => session.user.id)).toEqual([ALICE]);
   });
 
+  it('counts days, resources and people once, and ranks members and resources by hours', async () => {
+    await save(
+      usage(ALICE, LASER, at('12T10:00:00'), at('12T10:30:00')),
+      usage(ALICE, LASER, at('12T15:00:00'), at('12T15:30:00')),
+      usage(ALICE, PRINTER, at('13T10:00:00'), at('13T10:30:00')),
+      usage(BOB, PRINTER, at('13T10:00:00'), at('13T20:00:00')),
+    );
+
+    const { summary, members, resources } = await service.getStatistics(query);
+
+    expect(summary).toMatchObject({
+      sessions: 4,
+      activeMembers: 2,
+      resourcesUsed: 2,
+      activeDays: 2,
+      longestSessionMinutes: 600,
+    });
+    expect(members.map(({ user, ...figures }) => [user.id, figures])).toEqual([
+      [BOB, { sessions: 1, minutes: 600, activeDays: 1, longestSessionMinutes: 600, resourcesUsed: 1 }],
+      [ALICE, { sessions: 3, minutes: 90, activeDays: 2, longestSessionMinutes: 30, resourcesUsed: 2 }],
+    ]);
+    expect(resources.map(({ resourceName, ...figures }) => [resourceName, figures])).toEqual([
+      ['Printer', { resourceId: PRINTER, sessions: 2, minutes: 630, members: 2, longestSessionMinutes: 600 }],
+      ['Laser', { resourceId: LASER, sessions: 2, minutes: 60, members: 1, longestSessionMinutes: 30 }],
+    ]);
+  });
+
+  it('lists the ten longest sessions, longest first', async () => {
+    const minutes = Array.from({ length: 11 }, (_, index) => 10 + index);
+    await save(...minutes.map((length) => usage(ALICE, LASER, at('12T10:00:00'), at(`12T10:${length}:00`))));
+
+    const { longestSessions } = await service.getStatistics(query);
+
+    expect(longestSessions.map((session) => session.minutes)).toEqual(minutes.slice(1).reverse());
+  });
+
   describe('with a selection of people', () => {
     beforeEach(async () => {
       await save(
@@ -169,6 +205,51 @@ describe('usage statistics on real PostgreSQL', () => {
       expect(resources.map(({ resourceId, members: people }) => [resourceId, people])).toEqual([[LASER, 1]]);
       expect(longestSessions.map((session) => session.user.id)).toEqual([ALICE]);
       expect(helpers).toEqual([expect.objectContaining({ supervisedSessions: 1 })]);
+    });
+
+    it('names no supervisor of the person, and does not count supervised sessions as their own', async () => {
+      await save(usage(CAROL, LASER, at('02T10:00:00'), at('02T11:00:00'), { supervisorUserId: BOB }));
+
+      const { summary, helpers } = await service.getStatistics(query, [BOB]);
+
+      expect(summary).toMatchObject({ sessions: 2, minutes: 45, supervisedSessions: 1 });
+      expect(summary.previous).toEqual({ sessions: 1, minutes: 5, activeMembers: 1 });
+      expect(helpers.map(({ user, supervisedSessions }) => [user.id, supervisedSessions])).toEqual([[BOB, 1]]);
+
+      const month = { start: at('01T00:00:00'), now: at('30T00:00:00'), timeZone: 'UTC', resourceLimit: 5 };
+      const { year } = await reader.findOverview({ ...month, userId: BOB });
+      expect(year).toEqual({ sessions: 3, minutes: 50, activeMembers: 1 });
+    });
+
+    it('applies the selection to introductions, maintenances and newcomers too', async () => {
+      const [introduction] = await source
+        .getRepository(ResourceIntroduction)
+        .save([{ resourceId: LASER, receiverUserId: BOB, tutorUserId: ALICE }] as ResourceIntroduction[]);
+      await source.getRepository(ResourceIntroductionHistoryItem).save({
+        introductionId: introduction.id,
+        performedByUserId: ALICE,
+        createdAt: at('12T08:00:00'),
+        action: IntroductionHistoryAction.GRANT,
+      });
+      await source.getRepository(ResourceMaintenance).save({
+        resourceId: LASER,
+        startTime: at('11T00:00:00'),
+        completedAt: at('12T00:00:00'),
+        endTime: at('12T00:00:00'),
+        completedByUser: { id: ALICE },
+      });
+      const helped = async (filter: object, userIds?: number[]) => {
+        const { summary } = await service.getStatistics({ ...query, ...filter }, userIds);
+        return [summary.introductions, summary.maintenances];
+      };
+
+      expect(await helped({ resourceIds: [LASER] }, [ALICE])).toEqual([1, 1]);
+      expect(await helped({}, [BOB])).toEqual([0, 0]);
+      expect(await helped({ resourceIds: [PRINTER] })).toEqual([0, 0]);
+      expect(await helped({ resourceGroupId: PRINTING })).toEqual([0, 0]);
+      // ALICE and CAROL are new to the workshop, only ALICE to the laser
+      expect((await service.getStatistics(query)).summary.newcomers).toBe(2);
+      expect((await service.getStatistics({ ...query, resourceIds: [LASER] })).summary.newcomers).toBe(1);
     });
 
     it('adds several people up', async () => {
@@ -271,14 +352,17 @@ describe('usage statistics on real PostgreSQL', () => {
       today: { sessions: 1, minutes: 10, activeMembers: 1 },
       year: { sessions: 3, minutes: 90, activeMembers: 2 },
       topResources: [
-        { resourceId: LASER, sessions: 1, minutes: 60 },
-        { resourceId: PRINTER, sessions: 2, minutes: 30 },
+        { resourceId: LASER, minutes: 60 },
+        { resourceId: PRINTER, minutes: 30 },
       ],
     });
-    expect(await reader.findOverview({ ...options, userId: ALICE, resourceLimit: 1 })).toEqual({
+    expect((await reader.findOverview({ ...options, resourceLimit: 1 })).topResources).toEqual([
+      { resourceId: LASER, minutes: 60 },
+    ]);
+    expect(await reader.findOverview({ ...options, userId: ALICE })).toEqual({
       today: { sessions: 0, minutes: 0, activeMembers: 0 },
       year: { sessions: 1, minutes: 60, activeMembers: 1 },
-      topResources: [{ resourceId: LASER, sessions: 1, minutes: 60 }],
+      topResources: [{ resourceId: LASER, minutes: 60 }],
     });
   });
 
@@ -288,6 +372,9 @@ describe('usage statistics on real PostgreSQL', () => {
       usage(ALICE, PRINTER, at('12T08:00:00'), at('12T09:00:00')),
       usage(BOB, LASER, at('12T08:00:00'), at('12T09:00:00')),
       usage(BOB, LASER, at('13T08:00:00'), at('13T09:00:00')),
+      // running and pending
+      usage(CAROL, LASER, at('14T08:00:00'), null),
+      usage(CAROL, PRINTER, at('15T08:00:00'), at('15T09:00:00'), { isFinalized: false, lifecyclePending: true }),
     );
 
     expect(await reader.countNewcomers(scope)).toBe(1);

@@ -44,7 +44,7 @@ export class UsageStatisticsService {
       resourceGroupId === undefined &&
       resourceIds === undefined &&
       maxSessionHours === undefined &&
-      end.getTime() - start.getTime() >= MIN_COMPARISON_DURATION_MS
+      comparableDuration(start, end) >= MIN_COMPARISON_DURATION_MS
         ? selected[0]
         : undefined;
 
@@ -127,6 +127,11 @@ export class UsageStatisticsService {
   }
 }
 
+/** Days to come do not count: they would turn the last few hours into a long range. Today counts in full. */
+function comparableDuration(start: Date, end: Date): number {
+  return Math.min(end.getTime(), Date.now() + MS_PER_DAY) - start.getTime();
+}
+
 function distinctIds(ids: (number | null)[]): number[] {
   return [...new Set(ids.filter((id) => id !== null))];
 }
@@ -182,17 +187,14 @@ function monthsOf(
 ): MonthlyUsageStatisticsDto[] {
   const byMonth = new Map(withSessions.map((entry) => [entry.month, entry]));
   const monthOf = createMonthReader(timeZone);
-  const last = monthOf(end);
-  const months: MonthlyUsageStatisticsDto[] = [];
-  let [year, month] = monthOf(start).split('-').map(Number);
-  for (;;) {
-    const key = `${String(year).padStart(4, '0')}-${String(month).padStart(2, '0')}`;
-    if (key > last) return months;
-    months.push(byMonth.get(key) ?? { month: key, sessions: 0, minutes: 0 });
-    month += 1;
-    if (month > 12) {
-      month = 1;
-      year += 1;
-    }
-  }
+  const monthNumberOf = (date: Date) => {
+    const [year, month] = monthOf(date).split('-').map(Number);
+    return year * 12 + month - 1;
+  };
+  const first = monthNumberOf(start);
+  return Array.from({ length: monthNumberOf(end) - first + 1 }, (_, index) => {
+    const year = Math.floor((first + index) / 12);
+    const month = `${year}-${String(((first + index) % 12) + 1).padStart(2, '0')}`;
+    return byMonth.get(month) ?? { month, sessions: 0, minutes: 0 };
+  });
 }

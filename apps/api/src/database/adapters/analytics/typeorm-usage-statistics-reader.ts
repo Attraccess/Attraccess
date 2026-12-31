@@ -145,7 +145,7 @@ export class TypeOrmUsageStatisticsReader implements UsageStatisticsReader {
         'today', (SELECT ${figuresSql(`"local"::date = ${localNow}::date`)} FROM "year"),
         'year', (SELECT ${figuresSql()} FROM "year"),
         'topResources', ${jsonRowsSql(
-          `SELECT "resourceId", COUNT(*)::int AS "sessions", ${minutesSql('SUM("ms")')} AS "minutes"
+          `SELECT "resourceId", ${minutesSql('SUM("ms")')} AS "minutes"
           FROM "year" GROUP BY "resourceId" ORDER BY SUM("ms") DESC, "resourceId"
           LIMIT ${parameters.add(resourceLimit)}`,
         )}
@@ -154,7 +154,7 @@ export class TypeOrmUsageStatisticsReader implements UsageStatisticsReader {
     );
   }
 
-  async countNewcomers(scope: UsageStatisticsScope): Promise<number> {
+  async countNewcomers(scope: Omit<UsageStatisticsScope, 'userIds'>): Promise<number> {
     const parameters = new SqlParameters();
     const conditions = [
       `"usageAction" = ${parameters.add(ResourceUsageAction.Usage)}`,

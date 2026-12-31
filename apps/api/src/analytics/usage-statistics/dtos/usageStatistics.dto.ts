@@ -25,7 +25,9 @@ export class UsageStatisticsSummaryDto extends UsageStatisticsPeriodDto {
   @ApiProperty({
     type: Number,
     nullable: true,
-    description: 'People whose first ever session started in the range; null when people are selected',
+    description:
+      'People whose first ever session on the counted resources started in the range, whatever its length;' +
+      ' null when people are selected',
   })
   newcomers!: number | null;
 
@@ -185,7 +187,7 @@ export class UsageStatisticsDto {
     nullable: true,
     description:
       'How the one selected person compares with everybody else. Null with another selection, with a resource,' +
-      ' group or session length filter, when the range is shorter than 28 days, or when fewer than 5 others were active.',
+      ' group or session length filter, when less than 28 days of the range have passed, or when fewer than 5 others were active.',
   })
   community!: CommunityComparisonDto | null;
 }
@@ -196,9 +198,6 @@ export class UsageOverviewResourceDto {
 
   @ApiProperty()
   resourceName!: string;
-
-  @ApiProperty()
-  sessions!: number;
 
   @ApiProperty()
   minutes!: number;

@@ -36,10 +36,13 @@ export function resourceFilterSql(
  * With `userIds`, only sessions these people held or supervised are read.
  */
 export function sessionsCte(scope: UsageSessionsScope, parameters: SqlParameters): string {
+  const range = `BETWEEN ${parameters.add(scope.start)} AND ${parameters.add(scope.end)}`;
   const conditions = [
     `"usageAction" = ${parameters.add(ResourceUsageAction.Usage)}`,
     `"lifecyclePending" = false`,
-    `COALESCE("sessionStartTime", "startTime") BETWEEN ${parameters.add(scope.start)} AND ${parameters.add(scope.end)}`,
+    // Not COALESCE("sessionStartTime", "startTime"): PostgreSQL has no statistics for an expression. It would expect
+    // very few rows, and with a group and a resource compare every record with every other one.
+    `(("sessionStartTime" IS NULL AND "startTime" ${range}) OR "sessionStartTime" ${range})`,
     ...resourceFilterSql('"resource_usage"."resourceId"', scope, parameters),
   ];
   if (scope.userIds) {
