@@ -33,6 +33,11 @@ export function SlotSettings({ slot, operate, onDone }: { slot: MaterialSlot; op
         className="pr:w-full"
         selectedKey={material}
         onSelectionChange={(key) => setMaterial(key === null ? null : String(key))}
+        // A name typed in full counts without picking it from the list; leaving the field would drop it again.
+        onInputChange={(text) => {
+          const typed = filamentOf(text.trim().toUpperCase());
+          if (typed) setMaterial(typed.name);
+        }}
         isInvalid={material === null}
         validationBehavior="aria"
       >
@@ -62,7 +67,7 @@ export function SlotSettings({ slot, operate, onDone }: { slot: MaterialSlot; op
       >
         {COMMON_COLORS.map((item) => (
           <ColorSwatchPicker.Item key={item.key} color={item.color}>
-            <ColorSwatchPicker.Swatch colorName={t(`colors.${item.key}`)} />
+            <ColorSwatchPicker.Swatch className="pr:border pr:border-border" colorName={t(`colors.${item.key}`)} />
             <ColorSwatchPicker.Indicator />
           </ColorSwatchPicker.Item>
         ))}
@@ -70,7 +75,7 @@ export function SlotSettings({ slot, operate, onDone }: { slot: MaterialSlot; op
       <ColorPicker value={color} onChange={choose}>
         <div className="pr:flex pr:items-end pr:gap-2">
           <ColorPicker.Trigger aria-label={colorLabel}>
-            <ColorSwatch size="lg" />
+            <ColorSwatch size="lg" className="pr:border pr:border-border" />
           </ColorPicker.Trigger>
           <ColorField>
             <Label>{colorLabel}</Label>

@@ -151,6 +151,18 @@ describe('the filament dialog', () => {
     expect(await screen.findByRole('button', { name: 'Change material' })).toBeTruthy();
   });
 
+  it('takes a material that is typed and not picked', async () => {
+    show();
+    await press('Filament');
+    fireEvent.click(await screen.findByRole('option', { name: /Slot 2/ }));
+    await press('Change material');
+    const input = screen.getByRole('combobox', { name: 'Material' });
+    fireEvent.change(input, { target: { value: 'abs' } });
+    fireEvent.blur(input);
+    await press('Save');
+    await waitFor(() => expect(sent()).toMatchObject([{ action: 'slot', slot: 1, material: 'ABS' }]));
+  });
+
   it('explains why a spool with a tag cannot be changed', async () => {
     show();
     await press('Filament');

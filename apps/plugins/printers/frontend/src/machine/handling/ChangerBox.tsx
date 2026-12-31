@@ -5,7 +5,7 @@ import type { MachineView, MaterialChanger } from '../../api';
 import { usePrinterTranslations } from '../../i18n';
 import { formatDuration } from '../../shared/format';
 import { TextInput } from '../../shared/TextInput';
-import { isFree } from './canHandle';
+import { isFree, isWorking } from './canHandle';
 import { OperateButton } from './OperateButton';
 import type { Operate } from './useOperate';
 
@@ -80,7 +80,7 @@ export function ChangerBox({
             <OperateButton
               operate={operate}
               name="dry"
-              isDisabled={!valid || view.filament.operation !== null}
+              isDisabled={!valid || isWorking(view)}
               operations={[
                 { action: 'dry', changer: changer.id, celsius: Number(shownCelsius), hours: Number(shownHours) },
               ]}
