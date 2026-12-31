@@ -51,8 +51,8 @@ export interface JobResult {
 export const ARTIFACTS = ['file', 'path', 'path-low'] as const;
 export type Artifact = (typeof ARTIFACTS)[number];
 
-const PREVIEW_SEGMENTS = 700_000;
-const PREVIEW_SEGMENTS_LOW = 150_000;
+const PREVIEW_SEGMENTS = 500_000;
+const PREVIEW_SEGMENTS_LOW = 120_000;
 
 const NOTICES = {
   colorsUnloaded: {
