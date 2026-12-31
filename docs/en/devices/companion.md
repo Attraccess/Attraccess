@@ -2,7 +2,7 @@
 
 <!-- llms-description: Install the Companion app on Windows, macOS or Linux PCs so that Attraccess locks and unlocks them with a session, and use idle time, open programs and USB devices in flows. -->
 
-The **Companion app** turns a PC into a [device](devices/overview.md). The PC next to a laser cutter, for example, stays locked until somebody starts a session at the machine. So nobody without an introduction can use the machine's software, and you don't have to cut the power of the PC, which could damage its files.
+The **Companion app** turns a PC into a [device](devices/overview.md). The PC next to a laser cutter, for example, stays locked until somebody starts a session at the machine. So nobody without an introduction can use the machine's software, and you don't have to cut the power of the PC, which could damage its files. For an iPad, there is [an app of its own](devices/companion-ipad.md).
 
 ```mermaid
 sequenceDiagram
@@ -20,11 +20,11 @@ sequenceDiagram
 
 ## Set up a PC
 
-![The page Add a new Companion PC with the download buttons, the setup instructions and two PCs that have just registered](../../_media/app/en/devices-companion.webp)
+![The page Add a new Companion PC or iPad with the download buttons, the setup instructions and a PC and an iPad that have just registered](../../_media/app/en/devices-companion.webp)
 
-1. On the PC, open Attraccess → **Devices** → **All devices**, press **Add device** and choose **Companion PC**. Download the app, install it and start it. On a Mac, see [below](#install-on-a-mac).
+1. On the PC, open Attraccess → **Devices** → **All devices**, press **Add device** and choose **Companion PC or iPad**. Download the app, install it and start it. On a Mac, see [below](#install-on-a-mac).
 2. **Set a PIN** with at least 4 characters. Everyone who looks after the PC needs it: the app asks for it before it opens its settings or quits. Keep it safe.
-3. Enter the address of your Attraccess server and press **Connect**. If the page from step 1 is still open, the PC appears there under **New PCs**. It is in the list of all devices, too.
+3. Enter the address of your Attraccess server and press **Connect**. If the page from step 1 is still open, the PC appears there under **New PCs and iPads**. It is in the list of all devices, too.
 4. Choose the PC to open its page, and give it a name you recognize in the tab **Settings**. Two PCs cannot have the same name.
 5. Tell Attraccess when to lock and unlock it, with a [flow](#unlock-a-pc-for-a-session).
 
@@ -77,18 +77,24 @@ The new time counts from the next time the lock screen loads, so nobody is throw
 
 For maintenance, right-click the lock screen, choose **Admin Override…** and enter the PIN. The PC is unlocked and ignores Attraccess until you choose **Disable Admin Override** in the menu of the icon.
 
+### Who used the PIN
+
+The [audit log](settings/audit-log.md#use-of-the-pin-on-pcs-and-ipads) records when somebody enters the PIN, right or wrong, opens the PC with it, ends that again, changes the PIN, disconnects the PC or quits the app. It cannot say who it was. Without a connection, the PC keeps up to 500 entries and sends them later, and quitting the app does not wait for the server. PCs take no photos.
+
+This needs **version 1.9.1** of the app or newer, and a server that knows these entries. Older apps keep working, but leave no entries.
+
 > [!WARNING]
 > Locking a PC keeps people from using it by accident. It does not stop a machine that is already running, and it is no protection against somebody who knows how to get around it.
 
 ### Settings of the app
 
-| Setting                   | Meaning                                                                                                       |
-| ------------------------- | ------------------------------------------------------------------------------------------------------------- |
-| **Idle timeout**          | Minutes without mouse or keyboard until the PC counts as idle. 15 by default, 0 turns it off                  |
-| **Report foreground app** | Tells Attraccess which program is in front                                                                    |
-| **Report USB devices**    | Tells Attraccess when a USB device is connected or disconnected                                               |
-| **Change PIN**            | Sets a new PIN                                                                                                |
-| **Disconnect**            | Forgets the server. Connecting again registers the PC as a **new** device, which you must choose in the flows |
+| Setting                   | Meaning                                                                                                                                                                              |
+| ------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| **Idle timeout**          | Minutes without mouse or keyboard until the PC counts as idle. 15 by default, 0 turns it off                                                                                         |
+| **Report foreground app** | Tells Attraccess which program is in front                                                                                                                                           |
+| **Report USB devices**    | Tells Attraccess when a USB device is connected or disconnected                                                                                                                      |
+| **Change PIN**            | Sets a new PIN                                                                                                                                                                       |
+| **Disconnect**            | Forgets the server. If entries for the audit log are still waiting, the app says so first. Connecting again registers the PC as a **new** device, which you must choose in the flows |
 
 > [!NOTE]
 > The program in front and connected USB devices can be personal data. Tell the people who use the PC, and turn off what you do not need.

@@ -2,6 +2,7 @@ import { createHash } from 'crypto';
 import { EmailTemplateType, NETWORK_RESTRICTION_HEADER_NAME_PATTERN } from '@attraccess/application-models';
 import { valid, validRange } from 'semver';
 import type { AuthenticationMethod } from '@attraccess/application-models';
+import { DEVICE_PIN_SYSTEM_ACTIONS, type DevicePinAuditAction, devicePinRules } from './device-pin';
 import { AUDIT_DOMAIN_NAME, isAuthenticationMethod } from './projection';
 import { PLUGIN_FAILURE_PHASES } from '../../plugin-system/runtime/boot-guard';
 
@@ -131,6 +132,8 @@ export const SETTING_KEYS = [
   'audit.domains',
   'audit.plugin_domains_disabled',
   'audit.retention_days',
+  'audit.pin_photos_allowed',
+  'audit.pin_photos_notice',
   'resources.activityVisibility',
   'resources.listVisibility',
   'attractap.cardWriterMode',
@@ -342,15 +345,9 @@ rules['device.renamed'] = {
   subject: 'device',
   fields: { provider: text, deviceId: text, deviceName: text, previousName: text },
 };
-rules['device.picture_uploaded'] = {
-  subject: 'device',
-  fields: { provider: text, deviceId: text, deviceName: text },
-};
-rules['device.picture_removed'] = {
-  subject: 'device',
-  fields: { provider: text, deviceId: text, deviceName: text },
-};
-rules['device.deleted'] = { subject: 'device', fields: { provider: text, deviceId: text, deviceName: text } };
+for (const action of ['picture_uploaded', 'picture_removed', 'deleted'])
+  rules[`device.${action}`] = { subject: 'device', fields: { provider: text, deviceId: text, deviceName: text } };
+Object.assign(rules, devicePinRules({ text, positive }));
 for (const action of ['added', 'removed', 'tested'])
   rules[`plugin.registry_${action}`] = { subject: 'plugin-registry', fields: registry };
 for (const action of [
@@ -422,6 +419,7 @@ export type AdministrationAuditAction =
   | `mqtt_server.scada_${'updated' | 'secret_regenerated'}`
   | `custom_device.${'created' | 'updated' | 'deleted' | 'action_tested'}`
   | `device.${'action_tested' | 'state_restored' | 'interruption_updated' | 'renamed' | 'deleted' | 'picture_uploaded' | 'picture_removed'}`
+  | DevicePinAuditAction
   | `plugin.registry_${'added' | 'removed' | 'tested'}`
   | `plugin.${
       | 'installed'
@@ -487,7 +485,7 @@ function administrationDetails(
 /**
  * What the host does without a user: installing a plugin update, restarting for it, reporting how it activated,
  * disabling a plugin that failed during startup, applying the license keys the license server sends and restoring a
- * device after an interruption.
+ * device after an interruption. And what somebody did with the PIN of a PC or iPad: nobody knows who.
  */
 const SYSTEM_ACTIONS: readonly string[] = [
   'settings.managed_license_key.added',
@@ -496,6 +494,7 @@ const SYSTEM_ACTIONS: readonly string[] = [
   'plugin.restart_requested',
   'plugin.activation_completed',
   'plugin.startup_failed',
+  ...DEVICE_PIN_SYSTEM_ACTIONS,
   'device.state_restored',
 ];
 
@@ -590,7 +589,9 @@ function safeSettingValue(key: string, value: unknown): boolean {
   if (key === 'smtp.service') return ['SMTP', 'Outlook365'].includes(value);
   if (key === 'audit.domains') return /^[a-z]+(?:,[a-z]+)*$/.test(value);
   if (key === 'audit.plugin_domains_disabled') return PLUGIN_DOMAIN_LIST.test(value);
-  if (/Configured$|Changed$|\.enabled$|\.secure$|\.exponentialBackoff$|^metrics\.toggles\./.test(key))
+  if (
+    /Configured$|Changed$|^audit\.pin_photos_|\.enabled$|\.secure$|\.exponentialBackoff$|^metrics\.toggles\./.test(key)
+  )
     return ['true', 'false', 'null'].includes(value);
   return /^\d+(?:\.\d+)?$/.test(value) && Number.isFinite(Number(value));
 }

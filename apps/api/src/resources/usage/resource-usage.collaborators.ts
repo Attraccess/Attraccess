@@ -3,6 +3,7 @@ import { UsageAccessRules } from './authorization/usage-access-rules';
 import { UsageResourceGate } from './authorization/usage-resource-gate';
 import { UsageLifecycle } from './lifecycle/usage-lifecycle';
 import { FailedSessionEnds } from './sessions/failed-session-ends';
+import { IpadStopLocks } from './sessions/ipad-stop-locks';
 import { SessionChangeTurns } from './sessions/session-change-turns';
 import { UsageDoorActions } from './sessions/usage-door-actions';
 import { UsageSessionEnds } from './sessions/usage-session-ends';
@@ -26,6 +27,7 @@ export const RESOURCE_USAGE_COLLABORATORS = [
   UsageSessionNotifications,
   UsageDoorActions,
   UsageSessionStartPreparation,
+  IpadStopLocks,
   FailedSessionEnds,
   UsageSessionEnds,
   UsageSessionStarts,

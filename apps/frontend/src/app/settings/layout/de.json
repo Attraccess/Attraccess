@@ -52,7 +52,7 @@
       "description": "Welche Attractaps (RFID-Terminals) RFID-Karten registrieren und zurücksetzen dürfen"
     },
     "auditLog": {
-      "label": "Auditprotokoll",
+      "label": "Audit-Protokoll",
       "description": "Administrative Aktivitäten und Aufbewahrung"
     },
     "plugins": {

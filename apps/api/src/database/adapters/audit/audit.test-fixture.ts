@@ -99,6 +99,8 @@ export const config = {
   domains: ['administration', 'attractap', 'identity', 'project', 'resource', 'sso'],
   plugin_domains_disabled: [],
   retention_days: 90,
+  pin_photos_allowed: true,
+  pin_photos_notice: true,
 };
 export function setupAuditDatabase() {
   let directory: string;

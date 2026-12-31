@@ -40,6 +40,7 @@ import {
 } from '../database/adapters/audit/audit-domain-scenarios.test-fixture';
 import { CORE_AUDIT_DOMAINS } from './policies/domains';
 import { AuditController } from './audit.controller';
+import { AuditPhotosService } from './photos/audit-photos.service';
 import { AuditService } from './audit.service';
 import { createTestAuditMetrics } from '../database/adapters/audit/audit.test-fixture';
 import { SessionPermissionSync } from '../users-and-auth/auth/sso/session-permission-sync';
@@ -101,6 +102,7 @@ describe('audit domains through migrated storage and the admin HTTP API', () => 
         { provide: AuditService, useValue: audit },
         { provide: AUDIT_RECORDER, useValue: audit },
         { provide: AuditQueryService, useFactory: () => new AuditQueryService(audit, store) },
+        { provide: AuditPhotosService, useValue: {} },
         SettingsAdministrationService,
         {
           provide: SettingsService,

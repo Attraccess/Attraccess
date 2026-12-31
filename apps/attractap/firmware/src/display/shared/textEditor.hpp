@@ -6,7 +6,7 @@
 #include "../theme.hpp"
 
 // The parts of a full-screen text editor: a themed text area and the on-screen keyboard that writes into it. Used by
-// the usage form editor and the maintenance reason screen.
+// the usage form editor and the maintenance reason screen; the connection settings use the keyboard only.
 namespace TextEditor
 {
     inline lv_obj_t *createTextArea(lv_obj_t *parent)

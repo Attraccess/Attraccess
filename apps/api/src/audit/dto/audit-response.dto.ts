@@ -1,4 +1,20 @@
+import {
+  AUDIT_PHOTO_REASONS,
+  AUDIT_PHOTO_STATES,
+  type AuditPhotoReason,
+  type AuditPhotoState,
+  PIN_PHOTO_CAMERAS,
+  type PinPhotoCamera,
+} from '@attraccess/application-models';
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
+
+export class AuditPhotoDto {
+  @ApiProperty({ enum: PIN_PHOTO_CAMERAS }) camera!: PinPhotoCamera;
+  @ApiProperty({ enum: AUDIT_PHOTO_STATES, description: 'waiting: the photo is still on its way' })
+  state!: AuditPhotoState;
+  @ApiProperty({ enum: AUDIT_PHOTO_REASONS, nullable: true, description: 'Why there is no photo' })
+  reason!: AuditPhotoReason | null;
+}
 
 /** Explicit response schema keeps the generated admin client aligned with persisted audit entries. */
 export class AuditEntryDto {
@@ -26,6 +42,8 @@ export class AuditEntryDto {
     additionalProperties: { oneOf: [{ type: 'string' }, { type: 'number' }, { type: 'boolean' }, { type: 'null' }] },
   })
   details!: Record<string, string | number | boolean | null>;
+  @ApiPropertyOptional({ type: [AuditPhotoDto], description: 'What the cameras of an iPad took after a wrong PIN' })
+  photos?: AuditPhotoDto[];
 }
 
 export class AuditPageDto {

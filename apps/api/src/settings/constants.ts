@@ -12,6 +12,9 @@ export const INSTALLATION_KEYS = {
 /** Emitted after the stored license keys were saved (added, replaced or removed). The plugin system re-evaluates its license gates. */
 export const LICENSE_KEY_CHANGED_EVENT = 'settings.license-key-changed';
 
+/** Emitted after settings of the audit log were saved on this API node. */
+export const AUDIT_SETTINGS_CHANGED_EVENT = 'settings.audit-changed';
+
 /**
  * The argument of {@link LICENSE_KEY_CHANGED_EVENT}: `stored` (the default, also when no argument is given) for keys
  * stored on this API node, which tells the other nodes too; `expired` for a key that expired, which every node notices

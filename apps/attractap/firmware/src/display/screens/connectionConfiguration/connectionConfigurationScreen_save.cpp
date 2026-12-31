@@ -90,18 +90,14 @@ void ConnectionConfigurationScreen::onSaveButtonEvent(lv_event_t *e)
       // Switch to API tab, focus server hostname
       if (self->tabs)
          lv_tabview_set_act(self->tabs, 1, LV_ANIM_ON);
-      lv_keyboard_set_textarea(self->keyboard, self->serverHostname);
       self->showKeyboardFor(self->serverHostname);
-      lv_obj_scroll_to_view_recursive(self->serverHostname, LV_ANIM_ON);
       return;
    }
    if (!devicePinValid)
    {
       if (self->tabs)
          lv_tabview_set_act(self->tabs, 2, LV_ANIM_ON);
-      lv_keyboard_set_textarea(self->keyboard, self->devicePin);
       self->showKeyboardFor(self->devicePin);
-      lv_obj_scroll_to_view_recursive(self->devicePin, LV_ANIM_ON);
       return;
    }
 

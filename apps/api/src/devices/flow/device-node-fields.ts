@@ -65,7 +65,7 @@ export const CONDITION_TEXTS: Record<ConditionKind, DeviceText> = {
 };
 export const HEALTH_TEXTS: Record<HealthChoice, DeviceText> = {
   reachable: { en: 'Reachable', de: 'Erreichbar' },
-  sleeping: { en: 'Asleep', de: 'Im Ruhezustand' },
+  sleeping: { en: 'Asleep, or iPad app not open', de: 'Im Ruhezustand oder iPad-App nicht geöffnet' },
   stale: { en: 'Outdated', de: 'Veraltet' },
   unreachable: { en: 'Not reachable', de: 'Nicht erreichbar' },
   faulted: { en: 'Fault', de: 'Störung' },

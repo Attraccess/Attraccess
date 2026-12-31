@@ -1,5 +1,5 @@
-// Companion PCs as devices. A PC is known by its connection to this process: nothing is asked of it, it reports what
-// happens on it and is told to lock or unlock.
+// Companion PCs and iPads as devices. A PC is known by its connection to this process: nothing is asked of it, it reports what
+// happens on it and is told to lock or unlock. An iPad says whether it did (see `CompanionIpadLocks`).
 import {
   MAIN_DEVICE_PART,
   type DeviceActionRequest,
@@ -16,7 +16,9 @@ import { DeviceProviderRegistry } from '../../devices/provider-registry.service'
 import { CompanionDeviceManagementService } from '../companion-device-management.service';
 import { COMPANION_DEVICE_STORE, type CompanionDeviceStore } from '../companion-device.port';
 import { CompanionGatewayService, type CompanionSignal } from '../companion-gateway.service';
-import { COMPANION_PROVIDER, companionDescription } from './companion-description';
+import { isIpad } from '../ipad';
+import { CompanionIpadLocks } from '../ipad-locks.service';
+import { COMPANION_PROVIDER, companionDescription, type CompanionIdentity } from './companion-description';
 import { CompanionObservation } from './companion-observation';
 import { CompanionPc } from './companion-pc';
 
@@ -45,6 +47,7 @@ export class CompanionDeviceProvider implements DeviceProvider, OnModuleInit, On
     private readonly gateway: CompanionGatewayService,
     private readonly registry: DeviceProviderRegistry,
     private readonly management: CompanionDeviceManagementService,
+    private readonly ipads: CompanionIpadLocks,
   ) {}
 
   onModuleInit(): void {
@@ -87,12 +90,13 @@ export class CompanionDeviceProvider implements DeviceProvider, OnModuleInit, On
     return observation;
   }
 
-  async execute({ deviceId, part, action }: DeviceActionRequest): Promise<DeviceActionResult> {
+  async execute({ deviceId, part, action, flow }: DeviceActionRequest): Promise<DeviceActionResult> {
     const refused = (reason: string) => ({ outcome: 'refused' as const, reason, data: { delivered: false } });
     const device = await this.find(deviceId);
     if (!device) return refused(GONE.device);
     if (part !== MAIN_DEVICE_PART) return refused(GONE.part);
     if (action !== 'lock' && action !== 'unlock') return refused(GONE.action);
+    if (isIpad(device.platform)) return this.ipads.command(device.id, action === 'lock', flow?.sessionChangeId);
     // A PC that is not connected takes the stored state over when it connects.
     const delivered =
       action === 'lock'
@@ -121,8 +125,9 @@ export class CompanionDeviceProvider implements DeviceProvider, OnModuleInit, On
     return id === null ? null : this.devices.findDevice(id);
   }
 
-  private describePc(device: { id: number; name: string }): DeviceDescription {
-    return companionDescription(device, (this.pcs.get(device.id) ?? new CompanionPc()).health(this.startedUp));
+  private describePc(device: CompanionIdentity): DeviceDescription {
+    const pc = this.pcs.get(device.id) ?? new CompanionPc();
+    return companionDescription(device, pc.health(this.startedUp, device.platform));
   }
 
   private pcOf(id: number): CompanionPc {

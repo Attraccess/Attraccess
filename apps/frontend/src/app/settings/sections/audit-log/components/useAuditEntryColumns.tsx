@@ -10,6 +10,7 @@ import { EyeIcon } from 'lucide-react';
 import { AuditEntryDto, AuditSortField } from '@attraccess/react-query-client';
 import { useAuditDomainLabel } from '../useAuditDomainLabel';
 import { actor } from './actor';
+import { AuditEntrySigns } from './AuditEntrySigns';
 import { auditLabel } from './auditLabel';
 import { target } from './target';
 import en from '../en.json';
@@ -36,6 +37,7 @@ export function useAuditEntryColumns(
             <span>·</span>
             <span>{t(`outcomes.${entry.outcome}`)}</span>
           </div>
+          <AuditEntrySigns entry={entry} />
         </div>
       ),
     },

@@ -60,6 +60,12 @@ const REVIEWED_PUBLIC_ROUTES: Record<string, ReviewedPublicRoute> = {
     reason: 'companion installer download; no user data',
     credential: 'none',
   },
+  'PinPhotosController.upload': {
+    reason: 'photo of an iPad after a wrong PIN; the server gave the token to that iPad for exactly this photo',
+    credential: 'random-token',
+    exemption:
+      '256-bit random token for one photo, so guessing is infeasible; the route also has a per-IP limit of its own (PinPhotoRateLimitGuard)',
+  },
   'PluginController.getAllPlugins': {
     reason: 'plugin names and load status needed before sign-in; error texts only for signed-in plugin managers',
     credential: 'none',

@@ -281,6 +281,10 @@ assets.set('apps/frontend/Attraccess.icon/Assets/key-hole.png', portrait);
 const favicon = await ico([16, 32]);
 assets.set('apps/frontend/public/favicon.ico', favicon);
 assets.set('docs/_media/favicon.ico', favicon);
+assets.set(
+  'apps/companion-ipad/AttraccessCompanion/Assets.xcassets/AppIcon.appiconset/icon-1024.png',
+  await icon(1024),
+);
 assets.set('apps/companion/assets/icon.ico', await ico([16, 32, 48, 64, 128, 256]));
 
 const composer = JSON.parse(await read('apps/frontend/Attraccess.icon/icon.json'));

@@ -15,6 +15,16 @@ vi.mock('../ui/useDeviceUis', () => ({
   ],
 }));
 
+it('finds an iPad whose app is closed as "App not open", not as asleep', () => {
+  const { result } = renderHook(() => useDeviceFilters([]));
+  const health = result.current.find(({ id }) => id === 'health') as unknown as {
+    matches: (device: object, value: string) => boolean;
+  };
+  const closed = { health: { state: 'sleeping', reason: 'ipad_app_closed' }, missing: null };
+  expect(health.matches(closed, 'appClosed')).toBe(true);
+  expect(health.matches(closed, 'sleeping')).toBe(false);
+});
+
 const optionsOf = (devices: object[]) => {
   const { result } = renderHook(() => useDeviceFilters(devices as never));
   const [provider] = result.current as { options: readonly { label: string }[] }[];

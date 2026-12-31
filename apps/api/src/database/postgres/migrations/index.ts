@@ -56,8 +56,10 @@ import { SsoAccessRemovedEmailTemplate1798800000000 } from './1798800000000-sso-
 import { PasswordPolicyDropRotation1798900000000 } from './1798900000000-password-policy-drop-rotation';
 import { UniqueResourceIntroductions1798900000000 } from './1798900000000-unique-resource-introductions';
 import { DeletedAccountRecords1798900000001 } from './1798900000001-deleted-account-records';
+import { CompanionIpad1799000000000 } from './1799000000000-companion-ipad';
 import { MqttDeviceKeptBeside1799100000000 } from './1799100000000-mqtt-device-kept-beside';
 import { DeviceDesiredStates1799200000000 } from './1799200000000-device-desired-states';
+import { CompanionPinAudit1799300000000 } from './1799300000000-companion-pin-audit';
 
 /** The released PostgreSQL migration track, in order. Later schema changes are appended here as new migrations. */
 export const postgresMigrations = [
@@ -119,6 +121,8 @@ export const postgresMigrations = [
   PasswordPolicyDropRotation1798900000000,
   UniqueResourceIntroductions1798900000000,
   DeletedAccountRecords1798900000001,
+  CompanionIpad1799000000000,
   MqttDeviceKeptBeside1799100000000,
   DeviceDesiredStates1799200000000,
+  CompanionPinAudit1799300000000,
 ];

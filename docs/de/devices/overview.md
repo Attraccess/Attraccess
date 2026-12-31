@@ -30,10 +30,11 @@ flowchart LR
   what -->|"einen WAGO CC100"| wago[WAGO-CC100-Controller]
   what -->|"ein 3D-Drucker"| printer[3D-Drucker]
   what -->|"einen PC mit Windows,<br/>macOS oder Linux"| pc[Companion-App]
+  what -->|"ein iPad"| ipad[Companion für iPad]
   what -->|"etwas anderes mit<br/>Web-Schnittstelle"| http[HTTP-Gerät]
 ```
 
-Jede Art hat ihre eigene Seite: [Shelly](plugins/shelly/overview.md), [Matter](plugins/matter/overview.md), [Zigbee2MQTT](plugins/zigbee2mqtt/overview.md), [MQTT-Geräte](devices/mqtt-devices.md), [WAGO](plugins/wago/overview.md), [3D-Drucker](plugins/printers/overview.md), [Companion-App](devices/companion.md), [HTTP-Geräte](devices/http-devices.md). Weitere Plugins können weitere Arten mitbringen.
+Jede Art hat ihre eigene Seite: [Shelly](plugins/shelly/overview.md), [Matter](plugins/matter/overview.md), [Zigbee2MQTT](plugins/zigbee2mqtt/overview.md), [MQTT-Geräte](devices/mqtt-devices.md), [WAGO](plugins/wago/overview.md), [3D-Drucker](plugins/printers/overview.md), [Companion-App](devices/companion.md), [Companion für iPad](devices/companion-ipad.md), [HTTP-Geräte](devices/http-devices.md). Weitere Plugins können weitere Arten mitbringen.
 
 ## Ein Gerät hinzufügen
 
@@ -53,14 +54,15 @@ Eine Art fehlt in der Liste, wenn ihr Plugin nicht läuft oder Ihnen die Berecht
 
 **Geräte** → **Alle Geräte** zeigt jedes Gerät, egal welcher Art, mit Status, aktuellen Werten und den Flows, die es verwenden. Ein Klick auf eine Zeile öffnet das Gerät. Das ⋮-Menü hat **Bearbeiten** und **Löschen**.
 
-| Status               | Bedeutung                                                                   |
-| -------------------- | --------------------------------------------------------------------------- |
-| **Erreichbar**       | Alles in Ordnung                                                            |
-| **Im Ruhezustand**   | Es spart Strom und meldet sich selten. Das ist in Ordnung                   |
-| **Veraltet**         | Attraccess hat zu lange nichts von ihm gehört                               |
-| **Nicht erreichbar** | Es antwortet nicht. Prüfen Sie Strom und Netzwerk                           |
-| **Störung**          | Es antwortet, aber etwas stimmt nicht, zum Beispiel ist das Passwort falsch |
-| **Unbekannt**        | Attraccess kann es noch nicht sagen                                         |
+| Status                 | Bedeutung                                                                                               |
+| ---------------------- | ------------------------------------------------------------------------------------------------------- |
+| **Erreichbar**         | Alles in Ordnung                                                                                        |
+| **Im Ruhezustand**     | Es spart Strom und meldet sich selten. Das ist in Ordnung                                               |
+| **App nicht geöffnet** | Nur iPads: Die Attraccess-App ist nicht im Vordergrund. Das ist normal, solange jemand das iPad benutzt |
+| **Veraltet**           | Attraccess hat zu lange nichts von ihm gehört                                                           |
+| **Nicht erreichbar**   | Es antwortet nicht. Prüfen Sie Strom und Netzwerk                                                       |
+| **Störung**            | Es antwortet, aber etwas stimmt nicht, zum Beispiel ist das Passwort falsch                             |
+| **Unbekannt**          | Attraccess kann es noch nicht sagen                                                                     |
 
 Der Hinweis **Nicht alle Geräte können angezeigt werden** bedeutet: Ein Plugin ist nicht bereit, antwortet nicht, fehlt, ist deaktiviert oder nicht lizenziert. **Einstellungen öffnen** führt Sie dorthin. Bis es wieder läuft, können Flows seine Geräte nicht verwenden.
 
@@ -146,7 +148,7 @@ Die Geräte in den [Flows einer Ressource](flows/overview.md#flows-einer-ressour
 
 ## Wer was darf
 
-Alles rund um Geräte braucht die Berechtigung **Ressourcen bearbeiten** (`resources.update`). Manche Arten verlangen mehr: Matter hat zum Beispiel eine eigene Berechtigung zum Hinzufügen. Um einen [Companion-PC](devices/companion.md) hinzuzufügen, brauchen Sie außerdem **Systemeinstellungen verwalten**, um einen zu löschen **Ressourcen löschen**.
+Alles rund um Geräte braucht die Berechtigung **Ressourcen bearbeiten** (`resources.update`). Manche Arten verlangen mehr: Matter hat zum Beispiel eine eigene Berechtigung zum Hinzufügen. Um einen [Companion-PC](devices/companion.md) oder ein iPad hinzuzufügen, brauchen Sie außerdem **Systemeinstellungen verwalten**, zum Löschen **Ressourcen löschen**.
 
 > [!WARNING]
 > Wer Flows bearbeiten darf, kann darin **jedes** Gerät verwenden, auch Türschlösser, und zwar ohne die Berechtigungen des Plugins. Ein Flow fragt nicht noch einmal nach: „Entriegeln“ in einem Flow entriegelt die Tür. Geben Sie **Ressourcen bearbeiten** nur Personen, denen Sie das anvertrauen, und prüfen Sie, wer einen Flow starten kann, der etwas öffnet.
@@ -155,4 +157,4 @@ Alles rund um Geräte braucht die Berechtigung **Ressourcen bearbeiten** (`resou
 
 Das betrifft Sie nur, wenn Sie mehrere API-Instanzen von Attraccess nebeneinander betreiben. Eine Änderung an einem Gerät startet einen Flow trotzdem nur einmal. Fällt die zuständige Instanz aus, übernimmt innerhalb weniger Sekunden eine andere; was sich dazwischen geändert hat, startet nichts. Die neue prüft außerdem einmal die Geräte und [stellt wieder her](devices/overview.md#nach-einer-unterbrechung), was abweicht.
 
-Betreiben Sie eine **einzige** Instanz, wenn Sie [Companion-PCs](devices/companion.md) nutzen: Ein PC ist nur mit einer Instanz verbunden. [MQTT-Server](mqtt/server-setup.md) funktionieren mit mehreren Instanzen, außer mit **Gleiche ID für alle Server** als [Client-ID](mqtt/server-setup.md#client-id): Dann werfen sich die Instanzen gegenseitig hinaus.
+Betreiben Sie eine **einzige** Instanz, wenn Sie [Companion-PCs](devices/companion.md) oder iPads nutzen: Jedes Gerät ist nur mit einer Instanz verbunden. [MQTT-Server](mqtt/server-setup.md) funktionieren mit mehreren Instanzen, außer mit **Gleiche ID für alle Server** als [Client-ID](mqtt/server-setup.md#client-id): Dann werfen sich die Instanzen gegenseitig hinaus.

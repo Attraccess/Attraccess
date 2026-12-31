@@ -165,6 +165,7 @@
       "inputs": [
         "{projectRoot}/src/companion/companion.gateway.ts",
         "{projectRoot}/src/companion/companion.types.ts",
+        "{projectRoot}/src/companion/pin/pin.dto.ts",
         "{projectRoot}/src/main.export-asyncapi.ts",
         "{projectRoot}/webpack.config.asyncapi.js"
       ],

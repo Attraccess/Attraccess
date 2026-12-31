@@ -10,6 +10,9 @@ it('shows the record number of a target', () => {
   expect(target(entry('flow'), t)).toContain('#1207168769948572');
 });
 
-it.each(['custom-device', 'plugin-system'])('leaves out the number of a %s, which says nothing to anybody', (type) => {
-  expect(target(entry(type), t)).not.toContain('#');
-});
+it.each(['device', 'custom-device', 'plugin-system'])(
+  'leaves out the number of a %s, which says nothing to anybody',
+  (type) => {
+    expect(target(entry(type), t)).not.toContain('#');
+  },
+);
