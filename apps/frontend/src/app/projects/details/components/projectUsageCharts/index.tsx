@@ -23,6 +23,7 @@ import {
   DataTableLoadError,
 } from '@attraccess/plugins-frontend-ui';
 import { useGetProjectUsageStats } from '@attraccess/react-query-client';
+import { useIsBillingHidden } from '../../../../../components/licenseRefusal/useIsBillingHidden';
 import en from './en.json';
 import de from './de.json';
 import { TopResourcesTable } from './TopResourcesTable';
@@ -56,6 +57,7 @@ export const TOOLTIP_VALUE_CLASS = 'ml-auto font-semibold text-foreground';
 
 export function ProjectUsageCharts({ projectId }: ProjectUsageChartsProps) {
   const { t } = useTranslations({ en, de });
+  const isBillingHidden = useIsBillingHidden();
   const formatNumber = useNumberFormatter();
   const formatHours = useNumberFormatter(HOURS_FORMAT);
   const formatDate = useDateTimeFormatter({ showTime: false });
@@ -181,7 +183,9 @@ export function ProjectUsageCharts({ projectId }: ProjectUsageChartsProps) {
       <Card className="min-h-[360px]">
         <Card.Header>
           <div>
-            <p className="font-semibold">{t('charts.timeSeries.title')}</p>
+            <p className="font-semibold">
+              {t(isBillingHidden ? 'charts.timeSeries.titleWithoutSpend' : 'charts.timeSeries.title')}
+            </p>
             <p className="text-xs text-muted">{t('charts.title')}</p>
           </div>
         </Card.Header>
@@ -205,12 +209,14 @@ export function ProjectUsageCharts({ projectId }: ProjectUsageChartsProps) {
                   tickFormatter={formatHours}
                   label={{ value: t('tooltip.hours'), angle: -90, position: 'insideLeft', fill: 'var(--muted)' }}
                 />
-                <YAxis
-                  yAxisId="spend"
-                  orientation="right"
-                  stroke="var(--muted)"
-                  label={{ value: t('tooltip.spend'), angle: 90, position: 'insideRight', fill: 'var(--muted)' }}
-                />
+                {!isBillingHidden && (
+                  <YAxis
+                    yAxisId="spend"
+                    orientation="right"
+                    stroke="var(--muted)"
+                    label={{ value: t('tooltip.spend'), angle: 90, position: 'insideRight', fill: 'var(--muted)' }}
+                  />
+                )}
                 <Tooltip content={renderTimeSeriesTooltip} cursor={{ stroke: 'var(--border)' }} />
                 <Legend labelStyle={{ color: 'var(--foreground)' }} inactiveColor="var(--muted)" />
                 <Line
@@ -238,18 +244,20 @@ export function ProjectUsageCharts({ projectId }: ProjectUsageChartsProps) {
                   dot={false}
                   activeDot={{ fill: CHART_COLORS.machineHours.active, stroke: 'var(--surface)' }}
                 />
-                <Line
-                  type="monotone"
-                  legendType="plainline"
-                  dataKey="spend"
-                  stroke={CHART_COLORS.spend}
-                  yAxisId="spend"
-                  name={`${t('tooltip.spend')} (${data?.summary.currency ?? ''})`}
-                  strokeWidth={2}
-                  strokeDasharray="6 4"
-                  dot={false}
-                  activeDot={{ fill: CHART_COLORS.spend, stroke: 'var(--surface)' }}
-                />
+                {!isBillingHidden && (
+                  <Line
+                    type="monotone"
+                    legendType="plainline"
+                    dataKey="spend"
+                    stroke={CHART_COLORS.spend}
+                    yAxisId="spend"
+                    name={`${t('tooltip.spend')} (${data?.summary.currency ?? ''})`}
+                    strokeWidth={2}
+                    strokeDasharray="6 4"
+                    dot={false}
+                    activeDot={{ fill: CHART_COLORS.spend, stroke: 'var(--surface)' }}
+                  />
+                )}
               </LineChart>
             </ResponsiveContainer>
           )}

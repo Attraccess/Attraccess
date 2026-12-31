@@ -18,7 +18,7 @@ afterEach(() => {
   act(() => useTranslationState.getState().setLanguage('en'));
 });
 
-type License = { valid: boolean; reason?: string; modules: string[] };
+type License = { valid: boolean; reason?: string; modules: string[]; billingHidden?: boolean };
 
 function mockLicense(
   license: License | undefined,
@@ -51,6 +51,14 @@ function show(permissions: string[] = ADMIN, module = 'attractap', client = new 
 const state = (module = 'attractap') => document.querySelector(`[data-cy="${module}-not-licensed"]`);
 
 describe('ModuleLicenseGate', () => {
+  it('shows a page that does not exist for a hidden module', () => {
+    mockLicense({ valid: true, modules: ['billing'], billingHidden: true });
+    show(ADMIN, 'billing');
+    expect(screen.queryByTestId('content')).toBeNull();
+    expect(state('billing')).toBeNull();
+    expect(document.querySelector('[data-cy="not-found"]')).toBeInTheDocument();
+  });
+
   it('renders the page when the license is valid and includes the module', () => {
     mockLicense({ valid: true, modules: ['attractap'] });
     show();

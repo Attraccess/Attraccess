@@ -40,8 +40,9 @@ export interface ResourceUsageStatsPayload {
       id: number;
       /** Meter name and rate captured at session start. */
       name: string;
-      creditsPerUnit: number;
-      formattedRate: string;
+      /** Both left out while billing is hidden: the reader then shows no rate. */
+      creditsPerUnit?: number;
+      formattedRate?: string;
       /** Decimal quantities stay strings to preserve their full precision. */
       value: string | null;
     }[];

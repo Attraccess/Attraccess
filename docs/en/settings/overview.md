@@ -53,6 +53,13 @@ Open **Settings → General**.
 | **Maximum upload size (MB)**  | 10           | The largest image people can upload, at most 100 MB                                                                                                                                                                               |
 | **Image cache (days)**        | 7            | How long browsers may keep uploaded images, up to 365 days                                                                                                                                                                        |
 
+### Hide payments and billing
+
+If using your machines costs nothing, switch on **Hide payments and billing**. The **Billing** menu entry, balances, prices, project spending and the cost email after a session then disappear for everyone, also on the readers. Readers follow at the next sign-in, pages that are already open after a reload.
+
+> [!WARNING]
+> Hiding does not turn billing off. Configured prices are still charged, and people without enough balance cannot start a session. Set the prices to 0 first.
+
 Only what Attraccess needs before it can open its database, and a few technical options, are [environment variables](installation/environment-variables.md).
 
 ## License Keys

@@ -1,6 +1,7 @@
 import type { Logger } from '@nestjs/common';
 import { sessionStartOf, type UsageSession } from '@attraccess/application-models';
 import type { BillingService } from '../../../../billing/charges/billing.service';
+import { serverSettings } from '../../../../settings/server-settings';
 import type { StopResourceUsageSessionPayload } from '../../websocket.types';
 import { readerBillingSummary } from './reader-billing-summary';
 
@@ -23,8 +24,8 @@ export async function sessionEndSummary(
     Number.isFinite(start) && Number.isFinite(end)
       ? { durationSeconds: Math.max(0, Math.floor((end - start) / 1000)) }
       : {};
-  // Only the card holder's own session tells them what it cost.
-  if (usage?.userId !== userId) return summary;
+  // Only the card holder's own session tells them what it cost, and nothing does while billing is hidden.
+  if (usage?.userId !== userId || serverSettings().hideBilling) return summary;
   const billingSummary = await readerBillingSummary(billingService, logger, usage, userId);
   return billingSummary ? { ...summary, billingSummary } : summary;
 }

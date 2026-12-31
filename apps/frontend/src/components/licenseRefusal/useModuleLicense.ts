@@ -7,12 +7,13 @@ import { useLicenseState } from './useLicenseState';
  * - `loading`: the license is not known yet; send no request the module gates.
  * - `licensed`: the license is valid and includes the module.
  * - `missing`: the API would refuse the module's requests; `refusal` says why.
+ * - `hidden`: an administrator hid the module (Settings → General), so nothing about it is shown.
  * - `unknown`: the license could not be read; the page behaves as before and the API decides. This holds from the first
  *   failed request on, so the page does not stay empty while the query retries, and keeps holding through later
  *   refetches (window focus, reconnect), so they do not unmount the page. It also holds while the request waits for
  *   the network (offline), so an offline start does not leave the page blank.
  */
-export type ModuleLicenseStatus = 'loading' | 'licensed' | 'missing' | 'unknown';
+export type ModuleLicenseStatus = 'loading' | 'licensed' | 'missing' | 'hidden' | 'unknown';
 
 export interface ModuleLicense {
   status: ModuleLicenseStatus;
@@ -38,12 +39,17 @@ export function moduleLicenseRefusal(license: LicenseDataDto, module: string): L
   return null;
 }
 
+/** Whether an administrator hid `module` from everyone; only billing can be hidden. */
+export const isModuleHidden = (license: LicenseDataDto, module: string): boolean =>
+  module === 'billing' && license.billingHidden === true;
+
 /** Whether the license allows `module`, mirroring the API's license guard, so a page can skip requests it refuses. */
 export function useModuleLicense(module: string): ModuleLicense {
   const { license, isLoading } = useLicenseState();
   if (!license) {
     return { status: isLoading ? 'loading' : 'unknown', refusal: null };
   }
+  if (isModuleHidden(license, module)) return { status: 'hidden', refusal: null };
   const refusal = moduleLicenseRefusal(license, module);
   return { status: refusal ? 'missing' : 'licensed', refusal };
 }

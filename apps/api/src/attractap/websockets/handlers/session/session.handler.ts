@@ -29,7 +29,7 @@ import {
   StopResourceUsageSessionPayload,
 } from '../../websocket.types';
 
-import { isBillingLicensed } from '../../../../billing/billing-license';
+import { isBillingShown } from '../../../../billing/billing-license';
 import { LicenseService } from '../../../../license/license.service';
 import { ReaderCostService } from '../billing/reader-cost.service';
 import { AttractapFormsHandler } from '../forms/forms.handler';
@@ -37,6 +37,7 @@ import { AttractapFormsHandler } from '../forms/forms.handler';
 import { ReaderStartGate } from './reader-start-gate.service';
 
 import { sessionEndSummary } from './session-end-summary';
+import { mayTopUpAtReader } from '../billing/may-top-up-at-reader';
 import { sessionMeterReadings } from './session-meter-readings';
 
 import { CardSessionService } from '../ui/card-session.service';
@@ -143,7 +144,7 @@ export class AttractapSessionHandler {
         this.operatingAttributionService.getForResource(resourceId, asOf, usage.startTime),
         this.billingService.getConfiguration(),
       ]);
-      const showsCost = socket.state.billing === true && (await isBillingLicensed(this.licenseService));
+      const showsCost = socket.state.billing === true && (await isBillingShown(this.licenseService));
       const cost = showsCost ? await this.costs.costOf(usage, meter.meters, billingConfiguration) : undefined;
       if (socket.state.verifiedUserId !== userId) return;
       await this.reply(socket, data, AttractapEventType.RESOURCE_USAGE_STATS, {
@@ -429,7 +430,7 @@ export class AttractapSessionHandler {
         return;
       }
       if (error instanceof InsufficientBalanceError || error?.message === 'INSUFFICIENT_BALANCE') {
-        const sumUpEnabled = await this.sumUpService.getIsEnabled();
+        const sumUpEnabled = await mayTopUpAtReader(this.sumUpService);
         await this.reply(socket, data, AttractapEventType.START_RESOURCE_USAGE_SESSION, {
           error: 'INSUFFICIENT_BALANCE',
           sumUpEnabled,

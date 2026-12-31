@@ -1,7 +1,7 @@
 import type { UserRecord } from '@attraccess/application-models';
 import { userCurrencyToDbCurrency } from '@attraccess/shared';
 import { Inject, Injectable, Logger } from '@nestjs/common';
-import { isBillingLicensed } from '../../../../billing/billing-license';
+import { isBillingShown } from '../../../../billing/billing-license';
 import { MAX_BILLING_AMOUNT } from '../../../../billing/billing-amount';
 import { BillingService } from '../../../../billing/charges/billing.service';
 import { SumUpService } from '../../../../billing/sumup/sumup.service';
@@ -169,7 +169,7 @@ export class AttractapBillingHandler {
   ): Promise<Record<string, unknown>> {
     if (userId == null) return { error: 'USER_NOT_AUTHENTICATED' };
     try {
-      if (!(await isBillingLicensed(this.licenseService))) return { error: 'BILLING_NOT_LICENSED' };
+      if (!(await isBillingShown(this.licenseService))) return { error: 'BILLING_NOT_LICENSED' };
       const user = await this.usersService.findOne({ id: userId });
       if (!user || user.isDisabled) return { error: 'USER_NOT_FOUND' };
       return await answerFor(user);
@@ -182,8 +182,8 @@ export class AttractapBillingHandler {
   /** Readers before capabilities.billing: they send minor units and only hear about a refusal. */
   public async handleBillingRequestTopup(socket: AuthenticatedWebSocket, data: AttractapEvent['data']) {
     try {
-      if (!(await isBillingLicensed(this.licenseService))) {
-        this.logger.warn('BILLING_REQUEST_TOPUP received but billing is not licensed');
+      if (!(await isBillingShown(this.licenseService))) {
+        this.logger.warn('BILLING_REQUEST_TOPUP received but billing is not licensed or hidden');
         await socket.sendMessage(
           new AttractapEvent(AttractapEventType.BILLING_REQUEST_TOPUP, { error: 'BILLING_NOT_LICENSED' }),
         );

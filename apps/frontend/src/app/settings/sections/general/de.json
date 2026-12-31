@@ -40,6 +40,11 @@
         "invalid": "Geben Sie eine Zahl von 0 bis 365 ein."
       }
     },
+    "hideBilling": {
+      "label": "Zahlungen und Abrechnung",
+      "description": "Ausgeblendet sieht niemand mehr Preise, Guthaben, Zahlungen oder Abrechnungs-E-Mails, auch nicht Administratoren oder an den Readern. Hinterlegte Preise werden im Hintergrund weiter berechnet: Setzen Sie sie vorher auf 0, wenn die Nutzung nichts kosten soll.",
+      "switch": "Zahlungen und Abrechnung ausblenden"
+    },
     "defaultLanguage": {
       "label": "Standardsprache des Systems"
     },

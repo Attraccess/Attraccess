@@ -7,6 +7,11 @@ import { ProjectChangeModeField } from './ProjectChangeModeField';
 
 const billing = vi.hoisted(() => ({ charging: 'continue' }));
 
+const hidden = vi.hoisted(() => ({ value: false }));
+vi.mock('../../../../../components/licenseRefusal/useIsBillingHidden', () => ({
+  useIsBillingHidden: () => hidden.value,
+}));
+
 vi.mock('@attraccess/react-query-client', () => ({
   ProjectChangeMode: { WHOLE_SESSION: 'whole-session', SPLIT: 'split' },
   ProjectSwitchCharging: { NEW_SESSION: 'new-session' },
@@ -46,6 +51,7 @@ beforeEach(() => {
   vi.useFakeTimers({ toFake: ['Date'] });
   vi.setSystemTime(NOW);
   billing.charging = 'continue';
+  hidden.value = false;
 });
 afterEach(() => vi.useRealTimers());
 
@@ -149,6 +155,15 @@ describe('the fee of a split charged like a new session', () => {
     mount({ target: 'Boat', mode: ProjectChangeMode.SPLIT });
 
     expect(screen.getByText(note)).toBeInTheDocument();
+  });
+
+  it('is not mentioned while billing is hidden', () => {
+    billing.charging = 'new-session';
+    hidden.value = true;
+    useTranslationState.setState({ language: 'en' });
+    mount({ target: 'Boat', mode: ProjectChangeMode.SPLIT });
+
+    expect(screen.queryByText(/charged like a new session/)).not.toBeInTheDocument();
   });
 
   it('is not mentioned for the whole session', () => {

@@ -46,6 +46,12 @@ describe('useModuleLicense states', () => {
     expect(renderHook(() => useModuleLicense('billing')).result.current.status).toBe('missing');
   });
 
+  it('is hidden for billing only, whatever the license says', () => {
+    answer({ data: { valid: true, modules: ['billing', 'sso'], billingHidden: true } });
+    expect(renderHook(() => useModuleLicense('billing')).result.current).toEqual({ status: 'hidden', refusal: null });
+    expect(renderHook(() => useModuleLicense('sso')).result.current.status).toBe('licensed');
+  });
+
   it('is unknown when the license failed to load', () => {
     answer(failed);
     expect(renderHook(() => useModuleLicense('billing')).result.current.status).toBe('unknown');

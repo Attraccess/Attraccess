@@ -1,4 +1,8 @@
 {
   "title": "Insufficient Balance",
-  "description": "You do not have enough balance to start the session. Please add more balance."
+  "description": "You do not have enough balance to start the session. Please add more balance.",
+  "hidden": {
+    "title": "The session could not be started",
+    "description": "Your account is not set up for this resource. Please contact an administrator."
+  }
 }

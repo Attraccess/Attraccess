@@ -40,6 +40,11 @@
         "invalid": "Enter a number from 0 to 365."
       }
     },
+    "hideBilling": {
+      "label": "Payments and billing",
+      "description": "When hidden, nobody sees prices, balances, payments or billing emails, not even administrators or on the readers. Configured prices are still charged in the background: set them to 0 first if use should cost nothing.",
+      "switch": "Hide payments and billing"
+    },
     "defaultLanguage": {
       "label": "Default system language"
     },

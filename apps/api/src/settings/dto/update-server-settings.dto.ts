@@ -3,6 +3,7 @@ import { Transform } from 'class-transformer';
 import {
   ArrayMaxSize,
   IsArray,
+  IsBoolean,
   IsInt,
   IsNumber,
   IsOptional,
@@ -134,4 +135,11 @@ export class UpdateServerSettingsDto {
     description: 'Pre-registered MCP OAuth clients: a JSON array of { client_id, client_name?, redirect_uris }.',
   })
   mcpOauthClients?: string;
+
+  @ValidateIf(isSent)
+  @IsBoolean()
+  @ApiPropertyOptional({
+    description: 'Hide prices, balances and payments from everyone. Configured prices are still charged.',
+  })
+  hideBilling?: boolean;
 }

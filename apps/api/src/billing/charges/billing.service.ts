@@ -28,6 +28,7 @@ import { RefundTransactionDto } from '../dto/refund-transaction.dto';
 import { SetBillingConfigurationDto } from '../dto/set-configuration.dto';
 import { UpdateResourceBillingConfigurationDto } from '../dto/update-resource-billing-configuration.dto';
 import { InsufficientBalanceError } from '../errors/insufficient-balance.error';
+import { serverSettings } from '../../settings/server-settings';
 import { LiveNotificationsService } from '../live-notifications/live-notifications.service';
 import { bestEffortPush } from '../live-notifications/best-effort-push';
 import { BILLING_CONFIGURATION_STORE, BillingConfigurationStore } from '../ports/billing-configuration.port';
@@ -364,6 +365,8 @@ export class BillingService {
         `resource usage charge ${transactionId}`,
       );
       if (!recipient?.email || !usage || transaction.amount === 0) return;
+      // The charge is kept, but nobody is told about it while billing is hidden.
+      if (serverSettings().hideBilling) return;
 
       const configuration = await this.getConfiguration();
       await this.emailService.sendResourceUsageBillingSummaryEmail(

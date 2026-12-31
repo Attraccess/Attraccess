@@ -53,6 +53,13 @@ Plugins können eigene Bereiche mit ihrem Namen ergänzen, zum Beispiel **Matter
 | **Maximale Upload-Größe (MB)**         | 10        | Das größte Bild, das hochgeladen werden kann, höchstens 100 MB                                                                                                                                                                                           |
 | **Bild-Cache (Tage)**                  | 7         | Wie lange Browser hochgeladene Bilder behalten dürfen, höchstens 365 Tage                                                                                                                                                                                |
 
+### Zahlungen und Abrechnung ausblenden
+
+Kostet die Nutzung bei Ihnen nichts, schalten Sie **Zahlungen und Abrechnung ausblenden** ein. Der Menüpunkt **Zahlungen**, Guthaben, Preise, Kosten in Projekten und die Kosten-E-Mail nach einer Sitzung verschwinden dann für alle, auch auf den Readern. Reader zeigen es nach der nächsten Anmeldung, bereits geöffnete Seiten nach dem Neuladen.
+
+> [!WARNING]
+> Ausblenden schaltet die Abrechnung nicht ab. Hinterlegte Preise werden weiter berechnet, und wer zu wenig Guthaben hat, kann keine Sitzung starten. Setzen Sie die Preise vorher auf 0.
+
 Nur was Attraccess braucht, bevor es seine Datenbank öffnen kann, und einige technische Optionen sind [Umgebungsvariablen](installation/environment-variables.md).
 
 ## Lizenzschlüssel

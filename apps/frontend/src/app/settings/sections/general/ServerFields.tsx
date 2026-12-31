@@ -1,5 +1,5 @@
 import { FieldError, Input, TextField } from '@heroui/react';
-import { useTranslations } from '@attraccess/plugins-frontend-ui';
+import { LabeledSwitch, useTranslations } from '@attraccess/plugins-frontend-ui';
 import type { ServerSettingsDto, UpdateServerSettingsDto } from '@attraccess/react-query-client';
 import { SettingsNumberRow } from '../../components/SettingsNumberRow';
 import { SettingsRow } from '../../components/SettingsRow';
@@ -18,7 +18,7 @@ interface ServerFieldsProps {
   onChange: (change: UpdateServerSettingsDto) => void;
 }
 
-/** The address of the web interface and the image limits, part of the form of Settings → General. */
+/** The address of the web interface, the image limits and whether billing is hidden, part of the form of Settings → General. */
 export function ServerFields({ saved, draft, problems, isDisabled, onChange }: Readonly<ServerFieldsProps>) {
   const { t } = useTranslations({ en, de });
   const frontendUrl = draft.frontendUrl === undefined ? saved.frontendUrl : draft.frontendUrl;
@@ -62,6 +62,16 @@ export function ServerFields({ saved, draft, problems, isDisabled, onChange }: R
         isDisabled={isDisabled}
         onChange={(next) => onChange({ imageCacheMaxAgeDays: next })}
       />
+      <SettingsRow stacked label={t('inputs.hideBilling.label')} hint={t('inputs.hideBilling.description')}>
+        <LabeledSwitch
+          isSelected={draft.hideBilling ?? saved.hideBilling}
+          isDisabled={isDisabled}
+          onChange={(next) => onChange({ hideBilling: next })}
+          data-cy="hide-billing-switch"
+        >
+          {t('inputs.hideBilling.switch')}
+        </LabeledSwitch>
+      </SettingsRow>
     </>
   );
 }

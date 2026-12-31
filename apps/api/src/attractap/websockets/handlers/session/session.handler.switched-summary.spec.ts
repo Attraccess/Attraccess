@@ -1,4 +1,5 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
+import { SERVER_SETTINGS_DEFAULTS, useServerSettings } from '../../../../settings/server-settings';
 import { AttractapSessionHandler } from './session.handler';
 
 // ATT-1421: ending a session whose project was switched ends its last part, but the card holder is told about the
@@ -12,6 +13,8 @@ describe('AttractapSessionHandler end summary of a switched session', () => {
     startTime: new Date('2026-11-28T10:05:22Z'),
     endTime: new Date('2026-11-28T10:06:24Z'),
   };
+
+  afterEach(() => useServerSettings(SERVER_SETTINGS_DEFAULTS));
 
   const createHandlerSetup = (usage: object, billingService: object) => {
     const socket = { id: 'sock-1', readerId: 42, state: { verifiedUserId: 1 }, sendMessage: jest.fn() };
@@ -59,6 +62,15 @@ describe('AttractapSessionHandler end summary of a switched session', () => {
     const payload = await stopPayload(lastPart, {
       getSwitchedSessionCharge: jest.fn().mockResolvedValue({ continues: false, sessionAmount: 0 }),
     });
+
+    expect(payload).toEqual({ success: true, endedOwnSession: true, durationSeconds: 384 });
+  });
+
+  it('tells the duration but no charge while billing is hidden', async () => {
+    useServerSettings({ ...SERVER_SETTINGS_DEFAULTS, hideBilling: true });
+    const getSwitchedSessionCharge = jest.fn().mockResolvedValue({ continues: false, sessionAmount: -2400 });
+
+    const payload = await stopPayload(lastPart, { getSwitchedSessionCharge });
 
     expect(payload).toEqual({ success: true, endedOwnSession: true, durationSeconds: 384 });
   });

@@ -3,6 +3,7 @@
     "title": "Usage trends",
     "timeSeries": {
       "title": "Hours vs spend",
+      "titleWithoutSpend": "Hours over time",
       "empty": "Not enough history to display the chart"
     },
     "topResources": {

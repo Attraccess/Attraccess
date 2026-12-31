@@ -26,6 +26,10 @@ vi.mock('@attraccess/plugins-frontend-ui', async (importOriginal) => ({
       new Intl.NumberFormat('en', options).format(value),
   }))()),
 }));
+const hidden = vi.hoisted(() => ({ value: false }));
+vi.mock('../../../../../components/licenseRefusal/useIsBillingHidden', () => ({
+  useIsBillingHidden: () => hidden.value,
+}));
 vi.mock('@attraccess/react-query-client', () => ({
   useGetProjectUsageStats: (params: unknown) => {
     state.query(params);
@@ -35,6 +39,7 @@ vi.mock('@attraccess/react-query-client', () => ({
 afterEach(cleanup);
 beforeEach(() => {
   vi.clearAllMocks();
+  hidden.value = false;
   state.loading = false;
   state.summary = undefined;
   state.result = undefined;
@@ -92,4 +97,11 @@ it('keeps the numbers after a failed refresh', () => {
   render(<ProjectSummaryCards projectId={7} />);
   expect(screen.getByText('4')).toBeTruthy();
   expect(screen.queryByRole('alert')).toBeNull();
+});
+
+it('leaves the spend out while billing is hidden', () => {
+  hidden.value = true;
+  render(<ProjectSummaryCards projectId={7} />);
+  expect(screen.getAllByText('summary.empty')).toHaveLength(3);
+  expect(screen.queryByText('summary.spend.title')).toBeNull();
 });
