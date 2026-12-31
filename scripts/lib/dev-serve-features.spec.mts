@@ -46,12 +46,21 @@ describe('dev-serve features', () => {
       'wago',
     ]);
     expect(pluginsToInstall({ ...NO_FEATURES, slicer: true })).toEqual(['printers']);
-    expect(preparationSteps({ kiosk: true, attractap: true, matter: true, slicer: false, plugins: ['wago'] })).toEqual([
-      ['run-many', '-t', 'prepare-all-assets', '--projects=api'],
-      ['run-many', '-t', 'install-dev', '--projects=plugin-matter,plugin-wago'],
-    ]);
+    expect(preparationSteps({ ...NO_FEATURES, kiosk: true, attractap: true, matter: true, plugins: ['wago'] })).toEqual(
+      [
+        ['run-many', '-t', 'prepare-all-assets', '--projects=api'],
+        ['run-many', '-t', 'install-dev', '--projects=plugin-matter,plugin-wago'],
+      ],
+    );
     expect(preparationSteps({ ...NO_FEATURES, kiosk: true })[0]).toContain('prepare-kiosk-assets');
     expect(preparationSteps({ ...NO_FEATURES, attractap: true })[0]).toContain('prepare-attractap-assets');
+  });
+
+  it('rebuilds the WAGO runtime before installing its plugin', () => {
+    expect(preparationSteps({ ...NO_FEATURES, wagoRuntime: true })).toEqual([
+      ['run-many', '-t', 'install-runtime-dev', '--projects=plugin-wago'],
+      ['run-many', '-t', 'install-dev', '--projects=plugin-wago'],
+    ]);
   });
 
   it('reads dotenv values, ignoring other names, comments and empty values', () => {
@@ -95,15 +104,14 @@ describe('dev-serve features', () => {
     expect(readFileSync(envFile, 'utf8')).toBe('MATTER_SIDECAR_AUTH_TOKEN_FILE=/run/token\n');
   });
 
-  it('remembers choices, dropping unknown plugins and tolerating missing or broken files', () => {
+  it('remembers choices, dropping the one-off runtime rebuild and unknown plugins, and tolerating missing or broken files', () => {
     const file = join(dir, 'choices.json');
     expect(loadChoices(file, [])).toBeUndefined();
-    saveChoices(file, { kiosk: true, attractap: false, matter: true, slicer: false, plugins: ['wago', 'gone'] });
+    saveChoices(file, { ...NO_FEATURES, kiosk: true, matter: true, wagoRuntime: true, plugins: ['wago', 'gone'] });
     expect(loadChoices(file, ['wago'])).toEqual({
+      ...NO_FEATURES,
       kiosk: true,
-      attractap: false,
       matter: true,
-      slicer: false,
       plugins: ['wago'],
     });
     writeFileSync(file, '{"plugins": "wago", "kiosk": "yes"}');

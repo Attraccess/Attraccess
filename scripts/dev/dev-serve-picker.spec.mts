@@ -24,7 +24,7 @@ vi.mock('ink', async () => {
   };
 });
 
-const NONE = { kiosk: false, attractap: false, matter: false, slicer: false, plugins: [] };
+const NONE = { kiosk: false, attractap: false, matter: false, slicer: false, wagoRuntime: false, plugins: [] };
 let confirm: ReturnType<typeof vi.fn>;
 let cancel: ReturnType<typeof vi.fn>;
 beforeEach(() => {
@@ -49,8 +49,22 @@ function show(initial: string[]) {
 
 describe('dev-serve feature picker', () => {
   it('converts between features and choice ids', () => {
-    const features = { kiosk: true, attractap: true, matter: true, slicer: false, plugins: ['wago', 'shelly'] };
-    expect(featuresToIds(features)).toEqual(['kiosk', 'attractap', 'matter', 'plugin:wago', 'plugin:shelly']);
+    const features = {
+      ...NONE,
+      kiosk: true,
+      attractap: true,
+      matter: true,
+      wagoRuntime: true,
+      plugins: ['wago', 'shelly'],
+    };
+    expect(featuresToIds(features)).toEqual([
+      'kiosk',
+      'attractap',
+      'matter',
+      'wago-runtime',
+      'plugin:wago',
+      'plugin:shelly',
+    ]);
     expect(idsToFeatures(featuresToIds(features))).toEqual({ ...features, plugins: ['shelly', 'wago'] });
     expect(featuresToIds(NONE)).toEqual([]);
   });
@@ -78,7 +92,7 @@ describe('dev-serve feature picker', () => {
     show([]);
     await key('a');
     await key('', { return: true });
-    expect(confirm).toHaveBeenLastCalledWith(['kiosk', 'attractap', 'matter', 'slicer', 'plugin:wago']);
+    expect(confirm).toHaveBeenLastCalledWith(['kiosk', 'attractap', 'matter', 'slicer', 'wago-runtime', 'plugin:wago']);
     await key('a');
     await key('', { return: true });
     expect(confirm).toHaveBeenLastCalledWith([]);
