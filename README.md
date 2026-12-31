@@ -138,6 +138,7 @@ Build and install plugins before the API starts, and run a sidecar next to it:
 pnpm serve --with-plugin=wago,shelly     # plugins from apps/plugins (repeatable)
 pnpm serve --with-matter                 # Matter sidecar, also installs the Matter plugin
 pnpm serve --with-slicer                 # slicer sidecar, also installs the 3D Printers plugin
+pnpm serve --with-wago-runtime           # rebuilds the WAGO CC100 runtime, also installs the WAGO plugin
 ```
 
 `--with-matter` runs the sidecar natively (Docker on macOS does not pass Matter's
@@ -152,6 +153,10 @@ keeps its token in `.env` as `SLICER_SIDECAR_AUTH_TOKEN`, and the plugin connect
 by itself. To run the sidecar from source instead, set `SLICER_ORCA_PATH` to the
 `AppRun` of an extracted OrcaSlicer AppImage and `SLICER_PROFILES_DIR` to the
 folder `resources/profiles` of OrcaSlicer's source in the same version.
+
+`--with-wago-runtime` builds the runtime with Docker Buildx (ARMv7 support is
+required) and installs it into the API's storage. It stays there for later
+launches, so pass the flag again only after changing the runtime.
 
 Requested builds must succeed before the servers launch. Firmware builds require ESP-IDF:
 `INSTALL_ESP_IDF=true ./scripts/setup-dev-dependencies.sh`.
@@ -180,9 +185,10 @@ pnpm serve --tui
 ```
 
 On a terminal, `--tui` first asks what to include: Companion installers,
-Attractap firmware, the Matter sidecar and each plugin. It ticks the `--with-*`
-flags you passed, or else your last choice (kept in the gitignored
-`.dev-serve-choices.json`). `--no-picker` skips the question.
+Attractap firmware, the Matter and slicer sidecars, a rebuild of the WAGO CC100
+runtime and each plugin. It ticks the `--with-*` flags you passed, or else your
+last choice (kept in the gitignored `.dev-serve-choices.json`), except the
+runtime rebuild, which you tick each time. `--no-picker` skips the question.
 
 Pin a specific port (fails loudly if busy):
 
