@@ -52,7 +52,7 @@ Solange die Attraccess-Laufzeit die Schreibberechtigung des Koprozessors hält, 
 - Geben Sie ihr eine feste IPv4-Adresse (statische Adresse oder DHCP-Reservierung für ihre MAC-Adresse). Attraccess erreicht sie weiterhin unter der Adresse, die bei der Einrichtung verwendet wurde.
 - Die Steuerung benötigt die Firmware `04.09.01(31)` oder `04.10.06(32)`; siehe [Unterstützungsgrenzen für FW31](plugins/wago/fw31-support.md#firmware-richtlinie-für-alle-varianten).
 - Wählen Sie in den WAGO-Einstellungen den MQTT-Server, den die Steuerung verwenden soll (**Standard-MQTT-Server**). Ist nur ein MQTT-Server konfiguriert, wird dieser verwendet. Die Steuerung muss ihn erreichen können, er darf also nicht `localhost` heißen. Importieren Sie bei TLS mit einer privaten CA deren Zertifikat in den Einstellungen des MQTT-Servers.
-- Die Steuerung benötigt weder eine Internetverbindung noch eine Container-Registry. Ihre Software wird mit dem Attraccess-Server ausgeliefert. Für die lokale Entwicklung führen Sie einmal `pnpm nx run plugin-wago:install-runtime-dev` aus und starten die API neu.
+- Die Steuerung benötigt weder eine Internetverbindung noch eine Container-Registry. Ihre Software wird mit dem Attraccess-Server ausgeliefert. Für die lokale Entwicklung führen Sie einmal `pnpm nx run plugin-wago:install-runtime-dev` aus und starten die API neu, oder starten Sie den Entwicklungsserver mit `pnpm serve --with-wago-runtime`.
 
 ## Controller in Betrieb nehmen
 

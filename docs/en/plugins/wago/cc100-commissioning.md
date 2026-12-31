@@ -52,7 +52,7 @@ While the Attraccess runtime holds the coprocessor's write permission, WAGO's I/
 - Give it a fixed IPv4 address (a static address or a DHCP reservation for its MAC address). Attraccess keeps reaching it at the address used during the setup.
 - The controller needs firmware `04.09.01(31)` or `04.10.06(32)`; see [FW31 support boundaries](plugins/wago/fw31-support.md#firmware-policy-for-all-variants).
 - Choose the MQTT server the controller uses in the WAGO settings (**Default MQTT server**). If only one MQTT server is configured, it is used. The controller must be able to reach it, so it cannot be `localhost`. With TLS and a private CA, import the CA certificate in the MQTT server settings.
-- The controller needs no Internet access and no container registry. The software it runs comes with the Attraccess server. For local development, run `pnpm nx run plugin-wago:install-runtime-dev` once and restart the API.
+- The controller needs no Internet access and no container registry. The software it runs comes with the Attraccess server. For local development, run `pnpm nx run plugin-wago:install-runtime-dev` once and restart the API, or start the dev server with `pnpm serve --with-wago-runtime`.
 
 ## Commission a controller
 

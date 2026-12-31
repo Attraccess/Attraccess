@@ -40,6 +40,7 @@ interface LaunchOptions {
   attractap: boolean;
   matter: boolean;
   slicer: boolean;
+  wagoRuntime: boolean;
   plugins: string[];
   /** False with `--no-picker`: `--tui` then starts without asking what to include. */
   picker: boolean;
@@ -95,6 +96,7 @@ export function parseArgs(argv: string[]): LaunchOptions {
   let attractap = false;
   let matter = false;
   let slicer = false;
+  let wagoRuntime = false;
   let picker = true;
   const plugins = new Set<string>();
   const licenseFlags: string[] = [];
@@ -130,6 +132,10 @@ export function parseArgs(argv: string[]): LaunchOptions {
       slicer = true;
       continue;
     }
+    if (arg === '--with-wago-runtime') {
+      wagoRuntime = true;
+      continue;
+    }
     if (arg === '--no-picker') {
       picker = false;
       continue;
@@ -162,14 +168,15 @@ export function parseArgs(argv: string[]): LaunchOptions {
       passthroughArgs.push(arg);
     }
   }
-  if (only === 'frontend' && (kiosk || attractap || matter || slicer || plugins.size > 0 || licenseFlags.length > 0)) {
+  const needsApi = kiosk || attractap || matter || slicer || wagoRuntime || plugins.size > 0 || licenseFlags.length > 0;
+  if (only === 'frontend' && needsApi) {
     throw new Error(
       'Asset, plugin, sidecar and license flags require the API. Use --only=api or omit --only=frontend.',
     );
   }
   const license = parseLicenseFlags(licenseFlags);
   const names = [...plugins].sort();
-  return { only, tui, kiosk, attractap, matter, slicer, plugins: names, picker, license, passthroughArgs };
+  return { only, tui, kiosk, attractap, matter, slicer, wagoRuntime, plugins: names, picker, license, passthroughArgs };
 }
 
 export async function resolvePort(envName: string, defaultStart: number, label: string): Promise<number> {
@@ -250,6 +257,7 @@ export async function chooseFeatures(options: LaunchOptions, knownPlugins: strin
     attractap: options.attractap,
     matter: options.matter,
     slicer: options.slicer,
+    wagoRuntime: options.wagoRuntime,
     plugins: options.plugins,
   };
   const unknown = options.plugins.filter((name) => !knownPlugins.includes(name));
@@ -258,7 +266,12 @@ export async function chooseFeatures(options: LaunchOptions, knownPlugins: strin
   }
   if (!options.tui || !options.picker || options.only === 'frontend' || !process.stdin.isTTY) return fromFlags;
   const flagged =
-    fromFlags.kiosk || fromFlags.attractap || fromFlags.matter || fromFlags.slicer || fromFlags.plugins.length > 0;
+    fromFlags.kiosk ||
+    fromFlags.attractap ||
+    fromFlags.matter ||
+    fromFlags.slicer ||
+    fromFlags.wagoRuntime ||
+    fromFlags.plugins.length > 0;
   const initial = flagged ? fromFlags : (loadChoices(CHOICES_FILE, knownPlugins) ?? fromFlags);
   const picked = await pickFeatures(knownPlugins, initial);
   if (picked) saveChoices(CHOICES_FILE, picked);

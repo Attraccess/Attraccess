@@ -81,8 +81,9 @@ For local development, build the complete offline ARMv7 runtime with
 required). Run `pnpm nx run plugin-wago:install-runtime-dev` to build and copy it
 into `${STORAGE_ROOT:-storage}/cc100-runtime`; the install target depends on the
 build target. Both targets are uncached and use the same packaging path as CI.
-They are explicit operations; `pnpm serve` and plugin installation do not trigger
-a runtime build. Restart a running API after replacing its installed assets.
+They are explicit operations; plugin installation does not trigger a runtime
+build, and `pnpm serve` does so only with `--with-wago-runtime` or when you tick
+it in `pnpm serve --tui`. Restart a running API after replacing its installed assets.
 
 `WAGO_CC100_BUILD_ASSETS_PATH` selects this directory. The catalog verifies the
 bundle checksum, byte count, embedded compatibility manifest and build descriptor

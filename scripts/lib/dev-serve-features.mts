@@ -11,14 +11,24 @@ export interface Features {
   matter: boolean;
   /** Runs the slicer sidecar and installs the 3D Printers plugin. */
   slicer: boolean;
+  /** Rebuilds the WAGO CC100 runtime, installs it into the API's storage and installs the WAGO plugin. */
+  wagoRuntime: boolean;
   /** Plugin directory names under `apps/plugins` to build and install before the API starts. */
   plugins: string[];
 }
 
-export const NO_FEATURES: Features = { kiosk: false, attractap: false, matter: false, slicer: false, plugins: [] };
+export const NO_FEATURES: Features = {
+  kiosk: false,
+  attractap: false,
+  matter: false,
+  slicer: false,
+  wagoRuntime: false,
+  plugins: [],
+};
 
 export const MATTER_PLUGIN = 'matter';
 export const SLICER_PLUGIN = 'printers';
+export const WAGO_PLUGIN = 'wago';
 
 export const SLICER_TOKEN_ENV = 'SLICER_SIDECAR_AUTH_TOKEN';
 export const SLICER_TOKEN_FILE_ENV = 'SLICER_SIDECAR_AUTH_TOKEN_FILE';
@@ -49,11 +59,12 @@ export function discoverPlugins(workspaceRoot: string): string[] {
     .sort();
 }
 
-/** The plugins to install: the requested ones plus the Matter plugin when the sidecar runs. */
+/** The plugins to install: the requested ones plus those that a sidecar or the WAGO runtime needs. */
 export function pluginsToInstall(features: Features): string[] {
   const plugins = new Set(features.plugins);
   if (features.matter) plugins.add(MATTER_PLUGIN);
   if (features.slicer) plugins.add(SLICER_PLUGIN);
+  if (features.wagoRuntime) plugins.add(WAGO_PLUGIN);
   return [...plugins].sort();
 }
 
@@ -70,6 +81,7 @@ export function preparationSteps(features: Features): string[][] {
   const steps: string[][] = [];
   const assets = assetTarget(features);
   if (assets) steps.push(['run-many', '-t', assets, '--projects=api']);
+  if (features.wagoRuntime) steps.push(['run-many', '-t', 'install-runtime-dev', `--projects=plugin-${WAGO_PLUGIN}`]);
   const plugins = pluginsToInstall(features);
   if (plugins.length > 0) {
     steps.push(['run-many', '-t', 'install-dev', `--projects=${plugins.map((name) => `plugin-${name}`).join(',')}`]);
@@ -162,6 +174,8 @@ export function loadChoices(file: string, knownPlugins: string[]): Features | un
       attractap: saved.attractap === true,
       matter: saved.matter === true,
       slicer: saved.slicer === true,
+      // Never ticked from last time: an installed runtime stays, and rebuilding it on every launch is slow.
+      wagoRuntime: false,
       plugins: Array.isArray(saved.plugins) ? saved.plugins.filter((name) => knownPlugins.includes(name)) : [],
     };
   } catch {
