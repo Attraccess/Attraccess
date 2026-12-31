@@ -15,6 +15,7 @@ import {
 } from 'lucide-react';
 import type { PlateObject } from '../../../shared/slicer/types';
 import { usePrinterTranslations } from '../i18n';
+import type { Room } from './EditorLayout';
 import { FloatingCard } from './FloatingCard';
 import { ModelButton } from './ModelButton';
 import type { PlateTool } from './scene/plateScene';
@@ -26,6 +27,12 @@ const TOOLS: { tool: PlateTool; icon: ReactNode }[] = [
   { tool: 'size', icon: <ScalingIcon className="pr:size-4.5" /> },
   { tool: 'flat', icon: <ArrowDownToLineIcon className="pr:size-4.5" /> },
 ];
+
+const COLUMNS = {
+  1: 'pr:flex pr:flex-col pr:gap-0.5',
+  2: 'pr:grid pr:grid-cols-2 pr:gap-0.5',
+  3: 'pr:grid pr:grid-cols-3 pr:gap-0.5',
+};
 
 const isApple = () => /mac|iphone|ipad/i.test(navigator.platform);
 
@@ -47,7 +54,7 @@ export function ToolCard({
   mayCopy,
   mayArrange,
   actions,
-  isLow,
+  columns,
 }: {
   tool: PlateTool | null;
   onTool: (tool: PlateTool | null) => void;
@@ -56,20 +63,15 @@ export function ToolCard({
   mayCopy: boolean;
   mayArrange: boolean;
   actions: PlateActions;
-  /** Two columns: one would not fit. */
-  isLow: boolean;
+  columns: Room['toolColumns'];
 }) {
   const { t } = usePrinterTranslations();
   const command = isApple() ? '⌘' : `${t('slicer.tools.ctrl')}+`;
   const shift = isApple() ? '⇧' : `${t('slicer.tools.shift')}+`;
-  const line = !isLow && <Separator className="pr:mx-1 pr:my-0.5 pr:h-px pr:w-auto pr:self-stretch" />;
+  const line = columns === 1 && <Separator className="pr:mx-1 pr:my-0.5 pr:h-px pr:w-auto pr:self-stretch" />;
   return (
     <FloatingCard className="pr:max-h-full pr:shrink-0 pr:overflow-y-auto pr:p-1.5">
-      <Toolbar
-        orientation="vertical"
-        aria-label={t('slicer.tools.label')}
-        className={isLow ? 'pr:grid pr:grid-cols-2 pr:gap-0.5' : 'pr:flex pr:flex-col pr:gap-0.5'}
-      >
+      <Toolbar orientation="vertical" aria-label={t('slicer.tools.label')} className={COLUMNS[columns]}>
         <ModelButton isTool label={t('slicer.prepare.add')} onFile={actions.add} />
         {line}
         {TOOLS.map(({ tool: item, icon }) => (

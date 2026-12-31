@@ -38,7 +38,7 @@ export const slicerNozzle: NozzleView = { key: 'n04', name: 'Ender 0.4 nozzle', 
 /** A wide window with nothing over the canvas. */
 export const canvasRoom: Room = {
   isSheet: false,
-  isLow: false,
+  toolColumns: 1,
   insets: { left: 0, right: 0, top: 0, bottom: 0 },
   corner: 0,
 };

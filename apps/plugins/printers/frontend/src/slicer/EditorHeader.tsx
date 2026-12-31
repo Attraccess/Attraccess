@@ -89,7 +89,8 @@ export function QuickHeader({
       <Button
         size="sm"
         variant="secondary"
-        className="pr:min-w-0"
+        // The button puts its content into an element of its own, which must shrink too for a long name to be cut.
+        className="pr:min-w-0 pr:*:min-w-0"
         aria-label={`${t('slicer.printer.label')}: ${printerName}, ${t('slicer.printer.change')}`}
         isDisabled={isDisabled}
         onPress={onPrinter}

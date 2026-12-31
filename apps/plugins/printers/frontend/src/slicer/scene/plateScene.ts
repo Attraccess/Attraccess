@@ -3,7 +3,6 @@
 import {
   BufferAttribute,
   BufferGeometry,
-  Color,
   DoubleSide,
   Mesh,
   MeshLambertMaterial,
@@ -17,6 +16,7 @@ import type { BuildVolume, PlateObject, Quat } from '../../../../shared/slicer/t
 import { createHandles, type Handles, type HandleTool } from './handles';
 import { createHighlight } from './highlight';
 import type { DisplayMesh } from './meshData';
+import { shaded } from './shaded';
 import { createStage, type Stage } from './stage';
 
 export interface PlateState {
@@ -43,6 +43,8 @@ export interface PlateEvents {
 
 const MARKED = '#d9363e';
 const TAP_PIXELS = 6;
+/** Whole parts have no lines that show their shape, so a black one is drawn lighter than its print. */
+const DARKEST = 0.27;
 
 const tenth = (value: number) => Math.round(value * 10) / 10;
 
@@ -124,7 +126,7 @@ export function createPlateScene(host: HTMLElement, volume: BuildVolume, events:
         keys.set(object.id, key);
         const positions = Float32Array.from(placedPositions(source.positions, { ...object, x: 0, y: 0 }));
         const vertexColors = new Float32Array(positions.length);
-        const palette = colors.map((color) => new Color(color));
+        const palette = colors.map((color) => shaded(color, DARKEST));
         for (let t = 0; t < source.states.length; t++) {
           const color = palette[source.states[t]] ?? palette[0];
           for (let corner = 0; corner < 3; corner++) color?.toArray(vertexColors, t * 9 + corner * 3);

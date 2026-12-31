@@ -112,7 +112,7 @@ export function PlateTools({
           mayCopy={!!mesh}
           mayArrange={objects.length > 1}
           actions={{ ...history, add: onAdd, arrange, copy, remove }}
-          isLow={room.isLow}
+          columns={room.toolColumns}
         />
         {tool && object && mesh && (
           <div className={`pr:flex pr:max-h-full pr:min-w-0 pr:flex-1 ${room.isSheet ? 'pr:self-end' : ''}`}>
@@ -121,7 +121,7 @@ export function PlateTools({
               object={object}
               size={placedSize(mesh, object)}
               refusedSize={refusedSize === object}
-              isCompact={room.isSheet || room.isLow}
+              isCompact={room.isSheet || room.toolColumns > 1}
               onTool={onTool}
               onChange={(patch) =>
                 onObjects((current) =>
@@ -140,7 +140,7 @@ export function PlateTools({
           marked={check.marked}
           selected={selected}
           onSelect={onSelect}
-          isInitiallyOpen={!room.isSheet && !room.isLow}
+          isInitiallyOpen={!room.isSheet && room.toolColumns === 1}
         />
       )}
     </div>

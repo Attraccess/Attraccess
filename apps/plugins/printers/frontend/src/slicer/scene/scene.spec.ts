@@ -8,6 +8,7 @@ import { plateObject, slicerNozzle } from '../../slicer.test-utils';
 import { hasOverhangs, placedBounds, placedSize, type DisplayMesh } from './meshData';
 import { pictureOf } from './picture';
 import { createPlateScene, type PlateTool } from './plateScene';
+import { shaded } from './shaded';
 import { createStage } from './stage';
 
 vi.mock('./stage', () => ({ createStage: vi.fn() }));
@@ -122,6 +123,11 @@ it('paints an object that does not fit red all over, and in its own colours agai
   ]);
   scene.update(state);
   expect([material.vertexColors, material.color.getHexString()]).toEqual([true, 'ffffff']);
+});
+
+it('draws pure black and white a little less so, for light and shade to show the shape', () => {
+  expect([shaded('#000000').getHexString(), shaded('#ffffff').getHexString()]).toEqual(['2b2b2b', 'ebebeb']);
+  expect(shaded('#1f8a70').getHexString()).toBe('1f8a70');
 });
 
 it('takes objects off the scene that are off the plate', () => {

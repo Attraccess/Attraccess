@@ -12,8 +12,8 @@ import { useSize } from './useSize';
 export interface Room {
   /** The settings are in a sheet at the bottom. */
   isSheet: boolean;
-  /** Too low for the tools in one column. */
-  isLow: boolean;
+  /** The tools stand in more than one where the canvas is too low for them. */
+  toolColumns: 1 | 2 | 3;
   /** Covered by the panel or the sheet. */
   insets: Insets;
   /** How much the main action covers at the bottom right while the panel is closed. */
@@ -24,6 +24,8 @@ const PANEL_WIDTH = 360;
 const SHEET_BELOW = 640;
 /** The tools in one column, with the closed list of parts below them. */
 const TOOLS_HEIGHT = 510;
+/** The same in two columns. */
+const TWO_COLUMNS_HEIGHT = 285;
 
 export function EditorLayout({
   header,
@@ -69,9 +71,10 @@ export function EditorLayout({
   const insets: Insets = isSheet
     ? { left: 0, right: 0, top: 48, bottom: closedHeight.current }
     : { left: 0, right: isPanelOpen ? panelWidth + 12 : 0, top: 0, bottom: 0 };
+  const free = height ? height - insets.top - insets.bottom : Infinity;
   const room: Room = {
     isSheet,
-    isLow: height > 0 && height - insets.top - insets.bottom < TOOLS_HEIGHT,
+    toolColumns: free >= TOOLS_HEIGHT ? 1 : free >= TWO_COLUMNS_HEIGHT ? 2 : 3,
     insets,
     corner: isSheet || isPanelOpen ? 0 : panelHeight + 12,
   };

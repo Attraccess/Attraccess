@@ -2,7 +2,6 @@
 // and shade. All of them are one draw call.
 import {
   BufferAttribute,
-  Color,
   DataTexture,
   GLSL3,
   InstancedBufferAttribute,
@@ -14,6 +13,7 @@ import {
   Vector2,
 } from 'three';
 import type { LayerPath } from './meshData';
+import { shaded } from './shaded';
 
 export type ColorBy = 'tool' | 'feature';
 const COLORS = 256;
@@ -151,8 +151,9 @@ export function createTrackMaterial() {
       const row = by === 'tool' ? 0 : 1;
       material.uniforms['row'].value = row;
       for (let key = 0; key < COLORS; key++) {
-        const { r, g, b } = shaded(colors[key % colors.length]);
-        pixels.set([r, g, b, hidden.has(key) ? 0 : 255], (row * COLORS + key) * 4);
+        const { r, g, b } = shaded(colors[key % colors.length]).getRGB({ r: 0, g: 0, b: 0 }, SRGBColorSpace);
+        const bytes = [r, g, b].map((part) => Math.round(part * 255));
+        pixels.set([...bytes, hidden.has(key) ? 0 : 255], (row * COLORS + key) * 4);
       }
       texture.needsUpdate = true;
     },
@@ -164,15 +165,6 @@ export function createTrackMaterial() {
       material.dispose();
     },
   };
-}
-
-/** Pure white and black leave no room for light and shade: the lines of a print could not be told apart. */
-function shaded(color: string): { r: number; g: number; b: number } {
-  const hsl = new Color(color).getHSL({ h: 0, s: 0, l: 0 }, SRGBColorSpace);
-  const { r, g, b } = new Color()
-    .setHSL(hsl.h, hsl.s, Math.min(0.92, Math.max(0.17, hsl.l)), SRGBColorSpace)
-    .getRGB({ r: 0, g: 0, b: 0 }, SRGBColorSpace);
-  return { r: Math.round(r * 255), g: Math.round(g * 255), b: Math.round(b * 255) };
 }
 
 /** All lines of a print, in the order they are printed: the first n of them are its first layers. */
