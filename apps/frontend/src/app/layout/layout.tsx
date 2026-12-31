@@ -15,6 +15,7 @@ import { useQueryClient } from '@tanstack/react-query';
 import { UseGetBillingBalanceKeyFn, useGetBillingTransactionsKey } from '@attraccess/react-query-client';
 import { useAuth } from '../../hooks/useAuth';
 import { useMediaQuery } from '../../hooks/useIsDesktop';
+import { useToastPlacementStore } from '../../stores/toastPlacement.store';
 import { usePtrStore } from '../../stores/ptr.store';
 import { GlobalMessagingLive } from '../messaging/GlobalMessagingLive';
 import { GlobalSystemNotificationsLive } from '../notifications/GlobalSystemNotificationsLive';
@@ -32,12 +33,17 @@ const SIDEBAR_COLLAPSED_STORAGE_KEY = 'attraccess.sidebar-collapsed';
 
 export function Layout({ children, isFullHeight = false }: LayoutProps) {
   const { setPullToRefreshIsEnabled } = usePtrStore();
-  // Such a page is dragged around in, and a finger pulled down would reload it.
+  const setIsBottomTaken = useToastPlacementStore((state) => state.setIsBottomTaken);
+  // Such a page is dragged around in, and a finger pulled down would reload it. Its buttons are at the very bottom.
   useEffect(() => {
     if (!isFullHeight) return;
     setPullToRefreshIsEnabled(false);
-    return () => setPullToRefreshIsEnabled(true);
-  }, [isFullHeight, setPullToRefreshIsEnabled]);
+    setIsBottomTaken(true);
+    return () => {
+      setPullToRefreshIsEnabled(true);
+      setIsBottomTaken(false);
+    };
+  }, [isFullHeight, setPullToRefreshIsEnabled, setIsBottomTaken]);
 
   // The md breakpoint, as the query Tailwind's md: classes use, so the layout and the CSS switch together. Read
   // synchronously, so the first paint is already the right layout.

@@ -21,7 +21,7 @@ export function SessionCost({ resourceId }: Readonly<{ resourceId: number }>) {
 
   return (
     <dl
-      className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1 rounded-lg bg-surface-secondary p-3 text-sm [&>dd]:text-right [&>dd]:wrap-anywhere"
+      className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1 rounded-lg border border-border bg-surface-secondary p-3 text-sm [&>dd]:text-right [&>dd]:wrap-anywhere"
       data-cy="session-start-cost"
     >
       <dt>{t('price')}</dt>
