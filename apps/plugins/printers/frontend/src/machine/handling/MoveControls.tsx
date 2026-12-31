@@ -32,10 +32,12 @@ export function MoveControls({ view, operate }: { view: MachineView; operate: Op
       ) : (
         <>
           <Checkbox isSelected={clear} onChange={setClear} data-cy="printers-move-clear">
-            <Checkbox.Control>
-              <Checkbox.Indicator />
-            </Checkbox.Control>
-            <Checkbox.Content>{t('machine.clear')}</Checkbox.Content>
+            <Checkbox.Content>
+              <Checkbox.Control>
+                <Checkbox.Indicator />
+              </Checkbox.Control>
+              {t('machine.clear')}
+            </Checkbox.Content>
           </Checkbox>
           <div>
             <OperateButton operate={operate} name="home" isDisabled={locked} operations={[{ action: 'home' }]}>
@@ -56,6 +58,7 @@ export function MoveControls({ view, operate }: { view: MachineView; operate: Op
                 <OperateButton
                   key={label}
                   operate={operate}
+                  fullWidth
                   name={`move-${axis}-${at ? 'plus' : 'minus'}`}
                   isDisabled={locked || view.homed === false || !stepsOf(axis).includes(step)}
                   operations={[{ action: 'move', axis, millimetres: at ? step : -step }]}

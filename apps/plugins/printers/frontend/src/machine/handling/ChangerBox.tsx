@@ -76,7 +76,7 @@ export function ChangerBox({
               dataCy="printers-dry-hours"
             />
           </div>
-          <div className="pr:pt-6">
+          <div className="pr:pt-7">
             <OperateButton
               operate={operate}
               name="dry"

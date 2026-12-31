@@ -30,8 +30,12 @@ export function FilamentDialog({
 }) {
   const { t, language } = usePrinterTranslations();
   const operate = useOperate(view.printerId, onDone);
-  const [chosen, setChosen] = useState<string | null>(null);
   const { materials, filament, capabilities } = view;
+  // What is in the print head is what people come for, and a single spool needs no choice.
+  const [chosen, setChosen] = useState<string | null>(() => {
+    const first = materials.find((item) => item.active) ?? (materials.length === 1 ? materials[0] : null);
+    return first ? String(first.slot) : null;
+  });
   const slot = materials.find((item) => String(item.slot) === chosen);
   return (
     <OperateDialog
@@ -55,6 +59,8 @@ export function FilamentDialog({
             getItemTextValue={(item) => `${slotName(item.name, t)}, ${materialText(item, t)}`}
             getItemDataCy={(item) => `printers-slot-${item.slot}`}
             minCardWidth="11rem"
+            // The list's own padding, which holds the focus ring, would set the cards in from the rest.
+            className="pr:-mx-1 pr:w-auto"
             renderItem={(item) => (
               <>
                 <span className="pr:flex pr:flex-wrap pr:items-center pr:gap-2 pr:font-medium">

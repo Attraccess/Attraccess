@@ -11,6 +11,7 @@ export function OperateButton({
   children,
   variant = 'secondary',
   isDisabled,
+  fullWidth,
   onDone,
   'aria-label': ariaLabel,
 }: {
@@ -20,12 +21,14 @@ export function OperateButton({
   children: ReactNode;
   variant?: 'primary' | 'secondary' | 'tertiary';
   isDisabled?: boolean;
+  fullWidth?: boolean;
   onDone?: () => void;
   'aria-label'?: string;
 }) {
   return (
     <Button
       variant={variant}
+      fullWidth={fullWidth}
       isPending={operate.busy === name}
       isDisabled={isDisabled}
       aria-label={ariaLabel}

@@ -26,7 +26,7 @@ function HeaterInput({ view, heater, operate }: { view: MachineView; heater: Hea
       }}
     >
       <p className="pr:text-sm">
-        <span className="pr:font-medium">{name}</span>{' '}
+        <span className="pr:font-medium">{name}:</span>{' '}
         <span className="pr:text-muted" data-cy={`printers-heat-now-${heater}`}>
           {t('machine.now', {
             now: now === null ? '–' : Math.round(now),
@@ -43,7 +43,7 @@ function HeaterInput({ view, heater, operate }: { view: MachineView; heater: Hea
           description={t('machine.targetHelp', heatRange(heater, reported))}
           dataCy={`printers-heat-${heater}`}
         />
-        <div className="pr:pt-6">
+        <div className="pr:pt-7">
           <OperateButton
             operate={operate}
             name={`heat-${heater}`}
