@@ -316,6 +316,26 @@ void ReaderWorkflow::testDocumentation()
     click("Zurück");
     assert(onDetails());
 
+    // A page that fits once its picture failed has no scrollbar any more, and nothing of it is left on the screen.
+    click("Anleitung");
+    reply(R"("kind":"markdown","version":"v4","truncated":false,"pages":[{"title":"Fehlt","chapter":1,"part":1},{"title":"Ende","chapter":2,"part":1}])");
+    click("Fehlt");
+    reply(R"("kind":"markdown","version":"v4","truncated":false,"page":0,"blocks":[{"t":"p","r":["Vor dem Fräsen die Späne absaugen )"
+          R"(und den Schraubstock mit der Hand prüfen."]},{"t":"i","n":0,"a":"Taster"}],"links":[])");
+    {
+        auto *page = lv_obj_get_child(lv_screen_active(), 2);
+        assert(lv_obj_get_scroll_bottom(page) > 0);
+        answer(*this, image, R"("image":0,"offset":0,"error":"IMAGE_NOT_AVAILABLE")");
+        pump(500);
+        assert(shown("Bild: Taster") && lv_obj_get_scroll_bottom(page) <= 0);
+        const auto drawn = display.pixels;
+        lv_obj_invalidate(lv_screen_active());
+        pump();
+        assert(display.pixels == drawn);
+    }
+    click("Inhalt"); click("Zurück");
+    assert(onDetails());
+
     // Many chapters: back from one, the list stands where it was left.
     click("Anleitung");
     std::string many;

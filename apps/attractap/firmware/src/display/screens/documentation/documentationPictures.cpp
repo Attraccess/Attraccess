@@ -159,6 +159,8 @@ void DocumentationPictures::resizeAnchored(lv_obj_t *box, const std::function<vo
     const int32_t oldHeight = contentHeight();
     change();
     lv_obj_update_layout(view);
+    // LVGL redraws the scrollbar only where it is halfway through the new layout, so parts of the old one would stay.
+    lv_obj_invalidate(view);
     const int32_t grown = contentHeight() - oldHeight;
     // What is below a box that begins above the visible part stays where it is.
     if (grown && before.y1 < visible.y1 && before.y2 <= visible.y2) lv_obj_scroll_by_bounded(view, 0, -grown, LV_ANIM_OFF);
