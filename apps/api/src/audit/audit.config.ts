@@ -15,6 +15,10 @@ const fields = {
    */
   plugin_domains_disabled: z.array(z.string().regex(AUDIT_DOMAIN_QUERY_PATTERN)).max(64),
   retention_days: z.number().int().min(1).max(3650),
+  /** Forbids photos after a wrong PIN for all iPads while false. Each iPad is asked on its own. */
+  pin_photos_allowed: z.boolean(),
+  /** The line about the photos below the PIN field of an iPad that takes them. */
+  pin_photos_notice: z.boolean(),
 };
 export const auditSettingsUpdateSchema = z.object(fields).partial().strict();
 export const auditSettingsSchema = z
@@ -23,8 +27,12 @@ export const auditSettingsSchema = z
     domains: fields.domains.default(['administration', 'attractap', 'identity', 'project', 'resource', 'sso']),
     plugin_domains_disabled: fields.plugin_domains_disabled.default([]),
     retention_days: fields.retention_days.default(90),
+    pin_photos_allowed: fields.pin_photos_allowed.default(true),
+    pin_photos_notice: fields.pin_photos_notice.default(true),
   })
   .strict();
+/** The keys below the parent `audit` in the settings store. */
+export const AUDIT_SETTING_KEYS = Object.keys(fields) as (keyof typeof fields)[];
 export type AuditSettings = z.infer<typeof auditSettingsSchema>;
 
 /** With a transaction, uncached settings are read through it instead of the main connection. */
@@ -33,18 +41,13 @@ export async function readAuditSettings(
   transaction?: AuditTransaction,
 ): Promise<AuditSettings> {
   try {
-    const [enabled, domains, pluginDomainsDisabled, retention] = await Promise.all(
-      ['enabled', 'domains', 'plugin_domains_disabled', 'retention_days'].map((key) =>
-        store.getPlainSetting('audit', key, transaction?.settingsHandle),
-      ),
+    const stored = await Promise.all(
+      AUDIT_SETTING_KEYS.map(async (key) => {
+        const value = await store.getPlainSetting('audit', key, transaction?.settingsHandle);
+        return [key, value == null ? undefined : JSON.parse(value)] as const;
+      }),
     );
-    const parse = (value: string | null | undefined) => (value == null ? undefined : JSON.parse(value));
-    return auditSettingsSchema.parse({
-      enabled: parse(enabled),
-      domains: parse(domains),
-      plugin_domains_disabled: parse(pluginDomainsDisabled),
-      retention_days: parse(retention),
-    });
+    return auditSettingsSchema.parse(Object.fromEntries(stored));
   } catch {
     throw new ServiceUnavailableException('Audit settings unavailable');
   }

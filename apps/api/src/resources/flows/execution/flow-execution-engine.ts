@@ -254,6 +254,7 @@ export class FlowExecutionEngine {
       });
 
       if (!failureBehavior || failureBehavior === 'fail-flow') {
+        options.failedSteps?.push({ node, resourceId: runResourceId });
         throw failureBehavior === 'fail-flow'
           ? new ExternalEffectFailureError(errorMessage, error, failureKind)
           : error;
@@ -382,7 +383,7 @@ export class FlowExecutionEngine {
    * "Send to flow": continues this run at the receive nodes the send node targets, each with its own copy of the
    * payload, in the same run and transaction. Every target is checked before any starts, so a switched-off flow fails
    * the run without a part of it having run; a paused flow (being edited) is left out with a warning. Receivers run
-   * side by side like the branches of one node.
+   * side by side like the branches of one node. `IpadStopLocks` follows the same links without running them.
    */
   protected async sendToLinks(
     flowRunId: string,

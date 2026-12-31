@@ -39,6 +39,7 @@ describe('CompanionController device endpoints', () => {
       new CompanionDeviceManagementService(store, gatewayService as unknown as CompanionGatewayService),
       gatewayService as unknown as CompanionGatewayService,
       listVisibility as never,
+      { of: async () => null } as never,
     );
   });
 

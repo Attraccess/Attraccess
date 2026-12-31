@@ -97,6 +97,8 @@ const settings: AuditSettingsDto = {
   domains: ['billing', 'resource'],
   plugin_domains_disabled: [],
   retention_days: 90,
+  pin_photos_allowed: true,
+  pin_photos_notice: true,
 };
 // Plugin domains come from the API meta endpoint; the UI never hardcodes one.
 const meta: AuditMetaDto = {
@@ -498,6 +500,52 @@ describe('audit admin workflows', () => {
     expect(await screen.findByText('Logging settings saved.')).toBeInTheDocument();
     expect(screen.getByRole('switch', { name: 'Billing' })).toBeChecked();
     expect(screen.getByRole('switch', { name: 'Resources' })).toBeChecked();
+  });
+
+  it('shows a photo that arrives while its entry is open', async () => {
+    const page = (state: 'waiting' | 'missing') => ({
+      items: [
+        {
+          ...entry,
+          at: new Date().toISOString(),
+          photos: [{ camera: 'front', state, reason: state === 'missing' ? 'in_use' : null }],
+        },
+      ],
+      nextCursor: null,
+    });
+    list.mockResolvedValue(page('waiting'));
+    mount();
+    await inspect(52);
+    const dialog = await screen.findByRole('dialog');
+    expect(within(dialog).getByText(/This photo has not arrived yet/)).toBeInTheDocument();
+    list.mockResolvedValue(page('missing'));
+    // Without anybody refreshing the list.
+    expect(await within(dialog).findByText('No photo: the camera was in use.')).toBeInTheDocument();
+    // Still open when a filter or the next page no longer lists it.
+    list.mockResolvedValue({ items: [], nextCursor: null });
+    await act(() => client.invalidateQueries());
+    await waitFor(() => expect(screen.getByText(/0 events/)).toBeInTheDocument());
+    expect(within(dialog).getByText('No photo: the camera was in use.')).toBeInTheDocument();
+  });
+
+  it('allows photos on iPads and the notice about them, which means nothing without photos', async () => {
+    mount();
+    await userEvent.click(await screen.findByRole('tab', { name: 'Logging settings' }));
+    const allowed = () => screen.getByRole('switch', { name: /^Allow photos after a wrong PIN/ });
+    const notice = () => screen.getByRole('switch', { name: /^Show a notice on the PIN screen/ });
+    await waitFor(() => expect(allowed()).toBeChecked());
+    expect(screen.getByText(/You are responsible for informing people/)).toBeInTheDocument();
+    expect(screen.queryByText(/Inform people in another way/)).not.toBeInTheDocument();
+    await userEvent.click(notice());
+    expect(screen.getByText(/Inform people in another way/)).toBeInTheDocument();
+    await userEvent.click(allowed());
+    expect(notice()).toBeDisabled();
+    await userEvent.click(screen.getByRole('button', { name: 'Save' }));
+    await waitFor(() =>
+      expect(updateSettings).toHaveBeenCalledWith({
+        body: { ...settings, pin_photos_allowed: false, pin_photos_notice: false },
+      }),
+    );
   });
 
   it('keeps an unsaved domain selection after a save failure', async () => {

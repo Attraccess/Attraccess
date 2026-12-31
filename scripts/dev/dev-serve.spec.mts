@@ -44,7 +44,7 @@ vi.mock('./dev-license.mts', async (original) => ({
   ...(await original<typeof import('./dev-license.mts')>()),
   applyDevelopmentLicense: state.applyLicense,
 }));
-const NONE = { kiosk: false, attractap: false, matter: false, slicer: false, plugins: [] };
+const NONE = { kiosk: false, attractap: false, matter: false, slicer: false, wagoRuntime: false, plugins: [] };
 let stdinIsTTY: boolean | undefined;
 let child: EventEmitter & {
   killed: boolean;
@@ -85,6 +85,7 @@ describe('development server launcher', () => {
       attractap: false,
       matter: false,
       slicer: false,
+      wagoRuntime: false,
       plugins: [],
       picker: true,
       passthroughArgs: [],
@@ -97,6 +98,7 @@ describe('development server launcher', () => {
         attractap: false,
         matter: false,
         slicer: false,
+        wagoRuntime: false,
         plugins: [],
         picker: true,
         passthroughArgs: ['--verbose', '--only=unchanged'],
@@ -118,6 +120,7 @@ describe('development server launcher', () => {
       '--with-kiosk',
       '--with-attractap',
       '--with-matter',
+      '--with-wago-runtime',
       '--with-plugin=wago',
       '--license=all',
       '--license=none',
@@ -353,6 +356,20 @@ describe('development server launcher', () => {
       url: 'http://127.0.0.1:8583',
     });
     expect(vi.mocked(console.log).mock.calls.flat().join('\n')).toContain('Matter   → http://127.0.0.1:8583');
+  });
+  it('rebuilds the WAGO runtime before installing its plugin with --with-wago-runtime', async () => {
+    vi.spyOn(process, 'argv', 'get').mockReturnValue(['node', 'script', '--with-wago-runtime']);
+    const startup = main();
+    await vi.waitFor(() => expect(state.spawn).toHaveBeenCalledTimes(1));
+    expect(state.spawn.mock.calls[0][1]).toEqual(
+      expect.arrayContaining(['install-runtime-dev', '--projects=plugin-wago']),
+    );
+    child.emit('exit', 0, null);
+    await vi.waitFor(() => expect(state.spawn).toHaveBeenCalledTimes(2));
+    expect(state.spawn.mock.calls[1][1]).toEqual(expect.arrayContaining(['install-dev', '--projects=plugin-wago']));
+    child.emit('exit', 0, null);
+    await startup;
+    expect(state.spawn.mock.calls[2][1]).toContain('serve');
   });
   it('asks what to include with --tui on a terminal, offering the last pick, and remembers the answer', async () => {
     process.stdin.isTTY = true;

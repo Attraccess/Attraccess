@@ -2,6 +2,7 @@ import { PanelLeftClose, PanelLeftOpen } from 'lucide-react';
 import { Button, Separator } from '@heroui/react';
 import { useTranslations } from '@attraccess/plugins-frontend-ui';
 import { Logo } from '../../../components/logo/index';
+import { SystemAlertIcon } from '../../../components/SystemAlertBanner/SystemAlertIcon';
 import { NotificationBell } from '../../notifications/centre/NotificationBell';
 import de from '../sidebar.de.json';
 import en from '../sidebar.en.json';
@@ -24,7 +25,7 @@ export function Sidebar({ isCollapsed, toggleCollapsed }: SidebarProps) {
       className={`relative z-50 ${isCollapsed ? 'w-16' : 'w-64'} bg-surface border-r border-separator border-t-4 border-t-accent transition-[width] duration-300 ease-in-out flex flex-col`}
     >
       {/* Sidebar Header */}
-      {/* Collapsed, the rail is too narrow for two buttons side by side, so the bell sits under the toggle. */}
+      {/* Collapsed, the rail is too narrow for two buttons side by side, so the bell and the alert icon sit under the toggle. */}
       <div
         className={`flex items-center ${isCollapsed ? 'flex-col justify-center gap-1 px-2 py-3' : 'h-16 justify-between px-4'}`}
       >
@@ -32,6 +33,8 @@ export function Sidebar({ isCollapsed, toggleCollapsed }: SidebarProps) {
 
         {/* DOM order follows the visual order, so Tab reaches the buttons in the order they are shown. */}
         <div className={`flex items-center gap-1 ${isCollapsed ? 'flex-col' : ''}`}>
+          {/* The header is just wide enough: closer to the bell and without a ring offset, the focus ring stays off the logo. */}
+          {!isCollapsed && <SystemAlertIcon className="-mr-1 [--ring-offset-width:0px]" />}
           {!isCollapsed && <NotificationBell />}
           <Button
             variant="ghost"
@@ -43,6 +46,7 @@ export function Sidebar({ isCollapsed, toggleCollapsed }: SidebarProps) {
             {isCollapsed ? <PanelLeftOpen className="h-5 w-5" /> : <PanelLeftClose className="h-5 w-5" />}
           </Button>
           {isCollapsed && <NotificationBell />}
+          {isCollapsed && <SystemAlertIcon />}
         </div>
       </div>
 

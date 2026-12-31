@@ -23,7 +23,10 @@ import { CompanionDeviceManagementService } from './companion-device-management.
 import { CompanionGatewayService } from './companion-gateway.service';
 import { CompanionDeviceDetailDto, CompanionDeviceDto, toCompanionDeviceDto } from './dtos/companion-device.dto';
 import { UpdateCompanionDeviceDto } from './dtos/update-companion-device.dto';
+import { isIpad } from './ipad';
 import { CompanionManifestDto } from './dtos/companion.dto';
+import { PinPhotoSettingsService } from './pin/pin-photo-settings.service';
+import { auditActorOf } from '../audit/recorder/audit-event';
 import { MetricsService } from '../metrics/metrics.service';
 import { ResourceListVisibilityService } from '../resources/visibility/resource-list-visibility.service';
 
@@ -119,6 +122,7 @@ export class CompanionController {
     @Inject(CompanionDeviceManagementService) private readonly management: CompanionDeviceManagementService,
     @Inject(CompanionGatewayService) private readonly gatewayService: CompanionGatewayService,
     private readonly listVisibility: ResourceListVisibilityService,
+    private readonly pinPhotoSettings: PinPhotoSettingsService,
   ) {}
 
   @Get()
@@ -139,7 +143,8 @@ export class CompanionController {
     const device = await this.service.findById(id);
     if (!device) throw new NotFoundException(`Companion device ${id} not found`);
 
-    return { ...toCompanionDeviceDto(device), connected: this.gatewayService.isConnected(id) };
+    const pinPhotoSettings = isIpad(device.platform) ? await this.pinPhotoSettings.of(device) : null;
+    return { ...toCompanionDeviceDto(device), connected: this.gatewayService.isConnected(id), pinPhotoSettings };
   }
 
   @Get(':id/resources')
@@ -172,7 +177,7 @@ export class CompanionController {
   @Patch(':id')
   @Auth('resources.update')
   @ApiOperation({
-    summary: 'Change the name or the automatic sign-out of a companion device',
+    summary: 'Change the name, the automatic sign-out or, for an iPad, the photos after a wrong PIN',
     operationId: 'renameCompanionDevice',
   })
   @ApiParam({ name: 'id', type: Number })
@@ -183,13 +188,18 @@ export class CompanionController {
   async update(
     @Param('id', ParseIntPipe) id: number,
     @Body() dto: UpdateCompanionDeviceDto,
+    @Req() req: AuthenticatedRequest,
   ): Promise<CompanionDeviceDto> {
-    const { name, autoLogoffSeconds } = dto;
+    const { name, autoLogoffSeconds, pinPhotos } = dto;
+    if (pinPhotos !== undefined) await this.pinPhotoSettings.requireIpad(id);
+    // Before the photos, because another device may have the name; then nothing is changed.
     const updated = await this.management.update(id, {
       ...(name !== undefined && { name }),
       ...(autoLogoffSeconds !== undefined && { autoLogoffSeconds }),
     });
-    return toCompanionDeviceDto(updated);
+    if (pinPhotos === undefined) return toCompanionDeviceDto(updated);
+    await this.pinPhotoSettings.choose(id, pinPhotos, auditActorOf(req.user));
+    return toCompanionDeviceDto({ ...updated, pinPhotos });
   }
 
   @Delete(':id')

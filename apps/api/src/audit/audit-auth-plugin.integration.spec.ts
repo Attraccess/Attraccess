@@ -1,6 +1,7 @@
 import { Setting } from '@attraccess/database-entities';
 import { EffectivePermissionsGuard, PLUGIN_AUDIT_HOST_PROVIDER, PluginContext } from '@attraccess/plugins-backend-sdk';
 import { ExecutionContext, ForbiddenException, Module, UnauthorizedException, ValidationPipe } from '@nestjs/common';
+import { ConfigService } from '@nestjs/config';
 import { Reflector } from '@nestjs/core';
 import { EventEmitter2 } from '@nestjs/event-emitter';
 import { Test } from '@nestjs/testing';
@@ -32,11 +33,13 @@ import { AuditQueryDto } from './dto/audit-query.dto';
 import { readAuditSettings } from './audit.config';
 import { AuditController } from './audit.controller';
 import { AuditQueryService } from './audit-query.service';
+import { AuditPhotosService } from './photos/audit-photos.service';
 import { PluginAuditHost } from './plugin-audit-host';
 import { AUDIT_RECORDER } from './recorder/audit-event';
 import { SettingsAdministrationService } from '../settings/settings-administration.service';
 import { AuditModule } from './audit.module';
 import { AUDIT_METRICS } from '../metrics/definitions/tokens';
+import { TransactionContextResolver } from '../database/adapters/transaction-context';
 import { demoDomain, setupAuditDatabase } from '../database/adapters/audit/audit.test-fixture';
 import { SessionPermissionSync } from '../users-and-auth/auth/sso/session-permission-sync';
 import { TypeOrmSettingsRows } from '../database/adapters/settings/typeorm-settings-rows';
@@ -52,6 +55,7 @@ describe('durable audit (PostgreSQL)', () => {
         { provide: SessionPermissionSync, useValue: { syncIfDue: async () => 'skipped' } },
         { provide: AUDIT_RECORDER, useValue: fixture.service },
         { provide: AuditQueryService, useValue: fixture.query },
+        { provide: AuditPhotosService, useValue: {} },
         SettingsAdministrationService,
         { provide: SettingsService, useValue: settings },
         {
@@ -154,18 +158,23 @@ describe('durable audit (PostgreSQL)', () => {
         .patch('/api/settings/audit')
         .set('Authorization', 'Bearer settings-token')
         .send({ enabled: false, retention_days: 3, domains: [] })
-        .expect(200, { enabled: false, retention_days: 3, domains: [], plugin_domains_disabled: [] });
+        .expect(200, {
+          ...fixture.config,
+          enabled: false,
+          retention_days: 3,
+          domains: [],
+        });
       expect(await fixture.plugins.record(fixture.event())).toEqual({ status: 'unavailable' });
       await request(server)
         .patch('/api/settings/audit')
         .set('Authorization', 'Bearer settings-token')
         .send({ retention_days: 4 })
-        .expect(200, { enabled: false, retention_days: 4, domains: [], plugin_domains_disabled: [] });
+        .expect(200, { ...fixture.config, enabled: false, retention_days: 4, domains: [] });
       await request(server)
         .patch('/api/settings/audit')
         .set('Authorization', 'Bearer settings-token')
         .send({})
-        .expect(200, { enabled: false, retention_days: 4, domains: [], plugin_domains_disabled: [] });
+        .expect(200, { ...fixture.config, enabled: false, retention_days: 4, domains: [] });
       for (const body of [
         { enabled: null },
         { enabled: 'false' },
@@ -188,6 +197,7 @@ describe('durable audit (PostgreSQL)', () => {
         null,
       );
       expect(await readAuditSettings(restartedStore)).toEqual({
+        ...fixture.config,
         enabled: false,
         retention_days: 4,
         domains: [],
@@ -257,6 +267,7 @@ describe('durable audit (PostgreSQL)', () => {
           if (token === DataSource) return fixture.source;
           if (token === EventEmitter2) return new EventEmitter2();
           if (token === AUDIT_METRICS) return fixture.metrics;
+          if (token === ConfigService) return { get: () => ({ root: fixture.directory }) };
           return {};
         })
         .compile();
@@ -289,9 +300,13 @@ describe('durable audit (PostgreSQL)', () => {
     const module = await Test.createTestingModule({ imports: [AuditModule] })
       .overrideModule(SettingsModule)
       .useModule(FixtureSettingsModule)
-      .useMocker((token) =>
-        token === DataSource ? fixture.source : token === AUDIT_METRICS ? fixture.metrics : undefined,
-      )
+      .useMocker((token) => {
+        if (token === DataSource) return fixture.source;
+        if (token === AUDIT_METRICS) return fixture.metrics;
+        // Only the photos of audit entries need these.
+        if (token === ConfigService) return { get: () => ({ root: fixture.directory }) };
+        return token === TransactionContextResolver ? {} : undefined;
+      })
       .compile();
     await module.init();
     const sink = module.get<PluginAuditHost>(PLUGIN_AUDIT_HOST_PROVIDER);

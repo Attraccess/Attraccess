@@ -25,6 +25,9 @@ import { ResourceOperatingIntervalModule } from '../operating-intervals/resource
 import { ResourceTransactionsModule } from '../../database/resource-transactions.module';
 import { DevicesPersistenceModule } from '../../database/adapters/devices/devices-persistence.module';
 import { UsagePersistenceModule } from '../../database/adapters/usage/usage-persistence.module';
+import { FlowPersistenceModule } from '../../database/adapters/flows/flow-persistence.module';
+import { CompanionPersistenceModule } from '../../database/adapters/companion/companion-persistence.module';
+import { FailedSessionEndRuleController } from './sessions/failed-session-end-rule.controller';
 import { ResourceMeteringModule } from '../metering/resource-metering.module';
 import { ReaderUiModule } from '../../plugin-system/reader-ui/reader-ui.module';
 import { PreStartService } from './pre-start/pre-start.service';
@@ -45,6 +48,8 @@ import { RecentlyUsedResourcesService } from './recently-used/recently-used-reso
     ResourcesPersistenceModule,
     ResourceTransactionsModule,
     UsagePersistenceModule,
+    FlowPersistenceModule,
+    CompanionPersistenceModule,
     DevicesPersistenceModule,
     HealthPersistenceModule,
     RbacModule,
@@ -66,7 +71,7 @@ import { RecentlyUsedResourcesService } from './recently-used/recently-used-reso
     ResourceOperatingIntervalModule,
     ReaderUiModule,
   ],
-  controllers: [ResourceUsageController, ResourceRetrainingController],
+  controllers: [ResourceUsageController, FailedSessionEndRuleController, ResourceRetrainingController],
   providers: [
     ResourceUsageService,
     ...RESOURCE_USAGE_COLLABORATORS,

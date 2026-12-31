@@ -32,7 +32,7 @@ it('offers Companion PCs under "Add device" only with the permission for the dow
   expect(offered()).toBeDefined();
 });
 
-it.each(['pc', 'windows', 'mac', 'linux', 'companion'])('is found by "%s"', (search) => {
+it.each(['pc', 'windows', 'mac', 'linux', 'companion', 'ipad'])('is found by "%s"', (search) => {
   state.permissions = ['system.settings.manage'];
   const entry = offered();
   expect(entry && matchesDeviceKind(entry, search)).toBe(true);

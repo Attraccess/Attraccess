@@ -122,7 +122,7 @@ describe('ResourceUsageService', () => {
         ResourceFlowNodeType.INPUT_RESOURCE_USAGE_STOPPED,
         expect.objectContaining({ endNotes: 'Auto-ended' }),
         undefined,
-        { lifecycleAttemptId: expect.any(String), actorUserId: 1 },
+        { lifecycleAttemptId: expect.any(String), actorUserId: 1, failedSteps: [] },
       );
     });
 
@@ -161,7 +161,7 @@ describe('ResourceUsageService', () => {
         ResourceFlowNodeType.INPUT_RESOURCE_USAGE_STOPPED,
         expect.any(Object),
         undefined,
-        { lifecycleAttemptId: expect.any(String), actorUserId: 1 },
+        { lifecycleAttemptId: expect.any(String), actorUserId: 1, failedSteps: [] },
       );
     });
 
@@ -273,7 +273,7 @@ describe('ResourceUsageService', () => {
           ResourceFlowNodeType.INPUT_RESOURCE_USAGE_STOPPED,
           expect.objectContaining({ endNotes: notes }),
           undefined,
-          { lifecycleAttemptId: expect.any(String), actorUserId: 88 },
+          { lifecycleAttemptId: expect.any(String), actorUserId: 88, failedSteps: [] },
         );
       });
 
@@ -289,7 +289,7 @@ describe('ResourceUsageService', () => {
           ResourceFlowNodeType.INPUT_RESOURCE_USAGE_STOPPED,
           expect.objectContaining({ endNotes: '[By #88 - manager] Introducer stop' }),
           undefined,
-          { lifecycleAttemptId: expect.any(String), actorUserId: 88 },
+          { lifecycleAttemptId: expect.any(String), actorUserId: 88, failedSteps: [] },
         );
       });
 
@@ -308,7 +308,7 @@ describe('ResourceUsageService', () => {
           ResourceFlowNodeType.INPUT_RESOURCE_USAGE_STOPPED,
           expect.objectContaining({ endNotes: '[By #88 - manager] Group introducer stop' }),
           undefined,
-          { lifecycleAttemptId: expect.any(String), actorUserId: 88 },
+          { lifecycleAttemptId: expect.any(String), actorUserId: 88, failedSteps: [] },
         );
       });
 
@@ -350,7 +350,7 @@ describe('ResourceUsageService', () => {
           ResourceFlowNodeType.INPUT_RESOURCE_USAGE_STOPPED,
           expect.objectContaining({ endNotes: '[By #61 - supervisor] Supervisor stop' }),
           undefined,
-          { lifecycleAttemptId: expect.any(String), actorUserId: 61 },
+          { lifecycleAttemptId: expect.any(String), actorUserId: 61, failedSteps: [] },
         );
       });
 

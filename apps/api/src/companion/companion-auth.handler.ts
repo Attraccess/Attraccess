@@ -3,7 +3,15 @@ import type { CompanionDeviceRecord } from '@attraccess/application-models';
 import * as semver from 'semver';
 import { CompanionService } from './companion.service';
 import { CompanionGatewayService } from './companion-gateway.service';
-import { CompanionAuthenticatePayload, CompanionEventType, CompanionSocket } from './companion.types';
+import { isIpad } from './ipad';
+import { CompanionIpadLocks } from './ipad-locks.service';
+import { PinPhotoSettingsService } from './pin/pin-photo-settings.service';
+import {
+  CompanionAuthenticatedDto,
+  CompanionAuthenticatePayload,
+  CompanionEventType,
+  CompanionSocket,
+} from './companion.types';
 
 /** The largest id the database can hold. */
 const MAX_ID = 2_147_483_647;
@@ -18,10 +26,16 @@ export class CompanionAuthHandler {
   @Inject(CompanionGatewayService)
   private readonly gatewayService: CompanionGatewayService;
 
+  @Inject(CompanionIpadLocks)
+  private readonly ipads: CompanionIpadLocks;
+
+  @Inject(PinPhotoSettingsService)
+  private readonly pinPhotos: PinPhotoSettingsService;
+
   /** Over a limit there is no reply: an unregistered app tries again on its next connection. */
-  public async handleRegister(socket: CompanionSocket): Promise<void> {
+  public async handleRegister(socket: CompanionSocket, platform?: string): Promise<void> {
     if (socket.deviceId !== null) return;
-    await socket.connection.attempt((signal) => this.registerNewDevice(socket, signal));
+    await socket.connection.attempt((signal) => this.registerNewDevice(socket, signal, platform));
   }
 
   /** One answer per connection. Apps sign in once, so repeated sign-ins must not keep the token checks busy. */
@@ -30,18 +44,27 @@ export class CompanionAuthHandler {
     await socket.connection.attempt((signal) => this.authenticateExistingDevice(socket, payload, signal));
   }
 
-  private async registerNewDevice(socket: CompanionSocket, signal: AbortSignal): Promise<void> {
+  private async registerNewDevice(socket: CompanionSocket, signal: AbortSignal, platform?: string): Promise<void> {
     const giveBack = socket.connection.reserveRegistration();
     if (!giveBack) return;
     this.logger.debug('Registering new companion device');
-    const { device, token } = await this.service.createDevice(signal).catch((error: unknown) => {
+    const { device, token } = await this.service.createDevice(signal, platform).catch((error: unknown) => {
       giveBack();
       throw error;
     });
 
+    const pinPhotos = isIpad(platform) ? await this.pinPhotos.forApp(device) : undefined;
     this.gatewayService.deviceConnected(socket, device);
+    // From here on it hears when the server allows or forbids photos: its setup asks about them.
+    socket.platform = platform ?? null;
     socket.connection.signedIn();
-    socket.sendEvent(CompanionEventType.COMPANION_REGISTER_RESPONSE, { id: device.id, token });
+    socket.sendEvent(CompanionEventType.COMPANION_REGISTER_RESPONSE, {
+      id: device.id,
+      token,
+      ...(pinPhotos && { pinPhotos }),
+    });
+    // Not awaited: a sign-in that arrives meanwhile would be ignored.
+    if (pinPhotos) void this.pinPhotos.catchUp(device.id, pinPhotos);
     this.logger.log(`New companion device registered with id ${device.id}`);
   }
 
@@ -69,31 +92,56 @@ export class CompanionAuthHandler {
       return this.refuseSignIn(socket);
     }
 
-    await this.service.touchLastConnection(device, appVersion);
-    socket.platform = platform ?? null;
+    await this.service.touchLastConnection(device, appVersion, {
+      platform,
+      canLock: payload.canLock,
+      cameraAccess: payload.cameraAccess,
+    });
+    socket.platform = platform ?? device.platform ?? null;
     socket.arch = arch ?? null;
 
     const resources = await this.gatewayService.getResourcesForDevice(device.id);
-    this.gatewayService.deviceConnected(socket, device);
-    const locked = await this.lockedNow(socket, device);
-    if (locked === null) {
-      this.logger.warn(`Companion device ${id} was deleted while it signed in`);
-      this.refuseSignIn(socket);
-      this.gatewayService.disconnectDevice(id);
-      this.gatewayService.deviceRemoved(id);
+    if (isIpad(socket.platform)) {
+      const pinPhotos = await this.pinPhotos.forApp(device);
+      await this.ipads.signIn(socket, device.id, (state) =>
+        state
+          ? this.welcome(socket, device, resources, { ...state, pinPhotos })
+          : this.deletedMeanwhile(socket, device.id),
+      );
+      void this.pinPhotos.catchUp(device.id, pinPhotos);
       return;
     }
+    this.gatewayService.deviceConnected(socket, device);
+    const locked = await this.lockedNow(socket, device);
+    if (locked === null) return this.deletedMeanwhile(socket, device.id);
+    this.welcome(socket, device, resources, { locked });
+    await this.maybeSendUpdateAvailable(socket, payload);
+  }
+
+  private welcome(
+    socket: CompanionSocket,
+    device: CompanionDeviceRecord,
+    resources: CompanionAuthenticatedDto['resources'],
+    state: Pick<CompanionAuthenticatedDto, 'locked' | 'commandId' | 'pinPhotos'>,
+  ): void {
     socket.connection.signedIn();
-    socket.sendEvent(CompanionEventType.COMPANION_AUTHENTICATED, {
+    const answer: CompanionAuthenticatedDto = {
       deviceId: device.id,
       name: device.name,
       resources,
-      locked,
+      ...state,
       autoLogoffSeconds: device.autoLogoffSeconds,
-    });
+      pinEvents: true,
+    };
+    socket.sendEvent(CompanionEventType.COMPANION_AUTHENTICATED, answer);
+    this.logger.log(`Companion device ${device.id} authenticated successfully`);
+  }
 
-    this.logger.log(`Companion device ${id} authenticated successfully`);
-    await this.maybeSendUpdateAvailable(socket, payload);
+  private deletedMeanwhile(socket: CompanionSocket, id: number): void {
+    this.logger.warn(`Companion device ${id} was deleted while it signed in`);
+    this.refuseSignIn(socket);
+    this.gatewayService.disconnectDevice(id);
+    this.gatewayService.deviceRemoved(id);
   }
 
   private refuseSignIn(socket: CompanionSocket): void {

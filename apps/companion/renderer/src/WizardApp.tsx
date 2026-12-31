@@ -7,6 +7,7 @@ import { PinEntryStep } from './steps/PinEntryStep';
 import { PinSetupStep } from './steps/PinSetupStep';
 import { RegisterStep } from './steps/RegisterStep';
 import { SettingsStep } from './steps/SettingsStep';
+import { UnsentStep } from './steps/UnsentStep';
 import { UrlStep } from './steps/UrlStep';
 import { t } from './translate';
 import type { CompanionSettings, Permissions, Step } from './types';
@@ -23,12 +24,17 @@ export function WizardApp() {
   const [registered, setRegistered] = useState(false);
   const [connected, setConnected] = useState(false);
 
+  const [disconnecting, setDisconnecting] = useState(false);
+  /** Entries for the audit log that would be lost. */
+  const [unsent, setUnsent] = useState(0);
+
   const [pinInput, setPinInput] = useState('');
   const [pinConfirm, setPinConfirm] = useState('');
   const [pinSetupError, setPinSetupError] = useState('');
 
   const [pinEntry, setPinEntry] = useState('');
   const [pinEntryError, setPinEntryError] = useState('');
+  const [checkingPin, setCheckingPin] = useState(false);
 
   const [appSettings, setAppSettings] = useState<CompanionSettings>({
     idleTimeoutMinutes: 15,
@@ -116,6 +122,12 @@ export function WizardApp() {
     setStep('url');
   }
 
+  /** Every try gets an entry in the audit log, so a second press while one runs must not be another one. */
+  async function submitPin() {
+    setCheckingPin(true);
+    await handleVerifyPin().finally(() => setCheckingPin(false));
+  }
+
   async function handleVerifyPin() {
     if (pendingAction === 'admin-override') {
       // Main process re-verifies the PIN itself; treat a false return as wrong PIN
@@ -141,8 +153,13 @@ export function WizardApp() {
     }
   }
 
-  async function handleDisconnect() {
-    if (!(await window.companion.disconnect())) {
+  async function handleDisconnect(isLossConfirmed = false) {
+    setDisconnecting(true);
+    const result = await window.companion.disconnect(isLossConfirmed);
+    setDisconnecting(false);
+    if (result.status === 'unsent') return setUnsent(result.count);
+    setUnsent(0);
+    if (result.status === 'pin-required') {
       setPendingAction('settings');
       setStep('pin-entry');
       return;
@@ -205,20 +222,30 @@ export function WizardApp() {
               submitLabel={t(`pin.${pinAction}.submit`)}
               pinEntry={pinEntry}
               error={pinEntryError}
+              isChecking={checkingPin}
               onPinEntryChange={setPinEntry}
-              onSubmit={handleVerifyPin}
+              onSubmit={submitPin}
             />
           )}
-          {step === 'url' && (
+          {step === 'url' && unsent > 0 && (
+            <UnsentStep
+              count={unsent}
+              disconnecting={disconnecting}
+              onConfirm={() => handleDisconnect(true)}
+              onBack={() => setUnsent(0)}
+            />
+          )}
+          {step === 'url' && unsent === 0 && (
             <UrlStep
               serverUrl={serverUrl}
               connectError={connectError}
               connecting={connecting}
               registered={registered}
               connected={connected}
+              disconnecting={disconnecting}
               onServerUrlChange={setServerUrl}
               onConnect={handleConnect}
-              onDisconnect={pendingAction === 'settings' ? handleDisconnect : undefined}
+              onDisconnect={pendingAction === 'settings' ? () => handleDisconnect() : undefined}
               onChangePin={pendingAction === 'settings' ? () => setStep('pin-setup') : undefined}
               onOpenSettings={pendingAction === 'settings' ? () => setStep('settings') : undefined}
             />

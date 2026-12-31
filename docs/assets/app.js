@@ -161,11 +161,17 @@ window.$docsify = {
     errorText: currentLang === 'de' ? 'Fehler' : 'Error',
     successText: currentLang === 'de' ? 'Kopiert!' : 'Copied!',
   },
-  // Titles of the note, tip and warning boxes.
+  // Titles of the note, tip, warning and important boxes.
   'flexible-alerts': {
     note: { label: currentLang === 'de' ? 'Hinweis' : 'Note' },
     tip: { label: currentLang === 'de' ? 'Tipp' : 'Tip' },
     warning: { label: currentLang === 'de' ? 'Achtung' : 'Warning' },
+    // Not one of the plugin's own types: without an icon and a class it would show as plain text.
+    important: {
+      label: currentLang === 'de' ? 'Wichtig' : 'Important',
+      icon: 'icon-attention',
+      className: 'attention',
+    },
   },
   themeable: {
     readyTransition: true,

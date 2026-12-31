@@ -1,4 +1,5 @@
 import { useCallback } from 'react';
+import { IPAD_REASONS } from '@attraccess/application-models';
 import { useTranslations } from '@attraccess/plugins-frontend-ui';
 import { DeviceFailure, getDeviceFailure } from './getDeviceFailure';
 import en from './en.json';
@@ -12,6 +13,9 @@ export interface DeviceFailureText {
   description: string;
 }
 
+/** Reasons that say what to do, not why: "Reason:" before them would read wrong. */
+const INSTRUCTIONS: ReadonlySet<string | undefined> = new Set([IPAD_REASONS.notOpen]);
+
 /** The server's reasons come with and without one. */
 const withFullStop = (text: string) => (/[.!?…]$/.test(text) ? text : `${text}.`);
 
@@ -22,11 +26,12 @@ export function useDeviceFailureText() {
   const describe = useCallback(
     (failure: DeviceFailure, context: DeviceFailureContext): DeviceFailureText => {
       const { kind, deviceName, reason } = failure;
-      const reasonText = reason?.[language === 'de' ? 'de' : 'en'];
+      const reasonText = withFullStop(reason?.[language === 'de' ? 'de' : 'en'] ?? '');
+      const why = INSTRUCTIONS.has(reason?.code) ? reasonText : t('reason', { reason: reasonText });
       const what = t(`${context}.${kind}.${deviceName ? 'named' : 'unnamed'}`, { device: deviceName });
       return {
         title: t(`${context}.title`),
-        description: reasonText ? `${what} ${t('reason', { reason: withFullStop(reasonText) })}` : what,
+        description: reason ? `${what} ${why}` : what,
       };
     },
     [language, t],

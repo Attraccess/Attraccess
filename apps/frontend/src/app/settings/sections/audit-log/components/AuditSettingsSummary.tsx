@@ -18,9 +18,7 @@ export function AuditSettingsSummary() {
       {settings && (
         <>
           <span aria-hidden>·</span>
-          <span>
-            {settings.retention_days} {t('retainedDays')}
-          </span>
+          <span>{t('retainedDays', { days: settings.retention_days })}</span>
         </>
       )}
     </div>

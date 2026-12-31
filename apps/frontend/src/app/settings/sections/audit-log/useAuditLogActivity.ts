@@ -28,6 +28,14 @@ function defaultRetries(
   return retry ?? failureCount < 3;
 }
 
+const PHOTO_POLL_MS = 5000;
+/** Photos arrive seconds after their entry. An iPad without a connection brings them much later: nobody waits for that. */
+const PHOTO_WAIT_MS = 10 * 60_000;
+
+function expectsPhotos({ at, photos }: AuditEntryDto): boolean {
+  return !!photos?.some(({ state }) => state === 'waiting') && Date.now() - Date.parse(at) < PHOTO_WAIT_MS;
+}
+
 /**
  * One page of the audit log, newest or oldest first by the table's sort (kept in the address), paged by a cursor.
  * Called once, by `useAuditLogFilterState`, so the list and the export button share the query and its sort.
@@ -63,6 +71,7 @@ export function useAuditLogActivity({
     }),
     queryOptions: {
       enabled: hasPermission('system.audit.read') && !parsed.error,
+      refetchInterval: (query) => !!query.state.data?.items.some(expectsPhotos) && PHOTO_POLL_MS,
       // Each cursor page shows its own loading state rather than the previous page's entries.
       placeholderData: undefined,
       // A rejected prefix stays rejected: retrying only delays the validation message by the retry backoff.

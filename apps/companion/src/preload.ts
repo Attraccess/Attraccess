@@ -9,7 +9,7 @@ contextBridge.exposeInMainWorld('companion', {
   savePin: (pin: string) => ipcRenderer.invoke('save-pin', pin),
   verifyPin: (pin: string) => ipcRenderer.invoke('verify-pin', pin),
   confirmQuit: () => ipcRenderer.invoke('confirm-quit'),
-  disconnect: () => ipcRenderer.invoke('disconnect'),
+  disconnect: (isLossConfirmed: boolean) => ipcRenderer.invoke('disconnect', isLossConfirmed),
   getSettings: () => ipcRenderer.invoke('get-settings'),
   saveSettings: (s: unknown) => ipcRenderer.invoke('save-settings', s),
   enableAdminOverride: (pin: string) => ipcRenderer.invoke('enable-admin-override', pin),

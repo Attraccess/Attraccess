@@ -74,6 +74,7 @@ test('every maintained source language enforces the 600-line maximum', (t) => {
     'sh',
     'sql',
     'scad',
+    'swift',
     'css',
     'html',
     'mjml',

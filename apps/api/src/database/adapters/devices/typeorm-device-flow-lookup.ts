@@ -8,6 +8,9 @@ import type { DeviceFlowLookup, SavedDeviceNode } from '../../../devices/directo
 
 type Query = Parameters<DeviceFlowLookup['findDeviceNodes']>[0];
 
+/** The flows of a deleted resource stay in the database, and the join finds no such resource. */
+const NOT_OF_A_DELETED_RESOURCE = '(flow.resourceId IS NULL OR resource.id IS NOT NULL)';
+
 const flowOf = (flow: Flow, stopped: boolean): SavedDeviceNode['flow'] => ({
   id: flow.id,
   name: flow.name,
@@ -38,6 +41,7 @@ export class TypeOrmDeviceFlowLookup implements DeviceFlowLookup {
       .addSelect(['flow.id', 'flow.name', 'flow.enabled', 'flow.scope', 'flow.resourceId'])
       .addSelect(['resource.id', 'resource.name'])
       .where('node.type IN (:...types)', { types: DEVICE_NODE_TYPES })
+      .andWhere(NOT_OF_A_DELETED_RESOURCE)
       .orderBy('flow.id', 'ASC')
       .addOrderBy('node.id', 'ASC');
     if (provider !== undefined) query.andWhere("node.data ->> 'provider' = :provider", { provider });
@@ -60,6 +64,7 @@ export class TypeOrmDeviceFlowLookup implements DeviceFlowLookup {
       .addSelect(['resource.id', 'resource.name'])
       .addSelect(`flow.stopped -> 'deviceNodes'`, 'deviceNodes')
       .where('flow.stopped IS NOT NULL')
+      .andWhere(NOT_OF_A_DELETED_RESOURCE)
       .orderBy('flow.id', 'ASC');
     if (resourceId !== undefined) query.andWhere('flow.resourceId = :resourceId', { resourceId });
     const { entities, raw } = await query.getRawAndEntities<{ deviceNodes: StoppedDeviceNode[] | null }>();

@@ -36,6 +36,21 @@ export class AuditSettingsDto {
   @Min(1)
   @Max(3650)
   retention_days!: number;
+
+  @ApiProperty({
+    default: true,
+    description:
+      'Whether iPads may take photos after a wrong PIN. Each iPad is asked on its own; false forbids it for all.',
+  })
+  @IsBoolean()
+  pin_photos_allowed!: boolean;
+
+  @ApiProperty({
+    default: true,
+    description: 'Whether the PIN screen of an iPad that takes photos after a wrong PIN says so.',
+  })
+  @IsBoolean()
+  pin_photos_notice!: boolean;
 }
 
 export class UpdateAuditSettingsDto extends PartialType(AuditSettingsDto) {}

@@ -18,6 +18,7 @@ import {
   AUTH_KEYS,
   AUTH_PARENT,
   APP_URL_CHANGED_EVENT,
+  AUDIT_SETTINGS_CHANGED_EVENT,
   LICENSE_KEY_CHANGED_EVENT,
   MESSAGING_KEYS,
   MESSAGING_PARENT,
@@ -36,9 +37,7 @@ import {
 } from './constants';
 
 import { SmtpSettingsDto } from './dto/smtp-settings.dto';
-
 import { UpdateSmtpSettingsDto } from './dto/update-smtp-settings.dto';
-
 import { METRICS_TOGGLE_INVALIDATOR, MetricsToggleInvalidator } from './metrics-toggle-invalidator.token';
 import { EventEmitter2 } from '@nestjs/event-emitter';
 
@@ -136,6 +135,7 @@ export class SettingsService {
     for (const [key, value] of Object.entries(parsed.data)) {
       if (value !== undefined) await this.settingsStore.setPlainSetting('audit', key, JSON.stringify(value));
     }
+    this.eventEmitter?.emit(AUDIT_SETTINGS_CHANGED_EVENT);
     return this.getAuditSettings();
   }
 

@@ -342,6 +342,7 @@ describe('durable audit (PostgreSQL)', () => {
       null,
     );
     expect(await readAuditSettings(fixture.store)).toEqual({
+      ...fixture.config,
       enabled: false,
       domains: [],
       plugin_domains_disabled: [],
