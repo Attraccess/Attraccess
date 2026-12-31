@@ -38,7 +38,7 @@
   "checking": "Die Steuerung wird geprüft…",
   "password": {
     "title": "Diese Steuerung hat ein eigenes Passwort",
-    "text": "Das Werkspasswort funktioniert nicht. Geben Sie das auf der Steuerung eingestellte Passwort ein.",
+    "text": "Das Werkspasswort funktioniert nicht. Geben Sie das auf der Steuerung eingestellte Passwort ein. Wenn Sie es nicht kennen, setzen Sie die Steuerung auf Werkseinstellungen zurück.",
     "username": "Benutzername",
     "password": "Passwort",
     "note": "Wir verwenden es nur für diese Einrichtung und speichern es nicht.",

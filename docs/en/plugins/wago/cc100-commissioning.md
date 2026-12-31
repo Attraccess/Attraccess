@@ -58,7 +58,7 @@ While the Attraccess runtime holds the coprocessor's write permission, WAGO's I/
 ## Commission a controller
 
 1. Open **Devices → All devices → Add device → WAGO controller**. Attraccess searches the network by itself and shows a card for every controller it finds. Select yours and choose **Continue**.
-2. If the factory password does not work, Attraccess asks for the password that is set on the controller. It is used for this setup only and is never saved.
+2. If the factory password does not work, Attraccess asks for the password that is set on the controller. It is used for this setup only and is never saved. A controller that was set up before, by another Attraccess installation too, has such a password. If nobody knows it, reset the controller to factory settings.
 3. Attraccess checks the model, the firmware, the storage and whether the controller reaches the MQTT server. Nothing on the controller has been changed at this point. Use **Make its light blink** to see which controller you are about to set up, enter a **Name** and choose **Erase and set up**.
 4. Wait. The page shows the progress through four steps: checking, preparing, installing and connecting. You can leave the page; you are notified when the setup is done or has failed. Keep the controller switched on.
 5. Choose **Set up connections** to tell Attraccess what is connected to each input and output, or **Later**. Check that each configured input and output is the terminal you expect before you connect equipment.

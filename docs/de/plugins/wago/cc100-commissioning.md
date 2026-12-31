@@ -58,7 +58,7 @@ Solange die Attraccess-Laufzeit die Schreibberechtigung des Koprozessors hält, 
 ## Controller in Betrieb nehmen
 
 1. Öffnen Sie **Geräte → Alle Geräte → Gerät hinzufügen → WAGO-Steuerung**. Attraccess durchsucht das Netzwerk selbst und zeigt für jede gefundene Steuerung eine Karte. Wählen Sie Ihre aus und dann **Weiter**.
-2. Funktioniert das Werkspasswort nicht, fragt Attraccess nach dem auf der Steuerung eingestellten Passwort. Es wird nur für diese Einrichtung verwendet und nie gespeichert.
+2. Funktioniert das Werkspasswort nicht, fragt Attraccess nach dem auf der Steuerung eingestellten Passwort. Es wird nur für diese Einrichtung verwendet und nie gespeichert. Auch eine schon einmal eingerichtete Steuerung, selbst von einer anderen Attraccess-Installation, hat ein solches Passwort. Kennt es niemand, setzen Sie die Steuerung auf Werkseinstellungen zurück.
 3. Attraccess prüft Modell, Firmware, Speicherplatz und ob die Steuerung den MQTT-Server erreicht. Bis hierhin wurde an der Steuerung nichts verändert. Mit **Ihre LED blinken lassen** sehen Sie, welche Steuerung Sie gleich einrichten. Geben Sie einen **Namen** ein und wählen Sie **Löschen und einrichten**.
 4. Warten Sie. Die Seite zeigt den Fortschritt in vier Schritten: prüfen, vorbereiten, installieren und verbinden. Sie können die Seite verlassen; Sie werden benachrichtigt, wenn die Einrichtung abgeschlossen oder fehlgeschlagen ist. Lassen Sie die Steuerung eingeschaltet.
 5. Wählen Sie **Anschlüsse einrichten**, um Attraccess mitzuteilen, was an den Ein- und Ausgängen angeschlossen ist, oder **Später**. Prüfen Sie, dass jeder konfigurierte Ein- und Ausgang die erwartete Klemme ist, bevor Sie Geräte anschließen.

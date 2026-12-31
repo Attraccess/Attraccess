@@ -38,7 +38,7 @@
   "checking": "Checking the controller…",
   "password": {
     "title": "This controller has its own password",
-    "text": "The factory password does not work. Enter the one that was set on the controller.",
+    "text": "The factory password does not work. Enter the one that was set on the controller. If you do not know it, reset the controller to factory settings.",
     "username": "User name",
     "password": "Password",
     "note": "We use it only for this setup and do not save it.",
