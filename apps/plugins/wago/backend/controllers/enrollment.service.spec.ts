@@ -1,3 +1,4 @@
+import { ConflictException } from '@nestjs/common';
 import type { WagoEnrollment } from './enrollment.entity';
 import { controller, createWagoServiceFixture } from '../wago-service.test-fixture';
 import { WagoService } from './service';
@@ -38,6 +39,25 @@ describe('WagoService enrollment and claim lifecycle', () => {
   const withBrokerConfig = (context: Fixture['context']) => {
     (context as unknown as { getMqttServerConfig: jest.Mock }).getMqttServerConfig = jest.fn().mockResolvedValue({});
   };
+
+  it('revokes an undelivered credential before an automatic claim creates a new one', async () => {
+    const candidate = { ...controller(), fingerprint: 'fingerprint', credentialMqttServerId: 2 };
+    const { service, context } = await createService([candidate], [enrollmentRow()]);
+    const provision = jest.fn().mockResolvedValue({ username: 'wago-controller-cc100-01', password: 'secret' });
+    const revoke = jest.fn().mockResolvedValue({ action: 'revoke by hand' });
+    withBrokerConfig(context);
+    (context.getMqttCredentialProvisioning as jest.Mock).mockReturnValue({ provision, revoke });
+    const automaticClaim = () =>
+      service.claim(candidate.id, 'Controller', 'fingerprint', undefined, undefined, { automatic: true });
+
+    await expect(service.claim(candidate.id, 'Controller', 'fingerprint')).rejects.toThrow(ConflictException);
+    await expect(automaticClaim()).rejects.toThrow(ConflictException);
+    expect(provision).not.toHaveBeenCalled();
+
+    revoke.mockResolvedValue(undefined);
+    await automaticClaim();
+    expect(revoke.mock.invocationCallOrder.at(-1)).toBeLessThan(provision.mock.invocationCallOrder[0]);
+  });
 
   it('revokes a claimed controller before deleting its local records', async () => {
     const claimed = { ...controller(), trustState: 'claimed' as const, enrollmentId: null };

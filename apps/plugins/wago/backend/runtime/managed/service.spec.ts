@@ -230,6 +230,34 @@ describe('managed enrolment and durable credential lifecycle', () => {
     });
   });
 
+  it('counts a controller as live once a newer heartbeat and a matching connected state arrived', async () => {
+    await store.tables.controllers.insert({
+      id: 1,
+      hardwareId: 'cc100-1',
+      mqttServerId: 2,
+      trustState: 'claimed',
+      pairingCodeHash: 'fixture',
+      protocolVersion: '1.0.0',
+      runtimeVersion: '1.0.0',
+      capabilities: '[]',
+      lastSeenAt: new Date().toISOString(),
+      createdAt: new Date().toISOString(),
+      updatedAt: new Date().toISOString(),
+    });
+    const state = { streamId: 'boot-1', connected: true, hardwareAvailable: true };
+    const observe = jest.fn().mockReturnValue(state);
+    Object.assign(service['wago'], { getSettings: async () => ({ operationalPrefix: 'attraccess/wago' }) });
+    Object.assign(service['readiness'], { observe });
+
+    await expect(service.live(1, 0)).resolves.toBe(false);
+    service['heartbeats'].set(1, { imageId: artifact.imageId, streamId: 'boot-1', receivedAt: 100 } as never);
+    await expect(service.live(1, 100)).resolves.toBe(false);
+    await expect(service.live(1, 50)).resolves.toBe(true);
+    expect(observe).toHaveBeenCalledWith(2, 'cc100-1', 'attraccess/wago');
+    observe.mockReturnValue({ ...state, streamId: 'boot-0' });
+    await expect(service.live(1, 50)).resolves.toBe(false);
+  });
+
   describe('the image a running controller is told to run', () => {
     const running = `sha256:${'1'.repeat(64)}`;
     const next = `sha256:${'2'.repeat(64)}`;
