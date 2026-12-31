@@ -347,7 +347,7 @@
       "noMaterials": "The printer names no loaded materials, so the model prints in one colour. To keep the colours, load materials or switch the printer on, then slice again.",
       "notOffered": "not offered for slicing",
       "dropped": "Some colours of the file could not be taken over.",
-      "merged": "Different colours of the model print in the same colour, because too few fitting colours are loaded."
+      "merged": "Different colours of the model print in the same colour."
     },
     "more": {
       "outOfRange": "Allowed: {{min}} to {{max}}. The value was not changed.",

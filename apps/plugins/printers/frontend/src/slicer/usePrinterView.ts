@@ -3,7 +3,7 @@ import { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { fetchMachineView } from '../api';
 import { machineViewKey } from '../machine/PrinterPanel';
-import { usePrinterLive } from '../shared/usePrinterLive';
+import { usePrinterLive, whileStarting } from '../shared/usePrinterLive';
 
 /** Null `view`: the person may not see it; undefined: not known yet. */
 export function usePrinterView(printerId: number, resourceId: number | null) {
@@ -13,7 +13,7 @@ export function usePrinterView(printerId: number, resourceId: number | null) {
     queryKey: key,
     queryFn: () => fetchMachineView(resourceId as number),
     enabled: resourceId !== null,
-    refetchInterval: interval,
+    refetchInterval: ({ state }) => interval || whileStarting(state.data),
   });
   const fallback = usePrinterLive(resourceId === null ? undefined : printerId, key);
   if (fallback !== interval) setInterval(fallback);

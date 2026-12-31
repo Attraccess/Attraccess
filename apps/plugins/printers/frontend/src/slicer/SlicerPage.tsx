@@ -94,6 +94,28 @@ function printerToOpen(offered: PrinterStanding[], asked: number | null, last: n
   return known ?? (offered.length === 1 ? offered[0].id : null);
 }
 
+/** What is to be told about the open file that the editor cannot know. */
+function PageNotes({
+  otherShown,
+  isNotOffered,
+  failure,
+}: {
+  /** The printer shown instead of the one that was asked for. */
+  otherShown: string | null;
+  isNotOffered: boolean;
+  /** Why something could not be read again. */
+  failure: Error | null;
+}) {
+  const { t } = usePrinterTranslations();
+  return (
+    <>
+      {otherShown !== null && <Note status="warning">{t('slicer.printer.otherShown', { name: otherShown })}</Note>}
+      {isNotOffered && <Note status="warning">{t('slicer.notOffered')}</Note>}
+      <RefreshNotice error={failure} />
+    </>
+  );
+}
+
 function FilePage({ fileId, named, from }: { fileId: number; named: string | null; from: number | null }) {
   const asked = idOf(named);
   const { t, language } = usePrinterTranslations();
@@ -166,13 +188,11 @@ function FilePage({ fileId, named, from }: { fileId: number; named: string | nul
         isChanged={shown.before !== null}
         backTo={list}
         notes={
-          <>
-            {isOtherShown && (
-              <Note status="warning">{t('slicer.printer.otherShown', { name: context.known.printerName })}</Note>
-            )}
-            {context.data === null && <Note status="warning">{t('slicer.notOffered')}</Note>}
-            <RefreshNotice error={failure} />
-          </>
+          <PageNotes
+            otherShown={isOtherShown ? context.known.printerName : null}
+            isNotOffered={context.data === null}
+            failure={failure}
+          />
         }
         onPrinter={open}
       />

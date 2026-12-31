@@ -5,15 +5,11 @@ import type { BuildVolume, PlateObject } from '../../../shared/slicer/types';
 import type { Room } from './EditorLayout';
 import { scaledBy, turnedBy } from './objectEdits';
 import type { PlateCheck } from './plateCheck';
+import { plateRoom } from './plateRoom';
 import { PlateTools, type PlateHistory } from './PlateTools';
 import { PlateView, type TakePicture } from './PlateView';
 import { useSize } from './useSize';
 import type { PlateState, PlateTool } from './scene/plateScene';
-
-/** The distance of what floats over the plate to the edge and to each other. */
-const GAP = 12;
-/** So much of the width is kept for the plate before it moves aside for the numbers of a tool. */
-const LEAST_WIDTH = 420;
 
 export function PlateArea({
   room,
@@ -51,24 +47,14 @@ export function PlateArea({
   const [area, { width }] = useSize();
   const [tools, { width: toolsWidth }] = useSize();
   const [numbers, { width: numbersWidth, height: numbersHeight }] = useSize();
-  const { insets } = room;
-  const left = toolsWidth + GAP;
-  // Only what is on the page: the numbers go away with the tool. On a phone they lie below the plate, elsewhere at its
-  // side, or above it in a window too low or too narrow for that.
-  const isBeside = !room.isSheet && room.toolColumns === 1 && width - insets.right - left - numbersWidth >= LEAST_WIDTH;
-  const covered = numbersHeight ? numbersHeight + GAP : 0;
+  const { isBeside, insets } = plateRoom(room, width, toolsWidth, { width: numbersWidth, height: numbersHeight });
   const change = (id: string, to: (object: PlateObject) => PlateObject, step?: string) =>
     onObjects((list) => list.map((item) => (item.id === id ? to(item) : item)), step);
   return (
     <div ref={area} className="pr:absolute pr:inset-0" hidden={isHidden}>
       <PlateView
         volume={volume}
-        insets={{
-          right: insets.right + room.cornerWidth,
-          left: left + (isBeside && numbersWidth ? numbersWidth + GAP : 0),
-          top: insets.top + (isBeside || room.isSheet ? 0 : covered),
-          bottom: insets.bottom + (room.isSheet ? covered : 0),
-        }}
+        insets={insets}
         picture={picture}
         state={{ ...state, marked: check.marked }}
         events={{
@@ -90,6 +76,7 @@ export function PlateArea({
       {isLoading && <Spinner className="pr:absolute pr:inset-0 pr:m-auto" />}
       <PlateTools
         room={room}
+        isBeside={isBeside}
         toolsRef={tools}
         numbersRef={numbers}
         objects={objects}

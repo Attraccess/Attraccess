@@ -104,7 +104,7 @@ export function EditorLayout({
       </div>
       {isSheetOpen && (
         <div id={content} className="pr:flex pr:min-h-0 pr:flex-1 pr:flex-col">
-          <div className="pr:shrink-0 pr:px-4 pr:pt-3">{top}</div>
+          <div className="pr:shrink-0 pr:border-b pr:border-border pr:px-4 pr:py-3">{top}</div>
           <div className="pr:min-h-0 pr:flex-1 pr:overflow-y-auto pr:overscroll-contain pr:px-4 pr:py-4">{body}</div>
         </div>
       )}

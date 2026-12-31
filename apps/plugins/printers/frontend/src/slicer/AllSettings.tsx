@@ -31,11 +31,16 @@ export function AllSettings({
   const isFirst = useRef(true);
   // The tabs are drawn anew after a search, scrolled to their start.
   useEffect(() => {
-    if (!isFirst.current && !isSearching)
+    const isBack = !isFirst.current && !isSearching;
+    isFirst.current = false;
+    if (!isBack) return undefined;
+    // The list of tabs fills itself only after this.
+    const frame = requestAnimationFrame(() =>
       box.current
         ?.querySelector('[role=tab][aria-selected=true]')
-        ?.scrollIntoView?.({ block: 'nearest', inline: 'nearest' });
-    isFirst.current = false;
+        ?.scrollIntoView?.({ block: 'nearest', inline: 'nearest' }),
+    );
+    return () => cancelAnimationFrame(frame);
   }, [isSearching]);
   const nameOf = (item: OptionGroup) => t(`slicer.group.${item}`);
 

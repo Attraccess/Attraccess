@@ -1,4 +1,5 @@
 // A finished slice in the settings panel: what it takes, what it was made with and what to know before printing.
+import { useId } from 'react';
 import { Button } from '@attraccess/plugins-frontend-ui';
 import type { JobView, SliceChoices, SlicerContext, SliceStats } from '../../../shared/slicer/types';
 import { keepsProfileStrength } from '../../../shared/slicer/materials';
@@ -26,6 +27,7 @@ export function ResultPanel({
   onChange: () => void;
 }) {
   const { t, language } = usePrinterTranslations();
+  const heading = useId();
   const used = [
     choices.process === null ? t(`slicer.quality.${choices.quality}`) : null,
     stats.process,
@@ -48,8 +50,10 @@ export function ResultPanel({
       ))}
       <section className="pr:flex pr:flex-col pr:gap-1">
         <div className="pr:flex pr:items-center pr:justify-between pr:gap-2">
-          <h2 className="pr:text-sm pr:font-medium">{t('slicer.check.settingsUsed')}</h2>
-          <Button size="sm" variant="secondary" onPress={onChange}>
+          <h2 id={heading} className="pr:text-sm pr:font-medium">
+            {t('slicer.check.settingsUsed')}
+          </h2>
+          <Button size="sm" variant="secondary" aria-describedby={heading} onPress={onChange}>
             {t('slicer.printer.change')}
           </Button>
         </div>

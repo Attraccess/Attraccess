@@ -23,9 +23,10 @@ export function FilamentChoices({
       ? t('slicer.choices.filamentIn', { slot: slotName(slot.name, t) })
       : t('slicer.choices.filament');
     return (
-      <div key={place} className="pr:flex pr:items-end pr:gap-2">
+      <div key={place} className="pr:flex pr:items-start pr:gap-2">
         {loaded?.color && (
-          <span className="pr:pb-2.5">
+          // Beside the field, also with a hint below it.
+          <span className="pr:pt-8.5">
             <ColorDot color={loaded.color} />
           </span>
         )}

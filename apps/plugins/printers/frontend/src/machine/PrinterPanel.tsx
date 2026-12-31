@@ -12,7 +12,7 @@ import { isRunning } from '../shared/format';
 import { RefreshNotice } from '../shared/RefreshNotice';
 import { StateChip } from '../shared/StateChip';
 import { canSlice, fetchSlicer, slicerPath } from '../slicer/slicerApi';
-import { usePrinterLive } from '../shared/usePrinterLive';
+import { usePrinterLive, whileStarting } from '../shared/usePrinterLive';
 import { CameraPicture } from './CameraPicture';
 import { PrintControls } from './PrintControls';
 import { PrintFileDialog } from './PrintFileDialog';
@@ -31,7 +31,7 @@ export function PrinterPanel({ resourceId, compact = false }: { resourceId: numb
   const query = useQuery({
     queryKey: machineViewKey(resourceId),
     queryFn: () => fetchMachineView(resourceId),
-    refetchInterval: interval,
+    refetchInterval: ({ state }) => interval || whileStarting(state.data),
   });
   const view = query.data;
   const navigate = useNavigate();

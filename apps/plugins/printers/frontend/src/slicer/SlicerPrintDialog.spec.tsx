@@ -68,7 +68,11 @@ describe('with a session', () => {
     mount(<Page before={ready} />);
     await confirmBed();
     fireEvent.click(await button('Start print'));
-    expect((await screen.findByRole('alert')).textContent).toContain('The file path is not supported.');
+    const alert = await screen.findByRole('alert');
+    expect(alert.textContent).toContain('The file path is not supported.');
+    // Below what scrolls, so it is seen on a phone too.
+    expect(alert.closest('.modal__body')).toBeNull();
+    expect(document.querySelector('.modal__body')).not.toBeNull();
     expect(calls.onStarted).not.toHaveBeenCalled();
     expect((await button('Start print')).disabled).toBe(false);
   });
@@ -77,7 +81,7 @@ describe('with a session', () => {
     vi.mocked(fetchFiles).mockResolvedValue([{ ...FILE, outdated: 'printer' as never }]);
     mount(<Page before={ready} />);
     expect(await screen.findByText('The sliced result was deleted. Slice again.')).toBeTruthy();
-    expect((await button('Start print')).disabled).toBe(true);
+    expect(screen.queryByRole('button', { name: 'Start print' })).toBeNull();
     fireEvent.click(await button('Cancel'));
     expect(calls.onOutdated).toHaveBeenCalledWith(null);
   });
@@ -103,6 +107,13 @@ describe('without a session', () => {
     expect(startPrint).not.toHaveBeenCalled();
     fireEvent.click(await button('Start print'));
     await waitFor(() => expect(calls.onStarted).toHaveBeenCalled());
+  });
+
+  it('asks for none when the result is gone by then', async () => {
+    vi.mocked(fetchFiles).mockResolvedValue([]);
+    withHost();
+    expect(await screen.findByText('The sliced result was deleted. Slice again.')).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Session on 2' })).toBeNull();
   });
 
   it('starts nothing when it is cancelled', async () => {

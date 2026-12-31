@@ -30,7 +30,7 @@ export function QualityProfiles({
   return (
     <Disclosure isExpanded={isOpen} onExpandedChange={setOpen}>
       <Disclosure.Heading>
-        <Disclosure.Trigger className="pr:flex pr:w-full pr:items-center pr:justify-between pr:text-sm pr:font-medium">
+        <Disclosure.Trigger className="pr:flex pr:w-full pr:items-center pr:justify-between pr:gap-2 pr:text-left pr:text-sm pr:font-medium">
           {title}
           <Disclosure.Indicator />
         </Disclosure.Trigger>

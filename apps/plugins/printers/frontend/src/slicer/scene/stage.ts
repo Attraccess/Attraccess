@@ -43,6 +43,9 @@ export interface Stage {
 /** Radius in mm; a tiny part is not blown up to a view without any plate around it. */
 const SMALLEST_VIEW = 20;
 
+/** In sizes of the bed; further away the plate would be a dot, and at last behind what the camera sees. */
+const FARTHEST_VIEW = 8;
+
 const isDarkPage = () => document.documentElement.classList.contains('dark');
 
 export function createStage(host: HTMLElement, volume: BuildVolume): Stage {
@@ -79,6 +82,7 @@ export function createStage(host: HTMLElement, volume: BuildVolume): Stage {
   camera.position.set(centre[0] - size * 0.4, centre[1] - size * 1.25, size * 1.15);
   const controls = new OrbitControls(camera, renderer.domElement);
   controls.target.set(centre[0], centre[1], 0);
+  controls.maxDistance = size * FARTHEST_VIEW;
   controls.update();
 
   // How much further away than usual the camera stands, so that the whole plate fits a narrow view.

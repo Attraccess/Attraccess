@@ -162,7 +162,7 @@ it('shows no result while the plate has a change the slicer cannot know', async 
   await enter('Position X (mm)', '70');
   vi.mocked(fetchJob).mockResolvedValue(doneJob);
   await pass(1_600);
-  await screen.findByRole('tab', { name: 'Preview' });
+  await screen.findByRole('radio', { name: 'Preview' });
   expect(screen.queryByText(/ready for/)).toBeNull();
 
   // Saved, the server is asked whether the slice still is one of this plate.

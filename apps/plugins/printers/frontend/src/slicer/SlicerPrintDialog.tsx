@@ -90,11 +90,12 @@ export function SlicerPrintDialog({
   // What the server no longer has cannot be started from here, however it is answered.
   const code = print.error instanceof PrintersApiError ? print.error.code : undefined;
   const isStale = code === 'file_outdated' || code === 'file_missing';
+  /** The list was read and does not have it. */
+  const isGone = files.isSuccess && !files.isFetching && !file;
   const close = () => {
     if (isSending) return;
     void client.invalidateQueries({ queryKey: filesKey });
-    if (isStale || (files.isSuccess && !files.isFetching && !file))
-      onOutdated(code === 'file_outdated' ? errorText(print.error, language) : null);
+    if (isStale || isGone) onOutdated(code === 'file_outdated' ? errorText(print.error, language) : null);
     onClose();
   };
 
@@ -131,11 +132,6 @@ export function SlicerPrintDialog({
         {!view.rights.start && <StatusAlert status="warning" title={t('slicer.check.cannotStart.notAllowed')} />}
         <PrintChecks view={view} start={print} isDisabled={isSending} />
         {isSessionNeeded && <p className="pr:text-xs pr:text-muted">{t('slicer.print.sessionRuns')}</p>}
-        {isSending && (
-          <p className="pr:text-sm pr:text-muted" role="status">
-            {t('dialog.sending')}
-          </p>
-        )}
       </>
     );
   };
@@ -147,8 +143,9 @@ export function SlicerPrintDialog({
         <ModalHeading>{t('slicer.print.title', { name: fileName })}</ModalHeading>
       </ModalHeader>
       <ModalBody className="pr:flex pr:flex-col pr:gap-4">
-        {isSessionNeeded && <Steps isChecking={isChecking} />}
-        {isChecking ? (
+        {isSessionNeeded && !isGone && <Steps isChecking={isChecking} />}
+        {/* Also before the session: it would be started for nothing. */}
+        {isChecking || isGone ? (
           checks()
         ) : (
           <>
@@ -156,18 +153,27 @@ export function SlicerPrintDialog({
             <PluginSessionStart resourceId={resourceId} onSession={() => void onViewChanged()} fallback={elsewhere} />
           </>
         )}
-        {print.error !== null &&
-          (code === 'file_missing' ? (
+      </ModalBody>
+      {/* Not in the scrolled part: how the start went is seen wherever the person is in it. */}
+      {isSending && (
+        <p className="pr:my-3 pr:text-sm pr:text-muted" role="status">
+          {t('dialog.sending')}
+        </p>
+      )}
+      {print.error !== null && (
+        <div className="pr:my-3 pr:shrink-0">
+          {code === 'file_missing' ? (
             <StatusAlert role="alert" status="warning" title={t('slicer.check.gone')} />
           ) : (
             <FailureAlert failure={print.error} data-cy="printers-start-error" />
-          ))}
-      </ModalBody>
+          )}
+        </div>
+      )}
       <ModalFooter>
         <Button variant="secondary" onPress={close} isDisabled={isSending}>
           {t('common.cancel')}
         </Button>
-        {isChecking && (
+        {isChecking && !isGone && (
           <Button
             variant="primary"
             onPress={() => void send()}

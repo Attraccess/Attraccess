@@ -106,10 +106,10 @@ it('keeps the plate behind the layers, so slicing again stores its picture', asy
   vi.mocked(sliceFile).mockResolvedValue({ ...done, id: 2, state: 'waiting', stats: null });
   editor();
   await waitFor(() => expect(createStage).toHaveBeenCalled());
-  fireEvent.click(await screen.findByRole('tab', { name: 'Preview' }));
+  fireEvent.click(await screen.findByRole('radio', { name: 'Preview' }));
   expect(screen.getByTestId('layers')).toBeTruthy();
   expect(dispose).not.toHaveBeenCalled();
-  fireEvent.click(screen.getByRole('tab', { name: 'Prepare' }));
+  fireEvent.click(screen.getByRole('radio', { name: 'Prepare' }));
   fireEvent.click(await screen.findByRole('option', { name: /^Strong/ }));
   fireEvent.click(await screen.findByRole('button', { name: 'Slice again' }));
   await waitFor(() => expect(sliceFile).toHaveBeenCalledWith(5, 3, 'r1', picture));
@@ -157,14 +157,14 @@ it('refuses a size the server would not keep and says the limits', async () => {
 it('keeps the tabs over the plate when a change outdates the result, and clears a size warning', async () => {
   vi.mocked(fetchJob).mockResolvedValue(done);
   editor();
-  const layers = await screen.findByRole('tab', { name: 'Preview' });
+  const layers = await screen.findByRole('radio', { name: 'Preview' });
   const size = await toolField('Size (%)');
   fireEvent.change(size, { target: { value: '1000000' } });
   fireEvent.blur(size);
   await turnPart();
   expect(screen.queryByText(/The size can be/)).toBeNull();
-  expect(screen.getByRole('tab', { name: 'Preview' })).toBe(layers);
-  expect(layers.getAttribute('aria-disabled')).toBe('true');
+  expect(screen.getByRole('radio', { name: 'Preview' })).toBe(layers);
+  expect((layers as HTMLButtonElement).disabled).toBe(true);
 });
 
 it('keeps settings the person may not use on this printer, and names them', async () => {

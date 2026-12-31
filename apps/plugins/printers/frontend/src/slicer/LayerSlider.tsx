@@ -2,6 +2,9 @@
 import { Slider } from '@heroui/react';
 import { usePrinterTranslations } from '../i18n';
 
+/** The length of the thumb in px. */
+const THUMB = 40;
+
 export function LayerSlider({
   shown,
   layers,
@@ -37,7 +40,10 @@ export function LayerSlider({
           </Slider.Track>
         </Slider>
         <output
-          style={{ bottom: `${(100 * (shown - 1)) / Math.max(layers.length - 1, 1)}%` }}
+          // The middle of the thumb stops half its size before each end.
+          style={{
+            bottom: `calc(${THUMB / 2}px + (100% - ${THUMB}px) * ${(shown - 1) / Math.max(layers.length - 1, 1)})`,
+          }}
           className="pr:pointer-events-none pr:absolute pr:right-full pr:mr-5 pr:translate-y-1/2 pr:rounded-lg pr:bg-surface pr:px-2 pr:py-1 pr:whitespace-nowrap pr:text-foreground pr:shadow"
         >
           {text}

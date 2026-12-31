@@ -16,6 +16,7 @@ export type PlateHistory = Pick<PlateActions, 'undo' | 'redo' | 'canUndo' | 'can
 
 export function PlateTools({
   room,
+  isBeside,
   toolsRef,
   numbersRef,
   objects,
@@ -34,6 +35,8 @@ export function PlateTools({
   onRefused,
 }: {
   room: Room;
+  /** The numbers of a tool have room at the side of the plate. */
+  isBeside: boolean;
   /** Get the tools and the numbers of the active one, to be measured. */
   toolsRef: Ref<HTMLDivElement>;
   numbersRef: Ref<HTMLDivElement>;
@@ -152,8 +155,8 @@ export function PlateTools({
           </div>
         )}
       </div>
-      {/* On a phone and in a low window there is only room for one of them. */}
-      {!((room.isSheet || room.toolColumns > 1) && isPanelShown) && (
+      {/* Without room at the side they would cover the plate together. */}
+      {!(isPanelShown && !isBeside) && (
         <ObjectsCard
           objects={objects}
           colors={colors}

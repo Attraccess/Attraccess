@@ -12,6 +12,7 @@ import {
   fetchMachineOptions,
   saveSlicing,
   type ImportedProfile,
+  type MachineOptions,
   type MachineProfile,
   type SlicingView,
 } from '../slicerApi';
@@ -24,6 +25,17 @@ import { draftOf, proposed, setupOf, type SetupDraft } from './setupDraft';
 
 const SWITCHES = ['membersMaySlice', 'membersAdvanced'] as const;
 type Patch = Parameters<typeof saveSlicing>[1];
+
+/** A printing profile was chosen that does not fit its nozzle any more, or is gone. */
+const isProcessLost = (draft: SetupDraft, options: ReadonlyMap<string, MachineOptions | undefined>) =>
+  [...options].some(
+    ([nozzle, known]) =>
+      known &&
+      QUALITIES.some((quality) => {
+        const ref = draft.processes[nozzle]?.[quality];
+        return ref && !known.processes.some((item) => item.key === profileKey(ref));
+      }),
+  );
 
 export function SlicingForm({
   printerId,
@@ -70,20 +82,10 @@ export function SlicingForm({
       id,
       label: id.startsWith('imported:') ? t('slicer.setup.gone') : t('slicer.setup.goneNamed', { name: id }),
     });
-  const isProcessLost = nozzleKeys.some((key) => {
-    const known = options.get(key);
-    return (
-      known &&
-      QUALITIES.some((quality) => {
-        const ref = draft.processes[key]?.[quality];
-        return ref && !known.processes.some((item) => item.key === profileKey(ref));
-      })
-    );
-  });
   /** A chosen profile was deleted, or does not fit any more. */
   const gone =
     lost.length > 0 ||
-    isProcessLost ||
+    isProcessLost(draft, options) ||
     draft.machines.some((ref) => ref.source === 'imported' && !imported.some((item) => item.id === ref.id));
   const setup = gone ? null : setupOf(draft);
   const sizeOf = (key: string) =>

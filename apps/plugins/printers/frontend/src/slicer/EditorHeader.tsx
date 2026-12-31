@@ -1,6 +1,6 @@
 // The bar above the canvas: back, the file and whether it is saved, prepare or preview, and the settings panel.
 import type { ReactNode } from 'react';
-import { Tabs, Tooltip } from '@heroui/react';
+import { ToggleButton, ToggleButtonGroup, Tooltip } from '@heroui/react';
 import { Button, PageHeader } from '@attraccess/plugins-frontend-ui';
 import {
   BoxIcon,
@@ -29,23 +29,22 @@ export function SideSwitch({
 }) {
   const { t } = usePrinterTranslations();
   return (
-    <Tabs
-      selectedKey={side}
-      disabledKeys={hasResult ? [] : ['preview']}
-      onSelectionChange={(key) => onSide(key as EditorSide)}
+    <ToggleButtonGroup
+      aria-label={t('slicer.check.view')}
+      selectionMode="single"
+      disallowEmptySelection
+      selectedKeys={[side]}
+      onSelectionChange={([next]) => next && onSide(next as EditorSide)}
     >
-      <Tabs.List aria-label={t('slicer.check.view')}>
-        {/* On a phone the name of the printer needs the room of the icons. */}
-        <Tabs.Tab id="prepare" className="pr:gap-2">
-          <BoxIcon aria-hidden className="pr:size-4 pr:max-sm:hidden" /> {t('slicer.tabs.prepare')}
-          <Tabs.Indicator />
-        </Tabs.Tab>
-        <Tabs.Tab id="preview" className="pr:gap-2">
-          <LayersIcon aria-hidden className="pr:size-4 pr:max-sm:hidden" /> {t('slicer.tabs.preview')}
-          <Tabs.Indicator />
-        </Tabs.Tab>
-      </Tabs.List>
-    </Tabs>
+      {/* On a phone the name of the printer needs the room of the icons. */}
+      <ToggleButton id="prepare">
+        <BoxIcon aria-hidden className="pr:size-4 pr:max-sm:hidden" /> {t('slicer.tabs.prepare')}
+      </ToggleButton>
+      <ToggleButton id="preview" isDisabled={!hasResult}>
+        <ToggleButtonGroup.Separator />
+        <LayersIcon aria-hidden className="pr:size-4 pr:max-sm:hidden" /> {t('slicer.tabs.preview')}
+      </ToggleButton>
+    </ToggleButtonGroup>
   );
 }
 

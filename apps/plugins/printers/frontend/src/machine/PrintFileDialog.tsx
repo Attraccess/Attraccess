@@ -180,12 +180,12 @@ export function PrintFileDialog({
       </ModalBody>
       {/* Not in the scrolled part: how the start went is seen wherever the person is in the lists. */}
       {busy && (
-        <p className="pr:mt-3 pr:text-sm pr:text-muted" role="status">
+        <p className="pr:my-3 pr:text-sm pr:text-muted" role="status">
           {t('dialog.sending')}
         </p>
       )}
       {print.error !== null && (
-        <div className="pr:mt-3 pr:shrink-0">
+        <div className="pr:my-3 pr:shrink-0">
           <FailureAlert failure={print.error} data-cy="printers-start-error" />
         </div>
       )}

@@ -85,7 +85,8 @@ export function LayerView({
       {!scene && <Spinner className="pr:absolute pr:inset-0 pr:m-auto" />}
       <div ref={host} className="pr:absolute pr:inset-0" aria-hidden data-cy="printers-slicer-layers" />
       <div
-        className="pr:pointer-events-none pr:absolute pr:flex pr:items-start pr:justify-between pr:gap-3"
+        // Of its own, or the thumb of the slider would lie on the open sheet.
+        className="pr:pointer-events-none pr:absolute pr:isolate pr:flex pr:items-start pr:justify-between pr:gap-3"
         style={{ left: 12, top: top + 12, right: right + 12, bottom: bottom + 12 }}
       >
         <div className="pr:flex pr:max-h-full pr:min-w-0 pr:flex-col pr:items-start pr:gap-2">

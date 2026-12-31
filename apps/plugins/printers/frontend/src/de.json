@@ -286,7 +286,7 @@
       "strength": "Stabilität",
       "supports": "Stützen, nur wo nötig",
       "overhangs": "Dieses Modell hat Überhänge. Wahrscheinlich sind Stützen nötig.",
-      "layer": "{{height}} mm Schichten",
+      "layer": "{{height}}-mm-Schichten",
       "plate": "Druckplatte",
       "nozzle": "Düse",
       "otherNozzle": "Der Drucker meldet eine {{mounted}}-mm-Düse, nicht {{chosen}} mm.",
@@ -347,7 +347,7 @@
       "noMaterials": "Der Drucker nennt keine eingelegten Materialien, deshalb wird das Modell einfarbig gedruckt. Um die Farben zu behalten, legen Sie Materialien ein oder schalten Sie den Drucker ein, und slicen Sie dann neu.",
       "notOffered": "nicht zum Slicen angeboten",
       "dropped": "Einige Farben der Datei konnten nicht übernommen werden.",
-      "merged": "Verschiedene Farben des Modells werden in derselben Farbe gedruckt, weil zu wenige passende Farben eingelegt sind."
+      "merged": "Verschiedene Farben des Modells werden in derselben Farbe gedruckt."
     },
     "more": {
       "outOfRange": "Erlaubt: {{min}} bis {{max}}. Der Wert wurde nicht geändert.",
@@ -488,10 +488,10 @@
     "problem": {
       "off_bed": "{{name}} steht über die Platte hinaus.",
       "too_tall": "{{name}} ist für diesen Drucker zu hoch.",
-      "not_offered": "{{slot}} enthält {{type}}. Dieses Material wird für diesen Drucker nicht zum Slicen angeboten. Wählen Sie für diese Farbe einen anderen Platz oder legen Sie ein anderes Material ein.",
+      "not_offered": "{{slot}} enthält {{type}}. Dieses Material wird für diesen Drucker nicht zum Slicen angeboten. Wählen Sie für diese Farbe einen anderen Materialplatz oder legen Sie ein anderes Material ein.",
       "spool_not_offered": "Im Drucker ist {{type}} eingelegt. Dieses Material wird nicht zum Slicen angeboten. Legen Sie ein anderes Material ein oder wählen Sie das Filamentprofil selbst.",
-      "mixed_materials": "{{types}} können nicht zusammen gedruckt werden. Wählen Sie Plätze mit Materialien, die zusammenpassen.",
-      "mixed_spools": "Ein Druck verwendet entweder die externe Spule oder das AMS, nicht beides. Wählen Sie andere Plätze.",
+      "mixed_materials": "{{types}} können nicht zusammen gedruckt werden. Wählen Sie Materialplätze, deren Materialien zusammenpassen.",
+      "mixed_spools": "Ein Druck verwendet entweder die externe Spule oder das AMS, nicht beides. Wählen Sie andere Materialplätze.",
       "nozzleGone": "Die gewählte Düse wird nicht mehr angeboten. Wählen Sie eine andere.",
       "plateGone": "Die gewählte Druckplatte wird nicht mehr angeboten. Wählen Sie eine andere.",
       "processGone": "Das gewählte Druckprofil wird nicht mehr angeboten. Wählen Sie ein anderes.",
@@ -709,7 +709,7 @@
       "needsSession": "Zum Drucken brauchen Sie eine eigene Sitzung an {{name}}.",
       "sessionElsewhere": "Starten Sie die Sitzung auf der Seite der Ressource. Die Datei ist dort dann schon ausgewählt.",
       "toResource": "Ressource öffnen",
-      "doneAbout": "Fertig etwa {{time}}",
+      "doneAbout": "Fertig gegen {{time}}",
       "sessionRuns": "Ihre Sitzung läuft. Sie läuft weiter, auch wenn Sie keinen Druck starten.",
       "started": "Der Druck wurde gestartet."
     },
