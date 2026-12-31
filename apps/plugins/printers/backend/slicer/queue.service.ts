@@ -289,6 +289,7 @@ export class SliceQueue implements OnModuleInit, OnModuleDestroy, OnApplicationS
           slotMapping: result.slotMapping,
           input,
           setup,
+          made: result.made,
         },
         async (scope) => {
           if ((await this.jobs.get(job.id, { scope }))?.state !== 'running') throw new NotWanted();

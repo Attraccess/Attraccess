@@ -259,7 +259,7 @@ describe('the routes for members', () => {
       materials: [0, 1].map((slot) => ({ slot, name: `Slot ${slot}`, type: 'PLA', color: null, loaded: slot === 0 })),
     });
     const plate = (filaments: unknown) => [
-      { plate: 1, grams: null, durationSeconds: null, hasPreview: false, filaments },
+      { plate: 1, grams: null, durationSeconds: null, hasPreview: false, nozzle: 0.4, filaments },
     ];
     const odd = [{}, plate(null), plate([null]), plate([{ index: 4_294_967_296 }]), plate([{ index: 0, type: 5 }])];
     for (const plates of odd) {

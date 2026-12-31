@@ -118,6 +118,8 @@ const slotMapping = f.json({ column: 'slot_mapping' }).optional();
 const projectId = f.integer({ column: 'project_id' }).optional();
 const input = f.string({ length: 64 }).optional();
 const setup = f.string({ length: 64 }).optional();
+/** `Made`: the nozzle, plate and profiles a result was sliced with. */
+const made = f.json().optional();
 const fileConstraints = {
   indexes: [{ fields: ['printerId' as const, 'userId' as const] }],
   foreignKeys: [
@@ -128,7 +130,7 @@ const fileConstraints = {
 /** As the baseline created it; a migration must not know of columns a later one adds. */
 const filesBaseline = table(fileColumns, fileConstraints);
 const files = table(
-  { ...fileColumns, slotMapping, projectId, input, setup },
+  { ...fileColumns, slotMapping, projectId, input, setup, made },
   { ...fileConstraints, indexes: [...fileConstraints.indexes, { fields: ['userId'] }, { fields: ['projectId'] }] },
 );
 
@@ -181,7 +183,7 @@ const printerSlicing = table(
     membersAdvanced: f.boolean({ column: 'members_advanced' }).withDefault(true),
     /** `SlicingSetup`: which profiles the printer slices with. */
     setup: f.json().optional(),
-    /** `MachineCache`: what those profiles say, so the editor also works while the slicer is unreachable. */
+    /** `MachineCache`: what its printer profiles say, so the editor also works while the slicer is unreachable. */
     machine: f.json().optional(),
   },
   {
@@ -190,14 +192,30 @@ const printerSlicing = table(
   },
 );
 
-/** OrcaSlicer profiles a manager imported. */
-const slicerProfiles = table({
+const slicerProfileColumns = {
   id: f.id(),
   kind: f.string({ length: 16 }),
   name: f.string({ length: 255 }),
   content: f.json(),
   createdAt: f.timestamp({ column: 'created_at' }).withDefault({ now: true }),
-});
+};
+/** `ProfileInfo`: what the slicer made of it; null while it could not be asked. */
+const profileInfo = f.json().optional();
+const slicerProfilesBaseline = table(slicerProfileColumns);
+/** OrcaSlicer profiles a manager imported. */
+const slicerProfiles = table({ ...slicerProfileColumns, info: profileInfo });
+
+/** What OrcaSlicer's own profiles for one printer profile say. Printers of the same model share it. */
+const slicerMachines = table(
+  {
+    /** `<vendor>/<printer profile>`. */
+    key: f.string({ length: 300 }),
+    /** `BuiltinProfiles`. */
+    profiles: f.json(),
+    fetchedAt: f.timestamp({ column: 'fetched_at' }),
+  },
+  { primaryKey: ['key'] },
+);
 
 /** A file of a person in the slicer: the models and what is the same on every printer. */
 const sliceProjects = table(
@@ -221,28 +239,34 @@ const sliceProjects = table(
   { indexes: [{ fields: ['userId'] }, { fields: ['lastUsedAt'] }] },
 );
 
+const slicePlateColumns = {
+  id: f.id(),
+  projectId: f.integer({ column: 'project_id' }),
+  printerId: f.integer({ column: 'printer_id' }),
+  /** `Record<objectId, PlateSpot>`. */
+  spots: f.json(),
+  /** The settings of "More options" that belong to the printer. */
+  advanced: f.json(),
+  writeId: writeId(),
+  usedAt: f.timestamp({ column: 'used_at' }),
+};
+/** `PrinterChoices`: the nozzle, the plate and the profiles; null: all as usual. */
+const plateChoices = f.json().optional();
+const slicePlateConstraints = {
+  indexes: [{ fields: ['projectId' as const, 'printerId' as const], unique: true }, { fields: ['printerId' as const] }],
+  foreignKeys: [
+    {
+      fields: ['projectId' as const],
+      references: 'sliceProjects',
+      referencedFields: ['id'],
+      onDelete: 'cascade' as const,
+    },
+    { fields: ['printerId' as const], references: 'printers', referencedFields: ['id'], onDelete: 'cascade' as const },
+  ],
+};
+const slicePlatesBaseline = table({ ...slicePlateColumns, material: f.string().optional() }, slicePlateConstraints);
 /** What one printer has of its own of a file: where the objects stand on it, and its settings. */
-const slicePlates = table(
-  {
-    id: f.id(),
-    projectId: f.integer({ column: 'project_id' }),
-    printerId: f.integer({ column: 'printer_id' }),
-    /** `Record<objectId, PlateSpot>`. */
-    spots: f.json(),
-    material: f.string().optional(),
-    /** The settings of "More options" that belong to the printer. */
-    advanced: f.json(),
-    writeId: writeId(),
-    usedAt: f.timestamp({ column: 'used_at' }),
-  },
-  {
-    indexes: [{ fields: ['projectId', 'printerId'], unique: true }, { fields: ['printerId'] }],
-    foreignKeys: [
-      { fields: ['projectId'], references: 'sliceProjects', referencedFields: ['id'], onDelete: 'cascade' },
-      { fields: ['printerId'], references: 'printers', referencedFields: ['id'], onDelete: 'cascade' },
-    ],
-  },
-);
+const slicePlates = table({ ...slicePlateColumns, choices: plateChoices }, slicePlateConstraints);
 
 const sliceJobs = table(
   {
@@ -307,6 +331,7 @@ export const printersStorage = definePluginStorage({
     slicerSettings,
     printerSlicing,
     slicerProfiles,
+    slicerMachines,
     sliceProjects,
     slicePlates,
     sliceJobs,
@@ -337,9 +362,9 @@ export const printersStorage = definePluginStorage({
         step.createTable('filePrinters', filePrinters),
         step.createTable('slicerSettings', slicerSettings),
         step.createTable('printerSlicing', printerSlicing),
-        step.createTable('slicerProfiles', slicerProfiles),
+        step.createTable('slicerProfiles', slicerProfilesBaseline),
         step.createTable('sliceProjects', sliceProjects),
-        step.createTable('slicePlates', slicePlates),
+        step.createTable('slicePlates', slicePlatesBaseline),
         step.createTable('sliceJobs', sliceJobs),
       ],
       // Files of before are offered on the one printer they were uploaded to.
@@ -359,8 +384,22 @@ export const printersStorage = definePluginStorage({
     },
     {
       version: 3,
-      name: 'error texts',
-      steps: [step.createTable('errorTexts', errorTexts)],
+      name: 'error texts and slicing choices',
+      steps: [
+        step.createTable('errorTexts', errorTexts),
+        step.addColumn('files', 'made', made),
+        step.addColumn('slicerProfiles', 'info', profileInfo),
+        step.createTable('slicerMachines', slicerMachines),
+        step.dropColumn('slicePlates', 'material'),
+        step.addColumn('slicePlates', 'choices', plateChoices),
+      ],
+      // Slicing settings and results have a new form. Printers, models and uploaded files stay; slicing is set up again.
+      data: async ({ tables }) => {
+        await tables['printerSlicing'].update({}, { setup: null, machine: null });
+        await tables['sliceJobs'].delete({});
+        await tables['slicePlates'].delete({});
+        await tables['files'].delete({ projectId: { isNull: false } });
+      },
     },
   ],
 });
@@ -371,6 +410,7 @@ export type FileRow = PluginStorageRow<typeof files>;
 export type SettingsRow = PluginStorageRow<typeof settings>;
 export type SlicerSettingsRow = PluginStorageRow<typeof slicerSettings>;
 export type PrinterSlicingRow = PluginStorageRow<typeof printerSlicing>;
+export type SlicerMachineRow = PluginStorageRow<typeof slicerMachines>;
 export type SlicerProfileRow = PluginStorageRow<typeof slicerProfiles>;
 export type SliceProjectRow = PluginStorageRow<typeof sliceProjects>;
 export type SliceJobRow = PluginStorageRow<typeof sliceJobs>;

@@ -6,13 +6,16 @@ import { mkdir, rm } from 'node:fs/promises';
 import { join } from 'node:path';
 import { onBed, overlaps, type Rect } from '../../shared/slicer/geometry';
 import {
+  profileKey,
+  type BuildVolume,
   type FilamentSlot,
   type Localized,
   type MeshInfo,
+  type ProfileRef,
   type SliceStats,
-  type SlicingSetup,
 } from '../../shared/slicer/types';
 import { applicableOptions } from '../../shared/slicer/options';
+import { processKeyOf } from '../../shared/slicer/materials';
 import { failureText, PrinterFailure, type FailureCode } from '../control/failure';
 import { EXTERNAL_SPOOL_SLOT, type MaterialSlot, type PrinterSnapshot } from '../drivers/contract';
 import { readSlicedFile } from '../files/sliced-file';
@@ -26,10 +29,11 @@ import type { ToolpathResult } from './heavy/tasks';
 import { MAX_PLATE_BYTES, MAX_RESULT_BYTES, MAX_TRIANGLES } from './limits';
 import { planSlice, withOverrides, type Plan } from './plan';
 import { SlicePlates, type PlateView } from './plate.service';
-import { inputOf } from './plates';
-import { SlicerProfiles, type MachineCache } from './profiles.service';
+import { inputOf, printerChoicesOf } from './plates';
+import type { ListedProcess } from './offered';
+import { SlicerProfiles, type NozzleOffer } from './profiles.service';
 import { SliceProjects } from './projects.service';
-import { FileReadiness, outputOf, type PrinterSetup } from './readiness.service';
+import { FileReadiness, limitsOn, outputOf, type Made } from './readiness.service';
 import { SlicerSettings } from './settings.service';
 import { warningTexts } from './warnings';
 
@@ -41,6 +45,7 @@ export interface JobResult {
   notices: Localized[];
   /** Printer slot per filament, or null when there is no changer. */
   slotMapping: number[] | null;
+  made: Made;
 }
 
 export const ARTIFACTS = ['file', 'path', 'path-low'] as const;
@@ -72,7 +77,7 @@ const NOTICES = {
 export function slotsOf(materials: readonly MaterialSlot[]): { slots: FilamentSlot[]; spool: FilamentSlot | null } {
   const loaded = materials
     .filter((item) => item.loaded)
-    .map(({ slot, name, type, color }) => ({ slot, name, type, color }));
+    .map(({ slot, name, type, color, filamentId = null }) => ({ slot, name, type, color, filamentId }));
   if (materials.some((item) => item.slot !== EXTERNAL_SPOOL_SLOT)) return { slots: loaded, spool: null };
   return { slots: [], spool: loaded[0] ?? null };
 }
@@ -96,7 +101,9 @@ export interface PreparedSlice {
   project: SliceProjectRow;
   printer: PrinterRow;
   plan: Plan;
-  machine: MachineCache;
+  offer: NozzleOffer;
+  process: ListedProcess;
+  made: Made;
   header: SliceHeader;
   noMaterials: boolean;
 }
@@ -162,45 +169,55 @@ export class Slicing {
 
   /** The plate and settings as they would be sliced now; refuses what cannot be sliced. */
   async plan(printer: PrinterRow, project: SliceProjectRow, view: PlateView, mayUseAdvanced: boolean) {
-    const { setup, machine, limits, hash } = await this.readiness.setupOf(printer);
-    if (!setup || !machine) throw new PrinterFailure('no_profile');
-    if (!hash) throw new PrinterFailure('profile_unknown');
+    const { setup, machine, hashes, profileMissing } = await this.readiness.setupOf(printer);
+    if (!setup || !machine) throw new PrinterFailure(profileMissing ? 'profile_unknown' : 'no_profile');
     const meshes = new Map((project.meshes as MeshInfo[]).map((mesh) => [mesh.id, mesh]));
     if (!view.objects.every((object) => meshes.has(object.meshId))) throw new PrinterFailure('invalid_project');
     const snapshot = this.connections.snapshot(printer.id);
+    const nozzle = view.choices.nozzle ?? setup.nozzle;
+    if (!hashes[nozzle]) throw new PrinterFailure('nozzle_gone');
+    const plate = view.choices.plate ?? setup.plate;
+    if (!setup.plates.includes(plate)) throw new PrinterFailure('plate_gone');
+    const offer = await this.profiles.offer(setup, machine, nozzle);
     // What this printer cannot use, or this person not here, is left out; it stays stored for other printers.
-    const { applied } = applicableOptions(view.choices.advanced, limits, mayUseAdvanced);
-    const choices = { ...view.choices, advanced: applied };
+    const { applied } = applicableOptions(view.choices.advanced, offer.cache.limits, mayUseAdvanced);
+    const choices = { ...view.choices, advanced: applied, process: mayUseAdvanced ? view.choices.process : null };
+    const processKey = processKeyOf(choices, offer.qualities);
+    const process = offer.processes.find(({ key }) => key === processKey);
+    if (!process) throw new PrinterFailure(choices.process ? 'process_gone' : 'profile_unknown');
     const plan = planSlice({
       objects: view.objects,
       meshes,
       extents: await this.plates.extents(view.objects),
       choices,
-      setup,
-      machine,
+      offer,
+      plate,
+      process,
       ...slotsOf(snapshot.materials),
     });
-    return { plan, choices, setup, machine, noMaterials: namesNoMaterials(printer, snapshot) };
+    const made: Made = {
+      nozzle,
+      plate,
+      process: process.key,
+      quality: choices.process ? null : choices.quality,
+      filaments: plan.filaments.map(({ profile }) => profile.key),
+    };
+    return { plan, offer, process, made, setup: hashes[nozzle], noMaterials: namesNoMaterials(printer, snapshot) };
   }
 
   private async header(
     printer: PrinterRow,
-    { plan, choices, setup }: { plan: Plan; choices: PlateView['choices']; setup: SlicingSetup },
+    { plan, process, nozzle }: { plan: Plan; process: ListedProcess; nozzle: ProfileRef },
   ): Promise<SliceHeader> {
     const limits = await this.settings.limits();
     const filaments = [];
-    for (const [index, filament] of plan.filaments.entries()) {
-      const material = setup.materials.find((item) => item.name === filament.material);
-      if (!material) throw new PrinterFailure('profile_unknown');
-      const selection = await this.profiles.selection('filament', material.profile);
-      filaments.push(withOverrides(selection, plan.filamentOverrides[index]));
-    }
+    for (const [index, { profile }] of plan.filaments.entries())
+      filaments.push(
+        withOverrides(await this.profiles.selection('filament', profile.ref), plan.filamentOverrides[index]),
+      );
     return {
-      machine: await this.profiles.selection('machine', setup.machine),
-      process: withOverrides(
-        await this.profiles.selection('process', setup.processes[choices.quality]),
-        plan.processOverrides,
-      ),
+      machine: await this.profiles.selection('machine', nozzle),
+      process: withOverrides(await this.profiles.selection('process', process.ref), plan.processOverrides),
       filaments,
       output: outputOf(printer),
       limits: {
@@ -216,30 +233,27 @@ export class Slicing {
     const project = await this.store.tables.sliceProjects.get(job.projectId);
     const printer = project && (await this.store.get(job.printerId));
     if (!project || !printer) throw new PrinterFailure('project_missing');
-    const setup: PrinterSetup = await this.readiness.setupOf(printer);
-    if (!setup.hash || !setup.machine) throw new PrinterFailure(setup.setup ? 'profile_unknown' : 'no_profile');
+    const known = await this.readiness.setupOf(printer);
+    if (!known.setup || !known.machine)
+      throw new PrinterFailure(known.profileMissing ? 'profile_unknown' : 'no_profile');
     const plates = await this.plates.of(project.id);
-    const view = await this.plates.view(project, printer, setup.machine.volume, undefined, plates);
+    const view = await this.plates.view(project, printer, known.machine[known.setup.nozzle].volume, undefined, plates);
     const planned = await this.plan(printer, project, view, job.advanced);
+    const nozzle = known.setup.nozzles.find(({ machine }) => profileKey(machine) === planned.made.nozzle);
+    if (!nozzle) throw new PrinterFailure('nozzle_gone');
+    const plate = plates.find((item) => item.printerId === printer.id);
     return {
-      input: inputOf(
-        project,
-        plates.find((plate) => plate.printerId === printer.id),
-        setup.limits,
-      ),
-      setup: setup.hash,
+      ...planned,
+      input: inputOf(project, plate, limitsOn(known, printerChoicesOf(plate).nozzle)),
       project,
       printer,
-      plan: planned.plan,
-      machine: planned.machine,
-      header: await this.header(printer, planned),
-      noMaterials: planned.noMaterials,
+      header: await this.header(printer, { ...planned, nozzle: nozzle.machine }),
     };
   }
 
   /** Slices and stores the result. Nothing stays behind when it fails or `signal` aborts it. */
   async run(prepared: PreparedSlice, signal: AbortSignal): Promise<JobResult> {
-    const { plan, machine, header } = prepared;
+    const { plan, offer, header, made } = prepared;
     await mkdir(this.projects.folder, { recursive: true });
     const artifact = randomUUID();
     const file = this.path(artifact, 'file');
@@ -254,16 +268,17 @@ export class Slicing {
       const extension = header.output === '3mf' ? '.gcode.3mf' : '.gcode';
       const read = await this.readResult(artifact, header, signal);
       // The slicer may move the tower: check where it really is.
-      if (read.tower && plan.filaments.length > 1 && !isClear(read.tower, plan, machine))
+      if (read.tower && plan.filaments.length > 1 && !isClear(read.tower, plan, offer.cache.volume))
         throw new PrinterFailure('tower_no_room');
       return {
         artifact,
         extension,
-        stats: await this.statsOf(file, extension, plan, read),
+        stats: await this.statsOf(file, extension, prepared, read),
         notices: noticesOf(prepared, warnings),
         slotMapping: plan.filaments.every((filament) => filament.slot !== null)
           ? plan.filaments.map((filament) => filament.slot as number)
           : null,
+        made,
       };
     } catch (error) {
       await this.removeArtifacts({ artifact });
@@ -288,27 +303,35 @@ export class Slicing {
     });
   }
 
-  private async statsOf(file: string, extension: string, plan: Plan, read: ToolpathResult): Promise<SliceStats> {
+  private async statsOf(
+    file: string,
+    extension: string,
+    { plan, offer, process, made }: PreparedSlice,
+    read: ToolpathResult,
+  ): Promise<SliceStats> {
     const plate = (await readSlicedFile(file, `sliced${extension}`)).plates[0];
     const grams = plate?.grams ?? null;
     return {
+      nozzle: offer.cache.diameter,
+      plate: made.plate,
+      process: process.name,
       durationSeconds: plate?.durationSeconds ?? null,
       grams,
       wasteGrams: plan.filaments.length > 1 && grams !== null ? Math.round(grams * read.wasteShare * 10) / 10 : null,
       layers: read.layers || null,
-      filaments: plan.filaments.map(({ slot, type, color, material }, index) => ({
+      filaments: plan.filaments.map(({ slot, type, color, profile }, index) => ({
         slot,
         type,
         color,
         grams: plate?.filaments.find((item) => item.index === index)?.grams ?? null,
-        material,
+        material: profile.name,
       })),
     };
   }
 }
 
-const isClear = (tower: Rect, plan: Plan, machine: MachineCache): boolean =>
-  onBed(tower, machine.volume) && !plan.footprints.some((object) => overlaps(object, tower, -0.1));
+const isClear = (tower: Rect, plan: Plan, volume: BuildVolume): boolean =>
+  onBed(tower, volume) && !plan.footprints.some((object) => overlaps(object, tower, -0.1));
 
 function noticesOf({ plan, noMaterials }: PreparedSlice, warnings: readonly string[]): Localized[] {
   const reduced = noMaterials ? NOTICES.colorsUnloaded : NOTICES.colorsReduced;

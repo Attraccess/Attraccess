@@ -143,7 +143,7 @@ export class PrinterRig {
     this.camera = new PrinterCamera(this.connections, clock);
     this.slicerSettings = new SlicerSettings(this.context, this.store);
     this.slicerClient = new SlicerClient(this.slicerSettings);
-    this.slicerProfiles = new SlicerProfiles(this.store, this.slicerClient);
+    this.slicerProfiles = new SlicerProfiles(this.store, this.slicerClient, clock);
     this.sliceProjects = new SliceProjects(this.context, this.store, this.slicerSettings, clock);
     this.slicePlates = new SlicePlates(this.store, this.sliceProjects, this.readiness, this.connections, clock);
     this.slicing = new Slicing(

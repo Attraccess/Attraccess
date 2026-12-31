@@ -1,6 +1,6 @@
 // What the slicer pages and the API exchange.
-import type { MaterialProfile } from './materials';
-import type { PrinterLimits } from './options';
+import type { OfferedFilament } from './materials';
+import type { PlateType, PrinterLimits } from './options';
 
 export type Vec3 = [number, number, number];
 /** x, y, z, w */
@@ -50,16 +50,31 @@ export interface SliceChoices {
   quality: Quality;
   strength: Strength;
   supports: boolean;
-  /** Material for printers without a changer: a name of the offered materials. */
-  material: string | null;
+  /** Key of the nozzle; null: the printer's usual one. */
+  nozzle: string | null;
+  /** Null: the printer's usual one. */
+  plate: PlateType | null;
+  /** Key of the printing profile that stands in for the one of the quality; for people with "More options". */
+  process: string | null;
+  /** Walls and infill are those of that printing profile, not of the strength. */
+  profileStrength: boolean;
+  /** Key of the filament chosen for a printer slot, or for `SINGLE_MATERIAL`. */
+  filaments: Record<string, string>;
   advanced: Record<string, string | number>;
 }
+
+/** Stands for the one material of a printer without a changer in `SliceChoices.filaments`. */
+export const SINGLE_MATERIAL = 'single';
 
 export const DEFAULT_CHOICES: SliceChoices = {
   quality: 'standard',
   strength: 'normal',
   supports: false,
-  material: null,
+  nozzle: null,
+  plate: null,
+  process: null,
+  profileStrength: false,
+  filaments: {},
   advanced: {},
 };
 
@@ -84,7 +99,9 @@ export type CommonObject = Omit<PlateObject, 'x' | 'y' | 'slot' | 'paintSlots'>;
 /** What an object is on one printer. */
 export type PlateSpot = Pick<PlateObject, 'x' | 'y' | 'slot' | 'paintSlots'>;
 /** The choices that are the same on every printer. */
-export type CommonChoices = Omit<SliceChoices, 'material'>;
+export type CommonChoices = Pick<SliceChoices, 'quality' | 'strength' | 'supports' | 'advanced'>;
+/** The choices each printer keeps of its own, apart from its part of `advanced`. */
+export type PrinterChoices = Pick<SliceChoices, 'nozzle' | 'plate' | 'process' | 'profileStrength' | 'filaments'>;
 
 /** The write that made each part what it is, by the id its writer gave; null while no write changed the part. */
 export interface WriteIds {
@@ -204,6 +221,10 @@ export const JOB_STATES = ['waiting', 'running', 'done', 'failed', 'cancelled'] 
 export type JobState = (typeof JOB_STATES)[number];
 
 export interface SliceStats {
+  /** What it was sliced for. */
+  nozzle: number | null;
+  plate: PlateType | null;
+  process: string | null;
   durationSeconds: number | null;
   grams: number | null;
   /** Part of `grams` that goes into colour changes, when more than one colour is printed. */
@@ -214,7 +235,7 @@ export interface SliceStats {
     type: string | null;
     color: string | null;
     grams: number | null;
-    /** The offered material it was sliced with. */
+    /** The filament profile it was sliced with. */
     material?: string;
   }[];
 }
@@ -254,18 +275,21 @@ export interface SlicerContext {
   printerName: string;
   /** The resource the printer belongs to; a print needs a session on it. */
   resourceId: number | null;
-  volume: BuildVolume;
-  nozzle: number;
-  /** Layer height per quality, for the labels. */
-  layerHeights: Record<Quality, number | null>;
-  limits: PrinterLimits;
-  /** The values of the process profiles per quality; `shownDefaults` adds what the choices and the material change. */
-  defaults: Record<string, Record<string, string>>;
-  materials: { name: string; type: string | null; profile?: MaterialProfile }[];
+  /** The nozzles people may choose. */
+  nozzles: NozzleView[];
+  /** Key of the usual nozzle. */
+  nozzle: string;
+  /** Key of the offered nozzle the printer says it has; null when it says none, or one that is not offered. */
+  mountedNozzle: string | null;
+  /** Diameter the printer reports, whether or not it is offered. */
+  mountedDiameter: number | null;
+  plates: PlateType[];
+  /** The usual one of them. */
+  plate: PlateType;
   /** Loaded slots of a material changer; empty without one. */
-  slots: { slot: number; name: string; type: string | null; color: string | null }[];
+  slots: FilamentSlot[];
   /** The loaded spool of a printer without a changer. */
-  spool: { slot: number; name: string; type: string | null; color: string | null } | null;
+  spool: FilamentSlot | null;
   /** The printer has a material changer but names nothing loaded, or has not been heard since the server started. */
   noMaterials: boolean;
   advanced: boolean;
@@ -276,15 +300,59 @@ export interface SlicerContext {
 /** A profile that ships with OrcaSlicer, or one a manager imported. */
 export type ProfileRef = { source: 'builtin'; vendor: string; name: string } | { source: 'imported'; id: number };
 
-/** Which profiles a printer slices with. The nozzle is part of the printer profile. */
+/** Which profiles a printer slices with. */
 export interface SlicingSetup {
-  machine: ProfileRef;
-  plateType: string;
-  /** The materials people may choose, each with its filament profile. */
-  materials: { name: string; profile: ProfileRef }[];
-  processes: Record<Quality, ProfileRef>;
-  /** The built-in printer profile whose processes and filaments the settings offer, also beside an imported one. */
-  base?: { vendor: string; machine: string } | null;
+  /** Each nozzle people may choose is a printer profile of its own. */
+  nozzles: { machine: ProfileRef; processes: Record<Quality, ProfileRef> }[];
+  /** `profileKey` of the usual nozzle's printer profile. */
+  nozzle: string;
+  plates: PlateType[];
+  plate: PlateType;
+  /** Keys of the filaments people may choose; null: all that fit. */
+  filaments: string[] | null;
 }
 
-export type FilamentSlot = SlicerContext['slots'][number];
+/** Names a profile within a printer's settings and choices. */
+export const profileKey = (ref: ProfileRef): string => (ref.source === 'builtin' ? ref.name : importedKey(ref.id));
+export const importedKey = (id: number): string => `imported:${id}`;
+
+/** One nozzle of a printer, as far as it is needed before its profiles are read. */
+export interface NozzleView {
+  key: string;
+  /** Name of the printer profile. */
+  name: string;
+  diameter: number;
+  volume: BuildVolume;
+  limits: PrinterLimits;
+}
+
+/** A printing profile people may slice with. */
+export interface OfferedProcess {
+  key: string;
+  name: string;
+  layerHeight: number | null;
+  /** Its values by option key. */
+  defaults: Record<string, string>;
+}
+
+/** The profiles that go with one nozzle of a printer. */
+export interface NozzleProfiles {
+  nozzle: string;
+  /** Key of the printing profile of each quality. */
+  qualities: Record<Quality, string>;
+  /** All that fit for people with "More options", else those of the qualities. */
+  processes: OfferedProcess[];
+  filaments: OfferedFilament[];
+  /** Keys of the filaments the printer profile names as its usual ones. */
+  usualFilaments: string[];
+}
+
+/** What a printer has loaded in one place. */
+export interface FilamentSlot {
+  slot: number;
+  name: string;
+  type: string | null;
+  color: string | null;
+  /** The maker's id of the filament, when the printer reads it from the spool. */
+  filamentId?: string | null;
+}

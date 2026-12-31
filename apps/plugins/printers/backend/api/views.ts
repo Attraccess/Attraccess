@@ -36,6 +36,8 @@ export function machineView(
     temperatures: seen && live ? snapshot.temperatures : null,
     light: rights.control && live ? snapshot.light : null,
     materials: seen ? snapshot.materials : [],
+    /** Diameter of the nozzle the printer says it has. */
+    nozzleDiameter: snapshot.nozzleDiameter ?? null,
     usedGrams: seen && live && open && open.usedMg !== null ? open.usedMg / 1000 : null,
     estimated: open ? !open.measured : false,
     faults: seen ? currentFaults(snapshot).map(({ severity, text, url }) => ({ severity, text, url })) : [],

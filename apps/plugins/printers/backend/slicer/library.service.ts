@@ -72,7 +72,7 @@ export class SlicerLibrary {
       const rights = await this.mayKeepFilesFor(user, printer);
       if (!rights) continue;
       const setup = await this.readiness.setupOf(printer, lookup);
-      const slices = configured && !!setup.hash && (rights.manager || setup.membersMaySlice);
+      const slices = configured && !!setup.setup && (rights.manager || setup.membersMaySlice);
       usable.push({ printer, setup, slices });
     }
     return usable;
@@ -86,7 +86,7 @@ export class SlicerLibrary {
       online: this.connections.snapshot(printer.id).online,
       extensions: [...extensionsOf(printer)],
       slices,
-      volume: setup.machine?.volume ?? null,
+      volume: (setup.setup && setup.machine?.[setup.setup.nozzle]?.volume) ?? null,
     };
   }
 
@@ -254,7 +254,7 @@ export class SlicerLibrary {
       const takes = extensionsOf(printer).some((extension) => name.endsWith(extension));
       const other = isOtherModel(file.printerModel, printer.model);
       // Where the printer names no model, the profile it slices with may name it. Only to preselect, never to refuse.
-      const known = printer.model ?? (setup.setup?.machine.source === 'builtin' ? setup.setup.machine.name : null);
+      const known = printer.model ?? (setup.setup && setup.machine?.[setup.setup.nozzle]?.system) ?? null;
       return {
         printerId: printer.id,
         name: printer.name,

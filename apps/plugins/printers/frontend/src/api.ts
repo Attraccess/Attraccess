@@ -1,4 +1,5 @@
 // The plugin's backend (`/api/printers/*`) and the few host reads the pages need.
+import type { PlateType } from '../../shared/slicer/options';
 import { createPluginApiClient, PluginApiError } from '@attraccess/plugins-frontend-sdk';
 
 /** Open on purpose: the pages know no brand, everything about one comes from `/setup`. */
@@ -159,6 +160,8 @@ export interface MachineView {
   } | null;
   light: boolean | null;
   materials: MaterialSlot[];
+  /** Diameter of the nozzle the printer says it has. */
+  nozzleDiameter: number | null;
   usedGrams: number | null;
   estimated: boolean;
   faults: { severity: 'info' | 'warning' | 'serious'; text: Localized; url?: Localized }[];
@@ -181,6 +184,9 @@ export interface Plate {
   durationSeconds: number | null;
   filaments: { index: number; type: string | null; color: string | null; grams: number | null }[];
   hasPreview: boolean;
+  /** What it was sliced for, as far as known. */
+  nozzle: number | null;
+  plateType: PlateType | null;
   suggestedMapping: number[] | null;
 }
 

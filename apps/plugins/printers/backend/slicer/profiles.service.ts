@@ -1,44 +1,57 @@
 // Slicing settings of the printers and the imported OrcaSlicer profiles.
 import { Inject, Injectable } from '@nestjs/common';
 import type { MachineProfileInfo, ProfileKind, ProfileSelection, ProfileValues } from '@attraccess/slicer-contract';
-import { MAX_MATERIALS, MAX_PROFILE_BYTES } from '../../shared/slicer/limits';
-import type { MaterialProfile } from '../../shared/slicer/materials';
+import { MAX_PROFILE_BYTES } from '../../shared/slicer/limits';
+import type { PrinterLimits } from '../../shared/slicer/options';
 import {
-  BED_TEMPERATURE_KEYS,
-  NO_LIMITS,
-  PLATE_TYPES,
-  SLICE_OPTIONS,
-  type PlateType,
-  type PrinterLimits,
-} from '../../shared/slicer/options';
-import {
+  profileKey,
   QUALITIES,
   type BuildVolume,
   type ProfileRef,
   type Quality,
   type SlicingSetup,
 } from '../../shared/slicer/types';
+import { PRINTERS_CLOCK, type Clock } from '../constants';
 import { PrinterFailure } from '../control/failure';
 import { PrinterStore } from '../printers/store';
 import type { PrinterRow, PrinterSlicingRow, SlicerProfileRow } from '../storage';
 import { SlicerClient, SlicerError } from './client';
+import {
+  builtinProfiles,
+  filamentName,
+  importedProfiles,
+  infoOf,
+  type BuiltinProfiles,
+  type ListedFilament,
+  type ListedProcess,
+} from './offered';
+import { first, kindOf, limitsOfMachine, list, number, requireOneNozzle, volumeOf } from './profile-values';
+import { checkedSetup } from './setup';
 
-/** No printer is larger; in mm. */
-const MAX_BED = 5000;
-const MIN_BED = 10;
-
-/** What a printer's profiles say; kept so the editor works while the slicer is unreachable. */
-export interface MachineCache {
+/** What a printer profile says of a nozzle; kept so the editor works while the slicer is unreachable. */
+export interface NozzleCache {
+  name: string;
+  diameter: number;
   volume: BuildVolume;
-  nozzle: number;
   limits: PrinterLimits;
-  layerHeights: Record<Quality, number | null>;
-  /** Option values of the process profiles, per quality. */
-  defaults: Record<Quality, Record<string, string>>;
-  materialTypes: Record<string, string | null>;
-  /** By material name. */
-  filaments?: Record<string, MaterialProfile>;
-  towerWidth: number;
+  /** Keys of the filaments it names as its usual ones. */
+  usualFilaments: string[];
+  /** The built-in printer profile it is or inherits from, and the name of an own one. */
+  system: string;
+  own: string;
+  vendor: string | null;
+}
+
+/** By the key of the nozzle. */
+export type MachineCache = Record<string, NozzleCache>;
+
+/** All a slice for one nozzle can be made with. */
+export interface NozzleOffer {
+  key: string;
+  cache: NozzleCache;
+  qualities: Record<Quality, string>;
+  processes: ListedProcess[];
+  filaments: ListedFilament[];
 }
 
 export interface SlicingInput {
@@ -47,124 +60,10 @@ export interface SlicingInput {
   setup?: SlicingSetup | null;
 }
 
-const first = (value: ProfileValues[string] | undefined): string | null =>
-  (Array.isArray(value) ? value[0] : value) ?? null;
-
-const number = (value: ProfileValues[string] | undefined): number | null => {
-  const parsed = Number.parseFloat(first(value) ?? '');
-  return Number.isFinite(parsed) && parsed > 0 ? parsed : null;
-};
-
-/** `180x0` entries, or one string `0x0,180x0,…`. */
-export function points(value: ProfileValues[string] | undefined): [number, number][] {
-  const entries = (Array.isArray(value) ? value : String(value ?? '').split(',')).filter(Boolean);
-  return entries
-    .map((entry) => entry.split('x').map(Number) as [number, number])
-    .filter(([x, y]) => Number.isFinite(x) && Number.isFinite(y));
-}
-
-export function volumeOf(machine: ProfileValues): BuildVolume {
-  const bed = points(machine['printable_area']);
-  const height = number(machine['printable_height']);
-  const span = (values: number[]) => Math.max(...values) - Math.min(...values);
-  if (
-    bed.length < 3 ||
-    !height ||
-    height > MAX_BED ||
-    bed.flat().some((value) => Math.abs(value) > MAX_BED) ||
-    span(bed.map(([x]) => x)) < MIN_BED ||
-    span(bed.map(([, y]) => y)) < MIN_BED
-  )
-    throw new PrinterFailure('profile_bed_invalid');
-  const excluded = points(machine['bed_exclude_area']);
-  return { bed, height, excluded: excluded.length > 2 ? [excluded] : [] };
-}
-
-/** The values "More options" shows as the profile's own, by option key. */
-export function defaultsOf(profile: ProfileValues, target: 'process' | 'filament'): Record<string, string> {
-  const result: Record<string, string> = {};
-  for (const option of SLICE_OPTIONS) {
-    const value = option.target === target ? first(profile[option.key]) : null;
-    if (value !== null) result[option.key] = value.replace(/%$/, '');
-  }
-  return result;
-}
-
-/** What one material's filament profile says about temperatures and the other settings. */
-export function materialProfileOf(filament: ProfileValues): MaterialProfile {
-  const bed: MaterialProfile['bed'] = {};
-  for (const [plate, key] of Object.entries(BED_TEMPERATURE_KEYS)) {
-    // The first layer's temperature is what the printer is told first.
-    const values = [filament[`${key}_initial_layer`], filament[key]]
-      .map((value) => Number.parseFloat(first(value) ?? ''))
-      .filter(Number.isFinite);
-    if (values.length) bed[plate as PlateType] = values.includes(0) ? 0 : values[0];
-  }
-  return {
-    defaults: defaultsOf(filament, 'filament'),
-    bed,
-    maxNozzleTemperature: number(filament['nozzle_temperature_range_high']),
-  };
-}
-
-const list = (value: ProfileValues[string] | undefined): string[] =>
-  Array.isArray(value) ? value : value ? [value] : [];
-
-/** Printers with two nozzles or more need a nozzle per colour, which the slices made here do not choose. */
-function requireOneNozzle(machine: ProfileValues): void {
-  const perExtruder = list(machine['extruder_max_nozzle_count']).map(Number);
-  if (list(machine['nozzle_diameter']).length > 1 || perExtruder.some((count) => count > 1))
-    throw new PrinterFailure('profile_nozzles', { name: first(machine['name']) ?? '' });
-}
-
-/** A profile names the printers it is for; without a list it fits any. */
-function requireFits(profile: ProfileValues, printers: readonly string[]): void {
-  const named = list(profile['compatible_printers']);
-  if (named.length > 0 && !printers.some((printer) => named.includes(printer)))
-    throw new PrinterFailure('profile_incompatible', { name: first(profile['name']) ?? '' });
-}
-
-const isRef = (value: unknown): value is ProfileRef => {
-  const ref = value as ProfileRef | null;
-  if (ref?.source === 'imported') return Number.isInteger(ref.id);
-  return ref?.source === 'builtin' && typeof ref.vendor === 'string' && typeof ref.name === 'string';
-};
-
-/** The setup with only its known fields, or a refusal. */
-export function checkedSetup(setup: SlicingSetup): SlicingSetup {
-  const invalid = () => new PrinterFailure('invalid_project');
-  const materials = Array.isArray(setup?.materials) ? setup.materials : [];
-  const names = materials.map((material) => material?.name);
-  if (
-    !isRef(setup?.machine) ||
-    !(PLATE_TYPES as readonly string[]).includes(setup.plateType) ||
-    materials.length === 0 ||
-    materials.length > MAX_MATERIALS ||
-    new Set(names).size !== names.length ||
-    materials.some((item) => !isRef(item.profile) || typeof item.name !== 'string' || !item.name.trim()) ||
-    !QUALITIES.every((quality) => isRef(setup.processes?.[quality])) ||
-    (!!setup.base && (typeof setup.base.vendor !== 'string' || typeof setup.base.machine !== 'string'))
-  )
-    throw invalid();
-  return {
-    ...(setup.base ? { base: { vendor: setup.base.vendor, machine: setup.base.machine } } : {}),
-    machine: setup.machine,
-    plateType: setup.plateType,
-    materials: materials.map(({ name, profile }) => ({ name: name.trim().slice(0, 100), profile })),
-    processes: { fine: setup.processes.fine, standard: setup.processes.standard, fast: setup.processes.fast },
-  };
-}
-
-/** The kind of an exported OrcaSlicer profile, or null when it is none. */
-export function kindOf(profile: Record<string, unknown>): ProfileKind | null {
-  const has = (...keys: string[]) => keys.some((key) => key in profile);
-  if (profile['type'] === 'machine' || profile['type'] === 'process' || profile['type'] === 'filament')
-    return profile['type'];
-  if (has('printer_settings_id', 'printable_area', 'printer_model', 'nozzle_diameter')) return 'machine';
-  if (has('filament_settings_id', 'filament_type', 'nozzle_temperature')) return 'filament';
-  if (has('print_settings_id', 'layer_height', 'wall_loops', 'sparse_infill_density')) return 'process';
-  return null;
-}
+/** OrcaSlicer's profiles change with its version; they are read again after this time. */
+const FRESH_MS = 7 * 24 * 60 * 60 * 1000;
+/** A sidecar from before contract 1.1 is asked for each profile, this many at once. */
+const PARALLEL = 8;
 
 const normalise = (model: string) => model.toLowerCase().replace(/bambu lab|original prusa|[^a-z0-9+]/g, '');
 
@@ -175,22 +74,25 @@ export function suggestMachine(model: string | null, machines: MachineProfileInf
   return machines.find((item) => item.nozzle === 0.4 && normalise(item.model) === wanted) ?? null;
 }
 
+export const qualitiesOf = (processes: Record<Quality, ProfileRef>): Record<Quality, string> => ({
+  fine: profileKey(processes.fine),
+  standard: profileKey(processes.standard),
+  fast: profileKey(processes.fast),
+});
+
 @Injectable()
 export class SlicerProfiles {
+  /** Built-in profiles that are being read right now. */
+  private readonly reading = new Map<string, Promise<BuiltinProfiles>>();
+
   constructor(
     @Inject(PrinterStore) private readonly store: PrinterStore,
     @Inject(SlicerClient) private readonly client: SlicerClient,
+    @Inject(PRINTERS_CLOCK) private readonly clock: Clock,
   ) {}
 
   of(printerId: number): Promise<PrinterSlicingRow | null> {
     return this.store.tables.printerSlicing.get(printerId);
-  }
-
-  /** Which of these imported profiles still exist. */
-  async existing(ids: readonly number[]): Promise<Set<number>> {
-    if (ids.length === 0) return new Set();
-    const rows = await this.store.tables.slicerProfiles.find({ where: { id: { in: [...new Set(ids)] } } });
-    return new Set(rows.map((row) => row.id));
   }
 
   imported(): Promise<SlicerProfileRow[]> {
@@ -213,23 +115,29 @@ export class SlicerProfiles {
     const name = typeof content['name'] === 'string' ? content['name'].trim().slice(0, 200) : '';
     if (!kind || !name) throw invalid();
     delete content['post_process'];
-    await this.requireUsable(kind, name, content);
-    return this.store.tables.slicerProfiles.insert({ kind, name, content });
+    const values = await this.readUsable(kind, name, content);
+    return this.store.tables.slicerProfiles.insert({ kind, name, content, info: values ? infoOf(values) : null });
   }
 
-  /** Refuses what could never be sliced with, as far as the slicer can tell now; `save` checks again. */
-  private async requireUsable(kind: ProfileKind, name: string, content: Record<string, unknown>): Promise<void> {
+  /** What the slicer makes of it, or null when it cannot be asked. Refuses what could never be sliced with. */
+  private async readUsable(
+    kind: ProfileKind,
+    name: string,
+    content: Record<string, unknown>,
+  ): Promise<ProfileValues | null> {
     let values: ProfileValues | undefined;
     try {
       values = (await this.client.resolve({ [kind]: { content } }))[kind];
     } catch (error) {
       if (!(error instanceof SlicerError)) throw error;
       if (error.problem === 'unknown_profile') throw new PrinterFailure('profile_parent_unknown', { name });
-      return;
+      return null;
     }
-    if (!values || kind !== 'machine') return;
-    volumeOf(values);
-    requireOneNozzle(values);
+    if (values && kind === 'machine') {
+      volumeOf(values);
+      requireOneNozzle(values);
+    }
+    return values ?? null;
   }
 
   async removeImported(id: number): Promise<SlicerProfileRow> {
@@ -259,59 +167,126 @@ export class SlicerProfiles {
     return values;
   }
 
-  /** The names profiles may list this printer by: the built-in one it is or inherits from, and an own one's. */
-  private async printerNames(ref: ProfileRef, machine: ProfileValues): Promise<{ system: string; own: string }> {
-    if (ref.source === 'builtin') return { system: ref.name, own: ref.name };
-    const own = (await this.store.tables.slicerProfiles.get(ref.id))?.name ?? '';
-    // The sidecar names an own printer profile after the built-in one it inherits from.
-    return { system: first(machine['name']) ?? own, own };
+  /* ----- the profiles that come with OrcaSlicer ----- */
+
+  /** Asks the slicer what its profiles for a printer say, and keeps the answer for all printers of that kind. */
+  private read(vendor: string, machine: string): Promise<BuiltinProfiles> {
+    const key = `${vendor}/${machine}`;
+    let reading = this.reading.get(key);
+    if (!reading) {
+      reading = this.ask(vendor, machine).finally(() => this.reading.delete(key));
+      this.reading.set(key, reading);
+    }
+    return reading;
   }
 
-  private async cacheOf(setup: SlicingSetup): Promise<MachineCache> {
-    const machine = await this.resolved('machine', setup.machine);
-    const volume = volumeOf(machine);
-    requireOneNozzle(machine);
-    const { system, own } = await this.printerNames(setup.machine, machine);
-    const materialTypes: Record<string, string | null> = {};
-    const filaments: Record<string, MaterialProfile> = {};
-    for (const material of setup.materials) {
-      const values = await this.resolved('filament', material.profile);
-      requireFits(values, [system, own]);
-      materialTypes[material.name] = first(values['filament_type']);
-      filaments[material.name] = materialProfileOf(values);
+  private async ask(vendor: string, machine: string): Promise<BuiltinProfiles> {
+    const options = await this.client.options(vendor, machine);
+    for (const kind of ['process', 'filament'] as const) {
+      const unread = (kind === 'process' ? options.processes : options.filaments).filter((item) => !item.values);
+      for (let at = 0; at < unread.length; at += PARALLEL)
+        await Promise.all(
+          unread.slice(at, at + PARALLEL).map(async (item) => {
+            item.values = await this.resolved(kind, { source: 'builtin', vendor, name: item.name });
+          }),
+        );
     }
-    const layerHeights = {} as MachineCache['layerHeights'];
-    const defaults = {} as MachineCache['defaults'];
-    let towerWidth = 35;
-    for (const quality of QUALITIES) {
-      const values = await this.resolved('process', setup.processes[quality]);
-      // OrcaSlicer checks the process against the printer the own one inherits from.
-      requireFits(values, [system]);
-      layerHeights[quality] = number(values['layer_height']);
-      defaults[quality] = { ...defaultsOf(values, 'process'), curr_bed_type: setup.plateType };
-      towerWidth = Math.max(towerWidth, number(values['prime_tower_width']) ?? 0);
-    }
-    const all = Object.values(filaments);
+    const profiles = builtinProfiles(vendor, options);
+    const row = { key: `${vendor}/${machine}`, profiles, fetchedAt: this.clock() };
+    await this.store.tables.slicerMachines.upsert(row, { conflictOn: ['key'] });
+    return profiles;
+  }
+
+  /** What is kept of them; when that is old, the slicer is asked again in the background. */
+  private async builtin({ vendor, system }: NozzleCache): Promise<BuiltinProfiles> {
+    if (!vendor) return { processes: [], filaments: [] };
+    const row = await this.store.tables.slicerMachines.get(`${vendor}/${system}`);
+    if (!row) return this.read(vendor, system);
+    if (this.clock().getTime() - row.fetchedAt.getTime() > FRESH_MS)
+      void this.read(vendor, system).catch(() => undefined);
+    return row.profiles as BuiltinProfiles;
+  }
+
+  /** The imported profiles; those the slicer could not be asked about when they came are read now. */
+  private async readImported(): Promise<SlicerProfileRow[]> {
+    const rows = await this.imported();
+    return Promise.all(
+      rows.map(async (row) => {
+        if (row.info || row.kind === 'machine') return row;
+        const values = await this.resolved(row.kind as ProfileKind, { source: 'imported', id: row.id }).catch(
+          () => null,
+        );
+        if (!values) return row;
+        const info = infoOf(values);
+        await this.store.tables.slicerProfiles.update({ id: row.id }, { info });
+        return { ...row, info };
+      }),
+    );
+  }
+
+  /** What people may slice with on one nozzle. */
+  async offer(setup: SlicingSetup, machine: MachineCache, key: string): Promise<NozzleOffer> {
+    const nozzle = setup.nozzles.find((item) => profileKey(item.machine) === key);
+    const cache = machine[key];
+    if (!nozzle || !cache) throw new PrinterFailure('nozzle_gone');
+    const [builtin, own] = [await this.builtin(cache), importedProfiles(await this.readImported(), cache)];
+    const isOffered = ({ key: name }: ListedFilament) => !setup.filaments || setup.filaments.includes(name);
     return {
-      volume,
-      nozzle: number(machine['nozzle_diameter']) ?? 0.4,
-      limits: {
-        ...NO_LIMITS,
-        minLayerHeight: number(machine['min_layer_height']),
-        maxLayerHeight: number(machine['max_layer_height']),
-        maxSpeed: number(machine['machine_max_speed_x']),
-        // Of the hottest material; a slice is held to the materials it uses.
-        maxNozzleTemperature: all.every((item) => item.maxNozzleTemperature !== null)
-          ? Math.max(...all.map((item) => item.maxNozzleTemperature as number))
-          : null,
-        maxBedTemperature: 120,
-      },
-      layerHeights,
-      defaults,
-      materialTypes,
-      filaments,
-      towerWidth,
+      key,
+      cache,
+      qualities: qualitiesOf(nozzle.processes),
+      processes: [...own.processes, ...builtin.processes],
+      filaments: [...own.filaments, ...builtin.filaments].filter(isOffered),
     };
+  }
+
+  /* ----- the settings of a printer ----- */
+
+  private async cacheOf(ref: ProfileRef): Promise<NozzleCache> {
+    const values = await this.resolved('machine', ref);
+    const volume = volumeOf(values);
+    requireOneNozzle(values);
+    const row = ref.source === 'imported' ? await this.store.tables.slicerProfiles.get(ref.id) : null;
+    const own = ref.source === 'builtin' ? ref.name : (row?.name ?? '');
+    // The sidecar names an own printer profile after the built-in one it inherits from.
+    const system = ref.source === 'builtin' ? ref.name : (first(values['name']) ?? own);
+    const vendor =
+      ref.source === 'builtin'
+        ? ref.vendor
+        : ((await this.client.machines()).find((item) => item.name === system)?.vendor ?? null);
+    return {
+      name: own,
+      diameter: number(values['nozzle_diameter']) ?? 0.4,
+      volume,
+      limits: limitsOfMachine(values),
+      usualFilaments: list(values['default_filament_profile']).map(filamentName),
+      system,
+      own,
+      vendor,
+    };
+  }
+
+  /** Reads all profiles of the setup and refuses those that do not go together. */
+  private async readSetup(setup: SlicingSetup): Promise<MachineCache> {
+    const machine: MachineCache = {};
+    const unused = new Set(setup.filaments ?? []);
+    for (const { machine: ref } of setup.nozzles) {
+      const key = profileKey(ref);
+      const cache = (machine[key] = await this.cacheOf(ref));
+      if (cache.vendor) await this.read(cache.vendor, cache.system);
+      const { processes, filaments, qualities } = await this.offer(setup, machine, key);
+      for (const quality of QUALITIES)
+        if (!processes.some((process) => process.key === qualities[quality]))
+          throw new PrinterFailure('profile_incompatible', { name: await this.nameOf(qualities[quality]) });
+      if (filaments.length === 0) throw new PrinterFailure('nozzle_no_filament', { name: cache.name });
+      for (const filament of filaments) unused.delete(filament.key);
+    }
+    for (const key of unused) throw new PrinterFailure('profile_incompatible', { name: await this.nameOf(key) });
+    return machine;
+  }
+
+  private async nameOf(key: string): Promise<string> {
+    return (await this.imported()).find((row) => profileKey({ source: 'imported', id: row.id }) === key)?.name ?? key;
   }
 
   async save(printer: PrinterRow, input: SlicingInput): Promise<PrinterSlicingRow> {
@@ -320,7 +295,7 @@ export class SlicerProfiles {
     let machine = (current?.machine ?? null) as MachineCache | null;
     if (input.setup !== undefined) {
       setup = input.setup === null ? null : checkedSetup(input.setup);
-      machine = setup ? await this.cacheOf(setup) : null;
+      machine = setup ? await this.readSetup(setup) : null;
     }
     const row = {
       printerId: printer.id,

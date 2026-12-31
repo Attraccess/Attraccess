@@ -46,13 +46,12 @@ import { SlicerAccess, type SlicingGrant } from '../slicer/access.service';
 import { atomically } from '../slicer/atomically';
 import { SlicingData } from '../slicer/data.service';
 import { SlicedPrintersDto, SliceProjectDto } from '../slicer/dto';
-import { hashOf } from '../slicer/fingerprint';
 import { SlicerLibrary } from '../slicer/library.service';
 import { SlicePlates, type PlateView } from '../slicer/plate.service';
-import { inputOf } from '../slicer/plates';
+import { inputOf, printerChoicesOf } from '../slicer/plates';
 import { SliceProjects } from '../slicer/projects.service';
 import { SliceQueue } from '../slicer/queue.service';
-import { FileReadiness } from '../slicer/readiness.service';
+import { FileReadiness, limitsOn } from '../slicer/readiness.service';
 import { Slicing, type JobResult } from '../slicer/slice.service';
 import type { PrinterRow, SliceJobRow, SliceProjectRow } from '../storage';
 import { PrinterErrorsInterceptor } from './errors.interceptor';
@@ -66,6 +65,10 @@ const revisionOfView = ({ objects, choices, isNew, writes }: PlateView) => revis
 
 /** The settings all printers share. */
 const commonOptions = (choices: SliceChoices): string => canonical(splitChoices(choices).common.advanced);
+
+/** What only people with "More options" may change. */
+const advancedOf = ({ advanced, process, profileStrength }: SliceChoices): string =>
+  canonical([advanced, process, profileStrength]);
 
 /** The id a client gave its write; one of our own, which it cannot know, when it gave none that can be one. */
 const writeIdOf = (value = ''): string => (/^[\w-]{1,36}$/.test(value) ? value : randomUUID());
@@ -161,7 +164,7 @@ export class SlicerController {
   }
 
   private viewOn(project: SliceProjectRow, grant: SlicingGrant, printer: PrinterRow): Promise<PlateView> {
-    return this.plates.view(project, printer, grant.machine.volume);
+    return this.plates.view(project, printer, grant.volume);
   }
 
   /* ----- the page ----- */
@@ -251,6 +254,17 @@ export class SlicerController {
     response.json(await this.access.context(request.user, printer));
   }
 
+  @Get(':id/slicer/profiles')
+  @ApiOperation({ summary: 'The printing profiles and filaments the caller may slice with on one nozzle' })
+  async profiles(
+    @Param('id', ParseIntPipe) id: number,
+    @Query('nozzle') nozzle: string | undefined,
+    @Req() request: AuthenticatedRequest,
+  ) {
+    const { grant } = await this.printer(request, id);
+    return this.access.profilesOn(grant, String(nozzle ?? grant.setup.nozzle));
+  }
+
   /* ----- a file on a printer ----- */
 
   @Get('slicer/library/:fileId/view')
@@ -277,16 +291,17 @@ export class SlicerController {
     const { project, printer, grant } = await this.onPrinter(request, fileId, printerId);
     // Measures what needs measuring before the transaction, which holds up every other write of the plugin.
     await this.viewOn(project, grant, printer);
+    const { limits, check } = await this.access.checker(grant, body.choices);
     return atomically(this.plugin.persistence, async (scope) => {
       const row = await this.store.tables.sliceProjects.get(project.id, { scope });
       if (!row) throw new PrinterFailure('project_missing');
-      const current = await this.plates.view(row, printer, grant.machine.volume, scope);
+      const current = await this.plates.view(row, printer, grant.volume, scope);
       const stored = { revision: revisionOfView(current), writes: current.writes, isNew: current.isNew };
       // Another tab or device was here meanwhile: what it stored is not replaced unseen.
       if ((body.objects || body.choices) && !isCurrent(stored, body.revision ?? '', body.unanswered))
         throw new PrinterFailure('project_changed');
-      const advanced = body.choices?.advanced;
-      if (!grant.advanced && advanced && hashOf(advanced) !== hashOf(current.choices.advanced)) {
+      if (!grant.advanced && body.choices && advancedOf(body.choices) !== advancedOf(current.choices)) {
+        const { advanced } = body.choices;
         const isCommonSame = commonOptions({ ...current.choices, advanced }) === commonOptions(current.choices);
         // What an identical printer lent may count no longer: the person changed nothing they may not.
         throw new PrinterFailure(current.isNew && isCommonSame ? 'project_changed' : 'not_allowed');
@@ -296,14 +311,20 @@ export class SlicerController {
         scope,
         row,
         body,
-        { limits: grant.machine.limits, objects: current.objects, choices: current.choices, writeId },
+        {
+          limits,
+          requireOffered: (choices) => check(choices, current.choices),
+          objects: current.objects,
+          choices: current.choices,
+          writeId,
+        },
         (objects, choices) =>
           this.plates.save(scope, row.id, printer.id, current, objects, choices, {
             id: writeId,
             differs: body.differs?.includes('printer'),
           }),
       );
-      return projectView(next, printer.id, await this.plates.view(next, printer, grant.machine.volume, scope));
+      return projectView(next, printer.id, await this.plates.view(next, printer, grant.volume, scope));
     });
   }
 
@@ -329,12 +350,12 @@ export class SlicerController {
         prepare: (added) => this.plates.extents([...(project.objects as CommonObject[]), ...added]),
         stamp: (before) => uploadStamp(writeId, before, seen || null),
         before: async (row, scope) => {
-          const view = await this.plates.view(row, printer, grant.machine.volume, scope);
+          const view = await this.plates.view(row, printer, grant.volume, scope);
           // The person sees the objects where this printer shows them: keep that, so only the new one looks for a place.
           if (view.isNew) await this.plates.save(scope, row.id, printer.id, view, null, null, { id: writeId });
         },
         after: async (row, scope) =>
-          projectView(row, printer.id, await this.plates.view(row, printer, grant.machine.volume, scope)),
+          projectView(row, printer.id, await this.plates.view(row, printer, grant.volume, scope)),
       }),
     );
   }
@@ -368,24 +389,24 @@ export class SlicerController {
     const shown = await this.viewOn(project, grant, printer);
     if (revision !== undefined && revision !== revisionOfView(shown)) throw new PrinterFailure('project_changed');
     // Refuses what cannot be sliced before it waits in the queue.
-    await this.slicing.plan(printer, project, shown, grant.advanced);
-    const { hash, limits } = await this.readiness.setupOf(printer);
+    const { setup } = await this.slicing.plan(printer, project, shown, grant.advanced);
+    const known = await this.readiness.setupOf(printer);
     // The printer is set up from here on: its places and settings stay as they are. Read again where they are written:
     // what was stored meanwhile is not replaced by what was shown before, and the job waits for what is stored.
     const input = await atomically(this.plugin.persistence, async (scope) => {
       const row = await this.store.tables.sliceProjects.get(project.id, { scope });
       if (!row) throw new PrinterFailure('project_missing');
-      const current = await this.plates.view(row, printer, grant.machine.volume, scope);
+      const current = await this.plates.view(row, printer, grant.volume, scope);
       await this.plates.save(scope, row.id, printer.id, current, null, null);
       const plate = (await this.plates.of(row.id, scope)).find((item) => item.printerId === printer.id);
-      return inputOf(row, plate, limits);
+      return inputOf(row, plate, limitsOn(known, printerChoicesOf(plate).nozzle));
     });
     const job = await this.queue.enqueue({
       projectId: project.id,
       printerId: printer.id,
       userId: request.user.id,
       input,
-      setup: hash as string,
+      setup,
       advanced: grant.advanced,
       picture,
     });
@@ -439,13 +460,13 @@ export class SlicerController {
     const found = await this.lastJob(project, printer);
     if (!found) return void response.json(null);
     const { job, served } = found;
-    const { hash, limits } = await this.readiness.setupOf(printer);
-    const plate = (await this.plates.of(project.id)).find((item) => item.printerId === printer.id);
-    const input = inputOf(project, plate, limits);
     const revision = revisionOfView(await this.viewOn(project, grant, printer));
-    const shown = (item: SliceJobRow) => {
-      const changed = item.setup !== hash ? 'printer' : item.input !== input ? 'model' : undefined;
-      return this.jobView(item, project, printer, { revision, outdatedReason: served ? undefined : changed });
+    const shown = async (item: SliceJobRow) => {
+      const made = (item.result as JobResult | null)?.made ?? null;
+      const changed = served
+        ? null
+        : await this.readiness.changedSince({ input: item.input, setup: item.setup, made }, project, printer);
+      return this.jobView(item, project, printer, { revision, outdatedReason: changed ?? undefined });
     };
     // A failed slice takes nothing away: the one that worked before it is still there to print.
     const before = job.state === 'failed' && !served ? await this.queue.lastDone(project.id, printer.id) : null;

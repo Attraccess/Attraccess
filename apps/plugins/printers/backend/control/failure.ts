@@ -134,6 +134,31 @@ const FAILURES = {
     'The profile "{name}" is not made for this printer. Choose one that fits the printer profile.',
     'Das Profil „{name}“ ist nicht für diesen Drucker gemacht. Wählen Sie eines, das zum Druckerprofil passt.',
   ],
+  nozzle_no_filament: [
+    400,
+    'None of the selected filaments fits "{name}". Select one that does, or offer all filaments.',
+    'Keines der ausgewählten Filamente passt zu „{name}“. Wählen Sie ein passendes aus oder bieten Sie alle Filamente an.',
+  ],
+  nozzle_gone: [
+    409,
+    'The chosen nozzle is no longer offered for this printer. Choose another one.',
+    'Die gewählte Düse wird für diesen Drucker nicht mehr angeboten. Wählen Sie eine andere.',
+  ],
+  plate_gone: [
+    409,
+    'The chosen build plate is no longer offered for this printer. Choose another one.',
+    'Die gewählte Druckplatte wird für diesen Drucker nicht mehr angeboten. Wählen Sie eine andere.',
+  ],
+  process_gone: [
+    409,
+    'The chosen printing profile is no longer offered for this nozzle. Choose another one.',
+    'Das gewählte Druckprofil wird für diese Düse nicht mehr angeboten. Wählen Sie ein anderes.',
+  ],
+  filament_gone: [
+    409,
+    'The chosen filament "{name}" is no longer offered for this printer and nozzle. Choose another one.',
+    'Das gewählte Filament „{name}“ wird für diesen Drucker und diese Düse nicht mehr angeboten. Wählen Sie ein anderes.',
+  ],
   profile_nozzles: [
     400,
     'Printers with more than one nozzle cannot be sliced for here. Choose a profile with one nozzle.',

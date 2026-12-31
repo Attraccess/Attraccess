@@ -1,6 +1,7 @@
 // The slicer page's routes over the real services, with a sidecar that answers without OrcaSlicer.
 import type { AuthenticatedRequest } from '@attraccess/plugins-backend-sdk';
 import { Readable } from 'node:stream';
+import type { PlateType } from '../../shared/slicer/options';
 import type { JobView, SlicingSetup } from '../../shared/slicer/types';
 import { SlicerController } from '../api/slicer.controller';
 import { SlicerAccess } from '../slicer/access.service';
@@ -19,11 +20,19 @@ export const STL = (() => {
 
 export const builtin = (name: string) => ({ source: 'builtin' as const, vendor: 'Test', name });
 export const SETUP: SlicingSetup = {
-  machine: builtin('machine'),
-  plateType: 'Textured PEI Plate',
-  materials: [{ name: 'PLA', profile: builtin('pla') }],
-  processes: { fine: builtin('fine'), standard: builtin('standard'), fast: builtin('fast') },
+  nozzles: [
+    {
+      machine: builtin('machine'),
+      processes: { fine: builtin('fine'), standard: builtin('standard'), fast: builtin('fast') },
+    },
+  ],
+  nozzle: 'machine',
+  plates: ['Textured PEI Plate'],
+  plate: 'Textured PEI Plate',
+  filaments: null,
 };
+/** The setup with another plate, or with several of which the first is the usual one. */
+export const onPlates = (...plates: PlateType[]): SlicingSetup => ({ ...SETUP, plates, plate: plates[0] });
 
 export const until = async (check: () => Promise<boolean> | boolean) => {
   for (let i = 0; i < 200; i++) {
@@ -106,6 +115,7 @@ export class SlicingRig {
       slicerSettings,
       this.rig.slicerProfiles,
       this.rig.slicerClient,
+      readiness,
     );
     this.library = new SlicerLibrary(
       this.rig.context,

@@ -4,6 +4,7 @@ import {
   SLICER_PATHS,
   slicerCaCertificate,
   WARNINGS_HEADER,
+  type MachineOptions,
   type SliceHeader,
 } from '@attraccess/slicer-contract';
 import { existsSync, readFileSync } from 'node:fs';
@@ -111,7 +112,9 @@ describe('slicer sidecar', () => {
       ],
     });
     const keys = `${OPTION_KEYS_PARAM}=wall_loops,filament_type,no_such_key`;
-    const valued = await (await get(`${SLICER_PATHS.options}?vendor=BBL&machine=Mini%200.4%20nozzle&${keys}`)).json();
+    const valued = (await (
+      await get(`${SLICER_PATHS.options}?vendor=BBL&machine=Mini%200.4%20nozzle&${keys}`)
+    ).json()) as MachineOptions;
     expect(valued.processes[0].values).toEqual({ wall_loops: '2' });
     expect(valued.filaments[1].values).toEqual({ filament_type: ['PLA'] });
     expect((await get(`${SLICER_PATHS.options}?vendor=..&machine=x`)).status).toBe(422);
