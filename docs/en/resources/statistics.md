@@ -12,11 +12,13 @@ Every member sees their own figures. With the permission [**Export Resource Repo
 | ------------------ | -------------------------------------------------------------------------------------- |
 | **Time range**     | The sessions that start in it                                                          |
 | **People**         | Everyone, or the people you select. **Only me** selects yourself. Only with permission |
-| **Resources**      | All resources you can see, or the ones you select                                      |
+| **Resources**      | All resources, or the ones you select. The list offers those you can see               |
 | **Resource group** | The resources of one group. Together with **Resources**, a session has to match both   |
 | **Session length** | Leaves out very long sessions, for example ones that nobody ended                      |
 
 The filters are part of the address of the page, so you can bookmark a view or send it to somebody. Select a resource in a table to see only its figures, and with permission a member to see only theirs. The browser's back button returns to the view before.
+
+With permission you also find **Statistics** in the menu of a resource page and on the page of a user, already filtered to it.
 
 For the longest 3D prints, choose the group of your printers under **Resource group**.
 
@@ -61,13 +63,12 @@ Two widgets show the hours and sessions of today and this year. At the large siz
 - **My usage**: your own figures, for every member.
 - **Total usage**: the figures of all members without names, only with the permission **Export Resource Reports**.
 
-With that permission you also find **Statistics** on the page of a resource and of a user, already filtered to it.
-
 ## What the figures mean
 
 - Finished sessions that **start** in the range count, with their full length. Running sessions are missing.
 - A session that was [split between projects](resources/usage-tracking.md#split-from-now) counts once.
 - Door openings do not count.
+- **Newly active** counts members whose first session ever started in the range, whatever the session length filter says. With resources or a group chosen, it is their first session on those.
 - Deleted accounts stay in the totals, but not in the rankings.
 - A session nobody ended can be very long and lead the ranking. Leave such sessions out under **Session length**, for example with **Only up to 48 hours**.
 

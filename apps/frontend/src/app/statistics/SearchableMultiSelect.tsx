@@ -54,6 +54,7 @@ export function SearchableMultiSelect(props: Readonly<SearchableMultiSelectProps
     [isSearchPending, contains],
   );
   const selectedIds = new Set(selected.map((option) => option.id));
+  const isFull = selected.length >= MAX_SELECTION;
   // The selection stays on top, so it can be removed without searching for it.
   const items = [
     ...selected.filter((option) => !search.trim() || contains(option.label, search.trim())),
@@ -76,7 +77,7 @@ export function SearchableMultiSelect(props: Readonly<SearchableMultiSelectProps
         onOpenChange={props.onOpenChange}
         allowsEmptyCollection
         disabledKeys={
-          selected.length >= MAX_SELECTION
+          isFull
             ? options.filter((option) => !selectedIds.has(option.id)).map((option) => String(option.id))
             : undefined
         }
@@ -135,6 +136,11 @@ export function SearchableMultiSelect(props: Readonly<SearchableMultiSelectProps
                 </ListBoxLoadMoreItem>
               )}
             </ListBox>
+            {isFull && (
+              <p className="p-3 text-center text-sm text-muted" role="status">
+                {t('selectionFull', { count: MAX_SELECTION })}
+              </p>
+            )}
             {props.isError && (
               <div className="flex flex-col items-center gap-2 p-3 text-sm text-muted">
                 <p role="alert">{t('listError')}</p>

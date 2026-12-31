@@ -104,6 +104,13 @@ describe('CSV export access', () => {
     );
   });
 
+  it('leaves the Statistics page, which leads to the export, open to every signed-in user', () => {
+    mockOperator([]);
+    openRoute('/statistics');
+
+    expect(byCy('page-content')).toBeInTheDocument();
+  });
+
   // The export opens from the header of the Statistics page.
   it('has no sidebar entry', () => {
     mockOperator(['resources.reports.export']);

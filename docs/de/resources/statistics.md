@@ -12,11 +12,13 @@ Jedes Mitglied sieht die eigenen Zahlen. Mit der Berechtigung [**Ressourcen-Beri
 | -------------------- | ------------------------------------------------------------------------------------------- |
 | **Zeitraum**         | Die Sitzungen, die darin beginnen                                                           |
 | **Personen**         | Alle oder die ausgewählten. **Nur ich** wählt Sie selbst aus. Nur mit Berechtigung          |
-| **Ressourcen**       | Alle Ressourcen, die Sie sehen können, oder die ausgewählten                                |
+| **Ressourcen**       | Alle oder die ausgewählten. Die Liste enthält die Ressourcen, die Sie sehen können          |
 | **Ressourcengruppe** | Die Ressourcen einer Gruppe. Zusammen mit **Ressourcen** muss eine Sitzung zu beidem passen |
 | **Sitzungsdauer**    | Blendet sehr lange Sitzungen aus, zum Beispiel solche, die niemand beendet hat              |
 
 Die Filter stehen in der Adresse der Seite. So können Sie eine Ansicht als Lesezeichen speichern oder weitergeben. Wählen Sie in einer Tabelle eine Ressource, um nur deren Zahlen zu sehen, und mit Berechtigung ein Mitglied, um nur dessen Zahlen zu sehen. Die Zurück-Taste des Browsers führt zur vorherigen Ansicht.
+
+Mit Berechtigung finden Sie **Statistik** auch im Menü einer Ressourcenseite und auf der Seite eines Benutzers, schon passend gefiltert.
 
 Für die längsten 3D-Drucke wählen Sie unter **Ressourcengruppe** die Gruppe Ihrer Drucker.
 
@@ -61,13 +63,12 @@ Zwei Widgets zeigen die Stunden und Sitzungen von heute und diesem Jahr. In der 
 - **Meine Nutzung**: die eigenen Zahlen, für jedes Mitglied.
 - **Gesamtnutzung**: die Zahlen aller Mitglieder ohne Namen, nur mit der Berechtigung **Ressourcen-Berichte exportieren**.
 
-Mit dieser Berechtigung finden Sie **Statistik** auch auf der Seite einer Ressource und eines Benutzers, schon passend gefiltert.
-
 ## Was die Zahlen bedeuten
 
 - Gezählt werden beendete Sitzungen, die im Zeitraum **beginnen**, mit ihrer vollen Länge. Laufende Sitzungen fehlen.
 - Eine Sitzung, die [auf Projekte aufgeteilt](resources/usage-tracking.md#ab-jetzt-aufteilen) wurde, zählt einmal.
 - Türöffnungen zählen nicht.
+- **Neue Aktive** zählt Mitglieder, deren allererste Sitzung im Zeitraum begann, unabhängig vom Filter für die Sitzungsdauer. Sind Ressourcen oder eine Gruppe gewählt, geht es um die erste Sitzung an diesen.
 - Gelöschte Konten bleiben in den Summen, aber nicht in den Ranglisten.
 - Eine Sitzung, die niemand beendet hat, kann sehr lang sein und die Rangliste anführen. Blenden Sie solche Sitzungen unter **Sitzungsdauer** aus, zum Beispiel mit **Nur bis 48 Stunden**.
 

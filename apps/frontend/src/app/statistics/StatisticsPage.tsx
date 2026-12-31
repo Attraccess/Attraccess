@@ -6,8 +6,9 @@ import {
   useResourceGroupsGetMany,
 } from '@attraccess/react-query-client';
 import { FileSpreadsheetIcon } from 'lucide-react';
-import { useLayoutEffect, useState } from 'react';
+import { useLayoutEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
+import { FocusAfterClose } from '../../components/FocusAfterClose';
 import { useAuth } from '../../hooks/useAuth';
 import { rangeToDateBounds } from '../csv-export/date-range-section/compute-range';
 import { boundsToSearch } from '../csv-export/range-search-params';
@@ -21,6 +22,9 @@ import { useStatisticsPeriod } from './useStatisticsPeriod';
 import de from './de.json';
 import en from './en.json';
 
+/** Calculating a year for everybody takes a moment, and the figures change only when a session ends. */
+const QUERY_OPTIONS = { staleTime: 60_000, refetchOnWindowFocus: false };
+
 export function StatisticsPage() {
   const { t } = useTranslations({ de, en });
   const navigate = useNavigate();
@@ -30,6 +34,7 @@ export function StatisticsPage() {
   const { period, range, query, setPeriod, setRange } = useStatisticsPeriod();
   const filters = useStatisticsFilters(canSeeOthers);
   const [hideNames, setHideNames] = useState(false);
+  const filtersRef = useRef<HTMLDivElement>(null);
 
   const userIds = canSeeOthers ? filters.userIds : [ownId];
   const mode = selectionModeOf(userIds);
@@ -50,9 +55,10 @@ export function StatisticsPage() {
   const allQuery = useGetUsageStatistics(
     { query: { ...filterQuery, userIds: filters.userIds.length > 0 ? filters.userIds : undefined } },
     undefined,
-    { enabled: canSeeOthers && isRequested },
+    { ...QUERY_OPTIONS, enabled: canSeeOthers && isRequested },
   );
   const ownQuery = useGetMyUsageStatistics({ query: filterQuery }, undefined, {
+    ...QUERY_OPTIONS,
     enabled: !canSeeOthers && isRequested,
   });
   const statisticsQuery = canSeeOthers ? allQuery : ownQuery;
@@ -69,6 +75,7 @@ export function StatisticsPage() {
   useLayoutEffect(() => {
     if (hideNames && hasNameSearch) clearParams(...PEOPLE_TABLE_SEARCH_PARAMS);
   }, [hideNames, hasNameSearch, clearParams]);
+
   const subtitle = !canSeeOthers || isSelf ? 'own' : mode === 'one' ? 'onePerson' : mode;
 
   return (
@@ -87,24 +94,31 @@ export function StatisticsPage() {
           },
         ]}
       />
-      <StatisticsFilters
-        period={period}
-        range={range}
-        onPeriodChange={setPeriod}
-        onRangeChange={setRange}
-        people={canSeeOthers ? { userIds: filters.userIds, ownId, onChange: filters.setUserIds } : undefined}
-        resourceIds={filters.resourceIds}
-        onResourcesChange={filters.setResourceIds}
-        knownResources={data?.resources}
-        groups={groups}
-        groupId={filters.groupId}
-        onGroupChange={filters.setGroup}
-        maxHours={filters.maxHours}
-        onMaxHoursChange={filters.setMaxHours}
-        hideNames={hideNames}
-        // Stays while names are hidden, so that one person's page does not show them without a way to see why.
-        onHideNamesChange={canSeeOthers && (mode !== 'one' || hideNames) ? setHideNames : undefined}
+      {/* A chosen row, and some of the controls, disappear with the selection they make. */}
+      <FocusAfterClose
+        key={[userIds, filters.resourceIds, hideNames, filters.isInvalid].join('|')}
+        target={() => filtersRef.current}
       />
+      <div ref={filtersRef} role="group" aria-label={t('filters')} tabIndex={-1} className="outline-none">
+        <StatisticsFilters
+          period={period}
+          range={range}
+          onPeriodChange={setPeriod}
+          onRangeChange={setRange}
+          people={canSeeOthers ? { userIds: filters.userIds, ownId, onChange: filters.setUserIds } : undefined}
+          resourceIds={filters.resourceIds}
+          onResourcesChange={filters.setResourceIds}
+          knownResources={data?.resources}
+          groups={groups}
+          groupId={filters.groupId}
+          onGroupChange={filters.setGroup}
+          maxHours={filters.maxHours}
+          onMaxHoursChange={filters.setMaxHours}
+          hideNames={hideNames}
+          // Stays while names are hidden, so that one person's page does not show them without a way to see why.
+          onHideNamesChange={canSeeOthers && (mode !== 'one' || hideNames) ? setHideNames : undefined}
+        />
+      </div>
       <StatisticsStatus
         isInvalid={filters.isInvalid}
         onRemoveInvalid={filters.removeInvalid}
@@ -117,8 +131,9 @@ export function StatisticsPage() {
           mode={mode}
           isSelf={isSelf}
           hideNames={hideNames}
-          isFiltered={filters.groupId !== undefined || filters.resourceIds.length > 0 || filters.maxHours !== undefined}
+          isFiltered={filters.isFiltered}
           hasOneResource={filters.resourceIds.length === 1}
+          hasChosenResources={filters.hasChosenResources}
           userHref={canSeeOthers && !hideNames ? (id) => selectionHref(filters.searchParams, 'users', id) : undefined}
           resourceHref={(id) => selectionHref(filters.searchParams, 'resources', id)}
         />

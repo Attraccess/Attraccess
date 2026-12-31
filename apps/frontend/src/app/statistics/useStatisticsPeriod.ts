@@ -3,6 +3,7 @@ import { getLocalTimeZone } from '@internationalized/date';
 import { useMemo } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { rangeToDateBounds } from '../csv-export/date-range-section/compute-range';
+import { withoutTablePages } from './filterParams';
 import { readPeriod, StatisticsPeriod, writePeriod } from './statisticsPeriod';
 
 /** The selected time range, kept in the URL, and the query params the statistics endpoints take. */
@@ -17,9 +18,9 @@ export function useStatisticsPeriod() {
       range,
       query: { start: start.toISOString(), end: end.toISOString(), timeZone: getLocalTimeZone() },
       setPeriod: (next: StatisticsPeriod) =>
-        setSearchParams((params) => writePeriod(params, next, range), { replace: true }),
+        setSearchParams((params) => withoutTablePages(writePeriod(params, next, range))),
       setRange: (next: RangeValue<DateValue>) =>
-        setSearchParams((params) => writePeriod(params, 'custom', next), { replace: true }),
+        setSearchParams((params) => withoutTablePages(writePeriod(params, 'custom', next))),
     };
   }, [searchParams, setSearchParams]);
 }

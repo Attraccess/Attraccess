@@ -1,5 +1,5 @@
 import { LabeledSwitch, useTranslations } from '@attraccess/plugins-frontend-ui';
-import { PaginatedResourceResponseDto, useGetAllResources } from '@attraccess/react-query-client';
+import { useGetAllResources } from '@attraccess/react-query-client';
 import { DateValue, RangeValue } from '@heroui/react';
 import { Select } from '../../components/select';
 import { PeopleFilter } from './PeopleFilter';
@@ -7,6 +7,7 @@ import { PeriodPicker } from './PeriodPicker';
 import { ResourceFilter } from './ResourceFilter';
 import { MAX_SELECTION, MAX_SESSION_HOURS } from './filterParams';
 import { StatisticsPeriod } from './statisticsPeriod';
+import { SelectionChange } from './usePickerSearch';
 import de from './de.json';
 import en from './en.json';
 
@@ -18,11 +19,11 @@ interface StatisticsFiltersProps {
   onPeriodChange: (period: StatisticsPeriod) => void;
   onRangeChange: (range: RangeValue<DateValue>) => void;
   /** Undefined for viewers who only see their own figures. */
-  people?: { userIds: number[]; ownId: number; onChange: (ids: number[]) => void };
+  people?: { userIds: number[]; ownId: number; onChange: SelectionChange };
   resourceIds: number[];
   /** Names from the figures: a selected resource need not be one the viewer may list. */
   knownResources?: { resourceId: number; resourceName: string }[];
-  onResourcesChange: (ids: number[]) => void;
+  onResourcesChange: SelectionChange;
   groups: { id: number; name: string }[] | undefined;
   groupId: number | undefined;
   onGroupChange: (groupId: number | undefined, keptResourceIds: number[]) => void;
@@ -39,18 +40,18 @@ export function StatisticsFilters(props: Readonly<StatisticsFiltersProps>) {
   const selectedQuery = useGetAllResources({ query: { ids: resourceIds, limit: MAX_SELECTION } }, undefined, {
     enabled: resourceIds.length > 0,
   });
-  const selected = (selectedQuery.data as PaginatedResourceResponseDto | undefined)?.data;
+  const selected = selectedQuery.data?.data;
   const isKnownGroup = groupId === undefined || !!groups?.some((group) => group.id === groupId);
 
   const changeGroup = (key: string) => {
     const next = key === ALL ? undefined : Number(key);
-    // Without the loaded resources their groups are unknown; keeping them can only narrow the figures.
-    const kept =
-      next === undefined || !selected
-        ? resourceIds
-        : resourceIds.filter((id) =>
-            selected.find((resource) => resource.id === id)?.groups?.some((group) => group.id === next),
-          );
+    // The groups of a resource that is not loaded, or that the viewer may not list, are unknown. Keeping it can only
+    // narrow the figures.
+    const isOutside = (id: number) => {
+      const resource = selected?.find((candidate) => candidate.id === id);
+      return !!resource && !resource.groups?.some((group) => group.id === next);
+    };
+    const kept = next === undefined ? resourceIds : resourceIds.filter((id) => !isOutside(id));
     props.onGroupChange(next, kept);
   };
 
@@ -64,7 +65,7 @@ export function StatisticsFilters(props: Readonly<StatisticsFiltersProps>) {
       {people && <PeopleFilter {...people} hideNames={props.hideNames} />}
       <ResourceFilter
         resourceIds={resourceIds}
-        selected={selected ?? (resourceIds.length === 0 || selectedQuery.isError ? [] : undefined)}
+        lookup={selectedQuery}
         knownResources={props.knownResources}
         groupId={groupId}
         onChange={props.onResourcesChange}

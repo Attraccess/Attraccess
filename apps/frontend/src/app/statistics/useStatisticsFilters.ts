@@ -1,8 +1,11 @@
 import { useMemo } from 'react';
 import { useSearchParams } from 'react-router-dom';
-import { isId, MAX_SESSION_HOURS, readIds, writeIds } from './filterParams';
+import { isId, MAX_SESSION_HOURS, readIds, withoutTablePages, writeIds } from './filterParams';
 
-/** The selection and filters in the URL. Without `canSeeOthers`, people in the URL are ignored. */
+/**
+ * The selection and filters in the URL. Without `canSeeOthers`, people in the URL are ignored. A change adds an entry
+ * to the browser history, so that Back returns to the figures shown before.
+ */
 export function useStatisticsFilters(canSeeOthers: boolean) {
   const [searchParams, setSearchParams] = useSearchParams();
 
@@ -11,7 +14,22 @@ export function useStatisticsFilters(canSeeOthers: boolean) {
     const resources = readIds(searchParams.getAll('resources').join());
     const groupParam = searchParams.get('group');
     const maxHours = MAX_SESSION_HOURS.find((hours) => hours === searchParams.get('maxHours'));
-    const update = (change: (params: URLSearchParams) => URLSearchParams) => setSearchParams(change, { replace: true });
+    const update = (change: (params: URLSearchParams) => URLSearchParams, replace = false) =>
+      setSearchParams((params) => withoutTablePages(change(params)), { replace });
+    const removeParams = (names: string[]) =>
+      setSearchParams(
+        (params) => {
+          const next = new URLSearchParams(params);
+          names.forEach((name) => next.delete(name));
+          return next;
+        },
+        { replace: true },
+      );
+    const invalidParams = [
+      ...(users.isValid ? [] : ['users']),
+      ...(resources.isValid ? [] : ['resources']),
+      ...(groupParam === null || isId(groupParam) ? [] : ['group']),
+    ];
     const setParam = (name: string, value: string | undefined) =>
       update((params) => {
         const next = new URLSearchParams(params);
@@ -20,16 +38,23 @@ export function useStatisticsFilters(canSeeOthers: boolean) {
         return next;
       });
 
+    const hasChosenResources = groupParam !== null || resources.ids.length > 0;
+
     return {
       searchParams,
       userIds: users.ids,
       resourceIds: resources.ids,
       groupId: groupParam !== null && isId(groupParam) ? Number(groupParam) : undefined,
       maxHours,
+      /** Resources or a group are chosen. */
+      hasChosenResources,
+      /** A resource, group or session length filter is set. */
+      isFiltered: hasChosenResources || maxHours !== undefined,
       /** The URL names a filter that cannot be read, so no figures may be shown. */
-      isInvalid: !users.isValid || !resources.isValid || (groupParam !== null && !isId(groupParam)),
-      setUserIds: (ids: number[]) => update((params) => writeIds(params, 'users', ids)),
-      setResourceIds: (ids: number[]) => update((params) => writeIds(params, 'resources', ids)),
+      isInvalid: invalidParams.length > 0,
+      setUserIds: (ids: number[], replace?: boolean) => update((params) => writeIds(params, 'users', ids), replace),
+      setResourceIds: (ids: number[], replace?: boolean) =>
+        update((params) => writeIds(params, 'resources', ids), replace),
       /** Also narrows the resources to those the new group has. */
       setGroup: (groupId: number | undefined, keptResourceIds: number[]) =>
         update((params) => {
@@ -39,21 +64,9 @@ export function useStatisticsFilters(canSeeOthers: boolean) {
           return next;
         }),
       setMaxHours: (hours: string | undefined) => setParam('maxHours', hours),
-      removeInvalid: () =>
-        update((params) => {
-          const next = new URLSearchParams(params);
-          if (!users.isValid) next.delete('users');
-          if (!resources.isValid) next.delete('resources');
-          if (groupParam !== null && !isId(groupParam)) next.delete('group');
-          return next;
-        }),
-      /** Keeps the other filters when `clearParams` are removed. */
-      clearParams: (...names: string[]) =>
-        update((params) => {
-          const next = new URLSearchParams(params);
-          names.forEach((name) => next.delete(name));
-          return next;
-        }),
+      removeInvalid: () => removeParams(invalidParams),
+      /** Removes these params from the URL and from the history entry shown. */
+      clearParams: (...names: string[]) => removeParams(names),
     };
   }, [canSeeOthers, searchParams, setSearchParams]);
 }
