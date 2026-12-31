@@ -30,10 +30,10 @@ overrides:
   'sparkplug-payload>protobufjs': ^8.8.1
   # @cyclonedx/cdxgen 12.9.3 (latest) pins body-parser 2.3.0 for its optional server mode.
   '@cyclonedx/cdxgen>body-parser': ^2.4.0
-  # glob <14.0.6 has advisories; js-beautify, mjml-cli, workbox-build and cdxgen (all latest) and test-exclude 7 (coverage)
-  # still ask for older majors. glob kept the same CJS/ESM exports from 9 to 14. glob 7 and 8 have another API, so
+  # glob <15.0.14 has advisories (GHSA-ph72-6qx5-m2gq, GHSA-w4g8-mp59-hhc3); js-beautify, mjml-cli, workbox-build and cdxgen (all latest) and test-exclude 7 (coverage)
+  # still ask for older majors. glob kept the same CJS/ESM exports from 9 to 15. glob 7 and 8 have another API, so
   # their dependents are moved off them below.
-  'glob@>=9.0.0 <14.0.6': ^14.0.6
+  'glob@>=9.0.0 <15.0.14': ^15.0.14
   # @electron/asar 3 needs glob 7. asar 4 is ESM-only and so is @electron/universal 3, which goes with it;
   # app-builder-lib 26 loads both with import(). electron-builder 27 asks for these versions itself.
   '@electron/asar': ^4.3.4
@@ -45,10 +45,18 @@ overrides:
   # tar 7 has advisories fixed only in 8, a new promise/web-stream API. app-builder-lib uses only file-based calls that
   # still work; @balena/compose-parser and @cyclonedx/cdxgen piped Node streams into it, which
   # patchedDependencies adapts. scripts/patches/tar-patches.test.mjs checks this.
-  'tar@<8': ^8.0.5
-  # minimatch 7-10 and 11.0.0-11.0.9 have advisories fixed only in 11; app-builder-lib, mjml-cli, @swc/cli and others
+  'tar@<8.2.1': ^8.2.1
+  # minimatch 7-10 and 11.0.0-11.0.24 have advisories fixed only in 11 (latest fix 11.0.25); app-builder-lib, mjml-cli, @swc/cli and others
   # (all latest) still ask for 9 or 10. 11 dropped makeRe/AST, which none of them calls.
-  'minimatch@>=7.0.0 <11.0.10': ^11.0.10
+  'minimatch@>=7.0.0 <11.0.25': ^11.0.25
+  # node-forge <1.5.0 has several advisories; mkcert 3.2.0 (latest) pins 1.4.4 exactly.
+  'node-forge@<1.5.0': ^1.5.0
+  # ws <8.23.4 and js-yaml <3.15.3 / 4.0.0-4.3.2 have DoS advisories; transitive deps pin older versions.
+  'ws@>=8.0.0 <8.23.4': ^8.23.4
+  'js-yaml@>=3.0.0 <3.15.3': ^3.15.3
+  'js-yaml@>=4.0.0 <4.3.3': ^4.3.3
+  # @isaacs/nonrecursive-glob-match <1.1.11 has GHSA-69rp-mmxg-f33g.
+  '@isaacs/nonrecursive-glob-match@<1.1.11': ^1.1.11
   # semver 7.0.0-7.8.5 has a range-parsing ReDoS (GHSA-rfgr-cjwv-66j6, fixed in 7.8.6); transitive deps pin older 7.x.
   'semver@>=7.0.0 <7.8.6': ^7.8.6
   # css-what <8.1.0 has GHSA-4x64-245j-54h4, GHSA-2xp8-p559-r942 and GHSA-9j36-46c5-8qff; css-select 5 and 6
