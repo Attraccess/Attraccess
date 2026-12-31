@@ -50,6 +50,8 @@ export interface SetupFailure {
   exitCode: number | null;
   /** ISO time of the failure. */
   at: string;
+  /** What the failed check had already read from the controller. */
+  controller?: { model: string; firmware: string };
 }
 
 export interface SetupView {

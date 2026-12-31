@@ -4,6 +4,9 @@ import { WagoSshError, type WagoSshFailure } from '../ssh/ssh-errors';
 
 /** A failure with a known reason. It carries no controller output, so it is safe to show and to log. */
 export class SetupError extends Error {
+  /** What had been read from the controller before the failure. */
+  controller?: SetupFailure['controller'];
+
   constructor(
     readonly code: SetupFailureCode,
     readonly exitCode: number | null = null,
@@ -51,6 +54,6 @@ export function setupError(error: unknown, fallback: SetupFailureCode = 'step-fa
 }
 
 export function setupFailure(error: unknown, step: SetupStep, now = new Date()): SetupFailure {
-  const { code, exitCode } = setupError(error);
-  return { code, step, exitCode, at: now.toISOString() };
+  const { code, exitCode, controller } = setupError(error);
+  return { code, step, exitCode, at: now.toISOString(), ...(controller ? { controller } : {}) };
 }

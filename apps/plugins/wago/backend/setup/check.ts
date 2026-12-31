@@ -7,7 +7,7 @@ import { CC100_SUPPORTED_FIRMWARE_TEXT, readCc100Identity } from '../host/firmwa
 import type { WagoRuntimeArtifactsService } from '../runtime/artifacts/service';
 import type { CommissioningOperationGuard } from '../runtime/operation-guard';
 import { probeSshServer, scanHostKey, type ScannedHostKey } from '../ssh/host-identity';
-import type { SshTarget } from '../ssh/session';
+import { ControllerCommandError, type SshTarget } from '../ssh/session';
 import { brokerTarget, setupBroker } from './broker';
 import { SetupError, setupError } from './failure';
 import { openRoot, runOn } from './login';
@@ -52,13 +52,22 @@ async function assertWago(address: string): Promise<void> {
   throw new SetupError('not-a-wago-controller');
 }
 
+const identityIn = (output: string) => readCc100Identity(/^IDENTITY\n([\s\S]*?)END_IDENTITY$/m.exec(output)?.[1] ?? '');
+const firmwareNumber = (firmware: string) => /\((\d+)\)$/.exec(firmware)?.[1] ?? CC100_SUPPORTED_FIRMWARE_TEXT;
+
 export async function identify(login: SshTarget, script: string) {
-  const output = await runOn(login, script, { timeoutMs: 2 * 60_000 });
-  const identity = readCc100Identity(/^IDENTITY\n([\s\S]*?)END_IDENTITY$/m.exec(output)?.[1] ?? '');
+  const output = await runOn(login, script, { timeoutMs: 2 * 60_000 }).catch((error) => {
+    // The script prints the identity first, so a later check that fails still says which controller it was.
+    const known = error instanceof ControllerCommandError ? identityIn(error.output) : null;
+    if (known?.status !== 'supported') throw error;
+    const failure = setupError(error);
+    failure.controller = { model: known.model, firmware: firmwareNumber(known.firmware) };
+    throw failure;
+  });
+  const identity = identityIn(output);
   if (identity.status === 'unsupported-firmware') throw new SetupError('unsupported-firmware');
   if (identity.status !== 'supported') throw new SetupError('unsupported-model');
-  const firmware = /\((\d+)\)$/.exec(identity.firmware)?.[1] ?? CC100_SUPPORTED_FIRMWARE_TEXT;
-  return { model: identity.model, firmware };
+  return { model: identity.model, firmware: firmwareNumber(identity.firmware) };
 }
 
 export async function checkController(

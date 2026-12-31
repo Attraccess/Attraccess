@@ -78,8 +78,8 @@ export function FailureScreen(props: FailureScreenProps) {
       <SupportDetails
         failure={failure}
         address={props.address}
-        model={props.model ?? null}
-        firmware={props.firmware ?? null}
+        model={failure.controller?.model ?? props.model ?? null}
+        firmware={failure.controller?.firmware ?? props.firmware ?? null}
       />
       <div className="wg:flex wg:flex-wrap wg:justify-end wg:gap-2">
         {props.stop}

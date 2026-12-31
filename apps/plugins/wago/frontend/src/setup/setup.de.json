@@ -167,7 +167,7 @@
       "not-enough-storage": {
         "title": "Nicht genug Speicher auf der Steuerung",
         "what": "Die Steuerung hat zu wenig freien Speicher für die Software.",
-        "fix": "Schaffen Sie Platz auf der Steuerung oder setzen Sie sie auf Werkseinstellungen zurück und versuchen Sie es erneut."
+        "fix": "Startet die Steuerung von einer SD-Karte, schalten Sie sie aus, entnehmen Sie die Karte und schalten Sie sie wieder ein. Andernfalls schaffen Sie Platz oder setzen Sie sie auf Werkseinstellungen zurück."
       },
       "mqtt-not-chosen": {
         "title": "Kein MQTT-Server ausgewählt",

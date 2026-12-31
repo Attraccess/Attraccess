@@ -188,6 +188,18 @@ describe('setting up a controller', () => {
     expect(await service.list()).toEqual([]);
   });
 
+  it('says which controller it was when a later check fails', async () => {
+    controller.failOn = {
+      contains: "printf 'IDENTITY",
+      output: `IDENTITY\n${controller.identity}END_IDENTITY\nInsufficient runtime storage: /etc`,
+      exitCode: 1,
+    };
+    await expect(service.check({ address: ADDRESS })).resolves.toMatchObject({
+      ok: false,
+      failure: { code: 'not-enough-storage', controller: { model: '751-9301', firmware: '31' } },
+    });
+  });
+
   it('never tries a password on an address outside the private networks', async () => {
     await expect(service.check({ address: '8.8.8.8', password: PASSWORD })).resolves.toMatchObject({ ok: false });
     expect(controller.scripts).toEqual([]);

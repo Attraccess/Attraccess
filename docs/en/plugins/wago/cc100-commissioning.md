@@ -52,6 +52,7 @@ While the Attraccess runtime holds the coprocessor's write permission, WAGO's I/
 - Give it a fixed IPv4 address (a static address or a DHCP reservation for its MAC address). Attraccess keeps reaching it at the address used during the setup.
 - The controller needs firmware `04.09.01(31)` or `04.10.06(32)`; see [FW31 support boundaries](plugins/wago/fw31-support.md#firmware-policy-for-all-variants).
 - Choose the MQTT server the controller uses in the WAGO settings (**Default MQTT server**). If only one MQTT server is configured, it is used. The controller must be able to reach it, so it cannot be `localhost`. With TLS and a private CA, import the CA certificate in the MQTT server settings.
+- The controller needs about 100 MB of free space. A controller that starts from a microSD card with a small system partition is refused with **Not enough storage**: switch it off, remove the card and switch it on again, so that it starts from its internal memory.
 - The controller needs no Internet access and no container registry. The software it runs comes with the Attraccess server. For local development, run `pnpm nx run plugin-wago:install-runtime-dev` once and restart the API, or start the dev server with `pnpm serve --with-wago-runtime`.
 
 ## Commission a controller
@@ -87,7 +88,7 @@ A failed setup says what happened and what to do, and offers one button. **Try a
 | `already-set-up`                                                                             | Remove the controller from Attraccess first.                                       |
 | `reset-required`, `controller-tools`                                                         | Reset the controller to factory settings, then try again.                          |
 | `login-rights`                                                                               | Use `root` or a user that may use `sudo`.                                          |
-| `not-enough-storage`                                                                         | Free space on the controller or reset it, then try again.                          |
+| `not-enough-storage`                                                                         | Remove a microSD card it starts from, or free space or reset it, then try again.   |
 | `mqtt-not-chosen`                                                                            | Choose a default MQTT server in the WAGO settings.                                 |
 | `mqtt-invalid`, `mqtt-certificate`                                                           | Correct the MQTT server settings or its certificate.                               |
 | `mqtt-no-provisioner`                                                                        | Set up credential management for the MQTT server.                                  |

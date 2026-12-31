@@ -167,7 +167,7 @@
       "not-enough-storage": {
         "title": "Not enough storage on the controller",
         "what": "The controller has too little free space for the software.",
-        "fix": "Free space on the controller or reset it to factory settings, then try again."
+        "fix": "If the controller starts from an SD card, switch it off, remove the card and switch it on again. Otherwise free space or reset it to factory settings."
       },
       "mqtt-not-chosen": {
         "title": "No MQTT server is chosen",
