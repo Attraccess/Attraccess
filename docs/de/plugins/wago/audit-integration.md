@@ -235,20 +235,15 @@ ein No-Op. Rotation, Abschluss des manuellen Zugangsdaten-Fallbacks und HTTP-Ope
 fehlen weiterhin im Integrationsstand `491054ab`. Flow-Knoten-Befehle werden nicht
 automatisch als manuelle Befehle eingestuft.
 
-### Zusammensetzung des Inbetriebnahme-Stacks
+### Einrichtung und Entfernen
 
-Der Inbetriebnahme-PR #1817 bei `f136365b` gibt über dieselbe Host-Bridge aus. Sein
-Helfer `auditCommissioning` verwendet `wago.commissioning`-Ziele (die persistierte
-Sitzungs-ID) für `wago.commissioning.install`, `recover`, `security_inspect`,
-`security_review`, `security_apply`, `security_recover`, `platform_inspect`,
-`platform_activate` und `platform_recover`. Die Details sind leer.
-Das automatische Claim gibt stattdessen `wago.claim` gegen die echte `wago.controller`-ID aus.
-Der authentifizierte auslösende Principal wird in den Inbetriebnahme-Sitzungen persistiert;
-Legacy-Sitzungen ohne gültigen Auslöser dürfen keinen erfinden.
+Die Einrichtung einer Steuerung gibt über dieselbe Host-Bridge mit dem Zieltyp `wago.commissioning` (der ID des
+Einrichtungsdatensatzes) aus: `wago.commissioning.setup`, wenn eine Einrichtung beginnt, gelingt oder fehlschlägt, und
+`wago.commissioning.setup_stop`, wenn sie abgebrochen wird. Die Details sind leer. Die Registrierung der Steuerung gibt
+`wago.claim` gegen die echte `wago.controller`-ID aus. Der authentifizierte auslösende Principal wird mit dem
+Einrichtungsdatensatz gespeichert; ein Datensatz ohne gültigen Auslöser darf keinen erfinden. Einträge früherer Releases
+(`wago.commissioning.install`, `recover`, `security_*`, `platform_*`) bleiben lesbar.
 
-Dieser Inbetriebnahme-Stack ist älter als die zusammengesetzten Konfigurations-Hooks. Der Integrator
-muss die HTTP-Claim- und sperrgeschützten Konfigurations-Hooks des Integrationszweigs erhalten
-und nicht durch den älteren Controller-/Dienst-Schnappschuss des Inbetriebnahme-Zweigs ersetzen.
 Beim Unclaim legt die Controller-Route den Audit-Wrapper um das gesamte Entfernen,
 einschließlich des Aufräumens des CC100. Ein Entfernen, das bei diesem Aufräumen abbricht,
 wird daher als fehlgeschlagen protokolliert. Ein normales Entfernen protokolliert `unclaim`;
@@ -262,7 +257,7 @@ let removed = false;
 let cleanupFailure: { error: unknown } | undefined;
 await this.audit.run(wagoAuditPrincipal(request), id, action, details, async () => {
   try {
-    await this.commissioning.removeControllerSafely(
+    await this.lock.remove(
       id,
       async (assertOwned, removalOptions) => {
         const hardwareId = await this.wago.remove(id, assertOwned, removalOptions);
@@ -280,14 +275,11 @@ await this.audit.run(wagoAuditPrincipal(request), id, action, details, async () 
 if (cleanupFailure) throw cleanupFailure.error;
 ```
 
-`removeControllerSafely` behält die Besitzprüfungen der Inbetriebnahme und die Steuerungssperre
+`WagoDeviceLock.remove` behält die Besitzprüfungen und die Steuerungssperre
 bei und protokolliert selbst nichts, sodass jedes Entfernen genau einmal protokolliert wird.
 Sobald die Registrierung gelöscht ist, gilt das Entfernen als erfolgreich: Ein späterer Fehler
-beim Bereinigen der Inbetriebnahme-Einträge wird an den Aufrufer zurückgegeben, macht das
-Audit-Ereignis aber nicht zu einem Fehlschlag. Setzen Sie
-die Principal-Migration der Inbetriebnahme mit ihrem Verantwortlichen-Stack zusammen; übertragen oder
-duplizieren Sie sie nicht in die Core-Audit-Migration. Das automatische Claim braucht genau einen
-Lebenszyklus, nicht sowohl den Inbetriebnahme-Helfer als auch einen weiteren `WagoAudit`-Wrapper.
+beim Bereinigen der Einrichtungsdatensätze wird an den Aufrufer zurückgegeben, macht das
+Audit-Ereignis aber nicht zu einem Fehlschlag.
 
 ### Verbleibende Hooks der Verantwortlichen
 

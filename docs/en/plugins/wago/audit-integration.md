@@ -237,20 +237,15 @@ no-op. Rotation, manual-credential-fallback completion and manual-command HTTP
 operations remain absent on integration `491054ab`. Flow-node commands are not
 automatically classified as manual commands.
 
-### Commissioning stack composition
+### Setup and removal
 
-Commissioning PR #1817 at `f136365b` emits through the same host bridge. Its
-`auditCommissioning` helper uses `wago.commissioning` subjects (the persisted
-session ID) for `wago.commissioning.install`, `recover`, `security_inspect`,
-`security_review`, `security_apply`, `security_recover`, `platform_inspect`,
-`platform_activate` and `platform_recover`. Details are empty.
-Automatic claim instead emits `wago.claim` against the real `wago.controller` ID.
-The authenticated initiating principal is persisted in commissioning sessions;
-legacy sessions without a valid initiator must not invent one.
+The controller setup emits through the same host bridge with the subject type `wago.commissioning` (the setup record's
+ID): `wago.commissioning.setup` when a setup starts, succeeds or fails, and `wago.commissioning.setup_stop` when it is
+stopped. Details are empty. Registering the controller emits `wago.claim` against the real `wago.controller` ID. The
+authenticated initiating principal is stored with the setup record; a record without a valid initiator must not invent
+one. Entries written by earlier releases (`wago.commissioning.install`, `recover`, `security_*`, `platform_*`) stay
+readable.
 
-That commissioning stack predates the composed configuration hooks. The integrator
-must preserve the integration branch's HTTP claim and locked configuration hooks,
-not replace them with the commissioning branch's older controller/service snapshot.
 For unclaim, the controller route puts the audit wrapper around the whole removal,
 including the cleanup of the CC100, so a removal that stops during that cleanup is
 recorded as failed. A normal removal records `unclaim`; `?force=true` records
@@ -264,7 +259,7 @@ let removed = false;
 let cleanupFailure: { error: unknown } | undefined;
 await this.audit.run(wagoAuditPrincipal(request), id, action, details, async () => {
   try {
-    await this.commissioning.removeControllerSafely(
+    await this.lock.remove(
       id,
       async (assertOwned, removalOptions) => {
         const hardwareId = await this.wago.remove(id, assertOwned, removalOptions);
@@ -282,14 +277,11 @@ await this.audit.run(wagoAuditPrincipal(request), id, action, details, async () 
 if (cleanupFailure) throw cleanupFailure.error;
 ```
 
-`removeControllerSafely` keeps the commissioning ownership checks and the controller
+`WagoDeviceLock.remove` keeps the ownership checks and the controller
 lock and does not audit itself, so every removal is audited once. Once the
 registration is deleted the removal counts as successful: a later failure while
-tidying up commissioning records is returned to the caller but does not turn the
-audit event into a failure. Compose
-the commissioning principal migration with its owner stack; do not transplant or
-duplicate it in the core audit migration. Automatic claim needs exactly one
-lifecycle, not both the commissioning helper and another `WagoAudit` wrapper.
+tidying up setup records is returned to the caller but does not turn the
+audit event into a failure.
 
 ### Remaining owner hooks
 

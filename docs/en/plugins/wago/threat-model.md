@@ -26,7 +26,7 @@ they start with `apps/`.
 | B2 API to broker              | Attraccess host and the MQTT server entry configured in it | The broker and everything that can publish on it |
 | B3 Broker to controller       | Per-controller broker account with a topic policy          | The controller runtime and anything on its LAN   |
 | B4 Host to plugin             | Plugin code inside its declared permissions                | Other plugins                                    |
-| B5 API to controller over SSH | Operator-supplied SSH key, used only by managed updates    | The controller's host OS                         |
+| B5 API to controller over SSH | Setup login, then the managed SSH key                      | The controller's host OS                         |
 
 Messages from the controller (B3) are **untrusted input** even after authentication: a credential leak or a
 runtime fault must not be able to exhaust the server.
@@ -103,7 +103,7 @@ hide or replay state; fault text carrying secrets or log injection.
 
 **Current protections**
 
-- Every controller payload the server reads is decoded through one function (`backend/protocol/index.ts` `parseControllerJson`). It refuses a payload over 64 KiB before `toString`, so an oversized message is never decoded. It then refuses nesting deeper than 8 levels by scanning the decoded text before `JSON.parse`. The entry points are announcement, heartbeat, operational messages, diagnostics, command acknowledgements, claim acknowledgements, rotation acknowledgements, configuration reports and the commissioning readiness probe. Network-change acknowledgements keep their stricter 1 KiB check (`backend/network/service.ts` `evidence`).
+- Every controller payload the server reads is decoded through one function (`backend/protocol/index.ts` `parseControllerJson`). It refuses a payload over 64 KiB before `toString`, so an oversized message is never decoded. It then refuses nesting deeper than 8 levels by scanning the decoded text before `JSON.parse`. The entry points are announcement, heartbeat, operational messages, diagnostics, command acknowledgements, claim acknowledgements, rotation acknowledgements, configuration reports and the readiness probe. Network-change acknowledgements keep their stricter 1 KiB check (`backend/network/service.ts` `evidence`).
 - Timestamps, sequences and stream identifiers are validated, and streams are tracked so replays and out-of-order samples are not shown as current (`backend/protocol/index.ts` `parseOperationalMessage`, `backend/diagnostics/store.ts`).
 - The diagnostics store is bounded in controllers, channels and events (`backend/diagnostics/store.ts`).
 - On the controller, every subscription has a byte cap checked before decoding and at most 100 messages waiting. Messages are handled up to 100 at once per subscription. Desired configurations are decoded only inside the configuration update lock, so at most one decoded configuration is held; the others wait as raw payloads (up to about 200 MiB in the worst case, which needs publish rights on the desired topic). Drops are counted by reason (`oversized`, `overload`) and never answered (`cc100-runtime/src/transport/admission.ts` `SubscriptionAdmission`, `cc100-runtime/src/transport/mqtt.ts`).
@@ -197,27 +197,38 @@ reads WAGO secrets; a plugin sends more than it declared.
 
 ## 7. Commissioning over SSH
 
-**Assets:** the controller's SSH host identity, the temporary SSH login entered for installation, the managed
-SSH access created by commissioning.
+**Assets:** the controller's SSH host identity, the login the setup uses, the temporary key and the managed SSH access
+created by the setup.
 
 **Trust boundaries:** B1, B5.
 
-**Threats:** a device on the LAN impersonates the controller during commissioning or a later managed update; a
-weak or publicly known host key lets an attacker on the path read or alter the session; a downgrade to a weak
-host-key algorithm; raw SSH output leaks credentials or internal details into the browser or logs.
+**Threats:** a device on the LAN impersonates the controller during the setup or a later managed update; a weak or
+publicly known host key lets an attacker on the path read or alter the session; a downgrade to a weak host-key
+algorithm; raw SSH output leaks credentials or internal details into the browser or logs.
+
+**Accepted risk: the setup has no identity check.** Someone on the network could pose as the controller during the setup
+and receive the login data Attraccess sends it: the factory login or the entered password, and the MQTT login created
+for the controller. Attraccess recognises a WAGO controller by its web page and sends a login only to a device it
+recognised and the user selected, which stops accidents, not a deliberate impostor. Set controllers up in a network you
+trust.
 
 **Current protections**
 
-- The scan accepts one host key in this order of preference: Ed25519, then ECDSA (nistp256, nistp384, nistp521), then RSA of at least 2048 bits. RSA is used only with `rsa-sha2-512` or `rsa-sha2-256` signatures, never SHA-1 `ssh-rsa`. DSS is never used (`backend/host/ssh-host-keys.ts` `PINNABLE_HOST_KEY_TYPES`, `backend/commissioning/delivery/host-identity.ts` `scanHostKey`). CC100 FW28 (dropbear 2022.83) offers only RSA 4096 and ECDSA nistp521; FW30, FW31 and FW32 also offer Ed25519.
-- One key is pinned by its SHA-256 fingerprint. Every later connection writes only that key to `known_hosts`, restricts `HostKeyAlgorithms` to that key's algorithm and uses `StrictHostKeyChecking=yes` (`backend/commissioning/delivery/host-identity.ts` `pinnedHostKey`, `backend/commissioning/delivery/transport.ts`, `backend/runtime/managed/transport/ssh.ts`). A changed key stops the operation. Existing Ed25519 pins keep working.
-- The fingerprint shown for confirmation names its key type, for example `ECDSA SHA256:…`.
-- WAGO's firmware image ships public placeholder host keys (cc100-firmware-sdk `ptxproj/projectroot/etc/dropbear/`). The keys are the same in FW31 and FW32. On FW32, `/usr/sbin/setup_ssh_keys` replaces them at boot, but not on the first boot after a firmware update: the next boot replaces Ed25519 and ECDSA, the one after RSA. FW31 has no such script and never replaces them. Attraccess recognises those keys by fingerprint (`backend/commissioning/delivery/host-identity.ts` `WAGO_PLACEHOLDER_HOST_KEYS`) and never keeps one pinned. It pins a genuine key served next to them, as on FW32 between the two restarts. A controller whose acceptable keys are all placeholders gets a provisional hardware id and allows only the isolated-service-connection confirmation, not a trusted fingerprint. Right after the identity check of delivery, before preparation, runtime transfer, enrollment credentials or managed access, Attraccess creates new keys with `dropbearkey` over that session, replacing only placeholder key files, restarts Dropbear (or the controller), waits until the controller serves the new key and no placeholder, and pins it (`backend/commissioning/delivery/host-key-replacement.ts`). The new key is read over the placeholder session and pinned as soon as it is written, so it carries that session's first-key trust. A served key that is neither a placeholder nor one listed in that session stops delivery, which catches a second device at the address, not an impostor that answered the whole session. Until the key is replaced, the other controller actions (inspect, activate, recover) are refused, and the controller lock is keyed by address, because every such controller shares the placeholder fingerprint. Later connections trust only the pinned key and its algorithm.
-- Raw `ssh` and `ssh-keyscan` output is never shown, logged or returned; failures map to fixed messages (see [error messages](plugins/wago/cc100-commissioning.md#error-messages)).
-- The controller's model and firmware are checked after login and before anything changes; an unknown model or unsupported firmware is refused.
-
-**Gaps**
-
-| Gap                                                                                                                                                                                       | Tag                                                                                                                                                                                                                          |
-| ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Without a trusted fingerprint, **Use this controller** trusts the first key seen.                                                                                                         | accepted risk (allowed only on an isolated service network, see [commissioning](plugins/wago/cc100-commissioning.md))                                                                                                        |
-| The CC100 does not display its host-key fingerprint. On a controller that serves only WAGO's public placeholder keys, the login that replaces them is sent before any genuine key exists. | accepted risk (vendor limitation; first-key trust on an isolated service network, replaced before any Attraccess secret or runtime is delivered, see [commissioning](plugins/wago/cc100-commissioning.md#factory-host-keys)) |
+- The server contacts only private IPv4 addresses. The search sends plain web requests and no login.
+- The scan accepts one host key in this order of preference: Ed25519, then ECDSA (nistp256, nistp384, nistp521), then
+  RSA of at least 2048 bits. RSA is used only with `rsa-sha2-512` or `rsa-sha2-256` signatures, never SHA-1 `ssh-rsa`.
+  DSS is never used (`backend/ssh/host-identity.ts`). CC100 FW28 (dropbear 2022.83) offers only RSA 4096 and ECDSA
+  nistp521; FW30, FW31 and FW32 also offer Ed25519.
+- The first key seen is pinned by its SHA-256 fingerprint. Every later connection writes only that key to
+  `known_hosts`, restricts `HostKeyAlgorithms` to that key's algorithm and uses `StrictHostKeyChecking=yes`
+  (`backend/ssh/`, `backend/runtime/managed/transport/ssh.ts`). A changed key stops the operation.
+- WAGO's firmware image ships public placeholder host keys, the same in FW31 and FW32. Attraccess recognises them by
+  fingerprint (`backend/ssh/host-identity.ts` `WAGO_PLACEHOLDER_HOST_KEYS`) and never keeps one pinned: the setup
+  creates new keys on the controller and pins one of them (`backend/ssh/host-key-replacement.ts`) before it transfers
+  the runtime, the enrollment credentials or managed access.
+- An entered password is used for one setup only and is never stored, logged or audited. A temporary key of
+  Attraccess, encrypted through the plugin secrets, stands in for it and is removed at the end.
+- Raw `ssh` and `ssh-keyscan` output is never shown, logged or returned; a failure is reported as a fixed reason code,
+  the step and the exit code (see [error messages](plugins/wago/cc100-commissioning.md#error-messages)).
+- The controller's model and firmware are checked after login and before anything changes; an unknown model or
+  unsupported firmware is refused.

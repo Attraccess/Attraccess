@@ -127,7 +127,7 @@ The documentation pages are plain Markdown files. English pages live under https
 
 ## English: WAGO
 - [Overview](https://docs.attraccess.com/en/plugins/wago/overview.md): The WAGO plugin connects WAGO CC100 controllers over MQTT to switch outputs, read inputs and Modbus meters and trigger flows; overview and prerequisites.
-- [Guided WAGO CC100 Commissioning](https://docs.attraccess.com/en/plugins/wago/cc100-commissioning.md): Guide to commission a WAGO CC100 controller in an on-premises, air-gapped installation, including MQTT claim and recovery.
+- [Guided WAGO CC100 Commissioning](https://docs.attraccess.com/en/plugins/wago/cc100-commissioning.md): How to set up a WAGO CC100 controller in Attraccess: find it on the network, confirm, wait, and what to do when the setup fails.
 - [WAGO CC100 Docker Runtime](https://docs.attraccess.com/en/plugins/wago/cc100-runtime.md): Configure the WAGO CC100 Docker runtime: terminals and live controls, MQTT server or SSH address changes, and deployment paths.
 - [WAGO Production Support](https://docs.attraccess.com/en/plugins/wago/production-support.md): States WAGO CC100 compatibility, broker settings, enforced limits, runbooks and what is not promised.
 - [WAGO Recovery Runbooks](https://docs.attraccess.com/en/plugins/wago/recovery-runbooks.md): Six runbooks for operating the WAGO CC100 integration, such as credential compromise, broker outage and controller replacement.
@@ -326,7 +326,7 @@ The documentation pages are plain Markdown files. English pages live under https
 
 ## Deutsch: WAGO
 - [Überblick](https://docs.attraccess.com/de/plugins/wago/overview.md): Das Plugin WAGO verbindet WAGO-CC100-Controller über MQTT, um Ausgänge zu schalten, Eingänge und Modbus-Zähler zu lesen und Flows auszulösen; Überblick und Voraussetzungen.
-- [Geführte WAGO-CC100-Inbetriebnahme](https://docs.attraccess.com/de/plugins/wago/cc100-commissioning.md): Anleitung zur Inbetriebnahme eines WAGO-CC100-Controllers in einer lokalen, vom Internet getrennten Installation, einschließlich MQTT-Claim und Wiederherstellung.
+- [Geführte WAGO-CC100-Inbetriebnahme](https://docs.attraccess.com/de/plugins/wago/cc100-commissioning.md): So richten Sie eine WAGO-CC100-Steuerung in Attraccess ein: im Netzwerk finden, bestätigen, warten und was bei einem Fehlschlag zu tun ist.
 - [WAGO-CC100-Docker-Laufzeit](https://docs.attraccess.com/de/plugins/wago/cc100-runtime.md): WAGO-CC100-Docker-Laufzeitumgebung konfigurieren: Klemmen und Live-Steuerung, Wechsel von MQTT-Server oder SSH-Adresse sowie Bereitstellungswege.
 - [WAGO-Produktivbetrieb und Kompatibilität](https://docs.attraccess.com/de/plugins/wago/production-support.md): Nennt die WAGO-CC100-Kompatibilität, Broker-Einstellungen, erzwungene Grenzen, Runbooks und was nicht zugesagt wird.
 - [WAGO-Wiederherstellungs-Runbooks](https://docs.attraccess.com/de/plugins/wago/recovery-runbooks.md): Sechs Runbooks für den Betrieb der WAGO-CC100-Integration, etwa bei Zugangsdaten-Kompromittierung, Broker-Ausfall und Controller-Austausch.

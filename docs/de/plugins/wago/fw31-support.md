@@ -9,9 +9,8 @@ Jede CC100-Variante, die Attraccess in Betrieb nimmt (`751-9301`, `751-9401`, `7
 [unterstützte Controller-Varianten](plugins/wago/cc100-commissioning.md#unterstützte-controller-varianten)),
 muss die Firmware **04.09.01(31)** oder **04.10.06(32)** ausführen. Dieselbe Regel gilt für alle
 Varianten, nicht eine je Variante. Beide Firmwares liefern dieselbe `/etc/os-release` aus; nur
-`/etc/REVISIONS` unterscheidet sie. Die Bereitstellung lehnt jede andere Firmware ab und nennt
-die gefundene und die akzeptierten Versionen; aktualisieren Sie den Controller, starten Sie ihn neu
-und beginnen Sie eine neue Inbetriebnahmesitzung. Die Servereinstellung `WAGO_CC100_FIRMWARE_BASELINE`
+`/etc/REVISIONS` unterscheidet sie. Die Einrichtung lehnt jede andere Firmware ab, bevor sie etwas
+ändert; aktualisieren Sie den Controller, starten Sie ihn neu und versuchen Sie es erneut. Die Servereinstellung `WAGO_CC100_FIRMWARE_BASELINE`
 bleibt `31`: Sie nennt die älteste akzeptierte Firmware-Generation, und Firmware 32 wird darunter
 akzeptiert.
 
@@ -62,12 +61,9 @@ Die spätere Korrektur der Spezifikation löst außerdem die zwischenzeitliche A
 nach jedem Supervisor-Fehler aufzurufen. Ein gewöhnlicher Neustart nur des Daemons erlaubt einen
 geprüften Start nur, solange die Aktivierung vorhanden bleibt. Die Eindämmung entfernt diese Aktivierung;
 der Hook-Aufruf `start` endet derzeit mit `0`, ohne neu zu starten, und ein Neustart hebt die Sperre
-nicht auf. Aktuelle geführte Sitzungen behalten die mit Token versehene
-[Bereinigungs-/Neuinbetriebnahmeroute des
-Assistenten](plugins/wago/cc100-commissioning.md#wiederherstellung-nach-dauerhaft-gesperrter-eindämmung):
-Bereinigung, dann eine noch nicht registrierte Installation erneut versuchen oder die bestehende
-Registrierung entfernen und neu in Betrieb nehmen. Nur die Installation stellt die Aktivierung wieder
-her; es gibt weder eine manuelle Marker-Erstellung noch einen UI-/API-Vorgang zum erneuten Aktivieren.
+nicht auf. Zur Wiederherstellung [entfernen Sie die Steuerung und richten sie neu
+ein](plugins/wago/cc100-commissioning.md#wiederherstellung-nach-dauerhaft-gesperrter-eindämmung); nur eine Installation
+stellt die Aktivierung wieder her, und es gibt weder eine manuelle Marker-Erstellung noch ein erneutes Aktivieren.
 Fehlender Wiederherstellungsbesitz oder eine nicht verifizierte Bereinigung bleibt ein Hindernis.
 
 Der Host-Schutz lehnt Kollisionen von Konten/Gruppen mit UID/GID 10001, fremde Prozesse
